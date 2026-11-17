@@ -8,10 +8,12 @@ material, with the approximation each one uses stated. See "Detector design prin
 
 Method:
 - momentum, intrinsic term: the exact weighted least-squares fit of a parabola y = a + b x + c x^2 to the given
-  layer positions (curvature k = 2c, var(k) = 4 (X^T W X)^-1_cc, W = 1/sigma_i^2); sigma(p_T)/p_T = sigma_k p_T /
-  (0.299792458 z B) with p_T in GeV/c, B in T, lengths in m. The Gluckstern approximation sigma_k = (sigma_x/L^2)
-  sqrt(720/(N+4)) (N equally spaced points over L) is reported for comparison, with the variance ratio exact/
-  Gluckstern; for N = 3 the exact coefficient is 8 sqrt(3/2);
+  layer positions, each with its own point resolution (curvature k = 2c, var(k) = 4 (X^T W X)^-1_cc, W =
+  1/sigma_i^2; the positions are centred on their weighted mean and scaled by half their span first, so the result
+  does not depend on the coordinate origin); sigma(p_T)/p_T = sigma_k p_T / (0.299792458 z B) with p_T in GeV/c,
+  B in T, lengths in m. The Gluckstern approximation sigma_k = (sigma_x/L^2) sqrt(720/(N+4)) (N equally spaced
+  points over L) is reported for comparison, with the variance ratio exact/Gluckstern; for N = 3 the
+  exact coefficient is 8 sqrt(3/2);
 - momentum, scattering term: the PDG fit form 0.016 GeV/c / (0.299792458 beta B L) sqrt(x/X0), independent of z
   (PDG RPP, "Passage of particles through matter" / "Particle detectors at accelerators", as quoted in
   tracking-and-vertexing.md). multiple_scattering.py and toy_spectrometer.py use the Highland constant 0.0136 GeV
@@ -84,12 +86,14 @@ def _pos(x, name):
 
 
 def _solve3(m, v):
-    """Solve a 3x3 linear system (Cramer's rule; the normal matrix is small and well defined here)."""
+    """Solve a 3x3 linear system (Cramer's rule). m is the normal matrix of the centred and scaled positions divided
+    by the sum of the weights, so its entries are of order one and the degeneracy test on its determinant is
+    relative."""
     def det(a):
         return (a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
                 + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]))
     d = det(m)
-    if abs(d) < 1e-300:
+    if not d > 1e-12:
         raise InputError("the layer positions do not constrain a curvature (need three distinct positions)")
     out = []
     for i in range(3):
@@ -101,17 +105,25 @@ def _solve3(m, v):
 
 
 def curvature_sigma(positions, sigmas_m):
-    """sigma of k = 2c from the weighted least-squares parabola fit."""
+    """sigma of k = 2c from the weighted least-squares parabola fit. The positions are centred on their weighted mean
+    m and scaled by half their span h before the normal matrix is formed (u = (x - m) / h, y = a + b u + c_u u^2,
+    k = 2 c_u / h^2), so the result does not depend on where the coordinate origin is: PDG eq. (35.69) is written
+    with covariances about the weighted mean."""
     if len(positions) < 3 or len(set(positions)) < 3:
         raise InputError("give at least three distinct layer positions")
+    ws = [1.0 / (sg * sg) for sg in sigmas_m]
+    wsum = math.fsum(ws)
+    mean = math.fsum(w * x for w, x in zip(ws, positions)) / wsum
+    half = (max(positions) - min(positions)) / 2.0
     s = [[0.0] * 3 for _ in range(3)]
-    for x, sg in zip(positions, sigmas_m):
-        w, f = 1.0 / (sg * sg), (1.0, x, x * x)
+    for x, w in zip(positions, ws):
+        u = (x - mean) / half
+        f = (1.0, u, u * u)
         for i in range(3):
             for j in range(3):
-                s[i][j] += w * f[i] * f[j]
-    col = _solve3(s, [0.0, 0.0, 1.0])  # third column of the inverse
-    return 2.0 * math.sqrt(col[2])
+                s[i][j] += w / wsum * f[i] * f[j]
+    col = _solve3(s, [0.0, 0.0, 1.0])  # third column of the inverse of the normalised matrix
+    return 2.0 * math.sqrt(col[2] / wsum) / (half * half)
 
 
 def _beta(args, p):
