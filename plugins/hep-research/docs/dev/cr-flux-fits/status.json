@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 4,
+ "cycle": 5,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -10,26 +10,7 @@
   },
   "jobs_submitted": 6,
   "core_hours": 0.01,
-  "reservations": [
-   {
-    "request": "ENV-r2-probe-pilot-2",
-    "core_hours": 2,
-    "jobs": 2,
-    "state": "submitted"
-   },
-   {
-    "request": "ENV-r2-build-usine-2",
-    "core_hours": 2,
-    "jobs": 2,
-    "state": "submitted"
-   },
-   {
-    "request": "ENV-r2-build-dragon2-2",
-    "core_hours": 2,
-    "jobs": 2,
-    "state": "submitted"
-   }
-  ]
+  "reservations": []
  },
  "work_packages": {
   "P0": {
@@ -48,10 +29,10 @@
    ]
   },
   "ENV": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 1,
+   "resumptions": 2,
    "agents": {
     "worker": "a55f06720594c7054",
     "approvers": {
@@ -102,7 +83,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "7866815"
-      }
+      },
+      "outcome": "complete (ok)"
      },
      "ENV-r2-build-usine-2": {
       "label": "APPR-ENV-r2-build-usine-2",
@@ -112,7 +94,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "7866817"
-      }
+      },
+      "outcome": "complete, missing-dependency cmake (preflight)"
      },
      "ENV-r2-build-dragon2-2": {
       "label": "APPR-ENV-r2-build-dragon2-2",
@@ -122,7 +105,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "7866819"
-      }
+      },
+      "outcome": "complete, missing-dependency gsl/cfitsio (preflight)"
      }
     }
    },
