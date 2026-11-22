@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 7,
+ "cycle": 8,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -8,20 +8,14 @@
    "F1C+F1Cb": 0,
    "P2+R2": 0
   },
-  "jobs_submitted": 7,
+  "jobs_submitted": 8,
   "core_hours": 0.01,
   "reservations": [
    {
     "request": "ENV-r4-usine-rerun-pilot",
     "core_hours": 2,
     "jobs": 2,
-    "state": "under approval"
-   },
-   {
-    "request": "ENV-r4-live-usine-pilot",
-    "core_hours": 2,
-    "jobs": 2,
-    "state": "under approval"
+    "state": "submitted"
    }
   ]
  },
@@ -135,12 +129,18 @@
      "ENV-r4-usine-rerun-pilot": {
       "label": "APPR-ENV-r4-usine-rerun-pilot",
       "agent_id": "a5973f51999012132",
-      "dispatched_at": "2026-11-22T19:44:19Z"
+      "dispatched_at": "2026-11-22T19:44:19Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7866917"
+      }
      },
      "ENV-r4-live-usine-pilot": {
       "label": "APPR-ENV-r4-live-usine-pilot",
       "agent_id": "a5ea5ade30abf15f3",
-      "dispatched_at": "2026-11-22T19:44:19Z"
+      "dispatched_at": "2026-11-22T19:44:19Z",
+      "verdict": "REJECT (item 4: test scratch under node-local /var/tmp, not the campaign dir)"
      }
     }
    },
@@ -157,7 +157,10 @@
    "pending_requests": [
     "ENV-r4-usine-rerun (full, after its pilot)",
     "ENV-r4-live-usine (full, after its pilot)"
-   ]
+   ],
+   "rejections": {
+    "live-usine": 1
+   }
   },
   "F1C": {
    "state": "pending",
