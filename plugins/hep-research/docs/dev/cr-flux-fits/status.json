@@ -275,23 +275,25 @@
    ]
   },
   "H1": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
     "worker": "a472352da2ef774f6",
     "h1_4_checker": "af14637b9e52a545e",
-    "verifier": "a261393ff524989ca"
+    "verifier": "a261393ff524989ca",
+    "verifier_result": "PASS"
    },
    "branch": "worktree-crflux-h1",
-   "merge_commit": null,
+   "merge_commit": "786959e41",
    "runs_used": 0,
    "notes": [
     "2026-11-22 report NEEDS_CONSENT; H1-4 independent check dispatched meanwhile (evidence only, no state change)",
     "2026-11-22 H1-4 independent check PASS: 1,740 cells, 6,566 numbers, 0 differences, 0 hash mismatches, 26 tables re-fetched with equal hashes ($CRFLUX_OUT/h1/h1-4-check/result.json); covers values committed at 1218447a8, not yet any PAMELA values",
     "2026-11-22 22:56Z reopened: escalations 7 and 8 answered yes; worker resumed",
-    "2026-11-22 worker DONE (PAMELA fetch hit a bot check; record without values, accepted outcome per escalation 7); verifier dispatched (worktree crflux-h1-verify)"
+    "2026-11-22 worker DONE (PAMELA fetch hit a bot check; record without values, accepted outcome per escalation 7); verifier dispatched (worktree crflux-h1-verify)",
+    "2026-11-22 verifier PASS; merged 786959e41; cleanups for CP1 recorded as escalation 11"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
@@ -312,17 +314,21 @@
    ]
   },
   "H2": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "a54be746ed00f0441"
+   },
+   "branch": "worktree-crflux-h2",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
     "2026-11-22 returned to pending (H1 reopened)"
-   ]
+   ],
+   "base": "cf3f35d71",
+   "dispatched_at": "2026-11-22T23:57Z"
   },
   "P1": {
    "state": "pending",
