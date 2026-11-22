@@ -230,7 +230,8 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 report NEEDS_CONSENT; H1-4 independent check dispatched meanwhile (evidence only, no state change)"
+    "2026-11-22 report NEEDS_CONSENT; H1-4 independent check dispatched meanwhile (evidence only, no state change)",
+    "2026-11-22 H1-4 independent check PASS: 1,740 cells, 6,566 numbers, 0 differences, 0 hash mismatches, 26 tables re-fetched with equal hashes ($CRFLUX_OUT/h1/h1-4-check/result.json); covers values committed at 1218447a8, not yet any PAMELA values"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
