@@ -163,7 +163,8 @@
        "submission_id": "s001",
        "slurm_job": "7868197",
        "submitted_at": "2026-11-22T23:39Z"
-      }
+      },
+      "outcome": "Slurm COMPLETED 00:00:34 on hpa-wn18 (adapter status to be read at resumption)"
      },
      "ENV-r6-live-usine-3-pilot": {
       "label": "APPR-ENV-r6-live-usine-3-pilot",
@@ -179,7 +180,7 @@
       "label": "APPR-ENV-r6-deps-gsl",
       "agent_id": "a4392209743c66f63",
       "dispatched_at": "2026-11-22T23:35Z",
-      "verdict": "pending"
+      "verdict": "APPROVE"
      },
      "ENV-r6-deps-cfitsio": {
       "label": "APPR-ENV-r6-deps-cfitsio",
