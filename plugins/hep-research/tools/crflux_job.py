@@ -14,11 +14,15 @@ and the live-test switches, and runs what its words name:
       the recorded build steps of the code (r3 records tests/adapters/fixtures/cr_propagation/env/
       usine-build.computational-run.json and dragon2-build.computational-run.json) on the source and into the prefix
       the site file names; a missing dependency is reported before any step runs
-  crflux_job.py usine-rerun --run NAME|INDEX --out OUT
+  crflux_job.py build-deps [--package gsl|cfitsio] --out OUT
+      GSL and CFITSIO (escalation 3) from the pinned tarballs the site file's "deps" names, sha256 checked, built with
+      configure, make and make install into deps.prefix; every job then finds that prefix first on PATH, CPATH,
+      LIBRARY_PATH and LD_LIBRARY_PATH
+  crflux_job.py usine-rerun --run NAME|INDEX [--offset K] --out OUT
       reruns r3's recorded USINE run NAME, or RERUN_RUNS[INDEX] (tests/adapters/fixtures/cr_propagation/usine/specs/
       NAME.json), with the installed USINE, and compares each table with the recorded one (relative 1e-6, the frozen
       B1-2 tolerance)
-  crflux_job.py live-test usine|dragon2 --case N --out OUT
+  crflux_job.py live-test usine|dragon2 --case N [--offset K] --out OUT
       runs live test case N of tests.adapters.test_cr_propagation with HEP_USINE_LIVE_TEST=1 or HEP_DRAGON2_LIVE_TEST=1
       (cases are the sorted test ids of the live classes; --list prints them and runs nothing)
   crflux_job.py tool SCRIPT [WORD ...] --out OUT
@@ -35,6 +39,11 @@ A build that fails, a missing dependency and a failing test are results (status 
 job exits 0 with them; exit 2 is bad input or a site file that does not validate, 3 a binary whose sha256 differs
 from the site file or a module that does not load (nothing is run), and a tool that dies from a signal or exits
 above 3 passes its code on (the chunk fails and the campaign's attempt rules apply).
+Each USINE chunk (usine-rerun, live-test usine, and tool once USINE's hash is recorded) runs in its own USINE home
+under its log folder: bin/usine copied and checked, inputs/ as links to the prefix's files with every qi_*.dat left
+out, so the qi caches USINE writes land there and the shared prefix stays read-only. A link that leaves the prefix,
+dangles or resolves to a prefix qi_*.dat refuses the chunk before the run (exit 3); a prefix whose listing or mtimes
+changed during the run fails it after the result is written (status prefix-changed, exit 5).
 
 Site file (format crflux-site/1):
   {"format": "crflux-site/1",
@@ -42,7 +51,8 @@ Site file (format crflux-site/1):
                "load": ["gcc/13.1.0", "root/v6.40.02"]},
    "codes": {"usine": {"source", "prefix", "commit", "binary", "sha256"}, "dragon2": {...}, "usine-patched": {...}},
    "variables": {"HEP_USINE_BIN", "HEP_USINE_DATA", "HEP_DRAGON2_BIN", "HEP_DRAGON2_DATA"} (those known),
-   "live_tests": {"HEP_USINE_LIVE_TEST": "0" | "1", "HEP_DRAGON2_LIVE_TEST": "0" | "1"}}
+   "live_tests": {"HEP_USINE_LIVE_TEST": "0" | "1", "HEP_DRAGON2_LIVE_TEST": "0" | "1"},
+   "deps": {"prefix": "<absolute>", "sources": {"gsl": {"version", "tarball", "sha256"}, "cfitsio": {...}}} (optional)}
   MODULEPATH is set to exactly modules.modulepath after sourcing modules.init (a batch job's shell does not run the
   login profile that sets the site's MODULEPATH, so the init file alone leaves Lmod's defaults). Paths are absolute
   without '..'; sha256 is null only before the code is built (a build of that code may run, any
@@ -67,6 +77,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 
 import argparse
 import datetime
+import fnmatch
 import hashlib
 import json
 import math
@@ -148,9 +159,22 @@ def load_site(path: Path) -> dict:
         raise SiteError(f"site file {path}: {exc}") from None
     if not isinstance(site, dict) or site.get("format") != FORMAT:
         raise SiteError(f"site file {path}: format must be {FORMAT!r}")
-    extra = set(site) - {"format", "modules", "codes", "variables", "live_tests"}
+    extra = set(site) - {"format", "modules", "codes", "variables", "live_tests", "deps"}
     if extra:
         raise SiteError(f"site file: unknown keys {sorted(extra)}")
+    deps = site.get("deps")
+    if deps is not None:
+        if not isinstance(deps, dict) or set(deps) != {"prefix", "sources"} or not isinstance(deps["sources"], dict):
+            raise SiteError("deps: exactly 'prefix' and 'sources'")
+        _abs(deps["prefix"], "deps.prefix")
+        for name, src in deps["sources"].items():
+            if name not in DEPS_BUILD or not isinstance(src, dict) or set(src) != {"version", "tarball", "sha256"}:
+                raise SiteError(f"deps.sources.{name}: a package among {sorted(DEPS_BUILD)} with version, tarball, sha256")
+            _abs(src["tarball"], f"deps.sources.{name}.tarball")
+            if not (isinstance(src["sha256"], str) and HEX64.match(src["sha256"])):
+                raise SiteError(f"deps.sources.{name}.sha256: 64 hex digits")
+            if not (isinstance(src["version"], str) and re.fullmatch(r"[0-9][0-9.]*", src["version"])):
+                raise SiteError(f"deps.sources.{name}.version: a dotted version number")
     mods = site.get("modules") or {}
     if not isinstance(mods, dict) or set(mods) - {"init", "modulepath", "load"}:
         raise SiteError("modules: an object with 'init', 'modulepath' and 'load'")
@@ -257,8 +281,23 @@ def base_environment() -> dict:
     return env
 
 
+def deps_environment(env: dict, site: dict) -> dict:
+    """The private dependency prefix (GSL, CFITSIO; escalation 3) first on PATH, CPATH, LIBRARY_PATH,
+    LD_LIBRARY_PATH and PKG_CONFIG_PATH once it exists."""
+    deps = site.get("deps")
+    if not deps or not Path(deps["prefix"]).is_dir():
+        return env
+    root = Path(deps["prefix"])
+    out = dict(env)
+    for key, sub in (("PATH", "bin"), ("CPATH", "include"), ("LIBRARY_PATH", "lib"), ("LD_LIBRARY_PATH", "lib"),
+                     ("PKG_CONFIG_PATH", "lib/pkgconfig")):
+        out[key] = ":".join([str(root / sub)] + ([out[key]] if out.get(key) else []))
+    return out
+
+
 def job_environment(site: dict, scratch: Path | None = None) -> tuple[dict, str]:
     env, log = module_environment(site, base_environment())
+    env = deps_environment(env, site)
     env.update(site.get("variables") or {})
     env.update(site.get("live_tests") or {})
     env["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -520,6 +559,70 @@ def product_hashes(prefix: Path, products) -> dict:
     return out
 
 
+DEPS_BUILD = {  # package -> (configure options, products checked after make install)
+    "gsl": ([], ("bin/gsl-config", "include/gsl/gsl_vector.h", "lib/libgsl.so", "lib/libgslcblas.so")),
+    "cfitsio": (["--disable-curl"], ("include/fitsio.h", "lib/libcfitsio.so")),
+}
+
+
+def mode_build_deps(args, site: dict) -> dict:
+    """GSL and CFITSIO from their pinned tarballs into deps.prefix (escalation 3): sha256 checked, unpacked under
+    <prefix>/src, configure --prefix, make, make install; GSL first, so the prefix is complete for DRAGON2."""
+    deps = site.get("deps")
+    if not deps:
+        raise SiteError("deps: not in the site file")
+    names = [n for n in DEPS_BUILD if n in deps["sources"] and args.package in (None, n)]
+    if not names:
+        raise SiteError(f"deps.sources: no {args.package or 'package'} to build")
+    check_binaries(site, building="dragon2")
+    prefix = Path(deps["prefix"])
+    logs = log_dir(Path(args.out))
+    env, modlog = job_environment(site, scratch_dir(logs))
+    (logs / "00-modules.log").write_text(modlog, encoding="utf-8")
+    cpus = int(os.environ.get("SLURM_CPUS_ON_NODE") or len(os.sched_getaffinity(0)) or 1)
+    base = {"prefix": str(prefix), "log_dir": str(logs), "host": socket.gethostname(), "start": now(),
+            "modules": (site.get("modules") or {}).get("load"), "packages": {}}
+    missing = [t for t in ("gcc", "make", "tar") if not which(t, env)]
+    if "cfitsio" in names and not find_header("zlib.h", env):
+        missing.append("zlib.h")
+    if missing:
+        return dict(base, status="missing-dependency", stage="preflight", missing=missing)
+    status = "ok"
+    for name in names:
+        src = deps["sources"][name]
+        tarball = Path(src["tarball"])
+        got = sha256(tarball) if tarball.is_file() else None
+        rec = {"version": src["version"], "tarball": str(tarball), "sha256": got, "expected_sha256": src["sha256"],
+               "steps": []}
+        base["packages"][name] = rec
+        if got != src["sha256"]:
+            rec["status"], status = "failed", "failed"
+            rec["notes"] = ["tarball missing or its sha256 differs from the site file"]
+            break
+        work = prefix / "src"
+        work.mkdir(parents=True, exist_ok=True)
+        tree = work / f"{name}-{src['version']}"
+        if tree.exists():
+            shutil.rmtree(tree)
+        options, products = DEPS_BUILD[name]
+        steps = rec["steps"]
+        steps.append(run_step([which("tar", env), "-xzf", str(tarball), "-C", str(work)], work, env, logs, f"{name}-01-unpack"))
+        if steps[-1]["exit_status"] == 0:
+            steps.append(run_step(["./configure", f"--prefix={prefix}", *options], tree, env, logs, f"{name}-02-configure"))
+        if steps[-1]["exit_status"] == 0:
+            steps.append(run_step([which("make", env), f"-j{cpus}"], tree, env, logs, f"{name}-03-make"))
+        if steps[-1]["exit_status"] == 0:
+            steps.append(run_step([which("make", env), "install"], tree, env, logs, f"{name}-04-install"))
+        rec["product_sha256"] = product_hashes(prefix, products)
+        ok = all(st["exit_status"] == 0 for st in steps) and all(rec["product_sha256"].values())
+        rec["status"] = "ok" if ok else "failed"
+        if not ok:
+            status = "failed"
+            break
+        env = deps_environment(env, site)  # the prefix now exists: the next package and DRAGON2 see it
+    return dict(base, status=status, end=now(), cpus=cpus)
+
+
 def mode_build(args, site: dict) -> dict:
     code = (site.get("codes") or {}).get(args.code)
     if code is None:
@@ -562,8 +665,111 @@ def _assets():
             sys.path.insert(0, p)
 
 
+# ------------------------------------------------------------------ per-chunk USINE home (escalation 6, option B)
+
+BESSEL_CACHE_PATTERN = "qi_*.dat"  # USINE's Bessel-coefficient caches, written to $USINE/inputs by TUBesselQiSrc
+
+
+def prefix_snapshot(prefix: Path) -> dict:
+    """Every entry under the prefix (and the prefix itself) with its type, size and mtime; links are not followed."""
+    prefix = Path(prefix)
+    st = os.lstat(prefix)
+    out = {".": ("d", st.st_size, st.st_mtime_ns)}
+    for parent, dirs, names in os.walk(prefix, followlinks=False):
+        dirs.sort()
+        for name in dirs + sorted(names):
+            path = Path(parent) / name
+            st = os.lstat(path)
+            kind = "l" if os.path.islink(path) else ("d" if path.is_dir() else "f")
+            out[path.relative_to(prefix).as_posix()] = (kind, st.st_size, st.st_mtime_ns)
+    return out
+
+
+def snapshot_changes(before: dict, after: dict) -> list:
+    changes = [{"path": k, "change": "added"} for k in sorted(set(after) - set(before))]
+    changes += [{"path": k, "change": "removed"} for k in sorted(set(before) - set(after))]
+    changes += [{"path": k, "change": "modified", "before": list(before[k]), "after": list(after[k])}
+                for k in sorted(set(before) & set(after)) if before[k] != after[k]]
+    return changes
+
+
+def guard_home(home: Path, prefix: Path) -> dict:
+    """Refuse (exit 3) a chunk home with a link that leaves the prefix, dangles, or resolves to a qi_*.dat of the
+    prefix, or with a real file other than bin/usine; return the counts the approver checks."""
+    home, prefix = Path(home), Path(prefix).resolve()
+    links = real_files = 0
+    for parent, dirs, names in os.walk(home, followlinks=False):
+        for name in dirs + names:
+            path = Path(parent) / name
+            rel = path.relative_to(home).as_posix()
+            if os.path.islink(path):
+                target = Path(os.path.realpath(path))
+                try:
+                    target.relative_to(prefix)
+                except ValueError:
+                    raise SiteError(f"usine home: {rel} links outside the prefix ({target})", 3) from None
+                if not target.exists():
+                    raise SiteError(f"usine home: {rel} is a dangling link", 3)
+                if fnmatch.fnmatch(target.name, BESSEL_CACHE_PATTERN) or fnmatch.fnmatch(name, BESSEL_CACHE_PATTERN):
+                    raise SiteError(f"usine home: {rel} resolves to a qi cache of the prefix ({target})", 3)
+                links += 1
+            elif path.is_file():
+                if rel != "bin/usine":
+                    raise SiteError(f"usine home: unexpected real file {rel} before the run", 3)
+                real_files += 1
+    return {"status": "ok", "links": links, "real_files": real_files, "qi_links": 0}
+
+
+def usine_home(site: dict, logs: Path) -> dict:
+    """The chunk's own USINE home, logs/usine-home: bin/usine copied from the prefix (usine_translate takes
+    USINE = the resolved parent of bin/, so a link would point USINE back at the prefix) and checked against the site
+    file's sha256; inputs/ with real folders and a link per file of the prefix's inputs/, every qi_*.dat left out,
+    so USINE writes its qi caches as real files here; .git linked so the version banner reads as in the prefix.
+    Returns the paths, the guard result and the prefix snapshot taken before the run."""
+    code = site["codes"]["usine"]
+    prefix = Path(code["prefix"])
+    home = Path(logs) / "usine-home"
+    (home / "bin").mkdir(parents=True)
+    binary = home / "bin" / "usine"
+    shutil.copy2(prefix / "bin" / "usine", binary)
+    if sha256(binary) != code["sha256"]:
+        raise SiteError("usine home: the copied bin/usine differs from the site file's sha256", 3)
+    excluded = []
+    src_inputs = prefix / "inputs"
+    for parent, dirs, names in os.walk(src_inputs, followlinks=False):
+        rel = Path(parent).relative_to(src_inputs)
+        (home / "inputs" / rel).mkdir(parents=True, exist_ok=True)
+        for name in sorted(names):
+            if fnmatch.fnmatch(name, BESSEL_CACHE_PATTERN):
+                excluded.append((rel / name).as_posix())
+                continue
+            os.symlink(Path(parent) / name, home / "inputs" / rel / name)
+    if (prefix / ".git").is_dir():
+        os.symlink(prefix / ".git", home / ".git")
+    guard = guard_home(home, prefix)
+    return {"home": home, "binary": binary, "inputs": home / "inputs", "prefix": prefix,
+            "guard": dict(guard, excluded_qi=excluded), "snapshot": prefix_snapshot(prefix)}
+
+
+def home_environment(env: dict, home: dict) -> dict:
+    return dict(env, USINE=str(home["home"]), HEP_USINE_BIN=str(home["binary"]), HEP_USINE_DATA=str(home["inputs"]))
+
+
+def home_record(home: dict) -> dict:
+    """After the run: the prefix compared with its snapshot, and the qi caches the run wrote in the chunk home."""
+    changes = snapshot_changes(home["snapshot"], prefix_snapshot(home["prefix"]))
+    written = sorted(p.relative_to(home["home"]).as_posix() for p in home["inputs"].rglob(BESSEL_CACHE_PATTERN)
+                     if p.is_file() and not p.is_symlink())
+    rec = {"home": str(home["home"]), "prefix": str(home["prefix"]), "pre_run_guard": home["guard"],
+           "prefix_unchanged": not changes, "prefix_changes": changes[:50], "qi_written_in_home": written}
+    # kept beside the home: a failing chunk (exit 5) keeps no result file, so the evidence stays here
+    (Path(home["home"]).parent / "usine-home.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+    return rec
+
+
 def mode_usine_rerun(args, site: dict) -> dict:
     if re.fullmatch(r"\d+", args.run):  # an index into RERUN_RUNS, so a campaign can pass {start}
+        args.run = str(int(args.run) + args.offset)
         if int(args.run) >= len(RERUN_RUNS):
             raise SiteError(f"--run {args.run}: {len(RERUN_RUNS)} recorded runs (0..{len(RERUN_RUNS) - 1})")
         args.run = RERUN_RUNS[int(args.run)]
@@ -573,6 +779,8 @@ def mode_usine_rerun(args, site: dict) -> dict:
     check_binaries(site, need=("usine",))
     logs = log_dir(Path(args.out))
     env, modlog = job_environment(site, scratch_dir(logs))
+    home = usine_home(site, logs)
+    env = home_environment(env, home)
     os.environ.clear()
     os.environ.update(env)  # usine_translate starts USINE with this process's environment
     tempfile.tempdir = None  # so this process's own temporary files follow TMPDIR too
@@ -597,7 +805,7 @@ def mode_usine_rerun(args, site: dict) -> dict:
             tables[fname] = {"same_axis": same_axis, "max_rel_diff": rel, "within_tolerance": within}
             worst = max(worst, rel)
     passed = res["ok"] and bool(tables) and all(t["within_tolerance"] for t in tables.values())
-    return {"run": args.run, "status": "passed" if passed else "failed", "usine_ok": res["ok"],
+    return {"usine_home": home_record(home), "run": args.run, "status": "passed" if passed else "failed", "usine_ok": res["ok"],
             "usine_exit_status": res.get("exit_status"), "seconds": res.get("seconds"), "rtol": USINE_RTOL,
             "max_rel_diff": worst, "tables": tables, "log_tail": res.get("log_tail", "")[-1500:] if not res["ok"] else "",
             "run_dir": str(logs / args.run), "record": str(logs / f"{args.run}.computational-run.json"),
@@ -623,12 +831,15 @@ def mode_live_test(args, site: dict) -> dict:
     cases = live_cases(args.target)
     if args.list:
         return {"target": args.target, "cases": cases}
-    n = int(args.case)
+    n = int(args.case) + args.offset
     if not 0 <= n < len(cases):
         raise SiteError(f"--case {n}: {len(cases)} cases for {args.target} (0..{len(cases) - 1})")
     check_binaries(site, need=(args.target,))
     logs = log_dir(Path(args.out))
     env, modlog = job_environment(site, scratch_dir(logs))
+    home = usine_home(site, logs) if args.target == "usine" else None
+    if home is not None:
+        env = home_environment(env, home)
     env[LIVE_SWITCH[args.target]] = "1"
     t0 = time.time()
     step = run_step([sys.executable, "-m", "unittest", "-v", cases[n]], PLUGIN, env, logs, f"case-{n:03d}")
@@ -641,7 +852,8 @@ def mode_live_test(args, site: dict) -> dict:
     return {"target": args.target, "case_index": n, "case": cases[n], "status": status, "exit_status": step["exit_status"],
             "tests_run": int(m.group(1)) if m else 0, "failure_summary": fail.group(1) if fail else None,
             "wall_s": round(time.time() - t0, 1), "log": step["log"], "log_tail": text[-3000:] if status != "passed" else "",
-            "switch": LIVE_SWITCH[args.target], "host": socket.gethostname(), "modules_log": modlog[-500:]}
+            "switch": LIVE_SWITCH[args.target], "host": socket.gethostname(), "modules_log": modlog[-500:],
+            **({"usine_home": home_record(home)} if home is not None else {})}
 
 
 def mode_tool(args, site: dict) -> dict:
@@ -656,6 +868,10 @@ def mode_tool(args, site: dict) -> dict:
     check_binaries(site)
     logs = log_dir(Path(args.out))
     env, modlog = job_environment(site, scratch_dir(logs))
+    usine = (site.get("codes") or {}).get("usine")
+    home = usine_home(site, logs) if usine and usine["sha256"] else None  # any tool that may start USINE
+    if home is not None:
+        env = home_environment(env, home)
     work = logs / "work"
     work.mkdir()
     words = [str(work) if w == WORK_WORD else w for w in args.words]
@@ -669,7 +885,8 @@ def mode_tool(args, site: dict) -> dict:
         parsed = None
     return {"tool": str(real.relative_to(PLUGIN)), "words": words, "exit_status": proc.returncode,
             "output": parsed, "work_dir": str(work), "log_dir": str(logs), "wall_s": round(time.time() - t0, 1),
-            "host": socket.gethostname(), "modules_log": modlog[-500:]}
+            "host": socket.gethostname(), "modules_log": modlog[-500:],
+            **({"usine_home": home_record(home)} if home is not None else {})}
 
 
 def main(argv=None) -> int:
@@ -682,13 +899,21 @@ def main(argv=None) -> int:
     p = sub.add_parser("build")
     p.add_argument("code", choices=CODES)
     p.add_argument("--out", required=True)
+    p = sub.add_parser("build-deps")
+    p.add_argument("--package", choices=sorted(DEPS_BUILD), help="one package only (independent builds run as "
+                   "separate campaigns); default every package the site file names")
+    p.add_argument("--out", required=True)
     p = sub.add_parser("usine-rerun")
     p.add_argument("--run", required=True)
+    p.add_argument("--offset", type=int, default=0, help="added to the index, so one partition's campaign can "
+                   "start at a later run or case (a manifest's items start at 0)")
     p.add_argument("--out", required=True)
     p = sub.add_parser("live-test")
     p.add_argument("target", choices=sorted(LIVE_CLASSES))
     p.add_argument("--case")
     p.add_argument("--list", action="store_true")
+    p.add_argument("--offset", type=int, default=0, help="added to the index, so one partition's campaign can "
+                   "start at a later run or case (a manifest's items start at 0)")
     p.add_argument("--out")
     p = sub.add_parser("tool")
     p.add_argument("script")
@@ -710,7 +935,7 @@ def main(argv=None) -> int:
         if args.mode == "check-site":
             print(json.dumps({"status": "ok", "site": args.site, "binaries": check_binaries(site)}, indent=1))
             return 0
-        run_mode = {"probe": mode_probe, "build": mode_build, "usine-rerun": mode_usine_rerun,
+        run_mode = {"probe": mode_probe, "build": mode_build, "build-deps": mode_build_deps, "usine-rerun": mode_usine_rerun,
                    "live-test": mode_live_test, "tool": mode_tool}[args.mode]
         result = run_mode(args, site)
     except SiteError as exc:
@@ -719,8 +944,12 @@ def main(argv=None) -> int:
     if args.mode == "live-test" and args.list:
         print(json.dumps(dict(result, status="ok"), indent=1))
         return 0
+    if result.get("usine_home") and not result["usine_home"]["prefix_unchanged"]:
+        result["status"] = "prefix-changed"  # the shared prefix changed during the run: the chunk fails (exit 5)
     write_result(Path(args.out), result)
     print(json.dumps({"status": result.get("status", "ok"), "out": str(args.out)}))
+    if result.get("status") == "prefix-changed":
+        return 5
     if args.mode == "tool" and (result["exit_status"] < 0 or result["exit_status"] > 3):
         return 128 - result["exit_status"] if result["exit_status"] < 0 else result["exit_status"]
     return 0

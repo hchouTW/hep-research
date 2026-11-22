@@ -42,6 +42,11 @@ class Site:
         (self.src / ".git" / "HEAD").write_text(COMMIT + "\n")
         self.binary = self.src / "bin" / "usine"
         self.binary.write_text("#!/bin/sh\nexit 1\n")
+        (self.src / "inputs" / "XS_NUCLEI").mkdir(parents=True)
+        (self.src / "inputs" / "init.TEST.par").write_text("par\n")
+        (self.src / "inputs" / "XS_NUCLEI" / "sigInel.dat").write_text("xs\n")
+        (self.src / "inputs" / "qi_CST_old.dat").write_text("stray cache\n")
+        (self.src / ".git" / "config").write_text("[core]\n")
         self.init = self.root / "modules.sh"
         self.init.write_text('export MODULEPATH=/lmod/default\n'
                              'module() { if [ "$1" = load ]; then shift; for m in "$@"; do\n'
@@ -129,6 +134,14 @@ class SiteFileTests(unittest.TestCase):
     def test_unknown_recorded_run_is_bad_input(self):
         code, rep = cli("--site", self.s.path, "usine-rerun", "--run", "99", "--out", self.s.out)
         self.assertEqual(code, 2, rep)
+
+    def test_offset_moves_the_index_and_is_bounded(self):
+        code, rep = cli("--site", self.s.path, "usine-rerun", "--run", "3", "--offset", "4", "--out", self.s.out)
+        self.assertEqual(code, 2, rep)
+        self.assertIn("--run 7", rep["error"])
+        code, rep = cli("--site", self.s.path, "live-test", "usine", "--case", "4", "--offset", "4", "--out", self.s.out)
+        self.assertEqual(code, 2, rep)
+        self.assertIn("--case 8", rep["error"])
 
 
 class ModuleAndProbeTests(unittest.TestCase):
@@ -242,6 +255,132 @@ class ScratchTests(unittest.TestCase):
         text = TOOL.read_text()
         self.assertNotIn("/var/tmp", text)
         self.assertNotIn("mkdtemp", text)
+
+
+class UsineHomeTests(unittest.TestCase):
+    def setUp(self):
+        self.s = Site()
+        self.site = crflux_job.load_site(self.s.path)
+        self.logs = crflux_job.log_dir(self.s.out)
+
+    def tearDown(self):
+        self.s.cleanup()
+
+    def test_home_links_every_input_but_the_bessel_caches(self):
+        home = crflux_job.usine_home(self.site, self.logs)
+        root = home["home"]
+        self.assertEqual(root.parent, self.logs)
+        self.assertFalse((root / "bin" / "usine").is_symlink())
+        self.assertEqual(sha(root / "bin" / "usine"), sha(self.s.binary))
+        for rel in ("inputs/init.TEST.par", "inputs/XS_NUCLEI/sigInel.dat"):
+            self.assertTrue((root / rel).is_symlink(), rel)
+            self.assertEqual(os.path.realpath(root / rel), str((self.s.src / rel).resolve()))
+        self.assertFalse((root / "inputs" / "XS_NUCLEI").is_symlink())
+        self.assertFalse(os.path.lexists(root / "inputs" / "qi_CST_old.dat"))
+        self.assertEqual(home["guard"]["excluded_qi"], ["qi_CST_old.dat"])
+        self.assertEqual((home["guard"]["links"], home["guard"]["qi_links"]), (3, 0))  # two inputs and .git
+        env = crflux_job.home_environment({"PATH": "/usr/bin"}, home)
+        self.assertEqual((env["USINE"], env["HEP_USINE_DATA"]), (str(root), str(root / "inputs")))
+        self.assertEqual(env["HEP_USINE_BIN"], str(root / "bin" / "usine"))
+
+    def test_guard_refuses_a_link_to_a_prefix_bessel_cache(self):
+        home = crflux_job.usine_home(self.site, self.logs)
+        os.symlink(self.s.src / "inputs" / "qi_CST_old.dat", home["inputs"] / "renamed.dat")
+        with self.assertRaises(crflux_job.SiteError) as ctx:
+            crflux_job.guard_home(home["home"], self.s.src)
+        self.assertEqual(ctx.exception.code, 3)
+        self.assertIn("qi cache", str(ctx.exception))
+
+    def test_guard_refuses_links_outside_the_prefix_and_extra_real_files(self):
+        home = crflux_job.usine_home(self.site, self.logs)
+        os.symlink(self.s.path, home["inputs"] / "elsewhere.dat")
+        with self.assertRaises(crflux_job.SiteError):
+            crflux_job.guard_home(home["home"], self.s.src)
+        (home["inputs"] / "elsewhere.dat").unlink()
+        (home["inputs"] / "real.dat").write_text("x")
+        with self.assertRaises(crflux_job.SiteError):
+            crflux_job.guard_home(home["home"], self.s.src)
+
+    def test_a_changed_prefix_binary_is_refused(self):
+        doc = json.loads(self.s.path.read_text())
+        doc["codes"]["usine"]["sha256"] = "0" * 64
+        with self.assertRaises(crflux_job.SiteError) as ctx:
+            crflux_job.usine_home(doc, self.logs)
+        self.assertEqual(ctx.exception.code, 3)
+
+    def test_record_sees_caches_written_in_the_home_and_a_changed_prefix(self):
+        home = crflux_job.usine_home(self.site, self.logs)
+        (home["inputs"] / "qi_CST_new.dat").write_text("cache\n")
+        rec = crflux_job.home_record(home)
+        self.assertTrue(rec["prefix_unchanged"], rec["prefix_changes"])
+        self.assertEqual(rec["qi_written_in_home"], ["inputs/qi_CST_new.dat"])
+        (self.s.src / "inputs" / "qi_CST_written_by_mistake.dat").write_text("cache\n")
+        rec = crflux_job.home_record(home)
+        self.assertFalse(rec["prefix_unchanged"])
+        self.assertIn({"path": "inputs/qi_CST_written_by_mistake.dat", "change": "added"}, rec["prefix_changes"])
+        self.assertTrue((self.logs / "usine-home.json").is_file())
+
+    def test_a_changed_prefix_fails_the_chunk_with_exit_5(self):
+        changed = {"status": "passed", "usine_home": {"prefix_unchanged": False, "prefix_changes": [{"path": "x"}]}}
+        with mock.patch.object(crflux_job, "mode_usine_rerun", lambda args, site: dict(changed)):
+            code, rep = inproc("--site", self.s.path, "usine-rerun", "--run", "0", "--out", self.s.out)
+        self.assertEqual((code, rep["status"]), (5, "prefix-changed"))
+
+
+class DepsTests(unittest.TestCase):
+    def setUp(self):
+        self.s = Site()
+        self.prefix = self.s.root / "deps"
+        self.tarball = self.s.root / "gsl-2.8.tar.gz"
+        self.tarball.write_bytes(b"not really a tarball")
+        doc = json.loads(self.s.path.read_text())
+        doc["deps"] = {"prefix": str(self.prefix),
+                       "sources": {"gsl": {"version": "2.8", "tarball": str(self.tarball), "sha256": sha(self.tarball)}}}
+        self.s.write(**doc)
+
+    def tearDown(self):
+        self.s.cleanup()
+
+    def test_deps_block_is_validated(self):
+        site = crflux_job.load_site(self.s.path)
+        for bad in ({"prefix": "rel"}, {"prefix": "/p", "sources": {"zlib": {}}},
+                    {"prefix": "/p", "sources": {"gsl": {"version": "x", "tarball": "/t", "sha256": "0" * 64}}}):
+            with self.subTest(bad=bad), self.assertRaises(crflux_job.SiteError):
+                doc = dict(site, deps=bad)
+                self.s.path.write_text(json.dumps(doc))
+                crflux_job.load_site(self.s.path)
+
+    def test_the_deps_prefix_comes_first_once_it_exists(self):
+        site = crflux_job.load_site(self.s.path)
+        self.assertEqual(crflux_job.deps_environment({"PATH": "/usr/bin"}, site), {"PATH": "/usr/bin"})
+        self.prefix.mkdir()
+        env = crflux_job.deps_environment({"PATH": "/usr/bin"}, site)
+        self.assertEqual(env["PATH"], f"{self.prefix}/bin:/usr/bin")
+        self.assertEqual((env["CPATH"], env["LD_LIBRARY_PATH"]), (f"{self.prefix}/include", f"{self.prefix}/lib"))
+
+    def test_a_tarball_with_another_hash_is_not_unpacked(self):
+        self.tarball.write_bytes(b"changed")
+        code, rep = inproc("--site", self.s.path, "build-deps", "--out", self.s.out)
+        self.assertEqual(code, 0, rep)
+        res = json.loads(self.s.out.read_text())
+        self.assertEqual((res["status"], res["packages"]["gsl"]["steps"]), ("failed", []))
+        self.assertFalse((self.prefix / "src").exists())
+
+    def test_missing_zlib_for_cfitsio_is_reported_before_any_step(self):
+        doc = json.loads(self.s.path.read_text())
+        doc["deps"]["sources"]["cfitsio"] = {"version": "4.6.4", "tarball": str(self.tarball), "sha256": sha(self.tarball)}
+        self.s.write(**doc)
+        with mock.patch.object(crflux_job, "find_header", lambda n, env: None):
+            code, rep = inproc("--site", self.s.path, "build-deps", "--out", self.s.out)
+        res = json.loads(self.s.out.read_text())
+        self.assertEqual((res["status"], res["missing"]), ("missing-dependency", ["zlib.h"]))
+
+    def test_one_package_builds_alone_and_an_unlisted_one_is_refused(self):
+        self.tarball.write_bytes(b"changed")
+        code, rep = inproc("--site", self.s.path, "build-deps", "--package", "gsl", "--out", self.s.out)
+        self.assertEqual(sorted(json.loads(self.s.out.read_text())["packages"]), ["gsl"])
+        code, rep = inproc("--site", self.s.path, "build-deps", "--package", "cfitsio", "--out", self.s.out)
+        self.assertEqual(code, 2, rep)
 
 
 class CaseListTests(unittest.TestCase):
