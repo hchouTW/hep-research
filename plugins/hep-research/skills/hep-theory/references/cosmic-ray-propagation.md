@@ -210,15 +210,15 @@ and is not a propagation code. The tested state is tied to the declared builds a
 another commit or build is a new test.
 
 Solar modulation of provider output. By default a provider does not modulate: it returns interstellar values, and the
-force field belongs to the fit. The fit-side isotopic path of `propagation_fit.py` (force field per isotope before
-ratios are formed) is the documented default but is not implemented, so a fit that needs modulation uses the one declared exception: the USINE
-provider's `modulation` block (force field per isotope in USINE's own run, one `phi_2011_2016_gv` per data period),
-which passed the conformance gate `tools/provider_registry.py --conformance` against this plugin's force-field tool
+force field belongs to the fit. The fit-side isotopic path of the hep-statistics propagation fit (force field per
+isotope before ratios are formed) is the documented default but is not implemented, so a fit that needs modulation
+uses the one declared exception: the USINE provider's `modulation` block (force field per isotope in USINE's own run, one `phi_2011_2016_gv` per data period),
+which passed the provider registry's modulation conformance gate against this plugin's force-field tool
 (largest relative deviation 4.3e-5 over 390 nodes, tolerance 1e-3). The DRAGON2 and emulator providers declare no
-modulation block. `propagation_fit.py` refuses double modulation (`double-modulation`).
+modulation block. The propagation fit refuses double modulation (`double-modulation`).
 
 Fit to real data: partial reproduction only. The r3 F1 work package fitted published B/C data (PRL 117 values, since the
-paper's own data file is not shipped) with the USINE provider through `propagation_fit.py` to reproduce Table II of
+paper's own data file is not shipped) with the USINE provider through the propagation fit to reproduce Table II of
 Génolini et al. 2019. For the families BIG, SLIM and QUAINT-Vc0, delta and K10 lie inside the pre-declared
 windows, but no fit reaches the convergence verdict under the noise-aware rule (USINE prints 6-significant-digit
 tables, so -2 ln L carries numerical noise), and -2 ln L is about 83-90 against about 62 in the paper (attributed to the
