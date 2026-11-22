@@ -342,7 +342,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
 | `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | e70b1a845 2026-10-23 |
 | `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 9 | - | afebe106d 2026-10-29 |
-| `cosmic-ray-propagation.md` | hep-theory | 23.6 | yes | 24 | hep-detector | 42f3a793b 2026-11-22 |
+| `cosmic-ray-propagation.md` | hep-theory | 23.6 | yes | 24 | hep-detector | 71e2cdaa6 2026-11-22 |
 | `dark-matter-phenomenology.md` | hep-theory | 5.1 | yes | 7 | - | 98460703e 2026-10-17 |
 | `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | 10db758c8 2026-11-12 |
 | `dis-structure-functions.md` | hep-theory | 13.1 | no | 11 | - | 9648218d4 2026-10-23 |

@@ -211,11 +211,11 @@ another commit or build is a new test.
 
 Solar modulation of provider output. By default a provider does not modulate: it returns interstellar values, and the
 force field belongs to the fit. The fit-side isotopic path of the hep-statistics propagation fit (force field per
-isotope before ratios are formed) is the documented default but is not implemented, so a fit that needs modulation
-uses the one declared exception: the USINE provider's `modulation` block (force field per isotope in USINE's own run, one `phi_2011_2016_gv` per data period),
-which passed the provider registry's modulation conformance gate against this plugin's force-field tool
-(largest relative deviation 4.3e-5 over 390 nodes, tolerance 1e-3). The DRAGON2 and emulator providers declare no
-modulation block. The propagation fit refuses double modulation (`double-modulation`).
+isotope before ratios are formed) is the documented default but is not implemented, so a fit that needs modulation uses
+the one declared exception: the USINE provider's `modulation` block (force field per isotope in USINE's own run, one
+`phi_2011_2016_gv` per data period), which passed the provider registry's modulation conformance gate against this
+plugin's force-field tool (largest relative deviation 4.3e-5 over 390 nodes, tolerance 1e-3). The DRAGON2 and emulator
+providers declare no modulation block. The propagation fit refuses double modulation (`double-modulation`).
 
 Fit to real data: partial reproduction only. The r3 F1 work package fitted published B/C data (PRL 117 values, since the
 paper's own data file is not shipped) with the USINE provider through the propagation fit to reproduce Table II of
