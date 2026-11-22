@@ -1,0 +1,44 @@
+# cr-flux-fits decision record (CP0)
+
+Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the maintainer, given in the Claude Code session on 2026-11-22. Every agent acts only on this record (§0.2). The plan is r15 (2026-11-14, checked against 0.66.1); the run starts at `origin/main` 3eda9d2a8 (hep-research 0.70.0). The 0.66.1 → 0.70.0 recheck of the [C] items ("Before starting") is recorded in `escalations.md` and in VALIDATION.md CRFLUX-ACCEPTANCE.
+
+| # | Decision | Answer | Date | Basis |
+|---|---|---|---|---|
+| D1 | Source repo | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/hep-research`, a fresh clone of `hchouTW/hep-research` (`git@github.com:hchouTW/hep-research.git`); worktrees under its `.claude/worktrees/` | 2026-11-22 | maintainer, CP0 |
+| D2 | Execution host | NSTCCore (ASGC/TWGrid), environment label env-slurm; login node `slurm-ui-asiop.twgrid.org`; AlmaLinux 9; Ceph `/ceph/sharedfs`; site modules `gcc/13.1.0`, `root/v6.40.02` (module list probed by ENV) | 2026-11-22 | maintainer confirmed the default, CP0 |
+| D3 | Standing grant | As written in the plan §0.2 D3 | 2026-11-22 | default, reviewed at CP0 |
+| D4 | Network reads | As written in the plan §0.2 D4 | 2026-11-22 | default, reviewed at CP0 |
+| D5 | USINE | V3.5, `https://gitlab.com/dmaurin/USINE.git`, tag `V3.5` (commit fb53006d). Consented: build and patch USINE V3.5 (output format only, no physics change), F1C, 2026-11-13 (maintainer) | 2026-11-13 | maintainer |
+| D6 | DRAGON2 | `cosmicrays/DRAGON2-Beta_version` commit cd588707, unpatched, site GCC/GSL/CFITSIO, serial | 2026-11-22 | default, reviewed at CP0 |
+| D7 | Compute budget | F1C + F1Cb at most 2600 USINE runs (confirmed by the maintainer at CP0, 2026-11-22); P2 + R2 derived by P2, provisional ceiling 5000; every other external-code WP derives its count, ceiling 1000 | 2026-11-22 | maintainer, CP0 |
+| D8 | Tolerances | §R tables and the Acceptance "suggested defaults", frozen; tighten only by new entries | 2026-11-22 | maintainer (§R); default |
+| D9 | Base exception | WPs branch from integration HEAD; RC merges latest `main` (never rebase) | 2026-11-22 | default |
+| D10 | F1C ends BLOCKED | Default behaviour of the plan; the decision itself open until CP1 | 2026-11-22 | default; open |
+| D11 | E2 | Included with DRAGON2 when `env-dragon2` is present, else `unavailable` | 2026-11-22 | default |
+| D12 | V1 | Conditional consent as written | 2026-11-22 | default |
+| D13 | Notification | As written. The maintainer also said "allow auto continue" (2026-11-22): the run proceeds through every cycle without asking, up to CP1 | 2026-11-22 | default + maintainer |
+| D14 | Reviews | As written (R7d384d906f, R2a113559d8; r15's round-3 fixes not reviewed again); physics reviewer for F1C, M1, N1, P1, P2, E1, T2, R1–R4 | 2026-11-22 | default |
+| D15 | Compute mode | **Mode B** (job arrays from the login node through `adapters/batch-schedulers/batch_campaign.py`). **Exception granted, items (a)–(d)**: (a) public non-synthetic data allowed; (b) per-submission approval delegated to the submission-approver role under the fixed policy of §0.13; (c) each WP's own committed code may run on compute nodes before a verifier has seen it, within approval item 3's limits; (d) the shared production cluster of D2 is accepted instead of a disposable test environment. The maintainer also said "allow auto submission" (2026-11-22): approved requests are submitted by the orchestrator without asking the maintainer; the approver policy still applies to every request | 2026-11-22 | maintainer (plugin owner), CP0 |
+| D16 | Slurm site parameters and shared paths | See below | 2026-11-22 | maintainer accepted the proposal, CP0 |
+
+## D16 values
+
+| Field | Value |
+|---|---|
+| Login node | `slurm-ui-asiop.twgrid.org` (session runs under tmux) |
+| Partition | `edr1-al9_moderate_serial` (2 d max); pilots on `edr1-al9_short_serial` (4 h max) |
+| Account / QoS | `ams` / `normal` |
+| Per-job defaults (pilots) | `time_limit` 01:00:00, `memory_mb` 2000, 1 CPU |
+| Per-job maxima | `time_limit` 48:00:00, `memory_mb` 8000 |
+| Deadline per campaign | 72 h wall time after submission |
+| Compute-node outbound network | probed by ENV (mode B does not need it; clones are made on the login node) |
+| `throttle` (whole run) | 100 jobs running at once |
+| `limits.max_total_jobs` (whole run) | 20000 |
+| `limits.max_core_hours` (whole run) | 50000 |
+| Mode A allocation | not applicable (mode B) |
+| Repo checkout | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/hep-research` |
+| `CRFLUX_OUT` | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out` |
+| USINE prefix | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/sw/usine-V3.5` |
+| F1C patched-USINE prefix | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/sw/usine-V3.5-f1c` |
+| DRAGON2 prefix | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/sw/dragon2-cd588707` |
+| SSH public key for signed early answers | none given: no early answer can verify, so every open escalation waits for CP1 (§0.6) |

@@ -1,0 +1,281 @@
+{
+ "schema": "crflux-status/1",
+ "cycle": 0,
+ "updated": "2026-11-22",
+ "mode": "B",
+ "totals": {
+  "external_runs": {
+   "F1C+F1Cb": 0,
+   "P2+R2": 0
+  },
+  "jobs_submitted": 0,
+  "core_hours": 0,
+  "reservations": []
+ },
+ "work_packages": {
+  "P0": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "ENV": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "F1C": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "G2": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "G3": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "H1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "G1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "H2": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "P1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "F1Cb": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "R1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "M1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "N1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "E1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "N2": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "T1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "R3": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "E2": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "P2": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "T2": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "R2": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "R4": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "V1": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  },
+  "RC": {
+   "state": "pending",
+   "dispatches": 0,
+   "rework_rounds": 0,
+   "resumptions": 0,
+   "agents": {},
+   "branch": null,
+   "merge_commit": null,
+   "runs_used": 0,
+   "notes": []
+  }
+ }
+}

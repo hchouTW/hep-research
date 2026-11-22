@@ -10177,3 +10177,13 @@ checks the label text against "0" and "1". The other F-XREF-1 issues are `docs:`
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_layers.py::LikelihoodLayersNamingNoColumn::test_negative_control_empty_sum_curve_is_not_reported` | behavioral (negative control, emulates pre-fix) | fail (assertion) | pass | no | E6 |
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_labels.py::LikelihoodLabelIsZeroOrOne::test_exhaustive_verdict_over_quarter_steps_from_minus_one_to_two` | exhaustive (labels k/4, k = -4..8, two spellings, 26 cases) | fail (assertion) | pass | no | E6 |
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_labels.py::LikelihoodLabelIsZeroOrOne::test_negative_control_truncated_label_is_not_counted_as_background` | behavioral (negative control, emulates pre-fix) | fail (assertion) | pass | no | E6 |
+
+## CRFLUX-ACCEPTANCE — 2026-11-22 (environment env-slurm)
+
+P0 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, §0.3). Integration branch `worktree-crflux-integration` from `origin/main` 3eda9d2a8 (hep-research 0.70.0; the plan was checked against 0.66.1). The frozen acceptance list `docs/dev/cr-flux-fits/acceptance.json` (103 entries: WF-1 to WF-15, ENV-1 to ENV-3, ALL-1 to ALL-7, F1C-1 to F1C-7, G1–G3, H1, H2, M1, N1, N2, P1, P2, E1, E2, T1, T2, R-1 to R-4, V1-1) is generated verbatim from the plan's Acceptance Criteria before any work package starts (R9, "criteria first"). From here to CP1 entries may only be added (stricter, with `supersedes`); changing or deleting one waits for CP1 (`workflow_check.py acceptance`).
+
+| Item | Result | Evidence |
+|---|---|---|
+| acceptance.json sha256 (frozen at P0) | 0f368a3f509a08fb92ae18b6b18b74d6c85fe9aafe08a11e58c347c5b2343381 | `sha256sum docs/dev/cr-flux-fits/acceptance.json` |
+| WF-1 `workflow_check.py dag` | ok (24 work packages, 10 capabilities) | `python3 docs/dev/cr-flux-fits/workflow_check.py dag` |
+| Decision record | D1–D16 answered at CP0 2026-11-22, mode B with D15 exception (a)–(d) | `docs/dev/cr-flux-fits/decisions.md` |

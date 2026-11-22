@@ -5,6 +5,9 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p0: bootstrap of the cr-flux-fits campaign (plan r15, `docs/dev/cr-flux-fits/`): plan in both languages,
+  `workflow.json`, `decisions.md`, frozen `acceptance.json`, `status.json`, `escalations.md`, `approvals.md` and the
+  copied `workflow_check.py`; VALIDATION.md CRFLUX-ACCEPTANCE.
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the
