@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 0,
+ "cycle": 1,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -14,15 +14,19 @@
  },
  "work_packages": {
   "P0": {
-   "state": "pending",
+   "state": "merged",
    "dispatches": 0,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 0,
-   "agents": {},
+   "agents": {
+    "verifier": "abb7932c4ad5c1211"
+   },
    "branch": null,
-   "merge_commit": null,
+   "merge_commit": "2064d393e",
    "runs_used": 0,
-   "notes": []
+   "notes": [
+    "verifier REWORK round 1 (P2 adapter.json, T1 contracts scope), then PASS at 2064d393e; P0 commits on integration, no merge (\u00a70.3 step 7)"
+   ]
   },
   "ENV": {
    "state": "pending",
