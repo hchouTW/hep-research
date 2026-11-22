@@ -1,6 +1,6 @@
 """AMS-02 dataset records: each validates against the contracts with this profile's vocabulary and cites ledger IDs
 that exist and cover it. Metadata-only records carry no data values; value records (H1, cr-flux-fits) are tested in
-test_h1_transcription.py."""
+test_h1_value_records.py."""
 import json
 import sys
 import unittest

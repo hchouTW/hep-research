@@ -22,7 +22,7 @@ Software checks establish contract consistency only, not physical validity.
   2026-11-22, shared rigidity- and energy-scale widths) and `evidence/rotation-lists.json` (rotations present and
   missing per series: p 143, e- and e+ 144, pbar 139, nuclei 147). A metadata record for the PAMELA antiproton flux
   (Adriani et al. 2013, source label, no values: its table needs a publisher read outside D4). Ledger: sources S77-S80,
-  claims C213-C252. New profile test `tests/test_h1_transcription.py`.
+  claims C213-C252. New profile test `tests/test_h1_value_records.py`.
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the

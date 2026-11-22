@@ -77,7 +77,7 @@
    "status": "tested-in-declared-environment",
    "scope": "Dataset records with values transcribed from the official AMS data tables (31 records, H1 of cr-flux-fits, 2026-11-22): provenance of every value (claim, table URL, access date, file hash), binned-payload validity, per-source systematics with time class or an unresolved entry, rotation lists and the latest-result file; not the correctness of the numbers against the tables, which an independent check covers (H1-4), and no covariance (correlations stay unknown)",
    "tests": [
-    "tests/test_h1_transcription.py",
+    "tests/test_h1_value_records.py",
     "tests/test_datasets.py"
    ]
   },
