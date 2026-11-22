@@ -320,11 +320,27 @@ class UsineHomeTests(unittest.TestCase):
         self.assertIn({"path": "inputs/qi_CST_written_by_mistake.dat", "change": "added"}, rec["prefix_changes"])
         self.assertTrue((self.logs / "usine-home.json").is_file())
 
+    def test_qiz_caches_are_excluded_too(self):
+        (self.s.src / "inputs" / "qiz_CST_old_zmax4.dat").write_text("stray\n")
+        home = crflux_job.usine_home(self.site, self.logs)
+        self.assertEqual(sorted(home["guard"]["excluded_qi"]), ["qi_CST_old.dat", "qiz_CST_old_zmax4.dat"])
+        (home["inputs"] / "qiz_new.dat").write_text("cache\n")
+        self.assertEqual(crflux_job.home_record(home)["qi_written_in_home"], ["inputs/qiz_new.dat"])
+
+    def test_rerun_results_merge_across_chunks(self):
+        from core.partition import engine
+        a = crflux_job.mergeable({"status": "passed", "max_rel_diff": 0.0, "run": "x", "usine_home": {"prefix_unchanged": True}})
+        b = crflux_job.mergeable({"status": "failed", "max_rel_diff": 2e-6, "run": "y", "usine_home": {"prefix_unchanged": True}})
+        merged = engine._combine_with_rules([a, b], {"max_rel_diff": "max", "records": "concat", "status": "first"})
+        self.assertEqual((merged["n_chunks"], merged["n_passed"], merged["n_failed"]), (2, 1, 1))
+        self.assertEqual((merged["max_rel_diff"], [r["run"] for r in merged["records"]]), (2e-6, ["x", "y"]))
+
     def test_a_changed_prefix_fails_the_chunk_with_exit_5(self):
         changed = {"status": "passed", "usine_home": {"prefix_unchanged": False, "prefix_changes": [{"path": "x"}]}}
         with mock.patch.object(crflux_job, "mode_usine_rerun", lambda args, site: dict(changed)):
             code, rep = inproc("--site", self.s.path, "usine-rerun", "--run", "0", "--out", self.s.out)
         self.assertEqual((code, rep["status"]), (5, "prefix-changed"))
+        self.assertEqual(json.loads(self.s.out.read_text())["records"][0]["status"], "prefix-changed")
 
 
 class DepsTests(unittest.TestCase):

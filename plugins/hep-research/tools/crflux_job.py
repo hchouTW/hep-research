@@ -31,6 +31,7 @@ and the live-test switches, and runs what its words name:
   crflux_job.py check-site
       validates the site file and the recorded hashes; runs nothing
 
+Merge rules for the usine-rerun and live-test results: max_rel_diff=max records=concat status=first (counts add).
 Every mode but check-site and --list writes one JSON result to OUT (the core/partition runner's {out}); logs go to
 a folder `crflux-<time>-<pid>` in the chunk's output folder (the grandparent of OUT), never into the repository, and
 the usine-rerun, live-test and tool modes set TMPDIR to its private subfolder `scratch`, so a test's or tool's
@@ -667,7 +668,12 @@ def _assets():
 
 # ------------------------------------------------------------------ per-chunk USINE home (escalation 6, option B)
 
-BESSEL_CACHE_PATTERN = "qi_*.dat"  # USINE's Bessel-coefficient caches, written to $USINE/inputs by TUBesselQiSrc
+# USINE's Bessel-coefficient caches, written to $USINE/inputs by TUBesselQiSrc (src/TUBesselQiSrc.cc:240, 395, 431-433)
+BESSEL_CACHE_PATTERNS = ("qi_*.dat", "qiz_*.dat")
+
+
+def is_bessel_cache(name: str) -> bool:
+    return any(fnmatch.fnmatch(name, pattern) for pattern in BESSEL_CACHE_PATTERNS)
 
 
 def prefix_snapshot(prefix: Path) -> dict:
@@ -710,7 +716,7 @@ def guard_home(home: Path, prefix: Path) -> dict:
                     raise SiteError(f"usine home: {rel} links outside the prefix ({target})", 3) from None
                 if not target.exists():
                     raise SiteError(f"usine home: {rel} is a dangling link", 3)
-                if fnmatch.fnmatch(target.name, BESSEL_CACHE_PATTERN) or fnmatch.fnmatch(name, BESSEL_CACHE_PATTERN):
+                if is_bessel_cache(target.name) or is_bessel_cache(name):
                     raise SiteError(f"usine home: {rel} resolves to a qi cache of the prefix ({target})", 3)
                 links += 1
             elif path.is_file():
@@ -740,7 +746,7 @@ def usine_home(site: dict, logs: Path) -> dict:
         rel = Path(parent).relative_to(src_inputs)
         (home / "inputs" / rel).mkdir(parents=True, exist_ok=True)
         for name in sorted(names):
-            if fnmatch.fnmatch(name, BESSEL_CACHE_PATTERN):
+            if is_bessel_cache(name):
                 excluded.append((rel / name).as_posix())
                 continue
             os.symlink(Path(parent) / name, home / "inputs" / rel / name)
@@ -758,8 +764,8 @@ def home_environment(env: dict, home: dict) -> dict:
 def home_record(home: dict) -> dict:
     """After the run: the prefix compared with its snapshot, and the qi caches the run wrote in the chunk home."""
     changes = snapshot_changes(home["snapshot"], prefix_snapshot(home["prefix"]))
-    written = sorted(p.relative_to(home["home"]).as_posix() for p in home["inputs"].rglob(BESSEL_CACHE_PATTERN)
-                     if p.is_file() and not p.is_symlink())
+    written = sorted(p.relative_to(home["home"]).as_posix() for p in home["inputs"].rglob("*.dat")
+                     if is_bessel_cache(p.name) and p.is_file() and not p.is_symlink())
     rec = {"home": str(home["home"]), "prefix": str(home["prefix"]), "pre_run_guard": home["guard"],
            "prefix_unchanged": not changes, "prefix_changes": changes[:50], "qi_written_in_home": written}
     # kept beside the home: a failing chunk (exit 5) keeps no result file, so the evidence stays here
@@ -889,6 +895,21 @@ def mode_tool(args, site: dict) -> dict:
             **({"usine_home": home_record(home)} if home is not None else {})}
 
 
+def mergeable(detail: dict) -> dict:
+    """The result of one rerun or live-test chunk in a form batch_campaign.py merge adds across chunks: counts that
+    sum, the largest relative difference (merge rule max_rel_diff=max) and the chunk's full record in a one-item
+    list (rule records=concat); status is kept at the top for the runner's log and taken with rule status=first
+    only when every chunk passed (n_passed equals n_chunks)."""
+    out = {"n_chunks": 1, "n_passed": int(detail.get("status") == "passed"),
+           "n_failed": int(detail.get("status") not in ("passed", "skipped")),
+           "n_skipped": int(detail.get("status") == "skipped"),
+           "n_prefix_unchanged": int(bool(detail.get("usine_home", {}).get("prefix_unchanged", True))),
+           "records": [detail], "status": detail.get("status")}
+    if "max_rel_diff" in detail:
+        out["max_rel_diff"] = detail["max_rel_diff"]
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--site", default=str(SITE_FILE), help="site file (default: crflux-site.json at the worktree top)")
@@ -946,6 +967,8 @@ def main(argv=None) -> int:
         return 0
     if result.get("usine_home") and not result["usine_home"]["prefix_unchanged"]:
         result["status"] = "prefix-changed"  # the shared prefix changed during the run: the chunk fails (exit 5)
+    if args.mode in ("usine-rerun", "live-test"):
+        result = mergeable(result)
     write_result(Path(args.out), result)
     print(json.dumps({"status": result.get("status", "ok"), "out": str(args.out)}))
     if result.get("status") == "prefix-changed":
