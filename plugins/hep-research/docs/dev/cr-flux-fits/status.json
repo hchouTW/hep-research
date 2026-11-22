@@ -164,7 +164,7 @@
        "slurm_job": "7868197",
        "submitted_at": "2026-11-22T23:39Z"
       },
-      "outcome": "Slurm COMPLETED 00:00:34 on hpa-wn18 (adapter status to be read at resumption)"
+      "outcome": "complete: c0000 done, exit 0, 34 s, 621 MB"
      },
      "ENV-r6-live-usine-3-pilot": {
       "label": "APPR-ENV-r6-live-usine-3-pilot",
@@ -174,13 +174,19 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "7868210"
-      }
+      },
+      "outcome": "complete: c0000 done, exit 0, 50 s, 231 MB"
      },
      "ENV-r6-deps-gsl": {
       "label": "APPR-ENV-r6-deps-gsl",
       "agent_id": "a4392209743c66f63",
       "dispatched_at": "2026-11-22T23:35Z",
-      "verdict": "APPROVE"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868216",
+       "submitted_at": "2026-11-22T23:42:59Z"
+      }
      },
      "ENV-r6-deps-cfitsio": {
       "label": "APPR-ENV-r6-deps-cfitsio",
@@ -190,7 +196,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "7868211"
-      }
+      },
+      "outcome": "complete: c0000 done, exit 0, 127 s, 259 MB"
      }
     }
    },
@@ -200,7 +207,8 @@
    "notes": [
     "resumption 1 (2026-11-22): all three pilots failed at module load on hpa-wn05/hpa-wn28; worker to freeze new campaigns; fix attempt 1/3",
     "2026-11-22 22:56Z reopened: escalation 6 answered (B with links); escalation 3 consent applies; worker resumed",
-    "2026-11-22 resumption 6: WAITING_JOBS with 9 frozen requests (run7 at e9dba28e0); 4 independent approvals dispatched in parallel; build-dragon2-3 waits for both deps builds, the 4 full usine campaigns (edr1/edr2 split) wait for their pilots"
+    "2026-11-22 resumption 6: WAITING_JOBS with 9 frozen requests (run7 at e9dba28e0); 4 independent approvals dispatched in parallel; build-dragon2-3 waits for both deps builds, the 4 full usine campaigns (edr1/edr2 split) wait for their pilots",
+    "2026-11-22 23:43Z prefix sw/usine-V3.5/inputs still holds only the one stray qi file after both USINE pilots"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
