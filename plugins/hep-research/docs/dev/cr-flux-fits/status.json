@@ -158,7 +158,12 @@
       "label": "APPR-ENV-r6-usine-rerun-3-pilot",
       "agent_id": "ac1f0ed9d3e2b387c",
       "dispatched_at": "2026-11-22T23:35Z",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868197",
+       "submitted_at": "2026-11-22T23:39Z"
+      }
      },
      "ENV-r6-live-usine-3-pilot": {
       "label": "APPR-ENV-r6-live-usine-3-pilot",
