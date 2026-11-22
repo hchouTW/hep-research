@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 6,
+ "cycle": 7,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -10,14 +10,7 @@
   },
   "jobs_submitted": 7,
   "core_hours": 0.01,
-  "reservations": [
-   {
-    "request": "ENV-r3-build-usine-3",
-    "core_hours": 2,
-    "jobs": 2,
-    "state": "submitted"
-   }
-  ]
+  "reservations": []
  },
  "work_packages": {
   "P0": {
@@ -36,10 +29,10 @@
    ]
   },
   "ENV": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 2,
+   "resumptions": 3,
    "agents": {
     "worker": "a55f06720594c7054",
     "approvers": {
@@ -123,7 +116,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "7866876"
-      }
+      },
+      "outcome": "complete (ok); bin/usine sha256 f34ac962\u2026f70f, no unresolved libraries"
      }
     }
    },
