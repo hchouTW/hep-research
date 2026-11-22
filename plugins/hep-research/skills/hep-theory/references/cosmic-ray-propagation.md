@@ -210,8 +210,8 @@ and is not a propagation code. The tested state is tied to the declared builds a
 another commit or build is a new test.
 
 Solar modulation of provider output. By default a provider does not modulate: it returns interstellar values, and the
-force field belongs to the fit. The fit-side isotopic path of `propagation_fit.py` (force field per isotope before ratios are formed) is the
-documented default but is not implemented, so a fit that needs modulation uses the one declared exception: the USINE
+force field belongs to the fit. The fit-side isotopic path of `propagation_fit.py` (force field per isotope before
+ratios are formed) is the documented default but is not implemented, so a fit that needs modulation uses the one declared exception: the USINE
 provider's `modulation` block (force field per isotope in USINE's own run, one `phi_2011_2016_gv` per data period),
 which passed the conformance gate `tools/provider_registry.py --conformance` against this plugin's force-field tool
 (largest relative deviation 4.3e-5 over 390 nodes, tolerance 1e-3). The DRAGON2 and emulator providers declare no
