@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 13,
+ "cycle": 14,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -29,7 +29,7 @@
    ]
   },
   "ENV": {
-   "state": "blocked",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 5,
@@ -160,7 +160,8 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "resumption 1 (2026-11-22): all three pilots failed at module load on hpa-wn05/hpa-wn28; worker to freeze new campaigns; fix attempt 1/3"
+    "resumption 1 (2026-11-22): all three pilots failed at module load on hpa-wn05/hpa-wn28; worker to freeze new campaigns; fix attempt 1/3",
+    "2026-11-22 22:56Z reopened: escalation 6 answered (B with links); escalation 3 consent applies; worker resumed"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
@@ -175,11 +176,10 @@
    "withdrawn_requests": [
     "ENV-r4-usine-rerun",
     "ENV-r4-live-usine"
-   ],
-   "reason": "§0.7: 2 approver rejections of campaign live-usine (item 4); escalation 6 (consent)"
+   ]
   },
   "F1C": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -187,8 +187,9 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite ENV blocked (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "G2": {
    "state": "dispatched",
@@ -206,7 +207,7 @@
    "dispatched_at": "2026-11-22"
   },
   "G3": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -214,11 +215,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite ENV blocked (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "H1": {
-   "state": "blocked",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -231,16 +233,16 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 report NEEDS_CONSENT; H1-4 independent check dispatched meanwhile (evidence only, no state change)",
-    "2026-11-22 H1-4 independent check PASS: 1,740 cells, 6,566 numbers, 0 differences, 0 hash mismatches, 26 tables re-fetched with equal hashes ($CRFLUX_OUT/h1/h1-4-check/result.json); covers values committed at 1218447a8, not yet any PAMELA values"
+    "2026-11-22 H1-4 independent check PASS: 1,740 cells, 6,566 numbers, 0 differences, 0 hash mismatches, 26 tables re-fetched with equal hashes ($CRFLUX_OUT/h1/h1-4-check/result.json); covers values committed at 1218447a8, not yet any PAMELA values",
+    "2026-11-22 22:56Z reopened: escalations 7 and 8 answered yes; worker resumed"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
    "head": "1218447a8",
-   "report": "$CRFLUX_OUT/h1/report.md",
-   "reason": "worker NEEDS_CONSENT (PAMELA table fetch, escalation 7) and rule-conflict (escalation 8); reopens to verifying when answered"
+   "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -248,11 +250,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite G3 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "H2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -260,11 +263,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite H1 blocked (propagation §0.6; reopens if escalations 7/8 are answered)"
+   "notes": [
+    "2026-11-22 returned to pending (H1 reopened)"
+   ]
   },
   "P1": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -272,11 +276,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite G3 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "F1Cb": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -284,11 +289,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite F1C skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "R1": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -296,11 +302,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite F1C skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "M1": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -308,11 +315,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite G1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "N1": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -320,11 +328,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite G1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "E1": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -332,11 +341,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite G3 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "N2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -344,11 +354,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite N1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "T1": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -356,11 +367,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite G1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "R3": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -368,11 +380,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite E1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "E2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -380,11 +393,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite E1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "P2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -392,11 +406,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite P1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "T2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -404,11 +419,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite T1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "R2": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -416,11 +432,12 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite P2 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "R4": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -428,8 +445,9 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
-   "reason": "prerequisite T2 skipped (propagation §0.6; reopens if escalation 6 is answered)"
+   "notes": [
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+   ]
   },
   "V1": {
    "state": "pending",

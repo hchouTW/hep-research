@@ -296,7 +296,8 @@
     "profiles/experiments/ams-02/evidence/**",
     "profiles/experiments/ams-02/index.md",
     "profiles/experiments/ams-02/profile.json",
-    "profiles/experiments/ams-02/tests/**"
+    "profiles/experiments/ams-02/tests/**",
+    "tests/core/test_evidence_query.py"
    ],
    "acceptance": [
     "H1-1",
@@ -309,7 +310,8 @@
    "fallback": "an item that cannot be transcribed goes to `unresolved_inputs`, listed per downstream WP; a WP whose card needs such an item stops at that step and is escalated (`blocked`; an R track `unavailable`)",
    "physics_review": false,
    "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
-   "note": "the glob datasets/*.json excludes N1's Voyager records voyager1-proton-lis-2016.json and voyager1-helium-lis-2016.json (§0.5; only N1 changes them)"
+   "note": "the glob datasets/*.json excludes N1's Voyager records voyager1-proton-lis-2016.json and voyager1-helium-lis-2016.json (§0.5; only N1 changes them)",
+   "notes": []
   },
   {
    "id": "G1",
