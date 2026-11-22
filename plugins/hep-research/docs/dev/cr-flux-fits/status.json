@@ -185,7 +185,11 @@
       "label": "APPR-ENV-r6-deps-cfitsio",
       "agent_id": "a72237a449c8cad65",
       "dispatched_at": "2026-11-22T23:35Z",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868211"
+      }
      }
     }
    },
