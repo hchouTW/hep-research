@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 1,
+ "cycle": 2,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -10,7 +10,23 @@
   },
   "jobs_submitted": 0,
   "core_hours": 0,
-  "reservations": []
+  "reservations": [
+   {
+    "request": "ENV-r1-probe-pilot",
+    "core_hours": 1,
+    "jobs": 2
+   },
+   {
+    "request": "ENV-r1-build-usine",
+    "core_hours": 1,
+    "jobs": 2
+   },
+   {
+    "request": "ENV-r1-build-dragon2",
+    "core_hours": 1,
+    "jobs": 2
+   }
+  ]
  },
  "work_packages": {
   "P0": {
@@ -29,19 +45,38 @@
    ]
   },
   "ENV": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a55f06720594c7054"
+    "worker": "a55f06720594c7054",
+    "approvers": {
+     "ENV-r1-probe-pilot": {
+      "label": "APPR-ENV-r1-probe-pilot",
+      "agent_id": "a6042e4c51f9453ff",
+      "dispatched_at": "2026-11-22T19:30Z"
+     },
+     "ENV-r1-build-usine": {
+      "label": "APPR-ENV-r1-build-usine",
+      "agent_id": "a7421751cab6a7dd8",
+      "dispatched_at": "2026-11-22T19:30Z"
+     },
+     "ENV-r1-build-dragon2": {
+      "label": "APPR-ENV-r1-build-dragon2",
+      "agent_id": "a30a2d6839e2f8d34",
+      "dispatched_at": "2026-11-22T19:30Z"
+     }
+    }
    },
    "branch": "worktree-crflux-env",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
    "base": "956779871",
-   "dispatched_at": "2026-11-22"
+   "dispatched_at": "2026-11-22",
+   "head": "eabb7868a",
+   "resume_note": "/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out/env/resume.json"
   },
   "F1C": {
    "state": "pending",
