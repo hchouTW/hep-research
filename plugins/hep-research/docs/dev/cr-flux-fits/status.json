@@ -223,7 +223,8 @@
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a472352da2ef774f6"
+    "worker": "a472352da2ef774f6",
+    "h1_4_checker": "af14637b9e52a545e"
    },
    "branch": "worktree-crflux-h1",
    "merge_commit": null,
