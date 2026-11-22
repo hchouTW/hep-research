@@ -26,7 +26,7 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 | Field | Value |
 |---|---|
 | Login node | `slurm-ui-asiop.twgrid.org` (session runs under tmux) |
-| Partition | `edr1-al9_moderate_serial` (2 d max); pilots on `edr1-al9_short_serial` (4 h max) |
+| Partition | `edr1-al9_moderate_serial` or `edr2-al9_moderate_serial` (both 2 d max, 192 CPUs per node; edr2 added 2026-11-22 by the maintainer); pilots on `edr1-al9_short_serial` or `edr2-al9_short_serial` (4 h max). Each campaign config names exactly one of them (`batch_config.py` NAME pattern admits no comma list); a large run set may be split into one campaign per partition, each its own request. Approval item 5 checks the partition is one of these |
 | Account / QoS | `ams` / `normal` |
 | Per-job defaults (pilots) | `time_limit` 01:00:00, `memory_mb` 2000, 1 CPU |
 | Per-job maxima | `time_limit` 48:00:00, `memory_mb` 8000 |
@@ -46,3 +46,4 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 ## Addenda after CP0
 
 - 2026-11-22, maintainer: "make high parallel process in this task". Applied within the plan's fixed limits (§0.7): up to 6 concurrent workers, every independent run set chunked as one campaign (§0.13), D16 `throttle` raised to 300, per-WP shares sized to their campaigns; `max_total_jobs`, `max_core_hours`, D7 budgets and per-job maxima unchanged.
+- 2026-11-22, maintainer: "add edr2-al9_moderate_serial partition too". D16 partition is now either `edr1-al9_moderate_serial` or `edr2-al9_moderate_serial` (pilots on the matching `_short_serial`); one partition per campaign config; `throttle` 300 stays the whole-run total across both.
