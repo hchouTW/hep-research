@@ -308,7 +308,8 @@
    ],
    "fallback": "an item that cannot be transcribed goes to `unresolved_inputs`, listed per downstream WP; a WP whose card needs such an item stops at that step and is escalated (`blocked`; an R track `unavailable`)",
    "physics_review": false,
-   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "note": "the glob datasets/*.json excludes N1's Voyager records voyager1-proton-lis-2016.json and voyager1-helium-lis-2016.json (§0.5; only N1 changes them)"
   },
   {
    "id": "G1",
@@ -547,7 +548,8 @@
    ],
    "fallback": "Voyager data unobtainable: fix one LIS convention and record it (P16); N1-2 then fails as an allowed failure (§0.6), with the verifier citing the evidence that the data are unobtainable, and is reported",
    "physics_review": true,
-   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "files_source": "Voyager record file names derived at P0 (the N1 card names no file)"
   },
   {
    "id": "E1",
@@ -648,8 +650,7 @@
     "tests/skills/hep_statistics/test_modulation_series_fit.py",
     "examples/modulation-series-fit/**",
     "tests/examples/test_modulation_series_fit.py",
-    "skills/hep-statistics/references/time-series-inference.md",
-    "contracts/tool_contracts/modulation_series_fit.json"
+    "skills/hep-statistics/references/time-series-inference.md"
    ],
    "acceptance": [
     "T1-1",
@@ -747,7 +748,6 @@
    "files": [
     "skills/hep-statistics/scripts/propagation_fit.py",
     "tests/skills/hep_statistics/**",
-    "adapters/cr-propagation/adapter.json",
     "adapters/cr-propagation/assets/emulator_*",
     "examples/pbar-dm-search/**",
     "tests/examples/test_pbar_dm_search.py",
@@ -770,7 +770,8 @@
      "capability": "env-dragon2",
      "condition": "P1's report records the DRAGON2 fallback"
     }
-   ]
+   ],
+   "note": "adapter.json is not P2's (§0.5); declaring provider emulator-pbar there is escalation 1 (rule-conflict)"
   },
   {
    "id": "T2",

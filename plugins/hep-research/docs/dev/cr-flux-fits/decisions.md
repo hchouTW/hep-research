@@ -1,6 +1,6 @@
 # cr-flux-fits decision record (CP0)
 
-Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the maintainer, given in the Claude Code session on 2026-11-22. Every agent acts only on this record (§0.2). The plan is r15 (2026-11-14, checked against 0.66.1); the run starts at `origin/main` 3eda9d2a8 (hep-research 0.70.0). The 0.66.1 → 0.70.0 recheck of the [C] items ("Before starting") is recorded in `escalations.md` and in VALIDATION.md CRFLUX-ACCEPTANCE.
+Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the maintainer, given in the Claude Code session on 2026-11-22. Every agent acts only on this record (§0.2). The plan is r15 (2026-11-14, checked against 0.66.1); the run starts at `origin/main` 3eda9d2a8 (hep-research 0.70.0). The 0.66.1 → 0.70.0 recheck of the [C] items ("Before starting") is recorded in VALIDATION.md CRFLUX-ACCEPTANCE (no repo-mismatch; no escalation).
 
 | # | Decision | Answer | Date | Basis |
 |---|---|---|---|---|
