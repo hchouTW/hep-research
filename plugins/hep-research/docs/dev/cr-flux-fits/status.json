@@ -29,10 +29,10 @@
    ]
   },
   "ENV": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 5,
+   "resumptions": 6,
    "agents": {
     "worker": "a55f06720594c7054",
     "approvers": {
@@ -153,6 +153,30 @@
        "chunks": "c0000-c0006"
       },
       "outcome": "failed: all 7 chunks signal 53 after 3 s on hpa-wn09 (edr1-al9_moderate_serial), no logs written; campaign ended, nothing merged"
+     },
+     "ENV-r6-usine-rerun-3-pilot": {
+      "label": "APPR-ENV-r6-usine-rerun-3-pilot",
+      "agent_id": "ac1f0ed9d3e2b387c",
+      "dispatched_at": "2026-11-22T23:35Z",
+      "verdict": "pending"
+     },
+     "ENV-r6-live-usine-3-pilot": {
+      "label": "APPR-ENV-r6-live-usine-3-pilot",
+      "agent_id": "a82831bc9293034a2",
+      "dispatched_at": "2026-11-22T23:35Z",
+      "verdict": "pending"
+     },
+     "ENV-r6-deps-gsl": {
+      "label": "APPR-ENV-r6-deps-gsl",
+      "agent_id": "a4392209743c66f63",
+      "dispatched_at": "2026-11-22T23:35Z",
+      "verdict": "pending"
+     },
+     "ENV-r6-deps-cfitsio": {
+      "label": "APPR-ENV-r6-deps-cfitsio",
+      "agent_id": "a72237a449c8cad65",
+      "dispatched_at": "2026-11-22T23:35Z",
+      "verdict": "pending"
      }
     }
    },
@@ -161,11 +185,12 @@
    "runs_used": 0,
    "notes": [
     "resumption 1 (2026-11-22): all three pilots failed at module load on hpa-wn05/hpa-wn28; worker to freeze new campaigns; fix attempt 1/3",
-    "2026-11-22 22:56Z reopened: escalation 6 answered (B with links); escalation 3 consent applies; worker resumed"
+    "2026-11-22 22:56Z reopened: escalation 6 answered (B with links); escalation 3 consent applies; worker resumed",
+    "2026-11-22 resumption 6: WAITING_JOBS with 9 frozen requests (run7 at e9dba28e0); 4 independent approvals dispatched in parallel; build-dragon2-3 waits for both deps builds, the 4 full usine campaigns (edr1/edr2 split) wait for their pilots"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
-   "head": "7de58925d",
+   "head": "e9dba28e0",
    "resume_note": "/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out/env/resume.json",
    "pending_requests": [
     "ENV-r5-live-usine-2 (full, after live-usine-pilot-2)"
