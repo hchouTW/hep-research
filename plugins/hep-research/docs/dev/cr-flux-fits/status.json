@@ -8,23 +8,26 @@
    "F1C+F1Cb": 0,
    "P2+R2": 0
   },
-  "jobs_submitted": 0,
+  "jobs_submitted": 3,
   "core_hours": 0,
   "reservations": [
    {
     "request": "ENV-r1-probe-pilot",
-    "core_hours": 1,
-    "jobs": 2
+    "core_hours": 2,
+    "jobs": 2,
+    "state": "submitted"
    },
    {
     "request": "ENV-r1-build-usine",
-    "core_hours": 1,
-    "jobs": 2
+    "core_hours": 2,
+    "jobs": 2,
+    "state": "submitted"
    },
    {
     "request": "ENV-r1-build-dragon2",
-    "core_hours": 1,
-    "jobs": 2
+    "core_hours": 2,
+    "jobs": 2,
+    "state": "submitted"
    }
   ]
  },
@@ -55,17 +58,38 @@
      "ENV-r1-probe-pilot": {
       "label": "APPR-ENV-r1-probe-pilot",
       "agent_id": "a6042e4c51f9453ff",
-      "dispatched_at": "2026-11-22T19:30Z"
+      "dispatched_at": "2026-11-22T19:09:18Z",
+      "note": "19:30Z was an orchestrator placeholder, corrected from the task start time",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7866744",
+       "submitted_at": "2026-11-22T19:16Z"
+      }
      },
      "ENV-r1-build-usine": {
       "label": "APPR-ENV-r1-build-usine",
       "agent_id": "a7421751cab6a7dd8",
-      "dispatched_at": "2026-11-22T19:30Z"
+      "dispatched_at": "2026-11-22T19:09:18Z",
+      "note": "19:30Z was an orchestrator placeholder, corrected from the task start time",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7866746",
+       "submitted_at": "2026-11-22T19:16Z"
+      }
      },
      "ENV-r1-build-dragon2": {
       "label": "APPR-ENV-r1-build-dragon2",
       "agent_id": "a30a2d6839e2f8d34",
-      "dispatched_at": "2026-11-22T19:30Z"
+      "dispatched_at": "2026-11-22T19:09:18Z",
+      "note": "19:30Z was an orchestrator placeholder, corrected from the task start time",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7866748",
+       "submitted_at": "2026-11-22T19:16Z"
+      }
      }
     }
    },
