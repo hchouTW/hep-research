@@ -10,7 +10,14 @@
   },
   "jobs_submitted": 6,
   "core_hours": 0.01,
-  "reservations": []
+  "reservations": [
+   {
+    "request": "ENV-r3-build-usine-3",
+    "core_hours": 2,
+    "jobs": 2,
+    "state": "under approval"
+   }
+  ]
  },
  "work_packages": {
   "P0": {
@@ -29,7 +36,7 @@
    ]
   },
   "ENV": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 2,
@@ -107,6 +114,11 @@
        "slurm_job": "7866819"
       },
       "outcome": "complete, missing-dependency gsl/cfitsio (preflight)"
+     },
+     "ENV-r3-build-usine-3": {
+      "label": "APPR-ENV-r3-build-usine-3",
+      "agent_id": "a38752ed5e1a806ed",
+      "dispatched_at": "2026-11-22T19:33:33Z"
      }
     }
    },
