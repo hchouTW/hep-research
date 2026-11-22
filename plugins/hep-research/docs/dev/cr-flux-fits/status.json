@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 3,
+ "cycle": 4,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -8,26 +8,26 @@
    "F1C+F1Cb": 0,
    "P2+R2": 0
   },
-  "jobs_submitted": 3,
+  "jobs_submitted": 6,
   "core_hours": 0.01,
   "reservations": [
    {
     "request": "ENV-r2-probe-pilot-2",
     "core_hours": 2,
     "jobs": 2,
-    "state": "under approval"
+    "state": "submitted"
    },
    {
     "request": "ENV-r2-build-usine-2",
     "core_hours": 2,
     "jobs": 2,
-    "state": "under approval"
+    "state": "submitted"
    },
    {
     "request": "ENV-r2-build-dragon2-2",
     "core_hours": 2,
     "jobs": 2,
-    "state": "under approval"
+    "state": "submitted"
    }
   ]
  },
@@ -97,17 +97,32 @@
      "ENV-r2-probe-pilot-2": {
       "label": "APPR-ENV-r2-probe-pilot-2",
       "agent_id": "a504b146af8c328f0",
-      "dispatched_at": "2026-11-22T19:26:23Z"
+      "dispatched_at": "2026-11-22T19:26:23Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7866815"
+      }
      },
      "ENV-r2-build-usine-2": {
       "label": "APPR-ENV-r2-build-usine-2",
       "agent_id": "a97ccf72cbe53d1d1",
-      "dispatched_at": "2026-11-22T19:26:23Z"
+      "dispatched_at": "2026-11-22T19:26:23Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7866817"
+      }
      },
      "ENV-r2-build-dragon2-2": {
       "label": "APPR-ENV-r2-build-dragon2-2",
       "agent_id": "a653110f1c4dfceee",
-      "dispatched_at": "2026-11-22T19:26:23Z"
+      "dispatched_at": "2026-11-22T19:26:23Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7866819"
+      }
      }
     }
    },
