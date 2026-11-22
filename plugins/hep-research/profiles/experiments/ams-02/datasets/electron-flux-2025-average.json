@@ -1,0 +1,154 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-electron-flux-2025-average",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Electron flux in rigidity, 11-year average (PRL 134, 051002, 2025)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S09",
+   "ams02:C236"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[H2, R2, P2, E1, N2] per-source systematic breakdown: the table gives only the total systematic error; recorded as total, never split by H1 (stop rule)",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:electron-flux-2025-average",
+  "source_evidence_ids": [
+   "ams02:S09"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05",
+   "end": "2022-06",
+   "evidence": "139 Bartels rotations; claims C07, C120, C175-C180"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/antimatter-and-leptons.md",
+   "claims": [
+    "ams02:C120",
+    "ams02:C121"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C236",
+   "source_url": "https://ams02.space/sites/default/files/publication/202402/electron-table-Average.csv",
+   "accessed": "2026-11-22",
+   "sha256": "a366a28178e71532346863d63ba5f6ce9a54959f2f44156ac05c015607f8c18f",
+   "file": "electron-table-Average.csv",
+   "table": "electron time-averaged table (PRL 134, 051002 data page)",
+   "data_page": "https://ams02.space/publications/202402",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest electron flux in rigidity, 11-year average"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": "below 0.5% of the flux up to 41.9 GV",
+   "unit": "relative flux error",
+   "form": "flux error from the absolute rigidity scale (residual misalignment, field map, temperature); the 1/R shift itself is not in C121",
+   "claim": "ams02:C121"
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "electron"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.01, 1.22, 1.46, 1.72, 2.0, 2.31, 2.65, 3.0, 3.36, 3.73, 4.12, 4.54, 5.0, 5.49, 6.0, 6.54, 7.1, 7.69, 8.3, 8.95, 9.62, 10.32, 11.04, 11.8, 12.59, 13.41, 14.25, 15.14, 16.05, 17.0, 17.98, 18.99, 20.04, 21.13, 22.25, 23.42, 24.62, 25.9, 27.25, 28.68, 30.21, 31.82, 33.53, 35.36, 37.31, 39.39, 41.61, 44.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.01,
+    "max": 44.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C120"
+  },
+  "data": {
+   "edges": [1.01, 1.22, 1.46, 1.72, 2.0, 2.31, 2.65, 3.0, 3.36, 3.73, 4.12, 4.54, 5.0, 5.49, 6.0, 6.54, 7.1, 7.69, 8.3, 8.95, 9.62, 10.32, 11.04, 11.8, 12.59, 13.41, 14.25, 15.14, 16.05, 17.0, 17.98, 18.99, 20.04, 21.13, 22.25, 23.42, 24.62, 25.9, 27.25, 28.68, 30.21, 31.82, 33.53, 35.36, 37.31, 39.39, 41.61, 44.0],
+   "values": [18.93, 16.52, 14.02, 11.72, 9.444, 7.623, 6.058, 4.795, 3.814, 3.064, 2.419, 1.904, 1.476, 1.156, 0.9034, 0.7107, 0.5638, 0.4439, 0.3532, 0.2816, 0.2249, 0.1818, 0.1468, 0.1191, 0.09627, 0.07949, 0.06487, 0.05342, 0.04429, 0.03666, 0.03062, 0.02578, 0.02155, 0.01805, 0.01531, 0.01298, 0.01095, 0.009243, 0.007842, 0.006623, 0.005563, 0.004693, 0.003956, 0.003311, 0.002786, 0.002345, 0.00196],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.02, 0.01, 0.01, 0.01, 0.006, 0.005, 0.004, 0.003, 0.002, 0.002, 0.001, 0.001, 0.001, 0.001, 0.0006, 0.0005, 0.0004, 0.0004, 0.0003, 0.0003, 0.0002, 0.0002, 0.0002, 0.0002, 0.00013, 0.00012, 0.0001, 9e-05, 7e-05, 6e-05, 6e-05, 5e-05, 4e-05, 4e-05, 3e-05, 3e-05, 3e-05, 2.3e-05, 2.1e-05, 1.9e-05, 1.7e-05, 1.5e-05, 1.3e-05, 1.2e-05, 1e-05, 9e-06, 8e-06],
+     "correlation": "unknown",
+     "ams02:source_column": "electron_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "systematic_total",
+     "kind": "systematic",
+     "values": [0.46, 0.33, 0.23, 0.17, 0.124, 0.092, 0.07, 0.054, 0.043, 0.034, 0.027, 0.021, 0.017, 0.014, 0.0104, 0.0082, 0.0065, 0.0053, 0.0041, 0.0034, 0.0027, 0.0022, 0.0018, 0.0014, 0.00119, 0.00099, 0.00082, 0.00067, 0.00057, 0.00047, 0.00039, 0.00033, 0.00028, 0.00024, 0.0002, 0.00017, 0.00015, 0.000123, 0.000105, 8.9e-05, 7.4e-05, 6.3e-05, 5.3e-05, 4.5e-05, 3.8e-05, 3.2e-05, 2.7e-05],
+     "correlation": "unknown",
+     "ams02:source_column": "electron_flux_error_systematic",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)",
+     "ams02:note": "the table gives only the total systematic error for this quantity; no per-source breakdown"
+    }
+   ]
+  },
+  "ams02:systematics": {
+   "per_source": [],
+   "total_column": "electron_flux_error_systematic"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}

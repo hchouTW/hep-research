@@ -1,0 +1,192 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-proton-flux-2021-review",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Proton flux 1 GV-1.8 TV (Phys. Rept. 894, 1, 2021)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S01",
+   "ams02:C217"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[N2, E1, T1] data-taking period of this table: the ledger row of the source gives none; read it from the paper before a modulation fit",
+  "[H2] bin-to-bin correlations of every systematic component (P22)",
+  "[R1] the uncorrelated systematic part is identified by elimination (acceptance column), not by a label in the table: R1 states this reading or uses the §R fallback window"
+ ],
+ "extension": {
+  "dataset_id": "ams02:proton-flux-2021-review",
+  "source_evidence_ids": [
+   "ams02:S01"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": "unknown",
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/charged-cosmic-rays.md",
+   "claims": [
+    "ams02:C79",
+    "ams02:C85"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C217",
+   "source_url": "https://ams02.space/sites/default/files/publication/202102/table-5.csv",
+   "accessed": "2026-11-22",
+   "sha256": "0def879f180deed0ab142aa5bf95656a36d16571fecb12679afb455e2a25ee45",
+   "file": "table-5.csv",
+   "table": "Table 5 of the review data page (Phys. Rept. 894)",
+   "data_page": "https://ams02.space/publications/202102",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "R1 reproduction input (the review's proton table, C78)",
+   "latest full-range proton flux"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": 0.034,
+   "unit": "TV^-1",
+   "form": "absolute shift of 1/R (overall accuracy of the rigidity-scale shift, first seven years)",
+   "claim": "ams02:C64"
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "proton"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.0, 1.16, 1.33, 1.51, 1.71, 1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0, 108.0, 116.0, 125.0, 135.0, 147.0, 160.0, 175.0, 192.0, 211.0, 233.0, 259.0, 291.0, 330.0, 379.0, 441.0, 525.0, 643.0, 822.0, 1130.0, 1800.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.0,
+    "max": 1800.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C95"
+  },
+  "data": {
+   "edges": [1.0, 1.16, 1.33, 1.51, 1.71, 1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0, 108.0, 116.0, 125.0, 135.0, 147.0, 160.0, 175.0, 192.0, 211.0, 233.0, 259.0, 291.0, 330.0, 379.0, 441.0, 525.0, 643.0, 822.0, 1130.0, 1800.0],
+   "values": [824.7, 798.6, 760.1, 705.5, 639.8, 567.2, 493.3, 424.8, 361.9, 306.2, 257.1, 214.5, 177.9, 146.5, 119.7, 97.29, 78.83, 63.71, 51.38, 41.39, 33.31, 26.79, 21.55, 17.31, 13.95, 11.32, 9.141, 7.363, 5.929, 4.774, 3.85, 3.11, 2.506, 2.013, 1.628, 1.316, 1.066, 0.8649, 0.7018, 0.5702, 0.4637, 0.3775, 0.3074, 0.2508, 0.2048, 0.1674, 0.1369, 0.1116, 0.09124, 0.07445, 0.06067, 0.04951, 0.04009, 0.03253, 0.02647, 0.02137, 0.01702, 0.01341, 0.01052, 0.008166, 0.006269, 0.00479, 0.003627, 0.002674, 0.001914, 0.001343, 0.0008957, 0.0005752, 0.0003432, 0.0001905, 9.068e-05, 3.26e-05],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.4, 0.3, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.02, 0.01, 0.01, 0.01, 0.01, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.002, 0.002, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0003, 0.0003, 0.0002, 0.0002, 0.0002, 0.0002, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 7e-05, 6e-05, 5e-05, 5e-05, 4e-05, 3e-05, 3e-05, 3e-05, 2e-05, 2e-05, 1e-05, 1.2e-05, 1e-05, 8e-06, 6e-06, 5e-06, 4e-06, 3e-06, 2e-06, 1.4e-06, 9e-07, 6e-07, 2.9e-07, 1.2e-07],
+     "correlation": "unknown",
+     "ams02:source_column": "proton_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "acceptance",
+     "kind": "systematic",
+     "values": [9.1, 8.7, 8.2, 7.6, 6.8, 6.0, 5.2, 4.4, 3.7, 3.1, 2.6, 2.2, 1.8, 1.5, 1.2, 0.94, 0.75, 0.6, 0.48, 0.38, 0.3, 0.23, 0.18, 0.14, 0.11, 0.09, 0.07, 0.054, 0.042, 0.032, 0.026, 0.021, 0.017, 0.013, 0.011, 0.009, 0.007, 0.0057, 0.0046, 0.0038, 0.0031, 0.0025, 0.002, 0.0017, 0.0014, 0.0011, 0.0009, 0.0007, 0.00061, 0.0005, 0.00041, 0.00034, 0.00027, 0.00022, 0.00018, 0.00015, 0.00012, 9e-05, 8e-05, 5.9e-05, 4.6e-05, 3.6e-05, 2.7e-05, 2.1e-05, 1.5e-05, 1.1e-05, 7.5e-06, 5e-06, 3.1e-06, 1.9e-06, 9.6e-07, 3.9e-07],
+     "correlation": "unknown",
+     "ams02:source_column": "proton_flux_error_acceptance",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "unfolding",
+     "kind": "systematic",
+     "values": [8.1, 5.5, 3.7, 2.5, 1.9, 1.6, 1.4, 1.3, 1.2, 1.0, 0.9, 0.8, 0.6, 0.5, 0.4, 0.35, 0.28, 0.23, 0.18, 0.15, 0.12, 0.1, 0.08, 0.06, 0.05, 0.04, 0.035, 0.029, 0.024, 0.02, 0.016, 0.014, 0.011, 0.009, 0.008, 0.006, 0.005, 0.0045, 0.0038, 0.0032, 0.0027, 0.0022, 0.0019, 0.0016, 0.0013, 0.0011, 0.0009, 0.0008, 0.00066, 0.00056, 0.00047, 0.00039, 0.00032, 0.00027, 0.00023, 0.00019, 0.00016, 0.00013, 0.0001, 8.4e-05, 6.8e-05, 5.5e-05, 4.4e-05, 3.5e-05, 2.7e-05, 2.1e-05, 1.57e-05, 1.13e-05, 7.5e-06, 4.6e-06, 2.36e-06, 9.1e-07],
+     "correlation": "unknown",
+     "ams02:source_column": "proton_flux_error_unfolding",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "rigidity_scale",
+     "kind": "systematic",
+     "values": [3.0, 1.8, 1.0, 0.5, 0.1, 0.2, 0.4, 0.5, 0.5, 0.5, 0.5, 0.5, 0.4, 0.4, 0.3, 0.27, 0.23, 0.19, 0.16, 0.14, 0.11, 0.09, 0.08, 0.06, 0.05, 0.04, 0.035, 0.029, 0.024, 0.019, 0.016, 0.013, 0.011, 0.009, 0.007, 0.006, 0.005, 0.0038, 0.0031, 0.0026, 0.0021, 0.0017, 0.0014, 0.0012, 0.001, 0.0008, 0.0007, 0.0005, 0.00045, 0.00037, 0.00031, 0.00026, 0.00021, 0.00018, 0.00015, 0.00013, 0.00011, 9e-05, 7e-05, 5.9e-05, 4.7e-05, 3.8e-05, 3.1e-05, 2.5e-05, 1.9e-05, 1.5e-05, 1.14e-05, 8.3e-06, 5.8e-06, 3.9e-06, 2.41e-06, 1.27e-06],
+     "correlation": "unknown",
+     "ams02:source_column": "proton_flux_error_rigidity_scale",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    }
+   ]
+  },
+  "ams02:systematic_total": {
+   "source_column": "proton_flux_error_systematic_total",
+   "values": [12.5, 10.5, 9.0, 8.0, 7.1, 6.2, 5.4, 4.6, 4.0, 3.3, 2.8, 2.3, 1.9, 1.6, 1.3, 1.04, 0.84, 0.67, 0.54, 0.43, 0.34, 0.27, 0.21, 0.17, 0.14, 0.11, 0.086, 0.068, 0.054, 0.042, 0.034, 0.028, 0.023, 0.018, 0.015, 0.012, 0.01, 0.0082, 0.0068, 0.0056, 0.0046, 0.0038, 0.0031, 0.0026, 0.0021, 0.0018, 0.0015, 0.0012, 0.00101, 0.00084, 0.00069, 0.00058, 0.00048, 0.00039, 0.00033, 0.00027, 0.00022, 0.00018, 0.00015, 0.000118, 9.5e-05, 7.6e-05, 6.1e-05, 4.8e-05, 3.7e-05, 2.8e-05, 2.08e-05, 1.49e-05, 1e-05, 6.3e-06, 3.51e-06, 1.6e-06],
+   "note": "total systematic error as tabulated; the per-source components above combine to it in quadrature within the rounding shown in max_relative_difference",
+   "max_relative_difference": 0.066
+  },
+  "ams02:systematics": {
+   "per_source": [
+    "acceptance",
+    "unfolding",
+    "rigidity_scale"
+   ],
+   "total_column": "proton_flux_error_systematic_total"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  },
+  "ams02:r1_uncorrelated_part": {
+   "statement": "C79: the review's (fit) error = statistical plus uncorrelated systematic errors; (sys) = rigidity resolution function and unfolding plus absolute rigidity scale, with bin-to-bin correlations",
+   "columns": {
+    "statistical": "statistical",
+    "correlated_per_C79": [
+     "unfolding",
+     "rigidity_scale"
+    ],
+    "remaining": [
+     "acceptance"
+    ]
+   },
+   "reading": "[I] by elimination the acceptance column is the uncorrelated systematic part of C79; the table does not label it so. The quadrature check of acceptance, unfolding and rigidity_scale against the total is in ams02:systematic_total",
+   "claim": "ams02:C79"
+  }
+ }
+}

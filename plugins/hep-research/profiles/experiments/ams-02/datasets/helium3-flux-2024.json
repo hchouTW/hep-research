@@ -1,0 +1,148 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-helium3-flux-2024",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: 3He flux 1.9-21 GV (PRL 132, 261001, 2024)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S13",
+   "ams02:C232"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[H2, R2, P2, E1, N2] per-source systematic breakdown: the table gives only the total systematic error; recorded as total, never split by H1 (stop rule)",
+  "[H1 recheck] bin semantics 'bin-averaged' is inferred from the AMS flux definition of the sibling papers; the formula of this paper is not in the ledger",
+  "[N2, E1] absolute rigidity- or energy-scale width for this table: not in the ledger; the per-bin rigidity-scale column (where tabulated) gives its effect on the flux",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:helium3-flux-2024",
+  "source_evidence_ids": [
+   "ams02:S13"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05",
+   "end": "2021-04",
+   "evidence": "claims C10, C27"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/nuclei-and-isotopes.md",
+   "claims": [
+    "ams02:C27"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C232",
+   "source_url": "https://ams02.space/sites/default/files/publication/202401/table-s102.csv",
+   "accessed": "2026-11-22",
+   "sha256": "0b4b101c39bafb3313bfaa1f59f8b062a46806e1cc8160a718457297ac2a40de",
+   "file": "table-s102.csv",
+   "table": "Supplemental Table S102 (PRL 132, 261001)",
+   "data_page": "https://ams02.space/publications/202401",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest 3He flux (time-averaged)"
+  ],
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "helium-3"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.92,
+    "max": 21.1,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "[I] AMS flux definition N/(A T dR) per bin (C49, C95, C120); not read for this paper in the ledger"
+  },
+  "data": {
+   "edges": [1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1],
+   "values": [10.45, 9.897, 8.891, 7.714, 6.436, 5.35, 4.42, 3.635, 2.974, 2.381, 1.895, 1.537, 1.245, 0.9939, 0.794, 0.6293, 0.4998, 0.3949, 0.3114, 0.2485, 0.1997, 0.1594, 0.1271, 0.1015, 0.08073, 0.0645],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.03, 0.023, 0.021, 0.021, 0.022, 0.024, 0.023, 0.021, 0.015, 0.008, 0.004, 0.003, 0.002, 0.0016, 0.0013, 0.0011, 0.0009, 0.0008, 0.0007, 0.0006, 0.0005, 0.0004, 0.0004, 0.0003, 0.00026, 0.00023],
+     "correlation": "unknown",
+     "ams02:source_column": "3He_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "systematic_total",
+     "kind": "systematic",
+     "values": [0.14, 0.137, 0.178, 0.174, 0.164, 0.142, 0.118, 0.096, 0.075, 0.055, 0.034, 0.024, 0.019, 0.0169, 0.0153, 0.013, 0.0107, 0.0085, 0.0066, 0.0052, 0.0042, 0.0035, 0.0029, 0.0023, 0.00227, 0.00208],
+     "correlation": "unknown",
+     "ams02:source_column": "3He_flux_error_systematic",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)",
+     "ams02:note": "the table gives only the total systematic error for this quantity; no per-source breakdown"
+    }
+   ]
+  },
+  "ams02:systematics": {
+   "per_source": [],
+   "total_column": "3He_flux_error_systematic"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}
