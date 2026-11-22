@@ -192,19 +192,24 @@
    ]
   },
   "G2": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a4e3441e01641a770"
+    "worker": "a4e3441e01641a770",
+    "verifier": "a9ba4509380f824a1"
    },
    "branch": "worktree-crflux-g2",
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
+   "notes": [
+    "2026-11-22 23:07Z worker DONE; verifier dispatched (worktree crflux-g2-verify)"
+   ],
    "base": "956779871",
-   "dispatched_at": "2026-11-22"
+   "dispatched_at": "2026-11-22",
+   "head": "faac98f9f",
+   "report": "$CRFLUX_OUT/g2/report.md"
   },
   "G3": {
    "state": "pending",
