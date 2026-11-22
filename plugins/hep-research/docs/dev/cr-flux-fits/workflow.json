@@ -4,7 +4,10 @@
  "baseline": {
   "plan_checked_against": "0.66.1",
   "plugin": "0.70.0",
-  "main": "3eda9d2a8"
+  "main": "3eda9d2a8",
+  "contracts": "3.28.0",
+  "core": "1.16.0",
+  "adapter_cr_propagation": "0.3.0"
  },
  "provenance": "Written by the orchestrator at P0 on 2026-11-22 from cr-flux-fits-plan.md (r15) §0.3/§0.4; 'derived' in a source field marks a value the plan does not state.",
  "documents": {
@@ -88,9 +91,10 @@
   "tests/skills/test_cli_robustness.py",
   "docs/reference-inventory.json",
   "docs/reference-inventory.md",
-  "docs/capability-matrix.md"
+  "docs/capability-matrix.md",
+  ".gitattributes"
  ],
- "common_files_source": "r3 common_files plus docs/capability-matrix.md (§0.3 step 3)",
+ "common_files_source": "r3 common_files plus docs/capability-matrix.md (§0.3 step 3); .gitattributes added at P0 (derived): since 0.68.0 tests/ is export-ignored and tools/check_packaging.py fails when a shipped reference into tests/ does not resolve, so any WP adding a cited test or fixture must add its -export-ignore line (0.66.1->0.70.0 recheck, VALIDATION.md CRFLUX-ACCEPTANCE)",
  "work_packages": [
   {
    "id": "P0",
