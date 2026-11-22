@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 10,
+ "cycle": 11,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -16,12 +16,6 @@
     "core_hours": 2,
     "jobs": 2,
     "state": "under approval"
-   },
-   {
-    "request": "ENV-r5-usine-rerun-2",
-    "core_hours": 14,
-    "jobs": 14,
-    "state": "submitted"
    }
   ]
  },
@@ -42,10 +36,10 @@
    ]
   },
   "ENV": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 4,
+   "resumptions": 5,
    "agents": {
     "worker": "a55f06720594c7054",
     "approvers": {
@@ -163,7 +157,8 @@
        "submission_id": "s001",
        "slurm_job": "7867000",
        "chunks": "c0000-c0006"
-      }
+      },
+      "outcome": "failed: all 7 chunks signal 53 after 3 s on hpa-wn09 (edr1-al9_moderate_serial), no logs written; campaign ended, nothing merged"
      }
     }
    },
