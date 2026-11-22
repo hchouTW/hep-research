@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 12,
+ "cycle": 13,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -25,7 +25,7 @@
    "merge_commit": "2064d393e",
    "runs_used": 0,
    "notes": [
-    "verifier REWORK round 1 (P2 adapter.json, T1 contracts scope), then PASS at 2064d393e; P0 commits on integration, no merge (\u00a70.3 step 7)"
+    "verifier REWORK round 1 (P2 adapter.json, T1 contracts scope), then PASS at 2064d393e; P0 commits on integration, no merge (§0.3 step 7)"
    ]
   },
   "ENV": {
@@ -117,7 +117,7 @@
        "submission_id": "s001",
        "slurm_job": "7866876"
       },
-      "outcome": "complete (ok); bin/usine sha256 f34ac962\u2026f70f, no unresolved libraries"
+      "outcome": "complete (ok); bin/usine sha256 f34ac962…f70f, no unresolved libraries"
      },
      "ENV-r4-usine-rerun-pilot": {
       "label": "APPR-ENV-r4-usine-rerun-pilot",
@@ -176,7 +176,7 @@
     "ENV-r4-usine-rerun",
     "ENV-r4-live-usine"
    ],
-   "reason": "\u00a70.7: 2 approver rejections of campaign live-usine (item 4); escalation 6 (consent)"
+   "reason": "§0.7: 2 approver rejections of campaign live-usine (item 4); escalation 6 (consent)"
   },
   "F1C": {
    "state": "skipped",
@@ -188,7 +188,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite ENV blocked (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite ENV blocked (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "G2": {
    "state": "dispatched",
@@ -215,10 +215,10 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite ENV blocked (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite ENV blocked (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "H1": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -228,9 +228,14 @@
    "branch": "worktree-crflux-h1",
    "merge_commit": null,
    "runs_used": 0,
-   "notes": [],
+   "notes": [
+    "2026-11-22 report NEEDS_CONSENT; H1-4 independent check dispatched meanwhile (evidence only, no state change)"
+   ],
    "base": "956779871",
-   "dispatched_at": "2026-11-22"
+   "dispatched_at": "2026-11-22",
+   "head": "1218447a8",
+   "report": "$CRFLUX_OUT/h1/report.md",
+   "reason": "worker NEEDS_CONSENT (PAMELA table fetch, escalation 7) and rule-conflict (escalation 8); reopens to verifying when answered"
   },
   "G1": {
    "state": "skipped",
@@ -242,10 +247,10 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite G3 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite G3 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "H2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -253,7 +258,8 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": []
+   "notes": [],
+   "reason": "prerequisite H1 blocked (propagation §0.6; reopens if escalations 7/8 are answered)"
   },
   "P1": {
    "state": "skipped",
@@ -265,7 +271,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite G3 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite G3 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "F1Cb": {
    "state": "skipped",
@@ -277,7 +283,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite F1C skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite F1C skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "R1": {
    "state": "unavailable",
@@ -289,7 +295,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite F1C skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite F1C skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "M1": {
    "state": "skipped",
@@ -301,7 +307,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite G1 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite G1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "N1": {
    "state": "skipped",
@@ -313,7 +319,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite G1 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite G1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "E1": {
    "state": "skipped",
@@ -325,7 +331,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite G3 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite G3 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "N2": {
    "state": "skipped",
@@ -337,7 +343,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite N1 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite N1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "T1": {
    "state": "skipped",
@@ -349,7 +355,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite G1 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite G1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "R3": {
    "state": "unavailable",
@@ -361,7 +367,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite E1 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite E1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "E2": {
    "state": "skipped",
@@ -373,7 +379,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite E1 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite E1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "P2": {
    "state": "skipped",
@@ -385,7 +391,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite P1 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite P1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "T2": {
    "state": "skipped",
@@ -397,7 +403,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite T1 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite T1 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "R2": {
    "state": "unavailable",
@@ -409,7 +415,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite P2 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite P2 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "R4": {
    "state": "unavailable",
@@ -421,7 +427,7 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [],
-   "reason": "prerequisite T2 skipped (propagation \u00a70.6; reopens if escalation 6 is answered)"
+   "reason": "prerequisite T2 skipped (propagation §0.6; reopens if escalation 6 is answered)"
   },
   "V1": {
    "state": "pending",
