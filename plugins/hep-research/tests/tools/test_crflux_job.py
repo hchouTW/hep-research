@@ -43,16 +43,20 @@ class Site:
         self.binary = self.src / "bin" / "usine"
         self.binary.write_text("#!/bin/sh\nexit 1\n")
         self.init = self.root / "modules.sh"
-        self.init.write_text('module() { if [ "$1" = load ]; then shift; for m in "$@"; do\n'
+        self.init.write_text('export MODULEPATH=/lmod/default\n'
+                             'module() { if [ "$1" = load ]; then shift; for m in "$@"; do\n'
+                             '  [ "$MODULEPATH" = /lmod/default ] && { echo "not in MODULEPATH: $m" >&2; return 1; }\n'
                              '  [ "$m" = broken/1 ] && { echo "no module $m" >&2; return 1; }\n'
                              '  export CRFLUX_FAKE_MODULES="${CRFLUX_FAKE_MODULES:+$CRFLUX_FAKE_MODULES:}$m"; done;\n'
-                             '  else echo "Currently Loaded: $CRFLUX_FAKE_MODULES" >&2; fi; }\n')
+                             '  elif [ "$1" = list ]; then echo "Currently Loaded: $CRFLUX_FAKE_MODULES" >&2;\n'
+                             '  else echo "module $*: MODULEPATH=$MODULEPATH"; fi; }\n')
         self.chunk = self.root / "outputs" / "c0000"
         (self.chunk / ".run-x").mkdir(parents=True)
         self.out = self.chunk / ".run-x" / "out.json"
         self.path = self.root / "crflux-site.json"
         self.doc = {"format": "crflux-site/1",
-                    "modules": {"init": str(self.init), "load": ["gcc/13.1.0", "root/v6.40.02"]},
+                    "modules": {"init": str(self.init), "modulepath": [str(self.root / "modulefiles")],
+                                "load": ["gcc/13.1.0", "root/v6.40.02"]},
                     "codes": {"usine": {"source": str(self.src), "prefix": str(self.src), "commit": COMMIT,
                                         "binary": str(self.binary), "sha256": sha(self.binary)}},
                     "variables": {"HEP_USINE_BIN": str(self.binary), "HEP_USINE_DATA": str(self.src)},
@@ -95,8 +99,10 @@ class SiteFileTests(unittest.TestCase):
     def test_invalid_site_files_are_refused_with_exit_2(self):
         bad = [{"format": "other"}, {"extra": 1}, {"variables": {"HEP_USINE_BIN": "relative/usine"}},
                {"variables": {"HEP_OTHER": "/x"}}, {"live_tests": {"HEP_USINE_LIVE_TEST": "yes"}},
-               {"modules": {"init": "/x/../y", "load": ["gcc/13.1.0"]}},
-               {"modules": {"init": "/x", "load": ["gcc 13; rm"]}},
+               {"modules": {"init": "/x/../y", "modulepath": ["/m"], "load": ["gcc/13.1.0"]}},
+               {"modules": {"init": "/x", "modulepath": ["/m"], "load": ["gcc 13; rm"]}},
+               {"modules": {"init": "/x", "load": ["gcc/13.1.0"]}},
+               {"modules": {"init": "/x", "modulepath": ["/a:/b"], "load": ["gcc/13.1.0"]}},
                {"codes": {"usine": {"source": "/a", "prefix": "/a", "commit": "fb53006d", "binary": "/a/b", "sha256": None}}}]
         original = json.loads(self.s.path.read_text())
         for change in bad:
@@ -135,11 +141,12 @@ class ModuleAndProbeTests(unittest.TestCase):
     def test_modules_load_in_a_clean_shell(self):
         env, log = crflux_job.module_environment(crflux_job.load_site(self.s.path), crflux_job.base_environment())
         self.assertEqual(env["CRFLUX_FAKE_MODULES"], "gcc/13.1.0:root/v6.40.02")
+        self.assertEqual(env["MODULEPATH"], str(self.s.root / "modulefiles"))
         self.assertIn("Currently Loaded", log)
         self.assertNotIn("CRFLUX_NOT_PASSED", env)
 
     def test_a_module_that_does_not_load_stops_the_job(self):
-        self.s.write(modules={"init": str(self.s.init), "load": ["broken/1"]})
+        self.s.write(modules={"init": str(self.s.init), "modulepath": ["/m"], "load": ["broken/1"]})
         with self.assertRaises(crflux_job.SiteError) as ctx:
             crflux_job.module_environment(crflux_job.load_site(self.s.path), crflux_job.base_environment())
         self.assertEqual(ctx.exception.code, 3)
@@ -154,6 +161,17 @@ class ModuleAndProbeTests(unittest.TestCase):
         self.assertTrue(res["node"]["shared_fs"]["plugin_root_visible"])
         self.assertEqual(res["node"]["outbound_tcp"], {})
         self.assertIn("fitsio.h", res["node"]["dependencies"]["headers"])
+        self.assertEqual(res["node"]["modules"]["status"], "loaded")
+        self.assertIn("MODULEPATH after init: /lmod/default", res["node"]["modules"]["diagnostics"]["output"])
+
+    def test_probe_records_a_failed_module_load_and_goes_on(self):
+        self.s.write(modules={"init": str(self.s.init), "modulepath": [str(self.s.root)], "load": ["broken/1"]})
+        with mock.patch.object(crflux_job, "CLONE_HOSTS", ()):
+            code, rep = inproc("--site", self.s.path, "probe", "--start", 0, "--stop", 10, "--seed", 1, "--out", self.s.out)
+        self.assertEqual(code, 0, rep)
+        res = json.loads(self.s.out.read_text())
+        self.assertEqual((res["n"], res["node"]["modules"]["status"]), (10, "failed"))
+        self.assertIn("module spider broken/1", res["node"]["modules"]["diagnostics"]["output"])
 
 
 class BuildTests(unittest.TestCase):

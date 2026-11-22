@@ -36,11 +36,14 @@ above 3 passes its code on (the chunk fails and the campaign's attempt rules app
 
 Site file (format crflux-site/1):
   {"format": "crflux-site/1",
-   "modules": {"init": "<absolute shell file defining 'module'>", "load": ["gcc/13.1.0", "root/v6.40.02"]},
+   "modules": {"init": "<absolute shell file defining 'module'>", "modulepath": ["<absolute modulefile folder>", ...],
+               "load": ["gcc/13.1.0", "root/v6.40.02"]},
    "codes": {"usine": {"source", "prefix", "commit", "binary", "sha256"}, "dragon2": {...}, "usine-patched": {...}},
    "variables": {"HEP_USINE_BIN", "HEP_USINE_DATA", "HEP_DRAGON2_BIN", "HEP_DRAGON2_DATA"} (those known),
    "live_tests": {"HEP_USINE_LIVE_TEST": "0" | "1", "HEP_DRAGON2_LIVE_TEST": "0" | "1"}}
-  Paths are absolute without '..'; sha256 is null only before the code is built (a build of that code may run, any
+  MODULEPATH is set to exactly modules.modulepath after sourcing modules.init (a batch job's shell does not run the
+  login profile that sets the site's MODULEPATH, so the init file alone leaves Lmod's defaults). Paths are absolute
+  without '..'; sha256 is null only before the code is built (a build of that code may run, any
   run of it is refused). Standard library only.
 The file has no '#!' line: an execution bundle refuses a '#!' line with arguments such as '/usr/bin/env python3'
 (core/partition/bundle.py), and a job names its interpreter by absolute path in the command.
@@ -147,10 +150,16 @@ def load_site(path: Path) -> dict:
     if extra:
         raise SiteError(f"site file: unknown keys {sorted(extra)}")
     mods = site.get("modules") or {}
-    if not isinstance(mods, dict) or set(mods) - {"init", "load"}:
-        raise SiteError("modules: an object with 'init' and 'load'")
+    if not isinstance(mods, dict) or set(mods) - {"init", "modulepath", "load"}:
+        raise SiteError("modules: an object with 'init', 'modulepath' and 'load'")
     if mods.get("load"):
         _abs(mods.get("init"), "modules.init")
+        if not isinstance(mods.get("modulepath"), list) or not mods["modulepath"]:
+            raise SiteError("modules.modulepath: a non-empty list of modulefile folders")
+        for i, folder in enumerate(mods["modulepath"]):
+            if ":" in str(folder):
+                raise SiteError(f"modules.modulepath[{i}]: one folder per entry, no ':'")
+            _abs(folder, f"modules.modulepath[{i}]")
         if not isinstance(mods["load"], list) or not all(isinstance(m, str) and MODULE.match(m) for m in mods["load"]):
             raise SiteError("modules.load: a list of module names")
     codes = site.get("codes") or {}
@@ -201,8 +210,10 @@ def module_environment(site: dict, base: dict) -> tuple[dict, str]:
     mods = site.get("modules") or {}
     if not mods.get("load"):
         return dict(base), ""
-    script = '. "$1" >/dev/null 2>&1 || exit 97; shift; module load "$@" 1>&2 || exit 98; module list 1>&2; env -0'
-    proc = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", script, "crflux", mods["init"], *mods["load"]],
+    script = ('. "$1" >/dev/null 2>&1 || exit 97; export MODULEPATH="$2"; shift 2; module load "$@" 1>&2 || exit 98; '
+              'module list 1>&2; env -0')
+    proc = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", script, "crflux", mods["init"],
+                           ":".join(mods["modulepath"]), *mods["load"]],
                           env=base, capture_output=True, timeout=300)
     log = proc.stderr.decode("utf-8", "replace")
     if proc.returncode != 0:
@@ -216,6 +227,25 @@ def module_environment(site: dict, base: dict) -> tuple[dict, str]:
                 continue
             env[key] = v.decode("utf-8", "replace")
     return env, log
+
+
+def module_diagnostics(site: dict, base: dict) -> dict:
+    """What the node's module system offers: MODULEPATH after the init file alone and as set, 'module -t avail' and
+    'module spider' of each listed module (records only; nothing is loaded into the job)."""
+    mods = site.get("modules") or {}
+    if not mods.get("load"):
+        return {}
+    script = ('. "$1" >/dev/null 2>&1 || { echo "init failed"; exit 97; }; echo "MODULEPATH after init: $MODULEPATH"; '
+              'export MODULEPATH="$2"; echo "MODULEPATH set: $MODULEPATH"; shift 2; echo "--- module -t avail"; '
+              'module -t avail 2>&1 | head -200; for m in "$@"; do echo "--- module spider $m"; module spider "$m" 2>&1 '
+              '| head -40; done')
+    try:
+        proc = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", script, "crflux", mods["init"],
+                               ":".join(mods["modulepath"]), *mods["load"]], env=base, capture_output=True, text=True,
+                              timeout=300)
+        return {"exit_status": proc.returncode, "output": (proc.stdout + proc.stderr)[-12000:]}
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"exit_status": None, "output": f"{type(exc).__name__}: {exc}"}
 
 
 def base_environment() -> dict:
@@ -360,7 +390,12 @@ def root_unresolved(env: dict, libs=("libCore.so", "libMathMore.so", "libMinuit2
 
 def mode_probe(args, site: dict) -> dict:
     start, stop, seed = int(args.start), int(args.stop), int(args.seed)
-    env, modlog = job_environment(site)
+    diagnostics = module_diagnostics(site, base_environment())
+    try:
+        env, modlog = job_environment(site)
+        module_status = "loaded"
+    except SiteError as exc:  # the probe records a failed load and goes on, so the node's facts still arrive
+        env, modlog, module_status = base_environment(), str(exc), "failed"
     reach = {}
     for host, port in CLONE_HOSTS:
         try:
@@ -378,7 +413,9 @@ def mode_probe(args, site: dict) -> dict:
                       "plugin_root_visible": (PLUGIN / ".claude-plugin" / "plugin.json").is_file(),
                       "prefixes_visible": {n: Path(c["prefix"]).is_dir() for n, c in (site.get("codes") or {}).items()},
                       "sources_visible": {n: Path(c["source"]).is_dir() for n, c in (site.get("codes") or {}).items()}},
-        "modules": {"load": (site.get("modules") or {}).get("load"), "log": modlog[-1500:]},
+        "modules": {"load": (site.get("modules") or {}).get("load"),
+                    "modulepath": (site.get("modules") or {}).get("modulepath"), "status": module_status,
+                    "log": modlog[-1500:], "diagnostics": diagnostics},
         "root_unresolved": root_unresolved(env),
         "dependencies": dependency_facts(env),
         "tmp_git": Path("/tmp/.git").exists(),
