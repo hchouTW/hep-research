@@ -202,6 +202,11 @@ class BuildTests(unittest.TestCase):
                          "args:--libs --version\n")
 
 
+class BundleFitTests(unittest.TestCase):
+    def test_no_shebang_so_an_execution_bundle_accepts_the_entry(self):
+        self.assertFalse(TOOL.read_bytes().startswith(b"#!"))
+
+
 class CaseListTests(unittest.TestCase):
     def test_live_cases_name_existing_tests_of_the_live_classes(self):
         for target, classes in crflux_job.LIVE_CLASSES.items():

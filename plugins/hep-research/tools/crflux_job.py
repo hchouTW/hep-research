@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Job entry of the cr-flux-fits campaign (plan section 0.4 step 2): the one way a Slurm job reaches USINE or DRAGON2.
 
 A batch job starts with a minimal environment (--export=NONE) and an execution bundle refuses absolute paths outside
@@ -43,6 +42,8 @@ Site file (format crflux-site/1):
    "live_tests": {"HEP_USINE_LIVE_TEST": "0" | "1", "HEP_DRAGON2_LIVE_TEST": "0" | "1"}}
   Paths are absolute without '..'; sha256 is null only before the code is built (a build of that code may run, any
   run of it is refused). Standard library only.
+The file has no '#!' line: an execution bundle refuses a '#!' line with arguments such as '/usr/bin/env python3'
+(core/partition/bundle.py), and a job names its interpreter by absolute path in the command.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
