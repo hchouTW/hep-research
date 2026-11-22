@@ -10209,7 +10209,8 @@ WP G2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 | ALL-5 `check_layering.py`, `workflow_check.py diff --work-package G2 --base 956779871` | pass, ok | |
 | `check_wiring.py`, `skill_scripts.py --check`, `reference_inventory.py --check` | pass | |
 | ALL-3 `run_all_checks.py` (full, `--jobs 4`) | fail at 3cdb89bab: skill_scripts (fixed in 71e2cdaa6), 3 test modules timed out at 600 s on the shared login node, `ams_optional` timed out at 1200 s, `packaging_scan` | `$CRFLUX_OUT/g2/checks/` |
-| ALL-3 rerun at final text: `--part static` | 31 pass, 1 fail: `packaging_scan` finds "git@github.com" in `docs/dev/cr-flux-fits/decisions.md`, which G2 does not change (identical on the base; orchestrator file) | `$CRFLUX_OUT/g2/static/` |
+| ALL-3 `--part static` at df99ce1a4 (before this section was added) | 31 pass, 1 fail: `packaging_scan` finds an email-rule string in `docs/dev/cr-flux-fits/decisions.md`, which G2 does not change (fails identically on the base; orchestrator file) | `$CRFLUX_OUT/g2/static/` |
+| ALL-3 `--part static` at the rework HEAD | result recorded in the following commit | `$CRFLUX_OUT/g2/checks/static-final/` |
 | ALL-3 timed-out modules rerun alone at df99ce1a4 | test_photon_likelihood_topology OK (671 s), test_unbinned_fit OK (465 s), test_simcal_vmodel_infer OK (1547 s) | `$CRFLUX_OUT/g2/reruns/` |
 | ALL-3 `--part ams-optional --module-timeout 3600` at df99ce1a4 | fail only by tests.core.test_simcal_vmodel_infer timing out at 1800 s inside the copy (it needs 1547 s alone on this node); `rule_registry.py impact` of G2's paths names none of the timed-out modules, and G2 changes no code they import | `$CRFLUX_OUT/g2/amsopt/` |
 | `check_relocation.py` | same failures as the full run (skill_scripts, the 3 timeouts, ams_optional, packaging_scan) | `$CRFLUX_OUT/g2/reloc/` |
