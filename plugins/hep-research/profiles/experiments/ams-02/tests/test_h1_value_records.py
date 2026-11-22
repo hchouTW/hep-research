@@ -223,7 +223,8 @@ class ReproductionTargetTests(unittest.TestCase):
         for cid in doc["provenance"]["evidence_ids"]:
             if ":C" in cid:
                 self.assertEqual(CLAIMS[cid]["support_kind"], "third_party_context")
-        self.assertTrue(any("NEEDS_CONSENT" in u for u in doc["unresolved_inputs"]))
+        self.assertTrue(any("PAMELA antiproton table" in u and "not transcribed" in u for u in doc["unresolved_inputs"]))
+        self.assertEqual(ext["ams02:table_fetch"]["accessed"], "2026-11-22")
 
 
 class SizeTests(unittest.TestCase):

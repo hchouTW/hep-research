@@ -2246,7 +2246,7 @@
     "supersedes": [],
     "superseded_by": [],
     "supersession_note": null,
-    "notes": "No arXiv version in INSPIRE; the publisher page (Springer, subscription) is outside the D4 read list, so the table was not read",
+    "notes": "No arXiv version in INSPIRE. The one consented fetch of the publisher PDF (escalation 7, 2026-11-22) returned a JavaScript client challenge, so the table was not read",
     "verification_limitations": "Abstract only: the antiproton table (bins, values, errors) was not read; no values are transcribed",
     "formal_status": "other-experiment"
   },
