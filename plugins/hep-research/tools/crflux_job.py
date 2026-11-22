@@ -1,0 +1,693 @@
+#!/usr/bin/env python3
+"""Job entry of the cr-flux-fits campaign (plan section 0.4 step 2): the one way a Slurm job reaches USINE or DRAGON2.
+
+A batch job starts with a minimal environment (--export=NONE) and an execution bundle refuses absolute paths outside
+it, so every job of the campaign runs this file from its run worktree. It reads the site file `crflux-site.json` at
+the top of that worktree (written by the worker into each run worktree, never committed), checks the sha256 of every
+binary the file records, loads the site modules the file lists (the campaign's env-lock), sets the HEP_* variables
+and the live-test switches, and runs what its words name:
+
+  crflux_job.py probe --start A --stop B --seed S --out OUT
+      synthetic toy of the batch-schedulers example (n, sum, seed_sum over [A, B)) plus the node's facts: host, Slurm
+      variables, the site file seen from the node (shared file system), module load, ROOT's unresolved libraries,
+      build tools and GSL/CFITSIO found, a TCP reachability test of the clone hosts; runs no external code
+  crflux_job.py build usine|dragon2|usine-patched --out OUT
+      the recorded build steps of the code (r3 records tests/adapters/fixtures/cr_propagation/env/
+      usine-build.computational-run.json and dragon2-build.computational-run.json) on the source and into the prefix
+      the site file names; a missing dependency is reported before any step runs
+  crflux_job.py usine-rerun --run NAME|INDEX --out OUT
+      reruns r3's recorded USINE run NAME, or RERUN_RUNS[INDEX] (tests/adapters/fixtures/cr_propagation/usine/specs/
+      NAME.json), with the installed USINE, and compares each table with the recorded one (relative 1e-6, the frozen
+      B1-2 tolerance)
+  crflux_job.py live-test usine|dragon2 --case N --out OUT
+      runs live test case N of tests.adapters.test_cr_propagation with HEP_USINE_LIVE_TEST=1 or HEP_DRAGON2_LIVE_TEST=1
+      (cases are the sorted test ids of the live classes; --list prints them and runs nothing)
+  crflux_job.py tool SCRIPT [WORD ...] --out OUT
+      runs the plugin script SCRIPT (absolute path inside this plugin) with the site environment; a word CRFLUX_WORK
+      is replaced by a fresh work folder beside the chunk's outputs; the result holds its exit status and JSON output
+  crflux_job.py check-site
+      validates the site file and the recorded hashes; runs nothing
+
+Every mode but check-site and --list writes one JSON result to OUT (the core/partition runner's {out}); logs go to
+a folder `crflux-<time>-<pid>` in the chunk's output folder (the grandparent of OUT), never into the repository.
+A build that fails, a missing dependency and a failing test are results (status failed, missing-dependency), so the
+job exits 0 with them; exit 2 is bad input or a site file that does not validate, 3 a binary whose sha256 differs
+from the site file or a module that does not load (nothing is run), and a tool that dies from a signal or exits
+above 3 passes its code on (the chunk fails and the campaign's attempt rules apply).
+
+Site file (format crflux-site/1):
+  {"format": "crflux-site/1",
+   "modules": {"init": "<absolute shell file defining 'module'>", "load": ["gcc/13.1.0", "root/v6.40.02"]},
+   "codes": {"usine": {"source", "prefix", "commit", "binary", "sha256"}, "dragon2": {...}, "usine-patched": {...}},
+   "variables": {"HEP_USINE_BIN", "HEP_USINE_DATA", "HEP_DRAGON2_BIN", "HEP_DRAGON2_DATA"} (those known),
+   "live_tests": {"HEP_USINE_LIVE_TEST": "0" | "1", "HEP_DRAGON2_LIVE_TEST": "0" | "1"}}
+  Paths are absolute without '..'; sha256 is null only before the code is built (a build of that code may run, any
+  run of it is refused). Standard library only.
+"""
+from __future__ import annotations
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[1])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
+
+import argparse
+import datetime
+import hashlib
+import json
+import math
+import os
+import platform
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[1]
+WORKTREE = PLUGIN.parents[1]
+SITE_FILE = WORKTREE / "crflux-site.json"
+FORMAT = "crflux-site/1"
+CODES = ("usine", "dragon2", "usine-patched")
+VARIABLES = ("HEP_USINE_BIN", "HEP_USINE_DATA", "HEP_DRAGON2_BIN", "HEP_DRAGON2_DATA")
+SWITCHES = ("HEP_USINE_LIVE_TEST", "HEP_DRAGON2_LIVE_TEST")
+CODE_KEYS = {"source", "prefix", "commit", "binary", "sha256"}
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+COMMIT = re.compile(r"^[0-9a-f]{40}$")
+MODULE = re.compile(r"^[A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+)*$")
+FIXTURES = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation"
+USINE_RTOL = 1e-6  # B1-2 (cr-propagation r4), frozen before the runs; tests/adapters/test_cr_propagation.USINE_LIVE_RTOL
+RERUN_RUNS = ("harmonized-v1", "d1-isotopic", "d1-convection", "d1-decay", "d1-reacceleration", "d1-losses",
+              "b1-slab-all-items")  # r3's recorded USINE runs, in the order of test_cr_propagation.USINE_RUNS
+LIVE_MODULE = "tests.adapters.test_cr_propagation"
+LIVE_CLASSES = {  # the classes of LIVE_MODULE that need the installed code and its switch
+    "usine": ("LiveUsine", "LiveUsineB1X", "LiveUsineD3", "UsineProviderConformance"),
+    "dragon2": ("LiveDragon2", "Dragon2ProviderConformance"),
+}
+LIVE_SWITCH = {"usine": "HEP_USINE_LIVE_TEST", "dragon2": "HEP_DRAGON2_LIVE_TEST"}
+BUILD_PRODUCTS = {
+    "usine": ("bin/usine", "bin/usine_pbar", "lib/libTUsine.so", "lib/libfparser.so"),
+    "dragon2": ("bin/DRAGON", "lib/libDRAGON.so", "lib/libTiXML.so"),
+}
+CLONE_HOSTS = (("gitlab.com", 443), ("github.com", 443))
+BASE_PATH = "/usr/bin:/bin"
+WORK_WORD = "CRFLUX_WORK"
+
+
+class SiteError(ValueError):
+    """The site file is unusable (exit 2) or a binary or module check failed (exit 3)."""
+
+    def __init__(self, message: str, code: int = 2):
+        super().__init__(message)
+        self.code = code
+
+
+def now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: UP017
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _abs(value, key: str) -> str:
+    if not isinstance(value, str) or not value.startswith("/") or ".." in value.split("/") or "\n" in value:
+        raise SiteError(f"{key}: must be an absolute path without '..'")
+    return value
+
+
+# ------------------------------------------------------------------ site file
+
+def load_site(path: Path) -> dict:
+    """The validated site file; SiteError (exit 2) names the first problem."""
+    try:
+        site = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SiteError(f"site file {path}: {exc}") from None
+    if not isinstance(site, dict) or site.get("format") != FORMAT:
+        raise SiteError(f"site file {path}: format must be {FORMAT!r}")
+    extra = set(site) - {"format", "modules", "codes", "variables", "live_tests"}
+    if extra:
+        raise SiteError(f"site file: unknown keys {sorted(extra)}")
+    mods = site.get("modules") or {}
+    if not isinstance(mods, dict) or set(mods) - {"init", "load"}:
+        raise SiteError("modules: an object with 'init' and 'load'")
+    if mods.get("load"):
+        _abs(mods.get("init"), "modules.init")
+        if not isinstance(mods["load"], list) or not all(isinstance(m, str) and MODULE.match(m) for m in mods["load"]):
+            raise SiteError("modules.load: a list of module names")
+    codes = site.get("codes") or {}
+    if not isinstance(codes, dict) or set(codes) - set(CODES):
+        raise SiteError(f"codes: keys among {list(CODES)}")
+    for name, code in codes.items():
+        if not isinstance(code, dict) or set(code) != CODE_KEYS:
+            raise SiteError(f"codes.{name}: exactly the keys {sorted(CODE_KEYS)}")
+        for k in ("source", "prefix", "binary"):
+            _abs(code[k], f"codes.{name}.{k}")
+        if not isinstance(code["commit"], str) or not COMMIT.match(code["commit"]):
+            raise SiteError(f"codes.{name}.commit: a full 40-hex git commit")
+        if code["sha256"] is not None and not (isinstance(code["sha256"], str) and HEX64.match(code["sha256"])):
+            raise SiteError(f"codes.{name}.sha256: null (not built yet) or 64 hex digits")
+    variables = site.get("variables") or {}
+    if not isinstance(variables, dict) or set(variables) - set(VARIABLES):
+        raise SiteError(f"variables: keys among {list(VARIABLES)}")
+    for k, v in variables.items():
+        _abs(v, f"variables.{k}")
+    switches = site.get("live_tests") or {}
+    if not isinstance(switches, dict) or set(switches) - set(SWITCHES) or any(v not in ("0", "1") for v in switches.values()):
+        raise SiteError(f"live_tests: keys among {list(SWITCHES)}, values '0' or '1'")
+    return site
+
+
+def check_binaries(site: dict, need: tuple = (), building: str | None = None) -> dict:
+    """Every recorded binary hash must match (exit 3 otherwise); each code in need must have one."""
+    seen = {}
+    for name, code in (site.get("codes") or {}).items():
+        if name == building:
+            continue
+        if code["sha256"] is None:
+            if name in need:
+                raise SiteError(f"{name}: no binary sha256 recorded in the site file (not built yet)", 3)
+            continue
+        path = Path(code["binary"])
+        if not path.is_file():
+            raise SiteError(f"{name}: binary {path} missing", 3)
+        got = sha256(path)
+        if got != code["sha256"]:
+            raise SiteError(f"{name}: binary sha256 {got} differs from the site file's {code['sha256']}", 3)
+        seen[name] = got
+    return seen
+
+
+def module_environment(site: dict, base: dict) -> tuple[dict, str]:
+    """The environment after sourcing modules.init and loading modules.load in a clean bash; (env, module log)."""
+    mods = site.get("modules") or {}
+    if not mods.get("load"):
+        return dict(base), ""
+    script = '. "$1" >/dev/null 2>&1 || exit 97; shift; module load "$@" 1>&2 || exit 98; module list 1>&2; env -0'
+    proc = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", script, "crflux", mods["init"], *mods["load"]],
+                          env=base, capture_output=True, timeout=300)
+    log = proc.stderr.decode("utf-8", "replace")
+    if proc.returncode != 0:
+        raise SiteError(f"module load failed (exit {proc.returncode}): {log[-2000:]}", 3)
+    env = {}
+    for item in proc.stdout.split(b"\0"):
+        if b"=" in item:
+            k, _, v = item.partition(b"=")
+            key = k.decode("utf-8", "replace")
+            if key.startswith("BASH_FUNC_") or key in ("_", "SHLVL", "PWD", "OLDPWD"):
+                continue
+            env[key] = v.decode("utf-8", "replace")
+    return env, log
+
+
+def base_environment() -> dict:
+    keep = ("HOME", "USER", "LOGNAME", "LANG", "TZ") + tuple(k for k in os.environ if k.startswith("SLURM_"))
+    env = {k: os.environ[k] for k in keep if k in os.environ}
+    env["PATH"] = BASE_PATH
+    return env
+
+
+def job_environment(site: dict, scratch: Path | None = None) -> tuple[dict, str]:
+    env, log = module_environment(site, base_environment())
+    env.update(site.get("variables") or {})
+    env.update(site.get("live_tests") or {})
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    if scratch is not None:
+        env["TMPDIR"] = str(scratch)
+    return env, log
+
+
+def private_tmp() -> Path:
+    """A private (0700) temporary folder on the node; /var/tmp first, since /tmp may hold stray files."""
+    for base in ("/var/tmp", tempfile.gettempdir()):
+        try:
+            return Path(tempfile.mkdtemp(prefix="crflux-", dir=base))
+        except OSError:
+            continue
+    raise SiteError("no writable temporary folder on this node", 3)
+
+
+def log_dir(out: Path) -> Path:
+    """crflux-<time>-<pid> in the chunk's output folder (the runner gives {out} inside outputs/<chunk>/.run-*/)."""
+    chunk = Path(out).resolve().parent.parent
+    d = chunk / f"crflux-{time.strftime('%Y%m%dT%H%M%S', time.gmtime())}-{os.getpid()}"
+    d.mkdir(parents=True, exist_ok=False)
+    return d
+
+
+def write_result(out: Path, result: dict) -> None:
+    Path(out).write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def run_step(cmd: list, cwd: Path, env: dict, logs: Path, name: str, timeout: float = 6 * 3600) -> dict:
+    t0 = time.time()
+    log = logs / f"{name}.log"
+    with open(log, "w", encoding="utf-8") as fh:
+        fh.write(f"# {now()} cwd={cwd}\n# {' '.join(map(str, cmd))}\n")
+        fh.flush()
+        try:
+            code = subprocess.run([str(c) for c in cmd], cwd=cwd, env=env, stdout=fh, stderr=subprocess.STDOUT,
+                                  timeout=timeout).returncode
+        except FileNotFoundError as exc:
+            fh.write(f"\n# not found: {exc}\n")
+            code = 127
+        except subprocess.TimeoutExpired:
+            code = 124
+    return {"name": name, "command": [str(c) for c in cmd], "cwd": str(cwd), "exit_status": code,
+            "wall_s": round(time.time() - t0, 1), "log": str(log)}
+
+
+def capture(cmd: list, env: dict, timeout: float = 60) -> str | None:
+    try:
+        p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return (p.stdout + p.stderr).strip() if p.returncode == 0 else None
+
+
+def head_commit(source: Path) -> str | None:
+    """HEAD of a git checkout read from .git (no git on the node needed); a branch ref is followed once."""
+    git = source / ".git"
+    try:
+        text = (git / "HEAD").read_text().strip()
+        if text.startswith("ref: "):
+            ref = text[5:]
+            p = git / ref
+            if p.is_file():
+                return p.read_text().strip()
+            for line in (git / "packed-refs").read_text().splitlines():
+                if line.endswith(" " + ref):
+                    return line.split()[0]
+            return None
+        return text
+    except OSError:
+        return None
+
+
+# ------------------------------------------------------------------ dependency facts
+
+def which(name: str, env: dict) -> str | None:
+    return shutil.which(name, path=env.get("PATH", BASE_PATH))
+
+
+def include_dirs(env: dict) -> list[str]:
+    dirs = []
+    for key in ("CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH"):
+        dirs += [d for d in env.get(key, "").split(":") if d]
+    return dirs + ["/usr/include", "/usr/include/cfitsio", "/usr/local/include"]
+
+
+def find_header(name: str, env: dict) -> str | None:
+    for d in include_dirs(env):
+        if (Path(d) / name).is_file():
+            return str(Path(d) / name)
+    return None
+
+
+def dependency_facts(env: dict) -> dict:
+    tools = {t: which(t, env) for t in ("gcc", "g++", "gfortran", "cmake", "make", "autoconf", "automake", "aclocal",
+                                        "libtoolize", "gsl-config", "root-config", "git", "rpm")}
+    versions = {}
+    for t, flag in (("gcc", "--version"), ("cmake", "--version"), ("autoconf", "--version"), ("libtoolize", "--version"),
+                    ("gsl-config", "--version"), ("root-config", "--version")):
+        if tools.get(t):
+            out = capture([tools[t], flag], env)
+            versions[t] = out.splitlines()[0] if out else None
+    rpms = {}
+    if tools.get("rpm"):
+        for pkg in ("gsl", "gsl-devel", "cfitsio", "cfitsio-devel", "libtool", "autoconf", "automake"):
+            out = capture([tools["rpm"], "-q", pkg], env)
+            rpms[pkg] = out if out else "not installed"
+    return {"tools": tools, "versions": versions, "rpm": rpms,
+            "headers": {"gsl/gsl_vector.h": find_header("gsl/gsl_vector.h", env), "fitsio.h": find_header("fitsio.h", env)}}
+
+
+def root_unresolved(env: dict, libs=("libCore.so", "libMathMore.so", "libMinuit2.so", "libFITSIO.so")) -> dict:
+    rc = which("root-config", env)
+    if not rc:
+        return {"root-config": None}
+    libdir = capture([rc, "--libdir"], env)
+    out = {}
+    for lib in libs:
+        p = Path(libdir or "") / lib
+        if not p.is_file():
+            out[lib] = "absent"
+            continue
+        text = capture(["ldd", str(p)], env) or ""
+        out[lib] = sorted({line.split()[0] for line in text.splitlines() if "not found" in line})
+    return out
+
+
+# ------------------------------------------------------------------ modes
+
+def mode_probe(args, site: dict) -> dict:
+    start, stop, seed = int(args.start), int(args.stop), int(args.seed)
+    env, modlog = job_environment(site)
+    reach = {}
+    for host, port in CLONE_HOSTS:
+        try:
+            with socket.create_connection((host, port), timeout=5):
+                reach[f"{host}:{port}"] = "connected"
+        except OSError as exc:
+            reach[f"{host}:{port}"] = f"no connection ({type(exc).__name__}: {exc})"
+    site_path = Path(args.site)
+    node = {
+        "host": socket.gethostname(), "time": now(), "platform": platform.platform(), "python": platform.python_version(),
+        "slurm": {k: os.environ.get(k) for k in ("SLURM_JOB_ID", "SLURM_ARRAY_JOB_ID", "SLURM_ARRAY_TASK_ID",
+                                                 "SLURM_JOB_PARTITION", "SLURM_CPUS_ON_NODE", "SLURM_MEM_PER_NODE",
+                                                 "SLURMD_NODENAME", "SLURM_CLUSTER_NAME")},
+        "shared_fs": {"site_file": str(site_path), "site_file_sha256": sha256(site_path),
+                      "plugin_root_visible": (PLUGIN / ".claude-plugin" / "plugin.json").is_file(),
+                      "prefixes_visible": {n: Path(c["prefix"]).is_dir() for n, c in (site.get("codes") or {}).items()},
+                      "sources_visible": {n: Path(c["source"]).is_dir() for n, c in (site.get("codes") or {}).items()}},
+        "modules": {"load": (site.get("modules") or {}).get("load"), "log": modlog[-1500:]},
+        "root_unresolved": root_unresolved(env),
+        "dependencies": dependency_facts(env),
+        "tmp_git": Path("/tmp/.git").exists(),
+        "outbound_tcp": reach,
+    }
+    return {"n": stop - start, "sum": sum(range(start, stop)), "seed_sum": seed, "status": "ok", "node": node}
+
+
+def root_config_shim(real: str) -> str:
+    """root-config wrapper that prints the version as X.YY/ZZ, the only form USINE's FindROOT.cmake parses (r3 record,
+    host adaptation 2); every other option goes to the real root-config."""
+    return ("#!/bin/bash\n"
+            f"real={real}\n"
+            'if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then\n'
+            '  v=$("$real" --version) || exit $?\n'
+            '  IFS=. read -r a b c <<< "$v"\n'
+            '  echo "$a.$b/$c"\n'
+            "else\n"
+            '  exec "$real" "$@"\n'
+            "fi\n")
+
+
+def build_usine(code: dict, env: dict, logs: Path, cpus: int) -> dict:
+    src, prefix = Path(code["source"]), Path(code["prefix"])
+    steps, notes = [], []
+    if src.resolve() != prefix.resolve():
+        notes.append("USINE builds in source (products in <source>/bin and <source>/lib): source and prefix must agree")
+        return {"status": "failed", "stage": "layout", "steps": steps, "notes": notes}
+    missing = [t for t in ("cmake", "make", "gcc", "g++", "root-config") if not which(t, env)]
+    if missing:
+        return {"status": "missing-dependency", "stage": "preflight", "missing": missing, "steps": steps}
+    real_rc = which("root-config", env)
+    shim_root = prefix / ".crflux-build" / "usine-shim"
+    (shim_root / "bin").mkdir(parents=True, exist_ok=True)
+    shim = shim_root / "bin" / "root-config"
+    shim.write_text(root_config_shim(real_rc), encoding="utf-8")
+    shim.chmod(0o755)
+    build = prefix / "build"
+    build.mkdir(exist_ok=True)
+    benv = {k: v for k, v in env.items() if k != "ROOT_INCLUDE_PATH"}  # rootcling crashed with it set (r3 record)
+    benv["ROOTSYS"] = str(shim_root)
+    steps.append(run_step([which("cmake", env), "../", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DCMAKE_CXX_STANDARD=17",
+                           f"-DCMAKE_C_COMPILER={which('gcc', env)}", f"-DCMAKE_CXX_COMPILER={which('g++', env)}", "-Wno-dev"],
+                          build, benv, logs, "01-cmake"))
+    if steps[-1]["exit_status"] == 0:
+        steps.append(run_step([which("make", env), f"-j{cpus}"], build, benv, logs, "02-make"))
+    ok = all(s["exit_status"] == 0 for s in steps)
+    return {"status": "ok" if ok else "failed", "stage": "make" if len(steps) == 2 else "cmake", "steps": steps,
+            "shim": {"path": str(shim), "sha256": sha256(shim)}, "notes": notes}
+
+
+def build_dragon2(code: dict, env: dict, logs: Path, cpus: int) -> dict:
+    src, prefix = Path(code["source"]), Path(code["prefix"])
+    facts = dependency_facts(env)
+    need = {"gcc": which("gcc", env), "g++": which("g++", env), "gfortran": which("gfortran", env),
+            "make": which("make", env), "autoconf": which("autoconf", env), "libtoolize": which("libtoolize", env),
+            "gsl-config": which("gsl-config", env), "fitsio.h": find_header("fitsio.h", env),
+            "gsl/gsl_vector.h": find_header("gsl/gsl_vector.h", env)}
+    missing = sorted(k for k, v in need.items() if not v)
+    if missing:
+        return {"status": "missing-dependency", "stage": "preflight", "missing": missing, "found": need,
+                "dependencies": facts, "steps": []}
+    cfitsio = str(Path(need["fitsio.h"]).parent.parent if Path(need["fitsio.h"]).parent.name != "cfitsio"
+                  else Path(need["fitsio.h"]).parent.parent.parent)
+    build = prefix / "build"
+    if build.exists():
+        shutil.rmtree(build)
+    prefix.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, build, ignore=shutil.ignore_patterns(".git"), symlinks=True)
+    steps = [run_step([need["libtoolize"], "-c", "-f"], build, env, logs, "01-libtoolize"),
+             run_step([need["autoconf"]], build, env, logs, "02-autoconf")]
+    for f in ("missing", "depcomp"):  # libtoolize -f removed them; configure needs 'missing' (r3 record, attempt 2)
+        if not (build / f).exists():
+            shutil.copy2(src / f, build / f)
+    stamp = time.time()
+    for group in (["aclocal.m4", *sorted(p.relative_to(build).as_posix() for p in (build / "m4").glob("*"))], ["configure"],
+                  ["Makefile.in", "cparamlib/Makefile.in", "config.h.in"]):  # keep make from rerunning automake
+        stamp += 1
+        for rel in group:
+            os.utime(build / rel, (stamp, stamp))
+    if all(s["exit_status"] == 0 for s in steps):
+        # CXX as an absolute path: configure adds -fopenmp only when CXX is literally g++, and D6 asks for a serial build
+        steps.append(run_step(["./configure", f"--prefix={prefix}", f"--with-cfitsio={cfitsio}",
+                               f"--with-gsl-path={Path(need['gsl-config']).parent}", f"CXX={need['g++']}",
+                               f"CC={need['gcc']}", f"F77={need['gfortran']}"], build, env, logs, "03-configure"))
+    if all(s["exit_status"] == 0 for s in steps):
+        steps.append(run_step([need["make"], f"-j{cpus}"], build, env, logs, "04-make"))
+    if all(s["exit_status"] == 0 for s in steps):
+        steps.append(run_step([need["make"], "install"], build, env, logs, "05-install"))
+    ok = all(s["exit_status"] == 0 for s in steps)
+    return {"status": "ok" if ok else "failed", "stage": steps[-1]["name"], "steps": steps, "found": need,
+            "dependencies": facts}
+
+
+def product_hashes(prefix: Path, products) -> dict:
+    out = {}
+    for rel in products:
+        p = prefix / rel
+        out[rel] = sha256(p) if p.is_file() else None
+    return out
+
+
+def mode_build(args, site: dict) -> dict:
+    code = (site.get("codes") or {}).get(args.code)
+    if code is None:
+        raise SiteError(f"codes.{args.code}: not in the site file")
+    check_binaries(site, building=args.code)
+    head = head_commit(Path(code["source"]))
+    logs = log_dir(Path(args.out))
+    env, modlog = job_environment(site)
+    (logs / "00-modules.log").write_text(modlog, encoding="utf-8")
+    base = {"code": args.code, "source": code["source"], "prefix": code["prefix"], "source_head": head,
+            "expected_commit": code["commit"], "log_dir": str(logs), "host": socket.gethostname(), "start": now(),
+            "modules": (site.get("modules") or {}).get("load")}
+    if head != code["commit"]:
+        return dict(base, status="failed", stage="source", notes=[f"source HEAD {head} is not the recorded {code['commit']}"])
+    cpus = int(os.environ.get("SLURM_CPUS_ON_NODE") or len(os.sched_getaffinity(0)) or 1)
+    family = "dragon2" if args.code == "dragon2" else "usine"
+    rep = (build_dragon2 if family == "dragon2" else build_usine)(code, env, logs, cpus)
+    tools = {t: (capture([which(t, env), "--version"], env) or "").splitlines()[:1] for t in ("gcc", "g++", "cmake")
+             if which(t, env)}
+    if which("root-config", env):
+        tools["root-config"] = [capture([which("root-config", env), "--version"], env)]
+    prefix = Path(code["prefix"])
+    hashes = product_hashes(prefix, BUILD_PRODUCTS[family])
+    binary = Path(code["binary"])
+    unresolved = None
+    if binary.is_file():
+        text = capture(["ldd", str(binary)], env) or ""
+        unresolved = sorted({line.split()[0] for line in text.splitlines() if "not found" in line})
+    status = rep["status"]
+    if status == "ok" and not binary.is_file():
+        status, rep["notes"] = "failed", rep.get("notes", []) + [f"build steps passed but {binary} is missing"]
+    return {**base, **rep, "status": status, "end": now(), "cpus": cpus, "tool_versions": tools,
+            "product_sha256": hashes, "binary": str(binary), "binary_sha256": sha256(binary) if binary.is_file() else None,
+            "binary_unresolved_libraries": unresolved}
+
+
+def _assets():
+    for p in (str(PLUGIN), str(PLUGIN / "adapters" / "cr-propagation" / "assets")):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+
+def mode_usine_rerun(args, site: dict) -> dict:
+    if re.fullmatch(r"\d+", args.run):  # an index into RERUN_RUNS, so a campaign can pass {start}
+        if int(args.run) >= len(RERUN_RUNS):
+            raise SiteError(f"--run {args.run}: {len(RERUN_RUNS)} recorded runs (0..{len(RERUN_RUNS) - 1})")
+        args.run = RERUN_RUNS[int(args.run)]
+    spec_file = FIXTURES / "usine" / "specs" / f"{args.run}.json"
+    if not re.fullmatch(r"[A-Za-z0-9_+-]+", args.run) or not spec_file.is_file():
+        raise SiteError(f"--run {args.run}: no recorded USINE run spec {spec_file.name}")
+    check_binaries(site, need=("usine",))
+    env, modlog = job_environment(site)
+    logs = log_dir(Path(args.out))
+    os.environ.clear()
+    os.environ.update(env)  # usine_translate starts USINE with this process's environment
+    _assets()
+    import usine_to_prediction as reader
+    import usine_translate
+    s = json.loads(spec_file.read_text(encoding="utf-8"))
+    spec = usine_translate.translate(s["transport"], args.run, s["ekn_range_gev"])
+    binary, usine_inputs = Path(env["HEP_USINE_BIN"]), Path(env["HEP_USINE_DATA"])
+    res = usine_translate.run_usine(spec, logs / args.run, binary, usine_inputs)
+    rec = usine_translate.record(spec, res, binary)
+    (logs / f"{args.run}.computational-run.json").write_text(json.dumps(rec, indent=1, sort_keys=True), encoding="utf-8")
+    tables, worst = {}, 0.0
+    if res["ok"]:
+        for fname in usine_translate.expected_outputs(spec):
+            rerun = reader.read_table(logs / args.run / "out" / fname)
+            recorded = reader.read_table(FIXTURES / "usine" / "outputs" / args.run / fname)
+            same_axis = rerun[0] == recorded[0]
+            rel = max((abs(a - b) / max(abs(b), 1e-300) for a, b in zip(rerun[1], recorded[1])), default=0.0)
+            within = same_axis and len(rerun[1]) == len(recorded[1]) and all(
+                math.isclose(a, b, rel_tol=USINE_RTOL, abs_tol=1e-300) for a, b in zip(rerun[1], recorded[1]))
+            tables[fname] = {"same_axis": same_axis, "max_rel_diff": rel, "within_tolerance": within}
+            worst = max(worst, rel)
+    passed = res["ok"] and bool(tables) and all(t["within_tolerance"] for t in tables.values())
+    return {"run": args.run, "status": "passed" if passed else "failed", "usine_ok": res["ok"],
+            "usine_exit_status": res.get("exit_status"), "seconds": res.get("seconds"), "rtol": USINE_RTOL,
+            "max_rel_diff": worst, "tables": tables, "log_tail": res.get("log_tail", "")[-1500:] if not res["ok"] else "",
+            "run_dir": str(logs / args.run), "record": str(logs / f"{args.run}.computational-run.json"),
+            "host": socket.gethostname(), "modules_log": modlog[-500:]}
+
+
+def live_cases(target: str) -> list[str]:
+    """Sorted test ids of the live classes of LIVE_MODULE for target (imports the module; runs nothing)."""
+    if str(PLUGIN) not in sys.path:
+        sys.path.insert(0, str(PLUGIN))
+    import importlib
+    mod = importlib.import_module(LIVE_MODULE)
+    ids = []
+    for cls_name in LIVE_CLASSES[target]:
+        cls = getattr(mod, cls_name, None)
+        if cls is None:
+            raise SiteError(f"{LIVE_MODULE}.{cls_name}: class not found")
+        ids += [t.id() for t in unittest.defaultTestLoader.loadTestsFromTestCase(cls)]
+    return sorted(ids)
+
+
+def mode_live_test(args, site: dict) -> dict:
+    cases = live_cases(args.target)
+    if args.list:
+        return {"target": args.target, "cases": cases}
+    n = int(args.case)
+    if not 0 <= n < len(cases):
+        raise SiteError(f"--case {n}: {len(cases)} cases for {args.target} (0..{len(cases) - 1})")
+    check_binaries(site, need=(args.target,))
+    scratch = private_tmp()
+    env, modlog = job_environment(site, scratch)
+    env[LIVE_SWITCH[args.target]] = "1"
+    logs = log_dir(Path(args.out))
+    t0 = time.time()
+    step = run_step([sys.executable, "-m", "unittest", "-v", cases[n]], PLUGIN, env, logs, f"case-{n:03d}")
+    shutil.rmtree(scratch, ignore_errors=True)
+    text = Path(step["log"]).read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"^Ran (\d+) tests? in", text, re.M)
+    fail = re.search(r"^FAILED \(([^)]*)\)", text, re.M)
+    skipped = re.search(r"skipped=(\d+)", text)
+    status = "passed" if step["exit_status"] == 0 and not (skipped and m and int(skipped.group(1)) == int(m.group(1))) \
+        else ("skipped" if step["exit_status"] == 0 else "failed")
+    return {"target": args.target, "case_index": n, "case": cases[n], "status": status, "exit_status": step["exit_status"],
+            "tests_run": int(m.group(1)) if m else 0, "failure_summary": fail.group(1) if fail else None,
+            "wall_s": round(time.time() - t0, 1), "log": step["log"], "log_tail": text[-3000:] if status != "passed" else "",
+            "switch": LIVE_SWITCH[args.target], "host": socket.gethostname(), "modules_log": modlog[-500:]}
+
+
+def mode_tool(args, site: dict) -> dict:
+    script = Path(args.script)
+    real = Path(os.path.realpath(script))
+    try:
+        real.relative_to(PLUGIN)
+    except ValueError:
+        raise SiteError(f"{script}: not a file of this plugin ({PLUGIN})") from None
+    if not real.is_file() or real.suffix != ".py":
+        raise SiteError(f"{script}: not a Python file of this plugin")
+    check_binaries(site)
+    scratch = private_tmp()
+    env, modlog = job_environment(site, scratch)
+    logs = log_dir(Path(args.out))
+    work = logs / "work"
+    work.mkdir()
+    words = [str(work) if w == WORK_WORD else w for w in args.words]
+    t0 = time.time()
+    proc = subprocess.run([sys.executable, str(real), *words], cwd=work, env=env, capture_output=True, text=True)
+    shutil.rmtree(scratch, ignore_errors=True)
+    (logs / "stdout.log").write_text(proc.stdout, encoding="utf-8")
+    (logs / "stderr.log").write_text(proc.stderr, encoding="utf-8")
+    try:
+        parsed = json.loads(proc.stdout) if proc.stdout.strip() else None
+    except ValueError:
+        parsed = None
+    return {"tool": str(real.relative_to(PLUGIN)), "words": words, "exit_status": proc.returncode,
+            "output": parsed, "work_dir": str(work), "log_dir": str(logs), "wall_s": round(time.time() - t0, 1),
+            "host": socket.gethostname(), "modules_log": modlog[-500:]}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--site", default=str(SITE_FILE), help="site file (default: crflux-site.json at the worktree top)")
+    sub = ap.add_subparsers(dest="mode", required=True)
+    p = sub.add_parser("probe")
+    for k in ("--start", "--stop", "--seed", "--out"):
+        p.add_argument(k, required=True)
+    p = sub.add_parser("build")
+    p.add_argument("code", choices=CODES)
+    p.add_argument("--out", required=True)
+    p = sub.add_parser("usine-rerun")
+    p.add_argument("--run", required=True)
+    p.add_argument("--out", required=True)
+    p = sub.add_parser("live-test")
+    p.add_argument("target", choices=sorted(LIVE_CLASSES))
+    p.add_argument("--case")
+    p.add_argument("--list", action="store_true")
+    p.add_argument("--out")
+    p = sub.add_parser("tool")
+    p.add_argument("script")
+    p.add_argument("words", nargs=argparse.REMAINDER)
+    sub.add_parser("check-site")
+    args = ap.parse_args(argv)
+    if args.mode == "tool":
+        if "--out" not in args.words or args.words.index("--out") == len(args.words) - 1:
+            print(json.dumps({"status": "error", "error": "tool needs --out OUT as its last option"}))
+            return 2
+        i = args.words.index("--out")
+        args.out = args.words[i + 1]
+        args.words = args.words[:i] + args.words[i + 2:]
+    if args.mode == "live-test" and not args.list and (args.case is None or args.out is None):
+        print(json.dumps({"status": "error", "error": "live-test needs --case N --out OUT, or --list"}))
+        return 2
+    try:
+        site = load_site(Path(args.site)) if not (args.mode == "live-test" and args.list) else {}
+        if args.mode == "check-site":
+            print(json.dumps({"status": "ok", "site": args.site, "binaries": check_binaries(site)}, indent=1))
+            return 0
+        run_mode = {"probe": mode_probe, "build": mode_build, "usine-rerun": mode_usine_rerun,
+                   "live-test": mode_live_test, "tool": mode_tool}[args.mode]
+        result = run_mode(args, site)
+    except SiteError as exc:
+        print(json.dumps({"status": "refused" if exc.code == 3 else "error", "error": str(exc)}))
+        return exc.code
+    if args.mode == "live-test" and args.list:
+        print(json.dumps(dict(result, status="ok"), indent=1))
+        return 0
+    write_result(Path(args.out), result)
+    print(json.dumps({"status": result.get("status", "ok"), "out": str(args.out)}))
+    if args.mode == "tool" and (result["exit_status"] < 0 or result["exit_status"] > 3):
+        return 128 - result["exit_status"] if result["exit_status"] < 0 else result["exit_status"]
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

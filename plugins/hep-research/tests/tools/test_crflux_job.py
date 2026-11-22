@@ -1,0 +1,242 @@
+"""tools/crflux_job.py (cr-flux-fits ENV, plan section 0.4 step 2): the job entry validates its site file, refuses a
+binary whose sha256 differs, loads the listed modules in a clean shell, writes one JSON result per job, reports a
+missing build dependency before any step runs, and enumerates the live test cases without running them. Nothing here
+builds or runs USINE or DRAGON2, submits a job or opens a network connection."""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools import crflux_job  # noqa: E402
+
+TOOL = ROOT / "tools" / "crflux_job.py"
+COMMIT = "a" * 40
+
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class Site:
+    """A temporary site: a fake installation, a fake module system and a chunk output folder."""
+
+    def __init__(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
+        self.src = self.root / "usine"
+        (self.src / "bin").mkdir(parents=True)
+        (self.src / ".git").mkdir()
+        (self.src / ".git" / "HEAD").write_text(COMMIT + "\n")
+        self.binary = self.src / "bin" / "usine"
+        self.binary.write_text("#!/bin/sh\nexit 1\n")
+        self.init = self.root / "modules.sh"
+        self.init.write_text('module() { if [ "$1" = load ]; then shift; for m in "$@"; do\n'
+                             '  [ "$m" = broken/1 ] && { echo "no module $m" >&2; return 1; }\n'
+                             '  export CRFLUX_FAKE_MODULES="${CRFLUX_FAKE_MODULES:+$CRFLUX_FAKE_MODULES:}$m"; done;\n'
+                             '  else echo "Currently Loaded: $CRFLUX_FAKE_MODULES" >&2; fi; }\n')
+        self.chunk = self.root / "outputs" / "c0000"
+        (self.chunk / ".run-x").mkdir(parents=True)
+        self.out = self.chunk / ".run-x" / "out.json"
+        self.path = self.root / "crflux-site.json"
+        self.doc = {"format": "crflux-site/1",
+                    "modules": {"init": str(self.init), "load": ["gcc/13.1.0", "root/v6.40.02"]},
+                    "codes": {"usine": {"source": str(self.src), "prefix": str(self.src), "commit": COMMIT,
+                                        "binary": str(self.binary), "sha256": sha(self.binary)}},
+                    "variables": {"HEP_USINE_BIN": str(self.binary), "HEP_USINE_DATA": str(self.src)},
+                    "live_tests": {"HEP_USINE_LIVE_TEST": "0"}}
+        self.write()
+
+    def write(self, **changes):
+        self.doc.update(changes)
+        self.path.write_text(json.dumps(self.doc))
+
+    def cleanup(self):
+        self.temp_dir.cleanup()
+
+
+def cli(*argv):
+    proc = subprocess.run([sys.executable, "-I", str(TOOL), *map(str, argv)], capture_output=True, text=True, timeout=300,
+                          env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    return proc.returncode, json.loads(proc.stdout) if proc.stdout.strip() else {}
+
+
+def inproc(*argv):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = crflux_job.main([str(a) for a in argv])
+    return code, json.loads(buf.getvalue())
+
+
+class SiteFileTests(unittest.TestCase):
+    def setUp(self):
+        self.s = Site()
+
+    def tearDown(self):
+        self.s.cleanup()
+
+    def test_valid_site_checks_its_binaries(self):
+        code, rep = cli("--site", self.s.path, "check-site")
+        self.assertEqual((code, rep["status"]), (0, "ok"), rep)
+        self.assertEqual(rep["binaries"], {"usine": sha(self.s.binary)})
+
+    def test_invalid_site_files_are_refused_with_exit_2(self):
+        bad = [{"format": "other"}, {"extra": 1}, {"variables": {"HEP_USINE_BIN": "relative/usine"}},
+               {"variables": {"HEP_OTHER": "/x"}}, {"live_tests": {"HEP_USINE_LIVE_TEST": "yes"}},
+               {"modules": {"init": "/x/../y", "load": ["gcc/13.1.0"]}},
+               {"modules": {"init": "/x", "load": ["gcc 13; rm"]}},
+               {"codes": {"usine": {"source": "/a", "prefix": "/a", "commit": "fb53006d", "binary": "/a/b", "sha256": None}}}]
+        original = json.loads(self.s.path.read_text())
+        for change in bad:
+            with self.subTest(change=change):
+                self.s.write(**dict(original, **change))
+                code, rep = cli("--site", self.s.path, "check-site")
+                self.assertEqual((code, rep["status"]), (2, "error"), rep)
+
+    def test_changed_binary_is_refused_before_anything_runs(self):
+        self.s.binary.write_text("#!/bin/sh\nexit 0\n")
+        code, rep = cli("--site", self.s.path, "usine-rerun", "--run", "harmonized-v1", "--out", self.s.out)
+        self.assertEqual((code, rep["status"]), (3, "refused"), rep)
+        self.assertIn("differs", rep["error"])
+        self.assertFalse(self.s.out.exists())
+
+    def test_a_run_needs_a_recorded_hash(self):
+        doc = json.loads(self.s.path.read_text())
+        doc["codes"]["usine"]["sha256"] = None
+        self.s.write(**doc)
+        code, rep = cli("--site", self.s.path, "usine-rerun", "--run", "0", "--out", self.s.out)
+        self.assertEqual(code, 3, rep)
+        self.assertIn("not built yet", rep["error"])
+
+    def test_unknown_recorded_run_is_bad_input(self):
+        code, rep = cli("--site", self.s.path, "usine-rerun", "--run", "99", "--out", self.s.out)
+        self.assertEqual(code, 2, rep)
+
+
+class ModuleAndProbeTests(unittest.TestCase):
+    def setUp(self):
+        self.s = Site()
+
+    def tearDown(self):
+        self.s.cleanup()
+
+    def test_modules_load_in_a_clean_shell(self):
+        env, log = crflux_job.module_environment(crflux_job.load_site(self.s.path), crflux_job.base_environment())
+        self.assertEqual(env["CRFLUX_FAKE_MODULES"], "gcc/13.1.0:root/v6.40.02")
+        self.assertIn("Currently Loaded", log)
+        self.assertNotIn("CRFLUX_NOT_PASSED", env)
+
+    def test_a_module_that_does_not_load_stops_the_job(self):
+        self.s.write(modules={"init": str(self.s.init), "load": ["broken/1"]})
+        with self.assertRaises(crflux_job.SiteError) as ctx:
+            crflux_job.module_environment(crflux_job.load_site(self.s.path), crflux_job.base_environment())
+        self.assertEqual(ctx.exception.code, 3)
+
+    def test_probe_writes_the_synthetic_toy_and_node_facts(self):
+        with mock.patch.object(crflux_job, "CLONE_HOSTS", ()), mock.patch.dict(os.environ, {"CRFLUX_NOT_PASSED": "1"}):
+            code, rep = inproc("--site", self.s.path, "probe", "--start", 0, "--stop", 100, "--seed", 7, "--out", self.s.out)
+        self.assertEqual(code, 0, rep)
+        res = json.loads(self.s.out.read_text())
+        self.assertEqual((res["n"], res["sum"], res["seed_sum"]), (100, sum(range(100)), 7))
+        self.assertEqual(res["node"]["shared_fs"]["site_file_sha256"], sha(self.s.path))
+        self.assertTrue(res["node"]["shared_fs"]["plugin_root_visible"])
+        self.assertEqual(res["node"]["outbound_tcp"], {})
+        self.assertIn("fitsio.h", res["node"]["dependencies"]["headers"])
+
+
+class BuildTests(unittest.TestCase):
+    def setUp(self):
+        self.s = Site()
+
+    def tearDown(self):
+        self.s.cleanup()
+
+    def test_source_at_another_commit_is_not_built(self):
+        (self.s.src / ".git" / "HEAD").write_text("b" * 40 + "\n")
+        code, rep = inproc("--site", self.s.path, "build", "usine", "--out", self.s.out)
+        self.assertEqual(code, 0, rep)
+        res = json.loads(self.s.out.read_text())
+        self.assertEqual((res["status"], res["stage"]), ("failed", "source"))
+        self.assertFalse((self.s.src / "build").exists())
+
+    def test_missing_dragon2_dependency_is_reported_before_any_step(self):
+        d2 = self.s.root / "dragon2"
+        (d2 / ".git").mkdir(parents=True)
+        (d2 / ".git" / "HEAD").write_text(COMMIT + "\n")
+        doc = json.loads(self.s.path.read_text())
+        doc["codes"]["dragon2"] = {"source": str(d2), "prefix": str(self.s.root / "d2-prefix"), "commit": COMMIT,
+                                   "binary": str(self.s.root / "d2-prefix" / "bin" / "DRAGON"), "sha256": None}
+        self.s.write(**doc)
+        real = crflux_job.which
+        with mock.patch.object(crflux_job, "which", lambda n, env: None if n == "gsl-config" else real(n, env)), \
+                mock.patch.object(crflux_job, "find_header", lambda n, env: None):
+            code, rep = inproc("--site", self.s.path, "build", "dragon2", "--out", self.s.out)
+        self.assertEqual(code, 0, rep)
+        res = json.loads(self.s.out.read_text())
+        self.assertEqual(res["status"], "missing-dependency")
+        self.assertTrue({"gsl-config", "fitsio.h", "gsl/gsl_vector.h"} <= set(res["missing"]))
+        self.assertEqual(res["steps"], [])
+        self.assertFalse((self.s.root / "d2-prefix" / "build").exists())
+
+    def test_root_config_shim_prints_the_old_version_form(self):
+        real = self.s.root / "root-config"
+        real.write_text('#!/bin/bash\nif [ "$1" = --version ]; then echo 6.40.02; else echo "args:$*"; fi\n')
+        real.chmod(0o755)
+        shim = self.s.root / "shim"
+        shim.write_text(crflux_job.root_config_shim(str(real)))
+        shim.chmod(0o755)
+        self.assertEqual(subprocess.run([str(shim), "--version"], capture_output=True, text=True).stdout, "6.40/02\n")
+        self.assertEqual(subprocess.run([str(shim), "--libs", "--version"], capture_output=True, text=True).stdout,
+                         "args:--libs --version\n")
+
+
+class CaseListTests(unittest.TestCase):
+    def test_live_cases_name_existing_tests_of_the_live_classes(self):
+        for target, classes in crflux_job.LIVE_CLASSES.items():
+            code, rep = cli("live-test", target, "--list")
+            self.assertEqual(code, 0, rep)
+            self.assertEqual(rep["cases"], sorted(rep["cases"]))
+            self.assertTrue(rep["cases"])
+            self.assertEqual({c.split(".")[-2] for c in rep["cases"]}, set(classes))
+
+    def test_recorded_runs_match_the_live_test_list(self):
+        import tests.adapters.test_cr_propagation as live
+        self.assertEqual(crflux_job.RERUN_RUNS, live.USINE_RUNS)
+        self.assertEqual(crflux_job.USINE_RTOL, live.USINE_LIVE_RTOL)
+
+
+class ToolModeTests(unittest.TestCase):
+    def setUp(self):
+        self.s = Site()
+
+    def tearDown(self):
+        self.s.cleanup()
+
+    def test_a_script_outside_the_plugin_is_refused(self):
+        outside = self.s.root / "x.py"
+        outside.write_text("print('{}')\n")
+        code, rep = cli("--site", self.s.path, "tool", outside, "--out", self.s.out)
+        self.assertEqual(code, 2, rep)
+
+    def test_tool_result_records_exit_status_and_json_output(self):
+        code, rep = cli("--site", self.s.path, "tool", TOOL, "--site", self.s.path, "check-site", "--out", self.s.out)
+        self.assertEqual(code, 0, rep)
+        res = json.loads(self.s.out.read_text())
+        self.assertEqual((res["exit_status"], res["output"]["status"]), (0, "ok"))
+        self.assertEqual(res["tool"], "tools/crflux_job.py")
+
+
+if __name__ == "__main__":
+    unittest.main()
