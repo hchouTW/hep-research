@@ -1,0 +1,180 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-oxygen-flux-2023",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Oxygen flux 2.15 GV-3.3 TV (PRL 130, 211002, 2023)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S60",
+   "ams02:C226"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[H1 recheck] bin semantics 'bin-averaged' is inferred from the AMS flux definition of the sibling papers; the formula of this paper is not in the ledger",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:oxygen-flux-2023",
+  "source_evidence_ids": [
+   "ams02:S60"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05-19",
+   "end": "2021-05-06",
+   "evidence": "first ten years of operation, from the main text"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/charged-cosmic-rays.md",
+   "claims": [
+    "ams02:C79",
+    "ams02:C85"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C226",
+   "source_url": "https://ams02.space/sites/default/files/publication/202302/table-sm-viii-O.csv",
+   "accessed": "2026-11-22",
+   "sha256": "6ba51524cf309a646c37aaa132f183647c4446b09ce6a266a7e3a4bb74555f70",
+   "file": "table-sm-viii-O.csv",
+   "table": "Supplemental Table VIII (PRL 130, 211002)",
+   "data_page": "https://ams02.space/publications/202302",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest oxygen flux (ten years, binned as carbon; Table II gives the same flux in the 48 bins used for S, Ne, Mg, Si)"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": "1/34",
+   "unit": "TV^-1",
+   "form": "tracker-misalignment shift of 1/R from the E/p comparison of e+ and e-",
+   "claim": "ams02:C171",
+   "scope_note": "C171 states it in the sulfur-flux paragraph of S60; that it applies unchanged to the C, O, Ne and Mg tables of the same paper is inferred [I]"
+  },
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "oxygen"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0, 108.0, 116.0, 125.0, 135.0, 147.0, 160.0, 175.0, 192.0, 211.0, 233.0, 259.0, 291.0, 330.0, 379.0, 441.0, 525.0, 660.0, 880.0, 1300.0, 3300.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 2.15,
+    "max": 3300.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "[I] AMS flux definition N/(A T dR) per bin (C49, C95, C120); not read for this paper in the ledger"
+  },
+  "data": {
+   "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0, 108.0, 116.0, 125.0, 135.0, 147.0, 160.0, 175.0, 192.0, 211.0, 233.0, 259.0, 291.0, 330.0, 379.0, 441.0, 525.0, 660.0, 880.0, 1300.0, 3300.0],
+   "values": [1.658, 1.524, 1.375, 1.215, 1.057, 0.9097, 0.773, 0.6546, 0.5493, 0.4578, 0.3809, 0.3153, 0.2591, 0.2134, 0.1752, 0.1434, 0.1173, 0.096, 0.07874, 0.06465, 0.05302, 0.04356, 0.03562, 0.02929, 0.02403, 0.01975, 0.01611, 0.01316, 0.01078, 0.008906, 0.007341, 0.006022, 0.004972, 0.004056, 0.003351, 0.002773, 0.002283, 0.001887, 0.00155, 0.001277, 0.00105, 0.0008595, 0.0007061, 0.0005848, 0.0004791, 0.0003939, 0.0003221, 0.0002631, 0.0002176, 0.0001757, 0.0001416, 0.0001117, 8.759e-05, 6.959e-05, 5.418e-05, 4.161e-05, 3.171e-05, 2.37e-05, 1.688e-05, 1.197e-05, 8.146e-06, 5.194e-06, 3.069e-06, 1.579e-06, 6.737e-07, 1.191e-07],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.003, 0.002, 0.002, 0.002, 0.001, 0.0012, 0.001, 0.0008, 0.0007, 0.0006, 0.0005, 0.0004, 0.0003, 0.0003, 0.0002, 0.0002, 0.0002, 0.00013, 0.00012, 0.0001, 9e-05, 7e-05, 6e-05, 5e-05, 4e-05, 4e-05, 3e-05, 3e-05, 2e-05, 1.9e-05, 1.6e-05, 1.4e-05, 1.2e-05, 1.1e-05, 9e-06, 8e-06, 7e-06, 6e-06, 6e-06, 5e-06, 4e-06, 3.7e-06, 3.2e-06, 2.8e-06, 2.5e-06, 2.1e-06, 1.8e-06, 1.6e-06, 1.4e-06, 1.2e-06, 1e-06, 8e-07, 6.9e-07, 5.8e-07, 4.8e-07, 3.9e-07, 3.1e-07, 2.5e-07, 1.9e-07, 1.4e-07, 1.03e-07, 7.1e-08, 4.3e-08, 2.4e-08, 1.15e-08, 5.2e-09],
+     "correlation": "unknown",
+     "ams02:source_column": "oxygen_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "acceptance",
+     "kind": "systematic",
+     "values": [0.052, 0.046, 0.04, 0.034, 0.029, 0.0248, 0.0209, 0.0176, 0.0147, 0.0122, 0.0101, 0.0084, 0.0069, 0.0057, 0.0047, 0.0038, 0.0031, 0.00257, 0.00211, 0.00174, 0.00143, 0.00117, 0.00096, 0.00079, 0.00065, 0.00054, 0.00044, 0.00036, 0.00029, 0.000243, 0.000201, 0.000165, 0.000137, 0.000112, 9.3e-05, 7.7e-05, 6.4e-05, 5.3e-05, 4.4e-05, 3.6e-05, 3e-05, 2.45e-05, 2.02e-05, 1.68e-05, 1.39e-05, 1.15e-05, 9.4e-06, 7.7e-06, 6.4e-06, 5.2e-06, 4.3e-06, 3.4e-06, 2.67e-06, 2.14e-06, 1.68e-06, 1.31e-06, 1.01e-06, 7.6e-07, 5.5e-07, 4e-07, 2.75e-07, 1.79e-07, 1.09e-07, 5.8e-08, 2.61e-08, 5.7e-09],
+     "correlation": "unknown",
+     "ams02:source_column": "oxygen_flux_error_acceptance",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "unfolding",
+     "kind": "systematic",
+     "values": [0.02, 0.015, 0.012, 0.009, 0.007, 0.0048, 0.0035, 0.0025, 0.0018, 0.0013, 0.001, 0.0007, 0.0006, 0.0004, 0.0003, 0.0003, 0.0002, 0.00018, 0.00015, 0.00013, 0.00011, 9e-05, 8e-05, 7e-05, 6e-05, 5e-05, 4e-05, 4e-05, 3e-05, 2.8e-05, 2.4e-05, 2.1e-05, 1.8e-05, 1.5e-05, 1.3e-05, 1.1e-05, 1e-05, 8e-06, 7e-06, 6e-06, 5e-06, 4.2e-06, 3.5e-06, 3e-06, 2.5e-06, 2.1e-06, 1.8e-06, 1.5e-06, 1.2e-06, 1e-06, 8e-07, 7e-07, 5.4e-07, 4.5e-07, 3.7e-07, 3e-07, 2.5e-07, 2e-07, 1.6e-07, 1.3e-07, 1.08e-07, 8.4e-08, 6.3e-08, 4.4e-08, 2.73e-08, 4.5e-09],
+     "correlation": "unknown",
+     "ams02:source_column": "oxygen_flux_error_unfolding",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "rigidity_scale",
+     "kind": "systematic",
+     "values": [0.008, 0.005, 0.002, 0.001, 0.0, 0.0005, 0.0007, 0.0008, 0.0009, 0.0009, 0.0008, 0.0007, 0.0006, 0.0005, 0.0005, 0.0004, 0.0003, 0.00029, 0.00024, 0.00021, 0.00017, 0.00015, 0.00012, 0.0001, 9e-05, 7e-05, 6e-05, 5e-05, 4e-05, 3.4e-05, 2.9e-05, 2.4e-05, 2e-05, 1.6e-05, 1.4e-05, 1.2e-05, 1e-05, 8e-06, 7e-06, 6e-06, 5e-06, 4e-06, 3.4e-06, 2.9e-06, 2.4e-06, 2e-06, 1.7e-06, 1.4e-06, 1.2e-06, 1e-06, 9e-07, 7e-07, 5.8e-07, 4.9e-07, 4.1e-07, 3.4e-07, 2.8e-07, 2.3e-07, 1.9e-07, 1.5e-07, 1.2e-07, 9.3e-08, 7e-08, 4.8e-08, 2.82e-08, 6.1e-09],
+     "correlation": "unknown",
+     "ams02:source_column": "oxygen_flux_error_rigidity_scale",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    }
+   ]
+  },
+  "ams02:systematic_total": {
+   "source_column": "oxygen_flux_error_systematic_total",
+   "values": [0.057, 0.049, 0.042, 0.035, 0.03, 0.0253, 0.0212, 0.0178, 0.0148, 0.0123, 0.0102, 0.0085, 0.007, 0.0057, 0.0047, 0.0039, 0.0032, 0.0026, 0.00213, 0.00175, 0.00144, 0.00119, 0.00097, 0.0008, 0.00066, 0.00054, 0.00044, 0.00036, 0.0003, 0.000247, 0.000204, 0.000168, 0.000139, 0.000114, 9.5e-05, 7.9e-05, 6.5e-05, 5.4e-05, 4.5e-05, 3.7e-05, 3.1e-05, 2.52e-05, 2.08e-05, 1.73e-05, 1.43e-05, 1.18e-05, 9.7e-06, 8e-06, 6.7e-06, 5.4e-06, 4.4e-06, 3.5e-06, 2.79e-06, 2.24e-06, 1.77e-06, 1.38e-06, 1.07e-06, 8.2e-07, 6e-07, 4.4e-07, 3.19e-07, 2.19e-07, 1.44e-07, 8.7e-08, 4.72e-08, 9.5e-09],
+   "note": "total systematic error as tabulated; the per-source components above combine to it in quadrature within the rounding shown in max_relative_difference",
+   "max_relative_difference": 0.0247
+  },
+  "ams02:systematics": {
+   "per_source": [
+    "acceptance",
+    "unfolding",
+    "rigidity_scale"
+   ],
+   "total_column": "oxygen_flux_error_systematic_total"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}

@@ -10189,3 +10189,113 @@ P0 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r1
 | Decision record | D1–D16 answered at CP0 2026-11-22, mode B with D15 exception (a)–(d) | `docs/dev/cr-flux-fits/decisions.md` |
 
 **0.66.1 → 0.70.0 recheck (plan "Before starting", 2026-11-22).** CHANGELOG 0.67.0–0.70.0 and Unreleased read; every [C] item of the plan rechecked against `origin/main` 3eda9d2a8 (84 cited paths tested; all that the plan assumes to exist are present). No release since 0.66.1 changed `adapters/cr-propagation`, `adapters/batch-schedulers`, `docs/dev/cr-propagation/`, `core/provider/`, `propagation_fit.py`, `profiles/experiments/ams-02/` or the hep-computing batch rule (`batch-scheduling.md` lines 18–22), apart from version strings; every gap of "What exists today" is still open. Differences, none a `repo-mismatch`: contracts 3.27.0 → 3.28.0 and `CORE_VERSION` 1.13.1 → 1.16.0 (G3's `CV-G3` and core minor, M1's `CV-M1` start from these; numbers set at CP1); since 0.68.0 `tests/` is export-ignored and `tools/check_packaging.py` checks shipped references into `tests/`, so `.gitattributes` was added to `common_files`; G2's "0.66.1 state" reads as the 0.70.0 state (unchanged for cr-propagation); `usine_translate.py` `PLUGIN_VERSION` now 0.70.0 (provenance only); `run_all_checks.py --shard` and `run_workflow.py native_inputs` (unused). Pre-existing notes: `conditional_requires` is a new field the copied checker ignores; `adapters/*/README.md` matches no file.
+
+## CRFLUX-H1 — 2026-11-22 (environment env-slurm)
+
+WP H1 of cr-flux-fits (plan r15 §H1): AMS-02 data transcription and latest-result check. Profile `experiment:ams-02` (public); the `ams02-research:profile` companion preflight reported `compatible` (scope package-and-profile, no project file); no access-controlled content was read.
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-h1` (`git rev-parse --show-toplevel`), branch `worktree-crflux-h1` (`git branch --show-current`), `git status --porcelain` empty at start (0 lines, 2026-11-22T18:42Z), base = integration 956779871; P0's merge 2064d393e is an ancestor of HEAD (`git merge-base --is-ancestor`, yes). D9 base exception: the WP branches from the integration HEAD, not from `main`; RC merges the latest `main`. Line numbers: the §H1 card and the §R rows it uses cite no repository line numbers; none needed rechecking. The English §H1 card and its Traditional Chinese twin have the same eight steps and the same acceptance ids (structure compared, not every sentence). Host login node, Python 3.13 (`py313` env), `TMPDIR` private; no compute job, no external code, no build.
+
+**Network reads (D4, all read-only, all on 2026-11-22 UTC).** Reachability probe 18:27Z: ams02.space 200, inspirehep.net 200, www.hepdata.net 200, lpsc.in2p3.fr/crdb 200, arxiv.org 200, ui.adsabs.harvard.edu 202, journals.aps.org 200, doi.org 301, so `net-data` and `net-literature` were reachable. Every request:
+
+- https://ams02.space/sites/default/files/publication/201501/ : table-i.csv
+- https://ams02.space/sites/default/files/publication/201502/ : table-ii.csv, table-i.csv
+- https://ams02.space/sites/default/files/publication/201601/ : table-smi.csv, table-smii.csv, table-smiii.csv
+- https://ams02.space/sites/default/files/publication/201701/ : table-smi-he.csv, table-smii-c.csv, table-smiii-o.csv, table-smiv-heo.csv, table-smv-co.csv
+- https://ams02.space/sites/default/files/publication/201801/ : table-smi-li.csv, table-smii-be.csv, table-smiii-b.csv, table-smiv-lic.csv, table-smv-bec.csv, table-smvi-bc.csv, table-smvii-lio.csv, table-smviii-beo.csv, table-smix-bo.csv, table-smx-lib.csv, table-smxi-beb.csv
+- https://ams02.space/sites/default/files/publication/201802/ : tables-sm-all.csv
+- https://ams02.space/sites/default/files/publication/201803/ : tables-smii.csv, table-smi.csv
+- https://ams02.space/sites/default/files/publication/201901/ : table-si.csv
+- https://ams02.space/sites/default/files/publication/201902/ : table-sii.csv, table-si.csv
+- https://ams02.space/sites/default/files/publication/201903/ : table-smxxii.csv, tables-smi-smxxi.csv, table-smxxiii.csv
+- https://ams02.space/sites/default/files/publication/202001/ : table-siii.csv, table-siv.csv, table-sv.csv, table-svi.csv, table-svii.csv, table-sviii.csv, table-si.csv, table-sii.csv
+- https://ams02.space/sites/default/files/publication/202102/ : table-1.csv, table-2.csv, table-3.csv, table-4.csv, table-5.csv, table-6.csv, table-7.csv, table-8.csv, table-9.csv, table-10.csv, table-11.csv, table-12.csv, table-13.csv, table-14.csv, table-15.csv, table-16.csv, table-17.csv, table-18.csv, table-19.csv, table-20.csv, table-21.csv, table-22.csv, table-23.csv, table-24.csv
+- https://ams02.space/sites/default/files/publication/202105/ : table-s1-s2824.csv
+- https://ams02.space/sites/default/files/publication/202209/ : table-s1-s3300.csv
+- https://ams02.space/sites/default/files/publication/202302/ : table-sm-i-S.csv, table-sm-ii-O.csv, table-sm-iii-Ne.csv, table-sm-iv-Mg.csv, table-sm-v-Si.csv, table-sm-vi-F.csv, table-sm-vii-C.csv, table-sm-viii-O.csv, table-sm-ix-B.csv
+- https://ams02.space/sites/default/files/publication/202307/ : table-s1-s3268.csv
+- https://ams02.space/sites/default/files/publication/202401/ : table-s1-s99.csv, table-s100.csv, table-s101.csv, table-s102.csv
+- https://ams02.space/sites/default/files/publication/202402/ : pbar-table-s1-s139.csv, pbar-table-s140.csv, electron-table-Average.csv, positron-table-Average.csv, p-table-BR.csv, p-table-Average.csv, electron-table-BR.csv, positron-table-BR.csv
+- https://ams02.space/sites/default/files/publication/202403/ : table-S1-S147.csv, table-S148-S294.csv, table-S295-S441.csv, table-S442-S588.csv, table-S589-S735.csv, table-S736-S882.csv, table-S883-S1029.csv
+- https://ams02.space/sites/default/files/publication/202404/ : table-s1-s42.csv, table-s43.csv, helium-table-4BR.csv, helium-table-average.csv, oxygen-table-average.csv
+- https://ams02.space/sites/default/files/publication/202601/ : table-s1.csv, table-s2.csv, table-s3.csv, table-s4.csv, table-s5.csv, table-s6.csv, table-s7.csv, table-s8.csv, table-s9.csv, table-s10.csv, table-s11.csv
+- https://ams02.space/sites/default/files/publication/201602/ : table-smi.csv, table-smii.csv
+- https://ams02.space/sites/default/files/publication/201804/ : table-smi.csv, table-smii.csv, table-smiii.csv
+- https://ams02.space/sites/default/files/publication/202101/ : table-si.csv, table-sii.csv, table-siii.csv, table-siv.csv
+- https://ams02.space/sites/default/files/publication/202103/ : table-si.csv, table-sii.csv, table-siii.csv
+- https://ams02.space/sites/default/files/publication/202104/ : table-si.csv, table-sii.csv, table-siii.csv, table-siv.csv, table-sv.csv, table-svi.csv
+- https://ams02.space/sites/default/files/publication/202201/ : table-s1-s2824.csv
+- https://ams02.space/
+- https://ams02.space/publications
+- https://ams02.space/publications/201301
+- https://ams02.space/publications/201401
+- https://ams02.space/publications/201402
+- https://ams02.space/publications/201403
+- https://ams02.space/publications/201501
+- https://ams02.space/publications/201502
+- https://ams02.space/publications/201601
+- https://ams02.space/publications/201602
+- https://ams02.space/publications/201701
+- https://ams02.space/publications/201801
+- https://ams02.space/publications/201802
+- https://ams02.space/publications/201803
+- https://ams02.space/publications/201804
+- https://ams02.space/publications/201901
+- https://ams02.space/publications/201902
+- https://ams02.space/publications/201903
+- https://ams02.space/publications/202001
+- https://ams02.space/publications/202101
+- https://ams02.space/publications/202102
+- https://ams02.space/publications/202103
+- https://ams02.space/publications/202104
+- https://ams02.space/publications/202105
+- https://ams02.space/publications/202201
+- https://ams02.space/publications/202301
+- https://ams02.space/publications/202302
+- https://ams02.space/publications/202303
+- https://ams02.space/publications/202401
+- https://ams02.space/publications/202402
+- https://ams02.space/publications/202403
+- https://ams02.space/publications/202404
+- https://ams02.space/publications/202601
+- https://inspirehep.net/api/literature?sort=mostrecent&size=100&q=collaboration%3A%22AMS%22%20and%20date%3E2018%20and%20tc%3Ap&fields=titles,publication_info,dois,arxiv_eprints,control_number,preprint_date,imprints,document_type,collaborations
+- https://inspirehep.net/api/literature?sort=mostrecent&size=50&q=collaboration%3A%22AMS%22%20and%20date%3E%3D2025&fields=titles,publication_info,control_number,preprint_date,imprints,document_type,collaborations
+- https://ams02.space/physics/ams-releases-new-cosmic-ray-measurements
+- https://arxiv.org/pdf/2005.04237
+- https://inspirehep.net/api/literature?q=j%20%22JETP%20Lett.%2C96%2C621%22&fields=titles,publication_info,dois,arxiv_eprints,control_number,abstracts,authors.full_name,imprints,preprint_date
+- https://doi.org/10.1134/S002136401222002X
+- https://www.hepdata.net/search/?q=PAMELA%20antiproton&format=json
+- https://arxiv.org/pdf/1712.00002
+- https://arxiv.org/abs/2005.04237
+- https://arxiv.org/abs/1712.00002
+- https://lpsc.in2p3.fr/crdb/rest.php?num=1H-bar&den=&energy_type=EK&combo_level=0&energy_convert_level=0&flux_rescaling=0&exp_dates=PAMELA&format=csv
+- https://lpsc.in2p3.fr/crdb/rest.php
+- https://lpsc.in2p3.fr/crdb/_dialog_result.php?num=1H-bar&den=&energy_type=EK&combo_level=0&energy_convert_level=0&flux_rescaling=0&exp_dates=ALL&format=csv
+- https://lpsc.in2p3.fr/crdb/_dialog_result.php?num=H-bar&den=&energy_type=EK&combo_level=0&energy_convert_level=0&flux_rescaling=0&exp_dates=ALL&format=csv
+- https://inspirehep.net/api/literature?q=arxiv%3A2005.04237%20or%20arxiv%3A1712.00002&fields=titles,publication_info,dois,arxiv_eprints,control_number,authors.full_name,preprint_date
+- https://link.springer.com/content/pdf/10.1134/S002136401222002X.pdf (22:59Z; the one consented fetch of escalation 7, decisions.md addendum 2026-11-22 22:56Z; HTTP 200 with a JavaScript client-challenge page, no article content; raw file under `$CRFLUX_OUT/h1/raw/` only)
+
+Downloaded files were kept under `$CRFLUX_OUT/h1/raw/` (one new directory per file) and read with `python3 -I`; none is in the repository. The doi.org request returned the publisher's landing page only (subscription; no article content read). The two CRDB queries returned no data rows (filter syntax), so no CRDB cross-check value exists; CRDB was never a value source. A first batch of 105 CSV downloads was discarded because of a directory-naming collision and refetched (same URLs).
+
+**What was transcribed.** 31 value records in `profiles/experiments/ams-02/datasets/` (claims C213-C243, one per table), each with `ams02:transcription` {claim, table URL, access date, SHA-256, data page}: numbers are `float()` of the CSV cells, unchanged. Reproduction-target versions (H1-6): R1 `proton-flux-2021-review` (review Table 5); R2 `antiproton-flux-2016`, `antiproton-to-proton-2016-v2` (PRL 117, 091103 SM Table I, 57 bins), `boron-to-carbon-2016-v2` (PRL 117, 231102 SM Table I, 67 bins; Heisig et al. use 63, C251), PAMELA metadata record (no values, below); R3 `positron-flux-2019-v2` (PRL 122, 041102 SM Table I, 74 bins; the review's Table 1 is identical row by row); R4 `positron-to-electron-ratio-br-2018` (PRL 121, 051102 SM II, 49 x 79 = 3871 ratios). R4 n_E (C248): 32 bins fully inside 1-21 GeV, 14 below and 18 above 6 GeV (6.00 GeV is a bin edge); the 20.04-21.13 GeV bin straddles 21 GeV and would make 33 (14/19). Latest time-integrated: review p, He, N, pbar, pbar/p, positron fraction, B/C; PRL 122 e-; 2023 C, O, Ne, Mg; 2026 Si; 2021 Fe; 2024 3He, 4He, 3He/4He; 2025 eleven-year p, pbar, e-, e+ averages. Per-rotation (one binned payload per Bartels rotation in `ams02:periods`): 2025 p (143), e- (144), e+ (144), pbar (139), He (147). Rotation lists for 13 per-rotation and 4 multi-rotation series in `evidence/rotation-lists.json` (C244-C247; Q7's p 143, e- and e+ 144 confirmed). Latest-result record per observable with superseded versions in `evidence/latest-results.json` (INSPIRE query C249, S80). New sources S77 (PAMELA, Adriani et al. 2013), S78 (Reinert and Winkler 2018), S79 (Heisig et al. 2020), S80 (the query); claims C250-C252. Old metadata records kept unchanged; the three v2 records name them in `ams02:version`.
+
+**Systematics (H1-3).** Every uncertainty component keeps its table column, `kind`, `correlation: unknown` and `ams02:time_class` (per-rotation tables: time-dependent / time-independent as tabulated; time-integrated tables: not applicable, one period). Tables with only a total systematic (2016 pbar and pbar/p, review pbar and pbar/p, positron fraction, e-, 2024 isotopes, 2025 averages, S42 ratios) list it in `unresolved_inputs` and are never split (stop rule); the per-rotation p, e+-, pbar tables give a time-dependent column and the total, and the time-independent part is not computed. Breakdowns combine to the tabulated totals in quadrature within the rounding (largest relative difference 0.066, review protons, 0.11/0.05/0.05 against 0.14). Scale widths: rigidity scale 0.034 TV^-1 (review, C64), 1/34 TV^-1 (S60, C171, stated for S), 1/30 TV^-1 (Fe, C153); energy scale 4% at 0.5 GeV, 2% at 2-300 GeV, 2.5% at 1 TeV (PRL 122, C25); where the ledger has none, the record says so in `unresolved_inputs`.
+
+**Self-check (not H1-4).** A script re-read every CSV and compared all 101,499 transcribed numbers (values, edges, components, totals) with the records: 0 differences. H1-4 needs a second, independent agent: the seeded sample (seed 20261122, 1,740 of 17,400 cells, 10% rounded up) is at `$CRFLUX_OUT/h1/h1-4-sample.json` with the source table URLs, local paths and hashes.
+
+| Entry | Result | Evidence |
+|---|---|---|
+| H1-1 | passed | every value record names claim, table URL, access date and SHA-256; `tests/test_h1_value_records.py` ProvenanceTests |
+| H1-2 | passed | `evidence/latest-results.json`, 17 observables with latest record and superseded list; LatestResultTests |
+| H1-3 | passed | time class on every component; missing breakdowns and scale widths in `unresolved_inputs`; SystematicsTests |
+| H1-4 | not run (awaiting independent check) | sample `$CRFLUX_OUT/h1/h1-4-sample.json` |
+| H1-5 | passed (PAMELA record without values: the consented publisher fetch met a client challenge, not worked around) | `datasets/pamela-antiproton-flux-2013.json` (source label, C250); `evidence/rotation-lists.json` (C244-C247); RotationTests |
+| H1-6 | passed | R1-R4 records with roles and claims; n_E = 32 (14/18) in C248; ReproductionTargetTests |
+| ALL-2 | passed | `workflow_check.py acceptance` ok (103 frozen entries, none added) |
+| ALL-4 | passed | `tools/check_naming.py` pass; `workflow_check.py gaps` ok |
+| ALL-5 | passed | `tools/check_layering.py` ok; `workflow_check.py diff --work-package H1 --base 956779871` ok |
+| ALL-6 | passed | 1.39 MiB added in total, largest file 0.32 MiB (`helium-flux-br-2025.json`); no home path, host or user name |
+
+**ALL-3, checks.** Profile suite 233 tests OK. `contracts/validate.py` with a project binding `experiment:ams-02` 2.2.0: all 39 records exit 0 (the old metadata records keep their `bin_semantics_missing` unresolved note). Full `tools/run_all_checks.py --no-cli --jobs 4` on the branch (29 pass, 3 fail, 2 skip): (1) `tests.core.test_evidence_query` failed on the branch only (its `TODAY = date(2026, 11, 11)` was older than the new sources' date 2026-11-22). After escalation 8 (decisions.md addendum 2026-11-22 22:56Z) the file joined H1's `files` for that one line, now `date(2026, 11, 22)`; the module passes (11 tests OK). (2) `packaging_scan` and `tests.adapters.test_batch_privacy` (planted account): the branch first added a finding (a test file named `*transcription*`, renamed to `test_h1_value_records.py`); the remaining finding, `docs/dev/cr-flux-fits/decisions.md` (the SSH remote address that the email rule matches), fails identically on the base and is fixed on the integration branch (orchestrator, after 956779871). (3) Module timeouts under parallel load: `tests.core.test_simcal_vmodel_infer` times out on the base too; `test_photon_likelihood_topology` and `test_simcal_scripts` pass on the base when run alone (361 s and 642 s) and on the branch when run alone (286 s and 238 s, OK). (4) `ams_optional` (the whole suite rerun without the AMS profile) timed out at 1200 s in the full run and again at 1800 s run alone (`--part ams-optional --module-timeout 1800`); not completed on the login node, so ALL-3 is open for this one check (not run on the base for the same reason). `tools/check_relocation.py`: same failures as the full run (its embedded run).
+
+**Open items (per downstream WP, also in each record's `unresolved_inputs`).** PAMELA table: not read (no arXiv version; the one consented publisher fetch returned a client challenge) and the 17-bin AMS/PAMELA ratio is tabulated nowhere read (Reinert and Winkler build it with an unpublished smooth rebinning, C252) [R2, P2]. Exposure per period is in no table [P1, T1]. Bin-to-bin correlations of every component [H2]. Review tables' data-taking period not in the ledger [N2, E1, T1]. R1's uncorrelated part is the acceptance column only by elimination from C79 [R1]. Profile version left at 2.2.0: the minor bump (stage map) needs `profiles/registry.json`, outside H1's files.

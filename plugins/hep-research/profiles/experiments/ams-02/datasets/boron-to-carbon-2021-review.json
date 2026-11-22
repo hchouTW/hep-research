@@ -1,0 +1,178 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-boron-to-carbon-2021-review",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Boron-to-carbon flux ratio (Phys. Rept. 894, 1, 2021)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.2.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-22",
+  "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
+  "evidence_ids": [
+   "ams02:S01",
+   "ams02:C224"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[N2, E1, T1] data-taking period of this table: the ledger row of the source gives none; read it from the paper before a modulation fit",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:boron-to-carbon-2021-review",
+  "source_evidence_ids": [
+   "ams02:S01"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": "unknown",
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/charged-cosmic-rays.md",
+   "claims": [
+    "ams02:C79",
+    "ams02:C85"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C224",
+   "source_url": "https://ams02.space/sites/default/files/publication/202102/table-18.csv",
+   "accessed": "2026-11-22",
+   "sha256": "aa44f3d7893957d5c8b6d1391a815235f9b5f9dab264e883822976ec44507219",
+   "file": "table-18.csv",
+   "table": "Table 18 of the review data page (Phys. Rept. 894)",
+   "data_page": "https://ams02.space/publications/202102",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest B/C ratio"
+  ],
+  "ams02:scale_uncertainty": {
+   "kind": "rigidity-scale",
+   "value": 0.034,
+   "unit": "TV^-1",
+   "form": "absolute shift of 1/R (overall accuracy of the rigidity-scale shift, first seven years)",
+   "claim": "ams02:C64"
+  },
+  "observable": {
+   "quantity": "ratio",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "boron"
+    },
+    {
+     "name": "carbon"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0, 108.0, 116.0, 125.0, 135.0, 147.0, 160.0, 175.0, 192.0, 211.0, 233.0, 259.0, 291.0, 330.0, 379.0, 441.0, 525.0, 660.0, 880.0, 1300.0, 3300.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-applicable",
+    "convention": "ratio of exposure-normalized quantities; normalization enters through the numerator and denominator"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 1.92,
+    "max": 3300.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C95"
+  },
+  "data": {
+   "edges": [1.92, 2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 31.1, 33.5, 36.1, 38.9, 41.9, 45.1, 48.5, 52.2, 56.1, 60.3, 64.8, 69.7, 74.9, 80.5, 86.5, 93.0, 100.0, 108.0, 116.0, 125.0, 135.0, 147.0, 160.0, 175.0, 192.0, 211.0, 233.0, 259.0, 291.0, 330.0, 379.0, 441.0, 525.0, 660.0, 880.0, 1300.0, 3300.0],
+   "values": [0.2867, 0.2915, 0.2995, 0.3061, 0.3142, 0.3199, 0.325, 0.3253, 0.3213, 0.3188, 0.3149, 0.3093, 0.3056, 0.2993, 0.2943, 0.291, 0.2857, 0.2823, 0.2765, 0.2712, 0.2639, 0.2597, 0.2543, 0.2461, 0.2425, 0.2363, 0.2298, 0.2238, 0.219, 0.2145, 0.2086, 0.2017, 0.1988, 0.1904, 0.1834, 0.18, 0.178, 0.1694, 0.1668, 0.1618, 0.1589, 0.1519, 0.1489, 0.1434, 0.142, 0.1388, 0.134, 0.1247, 0.1256, 0.123, 0.1157, 0.1176, 0.1148, 0.1131, 0.1096, 0.1025, 0.104, 0.097, 0.0929, 0.0883, 0.0829, 0.0884, 0.0782, 0.0703, 0.0717, 0.0733, 0.0465],
+   "unit": "1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.0013, 0.0011, 0.001, 0.001, 0.001, 0.0009, 0.0009, 0.0009, 0.0009, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0009, 0.0009, 0.0009, 0.001, 0.001, 0.001, 0.0011, 0.0011, 0.0011, 0.0011, 0.0011, 0.0011, 0.0011, 0.0012, 0.0012, 0.0013, 0.0013, 0.0014, 0.0015, 0.0015, 0.0016, 0.0017, 0.0018, 0.0018, 0.0019, 0.002, 0.0021, 0.0022, 0.0023, 0.0023, 0.0026, 0.0026, 0.0027, 0.0028, 0.003, 0.0031, 0.0032, 0.0033, 0.0036, 0.0036, 0.0036, 0.0038, 0.0039, 0.0044, 0.0042, 0.0041, 0.0046, 0.0053, 0.0095],
+     "correlation": "unknown",
+     "ams02:source_column": "boron_to_carbon_ratio_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "acceptance",
+     "kind": "systematic",
+     "values": [0.015, 0.0137, 0.0127, 0.0117, 0.011, 0.0102, 0.0096, 0.009, 0.0084, 0.0079, 0.0075, 0.0071, 0.0068, 0.0065, 0.0063, 0.0062, 0.006, 0.0058, 0.0057, 0.0055, 0.0054, 0.0053, 0.0052, 0.005, 0.005, 0.0049, 0.0047, 0.0047, 0.0046, 0.0045, 0.0044, 0.0043, 0.0043, 0.0042, 0.0041, 0.004, 0.004, 0.0039, 0.0039, 0.0038, 0.0038, 0.0037, 0.0037, 0.0036, 0.0036, 0.0035, 0.0035, 0.0033, 0.0034, 0.0033, 0.0032, 0.0033, 0.0033, 0.0033, 0.0031, 0.003, 0.0031, 0.0029, 0.003, 0.0027, 0.0027, 0.0028, 0.0025, 0.0022, 0.0023, 0.0023, 0.0022],
+     "correlation": "unknown",
+     "ams02:source_column": "boron_to_carbon_ratio_error_acceptance",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "unfolding",
+     "kind": "systematic",
+     "values": [0.0051, 0.0031, 0.0025, 0.0022, 0.0019, 0.0017, 0.0014, 0.0012, 0.0011, 0.001, 0.0009, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0006, 0.0006, 0.0006, 0.0006, 0.0006, 0.0006, 0.0006, 0.0006, 0.0006, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0009, 0.0009, 0.001, 0.0011, 0.0012, 0.0012, 0.0014, 0.0014, 0.0016, 0.0017, 0.0019, 0.0023, 0.0024, 0.0027, 0.0037, 0.0054, 0.0033],
+     "correlation": "unknown",
+     "ams02:source_column": "boron_to_carbon_ratio_error_unfolding",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "rigidity_scale",
+     "kind": "systematic",
+     "values": [0.0002, 0.0002, 0.0002, 0.0002, 0.0001, 0.0001, 0.0, 0.0001, 0.0001, 0.0001, 0.0002, 0.0002, 0.0002, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0002, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0005, 0.0005, 0.0005, 0.0006, 0.0006, 0.0006, 0.0007, 0.0007, 0.0005],
+     "correlation": "unknown",
+     "ams02:source_column": "boron_to_carbon_ratio_error_rigidity_scale",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    }
+   ]
+  },
+  "ams02:systematic_total": {
+   "source_column": "boron_to_carbon_ratio_error_systematic_total",
+   "values": [0.0159, 0.014, 0.0129, 0.0119, 0.0111, 0.0104, 0.0097, 0.0091, 0.0085, 0.008, 0.0075, 0.0072, 0.0069, 0.0066, 0.0064, 0.0062, 0.006, 0.0059, 0.0057, 0.0056, 0.0054, 0.0053, 0.0052, 0.0051, 0.005, 0.0049, 0.0048, 0.0047, 0.0046, 0.0045, 0.0045, 0.0044, 0.0044, 0.0042, 0.0041, 0.0041, 0.0041, 0.004, 0.004, 0.0039, 0.0039, 0.0038, 0.0037, 0.0036, 0.0037, 0.0036, 0.0036, 0.0034, 0.0035, 0.0034, 0.0033, 0.0034, 0.0035, 0.0034, 0.0034, 0.0032, 0.0034, 0.0033, 0.0034, 0.0032, 0.0033, 0.0037, 0.0035, 0.0035, 0.0044, 0.0059, 0.004],
+   "note": "total systematic error as tabulated; the per-source components above combine to it in quadrature within the rounding shown in max_relative_difference",
+   "max_relative_difference": 0.0298
+  },
+  "ams02:systematics": {
+   "per_source": [
+    "acceptance",
+    "unfolding",
+    "rigidity_scale"
+   ],
+   "total_column": "boron_to_carbon_ratio_error_systematic_total"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the review plots protons at R~ computed for a flux proportional to R^-2.7 (C79); plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C79"
+  }
+ }
+}

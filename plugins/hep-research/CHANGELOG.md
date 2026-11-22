@@ -8,6 +8,21 @@ Software checks establish contract consistency only, not physical validity.
 - crflux p0: bootstrap of the cr-flux-fits campaign (plan r15, `docs/dev/cr-flux-fits/`): plan in both languages,
   `workflow.json`, `decisions.md`, frozen `acceptance.json`, `status.json`, `escalations.md`, `approvals.md` and the
   copied `workflow_check.py`; VALIDATION.md CRFLUX-ACCEPTANCE.
+- crflux h1: AMS-02 data transcription and latest-result check (plan r15 §H1). 31 new dataset records in
+  `profiles/experiments/ams-02/datasets/` carry values transcribed unchanged from the official AMS data tables
+  (ams02.space CSV files, read 2026-11-22), each with its claim (C213-C243), table URL, access date and file SHA-256 in
+  `ams02:transcription`: the reproduction-target versions (2016 pbar flux and pbar/p, 2016 B/C, PRL 122 positron flux,
+  the review's proton table, the 79-rotation positron-to-electron ratios of PRL 121, 051102) beside the latest
+  time-integrated results (review p, He, N, pbar, pbar/p, positron fraction and B/C; 2023 C, O, Ne, Mg; 2026 Si; 2021
+  Fe; 2024 helium isotopes; 2025 eleven-year p, pbar, e-, e+ averages) and the 2025 per-Bartels-rotation p, e-, e+, pbar
+  and He series (one binned payload per rotation in `ams02:periods`). Every uncertainty component keeps its table
+  column, a time class and correlation `unknown`; tables without a per-source breakdown, missing scale widths and
+  periods are listed per downstream WP in `unresolved_inputs`. The old metadata records are kept; v2 records name them.
+  New `evidence/latest-results.json` (latest record and superseded versions per observable, INSPIRE query of
+  2026-11-22, shared rigidity- and energy-scale widths) and `evidence/rotation-lists.json` (rotations present and
+  missing per series: p 143, e- and e+ 144, pbar 139, nuclei 147). A metadata record for the PAMELA antiproton flux
+  (Adriani et al. 2013, source label, no values: its table needs a publisher read outside D4). Ledger: sources S77-S80,
+  claims C213-C252. New profile test `tests/test_h1_value_records.py`.
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the

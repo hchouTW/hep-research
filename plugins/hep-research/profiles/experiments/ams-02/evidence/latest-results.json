@@ -1,0 +1,531 @@
+{
+ "title": "AMS-02 latest-result records per observable (H1 step 1)",
+ "verification_date": "2026-11-22",
+ "queries": [
+  {
+   "system": "INSPIRE-HEP",
+   "query": "collaboration:\"AMS\" and date>2018 and tc:p",
+   "sort": "mostrecent",
+   "ran": "2026-11-22",
+   "hits": 22,
+   "claim": "ams02:C249"
+  },
+  {
+   "system": "INSPIRE-HEP",
+   "query": "collaboration:\"AMS\" and date>=2025",
+   "sort": "mostrecent",
+   "ran": "2026-11-22",
+   "hits": 11,
+   "claim": "ams02:C249"
+  },
+  {
+   "system": "AMS publications page",
+   "url": "https://ams02.space/publications",
+   "ran": "2026-11-22",
+   "claim": "ams02:C249"
+  }
+ ],
+ "read_level": "metadata-only for the query; full-text (whole table) for every transcribed table",
+ "rule": "a newer journal paper with a data table supersedes an older one for the same observable and range; a newer table over a narrower range or a different binning is listed under also_current, never silently preferred; conference papers are preliminary (tier 3) and never 'latest'",
+ "observables": [
+  {
+   "observable": "proton flux (time-integrated, full range)",
+   "latest": {
+    "source": "ams02:S01",
+    "table": "review Table 5",
+    "record": "datasets/proton-flux-2021-review.json",
+    "claim": "ams02:C217"
+   },
+   "also_current": [
+    {
+     "what": "11-year average 1-41.9 GV range (PRL 134, 051002)",
+     "source": "ams02:S09",
+     "record": "datasets/proton-flux-2025-average.json",
+     "claim": "ams02:C234"
+    },
+    {
+     "what": "per Bartels rotation 2011-2022",
+     "source": "ams02:S09",
+     "record": "datasets/proton-flux-br-2025.json",
+     "claim": "ams02:C238"
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S06",
+     "record": "datasets/proton-flux-2015.json",
+     "note": "PRL 114, 171103 (2015); the review states complete agreement with smaller errors (C78)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "helium flux",
+   "latest": {
+    "source": "ams02:S01",
+    "table": "review Table 7",
+    "record": "datasets/helium-flux-2021-review.json",
+    "claim": "ams02:C219"
+   },
+   "also_current": [
+    {
+     "what": "per Bartels rotation 2011-2022 (PRL 134, 051001)",
+     "source": "ams02:S47",
+     "record": "datasets/helium-flux-br-2025.json",
+     "claim": "ams02:C242"
+    },
+    {
+     "what": "time average to 2023-10, limited range (PRL 134, 201001 data page helium-table-average.csv)",
+     "source": "ams02:S14",
+     "record": null,
+     "claim": null
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S07",
+     "record": null,
+     "note": "PRL 115, 211101 (2015)"
+    },
+    {
+     "source": "ams02:S11",
+     "record": null,
+     "note": "PRL 119, 251101 (2017)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": "the PRL 134, 201001 helium average covers fewer bins (28) over a longer period; not transcribed"
+  },
+  {
+   "observable": "carbon flux",
+   "latest": {
+    "source": "ams02:S60",
+    "table": "Supplemental Table VII",
+    "record": "datasets/carbon-flux-2023.json",
+    "claim": "ams02:C225"
+   },
+   "also_current": [
+    {
+     "what": "per Bartels rotation (PRL 134, 051001), rotation list only",
+     "source": "ams02:S47",
+     "record": null,
+     "claim": "ams02:C245"
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S11",
+     "record": null,
+     "note": "PRL 119, 251101 (2017)"
+    },
+    {
+     "source": "ams02:S01",
+     "record": null,
+     "note": "review Table 8"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "oxygen flux",
+   "latest": {
+    "source": "ams02:S60",
+    "table": "Supplemental Table VIII",
+    "record": "datasets/oxygen-flux-2023.json",
+    "claim": "ams02:C226"
+   },
+   "also_current": [
+    {
+     "what": "per Bartels rotation (PRL 134, 051001), rotation list only",
+     "source": "ams02:S47",
+     "record": null,
+     "claim": "ams02:C245"
+    },
+    {
+     "what": "time average to 2023-10, limited range (PRL 134, 201001 oxygen-table-average.csv)",
+     "source": "ams02:S14",
+     "record": null,
+     "claim": null
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S11",
+     "record": null,
+     "note": "PRL 119, 251101 (2017)"
+    },
+    {
+     "source": "ams02:S01",
+     "record": null,
+     "note": "review Table 9"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "nitrogen flux",
+   "latest": {
+    "source": "ams02:S01",
+    "table": "review Table 22",
+    "record": "datasets/nitrogen-flux-2021-review.json",
+    "claim": "ams02:C220"
+   },
+   "also_current": [
+    {
+     "what": "per Bartels rotation (PRL 134, 051001), rotation list only",
+     "source": "ams02:S47",
+     "record": null,
+     "claim": "ams02:C245"
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S55",
+     "record": null,
+     "note": "PRL 121, 051103 (2018)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "neon flux",
+   "latest": {
+    "source": "ams02:S60",
+    "table": "Supplemental Table III",
+    "record": "datasets/neon-flux-2023.json",
+    "claim": "ams02:C227"
+   },
+   "also_current": [],
+   "superseded": [
+    {
+     "source": "ams02:S56",
+     "record": null,
+     "note": "PRL 124, 211102 (2020)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "magnesium flux",
+   "latest": {
+    "source": "ams02:S60",
+    "table": "Supplemental Table IV",
+    "record": "datasets/magnesium-flux-2023.json",
+    "claim": "ams02:C228"
+   },
+   "also_current": [],
+   "superseded": [
+    {
+     "source": "ams02:S56",
+     "record": null,
+     "note": "PRL 124, 211102 (2020)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "silicon flux",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table S6",
+    "record": "datasets/silicon-flux-2026.json",
+    "claim": "ams02:C229"
+   },
+   "also_current": [],
+   "superseded": [
+    {
+     "source": "ams02:S60",
+     "record": null,
+     "note": "PRL 130, 211002 (2023), Table V"
+    },
+    {
+     "source": "ams02:S56",
+     "record": null,
+     "note": "PRL 124, 211102 (2020)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "iron flux",
+   "latest": {
+    "source": "ams02:S57",
+    "table": "Supplemental Table I",
+    "record": "datasets/iron-flux-2021.json",
+    "claim": "ams02:C230"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "boron-to-carbon ratio",
+   "latest": {
+    "source": "ams02:S01",
+    "table": "review Table 18",
+    "record": "datasets/boron-to-carbon-2021-review.json",
+    "claim": "ams02:C224"
+   },
+   "also_current": [],
+   "superseded": [
+    {
+     "source": "ams02:S54",
+     "record": null,
+     "note": "PRL 120, 021101 (2018), Table VI"
+    },
+    {
+     "source": "ams02:S10",
+     "record": "datasets/boron-to-carbon-2016.json",
+     "note": "PRL 117, 231102 (2016); values kept as boron-to-carbon-2016-v2 for R2 (claim ams02:C215)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "antiproton flux (time-integrated, full range)",
+   "latest": {
+    "source": "ams02:S01",
+    "table": "review Table 6",
+    "record": "datasets/antiproton-flux-2021-review.json",
+    "claim": "ams02:C221"
+   },
+   "also_current": [
+    {
+     "what": "11-year average 1-41.9 GV (Table S140)",
+     "source": "ams02:S09",
+     "record": "datasets/antiproton-flux-2025-average.json",
+     "claim": "ams02:C235"
+    },
+    {
+     "what": "per Bartels rotation (Tables S1-S139)",
+     "source": "ams02:S09",
+     "record": "datasets/antiproton-flux-br-2025.json",
+     "claim": "ams02:C241"
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S08",
+     "record": null,
+     "note": "PRL 117, 091103 (2016); values kept as antiproton-flux-2016 for R2 (claim ams02:C213)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "antiproton-to-proton ratio",
+   "latest": {
+    "source": "ams02:S01",
+    "table": "review Table 6",
+    "record": "datasets/antiproton-to-proton-2021-review.json",
+    "claim": "ams02:C222"
+   },
+   "also_current": [],
+   "superseded": [
+    {
+     "source": "ams02:S08",
+     "record": "datasets/antiproton-to-proton-2016.json",
+     "note": "PRL 117, 091103 (2016); values kept as antiproton-to-proton-2016-v2 (claim ams02:C214)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": "PRL 134, 051002 publishes the antiproton and proton fluxes per rotation but no antiproton-to-proton table on its data page"
+  },
+  {
+   "observable": "positron flux (energy)",
+   "latest": {
+    "source": "ams02:S04",
+    "table": "Supplemental Table I (identical to review Table 1)",
+    "record": "datasets/positron-flux-2019-v2.json",
+    "claim": "ams02:C216"
+   },
+   "also_current": [
+    {
+     "what": "11-year average in rigidity (PRL 134, 051002)",
+     "source": "ams02:S09",
+     "record": "datasets/positron-flux-2025-average.json",
+     "claim": "ams02:C237"
+    },
+    {
+     "what": "per Bartels rotation in rigidity",
+     "source": "ams02:S09",
+     "record": "datasets/positron-flux-br-2025.json",
+     "claim": "ams02:C240"
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S03",
+     "record": null,
+     "note": "PRL 113, 121102 (2014)"
+    },
+    {
+     "source": "ams02:S04",
+     "record": "datasets/positron-flux-2019.json",
+     "note": "metadata-only version of the same result, kept"
+    }
+   ],
+   "newer_not_peer_reviewed": [
+    "ICHEP2024 conference paper 'Unique Properties of Twelve Years Positron and Electron Spectra measured by AMS' (INSPIRE 2868699, metadata-only, tier 3, preliminary)"
+   ],
+   "notes": null
+  },
+  {
+   "observable": "electron flux (energy)",
+   "latest": {
+    "source": "ams02:S05",
+    "table": "Supplemental Table I (identical to review Table 2)",
+    "record": "datasets/electron-flux-2019.json",
+    "claim": "ams02:C218"
+   },
+   "also_current": [
+    {
+     "what": "11-year average in rigidity (PRL 134, 051002)",
+     "source": "ams02:S09",
+     "record": "datasets/electron-flux-2025-average.json",
+     "claim": "ams02:C236"
+    },
+    {
+     "what": "per Bartels rotation in rigidity",
+     "source": "ams02:S09",
+     "record": "datasets/electron-flux-br-2025.json",
+     "claim": "ams02:C239"
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S03",
+     "record": null,
+     "note": "PRL 113, 121102 (2014)"
+    }
+   ],
+   "newer_not_peer_reviewed": [
+    "ICHEP2024 conference paper 'Unique Properties of Twelve Years Positron and Electron Spectra measured by AMS' (INSPIRE 2868699, metadata-only, tier 3, preliminary)"
+   ],
+   "notes": null
+  },
+  {
+   "observable": "positron fraction",
+   "latest": {
+    "source": "ams02:S01",
+    "table": "review Table 3",
+    "record": "datasets/positron-fraction-2021-review.json",
+    "claim": "ams02:C223"
+   },
+   "also_current": [],
+   "superseded": [
+    {
+     "source": "ams02:S02",
+     "record": "datasets/positron-fraction-2013.json",
+     "note": "PRL 110, 141102 (2013)"
+    },
+    {
+     "source": "ams02:S03",
+     "record": "datasets/positron-fraction-2014.json",
+     "note": "PRL 113, 121101 (2014)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": "PRL 122, 101101 Supplemental Table II also gives the positron fraction; whether it equals review Table 3 was not compared"
+  },
+  {
+   "observable": "helium isotopes (3He, 4He, 3He/4He)",
+   "latest": {
+    "source": "ams02:S13",
+    "table": "Supplemental Table S102",
+    "record": "datasets/helium3-to-helium4-2024.json",
+    "claim": "ams02:C231",
+    "other_records": [
+     {
+      "record": "datasets/helium3-flux-2024.json",
+      "claim": "ams02:C232"
+     },
+     {
+      "record": "datasets/helium4-flux-2024.json",
+      "claim": "ams02:C233"
+     }
+    ]
+   },
+   "also_current": [
+    {
+     "what": "33 four-rotation periods (Tables S1-S99), period list only",
+     "source": "ams02:S13",
+     "record": null,
+     "claim": "ams02:C247"
+    }
+   ],
+   "superseded": [
+    {
+     "source": "ams02:S12",
+     "record": "datasets/helium-isotopes-2019.json",
+     "note": "PRL 123, 181102 (2019)"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "positron-to-electron ratio per Bartels rotation (energy)",
+   "latest": {
+    "source": "ams02:S42",
+    "table": "Supplemental Tables SM II",
+    "record": "datasets/positron-to-electron-ratio-br-2018.json",
+    "claim": "ams02:C243"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": "PRL 134, 051002 gives electron and positron fluxes per rotation in rigidity (2011-2022) but no ratio table; R4 uses this 2018 version by rule (§R)"
+  }
+ ],
+ "non_ams_records": [
+  {
+   "observable": "PAMELA antiproton flux 2006-2010 (non-AMS, R2)",
+   "record": "datasets/pamela-antiproton-flux-2013.json",
+   "source": "ams02:S77",
+   "claim": "ams02:C250",
+   "source_label": "PAMELA, Adriani et al., JETP Lett. 96, 621 (2013)"
+  }
+ ],
+ "scale_uncertainties": {
+  "for": "N2 rigidity_scale (one parameter shared by all species) and E1 energy_scale",
+  "rigidity_scale": {
+   "value": 0.034,
+   "unit": "TV^-1",
+   "form": "overall accuracy of the absolute 1/R shift for the first seven years (review)",
+   "claim": "ams02:C64",
+   "source": "ams02:S01",
+   "other_statements": [
+    {
+     "source": "ams02:S60",
+     "value": "1/34 TV^-1",
+     "claim": "ams02:C171",
+     "note": "tracker-misalignment part, ten-year data, stated for sulfur"
+    },
+    {
+     "source": "ams02:S57",
+     "value": "1/30 TV^-1",
+     "claim": "ams02:C153",
+     "note": "tracker-misalignment part, plus field-map and temperature terms"
+    }
+   ],
+   "note": "a shift of 1/R, not a relative scale: its relative effect grows with R; N2 chooses how it enters and records the choice"
+  },
+  "energy_scale": {
+   "value": "4% at 0.5 GeV, 2% at 2-300 GeV, 2.5% at 1 TeV",
+   "claim": "ams02:C25",
+   "source": "ams02:S04",
+   "note": "PRL 122, 041102 positron flux; treated by AMS as an uncertainty of the bin boundaries"
+  }
+ }
+}
