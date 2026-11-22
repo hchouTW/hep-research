@@ -32,7 +32,7 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 | Per-job maxima | `time_limit` 48:00:00, `memory_mb` 8000 |
 | Deadline per campaign | 72 h wall time after submission |
 | Compute-node outbound network | probed by ENV (mode B does not need it; clones are made on the login node) |
-| `throttle` (whole run) | 300 jobs running at once (raised from 100 on 2026-11-22 by the maintainer's instruction "make high parallel process in this task"; `edr1-al9_moderate_serial` showed 993 idle of 3840 CPUs) |
+| `throttle` (whole run) | 500 jobs running at once across both partitions (100 at CP0; 300, then 500 on 2026-11-22 by the maintainer) |
 | `limits.max_total_jobs` (whole run) | 20000 |
 | `limits.max_core_hours` (whole run) | 50000 |
 | Mode A allocation | not applicable (mode B) |
@@ -47,3 +47,4 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 
 - 2026-11-22, maintainer: "make high parallel process in this task". Applied within the plan's fixed limits (§0.7): up to 6 concurrent workers, every independent run set chunked as one campaign (§0.13), D16 `throttle` raised to 300, per-WP shares sized to their campaigns; `max_total_jobs`, `max_core_hours`, D7 budgets and per-job maxima unchanged.
 - 2026-11-22, maintainer: "add edr2-al9_moderate_serial partition too". D16 partition is now either `edr1-al9_moderate_serial` or `edr2-al9_moderate_serial` (pilots on the matching `_short_serial`); one partition per campaign config; `throttle` 300 stays the whole-run total across both.
+- 2026-11-22, maintainer: "raise throttle to 500". D16 `throttle` is now 500 (whole run, both partitions); `max_total_jobs` 20000 and `max_core_hours` 50000 unchanged.
