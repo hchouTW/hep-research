@@ -8,6 +8,15 @@ Software checks establish contract consistency only, not physical validity.
 - crflux p0: bootstrap of the cr-flux-fits campaign (plan r15, `docs/dev/cr-flux-fits/`): plan in both languages,
   `workflow.json`, `decisions.md`, frozen `acceptance.json`, `status.json`, `escalations.md`, `approvals.md` and the
   copied `workflow_check.py`; VALIDATION.md CRFLUX-ACCEPTANCE.
+- crflux g2: "Tool coverage" of `skills/hep-theory/references/cosmic-ray-propagation.md` now states the
+  `adapters/cr-propagation/adapter.json` status at 0.70.0 (USINE V3.5 and DRAGON2 cd588707
+  `tested-in-declared-environment`, GALPROP and the adapter `proposed`, the usine, dragon2 and emulator providers, the
+  USINE declared modulation block with its conformance result, the fit-side isotopic path not implemented, r3 F1 a
+  partial reproduction); it no longer calls USINE `proposed` or says no propagation code is used in a fit to real data.
+  New test class `CrPropagationToolCoverageTests` in `tests/skills/test_cli_robustness.py` reads adapter.json and
+  checks each status statement, the tested commits, the provider ids and the modulation declarations. r3
+  (`docs/dev/cr-propagation/cr-propagation-plan.md` and `.zh.md`) carries the five amendments of the cr-flux-fits plan's
+  Appendix A and an r4 Version-history row. VALIDATION.md CRFLUX-G2.
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the
