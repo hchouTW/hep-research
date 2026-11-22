@@ -29,7 +29,7 @@
    ]
   },
   "ENV": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 6,
@@ -186,7 +186,8 @@
        "submission_id": "s001",
        "slurm_job": "7868216",
        "submitted_at": "2026-11-22T23:42:59Z"
-      }
+      },
+      "outcome": "complete: c0000 done, exit 0, 441 s, 313 MB"
      },
      "ENV-r6-deps-cfitsio": {
       "label": "APPR-ENV-r6-deps-cfitsio",
@@ -208,7 +209,8 @@
     "resumption 1 (2026-11-22): all three pilots failed at module load on hpa-wn05/hpa-wn28; worker to freeze new campaigns; fix attempt 1/3",
     "2026-11-22 22:56Z reopened: escalation 6 answered (B with links); escalation 3 consent applies; worker resumed",
     "2026-11-22 resumption 6: WAITING_JOBS with 9 frozen requests (run7 at e9dba28e0); 4 independent approvals dispatched in parallel; build-dragon2-3 waits for both deps builds, the 4 full usine campaigns (edr1/edr2 split) wait for their pilots",
-    "2026-11-22 23:43Z prefix sw/usine-V3.5/inputs still holds only the one stray qi file after both USINE pilots"
+    "2026-11-22 23:43Z prefix sw/usine-V3.5/inputs still holds only the one stray qi file after both USINE pilots",
+    "2026-11-22 all r6 bundles have outcomes; worker resumed (resumption 7)"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
