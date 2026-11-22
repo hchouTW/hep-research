@@ -225,6 +225,25 @@ class BundleFitTests(unittest.TestCase):
         self.assertFalse(TOOL.read_bytes().startswith(b"#!"))
 
 
+class ScratchTests(unittest.TestCase):
+    def test_tmpdir_is_private_and_inside_the_chunk_output_folder(self):
+        s = Site()
+        try:
+            logs = crflux_job.log_dir(s.out)
+            scratch = crflux_job.scratch_dir(logs)
+            self.assertEqual(scratch.parent.parent, s.chunk)
+            self.assertEqual(scratch.stat().st_mode & 0o777, 0o700)
+            env, _ = crflux_job.job_environment(crflux_job.load_site(s.path), scratch)
+            self.assertEqual(env["TMPDIR"], str(scratch))
+        finally:
+            s.cleanup()
+
+    def test_no_mode_uses_the_nodes_local_temporary_folder(self):
+        text = TOOL.read_text()
+        self.assertNotIn("/var/tmp", text)
+        self.assertNotIn("mkdtemp", text)
+
+
 class CaseListTests(unittest.TestCase):
     def test_live_cases_name_existing_tests_of_the_live_classes(self):
         for target, classes in crflux_job.LIVE_CLASSES.items():

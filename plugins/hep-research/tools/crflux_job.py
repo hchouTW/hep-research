@@ -28,7 +28,9 @@ and the live-test switches, and runs what its words name:
       validates the site file and the recorded hashes; runs nothing
 
 Every mode but check-site and --list writes one JSON result to OUT (the core/partition runner's {out}); logs go to
-a folder `crflux-<time>-<pid>` in the chunk's output folder (the grandparent of OUT), never into the repository.
+a folder `crflux-<time>-<pid>` in the chunk's output folder (the grandparent of OUT), never into the repository, and
+the usine-rerun, live-test and tool modes set TMPDIR to its private subfolder `scratch`, so a test's or tool's
+temporary files stay under the campaign directory as well.
 A build that fails, a missing dependency and a failing test are results (status failed, missing-dependency), so the
 job exits 0 with them; exit 2 is bad input or a site file that does not validate, 3 a binary whose sha256 differs
 from the site file or a module that does not load (nothing is run), and a tool that dies from a signal or exits
@@ -265,14 +267,14 @@ def job_environment(site: dict, scratch: Path | None = None) -> tuple[dict, str]
     return env, log
 
 
-def private_tmp() -> Path:
-    """A private (0700) temporary folder on the node; /var/tmp first, since /tmp may hold stray files."""
-    for base in ("/var/tmp", tempfile.gettempdir()):
-        try:
-            return Path(tempfile.mkdtemp(prefix="crflux-", dir=base))
-        except OSError:
-            continue
-    raise SiteError("no writable temporary folder on this node", 3)
+def scratch_dir(logs: Path) -> Path:
+    """The private (0700) TMPDIR of the job: logs/scratch, inside the chunk's output folder in the campaign directory,
+    so every temporary file a tool or test writes stays under the campaign (approval item 4), never on the node's
+    local disk; kept after the job for the record."""
+    path = Path(logs) / "scratch"
+    path.mkdir(mode=0o700)
+    path.chmod(0o700)
+    return path
 
 
 def log_dir(out: Path) -> Path:
@@ -569,10 +571,11 @@ def mode_usine_rerun(args, site: dict) -> dict:
     if not re.fullmatch(r"[A-Za-z0-9_+-]+", args.run) or not spec_file.is_file():
         raise SiteError(f"--run {args.run}: no recorded USINE run spec {spec_file.name}")
     check_binaries(site, need=("usine",))
-    env, modlog = job_environment(site)
     logs = log_dir(Path(args.out))
+    env, modlog = job_environment(site, scratch_dir(logs))
     os.environ.clear()
     os.environ.update(env)  # usine_translate starts USINE with this process's environment
+    tempfile.tempdir = None  # so this process's own temporary files follow TMPDIR too
     _assets()
     import usine_to_prediction as reader
     import usine_translate
@@ -624,13 +627,11 @@ def mode_live_test(args, site: dict) -> dict:
     if not 0 <= n < len(cases):
         raise SiteError(f"--case {n}: {len(cases)} cases for {args.target} (0..{len(cases) - 1})")
     check_binaries(site, need=(args.target,))
-    scratch = private_tmp()
-    env, modlog = job_environment(site, scratch)
-    env[LIVE_SWITCH[args.target]] = "1"
     logs = log_dir(Path(args.out))
+    env, modlog = job_environment(site, scratch_dir(logs))
+    env[LIVE_SWITCH[args.target]] = "1"
     t0 = time.time()
     step = run_step([sys.executable, "-m", "unittest", "-v", cases[n]], PLUGIN, env, logs, f"case-{n:03d}")
-    shutil.rmtree(scratch, ignore_errors=True)
     text = Path(step["log"]).read_text(encoding="utf-8", errors="replace")
     m = re.search(r"^Ran (\d+) tests? in", text, re.M)
     fail = re.search(r"^FAILED \(([^)]*)\)", text, re.M)
@@ -653,15 +654,13 @@ def mode_tool(args, site: dict) -> dict:
     if not real.is_file() or real.suffix != ".py":
         raise SiteError(f"{script}: not a Python file of this plugin")
     check_binaries(site)
-    scratch = private_tmp()
-    env, modlog = job_environment(site, scratch)
     logs = log_dir(Path(args.out))
+    env, modlog = job_environment(site, scratch_dir(logs))
     work = logs / "work"
     work.mkdir()
     words = [str(work) if w == WORK_WORD else w for w in args.words]
     t0 = time.time()
     proc = subprocess.run([sys.executable, str(real), *words], cwd=work, env=env, capture_output=True, text=True)
-    shutil.rmtree(scratch, ignore_errors=True)
     (logs / "stdout.log").write_text(proc.stdout, encoding="utf-8")
     (logs / "stderr.log").write_text(proc.stderr, encoding="utf-8")
     try:
