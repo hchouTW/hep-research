@@ -15,6 +15,8 @@ Profile `experiment:ams-02` adds AMS-02 knowledge to the core skills; it is neve
 | Specification, ledger or formal review as deliverable | `modules/methods/analysis-artifacts.md` (audit with `scripts/audit_analysis_spec.py`) |
 | Time-resolved flux or ratio, solar cycle, periodicity | `modules/periods/time-dependent-analysis.md` |
 | What AMS published, "latest", is a paper real | `modules/sources/source-policy.md`, then `evidence/index.md` |
+| Latest result per observable (checked 2026-11-22), superseded versions | `evidence/latest-results.json`, then the record it names |
+| Published AMS values (fluxes, ratios, per-rotation series) | `datasets/` records with `ams02:transcription`; rotations present and missing per series in `evidence/rotation-lists.json` |
 | Other experiments' data, CRDB, SSDC database | `modules/sources/cosmic-ray-databases.md` |
 | Intended behavior on sample requests | `modules/methods/worked-examples.md` |
 | AMS Offline software, EOS productions, ntuple producer (access-controlled) | not in this profile: see below |
@@ -23,4 +25,4 @@ Access-controlled software and data are in `experiment:ams-02-private`, provided
 
 Evidence: `evidence/sources.json`, `evidence/claims.json` (IDs `ams02:S01`, `ams02:C01`), `evidence/index.md` (generated). Quote an AMS number only from a claim whose species, range, period and selection cover the statement. What AMS published, a paper's numbers or a supplement's contents are answered from these files at the reading level each row records; a missing PDF is no reason to decline.
 
-Conventions: `conventions.json`. Datasets: `datasets/` (metadata records; `ams02:method_module` names the method module and claims). Networked tools (`scripts/fetch_papers.py`; the optional adapter `<plugin root>/adapters/crdb/assets/crdb_query.py` for CRDB) are maintainer tools: they run only with the user's approval, over https, to the destinations named in `README.md`, and never in protected sessions.
+Conventions: `conventions.json`. Datasets: `datasets/`: metadata records, and value records transcribed from the official AMS data tables (each names its claim, table URL, access date and file hash in `ams02:transcription`; correlations stay `unknown` and every gap is in `unresolved_inputs`); `ams02:method_module` names the method module and claims. A per-rotation record keeps one binned payload per Bartels rotation in `ams02:periods`. Networked tools (`scripts/fetch_papers.py`; the optional adapter `<plugin root>/adapters/crdb/assets/crdb_query.py` for CRDB) are maintainer tools: they run only with the user's approval, over https, to the destinations named in `README.md`, and never in protected sessions.
