@@ -169,7 +169,11 @@
       "label": "APPR-ENV-r6-live-usine-3-pilot",
       "agent_id": "a82831bc9293034a2",
       "dispatched_at": "2026-11-22T23:35Z",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868210"
+      }
      },
      "ENV-r6-deps-gsl": {
       "label": "APPR-ENV-r6-deps-gsl",
