@@ -29,15 +29,19 @@
    ]
   },
   "ENV": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "a55f06720594c7054"
+   },
+   "branch": "worktree-crflux-env",
    "merge_commit": null,
    "runs_used": 0,
-   "notes": []
+   "notes": [],
+   "base": "956779871",
+   "dispatched_at": "2026-11-22"
   },
   "F1C": {
    "state": "pending",
@@ -51,15 +55,19 @@
    "notes": []
   },
   "G2": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "a4e3441e01641a770"
+   },
+   "branch": "worktree-crflux-g2",
    "merge_commit": null,
    "runs_used": 0,
-   "notes": []
+   "notes": [],
+   "base": "956779871",
+   "dispatched_at": "2026-11-22"
   },
   "G3": {
    "state": "pending",
@@ -73,15 +81,19 @@
    "notes": []
   },
   "H1": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "a472352da2ef774f6"
+   },
+   "branch": "worktree-crflux-h1",
    "merge_commit": null,
    "runs_used": 0,
-   "notes": []
+   "notes": [],
+   "base": "956779871",
+   "dispatched_at": "2026-11-22"
   },
   "G1": {
    "state": "pending",
