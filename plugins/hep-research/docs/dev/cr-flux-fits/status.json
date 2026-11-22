@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 8,
+ "cycle": 9,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -10,14 +10,7 @@
   },
   "jobs_submitted": 8,
   "core_hours": 0.01,
-  "reservations": [
-   {
-    "request": "ENV-r4-usine-rerun-pilot",
-    "core_hours": 2,
-    "jobs": 2,
-    "state": "submitted"
-   }
-  ]
+  "reservations": []
  },
  "work_packages": {
   "P0": {
@@ -36,10 +29,10 @@
    ]
   },
   "ENV": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 3,
+   "resumptions": 4,
    "agents": {
     "worker": "a55f06720594c7054",
     "approvers": {
@@ -134,7 +127,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "7866917"
-      }
+      },
+      "outcome": "complete (passed, harmonized-v1 max_rel_diff 0.0, ~13 s)"
      },
      "ENV-r4-live-usine-pilot": {
       "label": "APPR-ENV-r4-live-usine-pilot",
