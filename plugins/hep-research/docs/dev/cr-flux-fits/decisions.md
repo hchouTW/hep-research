@@ -4,7 +4,7 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 
 | # | Decision | Answer | Date | Basis |
 |---|---|---|---|---|
-| D1 | Source repo | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/hep-research`, a fresh clone of `hchouTW/hep-research` (`git@github.com:hchouTW/hep-research.git`); worktrees under its `.claude/worktrees/` | 2026-11-22 | maintainer, CP0 |
+| D1 | Source repo | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/hep-research`, a fresh clone of `hchouTW/hep-research` (remote `https://github.com/hchouTW/hep-research`, cloned over SSH); worktrees under its `.claude/worktrees/` | 2026-11-22 | maintainer, CP0 |
 | D2 | Execution host | NSTCCore (ASGC/TWGrid), environment label env-slurm; login node `slurm-ui-asiop.twgrid.org`; AlmaLinux 9; Ceph `/ceph/sharedfs`; site modules `gcc/13.1.0`, `root/v6.40.02` (module list probed by ENV) | 2026-11-22 | maintainer confirmed the default, CP0 |
 | D3 | Standing grant | As written in the plan §0.2 D3 | 2026-11-22 | default, reviewed at CP0 |
 | D4 | Network reads | As written in the plan §0.2 D4 | 2026-11-22 | default, reviewed at CP0 |
@@ -32,7 +32,7 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 | Per-job maxima | `time_limit` 48:00:00, `memory_mb` 8000 |
 | Deadline per campaign | 72 h wall time after submission |
 | Compute-node outbound network | probed by ENV (mode B does not need it; clones are made on the login node) |
-| `throttle` (whole run) | 100 jobs running at once |
+| `throttle` (whole run) | 300 jobs running at once (raised from 100 on 2026-11-22 by the maintainer's instruction "make high parallel process in this task"; `edr1-al9_moderate_serial` showed 993 idle of 3840 CPUs) |
 | `limits.max_total_jobs` (whole run) | 20000 |
 | `limits.max_core_hours` (whole run) | 50000 |
 | Mode A allocation | not applicable (mode B) |
@@ -42,3 +42,7 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 | F1C patched-USINE prefix | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/sw/usine-V3.5-f1c` |
 | DRAGON2 prefix | `/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/sw/dragon2-cd588707` |
 | SSH public key for signed early answers | none given: no early answer can verify, so every open escalation waits for CP1 (§0.6) |
+
+## Addenda after CP0
+
+- 2026-11-22, maintainer: "make high parallel process in this task". Applied within the plan's fixed limits (§0.7): up to 6 concurrent workers, every independent run set chunked as one campaign (§0.13), D16 `throttle` raised to 300, per-WP shares sized to their campaigns; `max_total_jobs`, `max_core_hours`, D7 budgets and per-job maxima unchanged.
