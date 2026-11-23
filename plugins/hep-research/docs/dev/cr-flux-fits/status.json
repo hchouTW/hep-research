@@ -698,7 +698,12 @@
       "label": "APPR-P1-r1-p1-live-pbar-pilot-edr2",
       "agent_id": "a94d2da57ee07f961",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7916347",
+       "submitted_at": "2026-11-23T11:23:23Z"
+      }
      }
     }
    },
