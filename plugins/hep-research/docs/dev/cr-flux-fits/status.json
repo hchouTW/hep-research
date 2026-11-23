@@ -456,7 +456,12 @@
       "label": "APPR-G3-r1-live-isotopic-pilot",
       "agent_id": "a9bd9526a01218098",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7888125",
+       "submitted_at": "2026-11-23T04:37:41Z"
+      }
      }
     }
    },
