@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 609,
+  "jobs_submitted": 610,
   "core_hours": 2.31,
   "reservations": [
    {
@@ -684,10 +684,10 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 2,
+   "resumptions": 3,
    "agents": {
     "worker": "aaf4e7cc992436942",
     "approvers": {
@@ -736,19 +736,21 @@
        "submission_id": "s001",
        "slurm_job": "7916855",
        "submitted_at": "2026-11-23T11:54:17Z"
-      }
+      },
+      "outcome": "complete: live p̄ test PASSED (45 s test, 1:44 job, hpa-wn29)"
      }
     }
    },
    "branch": "worktree-crflux-p1",
    "merge_commit": null,
-   "runs_used": 10,
+   "runs_used": 18,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: usine 0.5.0 (pbar, pbar/p); 2 pilots to parallel approvers; P1-1 blocked on the second benchmarked set (escalation 24)",
     "2026-11-23 resumption 1: 0.5.0 conformance recorded; live p̄ failure (negative/non-finite 1HBAR table) fix attempt 1 (grid lower edge 0.05 GeV/n, kept tables, node-naming refusal); new live pilot to approver",
     "2026-11-23 live p̄ pilot 2 failed again (fix attempt 1 did not resolve); P1 resumed for diagnosis (fix attempt 2 or BLOCKED)",
-    "2026-11-23 resumption 2: cause found (translator capped the nucleus grid at the antiproton top, truncating the secondary source; negative node at 487 GeV/n is rounding of ~0); fix attempt 2 widens NUC to 1000x top (<=1e7 GeV/n); pilot 3 to approver; last attempt within the 32-run cap"
+    "2026-11-23 resumption 2: cause found (translator capped the nucleus grid at the antiproton top, truncating the secondary source; negative node at 487 GeV/n is rounding of ~0); fix attempt 2 widens NUC to 1000x top (<=1e7 GeV/n); pilot 3 to approver; last attempt within the 32-run cap",
+    "2026-11-23 live p̄ pilot 3 passed (fix attempt 2: nucleus grid to 1000x top); P1 resumed to finish; physics note on cross sections above tabulated range for the reviewer"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
