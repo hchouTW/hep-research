@@ -506,12 +506,12 @@ class CommittedSet(unittest.TestCase):
     def test_rework2_helium_priors_superseded_by_eigenmode_members(self):
         fp = self.fp
         for f in ("1", "2"):
-            new = f"helium-flux-br-2025@scale{f}@nuisances-eigenmodes"
-            self.assertIn(new, fp["members"])
+            replacement = f"helium-flux-br-2025@scale{f}@nuisances-eigenmodes"
+            self.assertIn(replacement, fp["members"])
             for tau in ("0", "27", "135", "675"):
-                old = f"helium-flux-br-2025@scale{f}@tau{tau}d"
-                self.assertIn(old, fp["members"])  # kept, never dropped
-                self.assertEqual(fp["superseded"][old], {"part": "nuisance-prior", "by": new})
+                superseded_id = f"helium-flux-br-2025@scale{f}@tau{tau}d"
+                self.assertIn(superseded_id, fp["members"])  # kept, never dropped
+                self.assertEqual(fp["superseded"][superseded_id], {"part": "nuisance-prior", "by": replacement})
         code, out, summary = self._rebuild("helium-flux-br-2025@*@nuisances,helium-flux-br-2025@*nuisances-eigenmodes")
         self.assertEqual(code, 0, out)
         rows = summary["members"]
