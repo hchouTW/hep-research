@@ -696,7 +696,7 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 1,
@@ -726,6 +726,12 @@
        "submitted_at": "2026-11-23T11:23:23Z"
       },
       "outcome": "chunk done (21 s) but test failed: provider usine 0.5.0 returned status failed at delta 0.6141924"
+     },
+     "P1-r2-p1-live-pbar-pilot-2-edr2": {
+      "label": "APPR-P1-r2-p1-live-pbar-pilot-2-edr2",
+      "agent_id": "a230ec4dbc1f9696b",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -734,12 +740,13 @@
    "runs_used": 6,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-23 WAITING_JOBS: usine 0.5.0 (pbar, pbar/p); 2 pilots to parallel approvers; P1-1 blocked on the second benchmarked set (escalation 24)"
+    "2026-11-23 WAITING_JOBS: usine 0.5.0 (pbar, pbar/p); 2 pilots to parallel approvers; P1-1 blocked on the second benchmarked set (escalation 24)",
+    "2026-11-23 resumption 1: 0.5.0 conformance recorded; live p̄ failure (negative/non-finite 1HBAR table) fix attempt 1 (grid lower edge 0.05 GeV/n, kept tables, node-naming refusal); new live pilot to approver"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
    "throttle_share": 250,
-   "head": "5db3cb7e8",
+   "head": "7a45a12c7",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
