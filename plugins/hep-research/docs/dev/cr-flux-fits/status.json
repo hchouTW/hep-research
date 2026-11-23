@@ -623,7 +623,12 @@
       "label": "APPR-G1-r3-fit-side-consistency-full",
       "agent_id": "abbeffb2ae23f876a",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7916276",
+       "submitted_at": "2026-11-23T11:21:57Z"
+      }
      }
     }
    },
