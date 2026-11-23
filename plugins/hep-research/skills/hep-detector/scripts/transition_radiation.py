@@ -121,7 +121,7 @@ ALPHA_FS = 1.0 / 137.035999084  # fine-structure constant (CODATA 2018)
 HBARC_EV_UM = 0.1973269804  # hbar c in eV um (CODATA 2018)
 PLASMA_COEFF_EV = 28.81  # PDG passage review eq. 34.46
 PDF_FLOOR = 1e-12
-ND = statistics.NormalDist()
+NORMAL = statistics.NormalDist()
 CHECK_RUN_STATUS = {"passed": "passed", "failed": "failed", "inconclusive": "incomplete", "inapplicable": "incomplete"}
 SIGNAL_TOL_FACTOR = 0.25
 BKG_FRACTION_DEFAULT = 0.5
@@ -589,7 +589,7 @@ def compare_csv(args, res, warnings, defaults):
     if n == 0:
         raise InputError("--compare-csv: no events")
     cl = _finite(args.cl, "--cl")
-    zq = ND.inv_cdf(0.5 + cl / 2.0)
+    zq = NORMAL.inv_cdf(0.5 + cl / 2.0)
     mean = sum(vals) / n
     se = statistics.stdev(vals) / math.sqrt(n) if n > 1 else float("inf")
     half = zq * se
@@ -791,7 +791,7 @@ def normalised_deposits(trk, ref, counters):
     return out
 
 
-def llr_pair(deps, block_a, block_b, counters):
+def log_ratio_sum(deps, block_a, block_b, counters):
     """Sum over layers of log(p_a / p_b); returns (llr, layers_used)."""
     s, used = 0.0, 0
     for layer, x in deps.items():
@@ -887,7 +887,7 @@ def score_track(trk, ref, pairs, counters):
             counters["species_missing_in_bin"] += 1
             continue
         any_pair = True
-        llr, used = llr_pair(deps, ba, bb, counters)
+        llr, used = log_ratio_sum(deps, ba, bb, counters)
         used_max = max(used_max, used)
         if used >= ref["min_layers"]:
             out["llr"][f"{a}/{b}"] = llr
@@ -951,7 +951,7 @@ def run_score(args, warnings, defaults):
 
 # ------------------------------------------------------------------------------------------ efficiency and checks
 def wilson(k, n, cl):
-    zq = ND.inv_cdf(0.5 + cl / 2.0)
+    zq = NORMAL.inv_cdf(0.5 + cl / 2.0)
     p = k / n
     den = 1 + zq * zq / n
     c = (p + zq * zq / (2 * n)) / den
@@ -1096,7 +1096,7 @@ def run_closure(args, warnings, defaults):
     level = (1.0 - alpha) ** (1.0 / n_bins)
     sig, bkg = args.signal, args.background
     counters = new_counters()
-    data = [{"ref": {"sig": [], "bkg": []}, "test": {"sig": [], "bkg": []}} for _ in bins]
+    samples_by_bin = [{"ref": {"sig": [], "bkg": []}, "test": {"sig": [], "bkg": []}} for _ in bins]
     skipped = 0
     for trk in tracks:
         sp, half = trk["row"]["species"], trk["row"]["half"]
@@ -1115,16 +1115,16 @@ def run_closure(args, warnings, defaults):
         if bs is None or bb is None:
             skipped += 1
             continue
-        llr, used = llr_pair(normalised_deposits(trk, ref, counters), bs, bb, counters)
+        llr, used = log_ratio_sum(normalised_deposits(trk, ref, counters), bs, bb, counters)
         if used < ref["min_layers"]:
             skipped += 1
             continue
-        data[bi][half]["sig" if sp == sig else "bkg"].append(llr)
+        samples_by_bin[bi][half]["sig" if sp == sig else "bkg"].append(llr)
     counter_warnings(counters, slices, warnings)
     if skipped:
         warnings.append(f"{skipped} tracks skipped (other species or half, conditions, range or too few layers)")
     rows = []
-    for bi, d in enumerate(data):
+    for bi, d in enumerate(samples_by_bin):
         b = bins[bi]
         row = {"bin": [b["low"], b["high"]], "counts": {h: {k: len(v) for k, v in d[h].items()} for h in d}}
         if not d["ref"]["sig"] or not d["test"]["sig"] or not d["ref"]["bkg"] or not d["test"]["bkg"]:
@@ -1228,7 +1228,7 @@ def run_negative_control(args, warnings, defaults):
         return {**base, "check_status": "inapplicable", "done": False, "momentum_independence": "not shown",
                 "reason": f"gamma bins {bad} are not inside one (rebinned) reference bin of both {sig} and {bkg}"}
     counters = new_counters()
-    data = [{"ref_sig": [], "test_sig": [], "ctl": []} for _ in range(n_bins)]
+    samples_by_bin = [{"ref_sig": [], "test_sig": [], "ctl": []} for _ in range(n_bins)]
     skipped = 0
     for trk in tracks:
         sp, half = trk["row"]["species"], trk["row"]["half"]
@@ -1247,23 +1247,23 @@ def run_negative_control(args, warnings, defaults):
         if bb is None:
             skipped += 1
             continue
-        llr, used = llr_pair(normalised_deposits(trk, ref, counters), bs, bb, counters)
+        llr, used = log_ratio_sum(normalised_deposits(trk, ref, counters), bs, bb, counters)
         if used < ref["min_layers"]:
             skipped += 1
             continue
         if sp == ctl:
-            data[j]["ctl"].append(llr)
+            samples_by_bin[j]["ctl"].append(llr)
         elif half == "ref":
-            data[j]["ref_sig"].append(llr)
+            samples_by_bin[j]["ref_sig"].append(llr)
         elif half == "test":
-            data[j]["test_sig"].append(llr)
+            samples_by_bin[j]["test_sig"].append(llr)
         else:
             skipped += 1
     counter_warnings(counters, slices, warnings)
     if skipped:
         warnings.append(f"{skipped} tracks skipped (other species, conditions, gamma range or too few layers)")
     rows = []
-    for j, d in enumerate(data):
+    for j, d in enumerate(samples_by_bin):
         row = {"gamma_bin": [edges[j], edges[j + 1]], "counts": {k: len(v) for k, v in d.items()}}
         if not d["ref_sig"] or not d["test_sig"] or not d["ctl"]:
             row["bin_status"] = "inconclusive"

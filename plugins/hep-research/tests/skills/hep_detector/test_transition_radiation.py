@@ -41,7 +41,7 @@ TOOL = ROOT / "skills" / "hep-detector" / "scripts" / "transition_radiation.py"
 ASSET = ROOT / "skills" / "hep-detector" / "assets" / "trd-references.synthetic.json"
 ALPHA = 1.0 / 137.035999084
 HBARC_EV_UM = 0.1973269804  # 197.3269804 MeV fm
-ND = statistics.NormalDist()
+NORMAL = statistics.NormalDist()
 
 
 def run(*args, timeout=300):
@@ -215,8 +215,8 @@ class Spectrum(unittest.TestCase):
         self.assertLess(rel(out["total_energy_keV"], 2 * ALPHA * gamma * w / 3 / 1000), 1e-2)
 
     def test_stack_matches_eq10_transcription_with_absorption(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            foil, gap = Path(tmp) / "foil.csv", Path(tmp) / "gap.csv"
+        with tempfile.TemporaryDirectory() as workdir:
+            foil, gap = Path(workdir) / "foil.csv", Path(workdir) / "gap.csv"
             write_csv(foil, [{"energy_keV": 1, "absorption_length_cm": 0.002},
                              {"energy_keV": 100, "absorption_length_cm": 0.002}])
             write_csv(gap, [{"energy_keV": 1, "absorption_length_cm": 50.0},
@@ -251,8 +251,8 @@ class Spectrum(unittest.TestCase):
             self.assertLess(rel(row["dW_dE"], want), 2e-2, row["energy_keV"])
 
     def test_detected_fraction(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            det = Path(tmp) / "xe.csv"
+        with tempfile.TemporaryDirectory() as workdir:
+            det = Path(workdir) / "xe.csv"
             write_csv(det, [{"energy_keV": 0.5, "absorption_length_cm": 1.0},
                             {"energy_keV": 200, "absorption_length_cm": 1.0}])
             code, out = run("spectrum", "--configuration", "interface", "--gamma", 1000, "--foil-plasma-ev", 20,
@@ -266,8 +266,8 @@ class Spectrum(unittest.TestCase):
                         "--gap-plasma-ev", 0, "--energy-min", 0.02, "--energy-max", 2000, "--points", 801)
         mean_mev = ref["total_energy_keV"] / 1000.0
         rng = __import__("random").Random(7)
-        with tempfile.TemporaryDirectory() as tmp:
-            good, bad, few = Path(tmp) / "good.csv", Path(tmp) / "bad.csv", Path(tmp) / "few.csv"
+        with tempfile.TemporaryDirectory() as workdir:
+            good, bad, few = Path(workdir) / "good.csv", Path(workdir) / "bad.csv", Path(workdir) / "few.csv"
             vals = [rng.gauss(1.0, 0.2) for _ in range(400)]
             m = sum(vals) / len(vals)
             write_csv(good, [{"xtr_created_MeV": mean_mev * v / m} for v in vals])
@@ -312,7 +312,7 @@ def refs(binning, bins, model, conditions=None, radiator=None, min_layers=4, mas
 
 
 class Score(unittest.TestCase):
-    def test_llr_equals_closed_form_and_statuses(self):
+    def test_log_ratio_equals_closed_form_and_statuses(self):
         model = {"e": (8.0, 3.0), "pi": (6.0, 3.0)}
         ref = refs("momentum", [(0.5, 3.0), (3.0, 10.0)], model)
         dens = {s: gauss_density(mu, sd, EDGES) for s, (mu, sd) in model.items()}
@@ -323,8 +323,8 @@ class Score(unittest.TestCase):
             for la in range(n_layers):
                 rows.append({"track": tid, "layer": str(la), "deposit_keV": deps[la] * path, "path_cm": path,
                              "momentum_GeV": p, "gain": gain})
-        with tempfile.TemporaryDirectory() as tmp:
-            rp, hp = Path(tmp) / "ref.json", Path(tmp) / "hits.csv"
+        with tempfile.TemporaryDirectory() as workdir:
+            rp, hp = Path(workdir) / "ref.json", Path(workdir) / "hits.csv"
             rp.write_text(json.dumps(ref))
             write_csv(hp, rows)
             code, out = run("score", hp, "--references", rp)
@@ -350,8 +350,8 @@ class Score(unittest.TestCase):
             for la in range(6):
                 rows.append({"track": tid, "layer": str(la), "deposit_keV": 8.0, "path_cm": 1.0, "momentum_GeV": p,
                              "gain": 1.0})
-        with tempfile.TemporaryDirectory() as tmp:
-            rp, hp = Path(tmp) / "ref.json", Path(tmp) / "hits.csv"
+        with tempfile.TemporaryDirectory() as workdir:
+            rp, hp = Path(workdir) / "ref.json", Path(workdir) / "hits.csv"
             rp.write_text(json.dumps(ref))
             write_csv(hp, rows)
             code, out = run("score", hp, "--references", rp, "--pairs", "e:mu")
@@ -368,8 +368,8 @@ class Score(unittest.TestCase):
         self.assertEqual(ref["status_label"], "synthetic")
         rows = [{"track": "t1", "layer": str(la), "deposit_keV": 9.0, "path_cm": 1.0, "momentum_GeV": 2.0,
                  "gain": 1.0, "xe_pressure_mbar": 850, "temperature_C": 20} for la in range(6)]
-        with tempfile.TemporaryDirectory() as tmp:
-            hp = Path(tmp) / "hits.csv"
+        with tempfile.TemporaryDirectory() as workdir:
+            hp = Path(workdir) / "hits.csv"
             write_csv(hp, rows)
             code, out = run("score", hp, "--references", ASSET)
         self.assertEqual(code, 0, out)
@@ -388,8 +388,8 @@ class Efficiency(unittest.TestCase):
         rows += [{"llr": v - 0.5, "species": "pi", "momentum_GeV": 1.5} for v in (1, 2, 3, 4, 9)]
         rows += [{"llr": v, "species": "e", "momentum_GeV": 5.0} for v in range(1, 11)]
         rows += [{"llr": -1, "species": "pi", "momentum_GeV": 5.0} for _ in range(7)]
-        with tempfile.TemporaryDirectory() as tmp:
-            vp = Path(tmp) / "v.csv"
+        with tempfile.TemporaryDirectory() as workdir:
+            vp = Path(workdir) / "v.csv"
             write_csv(vp, rows)
             code, out = run("efficiency", vp, "--signal-label", "e", "--background-label", "pi", "--bins",
                             "1,3,10", "--signal-efficiency", 0.8, "--cl", 0.9)

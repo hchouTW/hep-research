@@ -62,8 +62,8 @@ def tracks(rng, species, n, p, mu, sd, half, scale=1.0, start=0):
     return rows
 
 
-def write(tmp, ref, rows):
-    rp, hp = Path(tmp) / "ref.json", Path(tmp) / "hits.csv"
+def write(workdir, ref, rows):
+    rp, hp = Path(workdir) / "ref.json", Path(workdir) / "hits.csv"
     rp.write_text(json.dumps(ref))
     with open(hp, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
@@ -89,8 +89,8 @@ def closure_rows(n, scale_test=1.0, seed=11):
 
 class Closure(unittest.TestCase):
     def closure(self, rows, *extra):
-        with tempfile.TemporaryDirectory() as tmp:
-            rp, hp = write(tmp, refs("momentum", MOM_BINS, MOM_MODEL), rows)
+        with tempfile.TemporaryDirectory() as workdir:
+            rp, hp = write(workdir, refs("momentum", MOM_BINS, MOM_MODEL), rows)
             return run("closure", hp, "--references", rp, "--signal", "e", "--background", "pi",
                        "--signal-efficiency", 0.9, "--alpha", 0.05, *extra)
 
@@ -138,8 +138,8 @@ def control_rows(n_e, n_mu, mu_shift=0.0, seed=5, gamma=2000.0):
 
 class NegativeControl(unittest.TestCase):
     def control(self, ref, rows):
-        with tempfile.TemporaryDirectory() as tmp:
-            rp, hp = write(tmp, ref, rows)
+        with tempfile.TemporaryDirectory() as workdir:
+            rp, hp = write(workdir, ref, rows)
             return run("negative-control", hp, "--references", rp, "--signal", "e", "--control", "mu",
                        "--background", "pi", "--signal-efficiency", 0.9, "--alpha", 0.05, "--gamma-bins",
                        "1000,5000")
