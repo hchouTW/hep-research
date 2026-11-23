@@ -246,7 +246,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `simulation-calibration/dirc.md` | hep-detector | 4.9 | no | 2 | - | 3867755f7 2026-11-19 |
 | `simulation-calibration/ecal.md` | hep-detector | 6.9 | no | 3 | - | 3cdcb6397 2026-11-19 |
 | `simulation-calibration/hcal.md` | hep-detector | 6.3 | no | 18 | - | 0dcbc0555 2026-11-19 |
-| `simulation-calibration/index.md` | hep-detector | 6.5 | yes | 105 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 143142810 2026-11-19 |
+| `simulation-calibration/index.md` | hep-detector | 6.5 | yes | 107 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 143142810 2026-11-19 |
 | `simulation-calibration/muon-detector.md` | hep-detector | 5.9 | no | 2 | - | 3867755f7 2026-11-19 |
 | `simulation-calibration/rich.md` | hep-detector | 5.4 | no | 2 | - | 3867755f7 2026-11-19 |
 | `simulation-calibration/tof.md` | hep-detector | 7.2 | no | 2 | - | 3867755f7 2026-11-19 |
@@ -316,7 +316,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `uncertainty-and-calibration.md` | hep-ml | 6.9 | yes | 11 | hep-statistics | 485e96cb0 2026-10-17 |
 | `domains/computing.md` | hep-review | 1.8 | no | 3 | - | dbebc92ce 2026-10-29 |
 | `domains/detector.md` | hep-review | 4.8 | no | 5 | hep-detector | 1ea77d4ce 2026-11-16 |
-| `domains/index.md` | hep-review | 1.9 | yes | 105 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | e661b3fde 2026-11-13 |
+| `domains/index.md` | hep-review | 1.9 | yes | 107 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | e661b3fde 2026-11-13 |
 | `domains/statistics.md` | hep-review | 2.1 | no | 25 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
 | `evaluation-and-claims.md` | hep-review | 3.8 | yes | 2 | - | 92975d122 2026-10-29 |
 | `evidence-and-adjudication.md` | hep-review | 3.4 | yes | 2 | - | dbebc92ce 2026-10-29 |
@@ -336,12 +336,12 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.3 | yes | 11 | hep-authoring, hep-citations, hep-computing, hep-theory | e03c03967 2026-10-22 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
-| `time-series-inference.md` | hep-statistics | 23.5 | yes | 15 | hep-detector, hep-measurement | d8ab97cb5 2026-10-23 |
+| `time-series-inference.md` | hep-statistics | 23.5 | yes | 15 | hep-detector, hep-measurement | 3779e4dd5 2026-11-23 |
 | `unfolding.md` | hep-statistics | 7.9 | yes | 28 | hep-detector, hep-measurement | 97471b3fb 2026-10-19 |
 | `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 3 | - | 83ae4f6b3 2026-10-13 |
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
 | `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | e70b1a845 2026-10-23 |
-| `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 9 | - | afebe106d 2026-10-29 |
+| `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 10 | - | afebe106d 2026-10-29 |
 | `cosmic-ray-propagation.md` | hep-theory | 23.6 | yes | 24 | hep-detector | df99ce1a4 2026-11-22 |
 | `dark-matter-phenomenology.md` | hep-theory | 5.1 | yes | 7 | - | 98460703e 2026-10-17 |
 | `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | 10db758c8 2026-11-12 |
