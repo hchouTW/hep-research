@@ -10515,3 +10515,22 @@ Hence Setup 1's set is the Winkler 2017 tables (pp, pHe, Hep, HeHe, antineutrons
 - *Conformance (Slurm 7916306, hpa-wn28, P1-r1-p1-conformance-pilot-edr2): passed* at provider version 0.5.0, 390 nodes, max relative deviation 4.277e-5 (tolerance 1e-3), reference point and observables unchanged; recorded in `adapter.json` usine `modulation.conformance`. It covers the isotopes of B/C and 10Be/9Be only: it does not confirm the force-field modulation of p̄ (the approver's note). With it recorded, `tests.adapters.test_cr_propagation` passes offline (140 tests, 14 skipped).
 - *Live p̄ pilot (Slurm 7916347, P1-r1-p1-live-pbar-pilot-edr2): the test failed* — the provider point failed with `ReadError: local_fluxes_1HBAR_Ekn_Model1DKisoVc_SolMod0DFF_phi0_00GV.out: negative or non-finite values`. The run folders were temporary and removed, so the negative nodes are not known. Fix attempt 1 of 3: (a) the reader's refusal now names the count and the first nodes (E_k/n, value), offline test `UsinePbarOffline.test_negative_antiproton_table_is_refused_with_its_nodes`; (b) the live test keeps its run folders under the job's TMPDIR (the chunk's output folder); (c) hypothesis fix: the antinucleus grid (`ANTINUC_EknRange`) now starts at USINE's shipped lower edge 0.05 GeV/n when the run's grid starts higher, so losses, the tertiary redistribution and the low-energy boundary condition act below the bins (`antinuc_min`, offline test `test_antinucleus_grid_starts_at_usine_shipped_lower_edge`). If the refreeze still fails, the kept tables show which nodes are negative.
 - *Run count correction (approver).* A live case of `LiveUsineB1X` makes 4 USINE runs per attempt (2 in setUpClass, 2 provider calls), not 3: kind `live-pbar` is at most 3 cases × 4 × 2 = 24, so the derived total is 4 + 24 + 4 = 32 (no reserve), still within the 1000 ceiling. Used so far: 6 of 32 (2 conformance, 4 live).
+
+**Resumption 2 (2026-11-23): diagnosis of the live p̄ failure.** Live pilot 2 (Slurm 7916737, hpa-wn28, P1-r2-p1-live-pbar-pilot-2-edr2) failed again. This time the run folders were kept (`$CRFLUX_OUT/p1/campaigns/p1-live-pbar-pilot-2-edr2/outputs/c0000/crflux-20261123T113804-2549835/scratch/p1-live-pbar-runs/p14aa243796ccaa90/`):
+- Refusal: 1 of 66 nodes bad, (487.165 GeV/n, −1.25676e-14).
+- The kept `local_fluxes_1HBAR` table falls steeply above 100 GeV/n: 2.69e-6 at 100, 2.94e-9 at 274, 1.26e-12 at 422, −1.26e-14 at 487, 1.98e-17 at 562 GeV/n. Over the same range the 1H flux falls only from 1.1e-3 to 6.4e-4 per GeV/n.
+- `usine.log` has no USINE warning. Its only error line is ROOT's missing `usine_Dict_rdict.pcm`, which is harmless and also present in earlier runs.
+- Settings were as intended: tertiaries on, `ANTINUC_EknRange` [0.05, 562], `NUC_EknRange` [0.316, 562], NBins 66.
+
+Cause: the run's nucleus grid ends at the antiproton grid's top, 562 GeV/n. USINE forms the secondary source from the projectile fluxes on its own nucleus grid, and an antiproton of kinetic energy T needs projectiles of T' ≫ T: the threshold is near 7 m_p, and the yield extends to T' of order 10–100 T, as in the source integral q(T) = 4π n ∫ dT' Φ(T') dσ/dT, rule P21. So the source is truncated and the p̄ flux collapses toward the top. The negative value is rounding of a vanishing flux, not a USINE defect. USINE's own example has the same layout: inputs/init.TEST.par uses NUC up to 5e3 for ANTINUC up to 1e2.
+
+Attempt 1's lower-edge change did not address this. It is kept as harmless.
+
+Fix attempt 2 (`usine_translate.nuc_max`, `n_bins`):
+- With antiprotons, the nucleus range reaches 1000 times the run's top, at most 1e7 GeV/n (the projectile range of the shipped production tables).
+- NBins is raised to keep the run's node density on that range.
+- New offline test: `UsinePbarOffline.test_nucleus_grid_reaches_the_projectiles_of_the_top_antiprotons`.
+
+The first pilot's failure (Slurm 7916347) gave the same refusal without node detail. It is consistent with this cause, but the bad node was not recorded then.
+
+Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at most 8 runs, for a total of 18.

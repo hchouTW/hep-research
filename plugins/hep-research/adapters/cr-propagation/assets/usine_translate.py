@@ -232,6 +232,32 @@ PBAR_LOSSES = ("ionization", "coulomb")
 PBAR_EKN_MIN_GEV = 0.05  # lower edge of USINE's shipped ANTINUC_EknRange (inputs/init.TEST.par), GeV/n
 
 
+PBAR_PROJECTILE_FACTOR = 1000.0  # nucleus grid top over antiproton grid top with antiprotons (fix attempt 2)
+PBAR_PROJECTILE_MAX_GEV = 1.0e7  # top of the projectile grid of the shipped antiproton production tables, GeV/n
+
+
+def nuc_max(spec: dict) -> float:
+    """Upper edge of the nucleus E_k/n grid. With antiprotons it reaches PBAR_PROJECTILE_FACTOR times the run's top
+    (at most PBAR_PROJECTILE_MAX_GEV): USINE forms the secondary antiproton source from the projectile fluxes on its
+    own nucleus grid, and an antiproton of kinetic energy T is made by projectiles of T' >> T (production needs
+    T' above about 7 m_p and the yield extends to T' of order 10-100 T). With the nucleus grid ending at the
+    antiproton grid's top, the source is cut off and the p-bar flux fell by 10 orders of magnitude between 100 and
+    560 GeV/n, to a negative rounding value at 487 GeV/n (live pilot Slurm 7916737, cr-flux-fits P1)."""
+    top = spec["energy_grid"]["ekn_max_gev"]
+    return min(max(top, PBAR_PROJECTILE_FACTOR * top), PBAR_PROJECTILE_MAX_GEV) if spec.get("antiprotons") else top
+
+
+def n_bins(spec: dict) -> int:
+    """USINE's NBins, shared by the nucleus and antinucleus ranges: the run's node count, or with antiprotons enough
+    nodes to keep the run's density (points per decade, default 20) on the extended nucleus range."""
+    grid = spec["energy_grid"]
+    if not spec.get("antiprotons"):
+        return grid["n_points"]
+    lo, hi = grid["ekn_min_gev"], grid["ekn_max_gev"]
+    per_decade = (grid["n_points"] - 1) / math.log10(hi / lo)
+    return max(grid["n_points"], int(math.ceil(per_decade * math.log10(nuc_max(spec) / lo))) + 1)
+
+
 def antinuc_min(spec: dict) -> float:
     """Lower edge of the antinucleus E_k/n grid: the run's grid, or with antiprotons at most PBAR_EKN_MIN_GEV, so that
     energy losses and the tertiary redistribution (which move antiprotons down in energy) and USINE's low-energy
@@ -988,6 +1014,9 @@ def _antiprotons(transport, xs_block, species_block, subs) -> dict | None:
         approximations.append("tertiary antiprotons off (species.pbar_tertiaries false): flagged as an approximation, "
                               "allowed only below 5% in every fit bin (P1-2)")
     parents = "1H-bar:1H,4He"
+    subs.append(f"nucleus E_k/n grid extended to {PBAR_PROJECTILE_FACTOR:g} times the run's top (at most "
+                f"{PBAR_PROJECTILE_MAX_GEV:g} GeV/n), so that the projectiles that make the highest-energy antiprotons "
+                "are propagated; NBins raised to keep the run's node density on it")
     subs.append(f"antiproton E_k/n grid from at most {PBAR_EKN_MIN_GEV} GeV/n (USINE's shipped ANTINUC_EknRange lower "
                 "edge) to the run's upper edge, with the run's number of nodes")
     subs.append(f"antiprotons: parents 1H and 4He on the targets of the gas (P21 channels pp, pHe, Hep, HeHe; the "
@@ -1058,8 +1087,8 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
     lines = [
         f"# USINE initialisation file written by usine_translate.py (hep-research adapter cr-propagation), run {spec['name']}",
         *norm_lines,
-        f"Base @ EnergyGrid @ NBins @ M=0 @ {grid['n_points']}",
-        f"Base @ EnergyGrid @ NUC_EknRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{grid['ekn_max_gev']:.10e}]",
+        f"Base @ EnergyGrid @ NBins @ M=0 @ {n_bins(spec)}",
+        f"Base @ EnergyGrid @ NUC_EknRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{nuc_max(spec):.10e}]",
         f"Base @ EnergyGrid @ ANTINUC_EknRange @ M=0 @ [{antinuc_min(spec):.10e},{grid['ekn_max_gev']:.10e}]",
         f"Base @ EnergyGrid @ LEPTONS_EkRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{grid['ekn_max_gev']:.10e}]",
         f"Base @ ListOfCRs @ fAtomicProperties @ M=0 @ {data_dir}/{ATOMIC_FILE}",

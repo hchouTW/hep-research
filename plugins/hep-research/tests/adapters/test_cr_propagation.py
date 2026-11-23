@@ -2953,6 +2953,25 @@ class UsinePbarOffline(unittest.TestCase):
         plain = usine_translate.translate(usine_spec("b1x-init-test")["transport"], "b1x-offline", (0.5, 500.0))
         self.assertEqual(usine_translate.antinuc_min(plain), plain["energy_grid"]["ekn_min_gev"])
 
+    def test_nucleus_grid_reaches_the_projectiles_of_the_top_antiprotons(self):
+        """Fix attempt 2 (live pilot Slurm 7916737): the kept 1HBAR table fell from 2.7e-6 at 100 GeV/n to 1e-12 at
+        422 GeV/n and -1.26e-14 at 487 GeV/n because the nucleus grid ended at the antiproton grid's top (562 GeV/n), so
+        USINE had no projectiles above it. The nucleus range now reaches 1000 times the top at the same node density."""
+        spec = self.spec()
+        text = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        lines = {l.split(" @ ")[2].strip(): l.split(" @ ")[4] for l in text.splitlines() if "EnergyGrid" in l}
+        grid = spec["energy_grid"]
+        nuc_lo, nuc_hi = (float(x) for x in lines["NUC_EknRange"].strip("[]").split(","))
+        anti_lo, anti_hi = (float(x) for x in lines["ANTINUC_EknRange"].strip("[]").split(","))
+        self.assertAlmostEqual(nuc_hi / anti_hi, 1000.0, places=6)
+        self.assertAlmostEqual(anti_hi, grid["ekn_max_gev"])
+        n = int(lines["NBins"])
+        density = (grid["n_points"] - 1) / math.log10(grid["ekn_max_gev"] / grid["ekn_min_gev"])
+        self.assertGreaterEqual((n - 1) / math.log10(nuc_hi / nuc_lo), density - 1e-9)
+        plain = usine_translate.translate(usine_spec("b1x-init-test")["transport"], "b1x-offline", (0.5, 500.0))
+        self.assertEqual(usine_translate.nuc_max(plain), plain["energy_grid"]["ekn_max_gev"])
+        self.assertEqual(usine_translate.n_bins(plain), plain["energy_grid"]["n_points"])
+
     def test_negative_antiproton_table_is_refused_with_its_nodes(self):
         """Live pilot P1-r1-p1-live-pbar-pilot-edr2 (Slurm 7916347) failed with 'local_fluxes_1HBAR_...: negative or
         non-finite values'; the refusal now names the nodes, so the next run shows where the table goes negative."""
