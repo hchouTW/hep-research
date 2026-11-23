@@ -1,0 +1,198 @@
+"""T-ALIGN: split_track_resolution.py against the Tool hooks of track-fit-extensions-and-material-mapping.md.
+
+Every input is a SYNTHETIC seeded Gaussian toy built here (random.Random; the tool is run as a subprocess with a
+timeout and --status synthetic). Bounds fixed in the input before the first run: core window 2 widths, truncation
+98%, declared fraction 0.1, split-width tolerances 0.1 and 0.2 (the maxima), correlation bound 0.1, pull band 0.1,
+tails ratio 1.5, minimum 200 data and 200 simulation pairs. Width checks use 3 standard errors.
+
+Oracles (page relations 6 and 7: for independent Gaussian halves sigma_diff^2 = sigma_1^2 + sigma_2^2; the full
+track of two halves weighted by their errors has 1/sigma^2 = 1/sigma_1^2 + 1/sigma_2^2):
+(a) equal halves sigma, simulation of the same halves with truth width sigma -> ok, resolution sigma;
+(b) sigma_2 = 1.5 sigma_1, equal hit counts, simulation of the same inequality -> ok-corrected, resolution equal to the
+    simulated truth width;
+(c) (a) and (b) without simulation -> unequal-halves-untested;
+(d) shared hits, a shared seed only, a common constraint only -> correlated-halves;
+(e) (b) and (b) with sigma_2 = 1.3 sigma_1, simulated with two sigma_1 halves -> sim-data-mismatch;
+(f) equal halves whose simulated half errors correlate at 0.3 -> correlated-halves;
+plus unequal-halves (simulated half attributes differ from the data), pull-width-off (fit errors 20% small),
+tails-dominate (10% of pairs twenty times wider), insufficient-pairs (150 pairs), the first-match order, the rule that
+only ok and ok-corrected deliver a resolution, and rejected bounds (exit 2).
+"""
+import ast
+import json
+import math
+import os
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+TOOL = ROOT / "skills" / "hep-detector" / "scripts" / "split_track_resolution.py"
+CONFIG = {"core_range_sigma": 2.0, "truncation_fraction": 0.98, "declared_fraction": 0.1,
+          "split_width_tolerance": {"split_width": 0.1, "fit_error_ratio": 0.2}, "correlation_bound": 0.1,
+          "pull_band": 0.1, "tails_ratio": 1.5, "min_data_pairs": 200, "min_sim_pairs": 200}
+HALVES = {"1": {"hits": 20, "lever_arm": 400.0, "field_region": "uniform", "material": "nominal"},
+          "2": {"hits": 20, "lever_arm": 400.0, "field_region": "uniform", "material": "nominal"}}
+N = 4000
+S1 = 0.01  # c/GeV
+
+
+def sample(seed, s1, s2, n=N, sim=False, rho=0.0, err_scale=1.0, tail=0.0, truth_width=None, halves=None, **flags):
+    rng = random.Random(seed)
+    out = {k: [] for k in ("v1", "v2", "e1", "e2", "true", "full")}
+    for _ in range(n):
+        t = rng.uniform(-1, 1)
+        a, b = rng.gauss(0, 1), rng.gauss(0, 1)
+        b = rho * a + math.sqrt(1 - rho * rho) * b
+        w = 20.0 if rng.random() < tail else 1.0
+        v1, v2 = t + w * s1 * a, t + w * s2 * b
+        out["v1"].append(v1)
+        out["v2"].append(v2)
+        out["e1"].append(err_scale * s1)
+        out["e2"].append(err_scale * s2)
+        out["true"].append(t)
+        if truth_width is None:  # the full track: the error-weighted mean of the halves
+            w1, w2 = 1 / s1 ** 2, 1 / s2 ** 2
+            out["full"].append((w1 * v1 + w2 * v2) / (w1 + w2))
+        else:
+            out["full"].append(t + rng.gauss(0, truth_width))
+    if not sim:
+        del out["true"], out["full"]
+    out["shared_hits"] = [flags.get("shared_hits", 0)] * n
+    out["shared_seed"] = [flags.get("shared_seed", False)] * n
+    out["common_constraint"] = [flags.get("common_constraint", False)] * n
+    out["halves"] = halves or HALVES
+    return out
+
+
+def run(bins, config=None):
+    doc = {"variable": "q/p", "unit": "c/GeV", "binning_variable": "p", "config": config or CONFIG, "bins": bins}
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        path = Path(tmp) / "split.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        p = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path), "--status", "synthetic"],
+                           capture_output=True, text=True, timeout=300)
+    return p.returncode, json.loads(p.stdout)
+
+
+def one(data, sim=None, **kw):
+    b = {"label": "p 1-2", "data": data}
+    if sim is not None:
+        b["sim"] = sim
+    b.update(kw)
+    code, out = run([b])
+    return code, out, out["bins"][0]
+
+
+class SplitTrackControls(unittest.TestCase):
+    def assertWithin(self, value, target, err, k=3.0):
+        self.assertLess(abs(value - target), k * err, (value, target, err))
+
+    def test_a_equal_halves_ok(self):
+        code, out, b = one(sample(1, S1, S1), sample(2, S1, S1, sim=True, truth_width=S1))
+        self.assertEqual((code, out["status"], b["status"]), (0, "ok", "ok"), b.get("correction_reasons"))
+        self.assertWithin(b["resolution"], S1, b["resolution_error"])
+        self.assertWithin(b["data"]["sigma_split"], S1, b["data"]["sigma_split_error"])
+        self.assertEqual(out["status_label"], "synthetic")
+
+    def test_b_unequal_halves_corrected(self):
+        s2 = 1.5 * S1
+        truth = 1 / math.sqrt(1 / S1 ** 2 + 1 / s2 ** 2)
+        code, out, b = one(sample(3, S1, s2), sample(4, S1, s2, sim=True))  # CONFIG: both bounds at their maximum
+        self.assertEqual((code, b["status"]), (0, "ok-corrected"))
+        self.assertIn("simulated half widths differ", b["correction_reasons"])
+        self.assertWithin(b["resolution"], truth, b["resolution_error"])
+        self.assertWithin(b["sim"]["sigma_truth"], truth, b["sim"]["sigma_truth_error"])
+        # sigma_diff/sqrt(2) is neither half (relation 7)
+        self.assertWithin(b["data"]["sigma_split"], math.sqrt((S1 ** 2 + s2 ** 2) / 2), b["data"]["sigma_split_error"])
+
+    def test_c_without_simulation_untested(self):
+        for s2 in (S1, 1.5 * S1):
+            code, out, b = one(sample(5, S1, s2))
+            self.assertEqual((code, b["status"]), (1, "unequal-halves-untested"))
+            self.assertIsNone(b["resolution"])
+            self.assertIn("not a resolution", b["note"])
+
+    def test_d_shared_hits_seed_constraint(self):
+        sim = sample(6, S1, S1, sim=True, truth_width=S1)
+        for flag in ({"shared_hits": 2}, {"shared_seed": True}, {"common_constraint": True}):
+            code, out, b = one(sample(7, S1, S1, **flag), sim)
+            self.assertEqual((code, b["status"]), (1, "correlated-halves"), flag)
+            self.assertIsNone(b["resolution"])
+
+    def test_e_sim_data_mismatch(self):
+        sim = sample(8, S1, S1, sim=True, truth_width=S1)
+        for s2 in (1.5 * S1, 1.3 * S1):
+            code, out, b = one(sample(9, S1, s2), sim)
+            self.assertEqual((code, b["status"]), (1, "sim-data-mismatch"), s2)
+
+    def test_f_correlated_simulated_half_errors(self):
+        code, out, b = one(sample(10, S1, S1), sample(11, S1, S1, sim=True, rho=0.3, truth_width=S1))
+        self.assertEqual((code, b["status"]), (1, "correlated-halves"))
+        self.assertWithin(b["sim"]["half_error_correlation"], 0.3, 0.05)
+
+    def test_unequal_halves_attributes(self):
+        other = json.loads(json.dumps(HALVES))
+        other["2"]["hits"] = 14
+        code, out, b = one(sample(12, S1, S1), sample(13, S1, S1, sim=True, truth_width=S1, halves=other))
+        self.assertEqual((code, b["status"]), (1, "unequal-halves"))
+
+    def test_pull_width_off(self):
+        code, out, b = one(sample(14, S1, S1, err_scale=0.8), sample(15, S1, S1, sim=True, truth_width=S1,
+                                                                    err_scale=0.8))
+        self.assertEqual((code, b["status"]), (1, "pull-width-off"))
+        self.assertWithin(b["data"]["pull_width"], 1.25, b["data"]["pull_width_error"])
+
+    def test_tails_dominate(self):
+        code, out, b = one(sample(16, S1, S1, tail=0.1), sample(17, S1, S1, sim=True, truth_width=S1, tail=0.1))
+        self.assertEqual((code, b["status"]), (1, "tails-dominate"))
+        self.assertGreater(b["data"]["tails_ratio"], 1.5)
+
+    def test_insufficient_pairs_first(self):
+        code, out, b = one(sample(18, S1, S1, n=150, shared_hits=1), sample(19, S1, S1, sim=True, truth_width=S1))
+        self.assertEqual((code, b["status"]), (3, "insufficient-pairs"))
+        code, out, b = one(sample(20, S1, S1), sample(21, S1, S1, n=150, sim=True, truth_width=S1))
+        self.assertEqual(b["status"], "insufficient-pairs")
+        self.assertIsNone(b["resolution"])
+
+    def test_order_and_overall_status(self):
+        code, out, b = one(sample(22, S1, S1, shared_seed=True))  # correlated wins over untested
+        self.assertEqual(b["status"], "correlated-halves")
+        good = {"label": "good", "data": sample(23, S1, S1), "sim": sample(24, S1, S1, sim=True, truth_width=S1)}
+        bad = {"label": "bad", "data": sample(25, S1, 1.5 * S1)}
+        code, out = run([good, bad])
+        self.assertEqual((code, out["status"]), (1, "unequal-halves-untested"))
+        self.assertEqual([x["status"] for x in out["bins"]], ["ok", "unequal-halves-untested"])
+        self.assertIsNotNone(out["bins"][0]["resolution"])
+        self.assertIsNone(out["bins"][1]["resolution"])
+
+    def test_physics_sample_ratio(self):
+        rng = random.Random(26)
+        true = [rng.uniform(-1, 1) for _ in range(3000)]
+        phys = {"true": true, "reco": [t + rng.gauss(0, 1.2 * S1) for t in true]}
+        code, out, b = one(sample(27, S1, S1), sample(28, S1, S1, sim=True, truth_width=S1), physics_sim=phys)
+        self.assertEqual(code, 0)
+        self.assertWithin(b["physics_sample_ratio"], 1.2, 0.04)
+
+    def test_rejected_bounds(self):
+        for key, val in (("split_width_tolerance", {"split_width": 0.15, "fit_error_ratio": 0.2}),
+                         ("correlation_bound", 0.2), ("pull_band", 0.2), ("tails_ratio", 2.0),
+                         ("min_data_pairs", 100), ("min_sim_pairs", 100)):
+            config = dict(CONFIG)
+            config[key] = val
+            code, out = run([{"label": "x", "data": sample(29, S1, S1, n=300)}], config)
+            self.assertEqual((code, out["status"]), (2, "rejected"), key)
+        config = dict(CONFIG)
+        del config["pull_band"]
+        code, out = run([{"label": "x", "data": sample(29, S1, S1, n=300)}], config)
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+
+    def test_python39_grammar(self):
+        ast.parse(TOOL.read_text(encoding="utf-8"), feature_version=(3, 9))
+
+
+if __name__ == "__main__":
+    unittest.main()
