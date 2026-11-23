@@ -588,7 +588,7 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 1,
@@ -606,6 +606,12 @@
        "submitted_at": "2026-11-23T11:09:51Z"
       },
       "outcome": "ended failed: signal 53 after 2 s on hpa-wn05 (edr1 black-hole node), no output, not reset"
+     },
+     "G1-r2-fit-side-consistency-pilot": {
+      "label": "APPR-G1-r2-fit-side-consistency-pilot",
+      "agent_id": "a5a6463cbeaad03dd",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -615,7 +621,8 @@
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: G1-2, G1-3 pass in unit tests; live G1-1 pilot (2 runs) to approver",
-    "2026-11-23 pilot lost to hpa-wn05 (signal 53); G1 resumed to refreeze on edr2"
+    "2026-11-23 pilot lost to hpa-wn05 (signal 53); G1 resumed to refreeze on edr2",
+    "2026-11-23 resumption 1: pilot refrozen on edr2 (r3), to approver"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
