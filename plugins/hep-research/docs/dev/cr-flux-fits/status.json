@@ -29,10 +29,10 @@
    ]
   },
   "ENV": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 6,
+   "resumptions": 7,
    "agents": {
     "worker": "a55f06720594c7054",
     "approvers": {
@@ -199,6 +199,36 @@
        "slurm_job": "7868211"
       },
       "outcome": "complete: c0000 done, exit 0, 127 s, 259 MB"
+     },
+     "ENV-r6-build-dragon2-3": {
+      "label": "APPR-ENV-r6-build-dragon2-3",
+      "agent_id": "afbec77077e40a5db",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "ENV-r7-usine-rerun-4-edr1": {
+      "label": "APPR-ENV-r7-usine-rerun-4-edr1",
+      "agent_id": "aa23b38b7c973b684",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "ENV-r7-usine-rerun-4-edr2": {
+      "label": "APPR-ENV-r7-usine-rerun-4-edr2",
+      "agent_id": "a9e2ef2fdc4484a4b",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "ENV-r7-live-usine-4-edr1": {
+      "label": "APPR-ENV-r7-live-usine-4-edr1",
+      "agent_id": "a47c2e294610bd66b",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "ENV-r7-live-usine-4-edr2": {
+      "label": "APPR-ENV-r7-live-usine-4-edr2",
+      "agent_id": "a99c6b89a1233cc81",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -210,11 +240,12 @@
     "2026-11-22 22:56Z reopened: escalation 6 answered (B with links); escalation 3 consent applies; worker resumed",
     "2026-11-22 resumption 6: WAITING_JOBS with 9 frozen requests (run7 at e9dba28e0); 4 independent approvals dispatched in parallel; build-dragon2-3 waits for both deps builds, the 4 full usine campaigns (edr1/edr2 split) wait for their pilots",
     "2026-11-22 23:43Z prefix sw/usine-V3.5/inputs still holds only the one stray qi file after both USINE pilots",
-    "2026-11-22 all r6 bundles have outcomes; worker resumed (resumption 7)"
+    "2026-11-22 all r6 bundles have outcomes; worker resumed (resumption 7)",
+    "2026-11-23 resumption 7: r6 pilots merged and passed (harmonized-v1 max_rel_diff 0.0; LiveUsine ok; GSL 2.8 and CFITSIO 4.6.4 built); 5 requests (DRAGON2 build + 4 full usine campaigns split edr1/edr2) to 5 parallel approvers"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
-   "head": "e9dba28e0",
+   "head": "cb5a46910",
    "resume_note": "/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out/env/resume.json",
    "pending_requests": [
     "ENV-r5-live-usine-2 (full, after live-usine-pilot-2)"
