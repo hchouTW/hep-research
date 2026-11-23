@@ -73,11 +73,11 @@ def expected(cells, objects, ny):
 
 class Product(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
-        self.addCleanup(self.tmp.cleanup)
+        self.scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        self.addCleanup(self.scratch.cleanup)
 
     def path(self, name, text):
-        p = Path(self.tmp.name) / name
+        p = Path(self.scratch.name) / name
         p.write_text(text, encoding="utf-8")
         return str(p)
 
@@ -137,7 +137,7 @@ class Product(unittest.TestCase):
                     for iy in range(n):
                         raw[ev, ix, iy] += amp * g(ix, cx) * g(iy, cy)
         live, sat = numpy.ones(raw.shape, bool), numpy.zeros(raw.shape, bool)
-        d = Path(self.tmp.name)
+        d = Path(self.scratch.name)
         (d / "cells.bin").write_bytes(cell_input.cells_bytes(raw, live, sat))
         ped = cell_input.payload_bytes("pedestal", "subtract", 0.0, n * n, "adc", "nominal", "hand-made test constant")
         import hashlib

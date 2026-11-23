@@ -76,12 +76,12 @@ def cp_interval(k, n, cl):
 
 class NoiseCheck(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
-        self.addCleanup(self.tmp.cleanup)
+        self.scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        self.addCleanup(self.scratch.cleanup)
 
-    def write(self, obj):
-        p = Path(self.tmp.name) / f"{obj['sample_id']}.json"
-        p.write_text(json.dumps(obj), encoding="utf-8")
+    def write(self, payload):
+        p = Path(self.scratch.name) / f"{payload['sample_id']}.json"
+        p.write_text(json.dumps(payload), encoding="utf-8")
         return str(p)
 
     def check(self, rt, ref, *extra, s=S, n=N, p=P, cl=CL, code=None):

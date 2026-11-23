@@ -97,8 +97,8 @@ def tune_w0(sample):
 class Closure(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
-        d = Path(cls.tmp.name)
+        cls.scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        d = Path(cls.scratch.name)
         cls.tune = scan("tune-steep", 11, 2.0, 3)
         cls.a = scan("scan-a", 12, 2.0, 3, n=1500)   # measured positions crowd the cell centre: more events
         cls.b = scan("scan-b", 13, 2.0, 3)
@@ -117,7 +117,7 @@ class Closure(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls.tmp.cleanup()
+        cls.scratch.cleanup()
 
     def closure(self, scan_name, *extra, code=None):
         rc, out, err = run(["closure", "--scan", self.paths[scan_name], "--resolution-mm", str(RESOLUTION),
@@ -197,9 +197,9 @@ class Closure(unittest.TestCase):
         rc, out = self.closure("b", "--method", "log", "--w0", "4", code=2)          # no tuning sample named
 
     def test_derive_refuses_sparse_bins(self):
-        sparse = Path(self.tmp.name) / "sparse.json"
+        sparse = Path(self.scratch.name) / "sparse.json"
         sparse.write_text(json.dumps(scan("sparse", 17, 2.0, 3, n=30)), encoding="utf-8")
-        out_table = Path(self.tmp.name) / "never.json"
+        out_table = Path(self.scratch.name) / "never.json"
         rc, out, err = run(["derive-scurve", "--scan", str(sparse), "--bins", "20", "--out", str(out_table)])
         self.assertEqual(rc, 1, err)
         self.assertEqual(out["status"], "failed")

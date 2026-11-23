@@ -255,24 +255,24 @@ def read_product(path, cell_size_mm, noise_mev):
             if not isinstance(row, list) or len(row) != 8:
                 raise InputError(f"product: event {i}: a cell row does not hold the eight cell fields")
             rows[row[0]] = row
-        for obj in ev.get("objects", []):
+        for record in ev.get("objects", []):
             cells = []
-            for channel, fraction in obj.get("members", []):
+            for channel, fraction in record.get("members", []):
                 if channel not in rows:
-                    raise InputError(f"product: event {i} object {obj.get('object')}: member {channel} has no cell row")
+                    raise InputError(f"product: event {i} object {record.get('object')}: member {channel} has no cell row")
                 row = rows[channel]
                 ix, iy = divmod(int(channel), ny)
                 cells.append({"id": channel, "layer": 0, "ix": ix, "iy": iy, "x": (ix + 0.5) * cell_size_mm,
                               "y": (iy + 0.5) * cell_size_mm, "z": 0.0, "energy": _num(row[5], "product cell energy") / 1000.0,
                               "noise": noise_mev / 1000.0, "saturated": row[6] == 1, "fraction": _num(fraction, "fraction")})
             if not cells:
-                raise InputError(f"product: event {i} object {obj.get('object')}: no members")
-            clusters.append({"id": f"event-{i}-object-{obj.get('object')}", "cells": cells, "energy_corrected": None,
+                raise InputError(f"product: event {i} object {record.get('object')}: no members")
+            clusters.append({"id": f"event-{i}-object-{record.get('object')}", "cells": cells, "energy_corrected": None,
                              "angle_deg": None, "associations": {"track": False, "conversion": False},
-                             "forced_split": obj.get("kind") == "two-peak",
-                             "carried": {"product_kind": obj.get("kind"), "product_energy_gev": _num(obj.get("energy"), "energy") / 1000.0,
-                                         "product_position_cells": [obj.get("x"), obj.get("y")],
-                                         "product_uncertainty_status": obj.get("uncertainty_status")}})
+                             "forced_split": record.get("kind") == "two-peak",
+                             "carried": {"product_kind": record.get("kind"), "product_energy_gev": _num(record.get("energy"), "energy") / 1000.0,
+                                         "product_position_cells": [record.get("x"), record.get("y")],
+                                         "product_uncertainty_status": record.get("uncertainty_status")}})
     return clusters, {0: {"nx": nx, "ny": ny, "cracks_ix": [], "cracks_iy": []}}, header
 
 

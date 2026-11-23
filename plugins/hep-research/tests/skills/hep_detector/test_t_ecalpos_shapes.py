@@ -75,12 +75,12 @@ def shower(cx, cy, layer=0, amp=1.0, half=3, scale=0.35, noise=0.01):
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
-        self.addCleanup(self.tmp.cleanup)
+        self.scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        self.addCleanup(self.scratch.cleanup)
 
-    def write(self, name, obj):
-        p = Path(self.tmp.name) / name
-        p.write_text(json.dumps(obj), encoding="utf-8")
+    def write(self, name, payload):
+        p = Path(self.scratch.name) / name
+        p.write_text(json.dumps(payload), encoding="utf-8")
         return str(p)
 
     def shapes(self, d, *extra, code=0):
@@ -173,7 +173,7 @@ class Positions(Base):
 
 
 class Moments(Base):
-    def test_sigma_uu_rms_core_fractions(self):
+    def test_lateral_moment_layer_spread_and_core_fractions(self):
         cells = shower(20, 20, half=3)
         cells[26]["energy"] *= 1.7                        # (a, b) = (0, 2): asymmetric in v
         cells[17]["energy"] *= 0.6                        # (a, b) = (-1, 0): asymmetric in u
