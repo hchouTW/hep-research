@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 15,
+ "cycle": 16,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -507,7 +507,7 @@
    "report": "$CRFLUX_OUT/g2/report.md"
   },
   "G3": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -542,7 +542,7 @@
     "verifier": "abe8ebbbbdb02b509"
    },
    "branch": "worktree-crflux-g3",
-   "merge_commit": null,
+   "merge_commit": "5073436ed",
    "runs_used": 5,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -552,7 +552,8 @@
     "2026-11-23 verifier PASS at 5cdf1999d (only known cause: unrecorded usine conformance). Escalation 16 corrected per §0.5 (order only among WPs ready at the same time): G3 records its own 0.4.0 conformance now and merges first; F1C later merges integration, bumps to 0.5.0 and reruns conformance. G3 resumed",
     "2026-11-23 resumption 2: conformance-2 pilot (usine 0.4.0) to approver; old conformance pilot withdrawn",
     "2026-11-23 conformance-2 complete (Slurm 7911143); G3 resumed to record it",
-    "2026-11-23 DONE with usine 0.4.0 conformance recorded (e71ec0715); same verifier re-checking the new commits only"
+    "2026-11-23 DONE with usine 0.4.0 conformance recorded (e71ec0715); same verifier re-checking the new commits only",
+    "2026-11-23 re-verifier PASS at 366d73c03; merged 5073436ed (VALIDATION append conflict kept both)"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
@@ -587,17 +588,22 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "a1a3fb943c80e6bc3"
+   },
+   "branch": "worktree-crflux-g1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "base": "5073436ed",
+   "dispatched_at": "2026-11-23",
+   "throttle_share": 150
   },
   "H2": {
    "state": "merged",
@@ -626,17 +632,22 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "aaf4e7cc992436942"
+   },
+   "branch": "worktree-crflux-p1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "base": "5073436ed",
+   "dispatched_at": "2026-11-23",
+   "throttle_share": 250
   },
   "F1Cb": {
    "state": "skipped",
@@ -693,17 +704,22 @@
    ]
   },
   "E1": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "a2478fee609a3e395"
+   },
+   "branch": "worktree-crflux-e1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "base": "5073436ed",
+   "dispatched_at": "2026-11-23",
+   "throttle_share": 100
   },
   "N2": {
    "state": "skipped",
