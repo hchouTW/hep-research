@@ -607,14 +607,14 @@ class FitSideModulation:
         except (AttributeError, OSError):   # pragma: no cover
             cpus = os.cpu_count() or 1
         self.workers = max(1, min(8, cpus)) if workers is None else max(1, int(workers))
-        self._tmp = tempfile.TemporaryDirectory(prefix="propagation-fit-modulation-")
+        self._lis_table_dir = tempfile.TemporaryDirectory(prefix="propagation-fit-modulation-")
         self.memo: dict = {}
         self.tables: dict = {}
         self.tool_calls = 0
         self.lis_check: dict = {}   # dataset -> largest relative deviation of the unmodulated sums from the provider
 
     def close(self) -> None:
-        self._tmp.cleanup()
+        self._lis_table_dir.cleanup()
 
     def record(self) -> dict:
         return {"tool": FORCE_FIELD_TOOL_REL, "contract": FORCE_FIELD_CONTRACT, "tool_calls": self.tool_calls,
@@ -625,7 +625,7 @@ class FitSideModulation:
         digest = hashlib.sha256(json.dumps([nuclide, list(ekn), list(flux)]).encode()).hexdigest()
         path = self.tables.get(digest)
         if path is None:
-            path = Path(self._tmp.name) / f"lis-{digest[:24]}.json"
+            path = Path(self._lis_table_dir.name) / f"lis-{digest[:24]}.json"
             path.write_text(json.dumps({"variable": "Ek_per_nucleon",
                                         "points": [[float(x), float(y)] for x, y in zip(ekn, flux)]}), encoding="utf-8")
             self.tables[digest] = path
