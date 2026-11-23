@@ -6,18 +6,18 @@ theory:cr-positron-phenomenology (scripts/positron_model.py), and the toy calibr
 
 Every rule below was committed to VALIDATION.md (CRFLUX-E1, rules E1-R*) before the first run (R9).
 
-  data   --item K --out OUT     one covariance member (K = 0, 1, 2 -> scale factor 1, 0.5, 2 of the H2 set): build C
+  data   --start A --stop B     covariance members A..B-1 (0, 1, 2 -> scale factor 1, 0.5, 2 of the H2 set): build C
                                 with build_covariance.py dataset and check it against the committed fingerprint, gate
                                 the start-point prediction against the record (contracts/comparison/gate.py), then the
                                 free fit and the null fit (1/E_s fixed at 0) through the covariance_fit.py command
                                 line, the profile scans of 1/E_s and energy_scale, the fit without the energy-scale
                                 nuisance, and both significance readings
-  toys   --start A --stop B --seed S --out OUT
+  toys   --start A --stop B --seed S [--offset K]
                                 toys A..B-1 under the null of the nominal member (scale 1): the chunk refits the null
                                 to the data itself (deterministic), draws y ~ N(mu_null, C) and the auxiliary value of
                                 the energy scale ~ N(s_null, sigma), and fits free and null (library fit_datasets, the
                                 function `covariance_fit.py fit` calls); q = chi2_null - chi2_free
-  summarize --data DIR --toys FILE --out OUT
+  summarize --data DIR --toys PATH [PATH ...] --out OUT
                                 the merged toys and the data results: toy p-value, Chernoff check, report
 
 Standard library, NumPy and SciPy. Run from any folder; paths are found from this file. Exit 0 ok, 1 a refused step
@@ -195,7 +195,7 @@ def emit(res: dict, out: Path | None) -> None:
         out.write_text(json.dumps(res, indent=1))
 
 
-def cmd_data(item: int, out: Path | None) -> int:
+def data_member(item: int) -> tuple[int, dict]:
     scale = SCALES[item]
     t0 = time.time()
     _, bins, y = record()
@@ -207,15 +207,13 @@ def cmd_data(item: int, out: Path | None) -> int:
         if res["gate"]["exit_code"] != 0:
             res["status"] = "refused"
             res["reason"] = "the start-point prediction is not comparable with the record (comparison gate)"
-            emit(res, out)
-            return 1
+            return 1, res
         free = cli_fit(fit_doc(bins, y, c), work, "free")
         null = cli_fit(fit_doc(bins, y, c, fixed=[(INV, 0.0)]), work, "null")
         res["free"], res["null"] = free, null
         if free.get("status") != "ok" or null.get("status") != "ok":
             res["status"] = "failed"
-            emit(res, out)
-            return 1
+            return 1, res
         res["significance"] = significances(0.0 if INV in (free.get("at_bound") or [])
                                             else null["chi2"] - free["chi2"])
         st = free["theta"] + [free["scale_nuisances"][0]["s"]]
@@ -236,8 +234,18 @@ def cmd_data(item: int, out: Path | None) -> int:
                                                    "null-noscale")
         res["start_used"] = st
     res["wall_s"] = round(time.time() - t0, 1)
-    emit(res, out)
-    return 0
+    return 0, res
+
+
+def cmd_data(start: int, stop: int, out: Path | None) -> int:
+    """Items start..stop-1 (covariance members) in one process; the chunk result lists one entry per member."""
+    members, code = [], 0
+    for item in range(start, stop):
+        c, res = data_member(item)
+        code = max(code, c)
+        members.append(res)
+    emit({"status": "ok" if code == 0 else "failed", "members": members}, out)
+    return code
 
 
 def cmd_toys(start: int, stop: int, seed: int, out: Path | None) -> int:
@@ -290,18 +298,48 @@ def _predict(theta, s, bins):
     return pm.bin_average(theta, t) * (t[:, 1] - t[:, 0]) / (bins[:, 1] - bins[:, 0])
 
 
-def cmd_summarize(data_dir: Path, toys_file: Path, out: Path) -> int:
+def load_toys(paths) -> tuple[list, dict]:
+    """Toy records from chunk results (files, or folders searched recursively for *.json), each toy index once."""
+    seen, toys, gens = set(), [], set()
+    files = []
+    for p in map(Path, paths):
+        files += sorted(p.rglob("*.json")) if p.is_dir() else [p]
+    for f in files:
+        doc = json.loads(f.read_text())
+        doc = doc.get("output", doc) if isinstance(doc, dict) else None
+        if not isinstance(doc, dict) or "toys" not in doc:
+            continue
+        gens.add(json.dumps(doc["generator"], sort_keys=True))
+        for t in doc["toys"]:
+            if t["toy"] in seen:
+                raise ValueError(f"toy {t['toy']} appears twice ({f})")
+            seen.add(t["toy"])
+            toys.append(t)
+    if len(gens) > 1:
+        raise ValueError("the chunks disagree on the null generating point")
+    return sorted(toys, key=lambda t: t["toy"]), (json.loads(gens.pop()) if gens else {})
+
+
+def cmd_summarize(data_dir: Path, toys_paths, out: Path) -> int:
     data = {}
-    for f in sorted(data_dir.glob("*.json")):
-        d = json.loads(f.read_text())
-        data[str(d.get("scale"))] = d
+    for f in sorted(data_dir.rglob("*.json")):  # chunk results: {"members": [...]}, or one member per file
+        doc = json.loads(f.read_text())
+        doc = doc.get("output", doc) if isinstance(doc, dict) else None  # crflux_job.py tool keeps it in "output"
+        if not isinstance(doc, dict):
+            continue
+        for d in doc.get("members", [doc]):
+            if "scale" not in d:
+                continue
+            data[str(d.get("scale"))] = d
     nominal = data.get("1")
     if nominal is None or nominal.get("status") != "ok":
         print(json.dumps({"status": "rejected", "error": "no nominal (scale 1) data result"}))
         return 2
     q_obs = nominal["significance"]["q"]
-    merged = json.loads(toys_file.read_text())
-    toys = merged["toys"]
+    toys, generator = load_toys(toys_paths)
+    if not toys:
+        print(json.dumps({"status": "rejected", "error": "no toy records found"}))
+        return 2
     ok = [t["q"] for t in toys if "q" in t]
     n_fail = len(toys) - len(ok)
     k = sum(1 for q in ok if q >= q_obs)
@@ -322,7 +360,10 @@ def cmd_summarize(data_dir: Path, toys_file: Path, out: Path) -> int:
     quant = {}
     for qq in (1.0, 2.71, 4.0, 9.0):
         quant[str(qq)] = {"toy": float(np.mean(qs >= qq)) if n else None, "chernoff": float(0.5 * stats.chi2.sf(qq, 1))}
-    res = {"status": "ok", "q_obs": q_obs,
+    idx = [t["toy"] for t in toys]
+    res = {"status": "ok", "q_obs": q_obs, "n_toys": len(toys), "toy_range": [min(idx), max(idx)],
+           "toy_indices_contiguous": idx == list(range(min(idx), max(idx) + 1)), "generator": generator,
+           "failed_fraction": n_fail / len(toys), "stop_rule_2pct_failed": n_fail / len(toys) > 0.02,
            "toy_calibrated": {"failed_as_exceeding": pz(k_cons, n_cons), "failed_excluded": pz(k, n),
                               "n_failed": n_fail},
            "chernoff_check": {"fraction_q_zero": frac0, "expected": 0.5,
@@ -344,27 +385,33 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("data")
-    d.add_argument("--item", type=int, required=True, choices=range(len(SCALES)))
+    d.add_argument("--start", type=int, required=True, help="first item (0, 1, 2 -> scale 1, 0.5, 2)")
+    d.add_argument("--stop", type=int, required=True)
     d.add_argument("--out", help="result file (default: the result JSON on stdout)")
     t = sub.add_parser("toys")
     for k in ("--start", "--stop", "--seed"):
         t.add_argument(k, type=int, required=True)
+    t.add_argument("--offset", type=int, default=0, help="added to start and stop, so a later campaign (another "
+                   "partition) continues the toy numbering; a manifest's items start at 0")
     t.add_argument("--out", help="result file (default: the result JSON on stdout)")
     s = sub.add_parser("summarize")
     s.add_argument("--data", required=True)
-    s.add_argument("--toys", required=True)
+    s.add_argument("--toys", required=True, nargs="+", help="chunk result files or folders")
     s.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "summarize":
-        return cmd_summarize(Path(a.data), Path(a.toys), Path(a.out))
+        return cmd_summarize(Path(a.data), a.toys, Path(a.out))
     out = Path(a.out) if a.out else None
+    if not 0 <= a.start < a.stop:
+        print(json.dumps({"status": "rejected", "error": "need 0 <= start < stop"}))
+        return 2
     if a.cmd == "data":
-        code = cmd_data(a.item, out)
-    else:
-        if not 0 <= a.start < a.stop:
-            print(json.dumps({"status": "rejected", "error": "need 0 <= start < stop"}))
+        if a.stop > len(SCALES):
+            print(json.dumps({"status": "rejected", "error": f"items are 0..{len(SCALES) - 1}"}))
             return 2
-        code = cmd_toys(a.start, a.stop, a.seed, out)
+        code = cmd_data(a.start, a.stop, out)
+    else:
+        code = cmd_toys(a.start + a.offset, a.stop + a.offset, a.seed, out)
     if out is not None:
         print(json.dumps({"status": "ok" if code == 0 else "failed", "out": str(out)}))
     return code

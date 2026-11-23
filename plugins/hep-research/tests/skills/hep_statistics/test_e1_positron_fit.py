@@ -310,6 +310,34 @@ class EnergyAxisOnly(unittest.TestCase):
         self.assertEqual((g["exit_code"], g["status"], g["transformations"]), (0, "comparable",
                                                                                ["level-identification"]))
 
+    def test_summarize_counts_toys_conservatively(self):
+        """E1-R8 on made-up records (no fit): failed toys count as exceeding, duplicates are refused."""
+        member = {"scale": 1, "status": "ok", "significance": {"q": 9.0},
+                  "free": {"chi2": 50.0, "dof": 68, "theta": TRUTH, "theta_errors": [0.1] * 6,
+                           "scale_nuisances": [{"s": 0.0}]}, "null": {"chi2": 59.0}}
+        gen = {"theta_null": NULL, "energy_scale_null": 0.0, "chi2_null_data": 59.0}
+        toys = [{"toy": i, "q": q} for i, q in enumerate([0.0, 0.0, 1.0, 10.0, 0.5, 0.0, 9.5, 0.0])]
+        toys.append({"toy": 8, "free_status": "failed", "null_status": "ok"})
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "data").mkdir()
+            (d / "data" / "c0000-a01.json").write_text(json.dumps({"output": {"status": "ok", "members": [member]}}))
+            (d / "toys").mkdir()
+            (d / "toys" / "a.json").write_text(json.dumps({"output": {"toys": toys[:5], "generator": gen}}))
+            (d / "toys" / "b.json").write_text(json.dumps({"output": {"toys": toys[5:], "generator": gen}}))
+            self.assertEqual(self.drv.main(["summarize", "--data", str(d / "data"), "--toys", str(d / "toys"),
+                                            "--out", str(d / "s.json")]), 0)
+            res = json.loads((d / "s.json").read_text())
+            (d / "toys" / "c.json").write_text(json.dumps({"output": {"toys": toys[:1], "generator": gen}}))
+            with self.assertRaises(ValueError):
+                self.drv.load_toys([d / "toys"])
+        tc = res["toy_calibrated"]
+        self.assertEqual((tc["failed_as_exceeding"]["k"], tc["failed_as_exceeding"]["n"]), (3, 9))
+        self.assertEqual((tc["failed_excluded"]["k"], tc["failed_excluded"]["n"]), (2, 8))
+        self.assertEqual(res["chernoff_check"]["fraction_q_zero"], 0.5)
+        self.assertTrue(res["toy_indices_contiguous"])
+        self.assertTrue(res["stop_rule_2pct_failed"])
+
     def test_significance_readings(self):
         s = self.drv.significances(16.0)
         self.assertAlmostEqual(s["profile_1dof"]["z"], 4.0)
