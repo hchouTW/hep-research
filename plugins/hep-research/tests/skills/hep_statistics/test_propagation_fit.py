@@ -1179,3 +1179,188 @@ class UsineEmulatorFamilies(unittest.TestCase):
                 for i, (a, b) in enumerate(zip(e["values"], u)):
                     rel = study.SIGMA_REL["bc-asimov" if i < nbc else "be-asimov"]
                     self.assertLessEqual(abs(a - b) / (rel * b), 0.05, i)
+
+
+def _f1c_synthetic(n, seed, vif_min=1000.0, kappa=0.3, sigma_f=0.00172):
+    """F1C-3 (VALIDATION.md CRFLUX-F1C, rule F1C-R5): -ln L = t^T F t / 2 with variance inflation >= vif_min in every
+    coordinate (two flat eigen-directions), a cubic kappa w^3 along each of them (w in units of its own sigma), and
+    deterministic white noise sigma_f (K1's BIG floor, 0.00172 in -ln L); the minimum is at t = 0."""
+    import hashlib
+
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    Q, _ = np.linalg.qr(rng.normal(size=(n, n)))
+
+    def build(s):
+        lam = np.array([s, 2 * s] + [1.0] * (n - 2))
+        return lam, Q @ np.diag(lam) @ Q.T
+    s = 1e-2
+    for _ in range(60):   # scale the flat eigenvalues until the smallest variance inflation is vif_min
+        lam, F = build(s)
+        s *= float(np.min(np.diag(F) * np.diag(np.linalg.inv(F)))) / vif_min
+    lam, F = build(s)
+
+    def f(t):
+        t = np.asarray(t, dtype=float)
+        cubic = sum(kappa * (float(Q[:, k] @ t) * math.sqrt(lam[k])) ** 3 for k in (0, 1))
+        h = hashlib.sha256(t.tobytes()).digest()
+        z = np.random.default_rng(int.from_bytes(h[:8], "little") + seed).normal()
+        return 0.5 * float(t @ F @ t) + cubic + sigma_f * z
+    return F, f
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class F1CCampaignVerdict(unittest.TestCase):
+    """F1C (VALIDATION.md CRFLUX-F1C): the whitened verdict (F1C-3), the iteration cap of the campaign verdict, record
+    mode and the option checks; fits without the new options are covered, unchanged, by the classes above."""
+
+    def setUp(self):
+        import numpy as np
+
+        import propagation_fit as pf
+        self.np, self.pf = np, pf
+
+    def judge(self, f, F, coords, t0=None, iterations=1, sigma_f=0.00172):
+        np, pf = self.np, self.pf
+        n = len(F)
+        t0 = np.zeros(n) if t0 is None else np.asarray(t0, dtype=float)
+        bounds = [(-1e6, 1e6)] * n
+        sized = pf._noise_steps(2 * sigma_f, F, t0, bounds, set(), None)
+        return pf._campaign_verdict(f, t0, F, bounds, set(), 2 * sigma_f, sized["steps"],
+                                    {"coordinates": coords, "verdict_iterations": iterations}, lambda stage: None)
+
+    def test_f1c3_axis_verdict_fails_whitened_verdict_passes(self):
+        np = self.np
+        axis_failed, whitened_passed, vif = 0, 0, []
+        for seed in range(1, 21):
+            F, f = _f1c_synthetic(8, seed)
+            vif.append(float(np.min(np.diag(F) * np.diag(np.linalg.inv(F)))))
+            axis = self.judge(f, F, "axis")
+            white = self.judge(f, F, "whitened")
+            axis_failed += axis["status"] == "failed"
+            whitened_passed += white["status"] == "converged"
+            self.assertEqual(white["evaluations"], 2 * 8 ** 2 + 1)
+            self.assertEqual(white["step_factor"], float(f"{2 * math.sqrt(0.00172 * 8):.3g}"))
+        self.assertGreaterEqual(min(vif), 999.0)
+        self.assertEqual(whitened_passed, 20)        # the whitened verdict accepts the true minimum every time
+        self.assertGreaterEqual(axis_failed, 10)     # the axis verdict (K1's, a capped at 1) fails most of them
+        # on a pure quadratic without noise both are exact
+        F, _ = _f1c_synthetic(4, 1)
+        quad = lambda t: 0.5 * float(np.asarray(t) @ F @ np.asarray(t))  # noqa: E731
+        for c in ("axis", "whitened"):
+            self.assertEqual(self.judge(quad, F, c, sigma_f=1e-9)["status"], "converged")
+
+    def test_newton_iterations_and_their_cap(self):
+        np = self.np
+        F, smooth = _f1c_synthetic(4, 3, vif_min=50.0, kappa=0.05, sigma_f=0.0)
+        w, V = np.linalg.eigh(F)
+        off = V[:, 0] / math.sqrt(w[0]) + V[:, 3] / math.sqrt(w[3])   # 1 sigma along the flattest and steepest
+        v = self.judge(smooth, F, "whitened", t0=0.5 * off, iterations=3, sigma_f=1e-9)
+        self.assertEqual(v["status"], "converged", v["reasons"])
+        self.assertEqual(len(v["iterations"]), 3)
+        self.assertEqual([t["accepted"] for t in v["trials"]], [True, True])
+        self.assertLessEqual(v["iterations"][-1]["edm"], 1e-5)
+        capped = self.judge(smooth, F, "whitened", t0=2.0 * off, iterations=3, sigma_f=1e-9)
+        self.assertEqual(capped["status"], "failed")
+        self.assertIn("verdict_iteration_cap", capped["reasons"])
+        self.assertEqual(len(capped["iterations"]), 3)        # never more than the cap
+        one = self.judge(smooth, F, "whitened", t0=2.0 * off, iterations=1, sigma_f=1e-9)
+        self.assertEqual((len(one["iterations"]), one["trials"]), (1, []))
+
+    def test_record_mode_records_and_stops(self):
+        np, pf = self.np, self.pf
+
+        class Entry:
+            declaration = {"deterministic": True}
+
+        class Runner:
+            stats = {"points_sent": 0}
+            entries = {"p": Entry()}
+
+            def __init__(self, cached):
+                self.cached, self.calls = cached, 0
+
+            def _cache_path(self, req, point, entry):
+                return Path(self.cached if point["delta"] == 0.5 else "/nonexistent/f1c/cache.json")
+
+            def evaluate(self, req):
+                self.calls += 1
+                return {"status": "ok", "results": [{"status": "ok", "labels": [], "evaluation": {},
+                                                     "predictions": [{"values": {"values": [2.0, 3.0]}}]}]}
+
+        d = object.__new__(pf.Dataset)
+        d.name, d.observable, d.axis, d.unit, d.edges = "bc", "B/C", "ekn", "GeV/n", [1.0, 2.0, 4.0]
+        d.y = np.ones(2)
+        with tempfile.NamedTemporaryFile() as hit:
+            runner = Runner(hit.name)
+            with self.assertRaises(pf.FitInputError):   # record mode needs a provider that is not decomposable
+                pf.Evaluator(runner, "p", "1", [d], {}, 10, decomposable=True, record=True)
+            ev = pf.Evaluator(runner, "p", "1", [d], {}, 10, decomposable=False, record=True)
+            self.assertEqual(ev.components({"delta": 0.5})["bc"].tolist(), [[2.0, 3.0]])   # cached: answered
+            miss = ev.components({"delta": 0.6})["bc"]
+            self.assertTrue(np.all(np.isnan(miss)))
+            self.assertEqual(runner.calls, 1)            # the missing point was never sent
+            with self.assertRaises(pf.CacheIncomplete) as ctx:
+                ev.barrier("jacobian")
+            self.assertEqual((ctx.exception.stage, len(ctx.exception.requests)), ("jacobian", 1))
+            self.assertEqual(ctx.exception.requests[0]["points"], [{"delta": 0.6}])
+
+    def test_options_are_checked(self):
+        pf = self.pf
+        ok = pf._opt_cfg({"optimizer": {"search": "none", "max_restarts": 0, "coordinates": "whitened",
+                                        "noise": {"mode": "declared", "sigma_m2lnl": 1e-6}, "axis_check": True}})
+        self.assertEqual((ok["search"], ok["coordinates"], ok["verdict_iterations"], ok["axis_check"]),
+                         ("none", "whitened", 3, True))
+        self.assertNotIn("coordinates", pf._opt_cfg({}))   # nothing changes without the options
+        bad = [{"search": "none"},                                           # restarts would search
+               {"coordinates": "polar"}, {"coordinates": "axis", "polish_steps": 1},
+               {"verdict_iterations": 2}, {"diagnosis": {"judged": ["delta"]}},
+               {"search": "none", "max_restarts": 0, "diagnosis": {"judged": []}}]
+        for o in bad:
+            with self.assertRaises(pf.FitInputError, msg=o):
+                pf._opt_cfg({"optimizer": o})
+
+    def test_diagnosis_rule_on_synthetic_lines(self):
+        np, pf = self.np, self.pf
+
+        class Ev:
+            def barrier(self, stage):
+                pass
+
+        class Model:
+            ev = Ev()
+
+        A = [[4.0, 1.2, 0.0], [1.2, 1.0, 0.2], [0.0, 0.2, 2.0]]
+        F = np.asarray(A)
+        names = ["a", "b", "c"]
+        fam = {"name": "T", "free": names}
+        bounds = [(-10.0, 10.0)] * 3
+        sig = 5e-4
+        white = _noisy_quadratic(sig, A, [0.0, 0.0, 0.0], 1)
+        cfg = {"mode": "measure", "max_evaluations": 12}
+        false_b = 0
+        for seed in range(1, 41):   # white noise alone: B only by a 3-sigma fluctuation on one of two lines
+            noisy = _noisy_quadratic(sig, A, [0.0, 0.0, 0.0], seed)
+            dn = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, noisy, [0.0] * 3, F, set(), bounds,
+                                      cfg, {"judged": names})["diagnosis"]
+            self.assertFalse(dn["cause_A"], seed)
+            false_b += dn["cause_B"]
+        self.assertLessEqual(false_b, 4)
+        d0 = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, white, [0.0] * 3, F, set(), bounds, cfg,
+                                  {"judged": names})["diagnosis"]
+        self.assertEqual(len(d0["lines"]), 5)                               # 3 coordinates, 2 eigenvectors
+        self.assertEqual(d0["evaluations"], 1 + 5 * 8)
+        def bump(t):   # an error smooth on the 0.25-1 sigma scale and absent within 0.15 sigma (cause A)
+            s = math.sqrt(float(np.asarray(t) @ F @ np.asarray(t)))
+            return white(t) + (0.02 * math.sin(17.0 * s) if s > 0.15 else 0.0)
+        dA = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, bump, [0.0] * 3, F, set(), bounds, cfg,
+                                  {"judged": names})["diagnosis"]
+        self.assertTrue(dA["cause_A"])
+        w, v = np.linalg.eigh(F)
+        flat = v[:, 0] * math.sqrt(w[0])
+        cubic = lambda t: white(t) + 0.2 * float(flat @ np.asarray(t)) ** 3  # noqa: E731  truncation along flat
+        dB = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, cubic, [0.0] * 3, F, set(), bounds, cfg,
+                                  {"judged": names})["diagnosis"]
+        self.assertTrue(dB["cause_B"])
+        self.assertFalse(dB["cause_A"])
+        self.assertEqual(dB["cause"], "B")

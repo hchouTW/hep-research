@@ -10429,3 +10429,12 @@ below loosens D9 (the CRPROP-F1 windows of δ and K10), the 1e-5 base or K1's ac
   request list's sha256 is a word of the approved command), outputs, provider caches and kept USINE runs under
   `$CRFLUX_OUT/f1c/campaigns/`; on the login node only `propagation_fit.py --record-missing` (no provider call) and
   rereads of kept runs with `HEP_USINE_BIN` unset.
+- **F1C-R4a Correction before any run (2026-11-23, written before the first F1C USINE run).** In F1C-R4 the
+  denominator of z is the noise standard error of the *difference* g_cd − g_reg, σ_noise,6 ‖w‖ with w the linear
+  functional of the 9 line values that gives the difference (white noise per value), not σ_noise,6/√2 (the standard
+  error of g_cd alone): on a white-noise-only synthetic the latter declared B in 10 of 40 cases because g_reg has a
+  larger noise than g_cd; with ‖w‖, 2 of 40 (`F1CCampaignVerdict.test_diagnosis_rule_on_synthetic_lines`). Both
+  standard errors are recorded per line. Property of rule A as written (not changed): a smooth error that a
+  polynomial describes leaves cubic residuals of similar size at every scale (RMS ratio about 1.2–1.3 for c⁴ or c⁶
+  terms of any amplitude), so A fires only for an error that is structured on the 0.25–1σ scale and absent near the
+  centre; the record reports the ratio itself.
