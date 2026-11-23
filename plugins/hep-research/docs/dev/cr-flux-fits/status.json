@@ -506,7 +506,7 @@
    "report": "$CRFLUX_OUT/g2/report.md"
   },
   "G3": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -550,12 +550,13 @@
     "2026-11-23 worker DONE with one known open item (usine conformance record, escalation 16); verifier dispatched (worktree crflux-g3-verify)",
     "2026-11-23 verifier PASS at 5cdf1999d (only known cause: unrecorded usine conformance). Escalation 16 corrected per §0.5 (order only among WPs ready at the same time): G3 records its own 0.4.0 conformance now and merges first; F1C later merges integration, bumps to 0.5.0 and reruns conformance. G3 resumed",
     "2026-11-23 resumption 2: conformance-2 pilot (usine 0.4.0) to approver; old conformance pilot withdrawn",
-    "2026-11-23 conformance-2 complete (Slurm 7911143); G3 resumed to record it"
+    "2026-11-23 conformance-2 complete (Slurm 7911143); G3 resumed to record it",
+    "2026-11-23 DONE with usine 0.4.0 conformance recorded (e71ec0715); same verifier re-checking the new commits only"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
    "throttle_share": 100,
-   "head": "a3a0ae64e",
+   "head": "366d73c03",
    "report": "$CRFLUX_OUT/g3/report.md"
   },
   "H1": {
