@@ -30,10 +30,10 @@
    ]
   },
   "ENV": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 9,
+   "resumptions": 10,
    "agents": {
     "worker": "a55f06720594c7054",
     "approvers": {
@@ -302,6 +302,12 @@
        "submitted_at": "2026-11-23T00:46:44Z"
       },
       "outcome": "complete: build ok (configure 45 s, make 87 s), bin/DRAGON sha256 bd65de40…2680, no unresolved libraries"
+     },
+     "ENV-r10-live-dragon2-pilot": {
+      "label": "APPR-ENV-r10-live-dragon2-pilot",
+      "agent_id": "ad07cc95da1360268",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -322,13 +328,17 @@
     "2026-11-23 ENV record note: LiveUsine (case 0) ran in live-usine-3-pilot and again in live-usine-5-edr2b; the 8-case record takes it once",
     "2026-11-23 r8 outcomes; ENV resumed (resumption 9) to merge, fix DRAGON2 configure (mtime), and finish no-job steps in parallel",
     "2026-11-23 resumption 9: USINE coverage complete (7/7 reruns max_rel_diff 0.0, 8/8 live cases); env-usine present; fixtures, adapter.json env entry and VALIDATION draft done; DRAGON2 configure fix 5386d48fc (fix attempt 1/3); 1 request to approver",
-    "2026-11-23 DRAGON2 built (Slurm 7870432); ENV resumed (resumption 10) for DRAGON2 live tests"
+    "2026-11-23 DRAGON2 built (Slurm 7870432); ENV resumed (resumption 10) for DRAGON2 live tests",
+    "2026-11-23 resumption 10: DRAGON2 build merged-ready (orchestrator status poll collected c0000); DRAGON2 guard 930c5d63d; env-dragon2 unknown pending live tests; live-dragon2 pilot to approver"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
-   "head": "9e9618dae",
+   "head": "4877883db",
    "resume_note": "/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out/env/resume.json",
-   "pending_requests": [],
+   "pending_requests": [
+    "ENV-r10-live-dragon2-pilot",
+    "ENV-r10-live-dragon2-edr2 (frozen, after the pilot)"
+   ],
    "rejections": {
     "live-usine (r4/r5, before escalation 6)": 2,
     "live-usine-3/4 (fresh count after escalation 6)": 0,
