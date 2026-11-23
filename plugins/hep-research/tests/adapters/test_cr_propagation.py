@@ -1229,7 +1229,7 @@ class UsineProviderOffline(unittest.TestCase):
         # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, the adapter keeps its own version)
         self.assertEqual(decl["version"], next(d for d in adapter["provider"] if d["id"] == "usine")
                          .get("version", adapter["version"]))
-        self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES))
+        self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES) | set(usine_reader.FLUXES))
         read = set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
         patterned = {n for n in decl["domain"] if usine_provider.PHI_NAME.fullmatch(n) or usine_provider.XS_NAME.fullmatch(n)}
         self.assertEqual(set(decl["domain"]), read | patterned)
@@ -1789,6 +1789,36 @@ class LiveUsineB1X(unittest.TestCase):
         self.assertIn("K00:FORMULA|beta^eta_t*K0*(Rig/R0)^delta*(1+(Rig/Rh1)^((delta-dh1)/sh1))^(-sh1)", init)
         self._compare_with_shipped()
 
+    def test_pbar_flux_and_ratio_with_tertiaries_and_losses(self):
+        """cr-flux-fits P1 step 2, live: the B1X transport with species.antiprotons true through the entrypoint
+        (want lis and isotopic-lis): pbar and pbar/p are positive, pass the core checks of the response and of the
+        declared semantics, the run had tertiaries and losses on, and a second run with tertiaries off gives the
+        tertiary effect per bin (printed as a 'P1-LIVE' JSON line for the record; no flag is set from it)."""
+        self.assertIsNone(self.reason)
+        import copy
+        from core.provider import protocol
+        from core.provider.entrypoint import respond
+        req = pbar_request()
+        decl = usine_provider.declaration()
+        out = respond(dict(copy.deepcopy(req), want=["lis", "isotopic-lis"]), decl, usine_provider.evaluate_point)
+        self.assertEqual(out["status"], "ok", json.dumps(out)[:800])
+        res = out["results"][0]
+        self.assertEqual(protocol.check_response(out, dict(req, want=["lis", "isotopic-lis"])), [])
+        self.assertEqual(protocol.check_semantics(res, dict(req, want=["lis", "isotopic-lis"]), decl), [])
+        flux, ratio = (p["values"]["values"] for p in res["predictions"])
+        self.assertTrue(all(v > 0 for v in flux + ratio))
+        self.assertTrue(all(1e-6 < r < 1e-2 for r in ratio), ratio)
+        self.assertEqual(sorted(res["isotopic_lis"]["isotopes"]), ["1H", "1H-bar"])
+        self.assertEqual(res["isotopic_lis"]["isotopes"]["1H-bar"]["charge"], -1)
+        no_tert = copy.deepcopy(req)
+        no_tert["transport"]["species"]["pbar_tertiaries"] = False
+        out2 = respond(dict(no_tert, want=["lis"]), decl, usine_provider.evaluate_point)
+        self.assertEqual(out2["status"], "ok", json.dumps(out2)[:800])
+        flux2 = out2["results"][0]["predictions"][0]["values"]["values"]
+        effect = [a / b - 1.0 for a, b in zip(flux, flux2)]
+        print("P1-LIVE " + json.dumps({"bins": req["observables"][0]["bins"], "pbar": flux, "pbar_over_p": ratio,
+                                       "pbar_tertiaries_off": flux2, "tertiary_effect": effect}), file=sys.stderr)
+
     def test_usine_cross_sections_reproduce_the_shipped_example(self):
         """B1X-3: USINE's files are read in place (named by their path in HEP_USINE_DATA, never copied) and the run
         reproduces the shipped example and the recorded run; B1X-5: no committed fixture equals a USINE input file."""
@@ -1868,8 +1898,8 @@ class ProviderVersionMigration(unittest.TestCase):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
         self.assertEqual(adapter["version"], "0.3.0")
-        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics)
-        self.assertEqual(versions, {"usine": "0.4.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
+        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: P1 (antiprotons)
+        self.assertEqual(versions, {"usine": "0.5.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -2863,3 +2893,81 @@ class UsineIsotopicLisOffline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------- cr-flux-fits P1: antiprotons in the USINE provider
+PBAR_BINS = [[1.0, 2.0], [2.0, 5.0], [5.0, 10.0], [10.0, 20.0], [20.0, 50.0], [50.0, 100.0], [100.0, 450.0]]
+
+
+def pbar_request():
+    """The B1X transport (USINE's own inputs, init.TEST.par's model) with species.antiprotons true: the pbar flux and
+    pbar/p on rigidity bins of the AMS-02 2016 range."""
+    t = json.loads(json.dumps(usine_spec("b1x-init-test")["transport"]))
+    t["species"]["antiprotons"] = True
+    return {"protocol": "cr-provider/1", "provider": "usine", "provider_version": usine_provider.declaration()["version"],
+            "transport": t, "points": [{"delta": 0.6141924}],
+            "observables": [{"id": "pbar", "axis": "rigidity", "unit": "GV", "bins": PBAR_BINS},
+                            {"id": "pbar/p", "axis": "rigidity", "unit": "GV", "bins": PBAR_BINS}],
+            "want": ["lis"], "seed": None}
+
+
+class UsinePbarOffline(unittest.TestCase):
+    """P1 step 2 without USINE: the translation of species.antiprotons (network, parents, tertiaries, USINE's
+    antinucleus files, the tertiary switch, required losses), the reader's antiproton kinematics and file names, the
+    flux bin average and the declaration."""
+
+    def spec(self, **species):
+        t = pbar_request()["transport"]
+        t["species"].update(species)
+        return usine_translate.translate(t, "pbar-offline", (0.5, 500.0))
+
+    def test_translation_turns_on_antiprotons_tertiaries_and_losses(self):
+        spec = self.spec()
+        self.assertTrue(spec["antiprotons"])
+        self.assertEqual(spec["species"][:2], ["1H-bar", "1H"])
+        self.assertTrue(spec["network_range"].startswith("[1H-BAR,"))
+        self.assertTrue(spec["switches"]["IsTertiaries"])
+        self.assertTrue(spec["switches"]["IsELossIon"] and spec["switches"]["IsELossCoulomb"])
+        text = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        self.assertIn("ListOfParents @ M=0 @ 1H-bar:1H,4He", text)
+        self.assertIn("Tertiaries @ M=0 @ 1H-bar", text)
+        for role, rel in usine_translate.PBAR_FILES.items():
+            self.assertIn(f"<TOOL_HOME>/inputs/{rel}", text, role)
+        self.assertIn("1H-BAR", usine_translate.quantities(spec))
+        self.assertIn("local_fluxes_1HBAR_Ekn_", usine_translate.expected_outputs(spec)[0])
+
+    def test_tertiaries_off_is_recorded_as_an_approximation(self):
+        spec = self.spec(pbar_tertiaries=False)
+        self.assertFalse(spec["switches"]["IsTertiaries"])
+        self.assertTrue(spec["approximations"])
+
+    def test_antiprotons_without_losses_are_refused(self):
+        t = pbar_request()["transport"]
+        t["losses"] = ["adiabatic"]
+        with self.assertRaises(usine_translate.SpecError):
+            usine_translate.translate(t, "pbar-offline", (0.5, 500.0))
+
+    def test_antiproton_kinematics_use_abs_z(self):
+        self.assertEqual(usine_reader.charge_and_mass("1H-bar"), (-1, 1))
+        for r in (1.0, 10.0, 100.0):
+            e = usine_reader.ekn_from_rigidity(r, -1, 1)
+            self.assertAlmostEqual(e, usine_reader.ekn_from_rigidity(r, 1, 1))
+            self.assertAlmostEqual(usine_reader.rigidity_from_ekn(e, -1, 1), r)
+        self.assertEqual(usine_reader.table_name("1H-bar", "Model1DKisoVc"),
+                         "local_fluxes_1HBAR_Ekn_Model1DKisoVc_SolMod0DFF_phi0_00GV.out")
+
+    def test_flux_bin_average_of_a_power_law(self):
+        xs = [0.1 * 10 ** (k / 20) for k in range(81)]
+        tables = {"1H-bar": (xs, [x ** -2.7 for x in xs]), "1H": (xs, [1e4 * x ** -2.7 for x in xs])}
+        avg = usine_reader.flux_bin_averages(tables, "pbar", [1.0, 10.0], "ekn")[0]
+        self.assertAlmostEqual(avg, (1.0 - 10 ** -1.7) / 1.7 / 9.0, places=10)
+        ratio = usine_reader.ratio_of_bin_integrals(tables, "pbar/p", [2.0, 20.0], "rigidity")[0]
+        self.assertAlmostEqual(ratio, 1e-4, places=12)
+
+    def test_declaration_serves_pbar_and_pbar_over_p(self):
+        decl = usine_provider.declaration()
+        self.assertEqual(decl["version"], "0.5.0")
+        sem = decl["observable_semantics"]
+        self.assertEqual(sem["pbar"]["quantity"], "flux")
+        self.assertEqual(sem["pbar"]["species"][0]["charge_sign"], "neg")
+        self.assertEqual(sem["pbar/p"]["level"], ["lis"])  # a TOA pbar/p is modulated fit-side, per sign (P17, P18)
