@@ -35,7 +35,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PLUGIN = HERE.parents[3]
+PLUGIN = HERE.parents[4]
 sys.dont_write_bytecode = True
 for p in (str(PLUGIN), str(PLUGIN / "examples" / "bc-usine-reproduction"), str(PLUGIN / "adapters" / "cr-propagation"
                                                                               / "assets")):
@@ -63,8 +63,11 @@ def k1_points() -> dict:
 
 
 def provider_conditions(run, family: str, cfg: dict) -> dict:
-    """transport_substitutes of the start point, as the USINE provider writes them (no run: the translation only)."""
+    """transport_substitutes of the start point, as the USINE provider writes them (no run: the translation only);
+    {} with a provider before 0.4.0 (no point_spec: its configurations only record points, the gate is skipped)."""
     import usine_provider
+    if not hasattr(usine_provider, "point_spec"):
+        return {}
     point = dict(cfg["fixed"])
     point.update({n: p["start"] for n, p in cfg["parameters"].items()})
     req = {"transport": cfg["transport"]}
