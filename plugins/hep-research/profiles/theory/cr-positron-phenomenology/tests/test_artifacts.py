@@ -72,11 +72,11 @@ class Artifacts(unittest.TestCase):
     @unittest.skipUnless(RECORD.is_file(), "the experiment profile's positron record is not installed")
     def test_published_point_describes_the_published_table(self):
         pred = json.loads(PRED.read_text(encoding="utf-8"))["extension"]["values"]
-        data = json.loads(RECORD.read_text(encoding="utf-8"))["extension"]["data"]
-        self.assertEqual(pred["edges"], data["edges"])
-        stat = data["uncertainties"][0]
+        table = json.loads(RECORD.read_text(encoding="utf-8"))["extension"]["data"]
+        self.assertEqual(pred["edges"], table["edges"])
+        stat = table["uncertainties"][0]
         self.assertEqual(stat["name"], "statistical")
-        for p, d, e in zip(pred["values"], data["values"], stat["values"]):
+        for p, d, e in zip(pred["values"], table["values"], stat["values"]):
             self.assertLess(abs(p / d - 1), max(0.15, 2 * e / d))
 
 

@@ -325,7 +325,7 @@ class EnergyAxisOnly(unittest.TestCase):
             (d / "toys").mkdir()
             (d / "toys" / "a.json").write_text(json.dumps({"output": {"toys": toys[:5], "generator": gen}}))
             (d / "toys" / "b.json").write_text(json.dumps({"output": {"toys": toys[5:], "generator": gen}}))
-            self.assertEqual(self.drv.main(["summarize", "--data", str(d / "data"), "--toys", str(d / "toys"),
+            self.assertEqual(self.drv.main(["summarize", "--fit-results", str(d / "data"), "--toys", str(d / "toys"),
                                             "--out", str(d / "s.json")]), 0)
             res = json.loads((d / "s.json").read_text())
             (d / "toys" / "c.json").write_text(json.dumps({"output": {"toys": toys[:1], "generator": gen}}))

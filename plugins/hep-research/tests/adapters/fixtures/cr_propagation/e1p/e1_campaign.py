@@ -17,7 +17,7 @@ Every rule below was committed to VALIDATION.md (CRFLUX-E1, rules E1-R*) before 
                                 to the data itself (deterministic), draws y ~ N(mu_null, C) and the auxiliary value of
                                 the energy scale ~ N(s_null, sigma), and fits free and null (library fit_datasets, the
                                 function `covariance_fit.py fit` calls); q = chi2_null - chi2_free
-  summarize --data DIR --toys PATH [PATH ...] --out OUT
+  summarize --fit-results DIR --toys PATH [PATH ...] --out OUT
                                 the merged toys and the data results: toy p-value, Chernoff check, report
 
 Standard library, NumPy and SciPy. Run from any folder; paths are found from this file. Exit 0 ok, 1 a refused step
@@ -85,9 +85,9 @@ def record(path: Path = RECORD):
     """(record, bins (n, 2), values) of a dataset record: only the bin edges and the values are read; the
     representative abscissa of the table (E~) is never read, so it cannot enter the likelihood (P19, E1-2)."""
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
-    data = doc["extension"]["data"]
-    edges = np.asarray(data["edges"], dtype=float)
-    return doc, np.column_stack([edges[:-1], edges[1:]]), np.asarray(data["values"], dtype=float)
+    table = doc["extension"]["data"]
+    edges = np.asarray(table["edges"], dtype=float)
+    return doc, np.column_stack([edges[:-1], edges[1:]]), np.asarray(table["values"], dtype=float)
 
 
 def covariance(scale, work: Path) -> tuple[np.ndarray, dict]:
@@ -321,7 +321,7 @@ def load_toys(paths) -> tuple[list, dict]:
 
 
 def cmd_summarize(data_dir: Path, toys_paths, out: Path) -> int:
-    data = {}
+    by_scale = {}
     for f in sorted(data_dir.rglob("*.json")):  # chunk results: {"members": [...]}, or one member per file
         doc = json.loads(f.read_text())
         doc = doc.get("output", doc) if isinstance(doc, dict) else None  # crflux_job.py tool keeps it in "output"
@@ -330,8 +330,8 @@ def cmd_summarize(data_dir: Path, toys_paths, out: Path) -> int:
         for d in doc.get("members", [doc]):
             if "scale" not in d:
                 continue
-            data[str(d.get("scale"))] = d
-    nominal = data.get("1")
+            by_scale[str(d.get("scale"))] = d
+    nominal = by_scale.get("1")
     if nominal is None or nominal.get("status") != "ok":
         print(json.dumps({"status": "rejected", "error": "no nominal (scale 1) data result"}))
         return 2
@@ -375,7 +375,7 @@ def cmd_summarize(data_dir: Path, toys_paths, out: Path) -> int:
                               "theta": dict(zip(PARAMS, d["free"]["theta"])),
                               "theta_errors": dict(zip(PARAMS, d["free"]["theta_errors"])),
                               "energy_scale": d["free"]["scale_nuisances"][0]}
-                          for s, d in data.items() if d.get("status") == "ok"}}
+                          for s, d in by_scale.items() if d.get("status") == "ok"}}
     out.write_text(json.dumps(res, indent=1))
     print(json.dumps({"status": "ok", "out": str(out)}))
     return 0
@@ -395,12 +395,12 @@ def main(argv=None) -> int:
                    "partition) continues the toy numbering; a manifest's items start at 0")
     t.add_argument("--out", help="result file (default: the result JSON on stdout)")
     s = sub.add_parser("summarize")
-    s.add_argument("--data", required=True)
+    s.add_argument("--fit-results", required=True, help="folder of the e1-data chunk results")
     s.add_argument("--toys", required=True, nargs="+", help="chunk result files or folders")
     s.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "summarize":
-        return cmd_summarize(Path(a.data), a.toys, Path(a.out))
+        return cmd_summarize(Path(a.fit_results), a.toys, Path(a.out))
     out = Path(a.out) if a.out else None
     if not 0 <= a.start < a.stop:
         print(json.dumps({"status": "rejected", "error": "need 0 <= start < stop"}))
