@@ -513,6 +513,25 @@ def build_usine(code: dict, env: dict, logs: Path, cpus: int) -> dict:
             "shim": {"path": str(shim), "sha256": sha256(shim)}, "notes": notes}
 
 
+AUTOTOOLS_ORDER = (("aclocal.m4", "m4/*"), ("configure",), ("Makefile.in", "cparamlib/Makefile.in", "config.h.in"))
+
+
+def stamp_autotools_order(build: Path, now: float | None = None) -> list:
+    """Give the generated autotools files increasing mtimes in the order make expects (aclocal.m4 and m4/, then
+    configure, then the Makefile.in and config.h.in files), so make does not rerun automake (r3 record, attempt 2).
+    Every stamp lies in the past (now - 30 s, - 20 s, - 10 s): configure's "build environment is sane" check fails
+    when its own file is newer than the file it creates (Slurm 7868788 stamped them 1-3 s in the future)."""
+    now = time.time() if now is None else now
+    stamped = []
+    for k, group in enumerate(AUTOTOOLS_ORDER):
+        stamp = now - 10 * (len(AUTOTOOLS_ORDER) - k)
+        for pattern in group:
+            for path in sorted(build.glob(pattern)):
+                os.utime(path, (stamp, stamp))
+                stamped.append((path.relative_to(build).as_posix(), stamp))
+    return stamped
+
+
 def build_dragon2(code: dict, env: dict, logs: Path, cpus: int) -> dict:
     src, prefix = Path(code["source"]), Path(code["prefix"])
     facts = dependency_facts(env)
@@ -536,12 +555,7 @@ def build_dragon2(code: dict, env: dict, logs: Path, cpus: int) -> dict:
     for f in ("missing", "depcomp"):  # libtoolize -f removed them; configure needs 'missing' (r3 record, attempt 2)
         if not (build / f).exists():
             shutil.copy2(src / f, build / f)
-    stamp = time.time()
-    for group in (["aclocal.m4", *sorted(p.relative_to(build).as_posix() for p in (build / "m4").glob("*"))], ["configure"],
-                  ["Makefile.in", "cparamlib/Makefile.in", "config.h.in"]):  # keep make from rerunning automake
-        stamp += 1
-        for rel in group:
-            os.utime(build / rel, (stamp, stamp))
+    stamp_autotools_order(build)
     if all(s["exit_status"] == 0 for s in steps):
         # CXX as an absolute path: configure adds -fopenmp only when CXX is literally g++, and D6 asks for a serial build
         steps.append(run_step(["./configure", f"--prefix={prefix}", f"--with-cfitsio={cfitsio}",

@@ -221,6 +221,26 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(res["steps"], [])
         self.assertFalse((self.s.root / "d2-prefix" / "build").exists())
 
+    def test_autotools_stamps_are_ordered_and_in_the_past(self):
+        build = self.s.root / "d2build"
+        (build / "m4").mkdir(parents=True)
+        (build / "cparamlib").mkdir()
+        for rel in ("aclocal.m4", "m4/ltversion.m4", "configure", "Makefile.in", "cparamlib/Makefile.in", "config.h.in"):
+            (build / rel).write_text("x")
+        import time as _time
+        now = _time.time()
+        crflux_job.stamp_autotools_order(build, now)
+        mtime = {rel: (build / rel).stat().st_mtime for rel in ("aclocal.m4", "m4/ltversion.m4", "configure",
+                                                                  "Makefile.in", "cparamlib/Makefile.in", "config.h.in")}
+        self.assertTrue(all(m < now for m in mtime.values()), mtime)
+        self.assertLess(mtime["aclocal.m4"], mtime["configure"])
+        self.assertEqual(mtime["aclocal.m4"], mtime["m4/ltversion.m4"])
+        self.assertLess(mtime["configure"], mtime["Makefile.in"])
+        self.assertEqual(mtime["Makefile.in"], mtime["config.h.in"])
+        probe = build / "conftest.file"  # what configure's sanity check creates: newer than configure
+        probe.write_text("x")
+        self.assertGreater(probe.stat().st_mtime, mtime["configure"])
+
     def test_root_config_shim_prints_the_old_version_form(self):
         real = self.s.root / "root-config"
         real.write_text('#!/bin/bash\nif [ "$1" = --version ]; then echo 6.40.02; else echo "args:$*"; fi\n')
