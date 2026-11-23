@@ -518,21 +518,25 @@
    ]
   },
   "H2": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a54be746ed00f0441"
+    "worker": "a54be746ed00f0441",
+    "verifier": "ac897972435307e6f"
    },
    "branch": "worktree-crflux-h2",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 returned to pending (H1 reopened)"
+    "2026-11-22 returned to pending (H1 reopened)",
+    "2026-11-23 worker DONE (H2-1..3 pass; 138 members); verifier dispatched (worktree crflux-h2-verify)"
    ],
    "base": "cf3f35d71",
-   "dispatched_at": "2026-11-22T23:57Z"
+   "dispatched_at": "2026-11-22T23:57Z",
+   "head": "b6f3437b9",
+   "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
    "state": "pending",
