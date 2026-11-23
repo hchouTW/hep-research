@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts 3.29.0 `CV-G3`, `CORE_VERSION` 1.17.0, provider
+  `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
+  flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
+  and `wants`; the axis `energy` (GeV); the want item `isotopic-lis` (result field `isotopic_lis`, the unmodulated
+  per-isotope LIS), refused with `unsupported-want` by a provider that does not list it (DRAGON2 until N2) and at a
+  modulated point; the period grammar of `phi_<period>_gv` (`core/provider/periods.py`: `br<NNNN>`, `YYYY`,
+  `YYYY_YYYY`, `YYYY_MM[_DD]_to_YYYY_MM[_DD]`, `p<N>` for synthetic configurations; never a charge sign), applied by
+  core/provider and by `propagation_fit.py` on both modulation paths (reason `invalid-period`); `charge_sign` per term
+  in a dataset entry. A declaration that uses the new fields gives `bin_semantics` for every observable, its
+  predictions are checked against the declared semantics (`check_semantics`; a fraction must equal the integral of
+  its numerator over the sum of its terms' integrals within 1e-12), and `propagation_fit.py` needs `bin_semantics` on
+  both sides (`bin-semantics-missing`); a declaration without them validates as before. `observable_spec` gains the
+  optional `axis` and `species[].charge_sign` (rule `observable.axis_unit`), and the comparison gate refuses two
+  sides on different axes. USINE serves `isotopic-lis` (the tables of its `isotope_tables` hook). The closed-form
+  provider of `theory:cr-secondary-ratio` returns ratios of bin integrals (r3 P2, Appendix A item 5), weighted by the
+  model's own carbon flux for an R^-2.3 source (harmonized-v1). Test labels renamed to the grammar (`phi_p_gv` ->
+  `phi_p1_gv`, ...). Tests in `tests/core/test_provider_g3.py`, `tests/contracts/test_g3_observables.py`,
+  `tests/skills/hep_statistics/test_propagation_fit_g3.py`, `tests/tools/test_provider_registry_g3.py`,
+  `profiles/theory/cr-secondary-ratio/tests/test_bin_integrals.py`; VALIDATION CRFLUX-G3.
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the
