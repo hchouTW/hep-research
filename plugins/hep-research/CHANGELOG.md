@@ -37,6 +37,11 @@ Software checks establish contract consistency only, not physical validity.
   matrices from the arXiv:2005.04237 ancillary files (B/C 2016, pbar 2016, pbar/p 2016; labelled `third-party`, for
   R2 and as alternatives) and `fingerprints.json`. Every member passes the validator with no warning and a Cholesky
   factorization (VALIDATION.md CRFLUX-H2). New subsection in `time-series-inference.md`.
+  Rework round 1 adds 225 members, before any fit, with every base member unchanged: lengths variants `xs-long-f50`
+  and `xs-long-f80` (P22: the acceptance, antiproton total systematic and per-rotation time-independent parts get a
+  long-range share at l = 1.0, which is half or 0.8 of their variance, as Derome's split); `no-rigidity-scale`
+  members of the nuclear tables for fits with a rigidity_scale nuisance (N2), with a double-counting warning; split
+  lengths, manifest variants, `series-nuisances` members and `set --add-fingerprints` in `build_covariance.py`.
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the
