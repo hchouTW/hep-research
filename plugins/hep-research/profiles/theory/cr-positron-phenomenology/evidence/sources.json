@@ -1,0 +1,55 @@
+[
+ {
+  "id": "eplus:S01",
+  "title": "AMS on the ISS, Part II: Results from the first seven years, Phys. Rept. 894, 1",
+  "authors": "AMS Collaboration (M. Aguilar et al.)",
+  "year": 2021,
+  "identifiers": {
+   "dois": [
+    "10.1016/j.physrep.2020.09.003"
+   ],
+   "arxiv_ids": [],
+   "inspire_record_id": "1841796",
+   "url": null,
+   "journal_ref": "Phys. Rept. 894 (2021) 1"
+  },
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-09-21",
+  "publication_date": "2021",
+  "data_taking_period": null,
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": null,
+  "notes": "Restated from the public experiment-profile evidence ledger of this plugin (source ams02:S01, verification level full-text, verified 2026-09-21); not re-opened for this profile (cr-flux-fits E1, 2026-11-23). Section 2 (Origins of cosmic positrons), Eq. 5."
+ },
+ {
+  "id": "eplus:S02",
+  "title": "Towards Understanding the Origin of Cosmic-Ray Positrons, PRL 122, 041102",
+  "authors": "AMS Collaboration",
+  "year": 2019,
+  "identifiers": {
+   "dois": [
+    "10.1103/PhysRevLett.122.041102"
+   ],
+   "arxiv_ids": [],
+   "inspire_record_id": null,
+   "url": null,
+   "journal_ref": "Phys. Rev. Lett. 122 (2019) 041102"
+  },
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-09-20",
+  "publication_date": "2019",
+  "data_taking_period": {
+   "start": "2011-05-19",
+   "end": "2017-11-12"
+  },
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": null,
+  "notes": "Restated from the public experiment-profile evidence ledger of this plugin (source ams02:S04, verification level full-text, verified 2026-09-20); not re-opened for this profile (cr-flux-fits E1, 2026-11-23). Main article only; the Supplemental Material was not opened (the data table was read from the collaboration's machine-readable file, claim eplus:C04)."
+ }
+]
