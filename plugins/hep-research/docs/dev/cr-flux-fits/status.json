@@ -31,7 +31,7 @@
    ]
   },
   "ENV": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 11,
@@ -328,7 +328,8 @@
       },
       "outcome": "complete: 4 chunks done exit 0 (184/7/437/180 s)"
      }
-    }
+    },
+    "verifier": "a9441d0d19327e406"
    },
    "branch": "worktree-crflux-env",
    "merge_commit": null,
@@ -351,11 +352,12 @@
     "2026-11-23 resumption 10: DRAGON2 build merged-ready (orchestrator status poll collected c0000); DRAGON2 guard 930c5d63d; env-dragon2 unknown pending live tests; live-dragon2 pilot to approver",
     "2026-11-23 live-dragon2 pilot passed; ENV resumed (resumption 11)",
     "2026-11-23 resumption 11: pilot merged (X1 vs env-E2 fixture at 1e-6, 454 MB); full live-dragon2 to approver",
-    "2026-11-23 live-dragon2-edr2 complete; ENV resumed (resumption 12) to finish"
+    "2026-11-23 live-dragon2-edr2 complete; ENV resumed (resumption 12) to finish",
+    "2026-11-23 worker DONE (stopped after report); orchestrator status poll collected build-usine-3; verifier dispatched (worktree crflux-env-verify)"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
-   "head": "4877883db",
+   "head": "e2c6dbcbd",
    "resume_note": "/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out/env/resume.json",
    "pending_requests": [],
    "rejections": {
@@ -370,7 +372,8 @@
     "ENV-r6-usine-rerun-3-edr2",
     "ENV-r6-live-usine-3-edr1",
     "ENV-r6-live-usine-3-edr2"
-   ]
+   ],
+   "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
    "state": "pending",
