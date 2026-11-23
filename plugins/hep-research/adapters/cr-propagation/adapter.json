@@ -46,8 +46,8 @@
    "id": "usine",
    "entrypoint": "assets/usine_provider.py",
    "protocol": "cr-provider/1",
-   "version": "0.3.0",
-   "description": "one USINE V3.5 run per point (translator of the transport block; ILLUSTRATIVE cross sections of theory:cr-secondary-ratio, or USINE's own cross-section files and data-normalised abundances read in place from HEP_USINE_DATA), read into ratios of bin integrals of B/C, 10Be/9Be or Be/B on ekn or rigidity bins (r3 P2, P3); not decomposable; needs HEP_USINE_BIN and HEP_USINE_DATA; F1: a point may also set the one low break (R_break_gv, delta_below), the force-field potential of the data period 2011-05/2016-05 (phi_2011_2016_gv, USINE SolMod0DFF per isotope; top-of-atmosphere values: the declared modulation below, contracts 3.15.0, which passed the conformance gate of tools/provider_registry.py --conformance, rerun at provider version 0.3.0 and recorded with that version, contracts 3.16.0; recorded in each prediction) and the production channel 12C+H->11B (xs_norm, xs_slope, xs_threshold, USINE's fit-mode Norm, SlopeLE, EThresh)",
+   "version": "0.4.0",
+   "description": "one USINE V3.5 run per point (translator of the transport block; ILLUSTRATIVE cross sections of theory:cr-secondary-ratio, or USINE's own cross-section files and data-normalised abundances read in place from HEP_USINE_DATA), read into ratios of bin integrals of B/C, 10Be/9Be or Be/B on ekn or rigidity bins (r3 P2, P3); not decomposable; needs HEP_USINE_BIN and HEP_USINE_DATA; F1: a point may also set the one low break (R_break_gv, delta_below), the force-field potential of the data period 2011-05/2016-05 (phi_2011_2016_gv, USINE SolMod0DFF per isotope; top-of-atmosphere values: the declared modulation below, contracts 3.15.0, which passed the conformance gate of tools/provider_registry.py --conformance, rerun at provider version 0.4.0 (cr-flux-fits G3) and recorded with that version, contracts 3.16.0; recorded in each prediction) and the production channel 12C+H->11B (xs_norm, xs_slope, xs_threshold, USINE's fit-mode Norm, SlopeLE, EThresh); cr-flux-fits G3: observable_semantics (each a ratio of two positively charged species on ekn or rigidity, local interstellar or, with the declared modulation, top-of-atmosphere, labelled bin-averaged: the ratio of bin-integrated fluxes, equal to the ratio of their bin averages) and the want item isotopic-lis (the unmodulated per-isotope LIS of the same run, the tables of the isotope_tables hook, for fit-side modulation)",
    "domain": {
     "D0_cm2_s": {
      "min": 1e+27,
@@ -123,6 +123,78 @@
     "ratio": "1",
     "energy": "GeV/n (axis ekn) or GV (axis rigidity)"
    },
+   "wants": [
+    "lis",
+    "isotopic-lis"
+   ],
+   "observable_semantics": {
+    "B/C": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "boron",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "carbon",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "10Be/9Be": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "beryllium-10",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "beryllium-9",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "Be/B": {
+     "quantity": "ratio",
+     "species": [
+      {
+       "name": "beryllium",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "boron",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "ekn",
+      "rigidity"
+     ],
+     "level": [
+      "lis",
+      "top-of-atmosphere"
+     ],
+     "bin_semantics": "bin-averaged"
+    }
+   },
    "modulation": {
     "model": "force-field",
     "implementation": "USINE V3.5 SolMod0DFF: force field per isotope (Phi = |Z| phi / A) in USINE's own run, before the reader forms ratios (r3 P4)",
@@ -186,7 +258,7 @@
       ],
       "max_relative_deviation": 4.27721405739101e-05,
       "nodes_compared": 390,
-      "provider_version": "0.3.0",
+      "provider_version": "0.4.0",
       "status": "passed",
       "tool": "skills/hep-measurement/scripts/solar_modulation_force_field.py"
      },

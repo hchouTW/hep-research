@@ -60,7 +60,7 @@
   },
   "parameter_point": {
    "p": 1,
-   "phi_synthetic_period_gv": 0.5
+   "phi_p1_gv": 0.5
   },
   "representation": "numerical",
   "values": {
