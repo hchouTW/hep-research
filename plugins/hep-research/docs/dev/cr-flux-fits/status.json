@@ -588,7 +588,7 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 2,
@@ -618,6 +618,12 @@
        "submitted_at": "2026-11-23T11:15:38Z"
       },
       "outcome": "complete: exit 0, 58 s, hpa-wn28"
+     },
+     "G1-r3-fit-side-consistency-full": {
+      "label": "APPR-G1-r3-fit-side-consistency-full",
+      "agent_id": "abbeffb2ae23f876a",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -629,7 +635,8 @@
     "2026-11-23 WAITING_JOBS: G1-2, G1-3 pass in unit tests; live G1-1 pilot (2 runs) to approver",
     "2026-11-23 pilot lost to hpa-wn05 (signal 53); G1 resumed to refreeze on edr2",
     "2026-11-23 resumption 1: pilot refrozen on edr2 (r3), to approver",
-    "2026-11-23 r3 pilot complete on edr2; G1 resumed"
+    "2026-11-23 r3 pilot complete on edr2; G1 resumed",
+    "2026-11-23 resumption 2: G1-1 case 0 passed (3.36e-6 < 1e-3); full campaign (cases 1-2, --chunks c0001 c0002) to approver"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
