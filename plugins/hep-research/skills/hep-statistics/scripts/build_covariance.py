@@ -42,7 +42,10 @@ common scale factor (--scale; 0 and "inf" stay as they are): that factor is the 
            With --derive-time-independent a missing time-independent part is derived per bin as
            sqrt(total^2 - sum of time-dependent systematics^2) from the tabulated total (a key ending in
            ":systematic_total"), only where the source states that quadrature rule; a negative difference is refused.
-           A source whose time class is not stated is refused.
+           A source whose time class is not stated is refused. Each nuisance prior is judged like C (H2-1: the
+           validator with default tolerances, no warning, and Cholesky), on its energy correlation R_E; with
+           --nuisance-basis eigenmodes the prior is the eigenmodes of R_E with eigenvalue >= eigen_fraction_min x the
+           largest (the lengths file's nuisance_prior_rule), i.e. diag(kept eigenvalues) on the mode amplitudes.
   set      every member of a manifest (time-integrated tables x scale factors, series x scale factors x tau values,
            third-party matrices committed as validator documents): each is built, checked by
            core/stats/validate_covariance.py with its default tolerances (pass = no error and no warning) and by a
@@ -51,7 +54,10 @@ common scale factor (--scale; 0 and "inf" stay as they are): that factor is the 
            "<record>@<variant>@scale<f>" (a lengths variant and/or excluded sources) and, for series,
            "<record>@<variant>@scale<f>@nuisances", which hold only the time-independent nuisances (C would be the
            base member's): their energy correlation must be a valid correlation matrix. --add-fingerprints adds new
-           members to a committed fingerprints file and refuses to change an existing entry.
+           members to a committed fingerprints file and refuses to change an existing entry. Manifest
+           "eigenmode_nuisances" adds "<record>[@<variant>]@scale<f>@nuisances-eigenmodes" members; "superseded" lists
+           members (or a part of them, such as the nuisance prior) that fail and are replaced: they stay in the
+           fingerprints, are marked, and are reported as excluded instead of failed.
   import-matrix  converts a whitespace-separated n x n matrix file ('#' comments) to a validator document with
            labels from a record's bin edges and the file's sha256; the numbers are not changed.
 
@@ -605,23 +611,54 @@ def judge(np, matrix, labels, units, kind="absolute") -> dict:
                             "max_abs_correlation": met.get("max_abs_correlation")}}
 
 
-def judge_nuisances(np, nuisances) -> dict:
-    """A nuisance definition is not a covariance in C: its energy correlation must be a valid correlation matrix
-    (symmetric, unit diagonal, positive semi-definite by the _check rule) and its widths finite and >= 0."""
+def judge_nuisances(np, nuisances, basis: str = "full", eigen_fraction_min: float | None = None) -> dict:
+    """The prior of each time-independent nuisance (H2-1, as for C): the fit's constraint term inverts it, so it must
+    pass core/stats/validate_covariance.py with its default tolerances (no error, no warning) and a Cholesky
+    factorization. The prior is on the dimensionless nuisance vector theta (effect sigma_{p,i} theta_i in period p,
+    bin i), so the matrix judged is its energy correlation R_E; the validator's checks are scale invariant.
+    basis "full": R_E itself. basis "eigenmodes": R_E = V L V^T is truncated to the modes with eigenvalue
+    >= eigen_fraction_min x the largest (a rule committed in the lengths file); the prior is then diag(L_kept) on the
+    mode amplitudes a = V_kept^T theta, and the dropped variance fraction is recorded."""
     rows, ok = [], bool(nuisances)
     for nu in nuisances:
         r = np.asarray(nu["energy_correlation"], dtype=float)
         widths = np.asarray(list(nu["sigma_per_period"].values()), dtype=float)
         chk = _check(np, r)
-        good = (chk["psd"] and bool(np.allclose(np.diag(r), 1.0, rtol=0, atol=1e-12))
-                and bool(np.all(np.isfinite(widths))) and bool(np.all(widths >= 0)))
+        good_widths = bool(np.all(np.isfinite(widths))) and bool(np.all(widths >= 0))
+        row = {"name": nu["name"], "n_energy": int(r.shape[0]), "n_periods": int(widths.shape[0]),
+               "width_sum": float(widths.sum()), "correlation_sum": float(r.sum()),
+               "correlation_min_eigenvalue": chk["min_eigenvalue"]}
+        labels = [f"e{i}" for i in range(r.shape[0])]
+        if basis == "full":
+            prior, plabels = r, labels
+        elif basis == "eigenmodes":
+            if eigen_fraction_min is None or not 0 < eigen_fraction_min < 1:
+                raise InputError("the eigenmode basis needs the committed nuisance_prior_rule eigen_fraction_min")
+            w, v = np.linalg.eigh(0.5 * (r + r.T))
+            order = np.argsort(w)[::-1]
+            w, v = w[order], v[:, order]
+            keep = w >= eigen_fraction_min * w[0]
+            prior, plabels = np.diag(w[keep]), [f"mode{k}" for k in range(int(keep.sum()))]
+            dropped = float(np.clip(w[~keep], 0.0, None).sum() / w.sum())
+            nu.update({"prior_basis": "eigenmodes", "mode_vectors": v[:, keep].tolist(),
+                       "mode_variances": w[keep].tolist(), "dropped_variance_fraction": dropped,
+                       "eigen_fraction_min": eigen_fraction_min})
+            row.update({"n_modes": int(keep.sum()), "kept_variance_sum": float(w[keep].sum()),
+                        "dropped_variance_fraction": dropped})
+        else:
+            raise InputError(f"unknown nuisance basis {basis!r}")
+        j = judge(np, prior, plabels, "1", "relative")
+        row["h2_1"] = {k: j[k] for k in ("validator_status", "errors", "warnings", "cholesky")}
+        row["prior_basis"] = basis
+        good = j["passed"] and good_widths and bool(np.allclose(np.diag(r), 1.0, rtol=0, atol=1e-12))
+        row["valid_prior"] = good
+        nu["prior_validation"] = row["h2_1"]
         ok = ok and good
-        rows.append({"name": nu["name"], "n_energy": int(r.shape[0]), "n_periods": int(widths.shape[0]),
-                     "width_sum": float(widths.sum()), "correlation_sum": float(r.sum()),
-                     "correlation_min_eigenvalue": chk["min_eigenvalue"], "valid_correlation": good})
-    return {"validator_status": "not-applicable (nuisance definition, never in C)", "errors": [] if ok else
-            ["nuisance.invalid_correlation"], "warnings": [], "cholesky": None, "passed": ok,
-            "fingerprint": {"nuisances": rows}}
+        rows.append(row)
+    return {"validator_status": "pass" if ok else "fail", "errors": [] if ok else ["nuisance.prior_fails_h2_1"],
+            "warnings": sorted({w for x in rows for w in x["h2_1"]["warnings"]}),
+            "cholesky": all(x["h2_1"]["cholesky"] for x in rows) if rows else None, "passed": ok,
+            "judged": "nuisance priors (H2-1: validator defaults, no warning, Cholesky)", "fingerprint": {"nuisances": rows}}
 
 
 def _close(a, b, rtol=FINGERPRINT_RTOL) -> bool:
@@ -698,6 +735,14 @@ def expand_manifest(manifest: dict) -> list[dict]:
                 members.append({"id": f"{entry['record']}@{vid}@scale{f:g}@nuisances", "kind": "series-nuisances",
                                 "record": entry["record"], "scale": float(f), "lengths_variant": lv,
                                 "derive": bool(entry.get("derive_time_independent")), "variant": vid})
+    for entry in manifest.get("eigenmode_nuisances") or []:
+        lv = entry.get("lengths_variant")
+        for f in entry.get("scales") or []:
+            mid = (f"{entry['record']}@{lv}@scale{f:g}@nuisances-eigenmodes" if lv
+                   else f"{entry['record']}@scale{f:g}@nuisances-eigenmodes")
+            members.append({"id": mid, "kind": "series-nuisances", "record": entry["record"], "scale": float(f),
+                            "lengths_variant": lv, "derive": bool(entry.get("derive_time_independent")),
+                            "nuisance_basis": "eigenmodes", "variant": lv})
     ids = [m["id"] for m in members]
     if len(set(ids)) != len(ids):
         raise InputError("duplicate member ids in the manifest")
@@ -712,6 +757,16 @@ def run_set(args, np) -> tuple[str, dict]:
     ldoc = load_json(lpath)
     lengths = Lengths(ldoc, str(lpath.name))
     variant_lengths = {}
+    rule = (ldoc.get("nuisance_prior_rule") or {}).get("eigen_fraction_min")
+    all_ids = {m["id"] for m in expand_manifest(manifest)}
+    superseded = {}
+    for entry in manifest.get("superseded") or []:
+        if entry.get("by") not in all_ids:
+            raise InputError(f"superseded entry names an unknown replacement {entry.get('by')!r}")
+        for mid in entry.get("members") or []:
+            if mid not in all_ids:
+                raise InputError(f"superseded entry names an unknown member {mid!r}")
+            superseded[mid] = entry
     members = expand_manifest(manifest)
     if args.members:
         pats = [p for p in args.members.split(",") if p]
@@ -749,9 +804,15 @@ def run_set(args, np) -> tuple[str, dict]:
                 built = build_series(record, lens, m.get("tau", 0.0), m["scale"], derive_time_independent=m["derive"],
                                      nuisances_only=m["kind"] == "series-nuisances")
             if m["kind"] == "series-nuisances":
-                res = judge_nuisances(np, built["nuisances"])
+                res = judge_nuisances(np, built["nuisances"], m.get("nuisance_basis", "full"), rule)
             else:
                 res = judge(np, built["matrix"], built["labels"], built["units"])
+                if built["nuisances"]:  # a series member: its nuisance priors are judged by H2-1 too
+                    nres = judge_nuisances(np, built["nuisances"])
+                    res["nuisance_validation"] = {k: nres[k] for k in ("validator_status", "errors", "warnings",
+                                                                       "cholesky", "passed")}
+                    res["nuisance_validation"]["nuisances"] = nres["fingerprint"]["nuisances"]
+                    res["passed"] = res["passed"] and nres["passed"]
             meta = {"member": m["id"], "dataset_record": m["record"], "record_sha256": file_sha256(rpath),
                     "lengths_sha256": file_sha256(lpath), "lengths_variant": lv, "assumptions": lens.assumptions,
                     "validation": {k: res[k] for k in ("validator_status", "errors", "warnings", "cholesky")}}
@@ -788,11 +849,17 @@ def run_set(args, np) -> tuple[str, dict]:
                     row["fingerprint_mismatch"] = bad
             if row.get("fingerprint_mismatch"):
                 row["passed"] = False
+        if m["id"] in superseded:
+            row["superseded"] = {k: superseded[m["id"]][k] for k in ("part", "by", "reason")}
         if not row["passed"]:
-            failed.append(m["id"])
+            if m["id"] in superseded and not row.get("fingerprint_mismatch"):
+                row["excluded"] = "fails H2-1 and is superseded, as the manifest records; no fit may use the failing part"
+            else:
+                failed.append(m["id"])
         rows[m["id"]] = row
     summary = {"manifest_sha256": file_sha256(mpath), "lengths_sha256": file_sha256(lpath), "members": rows,
-               "n_members": len(rows), "failed": failed}
+               "n_members": len(rows), "failed": failed,
+               "superseded_and_failing": [k for k, v in rows.items() if v.get("excluded")]}
     (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     if args.write_fingerprints and not failed:
         fp = {"schema": "covariance-set-fingerprints/1", "manifest_sha256": summary["manifest_sha256"],
@@ -809,14 +876,19 @@ def run_set(args, np) -> tuple[str, dict]:
             failed += changed
             body_note = f"existing fingerprints differ for {changed}; nothing written"
         else:
-            for k, v in rows.items():
-                have.setdefault(k, v["fingerprint"])
+            added = [k for k in rows if k not in have]
+            for k in added:
+                have[k] = rows[k]["fingerprint"]
             fp["manifest_sha256"], fp["lengths_sha256"] = summary["manifest_sha256"], summary["lengths_sha256"]
+            if manifest.get("superseded"):  # entries stay as they were; the supersession is recorded beside them
+                fp["superseded"] = {mid: {k: e[k] for k in ("part", "by")} for e in manifest["superseded"]
+                                    for mid in e["members"]}
             ids = [m["id"] for m in expand_manifest(manifest)]
             missing = [i for i in ids if i not in have]
             fp["members"] = {i: have[i] for i in ids if i in have}
             path.write_text(json.dumps(fp, indent=1) + "\n", encoding="utf-8")
-            body_note = f"added {len(rows)} members; members of the manifest still without a fingerprint: {len(missing)}"
+            body_note = (f"added {len(added)} new members ({len(rows) - len(added)} matched their existing entries); "
+                         f"members of the manifest still without a fingerprint: {len(missing)}")
         summary["add_fingerprints"] = body_note
         (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     body = {"label": LABEL, "covariance_label": COVARIANCE_LABEL, "n_members": len(rows), "failed": failed,
@@ -877,6 +949,9 @@ def main(argv=None) -> int:
     r.add_argument("--periods", default="", help="comma-separated period labels to keep (default all)")
     r.add_argument("--derive-time-independent", action="store_true",
                    help="derive a missing time-independent part from the tabulated total (quadrature rule)")
+    r.add_argument("--nuisance-basis", choices=("full", "eigenmodes"), default="full",
+                   help="prior of the time-independent nuisances: full R_E, or its eigenmodes truncated by the lengths "
+                        "file's nuisance_prior_rule")
     r.add_argument("--out")
     t = sub.add_parser("set", help="build, validate and fingerprint every member of a covariance-set manifest; nominal "
                        "members keep rigidity_scale in C: a fit with a rigidity_scale nuisance uses the "
@@ -967,6 +1042,11 @@ def main(argv=None) -> int:
                                          [p for p in args.periods.split(",") if p] or None,
                                          args.derive_time_independent)
                 res = judge(np, built["matrix"], built["labels"], built["units"])
+                nres = None
+                if built["nuisances"]:
+                    ldoc = load_json(lpath)
+                    nres = judge_nuisances(np, built["nuisances"], args.nuisance_basis,
+                                           (ldoc.get("nuisance_prior_rule") or {}).get("eigen_fraction_min"))
                 meta = {"dataset_record": Path(args.record).stem, "record_sha256": file_sha256(Path(args.record)),
                         "lengths_sha256": file_sha256(lpath), "assumptions": lengths.assumptions,
                         "validation": {k: res[k] for k in ("validator_status", "errors", "warnings", "cholesky")}}
@@ -975,8 +1055,14 @@ def main(argv=None) -> int:
                         "nuisances": [{k: v for k, v in nu.items() if k not in ("energy_correlation", "sigma_per_period")}
                                       for nu in built["nuisances"]],
                         "validation": meta["validation"], "fingerprint": res["fingerprint"], "note": NOTE}
+                if nres is not None:
+                    body["nuisance_validation"] = {k: nres[k] for k in ("validator_status", "errors", "warnings",
+                                                                        "cholesky", "passed")}
                 if not res["passed"]:
                     status, body["reason"] = "failed", "the assembled C fails the validator or the Cholesky factorization"
+                elif nres is not None and not nres["passed"]:
+                    status, body["reason"] = "failed", ("a nuisance prior fails H2-1 (validator or Cholesky); "
+                                                        "--nuisance-basis eigenmodes applies the committed truncation")
                 if args.out:
                     Path(args.out).write_text(json.dumps(_doc(built, meta)) + "\n", encoding="utf-8")
             elif args.command == "set":
