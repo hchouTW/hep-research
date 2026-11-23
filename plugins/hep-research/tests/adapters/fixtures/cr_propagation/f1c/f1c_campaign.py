@@ -246,6 +246,10 @@ def outcome(ledger: dict) -> dict:
         # failed after the verdict iterations of steps 2-3
         cause, step2 = st.get("cause"), st.get("step2")
         rs_allowed = (cause == "B" or (cause == "C" and step2 == "done"))
+        if rs_allowed and st.get("response_surface") == "impossible":   # F1C-R7a: its design leaves the domain
+            reasons.append(f"{fam}: unconverged after steps 2-3, and step 4 cannot be evaluated "
+                           f"({st.get('response_surface_detail', 'design outside the provider domain')})")
+            continue
         if rs_allowed and int(st.get("response_surface_rounds", 0)) < CAPS["response_surface_rounds"]:
             nxt[fam] = "response-surface"
         else:

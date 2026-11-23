@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux f1c: provider `usine` 0.4.0 reads the isotope fluxes from the ROOT plot macros USINE writes with each
+  `usine -l` run (16 significant digits), each value checked to round to the 6-digit table; `HEP_USINE_READ=table`
+  gives the 0.3.0 reading; a kept run folder of the same translation is read again instead of rerun, and a leftover
+  of an interrupted attempt is removed before a rerun (conformance gate rerun at 0.4.0: passed). `propagation_fit.py`
+  gains opt-in campaign tooling for provider fits: `--record-missing` (no provider call; the uncached requests of a
+  stage are written for a batch campaign), `optimizer.search: "none"`, `optimizer.coordinates: "whitened"|"axis"`
+  (iterated verdict in whitened coordinates, `verdict_iterations`, `axis_check`), `optimizer.response_surface` and
+  `optimizer.diagnosis` (line scans of the noise by scale); fits without these keys are unchanged.
+  `tools/crflux_job.py` gains `provider-batch` and `conformance`. r3 F1 (VALIDATION.md CRFLUX-F1C): SLIM and
+  QUAINT-Vc0 converge with δ and K10 in the D9 windows; BIG does not (F1C blocked).
+
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the

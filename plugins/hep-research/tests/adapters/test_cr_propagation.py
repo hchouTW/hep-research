@@ -2914,7 +2914,8 @@ class F1COutcome(unittest.TestCase):
                  self.ledger(SLIM={"status": "failed", "cause": "C", "step2": "impossible"}),
                  self.ledger(SLIM={"status": "failed", "cause": "B", "response_surface_rounds": 3}),
                  self.ledger(QUAINT={"status": "converged"}, **{"QUAINT-Vc0": {"in_windows": False}}),
-                 self.ledger(BIG={"verdict_iterations": 4})]
+                 self.ledger(BIG={"verdict_iterations": 4}),
+                 self.ledger(BIG={"status": "failed", "cause": "B", "response_surface": "impossible"})]
         over = self.ledger()
         over["runs"]["families"]["BIG"] = 754
         cases.append(over)

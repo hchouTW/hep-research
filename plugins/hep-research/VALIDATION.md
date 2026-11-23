@@ -10475,3 +10475,22 @@ cubic leaves residuals of order 1, RMS_white 1.24) and its z is dominated by the
   `design-outside-domain`). The design is 2(n+1)(n+2)/2 scrambled Sobol points (seed 41070 + round) in the cube of
   ±1 whitened σ around the judged point, the centre included; `optimizer.response_surface` (tests
   `F1CResponseSurface`).
+
+**Step 5 results (campaigns v1–v3-whitened, Slurm 7894818, 7895895, 7901321; records
+`$CRFLUX_OUT/f1c/results/<family>-whitened/`, verdicts per iteration in `$CRFLUX_OUT/f1c/record/`).** Whitened
+verdict (step 3) from the K1 points with the 16-digit reading (step 2); start points gated (comparable).
+
+| Family | −2 ln L: K1 point → reported | EDM per stencil (threshold) | Verdict | δ (window) | K10 kpc²/Myr (window) | Axis check (treatment "more digits") | D9 |
+|---|---|---|---|---|---|---|---|
+| SLIM | 90.3117 → 90.3040 | 3.67e-3, 1.19e-5 (1.29e-5) | converged, iteration 2 | 0.5157 ± 0.0103 [0.49, 0.53] | 0.2896 [0.258, 0.304] | converged (EDM 5.1e-6) | passed |
+| QUAINT-Vc0 | 84.0253 → 84.0227 | 1.27e-3, 4.5e-7 (1e-5) | converged, iteration 2 | 0.4589 ± 0.0106 [0.43, 0.50] | 0.3241 [0.297, 0.367] | failed (EDM 9.8e-5) | passed |
+| BIG | 83.3444 → 83.3438 | 2.74e-3, 2.39e-4, (2.36e-5 at the rejected trial) (1.37e-4) | **not converged**: 3 stencils used | 0.4986 [0.45, 0.52] | 0.2875 [0.266, 0.338] | not run | missed (convergence) |
+
+BIG: trial 1.1 accepted (−2 ln L −5.1e-4 against −5.5e-3 predicted), trial 2.1 rejected (+1.24e-3 for a step of
+0.012 whitened σ, 4.5 σ_noise,16: the phi response is not smooth on this scale, see step 2); the third stencil (at the
+rejected trial) used the cap. Step 4 (allowed: cause B, step 2 done) cannot be evaluated: 32 of the 90 round-1 design
+points have V_c < 0, outside the provider domain (BIG's V_c = 1.36 km/s lies 0.33 of the ±1 whitened-σ extent of
+V_c, 4.2 km/s, above the bound), so no step-4 round was run (F1C-R7a). **F1C-4 not met; per F1C-R8 F1C ends
+BLOCKED** (`f1c_campaign.py outcome`: BLOCKED). No declared default: "more digits" alone fails for QUAINT-Vc0, the
+whitened verdict for BIG, and step 4 is not evaluable for BIG. USINE runs: 1172 of 2600 (step 1 194 of 200, step 2
+conformance 2, per family BIG 386, SLIM 295, QUAINT-Vc0 295 of 753); BIG has 367 left.
