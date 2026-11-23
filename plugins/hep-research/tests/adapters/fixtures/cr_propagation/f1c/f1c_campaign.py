@@ -102,7 +102,7 @@ def cmd_configs(a) -> int:
     work = Path(a.work)
     out = work / "repro"
     out.mkdir(parents=True, exist_ok=True)
-    data = run.stage_data(out)
+    data_stage = run.stage_data(out)
     record = json.loads((out / "data" / "bc-observed.json").read_text())
     for comp in record["extension"]["data"]["uncertainties"]:
         if comp.get("covariance_ref"):
@@ -127,7 +127,7 @@ def cmd_configs(a) -> int:
             path.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
             written.append(str(path))
     print(json.dumps({"status": "ok", "provider_version": run.PROVIDER_VERSION, "configs": written,
-                      "data": {k: data[k] for k in ("record", "validate_exit", "covariance_model")}}, indent=1))
+                      "data": {k: data_stage[k] for k in ("record", "validate_exit", "covariance_model")}}, indent=1))
     return 0
 
 
@@ -138,7 +138,7 @@ def cmd_invoke(a) -> int:
     proc = subprocess.run([sys.executable, str(FIT), "fit", "--input", str(a.config), "--provider-registry",
                            str(a.registry), "--cache-dir", str(a.cache), "--out", str(out), "--record-missing",
                            str(out / "missing.json"), "--max-evaluations", "100000"],
-                          capture_output=True, text=True, env=env)
+                          capture_output=True, text=True, env=env, timeout=6 * 3600)
     (out / "stdout.json").write_text(proc.stdout, encoding="utf-8")
     (out / "stderr.log").write_text(proc.stderr, encoding="utf-8")
     try:
@@ -200,7 +200,7 @@ def cmd_reread(a) -> int:
         rq.write_text(json.dumps(req), encoding="utf-8")
         proc = subprocess.run([sys.executable, str(RUNNER), "--provider-registry", str(a.registry), "--request",
                                str(rq), "--response", str(rs), "--cache-dir", str(a.cache)],
-                              capture_output=True, text=True, env=env)
+                              capture_output=True, text=True, env=env, timeout=600)
         res = (json.loads(rs.read_text(encoding="utf-8")).get("results") or [{}])[0] if rs.is_file() else {}
         if res.get("status") == "ok":
             ok += 1

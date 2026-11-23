@@ -1353,21 +1353,21 @@ class F1CCampaignVerdict(unittest.TestCase):
         def bump(t):   # an error smooth on the 0.25-1 sigma scale and absent within 0.15 sigma (cause A)
             s = math.sqrt(float(np.asarray(t) @ F @ np.asarray(t)))
             return white(t) + (0.02 * math.sin(17.0 * s) if s > 0.15 else 0.0)
-        dA = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, bump, [0.0] * 3, F, set(), bounds, cfg,
+        diag_a = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, bump, [0.0] * 3, F, set(), bounds, cfg,
                                   {"judged": names})["diagnosis"]
-        self.assertTrue(dA["cause_A"])
+        self.assertTrue(diag_a["cause_A"])
         w, v = np.linalg.eigh(F)
         flat = v[:, 0] * math.sqrt(w[0])
         cubic = lambda t: white(t) + 0.2 * float(flat @ np.asarray(t)) ** 3  # noqa: E731  truncation along flat
-        dB = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, cubic, [0.0] * 3, F, set(), bounds, cfg,
+        diag_b = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, cubic, [0.0] * 3, F, set(), bounds, cfg,
                                   {"judged": names})["diagnosis"]
-        self.assertTrue(dB["cause_B"])
+        self.assertTrue(diag_b["cause_B"])
         eig_only = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, cubic, [0.0] * 3, F, set(), bounds,
                                         cfg, {"judged": names, "coordinate_lines": False})["diagnosis"]
         self.assertEqual([ln["kind"] for ln in eig_only["lines"]], ["eigenvector", "eigenvector"])
-        self.assertEqual(eig_only["eigenvector_gradient_z"], dB["eigenvector_gradient_z"])
-        self.assertFalse(dB["cause_A"])
-        self.assertEqual(dB["cause"], "B")
+        self.assertEqual(eig_only["eigenvector_gradient_z"], diag_b["eigenvector_gradient_z"])
+        self.assertFalse(diag_b["cause_A"])
+        self.assertEqual(diag_b["cause"], "B")
 
 
 @unittest.skipUnless(HAVE, "needs numpy and scipy")
@@ -1380,7 +1380,7 @@ class F1CResponseSurface(unittest.TestCase):
         import propagation_fit as pf
         self.np, self.pf = np, pf
 
-    def rs(self, f, x0, bounds, sigma=1e-6, rounds=3, n=4):
+    def surface(self, f, x0, bounds, sigma=1e-6, rounds=3, n=4):
         np, pf = self.np, self.pf
         lo = np.array([b[0] for b in bounds])
         hi = np.array([b[1] for b in bounds])
@@ -1393,20 +1393,20 @@ class F1CResponseSurface(unittest.TestCase):
         L = np.linalg.cholesky(F)
         g = lambda u: f(np.linalg.solve(L.T, u))  # noqa: E731  -ln L in whitened coordinates
         bounds = [(-50.0, 50.0)] * 4
-        at_min = self.rs(g, [0.0] * 4, bounds, sigma=2e-7)
+        at_min = self.surface(g, [0.0] * 4, bounds, sigma=2e-7)
         self.assertEqual(at_min["status"], "converged", at_min)
         self.assertEqual(len(at_min["rounds"]), 1)
         self.assertEqual(at_min["design_points"], 5 * 6)
-        off = self.rs(g, [0.3, -0.2, 0.1, 0.0], bounds, sigma=2e-7)
+        off = self.surface(g, [0.3, -0.2, 0.1, 0.0], bounds, sigma=2e-7)
         self.assertEqual(off["status"], "converged", off)
         self.assertEqual(len(off["rounds"]), 2)                 # moved to the regression minimum once
         self.assertLess(off["rounds"][0]["mahalanobis"], 0.5)
-        far = self.rs(g, [0.3, -0.2, 0.1, 0.0], bounds, sigma=2e-7, rounds=1)
+        far = self.surface(g, [0.3, -0.2, 0.1, 0.0], bounds, sigma=2e-7, rounds=1)
         self.assertEqual((far["status"], far["reason"], len(far["rounds"])), ("failed", "round-cap", 1))
 
     def test_design_outside_the_domain_stops(self):
         F, f = _f1c_synthetic(4, 5, vif_min=1.0, kappa=0.0, sigma_f=1e-7)
-        res = self.rs(f, [0.0, 0.0, 0.0, 0.2], [(-50.0, 50.0)] * 3 + [(0.0, 50.0)])
+        res = self.surface(f, [0.0, 0.0, 0.0, 0.2], [(-50.0, 50.0)] * 3 + [(0.0, 50.0)])
         self.assertEqual((res["status"], res["reason"]), ("failed", "design-outside-domain"))
         self.assertGreater(res["outside_points"], 0)
 

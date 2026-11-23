@@ -846,7 +846,8 @@ class Dragon2ProviderOffline(unittest.TestCase):
     def test_declaration_and_ranges(self):
         decl = dragon2_provider.declaration()
         self.assertEqual(decl["id"], "dragon2")
-        self.assertEqual(decl["version"], json.loads((ADAPTER / "adapter.json").read_text())["version"])
+        own = next(d for d in json.loads((ADAPTER / "adapter.json").read_text())["provider"] if d["id"] == "usine")
+        self.assertEqual(decl["version"], own["version"])   # the provider's own version (L2-2; 0.4.0 since F1C)
         self.assertEqual(set(decl["observables"]), set(dragon2_provider.OBSERVABLES))
         self.assertEqual(set(decl["domain"]), set(dragon2_provider.POINT_TARGETS))
         zr, er = dragon2_provider.run_ranges([{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 1000.0]]},
@@ -1225,7 +1226,8 @@ class UsineProviderOffline(unittest.TestCase):
         self.assertEqual(usine_provider.DEFAULT_TRANSPORT, usine_spec("d1-isotopic")["transport"])
         decl = usine_provider.declaration()
         self.assertEqual(decl["id"], "usine")
-        self.assertEqual(decl["version"], json.loads((ADAPTER / "adapter.json").read_text())["version"])
+        own = next(d for d in json.loads((ADAPTER / "adapter.json").read_text())["provider"] if d["id"] == "usine")
+        self.assertEqual(decl["version"], own["version"])   # the provider's own version (L2-2; 0.4.0 since F1C)
         self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES))
         read = set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
         patterned = {n for n in decl["domain"] if usine_provider.PHI_NAME.fullmatch(n) or usine_provider.XS_NAME.fullmatch(n)}
@@ -1262,7 +1264,9 @@ class UsineProviderOffline(unittest.TestCase):
             fake.parent.mkdir()
             fake.write_text(FAKE_USINE.format(python=sys.executable, src=str(USINE_FIX / "outputs" / "d1-isotopic")))
             fake.chmod(0o755)
-            env = dict(os.environ, HEP_USINE_BIN=str(fake), HEP_USINE_DATA=td, PYTHONDONTWRITEBYTECODE="1")
+            # the replayed folder holds the recorded tables only (no plot macros): the 6-digit reading (F1C)
+            env = dict(os.environ, HEP_USINE_BIN=str(fake), HEP_USINE_DATA=td, PYTHONDONTWRITEBYTECODE="1",
+                       HEP_USINE_READ="table")
             env.pop("HEP_USINE_RUN_DIR", None)
             proc, doc = self._call(USINE_REQUEST, env)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
@@ -2796,19 +2800,19 @@ class F1CMacroReading(unittest.TestCase):
         self.assertEqual(usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc")[1], ty)
 
     def test_mismatch_and_missing_macro_are_refused(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as scratch:
             for name in (self.TABLE, "local_fluxes_11B_Ekn.C"):
-                shutil.copy(F1C / "macro" / name, Path(tmp) / name)
-            macro = Path(tmp) / "local_fluxes_11B_Ekn.C"
+                shutil.copy(F1C / "macro" / name, Path(scratch) / name)
+            macro = Path(scratch) / "local_fluxes_11B_Ekn.C"
             text = macro.read_text(encoding="utf-8")
             first = re.search(r"graph_y_vect\d+\{\s*([0-9.e+-]+)", text)
             bumped = text.replace(first.group(1), repr(float(first.group(1)) * 1.001), 1)
             macro.write_text(bumped, encoding="utf-8")
             with self.assertRaises(usine_reader.ReadError):
-                usine_reader.macro_values(Path(tmp) / self.TABLE)
+                usine_reader.macro_values(Path(scratch) / self.TABLE)
             macro.unlink()
             with self.assertRaises(usine_reader.ReadError):
-                usine_reader.read_isotope(Path(tmp), "11B", "Model2DKisoVc", 0.0, "macro")
+                usine_reader.read_isotope(Path(scratch), "11B", "Model2DKisoVc", 0.0, "macro")
         with self.assertRaises(usine_reader.ReadError):
             usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc", 0.0, "digits")
 
@@ -2819,8 +2823,8 @@ class F1CKeptRuns(unittest.TestCase):
     OBS = [{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 5.0], [5.0, 20.0]]}]
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.keep = Path(self.tmp.name)
+        self.scratch = tempfile.TemporaryDirectory()
+        self.keep = Path(self.scratch.name)
         self.saved = {k: os.environ.pop(k) for k in ("HEP_USINE_BIN", "HEP_USINE_RUN_DIR", "HEP_USINE_READ")
                       if k in os.environ}
 
@@ -2828,7 +2832,7 @@ class F1CKeptRuns(unittest.TestCase):
         for k in ("HEP_USINE_RUN_DIR", "HEP_USINE_READ"):
             os.environ.pop(k, None)
         os.environ.update(self.saved)
-        self.tmp.cleanup()
+        self.scratch.cleanup()
 
     def kept(self, request, point, version):
         from core.provider.hashing import point_hash
@@ -2930,8 +2934,8 @@ class F1COutcome(unittest.TestCase):
             res = self.c.outcome(led)
             self.assertEqual(res["state"], "BLOCKED", led)
             self.assertTrue(res["reasons"])
-        with tempfile.TemporaryDirectory() as tmp:   # the command line reports BLOCKED with exit 1
-            path = Path(tmp) / "ledger.json"
+        with tempfile.TemporaryDirectory() as scratch:   # the command line reports BLOCKED with exit 1
+            path = Path(scratch) / "ledger.json"
             path.write_text(json.dumps(cases[0]), encoding="utf-8")
             proc = subprocess.run([sys.executable, str(F1C / "f1c_campaign.py"), "outcome", "--ledger", str(path)],
                                   capture_output=True, text=True, timeout=120)
@@ -2961,8 +2965,8 @@ class F1CProviderBatch(unittest.TestCase):
         bad = self.j.mergeable_batch({"status": "failed", "n_items": 2, "n_ok": 1, "n_failed": 1})
         merged = engine._combine_with_rules([ok, bad], {"records": "concat", "statuses": "concat", "status": "first"})
         self.assertEqual((merged["n_failed"], merged["statuses"], merged["status"]), (1, ["passed", "failed"], "passed"))
-        with tempfile.TemporaryDirectory() as tmp:
-            camp = Path(tmp) / "camp"
+        with tempfile.TemporaryDirectory() as scratch:
+            camp = Path(scratch) / "camp"
             out = camp / "outputs" / "c0000" / ".run-x" / "out.json"
             out.parent.mkdir(parents=True)
             with self.assertRaises(self.j.SiteError):     # no manifest: not a campaign folder

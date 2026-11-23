@@ -1196,9 +1196,9 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
     return out
 
 
-RS_MAHALANOBIS_MAX = 0.055   # F1C-R7: the regression minimum within 0.055 Mahalanobis sigma of the judged point
-RS_CHECK_QUANTILE = 0.99     # F1C-R7: chi^2 of the direct checks below its 99% quantile
-RS_CHECK_OFFSET = 0.5        # F1C-R7: direct checks at the regression minimum and +-0.5 whitened sigma per axis
+RESPONSE_SURFACE_MAHALANOBIS_MAX = 0.055   # F1C-R7: the regression minimum within 0.055 Mahalanobis sigma of the judged point
+RESPONSE_SURFACE_CHECK_QUANTILE = 0.99     # F1C-R7: chi^2 of the direct checks below its 99% quantile
+RESPONSE_SURFACE_CHECK_OFFSET = 0.5        # F1C-R7: direct checks at the regression minimum and +-0.5 whitened sigma per axis
 
 
 def _quad_features(U):
@@ -1248,7 +1248,7 @@ def _response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier
     rounds, seed = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0))
     n_design = (n + 1) * (n + 2)
     out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr,
-           "mahalanobis_max": RS_MAHALANOBIS_MAX, "check_quantile": RS_CHECK_QUANTILE}
+           "mahalanobis_max": RESPONSE_SURFACE_MAHALANOBIS_MAX, "check_quantile": RESPONSE_SURFACE_CHECK_QUANTILE}
     centre = np.asarray(x0, dtype=float)
 
     def t_at(c, u):
@@ -1293,7 +1293,7 @@ def _response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier
             grad[k] = (_rs_edm(beta + e, n) - _rs_edm(beta - e, n)) / (2 * e[k])
         se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
         maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
-        checks_u = [u_min] + [u_min + sg * RS_CHECK_OFFSET * np.eye(n)[i] for i in range(n) for sg in (1.0, -1.0)]
+        checks_u = [u_min] + [u_min + sg * RESPONSE_SURFACE_CHECK_OFFSET * np.eye(n)[i] for i in range(n) for sg in (1.0, -1.0)]
         checks = [t_at(centre, u) for u in checks_u]
         if not all(inside(p) for p in checks):
             out["rounds"].append(dict(rec, status="failed", reason="design-outside-domain"))
@@ -1310,8 +1310,8 @@ def _response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier
         Xc = _quad_features(np.vstack(checks_u))
         var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
         chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
-        q99 = float(chi2d.ppf(RS_CHECK_QUANTILE, len(checks)))
-        ok = maha <= RS_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        q99 = float(chi2d.ppf(RESPONSE_SURFACE_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RESPONSE_SURFACE_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
         out["rounds"].append(dict(rec, status="converged" if ok else "failed", edm=edm, edm_se=se, mahalanobis=maha,
                                   checks_chi2=chi2v, checks_q99=q99, minimum=t_at(centre, u_min).tolist()))
         if ok:
