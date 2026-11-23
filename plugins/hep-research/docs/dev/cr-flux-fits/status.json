@@ -281,7 +281,12 @@
       "label": "APPR-ENV-r8-build-dragon2-4",
       "agent_id": "a44ca161a369579c5",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868788",
+       "submitted_at": "2026-11-23T00:26:25Z"
+      }
      }
     }
    },
