@@ -270,7 +270,12 @@
       "label": "APPR-ENV-r8-live-usine-5-edr2b",
       "agent_id": "a389742dac7b2d164",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868784",
+       "submitted_at": "2026-11-23T00:26:22Z"
+      }
      },
      "ENV-r8-build-dragon2-4": {
       "label": "APPR-ENV-r8-build-dragon2-4",
