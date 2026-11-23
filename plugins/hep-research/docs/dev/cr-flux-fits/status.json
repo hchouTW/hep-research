@@ -839,7 +839,12 @@
       "label": "APPR-E1-r2-e1-toys-full",
       "agent_id": "ab3ba58bcacfe27a7",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7916744",
+       "submitted_at": "2026-11-23T11:46:29Z"
+      }
      }
     }
    },
