@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 99,
+  "jobs_submitted": 100,
   "core_hours": 2.31,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -588,10 +588,10 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {
     "worker": "a1a3fb943c80e6bc3",
     "approvers": {
@@ -604,7 +604,8 @@
        "submission_id": "s001",
        "slurm_job": "7914507",
        "submitted_at": "2026-11-23T11:09:51Z"
-      }
+      },
+      "outcome": "ended failed: signal 53 after 2 s on hpa-wn05 (edr1 black-hole node), no output, not reset"
      }
     }
    },
@@ -613,7 +614,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-23 WAITING_JOBS: G1-2, G1-3 pass in unit tests; live G1-1 pilot (2 runs) to approver"
+    "2026-11-23 WAITING_JOBS: G1-2, G1-3 pass in unit tests; live G1-1 pilot (2 runs) to approver",
+    "2026-11-23 pilot lost to hpa-wn05 (signal 53); G1 resumed to refreeze on edr2"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
