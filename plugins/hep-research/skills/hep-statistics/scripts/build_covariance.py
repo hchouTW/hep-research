@@ -27,7 +27,12 @@ edges, values and one uncertainty column per source, each tagged with a time cla
 ":time_class"; a lengths file gives one log10-gauss length per source name, each with its basis (a source without an
 entry is refused, never defaulted). x is the geometric bin centre sqrt(lo hi). Every length is multiplied by one
 common scale factor (--scale; 0 and "inf" stay as they are): that factor is the scanned object.
-  dataset  one time-integrated table: C = sum over its sources of D R(length x scale) D.
+  dataset  one time-integrated table: C = sum over its sources of D R(length x scale) D. A source's length may be a
+           split: variance fractions f_k with their own lengths, R = sum_k f_k R(l_k) (Derome's split of the
+           acceptance error into a long-range normalisation and a short-range residual; the fractions are a stated
+           assumption). --lengths-variant applies a named variant of the lengths file. --exclude leaves sources out of
+           C that the fit carries as nuisances: the nominal members keep rigidity_scale in C (length inf), so a fit with
+           a rigidity_scale nuisance must use members built without it, or it counts the scale uncertainty twice.
   series   a per-period table (periods under a key ending in ":periods", each with a Bartels rotation number; time
            t = 27 days x rotation, the Bartels definition): bins are (period, bin) pairs, period-major. Sources of
            class statistical enter diagonally; time-dependent sources enter as D (R_T kron R_E) D with
@@ -42,7 +47,11 @@ common scale factor (--scale; 0 and "inf" stay as they are): that factor is the 
            third-party matrices committed as validator documents): each is built, checked by
            core/stats/validate_covariance.py with its default tolerances (pass = no error and no warning) and by a
            Cholesky factorization; a fingerprint (n, trace, log det, scaled eigenvalues, condition number) is written
-           and, with --fingerprints, compared with a committed one (relative 1e-9).
+           and, with --fingerprints, compared with a committed one (relative 1e-9). Manifest "variants" add members
+           "<record>@<variant>@scale<f>" (a lengths variant and/or excluded sources) and, for series,
+           "<record>@<variant>@scale<f>@nuisances", which hold only the time-independent nuisances (C would be the
+           base member's): their energy correlation must be a valid correlation matrix. --add-fingerprints adds new
+           members to a committed fingerprints file and refuses to change an existing entry.
   import-matrix  converts a whitespace-separated n x n matrix file ('#' comments) to a validator document with
            labels from a record's bin edges and the file's sha256; the numbers are not changed.
 
@@ -57,8 +66,10 @@ centres, x > 0, for length, log10-gauss and antisymmetric), "times": [...] (for 
 Lengths file (dataset, series, set): {"kernel": "log10-gauss", "components": {name: {"length": number or "inf",
 "basis": "..."}}, "aliases": {record name: components name}, "assumptions": [...]}
 Manifest (set): {"lengths": file, "scale_factors": [...], "tau_corr_days": [...], "time_integrated": [record stem],
-"series": [{"record", "derive_time_independent"}], "third_party": [{"id", "file", "dataset_record"}]}; paths
-relative to the manifest.
+"series": [{"record", "derive_time_independent"}], "third_party": [{"id", "file", "dataset_record"}], "variants":
+[{"id", "lengths_variant", "exclude", "time_integrated", "series_nuisances"}]}; paths relative to the manifest.
+Lengths variants: {"variants": {name: {"components": {source: {"length" | "split": [{"fraction", "length"}],
+"basis"}}, "assumptions": [...]}}}.
 Output JSON: "status" (ok, failed, rejected, missing-dependency), "status_label", "inputs", "defaults_used", "label"
 ([Proposal]), "blocks" {name: matrix}, "total", "checks" {name: {min_eigenvalue, psd}}, "total_check"; scan: "scan"
 [{length, chi2, min_eigenvalue, logdet}]. --out writes {"labels", "matrix", "kind": "absolute", "units", "blocks"}
@@ -71,12 +82,13 @@ Run: python3 <plugin root>/skills/hep-statistics/scripts/build_covariance.py bui
      python3 <plugin root>/skills/hep-statistics/scripts/build_covariance.py scan --input sources.json --source NAME
          --lengths 0.1,0.3,1,3
      python3 <plugin root>/skills/hep-statistics/scripts/build_covariance.py dataset --record REC.json
-         --lengths lengths.json [--scale 1] [--exclude NAME,...] [--out cov.json]
+         --lengths lengths.json [--scale 1] [--exclude NAME,...] [--lengths-variant NAME] [--out cov.json]
      python3 <plugin root>/skills/hep-statistics/scripts/build_covariance.py series --record REC.json
          --lengths lengths.json --tau-days 27 [--scale 1] [--periods br2426,br2427] [--derive-time-independent]
          [--out cov.json]
      python3 <plugin root>/skills/hep-statistics/scripts/build_covariance.py set --manifest manifest.json
-         --records-dir DIR --out OUTDIR [--members GLOB] [--fingerprints FILE | --write-fingerprints FILE]
+         --records-dir DIR --out OUTDIR [--members GLOB] [--fingerprints FILE | --write-fingerprints FILE |
+         --add-fingerprints FILE]
      python3 <plugin root>/skills/hep-statistics/scripts/build_covariance.py import-matrix --matrix FILE.dat
          --record REC.json --out doc.json [--source-url URL] [--citation TEXT]
 Requires NumPy (not needed for --help).
@@ -327,20 +339,46 @@ def load_json(path: Path) -> dict:
 class Lengths:
     """The lengths file: one log10-gauss length per source name, each with its basis."""
 
-    def __init__(self, doc: dict, origin: str = ""):
+    def __init__(self, doc: dict, origin: str = "", variant: str | None = None):
         if doc.get("kernel") != "log10-gauss":
             raise InputError("the lengths file must declare kernel 'log10-gauss'")
         comps = doc.get("components")
         if not isinstance(comps, dict) or not comps:
             raise InputError("the lengths file needs a 'components' object")
-        self.components = {}
-        for name, entry in comps.items():
-            if not isinstance(entry, dict) or "length" not in entry or not entry.get("basis"):
-                raise InputError(f"lengths entry {name!r} needs a length and its basis")
-            self.components[name] = length_value(entry["length"], f"lengths entry {name!r}")
-        self.aliases = dict(doc.get("aliases") or {})
+        self.components = {name: self._spec(name, entry) for name, entry in comps.items()}
         self.assumptions = list(doc.get("assumptions") or [])
+        self.variant = variant
+        if variant:
+            v = (doc.get("variants") or {}).get(variant)
+            if not isinstance(v, dict) or not isinstance(v.get("components"), dict) or not v["components"]:
+                raise InputError(f"the lengths file has no variant {variant!r} with components")
+            for name, entry in v["components"].items():
+                if name not in self.components:
+                    raise InputError(f"variant {variant!r} overrides {name!r}, which has no nominal length")
+                self.components[name] = self._spec(f"{variant}/{name}", entry)
+            self.assumptions += list(v.get("assumptions") or [])
+        self.aliases = dict(doc.get("aliases") or {})
         self.origin = origin
+
+    @staticmethod
+    def _spec(name, entry):
+        """A length (number or "inf"), or a split: [(variance fraction, length), ...] with fractions summing to 1."""
+        if not isinstance(entry, dict) or not entry.get("basis") or ("length" in entry) == ("split" in entry):
+            raise InputError(f"lengths entry {name!r} needs its basis and exactly one of length or split")
+        if "length" in entry:
+            return length_value(entry["length"], f"lengths entry {name!r}")
+        parts = entry["split"]
+        if not isinstance(parts, list) or len(parts) < 2:
+            raise InputError(f"lengths entry {name!r}: split needs at least two parts")
+        out = []
+        for part in parts:
+            fr = part.get("fraction") if isinstance(part, dict) else None
+            if isinstance(fr, bool) or not isinstance(fr, (int, float)) or not 0 < fr < 1:
+                raise InputError(f"lengths entry {name!r}: every split fraction must lie in (0, 1)")
+            out.append((float(fr), length_value(part.get("length"), f"lengths entry {name!r} split length")))
+        if abs(sum(fr for fr, _ in out) - 1.0) > 1e-12:
+            raise InputError(f"lengths entry {name!r}: split fractions must sum to 1")
+        return out
 
     def key(self, name: str) -> str:
         key = self.aliases.get(name, name)
@@ -349,12 +387,31 @@ class Lengths:
                              "basis (a length is never defaulted)")
         return key
 
-    def nominal(self, name: str) -> float:
+    def nominal(self, name: str):
         return self.components[self.key(name)]
 
 
 def scaled(length: float, factor: float) -> float:
     return length if length == 0 or math.isinf(length) else length * factor
+
+
+def scaled_spec(spec, factor: float):
+    if isinstance(spec, list):
+        return [(fr, scaled(ell, factor)) for fr, ell in spec]
+    return scaled(spec, factor)
+
+
+def spec_json(spec):
+    if isinstance(spec, list):
+        return [{"fraction": fr, "length": length_json(ell)} for fr, ell in spec]
+    return length_json(spec)
+
+
+def energy_corr(np, x, spec):
+    """R_E of a length, or the variance-weighted sum sum_k f_k R(l_k) of a split (each part a Gaussian kernel)."""
+    if isinstance(spec, list):
+        return sum(fr * log10_gauss(np, x, ell) for fr, ell in spec)
+    return log10_gauss(np, x, spec)
 
 
 def _centres(np, edges, n):
@@ -407,7 +464,7 @@ def build_dataset(record: dict, lengths: Lengths, factor: float = 1.0, exclude=(
             raise InputError(f"component {c['name']!r} has time class {c['time_class_tag']!r}: a time-integrated "
                              "build takes statistical and one-period components only (use series)")
         ell0 = lengths.nominal(c["name"])
-        ell = scaled(ell0, factor)
+        ell = scaled_spec(ell0, factor)
         if c["name"] in exclude:
             excluded.append({"name": c["name"], "time_class": c["time_class"], "in_matrix": False,
                              "reason": "excluded by the caller (carried as a nuisance in the fit)"})
@@ -415,10 +472,10 @@ def build_dataset(record: dict, lengths: Lengths, factor: float = 1.0, exclude=(
         s = np.asarray(c["values"])
         if np.any(s < 0) or not np.all(np.isfinite(s)):
             raise InputError(f"component {c['name']!r}: uncertainties must be finite and >= 0")
-        total += np.outer(s, s) * log10_gauss(np, x, ell)
+        total += np.outer(s, s) * energy_corr(np, x, ell)
         tags.append({"name": c["name"], "kind": c["kind"], "time_class": c["time_class"],
-                     "lengths_key": lengths.key(c["name"]), "length_nominal": length_json(ell0),
-                     "length": length_json(ell), "in_matrix": True})
+                     "lengths_key": lengths.key(c["name"]), "length_nominal": spec_json(ell0),
+                     "length": spec_json(ell), "in_matrix": True})
     unknown = set(exclude) - {c["name"] for c in comps}
     if unknown:
         raise InputError(f"--exclude names no component of this record: {sorted(unknown)}")
@@ -427,8 +484,9 @@ def build_dataset(record: dict, lengths: Lengths, factor: float = 1.0, exclude=(
 
 
 def build_series(record: dict, lengths: Lengths, tau_days: float, factor: float = 1.0, periods=None,
-                 derive_time_independent: bool = False) -> dict:
-    """C_stat + C_tdep(tau) over (period, bin) pairs of a per-period table; time-independent parts as nuisances."""
+                 derive_time_independent: bool = False, nuisances_only: bool = False) -> dict:
+    """C_stat + C_tdep(tau) over (period, bin) pairs of a per-period table; time-independent parts as nuisances.
+    nuisances_only: the nuisances alone (matrix None), for members that change only a nuisance's energy length."""
     import numpy as np
     ext = record.get("extension") or {}
     plist = ext_get(ext, "periods")
@@ -468,26 +526,29 @@ def build_series(record: dict, lengths: Lengths, tau_days: float, factor: float 
                              "split or assumed")
     P = len(plist)
     t_corr = time_correlation(np, times, tau_days)
-    total = np.zeros((P * n, P * n))
+    total = None if nuisances_only else np.zeros((P * n, P * n))
     tags, nuisances = [], []
     for c in ref_comps:
         ell0 = lengths.nominal(c["name"])
-        ell = scaled(ell0, factor)
+        ell = scaled_spec(ell0, factor)
         s = np.asarray(sig[c["name"]], dtype=float)  # P x n
         if np.any(s < 0) or not np.all(np.isfinite(s)):
             raise InputError(f"component {c['name']!r}: uncertainties must be finite and >= 0")
         tag = {"name": c["name"], "kind": c["kind"], "time_class": c["time_class"], "lengths_key": lengths.key(c["name"]),
-               "length_nominal": length_json(ell0), "length": length_json(ell)}
+               "length_nominal": spec_json(ell0), "length": spec_json(ell)}
         if c["time_class"] == "time-independent":
             nuisances.append(_nuisance(np, c["name"], s, x, ell, plist, derived=False))
             tags.append(dict(tag, in_matrix=False, treatment="nuisance (P23)"))
+            continue
+        if nuisances_only:
+            tags.append(dict(tag, in_matrix=None, note="matrix not built (nuisances only)"))
             continue
         flat = s.reshape(-1)
         if c["time_class"] == "statistical":
             total += np.diag(flat * flat)
             tags.append(dict(tag, in_matrix=True, time_correlation="none (disjoint periods)"))
         else:
-            r = np.kron(t_corr, log10_gauss(np, x, ell))
+            r = np.kron(t_corr, energy_corr(np, x, ell))
             total += np.outer(flat, flat) * r
             tags.append(dict(tag, in_matrix=True, time_correlation=f"exp(-|dt|/tau), tau = {tau_days:g} d"))
     if derive_time_independent and not any(c["time_class"] == "time-independent" for c in ref_comps):
@@ -503,10 +564,10 @@ def build_series(record: dict, lengths: Lengths, tau_days: float, factor: float 
                              "cannot be derived")
         ti = np.sqrt(np.clip(diff, 0.0, None))
         ell0 = lengths.nominal("time_independent")
-        nuisances.append(_nuisance(np, "time_independent", ti, x, scaled(ell0, factor), plist, derived=True))
+        nuisances.append(_nuisance(np, "time_independent", ti, x, scaled_spec(ell0, factor), plist, derived=True))
         tags.append({"name": "time_independent", "kind": "systematic", "time_class": "time-independent",
-                     "lengths_key": lengths.key("time_independent"), "length_nominal": length_json(ell0),
-                     "length": length_json(scaled(ell0, factor)), "in_matrix": False, "treatment": "nuisance (P23)",
+                     "lengths_key": lengths.key("time_independent"), "length_nominal": spec_json(ell0),
+                     "length": spec_json(scaled_spec(ell0, factor)), "in_matrix": False, "treatment": "nuisance (P23)",
                      "derived": "sqrt(total^2 - time-dependent^2) per bin from the tabulated total"})
     return {"labels": labels, "matrix": total, "kind": "absolute", "units": _units(unit), "components": tags,
             "nuisances": nuisances, "scale_factor": factor, "tau_corr_days": tau_days,
@@ -517,7 +578,7 @@ def _nuisance(np, name, s, x, ell, plist, derived):
     return {"name": name, "time_class": "time-independent", "derived": derived,
             "treatment": "one nuisance set shared by every period (correlated across all periods), entered "
                          "explicitly in the fit and never in C (P23; Peelle bias)",
-            "energy_length": length_json(ell), "energy_correlation": log10_gauss(np, x, ell).tolist(),
+            "energy_length": spec_json(ell), "energy_correlation": energy_corr(np, x, ell).tolist(),
             "sigma_per_period": {p.get("period"): [float(v) for v in row] for p, row in zip(plist, s)}}
 
 
@@ -544,6 +605,25 @@ def judge(np, matrix, labels, units, kind="absolute") -> dict:
                             "max_abs_correlation": met.get("max_abs_correlation")}}
 
 
+def judge_nuisances(np, nuisances) -> dict:
+    """A nuisance definition is not a covariance in C: its energy correlation must be a valid correlation matrix
+    (symmetric, unit diagonal, positive semi-definite by the _check rule) and its widths finite and >= 0."""
+    rows, ok = [], bool(nuisances)
+    for nu in nuisances:
+        r = np.asarray(nu["energy_correlation"], dtype=float)
+        widths = np.asarray(list(nu["sigma_per_period"].values()), dtype=float)
+        chk = _check(np, r)
+        good = (chk["psd"] and bool(np.allclose(np.diag(r), 1.0, rtol=0, atol=1e-12))
+                and bool(np.all(np.isfinite(widths))) and bool(np.all(widths >= 0)))
+        ok = ok and good
+        rows.append({"name": nu["name"], "n_energy": int(r.shape[0]), "n_periods": int(widths.shape[0]),
+                     "width_sum": float(widths.sum()), "correlation_sum": float(r.sum()),
+                     "correlation_min_eigenvalue": chk["min_eigenvalue"], "valid_correlation": good})
+    return {"validator_status": "not-applicable (nuisance definition, never in C)", "errors": [] if ok else
+            ["nuisance.invalid_correlation"], "warnings": [], "cholesky": None, "passed": ok,
+            "fingerprint": {"nuisances": rows}}
+
+
 def _close(a, b, rtol=FINGERPRINT_RTOL) -> bool:
     if a is None or b is None:
         return a is b
@@ -551,6 +631,19 @@ def _close(a, b, rtol=FINGERPRINT_RTOL) -> bool:
 
 
 def compare_fingerprint(got: dict, ref: dict) -> list[str]:
+    if "nuisances" in got or "nuisances" in ref:
+        a, b = got.get("nuisances") or [], ref.get("nuisances") or []
+        if [x["name"] for x in a] != [x["name"] for x in b]:
+            return ["nuisances"]
+        bad = []
+        for x, y in zip(a, b):
+            for key in ("width_sum", "correlation_sum"):
+                if not _close(x[key], y[key]):
+                    bad.append(f"{x['name']}.{key}")
+            if not _close(x["correlation_min_eigenvalue"], y["correlation_min_eigenvalue"], 1e-6) and \
+                    abs(x["correlation_min_eigenvalue"] - y["correlation_min_eigenvalue"]) > 1e-12:
+                bad.append(f"{x['name']}.correlation_min_eigenvalue")
+        return bad
     bad = []
     if got.get("n") != ref.get("n"):
         bad.append("n")
@@ -592,6 +685,19 @@ def expand_manifest(manifest: dict) -> list[dict]:
     for entry in manifest.get("third_party") or []:
         members.append({"id": entry["id"], "kind": "third-party", "file": entry["file"],
                         "record": entry.get("dataset_record")})
+    for v in manifest.get("variants") or []:  # alternatives added after the base set; their ids carry the variant
+        vid, lv, exclude = v.get("id"), v.get("lengths_variant"), list(v.get("exclude") or [])
+        if not vid or "@" in vid:
+            raise InputError("every variant needs an id without '@'")
+        for stem in v.get("time_integrated") or []:
+            for f in scales:
+                members.append({"id": f"{stem}@{vid}@scale{f:g}", "kind": "dataset", "record": stem,
+                                "scale": float(f), "lengths_variant": lv, "exclude": exclude, "variant": vid})
+        for entry in v.get("series_nuisances") or []:
+            for f in scales:
+                members.append({"id": f"{entry['record']}@{vid}@scale{f:g}@nuisances", "kind": "series-nuisances",
+                                "record": entry["record"], "scale": float(f), "lengths_variant": lv,
+                                "derive": bool(entry.get("derive_time_independent")), "variant": vid})
     ids = [m["id"] for m in members]
     if len(set(ids)) != len(ids):
         raise InputError("duplicate member ids in the manifest")
@@ -603,7 +709,9 @@ def run_set(args, np) -> tuple[str, dict]:
     manifest = load_json(mpath)
     base = mpath.parent
     lpath = base / manifest.get("lengths", "lengths.json")
-    lengths = Lengths(load_json(lpath), str(lpath.name))
+    ldoc = load_json(lpath)
+    lengths = Lengths(ldoc, str(lpath.name))
+    variant_lengths = {}
     members = expand_manifest(manifest)
     if args.members:
         pats = [p for p in args.members.split(",") if p]
@@ -631,16 +739,32 @@ def run_set(args, np) -> tuple[str, dict]:
         else:
             rpath = rdir / f"{m['record']}.json"
             record = load_json(rpath)
+            lv = m.get("lengths_variant")
+            if lv and lv not in variant_lengths:
+                variant_lengths[lv] = Lengths(ldoc, str(lpath.name), lv)
+            lens = variant_lengths[lv] if lv else lengths
             if m["kind"] == "dataset":
-                built = build_dataset(record, lengths, m["scale"])
+                built = build_dataset(record, lens, m["scale"], m.get("exclude") or ())
             else:
-                built = build_series(record, lengths, m["tau"], m["scale"], derive_time_independent=m["derive"])
-            res = judge(np, built["matrix"], built["labels"], built["units"])
+                built = build_series(record, lens, m.get("tau", 0.0), m["scale"], derive_time_independent=m["derive"],
+                                     nuisances_only=m["kind"] == "series-nuisances")
+            if m["kind"] == "series-nuisances":
+                res = judge_nuisances(np, built["nuisances"])
+            else:
+                res = judge(np, built["matrix"], built["labels"], built["units"])
             meta = {"member": m["id"], "dataset_record": m["record"], "record_sha256": file_sha256(rpath),
-                    "lengths_sha256": file_sha256(lpath), "assumptions": lengths.assumptions,
+                    "lengths_sha256": file_sha256(lpath), "lengths_variant": lv, "assumptions": lens.assumptions,
                     "validation": {k: res[k] for k in ("validator_status", "errors", "warnings", "cholesky")}}
+            if m.get("exclude"):
+                meta["excluded_from_c"] = m["exclude"]
             target = out / f"{m['id']}.json"
-            if res["fingerprint"]["n"] <= args.json_max_bins:
+            if m["kind"] == "series-nuisances":
+                small = _doc(dict(built, matrix=np.zeros((0, 0))), meta)
+                for key in ("matrix", "labels"):
+                    small.pop(key)
+                small["covariance_label"] = "nuisance-definition"
+                target.write_text(json.dumps(small) + "\n", encoding="utf-8")
+            elif res["fingerprint"]["n"] <= args.json_max_bins:
                 target.write_text(json.dumps(_doc(built, meta)) + "\n", encoding="utf-8")
             else:  # too large for a JSON matrix: the matrix as .npy, everything else as JSON
                 target = out / f"{m['id']}.npy"
@@ -649,9 +773,12 @@ def run_set(args, np) -> tuple[str, dict]:
                 small.pop("matrix")
                 small["matrix_file"] = target.name
                 (out / f"{m['id']}.meta.json").write_text(json.dumps(small) + "\n", encoding="utf-8")
-            row = {"kind": m["kind"], "file": target.name, "covariance_label": COVARIANCE_LABEL,
+            row = {"kind": m["kind"], "file": target.name,
+                   "covariance_label": "nuisance-definition" if m["kind"] == "series-nuisances" else COVARIANCE_LABEL,
                    "in_matrix": [c["name"] for c in built["components"] if c["in_matrix"]],
-                   "not_in_matrix": [c["name"] for c in built["components"] if not c["in_matrix"]], **res}
+                   "not_in_matrix": [c["name"] for c in built["components"] if c["in_matrix"] is False], **res}
+            if lv:
+                row["lengths_variant"] = lv
         if ref is not None:
             if m["id"] not in ref:
                 row["fingerprint_mismatch"] = ["missing in the committed fingerprints"]
@@ -667,12 +794,31 @@ def run_set(args, np) -> tuple[str, dict]:
     summary = {"manifest_sha256": file_sha256(mpath), "lengths_sha256": file_sha256(lpath), "members": rows,
                "n_members": len(rows), "failed": failed}
     (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
-    if args.write_fingerprints:
+    if args.write_fingerprints and not failed:
         fp = {"schema": "covariance-set-fingerprints/1", "manifest_sha256": summary["manifest_sha256"],
               "lengths_sha256": summary["lengths_sha256"],
               "note": "fingerprints of every member as built and validated; set --fingerprints compares a rebuild",
               "members": {k: v["fingerprint"] for k, v in rows.items()}}
         Path(args.write_fingerprints).write_text(json.dumps(fp, indent=1) + "\n", encoding="utf-8")
+    if args.add_fingerprints and not failed:  # add new members to a committed file; an existing entry never changes
+        path = Path(args.add_fingerprints)
+        fp = load_json(path)
+        have = fp.setdefault("members", {})
+        changed = [k for k, v in rows.items() if k in have and compare_fingerprint(v["fingerprint"], have[k])]
+        if changed:
+            failed += changed
+            body_note = f"existing fingerprints differ for {changed}; nothing written"
+        else:
+            for k, v in rows.items():
+                have.setdefault(k, v["fingerprint"])
+            fp["manifest_sha256"], fp["lengths_sha256"] = summary["manifest_sha256"], summary["lengths_sha256"]
+            ids = [m["id"] for m in expand_manifest(manifest)]
+            missing = [i for i in ids if i not in have]
+            fp["members"] = {i: have[i] for i in ids if i in have}
+            path.write_text(json.dumps(fp, indent=1) + "\n", encoding="utf-8")
+            body_note = f"added {len(rows)} members; members of the manifest still without a fingerprint: {len(missing)}"
+        summary["add_fingerprints"] = body_note
+        (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     body = {"label": LABEL, "covariance_label": COVARIANCE_LABEL, "n_members": len(rows), "failed": failed,
             "out": str(out), "summary": "summary.json"}
     return ("failed" if failed else "ok"), body
@@ -718,7 +864,10 @@ def main(argv=None) -> int:
     d.add_argument("--record", required=True, help="dataset-record JSON with binned values")
     d.add_argument("--lengths", required=True, help="lengths file (one length per source, with its basis)")
     d.add_argument("--scale", type=float, default=1.0, help="common scale factor of every length (default 1)")
-    d.add_argument("--exclude", default="", help="comma-separated components to leave out (fit nuisances)")
+    d.add_argument("--exclude", default="", help="comma-separated components to leave out of C because the fit carries "
+                   "them as nuisances; a fit with a rigidity_scale nuisance must exclude rigidity_scale, or the scale "
+                   "uncertainty is counted twice")
+    d.add_argument("--lengths-variant", default="", help="apply this variant of the lengths file")
     d.add_argument("--out", help="write the validator document")
     r = sub.add_parser("series", help="C_stat + C_tdep(tau) of a per-period record; time-independent as nuisances")
     r.add_argument("--record", required=True)
@@ -729,13 +878,17 @@ def main(argv=None) -> int:
     r.add_argument("--derive-time-independent", action="store_true",
                    help="derive a missing time-independent part from the tabulated total (quadrature rule)")
     r.add_argument("--out")
-    t = sub.add_parser("set", help="build, validate and fingerprint every member of a covariance-set manifest")
+    t = sub.add_parser("set", help="build, validate and fingerprint every member of a covariance-set manifest; nominal "
+                       "members keep rigidity_scale in C: a fit with a rigidity_scale nuisance uses the "
+                       "@no-rigidity-scale members, or counts the scale uncertainty twice")
     t.add_argument("--manifest", required=True)
     t.add_argument("--records-dir", required=True, help="folder holding <record>.json for every manifest record")
     t.add_argument("--out", required=True, help="output folder (members and summary.json)")
     t.add_argument("--members", default="", help="comma-separated glob patterns of member ids (default all)")
     t.add_argument("--fingerprints", help="committed fingerprints to compare with")
     t.add_argument("--write-fingerprints", help="write the fingerprints of this build here")
+    t.add_argument("--add-fingerprints", help="add this build's members to a committed fingerprints file (an existing "
+                   "entry must match, or nothing is written)")
     t.add_argument("--json-max-bins", type=int, default=2000, help="larger matrices are written as .npy")
     i = sub.add_parser("import-matrix", help="convert a published matrix file to a validator document")
     i.add_argument("--matrix", required=True)
@@ -802,7 +955,8 @@ def main(argv=None) -> int:
                 if not math.isfinite(args.scale) or args.scale <= 0:
                     raise InputError("--scale must be a positive number")
                 lpath = Path(args.lengths)
-                lengths = Lengths(load_json(lpath), lpath.name)
+                lengths = Lengths(load_json(lpath), lpath.name,
+                                  (args.lengths_variant or None) if args.command == "dataset" else None)
                 record = load_json(Path(args.record))
                 if args.command == "dataset":
                     built = build_dataset(record, lengths, args.scale, [e for e in args.exclude.split(",") if e])
