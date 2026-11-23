@@ -118,7 +118,7 @@ class PeriodGrammar(unittest.TestCase):
             self.assertIsNone(periods.period_label_problem(label, synthetic=False), label)
 
     def test_renamed_test_labels(self):
-        for old, new in LABELS["renamed_in_g3"].items():
+        for old, renamed in LABELS["renamed_in_g3"].items():
             with self.subTest(old=old):
                 self.assertIsNotNone(periods.period_label_problem(periods.modulation_period(old)))
                 self.assertIsNone(periods.period_label_problem(periods.modulation_period(new)))
