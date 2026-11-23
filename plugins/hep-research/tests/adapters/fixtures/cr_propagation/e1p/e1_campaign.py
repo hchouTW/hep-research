@@ -298,6 +298,16 @@ def _predict(theta, s, bins):
     return pm.bin_average(theta, t) * (t[:, 1] - t[:, 0]) / (bins[:, 1] - bins[:, 0])
 
 
+def unwrap(doc):
+    """The driver's JSON inside a chunk result file: the core/partition runner keeps the job's result under
+    "result", and crflux_job.py tool keeps the driver's stdout under "output"; a bare driver result passes through."""
+    if isinstance(doc, dict) and isinstance(doc.get("result"), dict):
+        doc = doc["result"]
+    if isinstance(doc, dict) and "output" in doc:
+        doc = doc["output"]
+    return doc if isinstance(doc, dict) else None
+
+
 def load_toys(paths) -> tuple[list, dict]:
     """Toy records from chunk results (files, or folders searched recursively for *.json), each toy index once."""
     seen, toys, gens = set(), [], set()
@@ -305,9 +315,8 @@ def load_toys(paths) -> tuple[list, dict]:
     for p in map(Path, paths):
         files += sorted(p.rglob("*.json")) if p.is_dir() else [p]
     for f in files:
-        doc = json.loads(f.read_text())
-        doc = doc.get("output", doc) if isinstance(doc, dict) else None
-        if not isinstance(doc, dict) or "toys" not in doc:
+        doc = unwrap(json.loads(f.read_text()))
+        if doc is None or "toys" not in doc:
             continue
         gens.add(json.dumps(doc["generator"], sort_keys=True))
         for t in doc["toys"]:
@@ -323,9 +332,8 @@ def load_toys(paths) -> tuple[list, dict]:
 def cmd_summarize(data_dir: Path, toys_paths, out: Path) -> int:
     by_scale = {}
     for f in sorted(data_dir.rglob("*.json")):  # chunk results: {"members": [...]}, or one member per file
-        doc = json.loads(f.read_text())
-        doc = doc.get("output", doc) if isinstance(doc, dict) else None  # crflux_job.py tool keeps it in "output"
-        if not isinstance(doc, dict):
+        doc = unwrap(json.loads(f.read_text()))
+        if doc is None:
             continue
         for d in doc.get("members", [doc]):
             if "scale" not in d:

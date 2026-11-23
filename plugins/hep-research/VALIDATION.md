@@ -10562,3 +10562,30 @@ core-hours. Throttle share 100.
   each later campaign continues with `--offset`.
 - *Partition (orchestrator's cluster note, 2026-11-23).* Every E1 campaign is frozen on `edr2-al9_short_serial`
   (pilots) or `edr2-al9_moderate_serial` only, while node hpa-wn05 of edr1 fails jobs.
+
+**Resumption 1 (2026-11-23): pilots, the data fits and the E1-R9 check.** All three pilots ran on hpa-wn28 (edr2-al9_short_serial) from run worktree `crflux-e1-run2` at 209a9656c, and each merged complete (`batch_campaign.py merge`, rule first for each key of a one-chunk campaign):
+
+| Request | Slurm | Chunk | Elapsed | max RSS |
+|---|---|---|---|---|
+| e1-data-pilot | 7916458 | c0000, all three covariance members | 82 s | 150 MB |
+| e1-toys-pilot | 7916455 | c0000, toys 0-399 | 378 s | 95 MB |
+| e1-toys-check | 7916420 | c0000, toys 0-39 | 42 s | 97 MB |
+
+External-code runs used: 0.
+- *E1-R9 wording, made consistent (the rule's intent unchanged).* E1-R9 says each e1-data chunk is one process for one member. The campaign as frozen runs all three members in one chunk: one process, one member after another (`data --start 0 --stop 3`). Each member's result is still computed alone and kept as its own entry (`members[k]`). Nothing is combined across members, so the merged result is the single-process result by construction, as E1-R9 intends.
+- *E1-R9, kind e1-toys: pass.* Toys 0-39 of e1-toys-check equal toys 0-39 of e1-toys-pilot exactly: max |dq| = 0 (tolerance 1e-9), the fit statuses and `at_bound` are identical, and the generating point is identical (`$CRFLUX_OUT/e1/e1-r9-merge-check.json`). The check toys repeat pilot toys on purpose, so they are never counted in the toy p-value; `load_toys` refuses a repeated toy index.
+- *Comparison gate (card step (4)).* For each member, the start-point prediction is `comparable` with the record through the one declared level identification, before any fit.
+- *Data fits (E1-R2 to R6), observed data (unvalidated record).* All fits converged (EDM ≤ 1.1e-8); no scan point failed.
+
+| Member | chi2_free / dof | chi2_null / dof | q | Z, 1-dof Chernoff | Z6, six-parameter region | energy_scale s |
+|---|---|---|---|---|---|---|
+| scale1 (nominal) | 72.87 / 68 | 86.05 / 69 | 13.18 | 3.63 (p 1.41e-4) | 2.05 | 0.0113 ± 0.0098 (pull 0.56) |
+| scale0.5 | 53.43 / 68 | 66.66 / 69 | 13.23 | 3.64 | 2.06 | 0.0029 ± 0.0132 |
+| scale2 | 86.95 / 68 | 99.86 / 69 | 12.90 | 3.59 | 2.01 | 0.0026 ± 0.0071 |
+
+  - *Nominal parameters.* C_d = (6.39 ± 0.27) x 10^-2, gamma_d = -4.01 ± 0.11, C_s = (6.59 ± 0.29) x 10^-5, gamma_s = -2.51 ± 0.09, ehat_shift_gev = 1.063 ± 0.053, inv_E_s_per_gev = (1.56 ± 0.50) x 10^-3 (1/E_s = 1.56 TeV^-1). None is at the bound.
+  - *Profile Delta chi2 of 1/E_s (TeV^-1).* 0: 13.18, 0.4: 6.67, 0.8: 2.63, 1.2: 0.54, 1.6: 0.01, 2.0: 0.70, 2.4: 2.39, 2.8: 4.85, 3.2: 7.95, 3.6: 11.54, 4.0: 15.53.
+  - *Profile Delta chi2 of energy_scale (E1-3).* -0.06: 61.0, -0.04: 30.4, -0.02: 10.9, -0.01: 4.93, 0: 1.36, +0.01: 0.02, +0.02: 0.78, +0.03: 3.54, +0.04: 8.19, +0.06: 22.7. Without the nuisance, chi2_free = 74.23 and chi2_null = 87.25 (q = 13.02).
+  - *These are E1's own results with the H2 model covariances.* They are not the reproduction of the published fit (that is R3, `unavailable` while Gate F is closed). The published chi2 50/68 and 4.07 sigma used the authors' own error treatment (C95: a correlated 1% normalization subtracted in quadrature, and more), which is not reproduced here. With these covariances the six-parameter-region reading gives about 2.0 sigma and the one-parameter profile about 3.6 sigma; neither equals 4.07, and R3 has to attribute the difference.
+- *Toy pilot (400 toys).* No toy failed. Fraction with q = 0 is 0.528 (Chernoff 0.5). The KS test of the positive q against chi2_1 gives p = 0.11. Tail fractions are 0.050 at q ≥ 2.71 (Chernoff 0.0499) and 0.0275 at q ≥ 4 (0.0228). No toy reaches q_obs = 13.18. The asymptotic p = 1.4e-4 predicts about 28 such toys in the pre-registered N = 200 000 (E1-R8, unchanged).
+- *Full toy campaign (frozen, not submitted).* e1-toys-full on edr2-al9_moderate_serial only (hpa-wn05 in edr1 fails jobs): toys 400-199999 in 499 chunks of 400 (`--offset 400`). Resources from the pilot: 1 CPU, 1000 MB (pilot 95 MB) and 00:20:00 (pilot 378 s per chunk, a margin of 3.2). Throttle 100, 2 attempts. Limits: 998 jobs and 333 core-hours (499 x 2 x 20 min). With the three pilots' configured limits (2 core-hours each), the summed limits are 339 of E1's 1000-core-hour bound.

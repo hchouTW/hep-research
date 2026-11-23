@@ -324,7 +324,9 @@ class EnergyAxisOnly(unittest.TestCase):
             (d / "data" / "c0000-a01.json").write_text(json.dumps({"output": {"status": "ok", "members": [member]}}))
             (d / "toys").mkdir()
             (d / "toys" / "a.json").write_text(json.dumps({"output": {"toys": toys[:5], "generator": gen}}))
-            (d / "toys" / "b.json").write_text(json.dumps({"output": {"toys": toys[5:], "generator": gen}}))
+            (d / "toys" / "b.json").write_text(json.dumps({"attempt_id": "c0001-a01", "result": {
+                "output": {"toys": toys[5:], "generator": gen}}}))  # as the partition runner writes it
+            (d / "toys" / "b.meta.json").write_text(json.dumps({"attempt_id": "c0001-a01", "exit_code": 0}))
             self.assertEqual(self.drv.main(["summarize", "--fit-results", str(d / "data"), "--toys", str(d / "toys"),
                                             "--out", str(d / "s.json")]), 0)
             res = json.loads((d / "s.json").read_text())
