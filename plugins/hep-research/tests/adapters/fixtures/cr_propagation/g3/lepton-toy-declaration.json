@@ -1,0 +1,20 @@
+{
+ "id": "g3-lepton-toy",
+ "entrypoint": "lepton_toy_provider.py",
+ "protocol": "cr-provider/1",
+ "version": "1.0.0",
+ "description": "SYNTHETIC lepton toy of cr-flux-fits G3 (G3-3): e+ and e- power laws and the positron fraction on the energy axis",
+ "domain": {"norm": {"min": 0.5, "max": 2.0}},
+ "axis_ranges": {"energy": {"min": 0.5, "max": 1000.0}},
+ "observables": ["e+", "e-", "e+/(e++e-)"],
+ "axes": ["energy"],
+ "decomposable": false,
+ "deterministic": true,
+ "output_units": {"flux": "m^-2 sr^-1 s^-1 (bin-integrated) or m^-2 sr^-1 s^-1 GeV^-1 (bin-averaged)", "fraction": "1"},
+ "wants": ["lis"],
+ "observable_semantics": {
+  "e+": {"quantity": "flux", "species": [{"name": "e+", "charge_sign": "pos"}], "axis": "energy", "level": "lis", "bin_semantics": "bin-integrated"},
+  "e-": {"quantity": "flux", "species": [{"name": "e-", "charge_sign": "neg"}], "axis": "energy", "level": "lis", "bin_semantics": "bin-integrated"},
+  "e+/(e++e-)": {"quantity": "fraction", "species": [{"name": "e+", "charge_sign": "pos"}, {"name": "e-", "charge_sign": "neg"}], "axis": "energy", "level": "lis", "bin_semantics": "bin-integrated"}
+ }
+}
