@@ -791,6 +791,24 @@ def home_record(home: dict) -> dict:
     return rec
 
 
+def dragon2_guard(site: dict) -> dict:
+    """DRAGON2 reads its data folder through links in each run folder (dragon2_run.py prepare); the guard snapshots
+    that data folder and the DRAGON2 prefix before the run, so a run that wrote into either fails the chunk (exit 5)."""
+    code = site["codes"]["dragon2"]
+    folders = [Path(code["prefix"])]
+    data_folder = (site.get("variables") or {}).get("HEP_DRAGON2_DATA")
+    if data_folder:
+        folders.append(Path(data_folder))
+    return {"folders": folders, "snapshots": [prefix_snapshot(f) for f in folders]}
+
+
+def dragon2_record(guard: dict) -> dict:
+    changes = []
+    for folder, before in zip(guard["folders"], guard["snapshots"]):
+        changes += [dict(c, folder=str(folder)) for c in snapshot_changes(before, prefix_snapshot(folder))]
+    return {"folders": [str(f) for f in guard["folders"]], "prefix_unchanged": not changes, "prefix_changes": changes[:50]}
+
+
 def mode_usine_rerun(args, site: dict) -> dict:
     if re.fullmatch(r"\d+", args.run):  # an index into RERUN_RUNS, so a campaign can pass {start}
         args.run = str(int(args.run) + args.offset)
@@ -864,6 +882,7 @@ def mode_live_test(args, site: dict) -> dict:
     home = usine_home(site, logs) if args.target == "usine" else None
     if home is not None:
         env = home_environment(env, home)
+    guard = dragon2_guard(site) if args.target == "dragon2" else None
     env[LIVE_SWITCH[args.target]] = "1"
     t0 = time.time()
     step = run_step([sys.executable, "-m", "unittest", "-v", cases[n]], PLUGIN, env, logs, f"case-{n:03d}")
@@ -877,7 +896,8 @@ def mode_live_test(args, site: dict) -> dict:
             "tests_run": int(m.group(1)) if m else 0, "failure_summary": fail.group(1) if fail else None,
             "wall_s": round(time.time() - t0, 1), "log": step["log"], "log_tail": text[-3000:] if status != "passed" else "",
             "switch": LIVE_SWITCH[args.target], "host": socket.gethostname(), "modules_log": modlog[-500:],
-            **({"usine_home": home_record(home)} if home is not None else {})}
+            **({"usine_home": home_record(home)} if home is not None else {}),
+            **({"dragon2_guard": dragon2_record(guard)} if guard is not None else {})}
 
 
 def mode_tool(args, site: dict) -> dict:
@@ -921,7 +941,8 @@ def mergeable(detail: dict) -> dict:
     out = {"n_chunks": 1, "n_passed": int(detail.get("status") == "passed"),
            "n_failed": int(detail.get("status") not in ("passed", "skipped")),
            "n_skipped": int(detail.get("status") == "skipped"),
-           "n_prefix_unchanged": int(bool(detail.get("usine_home", {}).get("prefix_unchanged", True))),
+           "n_prefix_unchanged": int(all(detail.get(k, {}).get("prefix_unchanged", True)
+                                         for k in ("usine_home", "dragon2_guard"))),
            "records": [detail], "status": detail.get("status")}
     if "max_rel_diff" in detail:
         out["max_rel_diff"] = detail["max_rel_diff"]
@@ -983,7 +1004,8 @@ def main(argv=None) -> int:
     if args.mode == "live-test" and args.list:
         print(json.dumps(dict(result, status="ok"), indent=1))
         return 0
-    if result.get("usine_home") and not result["usine_home"]["prefix_unchanged"]:
+    guards = [result.get(k) for k in ("usine_home", "dragon2_guard") if result.get(k)]
+    if any(not g["prefix_unchanged"] for g in guards):
         result["status"] = "prefix-changed"  # the shared prefix changed during the run: the chunk fails (exit 5)
     if args.mode in ("usine-rerun", "live-test"):
         result = mergeable(result)

@@ -381,6 +381,22 @@ class UsineHomeTests(unittest.TestCase):
         self.assertEqual((merged["n_chunks"], merged["n_passed"], merged["n_failed"]), (2, 1, 1))
         self.assertEqual((merged["max_rel_diff"], [r["run"] for r in merged["records"]]), (2e-6, ["x", "y"]))
 
+    def test_dragon2_guard_sees_a_write_into_its_prefix_or_data(self):
+        prefix, data_folder = self.s.root / "d2", self.s.root / "d2src" / "data"
+        (prefix / "bin").mkdir(parents=True)
+        data_folder.mkdir(parents=True)
+        (data_folder / "table.dat").write_text("x")
+        site = dict(self.site, variables={"HEP_DRAGON2_DATA": str(data_folder)},
+                    codes=dict(self.site["codes"], dragon2={"source": str(data_folder.parent), "prefix": str(prefix),
+                                                            "commit": "a" * 40, "binary": str(prefix / "bin" / "DRAGON"),
+                                                            "sha256": None}))
+        guard = crflux_job.dragon2_guard(site)
+        self.assertTrue(crflux_job.dragon2_record(guard)["prefix_unchanged"])
+        (data_folder / "written.dat").write_text("y")
+        rec = crflux_job.dragon2_record(guard)
+        self.assertFalse(rec["prefix_unchanged"])
+        self.assertEqual(rec["prefix_changes"][0]["path"], "written.dat")
+
     def test_a_changed_prefix_fails_the_chunk_with_exit_5(self):
         changed = {"status": "passed", "usine_home": {"prefix_unchanged": False, "prefix_changes": [{"path": "x"}]}}
         with mock.patch.object(crflux_job, "mode_usine_rerun", lambda args, site: dict(changed)):
