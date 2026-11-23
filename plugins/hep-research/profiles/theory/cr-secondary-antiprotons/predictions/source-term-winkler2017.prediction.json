@@ -35,17 +35,7 @@
    "crpb:S03"
   ]
  },
- "inputs": [
-  {
-   "ref": "derivations/theory-spec.json",
-   "artifact_type": "theory-spec",
-   "artifact_id": "crpb-theory-spec-source-term",
-   "status": [
-    "synthetic",
-    "unvalidated"
-   ]
-  }
- ],
+ "inputs": [],
  "outputs": [],
  "status": [
   "unvalidated"

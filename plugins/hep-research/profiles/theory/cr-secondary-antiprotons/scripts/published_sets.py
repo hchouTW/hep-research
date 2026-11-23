@@ -468,8 +468,7 @@ def prediction(set_id: str, tables_dir: Path | None = None, alternative: str | N
                         f"({xs['source']}), for the published primary fluxes and gas densities of {DEFAULT_INPUTS['label']}")
     art["provenance"]["evidence_ids"] = sorted(set(art["provenance"]["evidence_ids"]) | set(xs["claims"]) | {xs["source"]})
     art["status"] = ["unvalidated"]
-    for inp in art["inputs"]:
-        inp["status"] = ["synthetic", "unvalidated"]
+    art["inputs"] = []  # the toy theory-spec of the profile is not an input of a published-set prediction
     ext = art["extension"]
     ext["values"] = {"edges": res["edges"], "values": res["total"], "unit": "cm^-3 s^-1 GeV^-1"}
     ext["observable"]["process"] = ("secondary antiproton production (prompt, from antineutrons and from hyperons) by "
