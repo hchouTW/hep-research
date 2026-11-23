@@ -1865,7 +1865,8 @@ class ProviderVersionMigration(unittest.TestCase):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
         self.assertEqual(adapter["version"], "0.3.0")
-        self.assertEqual(versions, {"usine": "0.3.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
+        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics)
+        self.assertEqual(versions, {"usine": "0.4.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
