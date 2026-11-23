@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 100,
+  "jobs_submitted": 101,
   "core_hours": 2.31,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -588,10 +588,10 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 1,
+   "resumptions": 2,
    "agents": {
     "worker": "a1a3fb943c80e6bc3",
     "approvers": {
@@ -616,18 +616,20 @@
        "submission_id": "s001",
        "slurm_job": "7915681",
        "submitted_at": "2026-11-23T11:15:38Z"
-      }
+      },
+      "outcome": "complete: exit 0, 58 s, hpa-wn28"
      }
     }
    },
    "branch": "worktree-crflux-g1",
    "merge_commit": null,
-   "runs_used": 0,
+   "runs_used": 2,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: G1-2, G1-3 pass in unit tests; live G1-1 pilot (2 runs) to approver",
     "2026-11-23 pilot lost to hpa-wn05 (signal 53); G1 resumed to refreeze on edr2",
-    "2026-11-23 resumption 1: pilot refrozen on edr2 (r3), to approver"
+    "2026-11-23 resumption 1: pilot refrozen on edr2 (r3), to approver",
+    "2026-11-23 r3 pilot complete on edr2; G1 resumed"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
