@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 14,
+ "cycle": 15,
  "updated": "2026-11-22",
  "mode": "B",
  "totals": {
@@ -377,7 +377,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 5,
@@ -472,13 +472,15 @@
     "2026-11-23 resumption 3: iteration 1 not converged (all families); v2 (327 runs) to approver",
     "2026-11-23 v2 complete (847/2600; per family 257/197/197 of 753); F1C resumed",
     "2026-11-23 resumption 4: SLIM and QUAINT-Vc0 converged at iteration 2 (in D9 windows); BIG to iteration 3; v3 (325 runs) to approver",
-    "2026-11-23 v3 complete (1172/2600; per family 386/295/295 of 753); F1C resumed; edr1 allowed again (wn09 drained)"
+    "2026-11-23 v3 complete (1172/2600; per family 386/295/295 of 753); F1C resumed; edr1 allowed again (wn09 drained)",
+    "2026-11-23 BLOCKED: SLIM and QUAINT-Vc0 converged in D9 windows, BIG not; F1C-4 fails; Gate F stays closed (D10)"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
    "throttle_share": 400,
-   "head": "de9d1b340",
-   "report": "$CRFLUX_OUT/f1c/report.md"
+   "head": "f90863830",
+   "report": "$CRFLUX_OUT/f1c/report.md",
+   "reason": "F1C-R8: BIG not converged after 3 stencils; step 4 not evaluable (design outside V_c >= 0); escalation 21 (critical, D13)"
   },
   "G2": {
    "state": "merged",
@@ -635,7 +637,7 @@
    ]
   },
   "F1Cb": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -645,10 +647,11 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "R1": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -658,7 +661,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "M1": {
    "state": "pending",
@@ -700,7 +704,7 @@
    ]
   },
   "N2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -710,7 +714,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T1": {
    "state": "pending",
@@ -726,7 +731,7 @@
    ]
   },
   "R3": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -736,10 +741,11 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "E2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -749,10 +755,11 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "P2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -762,7 +769,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T2": {
    "state": "pending",
@@ -778,7 +786,7 @@
    ]
   },
   "R2": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -788,10 +796,11 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "R4": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -801,7 +810,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+   ],
+   "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "V1": {
    "state": "pending",
