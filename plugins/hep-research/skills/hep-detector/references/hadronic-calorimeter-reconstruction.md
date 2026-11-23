@@ -87,7 +87,7 @@ sec. 35.10.3, PDF p. 98).
 
 ## Tool hooks
 
-**Software-compensation weight fit and validation** (planned), on a per-event cell CSV (cluster products need the geometry
+**Software-compensation weight fit and validation** (`software_compensation.py`), on a per-event cell CSV (cluster products need the geometry
 added first):
 
 - Inputs: per-event cell energies (GeV, EM scale) of the hadronic section and their volumes (cm^3), optional true per-cell deposits (for the negative control), the other sections' energies and the `e/pi`
