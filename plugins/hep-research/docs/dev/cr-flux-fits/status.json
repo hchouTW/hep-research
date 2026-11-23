@@ -5,10 +5,10 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 847,
+   "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 85,
+  "jobs_submitted": 98,
   "core_hours": 2.31,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -377,10 +377,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 4,
+   "resumptions": 5,
    "agents": {
     "worker": "a8ae88f43dfab6ce8",
     "approvers": {
@@ -453,13 +453,14 @@
        "submission_id": "s001",
        "slurm_job": "7901321",
        "submitted_at": "2026-11-23T07:18:04Z"
-      }
+      },
+      "outcome": "complete: 13 chunks, 325/325 ok, 111-277 s (queued ~1 h, edr2 full)"
      }
     }
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 847,
+   "runs_used": 1172,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -470,7 +471,8 @@
     "2026-11-23 v1 whitened complete (520/2600 runs); F1C resumed",
     "2026-11-23 resumption 3: iteration 1 not converged (all families); v2 (327 runs) to approver",
     "2026-11-23 v2 complete (847/2600; per family 257/197/197 of 753); F1C resumed",
-    "2026-11-23 resumption 4: SLIM and QUAINT-Vc0 converged at iteration 2 (in D9 windows); BIG to iteration 3; v3 (325 runs) to approver"
+    "2026-11-23 resumption 4: SLIM and QUAINT-Vc0 converged at iteration 2 (in D9 windows); BIG to iteration 3; v3 (325 runs) to approver",
+    "2026-11-23 v3 complete (1172/2600; per family 386/295/295 of 753); F1C resumed; edr1 allowed again (wn09 drained)"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
