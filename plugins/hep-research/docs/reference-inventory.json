@@ -45,7 +45,7 @@
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 243815,
+   "bytes": 246312,
    "uncited": 0
   }
  },
@@ -5021,8 +5021,8 @@
   {
    "path": "skills/hep-theory/references/cosmic-ray-propagation.md",
    "owner": "hep-theory",
-   "bytes": 21125,
-   "lines": 240,
+   "bytes": 23622,
+   "lines": 264,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/theory/cr-secondary-antiprotons/README.md",
@@ -5047,12 +5047,13 @@
     "skills/hep-theory/scripts/lepton_energy_losses.py",
     "tests/skills/hep_theory/test_charge_sign_modulation_th3.py",
     "tests/skills/hep_theory/test_cosmic_ray_phenomenology_th13.py",
+    "tests/skills/test_cli_robustness.py",
     "tests/skills/test_one_owner_per_topic_x2.py"
    ],
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "930ba0b2d 2026-10-23"
+   "last_commit": "71e2cdaa6 2026-11-22"
   },
   {
    "path": "skills/hep-theory/references/dark-matter-phenomenology.md",

@@ -23,6 +23,15 @@ Software checks establish contract consistency only, not physical validity.
   missing per series: p 143, e- and e+ 144, pbar 139, nuclei 147). A metadata record for the PAMELA antiproton flux
   (Adriani et al. 2013, source label, no values: its table needs a publisher read outside D4). Ledger: sources S77-S80,
   claims C213-C252. New profile test `tests/test_h1_value_records.py`.
+- crflux g2: "Tool coverage" of `skills/hep-theory/references/cosmic-ray-propagation.md` now states the
+  `adapters/cr-propagation/adapter.json` status at 0.70.0 (USINE V3.5 and DRAGON2 cd588707
+  `tested-in-declared-environment`, GALPROP and the adapter `proposed`, the usine, dragon2 and emulator providers, the
+  USINE declared modulation block with its conformance result, the fit-side isotopic path not implemented, r3 F1 a
+  partial reproduction); it no longer calls USINE `proposed` or says no propagation code is used in a fit to real data.
+  New test class `CrPropagationToolCoverageTests` in `tests/skills/test_cli_robustness.py` reads adapter.json and
+  checks each status statement, the tested commits, the provider ids and the modulation declarations. r3
+  (`docs/dev/cr-propagation/cr-propagation-plan.md` and `.zh.md`) carries the five amendments of the cr-flux-fits plan's
+  Appendix A and an r4 Version-history row. VALIDATION.md CRFLUX-G2.
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the
