@@ -1,0 +1,157 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "crflux-env-dragon2-cd588707-env-slurm",
+ "artifact_type": "computational-run",
+ "objective": "cr-flux-fits ENV (plan 0.4 step 2, D6): build DRAGON2 (cosmicrays/DRAGON2-Beta_version commit cd588707, unpatched, serial) on the D2 cluster (environment env-slurm) against GSL 2.8 and CFITSIO 4.6.4 from the private prefix sw/deps-gsl-cfitsio (escalation 3), as Slurm job 7870432 through tools/crflux_job.py build dragon2, following r3's recorded build steps (attempt 2)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-11-23",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "unresolved_inputs": [],
+ "status": [
+  "unvalidated"
+ ],
+ "extension": {
+  "input_manifest": [
+   {
+    "path": "<DRAGON2_PREFIX>/bin/DRAGON",
+    "sha256": "bd65de408c795d0f0fc0fd3c3dfeed8050fe3040fbcb70822d814f3a87f42680"
+   },
+   {
+    "path": "<DRAGON2_PREFIX>/lib/libDRAGON.so",
+    "sha256": "b011d43b626ad37a159b6fce090887825f251ebedab4df353bc13a417e250c5a"
+   },
+   {
+    "path": "<DRAGON2_PREFIX>/lib/libTiXML.so",
+    "sha256": "c1a86ce61446ee2c433576cba73be21988ac03ed56df3eeaabb99ae95fb54095"
+   },
+   {
+    "path": "<DEPS_PREFIX>/lib/libgsl.so",
+    "sha256": "88921e69dd88826241d959ea44d267b6be32485e963bb1f4695b2a45a728f63e"
+   },
+   {
+    "path": "<DEPS_PREFIX>/lib/libcfitsio.so",
+    "sha256": "7275467e319bdc5d6fc98b1de9185a3ad127015baf589a212e4899c76eb6d4e9"
+   }
+  ],
+  "tools": [
+   {
+    "name": "DRAGON2",
+    "version": "DRAGON2-Beta_version git cd588707fe03c76f19bda1b8092e136dcbe3fe90 (configure.ac DRAGON 3.1.0)",
+    "source": "https://github.com/cosmicrays/DRAGON2-Beta_version"
+   },
+   {
+    "name": "GCC (gcc, g++, gfortran)",
+    "version": "13.1.0 (site module gcc/13.1.0), given as absolute paths so configure adds no -fopenmp"
+   },
+   {
+    "name": "GSL",
+    "version": "2.8 (sw/deps-gsl-cfitsio, crflux-env-deps-gsl-2.8-cfitsio-4.6.4-env-slurm)"
+   },
+   {
+    "name": "CFITSIO",
+    "version": "4.6.4 (same prefix)"
+   },
+   {
+    "name": "GNU Autoconf",
+    "version": "2.69"
+   },
+   {
+    "name": "GNU libtool (libtoolize)",
+    "version": "2.4.6"
+   },
+   {
+    "name": "Slurm",
+    "version": "24.05.1"
+   },
+   {
+    "name": "python",
+    "version": "3.13.18"
+   },
+   {
+    "name": "numpy",
+    "version": "2.4.6"
+   },
+   {
+    "name": "scipy",
+    "version": "1.17.1"
+   }
+  ],
+  "commands": [
+   "git clone https://github.com/cosmicrays/DRAGON2-Beta_version <DRAGON2_SRC>; git checkout cd588707  # login node 2026-11-22T18:30:31Z",
+   "Slurm 7870432 (edr2-al9_short_serial, 1 CPU, 2000 MB): crflux_job.py build dragon2 --out {out}  # run worktree crflux-env-run10 at 5386d48fc; copy <DRAGON2_SRC> without .git to <DRAGON2_PREFIX>/build",
+   "/usr/bin/libtoolize -c -f  # exit 0, 0.4 s",
+   "/usr/bin/autoconf  # exit 0, 0.4 s",
+   "cp <DRAGON2_SRC>/missing <DRAGON2_SRC>/depcomp . (when libtoolize -f removed them); stamp aclocal.m4 m4/* < configure < Makefile.in cparamlib/Makefile.in config.h.in, all in the past (stamp_autotools_order)",
+   "./configure --prefix=<DRAGON2_PREFIX> --with-cfitsio=<DEPS_PREFIX> --with-gsl-path=<DEPS_PREFIX>/bin CXX=<SITE_SOFTWARE>/compiler/gcc/13.1.0/x86_64-el9/bin/g++ CC=<SITE_SOFTWARE>/compiler/gcc/13.1.0/x86_64-el9/bin/gcc F77=<SITE_SOFTWARE>/compiler/gcc/13.1.0/x86_64-el9/bin/gfortran  # exit 0, 45.1 s",
+   "/usr/bin/make -j1  # exit 0, 87.1 s",
+   "/usr/bin/make install  # exit 0, 0.5 s",
+   "ldd <DRAGON2_PREFIX>/bin/DRAGON with the site modules and LD_LIBRARY_PATH=<DEPS_PREFIX>/lib: no unresolved library; libgsl.so.28, libgslcblas.so.0, libcfitsio.so.10 from <DEPS_PREFIX>; no libgomp (serial)"
+  ],
+  "environment": {
+   "label": "env-slurm",
+   "modules": [
+    {
+     "name": "gcc/13.1.0",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/gcc/13.1.0",
+     "sha256": "6373b257d08bfafe1dfff9b02120a2d3becdd79c1aaa363993221ef1f42644a3"
+    },
+    {
+     "name": "root/v6.40.02",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/root/v6.40.02",
+     "sha256": "1a5b894d916147e5db0459a3ec81c37b5a80f213bdd7b703b04fb3b9abd98b97"
+    },
+    {
+     "name": "cmake/3.28",
+     "modulefile": "<SITE_MODULES>/general/almalinux9/modulefiles/cmake/3.28",
+     "sha256": "36f0cfd3b2025341f0178171a9fe11e64f6b8c77191b5ad6f0c0c31f16305196"
+    }
+   ],
+   "modulepath": [
+    "<SITE_MODULES>/general/almalinux9/modulefiles"
+   ],
+   "python": "3.13.18",
+   "system": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "libc": "glibc 2.34",
+    "kernel": "5.14.0-687.49.1.el9_8.x86_64"
+   },
+   "project": {
+    "path": "<DRAGON2_SRC>",
+    "commit": "cd588707fe03c76f19bda1b8092e136dcbe3fe90",
+    "dirty": false
+   },
+   "build_notes": "r3 attempt-2 steps (tests/adapters/fixtures/cr_propagation/dragon2-build.computational-run.json) with the site's GCC 13.1.0 instead of Homebrew GCC 15; no patch (r3's dragon2-gas-fixed-r.patch not applied); serial, no OpenMP; ROOT, FFTW and DarkSUSY options off. At run time the DRAGON binary needs <DEPS_PREFIX>/lib on LD_LIBRARY_PATH, which tools/crflux_job.py sets for every job once the deps prefix exists. Earlier attempts: 7866748 (module load refused), 7866819 (preflight: no GSL/CFITSIO), build-dragon2-3 (rejected: no scratch TMPDIR), 7868788 (configure sanity check: autotools files stamped in the future)."
+  },
+  "seeds": {
+   "note": "not applicable: a compilation"
+  },
+  "tolerances": {
+   "note": "not applicable: a compilation"
+  },
+  "resources": {
+   "build_wall_s": 133.5,
+   "cpus": 1,
+   "memory_mb": 2000
+  },
+  "exit_status": 0,
+  "output_hashes": {
+   "bin/DRAGON": "bd65de408c795d0f0fc0fd3c3dfeed8050fe3040fbcb70822d814f3a87f42680",
+   "lib/libDRAGON.so": "b011d43b626ad37a159b6fce090887825f251ebedab4df353bc13a417e250c5a",
+   "lib/libTiXML.so": "c1a86ce61446ee2c433576cba73be21988ac03ed56df3eeaabb99ae95fb54095"
+  }
+ }
+}

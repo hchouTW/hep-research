@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
+  checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
+  job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the
+  shared installation without the `qi_*`/`qiz_*` caches, guarded before and after the run), builds USINE, DRAGON2 and
+  the GSL/CFITSIO they need, and reruns the recorded USINE runs and the live tests one chunk per case; tests in
+  `tests/tools/test_crflux_job.py`. Environment env-slurm (NSTCCore) added to `adapters/cr-propagation/adapter.json`;
+  build and rerun records under `tests/adapters/fixtures/cr_propagation/crflux-env/`; VALIDATION CRFLUX-ENV.
 - crflux p0: bootstrap of the cr-flux-fits campaign (plan r15, `docs/dev/cr-flux-fits/`): plan in both languages,
   `workflow.json`, `decisions.md`, frozen `acceptance.json`, `status.json`, `escalations.md`, `approvals.md` and the
   copied `workflow_check.py`; VALIDATION.md CRFLUX-ACCEPTANCE.
