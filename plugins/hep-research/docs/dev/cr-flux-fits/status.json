@@ -436,7 +436,12 @@
       "label": "APPR-F1C-r4-v2-whitened-full",
       "agent_id": "aeffe9a1a6fa5206b",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7895895",
+       "submitted_at": "2026-11-23T06:13:29Z"
+      }
      }
     }
    },
