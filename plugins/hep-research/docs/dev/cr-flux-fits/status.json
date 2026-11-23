@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 98,
+  "jobs_submitted": 99,
   "core_hours": 2.31,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -504,10 +504,10 @@
    "report": "$CRFLUX_OUT/g2/report.md"
   },
   "G3": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 2,
+   "resumptions": 3,
    "agents": {
     "worker": "ad532ba8816272975",
     "approvers": {
@@ -532,21 +532,23 @@
        "submission_id": "s001",
        "slurm_job": "7911143",
        "submitted_at": "2026-11-23T09:34:31Z"
-      }
+      },
+      "outcome": "complete: exit 0, 51 s"
      }
     },
     "verifier": "abe8ebbbbdb02b509"
    },
    "branch": "worktree-crflux-g3",
    "merge_commit": null,
-   "runs_used": 3,
+   "runs_used": 5,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: G3-1..4, G3-6 pass offline; live-isotopic pilot to approver; conformance pilot held (usine 0.4.0 collision with F1C, escalation 16)",
     "2026-11-23 live pilot passed; G3 resumed to finish; conformance deferred until after F1C merge (usine 0.5.0 on the merged provider)",
     "2026-11-23 worker DONE with one known open item (usine conformance record, escalation 16); verifier dispatched (worktree crflux-g3-verify)",
     "2026-11-23 verifier PASS at 5cdf1999d (only known cause: unrecorded usine conformance). Escalation 16 corrected per §0.5 (order only among WPs ready at the same time): G3 records its own 0.4.0 conformance now and merges first; F1C later merges integration, bumps to 0.5.0 and reruns conformance. G3 resumed",
-    "2026-11-23 resumption 2: conformance-2 pilot (usine 0.4.0) to approver; old conformance pilot withdrawn"
+    "2026-11-23 resumption 2: conformance-2 pilot (usine 0.4.0) to approver; old conformance pilot withdrawn",
+    "2026-11-23 conformance-2 complete (Slurm 7911143); G3 resumed to record it"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
