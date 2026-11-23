@@ -13,7 +13,8 @@
   },
   "rigidity_scale": {
    "length": "inf",
-   "basis": "Derome et al. 2019 Sect. 5.2: l_Scale = inf, the rigidity-scale uncertainty affects all rigidities similarly"
+   "basis": "Derome et al. 2019 Sect. 5.2: l_Scale = inf, the rigidity-scale uncertainty affects all rigidities similarly",
+   "warning": "double counting: every nominal member keeps rigidity_scale in C; a fit that also carries a rigidity_scale nuisance (N2) must use the @no-rigidity-scale members (or dataset --exclude rigidity_scale), or it counts the rigidity-scale uncertainty twice"
   },
   "unfolding": {
    "length": 0.5,
@@ -52,7 +53,50 @@
   "time_independent": {
    "length": 0.1,
    "basis": "per-period tables: the time-independent part is dominated by the acceptance (interaction cross sections in the detector) in the antiproton paper's breakdown (its Data analysis section)",
-   "assumption": "A6: it carries the acceptance length 0.1; it never enters C (P23), only the nuisances' energy correlation"
+   "assumption": "A6: it carries the acceptance length 0.1; it never enters C (P23), only the nuisances' energy correlation. P22 says absorption cross-section systematics are strongly correlated across rigidity: the variants xs-long-f50 and xs-long-f80 give this part a long-range share (A7)"
+  }
+ },
+ "variants": {
+  "xs-long-f50": {
+   "title": "cross-section-dominated components with a long-range part (P22), half of their variance",
+   "components": {
+    "acceptance": {
+     "split": [{"fraction": 0.5, "length": 1.0}, {"fraction": 0.5, "length": 0.1}],
+     "basis": "P22: absorption cross-section systematics are strongly correlated across rigidity. Derome et al. 2019 Sect. 5.1: the acceptance error includes the survival probability (interaction cross sections) of the nuclei in the detector; Sect. 5.2: its normalisation part has l ~ 1.0 and its residual l = 0.1 (recommended). Heisig et al. 2020 Sect. II B: their antiproton absorption cross-section correlation fits l_xs ~ 0.5-3 (footnote 10), so l = 1 x {0.5, 1, 2} lies inside it"
+    },
+    "systematic_total": {
+     "split": [{"fraction": 0.5, "length": 1.0}, {"fraction": 0.5, "length": 0.1}],
+     "basis": "as for acceptance; applied to the antiproton tables, whose systematic error is dominated by the acceptance from antiproton interaction cross sections (the antiproton paper's Data analysis section; Heisig et al. 2020 Sect. II B: the leading uncertainty derives from the absorption cross sections)"
+    },
+    "time_independent": {
+     "split": [{"fraction": 0.5, "length": 1.0}, {"fraction": 0.5, "length": 0.1}],
+     "basis": "as for acceptance: the time-independent part of the per-rotation tables is the acceptance (interaction cross sections) part (A6)"
+    }
+   },
+   "assumptions": [
+    "A7: the amplitude of the long-range part is not published (Derome gives the acceptance split only as curves, Fig. 10): this variant gives it half the component's variance (fraction 0.5 at l = 1.0, 0.5 at l = 0.1); xs-long-f80 gives it 0.8",
+    "A7b: a fully long-range acceptance (fraction 1) is not a member: for proton-flux-2021-review it fails H2-1 (validator ill_conditioned and rank_deficient warnings at l = 1 and 2), because a Gaussian kernel at long length is nearly singular and the statistical errors are too small to condition it"
+   ]
+  },
+  "xs-long-f80": {
+   "title": "as xs-long-f50, with the long-range part 0.8 of the variance",
+   "components": {
+    "acceptance": {
+     "split": [{"fraction": 0.8, "length": 1.0}, {"fraction": 0.2, "length": 0.1}],
+     "basis": "as in xs-long-f50"
+    },
+    "systematic_total": {
+     "split": [{"fraction": 0.8, "length": 1.0}, {"fraction": 0.2, "length": 0.1}],
+     "basis": "as in xs-long-f50"
+    },
+    "time_independent": {
+     "split": [{"fraction": 0.8, "length": 1.0}, {"fraction": 0.2, "length": 0.1}],
+     "basis": "as in xs-long-f50"
+    }
+   },
+   "assumptions": [
+    "A7: the long-range part carries 0.8 of the component's variance (an assumption; the second value of the amplitude scan)"
+   ]
   }
  },
  "aliases": {

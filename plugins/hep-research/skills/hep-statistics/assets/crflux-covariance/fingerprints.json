@@ -1,7 +1,7 @@
 {
  "schema": "covariance-set-fingerprints/1",
- "manifest_sha256": "91eb51260ef37ce442742e9d6b0bf11557dbfbae57b41cef8b0a113e5a84b890",
- "lengths_sha256": "458ccaa97356e5c5db947df1d5a81a22bfd3d8284067cedd338564a32ca66dba",
+ "manifest_sha256": "bacff56616c9770cf229fd6b387dc3d52ce0650fe04afb610da4d8e628053eac",
+ "lengths_sha256": "6525ace214a37570053b11c22569a0de02ea293407c3b42698d8de5962f4b319",
  "note": "fingerprints of every member as built and validated; set --fingerprints compares a rebuild",
  "members": {
   "antiproton-flux-2016@scale0.5": {
@@ -1245,6 +1245,2151 @@
    "scaled_eigenvalue_max": 31.167131217144235,
    "condition_number": 858.1907696617392,
    "max_abs_correlation": 0.9629159552784801
+  },
+  "boron-to-carbon-2016-v2@xs-long-f50@scale0.5": {
+   "n": 67,
+   "trace": 0.00279842,
+   "logdet": -751.933411102466,
+   "scaled_eigenvalue_min": 0.019911955419840355,
+   "scaled_eigenvalue_max": 13.253735567401286,
+   "condition_number": 665.6169767332448,
+   "max_abs_correlation": 0.8520064764144366
+  },
+  "boron-to-carbon-2016-v2@xs-long-f50@scale1": {
+   "n": 67,
+   "trace": 0.00279842,
+   "logdet": -776.0785566025212,
+   "scaled_eigenvalue_min": 0.0139289333217717,
+   "scaled_eigenvalue_max": 19.462955561241742,
+   "condition_number": 1397.3040944075778,
+   "max_abs_correlation": 0.9447386835301476
+  },
+  "boron-to-carbon-2016-v2@xs-long-f50@scale2": {
+   "n": 67,
+   "trace": 0.00279842,
+   "logdet": -791.8773609077198,
+   "scaled_eigenvalue_min": 0.013663185100994875,
+   "scaled_eigenvalue_max": 24.954719458374438,
+   "condition_number": 1826.4203605466325,
+   "max_abs_correlation": 0.9751236826136256
+  },
+  "boron-to-carbon-2021-review@xs-long-f50@scale0.5": {
+   "n": 67,
+   "trace": 0.00291035,
+   "logdet": -758.9825940645829,
+   "scaled_eigenvalue_min": 0.014235399204969874,
+   "scaled_eigenvalue_max": 15.279133650489703,
+   "condition_number": 1073.3196470637395,
+   "max_abs_correlation": 0.8683888003979089
+  },
+  "boron-to-carbon-2021-review@xs-long-f50@scale1": {
+   "n": 67,
+   "trace": 0.00291035,
+   "logdet": -795.7112073413845,
+   "scaled_eigenvalue_min": 0.006605655166447034,
+   "scaled_eigenvalue_max": 23.17085520493425,
+   "condition_number": 3507.730061755115,
+   "max_abs_correlation": 0.9495071638362563
+  },
+  "boron-to-carbon-2021-review@xs-long-f50@scale2": {
+   "n": 67,
+   "trace": 0.00291035,
+   "logdet": -819.256556160295,
+   "scaled_eigenvalue_min": 0.006144523211992167,
+   "scaled_eigenvalue_max": 30.224819614160882,
+   "condition_number": 4918.985342129002,
+   "max_abs_correlation": 0.9806816039353734
+  },
+  "carbon-flux-2023@xs-long-f50@scale0.5": {
+   "n": 66,
+   "trace": 0.009840402489254869,
+   "logdet": -1336.2012904138546,
+   "scaled_eigenvalue_min": 0.004466130916813765,
+   "scaled_eigenvalue_max": 18.245352289964547,
+   "condition_number": 4085.270367081218,
+   "max_abs_correlation": 0.9016544184164846
+  },
+  "carbon-flux-2023@xs-long-f50@scale1": {
+   "n": 66,
+   "trace": 0.009840402489254869,
+   "logdet": -1402.0198769880383,
+   "scaled_eigenvalue_min": 0.002279438971260578,
+   "scaled_eigenvalue_max": 27.243507035851536,
+   "condition_number": 11951.847528861586,
+   "max_abs_correlation": 0.9683356621536824
+  },
+  "carbon-flux-2023@xs-long-f50@scale2": {
+   "n": 66,
+   "trace": 0.009840402489254869,
+   "logdet": -1442.7574361585391,
+   "scaled_eigenvalue_min": 0.0018459059136793742,
+   "scaled_eigenvalue_max": 35.412806027956535,
+   "condition_number": 19184.513016359284,
+   "max_abs_correlation": 0.9885382512738909
+  },
+  "helium-flux-2021-review@xs-long-f50@scale0.5": {
+   "n": 68,
+   "trace": 6.043893814446486,
+   "logdet": -998.6447964005862,
+   "scaled_eigenvalue_min": 0.002217567549454136,
+   "scaled_eigenvalue_max": 21.38611717971242,
+   "condition_number": 9643.952981263958,
+   "max_abs_correlation": 0.9201564641450236
+  },
+  "helium-flux-2021-review@xs-long-f50@scale1": {
+   "n": 68,
+   "trace": 6.043893814446486,
+   "logdet": -1080.1828886840322,
+   "scaled_eigenvalue_min": 0.0008878769668386305,
+   "scaled_eigenvalue_max": 30.317406541240175,
+   "condition_number": 34145.954533755,
+   "max_abs_correlation": 0.9757299276626882
+  },
+  "helium-flux-2021-review@xs-long-f50@scale2": {
+   "n": 68,
+   "trace": 6.043893814446486,
+   "logdet": -1131.1487697189505,
+   "scaled_eigenvalue_min": 0.000514451762892259,
+   "scaled_eigenvalue_max": 38.869256676174125,
+   "condition_number": 75554.7156795621,
+   "max_abs_correlation": 0.991764193944764
+  },
+  "iron-flux-2021@xs-long-f50@scale0.5": {
+   "n": 46,
+   "trace": 9.978276192593147e-05,
+   "logdet": -965.4515498914689,
+   "scaled_eigenvalue_min": 0.019539999176817556,
+   "scaled_eigenvalue_max": 12.847513531772416,
+   "condition_number": 657.4981613619938,
+   "max_abs_correlation": 0.8663972066091714
+  },
+  "iron-flux-2021@xs-long-f50@scale1": {
+   "n": 46,
+   "trace": 9.978276192593147e-05,
+   "logdet": -993.1739593624399,
+   "scaled_eigenvalue_min": 0.017057280199811526,
+   "scaled_eigenvalue_max": 18.34098865169895,
+   "condition_number": 1075.258683497596,
+   "max_abs_correlation": 0.948775883844939
+  },
+  "iron-flux-2021@xs-long-f50@scale2": {
+   "n": 46,
+   "trace": 9.978276192593147e-05,
+   "logdet": -1011.3528017986016,
+   "scaled_eigenvalue_min": 0.01680847764628532,
+   "scaled_eigenvalue_max": 23.287549074403437,
+   "condition_number": 1385.4644997877006,
+   "max_abs_correlation": 0.9741822570282539
+  },
+  "magnesium-flux-2023@xs-long-f50@scale0.5": {
+   "n": 48,
+   "trace": 0.0007298760835843328,
+   "logdet": -967.9988207547485,
+   "scaled_eigenvalue_min": 0.007976424362601483,
+   "scaled_eigenvalue_max": 13.617902069352903,
+   "condition_number": 1707.2690030387841,
+   "max_abs_correlation": 0.8867358645090535
+  },
+  "magnesium-flux-2023@xs-long-f50@scale1": {
+   "n": 48,
+   "trace": 0.0007298760835843328,
+   "logdet": -1014.5220338782603,
+   "scaled_eigenvalue_min": 0.006078388212780703,
+   "scaled_eigenvalue_max": 20.034126908178656,
+   "condition_number": 3295.96041036898,
+   "max_abs_correlation": 0.9596278191840014
+  },
+  "magnesium-flux-2023@xs-long-f50@scale2": {
+   "n": 48,
+   "trace": 0.0007298760835843328,
+   "logdet": -1045.054579393214,
+   "scaled_eigenvalue_min": 0.005945176070410775,
+   "scaled_eigenvalue_max": 25.925473282334703,
+   "condition_number": 4360.757860707633,
+   "max_abs_correlation": 0.9849429656908072
+  },
+  "neon-flux-2023@xs-long-f50@scale0.5": {
+   "n": 48,
+   "trace": 0.0004800701761522097,
+   "logdet": -985.7888637912773,
+   "scaled_eigenvalue_min": 0.010065917835944448,
+   "scaled_eigenvalue_max": 13.560694177765864,
+   "condition_number": 1347.1890391695727,
+   "max_abs_correlation": 0.8811886612795576
+  },
+  "neon-flux-2023@xs-long-f50@scale1": {
+   "n": 48,
+   "trace": 0.0004800701761522097,
+   "logdet": -1028.4536143056425,
+   "scaled_eigenvalue_min": 0.007966457586503314,
+   "scaled_eigenvalue_max": 19.885869142391673,
+   "condition_number": 2496.199713167631,
+   "max_abs_correlation": 0.959243429848731
+  },
+  "neon-flux-2023@xs-long-f50@scale2": {
+   "n": 48,
+   "trace": 0.0004800701761522097,
+   "logdet": -1056.2927690852357,
+   "scaled_eigenvalue_min": 0.007759105459049214,
+   "scaled_eigenvalue_max": 25.687569163921584,
+   "condition_number": 3310.635394697843,
+   "max_abs_correlation": 0.9828165246291493
+  },
+  "nitrogen-flux-2021-review@xs-long-f50@scale0.5": {
+   "n": 66,
+   "trace": 0.001026474479256466,
+   "logdet": -1470.9057126289567,
+   "scaled_eigenvalue_min": 0.008457820115806149,
+   "scaled_eigenvalue_max": 16.787723148559493,
+   "condition_number": 1984.8758803921887,
+   "max_abs_correlation": 0.8847753639346392
+  },
+  "nitrogen-flux-2021-review@xs-long-f50@scale1": {
+   "n": 66,
+   "trace": 0.001026474479256466,
+   "logdet": -1516.6718487618714,
+   "scaled_eigenvalue_min": 0.006308413275105199,
+   "scaled_eigenvalue_max": 25.208313225701616,
+   "condition_number": 3995.9831619118586,
+   "max_abs_correlation": 0.9591840761130895
+  },
+  "nitrogen-flux-2021-review@xs-long-f50@scale2": {
+   "n": 66,
+   "trace": 0.001026474479256466,
+   "logdet": -1545.423952164539,
+   "scaled_eigenvalue_min": 0.005931090884050062,
+   "scaled_eigenvalue_max": 32.727611640033835,
+   "condition_number": 5517.97507066452,
+   "max_abs_correlation": 0.9845350904027181
+  },
+  "oxygen-flux-2023@xs-long-f50@scale0.5": {
+   "n": 66,
+   "trace": 0.011536750894720935,
+   "logdet": -1313.5598847149108,
+   "scaled_eigenvalue_min": 0.0036598960914950543,
+   "scaled_eigenvalue_max": 17.917050201825873,
+   "condition_number": 4895.50789254971,
+   "max_abs_correlation": 0.9025830024084683
+  },
+  "oxygen-flux-2023@xs-long-f50@scale1": {
+   "n": 66,
+   "trace": 0.011536750894720935,
+   "logdet": -1385.374373613866,
+   "scaled_eigenvalue_min": 0.0019945668309419213,
+   "scaled_eigenvalue_max": 27.168796016180092,
+   "condition_number": 13621.401697204503,
+   "max_abs_correlation": 0.9687258107405499
+  },
+  "oxygen-flux-2023@xs-long-f50@scale2": {
+   "n": 66,
+   "trace": 0.011536750894720935,
+   "logdet": -1429.9011184237586,
+   "scaled_eigenvalue_min": 0.001651302398655857,
+   "scaled_eigenvalue_max": 35.56685600044465,
+   "condition_number": 21538.669131344872,
+   "max_abs_correlation": 0.9892552650148025
+  },
+  "proton-flux-2021-review@xs-long-f50@scale0.5": {
+   "n": 72,
+   "trace": 603.0057154206609,
+   "logdet": -805.290465291638,
+   "scaled_eigenvalue_min": 0.0007120170117273584,
+   "scaled_eigenvalue_max": 25.340172538254606,
+   "condition_number": 35589.27963923104,
+   "max_abs_correlation": 0.9607630195742742
+  },
+  "proton-flux-2021-review@xs-long-f50@scale1": {
+   "n": 72,
+   "trace": 603.0057154206609,
+   "logdet": -926.7741585269434,
+   "scaled_eigenvalue_min": 1.9258199261174083e-05,
+   "scaled_eigenvalue_max": 34.383651661540775,
+   "condition_number": 1785403.2557893766,
+   "max_abs_correlation": 0.9872883281936696
+  },
+  "proton-flux-2021-review@xs-long-f50@scale2": {
+   "n": 72,
+   "trace": 603.0057154206609,
+   "logdet": -1017.3935846079138,
+   "scaled_eigenvalue_min": 1.350843128624737e-07,
+   "scaled_eigenvalue_max": 44.02452779329516,
+   "condition_number": 325904073.24435616,
+   "max_abs_correlation": 0.9958155465162593
+  },
+  "silicon-flux-2026@xs-long-f50@scale0.5": {
+   "n": 48,
+   "trace": 0.0004475324893738012,
+   "logdet": -986.7736884469242,
+   "scaled_eigenvalue_min": 0.006956680756183445,
+   "scaled_eigenvalue_max": 13.581094951422534,
+   "condition_number": 1952.2377736467179,
+   "max_abs_correlation": 0.8894532382614868
+  },
+  "silicon-flux-2026@xs-long-f50@scale1": {
+   "n": 48,
+   "trace": 0.0004475324893738012,
+   "logdet": -1035.911524144046,
+   "scaled_eigenvalue_min": 0.005122628046677808,
+   "scaled_eigenvalue_max": 19.979811325333312,
+   "condition_number": 3900.3049105411574,
+   "max_abs_correlation": 0.9626039808507402
+  },
+  "silicon-flux-2026@xs-long-f50@scale2": {
+   "n": 48,
+   "trace": 0.0004475324893738012,
+   "logdet": -1067.729008650981,
+   "scaled_eigenvalue_min": 0.005069518303753692,
+   "scaled_eigenvalue_max": 25.872872228363203,
+   "condition_number": 5103.615507060267,
+   "max_abs_correlation": 0.9856536608172871
+  },
+  "antiproton-flux-2016@xs-long-f50@scale0.5": {
+   "n": 57,
+   "trace": 1.4677403841155e-05,
+   "logdet": -1224.6926270662989,
+   "scaled_eigenvalue_min": 0.031069534906417184,
+   "scaled_eigenvalue_max": 13.37939108941985,
+   "condition_number": 430.62733734892294,
+   "max_abs_correlation": 0.8600136156326786
+  },
+  "antiproton-flux-2016@xs-long-f50@scale1": {
+   "n": 57,
+   "trace": 1.4677403841155e-05,
+   "logdet": -1243.7287665993804,
+   "scaled_eigenvalue_min": 0.024831318431671665,
+   "scaled_eigenvalue_max": 19.40571608277145,
+   "condition_number": 781.5016402036869,
+   "max_abs_correlation": 0.9426510006718906
+  },
+  "antiproton-flux-2016@xs-long-f50@scale2": {
+   "n": 57,
+   "trace": 1.4677403841155e-05,
+   "logdet": -1256.9413658403712,
+   "scaled_eigenvalue_min": 0.021988709110132936,
+   "scaled_eigenvalue_max": 24.591558269520103,
+   "condition_number": 1118.3720766121605,
+   "max_abs_correlation": 0.9663385952551036
+  },
+  "antiproton-flux-2021-review@xs-long-f50@scale0.5": {
+   "n": 58,
+   "trace": 1.0981403497586997e-05,
+   "logdet": -1278.8626320802853,
+   "scaled_eigenvalue_min": 0.029939410026284627,
+   "scaled_eigenvalue_max": 13.717915264164047,
+   "condition_number": 458.18923125474794,
+   "max_abs_correlation": 0.869200486717849
+  },
+  "antiproton-flux-2021-review@xs-long-f50@scale1": {
+   "n": 58,
+   "trace": 1.0981403497586997e-05,
+   "logdet": -1300.2724187411561,
+   "scaled_eigenvalue_min": 0.018954735043668916,
+   "scaled_eigenvalue_max": 20.143657528274503,
+   "condition_number": 1062.724299857871,
+   "max_abs_correlation": 0.9496353781271631
+  },
+  "antiproton-flux-2021-review@xs-long-f50@scale2": {
+   "n": 58,
+   "trace": 1.0981403497586997e-05,
+   "logdet": -1315.0902946892975,
+   "scaled_eigenvalue_min": 0.016752694866483616,
+   "scaled_eigenvalue_max": 25.756328221007017,
+   "condition_number": 1537.4438814937516,
+   "max_abs_correlation": 0.9745667648602504
+  },
+  "antiproton-flux-2025-average@xs-long-f50@scale0.5": {
+   "n": 40,
+   "trace": 9.953649e-06,
+   "logdet": -762.2022843940442,
+   "scaled_eigenvalue_min": 0.018276521389651842,
+   "scaled_eigenvalue_max": 13.28953186789518,
+   "condition_number": 727.1368322540692,
+   "max_abs_correlation": 0.8756895987480733
+  },
+  "antiproton-flux-2025-average@xs-long-f50@scale1": {
+   "n": 40,
+   "trace": 9.953649e-06,
+   "logdet": -787.7962692049714,
+   "scaled_eigenvalue_min": 0.010880081749234315,
+   "scaled_eigenvalue_max": 18.768578570423138,
+   "condition_number": 1725.0402159656544,
+   "max_abs_correlation": 0.9543349336093837
+  },
+  "antiproton-flux-2025-average@xs-long-f50@scale2": {
+   "n": 40,
+   "trace": 9.953649e-06,
+   "logdet": -804.4878785320009,
+   "scaled_eigenvalue_min": 0.010074166353369622,
+   "scaled_eigenvalue_max": 23.364326176991092,
+   "condition_number": 2319.231721756923,
+   "max_abs_correlation": 0.9802354327232358
+  },
+  "antiproton-to-proton-2016-v2@xs-long-f50@scale0.5": {
+   "n": 57,
+   "trace": 6.747163699999998e-09,
+   "logdet": -1407.9859434162986,
+   "scaled_eigenvalue_min": 0.03505747341152772,
+   "scaled_eigenvalue_max": 12.756163501608052,
+   "condition_number": 363.864313661963,
+   "max_abs_correlation": 0.8588889067428209
+  },
+  "antiproton-to-proton-2016-v2@xs-long-f50@scale1": {
+   "n": 57,
+   "trace": 6.747163699999998e-09,
+   "logdet": -1423.2480830766278,
+   "scaled_eigenvalue_min": 0.021775239997705982,
+   "scaled_eigenvalue_max": 18.347891097848706,
+   "condition_number": 842.6033926506276,
+   "max_abs_correlation": 0.9465070011252259
+  },
+  "antiproton-to-proton-2016-v2@xs-long-f50@scale2": {
+   "n": 57,
+   "trace": 6.747163699999998e-09,
+   "logdet": -1434.129948991398,
+   "scaled_eigenvalue_min": 0.02052519988195702,
+   "scaled_eigenvalue_max": 23.169636177693974,
+   "condition_number": 1128.8385161141152,
+   "max_abs_correlation": 0.9714077723091743
+  },
+  "antiproton-to-proton-2021-review@xs-long-f50@scale0.5": {
+   "n": 58,
+   "trace": 8.216816600000001e-09,
+   "logdet": -1452.4427916277934,
+   "scaled_eigenvalue_min": 0.02312518643285503,
+   "scaled_eigenvalue_max": 13.701731108131955,
+   "condition_number": 592.5025144301223,
+   "max_abs_correlation": 0.8722232235440317
+  },
+  "antiproton-to-proton-2021-review@xs-long-f50@scale1": {
+   "n": 58,
+   "trace": 8.216816600000001e-09,
+   "logdet": -1474.7925130227845,
+   "scaled_eigenvalue_min": 0.020136917711094514,
+   "scaled_eigenvalue_max": 20.055236989577143,
+   "condition_number": 995.9437326660789,
+   "max_abs_correlation": 0.9505572446258174
+  },
+  "antiproton-to-proton-2021-review@xs-long-f50@scale2": {
+   "n": 58,
+   "trace": 8.216816600000001e-09,
+   "logdet": -1489.994688846509,
+   "scaled_eigenvalue_min": 0.02000647397916265,
+   "scaled_eigenvalue_max": 25.600735031965126,
+   "condition_number": 1279.6225391155417,
+   "max_abs_correlation": 0.9724709256197819
+  },
+  "proton-flux-br-2025@xs-long-f50@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 143,
+     "width_sum": 4591.31375420041,
+     "correlation_sum": 47.41079656272413,
+     "correlation_min_eigenvalue": 0.2776888825180091,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "proton-flux-br-2025@xs-long-f50@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 143,
+     "width_sum": 4591.31375420041,
+     "correlation_sum": 64.33460531374534,
+     "correlation_min_eigenvalue": 0.012779578426889097,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "proton-flux-br-2025@xs-long-f50@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 143,
+     "width_sum": 4591.31375420041,
+     "correlation_sum": 79.10614841857584,
+     "correlation_min_eigenvalue": 3.8363736109774184e-06,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "electron-flux-br-2025@xs-long-f50@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 79.29561511016189,
+     "correlation_sum": 47.41079656272413,
+     "correlation_min_eigenvalue": 0.2776888825180091,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "electron-flux-br-2025@xs-long-f50@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 79.29561511016189,
+     "correlation_sum": 64.33460531374534,
+     "correlation_min_eigenvalue": 0.012779578426889097,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "electron-flux-br-2025@xs-long-f50@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 79.29561511016189,
+     "correlation_sum": 79.10614841857584,
+     "correlation_min_eigenvalue": 3.8363736109774184e-06,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "positron-flux-br-2025@xs-long-f50@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 9.20987074470153,
+     "correlation_sum": 47.41079656272413,
+     "correlation_min_eigenvalue": 0.2776888825180091,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "positron-flux-br-2025@xs-long-f50@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 9.20987074470153,
+     "correlation_sum": 64.33460531374534,
+     "correlation_min_eigenvalue": 0.012779578426889097,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "positron-flux-br-2025@xs-long-f50@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 9.20987074470153,
+     "correlation_sum": 79.10614841857584,
+     "correlation_min_eigenvalue": 3.8363736109774184e-06,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "antiproton-flux-br-2025@xs-long-f50@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 139,
+     "width_sum": 0.6469045173048772,
+     "correlation_sum": 47.41079656272413,
+     "correlation_min_eigenvalue": 0.2776888825180091,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "antiproton-flux-br-2025@xs-long-f50@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 139,
+     "width_sum": 0.6469045173048772,
+     "correlation_sum": 64.33460531374534,
+     "correlation_min_eigenvalue": 0.012779578426889097,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "antiproton-flux-br-2025@xs-long-f50@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 139,
+     "width_sum": 0.6469045173048772,
+     "correlation_sum": 79.10614841857584,
+     "correlation_min_eigenvalue": 3.8363736109774184e-06,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f50@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 562.9135423950311,
+     "correlation_min_eigenvalue": 8.578765893783638e-05,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f50@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 810.1689795555682,
+     "correlation_min_eigenvalue": 3.802710581503737e-15,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f50@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 1008.7405713620486,
+     "correlation_min_eigenvalue": -3.0734091275308635e-15,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "boron-to-carbon-2016-v2@xs-long-f80@scale0.5": {
+   "n": 67,
+   "trace": 0.00279842,
+   "logdet": -767.6446890358708,
+   "scaled_eigenvalue_min": 0.017065878950689166,
+   "scaled_eigenvalue_max": 18.665442149125504,
+   "condition_number": 1093.7287322298594,
+   "max_abs_correlation": 0.9257435294553545
+  },
+  "boron-to-carbon-2016-v2@xs-long-f80@scale1": {
+   "n": 67,
+   "trace": 0.00279842,
+   "logdet": -785.4980623529065,
+   "scaled_eigenvalue_min": 0.013877507516005081,
+   "scaled_eigenvalue_max": 26.510816919882608,
+   "condition_number": 1910.3442667429574,
+   "max_abs_correlation": 0.968703795118849
+  },
+  "boron-to-carbon-2016-v2@xs-long-f80@scale2": {
+   "n": 67,
+   "trace": 0.00279842,
+   "logdet": -797.3259752565037,
+   "scaled_eigenvalue_min": 0.01364849133216082,
+   "scaled_eigenvalue_max": 31.981039091869793,
+   "condition_number": 2343.1922483997046,
+   "max_abs_correlation": 0.9813906847468243
+  },
+  "boron-to-carbon-2021-review@xs-long-f80@scale0.5": {
+   "n": 67,
+   "trace": 0.00291035,
+   "logdet": -781.6315274896563,
+   "scaled_eigenvalue_min": 0.011358485983585204,
+   "scaled_eigenvalue_max": 22.227614449122523,
+   "condition_number": 1956.9170117606268,
+   "max_abs_correlation": 0.932623876104722
+  },
+  "boron-to-carbon-2021-review@xs-long-f80@scale1": {
+   "n": 67,
+   "trace": 0.00291035,
+   "logdet": -809.0175012645842,
+   "scaled_eigenvalue_min": 0.006462667900898086,
+   "scaled_eigenvalue_max": 32.89169225585426,
+   "condition_number": 5089.491330860968,
+   "max_abs_correlation": 0.9734545321539155
+  },
+  "boron-to-carbon-2021-review@xs-long-f80@scale2": {
+   "n": 67,
+   "trace": 0.00291035,
+   "logdet": -826.7789464997394,
+   "scaled_eigenvalue_min": 0.006120453315520521,
+   "scaled_eigenvalue_max": 40.60955193419938,
+   "condition_number": 6635.056235331434,
+   "max_abs_correlation": 0.9881930781857234
+  },
+  "carbon-flux-2023@xs-long-f80@scale0.5": {
+   "n": 66,
+   "trace": 0.009840402489254869,
+   "logdet": -1368.8667106615615,
+   "scaled_eigenvalue_min": 0.0036118005277949975,
+   "scaled_eigenvalue_max": 25.566632244188416,
+   "condition_number": 7078.6390464915385,
+   "max_abs_correlation": 0.9545950404534564
+  },
+  "carbon-flux-2023@xs-long-f80@scale1": {
+   "n": 66,
+   "trace": 0.009840402489254869,
+   "logdet": -1420.714398259664,
+   "scaled_eigenvalue_min": 0.002189976639009772,
+   "scaled_eigenvalue_max": 37.84880040380384,
+   "condition_number": 17282.74161906937,
+   "max_abs_correlation": 0.9839809139476006
+  },
+  "carbon-flux-2023@xs-long-f80@scale2": {
+   "n": 66,
+   "trace": 0.009840402489254869,
+   "logdet": -1452.920539677226,
+   "scaled_eigenvalue_min": 0.0018147666975619184,
+   "scaled_eigenvalue_max": 47.072827221090286,
+   "condition_number": 25938.776198797972,
+   "max_abs_correlation": 0.9933999514276289
+  },
+  "helium-flux-2021-review@xs-long-f80@scale0.5": {
+   "n": 68,
+   "trace": 6.043893814446486,
+   "logdet": -1035.811818457865,
+   "scaled_eigenvalue_min": 0.0017329264986393343,
+   "scaled_eigenvalue_max": 27.79599440923672,
+   "condition_number": 16039.91538652198,
+   "max_abs_correlation": 0.9639944492833361
+  },
+  "helium-flux-2021-review@xs-long-f80@scale1": {
+   "n": 68,
+   "trace": 6.043893814446486,
+   "logdet": -1101.7408236939677,
+   "scaled_eigenvalue_min": 0.0008579569148446088,
+   "scaled_eigenvalue_max": 39.932815005818284,
+   "condition_number": 46544.07967916527,
+   "max_abs_correlation": 0.9880794631297549
+  },
+  "helium-flux-2021-review@xs-long-f80@scale2": {
+   "n": 68,
+   "trace": 6.043893814446486,
+   "logdet": -1143.048346434555,
+   "scaled_eigenvalue_min": 0.00048029269028073286,
+   "scaled_eigenvalue_max": 49.710618555011685,
+   "condition_number": 103500.67690173599,
+   "max_abs_correlation": 0.9957829384213912
+  },
+  "iron-flux-2021@xs-long-f80@scale0.5": {
+   "n": 46,
+   "trace": 9.978276192593147e-05,
+   "logdet": -984.2241803627036,
+   "scaled_eigenvalue_min": 0.018440028833054116,
+   "scaled_eigenvalue_max": 18.484965109518726,
+   "condition_number": 1002.4368875380532,
+   "max_abs_correlation": 0.9320294522290026
+  },
+  "iron-flux-2021@xs-long-f80@scale1": {
+   "n": 46,
+   "trace": 9.978276192593147e-05,
+   "logdet": -1004.3693817378158,
+   "scaled_eigenvalue_min": 0.017031301109320097,
+   "scaled_eigenvalue_max": 25.663944399263677,
+   "condition_number": 1506.86927760437,
+   "max_abs_correlation": 0.9687832951890518
+  },
+  "iron-flux-2021@xs-long-f80@scale2": {
+   "n": 46,
+   "trace": 9.978276192593147e-05,
+   "logdet": -1017.6888432625606,
+   "scaled_eigenvalue_min": 0.016785136457765124,
+   "scaled_eigenvalue_max": 30.72331167367195,
+   "condition_number": 1830.3879596676595,
+   "max_abs_correlation": 0.9793892182273446
+  },
+  "magnesium-flux-2023@xs-long-f80@scale0.5": {
+   "n": 48,
+   "trace": 0.0007298760835843328,
+   "logdet": -994.3533832057399,
+   "scaled_eigenvalue_min": 0.007052503132275122,
+   "scaled_eigenvalue_max": 19.674342237715535,
+   "condition_number": 2789.6963487584635,
+   "max_abs_correlation": 0.9445408797315505
+  },
+  "magnesium-flux-2023@xs-long-f80@scale1": {
+   "n": 48,
+   "trace": 0.0007298760835843328,
+   "logdet": -1030.4229246628465,
+   "scaled_eigenvalue_min": 0.006061184320712538,
+   "scaled_eigenvalue_max": 28.275979073565104,
+   "condition_number": 4665.091437153498,
+   "max_abs_correlation": 0.9794587012491734
+  },
+  "magnesium-flux-2023@xs-long-f80@scale2": {
+   "n": 48,
+   "trace": 0.0007298760835843328,
+   "logdet": -1053.909125929231,
+   "scaled_eigenvalue_min": 0.005938588721973964,
+   "scaled_eigenvalue_max": 34.72083643121117,
+   "condition_number": 5846.647757023001,
+   "max_abs_correlation": 0.9902556907062084
+  },
+  "neon-flux-2023@xs-long-f80@scale0.5": {
+   "n": 48,
+   "trace": 0.0004800701761522097,
+   "logdet": -1010.9118656351543,
+   "scaled_eigenvalue_min": 0.009086344546301703,
+   "scaled_eigenvalue_max": 19.590029615136057,
+   "condition_number": 2155.985777923151,
+   "max_abs_correlation": 0.9441676850800537
+  },
+  "neon-flux-2023@xs-long-f80@scale1": {
+   "n": 48,
+   "trace": 0.0004800701761522097,
+   "logdet": -1043.4874067501294,
+   "scaled_eigenvalue_min": 0.007946653829257832,
+   "scaled_eigenvalue_max": 28.049719292205555,
+   "condition_number": 3529.7522573504657,
+   "max_abs_correlation": 0.9772852853546838
+  },
+  "neon-flux-2023@xs-long-f80@scale2": {
+   "n": 48,
+   "trace": 0.0004800701761522097,
+   "logdet": -1064.658315298139,
+   "scaled_eigenvalue_min": 0.0077431891638517734,
+   "scaled_eigenvalue_max": 34.35999259636937,
+   "condition_number": 4437.447138289636,
+   "max_abs_correlation": 0.9882647365858864
+  },
+  "nitrogen-flux-2021-review@xs-long-f80@scale0.5": {
+   "n": 66,
+   "trace": 0.001026474479256466,
+   "logdet": -1497.1033830270985,
+   "scaled_eigenvalue_min": 0.007511223308546145,
+   "scaled_eigenvalue_max": 24.021363641719326,
+   "condition_number": 3198.0627728626064,
+   "max_abs_correlation": 0.9434355089388491
+  },
+  "nitrogen-flux-2021-review@xs-long-f80@scale1": {
+   "n": 66,
+   "trace": 0.001026474479256466,
+   "logdet": -1531.745479678944,
+   "scaled_eigenvalue_min": 0.006260197267787991,
+   "scaled_eigenvalue_max": 35.45557833348049,
+   "condition_number": 5663.651929295918,
+   "max_abs_correlation": 0.979188143555786
+  },
+  "nitrogen-flux-2021-review@xs-long-f80@scale2": {
+   "n": 66,
+   "trace": 0.001026474479256466,
+   "logdet": -1553.7718404059715,
+   "scaled_eigenvalue_min": 0.005891969523254505,
+   "scaled_eigenvalue_max": 43.80700703295874,
+   "condition_number": 7435.0362574111505,
+   "max_abs_correlation": 0.9897093437343569
+  },
+  "oxygen-flux-2023@xs-long-f80@scale0.5": {
+   "n": 66,
+   "trace": 0.011536750894720935,
+   "logdet": -1348.4433130069854,
+   "scaled_eigenvalue_min": 0.00303087800794074,
+   "scaled_eigenvalue_max": 25.537697683058934,
+   "condition_number": 8425.841494164897,
+   "max_abs_correlation": 0.9554931187556986
+  },
+  "oxygen-flux-2023@xs-long-f80@scale1": {
+   "n": 66,
+   "trace": 0.011536750894720935,
+   "logdet": -1405.3858340123072,
+   "scaled_eigenvalue_min": 0.001914468454026971,
+   "scaled_eigenvalue_max": 38.2372002428926,
+   "condition_number": 19972.75022341732,
+   "max_abs_correlation": 0.9846459644435999
+  },
+  "oxygen-flux-2023@xs-long-f80@scale2": {
+   "n": 66,
+   "trace": 0.011536750894720935,
+   "logdet": -1440.789108775733,
+   "scaled_eigenvalue_min": 0.0016438747451739924,
+   "scaled_eigenvalue_max": 47.840205718047145,
+   "condition_number": 29102.09908540422,
+   "max_abs_correlation": 0.9939893378515245
+  },
+  "proton-flux-2021-review@xs-long-f80@scale0.5": {
+   "n": 72,
+   "trace": 603.0057154206609,
+   "logdet": -847.3726440303366,
+   "scaled_eigenvalue_min": 0.00047714360917252993,
+   "scaled_eigenvalue_max": 29.16741042194395,
+   "condition_number": 61129.20693316324,
+   "max_abs_correlation": 0.9796740246150113
+  },
+  "proton-flux-2021-review@xs-long-f80@scale1": {
+   "n": 72,
+   "trace": 603.0057154206609,
+   "logdet": -952.8097431467442,
+   "scaled_eigenvalue_min": 1.432176583750765e-05,
+   "scaled_eigenvalue_max": 40.403867190244334,
+   "condition_number": 2821151.22175993,
+   "max_abs_correlation": 0.9932903567344623
+  },
+  "proton-flux-2021-review@xs-long-f80@scale2": {
+   "n": 72,
+   "trace": 603.0057154206609,
+   "logdet": -1032.6697321319664,
+   "scaled_eigenvalue_min": 8.461273301880088e-08,
+   "scaled_eigenvalue_max": 51.053349364757544,
+   "condition_number": 603376673.2651637,
+   "max_abs_correlation": 0.9978494623003726
+  },
+  "silicon-flux-2026@xs-long-f80@scale0.5": {
+   "n": 48,
+   "trace": 0.0004475324893738012,
+   "logdet": -1013.7860894018601,
+   "scaled_eigenvalue_min": 0.00607234781736332,
+   "scaled_eigenvalue_max": 19.61531245210632,
+   "condition_number": 3230.268265598709,
+   "max_abs_correlation": 0.9474816916021982
+  },
+  "silicon-flux-2026@xs-long-f80@scale1": {
+   "n": 48,
+   "trace": 0.0004475324893738012,
+   "logdet": -1052.1224622936331,
+   "scaled_eigenvalue_min": 0.005114546220583791,
+   "scaled_eigenvalue_max": 28.186112325678792,
+   "condition_number": 5510.970301185691,
+   "max_abs_correlation": 0.9801714501651488
+  },
+  "silicon-flux-2026@xs-long-f80@scale2": {
+   "n": 48,
+   "trace": 0.0004475324893738012,
+   "logdet": -1076.7179403477408,
+   "scaled_eigenvalue_min": 0.005067221054613512,
+   "scaled_eigenvalue_max": 34.632547260186264,
+   "condition_number": 6834.6233343529875,
+   "max_abs_correlation": 0.9910688266277072
+  },
+  "antiproton-flux-2016@xs-long-f80@scale0.5": {
+   "n": 57,
+   "trace": 1.4677403841155e-05,
+   "logdet": -1239.917367087678,
+   "scaled_eigenvalue_min": 0.028622762878226068,
+   "scaled_eigenvalue_max": 19.54345881063845,
+   "condition_number": 682.7942813831423,
+   "max_abs_correlation": 0.9268583853905481
+  },
+  "antiproton-flux-2016@xs-long-f80@scale1": {
+   "n": 57,
+   "trace": 1.4677403841155e-05,
+   "logdet": -1253.1095939068505,
+   "scaled_eigenvalue_min": 0.024376609941816053,
+   "scaled_eigenvalue_max": 27.600696776739237,
+   "condition_number": 1132.2614933995612,
+   "max_abs_correlation": 0.9611490964408884
+  },
+  "antiproton-flux-2016@xs-long-f80@scale2": {
+   "n": 57,
+   "trace": 1.4677403841155e-05,
+   "logdet": -1262.428979125007,
+   "scaled_eigenvalue_min": 0.021705051017564,
+   "scaled_eigenvalue_max": 32.90592898809416,
+   "condition_number": 1516.0493730913727,
+   "max_abs_correlation": 0.9713646021680692
+  },
+  "antiproton-flux-2021-review@xs-long-f80@scale0.5": {
+   "n": 58,
+   "trace": 1.0981403497586997e-05,
+   "logdet": -1295.5901208179703,
+   "scaled_eigenvalue_min": 0.026240788427062012,
+   "scaled_eigenvalue_max": 20.065253184973013,
+   "condition_number": 764.6589293894768,
+   "max_abs_correlation": 0.9334784344509921
+  },
+  "antiproton-flux-2021-review@xs-long-f80@scale1": {
+   "n": 58,
+   "trace": 1.0981403497586997e-05,
+   "logdet": -1310.6112277047062,
+   "scaled_eigenvalue_min": 0.018257543895212388,
+   "scaled_eigenvalue_max": 28.744678085770307,
+   "condition_number": 1574.4000535202285,
+   "max_abs_correlation": 0.9693432947204926
+  },
+  "antiproton-flux-2021-review@xs-long-f80@scale2": {
+   "n": 58,
+   "trace": 1.0981403497586997e-05,
+   "logdet": -1321.1780548018387,
+   "scaled_eigenvalue_min": 0.016590942967341767,
+   "scaled_eigenvalue_max": 34.71265127117072,
+   "condition_number": 2092.2651195595336,
+   "max_abs_correlation": 0.9796249868406501
+  },
+  "antiproton-flux-2025-average@xs-long-f80@scale0.5": {
+   "n": 40,
+   "trace": 9.953649e-06,
+   "logdet": -779.2606447213818,
+   "scaled_eigenvalue_min": 0.015990125155280078,
+   "scaled_eigenvalue_max": 19.363126751425348,
+   "condition_number": 1210.9427889644426,
+   "max_abs_correlation": 0.9391665431568496
+  },
+  "antiproton-flux-2025-average@xs-long-f80@scale1": {
+   "n": 40,
+   "trace": 9.953649e-06,
+   "logdet": -797.5956984884424,
+   "scaled_eigenvalue_min": 0.010676137587464173,
+   "scaled_eigenvalue_max": 26.426584761410407,
+   "condition_number": 2475.2945102955837,
+   "max_abs_correlation": 0.9744219787254168
+  },
+  "antiproton-flux-2025-average@xs-long-f80@scale2": {
+   "n": 40,
+   "trace": 9.953649e-06,
+   "logdet": -809.9734706590403,
+   "scaled_eigenvalue_min": 0.010037907190971807,
+   "scaled_eigenvalue_max": 30.631056373827143,
+   "condition_number": 3051.538113579793,
+   "max_abs_correlation": 0.9859070841212776
+  },
+  "antiproton-to-proton-2016-v2@xs-long-f80@scale0.5": {
+   "n": 57,
+   "trace": 6.747163699999998e-09,
+   "logdet": -1421.1746136434028,
+   "scaled_eigenvalue_min": 0.02936092391363324,
+   "scaled_eigenvalue_max": 18.596106415513148,
+   "condition_number": 633.3624401675714,
+   "max_abs_correlation": 0.9299102926572902
+  },
+  "antiproton-to-proton-2016-v2@xs-long-f80@scale1": {
+   "n": 57,
+   "trace": 6.747163699999998e-09,
+   "logdet": -1431.5941541965033,
+   "scaled_eigenvalue_min": 0.021405760100682132,
+   "scaled_eigenvalue_max": 26.029607819913284,
+   "condition_number": 1216.0095085380221,
+   "max_abs_correlation": 0.9661910506473566
+  },
+  "antiproton-to-proton-2016-v2@xs-long-f80@scale2": {
+   "n": 57,
+   "trace": 6.747163699999998e-09,
+   "logdet": -1439.101437019356,
+   "scaled_eigenvalue_min": 0.02042261711784582,
+   "scaled_eigenvalue_max": 30.891554245046574,
+   "condition_number": 1512.6148655087266,
+   "max_abs_correlation": 0.9764601444310242
+  },
+  "antiproton-to-proton-2021-review@xs-long-f80@scale0.5": {
+   "n": 58,
+   "trace": 8.216816600000001e-09,
+   "logdet": -1469.3184964806835,
+   "scaled_eigenvalue_min": 0.022130681155081097,
+   "scaled_eigenvalue_max": 20.039328536513686,
+   "condition_number": 905.4998531716117,
+   "max_abs_correlation": 0.9354488975181225
+  },
+  "antiproton-to-proton-2021-review@xs-long-f80@scale1": {
+   "n": 58,
+   "trace": 8.216816600000001e-09,
+   "logdet": -1485.144364513782,
+   "scaled_eigenvalue_min": 0.020097729727536744,
+   "scaled_eigenvalue_max": 28.601021493955905,
+   "condition_number": 1423.0971299593327,
+   "max_abs_correlation": 0.9678624686097448
+  },
+  "antiproton-to-proton-2021-review@xs-long-f80@scale2": {
+   "n": 58,
+   "trace": 8.216816600000001e-09,
+   "logdet": -1496.0678484056903,
+   "scaled_eigenvalue_min": 0.020004846550080894,
+   "scaled_eigenvalue_max": 34.45776838332219,
+   "condition_number": 1722.4710170637552,
+   "max_abs_correlation": 0.9768982422177881
+  },
+  "proton-flux-br-2025@xs-long-f80@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 143,
+     "width_sum": 4591.31375420041,
+     "correlation_sum": 67.92857641820213,
+     "correlation_min_eigenvalue": 0.11107743440888607,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "proton-flux-br-2025@xs-long-f80@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 143,
+     "width_sum": 4591.31375420041,
+     "correlation_sum": 89.62179867105986,
+     "correlation_min_eigenvalue": 0.005111893334081759,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "proton-flux-br-2025@xs-long-f80@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 143,
+     "width_sum": 4591.31375420041,
+     "correlation_sum": 101.76807324741802,
+     "correlation_min_eigenvalue": 1.5383761517515418e-06,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "electron-flux-br-2025@xs-long-f80@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 79.29561511016189,
+     "correlation_sum": 67.92857641820213,
+     "correlation_min_eigenvalue": 0.11107743440888607,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "electron-flux-br-2025@xs-long-f80@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 79.29561511016189,
+     "correlation_sum": 89.62179867105986,
+     "correlation_min_eigenvalue": 0.005111893334081759,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "electron-flux-br-2025@xs-long-f80@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 79.29561511016189,
+     "correlation_sum": 101.76807324741802,
+     "correlation_min_eigenvalue": 1.5383761517515418e-06,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "positron-flux-br-2025@xs-long-f80@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 9.20987074470153,
+     "correlation_sum": 67.92857641820213,
+     "correlation_min_eigenvalue": 0.11107743440888607,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "positron-flux-br-2025@xs-long-f80@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 9.20987074470153,
+     "correlation_sum": 89.62179867105986,
+     "correlation_min_eigenvalue": 0.005111893334081759,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "positron-flux-br-2025@xs-long-f80@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 144,
+     "width_sum": 9.20987074470153,
+     "correlation_sum": 101.76807324741802,
+     "correlation_min_eigenvalue": 1.5383761517515418e-06,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "antiproton-flux-br-2025@xs-long-f80@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 139,
+     "width_sum": 0.6469045173048772,
+     "correlation_sum": 67.92857641820213,
+     "correlation_min_eigenvalue": 0.11107743440888607,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "antiproton-flux-br-2025@xs-long-f80@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 139,
+     "width_sum": 0.6469045173048772,
+     "correlation_sum": 89.62179867105986,
+     "correlation_min_eigenvalue": 0.005111893334081759,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "antiproton-flux-br-2025@xs-long-f80@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 11,
+     "n_periods": 139,
+     "width_sum": 0.6469045173048772,
+     "correlation_sum": 101.76807324741802,
+     "correlation_min_eigenvalue": 1.5383761517515418e-06,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f80@scale0.5@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 821.0010068128081,
+     "correlation_min_eigenvalue": 3.43898826010916e-05,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f80@scale1@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 1141.4310292260695,
+     "correlation_min_eigenvalue": 2.7270797116033694e-15,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f80@scale2@nuisances": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 1322.1223075335001,
+     "correlation_min_eigenvalue": -3.87948371964452e-15,
+     "valid_correlation": true
+    }
+   ]
+  },
+  "boron-to-carbon-2016-v2@no-rigidity-scale@scale0.5": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -738.721540533254,
+   "scaled_eigenvalue_min": 0.02362098599762093,
+   "scaled_eigenvalue_max": 4.629896551288853,
+   "condition_number": 196.00775986892202,
+   "max_abs_correlation": 0.7392892897333775
+  },
+  "boron-to-carbon-2016-v2@no-rigidity-scale@scale1": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -768.2207950423051,
+   "scaled_eigenvalue_min": 0.013975663200441576,
+   "scaled_eigenvalue_max": 8.076396207625221,
+   "condition_number": 577.890014362255,
+   "max_abs_correlation": 0.9082022301026392
+  },
+  "boron-to-carbon-2016-v2@no-rigidity-scale@scale2": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -787.4015313478319,
+   "scaled_eigenvalue_min": 0.013652259487220675,
+   "scaled_eigenvalue_max": 13.580098881294356,
+   "condition_number": 994.7143836524741,
+   "max_abs_correlation": 0.9647335698762317
+  },
+  "boron-to-carbon-2021-review@no-rigidity-scale@scale0.5": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -740.7056068352728,
+   "scaled_eigenvalue_min": 0.017214222917594686,
+   "scaled_eigenvalue_max": 3.79866278279362,
+   "condition_number": 220.67001229030214,
+   "max_abs_correlation": 0.7653296114603301
+  },
+  "boron-to-carbon-2021-review@no-rigidity-scale@scale1": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -784.9938303743638,
+   "scaled_eigenvalue_min": 0.006743562948741783,
+   "scaled_eigenvalue_max": 7.220902059720612,
+   "condition_number": 1070.7844079764825,
+   "max_abs_correlation": 0.9168458479833553
+  },
+  "boron-to-carbon-2021-review@no-rigidity-scale@scale2": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -813.2701413528875,
+   "scaled_eigenvalue_min": 0.0061617394278770865,
+   "scaled_eigenvalue_max": 13.481303497951505,
+   "condition_number": 2187.9054860643855,
+   "max_abs_correlation": 0.9690985498082826
+  },
+  "carbon-flux-2023@no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1311.5422395485368,
+   "scaled_eigenvalue_min": 0.005235622842050352,
+   "scaled_eigenvalue_max": 4.3380683077783635,
+   "condition_number": 828.567763311138,
+   "max_abs_correlation": 0.8128037321830757
+  },
+  "carbon-flux-2023@no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1388.0432695297302,
+   "scaled_eigenvalue_min": 0.00231239310335945,
+   "scaled_eigenvalue_max": 8.141580421699938,
+   "condition_number": 3520.8461787365786,
+   "max_abs_correlation": 0.9418870246900143
+  },
+  "carbon-flux-2023@no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1435.5274970143848,
+   "scaled_eigenvalue_min": 0.0018235896392855414,
+   "scaled_eigenvalue_max": 14.96875867606694,
+   "condition_number": 8208.403005586008,
+   "max_abs_correlation": 0.9808434439386094
+  },
+  "helium-flux-2021-review@no-rigidity-scale@scale0.5": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -970.9666396997078,
+   "scaled_eigenvalue_min": 0.0030259803597575685,
+   "scaled_eigenvalue_max": 5.322871822040178,
+   "condition_number": 1759.056963101581,
+   "max_abs_correlation": 0.8367303783369762
+  },
+  "helium-flux-2021-review@no-rigidity-scale@scale1": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -1064.5656694496065,
+   "scaled_eigenvalue_min": 0.0009421610910096333,
+   "scaled_eigenvalue_max": 9.584808978353228,
+   "condition_number": 10173.216735242177,
+   "max_abs_correlation": 0.9506772693531628
+  },
+  "helium-flux-2021-review@no-rigidity-scale@scale2": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -1123.3337273795573,
+   "scaled_eigenvalue_min": 0.0005547274198668711,
+   "scaled_eigenvalue_max": 16.854793419344144,
+   "condition_number": 30383.91976980176,
+   "max_abs_correlation": 0.9849109498350253
+  },
+  "iron-flux-2021@no-rigidity-scale@scale0.5": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -950.6302692303797,
+   "scaled_eigenvalue_min": 0.021176686269633694,
+   "scaled_eigenvalue_max": 3.51483841325001,
+   "condition_number": 165.97679015956862,
+   "max_abs_correlation": 0.7624641481199422
+  },
+  "iron-flux-2021@no-rigidity-scale@scale1": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -984.345667900244,
+   "scaled_eigenvalue_min": 0.017130067145319054,
+   "scaled_eigenvalue_max": 6.657710819462547,
+   "condition_number": 388.656434501007,
+   "max_abs_correlation": 0.9156968509661648
+  },
+  "iron-flux-2021@no-rigidity-scale@scale2": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -1006.482279796614,
+   "scaled_eigenvalue_min": 0.016867031823328292,
+   "scaled_eigenvalue_max": 12.007059675091723,
+   "condition_number": 711.8655967960595,
+   "max_abs_correlation": 0.9653901394633967
+  },
+  "magnesium-flux-2023@no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -948.5406688359849,
+   "scaled_eigenvalue_min": 0.009267981286240975,
+   "scaled_eigenvalue_max": 3.4951783355681316,
+   "condition_number": 377.1240173690241,
+   "max_abs_correlation": 0.7894728971804682
+  },
+  "magnesium-flux-2023@no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -1002.5106866215904,
+   "scaled_eigenvalue_min": 0.006114059930264892,
+   "scaled_eigenvalue_max": 6.654728793257102,
+   "condition_number": 1088.4304159852725,
+   "max_abs_correlation": 0.9311075076418407
+  },
+  "magnesium-flux-2023@no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -1038.5445907943556,
+   "scaled_eigenvalue_min": 0.005968766406352905,
+   "scaled_eigenvalue_max": 12.21111635392071,
+   "condition_number": 2045.8358599732953,
+   "max_abs_correlation": 0.9759856830802321
+  },
+  "neon-flux-2023@no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -966.9824799280426,
+   "scaled_eigenvalue_min": 0.011397980628379809,
+   "scaled_eigenvalue_max": 3.4704574272803286,
+   "condition_number": 304.4800250527926,
+   "max_abs_correlation": 0.7843006653207221
+  },
+  "neon-flux-2023@no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -1016.9767992613681,
+   "scaled_eigenvalue_min": 0.008010044682937884,
+   "scaled_eigenvalue_max": 6.610510628159172,
+   "condition_number": 825.2776220137891,
+   "max_abs_correlation": 0.9300377161896326
+  },
+  "neon-flux-2023@no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -1050.0835300879196,
+   "scaled_eigenvalue_min": 0.0078069459587174405,
+   "scaled_eigenvalue_max": 12.147675249574725,
+   "condition_number": 1556.0086253716554,
+   "max_abs_correlation": 0.9737828889476802
+  },
+  "nitrogen-flux-2021-review@no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1450.3853365671173,
+   "scaled_eigenvalue_min": 0.009882348553223294,
+   "scaled_eigenvalue_max": 3.9592161291634973,
+   "condition_number": 400.6351433407125,
+   "max_abs_correlation": 0.792137704920011
+  },
+  "nitrogen-flux-2021-review@no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1504.9763332078207,
+   "scaled_eigenvalue_min": 0.006377108045660246,
+   "scaled_eigenvalue_max": 7.522175038979733,
+   "condition_number": 1179.558976438972,
+   "max_abs_correlation": 0.9290223262425784
+  },
+  "nitrogen-flux-2021-review@no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1539.1199755544053,
+   "scaled_eigenvalue_min": 0.005988162146682129,
+   "scaled_eigenvalue_max": 14.052151564656846,
+   "condition_number": 2346.655154026306,
+   "max_abs_correlation": 0.9756673053193003
+  },
+  "oxygen-flux-2023@no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1287.3045020975658,
+   "scaled_eigenvalue_min": 0.004243266927084418,
+   "scaled_eigenvalue_max": 4.125115592208139,
+   "condition_number": 972.1555733102414,
+   "max_abs_correlation": 0.8133234114515185
+  },
+  "oxygen-flux-2023@no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1370.3502380558978,
+   "scaled_eigenvalue_min": 0.0020166073388420236,
+   "scaled_eigenvalue_max": 7.862450373196449,
+   "condition_number": 3898.8504215754892,
+   "max_abs_correlation": 0.9433634382270222
+  },
+  "oxygen-flux-2023@no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1421.9921092233265,
+   "scaled_eigenvalue_min": 0.0016242698402187748,
+   "scaled_eigenvalue_max": 14.69406187470113,
+   "condition_number": 9046.564499850574,
+   "max_abs_correlation": 0.9816667791549343
+  },
+  "proton-flux-2021-review@no-rigidity-scale@scale0.5": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -773.5500759800104,
+   "scaled_eigenvalue_min": 0.001133742943031616,
+   "scaled_eigenvalue_max": 10.588702383318237,
+   "condition_number": 9339.597170946145,
+   "max_abs_correlation": 0.9156243046619505
+  },
+  "proton-flux-2021-review@no-rigidity-scale@scale1": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -909.4794183934666,
+   "scaled_eigenvalue_min": 2.3512263297524843e-05,
+   "scaled_eigenvalue_max": 17.894444359165053,
+   "condition_number": 761068.5595311795,
+   "max_abs_correlation": 0.9716184979455511
+  },
+  "proton-flux-2021-review@no-rigidity-scale@scale2": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -1012.4258341909423,
+   "scaled_eigenvalue_min": 2.0845240174230314e-07,
+   "scaled_eigenvalue_max": 27.275743916704176,
+   "condition_number": 130848787.00713411,
+   "max_abs_correlation": 0.9909775066954253
+  },
+  "silicon-flux-2026@no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -966.8745910593185,
+   "scaled_eigenvalue_min": 0.008096537768561228,
+   "scaled_eigenvalue_max": 3.5102975347299465,
+   "condition_number": 433.55538318618056,
+   "max_abs_correlation": 0.7917248704185361
+  },
+  "silicon-flux-2026@no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -1023.6283127746005,
+   "scaled_eigenvalue_min": 0.0051502873098273295,
+   "scaled_eigenvalue_max": 6.695928584988563,
+   "condition_number": 1300.1077769412932,
+   "max_abs_correlation": 0.9342203155514938
+  },
+  "silicon-flux-2026@no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -1061.09869133497,
+   "scaled_eigenvalue_min": 0.005092602892845241,
+   "scaled_eigenvalue_max": 12.264705439180698,
+   "condition_number": 2408.337287875277,
+   "max_abs_correlation": 0.9769515684065856
+  },
+  "boron-to-carbon-2016-v2@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -752.0000361281997,
+   "scaled_eigenvalue_min": 0.019902761772244242,
+   "scaled_eigenvalue_max": 13.206513096848438,
+   "condition_number": 663.5517848214322,
+   "max_abs_correlation": 0.8519706417135469
+  },
+  "boron-to-carbon-2016-v2@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -776.1342275349886,
+   "scaled_eigenvalue_min": 0.013927059151983506,
+   "scaled_eigenvalue_max": 19.410800357325634,
+   "condition_number": 1393.7472473907837,
+   "max_abs_correlation": 0.9447322111817964
+  },
+  "boron-to-carbon-2016-v2@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -791.933479115009,
+   "scaled_eigenvalue_min": 0.01363908279554834,
+   "scaled_eigenvalue_max": 24.90346545653347,
+   "condition_number": 1825.8900418627647,
+   "max_abs_correlation": 0.9751791677587736
+  },
+  "boron-to-carbon-2021-review@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -759.0285728635856,
+   "scaled_eigenvalue_min": 0.014239671803044461,
+   "scaled_eigenvalue_max": 15.221738004760645,
+   "condition_number": 1068.9669126718368,
+   "max_abs_correlation": 0.8683463887316574
+  },
+  "boron-to-carbon-2021-review@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -795.7580912638423,
+   "scaled_eigenvalue_min": 0.006605930540014448,
+   "scaled_eigenvalue_max": 23.11273683776044,
+   "condition_number": 3498.785931483604,
+   "max_abs_correlation": 0.9494712323672989
+  },
+  "boron-to-carbon-2021-review@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -819.3151002400915,
+   "scaled_eigenvalue_min": 0.006145847456195846,
+   "scaled_eigenvalue_max": 30.17369425807665,
+   "condition_number": 4909.606766705132,
+   "max_abs_correlation": 0.9806774954716282
+  },
+  "carbon-flux-2023@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1337.12084640578,
+   "scaled_eigenvalue_min": 0.004533637215918295,
+   "scaled_eigenvalue_max": 16.779694718734294,
+   "condition_number": 3701.155147531041,
+   "max_abs_correlation": 0.8987157037608119
+  },
+  "carbon-flux-2023@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1402.8737926723118,
+   "scaled_eigenvalue_min": 0.0022551592631438718,
+   "scaled_eigenvalue_max": 26.04244993613913,
+   "condition_number": 11547.942693782912,
+   "max_abs_correlation": 0.967461052724828
+  },
+  "carbon-flux-2023@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1443.6761405797924,
+   "scaled_eigenvalue_min": 0.0017968682926143896,
+   "scaled_eigenvalue_max": 34.573818647436376,
+   "condition_number": 19241.15350554297,
+   "max_abs_correlation": 0.9882874396923541
+  },
+  "helium-flux-2021-review@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -999.9569681284944,
+   "scaled_eigenvalue_min": 0.002373633019366027,
+   "scaled_eigenvalue_max": 17.043730156730128,
+   "condition_number": 7180.440286124067,
+   "max_abs_correlation": 0.9119299607590251
+  },
+  "helium-flux-2021-review@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -1081.6079414161404,
+   "scaled_eigenvalue_min": 0.0009134805820348584,
+   "scaled_eigenvalue_max": 26.89452155170983,
+   "condition_number": 29441.80979939378,
+   "max_abs_correlation": 0.9733111334603012
+  },
+  "helium-flux-2021-review@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -1132.7712015931054,
+   "scaled_eigenvalue_min": 0.0005352702838211794,
+   "scaled_eigenvalue_max": 36.44413907175656,
+   "condition_number": 68085.48909457422,
+   "max_abs_correlation": 0.9913779127703143
+  },
+  "iron-flux-2021@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -965.7091625243391,
+   "scaled_eigenvalue_min": 0.019600001544672684,
+   "scaled_eigenvalue_max": 12.728678607480601,
+   "condition_number": 649.42232675182,
+   "max_abs_correlation": 0.8656880296567441
+  },
+  "iron-flux-2021@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -993.4150897609861,
+   "scaled_eigenvalue_min": 0.017111417973158485,
+   "scaled_eigenvalue_max": 18.20985772836969,
+   "condition_number": 1064.193379936967,
+   "max_abs_correlation": 0.9486321187146124
+  },
+  "iron-flux-2021@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -1011.5907652046575,
+   "scaled_eigenvalue_min": 0.01684835788289277,
+   "scaled_eigenvalue_max": 23.17424397941723,
+   "condition_number": 1375.4600976839138,
+   "max_abs_correlation": 0.9740980317188224
+  },
+  "magnesium-flux-2023@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -968.5013819717444,
+   "scaled_eigenvalue_min": 0.0080112751687323,
+   "scaled_eigenvalue_max": 13.395868121138092,
+   "condition_number": 1672.1268261289601,
+   "max_abs_correlation": 0.8855192601939674
+  },
+  "magnesium-flux-2023@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -1015.0034619081814,
+   "scaled_eigenvalue_min": 0.006104957927923887,
+   "scaled_eigenvalue_max": 19.79349493513181,
+   "condition_number": 3242.200055891783,
+   "max_abs_correlation": 0.9593350098431613
+  },
+  "magnesium-flux-2023@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -1045.5663072543805,
+   "scaled_eigenvalue_min": 0.005961741499455878,
+   "scaled_eigenvalue_max": 25.746653093853556,
+   "condition_number": 4318.6463378533645,
+   "max_abs_correlation": 0.984889287872486
+  },
+  "neon-flux-2023@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -986.2373143107698,
+   "scaled_eigenvalue_min": 0.010118164264114545,
+   "scaled_eigenvalue_max": 13.333493915668834,
+   "condition_number": 1317.7779652142924,
+   "max_abs_correlation": 0.8802552699665609
+  },
+  "neon-flux-2023@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -1028.8828892107633,
+   "scaled_eigenvalue_min": 0.007994742724952437,
+   "scaled_eigenvalue_max": 19.63930815804198,
+   "condition_number": 2456.527850076479,
+   "max_abs_correlation": 0.9590346153796661
+  },
+  "neon-flux-2023@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -1056.7401671682564,
+   "scaled_eigenvalue_min": 0.007796102701672333,
+   "scaled_eigenvalue_max": 25.49798413853991,
+   "condition_number": 3270.606495867527,
+   "max_abs_correlation": 0.9827293682190522
+  },
+  "nitrogen-flux-2021-review@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1471.3278784509982,
+   "scaled_eigenvalue_min": 0.008533975010201896,
+   "scaled_eigenvalue_max": 16.04853316882555,
+   "condition_number": 1880.546070224065,
+   "max_abs_correlation": 0.8825525608290729
+  },
+  "nitrogen-flux-2021-review@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1517.0464379469884,
+   "scaled_eigenvalue_min": 0.006344275781038511,
+   "scaled_eigenvalue_max": 24.534190650583145,
+   "condition_number": 3867.1381095868883,
+   "max_abs_correlation": 0.9587014911018106
+  },
+  "nitrogen-flux-2021-review@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1545.8221362051413,
+   "scaled_eigenvalue_min": 0.005963476202475823,
+   "scaled_eigenvalue_max": 32.16543637236959,
+   "condition_number": 5393.739369499898,
+   "max_abs_correlation": 0.9843852767154688
+  },
+  "oxygen-flux-2023@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1314.2061862646872,
+   "scaled_eigenvalue_min": 0.0036951093802002157,
+   "scaled_eigenvalue_max": 16.924009034922204,
+   "condition_number": 4580.110436136858,
+   "max_abs_correlation": 0.9003755387230512
+  },
+  "oxygen-flux-2023@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1386.0209581833578,
+   "scaled_eigenvalue_min": 0.001959114878597374,
+   "scaled_eigenvalue_max": 26.335115036665727,
+   "condition_number": 13442.353648766282,
+   "max_abs_correlation": 0.9680840595518733
+  },
+  "oxygen-flux-2023@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1430.6312009660026,
+   "scaled_eigenvalue_min": 0.0016119139976054683,
+   "scaled_eigenvalue_max": 34.99425716760444,
+   "condition_number": 21709.754502776905,
+   "max_abs_correlation": 0.9891321277098537
+  },
+  "proton-flux-2021-review@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -806.8499760261885,
+   "scaled_eigenvalue_min": 0.0007763673516592435,
+   "scaled_eigenvalue_max": 17.207496281940283,
+   "condition_number": 22164.116310615867,
+   "max_abs_correlation": 0.9504470006783551
+  },
+  "proton-flux-2021-review@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -930.0344232035458,
+   "scaled_eigenvalue_min": 1.9432974033144146e-05,
+   "scaled_eigenvalue_max": 28.247200805702686,
+   "condition_number": 1453570.6556045064,
+   "max_abs_correlation": 0.9839086528474791
+  },
+  "proton-flux-2021-review@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -1024.368216446428,
+   "scaled_eigenvalue_min": 1.5008835918273719e-07,
+   "scaled_eigenvalue_max": 40.01347356443147,
+   "condition_number": 266599447.0344888,
+   "max_abs_correlation": 0.9947315640430311
+  },
+  "silicon-flux-2026@xs-long-f50-no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -987.2340911024826,
+   "scaled_eigenvalue_min": 0.006990036828177761,
+   "scaled_eigenvalue_max": 13.378656137979029,
+   "condition_number": 1913.9607511147722,
+   "max_abs_correlation": 0.8883382760047759
+  },
+  "silicon-flux-2026@xs-long-f50-no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -1036.341244956347,
+   "scaled_eigenvalue_min": 0.005143980025351528,
+   "scaled_eigenvalue_max": 19.759978922341993,
+   "condition_number": 3841.379403682976,
+   "max_abs_correlation": 0.9623385538315807
+  },
+  "silicon-flux-2026@xs-long-f50-no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -1068.1759441237293,
+   "scaled_eigenvalue_min": 0.005090811161681273,
+   "scaled_eigenvalue_max": 25.71486232342057,
+   "condition_number": 5051.230836644915,
+   "max_abs_correlation": 0.9855890196465663
+  },
+  "boron-to-carbon-2016-v2@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -767.7080871910654,
+   "scaled_eigenvalue_min": 0.01705256478608118,
+   "scaled_eigenvalue_max": 18.630746570322152,
+   "condition_number": 1092.5480597223202,
+   "max_abs_correlation": 0.9257347727969272
+  },
+  "boron-to-carbon-2016-v2@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -785.5539700613527,
+   "scaled_eigenvalue_min": 0.013874422716564772,
+   "scaled_eigenvalue_max": 26.47384316273808,
+   "condition_number": 1908.1041210551248,
+   "max_abs_correlation": 0.9687589149683982
+  },
+  "boron-to-carbon-2016-v2@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 67,
+   "trace": 0.0027915199999999996,
+   "logdet": -797.3842889531259,
+   "scaled_eigenvalue_min": 0.013624111865759967,
+   "scaled_eigenvalue_max": 31.94423065094102,
+   "condition_number": 2344.6835262137756,
+   "max_abs_correlation": 0.9814465264882987
+  },
+  "boron-to-carbon-2021-review@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -781.6752947733908,
+   "scaled_eigenvalue_min": 0.011345466392339546,
+   "scaled_eigenvalue_max": 22.181612423461022,
+   "condition_number": 1955.108027858426,
+   "max_abs_correlation": 0.9326052642776161
+  },
+  "boron-to-carbon-2021-review@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -809.0645648731211,
+   "scaled_eigenvalue_min": 0.006463148612809916,
+   "scaled_eigenvalue_max": 32.85082558112562,
+   "condition_number": 5082.789759160963,
+   "max_abs_correlation": 0.9734544507138616
+  },
+  "boron-to-carbon-2021-review@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 67,
+   "trace": 0.0029043999999999997,
+   "logdet": -826.844492589737,
+   "scaled_eigenvalue_min": 0.006121819682369249,
+   "scaled_eigenvalue_max": 40.57871964977419,
+   "condition_number": 6628.538858575059,
+   "max_abs_correlation": 0.9881909136214533
+  },
+  "carbon-flux-2023@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1369.7382460839074,
+   "scaled_eigenvalue_min": 0.003649968029915763,
+   "scaled_eigenvalue_max": 24.448530522494124,
+   "condition_number": 6698.28621021055,
+   "max_abs_correlation": 0.9533343206607826
+  },
+  "carbon-flux-2023@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1421.5779096898054,
+   "scaled_eigenvalue_min": 0.002164717846896732,
+   "scaled_eigenvalue_max": 37.09705900623071,
+   "condition_number": 17137.13362663491,
+   "max_abs_correlation": 0.9836250113430204
+  },
+  "carbon-flux-2023@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.009787172611178719,
+   "logdet": -1453.933576421185,
+   "scaled_eigenvalue_min": 0.0017614449252650035,
+   "scaled_eigenvalue_max": 46.79393554107994,
+   "condition_number": 26565.653498385676,
+   "max_abs_correlation": 0.9933528099961706
+  },
+  "helium-flux-2021-review@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -1037.086882472981,
+   "scaled_eigenvalue_min": 0.0018444629198625545,
+   "scaled_eigenvalue_max": 24.37877680928811,
+   "condition_number": 13217.276718745186,
+   "max_abs_correlation": 0.9604060704198885
+  },
+  "helium-flux-2021-review@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -1103.1880645408883,
+   "scaled_eigenvalue_min": 0.0008815946951720076,
+   "scaled_eigenvalue_max": 37.66497657060096,
+   "condition_number": 42723.687854374126,
+   "max_abs_correlation": 0.9868914519245842
+  },
+  "helium-flux-2021-review@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 68,
+   "trace": 5.98292519167861,
+   "logdet": -1144.7810146004595,
+   "scaled_eigenvalue_min": 0.0004991656334635932,
+   "scaled_eigenvalue_max": 48.614722976792365,
+   "condition_number": 97391.96715019464,
+   "max_abs_correlation": 0.9957331476546717
+  },
+  "iron-flux-2021@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -984.4598936021799,
+   "scaled_eigenvalue_min": 0.01849841231278684,
+   "scaled_eigenvalue_max": 18.392642071391204,
+   "condition_number": 994.2821989472835,
+   "max_abs_correlation": 0.9318201121707859
+  },
+  "iron-flux-2021@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -1004.604049689668,
+   "scaled_eigenvalue_min": 0.017084075682548317,
+   "scaled_eigenvalue_max": 25.57301821243537,
+   "condition_number": 1496.8921168242457,
+   "max_abs_correlation": 0.9686806403241864
+  },
+  "iron-flux-2021@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 46,
+   "trace": 9.971467292657243e-05,
+   "logdet": -1017.9344826078777,
+   "scaled_eigenvalue_min": 0.016825044341768704,
+   "scaled_eigenvalue_max": 30.662514298889466,
+   "condition_number": 1822.4328968197015,
+   "max_abs_correlation": 0.9793227670720779
+  },
+  "magnesium-flux-2023@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -994.8272738745071,
+   "scaled_eigenvalue_min": 0.007080841363983065,
+   "scaled_eigenvalue_max": 19.502225729750332,
+   "condition_number": 2754.224353753927,
+   "max_abs_correlation": 0.9441372981537769
+  },
+  "magnesium-flux-2023@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -1030.907031116395,
+   "scaled_eigenvalue_min": 0.006084792682617848,
+   "scaled_eigenvalue_max": 28.124661489875628,
+   "condition_number": 4622.123210576768,
+   "max_abs_correlation": 0.9793746350693052
+  },
+  "magnesium-flux-2023@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0007263795257029178,
+   "logdet": -1054.4896617594397,
+   "scaled_eigenvalue_min": 0.005952749869074816,
+   "scaled_eigenvalue_max": 34.68438090678834,
+   "condition_number": 5826.614870377383,
+   "max_abs_correlation": 0.9902314507478384
+  },
+  "neon-flux-2023@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -1011.3299317538247,
+   "scaled_eigenvalue_min": 0.009126967436006538,
+   "scaled_eigenvalue_max": 19.414725965647914,
+   "condition_number": 2127.1825611051745,
+   "max_abs_correlation": 0.9438204164038932
+  },
+  "neon-flux-2023@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -1043.9155221697008,
+   "scaled_eigenvalue_min": 0.007975322009454678,
+   "scaled_eigenvalue_max": 27.89304654460505,
+   "condition_number": 3497.4194786791145,
+   "max_abs_correlation": 0.9771741291785444
+  },
+  "neon-flux-2023@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0004778231176981502,
+   "logdet": -1065.1531153301994,
+   "scaled_eigenvalue_min": 0.007780714796740926,
+   "scaled_eigenvalue_max": 34.30728171802695,
+   "condition_number": 4409.2712063417475,
+   "max_abs_correlation": 0.9882053326240505
+  },
+  "nitrogen-flux-2021-review@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1497.4988128025034,
+   "scaled_eigenvalue_min": 0.007573562755719126,
+   "scaled_eigenvalue_max": 23.44134475881753,
+   "condition_number": 3095.154224623801,
+   "max_abs_correlation": 0.9427320240565036
+  },
+  "nitrogen-flux-2021-review@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1532.1202540805502,
+   "scaled_eigenvalue_min": 0.006294552940281186,
+   "scaled_eigenvalue_max": 34.98741619793292,
+   "condition_number": 5558.363958468826,
+   "max_abs_correlation": 0.978979913659506
+  },
+  "nitrogen-flux-2021-review@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.0010213067476102097,
+   "logdet": -1554.2244378096093,
+   "scaled_eigenvalue_min": 0.0059240905143638665,
+   "scaled_eigenvalue_max": 43.4788178200387,
+   "condition_number": 7339.323684305234,
+   "max_abs_correlation": 0.9896885446038179
+  },
+  "oxygen-flux-2023@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1349.0506476768333,
+   "scaled_eigenvalue_min": 0.003055499001817853,
+   "scaled_eigenvalue_max": 24.770614323578616,
+   "condition_number": 8106.8965523606685,
+   "max_abs_correlation": 0.9545796369880124
+  },
+  "oxygen-flux-2023@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1406.0416954619002,
+   "scaled_eigenvalue_min": 0.0018825143295459728,
+   "scaled_eigenvalue_max": 37.72881018545654,
+   "condition_number": 20041.71208330511,
+   "max_abs_correlation": 0.9844599829114106
+  },
+  "oxygen-flux-2023@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 66,
+   "trace": 0.011437224696319753,
+   "logdet": -1441.6362291407495,
+   "scaled_eigenvalue_min": 0.0015908662837756395,
+   "scaled_eigenvalue_max": 47.701251597184324,
+   "condition_number": 29984.45066292677,
+   "max_abs_correlation": 0.9939507282049663
+  },
+  "proton-flux-2021-review@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -849.053447661057,
+   "scaled_eigenvalue_min": 0.0004975903381996241,
+   "scaled_eigenvalue_max": 22.353985955175855,
+   "condition_number": 44924.47750504321,
+   "max_abs_correlation": 0.9742501274175798
+  },
+  "proton-flux-2021-review@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -956.2387154738329,
+   "scaled_eigenvalue_min": 1.4366635658177224e-05,
+   "scaled_eigenvalue_max": 35.821009044448125,
+   "condition_number": 2493347.078378748,
+   "max_abs_correlation": 0.9914767702205234
+  },
+  "proton-flux-2021-review@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 72,
+   "trace": 587.4005308769997,
+   "logdet": -1039.882562923577,
+   "scaled_eigenvalue_min": 9.184635266911494e-08,
+   "scaled_eigenvalue_max": 48.601226450956716,
+   "condition_number": 529157936.47296125,
+   "max_abs_correlation": 0.9974217821324415
+  },
+  "silicon-flux-2026@xs-long-f80-no-rigidity-scale@scale0.5": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -1014.2093440572756,
+   "scaled_eigenvalue_min": 0.006098095690520832,
+   "scaled_eigenvalue_max": 19.45769328797311,
+   "condition_number": 3190.7818892083096,
+   "max_abs_correlation": 0.9471078636612128
+  },
+  "silicon-flux-2026@xs-long-f80-no-rigidity-scale@scale1": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -1052.5531323087605,
+   "scaled_eigenvalue_min": 0.005135928456118866,
+   "scaled_eigenvalue_max": 28.049846652139834,
+   "condition_number": 5461.494818667436,
+   "max_abs_correlation": 0.9800796086263697
+  },
+  "silicon-flux-2026@xs-long-f80-no-rigidity-scale@scale2": {
+   "n": 48,
+   "trace": 0.0004460767387493113,
+   "logdet": -1077.2145407483256,
+   "scaled_eigenvalue_min": 0.005088522222829169,
+   "scaled_eigenvalue_max": 34.61237565953452,
+   "condition_number": 6802.048638846344,
+   "max_abs_correlation": 0.9910366309548518
   }
  }
 }
