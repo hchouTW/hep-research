@@ -664,22 +664,39 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "aaf4e7cc992436942"
+    "worker": "aaf4e7cc992436942",
+    "approvers": {
+     "P1-r1-p1-conformance-pilot-edr2": {
+      "label": "APPR-P1-r1-p1-conformance-pilot-edr2",
+      "agent_id": "aed1687ebeec57c76",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "P1-r1-p1-live-pbar-pilot-edr2": {
+      "label": "APPR-P1-r1-p1-live-pbar-pilot-edr2",
+      "agent_id": "a94d2da57ee07f961",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     }
+    }
    },
    "branch": "worktree-crflux-p1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-23 WAITING_JOBS: usine 0.5.0 (pbar, pbar/p); 2 pilots to parallel approvers; P1-1 blocked on the second benchmarked set (escalation 24)"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 250
+   "throttle_share": 250,
+   "head": "5db3cb7e8",
+   "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
    "state": "skipped",
