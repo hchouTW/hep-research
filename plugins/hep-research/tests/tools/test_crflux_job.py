@@ -248,8 +248,9 @@ class BuildTests(unittest.TestCase):
         shim = self.s.root / "shim"
         shim.write_text(crflux_job.root_config_shim(str(real)))
         shim.chmod(0o755)
-        self.assertEqual(subprocess.run([str(shim), "--version"], capture_output=True, text=True).stdout, "6.40/02\n")
-        self.assertEqual(subprocess.run([str(shim), "--libs", "--version"], capture_output=True, text=True).stdout,
+        self.assertEqual(subprocess.run([str(shim), "--version"], capture_output=True, text=True, timeout=60).stdout, "6.40/02\n")
+        self.assertEqual(subprocess.run([str(shim), "--libs", "--version"], capture_output=True, text=True,
+                                        timeout=60).stdout,
                          "args:--libs --version\n")
 
 

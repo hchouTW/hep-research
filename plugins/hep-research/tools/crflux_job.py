@@ -122,6 +122,7 @@ BUILD_PRODUCTS = {
 CLONE_HOSTS = (("gitlab.com", 443), ("github.com", 443))
 BASE_PATH = "/usr/bin:/bin"
 WORK_WORD = "CRFLUX_WORK"
+TOOL_TIMEOUT_S = 48 * 3600  # the D16 per-job maximum: the scheduler stops the job by then anyway
 
 
 class SiteError(ValueError):
@@ -920,7 +921,8 @@ def mode_tool(args, site: dict) -> dict:
     work.mkdir()
     words = [str(work) if w == WORK_WORD else w for w in args.words]
     t0 = time.time()
-    proc = subprocess.run([sys.executable, str(real), *words], cwd=work, env=env, capture_output=True, text=True)
+    proc = subprocess.run([sys.executable, str(real), *words], cwd=work, env=env, capture_output=True, text=True,
+                          timeout=TOOL_TIMEOUT_S)
     (logs / "stdout.log").write_text(proc.stdout, encoding="utf-8")
     (logs / "stderr.log").write_text(proc.stderr, encoding="utf-8")
     try:
