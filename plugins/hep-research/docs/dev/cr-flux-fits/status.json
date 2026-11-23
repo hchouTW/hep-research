@@ -801,7 +801,12 @@
       "label": "APPR-E1-r1-e1-toys-check",
       "agent_id": "a153120705c08eeb8",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7916420",
+       "submitted_at": "2026-11-23T11:24:57Z"
+      }
      }
     }
    },
