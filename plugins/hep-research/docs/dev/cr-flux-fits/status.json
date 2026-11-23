@@ -8,11 +8,18 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 109,
+  "jobs_submitted": 609,
   "core_hours": 2.31,
-  "reservations": [],
+  "reservations": [
+   {
+    "request": "E1-r2-e1-toys-full",
+    "slurm": "7916744",
+    "max_jobs": 998,
+    "max_core_hours": 333
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
-  "source": "sacct since 2026-11-22T18:00Z, job names hepr-* with WorkDir under cr-flux-fits (other sessions also use hepr-* names), read 2026-11-23T06:12Z"
+  "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499"
  },
  "work_packages": {
   "P0": {
