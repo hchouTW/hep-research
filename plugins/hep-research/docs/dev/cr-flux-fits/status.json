@@ -5,10 +5,10 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 0,
+   "F1C+F1Cb": 28,
    "P2+R2": 0
   },
-  "jobs_submitted": 49,
+  "jobs_submitted": 52,
   "core_hours": 0.59,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -377,10 +377,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {
     "worker": "a8ae88f43dfab6ce8",
     "approvers": {
@@ -393,7 +393,8 @@
        "submission_id": "s001",
        "slurm_job": "7887982",
        "submitted_at": "2026-11-23T04:35:52Z"
-      }
+      },
+      "outcome": "complete: 26/26 ok, 175 s, prefix unchanged"
      },
      "F1C-r1-conformance-0.4.0-pilot": {
       "label": "APPR-F1C-r1-conformance-0.4.0-pilot",
@@ -404,16 +405,18 @@
        "submission_id": "s001",
        "slurm_job": "7887807",
        "submitted_at": "2026-11-23T04:33:07Z"
-      }
+      },
+      "outcome": "complete: conformance passed, 35 s"
      }
     }
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 0,
+   "runs_used": 28,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers"
+    "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
+    "2026-11-23 both pilots complete; F1C resumed (28 of 2600 runs used)"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
