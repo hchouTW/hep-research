@@ -121,7 +121,7 @@ class PeriodGrammar(unittest.TestCase):
         for old, renamed in LABELS["renamed_in_g3"].items():
             with self.subTest(old=old):
                 self.assertIsNotNone(periods.period_label_problem(periods.modulation_period(old)))
-                self.assertIsNone(periods.period_label_problem(periods.modulation_period(new)))
+                self.assertIsNone(periods.period_label_problem(periods.modulation_period(renamed)))
 
     def test_charge_sign(self):
         self.assertIsNone(periods.check_charge_sign("pos", "flux"))
