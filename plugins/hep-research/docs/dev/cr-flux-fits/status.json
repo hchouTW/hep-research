@@ -518,9 +518,9 @@
    ]
   },
   "H2": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 1,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 0,
    "agents": {
     "worker": "a54be746ed00f0441",
@@ -531,7 +531,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 returned to pending (H1 reopened)",
-    "2026-11-23 worker DONE (H2-1..3 pass; 138 members); verifier dispatched (worktree crflux-h2-verify)"
+    "2026-11-23 worker DONE (H2-1..3 pass; 138 members); verifier dispatched (worktree crflux-h2-verify)",
+    "2026-11-23 verifier REWORK: (1) P22 absorption-cross-section components given short lengths without a declared departure; (2) no committed --exclude rigidity_scale members for N2. Worker resumed, rework round 1"
    ],
    "base": "cf3f35d71",
    "dispatched_at": "2026-11-22T23:57Z",
