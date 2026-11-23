@@ -259,7 +259,12 @@
       "label": "APPR-ENV-r8-usine-rerun-5-edr2b",
       "agent_id": "a5b87093f785d2900",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868780",
+       "submitted_at": "2026-11-23T00:26:11Z"
+      }
      },
      "ENV-r8-live-usine-5-edr2b": {
       "label": "APPR-ENV-r8-live-usine-5-edr2b",
