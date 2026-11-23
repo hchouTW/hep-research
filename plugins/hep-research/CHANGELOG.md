@@ -39,6 +39,29 @@ Software checks establish contract consistency only, not physical validity.
   checks each status statement, the tested commits, the provider ids and the modulation declarations. r3
   (`docs/dev/cr-propagation/cr-propagation-plan.md` and `.zh.md`) carries the five amendments of the cr-flux-fits plan's
   Appendix A and an r4 Version-history row. VALIDATION.md CRFLUX-G2.
+- crflux h2: model-supplied covariances (plan r15 §H2, P22, P23). `build_covariance.py` gains the `log10-gauss`
+  kernel (Derome et al. 2019, A&A 627, A158, Eq. 15: Gaussian in log10 of the bin centre, length in decades; 0 and
+  "inf" give the uncorrelated and fully correlated limits) and four subcommands: `dataset` (C of a time-integrated
+  dataset record from its per-source columns), `series` (C_stat + C_tdep(tau) over (period, bin) pairs of a
+  per-rotation record; time-independent parts are returned as nuisances and never enter C; `--derive-time-independent`
+  derives them from the tabulated total by the source's quadrature rule; an unstated time class is refused), `set`
+  (build, validate with `validate_covariance.py` defaults plus Cholesky, and fingerprint every member of a manifest)
+  and `import-matrix`. New committed covariance set `skills/hep-statistics/assets/crflux-covariance/` (frozen before
+  any fit, R9): `lengths.json` (one length per source, each with its basis; Derome 2019 uses per-source lengths, so
+  the set does), `manifest.json` (25 time-integrated tables x scale factors 0.5, 1, 2; the p, e-, e+, pbar and He
+  per-rotation series x the same factors x tau_corr_days 0, 27, 135, 675; 138 members), three third-party
+  matrices from the arXiv:2005.04237 ancillary files (B/C 2016, pbar 2016, pbar/p 2016; labelled `third-party`, for
+  R2 and as alternatives) and `fingerprints.json`. Every member passes the validator with no warning and a Cholesky
+  factorization (VALIDATION.md CRFLUX-H2). New subsection in `time-series-inference.md`.
+  Rework round 1 adds 225 members, before any fit, with every base member unchanged: lengths variants `xs-long-f50`
+  and `xs-long-f80` (P22: the acceptance, antiproton total systematic and per-rotation time-independent parts get a
+  long-range share at l = 1.0, which is half or 0.8 of their variance, as Derome's split); `no-rigidity-scale`
+  members of the nuclear tables for fits with a rigidity_scale nuisance (N2), with a double-counting warning; split
+  lengths, manifest variants, `series-nuisances` members and `set --add-fingerprints` in `build_covariance.py`.
+  Rework round 2: every time-independent nuisance prior is judged by H2-1 like C (validator defaults, no warning,
+  Cholesky). The helium priors at scale 1 and 2 fail in full form and are superseded, with their fingerprint entries
+  kept and marked, by six `@nuisances-eigenmodes` members built with the committed truncation (modes with eigenvalue
+  >= 1e-6 x the largest; `series --nuisance-basis eigenmodes`).
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the

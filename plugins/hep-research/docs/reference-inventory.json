@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 14,
-   "bytes": 209623,
+   "bytes": 212209,
    "uncited": 0
   },
   "hep-theory": {
@@ -4886,8 +4886,8 @@
   {
    "path": "skills/hep-statistics/references/time-series-inference.md",
    "owner": "hep-statistics",
-   "bytes": 20878,
-   "lines": 252,
+   "bytes": 23464,
+   "lines": 283,
    "linked_from_skill_md": true,
    "cited_by": [
     "examples/multi-era-fit/run.py",
@@ -5053,7 +5053,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "71e2cdaa6 2026-11-22"
+   "last_commit": "df99ce1a4 2026-11-22"
   },
   {
    "path": "skills/hep-theory/references/dark-matter-phenomenology.md",
