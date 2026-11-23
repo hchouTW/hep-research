@@ -43,7 +43,9 @@ and the live-test switches, and runs what its words name:
       validates the site file and the recorded hashes; runs nothing
 
 Merge rules for the usine-rerun and live-test results: max_rel_diff=max records=concat status=first (counts add);
-for provider-batch: records=concat status=first (counts, usine_runs and cache_hits add).
+for provider-batch: records=concat statuses=concat status=first (counts, usine_runs and cache_hits add). status=first
+is only the first chunk's status, kept for the runner's log: a campaign is judged by its counts (n_failed, n_passed)
+and, for provider-batch, by statuses, the list of every chunk's status (escalation 15), never by the merged status.
 Every mode but check-site and --list writes one JSON result to OUT (the core/partition runner's {out}); logs go to
 a folder `crflux-<time>-<pid>` in the chunk's output folder (the grandparent of OUT), never into the repository, and
 every mode that runs anything sets TMPDIR to its private subfolder `scratch`, so a test's or tool's
@@ -1061,7 +1063,7 @@ def mergeable_batch(detail: dict) -> dict:
     keys = ("n_items", "n_ok", "n_failed", "usine_runs", "cache_hits")
     return {**{k: int(detail.get(k) or 0) for k in keys}, "n_chunks": 1,
             "n_prefix_unchanged": int(detail.get("usine_home", {}).get("prefix_unchanged", True)),
-            "records": [detail], "status": detail.get("status")}
+            "records": [detail], "status": detail.get("status"), "statuses": [detail.get("status")]}
 
 
 def mergeable(detail: dict) -> dict:
