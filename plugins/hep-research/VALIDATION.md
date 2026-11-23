@@ -10355,3 +10355,59 @@ WP G3 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 **Environment (ALL-1).** Login node of the D2 cluster (env-slurm, NSTCCore), Python 3.13 (the campaign interpreter), `TMPDIR` private. `git rev-parse --show-toplevel` = `.claude/worktrees/crflux-g3`; branch `worktree-crflux-g3` (`git branch --show-current`); `git status` clean at start; base = integration HEAD befc792a6 (D9 base exception: branched from the integration HEAD, not `main`); prerequisite merges P0 956779871 and ENV befc792a6 are ancestors of HEAD (`git merge-base --is-ancestor` exit 0). Line numbers cited by the card rechecked on this base: `contracts/validate.py` lines 1741-1743 still hold the note that declarations carry no `contract_version` (`CONFORMANCE_VERSION_FROM`).
 
 **Run budget (D7, recorded before any external-code campaign).** Derived external-code run count: 64 USINE runs at most, against the 1000-run ceiling. Kind `conformance` (the modulation conformance gate rerun at the new USINE provider version, `tools/provider_registry.py --conformance usine` through `tools/crflux_job.py tool`): 1 chunk x 2 runs (LIS and modulated) x 2 attempts = 4. Kind `live-isotopic` (the G3-5 live comparison of `want: ["isotopic-lis"]` with `isotope_tables`, one `live-test usine` case): 1 chunk x 2 runs x 2 attempts = 4. Kind `live-conformance` (optional, the four `UsineProviderConformance` cases at the new version): 4 chunks x 7 runs x 2 attempts = 56. DRAGON2: none (its `unsupported-want` refusal happens before any run).
+
+**Run budget correction (resumption 1).** The approver counted 3 USINE runs per attempt of `live-isotopic`, not 2: `respond` with lis and isotopic-lis, `isotope_tables`, then `respond` with lis only. That makes 1 chunk × 3 runs × 2 attempts = 6 at most. The derived cap of 64 still holds.
+
+**What G3 adds.**
+
+- *Declarations.* A cr-provider/1 declaration may give `observable_semantics` and `wants`. The axis `energy` (GeV) joins `rigidity` and `ekn`. The new want item `isotopic-lis` comes with the result field `isotopic_lis`. These are checked by `contracts/schemas/cr_provider.json` and by core/provider.
+- *Core.* core/provider is now `CORE_VERSION` 1.17.0: `core/provider/periods.py` holds the period grammar and the `charge_sign` rule, and `protocol.check_semantics` checks predictions against the declared semantics. The runner and the conformance checks call both.
+- *Observable spec and gate.* `observable_spec` gains an optional `axis` and `species[].charge_sign`, with the validator rule `observable.axis_unit`. The comparison gate compares the axis of the two sides.
+- *USINE.* The USINE provider is now version 0.4.0 and serves `isotopic-lis`; the tables come from the same function as its `isotope_tables` hook.
+- *Closed form.* The closed form of theory:cr-secondary-ratio returns ratios of bin integrals, closing Appendix A item 5.
+- *Fit.* `propagation_fit.py` checks the period grammar on both modulation paths, accepts `charge_sign` per term, requires `bin_semantics` on both sides when the provider uses the new fields, and accepts the `energy` axis.
+- *Contracts version.* The contracts change is the unreleased minor CV-G3, planned as 3.29.0. `CONTRACTS_VERSION` stays 3.28.0 until CP1 sets the number: a bump rewrites the current fixtures and the shipped templates of other components (`skills/hep-measurement/assets/`), which are outside G3's files, and no CV-G3 rule is gated by the version.
+- *Renamed labels.* Period labels outside the grammar were renamed (record in `tests/adapters/fixtures/cr_propagation/g3/period-labels.json`):
+  - in `tests/core/test_provider.py`: `phi_p_gv` to `phi_p1_gv` and `phi_q_gv` to `phi_p2_gv`;
+  - in the contract fixtures prediction_modulated_*: `phi_synthetic_*` to `phi_p1_gv` / `phi_p2_gv`.
+  `tests/adapters/test_cr_propagation.py` keeps `phi_a_gv`/`phi_b_gv` in a unit test of `usine_provider.run_options`, which does not take the protocol path.
+
+**Choices.**
+
+- The closed-form provider keeps version 0.1.0, because the stage map gives the profile no version effect. Its output changes, so the runner's cache key does not see the change. `examples/propagation-fit/run.py`, which is not a G3 file, hard-codes 0.1.0 and still describes crsr:bin_average. Escalation 17 records this for CP1.
+- To form bin integrals, the closed form needs the carbon flux. I used the model's own thin-disc carbon flux for a source R^-2.3 per E_k/n (harmonized-v1, r3 §5.5), recorded in the prediction as `crsr:primary_spectrum`. Escalation 17 records this convention as well.
+- A fraction must be declared `bin-integrated`. A ratio may be `bin-integrated` or `bin-averaged`; USINE keeps `bin-averaged` with its P2 statement.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| G3-1 | pass: 727 committed artifact JSONs and 4 provider declarations keep their validation outcome (base befc792a6 against G3, the base tree checked out outside the repo) | `$CRFLUX_OUT/g3/g3-1/summary.json`; `tests.contracts.test_g3_observables.FixturesKeepTheirOutcome` |
+| G3-2 | pass: energy against rigidity is refused, field `axis`, kind mismatch, whether the axis is stated or read from the variable; a declared variable-change moves the axis | `tests.contracts.test_g3_observables.GateAxis` |
+| G3-3 | pass: on the SYNTHETIC lepton toy through the runner, the fraction equals Int e+/(Int e+ + Int e-) within 1e-12; bin-averaged fluxes are accepted; a fraction at the representative energy, or the bin average of the pointwise fraction, is refused (invalid-response); a fraction declared `point` or `bin-averaged` is refused | `tests.core.test_provider_g3.FractionOfBinIntegrals` |
+| G3-4 | pass: a declaration that uses a new field without `bin_semantics` is refused; a prediction whose bin_semantics differs from the declaration is an invalid response; `propagation_fit` refuses with `bin-semantics-missing`; old-style declarations (DRAGON2, emulator, the closed form, a toy) validate as before | `tests.core.test_provider_g3.DeclaredSemantics`, `tests.skills.hep_statistics.test_propagation_fit_g3` |
+| G3-5 offline | pass, with USINE replaying the d1-isotopic tables: `isotopic_lis` equals the `isotope_tables` isotopes; DRAGON2 and the emulator refuse with `unsupported-want` before any run; a modulated point refuses with `invalid-request`. Period grammar: `2011_2016`, the br labels and p1/p2 (synthetic only) are admitted; `2013_pos`, `2013pos`, `2013_plus` are refused on the core provider path and on both propagation_fit paths (`invalid-period`) | `tests.adapters.test_cr_propagation.UsineIsotopicLisOffline`, `tests.core.test_provider_g3`, `tests.skills.hep_statistics.test_propagation_fit_g3`, fixture `period-labels.json` |
+| G3-5 live | pass: `LiveUsine.test_isotopic_lis_equals_isotope_tables`, Slurm 7888125, node hpa-wn31, edr2-al9_short_serial, exit 0, 18 s, 1 test run. USINE really ran: the test fails unless `HEP_USINE_BIN`/`HEP_USINE_DATA` are set and installed, its USINE home recorded USINE writing `inputs/qi_CST_nofreepars_Rmax20.000kpc_Nr1000.dat`, and the prefix was unchanged. Run worktree crflux-g3-run1 at 0b2020507, campaign merged complete (1 chunk, once) | `$CRFLUX_OUT/g3/campaigns/g3-live-isotopic-pilot/` (case-000.log), `$CRFLUX_OUT/g3/live-isotopic-merge.json` |
+| G3-5 spline path | not checkable in G3: `modulation_series_fit.py` is T1's file and does not exist yet. The grammar is one function (`core/provider/periods.period_label_problem`) and the negative cases are in `period-labels.json`, for T1 to run | |
+| G3-6 | pass: the closed-form ratios equal Int Phi_B / Int Phi_C of its own fluxes within 1e-12 (4 points, 2 binnings, components too) and an independent scipy quadrature within 1e-9; 8 nodes against 32 within the declared 1e-6 | `profiles/theory/cr-secondary-ratio/tests/test_bin_integrals.py` |
+
+**Pending: the USINE 0.4.0 conformance record (escalation 16).** G3 bumps provider `usine` to 0.4.0 for `isotopic-lis`. F1C bumps it to 0.4.0 too, for its own changes, and the adapter merge order is ENV → F1C → G3. The G3 conformance pilot was therefore held, and the declared modulation result on this branch still names 0.3.0. Core/provider then refuses the usine declaration (`provider_version '0.3.0' differs from the provider version '0.4.0'`), so every test that writes the plugin registry fails. That is this one known cause. It is cleared after F1C merges: integration is merged into this branch, usine goes to 0.5.0 with both changes, and a conformance pilot runs on the merged provider and its result is recorded. To show there is no other cause, the failing modules were rerun in a copy of HEAD outside the repo with only that result's `provider_version` set to 0.4.0: 231 tests OK (16 skipped) and the cr-secondary-ratio profile tests OK (`$CRFLUX_OUT/g3/checks/sim-known-cause.log`). One assertion found there, the usine version compared with the adapter's, was fixed in 22bd1f801.
+
+| Check | Result | Evidence |
+|---|---|---|
+| ALL-2 `workflow_check.py acceptance` | ok, 103 frozen entries, none added | |
+| ALL-4 `check_naming.py`; `workflow_check.py gaps --base befc792a6` | one new finding (a test variable `new`) fixed in 03c725d6e, 6bcf31f30; gaps ok, known gaps not grown | `$CRFLUX_OUT/g3/checks/static-final/` |
+| ALL-5 `check_layering.py`; `workflow_check.py diff --work-package G3 --base befc792a6` | ok, ok (also on the run worktree) | |
+| `check_wiring.py` | pass | |
+| ALL-3 `run_all_checks.py` full (`--jobs 4 --module-timeout 1800`) at 6bcf31f30 | 31 pass, 3 fail; unittest 10840 run, 24 failures, 3 errors | `$CRFLUX_OUT/g3/checks/full/` |
+| ↳ unittest, the known cause | registry-writing tests: test_cr_propagation emulator and UsineIsotopicLisOffline, test_propagation_fit, test_propagation_fit_g3, test_provider_registry(_g3), test_provider_conformance_mixin, test_adapter_declarations, test_provider_g3 | |
+| ↳ unittest, version pins | 7 failures from the contracts version bump, reverted in 056e2afe4 (rerun OK) | |
+| ↳ unittest, live-case count | 1 failure, the `crflux_job` offset test counting live cases (G3 adds one), fixed in 056e2afe4 | |
+| ↳ profile-tests:cr-secondary-ratio | the known cause | |
+| ↳ ams_optional | timed out at 1800 s | |
+| `check_ams_optional.py --jobs 4` alone, no limit | completes: every check passes except tests_core and tests_hep_statistics, both by the known cause | `$CRFLUX_OUT/g3/checks/ams-optional.log` |
+| `check_relocation.py --jobs 4` at 056e2afe4 | 30 pass, 3 fail, 1 skip; unittest 19 failures and errors, all the known cause or the test fixed in 22bd1f801 | `$CRFLUX_OUT/g3/checks/reloc/` |
+| ↳ relocation timeouts | 3 modules timed out at its 600 s module limit on the shared login node (test_unbinned_fit, test_simcal_vmodel_infer, test_simcal_scripts); all three finish within the full run's 1800 s (modules_failed_to_finish 0), and two of them are the modules G2 recorded timing out on the base | |
+| ↳ relocation ams_optional | timed out at 1200 s (see above) | |
+| `run_all_checks.py --part static` at 22bd1f801 (final code) | 31 pass, 1 fail: profile-tests:cr-secondary-ratio, the known cause; naming passes | `$CRFLUX_OUT/g3/checks/static-final/` |
+| ALL-6 | code, tests and small fixtures only (diff about 1.9k lines); no run output, home path, host or user name | `git diff --stat befc792a6` |
+
+External-code runs used: 3 of 6 requested, for live-isotopic (Slurm 7888125). Cap 64, ceiling 1000. The conformance pilot was not submitted (escalation 16).
