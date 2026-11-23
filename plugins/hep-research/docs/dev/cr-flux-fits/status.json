@@ -649,7 +649,8 @@
     "2026-11-23 pilot lost to hpa-wn05 (signal 53); G1 resumed to refreeze on edr2",
     "2026-11-23 resumption 1: pilot refrozen on edr2 (r3), to approver",
     "2026-11-23 r3 pilot complete on edr2; G1 resumed",
-    "2026-11-23 resumption 2: G1-1 case 0 passed (3.36e-6 < 1e-3); full campaign (cases 1-2, --chunks c0001 c0002) to approver"
+    "2026-11-23 resumption 2: G1-1 case 0 passed (3.36e-6 < 1e-3); full campaign (cases 1-2, --chunks c0001 c0002) to approver",
+    "2026-11-23 ~12:00Z session stopped by the maintainer: worker stopped during final checks at 38a91611b with an uncommitted VALIDATION.md edit; all 3 G1-1 cases ran (Slurm 7915681, 7916276); redispatch from last commit (§0.10)"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
@@ -750,12 +751,13 @@
     "2026-11-23 resumption 1: 0.5.0 conformance recorded; live p̄ failure (negative/non-finite 1HBAR table) fix attempt 1 (grid lower edge 0.05 GeV/n, kept tables, node-naming refusal); new live pilot to approver",
     "2026-11-23 live p̄ pilot 2 failed again (fix attempt 1 did not resolve); P1 resumed for diagnosis (fix attempt 2 or BLOCKED)",
     "2026-11-23 resumption 2: cause found (translator capped the nucleus grid at the antiproton top, truncating the secondary source; negative node at 487 GeV/n is rounding of ~0); fix attempt 2 widens NUC to 1000x top (<=1e7 GeV/n); pilot 3 to approver; last attempt within the 32-run cap",
-    "2026-11-23 live p̄ pilot 3 passed (fix attempt 2: nucleus grid to 1000x top); P1 resumed to finish; physics note on cross sections above tabulated range for the reviewer"
+    "2026-11-23 live p̄ pilot 3 passed (fix attempt 2: nucleus grid to 1000x top); P1 resumed to finish; physics note on cross sections above tabulated range for the reviewer",
+    "2026-11-23 ~12:00Z session stopped: worker stopped during full checks at f55d837d3 (live pilot recorded); redispatch to finish"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
    "throttle_share": 250,
-   "head": "7f351aef8",
+   "head": "f55d837d3",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
@@ -876,7 +878,8 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: 3 pilots (data fits, toys 0-399, single-process merge check) to parallel approvers; packaging limit exceeded (escalation 26)",
     "2026-11-23 all 3 pilots approved and submitted (7916420, 7916455, 7916458). For the full toy request: approvers note 499 chunks x 2 attempts x 01:00:00 = 998 core-h, which with the pilots exceeds E1's 1000 bound; set time_limit from the toy pilot (~23 min measured for 400 toys). Whole-run throttle is 500 (decisions.md addendum 2026-11-22; one approver misread the earlier 300)",
-    "2026-11-23 resumption 1: data fits recorded (q_obs 13.18; Z 2.05 six-parameter, 3.63 one-parameter Chernoff vs published 4.07; E1-3 energy_scale 0.0113±0.0098); E1-R9 passed; full toys 400-199999 (499 chunks) to approver"
+    "2026-11-23 resumption 1: data fits recorded (q_obs 13.18; Z 2.05 six-parameter, 3.63 one-parameter Chernoff vs published 4.07; E1-3 energy_scale 0.0113±0.0098); E1-R9 passed; full toys 400-199999 (499 chunks) to approver",
+    "2026-11-23 ~12:00Z session stopped: Slurm 7916744 (e1-toys-full) left running; poll at resumption"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
@@ -1016,5 +1019,18 @@
    "runs_used": 0,
    "notes": []
   }
+ },
+ "stopped": {
+  "at": "2026-11-23T12:00Z",
+  "by": "maintainer (\"stable stop this task and leave TODO\")",
+  "todo": "$CRFLUX_OUT/TODO-next-session.md",
+  "running_slurm": [
+   "7916744"
+  ],
+  "open_decisions": [
+   21,
+   24,
+   26
+  ]
  }
 }
