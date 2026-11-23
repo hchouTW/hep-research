@@ -10476,3 +10476,82 @@ External-code runs used: 3 of 6 requested, for live-isotopic (Slurm 7888125). Ca
   - `run_all_checks.py --part static`: all pass, exit 0.
   Logs: `$CRFLUX_OUT/g3/checks/after-record.log`, `static-after/`.
 - *Runs.* External-code runs used: 5 of the 64 cap (3 live-isotopic, 2 conformance). The optional live-conformance kind was not run (the approver's note: the worst cases of all three kinds would sum to 66, above the cap).
+
+## CRFLUX-E1 — 2026-11-23 (environment env-slurm)
+
+WP E1 of cr-flux-fits (plan r15 §E1, P17, P19, P24; acceptance E1-1 to E1-3 and ALL-1 to ALL-7): the positron
+diffuse-plus-source fit through `skills/hep-statistics/scripts/covariance_fit.py fit --allow-plugin`, with the
+closed-form model of the new profile `theory:cr-positron-phenomenology`, and the toy calibration of the cutoff test on
+the 1/E_s = 0 boundary. Python 3.13 (the campaign's py313 environment), login node for code, unit tests and static
+checks only; every fit to observed data and every toy runs as a Slurm job (§0.13).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-e1` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-e1` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-11-23T10:20Z), base = integration 5073436ed (G3's merge). Prerequisite merges G3 5073436ed, H1 786959e41 and
+H2 a62f94abd are ancestors of HEAD (`git merge-base --is-ancestor`, all three true; also P0 2064d393e, G2 3d903b135,
+ENV befc792a6). D9 base exception: the branch starts at the integration HEAD, not `main`. Plan line numbers rechecked
+on this base: `skills/hep-computing/references/batch-scheduling.md` lines 19-22 (the submission rule) and
+`VALIDATION.md` lines 1484-1489 (the DRAGON2 diagnostic patch) hold the text the plan cites.
+
+**Literature numbers (hep-citations).** Every number E1 uses comes from the experiment profile's public ledger, read
+at full text and not re-opened: the parametrization and E1 = 7.0 GeV, E2 = 60.0 GeV (ams02:C97, review Section 2
+Eq. 5), the published fit values and the 4.07 sigma method text (ams02:C97, ams02:C35), the energy-scale uncertainty
+4% at 0.5 GeV, 2% at 2-300 GeV, 2.5% at 1 TeV, treated as an uncertainty of the bin boundaries and not part of the
+tabulated systematics (ams02:C25), and the table (ams02:C216, 74 bins 0.5-1000 GeV). The profile restates them as
+eplus:C01-C04 (`profiles/theory/cr-positron-phenomenology/evidence/`). No network read was made (D4 not used).
+
+**Run budget (D7, derived before any campaign).** E1 runs no external code (no USINE or DRAGON2 invocation): 0
+external-code runs against the 1000 ceiling; Gate F (approval item 8) does not apply, since no fit calls USINE or
+DRAGON2. Its campaigns are bounded by core-hours: kind `e1-data` 3 chunks (one per covariance member, about 2 min
+each); kind `e1-toys` 200 000 toys at about 3 s per toy (two bounded fits of 7 parameters on 74 bins, measured on
+synthetic data on the login node in a unit test) = about 170 core-hours, in 500 chunks of 400 toys; a one-chunk
+merge check `e1-toys-check` (40 toys). With 2 attempts per chunk the ceiling requested is 2 x 500 x 1 h = 1000
+core-hours. Throttle share 100.
+
+**Rules committed before the first run (R9).**
+- *E1-R1 data and axis.* Dataset record `positron-flux-2019-v2` (the PRL 122, 041102 table, 74 energy bins
+  0.5-1000 GeV, bin-averaged, data to 12 November 2017), fitted on its energy axis with bin averages of the model
+  ((1 / dE) int Phi dE, 16-node Gauss-Legendre in ln E); the table's representative abscissa E~ (`energy_mean`) is
+  never read by the driver and never enters the likelihood (P19, E1-2).
+- *E1-R2 covariance.* The H2 members `positron-flux-2019-v2@scale1` (nominal), `@scale0.5` and `@scale2`, each built
+  by `build_covariance.py dataset` in the job and checked against `fingerprints.json` (n, trace, log det, relative
+  1e-9). They are model alternatives (P22), not judged by Delta chi2 (P25). Charge confusion is a column of the record
+  and is in C (H2 length 0.5, H2 assumption A3), so no separate charge-confusion nuisance is added (card step (4)).
+  The energy scale is not part of the tabulated systematics (ams02:C25), so a nuisance for it counts nothing twice.
+- *E1-R3 model.* `profiles/theory/cr-positron-phenomenology/scripts/positron_model.py predict`, parameters
+  `C_d`, `gamma_d`, `C_s`, `gamma_s`, `ehat_shift_gev`, `inv_E_s_per_gev` (N13 names), start at the published values
+  (eplus:C03), bound `inv_E_s_per_gev >= 0`, minimizer scales 1e-2, 0.1, 1e-5, 0.1, 0.1, 1e-4 and 1e-2 for the
+  nuisance. `ehat_shift_gev` is a parameter of the parametrization, never a modulation parameter (P17). Before the fit
+  the start-point prediction is gated against the record (`contracts/comparison/gate.py`, one declared
+  `level-identification` top-of-atmosphere -> `crflux:top-of-instrument`, the fitted parameters as measurement
+  conditions); a gate refusal stops the chunk.
+- *E1-R4 energy-scale nuisance (E1-3).* One fitted parameter `energy_scale` (s) with the Gaussian constraint
+  N(0, 0.02^2): the measured bin edges e are true edges e / (1 + s w(e)), w = 2.0, 1.0, 1.0, 1.25 at 0.5, 2, 300,
+  1000 GeV (the stated 4%, 2%, 2%, 2.5% over the 2% reference), linear in ln E between knots (assumption E1-A1: the
+  source states three values, not the curve), and fully correlated across energy (assumption E1-A2, the treatment of a
+  scale error in Derome et al. 2019, l_Scale = inf, H2 lengths.json). Its estimate, error and profile are reported.
+- *E1-R5 scans.* Profile Delta chi2 of `inv_E_s_per_gev` over 0-4 TeV^-1 in steps of 0.1 TeV^-1 and of
+  `energy_scale` over -6% to +6% in steps of 0.5%, every other parameter refitted; also the free and null fits
+  without the energy-scale nuisance, as a comparison.
+- *E1-R6 test statistic and the two readings (E1-1).* q = chi2(1/E_s = 0) - chi2(best, 1/E_s >= 0), total chi2
+  with the constraint term; q = 0 when the free fit stops on the bound. (a) "AMS's contour method" (what R3 compares):
+  the smallest n-sigma joint region of the six parameters, Delta chi2 <= chi2_6 quantile at the two-sided n-sigma
+  probability, that reaches 1/E_s = 0, i.e. Z6 = Phi^-1((1 + F_chi2_6(q)) / 2), from the text "varying all six
+  parameters to map 1 to 5 sigma regions" (ams02:C97). (b) The one-parameter profile with Chernoff's boundary rule,
+  p = P(chi2_1 > q) / 2, Z = sqrt(q). The text does not settle which of the two gives AMS's 4.07 sigma, so both are
+  reported, (a) labelled as the reading of the stated method; R3 decides with its own sources.
+- *E1-R7 toys (P24).* 200 000 toys under the null of the nominal member: each chunk refits the null to the data
+  (deterministic), generates y ~ N(mu_null, C) with mu_null the null fit's prediction at its conditional energy scale
+  s0, and the auxiliary measurement of the energy scale ~ N(s0, 0.02^2) (the constraint centre of that toy); every
+  toy draws from `numpy.random.default_rng([chunk seed, toy index])`, so a toy does not depend on the chunking. Free
+  and null fits start from the null generating point.
+- *E1-R8 toy p-value.* p = k / N with k the toys with q >= q_obs, Clopper-Pearson 95% interval, Z = Phi^-1(1 - p)
+  (one-sided). A toy with a failed fit counts as exceeding (primary) and the result is also given with failed toys
+  excluded; more than 2% failed toys stops the WP (PARTIAL). With k = 0 only the bound from the interval's upper end
+  is quoted. The Chernoff check (fraction of q = 0 against 0.5; Kolmogorov-Smirnov of the positive q against chi2_1;
+  tail fractions at q = 1, 2.71, 4, 9) is reported without a pass window. N = 200 000 resolves p near 1.5e-5
+  (Z about 4.2) with three expected counts; the toy-calibrated significance is a new result with no window (§R).
+- *E1-R9 merge check (§0.13).* Kind `e1-toys`: the merged records of toys 0-39 must equal the one-process run of the
+  same toys (campaign `e1-toys-check`, chunk size 40) exactly in q and in the fit statuses (tolerance 1e-9 absolute
+  on q, for platform rounding). Kind `e1-data`: each chunk is one process for one member and the merge concatenates
+  them; nothing is combined across chunks, so the merged result is the single-process result by construction.
