@@ -1362,5 +1362,9 @@ class F1CCampaignVerdict(unittest.TestCase):
         dB = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, cubic, [0.0] * 3, F, set(), bounds, cfg,
                                   {"judged": names})["diagnosis"]
         self.assertTrue(dB["cause_B"])
+        eig_only = pf._diagnosis_record(Model(), fam, names, ["linear"] * 3, {}, cubic, [0.0] * 3, F, set(), bounds,
+                                        cfg, {"judged": names, "coordinate_lines": False})["diagnosis"]
+        self.assertEqual([ln["kind"] for ln in eig_only["lines"]], ["eigenvector", "eigenvector"])
+        self.assertEqual(eig_only["eigenvector_gradient_z"], dB["eigenvector_gradient_z"])
         self.assertFalse(dB["cause_A"])
         self.assertEqual(dB["cause"], "B")

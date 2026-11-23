@@ -10438,3 +10438,8 @@ below loosens D9 (the CRPROP-F1 windows of δ and K10), the 1e-5 base or K1's ac
   polynomial describes leaves cubic residuals of similar size at every scale (RMS ratio about 1.2–1.3 for c⁴ or c⁶
   terms of any amplitude), so A fires only for an error that is structured on the 0.25–1σ scale and absent near the
   centre; the record reports the ratio itself.
+- **F1C-R4b Clarification before the D2 runs (2026-11-23; only the 26 Jacobian runs and 2 conformance runs exist).**
+  Coordinate lines are drawn for BIG only (the card: "8 + 2 lines for BIG, 2 each for the others", 112 line points);
+  for SLIM and QUAINT-Vc0 the lines are the two flattest eigenvectors of F over K1's judged block, as for BIG.
+  Rule A's RMS is then over the eigenvector lines for those two families. F1C-R4's sentence listing "SLIM 7;
+  QUAINT-Vc0 7" names their judged blocks, not coordinate lines (`optimizer.diagnosis.coordinate_lines`).

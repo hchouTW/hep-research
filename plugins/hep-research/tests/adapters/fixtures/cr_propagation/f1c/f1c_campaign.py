@@ -120,6 +120,7 @@ def cmd_configs(a) -> int:
             cfg["optimizer"] = variant_optimizer(fam, variant, work)
             if "diagnosis" in cfg["optimizer"]:
                 cfg["optimizer"]["diagnosis"]["judged"] = [n for n in free if n not in K1_HELD[fam]]
+                cfg["optimizer"]["diagnosis"]["coordinate_lines"] = fam == "BIG"   # card: 8 + 2 lines, 2, 2
             path = folder / f"{fam}-{variant}.json"
             path.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
             written.append(str(path))

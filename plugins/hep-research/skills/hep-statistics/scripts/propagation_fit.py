@@ -1216,7 +1216,7 @@ def _diagnosis_record(model, family, names, scales, fixed, nll, t0, F, held, bou
     noise = _noise_floor(nll, t0, F, held, bounds, noise_cfg) if noise_cfg is not None else None
     f0 = nll(t0)
     lines = []
-    for i in idx:
+    for i in (idx if dcfg.get("coordinate_lines", True) else []):   # F1C card: coordinate lines for BIG only
         sig = 1.0 / math.sqrt(F[i, i])
         s = float(f"{NOISE_STENCIL * sig:.3g}")
         offs = [_offset(2 * s * sg, True) for sg in (-1, 1)] + [_offset(c * sig * sg, True)
@@ -2535,10 +2535,13 @@ def _opt_cfg(cfg) -> dict:
     elif "verdict_iterations" in o or "axis_check" in o:
         raise FitInputError("optimizer.verdict_iterations and axis_check need optimizer.coordinates")
     if o.get("diagnosis") is not None:
-        d = _keys(o["diagnosis"], {"judged", "plan_from"}, "optimizer.diagnosis")
+        d = _keys(o["diagnosis"], {"judged", "plan_from", "coordinate_lines"}, "optimizer.diagnosis")
         if search != "none" or not isinstance(d.get("judged"), list) or not d["judged"]:
             raise FitInputError("optimizer.diagnosis needs optimizer.search 'none' and a non-empty judged list")
-        out["diagnosis"] = {"judged": [str(x) for x in d["judged"]], "plan_from": d.get("plan_from")}
+        if not isinstance(d.get("coordinate_lines", True), bool):
+            raise FitInputError("optimizer.diagnosis.coordinate_lines must be true or false")
+        out["diagnosis"] = {"judged": [str(x) for x in d["judged"]], "plan_from": d.get("plan_from"),
+                            "coordinate_lines": d.get("coordinate_lines", True)}
     return out
 
 
