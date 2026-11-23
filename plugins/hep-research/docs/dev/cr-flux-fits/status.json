@@ -792,7 +792,7 @@
    ]
   },
   "E1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 1,
@@ -834,6 +834,12 @@
        "submitted_at": "2026-11-23T11:24:57Z"
       },
       "outcome": "complete 42 s"
+     },
+     "E1-r2-e1-toys-full": {
+      "label": "APPR-E1-r2-e1-toys-full",
+      "agent_id": "ab3ba58bcacfe27a7",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -843,12 +849,13 @@
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: 3 pilots (data fits, toys 0-399, single-process merge check) to parallel approvers; packaging limit exceeded (escalation 26)",
-    "2026-11-23 all 3 pilots approved and submitted (7916420, 7916455, 7916458). For the full toy request: approvers note 499 chunks x 2 attempts x 01:00:00 = 998 core-h, which with the pilots exceeds E1's 1000 bound; set time_limit from the toy pilot (~23 min measured for 400 toys). Whole-run throttle is 500 (decisions.md addendum 2026-11-22; one approver misread the earlier 300)"
+    "2026-11-23 all 3 pilots approved and submitted (7916420, 7916455, 7916458). For the full toy request: approvers note 499 chunks x 2 attempts x 01:00:00 = 998 core-h, which with the pilots exceeds E1's 1000 bound; set time_limit from the toy pilot (~23 min measured for 400 toys). Whole-run throttle is 500 (decisions.md addendum 2026-11-22; one approver misread the earlier 300)",
+    "2026-11-23 resumption 1: data fits recorded (q_obs 13.18; Z 2.05 six-parameter, 3.63 one-parameter Chernoff vs published 4.07; E1-3 energy_scale 0.0113±0.0098); E1-R9 passed; full toys 400-199999 (499 chunks) to approver"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
    "throttle_share": 100,
-   "head": "02f35633e",
+   "head": "e886bf779",
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
