@@ -760,22 +760,45 @@
    ]
   },
   "E1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a2478fee609a3e395"
+    "worker": "a2478fee609a3e395",
+    "approvers": {
+     "E1-r1-e1-data-pilot": {
+      "label": "APPR-E1-r1-e1-data-pilot",
+      "agent_id": "aed2131b24b3a06b1",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "E1-r1-e1-toys-pilot": {
+      "label": "APPR-E1-r1-e1-toys-pilot",
+      "agent_id": "af5af08f8be7db65e",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "E1-r1-e1-toys-check": {
+      "label": "APPR-E1-r1-e1-toys-check",
+      "agent_id": "a153120705c08eeb8",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     }
+    }
    },
    "branch": "worktree-crflux-e1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-23 WAITING_JOBS: 3 pilots (data fits, toys 0-399, single-process merge check) to parallel approvers; packaging limit exceeded (escalation 26)"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 100
+   "throttle_share": 100,
+   "head": "02f35633e",
+   "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
    "state": "skipped",
