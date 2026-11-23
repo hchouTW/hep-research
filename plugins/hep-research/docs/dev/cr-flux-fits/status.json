@@ -563,9 +563,9 @@
    ]
   },
   "H2": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 1,
-   "rework_rounds": 1,
+   "rework_rounds": 2,
    "resumptions": 0,
    "agents": {
     "worker": "a54be746ed00f0441",
@@ -578,7 +578,8 @@
     "2026-11-22 returned to pending (H1 reopened)",
     "2026-11-23 worker DONE (H2-1..3 pass; 138 members); verifier dispatched (worktree crflux-h2-verify)",
     "2026-11-23 verifier REWORK: (1) P22 absorption-cross-section components given short lengths without a declared departure; (2) no committed --exclude rigidity_scale members for N2. Worker resumed, rework round 1",
-    "2026-11-23 rework round 1 DONE (xs-long variants, no-rigidity-scale variants; 363 members); same verifier re-checking at c0064d0ce"
+    "2026-11-23 rework round 1 DONE (xs-long variants, no-rigidity-scale variants; 363 members); same verifier re-checking at c0064d0ce",
+    "2026-11-23 re-verify REWORK (round 2 of 2, §0.7): helium per-rotation nuisance priors fail H2-1 (ill_conditioned/rank_deficient, Cholesky fails at scale 2); judge_nuisances used a PSD-only rule. Worker resumed for the last allowed round"
    ],
    "base": "cf3f35d71",
    "dispatched_at": "2026-11-22T23:57Z",
