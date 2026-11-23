@@ -1800,8 +1800,17 @@ class LiveUsineB1X(unittest.TestCase):
         from core.provider.entrypoint import respond
         req = pbar_request()
         decl = usine_provider.declaration()
+        # keep the run folders (translation, tables, log) under the job's TMPDIR, which tools/crflux_job.py puts in
+        # the chunk's output folder, so a failure can be diagnosed from the files
+        keep = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "p1-live-pbar-runs"
+        keep.mkdir(parents=True, exist_ok=True)
+        old = os.environ.get("HEP_USINE_RUN_DIR")
+        os.environ["HEP_USINE_RUN_DIR"] = str(keep)
+        self.addCleanup(lambda: os.environ.pop("HEP_USINE_RUN_DIR") if old is None
+                        else os.environ.__setitem__("HEP_USINE_RUN_DIR", old))
         out = respond(dict(copy.deepcopy(req), want=["lis", "isotopic-lis"]), decl, usine_provider.evaluate_point)
-        self.assertEqual(out["status"], "ok", json.dumps(out)[:800])
+        print("P1-LIVE-RUNS " + str(keep), file=sys.stderr)
+        self.assertEqual(out["status"], "ok", json.dumps(out)[:1500])
         res = out["results"][0]
         self.assertEqual(protocol.check_response(out, dict(req, want=["lis", "isotopic-lis"])), [])
         self.assertEqual(protocol.check_semantics(res, dict(req, want=["lis", "isotopic-lis"]), decl), [])
@@ -1813,7 +1822,7 @@ class LiveUsineB1X(unittest.TestCase):
         no_tert = copy.deepcopy(req)
         no_tert["transport"]["species"]["pbar_tertiaries"] = False
         out2 = respond(dict(no_tert, want=["lis"]), decl, usine_provider.evaluate_point)
-        self.assertEqual(out2["status"], "ok", json.dumps(out2)[:800])
+        self.assertEqual(out2["status"], "ok", json.dumps(out2)[:1500])
         flux2 = out2["results"][0]["predictions"][0]["values"]["values"]
         effect = [a / b - 1.0 for a, b in zip(flux, flux2)]
         print("P1-LIVE " + json.dumps({"bins": req["observables"][0]["bins"], "pbar": flux, "pbar_over_p": ratio,
@@ -2935,6 +2944,28 @@ class UsinePbarOffline(unittest.TestCase):
             self.assertIn(f"<TOOL_HOME>/inputs/{rel}", text, role)
         self.assertIn("1H-BAR", usine_translate.quantities(spec))
         self.assertIn("local_fluxes_1HBAR_Ekn_", usine_translate.expected_outputs(spec)[0])
+
+    def test_antinucleus_grid_starts_at_usine_shipped_lower_edge(self):
+        spec = self.spec()
+        text = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")["usine.init.par"]
+        line = next(l for l in text.splitlines() if "ANTINUC_EknRange" in l)
+        self.assertTrue(line.endswith(f"[{0.05:.10e},{spec['energy_grid']['ekn_max_gev']:.10e}]"), line)
+        plain = usine_translate.translate(usine_spec("b1x-init-test")["transport"], "b1x-offline", (0.5, 500.0))
+        self.assertEqual(usine_translate.antinuc_min(plain), plain["energy_grid"]["ekn_min_gev"])
+
+    def test_negative_antiproton_table_is_refused_with_its_nodes(self):
+        """Live pilot P1-r1-p1-live-pbar-pilot-edr2 (Slurm 7916347) failed with 'local_fluxes_1HBAR_...: negative or
+        non-finite values'; the refusal now names the nodes, so the next run shows where the table goes negative."""
+        header = ["# USINE V3.5", "# date", "# Model1DKisoVc", "# 1H-BAR", "# SolMod0DFF_phi0.000GV",
+                  f"# Ekn [GeV/n]    1H-BAR {usine_reader.FLUX_UNIT}"]
+        rows = ["5.000000e-02 -1.000000e-03", "1.000000e-01 2.000000e-03", "2.000000e-01 3.000000e-03"]
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / usine_reader.table_name("1H-bar", "Model1DKisoVc")
+            path.write_text("\n".join(header + rows) + "\n", encoding="utf-8")
+            with self.assertRaises(usine_reader.ReadError) as ctx:
+                usine_reader.read_isotope(Path(td), "1H-bar", "Model1DKisoVc")
+        self.assertIn("1 of 3 nodes", str(ctx.exception))
+        self.assertIn("(0.05, -0.001)", str(ctx.exception))
 
     def test_tertiaries_off_is_recorded_as_an_approximation(self):
         spec = self.spec(pbar_tertiaries=False)

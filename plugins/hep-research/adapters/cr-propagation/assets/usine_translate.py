@@ -229,6 +229,16 @@ PBAR_FILES = {"pbar_production": "XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud1
 PBAR_KEYS = {"pbar_production": "antiproton_production_set", "pbar_inelastic_ann": "antiproton_annihilating_set",
              "pbar_inelastic_nonann": "antiproton_non_annihilating_set", "pbar_tertiary": "antiproton_tertiary_set"}
 PBAR_LOSSES = ("ionization", "coulomb")
+PBAR_EKN_MIN_GEV = 0.05  # lower edge of USINE's shipped ANTINUC_EknRange (inputs/init.TEST.par), GeV/n
+
+
+def antinuc_min(spec: dict) -> float:
+    """Lower edge of the antinucleus E_k/n grid: the run's grid, or with antiprotons at most PBAR_EKN_MIN_GEV, so that
+    energy losses and the tertiary redistribution (which move antiprotons down in energy) and USINE's low-energy
+    boundary condition act well below the requested bins (cr-flux-fits P1, live fix attempt 1). USINE uses the same
+    NBins on that range."""
+    lo = spec["energy_grid"]["ekn_min_gev"]
+    return min(lo, PBAR_EKN_MIN_GEV) if spec.get("antiprotons") else lo
 
 
 def charge_and_mass(nuclide: str) -> tuple[int, int]:
@@ -978,6 +988,8 @@ def _antiprotons(transport, xs_block, species_block, subs) -> dict | None:
         approximations.append("tertiary antiprotons off (species.pbar_tertiaries false): flagged as an approximation, "
                               "allowed only below 5% in every fit bin (P1-2)")
     parents = "1H-bar:1H,4He"
+    subs.append(f"antiproton E_k/n grid from at most {PBAR_EKN_MIN_GEV} GeV/n (USINE's shipped ANTINUC_EknRange lower "
+                "edge) to the run's upper edge, with the run's number of nodes")
     subs.append(f"antiprotons: parents 1H and 4He on the targets of the gas (P21 channels pp, pHe, Hep, HeHe; the "
                 f"production file's heavier projectiles are not used), production {files['pbar_production']}, "
                 f"annihilating {files['pbar_inelastic_ann']}, non-annihilating {files['pbar_inelastic_nonann']}, "
@@ -1048,7 +1060,7 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
         *norm_lines,
         f"Base @ EnergyGrid @ NBins @ M=0 @ {grid['n_points']}",
         f"Base @ EnergyGrid @ NUC_EknRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{grid['ekn_max_gev']:.10e}]",
-        f"Base @ EnergyGrid @ ANTINUC_EknRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{grid['ekn_max_gev']:.10e}]",
+        f"Base @ EnergyGrid @ ANTINUC_EknRange @ M=0 @ [{antinuc_min(spec):.10e},{grid['ekn_max_gev']:.10e}]",
         f"Base @ EnergyGrid @ LEPTONS_EkRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{grid['ekn_max_gev']:.10e}]",
         f"Base @ ListOfCRs @ fAtomicProperties @ M=0 @ {data_dir}/{ATOMIC_FILE}",
         f"Base @ ListOfCRs @ fChartsForCRs @ M=0 @ {data_dir}/{CHART_FILE}",

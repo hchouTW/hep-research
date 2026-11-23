@@ -100,7 +100,9 @@ def read_table(path: Path, phi_gv: float = 0.0) -> tuple[list[float], list[float
     if not xs or any(b <= a for a, b in zip(xs, xs[1:])):
         raise ReadError(f"{Path(path).name}: E_k/n nodes must be increasing")
     if any(not math.isfinite(y) or y < 0 for y in ys):
-        raise ReadError(f"{Path(path).name}: negative or non-finite values")
+        bad = [(x, y) for x, y in zip(xs, ys) if not math.isfinite(y) or y < 0]
+        raise ReadError(f"{Path(path).name}: negative or non-finite values at {len(bad)} of {len(ys)} nodes, "
+                        "first (E_k/n GeV/n, value): " + ", ".join(f"({x:.6g}, {y:.6g})" for x, y in bad[:5]))
     meta = {"program": header[0], "model": header[2], "quantity": header[3], "modulation": header[4],
             "columns": header[5]}
     if not meta["columns"].startswith(("Ekn [GeV/n]", "R [GV]")):
