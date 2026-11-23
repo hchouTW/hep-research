@@ -39,6 +39,7 @@ PROFILE = HERE.parent
 M_P = 0.93827208816  # GeV, CODATA 2018 (crpb:C06)
 MB_CM2 = 1e-27
 SETS = {"winkler2017": "models/xs-winkler2017.json", "korsmeier2018-IIB": "models/xs-korsmeier2018-IIB.json"}
+RESULTS = "benchmarks/published-xs-results.json"
 BENCHMARKS = {"winkler2017": "benchmarks/published-xs-winkler2017.json",
               "korsmeier2018-IIB": "benchmarks/published-xs-korsmeier2018-IIB.json"}
 CHANNELS = {"pp": ((1, 1), (1, 1)), "pHe": ((1, 1), (4, 2)), "Hep": ((4, 2), (1, 1)), "HeHe": ((4, 2), (4, 2))}
@@ -188,11 +189,11 @@ def read_w17_tables(directory: Path, xs: dict) -> dict:
             raise SetError(f"{info['name']} not found in {directory} (ancillary files of arXiv:1701.04866)")
         if sha256(path) != info["sha256"]:
             raise SetError(f"{info['name']}: sha256 differs from the recorded {info['sha256']}")
-        data = np.loadtxt(path, comments="#")
-        tp, t = np.unique(data[:, 0]), np.unique(data[:, 1])
-        if len(tp) * len(t) != len(data):
+        table_rows = np.loadtxt(path, comments="#")
+        tp, t = np.unique(table_rows[:, 0]), np.unique(table_rows[:, 1])
+        if len(tp) * len(t) != len(table_rows):
             raise SetError(f"{info['name']}: not a full grid")
-        out[ch] = (tp, t, data[:, 2].reshape(len(tp), len(t)))
+        out[ch] = (tp, t, table_rows[:, 2].reshape(len(tp), len(t)))
     return out
 
 
@@ -429,19 +430,19 @@ def source_term(set_id: str, energies, tables_dir: Path | None = None, inputs: d
             "inputs": inputs["label"]}
 
 
-GL8 = (8, "Gauss-Legendre nodes per bin, linear in T (crpb:bin_average)")
+GAUSS_LEGENDRE_NODES = 8  # nodes per bin, linear in T (crpb:bin_average)
 
 
 def bin_averages(set_id: str, edges, tables_dir: Path | None = None) -> dict:
     """Bin averages (1/dT) int q dT of the total source term and of each channel (crpb:bin_average)."""
     import numpy as np
-    x, w = np.polynomial.legendre.leggauss(GL8[0])
+    x, w = np.polynomial.legendre.leggauss(GAUSS_LEGENDRE_NODES)
     nodes, weights = [], []
     for lo, hi in zip(edges, edges[1:]):
         nodes += list(0.5 * (hi - lo) * x + 0.5 * (hi + lo))
         weights += list(0.5 * w)
     st = source_term(set_id, nodes, tables_dir)
-    n = GL8[0]
+    n = GAUSS_LEGENDRE_NODES
     avg = lambda vals: [float(sum(weights[k * n + i] * vals[k * n + i] for i in range(n)))  # noqa: E731
                         for k in range(len(edges) - 1)]
     total = avg(st["q_total"])

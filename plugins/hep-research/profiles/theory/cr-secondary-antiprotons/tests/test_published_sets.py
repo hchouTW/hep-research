@@ -1,6 +1,6 @@
 """theory:cr-secondary-antiprotons published cross-section sets (cr-flux-fits P1): channel coverage (P21), the
 nuisance lists (P1-5), the committed benchmark results and tolerances (P1-4), and the predictions with each set
-nominal (P1-1). The Winkler 2017 tables are not shipped: the tests that read them run when HEP_CRPB_W17_TABLES names
+nominal (P1-1). The Winkler 2017 tables are not shipped: the tests that read them run when HEP_WINKLER_TABLES_DIR names
 the folder of the ancillary files, and the Korsmeier benchmark when HEP_USINE_DATA names USINE's inputs folder."""
 import json
 import os
@@ -49,7 +49,7 @@ class PublishedSetTests(unittest.TestCase):
     def test_benchmark_tolerances_committed_and_results_recorded(self):
         for set_id, verdict in (("winkler2017", True), ("korsmeier2018-IIB", False)):
             bench = load(f"benchmarks/published-xs-{set_id}.json")
-            res = load(f"benchmarks/published-xs-{set_id}.result.json")
+            res = load("benchmarks/published-xs-results.json")[set_id]
             self.assertIn("0.05", bench["tolerance"]["rule"])
             self.assertEqual(res["tolerance"], 0.05)
             self.assertEqual(res["rule_80_percent"], verdict)
@@ -74,25 +74,25 @@ class PublishedSetTests(unittest.TestCase):
             self.assertTrue((val > 0).all(), ch)
         self.assertEqual(float(ps.dsigma_dt(ps.invariant_k18(xs, "pp"), [4.0], 1.0)[0]), 0.0)  # below threshold
 
-    @unittest.skipUnless(os.environ.get("HEP_CRPB_W17_TABLES"), "HEP_CRPB_W17_TABLES not set")
+    @unittest.skipUnless(os.environ.get("HEP_WINKLER_TABLES_DIR"), "HEP_WINKLER_TABLES_DIR not set")
     def test_w17_benchmark_reproduces_the_recorded_result(self):
         import published_sets as ps
-        out = ps.benchmark_w17(Path(os.environ["HEP_CRPB_W17_TABLES"]))
-        res = load("benchmarks/published-xs-winkler2017.result.json")
+        out = ps.benchmark_w17(Path(os.environ["HEP_WINKLER_TABLES_DIR"]))
+        res = load("benchmarks/published-xs-results.json")["winkler2017"]
         self.assertEqual((out["points"], out["passed"]), (res["points"], res["passed"]))
 
-    @unittest.skipUnless(os.environ.get("HEP_CRPB_W17_TABLES"), "HEP_CRPB_W17_TABLES not set")
+    @unittest.skipUnless(os.environ.get("HEP_WINKLER_TABLES_DIR"), "HEP_WINKLER_TABLES_DIR not set")
     def test_w17_table_sha256_is_checked(self):
         import tempfile
         import published_sets as ps
-        with tempfile.TemporaryDirectory() as tmp:
-            src = Path(os.environ["HEP_CRPB_W17_TABLES"])
+        with tempfile.TemporaryDirectory() as scratch:
+            src = Path(os.environ["HEP_WINKLER_TABLES_DIR"])
             for f in src.glob("*_cross.dat"):
-                (Path(tmp) / f.name).write_bytes(f.read_bytes())
-            with open(Path(tmp) / "pp_cross.dat", "a") as fh:
+                (Path(scratch) / f.name).write_bytes(f.read_bytes())
+            with open(Path(scratch) / "pp_cross.dat", "a") as fh:
                 fh.write("# changed\n")
             with self.assertRaises(ps.SetError):
-                ps.read_w17_tables(Path(tmp), load(ps.SETS["winkler2017"]))
+                ps.read_w17_tables(Path(scratch), load(ps.SETS["winkler2017"]))
 
 
 if __name__ == "__main__":
@@ -103,8 +103,8 @@ class PublishedPredictionArtifactTests(unittest.TestCase):
     def test_published_predictions_validate_with_the_profile_vocabulary(self):
         import tempfile
         from test_artifacts import validate
-        with tempfile.TemporaryDirectory() as tmp:
-            project = Path(tmp) / "hep-research.project.json"
+        with tempfile.TemporaryDirectory() as scratch:
+            project = Path(scratch) / "hep-research.project.json"
             project.write_text(json.dumps({"schema_version": "1.0.0", "plugin_version": ">=0.10,<1.0", "experiments": [],
                                            "theory": [{"profile": "theory:cr-secondary-antiprotons",
                                                        "version": "0.1.0"}]}), encoding="utf-8")
