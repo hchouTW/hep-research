@@ -222,5 +222,145 @@
   "verification_strength": "page",
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-10-15"
+ },
+ {
+  "id": "crpb:C12",
+  "claim": "Winkler 2017 provides dsigma/dT of all antiprotons (prompt, antineutron and hyperon decay; f = f0 (2 + Delta_IS + 2 Delta_Lambda)) for pp, pHe, Hep and HeHe in table form in the ancillary files of the arXiv version.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S03"
+  ],
+  "location": "arXiv:1701.04866, eq:contributions and section 'Implications for the Antiproton Flux'",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "Contributions of projectiles heavier than He are described as negligible there, not quantified.",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C13",
+  "claim": "Winkler 2017 prints c1-c4 (Lambda-bar/pbar), c5-c8 (prompt pp, Tsallis form), c9, c10 (low-energy correction R), c11-c13 (sigma_in) and uncertainties for c8, c9, c10, the hyperon branching factor 0.81 +- 0.04 and a 6% normalization; c14-c16 (Delta_IS) are fitted but not printed.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S03"
+  ],
+  "location": "arXiv:1701.04866, eq:lambdapara, eq:convert, eq:scalingcross, eq:lowcorrection, eq:inelasticpar, eq:tsallis, eq:X, eq:isofit",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "The full parameter covariance is not published; the flux-level covariance on the 57 AMS-02 bins is.",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C14",
+  "claim": "Winkler 2017 publishes the relative cross-section uncertainty of the pbar flux and its correlation matrix in the 57 rigidity bins of AMS-02 PRL 117, 091103, and states that both are nearly independent of the propagation parameters.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S03"
+  ],
+  "location": "arXiv:1701.04866, section 'Cross Section Uncertainties'; ancillary relative_uncertainty_AMS02.dat and correlationmatrix_AMS02.dat",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C15",
+  "claim": "Korsmeier, Donato and Di Mauro 2018 Param. II: the Winkler form of the prompt pp invariant cross section with C1-C6 (C4 fixed at 0.038) and their correlation matrix; sigma_in = 30.9 - 1.74 ln sqrt(s) + 0.71 ln^2 sqrt(s) mb.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S01"
+  ],
+  "location": "arXiv:1802.03030v2, eqn::param_Winkler, eqn::param_Winkler_II-IV, tab::Fit_results_pp, tab::Correlation_pp_Winkler",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "As printed, eqn::param_Winkler_III has (10 - sqrt(s))^2 in the exponent of R; evaluated so, the set lies 1.8-2.2 times above Winkler 2017 for 5-20 GeV antiprotons (VALIDATION CRFLUX-P1), which the paper's statement of agreement between Param. II and Winkler does not support: a possible misprint, not resolved.",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C16",
+  "claim": "Korsmeier, Donato and Di Mauro 2018: nuclear factor f^{A1A2} = A1^D1 A2^D1 [A1^D2 (1 + N1/A1 Delta_IS) F_pro(x_F) + A2^D2 (1 + N2/A2 Delta_IS) F_tar(x_F)], with D1 = 0.828 +- 0.012, D2 = 0.145 +- 0.012 for Param. II and data set B, correlation -0.496; F_pro tabulated from NA49.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S01"
+  ],
+  "location": "arXiv:1802.03030v2, eqn::param_pA_II, eqn::param_pA_III, tab::Fit_results_pA, tab::Correlation_pA_Winkler, tab::Overlapfunction",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C17",
+  "claim": "Korsmeier, Donato and Di Mauro 2018 take Delta_IS and Delta_Lambda from Winkler 2017 with c1_IS = 0.114 +- 0.1, c2_IS = (144 GeV)^2, c3_IS = 0.51, b = 0.81 +- 0.04, c1_L = 0.31 +- 0.0375, c2_L = 0.30 +- 0.0125, c3_L = (146 GeV)^2, c4_L = 0.9, and rescale every channel from prompt production by (2 + Delta_IS + 2 Delta_Lambda).",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S01"
+  ],
+  "location": "arXiv:1802.03030v2, eqn::isospin, eqn::hyperon, eqn::XS_galaxy and section 'The total antiproton source term'",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "Whether Delta_IS inside f^{A1A2} and in the Galaxy factor both apply in the nuclear channels is read from the text as written.",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C18",
+  "claim": "Setup 1 of Heisig, Korsmeier and Winkler 2020 uses the antiproton production cross sections of Kappl and Winkler 2014 and Winkler 2017, with production cross-section uncertainties included via covariance matrices (Reinert and Winkler 2018); it fits B/C (63 bins), the AMS-02 pbar flux (57 bins) and the AMS/PAMELA ratio (17 bins) with 7 free parameters (9 with dark matter).",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "direct_quote",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "crpb:S07"
+  ],
+  "location": "arXiv:2005.04237, sections on source terms and Setup 1, tab:res",
+  "scope": {
+   "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
+  },
+  "limitations": "",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
  }
 ]

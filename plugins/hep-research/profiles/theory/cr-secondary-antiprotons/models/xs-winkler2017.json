@@ -4,7 +4,7 @@
  "status": "published-tables",
  "id": "winkler2017",
  "source": "crpb:S03",
- "claims": ["crpb:C12", "crpb:C13", "crpb:C14"],
+ "claims": ["crpb:C12", "crpb:C13", "crpb:C14", "crpb:C18"],
  "access_date": "2026-11-23",
  "kind": "table",
  "channels": ["pp", "pHe", "Hep", "HeHe"],

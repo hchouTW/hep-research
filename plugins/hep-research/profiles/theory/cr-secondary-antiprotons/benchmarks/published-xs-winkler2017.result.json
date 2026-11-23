@@ -1,0 +1,242 @@
+{
+ "label": "Result of the external benchmark benchmarks/published-xs-winkler2017.json, run once on 2026-11-23 (login node, numpy; tolerance and points committed first in 47fa022a8). Regenerate: python3 scripts/published_sets.py benchmark --set winkler2017 --tables <folder of the ancillary files>",
+ "illustrative": false,
+ "set": "winkler2017",
+ "tolerance": 0.05,
+ "points": 349,
+ "passed": 329,
+ "pass_fraction": 0.9426934097421203,
+ "rule_80_percent": true,
+ "max_abs_rel_dev": 0.7591189584746914,
+ "tables_sha256": {
+  "pp": "e5a6e43b68ea7692b3e890cd67d22c79ae058f56b8ec3cd435d557d8825f7679",
+  "pHe": "1956e1eebf97d23ba32680dc6fb2d096a9148bca4aa2eb39c913c1181874cec5",
+  "Hep": "33742e6b19394a31b270cc3a3b832dc4a6bd2a45bb73dd24dc5011a34212ed5e",
+  "HeHe": "f3ec0ec0d426366c1c422dff7ea3394699d6a50bc7c00034c76f7a30a582bcb8"
+ },
+ "max_abs_rel_dev_above_sqrt_s_10_gev": 0.02016914111941359,
+ "misses": [
+  {
+   "T_proj_gev": 8.709635899560805,
+   "T_pbar_gev": 0.3981071705534973,
+   "sqrt_s_gev": 4.457065690661171,
+   "rel_dev": -0.2936416317836773,
+   "envelope_c9_c10": [
+    -0.5927593708889771,
+    0.009292425237869661
+   ],
+   "table_inside_envelope": true
+  },
+  {
+   "T_proj_gev": 8.709635899560805,
+   "T_pbar_gev": 0.6309573444801934,
+   "sqrt_s_gev": 4.457065690661171,
+   "rel_dev": -0.08159593556653721,
+   "envelope_c9_c10": [
+    -0.4682048824638074,
+    0.30659404020183323
+   ],
+   "table_inside_envelope": true
+  },
+  {
+   "T_proj_gev": 8.709635899560805,
+   "T_pbar_gev": 2.5118864315095797,
+   "sqrt_s_gev": 4.457065690661171,
+   "rel_dev": -0.11361697730372944,
+   "envelope_c9_c10": [
+    -0.48701512373680245,
+    0.26169841294434426
+   ],
+   "table_inside_envelope": true
+  },
+  {
+   "T_proj_gev": 13.803842646028853,
+   "T_pbar_gev": 0.15848931924611134,
+   "sqrt_s_gev": 5.424475880112622,
+   "rel_dev": -0.7591189584746914,
+   "envelope_c9_c10": [
+    -0.8441040419087965,
+    -0.6692310646421832
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 13.803842646028853,
+   "T_pbar_gev": 0.25118864315095807,
+   "sqrt_s_gev": 5.424475880112622,
+   "rel_dev": -0.5868286477577478,
+   "envelope_c9_c10": [
+    -0.729610629773654,
+    -0.4389181271151318
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 13.803842646028853,
+   "T_pbar_gev": 0.3981071705534973,
+   "sqrt_s_gev": 5.424475880112622,
+   "rel_dev": -0.3722455120710815,
+   "envelope_c9_c10": [
+    -0.585685431972296,
+    -0.15471286641897364
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 13.803842646028853,
+   "T_pbar_gev": 0.6309573444801934,
+   "sqrt_s_gev": 5.424475880112622,
+   "rel_dev": -0.175783677737952,
+   "envelope_c9_c10": [
+    -0.45306437556659573,
+    0.10382239026882645
+   ],
+   "table_inside_envelope": true
+  },
+  {
+   "T_proj_gev": 13.803842646028853,
+   "T_pbar_gev": 1.0,
+   "sqrt_s_gev": 5.424475880112622,
+   "rel_dev": -0.0564622379016374,
+   "envelope_c9_c10": [
+    -0.37222019161930775,
+    0.2602668744959804
+   ],
+   "table_inside_envelope": true
+  },
+  {
+   "T_proj_gev": 13.803842646028853,
+   "T_pbar_gev": 3.981071705534973,
+   "sqrt_s_gev": 5.424475880112622,
+   "rel_dev": -0.13237460018085168,
+   "envelope_c9_c10": [
+    -0.42370375534948035,
+    0.16083270059580124
+   ],
+   "table_inside_envelope": true
+  },
+  {
+   "T_proj_gev": 13.803842646028853,
+   "T_pbar_gev": 6.309573444801936,
+   "sqrt_s_gev": 5.424475880112622,
+   "rel_dev": -0.5552903196636669,
+   "envelope_c9_c10": [
+    -0.7085700751319056,
+    -0.39692566084256253
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 21.87761623949553,
+   "T_pbar_gev": 0.15848931924611134,
+   "sqrt_s_gev": 6.676505926880444,
+   "rel_dev": -0.5596912184909824,
+   "envelope_c9_c10": [
+    -0.6328887853779996,
+    -0.48288030286381256
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 21.87761623949553,
+   "T_pbar_gev": 0.25118864315095807,
+   "sqrt_s_gev": 6.676505926880444,
+   "rel_dev": -0.41852353655724006,
+   "envelope_c9_c10": [
+    -0.5109270781327113,
+    -0.3230367451474321
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 21.87761623949553,
+   "T_pbar_gev": 0.3981071705534973,
+   "sqrt_s_gev": 6.676505926880444,
+   "rel_dev": -0.26926467605486115,
+   "envelope_c9_c10": [
+    -0.38099290969018906,
+    -0.1553086635345181
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 21.87761623949553,
+   "T_pbar_gev": 0.6309573444801934,
+   "sqrt_s_gev": 6.676505926880444,
+   "rel_dev": -0.13929614591236505,
+   "envelope_c9_c10": [
+    -0.2671982720685957,
+    -0.010097105436096876
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 21.87761623949553,
+   "T_pbar_gev": 1.0,
+   "sqrt_s_gev": 6.676505926880444,
+   "rel_dev": -0.05232128767629718,
+   "envelope_c9_c10": [
+    -0.190756175927855,
+    0.08670736121422995
+   ],
+   "table_inside_envelope": true
+  },
+  {
+   "T_proj_gev": 21.87761623949553,
+   "T_pbar_gev": 6.309573444801936,
+   "sqrt_s_gev": 6.676505926880444,
+   "rel_dev": -0.07876761099017415,
+   "envelope_c9_c10": [
+    -0.2140264535541484,
+    0.057301544728769915
+   ],
+   "table_inside_envelope": true
+  },
+  {
+   "T_proj_gev": 21.87761623949553,
+   "T_pbar_gev": 10.0,
+   "sqrt_s_gev": 6.676505926880444,
+   "rel_dev": -0.35003681524952646,
+   "envelope_c9_c10": [
+    -0.45146155468194393,
+    -0.24588197375070941
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 34.673685045253166,
+   "T_pbar_gev": 0.15848931924611134,
+   "sqrt_s_gev": 8.281794478789257,
+   "rel_dev": -0.12441793691787728,
+   "envelope_c9_c10": [
+    -0.14450272699360756,
+    -0.10390496021727336
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 34.673685045253166,
+   "T_pbar_gev": 0.25118864315095807,
+   "sqrt_s_gev": 8.281794478789257,
+   "rel_dev": -0.08420634725949694,
+   "envelope_c9_c10": [
+    -0.10085756032148752,
+    -0.06729180870858731
+   ],
+   "table_inside_envelope": false
+  },
+  {
+   "T_proj_gev": 34.673685045253166,
+   "T_pbar_gev": 15.848931924611142,
+   "sqrt_s_gev": 8.281794478789257,
+   "rel_dev": -0.06421423074413535,
+   "envelope_c9_c10": [
+    -0.07866128614580115,
+    -0.04959191462605461
+   ],
+   "table_inside_envelope": false
+  }
+ ],
+ "attribution": "every miss lies at sqrt(s) <= 8.3 GeV, inside the low-energy correction R of eq:lowcorrection (computed below the table in all 20); bound: |dev| <= 0.76, confined to sqrt(s) <= 8.3 GeV. Envelope check (each miss recomputed with c9 in {0.5, 1.0, 1.5} x 1e-3 and c10 in {0.65, 0.70, 0.75}, the rounding of the printed one-figure values): 8 of the 20 misses are reached by that rounding (table_inside_envelope); the other 12 (sqrt(s) = 5.4-8.3 GeV) are not, so R as printed does not reproduce the table there beyond the rounding. Above sqrt(s) = 10 GeV every point passes (max |dev| 0.020). The nominal predictions use the table itself, not this formula",
+ "verdict": "passes P1-4 (94% of points within 5%; every miss attributed with a bound): counts for P1-1"
+}

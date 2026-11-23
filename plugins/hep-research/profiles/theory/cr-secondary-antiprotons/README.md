@@ -33,6 +33,18 @@ not a propagation prediction and cannot drive a propagation-parameter fit.
 This README is for people. The skills route through [index.md](index.md); the manifest is
 [profile.json](profile.json).
 
+**Published sets (cr-flux-fits P1, 2026-11-23).** `scripts/published_sets.py` adds two published sets covering pp, pHe,
+Hep and HeHe with antineutrons and hyperons: Winkler 2017 (`models/xs-winkler2017.json`, the ancillary tables of
+arXiv:1701.04866, read in place from a local copy with its sha256 checked, not shipped; the set of Setup 1 of Heisig
+et al. 2020) and Korsmeier, Donato and Di Mauro 2018 Param. II-B (`models/xs-korsmeier2018-IIB.json`, closed form).
+Each lists its parameter uncertainties as nuisances (`published_sets.py nuisances`) and is the nominal set of one
+source-term prediction (`predictions/source-term-winkler2017.prediction.json`,
+`predictions/source-term-korsmeier2018-iib.prediction.json`, the other set as a model alternative). External
+benchmarks, tolerances committed first: the Winkler 2017 printed pp formulas against its own table pass (94% of
+points within 5%, misses only at sqrt(s) <= 8.3 GeV); Korsmeier 2018 II-B against USINE's independent tabulation
+fails (1.4%), so that set does not count as benchmarked; its R factor as printed gives a source term about twice
+Winkler's at 5-20 GeV (claim crpb:C15).
+
 ## What it holds
 
 - **Models** (`models/source-term-models.md`) and two toy cross-section sets (`models/xs-toy-*.json`), used as

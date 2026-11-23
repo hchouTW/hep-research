@@ -13,8 +13,8 @@
    "journal_ref": "Phys. Rev. D 97 (2018) 103019"
   },
   "tier": 1,
-  "verification_level": "page",
-  "verification_date": "2026-10-15",
+  "verification_level": "full-text",
+  "verification_date": "2026-11-23",
   "publication_date": "2018",
   "data_taking_period": null,
   "formal_status": "published",
@@ -22,7 +22,7 @@
   "superseded_by": [],
   "notes": "Cited through the hep-theory reference (arXiv:1802.03030v2 read there 2026-10-13): source-term definition Sec. I Eq. (1); antineutron factor Eqs. (4)-(5); hyperons Eq. (6); nuclear rescaling Eqs. (15)-(17). Title from background knowledge.",
   "verification_limitations": "Captions, table list and ancillary-file header only (2026-10-15); the equation and section locations in crpb:C01-C05 are those recorded in skills/hep-theory/references/cosmic-ray-propagation.md (read there 2026-10-13) and were not re-checked.",
-  "verification_note": "B2 search 2026-10-15: arXiv:1802.03030v2 (4 Jun 2018) LaTeX source opened; every table and figure caption and the ancillary file anc/XS_tables.txt read. The tables give data sets, fit parameters, fit quality and correlation matrices; source terms appear in figures only. anc/XS_tables.txt is a header that points to the journal supplemental material for the cross-section tables (not downloaded). No source-term value is taken from this paper."
+  "verification_note": "B2 search 2026-10-15: arXiv:1802.03030v2 (4 Jun 2018) LaTeX source opened; every table and figure caption and the ancillary file anc/XS_tables.txt read. The tables give data sets, fit parameters, fit quality and correlation matrices; source terms appear in figures only. anc/XS_tables.txt is a header that points to the journal supplemental material for the cross-section tables (not downloaded). No source-term value is taken from this paper. cr-flux-fits P1, 2026-11-23: e-print source https://arxiv.org/e-print/1802.03030 (v2) fetched 10:17Z and read in the parts used for models/xs-korsmeier2018-IIB.json: subsections 'Isospin violation and hyperons', 'Cross section parametrization' (pp and pA), tables tab::Fit_results_pp, tab::Overlapfunction, tab::Fit_results_pA, tab::Correlation_pp_Winkler, tab::Correlation_pA_Winkler and section 'The total antiproton source term'."
  },
  {
   "id": "crpb:S02",
@@ -63,8 +63,8 @@
    "journal_ref": "JCAP 02 (2017) 048"
   },
   "tier": 1,
-  "verification_level": "page",
-  "verification_date": "2026-10-15",
+  "verification_level": "full-text",
+  "verification_date": "2026-11-23",
   "publication_date": "2017",
   "data_taking_period": null,
   "formal_status": "published",
@@ -72,7 +72,7 @@
   "superseded_by": [],
   "notes": "Cited through the hep-theory reference (arXiv:1701.04866v1 read there 2026-10-13): antineutron factor Eq. (5), hyperons Eqs. (6)-(7), nuclear rescaling Eq. (17), p and He only Sec. 9 Eq. (19). Title from background knowledge.",
   "verification_limitations": "Captions and ancillary-file headers only (2026-10-15); the equation locations in crpb:C03-C04 are those recorded in the hep-theory reference (read there 2026-10-13) and were not re-checked.",
-  "verification_note": "B2 search 2026-10-15: arXiv:1701.04866v1 (17 Jan 2017) LaTeX source opened; table and figure captions and the ancillary files read. Tables: antiproton multiplicity in pp (Table 1) and propagation parameters (Table 2); ancillary files pp_cross.dat, pHe_cross.dat, Hep_cross.dat, HeHe_cross.dat give dsigma/dT (mb/GeV) on (T', T) grids, plus a cross-section uncertainty and its correlation matrix in the bins of a published antiproton flux. No source-term value is tabulated."
+  "verification_note": "B2 search 2026-10-15: arXiv:1701.04866v1 (17 Jan 2017) LaTeX source opened; table and figure captions and the ancillary files read. Tables: antiproton multiplicity in pp (Table 1) and propagation parameters (Table 2); ancillary files pp_cross.dat, pHe_cross.dat, Hep_cross.dat, HeHe_cross.dat give dsigma/dT (mb/GeV) on (T', T) grids, plus a cross-section uncertainty and its correlation matrix in the bins of a published antiproton flux. No source-term value is tabulated. cr-flux-fits P1, 2026-11-23: e-print source https://arxiv.org/e-print/1701.04866 fetched 10:17Z; sections 2-8 read (contributions, hyperons, multiplicity, scaling, scaling violation, isospin, flux, cross-section uncertainties) and the six ancillary files (sha256 in models/xs-winkler2017.json)."
  },
  {
   "id": "crpb:S04",
@@ -120,5 +120,78 @@
   "superseded_by": [],
   "notes": "Proton flux used by crpb:S02 for its illustrative source terms (S02 Sec. II A); input of the external benchmark (crpb:C09).",
   "verification_limitations": "One paragraph read; the fit parameters are printed in running text, not in a table; the rest of the paper was not read."
+ },
+ {
+  "id": "crpb:S06",
+  "title": "The cosmic ray antiproton background for AMS-02",
+  "authors": "R. Kappl, M. W. Winkler",
+  "year": 2014,
+  "identifiers": {
+   "dois": [],
+   "arxiv_ids": [
+    "1408.0299"
+   ],
+   "inspire_record_id": null,
+   "journal_ref": "JCAP 09 (2014) 051"
+  },
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-11-23",
+  "publication_date": "2014",
+  "data_taking_period": null,
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "notes": "Primary fluxes and gas densities of the published-set predictions (section 'The Source Term': Phi_p = 17407 (T/GeV)^-2.775, Phi_He = 597.2 (T/GeV)^-2.630 m^-2 sr^-1 s^-1 GeV^-1, n_p = 0.9, n_He = 0.1 cm^-3); nuclear decomposition used by Winkler 2017.",
+  "verification_limitations": "Sections 'Analytic Approximation', 'Cross Section for pHe and HeHe Scattering' and 'The Source Term' read; the ancillary qsec.dat and phi.dat headers read, not used.",
+  "verification_note": "e-print source https://arxiv.org/e-print/1408.0299 fetched 2026-11-23T10:17Z (cr-flux-fits P1)."
+ },
+ {
+  "id": "crpb:S07",
+  "title": "Dark matter or correlated errors: Systematics of the AMS-02 antiproton excess",
+  "authors": "J. Heisig, M. Korsmeier, M. W. Winkler",
+  "year": 2020,
+  "identifiers": {
+   "dois": [],
+   "arxiv_ids": [
+    "2005.04237"
+   ],
+   "inspire_record_id": null,
+   "journal_ref": "Phys. Rev. Research 2 (2020) 043017"
+  },
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-11-23",
+  "publication_date": "2020",
+  "data_taking_period": null,
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "notes": "Setup 1 (cr-flux-fits P1 step 0): its antiproton production cross sections are those of Kappl and Winkler 2014 and Winkler 2017, with their uncertainties as covariance matrices (Reinert and Winkler 2018).",
+  "verification_limitations": "Section 'Cosmic-ray propagation and dark matter' (source terms), 'Methodology' (Setup 1 and 2), tables tab:res and tab:propa read; the Glauber-model sections not used here.",
+  "verification_note": "e-print source https://arxiv.org/e-print/2005.04237 fetched 2026-11-23T10:16Z (cr-flux-fits P1); the journal reference is the one the ams-02 profile ledger records for this paper."
+ },
+ {
+  "id": "crpb:S08",
+  "title": "USINE V3.5 antiproton production table dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat",
+  "authors": "USINE (D. Maurin et al.), table header citing Korsmeier, Donato and Di Mauro 2018 Param. II-B",
+  "year": 2019,
+  "identifiers": {
+   "dois": [],
+   "arxiv_ids": [],
+   "inspire_record_id": null,
+   "journal_ref": "USINE V3.5 inputs/XS_ANTINUC (git tag V3.5, commit fb53006d)"
+  },
+  "tier": 1,
+  "verification_level": "page",
+  "verification_date": "2026-11-23",
+  "publication_date": "2019",
+  "data_taking_period": null,
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "notes": "Independent tabulation used as the external benchmark reference of the korsmeier2018-IIB set; read in place from USINE's inputs folder (GPL-2.0, never copied).",
+  "verification_limitations": "Header and the blocks 1H -> 1H-bar and 4He -> 1H-bar read; the header's Delta_IS and Delta_Lambda parameters differ from the paper's and the Delta_IS energy dependence is not stated.",
+  "verification_note": "Read 2026-11-23 from the D16 USINE prefix built by ENV (cr-flux-fits P1)."
  }
 ]
