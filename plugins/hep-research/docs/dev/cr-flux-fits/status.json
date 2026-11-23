@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 101,
+  "jobs_submitted": 105,
   "core_hours": 2.31,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -588,10 +588,10 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 2,
+   "resumptions": 3,
    "agents": {
     "worker": "a1a3fb943c80e6bc3",
     "approvers": {
@@ -628,13 +628,14 @@
        "submission_id": "s001",
        "slurm_job": "7916276",
        "submitted_at": "2026-11-23T11:21:57Z"
-      }
+      },
+      "outcome": "complete: c0001, c0002 done exit 0 (~21 s each); c0000 from the r3 pilot"
      }
     }
    },
    "branch": "worktree-crflux-g1",
    "merge_commit": null,
-   "runs_used": 2,
+   "runs_used": 6,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: G1-2, G1-3 pass in unit tests; live G1-1 pilot (2 runs) to approver",
@@ -676,10 +677,10 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {
     "worker": "aaf4e7cc992436942",
     "approvers": {
@@ -692,7 +693,8 @@
        "submission_id": "s001",
        "slurm_job": "7916306",
        "submitted_at": "2026-11-23T11:22:31Z"
-      }
+      },
+      "outcome": "complete: exit 0, 28 s"
      },
      "P1-r1-p1-live-pbar-pilot-edr2": {
       "label": "APPR-P1-r1-p1-live-pbar-pilot-edr2",
@@ -703,13 +705,14 @@
        "submission_id": "s001",
        "slurm_job": "7916347",
        "submitted_at": "2026-11-23T11:23:23Z"
-      }
+      },
+      "outcome": "chunk done (21 s) but test failed: provider usine 0.5.0 returned status failed at delta 0.6141924"
      }
     }
    },
    "branch": "worktree-crflux-p1",
    "merge_commit": null,
-   "runs_used": 0,
+   "runs_used": 6,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: usine 0.5.0 (pbar, pbar/p); 2 pilots to parallel approvers; P1-1 blocked on the second benchmarked set (escalation 24)"
