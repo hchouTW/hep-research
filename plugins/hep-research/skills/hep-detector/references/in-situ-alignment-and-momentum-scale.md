@@ -145,7 +145,8 @@ sources read.
 
 ## Tool hooks
 
-No hep-detector script solves alignment. A tool built on this page takes per-hit residuals with track and element
+`scripts/alignment_solver.py` implements these hooks (`solve`; `inject` runs a weak-mode injection test on the
+same derivatives; tested on synthetic barrel, muon-chamber and telescope toys only). It takes per-hit residuals with track and element
 identifiers and uncertainties, and optional constraint inputs (resonance-mass track pairs with the known mass and a
 common vertex, vertex constraints, field-off or cosmic track sets); it returns per-element corrections (um, urad)
 with uncertainties and the eigenvalue spectrum of the reduced matrix, or of the Hessian at the solution for solvers
