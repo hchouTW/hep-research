@@ -30,6 +30,7 @@ TOY = G1 / "isotopic_toy_provider.py"
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(SCRIPT.parent))
 sys.path.insert(0, str(PLUGIN / "skills" / "hep-measurement" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 try:
     import numpy as np
@@ -448,6 +449,42 @@ class UsineFitSideOffline(unittest.TestCase):
         for name in ("bc", "be"):
             self.assertTrue(np.all(np.abs(toa[name][0] / lis[name][0] - 1.0) > 1e-3), name)
         self.assertEqual(ev.first_predictions["bc"][0]["observable"]["level"], "top-of-atmosphere")
+
+
+class UsineFitSideRecord(unittest.TestCase):
+    """G1-1 (live, recorded): the USINE campaigns of g1_fit_side_consistency.py, cases 0-2, read offline. Fit-side and
+    provider-side modulation at the same USINE point differ by at most 1e-3 relative in every bin (the K2
+    conformance tolerance); the provider-side values are top-of-atmosphere, the fit-side request carried no phi, and
+    the unmodulated sums of the isotopic tables equal USINE's own ratios."""
+
+    RECORD = G1 / "usine-fit-side-consistency.json"
+
+    def test_every_bin_within_the_k2_tolerance(self):
+        import g1_fit_side_consistency as study
+        doc = json.loads(self.RECORD.read_text(encoding="utf-8"))
+        self.assertEqual(doc["tolerance"], K2_TOLERANCE)
+        self.assertEqual(study.TOLERANCE, K2_TOLERANCE)
+        self.assertEqual([c["case"] for c in doc["cases"]], list(range(len(study.CASES))))
+        for case in doc["cases"]:
+            with self.subTest(case=case["case"]):
+                self.assertEqual(case["point"], study.CASES[case["case"]])
+                self.assertEqual(case["status"], "passed")
+                self.assertEqual(case["campaign"]["tool_exit_status"], 0)
+                self.assertTrue(case["campaign"]["usine_prefix_unchanged"])
+                n_bins = sum(len(edges) - 1 for _, _, edges in study.OBSERVABLES)
+                self.assertEqual(len(case["bins"]), n_bins)
+                worst = 0.0
+                for row in case["bins"]:
+                    dev = abs(row["fit_side"] / row["provider_side"] - 1.0)
+                    self.assertLessEqual(dev, K2_TOLERANCE, row)
+                    worst = max(worst, dev)
+                self.assertAlmostEqual(worst, case["max_relative_difference"], delta=1e-15)
+                self.assertEqual(set(case["provider_side_levels"].values()), {"top-of-atmosphere"})
+                self.assertIn(PHI, case["provider_side_evaluation"]["point"])
+                for rec in case["fit_side_evaluations"]:
+                    self.assertNotIn(PHI, rec["point"])
+                self.assertLess(max(case["fit_side"]["isotopic_lis_check"].values()), 1e-12)
+                self.assertGreater(case["fit_side"]["tool_calls"], 0)
 
 
 if __name__ == "__main__":
