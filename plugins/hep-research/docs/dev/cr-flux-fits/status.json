@@ -327,7 +327,7 @@
    ]
   },
   "G2": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 1,
    "rework_rounds": 1,
    "resumptions": 0,
@@ -336,12 +336,13 @@
     "verifier": "a9ba4509380f824a1"
    },
    "branch": "worktree-crflux-g2",
-   "merge_commit": null,
+   "merge_commit": "3d903b135",
    "runs_used": 0,
    "notes": [
     "2026-11-22 23:07Z worker DONE; verifier dispatched (worktree crflux-g2-verify)",
     "2026-11-22 verifier REWORK (ALL-3: own VALIDATION row quotes the email-rule string; packaging_scan finding not on base); worker resumed, rework round 1",
-    "2026-11-23 rework round 1 DONE (VALIDATION row reworded, static rerun at d01d61bba); same verifier re-checking at 0c8825f3c"
+    "2026-11-23 rework round 1 DONE (VALIDATION row reworded, static rerun at d01d61bba); same verifier re-checking at 0c8825f3c",
+    "2026-11-23 verifier PASS after rework round 1; merged 3d903b135 (CHANGELOG/VALIDATION append conflicts with H1 resolved keeping both)"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
