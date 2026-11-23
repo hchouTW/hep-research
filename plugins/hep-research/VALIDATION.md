@@ -10476,3 +10476,11 @@ External-code runs used: 3 of 6 requested, for live-isotopic (Slurm 7888125). Ca
   - `run_all_checks.py --part static`: all pass, exit 0.
   Logs: `$CRFLUX_OUT/g3/checks/after-record.log`, `static-after/`.
 - *Runs.* External-code runs used: 5 of the 64 cap (3 live-isotopic, 2 conformance). The optional live-conformance kind was not run (the approver's note: the worst cases of all three kinds would sum to 66, above the cap).
+
+## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
+
+WP G1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §G1, rules P4, P17): the fit-side isotopic modulation path of `propagation_fit.py`.
+
+**Environment (ALL-1).** Login node of the D2 cluster (env-slurm, NSTCCore), Python 3.13 (the campaign interpreter), `TMPDIR` private. `git rev-parse --show-toplevel` = `.claude/worktrees/crflux-g1`; branch `worktree-crflux-g1` (`git branch --show-current`); `git status` clean at start; base = integration HEAD 5073436ed (D9 base exception: branched from the integration HEAD, not `main`); the prerequisite merge G3 5073436ed (and P0 2064d393e, H1 786959e41, G2 3d903b135, ENV befc792a6, H2 a62f94abd) are ancestors of HEAD (`git merge-base --is-ancestor` exit 0). The card cites no line numbers; the files it names (`contracts/tool_contracts/solar_modulation_force_field.json`, the `isotope_tables` hook and `isotopic_lis` of `adapters/cr-propagation/assets/usine_provider.py`, `tools/provider_registry.py --conformance`) exist on this base as the card describes. Gate F is closed (F1C blocked, escalation 21): G1 runs no fit through USINE; its only external-code runs are provider evaluations at fixed points (no minimisation, approval item 8).
+
+**Run budget (D7, recorded before any external-code campaign).** Derived external-code run count: 12 USINE runs at most, against the 1000-run ceiling. One kind, `fit-side-consistency` (G1-1, step 3): `tests/skills/hep_statistics/g1_fit_side_consistency.py` through `tools/crflux_job.py tool`, one chunk per test point, each chunk two USINE runs (the point with `phi_2011_2016_gv`, provider-side modulation, and the point without it with `want: ["lis", "isotopic-lis"]`, fit-side modulation): 3 points x 2 runs x 2 attempts = 12. DRAGON2: none.
