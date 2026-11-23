@@ -684,7 +684,7 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 2,
@@ -726,6 +726,12 @@
        "submitted_at": "2026-11-23T11:37:59Z"
       },
       "outcome": "chunk done (15 s) but test failed again at delta 0.6141924; kept run folders now present"
+     },
+     "P1-r3-p1-live-pbar-pilot-3-edr2": {
+      "label": "APPR-P1-r3-p1-live-pbar-pilot-3-edr2",
+      "agent_id": "a15028c02fca2ba5d",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -736,12 +742,13 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: usine 0.5.0 (pbar, pbar/p); 2 pilots to parallel approvers; P1-1 blocked on the second benchmarked set (escalation 24)",
     "2026-11-23 resumption 1: 0.5.0 conformance recorded; live p̄ failure (negative/non-finite 1HBAR table) fix attempt 1 (grid lower edge 0.05 GeV/n, kept tables, node-naming refusal); new live pilot to approver",
-    "2026-11-23 live p̄ pilot 2 failed again (fix attempt 1 did not resolve); P1 resumed for diagnosis (fix attempt 2 or BLOCKED)"
+    "2026-11-23 live p̄ pilot 2 failed again (fix attempt 1 did not resolve); P1 resumed for diagnosis (fix attempt 2 or BLOCKED)",
+    "2026-11-23 resumption 2: cause found (translator capped the nucleus grid at the antiproton top, truncating the secondary source; negative node at 487 GeV/n is rounding of ~0); fix attempt 2 widens NUC to 1000x top (<=1e7 GeV/n); pilot 3 to approver; last attempt within the 32-run cap"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
    "throttle_share": 250,
-   "head": "7a45a12c7",
+   "head": "7f351aef8",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
