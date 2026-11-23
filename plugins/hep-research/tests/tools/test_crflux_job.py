@@ -251,6 +251,32 @@ class ScratchTests(unittest.TestCase):
         finally:
             s.cleanup()
 
+    def test_every_job_environment_gets_the_chunk_scratch(self):
+        import ast
+        calls = [n for n in ast.walk(ast.parse(TOOL.read_text())) if isinstance(n, ast.Call)
+                 and getattr(n.func, "id", None) == "job_environment"]
+        self.assertTrue(calls)
+        self.assertTrue(all(len(c.args) == 2 for c in calls), [c.lineno for c in calls if len(c.args) != 2])
+        with self.assertRaises(TypeError):
+            crflux_job.job_environment({})
+
+    def test_build_sets_tmpdir_inside_the_chunk_output_folder(self):
+        s = Site()
+        seen = {}
+        try:
+            real = crflux_job.job_environment
+
+            def spy(site, scratch):
+                seen["scratch"] = scratch
+                return real(site, scratch)
+            (s.src / ".git" / "HEAD").write_text("b" * 40 + "\n")  # stops at the source check, after the environment
+            with mock.patch.object(crflux_job, "job_environment", spy):
+                inproc("--site", s.path, "build", "usine", "--out", s.out)
+            self.assertEqual(seen["scratch"].parent.parent, s.chunk)
+            self.assertEqual(seen["scratch"].name, "scratch")
+        finally:
+            s.cleanup()
+
     def test_no_mode_uses_the_nodes_local_temporary_folder(self):
         text = TOOL.read_text()
         self.assertNotIn("/var/tmp", text)

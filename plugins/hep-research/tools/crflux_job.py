@@ -34,7 +34,7 @@ and the live-test switches, and runs what its words name:
 Merge rules for the usine-rerun and live-test results: max_rel_diff=max records=concat status=first (counts add).
 Every mode but check-site and --list writes one JSON result to OUT (the core/partition runner's {out}); logs go to
 a folder `crflux-<time>-<pid>` in the chunk's output folder (the grandparent of OUT), never into the repository, and
-the usine-rerun, live-test and tool modes set TMPDIR to its private subfolder `scratch`, so a test's or tool's
+every mode that runs anything sets TMPDIR to its private subfolder `scratch`, so a test's or tool's
 temporary files stay under the campaign directory as well.
 A build that fails, a missing dependency and a failing test are results (status failed, missing-dependency), so the
 job exits 0 with them; exit 2 is bad input or a site file that does not validate, 3 a binary whose sha256 differs
@@ -275,10 +275,12 @@ def module_diagnostics(site: dict, base: dict) -> dict:
         return {"exit_status": None, "output": f"{type(exc).__name__}: {exc}"}
 
 
-def base_environment() -> dict:
+def base_environment(scratch: Path | None = None) -> dict:
     keep = ("HOME", "USER", "LOGNAME", "LANG", "TZ") + tuple(k for k in os.environ if k.startswith("SLURM_"))
     env = {k: os.environ[k] for k in keep if k in os.environ}
     env["PATH"] = BASE_PATH
+    if scratch is not None:
+        env["TMPDIR"] = str(scratch)
     return env
 
 
@@ -296,14 +298,15 @@ def deps_environment(env: dict, site: dict) -> dict:
     return out
 
 
-def job_environment(site: dict, scratch: Path | None = None) -> tuple[dict, str]:
-    env, log = module_environment(site, base_environment())
+def job_environment(site: dict, scratch: Path) -> tuple[dict, str]:
+    """The job's environment; scratch (the chunk's private TMPDIR, scratch_dir) is required, so no mode can leave
+    temporary files on the node's local disk (approval item 4), the module shell included."""
+    env, log = module_environment(site, base_environment(scratch))
     env = deps_environment(env, site)
     env.update(site.get("variables") or {})
     env.update(site.get("live_tests") or {})
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    if scratch is not None:
-        env["TMPDIR"] = str(scratch)
+    env["TMPDIR"] = str(scratch)
     return env, log
 
 
@@ -432,12 +435,13 @@ def root_unresolved(env: dict, libs=("libCore.so", "libMathMore.so", "libMinuit2
 
 def mode_probe(args, site: dict) -> dict:
     start, stop, seed = int(args.start), int(args.stop), int(args.seed)
-    diagnostics = module_diagnostics(site, base_environment())
+    scratch = scratch_dir(log_dir(Path(args.out)))
+    diagnostics = module_diagnostics(site, base_environment(scratch))
     try:
-        env, modlog = job_environment(site)
+        env, modlog = job_environment(site, scratch)
         module_status = "loaded"
     except SiteError as exc:  # the probe records a failed load and goes on, so the node's facts still arrive
-        env, modlog, module_status = base_environment(), str(exc), "failed"
+        env, modlog, module_status = base_environment(scratch), str(exc), "failed"
     reach = {}
     for host, port in CLONE_HOSTS:
         try:
@@ -631,7 +635,7 @@ def mode_build(args, site: dict) -> dict:
     check_binaries(site, building=args.code)
     head = head_commit(Path(code["source"]))
     logs = log_dir(Path(args.out))
-    env, modlog = job_environment(site)
+    env, modlog = job_environment(site, scratch_dir(logs))  # TMPDIR for gcc, libtool and configure (item 4)
     (logs / "00-modules.log").write_text(modlog, encoding="utf-8")
     base = {"code": args.code, "source": code["source"], "prefix": code["prefix"], "source_head": head,
             "expected_commit": code["commit"], "log_dir": str(logs), "host": socket.gethostname(), "start": now(),
