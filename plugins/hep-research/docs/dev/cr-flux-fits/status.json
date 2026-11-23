@@ -435,22 +435,33 @@
    "report": "$CRFLUX_OUT/g2/report.md"
   },
   "G3": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "ad532ba8816272975"
+    "worker": "ad532ba8816272975",
+    "approvers": {
+     "G3-r1-live-isotopic-pilot": {
+      "label": "APPR-G3-r1-live-isotopic-pilot",
+      "agent_id": "a9bd9526a01218098",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     }
+    }
    },
    "branch": "worktree-crflux-g3",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-23 WAITING_JOBS: G3-1..4, G3-6 pass offline; live-isotopic pilot to approver; conformance pilot held (usine 0.4.0 collision with F1C, escalation 16)"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 100
+   "throttle_share": 100,
+   "head": "6bcf31f30",
+   "report": "$CRFLUX_OUT/g3/report.md"
   },
   "H1": {
    "state": "merged",
