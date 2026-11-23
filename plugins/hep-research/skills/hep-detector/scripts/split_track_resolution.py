@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""Track resolution in data from two independent halves (split cosmic tracks, two turns of a looping track, split
+vertices), with the simulation correction for unequal halves and a status that says when the split width is not a
+resolution (the Tool hooks of <plugin root>/skills/hep-detector/references/track-fit-extensions-and-material-mapping.md,
+relations 6 to 8 there).
+
+Input JSON (one quantity, "unit" echoed: q/p in c/GeV, or positions in mm):
+  variable, unit, binning_variable    names, echoed
+  config (all required, fixed before the fit; the bounds are this tool's conventions):
+    core_range_sigma        core fit window, +- k core widths (k > 0)
+    truncation_fraction     fraction kept for the truncated RMS (0.5 < f < 1)
+    declared_fraction       relative difference of the simulated half widths above which halves are unequal (> 0)
+    split_width_tolerance   {"split_width": <= 0.1, "fit_error_ratio": <= 0.2}: data versus simulation, relative to
+                            the smaller
+    correlation_bound       <= 0.1, on the correlation of the simulated half errors v_i - v_true
+    pull_band               <= 0.1: the pull width must lie within 1 +- band
+    tails_ratio             1 < r <= 1.5: truncated RMS over the core width (Gaussian-normalised, 1 for a Gaussian)
+    min_data_pairs, min_sim_pairs   >= 200 each (a 5% error on a width)
+  bins: [{"label", "data": SAMPLE, "sim": SAMPLE (optional), "physics_sim": {"reco": [...], "true": [...]}
+          (optional: simulated physics-sample tracks)}]
+  SAMPLE: {"v1", "v2", "e1", "e2": [...] (values and fit errors of the halves), "shared_hits": [...] (ints),
+           "shared_seed", "common_constraint": [...] (booleans), "halves": {"1": {"hits", "lever_arm",
+           "field_region", "material"}, "2": {...}}; a simulation sample adds "true" (generated value) and "full"
+           (reconstructed value of the full track)}
+
+Per bin, under every status, as diagnostics: sigma_diff/sqrt(2) (core fit of v1 - v2), the pull width of
+(v1 - v2)/sqrt(e1^2 + e2^2) with its uncertainty, the truncated RMS and the tails ratio; given simulation pairs, both
+simulated split widths (core widths of v_i - v_true), the half-error correlation, sigma_truth (core width of full -
+true), the factor sigma_truth/sigma_split(sim) with its error, the corrected resolution factor * sigma_split(data);
+given physics-sample tracks, the ratio of their width to sigma_truth.
+Core fit: an iterated Gaussian width inside +- k widths, corrected for the truncation of a Gaussian at k; its error
+is the Gaussian-parent asymptotic error of that iterated estimator (core_rel_error; about 1.5 sigma/sqrt(2 N) at
+k = 2), N the pairs in the window.
+
+Statuses, first match wins: insufficient-pairs, correlated-halves, unequal-halves-untested, unequal-halves,
+sim-data-mismatch, pull-width-off, tails-dominate, ok-corrected, ok. Only ok and ok-corrected deliver a resolution
+(the corrected one); under the others "resolution" is null and the numbers are diagnostics, marked not a
+resolution. ok-corrected: the halves differ in their attributes, the simulated half widths differ beyond
+declared_fraction, or the factor differs from 1 by more than two standard errors (this tool's convention for
+"beyond its error"). The overall status is the first status, in that order, met by any bin.
+Exit codes: 0 ok or ok-corrected (every bin), 1 any other verdict, 2 rejected input, 3 insufficient-pairs (incomplete).
+Outputs carry status_label (--status, default unvalidated; synthetic for toys): this tool's outputs have not been
+compared with a qualifying dataset. An agreement test between two split measurements (chi2 of the difference) is
+hep-statistics split_consistency.py.
+
+Run: python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --input split.json --status synthetic
+Standard library only.
+"""
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[3])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+from core.status import EXIT_BAD_INPUT, EXIT_INCOMPLETE, EXIT_NEGATIVE, EXIT_OK, add_status_argument  # noqa: E402
+
+LABEL = "[General method]"
+ORDER = ("insufficient-pairs", "correlated-halves", "unequal-halves-untested", "unequal-halves", "sim-data-mismatch",
+         "pull-width-off", "tails-dominate", "ok-corrected", "ok")
+DELIVERS = ("ok", "ok-corrected")
+BOUNDS = {"split_width": 0.1, "fit_error_ratio": 0.2, "correlation_bound": 0.1, "pull_band": 0.1, "tails_ratio": 1.5,
+          "min_pairs": 200}
+ATTRS = ("hits", "lever_arm", "field_region", "material")
+FACTOR_NSIGMA = 2.0
+
+
+class InputError(Exception):
+    pass
+
+
+def _num(x, what):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
+        raise InputError(f"{what} must be a finite number, got {x!r}")
+    return float(x)
+
+
+def parse_config(cfg):
+    if not isinstance(cfg, dict):
+        raise InputError("config must be an object")
+    need = ("core_range_sigma", "truncation_fraction", "declared_fraction", "split_width_tolerance",
+            "correlation_bound", "pull_band", "tails_ratio", "min_data_pairs", "min_sim_pairs")
+    for k in need:
+        if k not in cfg:
+            raise InputError(f"config: missing {k!r} (fixed before the fit; no default)")
+    out = {k: _num(cfg[k], f"config {k}") for k in need if k != "split_width_tolerance"}
+    swt = cfg["split_width_tolerance"]
+    if not isinstance(swt, dict) or set(swt) != {"split_width", "fit_error_ratio"}:
+        raise InputError("config split_width_tolerance must be {\"split_width\": .., \"fit_error_ratio\": ..}")
+    out["tol_split"] = _num(swt["split_width"], "split_width_tolerance split_width")
+    out["tol_ratio"] = _num(swt["fit_error_ratio"], "split_width_tolerance fit_error_ratio")
+    checks = [(out["core_range_sigma"] > 0, "core_range_sigma must be > 0"),
+              (0.5 < out["truncation_fraction"] < 1, "truncation_fraction must be in (0.5, 1)"),
+              (out["declared_fraction"] > 0, "declared_fraction must be > 0"),
+              (0 < out["tol_split"] <= BOUNDS["split_width"], "split_width tolerance must be in (0, 0.1]"),
+              (0 < out["tol_ratio"] <= BOUNDS["fit_error_ratio"], "fit_error_ratio tolerance must be in (0, 0.2]"),
+              (0 < out["correlation_bound"] <= BOUNDS["correlation_bound"], "correlation_bound must be in (0, 0.1]"),
+              (0 < out["pull_band"] <= BOUNDS["pull_band"], "pull_band must be in (0, 0.1]"),
+              (1 < out["tails_ratio"] <= BOUNDS["tails_ratio"], "tails_ratio must be in (1, 1.5]"),
+              (out["min_data_pairs"] >= BOUNDS["min_pairs"], "min_data_pairs must be >= 200"),
+              (out["min_sim_pairs"] >= BOUNDS["min_pairs"], "min_sim_pairs must be >= 200")]
+    for ok, msg in checks:
+        if not ok:
+            raise InputError(f"config: {msg} (tool convention)")
+    return out
+
+
+def parse_sample(s, what, sim):
+    if not isinstance(s, dict):
+        raise InputError(f"{what} must be an object")
+    keys = ["v1", "v2", "e1", "e2"] + (["true", "full"] if sim else [])
+    cols = {}
+    for k in keys:
+        col = s.get(k)
+        if not isinstance(col, list):
+            raise InputError(f"{what}: {k!r} must be a list")
+        cols[k] = [_num(x, f"{what} {k}") for x in col]
+    n = len(cols["v1"])
+    if any(len(c) != n for c in cols.values()):
+        raise InputError(f"{what}: columns differ in length")
+    if any(e <= 0 for e in cols["e1"] + cols["e2"]):
+        raise InputError(f"{what}: fit errors must be > 0")
+    for k in ("shared_hits", "shared_seed", "common_constraint"):
+        col = s.get(k, [0] * n)
+        if not isinstance(col, list) or len(col) != n:
+            raise InputError(f"{what}: {k!r} must be a list of length {n}")
+        cols[k] = col
+    halves = s.get("halves")
+    if not isinstance(halves, dict) or set(halves) != {"1", "2"}:
+        raise InputError(f"{what}: 'halves' must give attributes for halves '1' and '2'")
+    for h in ("1", "2"):
+        if not isinstance(halves[h], dict) or any(a not in halves[h] for a in ATTRS):
+            raise InputError(f"{what}: half {h} needs {', '.join(ATTRS)}")
+    cols["halves"] = {h: {a: halves[h][a] for a in ATTRS} for h in ("1", "2")}
+    cols["n"] = n
+    return cols
+
+
+def _phi(x):
+    return math.exp(-0.5 * x * x) / math.sqrt(2 * math.pi)
+
+
+def _Phi(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def core_width(xs, k):
+    """Iterated Gaussian core: mean and width inside +- k widths, corrected for the truncation at k; (mu, sigma,
+    n_window, sigma_error)."""
+    if len(xs) < 3:
+        return None
+    s = sorted(xs)
+    med = s[len(s) // 2]
+    mad = sorted(abs(x - med) for x in s)[len(s) // 2]
+    mu, sig = med, 1.4826 * mad if mad > 0 else (max(s) - min(s)) / 4 or 1.0
+    corr = 1 - 2 * k * _phi(k) / (2 * _Phi(k) - 1)
+    win = xs
+    for _ in range(100):
+        win = [x for x in xs if abs(x - mu) <= k * sig]
+        if len(win) < 3:
+            return None
+        m = sum(win) / len(win)
+        v = sum((x - m) ** 2 for x in win) / (len(win) - 1)
+        new = math.sqrt(v / corr)
+        done = abs(new - sig) < 1e-10 * sig and abs(m - mu) < 1e-10 * sig
+        mu, sig = m, new
+        if done:
+            break
+    return mu, sig, len(win), sig * core_rel_error(k) / math.sqrt(len(win))
+
+
+def _m2(k):
+    return 1 - 2 * k * _phi(k) / (2 * _Phi(k) - 1)
+
+
+def core_rel_error(k):
+    """sqrt(n) times the relative error of the iterated core width (Gaussian parent): the truncated-variance error
+    0.5 sqrt(m4 - m2^2) / m2 of a window at +- k, amplified by 1 / (1 - g'), g' = (k / 2) m2'(k) / m2(k) the slope of
+    the window iteration at its fixed point."""
+    P = 2 * _Phi(k) - 1
+    m2 = _m2(k)
+    m4 = 3 - 2 * _phi(k) * (k ** 3 + 3 * k) / P
+    h = 1e-5
+    slope = (k / 2) * (_m2(k + h) - _m2(k - h)) / (2 * h) / m2
+    return 0.5 * math.sqrt(m4 - m2 * m2) / m2 / (1 - slope)
+
+
+def truncated_rms(xs, frac):
+    s = sorted(xs)
+    cut = int(round(len(s) * (1 - frac) / 2))
+    t = s[cut:len(s) - cut] if cut else s
+    m = sum(t) / len(t)
+    return math.sqrt(sum((x - m) ** 2 for x in t) / len(t))
+
+
+def gaussian_trunc_factor(frac):
+    """Truncated RMS of a unit Gaussian keeping the central fraction frac."""
+    lo, hi = 0.0, 10.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if 2 * _Phi(mid) - 1 < frac:
+            lo = mid
+        else:
+            hi = mid
+    k = 0.5 * (lo + hi)
+    return math.sqrt(1 - 2 * k * _phi(k) / (2 * _Phi(k) - 1))
+
+
+def correlation(a, b):
+    n = len(a)
+    ma, mb = sum(a) / n, sum(b) / n
+    sab = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+    saa = sum((x - ma) ** 2 for x in a)
+    sbb = sum((y - mb) ** 2 for y in b)
+    return sab / math.sqrt(saa * sbb) if saa > 0 and sbb > 0 else 0.0
+
+
+def rel_diff(a, b):
+    return abs(a - b) / min(abs(a), abs(b)) if min(abs(a), abs(b)) > 0 else math.inf
+
+
+def split_stats(smp, cfg):
+    k = cfg["core_range_sigma"]
+    d = [a - b for a, b in zip(smp["v1"], smp["v2"])]
+    core = core_width(d, k)
+    pulls = [x / math.sqrt(e1 * e1 + e2 * e2) for x, e1, e2 in zip(d, smp["e1"], smp["e2"])]
+    pc = core_width(pulls, k)
+    if core is None or pc is None:
+        raise InputError("too few pairs for a core fit")
+    trms = truncated_rms(d, cfg["truncation_fraction"])
+    flags = sum(1 for x in smp["shared_hits"] if x) + sum(1 for x in smp["shared_seed"] if x) \
+        + sum(1 for x in smp["common_constraint"] if x)
+    return {"n_pairs": smp["n"], "sigma_diff": core[1], "sigma_split": core[1] / math.sqrt(2),
+            "sigma_split_error": core[3] / math.sqrt(2), "mean_diff": core[0],
+            "pull_width": pc[1], "pull_width_error": pc[3], "truncated_rms": trms,
+            "tails_ratio": trms / (core[1] * gaussian_trunc_factor(cfg["truncation_fraction"])),
+            "fit_error_ratio": (sum(smp["e2"]) / len(smp["e2"])) / (sum(smp["e1"]) / len(smp["e1"])),
+            "pairs_with_shared_hits_seed_or_constraint": flags}
+
+
+def analyse_bin(b, cfg):
+    label = b.get("label")
+    data = parse_sample(b.get("data"), f"bin {label!r} data", False)
+    sim = parse_sample(b["sim"], f"bin {label!r} sim", True) if b.get("sim") is not None else None
+    k = cfg["core_range_sigma"]
+    st = None
+    if data["n"] < cfg["min_data_pairs"] or (sim is not None and sim["n"] < cfg["min_sim_pairs"]):
+        st = "insufficient-pairs"
+        if data["n"] < 10 or (sim is not None and sim["n"] < 10):
+            return {"label": label, "status": st, "n_data_pairs": data["n"],
+                    "n_sim_pairs": sim["n"] if sim is not None else None, "resolution": None,
+                    "note": "diagnostics only: not a resolution (too few pairs for any width)"}
+    rep = {"label": label, "data": split_stats(data, cfg)}
+    if sim is not None:
+        s = split_stats(sim, cfg)
+        r1 = [v - t for v, t in zip(sim["v1"], sim["true"])]
+        r2 = [v - t for v, t in zip(sim["v2"], sim["true"])]
+        c1, c2 = core_width(r1, k), core_width(r2, k)
+        tr = core_width([f - t for f, t in zip(sim["full"], sim["true"])], k)
+        if c1 is None or c2 is None or tr is None:
+            raise InputError(f"bin {label!r}: too few simulation pairs for a core fit")
+        inside = [(a, c) for a, c in zip(r1, r2) if abs(a - c1[0]) <= k * c1[1] and abs(c - c2[0]) <= k * c2[1]]
+        rho = correlation([a for a, _ in inside], [c for _, c in inside]) if len(inside) > 2 else 0.0
+        factor = tr[1] / s["sigma_split"]
+        f_err = factor * math.sqrt((tr[3] / tr[1]) ** 2 + (s["sigma_split_error"] / s["sigma_split"]) ** 2)
+        s.update({"half_width_1": c1[1], "half_width_2": c2[1], "half_error_correlation": rho,
+                  "sigma_truth": tr[1], "sigma_truth_error": tr[3]})
+        rep["sim"] = s
+        rep["factor"] = {"value": factor, "error": f_err, "definition": "sigma_truth / sigma_split(sim)"}
+        rep["corrected_resolution"] = factor * rep["data"]["sigma_split"]
+        rep["corrected_resolution_error"] = rep["corrected_resolution"] * math.sqrt(
+            (f_err / factor) ** 2 + (rep["data"]["sigma_split_error"] / rep["data"]["sigma_split"]) ** 2)
+        ph = b.get("physics_sim")
+        if ph is not None:
+            if not isinstance(ph, dict) or not isinstance(ph.get("reco"), list) or not isinstance(ph.get("true"), list) \
+                    or len(ph["reco"]) != len(ph["true"]):
+                raise InputError(f"bin {label!r}: physics_sim needs equal-length 'reco' and 'true' lists")
+            pw = core_width([_num(a, "physics_sim reco") - _num(t, "physics_sim true")
+                             for a, t in zip(ph["reco"], ph["true"])], k)
+            if pw is None:
+                raise InputError(f"bin {label!r}: too few physics_sim tracks")
+            rep["physics_sample_ratio"] = pw[1] / tr[1]
+            rep["corrected_resolution_physics_sample"] = rep["corrected_resolution"] * rep["physics_sample_ratio"]
+    d = rep["data"]
+    if st is None and (d["pairs_with_shared_hits_seed_or_constraint"] or (
+            sim is not None and (rep["sim"]["pairs_with_shared_hits_seed_or_constraint"]
+                                 or abs(rep["sim"]["half_error_correlation"]) > cfg["correlation_bound"]))):
+        st = "correlated-halves"
+    if st is None and sim is None:
+        st = "unequal-halves-untested"
+    if st is None and sim["halves"] != data["halves"]:
+        st = "unequal-halves"
+    if st is None and (rel_diff(d["sigma_split"], rep["sim"]["sigma_split"]) > cfg["tol_split"]
+                       or rel_diff(d["fit_error_ratio"], rep["sim"]["fit_error_ratio"]) > cfg["tol_ratio"]):
+        st = "sim-data-mismatch"
+    if st is None and abs(d["pull_width"] - 1) > cfg["pull_band"]:
+        st = "pull-width-off"
+    if st is None and d["tails_ratio"] > cfg["tails_ratio"]:
+        st = "tails-dominate"
+    if st is None:
+        unequal_attr = data["halves"]["1"] != data["halves"]["2"]
+        unequal_width = rel_diff(rep["sim"]["half_width_1"], rep["sim"]["half_width_2"]) > cfg["declared_fraction"]
+        factor_off = abs(rep["factor"]["value"] - 1) > FACTOR_NSIGMA * rep["factor"]["error"]
+        rep["correction_reasons"] = [r for r, on in (("half attributes differ", unequal_attr),
+                                                     ("simulated half widths differ", unequal_width),
+                                                     ("factor differs from 1", factor_off)) if on]
+        st = "ok-corrected" if rep["correction_reasons"] else "ok"
+    rep["status"] = st
+    if st in DELIVERS:
+        rep["resolution"] = rep["corrected_resolution"]
+        rep["resolution_error"] = rep["corrected_resolution_error"]
+    else:
+        rep["resolution"] = None
+        rep["note"] = "diagnostics only: not a resolution"
+    return rep
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Resolution from two independent track halves, with the simulation "
+                                 "correction for unequal halves.")
+    ap.add_argument("--input", required=True, help="split-track input JSON (see the module docstring)")
+    ap.add_argument("--out", help="write the JSON report here as well as to stdout")
+    add_status_argument(ap)
+    args = ap.parse_args(argv)
+    report = {"tool": "split_track_resolution", "label": LABEL, "status_label": args.status}
+    try:
+        p = Path(args.input)
+        if not p.is_file():
+            raise InputError(f"input file not found: {args.input}")
+        try:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+            raise InputError(f"cannot read {args.input}: {e}")
+        if not isinstance(doc, dict):
+            raise InputError("input must be a JSON object")
+        cfg = parse_config(doc.get("config"))
+        bins = doc.get("bins")
+        if not isinstance(bins, list) or not bins:
+            raise InputError("bins must be a non-empty list")
+        reps = [analyse_bin(b if isinstance(b, dict) else {}, cfg) for b in bins]
+    except InputError as e:
+        report.update({"status": "rejected", "reasons": [str(e)]})
+        print(json.dumps(report, indent=1))
+        return EXIT_BAD_INPUT
+    overall = min((r["status"] for r in reps), key=ORDER.index)
+    report.update({"status": overall, "variable": doc.get("variable"), "unit": doc.get("unit"),
+                   "binning_variable": doc.get("binning_variable"), "config": doc.get("config"),
+                   "conventions": {"status_order": list(ORDER), "delivers_resolution": list(DELIVERS),
+                                   "factor_beyond_error": f"{FACTOR_NSIGMA:g} standard errors",
+                                   "bounds": BOUNDS},
+                   "bins": reps})
+    text = json.dumps(report, indent=1)
+    if args.out:
+        try:
+            Path(args.out).write_text(text + "\n", encoding="utf-8")
+        except OSError as e:
+            print(json.dumps({"tool": "split_track_resolution", "status": "rejected",
+                              "reasons": [f"cannot write --out: {e}"], "status_label": args.status}, indent=1))
+            return EXIT_BAD_INPUT
+    print(text)
+    if overall in DELIVERS:
+        return EXIT_OK
+    return EXIT_INCOMPLETE if overall == "insufficient-pairs" else EXIT_NEGATIVE
+
+
+if __name__ == "__main__":
+    sys.exit(main())
