@@ -377,7 +377,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 1,
@@ -407,6 +407,12 @@
        "submitted_at": "2026-11-23T04:33:07Z"
       },
       "outcome": "complete: conformance passed, 35 s"
+     },
+     "F1C-r2-d2-lines-full": {
+      "label": "APPR-F1C-r2-d2-lines-full",
+      "agent_id": "a71844988fb9146d8",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -416,12 +422,13 @@
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
-    "2026-11-23 both pilots complete; F1C resumed (28 of 2600 runs used)"
+    "2026-11-23 both pilots complete; F1C resumed (28 of 2600 runs used)",
+    "2026-11-23 resumption 1 WAITING_JOBS: 0.4.0 conformance recorded; D2 lines campaign (168 runs, 7 chunks) to approver"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
    "throttle_share": 400,
-   "head": "5a87639cf",
+   "head": "ff0744d16",
    "report": "$CRFLUX_OUT/f1c/report.md"
   },
   "G2": {
