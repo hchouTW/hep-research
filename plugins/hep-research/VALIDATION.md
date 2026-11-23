@@ -10534,3 +10534,29 @@ Fix attempt 2 (`usine_translate.nuc_max`, `n_bins`):
 The first pilot's failure (Slurm 7916347) gave the same refusal without node detail. It is consistent with this cause, but the bad node was not recorded then.
 
 Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at most 8 runs, for a total of 18.
+
+**Resumption 3 (2026-11-23): live p̄ passes.** The live pilot after fix attempt 2 (Slurm 7916855, hpa-wn29, P1-r3-p1-live-pbar-pilot-3-edr2) completed in 1:44 with max RSS 765 MB. The test passed: n_passed 1, prefix unchanged. It is merged as `$CRFLUX_OUT/p1/live-pbar-3-merge.json`, status complete, and the kept run folders are under its chunk scratch. P1-LIVE numbers (B1X transport, USINE's own inputs, Korsmeier II-B tabulation, an unfitted illustrative point delta = 0.6141924, rigidity bins, LIS):
+
+| R bin (GV) | p̄ flux (m⁻² s⁻¹ sr⁻¹ GV⁻¹) | p̄/p | tertiary effect (on/off − 1) |
+|---|---|---|---|
+| 1–2 | 1.735e-2 | 4.359e-6 | +0.178 |
+| 2–5 | 2.325e-2 | 3.138e-5 | −0.018 |
+| 5–10 | 9.948e-3 | 1.250e-4 | −0.055 |
+| 10–20 | 2.261e-3 | 1.924e-4 | −0.058 |
+| 20–50 | 2.823e-4 | 2.059e-4 | −0.045 |
+| 50–100 | 2.843e-5 | 1.900e-4 | −0.031 |
+| 100–450 | 1.416e-6 | 1.599e-4 | −0.027 |
+
+- **P1-2.** Tertiaries and losses are on in every p̄ prediction, and none is flagged. The measured tertiary effect is above the 5% bound in three bins (1–2, 5–10 and 10–20 GV), so tertiaries may not be switched off as an approximation for these bins. The translator records any such switch-off as an approximation. Losses (ionization, Coulomb) are always on and were not switched off for a comparison run.
+- **P21 note: cross-section ranges on the extended nucleus grid** (approver's physics point, for the physics reviewer). With antiprotons the nucleus grid reaches 5.62e5 GeV/n. USINE reads every cross-section table through `TUMath::Interpolate(..., kLOGLIN_INFNULL_SUPCST)` (src/TUXSections.cc, LoadOrUpdateProdSig): zero below the table and constant above its last node. Tabulated ranges read from the files:
+  - `XS_NUCLEI/sigProdGALPROP17_OPT12.dat`: E_k/n grid header 1e-2 to 1e1 GeV/n.
+  - `XS_NUCLEI/sigInelTripathi99+Coste12.dat`: header "5e-2, 6.294626, 43". The upper value's meaning is not resolved here; it may be a log value.
+  - `XS_ANTINUC/sigInelANN_pbar+HHe_Donato01.dat` and `sigInelNONANN_pbar+HHe_Donato01.dat`: 0.1–1e3 GeV.
+  - `XS_ANTINUC/dSdENAR_pbar+HHe_Duperray05_Anderson.dat`: 0.1–1e4 GeV.
+  - `XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat`: projectiles 1–1e7 GeV/n, antiprotons 0.1–1e4 GeV.
+- What this means for each:
+  - The antiproton production and the antiproton inelastic and tertiary cross sections are used inside their ranges: the antinucleus grid ends at 562 GeV, and projectiles reach 5.62e5 < 1e7 GeV/n.
+  - The nuclear production and inelastic cross sections are held constant above their table tops. That was already true for every earlier USINE run of this adapter (nucleus grids to 5e3 GeV/n since r3). On the extended grid it now applies to the projectile p and He fluxes up to 5.62e5 GeV/n: their destruction rate is the top-node value, while the measured pp inelastic cross section still rises slowly there.
+  - The effect on the p̄ source is expected to be small, because escape dominates over destruction for primaries at those energies. It is not quantified here: an open item for the physics reviewer, not a tolerance.
+- **Correction (approver).** Resumption 2's statement that a failed attempt 2 would leave "no third attempt within the cap" was too strict. After attempt 2 (18 of 32), one more 8-run attempt would still fit (26 of 32).
+- **Runs used: 18 of 32,** the orchestrator's count over the conformance pilot and the three live-pbar pilots; within the 1000-run ceiling.
