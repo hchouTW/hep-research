@@ -599,7 +599,12 @@
       "label": "APPR-G1-r1-fit-side-consistency-pilot",
       "agent_id": "ab8da2496def44476",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7914507",
+       "submitted_at": "2026-11-23T11:09:51Z"
+      }
      }
     }
    },
