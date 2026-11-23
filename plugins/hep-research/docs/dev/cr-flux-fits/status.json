@@ -412,7 +412,12 @@
       "label": "APPR-F1C-r2-d2-lines-full",
       "agent_id": "a71844988fb9146d8",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7892419",
+       "submitted_at": "2026-11-23T05:31:45Z"
+      }
      }
     }
    },
