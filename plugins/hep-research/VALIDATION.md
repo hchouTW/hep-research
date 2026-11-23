@@ -10411,3 +10411,16 @@ WP G3 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 | ALL-6 | code, tests and small fixtures only (diff about 1.9k lines); no run output, home path, host or user name | `git diff --stat befc792a6` |
 
 External-code runs used: 3 of 6 requested, for live-isotopic (Slurm 7888125). Cap 64, ceiling 1000. The conformance pilot was not submitted (escalation 16).
+
+**Resumptions 2-3 (2026-11-23): the usine 0.4.0 conformance record.** The orchestrator re-read §0.5: the adapter merge order binds only WPs that are ready at the same time, and F1C is not ready, so G3 merges first. Escalation 16's hold is replaced. F1C will merge integration later and bump usine again.
+
+- *Stale pilot.* The pilot frozen at 0b2020507 (g3-conformance-pilot, run1) went stale and was never submitted.
+- *New pilot.* G3-r2-conformance-2-pilot ran `crflux_job.py tool tools/provider_registry.py --conformance usine` from run worktree crflux-g3-run2 at a3a0ae64e: Slurm 7911143, node hpa-wn28, edr2-al9_short_serial, exit 0, 51 s, 2 USINE runs. The campaign merged complete.
+- *Result.* Status passed, provider_version 0.4.0, max_relative_deviation 4.27721405739101e-05 over 390 nodes (10B, 10Be, 11B, 12C, 9Be), tolerance 1e-3. These are the 0.3.0 numbers exactly, at the same reference point and observables.
+- *Recorded.* The result is recorded in `adapters/cr-propagation/adapter.json` (e71ec0715).
+- *Reruns.* With the result recorded, the known cause is gone:
+  - the registry-writing modules (test_cr_propagation, test_propagation_fit(_g3), test_provider_registry(_g3), test_provider_conformance_mixin, test_provider(_g3), test_adapter_declarations, test_crflux_job): 312 tests OK, 16 skipped;
+  - the cr-secondary-ratio profile tests: 75 OK;
+  - `run_all_checks.py --part static`: all pass, exit 0.
+  Logs: `$CRFLUX_OUT/g3/checks/after-record.log`, `static-after/`.
+- *Runs.* External-code runs used: 5 of the 64 cap (3 live-isotopic, 2 conformance). The optional live-conformance kind was not run (the approver's note: the worst cases of all three kinds would sum to 66, above the cap).
