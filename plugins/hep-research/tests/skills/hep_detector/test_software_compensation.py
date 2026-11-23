@@ -79,8 +79,8 @@ def base_config(**changes):
     return cfg
 
 
-def write_json(path, obj):
-    path.write_text(json.dumps(obj), encoding="utf-8")
+def write_json(path, document):
+    path.write_text(json.dumps(document), encoding="utf-8")
     return path
 
 

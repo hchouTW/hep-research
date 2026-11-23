@@ -545,7 +545,7 @@ def analyse(events, cfg, allow_outside):
     failures = []
     warnings = []
     train = [ev for ev in events if ev['split'] == 'train' and ev['selected']]
-    test = [ev for ev in events if ev['split'] == 'test' and ev['selected']]
+    test_events = [ev for ev in events if ev['split'] == 'test' and ev['selected']]
     per_range = [[] for _ in ranges]
     outside_train = 0
     for ev in train:
@@ -564,11 +564,11 @@ def analyse(events, cfg, allow_outside):
         for f in fit['failures']:
             failures.append(dict(f, energy_range_gev=list(ranges[r])))
         fits.append(fit)
-    if not test:
+    if not test_events:
         failures.append({'reason': 'no-test-events', 'detail': 'the test split has no selected events'})
     outside = []
     applied = []
-    for ev in test:
+    for ev in test_events:
         e_raw = ev['e_ecal'] + epi * (ev['raw'] + ev['e_tail'])
         r = _range_of(e_raw, ranges)
         ref_in = _range_of(ev['e_ref'], ranges) is not None
@@ -635,7 +635,7 @@ def analyse(events, cfg, allow_outside):
         chi2 = math.fsum(f['chi2'] for f in flat)
         ndf = sum(f['ndf'] for f in flat)
         combined = {'chi2': chi2, 'ndf': ndf, 'p_value': chi2_sf(chi2, ndf)}
-    return {'fits': fits, 'test_events': len(test), 'test_events_corrected': len(applied),
+    return {'fits': fits, 'test_events': len(test_events), 'test_events_corrected': len(applied),
             'grouping': 'reference-energy' if by_energy else 'energy-range', 'per_energy': per_energy,
             'resolution_fit': resolution_fit, 'weights_flatness': combined, 'forced_outside': forced,
             'failures': failures, 'warnings': warnings}
