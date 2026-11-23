@@ -388,7 +388,12 @@
       "label": "APPR-F1C-r1-d1-jacobian-pilot",
       "agent_id": "a4b44edfe5a2b188d",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7887982",
+       "submitted_at": "2026-11-23T04:35:52Z"
+      }
      },
      "F1C-r1-conformance-0.4.0-pilot": {
       "label": "APPR-F1C-r1-conformance-0.4.0-pilot",
