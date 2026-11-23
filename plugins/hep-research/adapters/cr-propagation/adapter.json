@@ -258,7 +258,7 @@
       ],
       "max_relative_deviation": 4.27721405739101e-05,
       "nodes_compared": 390,
-      "provider_version": "0.3.0",
+      "provider_version": "0.4.0",
       "status": "passed",
       "tool": "skills/hep-measurement/scripts/solar_modulation_force_field.py"
      },
