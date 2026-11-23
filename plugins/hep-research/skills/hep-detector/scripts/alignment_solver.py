@@ -1,0 +1,555 @@
+#!/usr/bin/env python3
+"""Track-based alignment solver with a tolerance-scaled eigenvalue spectrum, unconstrained-mode flags and weak-mode
+injection (the Tool hooks of <plugin root>/skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md).
+
+Purpose: solve per-element alignment corrections from track residuals with all track (local) parameters eliminated,
+Millepede-style (relation 1 of that page: chi2 over tracks and measurements, then the reduced system C' dp = b'), and
+say which coherent deformations the data leave free instead of returning corrections that absorb them. The input is
+geometry-free: any tracker, muon-chamber system or telescope whose residuals and derivatives can be written as below
+(for example the unbiased residuals and alignment derivatives an ACTS-based refit writes).
+
+Subcommands:
+  solve   --input FILE   solve one input.
+  inject  --input FILE --mode NAME --amplitude A [--noise-seed S]
+          weak-mode injection test on the same derivatives: adds the residual shift G.(A m) of a declared mode m to
+          every measurement (with --noise-seed the residuals are first replaced by Gaussian noise of each sigma, so
+          the input becomes synthetic), solves the input with and without the shift, and reports the recovered
+          amplitude, its uncertainty, the pull and whether the mode is flagged.
+
+Input JSON (units: shifts um, rotations urad; residuals and sigmas in any unit, consistent with the derivatives):
+  parameters        [{"name", "element", "dof", "type", "fixed": false}]; "type" names a key of "tolerances"
+  tolerances        {type: alignment tolerance > 0, in the parameter's unit}; required, no default
+  threshold_fraction  0 < f < 1; required, no default
+  overlap_cut       0 < c <= 1; required, no default: a flagged eigenvector whose projection on the span of the
+                    declared modes is below c is "undeclared"; the others are written in the declared-mode basis, and a
+                    declared mode is flagged when its unit amplitude projects on the span of those free combinations
+                    by at least c (declared modes that overlap are judged jointly; an eigenvector's "name" is only
+                    its largest declared component, as degenerate eigenvectors mix modes)
+  declared_modes    [{"name", "vector": {parameter: coefficient}}] (may be empty): the modes expected below the
+                    threshold for this geometry and sample, listed before the run
+  constraints       [{"name", "coefficients": {parameter: coefficient}, "value": 0.0}] (may be empty): linear
+                    equality constraints (gauge fixing: reference elements, zero-mean shift, rotation, shear, z scale)
+  groups            [{"id", "kind", "n_local", "measurements": [{"residual", "sigma", "local": [n_local numbers],
+                    "global": {parameter: derivative}}]}]. One group is one track, or several tracks fitted together
+                    (a resonance pair with a common vertex: shared local parameters, plus a mass pseudo-measurement
+                    whose residual is the reconstructed minus the known mass); a prior on a local parameter (an
+                    extrapolated inner-detector track for muon chambers) is a measurement with no global derivative.
+                    "kind" is free text ("track", "cosmic", "field-off", "resonance-pair", "vertex", ...); every
+                    kind other than "track" and every constraint name is reported under constraints_used.
+  linear_range      optional {type: largest correction for which the linearised residuals hold}; a larger correction
+                    gives not-converged (re-evaluate the residuals at the corrected geometry and iterate)
+Conventions: residual = measured - predicted; a derivative is d(predicted)/d(parameter), so a correction p is the
+displacement of the element and the fitted residual model is local.q + global.p.
+
+Method: per group, local parameters are eliminated (Schur complement) into the reduced matrix C and vector b.
+Fixed parameters are dropped; constraints restrict the solution to x = x0 + Z w (Z an orthonormal basis of the
+constraint null space). Every parameter is divided by its tolerance (u = x / tol) so that units cannot move the
+spectrum; the eigenvalues of H = Z^T (D C D) Z are the spectrum. A mode is unconstrained when its eigenvalue is
+below threshold_fraction times the largest; flagged modes are projected out of the solution (the corrections do not
+absorb them) and out of the covariance. Uncertainties are the square roots of the projected covariance diagonal.
+
+Statuses: "converged" or "not-converged" (a group's local matrix singular, a non-finite or inaccurate linear solve,
+a correction beyond linear_range, or no information), with the flag "unconstrained-mode" on either whenever a mode
+is free: "converged" alone is never reported while a mode is free. "rejected": unusable input (exit 2).
+Exit codes: 0 converged, 1 not-converged, 2 rejected, 3 numpy missing (status missing-dependency).
+Outputs carry status_label (--status, default unvalidated; use synthetic for toy inputs): no output of this tool
+has been compared with a qualifying alignment dataset. A momentum-scale or curvature-offset residual goes to
+propagate_scale_distortion.py; generic Fisher-matrix degeneracy screens of model parameters are in hep-statistics.
+
+Run: python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py solve --input align.json --status synthetic
+     python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py inject --input align.json --mode twist \\
+         --amplitude 5 --noise-seed 1 --status synthetic
+Requires numpy.
+"""
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[3])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+from core.status import EXIT_BAD_INPUT, EXIT_INCOMPLETE, add_status_argument, exit_code  # noqa: E402
+
+LABEL = "[General method]"
+LOCAL_SINGULAR_RCOND = 1e-12   # a group's local matrix with min/max eigenvalue below this cannot be eliminated
+SOLVE_RTOL = 1e-8              # relative residual of the reduced linear solve above this: not-converged
+NUMERICAL_FLOOR = 1e-14        # eigenvalues below this fraction of the largest count as exact zeros
+CONVENTIONS = {"shift": "um", "rotation": "urad", "residual": "measured - predicted",
+               "derivative": "d(predicted)/d(parameter)", "correction": "element displacement to apply"}
+
+
+class InputError(Exception):
+    pass
+
+
+def _num(x, what):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
+        raise InputError(f"{what} must be a finite number, got {x!r}")
+    return float(x)
+
+
+def parse_input(doc):
+    """Validated input: parameter index, tolerances, groups and declarations. Raises InputError."""
+    if not isinstance(doc, dict):
+        raise InputError("input must be a JSON object")
+    for key in ("parameters", "tolerances", "threshold_fraction", "overlap_cut", "groups"):
+        if key not in doc:
+            raise InputError(f"missing required key {key!r} (declared before the run; no default)")
+    tol = doc["tolerances"]
+    if not isinstance(tol, dict) or not tol:
+        raise InputError("tolerances must be a non-empty object {type: tolerance}")
+    tol = {k: _num(v, f"tolerances[{k!r}]") for k, v in tol.items()}
+    if any(v <= 0 for v in tol.values()):
+        raise InputError("every tolerance must be > 0")
+    frac = _num(doc["threshold_fraction"], "threshold_fraction")
+    if not 0 < frac < 1:
+        raise InputError("threshold_fraction must be in (0, 1)")
+    cut = _num(doc["overlap_cut"], "overlap_cut")
+    if not 0 < cut <= 1:
+        raise InputError("overlap_cut must be in (0, 1]")
+    params = doc["parameters"]
+    if not isinstance(params, list) or not params:
+        raise InputError("parameters must be a non-empty list")
+    names, info, fixed = [], {}, set()
+    for p in params:
+        if not isinstance(p, dict) or not isinstance(p.get("name"), str):
+            raise InputError("each parameter needs a string 'name'")
+        n = p["name"]
+        if n in info:
+            raise InputError(f"duplicate parameter {n!r}")
+        if p.get("type") not in tol:
+            raise InputError(f"parameter {n!r}: type {p.get('type')!r} has no tolerance")
+        info[n] = {"element": str(p.get("element", n)), "dof": str(p.get("dof", n)), "type": p["type"]}
+        if p.get("fixed", False):
+            fixed.add(n)
+        else:
+            names.append(n)
+    if not names:
+        raise InputError("every parameter is fixed")
+    index = {n: i for i, n in enumerate(names)}
+
+    def vec(coeffs, what):
+        if not isinstance(coeffs, dict) or not coeffs:
+            raise InputError(f"{what} must be a non-empty object {{parameter: coefficient}}")
+        out = {}
+        for k, v in coeffs.items():
+            if k not in info:
+                raise InputError(f"{what}: unknown parameter {k!r}")
+            if k in index:
+                out[index[k]] = _num(v, f"{what}[{k!r}]")
+        return out
+
+    modes = []
+    for m in doc.get("declared_modes", []) or []:
+        if not isinstance(m, dict) or not isinstance(m.get("name"), str) or m["name"] == "undeclared":
+            raise InputError("each declared mode needs a string 'name' (not 'undeclared') and a 'vector'")
+        modes.append({"name": m["name"], "vector": vec(m.get("vector"), f"declared mode {m['name']!r}")})
+    if len({m["name"] for m in modes}) != len(modes):
+        raise InputError("declared mode names must be unique")
+    cons = []
+    for c in doc.get("constraints", []) or []:
+        if not isinstance(c, dict) or not isinstance(c.get("name"), str):
+            raise InputError("each constraint needs a string 'name' and 'coefficients'")
+        cons.append({"name": c["name"], "coefficients": vec(c.get("coefficients"), f"constraint {c['name']!r}"),
+                     "value": _num(c.get("value", 0.0), f"constraint {c['name']!r} value")})
+    groups = doc["groups"]
+    if not isinstance(groups, list) or not groups:
+        raise InputError("groups must be a non-empty list")
+    parsed = []
+    for g in groups:
+        if not isinstance(g, dict):
+            raise InputError("each group must be an object")
+        gid = str(g.get("id", len(parsed)))
+        nl = g.get("n_local")
+        if isinstance(nl, bool) or not isinstance(nl, int) or nl < 0:
+            raise InputError(f"group {gid}: n_local must be an integer >= 0")
+        meas = g.get("measurements")
+        if not isinstance(meas, list) or not meas:
+            raise InputError(f"group {gid}: measurements must be a non-empty list")
+        rows = []
+        for k, m in enumerate(meas):
+            if not isinstance(m, dict):
+                raise InputError(f"group {gid} measurement {k}: must be an object")
+            s = _num(m.get("sigma"), f"group {gid} measurement {k} sigma")
+            if s <= 0:
+                raise InputError(f"group {gid} measurement {k}: sigma must be > 0")
+            loc = m.get("local", [])
+            if not isinstance(loc, list) or len(loc) != nl:
+                raise InputError(f"group {gid} measurement {k}: 'local' must have n_local={nl} numbers")
+            glob = m.get("global", {}) or {}
+            if not isinstance(glob, dict):
+                raise InputError(f"group {gid} measurement {k}: 'global' must be an object")
+            gl = {}
+            for pn, d in glob.items():
+                if pn not in info:
+                    raise InputError(f"group {gid} measurement {k}: unknown parameter {pn!r}")
+                if pn in index:
+                    gl[index[pn]] = _num(d, f"group {gid} measurement {k} derivative {pn!r}")
+            rows.append((_num(m.get("residual"), f"group {gid} measurement {k} residual"), s,
+                         [_num(x, f"group {gid} measurement {k} local") for x in loc], gl))
+        parsed.append({"id": gid, "kind": str(g.get("kind", "track")), "n_local": nl, "rows": rows})
+    lin = doc.get("linear_range")
+    if lin is not None:
+        if not isinstance(lin, dict):
+            raise InputError("linear_range must be an object {type: value}")
+        lin = {k: _num(v, f"linear_range[{k!r}]") for k, v in lin.items()}
+        if any(k not in tol for k in lin) or any(v <= 0 for v in lin.values()):
+            raise InputError("linear_range keys must be parameter types with values > 0")
+    return {"names": names, "index": index, "info": info, "fixed": sorted(fixed), "tol": tol, "frac": frac,
+            "cut": cut, "modes": modes, "constraints": cons, "groups": parsed, "linear_range": lin}
+
+
+def reduce_groups(np, inp):
+    """Reduced matrix C, vector b, chi2 at zero correction (locals fitted), measurement and local counts, and the
+    ids of groups whose local matrix is singular."""
+    n = len(inp["names"])
+    C = np.zeros((n, n))
+    b = np.zeros(n)
+    chi2 = 0.0
+    nmeas = nloc = 0
+    singular = []
+    for g in inp["groups"]:
+        touched = sorted({i for row in g["rows"] for i in row[3]})
+        pos = {i: k for k, i in enumerate(touched)}
+        nl, nt = g["n_local"], len(touched)
+        L = np.zeros((len(g["rows"]), nl))
+        G = np.zeros((len(g["rows"]), nt))
+        r = np.zeros(len(g["rows"]))
+        w = np.zeros(len(g["rows"]))
+        for k, (res, s, loc, gl) in enumerate(g["rows"]):
+            r[k], w[k] = res, 1.0 / (s * s)
+            if nl:
+                L[k] = loc
+            for i, d in gl.items():
+                G[k, pos[i]] = d
+        nmeas += len(r)
+        nloc += nl
+        Cgg = G.T @ (w[:, None] * G)
+        bg = G.T @ (w * r)
+        chi2_g = float(r @ (w * r))
+        if nl:
+            Gam = L.T @ (w[:, None] * L)
+            ev = np.linalg.eigvalsh(Gam)
+            if ev[-1] <= 0 or ev[0] < LOCAL_SINGULAR_RCOND * ev[-1]:
+                singular.append(g["id"])
+                continue
+            Glg = L.T @ (w[:, None] * G)
+            beta = L.T @ (w * r)
+            Ginv_Glg = np.linalg.solve(Gam, Glg)
+            Ginv_beta = np.linalg.solve(Gam, beta)
+            Cgg = Cgg - Glg.T @ Ginv_Glg
+            bg = bg - Glg.T @ Ginv_beta
+            chi2_g -= float(beta @ Ginv_beta)
+        chi2 += chi2_g
+        if nt:
+            idx = np.array(touched)
+            C[np.ix_(idx, idx)] += Cgg
+            b[idx] += bg
+    return C, b, chi2, nmeas, nloc, singular
+
+
+def constraint_basis(np, inp, D):
+    """Particular solution u0 (scaled) and an orthonormal basis Z of the constraint null space (scaled coordinates)."""
+    n = len(inp["names"])
+    if not inp["constraints"]:
+        return np.zeros(n), np.eye(n), 0
+    A = np.zeros((len(inp["constraints"]), n))
+    c = np.zeros(len(inp["constraints"]))
+    for k, con in enumerate(inp["constraints"]):
+        for i, v in con["coefficients"].items():
+            A[k, i] = v
+        c[k] = con["value"]
+    As = A * D[None, :]
+    U, s, Vt = np.linalg.svd(As)
+    rank = int(np.sum(s > 1e-12 * (s[0] if len(s) else 1.0)))
+    if rank < len(c):
+        u0 = np.linalg.lstsq(As, c, rcond=None)[0]
+        if np.linalg.norm(As @ u0 - c) > 1e-9 * max(1.0, np.linalg.norm(c)):
+            raise InputError("constraints are inconsistent")
+    u0 = np.linalg.pinv(As, rcond=1e-12) @ c
+    Z = Vt[rank:].T
+    if Z.shape[1] == 0:
+        raise InputError("the constraints fix every free parameter")
+    return u0, Z, rank
+
+
+def solve(np, inp):
+    names, info, tol = inp["names"], inp["info"], inp["tol"]
+    n = len(names)
+    D = np.array([tol[info[nm]["type"]] for nm in names])
+    C, b, chi2_0, nmeas, nloc, singular = reduce_groups(np, inp)
+    u0, Z, rank = constraint_basis(np, inp, D)
+    Cs = D[:, None] * C * D[None, :]
+    bs = D * b
+    H = Z.T @ Cs @ Z
+    H = 0.5 * (H + H.T)
+    rhs = Z.T @ (bs - Cs @ u0)
+    reasons, warnings = [], []
+    if singular:
+        reasons.append(f"local matrix singular in {len(singular)} group(s) (first: {singular[0]}): their local "
+                       "parameters are not determined by their measurements; those groups were left out")
+    lam, V = np.linalg.eigh(H)
+    lam_max = float(lam[-1]) if len(lam) else 0.0
+    out = {"conventions": CONVENTIONS}
+    if not math.isfinite(lam_max) or lam_max <= 0:
+        reasons.append("the reduced matrix carries no information (largest eigenvalue <= 0)")
+        out.update({"status": "not-converged", "flags": [], "reasons": reasons, "warnings": warnings})
+        return out, None
+    thr = inp["frac"] * lam_max
+    flagged = lam < thr
+    ok = ~flagged
+    Vok, lok = V[:, ok], lam[ok]
+    proj_rhs = Vok @ (Vok.T @ rhs)
+    w = Vok @ ((Vok.T @ rhs) / lok)
+    resid = H @ w - proj_rhs
+    rel = float(np.linalg.norm(resid) / max(np.linalg.norm(proj_rhs), 1e-300)) if np.linalg.norm(proj_rhs) > 0 \
+        else float(np.linalg.norm(resid))
+    u = u0 + Z @ w
+    x = D * u
+    cov_u = (Z @ Vok) @ np.diag(1.0 / lok) @ (Z @ Vok).T
+    sig = D * np.sqrt(np.clip(np.diag(cov_u), 0, None))
+    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(sig))):
+        reasons.append("non-finite solution")
+    if rel > SOLVE_RTOL:
+        reasons.append(f"relative residual of the reduced linear solve {rel:.2e} > {SOLVE_RTOL:g}")
+    lin = inp["linear_range"]
+    beyond = []
+    if lin:
+        for i, nm in enumerate(names):
+            t = info[nm]["type"]
+            if t in lin and abs(x[i]) > lin[t]:
+                beyond.append(nm)
+        if beyond:
+            reasons.append(f"{len(beyond)} correction(s) beyond linear_range (first: {beyond[0]}): re-evaluate the "
+                           "residuals at the corrected geometry and iterate")
+    else:
+        warnings.append("linear_range not given: the size of the corrections against the linearisation was not "
+                        "checked")
+    chi2_1 = float(chi2_0 - 2 * b @ x + x @ C @ x)
+    ndof = nmeas - nloc - int(np.sum(ok))
+
+    # declared modes, in scaled coordinates restricted to the constraint null space (Z basis)
+    F = V[:, flagged]
+    cov_w = Vok @ np.diag(1.0 / lok) @ Vok.T
+    decl = []
+    modes_rep = []
+    for m in inp["modes"]:
+        ms = np.zeros(n)
+        for i, v in m["vector"].items():
+            ms[i] = v / D[i]
+        mz = Z.T @ ms
+        inside = float(np.linalg.norm(mz) / np.linalg.norm(ms)) if np.linalg.norm(ms) > 0 else 0.0
+        rep = {"name": m["name"], "fraction_outside_constraints": inside}
+        modes_rep.append(rep)
+        if inside < 1e-6:
+            rep.update({"flagged": False, "note": "fixed by the constraints"})
+            continue
+        decl.append((m["name"], mz, rep))
+    # flagged eigenvectors in the declared-mode basis: F ~ M A. An eigenvector is named after a declared mode when
+    # its projection on the declared span reaches the overlap cut; a declared mode is flagged when its unit
+    # amplitude vector projects on the free amplitude subspace (the span of the explained columns of A) by at least
+    # the cut. Non-orthogonal declared modes are thus judged jointly: a mode that overlaps a free one is not called
+    # free when its own amplitude is determined.
+    flagged_rep, free_cols = [], []
+    if decl:
+        M = np.array([mz / np.linalg.norm(mz) for _, mz, _ in decl]).T
+        A = np.linalg.pinv(M, rcond=1e-10) @ F if F.shape[1] else np.zeros((len(decl), 0))
+    for j, k in enumerate(np.nonzero(flagged)[0]):
+        v = V[:, k]
+        rep = {"index": int(k), "eigenvalue_relative": float(lam[k] / lam_max)}
+        if decl:
+            span = float(np.linalg.norm(M @ A[:, j]))
+            coeff = A[:, j]
+            rep["projection_on_declared"] = span
+            rep["declared_coefficients"] = {nm: float(c) for (nm, _, _), c in zip(decl, coeff)}
+            if span >= inp["cut"]:
+                rep["name"] = decl[int(np.argmax(np.abs(coeff)))][0]
+                free_cols.append(coeff)
+            else:
+                rep["name"] = "undeclared"
+        else:
+            rep.update({"projection_on_declared": 0.0, "name": "undeclared"})
+        flagged_rep.append(rep)
+    S = None
+    if free_cols:
+        Us, ss, _ = np.linalg.svd(np.array(free_cols).T, full_matrices=False)
+        S = Us[:, ss > 1e-10 * ss[0]]
+    for j, (name, mz, rep) in enumerate(decl):
+        free = float(np.linalg.norm(S[j])) if S is not None else 0.0
+        mh = mz / np.linalg.norm(mz)
+        rep.update({"projection_on_free_amplitudes": free, "flagged": free >= inp["cut"],
+                    "rayleigh_eigenvalue_relative": float(mh @ H @ mh) / lam_max})
+        a, s_a = mode_amplitude(np, mz, F, w, cov_w)
+        rep.update({"amplitude": a, "amplitude_unit": "multiples of the declared vector"})
+        if free >= inp["cut"]:
+            rep.update({"amplitude_sigma": None,
+                        "note": "free: projected out of the solution; amplitude not determined by this input"})
+        else:
+            rep["amplitude_sigma"] = s_a
+    flags = ["unconstrained-mode"] if flagged_rep else []
+    status = "not-converged" if reasons else "converged"
+    corrections = {}
+    for i, nm in enumerate(names):
+        el = info[nm]["element"]
+        corrections.setdefault(el, {})[info[nm]["dof"]] = {
+            "value": float(x[i]), "sigma": float(sig[i]), "unit": "urad" if info[nm]["type"] == "rotation" else "um",
+            "type": info[nm]["type"], "parameter": nm}
+    kinds = sorted({g["kind"] for g in inp["groups"] if g["kind"] != "track"})
+    out.update({
+        "status": status, "flags": flags, "reasons": reasons, "warnings": warnings,
+        "unconstrained_modes": sorted(r["name"] for r in modes_rep if r.get("flagged"))
+        + (["undeclared"] if any(f["name"] == "undeclared" for f in flagged_rep) else []),
+        "undeclared_flagged": sum(1 for f in flagged_rep if f["name"] == "undeclared"),
+        "corrections": corrections,
+        "spectrum": {"scaling": "each parameter divided by its tolerance (um by um, urad by urad)",
+                     "eigenvalues_relative": [float(v / lam_max) for v in lam], "largest": lam_max,
+                     "threshold_fraction": inp["frac"], "n_flagged": int(np.sum(flagged)),
+                     "numerical_zeros": int(np.sum(lam < NUMERICAL_FLOOR * lam_max))},
+        "flagged_eigenvectors": flagged_rep, "declared_modes": modes_rep,
+        "constraints_used": {"group_kinds": kinds, "constraints": [c["name"] for c in inp["constraints"]],
+                             "fixed_parameters": inp["fixed"]},
+        "fit": {"chi2_at_zero_correction": chi2_0, "chi2_after": chi2_1, "ndof": ndof, "n_measurements": nmeas,
+                "n_local": nloc, "n_free_parameters": n, "n_constraints": rank,
+                "solve_relative_residual": rel, "beyond_linear_range": beyond},
+    })
+    out["_cov_x"] = (D[:, None] * cov_u * D[None, :]).tolist()
+    return out, {"x": x, "w": w, "Z": Z, "F": F, "cov_w": cov_w, "D": D}
+
+
+def mode_amplitude(np, mz, F, w, cov_w):
+    """Amplitude of a declared vector mz (Z coordinates) in the solution w, from its component outside the flagged
+    subspace (flagged directions are projected out of w), and its uncertainty; (None, None) if fully flagged."""
+    t = mz - F @ (F.T @ mz) if F.shape[1] else mz
+    den = float(t @ mz)
+    if np.linalg.norm(t) < 1e-9 * np.linalg.norm(mz) or den <= 0:
+        return None, None
+    return float(t @ w / den), float(math.sqrt(max(t @ cov_w @ t, 0.0)) / den)
+
+
+def load(path):
+    p = Path(path)
+    if not p.is_file():
+        raise InputError(f"input file not found: {path}")
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise InputError(f"cannot read {path}: {e}")
+
+
+def inject(np, doc, mode, amplitude, seed):
+    """The injection test: base and injected solves on the same derivatives, and the recovered amplitude."""
+    inp = parse_input(doc)
+    vec = None
+    for m in inp["modes"]:
+        if m["name"] == mode:
+            vec = m["vector"]
+    if vec is None:
+        raise InputError(f"--mode {mode!r} is not a declared mode")
+    rng = np.random.default_rng(seed) if seed is not None else None
+    for g in inp["groups"]:
+        rows = []
+        for res, s, loc, gl in g["rows"]:
+            base = float(rng.normal(0.0, s)) if rng is not None else res
+            rows.append((base, s, loc, gl))
+        g["rows"] = rows
+    base_out, base_sol = solve(np, inp)
+    for g in inp["groups"]:
+        g["rows"] = [(res + amplitude * sum(d * vec.get(i, 0.0) for i, d in gl.items()), s, loc, gl)
+                     for res, s, loc, gl in g["rows"]]
+    inj_out, inj_sol = solve(np, inp)
+    rec = {"mode": mode, "injected_amplitude": amplitude, "noise_seed": seed}
+    if base_sol is None or inj_sol is None:
+        rec["note"] = "a solve did not converge; no recovery computed"
+        return inj_out, rec
+    D, Z = inj_sol["D"], inj_sol["Z"]
+    ms = np.zeros(len(D))
+    for i, v in vec.items():
+        ms[i] = v / D[i]
+    flagged = next((m["flagged"] for m in inj_out["declared_modes"] if m["name"] == mode), None)
+    a, s = mode_amplitude(np, Z.T @ ms, inj_sol["F"], inj_sol["w"] - base_sol["w"], inj_sol["cov_w"])
+    rec.update({"recovered_amplitude": a, "flagged": flagged})
+    if flagged or a is None:
+        rec.update({"amplitude_sigma": None, "pull": None,
+                    "note": "mode flagged unconstrained: projected out, so the injection is not recovered (by design)"})
+    else:
+        rec.update({"amplitude_sigma": s, "pull": (a - amplitude) / s if s > 0 else None,
+                    "injected_over_sigma": amplitude / s if s > 0 else None})
+    return inj_out, rec
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Track-based alignment solver with unconstrained-mode flags and "
+                                 "weak-mode injection tests.")
+    sub = ap.add_subparsers(dest="cmd")
+    for name in ("solve", "inject"):
+        sp = sub.add_parser(name)
+        sp.add_argument("--input", required=True, help="alignment input JSON (see the module docstring)")
+        sp.add_argument("--out", help="write the JSON report here as well as to stdout")
+        sp.add_argument("--covariance", action="store_true",
+                        help="include the covariance of the free parameters (projected, param units)")
+        add_status_argument(sp)
+        if name == "inject":
+            sp.add_argument("--mode", required=True, help="name of the declared mode to inject")
+            sp.add_argument("--amplitude", type=float, required=True, help="multiples of the declared vector")
+            sp.add_argument("--noise-seed", type=int, help="replace the residuals by Gaussian noise (synthetic)")
+    args = ap.parse_args(argv)
+    if not args.cmd:
+        ap.print_help()
+        return EXIT_BAD_INPUT
+    report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd, "status_label": args.status}
+    try:
+        doc = load(args.input)
+        try:
+            import numpy as np
+        except ImportError:
+            report.update({"status": "missing-dependency", "reasons": ["numpy is required"]})
+            print(json.dumps(report, indent=1))
+            return EXIT_INCOMPLETE
+        if args.cmd == "solve":
+            out, _ = solve(np, parse_input(doc))
+        else:
+            if not math.isfinite(args.amplitude):
+                raise InputError("--amplitude must be finite")
+            out, rec = inject(np, doc, args.mode, args.amplitude, args.noise_seed)
+            out["injection"] = rec
+            if args.noise_seed is not None and args.status == "unvalidated":
+                report["status_label"] = "synthetic"
+    except InputError as e:
+        report.update({"status": "rejected", "reasons": [str(e)]})
+        print(json.dumps(report, indent=1))
+        return EXIT_BAD_INPUT
+    cov = out.pop("_cov_x", None)
+    if getattr(args, "covariance", False) and cov is not None:
+        out["covariance"] = {"parameters": parse_input(doc)["names"], "unit": "um and urad products",
+                             "matrix": cov}
+    report.update(out)
+    text = json.dumps(report, indent=1)
+    if args.out:
+        try:
+            Path(args.out).write_text(text + "\n", encoding="utf-8")
+        except OSError as e:
+            report = {"tool": "alignment_solver", "status": "rejected", "reasons": [f"cannot write --out: {e}"],
+                      "status_label": args.status}
+            print(json.dumps(report, indent=1))
+            return EXIT_BAD_INPUT
+    print(text)
+    return exit_code(report["status"])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
