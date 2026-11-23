@@ -789,7 +789,12 @@
       "label": "APPR-E1-r1-e1-data-pilot",
       "agent_id": "aed2131b24b3a06b1",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7916458",
+       "submitted_at": "2026-11-23T11:25:45Z"
+      }
      },
      "E1-r1-e1-toys-pilot": {
       "label": "APPR-E1-r1-e1-toys-pilot",
