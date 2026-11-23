@@ -52,7 +52,10 @@ with a provider cache of its own. Every prediction names its reading in observab
 Kept runs (HEP_USINE_RUN_DIR): a run folder already there for the point (this version's run name, or the name a
 version in REUSABLE_RUN_VERSIONS gave it, whose reader alone differs) is read again instead of running USINE when its
 translation.json equals the new translation and every output its computational-run record lists has that sha256;
-the prediction then names the kept run. Without HEP_USINE_BIN a point with no such run fails (R4).
+the prediction then names the kept run. Without HEP_USINE_BIN a point with no such run fails (R4). A folder of this
+version's run name that is not reusable (an attempt interrupted before its record was written, or an output that
+changed) is removed before the point is run again, so a rerun never mixes old and new outputs; the record is written
+last.
 Runs: each run directory (initialisation file, cross-section tables, outputs, computational-run record) is kept under
 HEP_USINE_RUN_DIR/<run name> when that folder is set, and its record id is the evaluation's computational_run_ref;
 otherwise the run lives in a temporary folder removed after reading and the reference is null. The run name is 'p'
@@ -69,6 +72,7 @@ import copy
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -277,13 +281,15 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
             run_dir, rec, spec, tables = found
         else:
             run_dir = Path(keep) / name if keep else Path(scratch) / name
+            if keep and run_dir.exists():   # a leftover of an interrupted attempt: never mixed with a new run
+                shutil.rmtree(run_dir)
             spec, result, tables = run_point(transport, name, request["observables"], run_dir, phi_gv, modifiers)
             spec["substitutes"] = notes + spec["substitutes"]
             rec = translator.record(spec, result, Path(os.environ["HEP_USINE_BIN"]))
-            if keep:
+            if keep:   # the record last: a folder without it is never reused
+                (run_dir / "translation.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8")
                 (run_dir / f"{name}.computational-run.json").write_text(json.dumps(rec, indent=1) + "\n",
                                                                        encoding="utf-8")
-                (run_dir / "translation.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8")
         predictions = []
         for obs in request["observables"]:
             edges = [float(obs["bins"][0][0])] + [float(b) for _, b in obs["bins"]]

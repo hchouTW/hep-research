@@ -2867,6 +2867,23 @@ class F1CKeptRuns(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             usine_provider.reading()
 
+    def test_leftover_of_an_interrupted_attempt_is_never_reused(self):
+        request = {"provider": "usine", "provider_version": "0.4.0", "observables": self.OBS, "transport": None}
+        os.environ.update(HEP_USINE_RUN_DIR=str(self.keep), HEP_USINE_READ="table")
+        run = self.kept(request, {}, "0.4.0")
+        (run / f"{run.name}.computational-run.json").unlink()   # interrupted before the record was written
+        stale = run / "out" / "stale-partial-output.out"
+        stale.write_text("partial\n", encoding="utf-8")
+        with self.assertRaises(RuntimeError):   # not reused; removed, then the run needs USINE (absent here)
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        self.assertFalse(run.exists())
+        run = self.kept(request, {}, "0.4.0")   # complete, but an output changed after its record
+        table = run / "out" / "local_fluxes_12C_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+        table.write_text(table.read_text(encoding="utf-8").replace("e", "E", 1), encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        self.assertFalse(run.exists())
+
 
 class F1COutcome(unittest.TestCase):
     """F1C-6 (VALIDATION.md CRFLUX-F1C, rule F1C-R8): the caps and the forced failure that reaches BLOCKED."""
@@ -2938,6 +2955,11 @@ class F1CProviderBatch(unittest.TestCase):
         self.assertEqual([len(g["points"]) for g in groups], [2, 1])
         with self.assertRaises(self.j.SiteError):
             self.j.request_groups([dict(a, points=[{}, {}])])
+        from core.partition import engine   # a failed chunk that is not first stays visible in the merge
+        ok = self.j.mergeable_batch({"status": "passed", "n_items": 2, "n_ok": 2})
+        bad = self.j.mergeable_batch({"status": "failed", "n_items": 2, "n_ok": 1, "n_failed": 1})
+        merged = engine._combine_with_rules([ok, bad], {"records": "concat", "statuses": "concat", "status": "first"})
+        self.assertEqual((merged["n_failed"], merged["statuses"], merged["status"]), (1, ["passed", "failed"], "passed"))
         with tempfile.TemporaryDirectory() as tmp:
             camp = Path(tmp) / "camp"
             out = camp / "outputs" / "c0000" / ".run-x" / "out.json"
