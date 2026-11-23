@@ -403,14 +403,64 @@ class CommittedSet(unittest.TestCase):
         return cp.returncode, json.loads(cp.stdout), summary
 
     def test_small_members_rebuild_to_their_fingerprints_and_pass(self):
-        code, out, summary = self._rebuild("boron-to-carbon-2016-v2@*,antiproton-flux-2016@*,heisig2020-*")
+        pattern = "boron-to-carbon-2016-v2@*,antiproton-flux-2016@*,heisig2020-*,proton-flux-br-2025@xs-long-f80@*"
+        code, out, summary = self._rebuild(pattern)
         self.assertEqual(code, 0, out)
-        self.assertEqual(summary["n_members"], 9)
+        import fnmatch
+        want = [m["id"] for m in _members() if any(fnmatch.fnmatch(m["id"], p) for p in pattern.split(","))]
+        self.assertEqual(sorted(summary["members"]), sorted(want))
+        self.assertEqual(len(want), 33)
         for k, row in summary["members"].items():
             with self.subTest(member=k):
                 self.assertTrue(row["passed"])
-                self.assertEqual((row["validator_status"], row["warnings"], row["cholesky"]), ("pass", [], True))
                 self.assertNotIn("fingerprint_mismatch", row)
+                if row["kind"] == "series-nuisances":  # not a covariance in C: a valid energy correlation
+                    self.assertTrue(all(n["valid_correlation"] for n in row["fingerprint"]["nuisances"]))
+                    self.assertEqual(row["covariance_label"], "nuisance-definition")
+                else:
+                    self.assertEqual((row["validator_status"], row["warnings"], row["cholesky"]), ("pass", [], True))
+
+    def test_rework_variants_cross_sections_and_rigidity_scale(self):
+        """P22 long-range cross-section variants and the no-rigidity-scale members N2 needs (H2 rework round 1)."""
+        ids = {m["id"]: m for m in _members()}
+        nuclear = [v for v in self.manifest["variants"] if v["id"] == "no-rigidity-scale"][0]["time_integrated"]
+        for stem in nuclear:
+            rec = json.loads((RECORDS / f"{stem}.json").read_text(encoding="utf-8"))
+            self.assertIn("rigidity_scale", {u["name"] for u in rec["extension"]["data"]["uncertainties"]}, stem)
+            for f in ("0.5", "1", "2"):
+                for vid in ("no-rigidity-scale", "xs-long-f50", "xs-long-f80", "xs-long-f50-no-rigidity-scale",
+                            "xs-long-f80-no-rigidity-scale"):
+                    self.assertIn(f"{stem}@{vid}@scale{f}", ids)
+        for s in self.manifest["series"]:
+            for f in ("0.5", "1", "2"):
+                self.assertEqual(ids[f"{s['record']}@xs-long-f50@scale{f}@nuisances"]["kind"], "series-nuisances")
+        lengths = json.loads((ASSETS / "lengths.json").read_text(encoding="utf-8"))
+        for vid in ("xs-long-f50", "xs-long-f80"):
+            for name in ("acceptance", "systematic_total", "time_independent"):
+                split = lengths["variants"][vid]["components"][name]["split"]
+                self.assertEqual(max(p["length"] for p in split), 1.0)
+                self.assertAlmostEqual(sum(p["fraction"] for p in split), 1.0)
+        for doc in (lengths["components"]["rigidity_scale"], self.manifest):
+            self.assertIn("counts the rigidity-scale uncertainty twice",
+                          doc.get("warning") or doc.get("double_counting_warning"))
+        # a no-rigidity-scale member equals the nominal one minus the rigidity-scale block, and the split matrix is
+        # the variance-weighted sum of its two Gaussian kernels
+        rec = json.loads((RECORDS / "boron-to-carbon-2016-v2.json").read_text(encoding="utf-8"))
+        u = {c["name"]: np.array(c["values"]) for c in rec["extension"]["data"]["uncertainties"]}
+        e = np.array(rec["extension"]["data"]["edges"])
+        x = np.sqrt(e[:-1] * e[1:])
+        L = json.loads((ASSETS / "lengths.json").read_text(encoding="utf-8"))
+        code, _, nom = run_rec("dataset", rec, lengths=L)
+        code2, out2, nors = run_rec("dataset", rec, "--exclude", "rigidity_scale", "--lengths-variant", "xs-long-f80",
+                                    lengths=L)
+        self.assertEqual((code, code2), (0, 0), out2)
+        acc = np.outer(u["acceptance"], u["acceptance"])
+        diff = np.array(nom["matrix"]) - np.array(nors["matrix"])
+        ref = (np.outer(u["rigidity_scale"], u["rigidity_scale"]) + acc * gauss(x, 0.1)
+               - acc * (0.8 * gauss(x, 1.0) + 0.2 * gauss(x, 0.1)))
+        self.assertTrue(np.allclose(diff, ref, rtol=1e-10, atol=1e-14 * np.abs(ref).max()))
+        self.assertEqual(out2["validation"]["validator_status"], "pass")
+        self.assertNotIn("rigidity_scale", [c["name"] for c in nors["components"] if c["in_matrix"]])
 
     @unittest.skipUnless(SLOW, "slow (about 30 minutes): set HEP_SLOW_TESTS=1")
     def test_every_member_rebuilds_passes_and_keeps_time_independent_parts_out(self):
@@ -419,7 +469,7 @@ class CommittedSet(unittest.TestCase):
         for k, row in summary["members"].items():
             with self.subTest(member=k):
                 self.assertTrue(row["passed"])
-                if row["kind"] == "series":
+                if row["kind"] in ("series", "series-nuisances"):
                     self.assertNotIn("time_independent", row["in_matrix"])
                     self.assertIn("time_independent", row["not_in_matrix"])
 
