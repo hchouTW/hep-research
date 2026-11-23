@@ -5,6 +5,20 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux e1: positron phenomenological fit (cr-flux-fits plan r15 §E1). New profile
+  `theory:cr-positron-phenomenology` 0.1.0 (`profiles/theory/cr-positron-phenomenology/`): the diffuse-plus-source
+  parametrization of the positron flux at the top of the atmosphere (`C_d`, `gamma_d`, `C_s`, `gamma_s`,
+  `ehat_shift_gev`, `inv_E_s_per_gev`; E1 = 7 GeV, E2 = 60 GeV), its bin averages (Gauss-Legendre in ln E) as the
+  plugin `predict(theta, edges)` of `covariance_fit.py`, a theory-spec and the start-point prediction for the
+  comparison gate; it is not yet listed in `profiles/registry.json` (outside E1's files). `covariance_fit.py` datasets
+  mode: a dataset may give `bins` for a plugin that returns bin averages; `scale_nuisance` takes `shape` (an
+  energy-dependent scale that moves the bin edges) and `center`; top-level `fixed`, `bounds` (L-BFGS-B, then a BFGS
+  polish with parameters on a bound held there and a Karush-Kuhn-Tucker check; output `at_bound`, no error for them)
+  and `scales`; `parameter_covariance` in the output; inputs with these keys go to the datasets mode; the covariance
+  of each dataset is judged on its correlation matrix in this mode. Fixed: a plugin model was re-imported on every
+  likelihood evaluation with a scale nuisance, and its abscissae were a module global that a scaled evaluation
+  overwrote for every dataset; the plugin is now loaded once per path and gets its abscissae explicitly. Inputs
+  without the new keys give the same numbers as before.
 - crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts `CV-G3` (unreleased, planned 3.29.0; `CONTRACTS_VERSION` stays 3.28.0 until CP1), `CORE_VERSION` 1.17.0, provider
   `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
   flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
