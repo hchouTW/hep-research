@@ -394,7 +394,12 @@
       "label": "APPR-F1C-r1-conformance-0.4.0-pilot",
       "agent_id": "a07e9bf58c4cbfd1b",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7887807",
+       "submitted_at": "2026-11-23T04:33:07Z"
+      }
      }
     }
    },
