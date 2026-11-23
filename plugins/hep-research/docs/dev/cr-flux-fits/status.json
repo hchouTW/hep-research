@@ -527,7 +527,12 @@
       "label": "APPR-G3-r2-conformance-2-pilot",
       "agent_id": "acb0b5bdbbbf56b9b",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7911143",
+       "submitted_at": "2026-11-23T09:34:31Z"
+      }
      }
     },
     "verifier": "abe8ebbbbdb02b509"
