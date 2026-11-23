@@ -232,7 +232,12 @@
       "label": "APPR-ENV-r7-live-usine-4-edr1",
       "agent_id": "a47c2e294610bd66b",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868418",
+       "submitted_at": "2026-11-23T00:07:48Z"
+      }
      },
      "ENV-r7-live-usine-4-edr2": {
       "label": "APPR-ENV-r7-live-usine-4-edr2",
