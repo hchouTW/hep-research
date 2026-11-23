@@ -5,6 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p1: p̄ source term and propagation (cr-flux-fits plan r15 §P1; in progress): Setup 1 of Heisig et al. 2020 read first (its p̄ set is Winkler 2017); derived run budget 32 USINE runs.
 - crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts `CV-G3` (unreleased, planned 3.29.0; `CONTRACTS_VERSION` stays 3.28.0 until CP1), `CORE_VERSION` 1.17.0, provider
   `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
   flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
