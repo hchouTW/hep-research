@@ -12,13 +12,13 @@ Every rule below was committed to VALIDATION.md (CRFLUX-E1, rules E1-R*) before 
                                 free fit and the null fit (1/E_s fixed at 0) through the covariance_fit.py command
                                 line, the profile scans of 1/E_s and energy_scale, the fit without the energy-scale
                                 nuisance, and both significance readings
-  toys   --start A --stop B --seed S [--offset K]
+  toys   --start A --stop B --seed S --toy-seed T [--offset K]
                                 toys A..B-1 under the null of the nominal member (scale 1): the chunk refits the null
                                 to the data itself (deterministic), draws y ~ N(mu_null, C) and the auxiliary value of
                                 the energy scale ~ N(s_null, sigma), and fits free and null (library fit_datasets, the
                                 function `covariance_fit.py fit` calls); q = chi2_null - chi2_free
   summarize --fit-results DIR --toys PATH [PATH ...] --out OUT
-                                the merged toys and the data results: toy p-value, Chernoff check, report
+                                the merged toys and the fit results: toy p-value, Chernoff check, report
 
 Standard library, NumPy and SciPy. Run from any folder; paths are found from this file. Exit 0 ok, 1 a refused step
 (recorded in the output), 2 bad input.
@@ -248,7 +248,7 @@ def cmd_data(start: int, stop: int, out: Path | None) -> int:
     return code
 
 
-def cmd_toys(start: int, stop: int, seed: int, out: Path | None) -> int:
+def cmd_toys(start: int, stop: int, seed: int, toy_seed: int, out: Path | None) -> int:
     t0 = time.time()
     _, bins, y = record()
     with tempfile.TemporaryDirectory() as td:
@@ -264,7 +264,7 @@ def cmd_toys(start: int, stop: int, seed: int, out: Path | None) -> int:
     chol = np.linalg.cholesky(c)
     toys = []
     for i in range(start, stop):
-        rng = np.random.default_rng([seed, i])  # E1-R7: per toy, from the manifest's chunk seed and the toy index
+        rng = np.random.default_rng([toy_seed, i])  # E1-R7a: per toy, from the campaign's toy seed and the index
         yt = mu + chol @ rng.standard_normal(len(mu))
         aux = s0 + ESCALE_SIGMA * rng.standard_normal()
         start_t = list(th0[:INV]) + [0.0]
@@ -282,7 +282,7 @@ def cmd_toys(start: int, stop: int, seed: int, out: Path | None) -> int:
             rec["error"] = (fr.get("error") or nl.get("error") or "")[:300]
         toys.append(rec)
     n_ok = sum(1 for t in toys if "q" in t)
-    emit({"status": "ok", "range": [start, stop], "seed": seed, "n_toys": len(toys), "n_ok": n_ok,
+    emit({"status": "ok", "range": [start, stop], "chunk_seed": seed, "toy_seed": toy_seed, "n_toys": len(toys), "n_ok": n_ok,
           "n_failed": len(toys) - n_ok,
           "generator": {"theta_null": th0.tolist(), "energy_scale_null": s0, "chi2_null_data": null["chi2"]},
           "toys": toys, "wall_s": round(time.time() - t0, 1)}, out)
@@ -391,6 +391,8 @@ def main(argv=None) -> int:
     t = sub.add_parser("toys")
     for k in ("--start", "--stop", "--seed"):
         t.add_argument(k, type=int, required=True)
+    t.add_argument("--toy-seed", type=int, required=True, help="seed of every toy stream, with the toy index: a toy "
+                   "is the same whatever chunk or campaign runs it (E1-R7a); the chunk seed is recorded")
     t.add_argument("--offset", type=int, default=0, help="added to start and stop, so a later campaign (another "
                    "partition) continues the toy numbering; a manifest's items start at 0")
     t.add_argument("--out", help="result file (default: the result JSON on stdout)")
@@ -411,7 +413,7 @@ def main(argv=None) -> int:
             return 2
         code = cmd_data(a.start, a.stop, out)
     else:
-        code = cmd_toys(a.start + a.offset, a.stop + a.offset, a.seed, out)
+        code = cmd_toys(a.start + a.offset, a.stop + a.offset, a.seed, a.toy_seed, out)
     if out is not None:
         print(json.dumps({"status": "ok" if code == 0 else "failed", "out": str(out)}))
     return code

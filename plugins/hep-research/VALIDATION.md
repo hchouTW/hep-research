@@ -10555,3 +10555,10 @@ core-hours. Throttle share 100.
   same toys (campaign `e1-toys-check`, chunk size 40) exactly in q and in the fit statuses (tolerance 1e-9 absolute
   on q, for platform rounding). Kind `e1-data`: each chunk is one process for one member and the merge concatenates
   them; nothing is combined across chunks, so the merged result is the single-process result by construction.
+- *E1-R7a (correction before any run, 2026-11-23).* E1-R7 drew each toy from the chunk seed and the toy index, so
+  the same toy would differ between chunkings and E1-R9's check could not hold. Every toy is drawn from
+  `numpy.random.default_rng([toy_seed, toy index])` with one `--toy-seed` (2611230) for every toy campaign of E1; the
+  manifest's chunk seed is recorded in each chunk result. Toy indices never repeat: the pilot holds toys 0-399 and
+  each later campaign continues with `--offset`.
+- *Partition (orchestrator's cluster note, 2026-11-23).* Every E1 campaign is frozen on `edr2-al9_short_serial`
+  (pilots) or `edr2-al9_moderate_serial` only, while node hpa-wn05 of edr1 fails jobs.
