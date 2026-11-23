@@ -377,7 +377,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -431,6 +431,12 @@
        "submitted_at": "2026-11-23T05:59:49Z"
       },
       "outcome": "complete: 13 chunks, 324/324 ok, 139-332 s"
+     },
+     "F1C-r4-v2-whitened-full": {
+      "label": "APPR-F1C-r4-v2-whitened-full",
+      "agent_id": "aeffe9a1a6fa5206b",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -444,7 +450,8 @@
     "2026-11-23 resumption 1 WAITING_JOBS: 0.4.0 conformance recorded; D2 lines campaign (168 runs, 7 chunks) to approver",
     "2026-11-23 D2 complete (196/2600 runs; step 1 194/200); F1C resumed",
     "2026-11-23 resumption 2: F1C-1 (cause B, all families) and F1C-2 met; whitened iteration 1 (324 runs) to approver",
-    "2026-11-23 v1 whitened complete (520/2600 runs); F1C resumed"
+    "2026-11-23 v1 whitened complete (520/2600 runs); F1C resumed",
+    "2026-11-23 resumption 3: iteration 1 not converged (all families); v2 (327 runs) to approver"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
