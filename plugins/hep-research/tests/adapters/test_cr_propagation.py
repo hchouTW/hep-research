@@ -1859,7 +1859,7 @@ class ProviderVersionMigration(unittest.TestCase):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
         self.assertEqual(adapter["version"], "0.3.0")
-        self.assertEqual(versions, {"usine": "0.3.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
+        self.assertEqual(versions, {"usine": "0.4.0", "dragon2": "0.3.0", "emulator": "1.0.0"})  # usine: F1C reader
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -2774,3 +2774,183 @@ class UsineF1Record(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+F1C = FIX / "f1c"
+
+
+class F1CMacroReading(unittest.TestCase):
+    """F1C step 2 (VALIDATION.md CRFLUX-F1C, rule F1C-R3): provider usine 0.4.0 reads the 16-digit values of USINE's
+    plot macros, each checked to round to the 6-digit table; a mismatch or a missing macro is an error."""
+    TABLE = "local_fluxes_11B_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+
+    def test_macro_values_round_to_the_table(self):
+        xs, ys = usine_reader.macro_values(F1C / "macro" / self.TABLE)
+        tx, ty, _ = usine_reader.read_table(F1C / "macro" / self.TABLE)
+        self.assertEqual(len(ys), len(ty))
+        self.assertEqual([f"{y:.5e}" for y in ys], [f"{y:.5e}" for y in ty])
+        self.assertTrue(any(abs(a - b) > 0 for a, b in zip(ys, ty)))     # more digits than the table
+        self.assertLess(max(abs(a / b - 1) for a, b in zip(ys, ty) if b), 5e-6)
+        read = usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc", 0.0, "macro")
+        self.assertEqual(read[1], ys)
+        self.assertEqual(usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc")[1], ty)
+
+    def test_mismatch_and_missing_macro_are_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in (self.TABLE, "local_fluxes_11B_Ekn.C"):
+                shutil.copy(F1C / "macro" / name, Path(tmp) / name)
+            macro = Path(tmp) / "local_fluxes_11B_Ekn.C"
+            text = macro.read_text(encoding="utf-8")
+            first = re.search(r"graph_y_vect\d+\{\s*([0-9.e+-]+)", text)
+            bumped = text.replace(first.group(1), repr(float(first.group(1)) * 1.001), 1)
+            macro.write_text(bumped, encoding="utf-8")
+            with self.assertRaises(usine_reader.ReadError):
+                usine_reader.macro_values(Path(tmp) / self.TABLE)
+            macro.unlink()
+            with self.assertRaises(usine_reader.ReadError):
+                usine_reader.read_isotope(Path(tmp), "11B", "Model2DKisoVc", 0.0, "macro")
+        with self.assertRaises(usine_reader.ReadError):
+            usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc", 0.0, "digits")
+
+
+class F1CKeptRuns(unittest.TestCase):
+    """F1C: a kept run folder of the same translation is read again instead of running USINE (no HEP_USINE_BIN
+    needed); another translation, or an output whose sha256 changed, is not reused (and fails without USINE)."""
+    OBS = [{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 5.0], [5.0, 20.0]]}]
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.keep = Path(self.tmp.name)
+        self.saved = {k: os.environ.pop(k) for k in ("HEP_USINE_BIN", "HEP_USINE_RUN_DIR", "HEP_USINE_READ")
+                      if k in os.environ}
+
+    def tearDown(self):
+        for k in ("HEP_USINE_RUN_DIR", "HEP_USINE_READ"):
+            os.environ.pop(k, None)
+        os.environ.update(self.saved)
+        self.tmp.cleanup()
+
+    def kept(self, request, point, version):
+        from core.provider.hashing import point_hash
+        name = "p" + point_hash(request.get("transport"), "usine", version, point)[:16]
+        transport, notes = usine_provider.transport_for(request, point)
+        spec = usine_provider.point_spec(transport, name, self.OBS)
+        spec["substitutes"] = notes + spec["substitutes"]
+        run = self.keep / name
+        (run / "out").mkdir(parents=True)
+        hashes = {}
+        for f in sorted((FIX / "usine" / "outputs" / "d1-isotopic").iterdir()):
+            shutil.copy(f, run / "out" / f.name)
+            hashes[f"out/{f.name}"] = usine_translate.sha256(f)
+        (run / "translation.json").write_text(json.dumps(spec), encoding="utf-8")
+        rec = {"artifact_id": f"usine-run-{name}", "status": ["unvalidated"], "extension": {"output_hashes": hashes}}
+        (run / f"{name}.computational-run.json").write_text(json.dumps(rec), encoding="utf-8")
+        return run
+
+    def test_kept_run_is_read_again(self):
+        request = {"provider": "usine", "provider_version": "0.4.0", "observables": self.OBS, "transport": None}
+        run = self.kept(request, {}, "0.3.0")   # kept by 0.3.0, whose reader alone differs
+        os.environ.update(HEP_USINE_RUN_DIR=str(self.keep), HEP_USINE_READ="table")
+        out = usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        self.assertEqual(out["computational_run_ref"], f"usine-run-{run.name}")
+        pred = out["predictions"][0]
+        self.assertEqual(pred["parameter_point"]["usine_run"], run.name)
+        self.assertIn("6-digit tables", pred["observable"]["process"])
+        self.assertTrue(all(v > 0 for v in pred["values"]["values"]))
+        with self.assertRaises(RuntimeError):   # another point: no kept run, and no USINE to run
+            usine_provider.evaluate_point(request, {"delta": 0.45}, {"want": ["lis"]})
+        table = run / "out" / "local_fluxes_11B_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+        table.write_text(table.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        with self.assertRaises(RuntimeError):   # an output changed since its record: not reused
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        os.environ["HEP_USINE_READ"] = "digits"
+        with self.assertRaises(RuntimeError):
+            usine_provider.reading()
+
+
+class F1COutcome(unittest.TestCase):
+    """F1C-6 (VALIDATION.md CRFLUX-F1C, rule F1C-R8): the caps and the forced failure that reaches BLOCKED."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def ledger(self, **fam):
+        base = {"status": "converged", "verdict_iterations": 2, "response_surface_rounds": 0, "cause": "neither",
+                "step2": "done", "in_windows": True}
+        fams = {f: dict(base, **fam.get(f, {})) for f in ("BIG", "SLIM", "QUAINT-Vc0")}
+        return {"runs": {"diagnosis": 194, "step2": 2, "families": {f: 300 for f in fams}}, "families": fams}
+
+    def test_done_continue_blocked(self):
+        self.assertEqual(self.c.CAPS, {"total": 2600, "diagnosis": 200, "per_family": 753, "verdict_iterations": 3,
+                                       "response_surface_rounds": 3})
+        self.assertEqual(self.c.outcome(self.ledger())["state"], "DONE")
+        self.assertEqual(self.c.outcome(self.ledger(BIG={"status": "running"}))["next"], {"BIG": "verdict"})
+        rs = self.c.outcome(self.ledger(SLIM={"status": "failed", "cause": "B", "response_surface_rounds": 1}))
+        self.assertEqual(rs["next"], {"SLIM": "response-surface"})
+
+    def test_forced_failure_reaches_blocked(self):
+        cases = [self.ledger(BIG={"status": "failed", "cause": "A"}),                       # A: no step 4
+                 self.ledger(BIG={"status": "failed", "cause": "neither"}),
+                 self.ledger(SLIM={"status": "failed", "cause": "C", "step2": "impossible"}),
+                 self.ledger(SLIM={"status": "failed", "cause": "B", "response_surface_rounds": 3}),
+                 self.ledger(QUAINT={"status": "converged"}, **{"QUAINT-Vc0": {"in_windows": False}}),
+                 self.ledger(BIG={"verdict_iterations": 4})]
+        over = self.ledger()
+        over["runs"]["families"]["BIG"] = 754
+        cases.append(over)
+        over2 = self.ledger()
+        over2["runs"]["diagnosis"] = 201
+        cases.append(over2)
+        over3 = self.ledger()
+        over3["runs"]["families"] = {"BIG": 753, "SLIM": 753, "QUAINT-Vc0": 753}
+        over3["runs"]["step2"] = 400
+        cases.append(over3)
+        for led in cases:
+            res = self.c.outcome(led)
+            self.assertEqual(res["state"], "BLOCKED", led)
+            self.assertTrue(res["reasons"])
+        with tempfile.TemporaryDirectory() as tmp:   # the command line reports BLOCKED with exit 1
+            path = Path(tmp) / "ledger.json"
+            path.write_text(json.dumps(cases[0]), encoding="utf-8")
+            proc = subprocess.run([sys.executable, str(F1C / "f1c_campaign.py"), "outcome", "--ledger", str(path)],
+                                  capture_output=True, text=True, timeout=120)
+            self.assertEqual(proc.returncode, 1, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout)["state"], "BLOCKED")
+
+
+class F1CProviderBatch(unittest.TestCase):
+    """F1C: tools/crflux_job.py provider-batch groups single-point requests and refuses an unapproved request list."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import crflux_job
+        cls.j = crflux_job
+
+    def test_groups_and_refusals(self):
+        a = {"provider": "usine", "transport": {"x": 1}, "points": [{"delta": 0.5}]}
+        b = dict(a, points=[{"delta": 0.6}])
+        c = dict(a, transport={"x": 2}, points=[{"delta": 0.5}])
+        groups = self.j.request_groups([a, b, c])
+        self.assertEqual([len(g["points"]) for g in groups], [2, 1])
+        with self.assertRaises(self.j.SiteError):
+            self.j.request_groups([dict(a, points=[{}, {}])])
+        with tempfile.TemporaryDirectory() as tmp:
+            camp = Path(tmp) / "camp"
+            out = camp / "outputs" / "c0000" / ".run-x" / "out.json"
+            out.parent.mkdir(parents=True)
+            with self.assertRaises(self.j.SiteError):     # no manifest: not a campaign folder
+                self.j.campaign_folder(out)
+            (camp / "manifest.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(self.j.campaign_folder(out), camp.resolve())
+            (camp / "requests.json").write_text(json.dumps({"items": [a, b]}), encoding="utf-8")
+
+            class Args:
+                start, stop, requests_sha256 = "0", "2", "0" * 64
+            Args.out = str(out)
+            with self.assertRaises(self.j.SiteError) as ctx:
+                self.j.mode_provider_batch(Args, {})
+            self.assertEqual(ctx.exception.code, 3)

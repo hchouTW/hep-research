@@ -44,6 +44,15 @@ unvalidated with USINE's own inputs.
 numerical_tolerance NUMERICAL_TOLERANCE (0.005): a rounded-up bound on the largest relative change of B/C (2-1000 GV)
 and 10Be/9Be (0.05-10 GeV/n) bins between this grid and one with 80 nodes per decade and 200 Bessel terms (2.0e-3,
 with reacceleration; VALIDATION CRPROP-B1); not a physics uncertainty.
+Reading (provider 0.4.0, F1C; VALIDATION.md CRFLUX-F1C): the isotope fluxes are read from the run's ROOT plot
+macros with 16 significant digits (usine_to_prediction.macro_values, checked to round to the 6-digit tables at every
+node), so -2 ln L no longer carries the 6-digit rounding noise of 0.3.0. HEP_USINE_READ=table selects the 0.3.0
+reading (6-digit tables) for comparisons only; it changes the values without changing the cache key, so use it only
+with a provider cache of its own. Every prediction names its reading in observable.process.
+Kept runs (HEP_USINE_RUN_DIR): a run folder already there for the point (this version's run name, or the name a
+version in REUSABLE_RUN_VERSIONS gave it, whose reader alone differs) is read again instead of running USINE when its
+translation.json equals the new translation and every output its computational-run record lists has that sha256;
+the prediction then names the kept run. Without HEP_USINE_BIN a point with no such run fails (R4).
 Runs: each run directory (initialisation file, cross-section tables, outputs, computational-run record) is kept under
 HEP_USINE_RUN_DIR/<run name> when that folder is set, and its record id is the evaluation's computational_run_ref;
 otherwise the run lives in a temporary folder removed after reading and the reference is null. The run name is 'p'
@@ -78,6 +87,11 @@ import usine_to_prediction as reader  # noqa: E402
 import usine_translate as translator  # noqa: E402
 
 PROVIDER_ID = "usine"
+READING_DEFAULT = "macro"   # 0.4.0 (F1C): 16-digit plot-macro values; "table" is the 6-digit reading of 0.3.0
+REUSABLE_RUN_VERSIONS = ("0.3.0",)   # versions whose run folders hold the same USINE run (only the reader changed)
+READING_NOTES = {"macro": "values read from USINE's ROOT plot macros with 16 significant digits, each checked to "
+                          "round to the 6-digit table",
+                 "table": "values read from USINE's 6-digit tables (HEP_USINE_READ=table)"}
 NUMERICAL_TOLERANCE = 0.005
 RUN_TIMEOUT_S = 3600.0
 POINT_TARGETS = {"D0_cm2_s": ("diffusion", "D0_cm2_s"), "delta": ("diffusion", "delta"), "eta": ("diffusion", "eta"),
@@ -188,6 +202,23 @@ def ekn_range(observables: list[dict], species) -> tuple[float, float]:
     return lo, hi
 
 
+def reading() -> str:
+    value = os.environ.get("HEP_USINE_READ") or READING_DEFAULT
+    if value not in reader.READINGS:
+        raise RuntimeError(f"HEP_USINE_READ={value!r}: one of {reader.READINGS}")
+    return value
+
+
+def point_spec(transport: dict, name: str, observables: list[dict], phi_gv: float = 0.0,
+               modifiers: list | None = None) -> dict:
+    """The translation of one point (no run)."""
+    probe = translator.translate(transport, name, (1.0, 10.0))
+    lo, hi = ekn_range(observables, probe["species"])
+    if phi_gv:   # the force field reads the LIS at E_k/n + |Z| phi / A (at most phi per nucleon): cover it
+        hi += phi_gv
+    return translator.translate(transport, name, (lo, hi), phi_gv=phi_gv, production_modifiers=modifiers)
+
+
 def run_point(transport: dict, name: str, observables: list[dict], run_dir: Path, phi_gv: float = 0.0,
               modifiers: list | None = None) -> tuple[dict, dict, dict]:
     """Translate and run one point; (spec, run result, isotope tables, modulated at phi_gv). Raises on any failure
@@ -197,15 +228,35 @@ def run_point(transport: dict, name: str, observables: list[dict], run_dir: Path
         raise RuntimeError("USINE executable not found: set HEP_USINE_BIN (missing tool, R4)")
     if not (data_path and Path(data_path).is_dir()):
         raise RuntimeError("USINE inputs folder not found: set HEP_USINE_DATA (missing tool, R4)")
-    probe = translator.translate(transport, name, (1.0, 10.0))
-    lo, hi = ekn_range(observables, probe["species"])
-    if phi_gv:   # the force field reads the LIS at E_k/n + |Z| phi / A (at most phi per nucleon): cover it
-        hi += phi_gv
-    spec = translator.translate(transport, name, (lo, hi), phi_gv=phi_gv, production_modifiers=modifiers)
+    spec = point_spec(transport, name, observables, phi_gv, modifiers)
     result = translator.run_usine(spec, run_dir, Path(binary), Path(data_path), RUN_TIMEOUT_S)
     if not result["ok"]:
         raise RuntimeError(f"USINE run failed (exit {result['exit_status']}): {result['log_tail'][-400:]}")
-    return spec, result, reader.read_run(Path(run_dir) / "out", spec["model"], spec["species"], phi_gv)
+    return spec, result, reader.read_run(Path(run_dir) / "out", spec["model"], spec["species"], phi_gv, reading())
+
+
+def _comparable(spec: dict) -> dict:
+    return {k: v for k, v in spec.items() if k != "name"}
+
+
+def kept_run(keep: Path, names: list[str], spec: dict, phi_gv: float):
+    """(run folder, computational-run record, tables) of a kept run of this translation, or None."""
+    for name in names:
+        run_dir = Path(keep) / name
+        try:
+            kept_spec = json.loads((run_dir / "translation.json").read_text(encoding="utf-8"))
+            rec = json.loads((run_dir / f"{name}.computational-run.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if _comparable(kept_spec) != _comparable(json.loads(json.dumps(spec))):
+            continue
+        hashes = (rec.get("extension") or {}).get("output_hashes") or {}
+        if "failed" in (rec.get("status") or []) or not hashes or any(
+                not (run_dir / rel).is_file() or translator.sha256(run_dir / rel) != h for rel, h in hashes.items()):
+            continue
+        tables = reader.read_run(run_dir / "out", kept_spec["model"], kept_spec["species"], phi_gv, reading())
+        return run_dir, rec, kept_spec, tables
+    return None
 
 
 def evaluate_point(request: dict, point: dict, context: dict) -> dict:
@@ -213,19 +264,33 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
     phi_gv, modifiers = run_options(point)
     name = "p" + point_hash(request.get("transport"), request["provider"], request["provider_version"], point)[:16]
     keep = os.environ.get("HEP_USINE_RUN_DIR")
+    how = reading()
     with tempfile.TemporaryDirectory(prefix="usine-provider-") as scratch:
-        run_dir = Path(keep) / name if keep else Path(scratch) / name
-        spec, result, tables = run_point(transport, name, request["observables"], run_dir, phi_gv, modifiers)
-        spec["substitutes"] = notes + spec["substitutes"]
-        rec = translator.record(spec, result, Path(os.environ["HEP_USINE_BIN"]))
+        found = None
         if keep:
-            (run_dir / f"{name}.computational-run.json").write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8")
-            (run_dir / "translation.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8")
+            spec = point_spec(transport, name, request["observables"], phi_gv, modifiers)
+            spec["substitutes"] = notes + spec["substitutes"]
+            names = [name] + ["p" + point_hash(request.get("transport"), request["provider"], v, point)[:16]
+                              for v in REUSABLE_RUN_VERSIONS if v != request["provider_version"]]
+            found = kept_run(Path(keep), names, spec, phi_gv)
+        if found is not None:
+            run_dir, rec, spec, tables = found
+        else:
+            run_dir = Path(keep) / name if keep else Path(scratch) / name
+            spec, result, tables = run_point(transport, name, request["observables"], run_dir, phi_gv, modifiers)
+            spec["substitutes"] = notes + spec["substitutes"]
+            rec = translator.record(spec, result, Path(os.environ["HEP_USINE_BIN"]))
+            if keep:
+                (run_dir / f"{name}.computational-run.json").write_text(json.dumps(rec, indent=1) + "\n",
+                                                                       encoding="utf-8")
+                (run_dir / "translation.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8")
         predictions = []
         for obs in request["observables"]:
             edges = [float(obs["bins"][0][0])] + [float(b) for _, b in obs["bins"]]
             values = reader.ratio_of_bin_integrals(tables, obs["id"], edges, obs["axis"])
-            predictions.append(reader.prediction(obs["id"], obs["axis"], edges, values, point, spec))
+            pred = reader.prediction(obs["id"], obs["axis"], edges, values, point, spec)
+            pred["observable"]["process"] += f"; {READING_NOTES[how]}"
+            predictions.append(pred)
     labels = ["unvalidated"] if spec.get("mode") == "usine-inputs" else ["synthetic", "unvalidated"]
     out = {"labels": labels, "numerical_tolerance": NUMERICAL_TOLERANCE,
            "computational_run_ref": rec["artifact_id"] if keep else None}
