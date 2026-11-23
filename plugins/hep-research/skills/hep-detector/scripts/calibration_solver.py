@@ -345,19 +345,19 @@ def insufficient(res: Result, counts: dict, classes: dict) -> set:
 
 def scale_peaks(args, res: Result) -> bool:
     rows = read_csv(args.peaks, ("channel", "class", "peak", "peak_err", "entries"), "--peaks")
-    classes, data, counts = {}, {}, {}
+    classes, fitted, counts = {}, {}, {}
     for i, row in enumerate(rows, start=2):
         ch = _int(row["channel"], f"--peaks row {i} channel")
         cls = (row["class"] or "").strip()
         if not cls:
             raise InputError(f"--peaks row {i}: empty class")
-        if ch in data:
+        if ch in fitted:
             raise InputError(f"--peaks: channel {ch} listed twice")
         _class_of(classes, ch, cls)
         peak, err = _num(row["peak"], f"--peaks row {i} peak"), _num(row["peak_err"], f"--peaks row {i} peak_err")
         if peak <= 0 or err <= 0:
             raise InputError(f"--peaks row {i}: peak and peak_err must be positive")
-        data[ch] = (peak, err)
+        fitted[ch] = (peak, err)
         counts[ch] = _int(row["entries"], f"--peaks row {i} entries")
     check_targets(res, set(classes.values()))
     low = insufficient(res, counts, classes)
@@ -366,14 +366,14 @@ def scale_peaks(args, res: Result) -> bool:
     stats, scale_unc = {}, {}
     max_change = max_offset = 0.0
     for cls in sorted(set(classes.values())):
-        chans = sorted(ch for ch in data if classes[ch] == cls and ch not in low)
+        chans = sorted(ch for ch in fitted if classes[ch] == cls and ch not in low)
         stats[cls] = []
         if not chans:
             res.doc["class_scale"][cls] = None
             res.doc["warnings"].append(f"class {cls}: no channel with at least --min-entries entries")
             continue
-        inv = [1.0 / data[ch][0] for ch in chans]
-        inv_var = [(data[ch][1] / data[ch][0] ** 2) ** 2 for ch in chans]
+        inv = [1.0 / fitted[ch][0] for ch in chans]
+        inv_var = [(fitted[ch][1] / fitted[ch][0] ** 2) ** 2 for ch in chans]
         mean_inv, c, var = ratio_normalise(inv, inv_var)
         if absolute:
             scale = x_ref * mean_inv
@@ -390,7 +390,7 @@ def scale_peaks(args, res: Result) -> bool:
         # closure: the corrected peaks against the reference (x_ref, or the common class value 1 / mean(1 / x))
         target_value = x_ref if absolute else 1.0 / mean_inv
         for ch, ck, vk in zip(chans, c, var):
-            peak, err = data[ch]
+            peak, err = fitted[ch]
             corrected = (scale if absolute else 1.0) * ck * peak
             max_offset = max(max_offset, abs(corrected - target_value) / (corrected * err / peak))
             unc = math.sqrt(vk)
@@ -653,7 +653,7 @@ def timing(args, res: Result) -> bool:
         _, ib, cb, fb = offsets[b]
         return fa * fb * fits[ca][1]["cov"][ia][ib] if ca == cb else 0.0
 
-    final = {}
+    gauged = {}
     for cls in sorted(set(classes.values())):
         members = [ch for ch in chans if classes[offsets[ch][2]] == cls]
         if not members:
@@ -665,10 +665,10 @@ def timing(args, res: Result) -> bool:
             res.mode(f"common offset of class {cls}", "not fitted: t_ref from the same system fixes offsets within "
                      "the class only (mean zero); an external time reference fixes it", cls)
         for k, ch in enumerate(members):
-            final[ch] = (values[k], math.sqrt(max(cov[k][k], 0.0)))
+            gauged[ch] = (values[k], math.sqrt(max(cov[k][k], 0.0)))
     stats = {cls: [] for cls in set(classes.values())}
     for entry in res.doc["constants"]:
-        value, err = final[entry["channel"]]
+        value, err = gauged[entry["channel"]]
         entry["offset_ns"], entry["offset_stat_ns"] = value, err
         entry["floor_ns"] = per_class(res.floors, entry["class"])
         stats[entry["class"]].append(err)

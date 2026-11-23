@@ -49,7 +49,7 @@ from timing_recipe import time_chain, timing_payload  # noqa: E402
 TIMEOUT = 120
 # tolerances, fixed before the first run
 PULL_MEAN_MAX = 3.0 / math.sqrt(200)
-PULL_SD_RANGE = (0.85, 1.15)
+PULL_STDEV_RANGE = (0.85, 1.15)
 PATTERN_ABS_TOL = 0.01        # relative-reference gain pattern, noise 0.2% per peak
 ENTRIES_REL_TOL = 0.005       # coupled entries, total correction S c_k against 1 / g_k
 PULL_MAX = 4.0                # timing parameters, |fit - true| / sigma
@@ -164,7 +164,7 @@ class ScalePeaks(unittest.TestCase):
         self.assertEqual(len(pulls), 200)
         mean, sd = statistics.fmean(pulls), statistics.stdev(pulls)
         self.assertLess(abs(mean), PULL_MEAN_MAX, (mean, sd))
-        self.assertTrue(PULL_SD_RANGE[0] <= sd <= PULL_SD_RANGE[1], (mean, sd))
+        self.assertTrue(PULL_STDEV_RANGE[0] <= sd <= PULL_STDEV_RANGE[1], (mean, sd))
         # mutant: the injected scale set to one in the truth: the pulls are far from N(0, 1)
         self.assertGreater(abs(statistics.fmean(mutant_pulls)), 10.0)
 
