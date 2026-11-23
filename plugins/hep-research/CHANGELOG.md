@@ -5,7 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-- crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts 3.29.0 `CV-G3`, `CORE_VERSION` 1.17.0, provider
+- crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts `CV-G3` (unreleased, planned 3.29.0; `CONTRACTS_VERSION` stays 3.28.0 until CP1), `CORE_VERSION` 1.17.0, provider
   `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
   flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
   and `wants`; the axis `energy` (GeV); the want item `isotopic-lis` (result field `isotopic_lis`, the unmodulated

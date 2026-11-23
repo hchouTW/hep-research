@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.29.0"
+CONTRACTS_VERSION = "3.28.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -233,8 +233,9 @@ CONTRACTS_VERSION = "3.29.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
-# 3.29.0 (minor, unreleased; CV-G3 of the cr-flux-fits campaign, work package G3; the number is the campaign's
-# placeholder, fixed at CP1): observables and axes. The cr-provider/1 declaration (cr_provider.json, not an artifact)
+# CV-G3 (minor, unreleased; cr-flux-fits campaign, work package G3; planned as 3.29.0, the number is set at CP1, and
+# CONTRACTS_VERSION stays 3.28.0 until then: a bump rewrites the current fixtures and the shipped templates of other
+# components, and no rule of CV-G3 is gated by the version): observables and axes. The cr-provider/1 declaration (cr_provider.json, not an artifact)
 # gains the optional fields observable_semantics (per observable: quantity flux/ratio/fraction, species with an optional
 # charge_sign, the axes and levels it is served on, bin_semantics; a fraction is the bin-integrated num/(sum)) and wants
 # (served items), the axis energy (GeV), the want item isotopic-lis with the result field isotopic_lis, and the period

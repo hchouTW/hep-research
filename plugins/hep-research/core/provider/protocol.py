@@ -16,7 +16,7 @@ parameters would be modulated twice and is refused (invalid-request), and a pred
 when its point carries a nonzero modulation parameter. Any other wanted item fails the request with reason
 unsupported-want.
 
-Observables and axes (work package G3 of the cr-flux-fits plan, contracts 3.29.0 CV-G3, CORE_VERSION 1.17.0): the axis
+Observables and axes (work package G3 of the cr-flux-fits plan, contracts CV-G3 (planned 3.29.0), CORE_VERSION 1.17.0): the axis
 energy (GeV) joins rigidity and ekn; a declaration may describe each observable in observable_semantics (quantity flux,
 ratio or fraction; species, each with an optional charge_sign pos or neg; axis, the axes it is served on; level, lis
 and/or top-of-atmosphere; bin_semantics) and list the items it serves in wants. The want item isotopic-lis (the
