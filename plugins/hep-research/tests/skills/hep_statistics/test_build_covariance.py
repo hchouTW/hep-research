@@ -1,7 +1,14 @@
 """S3: build_covariance.py, a covariance proposal from declared correlation models. Oracles: every kernel is positive
 semi-definite; `full` equals the outer product; the time-series recipe of test_time_series_covariance.py is reproduced
 (none + full relative + exp-time) and passes core/stats/validate_covariance.py; an invalid user correlation is
-refused; the ell scan reports chi2 values that match a direct computation. Inputs are SYNTHETIC."""
+refused; the ell scan reports chi2 values that match a direct computation. Inputs are SYNTHETIC, except the
+record-driven classes below (cr-flux-fits WP H2), which also read the AMS-02 profile's dataset records and the committed
+covariance set in skills/hep-statistics/assets/crflux-covariance/: the log10-gauss kernel of Derome et al. 2019 Eq. 15,
+a time-integrated build equal to the sum of its per-source blocks, the series build with no time-independent component
+in the assembled C (H2-3, read from the component tags), the derived time-independent part, refusals of an unstated
+time class or a missing length, and the committed set (H2-1, H2-2): scale factors 0.5, 1, 2, third-party members that
+pass the validator and a Cholesky factorization, fingerprints of every member, and a rebuild of the small members that
+matches them. HEP_SLOW_TESTS=1 rebuilds and checks every member (about 30 minutes)."""
 import json
 import math
 import subprocess
@@ -152,6 +159,264 @@ class Kernels(unittest.TestCase):
                 code, out, _ = run("build", "--input", "@IN", doc=doc)
                 self.assertEqual(code, 2, out)
                 self.assertEqual(out["status"], "rejected")
+
+
+
+ASSETS = PLUGIN / "skills" / "hep-statistics" / "assets" / "crflux-covariance"
+RECORDS = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets"
+SLOW = __import__("os").environ.get("HEP_SLOW_TESTS") == "1"
+LENGTHS = {"kernel": "log10-gauss", "components": {
+    "statistical": {"length": 0, "basis": "test"}, "acceptance": {"length": 0.3, "basis": "test"},
+    "rigidity_scale": {"length": "inf", "basis": "test"}, "time_dependent": {"length": 0.5, "basis": "test"},
+    "time_independent": {"length": 0.2, "basis": "test"}}, "aliases": {"timedependent": "time_dependent"},
+    "assumptions": ["synthetic"]}
+EDGES = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0]
+
+
+def _unc(name, values, cls, kind="systematic"):
+    return {"name": name, "kind": kind, "values": values, "correlation": "unknown", "x:time_class": cls}
+
+
+def integrated_record():
+    v = [100.0, 50.0, 20.0, 8.0, 3.0]
+    return {"extension": {"data": {"edges": EDGES, "values": v, "unit": "m^-2 sr^-1 s^-1 GV^-1", "uncertainties": [
+        _unc("statistical", [1.0, 0.8, 0.5, 0.3, 0.2], "statistical (per period)", "statistical"),
+        _unc("acceptance", [2.0, 1.0, 0.4, 0.16, 0.06], "not-applicable: time-integrated table (one period)"),
+        _unc("rigidity_scale", [0.5, 0.3, 0.2, 0.1, 0.1], "not-applicable: time-integrated table (one period)")]}}}
+
+
+def series_record(with_ti=True, total=None, cls_td="time-dependent"):
+    periods = []
+    for k, br in enumerate((2426, 2427, 2429)):
+        unc = [_unc("statistical", [1.0 + k, 0.8, 0.5, 0.3, 0.2], "statistical (per period)", "statistical"),
+               _unc("timedependent", [0.6, 0.4, 0.3, 0.2, 0.1], cls_td)]
+        if with_ti:
+            unc.append(_unc("time_independent", [3.0, 2.0, 1.0, 0.5, 0.2], "time-independent"))
+        p = {"period": f"br{br}", "bartels_rotation": br,
+             "data": {"edges": EDGES, "values": [100.0, 50.0, 20.0, 8.0, 3.0], "unit": "u", "uncertainties": unc}}
+        if total is not None:
+            p["x:systematic_total"] = total
+        periods.append(p)
+    return {"extension": {"x:periods": periods}}
+
+
+def run_rec(cmd, record, *extra, lengths=None):
+    with tempfile.TemporaryDirectory() as d:
+        rp, lp, op = Path(d) / "rec.json", Path(d) / "len.json", Path(d) / "cov.json"
+        rp.write_text(json.dumps(record), encoding="utf-8")
+        lp.write_text(json.dumps(lengths or LENGTHS), encoding="utf-8")
+        cp = subprocess.run([sys.executable, "-B", str(SCRIPT), cmd, "--record", str(rp), "--lengths", str(lp),
+                             "--out", str(op), *map(str, extra)], capture_output=True, text=True, timeout=600)
+        doc = json.loads(op.read_text(encoding="utf-8")) if op.exists() else None
+    return cp.returncode, json.loads(cp.stdout), doc
+
+
+def gauss(x, ell):
+    lx = np.log10(np.asarray(x))
+    return np.exp(-0.5 * (np.subtract.outer(lx, lx) / ell) ** 2)
+
+
+@unittest.skipUnless(HAVE_NP, "numpy needed")
+class RecordDriven(unittest.TestCase):
+    """cr-flux-fits H2: covariances from dataset records (P22, P23)."""
+
+    def test_log10_gauss_kernel_limits_and_shape(self):
+        x = [10 ** (0.25 * i) for i in range(9)]
+        for ell, ref in ((0, np.eye(9)), ("inf", np.ones((9, 9))), (0.5, gauss(x, 0.5))):
+            doc = {"x": x, "sources": [{"name": "a", "model": "log10-gauss", "sigma": 1.0, "length": ell}]}
+            code, out, _ = run("build", "--input", "@IN", doc=doc)
+            self.assertEqual(code, 0, out)
+            self.assertTrue(np.allclose(out["blocks"]["a"], ref, rtol=1e-13, atol=0))
+        # one decade apart at length 1 decade: exp(-1/2)
+        self.assertAlmostEqual(float(gauss([1.0, 10.0], 1.0)[0, 1]), math.exp(-0.5), places=14)
+
+    def test_dataset_is_the_sum_of_its_sources_and_scales_every_length(self):
+        rec = integrated_record()
+        x = np.sqrt(np.array(EDGES[:-1]) * np.array(EDGES[1:]))
+        u = {c["name"]: np.array(c["values"]) for c in rec["extension"]["data"]["uncertainties"]}
+        for factor in (0.5, 1.0, 2.0):
+            code, out, doc = run_rec("dataset", rec, "--scale", factor)
+            self.assertEqual(code, 0, out)
+            ref = (np.diag(u["statistical"] ** 2) + np.outer(u["acceptance"], u["acceptance"]) * gauss(x, 0.3 * factor)
+                   + np.outer(u["rigidity_scale"], u["rigidity_scale"]))
+            self.assertTrue(np.allclose(doc["matrix"], ref, rtol=1e-13, atol=0))
+            self.assertEqual(doc["covariance_label"], "model-supplied")
+            tags = {c["name"]: c for c in doc["components"]}
+            self.assertEqual(tags["rigidity_scale"]["length"], "inf")
+            self.assertEqual(tags["statistical"]["length"], 0)
+            self.assertAlmostEqual(tags["acceptance"]["length"], 0.3 * factor)
+            self.assertEqual(out["validation"]["validator_status"], "pass")
+            self.assertTrue(out["validation"]["cholesky"])
+        code, out, doc = run_rec("dataset", rec, "--exclude", "rigidity_scale")
+        self.assertEqual(code, 0, out)
+        self.assertFalse({c["name"]: c for c in doc["components"]}["rigidity_scale"]["in_matrix"])
+
+    def test_missing_length_and_unknown_exclusion_are_refused(self):
+        lengths = json.loads(json.dumps(LENGTHS))
+        del lengths["components"]["acceptance"]
+        code, out, _ = run_rec("dataset", integrated_record(), lengths=lengths)
+        self.assertEqual(code, 2, out)
+        self.assertIn("never defaulted", out["error"])
+        code, out, _ = run_rec("dataset", integrated_record(), "--exclude", "nope")
+        self.assertEqual(code, 2, out)
+        lengths = json.loads(json.dumps(LENGTHS))
+        lengths["components"]["acceptance"].pop("basis")
+        code, out, _ = run_rec("dataset", integrated_record(), lengths=lengths)
+        self.assertEqual(code, 2, out)
+
+    def test_series_has_no_time_independent_component_in_c(self):
+        """H2-3 on a synthetic series: the tags say so and the matrix equals C_stat + C_tdep exactly."""
+        rec = series_record()
+        x = np.sqrt(np.array(EDGES[:-1]) * np.array(EDGES[1:]))
+        for tau in (0.0, 27.0, 270.0):
+            code, out, doc = run_rec("series", rec, "--tau-days", tau)
+            self.assertEqual(code, 0, out)
+            in_c = [c for c in doc["components"] if c["in_matrix"]]
+            self.assertEqual(sorted(c["name"] for c in in_c), ["statistical", "timedependent"])
+            self.assertFalse(any(c["time_class"] == "time-independent" for c in in_c))
+            self.assertEqual([n["name"] for n in doc["nuisances"]], ["time_independent"])
+            periods = rec["extension"]["x:periods"]
+            st = np.concatenate([p["data"]["uncertainties"][0]["values"] for p in periods])
+            td = np.concatenate([p["data"]["uncertainties"][1]["values"] for p in periods])
+            t = np.array([27.0 * p["bartels_rotation"] for p in periods])
+            rt = np.eye(3) if tau == 0 else np.exp(-np.abs(np.subtract.outer(t, t)) / tau)
+            ref = np.diag(st ** 2) + np.outer(td, td) * np.kron(rt, gauss(x, 0.5))
+            self.assertTrue(np.allclose(doc["matrix"], ref, rtol=1e-13, atol=0))
+            self.assertEqual(len(doc["labels"]), 15)
+            self.assertEqual(doc["labels"][5], "br2427:1-2")
+        nu = doc["nuisances"][0]
+        self.assertEqual(nu["sigma_per_period"]["br2426"], [3.0, 2.0, 1.0, 0.5, 0.2])
+        self.assertTrue(np.allclose(nu["energy_correlation"], gauss(x, 0.2)))
+
+    def test_series_derives_the_time_independent_part_from_the_total(self):
+        total = [3.0, 2.0, 1.0, 0.5, 0.1]
+        code, out, doc = run_rec("series", series_record(with_ti=False, total=total), "--tau-days", 27,
+                                 "--derive-time-independent")
+        self.assertEqual(code, 0, out)
+        nu = doc["nuisances"][0]
+        self.assertTrue(nu["derived"])
+        ref = np.sqrt(np.array(total) ** 2 - np.array([0.6, 0.4, 0.3, 0.2, 0.1]) ** 2)
+        self.assertTrue(np.allclose(nu["sigma_per_period"]["br2429"], ref))
+        self.assertFalse(any(c["in_matrix"] and c["time_class"] == "time-independent" for c in doc["components"]))
+        code, out, _ = run_rec("series", series_record(with_ti=False, total=[0.5, 2.0, 1.0, 0.5, 0.1]),
+                               "--tau-days", 27, "--derive-time-independent")
+        self.assertEqual(code, 2, out)  # total below the time-dependent part: refused, not clipped
+
+    def test_unstated_time_class_is_refused(self):
+        code, out, _ = run_rec("series", series_record(cls_td="not-stated"), "--tau-days", 27)
+        self.assertEqual(code, 2, out)
+        self.assertIn("nothing is split or assumed", out["error"])
+
+    def test_real_helium_series_keeps_its_time_independent_column_out_of_c(self):
+        """H2-3 on the H1 record with its own time-independent column (three rotations)."""
+        rec = json.loads((RECORDS / "helium-flux-br-2025.json").read_text(encoding="utf-8"))
+        code, out, doc = run_rec("series", rec, "--tau-days", 135, "--periods", "br2426,br2427,br2428",
+                                 lengths=json.loads((ASSETS / "lengths.json").read_text(encoding="utf-8")))
+        self.assertEqual(code, 0, out)
+        tags = {c["name"]: c for c in doc["components"]}
+        self.assertEqual(tags["time_independent"]["time_class"], "time-independent")
+        self.assertFalse(tags["time_independent"]["in_matrix"])
+        self.assertTrue(tags["time_dependent"]["in_matrix"] and tags["statistical"]["in_matrix"])
+        n = 3 * len(rec["extension"]["ams02:periods"][0]["data"]["values"])
+        self.assertEqual(len(doc["matrix"]), n)
+        # the diagonal is statistical^2 + time-dependent^2 only
+        per = [p for p in rec["extension"]["ams02:periods"] if p["period"] in ("br2426", "br2427", "br2428")]
+        u = [{c["name"]: np.array(c["values"]) for c in p["data"]["uncertainties"]} for p in per]
+        diag = np.concatenate([x["statistical"] ** 2 + x["time_dependent"] ** 2 for x in u])
+        self.assertTrue(np.allclose(np.diag(doc["matrix"]), diag, rtol=1e-13, atol=0))
+
+
+def _members():
+    sys.path.insert(0, str(SCRIPT.parent))
+    import build_covariance as bc
+    return bc.expand_manifest(json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8")))
+
+
+@unittest.skipUnless(HAVE_NP, "numpy needed")
+class CommittedSet(unittest.TestCase):
+    """H2-1, H2-2: the covariance set committed before any fit."""
+
+    def setUp(self):
+        self.manifest = json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8"))
+        self.fp = json.loads((ASSETS / "fingerprints.json").read_text(encoding="utf-8"))
+
+    def test_set_holds_the_three_scale_factors_and_the_third_party_matrices(self):
+        self.assertEqual(sorted(self.manifest["scale_factors"]), [0.5, 1, 2])
+        ids = [m["id"] for m in _members()]
+        for stem in self.manifest["time_integrated"]:
+            for f in ("0.5", "1", "2"):
+                self.assertIn(f"{stem}@scale{f}", ids)
+        self.assertEqual({t["dataset_record"] for t in self.manifest["third_party"]},
+                         {"boron-to-carbon-2016-v2", "antiproton-flux-2016", "antiproton-to-proton-2016-v2"})
+        self.assertEqual(sorted(self.fp["members"]), sorted(ids))
+        import hashlib
+        self.assertEqual(self.fp["manifest_sha256"], hashlib.sha256((ASSETS / "manifest.json").read_bytes()).hexdigest())
+        self.assertEqual(self.fp["lengths_sha256"], hashlib.sha256((ASSETS / "lengths.json").read_bytes()).hexdigest())
+
+    def test_lengths_are_per_source_with_a_basis(self):
+        lengths = json.loads((ASSETS / "lengths.json").read_text(encoding="utf-8"))
+        self.assertEqual(lengths["kernel"], "log10-gauss")
+        comps = lengths["components"]
+        self.assertEqual((comps["statistical"]["length"], comps["rigidity_scale"]["length"],
+                          comps["unfolding"]["length"]), (0, "inf", 0.5))
+        for name, entry in comps.items():
+            self.assertTrue(entry.get("basis"), name)
+        # every source name of every record in the set has a length
+        names = set()
+        for stem in self.manifest["time_integrated"]:
+            rec = json.loads((RECORDS / f"{stem}.json").read_text(encoding="utf-8"))
+            names |= {u["name"] for u in rec["extension"]["data"]["uncertainties"]}
+        for s in self.manifest["series"]:
+            rec = json.loads((RECORDS / f"{s['record']}.json").read_text(encoding="utf-8"))
+            names |= {u["name"] for u in rec["extension"]["ams02:periods"][0]["data"]["uncertainties"]}
+        for name in names:
+            self.assertIn(lengths["aliases"].get(name, name), comps, name)
+
+    def test_third_party_matrices_pass_the_validator_and_cholesky(self):
+        for t in self.manifest["third_party"]:
+            with self.subTest(member=t["id"]):
+                path = ASSETS / t["file"]
+                doc = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(doc["covariance_label"], "third-party")
+                self.assertNotIn("tolerances", doc)
+                cp = subprocess.run([sys.executable, "-B", str(VALIDATOR), str(path)], capture_output=True, text=True,
+                                    timeout=300)
+                self.assertEqual(cp.returncode, 0, cp.stdout[-800:])
+                rep = json.loads(cp.stdout)
+                self.assertEqual((rep["status"], rep["warnings"]), ("pass", []))
+                np.linalg.cholesky(np.array(doc["matrix"]))
+                rec = json.loads((RECORDS / f"{t['dataset_record']}.json").read_text(encoding="utf-8"))
+                self.assertEqual(len(doc["matrix"]), len(rec["extension"]["data"]["values"]))
+
+    def _rebuild(self, pattern):
+        with tempfile.TemporaryDirectory() as d:
+            cp = subprocess.run([sys.executable, "-B", str(SCRIPT), "set", "--manifest", str(ASSETS / "manifest.json"),
+                                 "--records-dir", str(RECORDS), "--out", d, "--members", pattern,
+                                 "--fingerprints", str(ASSETS / "fingerprints.json")],
+                                capture_output=True, text=True, timeout=7200)
+            summary = json.loads((Path(d) / "summary.json").read_text(encoding="utf-8"))
+        return cp.returncode, json.loads(cp.stdout), summary
+
+    def test_small_members_rebuild_to_their_fingerprints_and_pass(self):
+        code, out, summary = self._rebuild("boron-to-carbon-2016-v2@*,antiproton-flux-2016@*,heisig2020-*")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(summary["n_members"], 9)
+        for k, row in summary["members"].items():
+            with self.subTest(member=k):
+                self.assertTrue(row["passed"])
+                self.assertEqual((row["validator_status"], row["warnings"], row["cholesky"]), ("pass", [], True))
+                self.assertNotIn("fingerprint_mismatch", row)
+
+    @unittest.skipUnless(SLOW, "slow (about 30 minutes): set HEP_SLOW_TESTS=1")
+    def test_every_member_rebuilds_passes_and_keeps_time_independent_parts_out(self):
+        code, out, summary = self._rebuild("*")
+        self.assertEqual(code, 0, out)
+        for k, row in summary["members"].items():
+            with self.subTest(member=k):
+                self.assertTrue(row["passed"])
+                if row["kind"] == "series":
+                    self.assertNotIn("time_independent", row["in_matrix"])
+                    self.assertIn("time_independent", row["not_in_matrix"])
 
 
 if __name__ == "__main__":
