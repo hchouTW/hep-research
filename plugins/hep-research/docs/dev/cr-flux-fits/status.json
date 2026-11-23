@@ -588,22 +588,33 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a1a3fb943c80e6bc3"
+    "worker": "a1a3fb943c80e6bc3",
+    "approvers": {
+     "G1-r1-fit-side-consistency-pilot": {
+      "label": "APPR-G1-r1-fit-side-consistency-pilot",
+      "agent_id": "ab8da2496def44476",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     }
+    }
    },
    "branch": "worktree-crflux-g1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-23 WAITING_JOBS: G1-2, G1-3 pass in unit tests; live G1-1 pilot (2 runs) to approver"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 150
+   "throttle_share": 150,
+   "head": "d05043c0e",
+   "report": "$CRFLUX_OUT/g1/report.md"
   },
   "H2": {
    "state": "merged",
