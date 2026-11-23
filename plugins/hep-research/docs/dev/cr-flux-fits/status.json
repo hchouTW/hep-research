@@ -307,7 +307,12 @@
       "label": "APPR-ENV-r10-live-dragon2-pilot",
       "agent_id": "ad07cc95da1360268",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7871971",
+       "submitted_at": "2026-11-23T01:12:14Z"
+      }
      }
     }
    },
