@@ -210,7 +210,12 @@
       "label": "APPR-ENV-r7-usine-rerun-4-edr1",
       "agent_id": "aa23b38b7c973b684",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7868396",
+       "submitted_at": "2026-11-23T00:07:09Z"
+      }
      },
      "ENV-r7-usine-rerun-4-edr2": {
       "label": "APPR-ENV-r7-usine-rerun-4-edr2",
