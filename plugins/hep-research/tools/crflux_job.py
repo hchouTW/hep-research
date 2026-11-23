@@ -28,10 +28,22 @@ and the live-test switches, and runs what its words name:
   crflux_job.py tool SCRIPT [WORD ...] --out OUT
       runs the plugin script SCRIPT (absolute path inside this plugin) with the site environment; a word CRFLUX_WORK
       is replaced by a fresh work folder beside the chunk's outputs; the result holds its exit status and JSON output
+  crflux_job.py provider-batch --start A --stop B --requests-sha256 HEX --out OUT
+      (F1C) evaluates items [A, B) of the campaign's request list <campaign>/requests.json (the campaign folder is
+      the one holding OUT: <campaign>/outputs/<chunk>/.run-*/OUT; the file's sha256 must equal HEX, so the request
+      list is part of what was approved) through core/provider/runner.py with the registry tools/provider_registry.py
+      --write makes in the job: each item is one single-point cr-provider/1 request, and the items of one request
+      shape are sent as one multi-point request. The provider cache is <campaign>/provider-cache/<A>-<B> (a retried
+      chunk answers its finished points from it) and HEP_USINE_RUN_DIR is <campaign>/usine-runs, so every USINE run
+      folder is kept for the record and for a later reading of its outputs
+  crflux_job.py conformance usine --out OUT
+      (F1C) the modulation conformance gate tools/provider_registry.py --conformance usine at the declaration's own
+      reference point, observables and tolerance; the per-node comparison is written beside the chunk's logs
   crflux_job.py check-site
       validates the site file and the recorded hashes; runs nothing
 
-Merge rules for the usine-rerun and live-test results: max_rel_diff=max records=concat status=first (counts add).
+Merge rules for the usine-rerun and live-test results: max_rel_diff=max records=concat status=first (counts add);
+for provider-batch: records=concat status=first (counts, usine_runs and cache_hits add).
 Every mode but check-site and --list writes one JSON result to OUT (the core/partition runner's {out}); logs go to
 a folder `crflux-<time>-<pid>` in the chunk's output folder (the grandparent of OUT), never into the repository, and
 every mode that runs anything sets TMPDIR to its private subfolder `scratch`, so a test's or tool's
@@ -935,6 +947,123 @@ def mode_tool(args, site: dict) -> dict:
             **({"usine_home": home_record(home)} if home is not None else {})}
 
 
+PROVIDER_TIMEOUT_S = 6 * 3600  # one multi-point provider call of a chunk (the job's own time limit stops it first)
+
+
+def campaign_folder(out: Path) -> Path:
+    """The campaign folder of a chunk's result path (<campaign>/outputs/<chunk>/.run-*/OUT), checked to hold the
+    campaign's manifest."""
+    campaign = Path(out).resolve().parents[3]
+    if not (campaign / "manifest.json").is_file() or not (campaign / "outputs").is_dir():
+        raise SiteError(f"{out}: not a result path inside a campaign folder (no manifest.json in {campaign})")
+    return campaign
+
+
+def request_groups(items: list) -> list:
+    """Items (single-point requests) grouped by everything but the point, in first-seen order: one multi-point
+    request per group, so the provider gets one call per transport and observable set."""
+    groups: dict = {}
+    for k, item in enumerate(items):
+        if not isinstance(item, dict) or not isinstance(item.get("points"), list) or len(item["points"]) != 1:
+            raise SiteError(f"request item {k}: a cr-provider/1 request with exactly one point")
+        shape = json.dumps({key: v for key, v in item.items() if key != "points"}, sort_keys=True)
+        groups.setdefault(shape, dict(item, points=[]))["points"].append(item["points"][0])
+    return list(groups.values())
+
+
+def mode_provider_batch(args, site: dict) -> dict:
+    campaign = campaign_folder(Path(args.out))
+    req_file = campaign / "requests.json"
+    if not req_file.is_file() or sha256(req_file) != args.requests_sha256:
+        raise SiteError(f"{req_file}: missing, or its sha256 is not the approved {args.requests_sha256}", 3)
+    doc = json.loads(req_file.read_text(encoding="utf-8"))
+    items = doc.get("items") if isinstance(doc, dict) else None
+    start, stop = int(args.start), int(args.stop)
+    if not isinstance(items, list) or not 0 <= start < stop <= len(items):
+        raise SiteError(f"items [{start}, {stop}): the request list has {len(items or [])} items")
+    groups = request_groups(items[start:stop])
+    check_binaries(site, need=("usine",))
+    logs = log_dir(Path(args.out))
+    env, modlog = job_environment(site, scratch_dir(logs))
+    home = usine_home(site, logs)
+    env = home_environment(env, home)
+    runs = campaign / "usine-runs"
+    cache = campaign / "provider-cache" / f"{start:05d}-{stop:05d}"
+    runs.mkdir(exist_ok=True)
+    cache.mkdir(parents=True, exist_ok=True)
+    env["HEP_USINE_RUN_DIR"] = str(runs)
+    registry = logs / "registry.json"
+    reg = run_step([sys.executable, str(PLUGIN / "tools" / "provider_registry.py"), "--write", str(registry)], logs,
+                   env, logs, "00-registry", timeout=600)
+    records, sent, hits, ok, failed = [], 0, 0, 0, 0
+    if reg["exit_status"] != 0 or not registry.is_file():
+        failed = stop - start
+        records.append({"stage": "registry", "exit_status": reg["exit_status"], "log": reg["log"]})
+    for k, req in enumerate(groups if not failed else []):
+        rq, rs = logs / f"request-{k:02d}.json", logs / f"response-{k:02d}.json"
+        rq.write_text(json.dumps(req, indent=1), encoding="utf-8")
+        t0 = time.time()
+        proc = subprocess.run([sys.executable, str(PLUGIN / "core" / "provider" / "runner.py"), "--provider-registry",
+                               str(registry), "--request", str(rq), "--response", str(rs), "--cache-dir", str(cache),
+                               "--timeout", str(PROVIDER_TIMEOUT_S)], cwd=logs, env=env, capture_output=True,
+                              text=True, timeout=PROVIDER_TIMEOUT_S + 600)
+        (logs / f"runner-{k:02d}.log").write_text(proc.stdout + proc.stderr, encoding="utf-8")
+        try:
+            summary = json.loads(proc.stdout)
+        except ValueError:
+            summary = {}
+        try:
+            results = json.loads(rs.read_text(encoding="utf-8")).get("results") or []
+        except (OSError, ValueError):
+            results = []
+        bad = [{"point_index": r.get("point_index"), "reason": r.get("reason"), "detail": str(r.get("detail"))[:300]}
+               for r in results if r.get("status") != "ok"]
+        n_ok = sum(1 for r in results if r.get("status") == "ok")
+        ok += n_ok
+        failed += len(req["points"]) - n_ok
+        sent += int(summary.get("points_sent") or 0)
+        hits += int(summary.get("cache_hits") or 0)
+        records.append({"request": k, "points": len(req["points"]), "ok": n_ok, "failed": bad,
+                        "exit_status": proc.returncode, "points_sent": summary.get("points_sent"),
+                        "cache_hits": summary.get("cache_hits"), "wall_s": round(time.time() - t0, 1),
+                        "response": str(rs)})
+    return {"items": [start, stop], "n_items": stop - start, "n_ok": ok, "n_failed": failed, "usine_runs": sent,
+            "cache_hits": hits, "status": "passed" if failed == 0 else "failed", "records": records,
+            "cache_dir": str(cache), "run_dir": str(runs), "requests_sha256": args.requests_sha256,
+            "host": socket.gethostname(), "modules_log": modlog[-500:], "usine_home": home_record(home)}
+
+
+def mode_conformance(args, site: dict) -> dict:
+    check_binaries(site, need=(args.provider,))
+    logs = log_dir(Path(args.out))
+    env, modlog = job_environment(site, scratch_dir(logs))
+    home = usine_home(site, logs)
+    env = home_environment(env, home)
+    table = logs / "conformance-nodes.json"
+    step = run_step([sys.executable, str(PLUGIN / "tools" / "provider_registry.py"), "--conformance", args.provider,
+                     "--out", str(table)], logs, env, logs, "conformance", timeout=3 * 3600)
+    text = Path(step["log"]).read_text(encoding="utf-8", errors="replace")
+    block = None
+    start = text.find("{")
+    if start >= 0:
+        try:
+            block = json.loads(text[start:])
+        except ValueError:
+            block = None
+    return {"provider": args.provider, "exit_status": step["exit_status"],
+            "status": "passed" if step["exit_status"] == 0 else "failed", "output": block, "nodes": str(table),
+            "log": step["log"], "host": socket.gethostname(), "modules_log": modlog[-500:],
+            "usine_home": home_record(home)}
+
+
+def mergeable_batch(detail: dict) -> dict:
+    """A provider-batch result in the form batch_campaign.py merge adds (records=concat status=first)."""
+    keys = ("n_items", "n_ok", "n_failed", "usine_runs", "cache_hits")
+    return {**{k: int(detail.get(k) or 0) for k in keys}, "n_chunks": 1,
+            "n_prefix_unchanged": int(detail.get("usine_home", {}).get("prefix_unchanged", True)),
+            "records": [detail], "status": detail.get("status")}
+
+
 def mergeable(detail: dict) -> dict:
     """The result of one rerun or live-test chunk in a form batch_campaign.py merge adds across chunks: counts that
     sum, the largest relative difference (merge rule max_rel_diff=max) and the chunk's full record in a one-item
@@ -977,6 +1106,12 @@ def main(argv=None) -> int:
     p.add_argument("--offset", type=int, default=0, help="added to the index, so one partition's campaign can "
                    "start at a later run or case (a manifest's items start at 0)")
     p.add_argument("--out")
+    p = sub.add_parser("provider-batch")
+    for k in ("--start", "--stop", "--requests-sha256", "--out"):
+        p.add_argument(k, required=True)
+    p = sub.add_parser("conformance")
+    p.add_argument("provider", choices=("usine",))
+    p.add_argument("--out", required=True)
     p = sub.add_parser("tool")
     p.add_argument("script")
     p.add_argument("words", nargs=argparse.REMAINDER)
@@ -998,7 +1133,8 @@ def main(argv=None) -> int:
             print(json.dumps({"status": "ok", "site": args.site, "binaries": check_binaries(site)}, indent=1))
             return 0
         run_mode = {"probe": mode_probe, "build": mode_build, "build-deps": mode_build_deps, "usine-rerun": mode_usine_rerun,
-                   "live-test": mode_live_test, "tool": mode_tool}[args.mode]
+                   "live-test": mode_live_test, "tool": mode_tool, "provider-batch": mode_provider_batch,
+                   "conformance": mode_conformance}[args.mode]
         result = run_mode(args, site)
     except SiteError as exc:
         print(json.dumps({"status": "refused" if exc.code == 3 else "error", "error": str(exc)}))
@@ -1011,6 +1147,8 @@ def main(argv=None) -> int:
         result["status"] = "prefix-changed"  # the shared prefix changed during the run: the chunk fails (exit 5)
     if args.mode in ("usine-rerun", "live-test"):
         result = mergeable(result)
+    elif args.mode == "provider-batch":
+        result = mergeable_batch(result)
     write_result(Path(args.out), result)
     print(json.dumps({"status": result.get("status", "ok"), "out": str(args.out)}))
     if result.get("status") == "prefix-changed":
