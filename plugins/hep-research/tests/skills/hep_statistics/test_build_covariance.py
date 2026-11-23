@@ -165,6 +165,9 @@ class Kernels(unittest.TestCase):
 ASSETS = PLUGIN / "skills" / "hep-statistics" / "assets" / "crflux-covariance"
 RECORDS = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets"
 SLOW = __import__("os").environ.get("HEP_SLOW_TESTS") == "1"
+# the AMS-02 profile is optional (tools/check_ams_optional.py removes it): tests that read its records skip without it
+HAVE_PROFILE = RECORDS.is_dir()
+NO_PROFILE = "the AMS-02 profile is not installed (its dataset records are needed)"
 LENGTHS = {"kernel": "log10-gauss", "components": {
     "statistical": {"length": 0, "basis": "test"}, "acceptance": {"length": 0.3, "basis": "test"},
     "rigidity_scale": {"length": "inf", "basis": "test"}, "time_dependent": {"length": 0.5, "basis": "test"},
@@ -307,6 +310,7 @@ class RecordDriven(unittest.TestCase):
         self.assertEqual(code, 2, out)
         self.assertIn("nothing is split or assumed", out["error"])
 
+    @unittest.skipUnless(HAVE_PROFILE, NO_PROFILE)
     def test_real_helium_series_keeps_its_time_independent_column_out_of_c(self):
         """H2-3 on the H1 record with its own time-independent column (three rotations)."""
         rec = json.loads((RECORDS / "helium-flux-br-2025.json").read_text(encoding="utf-8"))
@@ -333,6 +337,7 @@ def _members():
 
 
 @unittest.skipUnless(HAVE_NP, "numpy needed")
+@unittest.skipUnless(HAVE_PROFILE, NO_PROFILE)
 class CommittedSet(unittest.TestCase):
     """H2-1, H2-2: the covariance set committed before any fit."""
 
