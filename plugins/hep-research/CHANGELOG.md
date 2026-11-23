@@ -5,7 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-- crflux p1: p̄ source term and propagation (cr-flux-fits plan r15 §P1; in progress): Setup 1 of Heisig et al. 2020 read first (its p̄ set is Winkler 2017); derived run budget 32 USINE runs.
+- crflux p1: p̄ source term and propagation (cr-flux-fits plan r15 §P1; provider `usine` 0.5.0, conformance pending). Profile `theory:cr-secondary-antiprotons` gains two published cross-section sets (`scripts/published_sets.py`): Winkler 2017 (ancillary tables read in place, sha256 checked; Setup 1 of Heisig et al. 2020) and Korsmeier, Donato and Di Mauro 2018 Param. II-B (closed form), their parameter uncertainties as nuisances, benchmarks with tolerances committed first (Winkler passes, Korsmeier fails against USINE's tabulation) and a source-term prediction with each set nominal. The USINE provider serves secondary antiprotons (species.antiprotons: USINE's antinucleus module, tertiaries and ionization/Coulomb losses on) as observables `pbar` and `pbar/p`; `propagation_fit.py` gains `pbar_over_p_fit_side`, a top-of-atmosphere p̄/p from the separately modulated terms, each with the potential of its own charge sign.
 - crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts `CV-G3` (unreleased, planned 3.29.0; `CONTRACTS_VERSION` stays 3.28.0 until CP1), `CORE_VERSION` 1.17.0, provider
   `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
   flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
