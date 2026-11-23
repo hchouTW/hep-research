@@ -30,10 +30,10 @@
    ]
   },
   "ENV": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 7,
+   "resumptions": 8,
    "agents": {
     "worker": "a55f06720594c7054",
     "approvers": {
@@ -229,7 +229,7 @@
        "slurm_job": "7868408",
        "submitted_at": "2026-11-23T00:07:27Z"
       },
-      "outcome": "complete: 3 chunks done exit 0, 7-8 s, max RSS ~2 MB (below the pilot 34 s / 621 MB: worker to confirm the runs ran)"
+      "outcome": "complete: 3 chunks done exit 0, 7-8 s, max RSS ~2 MB (below the pilot 34 s / 621 MB: worker to confirm the runs ran); merged complete; worker confirmed runs 4-6 ran (USINE 3.7-4.5 s each, 11 tables max_rel_diff 0.0); sacct MaxRSS missed the short jobs"
      },
      "ENV-r7-live-usine-4-edr1": {
       "label": "APPR-ENV-r7-live-usine-4-edr1",
@@ -253,7 +253,25 @@
        "slurm_job": "7868439",
        "submitted_at": "2026-11-23T00:08:48Z"
       },
-      "outcome": "complete: 4 chunks done exit 0, 7-29 s, max RSS 1-125 MB"
+      "outcome": "complete: 4 chunks done exit 0, 7-29 s, max RSS 1-125 MB; merged complete; c0001 is a request-schema check that starts no USINE (by design)"
+     },
+     "ENV-r8-usine-rerun-5-edr2b": {
+      "label": "APPR-ENV-r8-usine-rerun-5-edr2b",
+      "agent_id": "a5b87093f785d2900",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "ENV-r8-live-usine-5-edr2b": {
+      "label": "APPR-ENV-r8-live-usine-5-edr2b",
+      "agent_id": "a389742dac7b2d164",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "ENV-r8-build-dragon2-4": {
+      "label": "APPR-ENV-r8-build-dragon2-4",
+      "agent_id": "a44ca161a369579c5",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
      }
     }
    },
@@ -269,14 +287,17 @@
     "2026-11-23 resumption 7: r6 pilots merged and passed (harmonized-v1 max_rel_diff 0.0; LiveUsine ok; GSL 2.8 and CFITSIO 4.6.4 built); 5 requests (DRAGON2 build + 4 full usine campaigns split edr1/edr2) to 5 parallel approvers",
     "2026-11-23 runs_used corrected 0 -> 9 USINE runs completed (r4 rerun pilot 1, r6 rerun pilot 1, r6 live pilot 7); r5 usine-rerun-2 (7 chunks, signal 53 after 3 s) counted 0, attempted only; flagged by APPR-ENV-r7-usine-rerun-4-edr1",
     "2026-11-23 build-dragon2-3 REJECTED (item 4), 1st rejection of campaign build-dragon2; approver also found the approved ENV-r3-build-usine-3 ran without scratch TMPDIR (approval miss, CP1 notice)",
-    "2026-11-23 r7 outcomes: edr1 campaigns lost to node hpa-wn09 (signal 53; sacct shows 131 other-user failures with 0:53 on hpa-wn09 since 00:00, a black-hole node); edr2 campaigns complete; worker resumed (resumption 8)"
+    "2026-11-23 r7 outcomes: edr1 campaigns lost to node hpa-wn09 (signal 53; sacct shows 131 other-user failures with 0:53 on hpa-wn09 since 00:00, a black-hole node); edr2 campaigns complete; worker resumed (resumption 8)",
+    "2026-11-23 resumption 8: TMPDIR fix 4bc2276b7 (job_environment requires scratch; build and probe fixed); 3 requests on edr2 to parallel approvers"
    ],
    "base": "956779871",
    "dispatched_at": "2026-11-22",
-   "head": "cb5a46910",
+   "head": "4bc2276b7",
    "resume_note": "/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out/env/resume.json",
    "pending_requests": [
-    "ENV-r6-build-dragon2-3 rejected; to be fixed and refrozen at next resumption"
+    "ENV-r8-usine-rerun-5-edr2b",
+    "ENV-r8-live-usine-5-edr2b",
+    "ENV-r8-build-dragon2-4"
    ],
    "rejections": {
     "live-usine (r4/r5, before escalation 6)": 2,
