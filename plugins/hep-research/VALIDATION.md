@@ -10443,3 +10443,26 @@ below loosens D9 (the CRPROP-F1 windows of δ and K10), the 1e-5 base or K1's ac
   for SLIM and QUAINT-Vc0 the lines are the two flattest eigenvectors of F over K1's judged block, as for BIG.
   Rule A's RMS is then over the eigenvector lines for those two families. F1C-R4's sentence listing "SLIM 7;
   QUAINT-Vc0 7" names their judged blocks, not coordinate lines (`optimizer.diagnosis.coordinate_lines`).
+
+**Step 1 and step 2 results (campaigns d1-jacobian Slurm 7887982, conformance-0.4.0 7887807, d2-lines 7892419;
+records `$CRFLUX_OUT/f1c/results/<family>-diagnosis{,-table}/`).** 196 USINE runs: step 1 + noise stencils 194 (cap
+200), conformance 2. Step 2: no USINE option for more digits; the 16-digit plot macros were read for all 194 runs
+and every value rounded to its 6-digit table exactly (consistency test, F1C-2: 194 of 194 points, at least the 20
+required). Provider usine 0.4.0 conformance at 0.4.0: passed, largest deviation 4.17e-5 over 390 nodes (tolerance
+1e-3).
+
+| Family | σ_noise,6 on env-slurm (K1 env-E2) | σ_noise,16 | ratio K1 / σ_noise,16 | RMS white / smooth (6-digit) | ratio | z on the two flat eigenvectors (6-digit) | Cause |
+|---|---|---|---|---|---|---|---|
+| BIG | 3.56e-3 (3.45e-3), dof 16 | 2.74e-4 | 12.6 | 1.237 / 1.542 | 1.25 | 10368, 31.7 | B |
+| SLIM | 5.55e-3 (4.80e-3), dof 10 | 2.58e-5 | 186 | 4.19e-3 / 3.19e-3 | 0.76 | 4.7, 7.9 | B |
+| QUAINT-Vc0 | 8.07e-3 (6.84e-3), dof 10 | 5.07e-7 | 13500 | 7.09e-3 / 1.36e-2 | 1.93 | 13.8, 11.6 | B |
+
+F1C-1: cause B for all three families (A not met: smooth/white ≤ 1.93 < 3; the 16-digit values give B as well).
+Notes for the record: (1) at 16 digits the stencil residual per coordinate is 1e-8 to 6e-7 in −2 ln L except along
+phi_2011_2016_gv (BIG 7.7e-4, SLIM 5.8e-5) and the 12C+H→11B production parameters of BIG (2e-5 to 5e-5), so the
+remaining floor of BIG and SLIM is a non-smooth response of USINE's modulated output to phi, not table rounding; the
+≥100-fold fall is reached for SLIM and QUAINT-Vc0, not for BIG (12.6; an expectation, not a pass condition). (2) BIG's
+flattest eigenvector is almost pure V_c (component −0.998, 1/√λ = 4.2 km/s from V_c = 1.50 km/s): its c = +0.5 and +1
+points fall below V_c = 0 and are clipped to the bound by the fit's −ln L, so that line is not a smooth scan (the
+cubic leaves residuals of order 1, RMS_white 1.24) and its z is dominated by the bound; the second BIG eigenvector
+(R_break, delta_below, phi; z = 31.7) and the SLIM and QUAINT-Vc0 lines stay inside the domain and give B on their own.
