@@ -10347,3 +10347,85 @@ Attempts that did not count: the first probe and builds refused at `module load`
 Network reads (D4), each from the login node: `git clone --depth 1 --branch V3.5 https://gitlab.com/dmaurin/USINE.git` (2026-11-22T18:30:09Z); `git clone https://github.com/cosmicrays/DRAGON2-Beta_version` and checkout cd588707 (2026-11-22T18:30:31Z); capability probes of https://ams02.space/, https://www.hepdata.net/, https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18 (403), https://doi.org/10.3847/1538-4357/ae0c98 (403), https://arxiv.org/abs/2005.04237, https://arxiv.org/src/2005.04237, https://inspirehep.net/api/literature?q=arxiv:2005.04237, https://ui.adsabs.harvard.edu/ (2026-11-22T18:32Z); under escalation 3's consent, https://ftp.gnu.org/gnu/gsl/gsl-2.8.tar.gz, its .sig and https://ftp.gnu.org/gnu/gnu-keyring.gpg (signature good, key DD61 B7FC 0279 0F97 8360 F399 245F B74B AE05 B3E9), and https://heasarc.gsfc.nasa.gov/FTP/software/fitsio/c/cfitsio-4.6.4.tar.gz (no published checksum; sha256 recorded) (2026-11-22T23:02Z).
 
 **Outcome.** ENV-1: `capabilities.json` lists every capability of §0.4 with its evidence (repo, net-code, shared-fs, compute, env-root, env-usine, env-dragon2, net-arxiv, net-literature present; net-data partial: the Voyager journal host refuses this client). ENV-2: both codes built on env-slurm from D5/D6 with records and environment manifests, run through `tools/crflux_job.py` from frozen bundles; env-slurm registered here and in `adapters/cr-propagation/adapter.json`. ENV-3: every live test passes with its own tolerance; no difference from the env-E2 fixtures (USINE reruns 0.0 relative); no tolerance loosened. Checks: `run_all_checks.py --part static` 31/32, the one failure (`packaging_scan`, an e-mail pattern in `docs/dev/cr-flux-fits/decisions.md` at the integration base) is outside ENV's files and already removed on the integration branch (28e260b5c).
+
+## CRFLUX-F1C — 2026-11-23 (environment env-slurm)
+
+F1C of the cr-flux-fits campaign (plan r15 card §F1C, "r3 F1 convergence"; acceptance F1C-1 to F1C-6 and ALL-1 to
+ALL-7, frozen in `docs/dev/cr-flux-fits/acceptance.json`). **Environment field (ALL-1).** env-slurm (NSTCCore, Slurm
+24.05.1, AlmaLinux 9; mode B, D15 exception (a)–(d)); Python 3.13.18 (numpy 2.4.6, scipy 1.17.1); USINE V3.5
+fb53006d built by ENV (`HEP_USINE_BIN` sha256 f34ac962…f70f), run only through `tools/crflux_job.py` in Slurm jobs
+that the orchestrator submits after a submission approver's verdict. `git rev-parse --show-toplevel` =
+`.claude/worktrees/crflux-f1c`; `git branch --show-current` = `worktree-crflux-f1c`; `git status` clean at start; base
+befc792a6 (integration HEAD: **D9 base exception**, not `main`); the prerequisite merges P0 956779871 and ENV befc792a6
+are ancestors of HEAD (`git merge-base --is-ancestor`). Lines rechecked on this base: plan §F1C (lines 459–477), this
+file's CRPROP-F1 (line 7464) and CRPROP-K1 (line 7980), r3 `docs/dev/cr-propagation/acceptance.json` (unchanged).
+
+**Rules and thresholds, committed before the first F1C USINE run (R9; this paragraph is F1C's first commit).** Nothing
+below loosens D9 (the CRPROP-F1 windows of δ and K10), the 1e-5 base or K1's acceptance EDM ≤ max(1e-5, σ_f).
+
+- **F1C-R1 Points and Fisher matrix.** The three families are judged at their K1-reported points (`best_fit` of
+  BIG, SLIM, QUAINT-Vc0 in `tests/adapters/fixtures/cr_propagation/f1/f1-reproduction.json`) with F1's configuration
+  (`examples/bc-usine-reproduction/run.py`: data, model-supplied covariance, priors, fixed values). F = JᵀJ of the
+  least-squares residuals with the priors (as in K1), J by forward differences at that point with steps 0.1 × run.py
+  `STEPS` in the fit coordinates (`optimizer.search: "none"`: no least-squares search is run, `max_restarts` 0); J,
+  and so F, is computed from the 16-digit reading of F1C-R3 (the same J serves step 1 and the refits).
+- **F1C-R2 Noise floor on this cluster.** σ_noise (of −2 ln L) is K1's stencil measurement (`optimizer.noise`
+  measure: 4 points per interior non-held coordinate at ±0.02, ±0.04 conditional σ, quadratic residuals,
+  σ_f² = ΣRSS/(2m)) at each point, with budgets B = 32 (BIG), 20 (SLIM, QUAINT-Vc0), so m = 8, 5, 5 coordinates in
+  the fit's order. The same runs are read twice: with the 6-digit tables (σ_noise,6, used by the step-1 rule and
+  reported against K1's 0.00345, 0.00480, 0.00684) and with the 16-digit reading (σ_noise,16, the floor of the
+  refits; F1C-2 reports σ_noise,6 / σ_noise,16). Every σ-dependent threshold below takes the value measured here.
+- **F1C-R3 Step 2, more digits.** Option search (record): the V3.5 sources print every local-flux table with `%.5le`
+  (`src/TUValsTXYZECr.cc` lines 960–962) and have no precision option (no `setprecision`, no format switch in
+  `doc/*.rst`); but `usine -l … is_saveinfiles 1` also saves its plots (`TURunPropagation::PlotSpectra`, lines
+  1744–1747 and 1886–1941, called from `src/usine.cc` line 1075), and ROOT 6.40.02 writes each model graph
+  `model_<quantity>_<axis>_<model>_<solar modulation>_` into the macro `local_fluxes_<quantity>_<axis>.C` with 16
+  significant digits — the same points (`TURunOutputs`) the table prints. Checked on ENV's run
+  `usine-rerun-4-edr2/…/d1-losses/out`: all 99 nodes of all 11 tables round to the table's characters. So step 2 uses
+  this double-precision output read by plugin code, with no USINE patch and no build: provider `usine` 0.4.0 reads the
+  macro values (`usine_to_prediction.macro_values`), and at **every** read each node and value rounded to `%.5e` must
+  reproduce the table's printed characters, or the read fails (no fallback). Consistency test (F1C-2): this holds at
+  every F1C run, at least the 20 required points; the conformance gate is rerun at 0.4.0 (contracts 3.16.0).
+  `HEP_USINE_READ=table` gives the 0.3.0 reading of the same runs (6-digit −2 ln L of step 1), and a kept run folder
+  of the same translation is read again instead of rerun (also for runs kept by 0.3.0, whose reader alone differs).
+- **F1C-R4 Step 1, diagnosis rule** (the card's rule made operational; `optimizer.diagnosis`). Lines: K1's judged
+  coordinates (BIG 8: V_A held as in K1; SLIM 7; QUAINT-Vc0 7) and the two flattest eigenvectors of F (judged block),
+  8 points per line at c = ±0.04, ±0.25, ±0.5, ±1 conditional σ (1/√F_ii, or 1/√λ along an eigenvector; on a
+  coordinate the ±0.04 points are K1's stencil points j = ±2), plus the centre: 112 line points. Per line y(c) =
+  −2 ln L(c) − (−2 ln L(0)), cubic least-squares fit over the 9 points; white part = residuals at |c| = 0.04, smooth
+  part = residuals at |c| ≥ 0.25; per family RMS over all its lines. Gradient comparison along each flat eigenvector:
+  g_cd = (y(+1) − y(−1))/2 against the cubic's slope at 0, z = |g_cd − g_reg| / (σ_noise,6/√2). **A** when
+  RMS_smooth > 3 RMS_white; **B** when z > 3 on either flat eigenvector; **C** both; else "neither". Decided on the
+  6-digit values (K1's situation); the 16-digit values of the same points are reported beside them (a smooth residual
+  that persists at 16 digits is a property of −2 ln L itself, quartic and higher terms, which the record states).
+  Cap 200 runs: J (BIG 10, SLIM 8, QUAINT-Vc0 8) plus the line points not shared with the F1C-R2 stencil.
+- **F1C-R5 Step 3, whitened verdict** (`optimizer.coordinates: "whitened"`). u = Lᵀ(t − t₀), F_JJ = LLᵀ at the start
+  point t₀ over the interior non-held coordinates J; held and bound coordinates as in K1 (boundary_kkt at a bound).
+  Steps h = a in every u coordinate with K1's rule a = clip(2√(σ_f V), 0.1, 1) and V = n_J (variance inflation 1 per
+  coordinate); central differences on 2n_J² + 1 points; acceptance as K1: Hessian positive definite and EDM ≤
+  max(1e-5, σ_f) (σ_f = σ_noise,16/2); EDM is invariant. Parameters are reported in their own coordinates.
+  `coordinates: "axis"` is the same loop with K1's axis-aligned noise-sized steps. Without the option every fit is
+  unchanged. Synthetic test (F1C-3): quadratic with variance inflation ≥ 1000 in every coordinate (n = 8), cubic terms
+  along its two flattest eigenvectors, deterministic white noise σ_f = 0.00172; the axis verdict fails and the
+  whitened one passes.
+- **F1C-R6 Step 5, refits.** From the K1 points with steps 2–3: one verdict iteration = the stencil at the current
+  point plus one damped Newton step (fit_diagnostics' damping, a trial accepted when −ln L falls; a trial is evaluated
+  in the same campaign as its own stencil), at most 3 per family; each iteration is one campaign (all families
+  together). A family passes D9 when it converges and δ, K10 lie in the CRPROP-F1 windows. At the accepted point the
+  axis-aligned K1 verdict (treatment "more digits" alone; same F, σ_noise,16 and threshold, one stencil, no polish) is
+  evaluated too (`axis_check`). **Declared default (outcome rule):** "more digits" when the axis check converges for
+  all three families; else "more digits plus whitened verdict" when the whitened refits converge for all three; else
+  the response surface (step 4) if it converges for all three.
+- **F1C-R7 Step 4, response surface**, only for a family unconverged after F1C-R6 whose step-1 cause is B or C (step 2
+  was done, so C is admitted; A alone ends BLOCKED): the card's method as written — quadratic regression of −2 ln L on
+  2·(n+1)(n+2)/2 design points within ±1 whitened σ, accept when its minimum is within 0.055 Mahalanobis σ of t̂, its
+  EDM on −ln L ≤ max(1e-5, σ_f) with standard error below half that, and the 2n+1 direct evaluations agree (χ² of
+  residuals over σ_noise,16² plus the prediction variance below its 99% quantile); at most 3 rounds.
+- **F1C-R8 Caps and BLOCKED.** 2600 USINE runs for F1C and F1Cb (every attempt counts; a retried chunk answers its
+  finished points from its cache and kept runs), 200 for step 1, 753 per family (steps 4–5), 3 verdict iterations, 3
+  response-surface rounds. BLOCKED when a cap would be passed or a family stays unconverged after the treatments that
+  apply (`tests/adapters/fixtures/cr_propagation/f1c/f1c_campaign.py outcome`, tested with a forced failure).
+- **F1C-R9 Execution.** Campaigns of `tools/crflux_job.py provider-batch` (26 single-point requests per chunk; the
+  request list's sha256 is a word of the approved command), outputs, provider caches and kept USINE runs under
+  `$CRFLUX_OUT/f1c/campaigns/`; on the login node only `propagation_fit.py --record-missing` (no provider call) and
+  rereads of kept runs with `HEP_USINE_BIN` unset.
