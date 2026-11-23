@@ -8,10 +8,11 @@
    "F1C+F1Cb": 0,
    "P2+R2": 0
   },
-  "jobs_submitted": 43,
-  "core_hours": 0.01,
+  "jobs_submitted": 49,
+  "core_hours": 0.59,
   "reservations": [],
-  "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end"
+  "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
+  "source": "sacct (job names hepr-*) since 2026-11-22T18:00Z, read 2026-11-23T02:15Z"
  },
  "work_packages": {
   "P0": {
