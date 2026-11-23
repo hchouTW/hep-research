@@ -377,22 +377,39 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a8ae88f43dfab6ce8"
+    "worker": "a8ae88f43dfab6ce8",
+    "approvers": {
+     "F1C-r1-d1-jacobian-pilot": {
+      "label": "APPR-F1C-r1-d1-jacobian-pilot",
+      "agent_id": "a4b44edfe5a2b188d",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     },
+     "F1C-r1-conformance-0.4.0-pilot": {
+      "label": "APPR-F1C-r1-conformance-0.4.0-pilot",
+      "agent_id": "a07e9bf58c4cbfd1b",
+      "dispatched_at": "2026-11-23",
+      "verdict": "pending"
+     }
+    }
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 400
+   "throttle_share": 400,
+   "head": "5a87639cf",
+   "report": "$CRFLUX_OUT/f1c/report.md"
   },
   "G2": {
    "state": "merged",
