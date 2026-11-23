@@ -8,9 +8,35 @@
    "F1C+F1Cb": 0,
    "P2+R2": 0
   },
-  "jobs_submitted": 15,
+  "jobs_submitted": 34,
   "core_hours": 0.01,
-  "reservations": []
+  "reservations": [
+   {
+    "request": "ENV-r7-usine-rerun-4-edr1",
+    "slurm": "7868396",
+    "max_jobs": 8,
+    "max_core_hours": 8
+   },
+   {
+    "request": "ENV-r7-usine-rerun-4-edr2",
+    "slurm": "7868408",
+    "max_jobs": 6,
+    "max_core_hours": 6
+   },
+   {
+    "request": "ENV-r7-live-usine-4-edr1",
+    "slurm": "7868418",
+    "max_jobs": 8,
+    "max_core_hours": 8
+   },
+   {
+    "request": "ENV-r7-live-usine-4-edr2",
+    "slurm": "7868439",
+    "max_jobs": 8,
+    "max_core_hours": 8
+   }
+  ],
+  "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end"
  },
  "work_packages": {
   "P0": {
@@ -270,14 +296,20 @@
    "head": "cb5a46910",
    "resume_note": "/ceph/sharedfs/work/AMS/hsinyichou/cr-flux-fits/out/env/resume.json",
    "pending_requests": [
-    "ENV-r5-live-usine-2 (full, after live-usine-pilot-2)"
+    "ENV-r6-build-dragon2-3 rejected; to be fixed and refrozen at next resumption"
    ],
    "rejections": {
-    "live-usine": 2
+    "live-usine (r4/r5, before escalation 6)": 2,
+    "live-usine-3/4 (fresh count after escalation 6)": 0,
+    "build-dragon2": 1
    },
    "withdrawn_requests": [
     "ENV-r4-usine-rerun",
-    "ENV-r4-live-usine"
+    "ENV-r4-live-usine",
+    "ENV-r6-usine-rerun-3-edr1",
+    "ENV-r6-usine-rerun-3-edr2",
+    "ENV-r6-live-usine-3-edr1",
+    "ENV-r6-live-usine-3-edr2"
    ]
   },
   "F1C": {
