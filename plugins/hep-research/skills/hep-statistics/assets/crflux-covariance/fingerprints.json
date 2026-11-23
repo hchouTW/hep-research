@@ -1,7 +1,7 @@
 {
  "schema": "covariance-set-fingerprints/1",
- "manifest_sha256": "bacff56616c9770cf229fd6b387dc3d52ce0650fe04afb610da4d8e628053eac",
- "lengths_sha256": "6525ace214a37570053b11c22569a0de02ea293407c3b42698d8de5962f4b319",
+ "manifest_sha256": "52cdf5c8e2252fe29683ec1beba8ab293106b495742f105556321879d095e8eb",
+ "lengths_sha256": "f70dc2b2eccc076f0a220591ec354196c342309dbc9c37d440734940103875e1",
  "note": "fingerprints of every member as built and validated; set --fingerprints compares a rebuild",
  "members": {
   "antiproton-flux-2016@scale0.5": {
@@ -3390,6 +3390,194 @@
    "scaled_eigenvalue_max": 34.61237565953452,
    "condition_number": 6802.048638846344,
    "max_abs_correlation": 0.9910366309548518
+  },
+  "helium-flux-br-2025@scale1@nuisances-eigenmodes": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 258.0655634380663,
+     "correlation_min_eigenvalue": 7.31681708356717e-15,
+     "n_modes": 27,
+     "kept_variance_sum": 39.999994047140646,
+     "dropped_variance_fraction": 1.4882148388976908e-07,
+     "h2_1": {
+      "validator_status": "pass",
+      "errors": [],
+      "warnings": [],
+      "cholesky": true
+     },
+     "prior_basis": "eigenmodes",
+     "valid_prior": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@scale2@nuisances-eigenmodes": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 486.4376777429628,
+     "correlation_min_eigenvalue": -1.737530992671515e-15,
+     "n_modes": 15,
+     "kept_variance_sum": 39.9999910374046,
+     "dropped_variance_fraction": 2.2406488549931718e-07,
+     "h2_1": {
+      "validator_status": "pass",
+      "errors": [],
+      "warnings": [],
+      "cholesky": true
+     },
+     "prior_basis": "eigenmodes",
+     "valid_prior": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f50@scale1@nuisances-eigenmodes": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 810.1689795555682,
+     "correlation_min_eigenvalue": 3.802710581503737e-15,
+     "n_modes": 25,
+     "kept_variance_sum": 39.99997657955449,
+     "dropped_variance_fraction": 5.855111380706624e-07,
+     "h2_1": {
+      "validator_status": "pass",
+      "errors": [],
+      "warnings": [],
+      "cholesky": true
+     },
+     "prior_basis": "eigenmodes",
+     "valid_prior": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f50@scale2@nuisances-eigenmodes": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 1008.7405713620486,
+     "correlation_min_eigenvalue": -3.0734091275308635e-15,
+     "n_modes": 14,
+     "kept_variance_sum": 39.99997736755242,
+     "dropped_variance_fraction": 5.658111903008432e-07,
+     "h2_1": {
+      "validator_status": "pass",
+      "errors": [],
+      "warnings": [],
+      "cholesky": true
+     },
+     "prior_basis": "eigenmodes",
+     "valid_prior": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f80@scale1@nuisances-eigenmodes": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 1141.4310292260695,
+     "correlation_min_eigenvalue": 2.7270797116033694e-15,
+     "n_modes": 24,
+     "kept_variance_sum": 39.999975369795116,
+     "dropped_variance_fraction": 6.157551215609517e-07,
+     "h2_1": {
+      "validator_status": "pass",
+      "errors": [],
+      "warnings": [],
+      "cholesky": true
+     },
+     "prior_basis": "eigenmodes",
+     "valid_prior": true
+    }
+   ]
+  },
+  "helium-flux-br-2025@xs-long-f80@scale2@nuisances-eigenmodes": {
+   "nuisances": [
+    {
+     "name": "time_independent",
+     "n_energy": 40,
+     "n_periods": 147,
+     "width_sum": 1003.41092,
+     "correlation_sum": 1322.1223075335001,
+     "correlation_min_eigenvalue": -3.87948371964452e-15,
+     "n_modes": 14,
+     "kept_variance_sum": 39.99999082882111,
+     "dropped_variance_fraction": 2.29279472322946e-07,
+     "h2_1": {
+      "validator_status": "pass",
+      "errors": [],
+      "warnings": [],
+      "cholesky": true
+     },
+     "prior_basis": "eigenmodes",
+     "valid_prior": true
+    }
+   ]
+  }
+ },
+ "superseded": {
+  "helium-flux-br-2025@scale1@tau0d": {
+   "part": "nuisance-prior",
+   "by": "helium-flux-br-2025@scale1@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@scale1@tau27d": {
+   "part": "nuisance-prior",
+   "by": "helium-flux-br-2025@scale1@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@scale1@tau135d": {
+   "part": "nuisance-prior",
+   "by": "helium-flux-br-2025@scale1@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@scale1@tau675d": {
+   "part": "nuisance-prior",
+   "by": "helium-flux-br-2025@scale1@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@xs-long-f50@scale1@nuisances": {
+   "part": "member",
+   "by": "helium-flux-br-2025@xs-long-f50@scale1@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@xs-long-f80@scale1@nuisances": {
+   "part": "member",
+   "by": "helium-flux-br-2025@xs-long-f80@scale1@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@scale2@tau0d": {
+   "part": "nuisance-prior",
+   "by": "helium-flux-br-2025@scale2@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@scale2@tau27d": {
+   "part": "nuisance-prior",
+   "by": "helium-flux-br-2025@scale2@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@scale2@tau135d": {
+   "part": "nuisance-prior",
+   "by": "helium-flux-br-2025@scale2@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@scale2@tau675d": {
+   "part": "nuisance-prior",
+   "by": "helium-flux-br-2025@scale2@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@xs-long-f50@scale2@nuisances": {
+   "part": "member",
+   "by": "helium-flux-br-2025@xs-long-f50@scale2@nuisances-eigenmodes"
+  },
+  "helium-flux-br-2025@xs-long-f80@scale2@nuisances": {
+   "part": "member",
+   "by": "helium-flux-br-2025@xs-long-f80@scale2@nuisances-eigenmodes"
   }
  }
 }

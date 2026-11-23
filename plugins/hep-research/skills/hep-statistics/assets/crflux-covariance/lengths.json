@@ -99,6 +99,14 @@
    ]
   }
  },
+ "nuisance_prior_rule": {
+  "eigen_fraction_min": 1e-6,
+  "committed": "H2 rework round 2, before any fit (R9)",
+  "applies_to": "the time-independent nuisance priors (energy correlation R_E) whose full form fails H2-1; such a member is given as <record>[@<variant>]@scale<f>@nuisances-eigenmodes and the failing one is marked superseded in manifest.json",
+  "rule": "keep the eigenmodes of R_E with eigenvalue >= 1e-6 x the largest; the prior is diag(kept eigenvalues) on the mode amplitudes a = V_kept^T theta, and the dropped modes are fixed at zero",
+  "basis": "a Gaussian kernel at a length long against the bin spacing is numerically singular (helium: 40 bins over 1.5 decades; at l >= 0.1 the smallest eigenvalues fall to round-off, so the full R_E draws the validator's ill_conditioned or rank_deficient warning or fails Cholesky). A mode with eigenvalue below 1e-6 x the largest has a standard deviation below 1e-3 of the leading mode: per-mille structure in energy that the input cannot carry, since the widths are tabulated to two significant digits and the kernel itself is an assumption (A6, A7). Dropped variance: at most 6.2e-7 of the total for every helium member (VALIDATION CRFLUX-H2, rework round 2)",
+  "assumption": "A8: the time-independent nuisance has no freedom in the energy shapes of the dropped modes; the reduced prior has condition number at most 1e6"
+ },
  "aliases": {
   "timedependent": "time_dependent",
   "systematic_timedependent": "time_dependent"

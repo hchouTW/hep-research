@@ -75,6 +75,21 @@
    "purpose": "xs-long-f80 for fits with a rigidity_scale nuisance",
    "time_integrated": ["boron-to-carbon-2016-v2", "boron-to-carbon-2021-review", "carbon-flux-2023", "helium-flux-2021-review", "iron-flux-2021", "magnesium-flux-2023", "neon-flux-2023", "nitrogen-flux-2021-review", "oxygen-flux-2023", "proton-flux-2021-review", "silicon-flux-2026"]}
  ],
+ "eigenmode_nuisances_note": "rework round 2: nuisance priors are judged by H2-1 like C; the helium priors that fail in full form get members in the eigenmode basis of lengths.json nuisance_prior_rule (A8); p, e-, e+ and pbar (11 bins) and helium at scale 0.5 pass in full form and are unchanged",
+ "eigenmode_nuisances": [
+  {"record": "helium-flux-br-2025", "lengths_variant": null, "scales": [1, 2], "derive_time_independent": false},
+  {"record": "helium-flux-br-2025", "lengths_variant": "xs-long-f50", "scales": [1, 2], "derive_time_independent": false},
+  {"record": "helium-flux-br-2025", "lengths_variant": "xs-long-f80", "scales": [1, 2], "derive_time_independent": false}
+ ],
+ "superseded_note": "members, or the nuisance-prior part of members, that fail H2-1 and are replaced; their fingerprint entries are kept unchanged and marked in fingerprints.json superseded; set reports them as excluded, not as passing",
+ "superseded": [
+  {"members": ["helium-flux-br-2025@scale1@tau0d", "helium-flux-br-2025@scale1@tau27d", "helium-flux-br-2025@scale1@tau135d", "helium-flux-br-2025@scale1@tau675d"], "part": "nuisance-prior", "by": "helium-flux-br-2025@scale1@nuisances-eigenmodes", "reason": "C passes H2-1 and stays usable; the full prior of its time-independent nuisance (40 energy bins, l = 0.1) fails H2-1 (validator ill_conditioned and rank_deficient; rework round 2): use the eigenmode prior of the replacement member"},
+  {"members": ["helium-flux-br-2025@xs-long-f50@scale1@nuisances"], "part": "member", "by": "helium-flux-br-2025@xs-long-f50@scale1@nuisances-eigenmodes", "reason": "its full nuisance prior fails H2-1 (validator ill_conditioned and rank_deficient; rework round 2): replaced by the eigenmode prior"},
+  {"members": ["helium-flux-br-2025@xs-long-f80@scale1@nuisances"], "part": "member", "by": "helium-flux-br-2025@xs-long-f80@scale1@nuisances-eigenmodes", "reason": "its full nuisance prior fails H2-1 (validator ill_conditioned and rank_deficient; rework round 2): replaced by the eigenmode prior"},
+  {"members": ["helium-flux-br-2025@scale2@tau0d", "helium-flux-br-2025@scale2@tau27d", "helium-flux-br-2025@scale2@tau135d", "helium-flux-br-2025@scale2@tau675d"], "part": "nuisance-prior", "by": "helium-flux-br-2025@scale2@nuisances-eigenmodes", "reason": "C passes H2-1 and stays usable; the full prior of its time-independent nuisance (40 energy bins, l = 0.2) fails H2-1 (validator rank_deficient, Cholesky fails; rework round 2): use the eigenmode prior of the replacement member"},
+  {"members": ["helium-flux-br-2025@xs-long-f50@scale2@nuisances"], "part": "member", "by": "helium-flux-br-2025@xs-long-f50@scale2@nuisances-eigenmodes", "reason": "its full nuisance prior fails H2-1 (validator rank_deficient, Cholesky fails; rework round 2): replaced by the eigenmode prior"},
+  {"members": ["helium-flux-br-2025@xs-long-f80@scale2@nuisances"], "part": "member", "by": "helium-flux-br-2025@xs-long-f80@scale2@nuisances-eigenmodes", "reason": "its full nuisance prior fails H2-1 (validator rank_deficient, Cholesky fails; rework round 2): replaced by the eigenmode prior"}
+ ],
  "not_built": [
   {"record": "positron-to-electron-ratio-br-2018", "reason": "its only systematic column has time class not-stated: the P23 split into time-independent nuisances and C_tdep cannot be made without splitting it (refused, never assumed)"},
   {"record": "pamela-antiproton-flux-2013", "reason": "no values in the record (the table fetch was blocked)"},
