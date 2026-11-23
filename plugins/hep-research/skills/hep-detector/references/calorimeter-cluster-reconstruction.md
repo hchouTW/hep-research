@@ -208,6 +208,7 @@ Rules that hold across the rows:
 - **Statuses**: per cluster `ok`, `split` (more than one maximum), `ambiguous` (electron or photon), `edge`
   (near a crack or border), `saturated`, `insufficient-cells`, `out-of-range` (correction asked outside its domain),
   and per check (closure, noise) `passed`, `failed` or `inconclusive` (negative control passed).
+- **Tool**: `calorimeter_cluster_shapes.py` (`shapes`, `derive-scurve`, `closure`, `noise-check`).
 
 ## Environment coverage
 
