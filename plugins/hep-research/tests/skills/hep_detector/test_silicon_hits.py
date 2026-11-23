@@ -1,0 +1,610 @@
+"""T-SIHIT: silicon_hits.py (clustering, positions, charge, f(eta) closure, Lorentz and pull checks, T07 export).
+
+Oracles never take the module's output as an expectation: every expected number is a hand evaluation of the page's
+Relations (centre of gravity, eta, head-tail, end-pixel, template chi2, Lorentz shift, path length), a closed form
+(Q(1/2, x/2) = erfc(sqrt(x/2)), Q(1, x/2) = exp(-x/2); an exact parabola), an exhaustive small case (the empirical
+CDF of four values; pull widths of +-a patterns) or, for the export, the acts-tracking adapter's own reader and
+defect check. The closure samples are SYNTHETIC: eta = g_w(t) for a uniform intercept t, with g_w a tanh charge
+division whose dN/deta is non-flat (narrow w = 0.25, or a wider cloud w = 0.6 standing for another Z), or g(t) = t
+(flat; intercepts stratified over the pitch). Their parameters, the 8 intercept bins, min_entries, fraction 0.3 and the 10 um expected resolution were
+fixed before the first run. Negative controls: f(eta) from the wider cloud applied to the narrow sample must fail
+(exit 1); the B = 0 scan with its minimum off zero must fail; a misscaled pull class must fail; the export refuses
+differing sigmas and a plane outside 1..8. All inputs are SYNTHETIC; nothing here is validated against data.
+"""
+import importlib.util
+import json
+import math
+import os
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[3]
+SCRIPT = PLUGIN / "skills" / "hep-detector" / "scripts" / "silicon_hits.py"
+T07_TOOLS = PLUGIN / "adapters" / "acts-tracking" / "assets" / "fixture_tools"
+TIMEOUT = 120
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("silicon_hits_under_test", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+SH = load_module()
+
+
+def run(*args):
+    p = subprocess.run([sys.executable, "-B", str(SCRIPT), *map(str, args)], capture_output=True, text=True,
+                       timeout=TIMEOUT)
+    return p.returncode, (json.loads(p.stdout) if p.stdout.strip().startswith("{") else p.stdout + p.stderr)
+
+
+def strip_layout(**kw):
+    lay = {"kind": "strip", "pitch_um": 100.0, "implant_pitch_um": 50.0, "n_channels": 16, "origin_um": 0.0,
+           "thickness_um": 300.0, "noise": 1.0, "gain_e_per_adc": 1.0}
+    lay.update(kw)
+    return lay
+
+
+def config(**kw):
+    cfg = {"signal_unit": "electrons", "noise_unit": "electrons",
+           "thresholds": {"unit": "noise", "seed": 4, "neighbour": 2, "cluster": 5, "split_valley": 3},
+           "estimator": {"wide_width_pitches": 2.0, "wide_size_without_angle": 4, "cog_weighting": "signal"},
+           "layouts": {"S": strip_layout()},
+           "sensors": {"su": {"layout": "S", "plane": 1, "region": "r1", "view": "u"},
+                       "sv": {"layout": "S", "plane": 1, "region": "r1", "view": "v"}},
+           "uncertainty": [{"kind": "strip", "size": [1, 100], "sigma_um": 10.0, "scale": 1.2},
+                           {"kind": "pixel", "size": [1, 100], "sigma_um": 8.0, "scale": 1.0}]}
+    cfg.update(kw)
+    return cfg
+
+
+def strip_signals(values, start=5, n=16):
+    s = [0.0] * n
+    for i, v in enumerate(values):
+        s[start + i] = float(v)
+    return s
+
+
+def reco(cfg, sensors_per_event):
+    doc = {"events": [{"sensors": ev} for ev in sensors_per_event]}
+    events, counts = SH.reconstruct(doc, SH.read_config(cfg, Path(".")), [])
+    return events, counts
+
+
+def one(cfg, entry):
+    events, _ = reco(cfg, [[entry]])
+    return events[0]["clusters"]
+
+
+class StripClustering(unittest.TestCase):
+    def test_centre_of_gravity_eta_and_charge(self):
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 0, "v": 0}})
+        self.assertEqual(c["channels"], [5, 7])
+        self.assertAlmostEqual(c["position_um"], (500 * 3 + 600 * 10 + 700 * 5) / 18, places=9)
+        self.assertAlmostEqual(c["eta"], 5 / 15, places=12)
+        self.assertEqual(c["estimator"], "cog-signal")
+        self.assertEqual(c["status"], ["ok"])
+        self.assertAlmostEqual(c["uncertainty_um"], 12.0, places=12)
+        self.assertAlmostEqual(c["charge_path_corrected_e"], 18.0, places=12)
+
+    def test_noise_weighted_centre_of_gravity(self):
+        cfg = config(estimator={"wide_width_pitches": 2.0, "wide_size_without_angle": 4, "cog_weighting": "noise"})
+        noise = [1.0] * 16
+        noise[7] = 2.0
+        cfg["layouts"]["S"] = strip_layout(noise=noise)
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 8]), "angle_deg": {"u": 0}})
+        w = [3, 10, 4]
+        self.assertAlmostEqual(c["position_um"], (500 * w[0] + 600 * w[1] + 700 * w[2]) / sum(w), places=9)
+
+    def test_thresholds_seed_neighbour_cluster(self):
+        self.assertEqual(one(config(), {"sensor": "su", "signals": strip_signals([3, 3.9, 3])}), [])  # no seed
+        self.assertEqual(one(config(), {"sensor": "su", "signals": strip_signals([4.5])}), [])  # 4.5/1 below 5
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([1.9, 6, 1.9])})  # neighbours below 2
+        self.assertEqual(c["size"], 1)
+        self.assertIn("single-channel", c["status"])
+        self.assertEqual(c["position_um"], 600.0)  # channel centre, no Lorentz shift for one strip
+        # cluster noise is the quadrature sum: 3 channels of 2.9 -> 8.7 / sqrt(3) = 5.02 > 5 needs a seed > 4
+        self.assertEqual(one(config(), {"sensor": "su", "signals": strip_signals([2.9, 2.9, 2.9])}), [])
+
+    def test_binary_uncertainty_without_a_class(self):
+        cfg = config(uncertainty=[{"kind": "strip", "size": [2, 100], "sigma_um": 10.0}])
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([6])})
+        self.assertAlmostEqual(c["uncertainty_um"], 100 / math.sqrt(12), places=12)
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 0}})
+        self.assertAlmostEqual(c["uncertainty_um"], 10.0, places=12)
+
+    def test_no_uncertainty_class_is_out_of_range(self):
+        cfg = config(uncertainty=[{"kind": "strip", "size": [5, 9], "sigma_um": 10.0}])
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 0}})
+        self.assertIn("out-of-range", c["status"])
+        self.assertIsNone(c["position_um"])
+
+    def test_edges_and_masked_channels(self):
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([10, 3], start=0)})
+        self.assertIn("edge", c["status"])
+        cfg = config()
+        cfg["layouts"]["S"] = strip_layout(dead=[7], noisy=[3])
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 100], start=5)})
+        self.assertEqual(c["channels"], [5, 6])  # the dead channel's signal is not used
+        self.assertIn("edge", c["status"])
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([3, 10, 5])})
+        self.assertNotIn("edge", c["status"])
+
+    def test_saturated_channels_give_the_geometric_centre(self):
+        cfg = config(signal_unit="ADC", noise_unit="ADC")
+        cfg["layouts"]["S"] = strip_layout(gain_e_per_adc=100.0, saturation_adc=50.0)
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([5, 50, 50, 5]), "angle_deg": {"u": 0}})
+        self.assertIn("saturated", c["status"])
+        self.assertEqual(c["position_um"], 650.0)
+        self.assertAlmostEqual(c["charge_e"], 110 * 100.0, places=9)
+
+    def test_valley_split(self):
+        cs = one(config(), {"sensor": "su", "signals": strip_signals([10, 3, 10], start=4)})
+        self.assertEqual([c["channels"] for c in cs], [[4, 5], [6, 6]])
+        self.assertTrue(all("split" in c["status"] for c in cs))
+        cfg = config(thresholds={"unit": "noise", "seed": 4, "neighbour": 2, "cluster": 5, "split_valley": None})
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([10, 3, 10], start=4)})
+        self.assertEqual(c["channels"], [4, 6])
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([10, 8, 10], start=4)})  # valley 2 < 3
+        self.assertNotIn("split", c["status"])
+
+    def test_head_tail_chosen_by_expected_width(self):
+        # tan 45 deg = 1: W = 300 um = 3 pitches > 2 -> head-tail, even though only 4 strips fire
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([8, 10, 10, 6], start=2), "angle_deg": {"u": 45}})
+        self.assertIn("wide", c["status"])
+        self.assertAlmostEqual(c["position_um"], 350 + 100 * (6 - 8) / (2 * 8.5), places=9)
+        self.assertAlmostEqual(c["charge_path_corrected_e"], 34 * math.cos(math.radians(45)), places=9)
+        # same signals at normal incidence: W = 0, not wide, whatever the observed size
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([8, 10, 10, 6], start=2), "angle_deg": {"u": 0}})
+        self.assertNotIn("wide", c["status"])
+        # no angle: observed size 4 >= wide_size_without_angle, said in the reasons
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([8, 10, 10, 6], start=2)})
+        self.assertIn("wide", c["status"])
+        self.assertTrue(any("observed size" in r for r in c["reasons"]))
+
+    def test_path_length_uses_both_view_angles(self):
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 10, "v": 20}})
+        t2 = math.tan(math.radians(10)) ** 2 + math.tan(math.radians(20)) ** 2
+        self.assertAlmostEqual(c["charge_path_corrected_e"], 18 / math.sqrt(1 + t2), places=9)
+
+    def test_lorentz_shift(self):
+        cfg = config()
+        cfg["sensors"]["su"].update(field_T=1.0, lorentz={"tan_theta_L": 0.1, "provenance": "synthetic"})
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 0}})
+        self.assertAlmostEqual(c["lorentz_shift_um"], 15.0, places=12)
+        self.assertAlmostEqual(c["position_um"], 11000 / 18 - 15.0, places=9)
+        self.assertAlmostEqual(c["expected_width_um"], 30.0, places=9)
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([6], start=6)})
+        self.assertEqual(c["position_um"], 600.0)
+        bad = config()
+        bad["sensors"]["su"]["field_T"] = 1.0
+        with self.assertRaises(SH.InputError):
+            reco(bad, [[{"sensor": "su", "signals": strip_signals([6])}]])
+        cfg["sensors"]["su"]["lorentz"]["valid"] = {"fluence": [0, 1e14]}
+        cfg["sensors"]["su"]["conditions"] = {"fluence": 5e14}
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 0}})
+        self.assertIn("out-of-range", c["status"])
+        self.assertIsNone(c["position_um"])
+
+    def test_eta_with_feta_tables_and_validity(self):
+        cfg = config(feta=[{"layout": "S", "valid": {"angle_deg": [-10, 10], "charge_e": [0, 1000]},
+                            "eta": [0, 0.5, 1], "f": [0, 0.25, 1], "provenance": "synthetic"}])
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 0}})
+        self.assertEqual(c["estimator"], "eta")
+        self.assertAlmostEqual(c["position_um"], 600 + 100 * (0.25 * (1 / 3) / 0.5), places=9)
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 20}})
+        self.assertIn("out-of-range", c["status"])
+        self.assertIsNone(c["position_um"])
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5])})
+        self.assertIn("out-of-range", c["status"])  # no angle: the f(eta) angle bin is unknown, never a silent estimate
+
+    def test_charge_table_impact_correction(self):
+        cfg = config(charge_tables=[{"layout": "S", "valid": {"charge_e": [0, 1000]}, "eta_edges": [0, 0.5, 1],
+                                     "factor": [1.2, 0.8], "provenance": "synthetic"}])
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 0}})
+        self.assertAlmostEqual(c["charge_corrected_e"], 18 * 1.2, places=9)
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([300, 1000, 500]), "angle_deg": {"u": 0}})
+        self.assertIsNone(c["charge_corrected_e"])
+        self.assertIn("out-of-range", c["status"])
+
+    def test_thresholds_in_electrons_need_noise_in_electrons(self):
+        cfg = config(noise_unit="ADC", thresholds={"unit": "electrons", "seed": 4, "neighbour": 2, "cluster": 5})
+        with self.assertRaises(SH.InputError):
+            SH.read_config(cfg, Path("."))
+
+
+def pixel_config(**kw):
+    cfg = config(layouts={"P": {"kind": "pixel", "pitch_um": [50.0, 100.0], "n_channels": [20, 20],
+                                "origin_um": [0.0, 0.0], "thickness_um": 200.0, "noise": 1.0}},
+                 sensors={"px": {"layout": "P", "plane": 2, "region": "r2"}})
+    cfg.update(kw)
+    return cfg
+
+
+class PixelClusters(unittest.TestCase):
+    def test_end_pixel_estimator(self):
+        (c,) = one(pixel_config(), {"sensor": "px", "pixels": [[5, 5, 10], [6, 5, 6]], "angle_deg": {"u": 10, "v": 0}})
+        W = 200 * math.tan(math.radians(10))
+        self.assertAlmostEqual(c["position_um"][0], 275 + (6 - 10) / (2 * 16) * W, places=9)
+        self.assertEqual(c["position_um"][1], 500.0)
+        self.assertEqual(c["estimator"], ["end-pixel", "channel-centre"])
+        self.assertNotIn("wide", c["status"])
+
+    def test_end_pixel_with_lorentz_and_inner_width(self):
+        cfg = pixel_config()
+        cfg["sensors"]["px"].update(field_T=3.8, lorentz={"tan_theta_L": {"u": 0.2, "v": 0.0}})
+        (c,) = one(cfg, {"sensor": "px", "pixels": [[4, 5, 6], [5, 5, 10], [6, 5, 8]], "angle_deg": {"u": 20, "v": 0}})
+        W = 200 * abs(math.tan(math.radians(20)) + 0.2)
+        w_inner = 50.0
+        self.assertAlmostEqual(c["position_um"][0], 250 + (8 - 6) / (2 * 14) * abs(W - w_inner) - 200 * 0.2 / 2,
+                               places=9)
+
+    def test_end_pixel_outside_its_width_range_is_out_of_range(self):
+        (c,) = one(pixel_config(), {"sensor": "px", "pixels": [[5, 5, 10], [6, 5, 6]], "angle_deg": {"u": 60, "v": 0}})
+        self.assertIn("out-of-range", c["status"])
+        self.assertIsNone(c["position_um"][0])
+
+    def test_sides_and_corners(self):
+        self.assertEqual(len(one(pixel_config(), {"sensor": "px", "pixels": [[5, 5, 10], [6, 6, 10]],
+                                                  "angle_deg": {"u": 0, "v": 0}})), 1)
+        self.assertEqual(len(one(pixel_config(), {"sensor": "px", "pixels": [[5, 5, 10], [7, 5, 10]],
+                                                  "angle_deg": {"u": 0, "v": 0}})), 2)
+
+    def test_template_fit(self):
+        cfg = pixel_config(templates=[{"layout": "P", "view": "u", "size": 2, "spread": [1, 1],
+                                       "provenance": "synthetic templates",
+                                       "bins": [{"position_um": 10, "profile": [0.8, 0.2]},
+                                                {"position_um": 25, "profile": [0.5, 0.5]},
+                                                {"position_um": 40, "profile": [0.2, 0.8]}]}])
+        (c,) = one(cfg, {"sensor": "px", "pixels": [[5, 5, 10], [6, 5, 6]], "angle_deg": {"u": 10, "v": 0}})
+        self.assertEqual(c["position_um"][0], 275.0)
+        self.assertAlmostEqual(c["projections"]["u"]["chi2"], 8.0, places=9)
+
+    def test_pixel_hit_is_2d(self):
+        events, _ = reco(pixel_config(), [[{"sensor": "px", "pixels": [[5, 5, 10]], "angle_deg": {"u": 0, "v": 0}}]])
+        (h,) = events[0]["hits"]
+        self.assertEqual((h["kind"], h["status"], h["plane"]), ("2D", "ok", 2))
+        self.assertEqual((h["loc0_mm"], h["loc1_mm"]), (0.25, 0.5))
+
+
+class Hits(unittest.TestCase):
+    def test_two_views_one_region(self):
+        events, _ = reco(config(), [[{"sensor": "su", "signals": strip_signals([6], start=3)},
+                                     {"sensor": "sv", "signals": strip_signals([6], start=9)}]])
+        (h,) = events[0]["hits"]
+        self.assertEqual((h["kind"], h["status"], h["u_um"], h["v_um"]), ("2D", "ok", 300.0, 900.0))
+        self.assertEqual((h["loc0_mm"], h["loc1_mm"]), (0.3, 0.9))
+
+    def test_ghost_combinations_are_ambiguous(self):
+        u = strip_signals([6], start=3)
+        u[10] = 6.0
+        events, counts = reco(config(), [[{"sensor": "su", "signals": u},
+                                          {"sensor": "sv", "signals": strip_signals([6], start=9)}]])
+        self.assertEqual(len(events[0]["hits"]), 2)
+        self.assertTrue(all(h["status"] == "ambiguous" for h in events[0]["hits"]))
+        self.assertEqual(counts["ambiguous"], 2)
+
+    def test_views_of_different_regions_are_not_combined(self):
+        cfg = config()
+        cfg["sensors"]["sv"]["region"] = "r9"
+        events, _ = reco(cfg, [[{"sensor": "su", "signals": strip_signals([6], start=3)},
+                                {"sensor": "sv", "signals": strip_signals([6], start=9)}]])
+        self.assertEqual(sorted(h["kind"] for h in events[0]["hits"]), ["1D", "1D"])
+
+
+# --------------------------------------------------------------------------------------------- f(eta) and closure
+
+P_UM, IMPLANT_UM, NOISE_ETA = 100.0, 50.0, 0.002
+SPEC_BIN = {"charge_e": [0, 1e9], "angle_deg": [0, 10], "expected_resolution_um": 10.0}
+CLOSURE_SPEC = {"bins": [SPEC_BIN], "intercept_bins": 8, "min_entries": 200, "fraction": 0.3,
+                "edge_axis": "angle_deg", "edge_width": 2.0, "flatness": {"bins": 20, "p_min": 0.01}}
+BUILD_SPEC = {"bins": [{"charge_e": [0, 1e9], "angle_deg": [0, 10]}], "points": 401, "min_entries": 1000,
+              "flatness": {"bins": 20, "p_min": 0.01}}
+
+
+def g(t, w):
+    if w is None:
+        return t
+    return 0.5 + 0.5 * math.tanh((t - 0.5) / w) / math.tanh(0.5 / w)
+
+
+def sample(n, w, seed, sample_id, angle=(0.0, 10.0), w_low_edge=None):
+    rng = random.Random(seed)
+    rows = []
+    for i in range(n):
+        # flat (w None): intercepts stratified over the pitch, an exactly uniform illumination, so the flatness test
+        # does not rest on one draw (seed 5 gave chi2 38.5 for 19 ndf, p = 0.005, with plain uniform draws)
+        t = (i + rng.random()) / n if w is None else rng.random()
+        a = rng.uniform(*angle)
+        ww = w_low_edge if (w_low_edge is not None and a < angle[0] + 2.0) else w
+        eta = min(1.0, max(0.0, g(t, ww) + rng.gauss(0.0, NOISE_ETA)))
+        x_left = 1000.0 + rng.randrange(10) * P_UM
+        rows.append({"eta": eta, "x_left_um": x_left, "cog_um": x_left + P_UM * eta, "true_um": x_left + t * P_UM,
+                     "charge_e": rng.uniform(2e4, 3e4), "angle_deg": a})
+    return {"sample_id": sample_id, "layout": "S", "pitch_um": P_UM, "implant_pitch_um": IMPLANT_UM,
+            "origin_um": 1000.0, "clusters": rows}
+
+
+def sha(doc):
+    return SH.hashlib.sha256(json.dumps(doc).encode()).hexdigest()
+
+
+def build(doc, spec=BUILD_SPEC):
+    res, _ = SH.build_feta(doc, sha(doc), spec)
+    return res
+
+
+class FetaAndClosure(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.narrow_build = sample(20000, 0.25, 1, "narrow-1")
+        cls.narrow_test = sample(20000, 0.25, 2, "narrow-2")
+        cls.wide_build = sample(20000, 0.6, 3, "wide-1")
+        cls.feta_narrow = build(cls.narrow_build)
+        cls.feta_wide = build(cls.wide_build)
+
+    def test_empirical_cdf_exhaustive(self):
+        doc = {"layout": "S", "clusters": [{"eta": e, "charge_e": 1.0, "angle_deg": 1.0} for e in (0.1, 0.2, 0.2, 0.9)]}
+        spec = {"bins": [{"charge_e": [0, 2], "angle_deg": [0, 2]}], "points": 11, "min_entries": 4,
+                "flatness": {"bins": 2, "p_min": 0.01}}
+        (t,) = build(doc, spec)["tables"]
+        self.assertEqual(t["f"], [0, 0.25, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 1.0, 1.0])
+        self.assertEqual(t["provenance"]["entries"], 4)
+        # 2 flatness bins: counts 3 and 1, chi2 = 2 * (1^2 / 2) = 1, ndf 1, p = erfc(sqrt(1/2))
+        self.assertAlmostEqual(t["flatness"]["chi2"], 1.0, places=12)
+        self.assertAlmostEqual(t["flatness"]["p"], math.erfc(math.sqrt(0.5)), places=10)
+
+    def test_chi2_survival_closed_forms(self):
+        for x in (0.1, 1.0, 3.7, 12.0, 40.0):
+            self.assertAlmostEqual(SH.gammq(0.5, x / 2), math.erfc(math.sqrt(x / 2)), places=10)
+            self.assertAlmostEqual(SH.gammq(1.0, x / 2), math.exp(-x / 2), places=10)
+
+    def test_feta_inverts_a_known_charge_division(self):
+        (t,) = self.feta_narrow["tables"]
+        self.assertFalse(t["flat"])
+        for tt in (0.1, 0.3, 0.5, 0.7, 0.9):
+            self.assertAlmostEqual(SH.interp(t["eta"], t["f"], g(tt, 0.25)), tt, delta=0.02)
+
+    def test_closure_passes_and_the_control_fails(self):
+        res = SH.closure(self.narrow_test, sha(self.narrow_test), self.feta_narrow, CLOSURE_SPEC)
+        self.assertEqual(res["check_status"], "passed")
+        full = res["bins"][0]["samples"]["full"]
+        self.assertLess(full["statistic_um"], 3.0)
+        self.assertGreaterEqual(full["control_statistic_um"], 3.0)
+
+    def test_negative_control_feta_from_another_charge_range_fails(self):
+        res = SH.closure(self.narrow_test, sha(self.narrow_test), self.feta_wide, CLOSURE_SPEC)
+        self.assertEqual(res["check_status"], "failed")
+        self.assertGreaterEqual(res["bins"][0]["samples"]["full"]["statistic_um"], 3.0)
+
+    def test_flat_layout_without_a_failing_control_is_inconclusive(self):
+        flat_build, flat_test = sample(20000, None, 4, "flat-1"), sample(20000, None, 5, "flat-2")
+        res = SH.closure(flat_test, sha(flat_test), build(flat_build), CLOSURE_SPEC)
+        self.assertTrue(res["bins"][0]["flat"])
+        self.assertEqual(res["check_status"], "inconclusive")
+
+    def test_flat_bin_passes_when_the_control_failed_in_a_non_flat_bin(self):
+        nb = sample(20000, 0.25, 6, "mix-build")
+        fb = sample(20000, None, 7, "mix-build-flat", angle=(10.0, 20.0))
+        nt = sample(20000, 0.25, 8, "mix-test")
+        ft = sample(20000, None, 9, "mix-test-flat", angle=(10.0, 20.0))
+        build_doc = dict(nb, clusters=nb["clusters"] + fb["clusters"], sample_id="mix-1")
+        test_doc = dict(nt, clusters=nt["clusters"] + ft["clusters"], sample_id="mix-2")
+        bspec = dict(BUILD_SPEC, bins=[{"charge_e": [0, 1e9], "angle_deg": [0, 10]},
+                                       {"charge_e": [0, 1e9], "angle_deg": [10, 20]}])
+        cspec = dict(CLOSURE_SPEC, bins=[SPEC_BIN, dict(SPEC_BIN, angle_deg=[10, 20])])
+        res = SH.closure(test_doc, sha(test_doc), build(build_doc, bspec), cspec)
+        self.assertEqual([b["flat"] for b in res["bins"]], [False, True])
+        self.assertEqual([b["status"] for b in res["bins"]], ["passed", "passed"])
+        self.assertEqual(res["check_status"], "passed")
+
+    def test_short_intercept_bin_is_inconclusive(self):
+        small = sample(300, 0.25, 10, "small")
+        res = SH.closure(small, sha(small), self.feta_narrow, CLOSURE_SPEC)
+        self.assertEqual(res["check_status"], "inconclusive")
+
+    def test_a_bin_takes_the_worst_of_its_three_samples(self):
+        mixed = sample(20000, 0.25, 11, "edge-mixed", w_low_edge=0.6)
+        res = SH.closure(mixed, sha(mixed), self.feta_narrow, CLOSURE_SPEC)
+        samples = res["bins"][0]["samples"]
+        self.assertEqual(samples["low-edge"]["status"], "failed")
+        self.assertEqual(samples["high-edge"]["status"], "passed")
+        self.assertEqual(res["bins"][0]["status"], "failed")
+
+    def test_refusals(self):
+        with self.assertRaises(SH.InputError):  # the sample that built the table
+            SH.closure(self.narrow_build, sha(self.narrow_build), self.feta_narrow, CLOSURE_SPEC)
+        with self.assertRaises(SH.InputError):  # 3 intercept bins: fewer than two per implant pitch
+            SH.closure(self.narrow_test, sha(self.narrow_test), self.feta_narrow, dict(CLOSURE_SPEC, intercept_bins=3))
+
+
+# ------------------------------------------------------------------------------------------------ Lorentz and pulls
+
+ANGLES = list(range(-20, 21, 4))
+
+
+def scan_points(theta0):
+    return [{"angle_deg": a, "mean_size": 1.2 + 0.002 * (a - theta0) ** 2} for a in ANGLES]
+
+
+LSPEC = {"tolerance_deg": 1.0, "expected_theta_L_deg": 9.0}
+
+
+class LorentzCheck(unittest.TestCase):
+    def test_passed(self):
+        res = SH.lorentz_check({"field_on": scan_points(-9.0), "field_off": scan_points(0.0)}, LSPEC)
+        self.assertEqual(res["check_status"], "passed")
+        self.assertAlmostEqual(res["theta_L_deg"], 9.0, places=7)
+
+    def test_negative_control_field_off_minimum_off_zero_fails(self):
+        res = SH.lorentz_check({"field_on": scan_points(-9.0), "field_off": scan_points(3.0)}, LSPEC)
+        self.assertEqual(res["check_status"], "failed")
+
+    def test_unbracketed_and_missing_field_off_are_inconclusive(self):
+        res = SH.lorentz_check({"field_on": scan_points(-9.0), "field_off": scan_points(30.0)}, LSPEC)
+        self.assertEqual(res["check_status"], "inconclusive")
+        res = SH.lorentz_check({"field_on": scan_points(-9.0)}, LSPEC)
+        self.assertEqual(res["check_status"], "inconclusive")
+
+    def test_refusals(self):
+        with self.assertRaises(SH.InputError):
+            SH.lorentz_check({"field_on": scan_points(-9.0), "field_off": scan_points(0.0)},
+                             {"tolerance_deg": 5.0, "expected_theta_L_deg": 9.0})
+        with self.assertRaises(SH.InputError):
+            SH.lorentz_check({"field_on": scan_points(-9.0), "field_off": scan_points(0.0)[:-1]}, LSPEC)
+
+
+def pm(n, a, s, cls, sub):
+    return [{"class": cls, "residual_um": a if i % 2 == 0 else -a, "sigma_um": s, "subsample": sub} for i in range(n)]
+
+
+PSPEC = {"tolerance": 0.05, "min_count": 100, "width": "rms"}
+
+
+class PullCheck(unittest.TestCase):
+    def check(self, entries):
+        return SH.pull_check({"entries": entries}, PSPEC, [])
+
+    def test_statuses_and_worst_class(self):
+        ok = pm(200, 2.0, 2.0, "s1", "A") + pm(200, 2.0, 2.0, "s1", "B")
+        res = self.check(ok)
+        self.assertEqual(res["check_status"], "passed")
+        self.assertEqual(res["classes"]["s1"]["pull_width_A"], 1.0)
+        resc = pm(200, 3.0, 2.0, "s2", "A") + pm(200, 3.0, 2.0, "s2", "B")
+        res = self.check(ok + resc)
+        self.assertEqual(res["classes"]["s2"]["status"], "rescaled")
+        self.assertAlmostEqual(res["classes"]["s2"]["scale_factor"], 1.5, places=12)
+        self.assertEqual(res["check_status"], "rescaled")
+        short = pm(50, 2.0, 2.0, "s3", "A") + pm(50, 2.0, 2.0, "s3", "B")
+        self.assertEqual(self.check(ok + resc + short)["check_status"], "inconclusive")
+
+    def test_negative_control_misscaled_recheck_fails(self):
+        bad = pm(200, 3.0, 2.0, "s4", "A") + pm(200, 4.0, 2.0, "s4", "B")  # B: 2 / 1.5 = 1.33 after rescaling
+        res = self.check(pm(200, 2.0, 2.0, "s1", "A") + pm(200, 2.0, 2.0, "s1", "B") + bad)
+        self.assertEqual(res["classes"]["s4"]["status"], "failed")
+        self.assertAlmostEqual(res["classes"]["s4"]["pull_width_B_rescaled"], 4.0 / 3.0, places=12)
+        self.assertEqual(res["check_status"], "failed")
+
+    def test_mad_width(self):
+        self.assertAlmostEqual(SH.width([-1.0, 0.0, 1.0, 2.0, 10.0], "mad"), 1.482602218505602 * 1.0, places=12)
+
+
+# ----------------------------------------------------------------------------------------------- T07 export and CLI
+
+def two_event_product(sig_v=None):
+    cfg = config()
+    cfg["sensors"].update({"su2": {"layout": "S", "plane": 2, "region": "r1", "view": "u"},
+                           "sv2": {"layout": "S", "plane": 2, "region": "r1", "view": "v"}})
+    if sig_v is not None:
+        cfg["uncertainty"] = [{"kind": "strip", "size": [1, 1], "sigma_um": 10.0, "scale": 1.2},
+                              {"kind": "strip", "size": [2, 100], "sigma_um": sig_v}]
+    ev0 = [{"sensor": "su2", "signals": strip_signals([6], start=2)},
+           {"sensor": "sv2", "signals": strip_signals([6], start=4)},
+           {"sensor": "su", "signals": strip_signals([6], start=7)},
+           {"sensor": "sv", "signals": strip_signals([6] if sig_v is None else [3, 10], start=1)}]
+    ev1 = [{"sensor": "su", "signals": strip_signals([6], start=11)},
+           {"sensor": "sv", "signals": strip_signals([6], start=13)}]
+    events, counts = reco(cfg, [ev0, ev1])
+    return {"format": "silicon-hits/1", "events": events}
+
+
+class ExportAndCli(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def put(self, name, obj):
+        p = self.dir / name
+        p.write_text(json.dumps(obj))
+        return p
+
+    def test_export_reads_back_with_the_adapter_reader(self):
+        sys.path.insert(0, str(T07_TOOLS))
+        try:
+            import t07_fixture_files as t07
+        finally:
+            sys.path.remove(str(T07_TOOLS))
+        hits = self.put("hits.json", two_event_product())
+        out = self.dir / "hits.t07"
+        code, res = run("export-acts", hits, "--out", out, "--ambiguous", "keep", "--status", "synthetic")
+        self.assertEqual(code, 0, res)
+        self.assertEqual((res["status"], res["status_label"]), ("written", "synthetic"))
+        self.assertEqual(t07.data_file_defects(out), [])
+        header = t07.read_data_header(out)
+        self.assertEqual((header["event_count"], header["sigma_loc0_mm"]), (2, 0.012))
+        events = [[(int(h["plane"]), float(h["loc0_mm"]), float(h["loc1_mm"])) for h in e["hits"]]
+                  for e in t07.iter_data_events(out)]
+        expect = [[(1, 0.7, 0.1), (2, 0.2, 0.4)], [(1, 1.1, 1.3)]]
+        self.assertEqual(events, [[(p, float(t07.on_hit_grid(a)), float(t07.on_hit_grid(b))) for p, a, b in e]
+                                  for e in expect])
+
+    def test_export_refusals(self):
+        out = self.dir / "x.t07"
+        code, res = run("export-acts", self.put("d.json", two_event_product(sig_v=7.0)), "--out", out,
+                        "--ambiguous", "keep")
+        self.assertEqual((code, res["status"]), (2, "rejected"))
+        self.assertIn("one sigma", res["error"])
+        prod = two_event_product()
+        prod["events"][0]["hits"][0]["plane"] = 9
+        code, res = run("export-acts", self.put("p.json", prod), "--out", out, "--ambiguous", "keep")
+        self.assertEqual((code, res["status"]), (2, "rejected"))
+        prod = two_event_product()
+        prod["events"][1]["hits"].append({"kind": "1D", "plane": 1, "status": "ok"})
+        code, res = run("export-acts", self.put("o.json", prod), "--out", out, "--ambiguous", "keep")
+        self.assertEqual(code, 2)
+        code, res = run("export-acts", self.put("o.json", prod), "--out", out, "--ambiguous", "drop", "--drop-1d")
+        self.assertEqual((code, res["dropped"]["1D"]), (0, 1))
+        self.assertFalse(os.path.exists(str(out) + ".partial"))
+
+    def test_cli_reconstruct_and_checks(self):
+        ch = self.put("ch.json", {"events": [{"sensors": [{"sensor": "su", "signals": strip_signals([3, 10, 5]),
+                                                           "angle_deg": {"u": 0}}]}]})
+        cfg = self.put("cfg.json", config())
+        code, res = run("reconstruct", ch, "--config", cfg, "--status", "synthetic", "--out", self.dir / "h.json")
+        self.assertEqual((code, res["status"], res["status_label"], res["format"]), (0, "ok", "synthetic", "silicon-hits/1"))
+        self.assertTrue((self.dir / "h.json").exists())
+        code, res = run("reconstruct", ch, "--config", cfg)
+        self.assertEqual(res["status_label"], "unvalidated")
+        scan = self.put("scan.json", {"field_on": scan_points(-9.0), "field_off": scan_points(3.0)})
+        code, res = run("lorentz-check", scan, "--spec", self.put("ls.json", LSPEC), "--status", "synthetic")
+        self.assertEqual((code, res["status"], res["check_status"]), (1, "failed", "failed"))
+        scan = self.put("scan2.json", {"field_on": scan_points(-9.0)})
+        code, res = run("lorentz-check", scan, "--spec", self.put("ls.json", LSPEC))
+        self.assertEqual((code, res["check_status"]), (3, "inconclusive"))
+        resid = self.put("r.json", {"entries": pm(200, 3.0, 2.0, "s", "A") + pm(200, 3.0, 2.0, "s", "B")})
+        code, res = run("pull-check", resid, "--spec", self.put("ps.json", PSPEC))
+        self.assertEqual((code, res["status"], res["check_status"]), (0, "ok", "rescaled"))
+
+    def test_cli_build_and_closure_negative_control(self):
+        b = self.put("b.json", sample(20000, 0.6, 3, "wide-1"))
+        code, res = run("build-feta", b, "--spec", self.put("bs.json", BUILD_SPEC), "--out", self.dir / "f.json",
+                        "--status", "synthetic")
+        self.assertEqual(code, 0, res)
+        t = self.put("t.json", sample(20000, 0.25, 2, "narrow-2"))
+        code, res = run("closure", t, "--feta", self.dir / "f.json", "--spec", self.put("cs.json", CLOSURE_SPEC),
+                        "--status", "synthetic")
+        self.assertEqual((code, res["status"], res["check_status"], res["status_label"]),
+                         (1, "failed", "failed", "synthetic"))
+        code, res = run("closure", b, "--feta", self.dir / "f.json", "--spec", self.dir / "cs.json")
+        self.assertEqual((code, res["status"]), (2, "rejected"))
+
+    def test_missing_inputs_are_rejected(self):
+        m = "/nonexistent/silicon-hits-test/in.json"
+        for args in (["reconstruct", m, "--config", m], ["build-feta", m, "--spec", m],
+                     ["closure", m, "--feta", m, "--spec", m], ["lorentz-check", m, "--spec", m],
+                     ["pull-check", m, "--spec", m], ["export-acts", m, "--out", self.dir / "o", "--ambiguous", "keep"]):
+            code, res = run(*args)
+            self.assertEqual((code, res["status"]), (2, "rejected"), args)
+
+
+if __name__ == "__main__":
+    unittest.main()
