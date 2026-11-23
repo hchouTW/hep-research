@@ -319,7 +319,12 @@
       "label": "APPR-ENV-r10-live-dragon2-edr2",
       "agent_id": "ace918788b6d63b2d",
       "dispatched_at": "2026-11-23",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7872927",
+       "submitted_at": "2026-11-23T01:21:32Z"
+      }
      }
     }
    },
