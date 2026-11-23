@@ -1225,7 +1225,10 @@ class UsineProviderOffline(unittest.TestCase):
         self.assertEqual(usine_provider.DEFAULT_TRANSPORT, usine_spec("d1-isotopic")["transport"])
         decl = usine_provider.declaration()
         self.assertEqual(decl["id"], "usine")
-        self.assertEqual(decl["version"], json.loads((ADAPTER / "adapter.json").read_text())["version"])
+        adapter = json.loads((ADAPTER / "adapter.json").read_text())
+        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, the adapter keeps its own version)
+        self.assertEqual(decl["version"], next(d for d in adapter["provider"] if d["id"] == "usine")
+                         .get("version", adapter["version"]))
         self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES))
         read = set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
         patterned = {n for n in decl["domain"] if usine_provider.PHI_NAME.fullmatch(n) or usine_provider.XS_NAME.fullmatch(n)}
