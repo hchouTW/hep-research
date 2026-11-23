@@ -1368,3 +1368,64 @@ class F1CCampaignVerdict(unittest.TestCase):
         self.assertEqual(eig_only["eigenvector_gradient_z"], dB["eigenvector_gradient_z"])
         self.assertFalse(dB["cause_A"])
         self.assertEqual(dB["cause"], "B")
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class F1CResponseSurface(unittest.TestCase):
+    """F1C step 4 (rule F1C-R7) and the stencil cap of the campaign verdict (F1C-R6a)."""
+
+    def setUp(self):
+        import numpy as np
+
+        import propagation_fit as pf
+        self.np, self.pf = np, pf
+
+    def rs(self, f, x0, bounds, sigma=1e-6, rounds=3, n=4):
+        np, pf = self.np, self.pf
+        lo = np.array([b[0] for b in bounds])
+        hi = np.array([b[1] for b in bounds])
+        return pf._response_surface(f, np.asarray(x0, dtype=float), np.eye(n), list(range(n)), lo, hi, sigma,
+                                    max(1e-5, 0.5 * sigma), {"rounds": rounds, "seed": 7}, lambda stage: None)
+
+    def test_converges_moves_and_caps(self):
+        np = self.np
+        F, f = _f1c_synthetic(4, 5, vif_min=1.0, kappa=0.0, sigma_f=1e-7)   # unit-like curvature, white noise
+        L = np.linalg.cholesky(F)
+        g = lambda u: f(np.linalg.solve(L.T, u))  # noqa: E731  -ln L in whitened coordinates
+        bounds = [(-50.0, 50.0)] * 4
+        at_min = self.rs(g, [0.0] * 4, bounds, sigma=2e-7)
+        self.assertEqual(at_min["status"], "converged", at_min)
+        self.assertEqual(len(at_min["rounds"]), 1)
+        self.assertEqual(at_min["design_points"], 5 * 6)
+        off = self.rs(g, [0.3, -0.2, 0.1, 0.0], bounds, sigma=2e-7)
+        self.assertEqual(off["status"], "converged", off)
+        self.assertEqual(len(off["rounds"]), 2)                 # moved to the regression minimum once
+        self.assertLess(off["rounds"][0]["mahalanobis"], 0.5)
+        far = self.rs(g, [0.3, -0.2, 0.1, 0.0], bounds, sigma=2e-7, rounds=1)
+        self.assertEqual((far["status"], far["reason"], len(far["rounds"])), ("failed", "round-cap", 1))
+
+    def test_design_outside_the_domain_stops(self):
+        F, f = _f1c_synthetic(4, 5, vif_min=1.0, kappa=0.0, sigma_f=1e-7)
+        res = self.rs(f, [0.0, 0.0, 0.0, 0.2], [(-50.0, 50.0)] * 3 + [(0.0, 50.0)])
+        self.assertEqual((res["status"], res["reason"]), ("failed", "design-outside-domain"))
+        self.assertGreater(res["outside_points"], 0)
+
+    def test_a_rejected_trial_spends_a_stencil(self):
+        np, pf = self.np, self.pf
+        F = np.eye(3)
+        calls = []
+
+        def f(t):   # a quadratic whose Newton trials all land on a spike: every trial is rejected
+            t = np.asarray(t, dtype=float)
+            calls.append(t)
+            base = 0.5 * float((t - 0.3) @ (t - 0.3))
+            return base + (1.0 if abs(t[0] - 0.3) < 0.05 else 0.0)
+        bounds = [(-10.0, 10.0)] * 3
+        sized = pf._noise_steps(2e-9, F, np.zeros(3), bounds, set(), None)
+        v = pf._campaign_verdict(f, np.zeros(3), F, bounds, set(), 2e-9, sized["steps"],
+                                 {"coordinates": "whitened", "verdict_iterations": 3}, lambda s: None)
+        self.assertEqual(v["status"], "failed")
+        self.assertIn("verdict_stencil_cap", v["reasons"])
+        self.assertEqual(v["stencils_used"], 3)
+        self.assertEqual(len(v["trials"]), 2)
+        self.assertFalse(any(t["accepted"] for t in v["trials"]))

@@ -90,6 +90,8 @@ def variant_optimizer(family: str, variant: str, work: Path) -> dict:
             opt["diagnosis"]["plan_from"] = str(work / "results" / f"{family}-diagnosis" / "result.json")
     elif variant in ("whitened", "axis"):
         opt.update(coordinates=variant, verdict_iterations=VERDICT_ITERATIONS, axis_check=(variant == "whitened"))
+        if variant == "whitened":   # step 4 (F1C-R7): every family is cause B (VALIDATION.md CRFLUX-F1C)
+            opt["response_surface"] = {"rounds": 3, "seed": 41070}
     else:
         raise SystemExit(f"unknown variant {variant}")
     return opt

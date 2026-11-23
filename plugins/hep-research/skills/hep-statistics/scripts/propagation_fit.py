@@ -1103,6 +1103,9 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
         return np.linalg.solve(B, np.asarray(t, dtype=float)[judged] - t_start[judged])
 
     iterations = opt.get("verdict_iterations", 3)
+    # F1C-R6a: every Newton trial is evaluated with its own stencil (one campaign), so a rejected trial spends a
+    # stencil too; at most `iterations` stencils (gradient and Hessian evaluations) per family, accepted or not
+    stencils_used = 1
     d_c = np.zeros(n)
     status, reasons, edm = "failed", ["not_judged"], None
     for it in range(iterations):
@@ -1125,6 +1128,8 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
             break
         lam, moved = 1e-3, False
         for trial in range(12):
+            if stencils_used >= iterations:
+                break
             try:
                 step = np.linalg.solve(H + np.diag(lam * (1.0 + np.abs(np.diag(H)))), -g)
             except np.linalg.LinAlgError:
@@ -1133,6 +1138,7 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
             t_z = np.clip(t_of(d_c + step), lo, hi)
             d_z = d_of(t_z)
             f_z = nll(t_z)
+            stencils_used += 1
             if not np.isfinite(f_z):   # record mode: the trial and its own stencil go to one campaign
                 for p in stencil(d_z, h):
                     nll(p)
@@ -1145,9 +1151,18 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
                 break
             lam *= 10.0
         if not moved:
-            reasons.append("line_search_stalled")
+            reasons.append("verdict_stencil_cap" if stencils_used >= iterations else "line_search_stalled")
             break
     x = t_of(d_c)
+    out["stencils_used"] = stencils_used
+    if status != "converged" and opt.get("response_surface") and coords == "whitened":   # F1C step 4
+        rs = _response_surface(nll, x, B, judged, lo, hi, float(sigma_m2lnl), thr, opt["response_surface"], barrier)
+        out["response_surface"] = rs
+        if rs["status"] == "converged":
+            status, reasons, x = "converged", [], np.asarray(rs["x"], dtype=float)
+            out["converged_by"] = "response-surface"
+        else:
+            reasons = reasons + [f"response_surface_{rs['reason']}"]
     for i in at_bound:   # boundary_kkt at the accepted point, as _verdict does
         from core.stats.fit_diagnostics import boundary_kkt
         lower = x[i] <= lo[i] + 1e-9 * (hi[i] - lo[i])
@@ -1166,7 +1181,7 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
     if any(not k["ok"] for k in out["kkt"]):
         status = "failed"
         reasons = reasons + [f"kkt_{k['bound']}_{k['index']}" for k in out["kkt"] if not k["ok"]]
-    if status == "converged" and coords == "whitened" and opt.get("axis_check"):
+    if status == "converged" and coords == "whitened" and opt.get("axis_check") and "converged_by" not in out:
         ha = np.array([axis_steps[i] for i in judged], dtype=float)
         vals = [nll(p) for p in stencil(np.zeros(n), ha, base=x, basis=np.eye(n))]
         barrier("axis-check")
@@ -1179,6 +1194,130 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
     out.update(status=status, reasons=reasons, edm=edm, x=x.tolist(),
                evaluations=sum(r["evaluations"] for r in out["iterations"]) + len(out["trials"]))
     return out
+
+
+RS_MAHALANOBIS_MAX = 0.055   # F1C-R7: the regression minimum within 0.055 Mahalanobis sigma of the judged point
+RS_CHECK_QUANTILE = 0.99     # F1C-R7: chi^2 of the direct checks below its 99% quantile
+RS_CHECK_OFFSET = 0.5        # F1C-R7: direct checks at the regression minimum and +-0.5 whitened sigma per axis
+
+
+def _quad_features(U):
+    """Rows (1, u_i, u_i u_j for i <= j) of a full quadratic in u."""
+    U = np.atleast_2d(np.asarray(U, dtype=float))
+    n = U.shape[1]
+    cols = [np.ones(len(U))] + [U[:, i] for i in range(n)]
+    cols += [U[:, i] * U[:, j] for i in range(n) for j in range(i, n)]
+    return np.column_stack(cols)
+
+
+def _quad_parts(beta, n):
+    """(b, A) of q(u) = c + b.u + u^T A u / 2 from the coefficients of _quad_features."""
+    b = np.asarray(beta[1:1 + n], dtype=float)
+    A = np.zeros((n, n))
+    k = 1 + n
+    for i in range(n):
+        for j in range(i, n):
+            if i == j:
+                A[i, i] = 2 * beta[k]
+            else:
+                A[i, j] = A[j, i] = beta[k]
+            k += 1
+    return b, A
+
+
+def _rs_edm(beta, n):
+    """EDM on -ln L of the regression of -2 ln L at u = 0: g = b/2, H = A/2, EDM = g^T H^-1 g / 2 = b^T A^-1 b / 4."""
+    b, A = _quad_parts(beta, n)
+    return float(b @ np.linalg.solve(A, b) / 4.0)
+
+
+def _response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier):
+    """F1C step 4 (VALIDATION.md CRFLUX-F1C, rule F1C-R7): quadratic regression of -2 ln L on 2 (n+1)(n+2)/2
+    scrambled Sobol points in the cube of +-1 whitened sigma around the judged point (u = 0, the same basis as the
+    whitened verdict), the centre included. Accepted when the regression is positive definite, its minimum lies within
+    0.055 Mahalanobis sigma (metric: the regression's -ln L Hessian) of the judged point, its EDM on -ln L is at most
+    the threshold with a standard error (white noise sigma_m2lnl per point) below half of it, and the 2n + 1 direct
+    evaluations at the minimum and +-0.5 whitened sigma along each axis agree: sum r^2 / (sigma_m2lnl^2 + prediction
+    variance) below the chi^2 99% quantile. Otherwise the next round is centred on the regression minimum; at most
+    cfg["rounds"] rounds. A design point outside the provider domain stops the method (reason design-outside-domain):
+    the fit's -ln L would be evaluated at the clipped point, not at the design point, so the regression would not
+    describe -2 ln L. In record mode the checks of a round and the design of the next go to one campaign."""
+    from scipy.stats import chi2 as chi2d
+    from scipy.stats import qmc
+    n = len(judged)
+    rounds, seed = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0))
+    n_design = (n + 1) * (n + 2)
+    out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr,
+           "mahalanobis_max": RS_MAHALANOBIS_MAX, "check_quantile": RS_CHECK_QUANTILE}
+    centre = np.asarray(x0, dtype=float)
+
+    def t_at(c, u):
+        t = c.copy()
+        t[judged] = c[judged] + B @ np.asarray(u, dtype=float)
+        return t
+
+    def design(r):
+        with warnings.catch_warnings():   # the card fixes the design size, not a power of 2
+            warnings.simplefilter("ignore", UserWarning)
+            return qmc.Sobol(n, scramble=True, seed=seed + r).random(n_design) * 2.0 - 1.0
+
+    def inside(t):
+        return bool(np.all(t >= lo) and np.all(t <= hi))
+
+    for r in range(1, rounds + 1):
+        U = design(r)
+        pts = [t_at(centre, u) for u in U]
+        outside = sum(not inside(p) for p in pts)
+        if outside:
+            return dict(out, status="failed", reason="design-outside-domain", x=centre.tolist(),
+                        outside_points=outside, round=r,
+                        detail=f"{outside} of {n_design} design points of round {r} leave the provider domain")
+        y = np.array([2 * nll(centre)] + [2 * nll(p) for p in pts])
+        barrier(f"response-surface-{r}-design")
+        X = _quad_features(np.vstack([np.zeros(n), U]))
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        cov = sigma_m2lnl ** 2 * np.linalg.pinv(X.T @ X)
+        b, A = _quad_parts(beta, n)
+        rec = {"round": r, "centre": centre.tolist(), "residual_rms_m2lnl": float(np.sqrt(np.mean((y - X @ beta) ** 2)))}
+        try:
+            np.linalg.cholesky(A)
+        except np.linalg.LinAlgError:
+            out["rounds"].append(dict(rec, status="failed", reason="regression-not-positive-definite"))
+            return dict(out, status="failed", reason="regression-not-positive-definite", x=centre.tolist())
+        u_min = -np.linalg.solve(A, b)
+        edm = _rs_edm(beta, n)
+        grad = np.zeros(len(beta))
+        for k in range(len(beta)):   # delta method for the standard error of the EDM
+            e = np.zeros(len(beta))
+            e[k] = 1e-6 * max(1.0, abs(beta[k]))
+            grad[k] = (_rs_edm(beta + e, n) - _rs_edm(beta - e, n)) / (2 * e[k])
+        se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
+        maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
+        checks_u = [u_min] + [u_min + sg * RS_CHECK_OFFSET * np.eye(n)[i] for i in range(n) for sg in (1.0, -1.0)]
+        checks = [t_at(centre, u) for u in checks_u]
+        if not all(inside(p) for p in checks):
+            out["rounds"].append(dict(rec, status="failed", reason="design-outside-domain"))
+            return dict(out, status="failed", reason="design-outside-domain", x=centre.tolist(),
+                        detail=f"a direct check of round {r} leaves the provider domain")
+        yc = np.array([2 * nll(p) for p in checks])
+        if r < rounds and not np.all(np.isfinite(yc)):   # record mode: the next design goes with these checks
+            nxt = t_at(centre, u_min)
+            for u in design(r + 1):
+                p = t_at(nxt, u)
+                if inside(p):
+                    nll(p)
+        barrier(f"response-surface-{r}-checks")
+        Xc = _quad_features(np.vstack(checks_u))
+        var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
+        chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
+        q99 = float(chi2d.ppf(RS_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RS_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        out["rounds"].append(dict(rec, status="converged" if ok else "failed", edm=edm, edm_se=se, mahalanobis=maha,
+                                  checks_chi2=chi2v, checks_q99=q99, minimum=t_at(centre, u_min).tolist()))
+        if ok:
+            return dict(out, status="converged", x=centre.tolist())
+        centre = t_at(centre, u_min)
+    return dict(out, status="failed", reason="round-cap", x=centre.tolist())
 
 
 DIAGNOSIS_SCALES = (0.25, 0.5, 1.0)   # F1C step 1: the line points beyond the white-noise stencil (conditional sigma)
@@ -2495,7 +2634,7 @@ def statistical_result_artifact(result: dict, labels) -> dict:
 # --------------------------------------------------------------------------- driver
 def _opt_cfg(cfg) -> dict:
     o = _keys(cfg.get("optimizer") or {}, {"max_iterations", "max_restarts", "seed", "polish_steps", "noise", "search",
-                                           "coordinates", "verdict_iterations", "axis_check", "diagnosis"},
+                                           "coordinates", "verdict_iterations", "axis_check", "diagnosis", "response_surface"},
               "optimizer")
     out = {"max_iterations": _int(o.get("max_iterations", 100), "optimizer.max_iterations", 1, 10000),
            "max_restarts": _int(o.get("max_restarts", MAX_RESTARTS), "optimizer.max_restarts", 0, MAX_RESTARTS),
@@ -2532,7 +2671,13 @@ def _opt_cfg(cfg) -> dict:
         if not isinstance(ac, bool):
             raise FitInputError("optimizer.axis_check must be true or false")
         out["axis_check"] = ac
-    elif "verdict_iterations" in o or "axis_check" in o:
+        if o.get("response_surface") is not None:
+            rs = _keys(o["response_surface"], {"rounds", "seed"}, "optimizer.response_surface")
+            if o["coordinates"] != "whitened":
+                raise FitInputError("optimizer.response_surface needs optimizer.coordinates 'whitened'")
+            out["response_surface"] = {"rounds": _int(rs.get("rounds", 3), "optimizer.response_surface.rounds", 1, 3),
+                                       "seed": _int(rs.get("seed", 0), "optimizer.response_surface.seed", 0, 2 ** 31)}
+    elif "verdict_iterations" in o or "axis_check" in o or "response_surface" in o:
         raise FitInputError("optimizer.verdict_iterations and axis_check need optimizer.coordinates")
     if o.get("diagnosis") is not None:
         d = _keys(o["diagnosis"], {"judged", "plan_from", "coordinate_lines"}, "optimizer.diagnosis")

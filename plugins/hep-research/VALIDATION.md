@@ -10466,3 +10466,12 @@ flattest eigenvector is almost pure V_c (component −0.998, 1/√λ = 4.2 km/s 
 points fall below V_c = 0 and are clipped to the bound by the fit's −ln L, so that line is not a smooth scan (the
 cubic leaves residuals of order 1, RMS_white 1.24) and its z is dominated by the bound; the second BIG eigenvector
 (R_break, delta_below, phi; z = 31.7) and the SLIM and QUAINT-Vc0 lines stay inside the domain and give B on their own.
+- **F1C-R6a, R7a Recorded before any step-4 run (2026-11-23; written after verdict iteration 2).** (a) Every Newton
+  trial was evaluated together with its own 2n²+1 stencil (one campaign, F1C-R6), so a rejected trial spends a
+  gradient and Hessian evaluation as well; the cap of 3 verdict iterations per family is applied as at most 3 stencils,
+  accepted or not (`stencils_used`; reason `verdict_stencil_cap`). (b) Step 4 evaluates −2 ln L at its design points;
+  a design point or direct check outside the provider domain would be clipped to the domain by the fit's −ln L, so
+  the regression would not describe −2 ln L there: such a round is not run and the method stops (reason
+  `design-outside-domain`). The design is 2(n+1)(n+2)/2 scrambled Sobol points (seed 41070 + round) in the cube of
+  ±1 whitened σ around the judged point, the centre included; `optimizer.response_surface` (tests
+  `F1CResponseSurface`).
