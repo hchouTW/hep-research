@@ -64,7 +64,8 @@ An upgrading --status (observed, validated-in-scope) on an input with a sticky l
 Without --status and without carried labels the label is unvalidated. status_label is the leading label in the order
 failed, synthetic, asimov, user-supplied, preliminary, unvalidated, then the given one. A declared label may be a list or
 a string of several labels (split at commas and spaces, case-insensitive); a token that is not a known artifact label is
-refused (exit 2). synthetic and asimov are not observed (contracts/validate.py NOT_OBSERVED_STATUSES): "not_observed" is
+refused (exit 2), except that in "status" a core run status (ok, passed, written, ...: core.status RUN_STATUSES; failed is
+also a label and is carried) is the writing tool's run status and is skipped. synthetic and asimov are not observed (contracts/validate.py NOT_OBSERVED_STATUSES): "not_observed" is
 true in the output and in the table written when either is carried.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
@@ -100,6 +101,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.stats.tail_estimation import clopper_pearson  # noqa: E402
+from core.status import RUN_STATUSES  # noqa: E402
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
             'validated-in-scope', 'projection', 'outside-validated-range')  # contracts/vocab/core.json artifact_statuses
@@ -119,13 +121,17 @@ _CARRIED = []  # (input, sticky label) pairs met by this run; reset in main()
 NOT_OBSERVED = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES
 
 
-def label_tokens(value, where):
+def label_tokens(value, where, run_status_allowed=False):
     """The labels of a declared status: a string or a list of strings, each split at commas and spaces, case-insensitive.
-    Every token must be a known artifact label (STATUSES); an unknown token is invalid input, never dropped."""
+    Every token must be a known artifact label (STATUSES); an unknown token is invalid input, never dropped. In a "status"
+    key (run_status_allowed) a token that is a core run status (core.status RUN_STATUSES) and not a label is the F04 run
+    status of the tool that wrote the file: skipped, neither a label nor refused (failed is in both and is a label)."""
     items = [value] if isinstance(value, str) else value if isinstance(value, list) else None
     if items is None or not all(isinstance(x, str) for x in items):
         raise InputError(f"{where}: a status label must be a string or a list of strings")
     tokens = [tok.lower() for x in items for tok in re.split(r"[,\s]+", x) if tok]
+    if run_status_allowed:
+        tokens = [tok for tok in tokens if tok in STATUSES or tok not in RUN_STATUSES]
     unknown = [tok for tok in tokens if tok not in STATUSES]
     if unknown:
         raise InputError(f"{where}: unknown status label(s) {unknown}; known: {list(STATUSES)}")
@@ -139,7 +145,7 @@ def carry_labels(doc, what):
     for key in ("status", "status_label", "status_labels"):
         if key not in doc or doc[key] is None:
             continue
-        for label in label_tokens(doc[key], f"{what}.{key}"):
+        for label in label_tokens(doc[key], f"{what}.{key}", run_status_allowed=(key == "status")):
             if label in STICKY and (what, label) not in _CARRIED:
                 _CARRIED.append((what, label))
 
