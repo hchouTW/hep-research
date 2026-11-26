@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 17,
+ "cycle": 18,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -589,11 +589,11 @@
   },
   "G1": {
    "state": "dispatched",
-   "dispatches": 2,
+   "dispatches": 3,
    "rework_rounds": 0,
    "resumptions": 3,
    "agents": {
-    "worker": "af3b9c22e27d7bc36",
+    "worker": "a0b0c910e992e067f",
     "approvers": {
      "G1-r1-fit-side-consistency-pilot": {
       "label": "APPR-G1-r1-fit-side-consistency-pilot",
@@ -644,7 +644,8 @@
     "2026-11-23 r3 pilot complete on edr2; G1 resumed",
     "2026-11-23 resumption 2: G1-1 case 0 passed (3.36e-6 < 1e-3); full campaign (cases 1-2, --chunks c0001 c0002) to approver",
     "2026-11-23 ~12:00Z session stopped by the maintainer: worker stopped during final checks at 38a91611b with an uncommitted VALIDATION.md edit; all 3 G1-1 cases ran (Slurm 7915681, 7916276); redispatch from last commit (§0.10)",
-    "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)"
+    "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)",
+    "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped (HEAD 8368058ce, VALIDATION table committed; full check finished 03:51Z: 32 pass, 2 fail = load timeouts + test_ci_plan pyc copy); redispatched from last commit (§0.10, dispatch 3 of 3)"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
@@ -680,11 +681,11 @@
   },
   "P1": {
    "state": "dispatched",
-   "dispatches": 2,
+   "dispatches": 3,
    "rework_rounds": 0,
    "resumptions": 3,
    "agents": {
-    "worker": "ad816d10df39a1b9f",
+    "worker": "a1d3d43e34652e4a3",
     "approvers": {
      "P1-r1-p1-conformance-pilot-edr2": {
       "label": "APPR-P1-r1-p1-conformance-pilot-edr2",
@@ -747,7 +748,8 @@
     "2026-11-23 resumption 2: cause found (translator capped the nucleus grid at the antiproton top, truncating the secondary source; negative node at 487 GeV/n is rounding of ~0); fix attempt 2 widens NUC to 1000x top (<=1e7 GeV/n); pilot 3 to approver; last attempt within the 32-run cap",
     "2026-11-23 live p̄ pilot 3 passed (fix attempt 2: nucleus grid to 1000x top); P1 resumed to finish; physics note on cross sections above tabulated range for the reviewer",
     "2026-11-23 ~12:00Z session stopped: worker stopped during full checks at f55d837d3 (live pilot recorded); redispatch to finish",
-    "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)"
+    "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)",
+    "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped before its full checks (HEAD f55d837d3); redispatched from last commit (§0.10, dispatch 3 of 3)"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
@@ -811,11 +813,11 @@
   },
   "E1": {
    "state": "dispatched",
-   "dispatches": 1,
+   "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 2,
    "agents": {
-    "worker": "ac32a6a4510a205a6",
+    "worker": "aa940833270ea0bfc",
     "approvers": {
      "E1-r1-e1-data-pilot": {
       "label": "APPR-E1-r1-e1-data-pilot",
@@ -876,7 +878,8 @@
     "2026-11-23 all 3 pilots approved and submitted (7916420, 7916455, 7916458). For the full toy request: approvers note 499 chunks x 2 attempts x 01:00:00 = 998 core-h, which with the pilots exceeds E1's 1000 bound; set time_limit from the toy pilot (~23 min measured for 400 toys). Whole-run throttle is 500 (decisions.md addendum 2026-11-22; one approver misread the earlier 300)",
     "2026-11-23 resumption 1: data fits recorded (q_obs 13.18; Z 2.05 six-parameter, 3.63 one-parameter Chernoff vs published 4.07; E1-3 energy_scale 0.0113±0.0098); E1-R9 passed; full toys 400-199999 (499 chunks) to approver",
     "2026-11-23 ~12:00Z session stopped: Slurm 7916744 (e1-toys-full) left running; poll at resumption",
-    "2026-11-26 resumed with outcome of E1-r2-e1-toys-full (all TIMEOUT) and the thread-oversubscription diagnosis"
+    "2026-11-26 resumed with outcome of E1-r2-e1-toys-full (all TIMEOUT) and the thread-oversubscription diagnosis",
+    "2026-11-26 ~15:00Z: main session ended 02:51Z with the resumed worker stopped (HEAD e886bf779, uncommitted thread-pin edits + test_e1_job_hygiene.py kept for review); redispatched from last commit with the 7916744 outcome (§0.10, dispatch 2 of 3)"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
@@ -1031,7 +1034,11 @@
   ],
   "resumed": {
    "at": "2026-11-26",
-   "by": "new main session (maintainer: \"continue\", \"auto continue\"; sub-agent limit 8)"
+   "by": "new main session (maintainer: \"continue\", \"auto continue\"; sub-agent limit 8)",
+   "second": {
+    "at": "2026-11-26T15:00Z",
+    "by": "new main session (maintainer: \"continue do cosmic ray flux fit task\")"
+   }
   }
  }
 }
