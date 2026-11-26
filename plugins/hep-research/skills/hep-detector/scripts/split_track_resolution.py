@@ -32,18 +32,26 @@ Core fit: an iterated Gaussian width inside +- k widths, corrected for the trunc
 is the Gaussian-parent asymptotic error of that iterated estimator (core_rel_error; about 1.5 sigma/sqrt(2 N) at
 k = 2), N the pairs in the window.
 
-Statuses, first match wins: insufficient-pairs, correlated-halves, unequal-halves-untested, unequal-halves,
+Verdicts (the page's statuses; key "verdict", per bin and overall), first match wins: insufficient-pairs,
+correlated-halves, unequal-halves-untested, unequal-halves,
 sim-data-mismatch, pull-width-off, tails-dominate, ok-corrected, ok. Only ok and ok-corrected deliver a resolution
 (the corrected one); under the others "resolution" is null and the numbers are diagnostics, marked not a
 resolution. ok-corrected: the halves differ in their attributes, the simulated half widths differ beyond
 declared_fraction, or the factor differs from 1 by more than two standard errors (this tool's convention for
-"beyond its error"). The overall status is the first status, in that order, met by any bin.
+"beyond its error"). The overall verdict is the first verdict, in that order, met by any bin.
+The run status (key "status", core.status vocabulary) follows the overall verdict: "ok" for ok or ok-corrected,
+"incomplete" for insufficient-pairs, "failed" for any other verdict, "rejected" for unusable input; every
+report with a non-zero exit code carries "error".
 Exit codes: 0 ok or ok-corrected (every bin), 1 any other verdict, 2 rejected input, 3 insufficient-pairs (incomplete).
+--example-out FILE writes a seeded synthetic input instead (equal halves with simulation pairs and the full
+track the mean of its halves, so its verdict is ok-corrected: the factor is 1/sqrt(2)),
+status "written", exit 0.
 Outputs carry status_label (--status, default unvalidated; synthetic for toys): this tool's outputs have not been
 compared with a qualifying dataset. An agreement test between two split measurements (chi2 of the difference) is
 hep-statistics split_consistency.py.
 
 Run: python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --input split.json --status synthetic
+     python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --example-out split.json
 Standard library only.
 """
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -262,7 +270,7 @@ def analyse_bin(b, cfg):
     if data["n"] < cfg["min_data_pairs"] or (sim is not None and sim["n"] < cfg["min_sim_pairs"]):
         st = "insufficient-pairs"
         if data["n"] < 10 or (sim is not None and sim["n"] < 10):
-            return {"label": label, "status": st, "n_data_pairs": data["n"],
+            return {"label": label, "verdict": st, "n_data_pairs": data["n"],
                     "n_sim_pairs": sim["n"] if sim is not None else None, "resolution": None,
                     "note": "diagnostics only: not a resolution (too few pairs for any width)"}
     rep = {"label": label, "data": split_stats(data, cfg)}
@@ -320,7 +328,7 @@ def analyse_bin(b, cfg):
                                                      ("simulated half widths differ", unequal_width),
                                                      ("factor differs from 1", factor_off)) if on]
         st = "ok-corrected" if rep["correction_reasons"] else "ok"
-    rep["status"] = st
+    rep["verdict"] = st
     if st in DELIVERS:
         rep["resolution"] = rep["corrected_resolution"]
         rep["resolution_error"] = rep["corrected_resolution_error"]
@@ -330,13 +338,63 @@ def analyse_bin(b, cfg):
     return rep
 
 
+EXAMPLE_CONFIG = {"core_range_sigma": 2.0, "truncation_fraction": 0.98, "declared_fraction": 0.1,
+                  "split_width_tolerance": {"split_width": 0.1, "fit_error_ratio": 0.2}, "correlation_bound": 0.1,
+                  "pull_band": 0.1, "tails_ratio": 1.5, "min_data_pairs": 200, "min_sim_pairs": 200}
+
+
+def example_input(seed, n=1000, sigma=0.01):
+    """A seeded synthetic input: one bin, equal independent Gaussian halves of width sigma (c/GeV) in data and in
+    simulation; the simulated full track is the error-weighted mean of its halves."""
+    import random
+    rng = random.Random(seed)
+    halves = {h: {"hits": 20, "lever_arm": 400.0, "field_region": "uniform", "material": "nominal"} for h in "12"}
+
+    def smp(sim):
+        out = {k: [] for k in ("v1", "v2", "e1", "e2", "true", "full")}
+        for _ in range(n):
+            t = rng.uniform(-1, 1)
+            v1, v2 = t + rng.gauss(0, sigma), t + rng.gauss(0, sigma)
+            for k, v in (("v1", v1), ("v2", v2), ("e1", sigma), ("e2", sigma), ("true", t), ("full", 0.5 * (v1 + v2))):
+                out[k].append(v)
+        if not sim:
+            del out["true"], out["full"]
+        out.update({"shared_hits": [0] * n, "shared_seed": [False] * n, "common_constraint": [False] * n,
+                    "halves": halves})
+        return out
+    return {"status_label": "synthetic", "description": "synthetic split-track input written by "
+            "split_track_resolution.py --example-out", "variable": "q/p", "unit": "c/GeV", "binning_variable": "p",
+            "config": EXAMPLE_CONFIG, "bins": [{"label": "example", "data": smp(False), "sim": smp(True)}]}
+
+
+def run_status(verdict):
+    if verdict in DELIVERS:
+        return "ok"
+    return "incomplete" if verdict == "insufficient-pairs" else "failed"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Resolution from two independent track halves, with the simulation "
                                  "correction for unequal halves.")
-    ap.add_argument("--input", required=True, help="split-track input JSON (see the module docstring)")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--input", help="split-track input JSON (see the module docstring)")
+    src.add_argument("--example-out", help="write a seeded synthetic example input here and stop")
+    ap.add_argument("--seed", type=int, default=1, help="random seed of --example-out (default 1)")
     ap.add_argument("--out", help="write the JSON report here as well as to stdout")
     add_status_argument(ap)
     args = ap.parse_args(argv)
+    if args.example_out:
+        report = {"tool": "split_track_resolution", "label": LABEL, "status_label": "synthetic"}
+        try:
+            Path(args.example_out).write_text(json.dumps(example_input(args.seed)) + "\n", encoding="utf-8")
+        except OSError as e:
+            report.update({"status": "rejected", "error": f"cannot write --example-out: {e}"})
+            print(json.dumps(report, indent=1))
+            return EXIT_BAD_INPUT
+        report.update({"status": "written", "out": str(args.example_out), "seed": args.seed,
+                       "next": f"split_track_resolution.py --input {args.example_out} --status synthetic"})
+        print(json.dumps(report, indent=1))
+        return EXIT_OK
     report = {"tool": "split_track_resolution", "label": LABEL, "status_label": args.status}
     try:
         p = Path(args.input)
@@ -353,24 +411,35 @@ def main(argv=None):
         if not isinstance(bins, list) or not bins:
             raise InputError("bins must be a non-empty list")
         reps = [analyse_bin(b if isinstance(b, dict) else {}, cfg) for b in bins]
-    except InputError as e:
-        report.update({"status": "rejected", "reasons": [str(e)]})
+    except (InputError, ArithmeticError, ValueError) as e:
+        msg = str(e) if isinstance(e, InputError) else f"numerical range: {type(e).__name__}: {e}"
+        report.update({"status": "rejected", "reasons": [msg], "error": msg})
         print(json.dumps(report, indent=1))
         return EXIT_BAD_INPUT
-    overall = min((r["status"] for r in reps), key=ORDER.index)
-    report.update({"status": overall, "variable": doc.get("variable"), "unit": doc.get("unit"),
+    overall = min((r["verdict"] for r in reps), key=ORDER.index)
+    report.update({"status": run_status(overall), "verdict": overall, "variable": doc.get("variable"),
+                   "unit": doc.get("unit"),
                    "binning_variable": doc.get("binning_variable"), "config": doc.get("config"),
-                   "conventions": {"status_order": list(ORDER), "delivers_resolution": list(DELIVERS),
+                   "conventions": {"verdict_order": list(ORDER), "delivers_resolution": list(DELIVERS),
                                    "factor_beyond_error": f"{FACTOR_NSIGMA:g} standard errors",
                                    "bounds": BOUNDS},
                    "bins": reps})
-    text = json.dumps(report, indent=1)
+    if overall not in DELIVERS:
+        report["error"] = f"verdict {overall}: no resolution delivered (the numbers are diagnostics)"
+    try:
+        text = json.dumps(report, indent=1, allow_nan=False)
+    except ValueError:
+        msg = "numerical range: a result is not finite; the inputs are outside the representable range"
+        print(json.dumps({"tool": "split_track_resolution", "label": LABEL, "status_label": args.status,
+                          "status": "rejected", "reasons": [msg], "error": msg}, indent=1))
+        return EXIT_BAD_INPUT
     if args.out:
         try:
             Path(args.out).write_text(text + "\n", encoding="utf-8")
         except OSError as e:
             print(json.dumps({"tool": "split_track_resolution", "status": "rejected",
-                              "reasons": [f"cannot write --out: {e}"], "status_label": args.status}, indent=1))
+                              "reasons": [f"cannot write --out: {e}"], "error": f"cannot write --out: {e}",
+                              "status_label": args.status}, indent=1))
             return EXIT_BAD_INPUT
     print(text)
     if overall in DELIVERS:
