@@ -72,16 +72,16 @@ def sample(seed, s1, s2, n=N, sim=False, rho=0.0, err_scale=1.0, tail=0.0, truth
 
 def run(bins, config=None):
     doc = {"variable": "q/p", "unit": "c/GeV", "binning_variable": "p", "config": config or CONFIG, "bins": bins}
-    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
-        path = Path(tmp) / "split.json"
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp_dir:
+        path = Path(tmp_dir) / "split.json"
         path.write_text(json.dumps(doc), encoding="utf-8")
         p = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path), "--status", "synthetic"],
                            capture_output=True, text=True, timeout=300)
     return p.returncode, json.loads(p.stdout)
 
 
-def one(data, sim=None, **kw):
-    b = {"label": "p 1-2", "data": data}
+def one(data_sample, sim=None, **kw):
+    b = {"label": "p 1-2", "data": data_sample}
     if sim is not None:
         b["sim"] = sim
     b.update(kw)
@@ -90,15 +90,15 @@ def one(data, sim=None, **kw):
 
 
 class SplitTrackControls(unittest.TestCase):
-    def assertWithin(self, value, target, err, k=3.0):
+    def assert_within(self, value, target, err, k=3.0):
         self.assertLess(abs(value - target), k * err, (value, target, err))
 
     def test_a_equal_halves_ok(self):
         code, out, b = one(sample(1, S1, S1), sample(2, S1, S1, sim=True, truth_width=S1))
         self.assertEqual((code, out["status"], out["verdict"], b["verdict"]), (0, "ok", "ok", "ok"),
                          b.get("correction_reasons"))
-        self.assertWithin(b["resolution"], S1, b["resolution_error"])
-        self.assertWithin(b["data"]["sigma_split"], S1, b["data"]["sigma_split_error"])
+        self.assert_within(b["resolution"], S1, b["resolution_error"])
+        self.assert_within(b["data"]["sigma_split"], S1, b["data"]["sigma_split_error"])
         self.assertEqual(out["status_label"], "synthetic")
 
     def test_b_unequal_halves_corrected(self):
@@ -107,10 +107,10 @@ class SplitTrackControls(unittest.TestCase):
         code, out, b = one(sample(3, S1, s2), sample(4, S1, s2, sim=True))  # CONFIG: both bounds at their maximum
         self.assertEqual((code, b["verdict"]), (0, "ok-corrected"))
         self.assertIn("simulated half widths differ", b["correction_reasons"])
-        self.assertWithin(b["resolution"], truth, b["resolution_error"])
-        self.assertWithin(b["sim"]["sigma_truth"], truth, b["sim"]["sigma_truth_error"])
+        self.assert_within(b["resolution"], truth, b["resolution_error"])
+        self.assert_within(b["sim"]["sigma_truth"], truth, b["sim"]["sigma_truth_error"])
         # sigma_diff/sqrt(2) is neither half (relation 7)
-        self.assertWithin(b["data"]["sigma_split"], math.sqrt((S1 ** 2 + s2 ** 2) / 2), b["data"]["sigma_split_error"])
+        self.assert_within(b["data"]["sigma_split"], math.sqrt((S1 ** 2 + s2 ** 2) / 2), b["data"]["sigma_split_error"])
 
     def test_c_without_simulation_untested(self):
         for s2 in (S1, 1.5 * S1):
@@ -145,7 +145,7 @@ class SplitTrackControls(unittest.TestCase):
     def test_f_correlated_simulated_half_errors(self):
         code, out, b = one(sample(10, S1, S1), sample(11, S1, S1, sim=True, rho=0.3, truth_width=S1))
         self.assertEqual((code, b["verdict"]), (1, "correlated-halves"))
-        self.assertWithin(b["sim"]["half_error_correlation"], 0.3, 0.05)
+        self.assert_within(b["sim"]["half_error_correlation"], 0.3, 0.05)
 
     def test_unequal_halves_attributes(self):
         other = json.loads(json.dumps(HALVES))
@@ -157,7 +157,7 @@ class SplitTrackControls(unittest.TestCase):
         code, out, b = one(sample(14, S1, S1, err_scale=0.8), sample(15, S1, S1, sim=True, truth_width=S1,
                                                                     err_scale=0.8))
         self.assertEqual((code, b["verdict"]), (1, "pull-width-off"))
-        self.assertWithin(b["data"]["pull_width"], 1.25, b["data"]["pull_width_error"])
+        self.assert_within(b["data"]["pull_width"], 1.25, b["data"]["pull_width_error"])
 
     def test_tails_dominate(self):
         code, out, b = one(sample(16, S1, S1, tail=0.1), sample(17, S1, S1, sim=True, truth_width=S1, tail=0.1))
@@ -188,7 +188,7 @@ class SplitTrackControls(unittest.TestCase):
         phys = {"true": true, "reco": [t + rng.gauss(0, 1.2 * S1) for t in true]}
         code, out, b = one(sample(27, S1, S1), sample(28, S1, S1, sim=True, truth_width=S1), physics_sim=phys)
         self.assertEqual(code, 0)
-        self.assertWithin(b["physics_sample_ratio"], 1.2, 0.04)
+        self.assert_within(b["physics_sample_ratio"], 1.2, 0.04)
 
     def test_rejected_bounds(self):
         for key, val in (("split_width_tolerance", {"split_width": 0.15, "fit_error_ratio": 0.2}),
@@ -207,8 +207,8 @@ class SplitTrackControls(unittest.TestCase):
     def test_run_status_vocabulary_and_example(self):
         sys.path.insert(0, str(ROOT))
         from core.status import ARTIFACT_LABELS, RUN_STATUSES
-        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
-            path = Path(tmp) / "example.json"
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp_dir:
+            path = Path(tmp_dir) / "example.json"
             p = subprocess.run([sys.executable, "-B", str(TOOL), "--example-out", str(path)], capture_output=True,
                                text=True, timeout=300)
             self.assertEqual(p.returncode, 0, p.stderr)
@@ -225,10 +225,10 @@ class SplitTrackControls(unittest.TestCase):
         self.assertEqual(RUN_STATUSES["incomplete"], 3)  # insufficient-pairs
 
     def test_non_finite_values_rejected_as_json(self):
-        data = sample(32, S1, S1, n=300)
-        data["v1"] = [1e308] * 300
-        data["v2"] = [-1e308] * 300
-        code, out = run([{"label": "x", "data": data}])
+        data_sample = sample(32, S1, S1, n=300)
+        data_sample["v1"] = [1e308] * 300
+        data_sample["v2"] = [-1e308] * 300
+        code, out = run([{"label": "x", "data": data_sample}])
         self.assertEqual((code, out["status"]), (2, "rejected"))
         self.assertIn("error", out)
 

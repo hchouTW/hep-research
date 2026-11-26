@@ -201,7 +201,7 @@ def whitened(out, truth_vec):
 
 # ---- toy muon chambers ------------------------------------------------------------------------------------------
 STATIONS, NSEC = [4500.0, 6000.0, 7500.0], 12
-SIG_CH = 250.0      # chamber hit error, widened by scattering in the absorbers (um)
+SIG_CHAMBER = 250.0  # chamber hit error, widened by scattering in the absorbers (um)
 SIG_A, SIG_B = 600.0, 400.0  # extrapolated inner-track position (um) and direction (um per 1000 mm) errors
 
 
@@ -213,7 +213,7 @@ def chambers(seed, n_tracks=1200, truth=None, linked=True):
     groups = []
     for t in range(n_tracks):
         sec = int(rng.integers(NSEC))
-        rows = [{"sigma": SIG_CH, "local": [1.0, (R - STATIONS[0]) / 1000.0], "global": {f"S{k}C{sec:02d}.u": 1.0}}
+        rows = [{"sigma": SIG_CHAMBER, "local": [1.0, (R - STATIONS[0]) / 1000.0], "global": {f"S{k}C{sec:02d}.u": 1.0}}
                 for k, R in enumerate(STATIONS)]
         if linked:  # the inner-tracker extrapolation as priors on the local parameters
             rows += [{"sigma": SIG_A, "local": [1.0, 0.0], "global": {}},
@@ -266,8 +266,8 @@ def telescope(seed, n_tracks=800, truth=None, second_reference=False, zero_mean=
 # ---- runner -----------------------------------------------------------------------------------------------------
 def run(doc, *args, cmd="solve"):
     base = os.environ.get("TMPDIR") or None
-    with tempfile.TemporaryDirectory(dir=base) as tmp:
-        path = Path(tmp) / "align.json"
+    with tempfile.TemporaryDirectory(dir=base) as tmp_dir:
+        path = Path(tmp_dir) / "align.json"
         path.write_text(json.dumps(doc), encoding="utf-8")
         p = subprocess.run([sys.executable, "-B", str(TOOL), cmd, "--input", str(path), "--status", "synthetic",
                             *map(str, args)], capture_output=True, text=True, timeout=600, env=ENV)
@@ -449,8 +449,8 @@ class ChamberAndTelescope(unittest.TestCase):
     def test_example_subcommand_writes_a_solvable_synthetic_input(self):
         sys.path.insert(0, str(ROOT))
         from core.status import ARTIFACT_LABELS, RUN_STATUSES
-        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
-            path = Path(tmp) / "example.json"
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp_dir:
+            path = Path(tmp_dir) / "example.json"
             p = subprocess.run([sys.executable, "-B", str(TOOL), "example", "--out", str(path)], capture_output=True,
                                text=True, timeout=300, env=ENV)
             self.assertEqual(p.returncode, 0, p.stderr)
