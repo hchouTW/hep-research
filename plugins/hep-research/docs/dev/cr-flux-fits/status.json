@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 21,
+ "cycle": 22,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -9,15 +9,8 @@
    "P2+R2": 0
   },
   "jobs_submitted": 611,
-  "core_hours": 171.91,
-  "reservations": [
-   {
-    "campaign": "e1-toys-pilot3",
-    "wp": "E1",
-    "core_hours": 2,
-    "jobs": 2
-   }
-  ],
+  "core_hours": 172.01,
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -823,7 +816,7 @@
    ]
   },
   "E1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -888,7 +881,8 @@
        "submission_id": "s001",
        "slurm_job": "7977040",
        "submitted_at": "2026-11-26T16:12Z"
-      }
+      },
+      "outcome": "complete (c0000 done, 1 attempt, hpa-wn27, 00:05:45, UserCPU 5:12, SystemCPU 0.19 s)"
      }
     }
    },
@@ -903,7 +897,8 @@
     "2026-11-23 ~12:00Z session stopped: Slurm 7916744 (e1-toys-full) left running; poll at resumption",
     "2026-11-26 resumed with outcome of E1-r2-e1-toys-full (all TIMEOUT) and the thread-oversubscription diagnosis",
     "2026-11-26 ~15:00Z: main session ended 02:51Z with the resumed worker stopped (HEAD e886bf779, uncommitted thread-pin edits + test_e1_job_hygiene.py kept for review); redispatched from last commit with the 7916744 outcome (§0.10, dispatch 2 of 3)",
-    "2026-11-26 resumption 2 WAITING_JOBS (HEAD 33901a363): timeout cause corrected - per-evaluation stat calls on CephFS in covariance_fit._plugin (~14e6 per chunk; kernel time scales with co-located chunks), not BLAS threads (pools already 1 under the cgroup affinity); fix d03d6812d, thread pin kept as precaution e7aac3ee1, tests 270bc9671; pilot3 (toys 0-399 repeat, E1-R9 identity) to approver; full set e1-toys-full3 after the pilot; ~170 of 1000 core-h used"
+    "2026-11-26 resumption 2 WAITING_JOBS (HEAD 33901a363): timeout cause corrected - per-evaluation stat calls on CephFS in covariance_fit._plugin (~14e6 per chunk; kernel time scales with co-located chunks), not BLAS threads (pools already 1 under the cgroup affinity); fix d03d6812d, thread pin kept as precaution e7aac3ee1, tests 270bc9671; pilot3 (toys 0-399 repeat, E1-R9 identity) to approver; full set e1-toys-full3 after the pilot; ~170 of 1000 core-h used",
+    "2026-11-26 pilot3 (7977040) complete: 5:45 wall, system CPU 0.19 s (was 30 s); E1 resumed (resumption 3) to check E1-R9 identity and freeze e1-toys-full3"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
