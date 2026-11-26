@@ -23,8 +23,9 @@ Input JSON (one quantity, "unit" echoed: q/p in c/GeV, or positions in mm):
            "field_region", "material"}, "2": {...}}; a simulation sample adds "true" (generated value) and "full"
            (reconstructed value of the full track)}
 
-Per bin, under every status, as diagnostics: sigma_diff/sqrt(2) (core fit of v1 - v2), the pull width of
-(v1 - v2)/sqrt(e1^2 + e2^2) with its uncertainty, the truncated RMS and the tails ratio; given simulation pairs, both
+Per bin with at least 10 pairs (a bin with fewer reports only its pair counts), under every verdict, as
+diagnostics: sigma_diff/sqrt(2) (core fit of v1 - v2), the pull width of (v1 - v2)/sqrt(e1^2 + e2^2) with its
+uncertainty, the truncated RMS and the tails ratio; given simulation pairs, both
 simulated split widths (core widths of v_i - v_true), the half-error correlation, sigma_truth (core width of full -
 true), the factor sigma_truth/sigma_split(sim) with its error, the corrected resolution factor * sigma_split(data);
 given physics-sample tracks, the ratio of their width to sigma_truth.
@@ -46,8 +47,9 @@ Exit codes: 0 ok or ok-corrected (every bin), 1 any other verdict, 2 rejected in
 --example-out FILE writes a seeded synthetic input instead (equal halves with simulation pairs and the full
 track the mean of its halves, so its verdict is ok-corrected: the factor is 1/sqrt(2)),
 status "written", exit 0.
-Outputs carry status_label (--status, default unvalidated; synthetic for toys): this tool's outputs have not been
-compared with a qualifying dataset. An agreement test between two split measurements (chi2 of the difference) is
+Outputs carry status_label: --status when given; otherwise synthetic when the input's own status_label is synthetic
+(its "description" is echoed as input_description), else unvalidated. This tool's outputs have not been compared
+with a qualifying dataset. An agreement test between two split measurements (chi2 of the difference) is
 hep-statistics split_consistency.py.
 
 Run: python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --input split.json --status synthetic
@@ -76,7 +78,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
-from core.status import EXIT_BAD_INPUT, EXIT_INCOMPLETE, EXIT_NEGATIVE, EXIT_OK, add_status_argument  # noqa: E402
+from core.status import (DEFAULT_LABEL, EXIT_BAD_INPUT, EXIT_INCOMPLETE, EXIT_NEGATIVE, EXIT_OK,  # noqa: E402
+                         add_status_argument)
 
 LABEL = "[General method]"
 ORDER = ("insufficient-pairs", "correlated-halves", "unequal-halves-untested", "unequal-halves", "sim-data-mismatch",
@@ -367,6 +370,15 @@ def example_input(seed, n=1000, sigma=0.01):
             "config": EXAMPLE_CONFIG, "bins": [{"label": "example", "data": smp(False), "sim": smp(True)}]}
 
 
+def input_label(given, doc):
+    """--status when given; else synthetic if the input labels itself synthetic, else the default (unvalidated)."""
+    if given is not None:
+        return given
+    if isinstance(doc, dict) and doc.get("status_label") == "synthetic":
+        return "synthetic"
+    return DEFAULT_LABEL
+
+
 def run_status(verdict):
     if verdict in DELIVERS:
         return "ok"
@@ -381,7 +393,8 @@ def main(argv=None):
     src.add_argument("--example-out", help="write a seeded synthetic example input here and stop")
     ap.add_argument("--seed", type=int, default=1, help="random seed of --example-out (default 1)")
     ap.add_argument("--out", help="write the JSON report here as well as to stdout")
-    add_status_argument(ap)
+    add_status_argument(ap, default=None, help_text="status label of the inputs, echoed as status_label "
+                        "(default: synthetic if the input's status_label is synthetic, else unvalidated)")
     args = ap.parse_args(argv)
     if args.example_out:
         report = {"tool": "split_track_resolution", "label": LABEL, "status_label": "synthetic"}
@@ -392,10 +405,10 @@ def main(argv=None):
             print(json.dumps(report, indent=1))
             return EXIT_BAD_INPUT
         report.update({"status": "written", "out": str(args.example_out), "seed": args.seed,
-                       "next": f"split_track_resolution.py --input {args.example_out} --status synthetic"})
+                       "next": f"split_track_resolution.py --input {args.example_out}"})
         print(json.dumps(report, indent=1))
         return EXIT_OK
-    report = {"tool": "split_track_resolution", "label": LABEL, "status_label": args.status}
+    report = {"tool": "split_track_resolution", "label": LABEL, "status_label": input_label(args.status, None)}
     try:
         p = Path(args.input)
         if not p.is_file():
@@ -406,6 +419,9 @@ def main(argv=None):
             raise InputError(f"cannot read {args.input}: {e}")
         if not isinstance(doc, dict):
             raise InputError("input must be a JSON object")
+        report["status_label"] = input_label(args.status, doc)
+        if isinstance(doc.get("description"), str):
+            report["input_description"] = doc["description"]
         cfg = parse_config(doc.get("config"))
         bins = doc.get("bins")
         if not isinstance(bins, list) or not bins:
@@ -430,7 +446,7 @@ def main(argv=None):
         text = json.dumps(report, indent=1, allow_nan=False)
     except ValueError:
         msg = "numerical range: a result is not finite; the inputs are outside the representable range"
-        print(json.dumps({"tool": "split_track_resolution", "label": LABEL, "status_label": args.status,
+        print(json.dumps({"tool": "split_track_resolution", "label": LABEL, "status_label": report["status_label"],
                           "status": "rejected", "reasons": [msg], "error": msg}, indent=1))
         return EXIT_BAD_INPUT
     if args.out:
@@ -439,7 +455,7 @@ def main(argv=None):
         except OSError as e:
             print(json.dumps({"tool": "split_track_resolution", "status": "rejected",
                               "reasons": [f"cannot write --out: {e}"], "error": f"cannot write --out: {e}",
-                              "status_label": args.status}, indent=1))
+                              "status_label": report["status_label"]}, indent=1))
             return EXIT_BAD_INPUT
     print(text)
     if overall in DELIVERS:

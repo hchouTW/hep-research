@@ -57,9 +57,11 @@ a correction beyond linear_range, or no information), with the flag "unconstrain
 is free: "converged" alone is never reported while a mode is free. "rejected": unusable input (exit 2).
 Exit codes: 0 converged (or written), 1 not-converged, 2 rejected, 3 numpy missing (status missing-dependency);
 every report with a non-zero exit code also carries "error" (for not-converged: its reasons).
-Outputs carry status_label (--status, default unvalidated; use synthetic for toy inputs): no output of this tool
-has been compared with a qualifying alignment dataset. A momentum-scale or curvature-offset residual goes to
-propagate_scale_distortion.py; generic Fisher-matrix degeneracy screens of model parameters are in hep-statistics.
+Outputs carry status_label: --status when given; otherwise synthetic when the input's own status_label is synthetic
+(its "description" is echoed as input_description), else unvalidated; inject --noise-seed is synthetic. No output
+of this tool has been compared with a qualifying alignment dataset. A momentum-scale or curvature-offset residual
+goes to propagate_scale_distortion.py; generic Fisher-matrix degeneracy screens of model parameters are in
+hep-statistics.
 
 Run: python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py solve --input align.json --status synthetic
      python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py inject --input align.json --mode twist \\
@@ -89,7 +91,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
-from core.status import EXIT_BAD_INPUT, EXIT_INCOMPLETE, add_status_argument, exit_code  # noqa: E402
+from core.status import DEFAULT_LABEL, EXIT_BAD_INPUT, EXIT_INCOMPLETE, add_status_argument, exit_code  # noqa: E402
 
 LABEL = "[General method]"
 LOCAL_SINGULAR_RCOND = 1e-12   # a group's local matrix with min/max eigenvalue below this cannot be eliminated
@@ -530,6 +532,15 @@ def example_input(seed):
                               if k not in (0, len(EXAMPLE_PLANES_MM) - 1)}}
 
 
+def input_label(given, doc):
+    """--status when given; else synthetic if the input labels itself synthetic, else the default (unvalidated)."""
+    if given is not None:
+        return given
+    if isinstance(doc, dict) and doc.get("status_label") == "synthetic":
+        return "synthetic"
+    return DEFAULT_LABEL
+
+
 def np_errors():
     """numpy's linear-algebra error class when numpy is importable (an empty tuple otherwise)."""
     try:
@@ -549,7 +560,8 @@ def main(argv=None):
         sp.add_argument("--out", help="write the JSON report here as well as to stdout")
         sp.add_argument("--covariance", action="store_true",
                         help="include the covariance of the free parameters (projected, param units)")
-        add_status_argument(sp)
+        add_status_argument(sp, default=None, help_text="status label of the inputs, echoed as status_label "
+                            "(default: synthetic if the input's status_label is synthetic, else unvalidated)")
         if name == "inject":
             sp.add_argument("--mode", required=True, help="name of the declared mode to inject")
             sp.add_argument("--amplitude", type=float, required=True, help="multiples of the declared vector")
@@ -567,15 +579,19 @@ def main(argv=None):
             print(json.dumps(report, indent=1))
             return EXIT_BAD_INPUT
         report.update({"status": "written", "out": str(args.out), "seed": args.seed,
-                       "next": f"alignment_solver.py solve --input {args.out} --status synthetic"})
+                       "next": f"alignment_solver.py solve --input {args.out}"})
         print(json.dumps(report, indent=1))
         return exit_code("written")
     if not args.cmd:
         ap.print_help()
         return EXIT_BAD_INPUT
-    report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd, "status_label": args.status}
+    report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd,
+              "status_label": input_label(args.status, None)}
     try:
         doc = load(args.input)
+        report["status_label"] = input_label(args.status, doc)
+        if isinstance(doc, dict) and isinstance(doc.get("description"), str):
+            report["input_description"] = doc["description"]
         try:
             import numpy as np
         except ImportError:
@@ -591,7 +607,7 @@ def main(argv=None):
                 raise InputError("--amplitude must be finite")
             out, rec = inject(np, doc, args.mode, args.amplitude, args.noise_seed)
             out["injection"] = rec
-            if args.noise_seed is not None and args.status == "unvalidated":
+            if args.noise_seed is not None and args.status is None:
                 report["status_label"] = "synthetic"
     except (InputError, ArithmeticError, ValueError, np_errors()) as e:
         msg = str(e) if isinstance(e, InputError) else f"numerical range: {type(e).__name__}: {e}"
@@ -609,8 +625,8 @@ def main(argv=None):
         text = json.dumps(report, indent=1, allow_nan=False)
     except ValueError:
         msg = "numerical range: a result is not finite; the inputs are outside the representable range"
-        report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd, "status_label": args.status,
-                  "status": "rejected", "reasons": [msg], "error": msg}
+        report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd,
+                  "status_label": report["status_label"], "status": "rejected", "reasons": [msg], "error": msg}
         print(json.dumps(report, indent=1))
         return EXIT_BAD_INPUT
     if args.out:
@@ -618,7 +634,7 @@ def main(argv=None):
             Path(args.out).write_text(text + "\n", encoding="utf-8")
         except OSError as e:
             report = {"tool": "alignment_solver", "status": "rejected", "reasons": [f"cannot write --out: {e}"],
-                      "error": f"cannot write --out: {e}", "status_label": args.status}
+                      "error": f"cannot write --out: {e}", "status_label": report["status_label"]}
             print(json.dumps(report, indent=1))
             return EXIT_BAD_INPUT
     print(text)
