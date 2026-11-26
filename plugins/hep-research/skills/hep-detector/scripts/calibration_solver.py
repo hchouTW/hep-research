@@ -59,14 +59,18 @@ relative reference; checked with core/simulation/conditions.py and contracts/sch
 derived_against in chain order). A walk coefficient or a speed that is not positive is refused (exit 1): the payload
 format requires both positive.
 
-Input labels: a CSV input may declare its own label, in a `status_label` (or `status`) column or a comment line
-`# status_label: synthetic`; when one says synthetic and --status is left at its default, status_label is synthetic.
-A synthetic label also marks a written snapshot's description and payload source as synthetic.
+Input labels (sticky, as contracts/validate.py STICKY_STATUSES): a CSV input may declare its own label, in a
+`status_label` (or `status`) column, a comment line `# status_label: synthetic`, or a comment header whose first word
+is SYNTHETIC (`# SYNTHETIC ...`). A sticky input label (failed, unvalidated, preliminary, synthetic, asimov,
+user-supplied) survives: status_label is synthetic whenever an input (or --example) is synthetic, whatever --status
+says, status_labels lists every label carried, and a --status that would upgrade it (observed, validated-in-scope) is
+rejected (exit 2). An input label observed or validated-in-scope is never adopted. A synthetic label marks a written
+snapshot's description and payload source as SYNTHETIC.
 
-Output: JSON on stdout (and --out): status, status_set, status_detail, status_label (--status, default unvalidated),
-constants, class_scale, classes, period, chain_position, iterations, stopping_check, unconstrained_modes,
-insufficient_entries, conventions, written (path, format, sha256), refusals, warnings. Exit 0 converged, 1
-not-converged or refused, 2 rejected input (core/status.py).
+Output: JSON on stdout (and --out): status, status_set, status_detail, status_label (--status, default unvalidated;
+see Input labels), status_labels, constants, class_scale, classes, period, chain_position, iterations,
+stopping_check, unconstrained_modes, insufficient_entries, conventions, written (path, format, sha256), refusals,
+warnings. Exit 0 converged, 1 not-converged or refused, 2 rejected input (core/status.py).
 Run: python3 <plugin root>/skills/hep-detector/scripts/calibration_solver.py scale --peaks peaks.csv \\
          --reference absolute --reference-value 135.0 --chain-position "after linearity" --period P1 \\
          --min-entries 100 --tolerance 0.01 --offset-threshold 0.1 --target-precision 0.01 --floor 0.003
@@ -147,14 +151,23 @@ def _int(text, what: str) -> int:
 
 
 LABEL_KEYS = ("status_label", "status")  # an input's own label: a column, or a comment line "# status_label: X"
+# Labels that survive every handoff (contracts/validate.py STICKY_STATUSES); an output never drops one an input carries
+STICKY_LABELS = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
+UPGRADING_LABELS = ("observed", "validated-in-scope")  # a --status that would upgrade a sticky input label
+LABEL_PRIORITY = ("synthetic", "asimov", "failed", "preliminary", "user-supplied", "unvalidated")  # status_label
 
 
 def input_labels(comments: list, rows: list) -> set:
+    """Labels an input declares: a `status_label`/`status` column, a comment `# status_label: X`, or a comment
+    header whose first word is SYNTHETIC (`# SYNTHETIC ...`, `# synthetic: ...`, as the hep-detector example CSVs)."""
     labels = set()
     for line in comments:
-        key, sep, value = line.lstrip().lstrip("#").partition(":")
+        text = line.strip().lstrip("#").strip()
+        key, sep, value = text.partition(":")
         if sep and key.strip().lower() in LABEL_KEYS:
             labels.add(value.strip().lower())
+        elif text.split(None, 1)[:1] and text.split(None, 1)[0].rstrip(":,;.").lower() == "synthetic":
+            labels.add("synthetic")
     for key in LABEL_KEYS:
         if rows and key in rows[0]:
             labels.update((r.get(key) or "").strip().lower() for r in rows)
@@ -176,8 +189,8 @@ def read_csv(path: str, required: tuple, what: str, res=None) -> list:
     missing = [c for c in required if c not in rows[0]]
     if missing:
         raise InputError(f"{what}: {path} lacks column(s) {missing}; required {list(required)}")
-    if res is not None and "synthetic" in input_labels([x for x in raw if x.lstrip().startswith("#")], rows):
-        res.synthetic_input(what)
+    if res is not None:
+        res.input_label(what, input_labels([x for x in raw if x.lstrip().startswith("#")], rows))
     return rows
 
 
@@ -294,24 +307,47 @@ def ratio_normalise(values: list, variances: list):
 # ---------------------------------------------------------------- statuses and precision
 
 
+def resolve_label(args) -> None:
+    """The effective label: the sticky labels carried by the inputs (args.carried) with an explicit --status that does
+    not upgrade them; the default (unvalidated) only when nothing else applies. Writers follow args.status."""
+    labels = set(args.carried)
+    if args.status_requested is not None and args.status_requested not in UPGRADING_LABELS or not labels:
+        labels.add(args.status_requested or DEFAULT_LABEL)
+    ranked = [x for x in LABEL_PRIORITY if x in labels] + sorted(x for x in labels if x not in LABEL_PRIORITY)
+    args.status, args.status_labels = ranked[0], ranked
+
+
 class Result:
     def __init__(self, args, mode: str):
         self.args = args
         self.doc = {"tool": TOOL, "mode": mode, "status": None, "status_set": [], "status_detail": {},
-                    "status_label": args.status, "period": args.period, "label": "[General method]",
+                    "status_label": args.status,
+                    "status_labels": list(args.status_labels), "period": args.period, "label": "[General method]",
                     "constants": [], "class_scale": {}, "classes": {}, "iterations": 0, "stopping_check": {},
                     "unconstrained_modes": [], "insufficient_entries": {"min_entries": args.min_entries,
                                                                           "channels": [], "per_class": {}},
                     "written": [], "refusals": [], "warnings": []}
 
-    def synthetic_input(self, what: str) -> None:
-        """An input declares itself synthetic: the default label becomes synthetic (an explicit --status stays)."""
-        if not self.args.status_given:
-            self.args.status = self.doc["status_label"] = "synthetic"
-            self.doc["warnings"].append(f"{what}: the input is labelled synthetic; status_label synthetic")
-        elif self.args.status != "synthetic":
-            self.doc["warnings"].append(f"{what}: the input is labelled synthetic but --status {self.args.status} "
-                                        "was given")
+    def input_label(self, what: str, labels: set) -> None:
+        """Sticky labels of an input survive (finding D5/1): status_label becomes the first of LABEL_PRIORITY among
+        them and an explicit --status, status_labels lists them all, and a --status that would upgrade them (observed,
+        validated-in-scope) is rejected (exit 2). A non-sticky input label (observed, ...) is never adopted."""
+        sticky = {x for x in labels if x in STICKY_LABELS}
+        ignored = sorted(labels - sticky)
+        if ignored:
+            self.doc["warnings"].append(f"{what}: input label(s) {ignored} not adopted (an input never upgrades the "
+                                        "output label)")
+        if not sticky:
+            return
+        new = sorted(sticky - self.args.carried)
+        self.args.carried |= sticky
+        resolve_label(self.args)
+        self.doc["status_label"], self.doc["status_labels"] = self.args.status, list(self.args.status_labels)
+        if new:
+            self.doc["warnings"].append(f"{what}: the input is labelled {new}; status_label {self.args.status}")
+        if self.args.status_requested in UPGRADING_LABELS:
+            raise InputError(f"{what}: the input is labelled {sorted(sticky)}; --status {self.args.status_requested} "
+                             "would upgrade it (a sticky label survives every handoff)")
 
     def mode(self, name: str, constraint: str, cls=None) -> None:
         self.doc["unconstrained_modes"].append({"mode": name, "class": cls, "constraint": constraint})
@@ -764,7 +800,7 @@ def write_payloads(args, res: Result) -> None:
         res.doc["refusals"].append(f"--write-payloads: timing-payload/1 needs positive walk and speed; walk <= 0 for "
                                    f"channels {bad}, speed <= 0 for channels {bad_v}")
         return
-    source = ("SYNTHETIC input, not a detector measurement; " if args.status == "synthetic" else "") + \
+    source = ("SYNTHETIC input, not a detector measurement; " if "synthetic" in args.status_labels else "") + \
         f"{args.source}; {TOOL} reference {args.reference}, period {args.period}, label {args.status}"
     out = Path(args.write_payloads)
     out.mkdir(parents=True, exist_ok=True)
@@ -796,11 +832,12 @@ def write_snapshot(args, res: Result) -> None:
         scale = res.doc["class_scale"].get(e["class"])
         total = e["c"] * (scale["value"] if scale else 1.0)
         rows.append({"cell": dict(fixed, **{args.cell_field: e["channel"]}), "gain_factor": 1.0 / total})
-    kind = "SYNTHETIC test constants (not a detector measurement)" if args.status == "synthetic" else \
+    kind = "SYNTHETIC test constants (not a detector measurement)" if "synthetic" in args.status_labels else \
         "detector gain constants"
     snapshot = {"schema": conditions.SCHEMA, "readout": args.readout, "version": args.snapshot_version,
                 "description": f"{kind} from {TOOL} ({res.doc['mode']}), period {args.period}",
-                "source_of_facts": {"producer": TOOL, "status_label": args.status, "period": args.period,
+                "source_of_facts": {"producer": TOOL, "status_label": args.status,
+                    "status_labels": list(args.status_labels), "period": args.period,
                                     "reference": args.reference, "chain_position": args.chain_position,
                                     "gain_factor": "measured relative response = 1 / (S_class c_k)"
                                     if args.reference == "absolute" else
@@ -918,14 +955,15 @@ def validate_args(args) -> None:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
-    args.status_given = args.status is not None
-    if not args.status_given:
-        args.status = DEFAULT_LABEL
+    args.status_requested, args.carried = args.status, set()
+    if getattr(args, "example", False):
+        args.carried.add("synthetic")  # invented input: never unvalidated or any stronger label
+    resolve_label(args)
     mode = {"scale": "scale-entries" if getattr(args, "entries", None) else "scale-peaks",
             "timing": "timing-single-ended" if getattr(args, "ends", 1) == 1 else "timing-two-ended"}[args.command]
-    if getattr(args, "example", False):
-        args.status = "synthetic"  # invented input: never unvalidated or any stronger label
     try:
+        if args.carried and args.status_requested in UPGRADING_LABELS:
+            raise InputError(f"--example is synthetic; --status {args.status_requested} would upgrade it")
         validate_args(args)
         res = Result(args, mode)
         res.targets = parse_per_class(args.target_precision, "--target-precision")
