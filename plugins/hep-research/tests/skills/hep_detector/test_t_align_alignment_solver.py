@@ -264,12 +264,12 @@ def telescope(seed, n_tracks=800, truth=None, second_reference=False, zero_mean=
 
 
 # ---- runner -----------------------------------------------------------------------------------------------------
-def run(doc, *args, cmd="solve"):
+def run(doc, *args, cmd="solve", status=("--status", "synthetic")):
     base = os.environ.get("TMPDIR") or None
     with tempfile.TemporaryDirectory(dir=base) as tmp_dir:
         path = Path(tmp_dir) / "align.json"
         path.write_text(json.dumps(doc), encoding="utf-8")
-        p = subprocess.run([sys.executable, "-B", str(TOOL), cmd, "--input", str(path), "--status", "synthetic",
+        p = subprocess.run([sys.executable, "-B", str(TOOL), cmd, "--input", str(path), *status,
                             *map(str, args)], capture_output=True, text=True, timeout=600, env=ENV)
     return p.returncode, json.loads(p.stdout) if p.stdout.strip().startswith("{") else {"stdout": p.stdout,
                                                                                          "stderr": p.stderr}
@@ -458,12 +458,23 @@ class ChamberAndTelescope(unittest.TestCase):
             self.assertEqual((w["status"], w["status_label"]), ("written", "synthetic"))
             self.assertIn(w["status"], RUN_STATUSES)
             doc = json.loads(path.read_text(encoding="utf-8"))
-        code, out = run(doc)
+        code, out = run(doc, status=())  # no --status: the input's own synthetic label is reported
         self.assertEqual((code, out["status"], out["flags"]), (0, "converged", []))
+        self.assertEqual(out["status_label"], "synthetic")
         self.assertIn(out["status_label"], ARTIFACT_LABELS)
+        self.assertEqual(out["input_description"], doc["description"])
         for name, value in doc["example_truth"].items():
             el = out["corrections"][name.split(".")[0]]["dx"]
             self.assertLess(abs(el["value"] - value), 4 * el["sigma"], name)
+        # negative controls: an explicit --status wins; an input without a synthetic label stays unvalidated, and
+        # an input claiming a stronger label is not believed
+        self.assertEqual(run(doc, status=("--status", "preliminary"))[1]["status_label"], "preliminary")
+        for label in (None, "observed"):
+            unlabelled = dict(doc)
+            del unlabelled["status_label"]
+            if label:
+                unlabelled["status_label"] = label
+            self.assertEqual(run(unlabelled, status=())[1]["status_label"], "unvalidated", label)
 
     def test_python39_grammar(self):
         ast.parse(TOOL.read_text(encoding="utf-8"), feature_version=(3, 9))

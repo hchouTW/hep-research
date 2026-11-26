@@ -215,9 +215,25 @@ class SplitTrackControls(unittest.TestCase):
             w = json.loads(p.stdout)
             self.assertEqual((w["status"], w["status_label"]), ("written", "synthetic"))
             p = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path)], capture_output=True,
-                               text=True, timeout=300)
+                               text=True, timeout=300)  # no --status: the input's own synthetic label is reported
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            labels = {}
+            for label in (None, "observed"):  # negative controls: no synthetic label in the input
+                doc.pop("status_label", None)
+                if label:
+                    doc["status_label"] = label
+                path.write_text(json.dumps(doc), encoding="utf-8")
+                q = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path)], capture_output=True,
+                                   text=True, timeout=300)
+                labels[label] = json.loads(q.stdout)["status_label"]
+            q = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path), "--status", "preliminary"],
+                               capture_output=True, text=True, timeout=300)
+            labels["--status"] = json.loads(q.stdout)["status_label"]
         out = json.loads(p.stdout)
         self.assertEqual((p.returncode, out["status"], out["verdict"]), (0, "ok", "ok-corrected"))
+        self.assertEqual(out["status_label"], "synthetic")
+        self.assertIn("--example-out", out["input_description"])
+        self.assertEqual(labels, {None: "unvalidated", "observed": "unvalidated", "--status": "preliminary"})
         self.assertIn("factor differs from 1", out["bins"][0]["correction_reasons"])
         self.assertIn(out["status"], RUN_STATUSES)
         self.assertIn(out["status_label"], ARTIFACT_LABELS)
