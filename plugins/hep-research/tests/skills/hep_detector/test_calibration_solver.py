@@ -17,7 +17,12 @@ Negative controls (Tool hooks):
 Failure controls: coupled entries with --max-iterations 1 are not-converged (exit 1, nothing written); channels
 below --min-entries are listed and counted per class; no --floor gives floor-not-estimated; a fitted walk <= 0 is
 refused for timing-payload/1 (exit 1, nothing written); a degenerate design is an unconstrained mode; a missing
-convergence criterion or minimum entries is rejected (exit 2).
+convergence criterion or minimum entries is rejected (exit 2); peaks whose peak_err lies below round-off fail the
+closed-form stopping check (not-converged, nothing written).
+Labels (sticky): a synthetic input (column, `# status_label:` comment or `# SYNTHETIC` header) or --example keeps
+status_label synthetic under any --status, marks snapshot and payloads SYNTHETIC, and an upgrading --status (observed,
+validated-in-scope) is rejected (exit 2, nothing written); an input labelled observed is not adopted. Negative
+controls: an unlabelled input stays unvalidated by default and keeps an explicit --status observed.
 Compatibility: payloads are read by adapters/timing-pid timing_payload.read() and held-out hits corrected by
 time_chain.correct(); the snapshot passes contracts/schemas/condition_snapshot.json and
 core.simulation.conditions.check_snapshot, and conditions.at() returns the injected response.
@@ -585,10 +590,11 @@ class InputLabels(unittest.TestCase):
             for path in (column, comment):
                 code, out = run(["scale", "--peaks", path, *self.BASE])
                 self.assertEqual((code, out["status_label"]), (0, "synthetic"), path.name)
-            # an explicit --status is kept, with a warning
+            # an explicit non-upgrading --status is carried alongside; synthetic stays the label (finding D5/1)
             code, out = run(["scale", "--peaks", column, *self.BASE, "--status", "preliminary"])
-            self.assertEqual(out["status_label"], "preliminary")
-            self.assertTrue(any("labelled synthetic" in w for w in out["warnings"]))
+            self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "synthetic",
+                                                                                  ["synthetic", "preliminary"]))
+            self.assertTrue(any("labelled ['synthetic']" in w for w in out["warnings"]))
             # the written snapshot says synthetic in its description
             snap = Path(d) / "snap.json"
             code, out = run(["scale", "--peaks", comment, *self.BASE, "--write-snapshot", snap, "--readout", "ecal",
@@ -597,6 +603,97 @@ class InputLabels(unittest.TestCase):
             doc = json.loads(snap.read_text(encoding="utf-8"))
             self.assertTrue(doc["description"].startswith("SYNTHETIC"), doc["description"])
             self.assertEqual(doc["source_of_facts"]["status_label"], "synthetic")
+
+
+    def test_synthetic_label_is_sticky(self):
+        """Finding D5/1: a synthetic input keeps synthetic whatever --status says; an upgrading --status is rejected."""
+        header = ["channel", "class", "peak", "peak_err", "entries"]
+        snap_args = ["--readout", "ecal", "--cell-field", "channel", "--iov", "0", "1000"]
+        with tmpdir() as d:
+            plain = write_csv(Path(d) / "plain.csv", header, self.rows())
+            syn = Path(d) / "syn.csv"  # the header form of the shipped hep-detector example CSVs
+            syn.write_text("# SYNTHETIC test peaks, invented numbers\n" + plain.read_text(encoding="utf-8"),
+                           encoding="utf-8")
+            code, out = run(["scale", "--peaks", syn, *self.BASE])
+            self.assertEqual((code, out["status_label"]), (0, "synthetic"))
+            for status in ("observed", "validated-in-scope"):
+                snap = Path(d) / f"snap-{status}.json"
+                code, out = run(["scale", "--peaks", syn, *self.BASE, "--status", status, "--write-snapshot", snap,
+                                 *snap_args])
+                self.assertEqual((code, out["status"], out["status_label"]), (2, "rejected", "synthetic"), status)
+                self.assertIn("would upgrade", out["error"])
+                self.assertFalse(snap.exists(), status)
+            snap = Path(d) / "snap-unvalidated.json"
+            code, out = run(["scale", "--peaks", syn, *self.BASE, "--status", "unvalidated", "--write-snapshot", snap,
+                             *snap_args])
+            self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "synthetic",
+                                                                                  ["synthetic", "unvalidated"]))
+            doc = json.loads(snap.read_text(encoding="utf-8"))
+            self.assertTrue(doc["description"].startswith("SYNTHETIC"), doc["description"])
+            self.assertEqual(doc["source_of_facts"]["status_label"], "synthetic")
+            # negative control: an unlabelled input with an explicit --status observed is not rejected
+            code, out = run(["scale", "--peaks", plain, *self.BASE, "--status", "observed"])
+            self.assertEqual((code, out["status_label"]), (0, "observed"))
+            # --example is synthetic: an upgrading --status is rejected too
+            code, out = run(["scale", "--example", "--reference", "absolute", "--reference-value", "135.0",
+                             "--chain-position", "x", "--period", "P", "--min-entries", "1", "--tolerance", "0.01",
+                             "--offset-threshold", "0.1", "--target-precision", "0.01", "--status", "observed"])
+            self.assertEqual((code, out["status"], out["status_label"]), (2, "rejected", "synthetic"))
+
+    def test_upgraded_input_label_is_not_adopted(self):
+        """Finding D5/2 (M8): an input labelled observed or validated-in-scope never upgrades the output label."""
+        header = ["channel", "class", "peak", "peak_err", "entries", "status_label"]
+        with tmpdir() as d:
+            for label in ("observed", "validated-in-scope"):
+                path = write_csv(Path(d) / f"{label}.csv", header, [r + [label] for r in self.rows()])
+                code, out = run(["scale", "--peaks", path, *self.BASE])
+                self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "unvalidated", ["unvalidated"]))
+                self.assertTrue(any("not adopted" in w for w in out["warnings"]), out["warnings"])
+
+    def test_synthetic_hits_mark_the_payloads(self):
+        """Finding D5/1: timing payloads from synthetic hits say SYNTHETIC even under --status unvalidated."""
+        rng = random.Random(36)
+        with tmpdir() as d:
+            path = write_csv(Path(d) / "hits.csv", SINGLE_HEADER, single_hits(rng, single_truth(rng, counters=2), 200,
+                                                                              0.05))
+            syn = Path(d) / "syn.csv"
+            syn.write_text("# status_label: synthetic\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
+            timing = [a for a in Timing.TIMING if a not in ("--status", "synthetic")]
+            base = ["timing", "--hits", syn, "--ends", "1", "--reference", "absolute", "--source", "test", *timing]
+            out_dir = Path(d) / "payloads"
+            code, out = run(base + ["--write-payloads", out_dir, "--status", "unvalidated"])
+            self.assertEqual((code, out["status_label"]), (0, "synthetic"), out)
+            for e in out["written"]:
+                doc = json.loads(Path(e["path"]).read_text(encoding="utf-8"))
+                self.assertTrue(doc["producer"]["source"].startswith("SYNTHETIC"), doc["producer"])
+            refused = Path(d) / "refused"
+            code, out = run(base + ["--write-payloads", refused, "--status", "observed"])
+            self.assertEqual((code, out["status"], out["status_label"]), (2, "rejected", "synthetic"))
+            self.assertFalse(refused.exists())
+
+
+class PeaksStopping(unittest.TestCase):
+    def test_round_off_fails_the_stopping_check(self):
+        """Finding D5/2 (M11): peaks mode is one closed-form step of relation 2, so its stopping check fails only
+        when the remaining offset (floating-point round-off) exceeds the threshold in units of peak_err: peak_err far
+        below double precision of the peak gives not-converged, exit 1, nothing written. Mutant: peak_err 0.3."""
+        peaks = (133.1, 136.4, 134.8, 135.9, 139.2)
+        base = ["--reference", "absolute", "--reference-value", "135", "--chain-position", "x", "--period", "P",
+                "--min-entries", "1", "--tolerance", "0.01", "--offset-threshold", "0.1", "--target-precision", "0.01",
+                "--floor", "0.001"]
+        header = ["channel", "class", "peak", "peak_err", "entries"]
+        with tmpdir() as d:
+            tiny = write_csv(Path(d) / "tiny.csv", header, [[k, "A", p, 1e-13, 500] for k, p in enumerate(peaks)])
+            snap = Path(d) / "snap.json"
+            code, out = run(["scale", "--peaks", tiny, *base, "--write-snapshot", snap, "--readout", "ecal",
+                             "--cell-field", "channel", "--iov", "0", "10"])
+            self.assertEqual((code, out["status"]), (1, "not-converged"), out)
+            self.assertFalse(out["stopping_check"]["passed"])
+            self.assertFalse(snap.exists())
+            self.assertEqual(out["written"], [])
+            usual = write_csv(Path(d) / "usual.csv", header, [[k, "A", p, 0.3, 500] for k, p in enumerate(peaks)])
+            code, out = run(["scale", "--peaks", usual, *base])
+            self.assertEqual((code, out["status"]), (0, "converged"), out)
 
 
 if __name__ == "__main__":
