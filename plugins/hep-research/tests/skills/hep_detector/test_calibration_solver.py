@@ -539,11 +539,64 @@ class Rejections(unittest.TestCase):
         code, out = run(example + ["--target-precision", "0.01", "--max-iterations", "3"])
         self.assertEqual((code, out["status"]), (2, "rejected"))
 
+    def test_example_refuses_every_writer(self):
+        """--example with --write-snapshot: a JSON rejection (exit 2), no snapshot written (finding D4/1)."""
+        with tmpdir() as d:
+            snap = Path(d) / "snap.json"
+            code, out = run(["scale", "--example", "--reference", "absolute", "--reference-value", "135.0",
+                             "--chain-position", "example", "--period", "P0", "--min-entries", "100",
+                             "--tolerance", "0.01", "--offset-threshold", "0.1", "--target-precision", "0.01",
+                             "--floor", "0.003", "--write-snapshot", snap, "--readout", "ecal",
+                             "--cell-field", "channel", "--iov", "0", "1000"])
+            self.assertEqual((code, out["status"], out["status_label"]), (2, "rejected", "synthetic"))
+            self.assertIn("--write-snapshot", out["error"])
+            self.assertFalse(snap.exists())
+
+
     def test_help_under_isolated_mode(self):
         res = subprocess.run([sys.executable, "-I", str(TOOL), "--help"], capture_output=True, text=True,
                              timeout=TIMEOUT)
         self.assertEqual(res.returncode, 0)
         self.assertIn("timing-payload/1", res.stdout)
+
+
+
+class InputLabels(unittest.TestCase):
+    """An input file that labels itself synthetic makes the default label synthetic (finding D4/2)."""
+
+    BASE = ["--reference", "absolute", "--reference-value", "50", "--chain-position", "x", "--period", "P",
+            "--min-entries", "1", "--tolerance", "0.01", "--offset-threshold", "0.1", "--target-precision", "0.01",
+            "--floor", "0.001"]
+
+    def rows(self):
+        return [[ch, "A", 50.0 * (0.9 + 0.02 * ch), 1e-4 * 50.0, 500] for ch in range(6)]
+
+    def test_column_and_comment_labels(self):
+        header = ["channel", "class", "peak", "peak_err", "entries"]
+        with tmpdir() as d:
+            plain = write_csv(Path(d) / "plain.csv", header, self.rows())
+            column = write_csv(Path(d) / "column.csv", header + ["status_label"],
+                               [r + ["synthetic"] for r in self.rows()])
+            comment = Path(d) / "comment.csv"
+            comment.write_text("# status_label: synthetic\n" + plain.read_text(encoding="utf-8"), encoding="utf-8")
+            # negative control: an unlabelled input keeps the default label unvalidated
+            code, out = run(["scale", "--peaks", plain, *self.BASE])
+            self.assertEqual((code, out["status_label"]), (0, "unvalidated"))
+            for path in (column, comment):
+                code, out = run(["scale", "--peaks", path, *self.BASE])
+                self.assertEqual((code, out["status_label"]), (0, "synthetic"), path.name)
+            # an explicit --status is kept, with a warning
+            code, out = run(["scale", "--peaks", column, *self.BASE, "--status", "preliminary"])
+            self.assertEqual(out["status_label"], "preliminary")
+            self.assertTrue(any("labelled synthetic" in w for w in out["warnings"]))
+            # the written snapshot says synthetic in its description
+            snap = Path(d) / "snap.json"
+            code, out = run(["scale", "--peaks", comment, *self.BASE, "--write-snapshot", snap, "--readout", "ecal",
+                             "--cell-field", "channel", "--iov", "0", "1000"])
+            self.assertEqual(code, 0, out)
+            doc = json.loads(snap.read_text(encoding="utf-8"))
+            self.assertTrue(doc["description"].startswith("SYNTHETIC"), doc["description"])
+            self.assertEqual(doc["source_of_facts"]["status_label"], "synthetic")
 
 
 if __name__ == "__main__":
