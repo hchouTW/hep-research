@@ -809,6 +809,46 @@ class ExportAndCli(unittest.TestCase):
         code, res = run("reconstruct", chp, "--config", self.dir / "cfg_feta3.json", "--status", "observed")
         self.assertEqual((code, res["status_label"]), (0, "observed"))  # control: the observed table is not sticky
 
+    def test_declared_labels_are_tokenised_and_all_are_written(self):
+        # lead addendum: list or worded labels split into tokens (comma, space, any case); unknown token -> exit 2
+        ch, cfg = self.templates()
+        plain_cfg = json.loads(cfg.read_text())
+        plain_cfg.pop("status")
+        cfgp = self.put("cfg_plain.json", plain_cfg)
+        plain_ch = json.loads(ch.read_text())
+        for i, label in enumerate(("synthetic, preliminary", "Synthetic Preliminary", ["SYNTHETIC", "preliminary"])):
+            out = self.dir / f"h{i}.json"
+            code, res = run("reconstruct", self.put(f"c{i}.json", dict(plain_ch, status=label)), "--config", cfgp,
+                            "--out", out)
+            self.assertEqual((code, res["status_label"]), (0, "synthetic"), label)
+            written = json.loads(out.read_text())
+            self.assertEqual((written["status_labels"], written["not_observed"]),
+                             (["synthetic", "preliminary", "unvalidated"], True), label)
+        for i, label in enumerate(("Synthetic toy", "synthetic,, bogus", ["synthetic", 3])):
+            out = self.dir / f"bad{i}.json"
+            code, res = run("reconstruct", self.put(f"b{i}.json", dict(plain_ch, status_label=label)), "--config", cfgp,
+                            "--out", out)
+            self.assertEqual((code, res["status"]), (2, "rejected"), label)
+            self.assertFalse(out.exists())
+        # a run status on a product (status ok) is not a label and is not refused; control for the rejection above
+        code, res = run("reconstruct", self.put("c_ok.json", dict(plain_ch, status="ok")), "--config", cfgp)
+        self.assertEqual((code, res["status_label"], res["not_observed"]), (0, "unvalidated", False))
+        code, res = run("reconstruct", self.put("c_okl.json", dict(plain_ch, status_label="ok")), "--config", cfgp)
+        self.assertEqual((code, res["status"]), (2, "rejected"))  # status_label takes artifact labels only
+
+    def test_asimov_is_carried_and_marked_not_observed(self):
+        b = dict(sample(20000, 0.6, 3, "wide-1"), status_label="Asimov")
+        code, res = run("build-feta", self.put("b.json", b), "--spec", self.put("bs.json", BUILD_SPEC),
+                        "--out", self.dir / "f.json", "--status", "preliminary")
+        self.assertEqual((code, res["status_label"], res["not_observed"]), (0, "asimov", True), res)
+        table = json.loads((self.dir / "f.json").read_text())
+        self.assertEqual((table["status_labels"], table["not_observed"]), (["asimov", "preliminary"], True))
+        code, res = run("build-feta", self.dir / "b.json", "--spec", self.dir / "bs.json", "--status", "observed")
+        self.assertEqual((code, res["status"], res["status_label"]), (2, "rejected", "asimov"))
+        b["status_label"] = "preliminary"  # control: sticky but observed data, not marked
+        code, res = run("build-feta", self.put("b2.json", b), "--spec", self.dir / "bs.json")
+        self.assertEqual((code, res["status_labels"], res["not_observed"]), (0, ["preliminary", "unvalidated"], False))
+
     def test_missing_inputs_are_rejected(self):
         m = "/nonexistent/silicon-hits-test/in.json"
         for args in (["reconstruct", m, "--config", m], ["build-feta", m, "--spec", m],
