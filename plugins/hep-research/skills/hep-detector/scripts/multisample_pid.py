@@ -44,7 +44,7 @@ Subcommands:
   simplification) under every column. Contents are summed --weight-column weights (sWeights allowed) or counts;
   reported per layer and species: entries per bin, n_eff = (sum w)^2 / sum w^2, empty bins (which likelihood floors)
   and bins under --min-entries (default 10; thin tails). Status failed (exit 1, no file written): a value outside the
-  edges (they must cover the high-amplitude tail), a negative summed bin, or a species sum <= 0.
+  edges in any track, held out or not (they must cover the high-amplitude tail), a negative summed bin, or a species sum <= 0.
   --independence-check --holdout-fraction f --seed S builds from the tracks not held out and compares, on the
   held-out ones at signal efficiency --efficiency (default 0.9), the measured n-layer mis-identification with the one
   predicted from the single-layer distributions (each layer column shuffled within a species; arXiv:physics/0402131
@@ -665,6 +665,14 @@ def run_build_pdfs(args, warnings, defaults):
             if below or above:
                 failures.append(f"layer {c} {species}: {below} values below the first edge, {above} at or above the last "
                                 "(the edges must cover the full range, including the high-amplitude tail)")
+            if holdout is not None:  # the coverage check runs on every control track, held out or not
+                hvals = [x[j] for x, _ in holdout[species]]
+                _, _, hbelow, habove = _histogram(hvals, [1.0] * len(hvals), edges[c])
+                report[c][species]["out_of_edges_holdout"] = {"below": hbelow, "above": habove}
+                if hbelow or habove:
+                    failures.append(f"layer {c} {species} (held out): {hbelow} values below the first edge, {habove} "
+                                    "at or above the last (the edges must cover the full range, including the "
+                                    "high-amplitude tail)")
             if negative:
                 failures.append(f"layer {c} {species}: negative summed weight in bin(s) {negative}")
             elif sw <= 0:
@@ -703,8 +711,8 @@ def run_build_pdfs(args, warnings, defaults):
         block, tally = independence_check({s: [x for x, _ in got] for s, got in holdout.items()}, layers,
                                           [densities[c] for c in layers], args.efficiency, args.verdict_cl,
                                           random.Random(f"build-pdfs shuffle {args.seed}"))
-        if tally["outside"]:  # cannot happen: the coverage check ran on every track
-            raise InputError("a held-out value fell outside the PDF edges")
+        if tally["outside"]:
+            raise RunFailed(f"{tally['outside']} held-out values fell outside the PDF edges", result)
         result["independence_check"] = block
         result["pdfs_built_from"] = "the tracks not held out (the held-out tracks only check)"
         if block["verdict"] == "inconsistent":
