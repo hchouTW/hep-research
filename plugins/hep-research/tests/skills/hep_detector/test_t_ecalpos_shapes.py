@@ -334,10 +334,39 @@ class StickyLabels(Base):
         self.assertEqual(out["status"], "rejected")
 
     def test_observed_input_label_is_not_adopted(self):
-        for status in ("observed", "validated-in-scope", "ok"):
+        for status in ("observed", "validated-in-scope", "Observed"):
             with self.subTest(status=status):
                 out = self.shapes_labels(status)
                 self.assertEqual((out["status_label"], out["status_labels"]), ("unvalidated", ["unvalidated"]))
+                self.assertFalse(out["not_observed"])
+
+    def test_declared_labels_are_split_into_tokens(self):
+        for status, want in (("synthetic, unvalidated", ["synthetic", "unvalidated"]), ("Synthetic", ["synthetic"]),
+                             ("SYNTHETIC preliminary", ["synthetic", "preliminary"]),
+                             (["Asimov", "unvalidated, user-supplied"], ["asimov", "unvalidated", "user-supplied"])):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status)
+                self.assertEqual(set(out["status_labels"]), set(want))
+                self.assertEqual(out["status_label"], want[0])
+        out = self.shapes_labels("synthetic, unvalidated", "--status", "observed", code=2)   # still an upgrade
+        self.assertEqual(out["status"], "rejected")
+
+    def test_unknown_label_token_is_rejected_not_dropped(self):
+        for status in ("Synthetic toy", "ok", "synthetic, simulated", ["synthetic", 3], 7):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status, code=2)
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+
+    def test_asimov_is_carried_and_marked_not_observed_like_synthetic(self):
+        for status in ("asimov", "synthetic"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status, "--status", "unvalidated")
+                self.assertEqual(out["status_label"], status)
+                self.assertEqual(out["status_labels"], [status, "unvalidated"])
+                self.assertTrue(out["not_observed"])
+                out = self.shapes_labels(status, "--status", "observed", code=2)
+                self.assertEqual(out["status_label"], status)
+        self.assertFalse(self.shapes_labels(None)["not_observed"])        # negative control: unlabelled input
 
     def test_unlabelled_input_accepts_an_upgrading_status(self):
         # negative control of the refusal: without a sticky input label, --status observed is used as given
@@ -375,6 +404,7 @@ class StickyLabels(Base):
         self.assertEqual(rc, 0, err)
         written = json.loads(tpath.read_text(encoding="utf-8"))
         self.assertEqual((written["status"], written["status_labels"]), ("synthetic", ["synthetic", "unvalidated"]))
+        self.assertTrue(written["not_observed"])
         self.assertEqual(out["status_label"], "synthetic")
         tpath.unlink()
         rc, out, err = run(args + ["--status", "observed"])
@@ -383,7 +413,20 @@ class StickyLabels(Base):
         spath = self.write("s.json", self.scan_doc(None))
         rc, out, err = run(args + ["--status", "observed"])                     # negative control: unlabelled scan
         self.assertEqual(rc, 0, err)
-        self.assertEqual(json.loads(tpath.read_text(encoding="utf-8"))["status"], "observed")
+        written = json.loads(tpath.read_text(encoding="utf-8"))
+        self.assertEqual((written["status"], written["status_labels"], written["not_observed"]), ("observed", ["observed"], False))
+        tpath.unlink()
+        spath = self.write("s.json", self.scan_doc(["asimov", "Preliminary, unvalidated"]))
+        rc, out, err = run(args)                                                # all carried labels reach the file written
+        self.assertEqual(rc, 0, err)
+        written = json.loads(tpath.read_text(encoding="utf-8"))
+        self.assertEqual((written["status"], written["status_labels"], written["not_observed"]),
+                         ("asimov", ["asimov", "preliminary", "unvalidated"], True))
+        tpath.unlink()
+        spath = self.write("s.json", self.scan_doc("synthetic toy"))
+        rc, out, err = run(args)                                                # unknown token: rejected, nothing written
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        self.assertFalse(tpath.exists())
 
 
 class Refusals(Base):
