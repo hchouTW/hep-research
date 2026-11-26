@@ -499,6 +499,16 @@ class ChamberAndTelescope(unittest.TestCase):
             self.assertEqual((code, out["status"]), (2, "rejected"), declared)
             self.assertIn("error", out)
             self.assertFalse(out_path.exists())
+        # "status" may hold a core run status of the run that wrote the input: ignored, except failed (a label too)
+        for declared in ("ok", "written", ["converged"]):
+            code, out = run(dict(bare, status=declared), status=())
+            self.assertEqual((code, out["status_labels"], out["not_observed"]), (0, ["unvalidated"], False), declared)
+        code, out = run(dict(bare, status="Failed"), status=())
+        self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "failed", ["failed"]))
+        for key, declared in (("status", "bogus"), ("status_label", "ok"), ("status_labels", ["written"])):
+            code, out = run(dict(bare, **{key: declared}), "--out", out_path, status=())
+            self.assertEqual((code, out["status"]), (2, "rejected"), (key, declared))
+            self.assertFalse(out_path.exists())
         # an upgrading --status (also abbreviated) on a synthetic input is rejected and nothing is written
         out_path.unlink(missing_ok=True)
         for flag, label in (("--status", "observed"), ("--status", "validated-in-scope"), ("--stat", "observed")):

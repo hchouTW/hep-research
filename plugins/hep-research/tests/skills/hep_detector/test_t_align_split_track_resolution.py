@@ -248,6 +248,18 @@ class SplitTrackControls(unittest.TestCase):
                 self.assertEqual((code, bad["status"]), (2, "rejected"), declared)
                 self.assertIn("error", bad)
                 self.assertFalse(out_path.exists())
+            # "status" may hold a core run status: ignored, except failed (also a label); unknown tokens rejected
+            for declared in ("ok", "written", ["incomplete"]):
+                code, got = solve(dict(bare, status=declared))
+                self.assertEqual((code, got["status_labels"], got["not_observed"]), (0, ["unvalidated"], False),
+                                 declared)
+            code, got = solve(dict(bare, status="Failed"))
+            self.assertEqual((code, got["status_label"], got["status_labels"]), (0, "failed", ["failed"]))
+            out_path.unlink()
+            for key, declared in (("status", "bogus"), ("status_label", "ok"), ("status_labels", ["written"])):
+                code, bad = solve(dict(bare, **{key: declared}))
+                self.assertEqual((code, bad["status"]), (2, "rejected"), (key, declared))
+                self.assertFalse(out_path.exists())
             for status in (("--status", "observed"), ("--status", "validated-in-scope"), ("--stat", "observed")):
                 code, up = solve(doc, *status)  # an upgrading --status (also abbreviated) is rejected
                 self.assertEqual((code, up["status"], up["status_label"]), (2, "rejected", "synthetic"), status)
