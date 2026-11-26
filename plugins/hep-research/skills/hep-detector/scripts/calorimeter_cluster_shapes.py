@@ -62,7 +62,10 @@ configuration, scan, S-curve table, random-trigger files) is carried into the ou
 --status adds a label and never removes one. A non-sticky input label (observed, validated-in-scope, ...) is never adopted.
 An upgrading --status (observed, validated-in-scope) on an input with a sticky label is refused (exit 2, nothing written).
 Without --status and without carried labels the label is unvalidated. status_label is the leading label in the order
-failed, synthetic, asimov, user-supplied, preliminary, unvalidated, then the given one.
+failed, synthetic, asimov, user-supplied, preliminary, unvalidated, then the given one. A declared label may be a list or
+a string of several labels (split at commas and spaces, case-insensitive); a token that is not a known artifact label is
+refused (exit 2). synthetic and asimov are not observed (contracts/validate.py NOT_OBSERVED_STATUSES): "not_observed" is
+true in the output and in the table written when either is carried.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
 (status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
@@ -90,6 +93,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -112,13 +116,30 @@ LEAD_ORDER = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "
 _CARRIED = []  # (input, sticky label) pairs met by this run; reset in main()
 
 
+NOT_OBSERVED = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES
+
+
+def label_tokens(value, where):
+    """The labels of a declared status: a string or a list of strings, each split at commas and spaces, case-insensitive.
+    Every token must be a known artifact label (STATUSES); an unknown token is invalid input, never dropped."""
+    items = [value] if isinstance(value, str) else value if isinstance(value, list) else None
+    if items is None or not all(isinstance(x, str) for x in items):
+        raise InputError(f"{where}: a status label must be a string or a list of strings")
+    tokens = [tok.lower() for x in items for tok in re.split(r"[,\s]+", x) if tok]
+    unknown = [tok for tok in tokens if tok not in STATUSES]
+    if unknown:
+        raise InputError(f"{where}: unknown status label(s) {unknown}; known: {list(STATUSES)}")
+    return tokens
+
+
 def carry_labels(doc, what):
-    """Record the sticky labels of an input document (its status, status_label or status_labels: a string or a list)."""
+    """Record the sticky labels of an input document (its status, status_label or status_labels)."""
     if not isinstance(doc, dict):
         return
     for key in ("status", "status_label", "status_labels"):
-        value = doc.get(key)
-        for label in ([value] if isinstance(value, str) else value if isinstance(value, list) else []):
+        if key not in doc or doc[key] is None:
+            continue
+        for label in label_tokens(doc[key], f"{what}.{key}"):
             if label in STICKY and (what, label) not in _CARRIED:
                 _CARRIED.append((what, label))
 
@@ -142,6 +163,7 @@ def labelled(out, given):
     label, labels = output_labels(given)
     result = dict(out)
     result["status_label"], result["status_labels"] = label, labels
+    result["not_observed"] = any(x in NOT_OBSERVED for x in labels)
     return result
 
 
@@ -619,7 +641,8 @@ def cmd_derive(a):
                                       "reason": f"bins with fewer than {a.min_events_per_bin} events: no table written",
                                       "groups": short}, a.status)
     label, labels = output_labels(a.status)  # before anything is written
-    table = {"format": SCURVE_FORMAT, "status": label, "status_labels": labels, "sample_id": scan["sample_id"], "coordinate": scan["coordinate"],
+    table = {"format": SCURVE_FORMAT, "status": label, "status_labels": labels,
+             "not_observed": any(x in NOT_OBSERVED for x in labels), "sample_id": scan["sample_id"], "coordinate": scan["coordinate"],
              "cell_size_mm": scan["size"], "cell_origin_mm": scan["origin"], "bins": a.bins,
              "binned_in": "measured in-cell position of the linear centroid", "correction": "impact minus linear centroid, mm",
              "domain": "each entry applies inside its energy_range and angle_range_deg only", "entries": entries}
@@ -818,7 +841,7 @@ def cmd_example(a):
            "grid": {"0": {"nx": 11, "ny": 11}}, "clusters": [{"id": "example-1", "cells": cells}]}
     if a.out:
         Path(a.out).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
-    return 0, {"status": "written" if a.out else "ok", "status_label": "synthetic", "status_labels": ["synthetic"], "subcommand": "example",
+    return 0, {"status": "written" if a.out else "ok", "status_label": "synthetic", "status_labels": ["synthetic"], "not_observed": True, "subcommand": "example",
                "out": a.out, "document": doc}
 
 
