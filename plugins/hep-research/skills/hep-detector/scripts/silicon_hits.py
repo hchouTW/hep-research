@@ -51,8 +51,9 @@ Subcommands:
 Check statuses (closure, lorentz-check, pull-check): passed, failed, inconclusive, rescaled; the worst wins
 (failed, inconclusive, rescaled, passed). The run status and exit code follow core/status.py: passed and rescaled 0,
 failed 1, inconclusive 'incomplete' 3; bad input 'rejected' 2. Every output carries status_label (--status, default
-unvalidated; always synthetic for example): no qualifying channel-level benchmark exists, so results are
-unvalidated, or synthetic in tests.
+unvalidated, or synthetic when --status is not given and an input's status or status_label is synthetic; always
+synthetic for example): no qualifying channel-level benchmark exists, so results are unvalidated, or synthetic in
+tests.
 Charge from many layers: multisample_pid.py. Run:
   python3 <plugin root>/skills/hep-detector/scripts/silicon_hits.py reconstruct channels.json --config config.json
 Standard library only.
@@ -642,7 +643,10 @@ def angles_of(entry, what):
 
 def charge_correction(cfg, layout, eta, q_path, ctx, status, reasons):
     tables = [t for t in cfg["charge_tables"] if t["layout"] == layout]
-    if not tables or q_path is None:
+    if not tables:
+        return None
+    if q_path is None:
+        reasons.append("charge table: not applied, the view angle is unknown (no path-length corrected charge)")
         return None
     t, why = choose_table(tables, layout, dict(ctx, charge_e=q_path))
     if t is None or eta is None or not (t["edges"][0] <= eta <= t["edges"][-1]):
@@ -754,6 +758,8 @@ def reconstruct(doc, cfg, warnings):
                         else None
                     if q_path is None:
                         reasons.append("path-length correction needs both view angles")
+                    if any(t["layout"] == S["layout"] for t in cfg["charge_tables"]):
+                        reasons.append("charge table: not applied to a pixel cluster (no eta)")
                     sat = [k for k in comp if sat_e is not None and keep[k] >= sat_e]
                     pctx = dict(ctx, charge_e=q_path, angles=angles)
                     pos, unc_all, est, proj = [None, None], [None, None], [None, None], {}
@@ -1249,9 +1255,9 @@ def export_acts(doc, out_path, ambiguous, drop_1d):
     out = Path(out_path)
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_name(out.name + ".partial")
-        tmp.write_bytes(b"".join(parts))
-        os.replace(tmp, out)
+        partial_path = out.with_name(out.name + ".partial")
+        partial_path.write_bytes(b"".join(parts))
+        os.replace(partial_path, out)
     except OSError as exc:
         raise InputError(f"--out: cannot write {out_path}: {exc.strerror or exc}") from None
     return {"out": str(out), "format": "T07HITS1", "role": T07_ROLE.decode(), "events": len(events),
@@ -1329,6 +1335,13 @@ def main(argv=None):
     warnings = []
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     head = {"status_label": label, "label": LABEL, "inputs": inputs, "defaults_used": defaults}
+
+    def adopt_synthetic_label(*docs):
+        """An input labelled synthetic (its status or status_label) makes the output synthetic when --status is left
+        at its default; an explicit --status wins, and no other input label is adopted."""
+        if "--status" not in given and any(
+                isinstance(d, dict) and "synthetic" in (d.get("status"), d.get("status_label")) for d in docs):
+            head["status_label"] = "synthetic"
     try:
         if args.command in ("reconstruct", "example"):
             if example:
@@ -1341,6 +1354,7 @@ def main(argv=None):
             else:
                 doc, _ = load_json(args.channels, "channels")
                 raw, csha = load_json(args.config, "config")
+                adopt_synthetic_label(doc, raw)
                 base = Path(args.config).resolve().parent
             cfg = read_config(raw, base)
             events, counts = reconstruct(doc, cfg, warnings)
@@ -1352,21 +1366,25 @@ def main(argv=None):
         elif args.command == "build-feta":
             doc, sha = load_json(args.sample, "sample")
             spec, _ = load_json(args.spec, "spec")
+            adopt_synthetic_label(doc, spec)
             res, warnings = build_feta(doc, sha, spec)
             out = {"status": "ok", **head, **res, "warnings": warnings}
             if args.out:
-                write_json(args.out, {"format": res["format"], "status_label": args.status, "tables": res["tables"]})
+                write_json(args.out, {"format": res["format"], "status_label": head["status_label"], "tables": res["tables"]})
         else:
             if args.command == "export-acts":
                 doc, _ = load_json(args.hits, "hits")
+                adopt_synthetic_label(doc)
                 res = export_acts(doc, args.out, args.ambiguous, args.drop_1d)
                 out = {"status": "written", **head, **res, "warnings": warnings}
             else:
                 doc, sha = load_json(getattr(args, "sample", None) or getattr(args, "scan", None)
                                      or args.residuals, "input")
                 spec, _ = load_json(args.spec, "spec")
+                adopt_synthetic_label(doc, spec)
                 if args.command == "closure":
                     feta, _ = load_json(args.feta, "feta")
+                    adopt_synthetic_label(feta)
                     res = closure(doc, sha, feta, spec)
                 elif args.command == "lorentz-check":
                     res = lorentz_check(doc, spec)
@@ -1380,16 +1398,16 @@ def main(argv=None):
     try:
         text = json.dumps(out, indent=1, allow_nan=False)
     except ValueError:
-        out = {"status": "rejected", "status_label": label, "error": "a result is not finite"}
+        out = {"status": "rejected", "status_label": head["status_label"], "error": "a result is not finite"}
         text = json.dumps(out, indent=1)
     print(text)
     return exit_code(out["status"])
 
 
-def write_json(path, obj):
+def write_json(path, record):
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(json.dumps(obj, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+        Path(path).write_text(json.dumps(record, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     except OSError as exc:
         raise InputError(f"--out: cannot write {path}: {exc.strerror or exc}") from None
     except ValueError:
