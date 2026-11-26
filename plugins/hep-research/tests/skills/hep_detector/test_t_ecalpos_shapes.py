@@ -352,10 +352,29 @@ class StickyLabels(Base):
         self.assertEqual(out["status"], "rejected")
 
     def test_unknown_label_token_is_rejected_not_dropped(self):
-        for status in ("Synthetic toy", "ok", "synthetic, simulated", ["synthetic", 3], 7):
+        for status in ("Synthetic toy", "bogus", "synthetic, simulated", ["synthetic", 3], 7):
             with self.subTest(status=status):
                 out = self.shapes_labels(status, code=2)
                 self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+        d = self.labelled_doc(None)
+        d["status_label"] = "ok"                     # status_label holds labels only: a run status there is refused
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), "--seed-threshold", "4", "--w0", "4",
+                            "--log-norm", "cluster"])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+
+    def test_run_status_in_status_is_skipped_not_a_label(self):
+        # F04 convention: an input's status may be the run status of the tool that wrote it (tool chaining)
+        for status in ("ok", "written", "converged", "Passed"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status)
+                self.assertEqual((out["status_label"], out["status_labels"]), ("unvalidated", ["unvalidated"]))
+                out = self.shapes_labels(status, "--status", "observed")            # nothing sticky carried
+                self.assertEqual(out["status_label"], "observed")
+        out = self.shapes_labels("failed")                                         # failed is a run status and a label
+        self.assertEqual(out["status_labels"], ["failed"])
+        self.shapes_labels("failed", "--status", "observed", code=2)
+        out = self.shapes_labels("written, synthetic")
+        self.assertEqual(out["status_labels"], ["synthetic"])
 
     def test_asimov_is_carried_and_marked_not_observed_like_synthetic(self):
         for status in ("asimov", "synthetic"):
