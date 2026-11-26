@@ -230,21 +230,34 @@ class SplitTrackControls(unittest.TestCase):
             code, kept = solve(doc, "--status", "unvalidated")
             self.assertEqual((code, kept["status_label"], kept["status_labels"]),
                              (0, "synthetic", ["synthetic", "unvalidated"]))
-            self.assertEqual(json.loads(out_path.read_text(encoding="utf-8"))["status_label"], "synthetic")
+            written = json.loads(out_path.read_text(encoding="utf-8"))  # the file carries every label, not one
+            self.assertEqual((written["status_label"], written["status_labels"], written["not_observed"]),
+                             ("synthetic", ["synthetic", "unvalidated"], True))
             self.assertEqual(solve(doc, "--status", "preliminary")[1]["status_label"], "synthetic")
+            bare = {k: v for k, v in doc.items() if k not in ("status_label", "status_labels")}
+            # several tokens, capitalised or as a list, are split; asimov is carried like synthetic
+            for declared, want in (("Synthetic, unvalidated", ["synthetic", "unvalidated"]),
+                                   (["SYNTHETIC unvalidated"], ["synthetic", "unvalidated"]), ("Asimov", ["asimov"])):
+                code, got = solve(dict(bare, status_label=declared))
+                self.assertEqual((code, got["status_labels"], got["not_observed"]), (0, want, True), declared)
+            code, up = solve(dict(bare, status_label="asimov"), "--status", "observed")
+            self.assertEqual((code, up["status"], up["status_label"]), (2, "rejected", "asimov"))
             out_path.unlink()
+            for declared in ("Synthetic toy", ["synthetic", 3], {"label": "synthetic"}):  # unknown or not a string
+                code, bad = solve(dict(bare, status_label=declared))
+                self.assertEqual((code, bad["status"]), (2, "rejected"), declared)
+                self.assertIn("error", bad)
+                self.assertFalse(out_path.exists())
             for status in (("--status", "observed"), ("--status", "validated-in-scope"), ("--stat", "observed")):
                 code, up = solve(doc, *status)  # an upgrading --status (also abbreviated) is rejected
                 self.assertEqual((code, up["status"], up["status_label"]), (2, "rejected", "synthetic"), status)
                 self.assertIn("error", up)
                 self.assertFalse(out_path.exists())
-            listed = dict(doc, status=["synthetic"])
-            del listed["status_label"]
+            listed = dict(bare, status=["synthetic"])
             self.assertEqual(solve(listed)[1]["status_label"], "synthetic")
             labels = {}
             for label in (None, "observed", "validated-in-scope"):  # negative controls: never adopted
-                unlabelled = dict(doc)
-                del unlabelled["status_label"]
+                unlabelled = dict(bare)
                 if label:
                     unlabelled["status_label"] = label
                 labels[label] = solve(unlabelled)[1]["status_label"]
@@ -254,7 +267,8 @@ class SplitTrackControls(unittest.TestCase):
         self.assertEqual(out["status_label"], "synthetic")
         self.assertIn("--example-out", out["input_description"])
         self.assertEqual(labels, {None: "unvalidated", "observed": "unvalidated", "validated-in-scope": "unvalidated"})
-        self.assertEqual((code, given["status_label"], given["status_labels"]), (0, "observed", ["observed"]))
+        self.assertEqual((code, given["status_label"], given["status_labels"], given["not_observed"]),
+                         (0, "observed", ["observed"], False))
         self.assertIn("factor differs from 1", out["bins"][0]["correction_reasons"])
         self.assertIn(out["status"], RUN_STATUSES)
         self.assertIn(out["status_label"], ARTIFACT_LABELS)
