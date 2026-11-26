@@ -184,9 +184,9 @@ def core_width(xs, k):
             return None
         m = sum(win) / len(win)
         v = sum((x - m) ** 2 for x in win) / (len(win) - 1)
-        new = math.sqrt(v / corr)
-        done = abs(new - sig) < 1e-10 * sig and abs(m - mu) < 1e-10 * sig
-        mu, sig = m, new
+        width_next = math.sqrt(v / corr)
+        done = abs(width_next - sig) < 1e-10 * sig and abs(m - mu) < 1e-10 * sig
+        mu, sig = m, width_next
         if done:
             break
     return mu, sig, len(win), sig * core_rel_error(k) / math.sqrt(len(win))
@@ -263,17 +263,17 @@ def split_stats(smp, cfg):
 
 def analyse_bin(b, cfg):
     label = b.get("label")
-    data = parse_sample(b.get("data"), f"bin {label!r} data", False)
+    data_sample = parse_sample(b.get("data"), f"bin {label!r} data", False)
     sim = parse_sample(b["sim"], f"bin {label!r} sim", True) if b.get("sim") is not None else None
     k = cfg["core_range_sigma"]
     st = None
-    if data["n"] < cfg["min_data_pairs"] or (sim is not None and sim["n"] < cfg["min_sim_pairs"]):
+    if data_sample["n"] < cfg["min_data_pairs"] or (sim is not None and sim["n"] < cfg["min_sim_pairs"]):
         st = "insufficient-pairs"
-        if data["n"] < 10 or (sim is not None and sim["n"] < 10):
-            return {"label": label, "verdict": st, "n_data_pairs": data["n"],
+        if data_sample["n"] < 10 or (sim is not None and sim["n"] < 10):
+            return {"label": label, "verdict": st, "n_data_pairs": data_sample["n"],
                     "n_sim_pairs": sim["n"] if sim is not None else None, "resolution": None,
                     "note": "diagnostics only: not a resolution (too few pairs for any width)"}
-    rep = {"label": label, "data": split_stats(data, cfg)}
+    rep = {"label": label, "data": split_stats(data_sample, cfg)}
     if sim is not None:
         s = split_stats(sim, cfg)
         r1 = [v - t for v, t in zip(sim["v1"], sim["true"])]
@@ -311,7 +311,7 @@ def analyse_bin(b, cfg):
         st = "correlated-halves"
     if st is None and sim is None:
         st = "unequal-halves-untested"
-    if st is None and sim["halves"] != data["halves"]:
+    if st is None and sim["halves"] != data_sample["halves"]:
         st = "unequal-halves"
     if st is None and (rel_diff(d["sigma_split"], rep["sim"]["sigma_split"]) > cfg["tol_split"]
                        or rel_diff(d["fit_error_ratio"], rep["sim"]["fit_error_ratio"]) > cfg["tol_ratio"]):
@@ -321,7 +321,7 @@ def analyse_bin(b, cfg):
     if st is None and d["tails_ratio"] > cfg["tails_ratio"]:
         st = "tails-dominate"
     if st is None:
-        unequal_attr = data["halves"]["1"] != data["halves"]["2"]
+        unequal_attr = data_sample["halves"]["1"] != data_sample["halves"]["2"]
         unequal_width = rel_diff(rep["sim"]["half_width_1"], rep["sim"]["half_width_2"]) > cfg["declared_fraction"]
         factor_off = abs(rep["factor"]["value"] - 1) > FACTOR_NSIGMA * rep["factor"]["error"]
         rep["correction_reasons"] = [r for r, on in (("half attributes differ", unequal_attr),

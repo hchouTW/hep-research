@@ -256,11 +256,11 @@ def reduce_groups(np, inp):
                 continue
             Glg = L.T @ (w[:, None] * G)
             beta = L.T @ (w * r)
-            Ginv_Glg = np.linalg.solve(Gam, Glg)
-            Ginv_beta = np.linalg.solve(Gam, beta)
-            Cgg = Cgg - Glg.T @ Ginv_Glg
-            bg = bg - Glg.T @ Ginv_beta
-            chi2_g -= float(beta @ Ginv_beta)
+            gam_inv_glg = np.linalg.solve(Gam, Glg)
+            gam_inv_beta = np.linalg.solve(Gam, beta)
+            Cgg = Cgg - Glg.T @ gam_inv_glg
+            bg = bg - Glg.T @ gam_inv_beta
+            chi2_g -= float(beta @ gam_inv_beta)
         chi2 += chi2_g
         if nt:
             idx = np.array(touched)
