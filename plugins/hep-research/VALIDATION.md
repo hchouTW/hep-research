@@ -10675,3 +10675,7 @@ iteration-2 results above, not redone) with the D9 windows unchanged (BIG: δ [0
   the first BIG-Vc0 campaign (J and its probes) runs at the commit before the renumbering, under the label 0.4.0 with
   this reader, as dispatch 1 ran D1 at 0.3.0; its kept runs are read again at 0.5.0 (`REUSABLE_RUN_VERSIONS`) before
   the fit uses them, and every later campaign runs at 0.5.0.
+- *Names only (2026-11-26, after the naming check, before any dispatch-2 run is read):* in the driver
+  `VC0_VARIANTS` is now `BOUND_VARIANTS`, the subcommand `vc0-start` is `variant-start` (`configs --variant-start`)
+  and `kkt --sigma-m2lnl` is `kkt --noise-sigma`; F1C-R10 is unchanged. The frozen run worktree crflux-f1c-run6
+  (1209877f9) runs only `tools/crflux_job.py`, which this change does not touch.

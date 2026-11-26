@@ -3075,7 +3075,7 @@ class F1CBoundVariant(unittest.TestCase):
             src, out = Path(scratch) / "it.json", Path(scratch) / "start.json"
             src.write_text(json.dumps(rec), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
-                c.main(["vc0-start", "--from", str(src), "--iteration", "2", "--out", str(out)])
+                c.main(["variant-start", "--from", str(src), "--iteration", "2", "--out", str(out)])
             doc = json.loads(out.read_text(encoding="utf-8"))
         self.assertEqual(doc["family"], "BIG-Vc0")
         self.assertEqual(doc["point"]["V_c_kms"], 0.0)
@@ -3133,11 +3133,11 @@ class F1CProviderBatch(unittest.TestCase):
         with mock.patch.dict(os.environ, clean, clear=True):
             env = j.base_environment()
             self.assertEqual({k: env[k] for k in j.THREAD_VARIABLES}, dict.fromkeys(j.THREAD_VARIABLES, "1"))
-            os.environ["MKL_NUM_THREADS"] = "2"
+            os.environ[j.THREAD_VARIABLES[2]] = "2"
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 j.main(["no-such-mode"])
             self.assertEqual(os.environ["OMP_NUM_THREADS"], "1")
-            self.assertEqual(os.environ["MKL_NUM_THREADS"], "2")
+            self.assertEqual(os.environ[j.THREAD_VARIABLES[2]], "2")
         proc = subprocess.run([sys.executable, "-c", "import os, sys; sys.path.insert(0, sys.argv[1]); "
                                "import crflux_job; crflux_job.main(['--help'])", str(ROOT / "tools")],
                               capture_output=True, text=True, timeout=120,
