@@ -45,7 +45,7 @@ Checks (SymPy, exact):
 - The cubic with these four conditions is unique and equals the paper's f.
 - Limit: phi_L = phi_H gives a constant phi, which is the force field.
 
-The code checks the same properties numerically (`tests/skills/hep_measurement/test_solar_modulation_models.py`,
+The code checks the same properties numerically (the plugin test module `test_solar_modulation_models` of hep-measurement,
 `EnergyDependentForceField`).
 
 **Choices and limits.**

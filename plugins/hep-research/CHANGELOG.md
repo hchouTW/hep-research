@@ -5,6 +5,21 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux m1: solar modulation model library (cr-flux-fits plan r15 §M1, P17, P18). New
+  `skills/hep-measurement/scripts/solar_modulation_models.py` with tool contract
+  `contracts/tool_contracts/solar_modulation_models.json` (operations `modulate`, `inputs`, `models`; shares the
+  unreleased contracts minor CV-G3). Models: `force-field` (the force-field script's `force_field()`, called, not
+  rewritten), `energy-dependent-ff` (Corti et al. 2016, Eq. 7, T_L = 0.125 GeV and T_H = 4.65 GeV fixed),
+  `cholis2016` (Cholis, Hooper and Linden 2016, Eq. 12; charge dependent: `charge_sign`, `polarity`, |B| in nT, tilt
+  in degrees) and `cholis2016-per-period` (the same rigidity and charge dependence with free per-period amplitudes);
+  each declares `charge_dependent` and reduces to the force field. `inputs` averages the tilt and field series per
+  Bartels rotation through `bartels_rotation.py average` with the lag `helio_lag_days`. `propagation_fit.py`'s
+  fit-side modulation now calls this contract (force-field results unchanged, checked against the G1 call); new
+  `modulation.model` and `modulation.heliosphere`, parameter names `corti_phi_low_<period>_gv`,
+  `corti_phi_high_<period>_gv`, `phi0_gv`, `phi1_gv`, `R0_mod_gv`, `cholis_drift_<period>_<s>_gv`; a charge-dependent
+  model refuses a dataset without `charge_sign` (`charge-sign-missing`). Profile `theory:heliospheric-modulation`
+  gains `scripts/derive_models.py` and `derivations/models-derivation-record.md` (SymPy limits and units; sources
+  helmod:S03 re-read and S04 added, 2026-11-26). VALIDATION CRFLUX-M1.
 - crflux orchestrator (escalation 26, maintainer decision 2026-11-26): `docs/dev/**` is `export-ignore` in `.gitattributes`, except the
   five developer pages that shipped skill references and the README link to, so the upload zip drops from 4,991 to about 4,418 entries
   (limit 5,000) and later work packages can add files; the README's size statement is updated (about 3,700 files, 88.3 MB).
