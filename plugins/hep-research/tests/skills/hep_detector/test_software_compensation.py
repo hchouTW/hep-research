@@ -1,6 +1,6 @@
 """software_compensation.py: local software-compensation weights (HC3 of hadronic-calorimeter-reconstruction.md).
 
-Oracles (none copied from the tool's output; the module under test is never imported):
+Oracles (none copied from the tool's output; the module is imported only to test the control decision logic):
 - closed form: hand-built two-component events written by this test (dense cells hold the electromagnetic part at
   response 1, sparse cells the hadronic part at h/e = 1/1.3, an unweighted ECAL track and tail catcher, e/pi = 1.1)
   are reproduced exactly by w_dense = 1 and w_sparse = e/h = 1.3 in every energy range, so the least-squares optimum is
@@ -16,7 +16,10 @@ their errors and no resolution gain, with errors no larger than a positive contr
 discriminating checks: the flatness check detects the positive control (so it is not vacuous), a claimed e/h of 1.01
 with 500 events is not detected and the fit fails with control-not-detected, and an empty bin, an unconstrained weight
 and test energies outside the trained ranges each give status failed (outside-validated-range only when forced). A
-train/test overlap is invalid input (exit 2). Statuses: synthetic, unvalidated, validated-in-scope on synthetic
+train/test overlap is invalid input (exit 2). Hardening (verifier V-T-SWCOMP-tool-1): each negative-control
+criterion (flatness, no gain, errors not larger) failing alone fails the control (decision logic checked in-process on
+crafted fit results, the one place the module is imported) and the run (CLI); a test event with E_raw inside but E_ref
+outside the trained ranges, and the converse, fail; the weight set is selected by E_raw, not E_ref. Statuses: synthetic, unvalidated, validated-in-scope on synthetic
 events relabelled as data in a temporary folder (the rule, not a physics claim).
 
 Tolerances were fixed before the first run. Every subprocess has a timeout; outputs go to a temporary folder.
@@ -84,10 +87,24 @@ def write_json(path, document):
     return path
 
 
-def hand_built(folder, constant_fem=None, n_per_energy=40, seed=3):
-    """Exact two-component events: E_ref = ECAL + e/pi (S_dense + e/h S_sparse + TAIL)."""
+def hand_built(folder, constant_fem=None, n_per_energy=40, seed=3, e_over_h=None, extra=(), name="hand"):
+    """Exact two-component events: E_ref = ECAL + e/pi (S_dense + e/h S_sparse + TAIL).
+
+    e_over_h maps a beam energy to its e/h (default E_OVER_H for all); extra lists additional test events
+    (event_id, E_ref, f_em, e/h used to build the cells)."""
     rng = random.Random(seed)
-    cells_path, events_path = folder / "hand_cells.csv", folder / "hand_events.csv"
+    cells_path, events_path = folder / f"{name}_cells.csv", folder / f"{name}_events.csv"
+
+    def write_event(cw, ew, eid, energy, f_em, eh, split):
+        deposit = energy - ECAL - E_OVER_PI * TAIL
+        dense = f_em * deposit / E_OVER_PI
+        sparse = (1.0 - f_em) * deposit / (E_OVER_PI * eh)
+        ew.writerow([eid, energy, ECAL, TAIL, split, 1])
+        for _ in range(5):  # density 0.1 GeV/cm^3: the dense bin
+            cw.writerow([eid, repr(dense / 5), repr(dense / 5 / 0.1), repr(dense / 5)])
+        for _ in range(20):  # density 0.01 GeV/cm^3: the sparse bin
+            cw.writerow([eid, repr(sparse / 20), repr(sparse / 20 / 0.01), repr(sparse / 20 * eh)])
+
     with open(cells_path, "w", newline="") as cf, open(events_path, "w", newline="") as ef:
         cw, ew = csv.writer(cf), csv.writer(ef)
         cw.writerow(["event_id", "cell_energy_gev", "cell_volume_cm3", "true_deposit_gev"])
@@ -96,17 +113,36 @@ def hand_built(folder, constant_fem=None, n_per_energy=40, seed=3):
         for energy in ENERGIES:
             for i in range(n_per_energy):
                 f_em = constant_fem if constant_fem is not None else rng.uniform(0.3, 0.7)
-                deposit = energy - ECAL - E_OVER_PI * TAIL
-                dense = f_em * deposit / E_OVER_PI
-                sparse = (1.0 - f_em) * deposit / (E_OVER_PI * E_OVER_H)
-                eid = f"h{n}"
-                ew.writerow([eid, energy, ECAL, TAIL, "test" if i % 2 else "train", 1])
-                for _ in range(5):  # density 0.1 GeV/cm^3: the dense bin
-                    cw.writerow([eid, repr(dense / 5), repr(dense / 5 / 0.1), repr(dense / 5)])
-                for _ in range(20):  # density 0.01 GeV/cm^3: the sparse bin
-                    cw.writerow([eid, repr(sparse / 20), repr(sparse / 20 / 0.01), repr(sparse / 20 * E_OVER_H)])
+                eh = E_OVER_H if e_over_h is None else e_over_h[energy]
+                write_event(cw, ew, f"h{n}", energy, f_em, eh, "test" if i % 2 else "train")
                 n += 1
+        for eid, energy, f_em, eh in extra:
+            write_event(cw, ew, eid, energy, f_em, eh, "test")
     return cells_path, events_path
+
+
+def edit_event(events_path, out_path, eid, column, value):
+    """Copy an events CSV with one field of one event replaced."""
+    with open(events_path, newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    hits = [row for row in rows if row["event_id"] == eid]
+    assert len(hits) == 1, eid
+    hits[0][column] = value
+    with open(out_path, "w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    return out_path
+
+
+def load_module():
+    """The decision logic of the controls only (evaluate_controls with crafted fit results); every number-producing
+    test above runs the CLI."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("software_compensation_under_test", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class SoftwareCompensationTests(unittest.TestCase):
@@ -238,6 +274,91 @@ class SoftwareCompensationTests(unittest.TestCase):
         cfg = write_json(self.tmp / "same_split.json", base_config(split_test=["train"]))
         code, out, _ = run("fit", "--cells", cells, "--events", events, "--config", cfg)
         self.assertEqual((code, out["error_kind"]), (2, "invalid-input"))
+
+    def test_test_event_with_reference_outside_but_raw_inside_fails(self):
+        # h1 is a 10 GeV test event: its E_raw stays inside [5, 15) while its reference moves out of every range
+        cells, events = hand_built(self.tmp)
+        cfg = write_json(self.tmp / "hand.json", base_config(e_over_pi=E_OVER_PI,
+                                                             density_edges_gev_per_cm3=[0.0, 0.05, 0.2]))
+        moved = edit_event(events, self.tmp / "ref_out_events.csv", "h1", "e_reference_gev", "130.0")
+        code, out, err = run("fit", "--cells", cells, "--events", moved, "--config", cfg)
+        self.assertEqual((code, out["status"], out["status_label"]), (1, "failed", "failed"), err)
+        self.assertEqual(out["failure_reasons"], ["outside-trained-range"])
+        self.assertEqual(out["failures"][0]["first_ids"], ["h1"])
+        code, out, err = run("fit", "--cells", cells, "--events", moved, "--config", cfg,
+                             "--allow-outside-validated-range")
+        self.assertEqual((code, out["status_label"]), (0, "outside-validated-range"), err)
+        # the converse: E_ref inside, E_raw pushed out by a 200 GeV ECAL-track energy
+        pushed = edit_event(events, self.tmp / "raw_out_events.csv", "h1", "e_ecal_track_gev", "200.0")
+        code, out, err = run("fit", "--cells", cells, "--events", pushed, "--config", cfg)
+        self.assertEqual((code, out["status_label"]), (1, "failed"), err)
+        self.assertEqual(out["failure_reasons"], ["outside-trained-range"])
+
+    def test_raw_energy_selects_the_weight_set(self):
+        # ranges [5, 15) and [15, 30) get different exact weights (e/h 1.3 and 2.0); two test events at E_ref = 16 GeV
+        # (range [15, 30)) are built with e/h 1.3, so their E_raw (about 14.2 GeV) lies in [5, 15). Corrected with the
+        # [5, 15) set they come out at 16 GeV exactly; with the [15, 30) set they would be about 25 % high.
+        eh = {10.0: 1.3, 20.0: 2.0, 40.0: 1.3, 80.0: 1.3}
+        extra = [("x0", 16.0, 0.4, 1.3), ("x1", 16.0, 0.6, 1.3)]
+        cells, events = hand_built(self.tmp, e_over_h=eh, extra=extra, name="select")
+        cfg = write_json(self.tmp / "select.json", base_config(e_over_pi=E_OVER_PI,
+                                                               density_edges_gev_per_cm3=[0.0, 0.05, 0.2]))
+        code, out, err = run("fit", "--cells", cells, "--events", events, "--config", cfg)
+        self.assertEqual(code, 0, err)
+        sets = {tuple(w["energy_range_gev"]): w["weights"] for w in out["weight_sets"]}
+        self.assertTrue(math.isclose(sets[(5.0, 15.0)][0], 1.3, rel_tol=1e-9), sets)
+        self.assertTrue(math.isclose(sets[(15.0, 30.0)][0], 2.0, rel_tol=1e-9), sets)
+        entry = [e for e in out["linearity_and_resolution"] if e["e_reference_gev"] == 16.0]
+        self.assertEqual(len(entry), 1, out["linearity_and_resolution"])
+        self.assertEqual(entry[0]["events"], 2)
+        self.assertLess(entry[0]["before"]["mean_response"], 15.0 / 16.0)  # E_raw below 15 GeV
+        self.assertTrue(math.isclose(entry[0]["after"]["mean_response"], 1.0, rel_tol=1e-9), entry)
+        self.assertLess(entry[0]["after"]["sigma_over_e"], 1e-9)
+
+    # ------------------------------------------------------------------ control criteria
+    def test_each_failing_negative_control_criterion_fails_the_run(self):
+        module = load_module()
+        cfg = module.load_config(str(EXAMPLE))
+        cfg["ranges"] = [(5.0, 15.0)]
+
+        def result(p_value, ratio, error):
+            return {"failures": [], "weights_flatness": {"chi2": 1.0, "ndf": 4, "p_value": p_value},
+                    "fits": [{"training_events": 200, "weights": [1.0] * 5, "weight_errors": [error] * 5}],
+                    "per_energy": [{"e_reference_gev": 10.0, "resolution_ratio_after_over_before": ratio,
+                                    "resolution_ratio_error": 0.01}]}
+
+        cases = [((0.5, 1.0, 0.01), []),
+                 ((1e-4, 1.0, 0.01), ["negative-control-not-flat"]),
+                 ((0.5, 1.1, 0.01), ["negative-control-resolution-gain"]),
+                 ((0.5, 0.9, 0.01), ["negative-control-resolution-gain"]),
+                 ((0.5, 1.0, 0.02), ["negative-control-errors-larger"])]
+        original = (module.analyse, module.control_events)
+        try:
+            for negative, expected in cases:
+                with self.subTest(negative=negative):
+                    fake = {"negative": result(*negative), "positive": result(1e-10, 0.9, 0.01)}
+                    module.control_events = lambda cfg, template, kind, seed: kind
+                    module.analyse = lambda kind, cfg, allow: fake[kind]
+                    controls, reasons = module.evaluate_controls([], cfg, False)
+                    self.assertEqual(reasons, expected)
+                    self.assertEqual(controls["negative"]["passed"], not expected)
+                    self.assertTrue(controls["positive"]["detected"])
+        finally:
+            module.analyse, module.control_events = original
+
+    def test_negative_control_failure_gives_status_failed(self):
+        # a flatness threshold of 0.999 makes the (flat) negative control fail its flatness criterion
+        cells, events = self.samples["negative"][:2]
+        cfg = write_json(self.tmp / "strict_flat.json", base_config(control={"flat_alpha": 0.999}))
+        code, out, err = run("fit", "--cells", cells, "--events", events, "--config", cfg)
+        self.assertEqual((code, out["status"], out["status_label"], out["ok"]), (1, "failed", "failed", False), err)
+        self.assertIn("negative-control-not-flat", out["failure_reasons"])
+        self.assertFalse(out["controls"]["negative"]["passed"])
+        # a no-gain tolerance of 1e-9 standard errors makes the no-gain criterion fail
+        cfg = write_json(self.tmp / "strict_gain.json", base_config(control={"no_gain_z": 1e-9}))
+        code, out, err = run("fit", "--cells", cells, "--events", events, "--config", cfg)
+        self.assertEqual((code, out["status_label"]), (1, "failed"), err)
+        self.assertIn("negative-control-resolution-gain", out["failure_reasons"])
 
     # ------------------------------------------------------------------ statuses
     def test_status_rules(self):
