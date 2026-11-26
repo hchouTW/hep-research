@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 1110,
+  "jobs_submitted": 1111,
   "core_hours": 172.01,
   "reservations": [
    {
@@ -16,6 +16,12 @@
     "wp": "E1",
     "jobs": 998,
     "core_hours": 333
+   },
+   {
+    "campaign": "conformance-0.5.0",
+    "wp": "F1C",
+    "jobs": 2,
+    "usine_runs": 4
    }
   ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -471,7 +477,13 @@
      "F1C-r7-conformance-0.5.0-pilot": {
       "label": "APPR-F1C-r7-conformance-0.5.0-pilot",
       "agent_id": "a7efab12f00520baf",
-      "dispatched_at": "2026-11-26T16:33:51Z"
+      "dispatched_at": "2026-11-26T16:33:51Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7977609",
+       "submitted_at": "2026-11-26T16:41Z"
+      }
      }
     }
    },
