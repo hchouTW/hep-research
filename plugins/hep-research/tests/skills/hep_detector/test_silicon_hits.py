@@ -226,6 +226,18 @@ class StripClustering(unittest.TestCase):
         self.assertIn("out-of-range", c["status"])
         self.assertTrue(any(r.startswith("charge table: angle_deg 20") for r in c["reasons"]))
 
+    def test_unapplied_charge_table_null_is_explained(self):
+        # D4/3: a strip cluster without its view angle has no path-length corrected charge, so the table is not
+        # applied; the null comes with a reason (status stays ok). Control: without a table, no such reason.
+        table = [{"layout": "S", "valid": {"angle_deg": [-10, 10]}, "eta_edges": [0, 0.5, 1], "factor": [1.2, 0.8],
+                  "provenance": "synthetic"}]
+        (c,) = one(config(charge_tables=table), {"sensor": "su", "signals": strip_signals([3, 10, 5])})
+        self.assertIsNone(c["charge_corrected_e"])
+        self.assertEqual(c["status"], ["ok"])
+        self.assertTrue(any(r.startswith("charge table: not applied") for r in c["reasons"]), c["reasons"])
+        (c,) = one(config(), {"sensor": "su", "signals": strip_signals([3, 10, 5])})
+        self.assertFalse(any(r.startswith("charge table") for r in c["reasons"]), c["reasons"])
+
     def test_thresholds_in_electrons_need_noise_in_electrons(self):
         cfg = config(noise_unit="ADC", thresholds={"unit": "electrons", "seed": 4, "neighbour": 2, "cluster": 5})
         with self.assertRaises(SH.InputError):
@@ -278,6 +290,17 @@ class PixelClusters(unittest.TestCase):
         (c,) = one(cfg, {"sensor": "px", "pixels": [[5, 5, 10], [6, 5, 6]], "angle_deg": {"u": 10, "v": 0}})
         self.assertEqual(c["position_um"][0], 275.0)
         self.assertAlmostEqual(c["projections"]["u"]["chi2"], 8.0, places=9)
+
+    def test_pixel_cluster_with_a_charge_table_explains_the_null(self):
+        # D4/3: a pixel cluster has no eta, so a charge table for its layout is not applied; the reason says so
+        table = [{"layout": "P", "eta_edges": [0, 1], "factor": [1.5], "provenance": "synthetic"}]
+        entry = {"sensor": "px", "pixels": [[5, 5, 10], [6, 5, 6]], "angle_deg": {"u": 10, "v": 0}}
+        (c,) = one(pixel_config(charge_tables=table), entry)
+        self.assertIsNone(c["charge_corrected_e"])
+        self.assertEqual(c["status"], ["ok"])
+        self.assertIn("charge table: not applied to a pixel cluster (no eta)", c["reasons"])
+        (c,) = one(pixel_config(), entry)
+        self.assertFalse(any(r.startswith("charge table") for r in c["reasons"]), c["reasons"])
 
     def test_pixel_hit_is_2d(self):
         events, _ = reco(pixel_config(), [[{"sensor": "px", "pixels": [[5, 5, 10]], "angle_deg": {"u": 0, "v": 0}}]])
@@ -530,7 +553,7 @@ class LorentzCheck(unittest.TestCase):
             SH.lorentz_check({"field_on": scan_points(-9.0), "field_off": scan_points(0.0)[:-1]}, LSPEC)
 
 
-def pm(n, a, s, cls, sub):
+def pull_entries(n, a, s, cls, sub):
     return [{"class": cls, "residual_um": a if i % 2 == 0 else -a, "sigma_um": s, "subsample": sub} for i in range(n)]
 
 
@@ -542,21 +565,21 @@ class PullCheck(unittest.TestCase):
         return SH.pull_check({"entries": entries}, PSPEC, [])
 
     def test_statuses_and_worst_class(self):
-        ok = pm(200, 2.0, 2.0, "s1", "A") + pm(200, 2.0, 2.0, "s1", "B")
+        ok = pull_entries(200, 2.0, 2.0, "s1", "A") + pull_entries(200, 2.0, 2.0, "s1", "B")
         res = self.check(ok)
         self.assertEqual(res["check_status"], "passed")
         self.assertEqual(res["classes"]["s1"]["pull_width_A"], 1.0)
-        resc = pm(200, 3.0, 2.0, "s2", "A") + pm(200, 3.0, 2.0, "s2", "B")
+        resc = pull_entries(200, 3.0, 2.0, "s2", "A") + pull_entries(200, 3.0, 2.0, "s2", "B")
         res = self.check(ok + resc)
         self.assertEqual(res["classes"]["s2"]["status"], "rescaled")
         self.assertAlmostEqual(res["classes"]["s2"]["scale_factor"], 1.5, places=12)
         self.assertEqual(res["check_status"], "rescaled")
-        short = pm(50, 2.0, 2.0, "s3", "A") + pm(50, 2.0, 2.0, "s3", "B")
+        short = pull_entries(50, 2.0, 2.0, "s3", "A") + pull_entries(50, 2.0, 2.0, "s3", "B")
         self.assertEqual(self.check(ok + resc + short)["check_status"], "inconclusive")
 
     def test_negative_control_misscaled_recheck_fails(self):
-        bad = pm(200, 3.0, 2.0, "s4", "A") + pm(200, 4.0, 2.0, "s4", "B")  # B: 2 / 1.5 = 1.33 after rescaling
-        res = self.check(pm(200, 2.0, 2.0, "s1", "A") + pm(200, 2.0, 2.0, "s1", "B") + bad)
+        bad = pull_entries(200, 3.0, 2.0, "s4", "A") + pull_entries(200, 4.0, 2.0, "s4", "B")  # B: 2 / 1.5 = 1.33 after rescaling
+        res = self.check(pull_entries(200, 2.0, 2.0, "s1", "A") + pull_entries(200, 2.0, 2.0, "s1", "B") + bad)
         self.assertEqual(res["classes"]["s4"]["status"], "failed")
         self.assertAlmostEqual(res["classes"]["s4"]["pull_width_B_rescaled"], 4.0 / 3.0, places=12)
         self.assertEqual(res["check_status"], "failed")
@@ -586,15 +609,15 @@ def two_event_product(sig_v=None):
 
 class ExportAndCli(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.dir = Path(self.tmp.name)
+        self.scratch = tempfile.TemporaryDirectory()
+        self.dir = Path(self.scratch.name)
 
     def tearDown(self):
-        self.tmp.cleanup()
+        self.scratch.cleanup()
 
-    def put(self, name, obj):
+    def put(self, name, record):
         p = self.dir / name
-        p.write_text(json.dumps(obj))
+        p.write_text(json.dumps(record))
         return p
 
     def test_export_reads_back_with_the_adapter_reader(self):
@@ -650,7 +673,7 @@ class ExportAndCli(unittest.TestCase):
         scan = self.put("scan2.json", {"field_on": scan_points(-9.0)})
         code, res = run("lorentz-check", scan, "--spec", self.put("ls.json", LSPEC))
         self.assertEqual((code, res["check_status"]), (3, "inconclusive"))
-        resid = self.put("r.json", {"entries": pm(200, 3.0, 2.0, "s", "A") + pm(200, 3.0, 2.0, "s", "B")})
+        resid = self.put("r.json", {"entries": pull_entries(200, 3.0, 2.0, "s", "A") + pull_entries(200, 3.0, 2.0, "s", "B")})
         code, res = run("pull-check", resid, "--spec", self.put("ps.json", PSPEC))
         self.assertEqual((code, res["status"], res["check_status"]), (0, "ok", "rescaled"))
 
@@ -678,6 +701,33 @@ class ExportAndCli(unittest.TestCase):
         self.assertEqual(code, 0, again)
         self.assertEqual(again["events"], res["events"])
         self.assertTrue((self.dir / "eg.json").exists())
+
+    def test_a_synthetic_input_makes_the_default_label_synthetic(self):
+        # D4/2: the example templates carry status synthetic; with --status left at its default the output is
+        # synthetic, an explicit --status wins, and another input label (observed) is not adopted
+        code, _ = run("example", "--write-inputs", self.dir / "eg")
+        self.assertEqual(code, 0)
+        ch, cfg = self.dir / "eg" / "channels.json", self.dir / "eg" / "config.json"
+        code, res = run("reconstruct", ch, "--config", cfg, "--out", self.dir / "h.json")
+        self.assertEqual((code, res["status"], res["status_label"]), (0, "ok", "synthetic"))
+        self.assertEqual(json.loads((self.dir / "h.json").read_text())["status_label"], "synthetic")
+        code, res = run("reconstruct", ch, "--config", cfg, "--status", "unvalidated")
+        self.assertEqual(res["status_label"], "unvalidated")
+        plain_cfg = json.loads(cfg.read_text())
+        plain_cfg.pop("status")
+        plain_ch = json.loads(ch.read_text())
+        plain_ch["status"] = "observed"
+        code, res = run("reconstruct", self.put("ch_obs.json", plain_ch), "--config", self.put("cfg_plain.json",
+                                                                                              plain_cfg))
+        self.assertEqual((code, res["status_label"]), (0, "unvalidated"))
+        code, res = run("reconstruct", self.dir / "ch_obs.json", "--config", cfg)  # the config alone is synthetic
+        self.assertEqual(res["status_label"], "synthetic")
+        resid = {"status_label": "synthetic",
+                 "entries": pull_entries(200, 2.0, 2.0, "s", "A") + pull_entries(200, 2.0, 2.0, "s", "B")}
+        code, res = run("pull-check", self.put("r.json", resid), "--spec", self.put("ps.json", PSPEC))
+        self.assertEqual((code, res["check_status"], res["status_label"]), (0, "passed", "synthetic"))
+        code, res = run("pull-check", self.dir / "r.json", "--spec", self.dir / "ps.json", "--status", "preliminary")
+        self.assertEqual(res["status_label"], "preliminary")
 
     def test_missing_inputs_are_rejected(self):
         m = "/nonexistent/silicon-hits-test/in.json"
