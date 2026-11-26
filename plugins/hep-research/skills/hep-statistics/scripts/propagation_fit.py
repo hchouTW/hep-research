@@ -1092,7 +1092,10 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
     trials) is tried, kept inside the box; a trial is accepted when -ln L falls, and the next iteration's stencil is
     centred on it. In record mode a trial point is recorded together with its own stencil, so one campaign evaluates
     both. At most optimizer.verdict_iterations (default 3) iterations; with optimizer.axis_check (whitened only) the
-    axis verdict (K1's, one stencil, no polish) is also evaluated at the accepted point and recorded beside."""
+    axis verdict (K1's, one stencil, no polish) is also evaluated at the accepted point and recorded beside.
+    optimizer.hold (a list of free parameter names) holds those coordinates for the verdict as well, beside the
+    exactly flat directions: they keep their start values and are not judged (F1C-R10, BIG-Vc0 with V_A held as in
+    K1)."""
     t_start = np.asarray(t_start, dtype=float)
     lo = np.array([b[0] for b in bounds])
     hi = np.array([b[1] for b in bounds])
@@ -1526,6 +1529,10 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
         if names:
             cond, eig, degenerate, keep = fisher_screen(F, names, span)
             held = _exactly_flat(F)
+            for n in opt.get("hold") or ():   # F1C-R10: coordinates held for the verdict by declaration
+                if n not in names:
+                    raise FitInputError(f"optimizer.hold: {n!r} is not a free parameter of family {family['name']!r}")
+                held.add(names.index(n))
         if opt.get("diagnosis") is not None and names:   # F1C step 1: line scans, no verdict
             return _diagnosis_record(model, family, names, scales, fixed, nll, t_hat, F, held, bounds, noise_cfg,
                                      opt["diagnosis"])
@@ -2663,7 +2670,8 @@ def statistical_result_artifact(result: dict, labels) -> dict:
 # --------------------------------------------------------------------------- driver
 def _opt_cfg(cfg) -> dict:
     o = _keys(cfg.get("optimizer") or {}, {"max_iterations", "max_restarts", "seed", "polish_steps", "noise", "search",
-                                           "coordinates", "verdict_iterations", "axis_check", "diagnosis", "response_surface"},
+                                           "coordinates", "verdict_iterations", "axis_check", "diagnosis", "response_surface",
+                                           "hold"},
               "optimizer")
     out = {"max_iterations": _int(o.get("max_iterations", 100), "optimizer.max_iterations", 1, 10000),
            "max_restarts": _int(o.get("max_restarts", MAX_RESTARTS), "optimizer.max_restarts", 0, MAX_RESTARTS),
@@ -2706,8 +2714,12 @@ def _opt_cfg(cfg) -> dict:
                 raise FitInputError("optimizer.response_surface needs optimizer.coordinates 'whitened'")
             out["response_surface"] = {"rounds": _int(rs.get("rounds", 3), "optimizer.response_surface.rounds", 1, 3),
                                        "seed": _int(rs.get("seed", 0), "optimizer.response_surface.seed", 0, 2 ** 31)}
-    elif "verdict_iterations" in o or "axis_check" in o or "response_surface" in o:
-        raise FitInputError("optimizer.verdict_iterations and axis_check need optimizer.coordinates")
+        if o.get("hold") is not None:   # F1C-R10: held for the verdict in addition to the exactly flat directions
+            if not isinstance(o["hold"], list) or not all(isinstance(x, str) for x in o["hold"]):
+                raise FitInputError("optimizer.hold must be a list of parameter names")
+            out["hold"] = list(o["hold"])
+    elif "verdict_iterations" in o or "axis_check" in o or "response_surface" in o or "hold" in o:
+        raise FitInputError("optimizer.verdict_iterations, axis_check and hold need optimizer.coordinates")
     if o.get("diagnosis") is not None:
         d = _keys(o["diagnosis"], {"judged", "plan_from", "coordinate_lines"}, "optimizer.diagnosis")
         if search != "none" or not isinstance(d.get("judged"), list) or not d["judged"]:

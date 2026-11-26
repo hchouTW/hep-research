@@ -1324,6 +1324,26 @@ class F1CCampaignVerdict(unittest.TestCase):
             with self.assertRaises(pf.FitInputError, msg=o):
                 pf._opt_cfg({"optimizer": o})
 
+    def test_hold_option(self):
+        """F1C-R10: optimizer.hold needs optimizer.coordinates; a held coordinate keeps its start value and is not
+        judged, so the stencil has 2 (n - 1)^2 + 1 points."""
+        np, pf = self.np, self.pf
+        base = {"search": "none", "max_restarts": 0, "coordinates": "whitened",
+                "noise": {"mode": "declared", "sigma_m2lnl": 1e-6}}
+        self.assertEqual(pf._opt_cfg({"optimizer": dict(base, hold=["V_A_kms"])})["hold"], ["V_A_kms"])
+        self.assertNotIn("hold", pf._opt_cfg({"optimizer": base}))
+        for o in ({"hold": ["V_A_kms"]}, dict(base, hold="V_A_kms"), dict(base, hold=[1])):
+            with self.assertRaises(pf.FitInputError, msg=o):
+                pf._opt_cfg({"optimizer": o})
+        F, f = _f1c_synthetic(4, 2)
+        t0 = np.zeros(4)
+        bounds = [(-1e6, 1e6)] * 4
+        sized = pf._noise_steps(2 * 0.00172, F, t0, bounds, {1}, None)
+        v = pf._campaign_verdict(f, t0, F, bounds, {1}, 2 * 0.00172, sized["steps"],
+                                 {"coordinates": "whitened", "verdict_iterations": 1}, lambda stage: None)
+        self.assertEqual((v["judged"], v["held"], v["evaluations"]), ([0, 2, 3], [1], 2 * 3 ** 2 + 1))
+        self.assertEqual(v["x"][1], 0.0)
+
     def test_diagnosis_rule_on_synthetic_lines(self):
         np, pf = self.np, self.pf
 
