@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 26,
+ "cycle": 27,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -632,7 +632,7 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "dispatched",
+   "state": "merged",
    "dispatches": 3,
    "rework_rounds": 1,
    "resumptions": 3,
@@ -683,7 +683,7 @@
     }
    },
    "branch": "worktree-crflux-g1",
-   "merge_commit": null,
+   "merge_commit": "c60fce0e0",
    "runs_used": 6,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -697,11 +697,12 @@
     "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped (HEAD 8368058ce, VALIDATION table committed; full check finished 03:51Z: 32 pass, 2 fail = load timeouts + test_ci_plan pyc copy); redispatched from last commit (§0.10, dispatch 3 of 3)",
     "2026-11-26 hand-back with only check_relocation running (pid 2576965); all failing modules pass alone; ams_optional fails only on a base defect (escalation 29) and a timeout; orchestrator waits for check_relocation, then G1 closes within dispatch 3",
     "2026-11-26 DONE at 981cf8dc1 (G1-1/2/3 pass; ALL-3 under §0.9: load timeouts, copy race, escalation 29 base defect; every G1-touching module passes alone); verifier dispatched",
-    "2026-11-26 verifier REWORK round 1: ALL-6 (host name hpa-wn05 in VALIDATION §CRFLUX-G1 line 10506); all other entries pass (G1-1 recomputed: 3.364e-6, 2.292e-6, 5.178e-6); ALL-7 not judged by verifier (orchestrator checks report.md); worker resumed for the fix"
+    "2026-11-26 verifier REWORK round 1: ALL-6 (host name hpa-wn05 in VALIDATION §CRFLUX-G1 line 10506); all other entries pass (G1-1 recomputed: 3.364e-6, 2.292e-6, 5.178e-6); ALL-7 not judged by verifier (orchestrator checks report.md); worker resumed for the fix",
+    "2026-11-26 re-verifier PASS at 71cc42381; merged c60fce0e0 (CHANGELOG append conflict with the escalation-26 entry kept both); post-merge impact tests 78 OK, static 32/32; G1 worktrees removed (branch kept)"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 50,
+   "throttle_share": 0,
    "head": "981cf8dc1",
    "report": "$CRFLUX_OUT/g1/report.md"
   },
@@ -841,20 +842,26 @@
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "M1": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "ae9ea96a3541bb758"
+   },
+   "branch": "worktree-crflux-m1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 ready (G1 merged); dispatched (assignment $CRFLUX_OUT/m1/assignment.md)"
+   ],
+   "base": "c60fce0e0",
+   "dispatched_at": "2026-11-26T18:13:38Z",
+   "throttle_share": 0
   },
   "N1": {
-   "state": "pending",
+   "state": "waiting-capability",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -863,7 +870,8 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 prerequisites merged (G1, G3, H1) but capability net-data is partial (iopscience refuses this client for the Voyager tables of Cummings et al. 2016); waits per §0.6; escalation 30"
    ]
   },
   "E1": {
