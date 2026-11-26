@@ -1,5 +1,5 @@
 {
- "label": "Results of the two external benchmarks of the published sets (benchmarks/published-xs-winkler2017.json and published-xs-korsmeier2018-IIB.json), one entry per set",
+ "label": "Results of the three external benchmarks of the published sets (benchmarks/published-xs-winkler2017.json, published-xs-korsmeier2018-IIB.json and published-xs-korsmeier2018-IIB-authors.json), one entry per benchmark",
  "winkler2017": {
   "label": "Result of the external benchmark benchmarks/published-xs-winkler2017.json, run once on 2026-11-23 (login node, numpy; tolerance and points committed first in 47fa022a8). Regenerate: python3 scripts/published_sets.py benchmark --set winkler2017 --tables <folder of the ancillary files>",
   "illustrative": false,
@@ -692,5 +692,547 @@
   "first_run_note": "the first run evaluated R with the overflow guard of the sqrt(s) >= 10 GeV branch after the selection; the second run (guard before the exponent, values unchanged where R applies) gives the same counts: {\"points\": 562, \"passed\": 8}",
   "attribution": "not a pass. Above E_k/n = 100 GeV/n the pp channel differs from the table by a constant shape-free factor (spread 0.000 within a node) that grows from +7.9% to +11.1% with energy: the table's Delta_IS and Delta_Lambda are not the header's constant C1_IS = 0.33 reading (bound: the full factor (2 + 0.33 + 2 Delta_Lambda) / (2 + Delta_IS,table + 2 Delta_Lambda) - 1 <= 0.12). The nuclear channels differ by +17% to +29% with a spread of up to 0.17 inside a node (an x_F frame or F_pro convention of the tabulation not stated in its header). Below E_k/n = 50 GeV/n the profile's R with (10 - sqrt(s))^2, as printed in eqn::param_Winkler_III, exceeds the table by up to a factor 1000 at the kinematic edges (claim crpb:C15). The reference therefore does not tabulate the parametrization as its header and the paper state it, and the closed form as printed is itself in doubt below sqrt(s) = 10 GeV",
   "verdict": "fails P1-4 (1.4% of points within 5%): the set does not count for P1-1"
+ },
+ "korsmeier2018-IIB-authors": {
+  "label": "Result of the external benchmark benchmarks/published-xs-korsmeier2018-IIB-authors.json, run once on 2026-11-26 (login node, numpy; tolerance, points and attribution rule committed first in 8165298f5). Per-node summary of the points. Regenerate: python3 scripts/published_sets.py benchmark --set korsmeier2018-IIB --authors-table <local copy of supplementary__XS_table_Param_II_B.dat>",
+  "illustrative": false,
+  "set": "korsmeier2018-IIB",
+  "tolerance": 0.05,
+  "points": 563,
+  "passed": 1,
+  "pass_fraction": 0.0017761989342806395,
+  "rule_80_percent": false,
+  "max_abs_rel_dev": 537.5391332013633,
+  "max_abs_rel_dev_above_sqrt_s_10_gev": 0.656128995720479,
+  "misses_attributed_R_reading": 32,
+  "misses_unattributed": 530,
+  "counts_for_p1_1": false,
+  "table": "supplementary__XS_table_Param_II_B.dat",
+  "table_sha256": "f1327da6e86527dc42fdcb6ea541134953d8540fe4ea15f9fde8242fdce1719f",
+  "summary": [
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 10.0,
+    "sqrt_s_gev": 4.72,
+    "points": 5,
+    "passed": 0,
+    "median_rel_dev": 8.16893116645309,
+    "min_rel_dev": -0.08012892570150987,
+    "max_rel_dev": 537.4580621857322
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 21.5,
+    "sqrt_s_gev": 6.63,
+    "points": 7,
+    "passed": 0,
+    "median_rel_dev": 4.928749446016768,
+    "min_rel_dev": -0.3768633613069694,
+    "max_rel_dev": 513.3636376590823
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 46.4,
+    "sqrt_s_gev": 9.52,
+    "points": 7,
+    "passed": 0,
+    "median_rel_dev": -0.4817270266410464,
+    "min_rel_dev": -0.5614993776350379,
+    "max_rel_dev": -0.4447761225741417
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 100.0,
+    "sqrt_s_gev": 13.83,
+    "points": 8,
+    "passed": 0,
+    "median_rel_dev": -0.4488821202747412,
+    "min_rel_dev": -0.5151369587669636,
+    "max_rel_dev": -0.43619583338950174
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 215.4,
+    "sqrt_s_gev": 20.19,
+    "points": 10,
+    "passed": 0,
+    "median_rel_dev": -0.44382975494395277,
+    "min_rel_dev": -0.5142494113165177,
+    "max_rel_dev": -0.4361469170201586
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 464.2,
+    "sqrt_s_gev": 29.57,
+    "points": 10,
+    "passed": 0,
+    "median_rel_dev": -0.4417162503407237,
+    "min_rel_dev": -0.5130028515449174,
+    "max_rel_dev": -0.43615089123385364
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 1000.0,
+    "sqrt_s_gev": 43.36,
+    "points": 11,
+    "passed": 0,
+    "median_rel_dev": -0.4450296071202924,
+    "min_rel_dev": -0.5113688331050396,
+    "max_rel_dev": -0.43615287865586894
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 2154.4,
+    "sqrt_s_gev": 63.61,
+    "points": 12,
+    "passed": 0,
+    "median_rel_dev": -0.4511476358620236,
+    "min_rel_dev": -0.5093404179785676,
+    "max_rel_dev": -0.43615413020529725
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 4641.6,
+    "sqrt_s_gev": 93.35,
+    "points": 13,
+    "passed": 0,
+    "median_rel_dev": -0.4565321607271091,
+    "min_rel_dev": -0.5069437753780097,
+    "max_rel_dev": -0.43615388581953396
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 10000.0,
+    "sqrt_s_gev": 137.0,
+    "points": 14,
+    "passed": 0,
+    "median_rel_dev": -0.4596841833205268,
+    "min_rel_dev": -0.5043106133652384,
+    "max_rel_dev": -0.43615453522443715
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 21544.3,
+    "sqrt_s_gev": 201.08,
+    "points": 14,
+    "passed": 0,
+    "median_rel_dev": -0.4582885488746986,
+    "min_rel_dev": -0.49514986597669086,
+    "max_rel_dev": -0.4361547855986273
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 46415.9,
+    "sqrt_s_gev": 295.14,
+    "points": 15,
+    "passed": 0,
+    "median_rel_dev": -0.46107325664607135,
+    "min_rel_dev": -0.4928617731598758,
+    "max_rel_dev": -0.43615241162655705
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 100000.0,
+    "sqrt_s_gev": 433.2,
+    "points": 15,
+    "passed": 0,
+    "median_rel_dev": -0.45986966269766516,
+    "min_rel_dev": -0.47942787546233756,
+    "max_rel_dev": -0.4361542191293528
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 10.0,
+    "sqrt_s_gev": 4.72,
+    "points": 5,
+    "passed": 1,
+    "median_rel_dev": 8.170291888490523,
+    "min_rel_dev": -0.03864374614266708,
+    "max_rel_dev": 537.5391332013633
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 21.5,
+    "sqrt_s_gev": 6.63,
+    "points": 7,
+    "passed": 0,
+    "median_rel_dev": 4.929640180956896,
+    "min_rel_dev": -0.36987567667285093,
+    "max_rel_dev": 513.4396733718029
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 46.4,
+    "sqrt_s_gev": 9.52,
+    "points": 7,
+    "passed": 0,
+    "median_rel_dev": -0.4767405398200889,
+    "min_rel_dev": -0.5615512379854504,
+    "max_rel_dev": -0.44351774120685694
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 100.0,
+    "sqrt_s_gev": 13.83,
+    "points": 8,
+    "passed": 0,
+    "median_rel_dev": -0.44667417535696496,
+    "min_rel_dev": -0.515193695033727,
+    "max_rel_dev": -0.4361114592223553
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 215.4,
+    "sqrt_s_gev": 20.19,
+    "points": 10,
+    "passed": 0,
+    "median_rel_dev": -0.44231625923842866,
+    "min_rel_dev": -0.514290990062434,
+    "max_rel_dev": -0.43606198965555265
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 464.2,
+    "sqrt_s_gev": 29.57,
+    "points": 10,
+    "passed": 0,
+    "median_rel_dev": -0.4405587372186063,
+    "min_rel_dev": -0.5130490289587994,
+    "max_rel_dev": -0.4360665210043896
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 1000.0,
+    "sqrt_s_gev": 43.36,
+    "points": 11,
+    "passed": 0,
+    "median_rel_dev": -0.4432188642143391,
+    "min_rel_dev": -0.5114163455833548,
+    "max_rel_dev": -0.43606935888564036
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 2154.4,
+    "sqrt_s_gev": 63.61,
+    "points": 12,
+    "passed": 0,
+    "median_rel_dev": -0.4485579431329073,
+    "min_rel_dev": -0.5093915589263911,
+    "max_rel_dev": -0.4360707953130616
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 4641.6,
+    "sqrt_s_gev": 93.35,
+    "points": 13,
+    "passed": 0,
+    "median_rel_dev": -0.45324035696508747,
+    "min_rel_dev": -0.5069945897193753,
+    "max_rel_dev": -0.4360699992683176
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 10000.0,
+    "sqrt_s_gev": 137.0,
+    "points": 14,
+    "passed": 0,
+    "median_rel_dev": -0.4562899801029185,
+    "min_rel_dev": -0.5043604816275759,
+    "max_rel_dev": -0.43607054082086416
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 21544.3,
+    "sqrt_s_gev": 201.08,
+    "points": 14,
+    "passed": 0,
+    "median_rel_dev": -0.4551314341238785,
+    "min_rel_dev": -0.49374703000267495,
+    "max_rel_dev": -0.4360712506898703
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 46415.9,
+    "sqrt_s_gev": 295.14,
+    "points": 15,
+    "passed": 0,
+    "median_rel_dev": -0.45781188139601425,
+    "min_rel_dev": -0.4915500571205781,
+    "max_rel_dev": -0.4360705095881994
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 100000.0,
+    "sqrt_s_gev": 433.2,
+    "points": 15,
+    "passed": 0,
+    "median_rel_dev": -0.45680045161797456,
+    "min_rel_dev": -0.4766488467393244,
+    "max_rel_dev": -0.4360712341447539
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 10.0,
+    "sqrt_s_gev": 4.72,
+    "points": 5,
+    "passed": 0,
+    "median_rel_dev": 5.553133966463382,
+    "min_rel_dev": -0.3696903273419584,
+    "max_rel_dev": 383.8424588689471
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 21.5,
+    "sqrt_s_gev": 6.63,
+    "points": 7,
+    "passed": 0,
+    "median_rel_dev": 3.237340445036102,
+    "min_rel_dev": -0.5608677718138313,
+    "max_rel_dev": 366.6203399759198
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 46.4,
+    "sqrt_s_gev": 9.52,
+    "points": 7,
+    "passed": 0,
+    "median_rel_dev": -0.6344480815529678,
+    "min_rel_dev": -0.6885343984849778,
+    "max_rel_dev": -0.6044519300431941
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 100.0,
+    "sqrt_s_gev": 13.83,
+    "points": 8,
+    "passed": 0,
+    "median_rel_dev": -0.6083691630551552,
+    "min_rel_dev": -0.6560698835800005,
+    "max_rel_dev": -0.5970434367702901
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 215.4,
+    "sqrt_s_gev": 20.19,
+    "points": 9,
+    "passed": 0,
+    "median_rel_dev": -0.6107232156631749,
+    "min_rel_dev": -0.6560982677314183,
+    "max_rel_dev": -0.5970479755742106
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 464.2,
+    "sqrt_s_gev": 29.57,
+    "points": 10,
+    "passed": 0,
+    "median_rel_dev": -0.6023365221799668,
+    "min_rel_dev": -0.6560953145949324,
+    "max_rel_dev": -0.5970103355676133
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 1000.0,
+    "sqrt_s_gev": 43.36,
+    "points": 11,
+    "passed": 0,
+    "median_rel_dev": -0.6057420453188549,
+    "min_rel_dev": -0.6560902083545241,
+    "max_rel_dev": -0.5970123670250809
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 2154.4,
+    "sqrt_s_gev": 63.61,
+    "points": 12,
+    "passed": 0,
+    "median_rel_dev": -0.6116245202509127,
+    "min_rel_dev": -0.6560894052659043,
+    "max_rel_dev": -0.5970129987521775
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 4641.6,
+    "sqrt_s_gev": 93.35,
+    "points": 13,
+    "passed": 0,
+    "median_rel_dev": -0.6173268918919604,
+    "min_rel_dev": -0.6560823262019106,
+    "max_rel_dev": -0.5970139848915601
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 10000.0,
+    "sqrt_s_gev": 137.0,
+    "points": 14,
+    "passed": 0,
+    "median_rel_dev": -0.62092355442366,
+    "min_rel_dev": -0.656073600316068,
+    "max_rel_dev": -0.597013480435389
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 21544.3,
+    "sqrt_s_gev": 201.08,
+    "points": 14,
+    "passed": 0,
+    "median_rel_dev": -0.6204723393690843,
+    "min_rel_dev": -0.6514589069119615,
+    "max_rel_dev": -0.5970137377450042
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 46415.9,
+    "sqrt_s_gev": 295.14,
+    "points": 15,
+    "passed": 0,
+    "median_rel_dev": -0.6241496860206651,
+    "min_rel_dev": -0.6514547312042824,
+    "max_rel_dev": -0.5970138926521984
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 100000.0,
+    "sqrt_s_gev": 433.2,
+    "points": 15,
+    "passed": 0,
+    "median_rel_dev": -0.6238300201596148,
+    "min_rel_dev": -0.6420781350893048,
+    "max_rel_dev": -0.5970137102125151
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 10.0,
+    "sqrt_s_gev": 4.72,
+    "points": 5,
+    "passed": 0,
+    "median_rel_dev": 5.554110979172652,
+    "min_rel_dev": -0.3452774288686187,
+    "max_rel_dev": 383.89875268820265
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 21.5,
+    "sqrt_s_gev": 6.63,
+    "points": 7,
+    "passed": 0,
+    "median_rel_dev": 3.237975257169194,
+    "min_rel_dev": -0.5569308612220465,
+    "max_rel_dev": 366.67568690631634
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 46.4,
+    "sqrt_s_gev": 9.52,
+    "points": 7,
+    "passed": 0,
+    "median_rel_dev": -0.6308691904604118,
+    "min_rel_dev": -0.6885707586880341,
+    "max_rel_dev": -0.6033028331405792
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 100.0,
+    "sqrt_s_gev": 13.83,
+    "points": 8,
+    "passed": 0,
+    "median_rel_dev": -0.6065376702105663,
+    "min_rel_dev": -0.6561106288040773,
+    "max_rel_dev": -0.5969834032517822
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 215.4,
+    "sqrt_s_gev": 20.19,
+    "points": 10,
+    "passed": 0,
+    "median_rel_dev": -0.6028141184875009,
+    "min_rel_dev": -0.656128995720479,
+    "max_rel_dev": -0.5969482885512852
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 464.2,
+    "sqrt_s_gev": 29.57,
+    "points": 10,
+    "passed": 0,
+    "median_rel_dev": -0.601279427558223,
+    "min_rel_dev": -0.6561286452442545,
+    "max_rel_dev": -0.5969517867648932
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 1000.0,
+    "sqrt_s_gev": 43.36,
+    "points": 11,
+    "passed": 0,
+    "median_rel_dev": -0.6040309599778695,
+    "min_rel_dev": -0.6561239690193241,
+    "max_rel_dev": -0.5969534063612318
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 2154.4,
+    "sqrt_s_gev": 63.61,
+    "points": 12,
+    "passed": 0,
+    "median_rel_dev": -0.6092522937505561,
+    "min_rel_dev": -0.6561250717848944,
+    "max_rel_dev": -0.5969526140698
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 4641.6,
+    "sqrt_s_gev": 93.35,
+    "points": 13,
+    "passed": 0,
+    "median_rel_dev": -0.614280750592358,
+    "min_rel_dev": -0.6561170787792956,
+    "max_rel_dev": -0.5969533183226676
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 10000.0,
+    "sqrt_s_gev": 137.0,
+    "points": 14,
+    "passed": 0,
+    "median_rel_dev": -0.6177694810046721,
+    "min_rel_dev": -0.6561082370840206,
+    "max_rel_dev": -0.596954653478855
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 21544.3,
+    "sqrt_s_gev": 201.08,
+    "points": 14,
+    "passed": 0,
+    "median_rel_dev": -0.6174111934392613,
+    "min_rel_dev": -0.6504343394608177,
+    "max_rel_dev": -0.5969540356975882
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 46415.9,
+    "sqrt_s_gev": 295.14,
+    "points": 15,
+    "passed": 0,
+    "median_rel_dev": -0.6209483882841063,
+    "min_rel_dev": -0.6504568708699054,
+    "max_rel_dev": -0.5969542524815993
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 100000.0,
+    "sqrt_s_gev": 433.2,
+    "points": 15,
+    "passed": 0,
+    "median_rel_dev": -0.6207016894868964,
+    "min_rel_dev": -0.6396671192747992,
+    "max_rel_dev": -0.5969547101517125
+   }
+  ],
+  "diagnostic_after_the_run": "not part of the committed rule: at the projectile nodes 100-1e5 GeV/n and antiproton energies 1-100 GeV, the authors' pp column is 1.77-2.06 times the profile's closed form and 1.77-2.05 times USINE's Boudaud19 tabulation (read for comparison only), while the closed form and USINE agree within about 2% there with the paper's printed parameters; at T_pbar = 1 GeV the factor is 1.774 at every projectile node. The authors' Hep/pp ratio at 1e4 GeV/n, 4.6 GeV is 4.54 against USINE's 3.22, while pHe/pp agrees (3.88 against 3.83).",
+  "attribution": "not a pass. Above sqrt(s) = 10 GeV the closed form lies 44-66% below the authors' table in every channel (pp, pHe: -0.44 to -0.52; Hep, HeHe: -0.60 to -0.66), a factor that depends on the antiproton energy and not on a printed-parameter rounding; no committed attribution covers it, so 530 misses are unattributed. 32 misses at sqrt(s) < 10 GeV lie inside the envelope of the two R readings (crpb:C15); the others below 10 GeV do not. The cause of the factor (a convention of the table, such as the cross-section normalization or the energy variable, or a parameter or formula of the paper as printed) is not identified.",
+  "verdict": "fails P1-4: 1 of 563 points within 5% (0.2%), 530 misses unattributed; the set does not count for P1-1. The benchmark against USINE's tabulation (korsmeier2018-IIB) stands unchanged as a failure."
  }
 }

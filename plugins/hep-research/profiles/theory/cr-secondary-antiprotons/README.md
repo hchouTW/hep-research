@@ -43,7 +43,11 @@ source-term prediction (`predictions/source-term-winkler2017.prediction.json`,
 benchmarks, tolerances committed first: the Winkler 2017 printed pp formulas against its own table pass (94% of
 points within 5%, misses only at sqrt(s) <= 8.3 GeV); Korsmeier 2018 II-B against USINE's independent tabulation
 fails (1.4%), so that set does not count as benchmarked; its R factor as printed gives a source term about twice
-Winkler's at 5-20 GeV (claim crpb:C15).
+Winkler's at 5-20 GeV (claim crpb:C15). A second entry (2026-11-26,
+`benchmarks/published-xs-korsmeier2018-IIB-authors.json`) compares the closed form with the authors' own Supplemental
+Material table (crpb:S09; `published_sets.py benchmark --set korsmeier2018-IIB --authors-table FILE`, local copy, not
+shipped): it also fails (1 of 563 points within 5%); above sqrt(s) = 10 GeV the table is 1.8-2.9 times the closed
+form, which agrees with USINE's tabulation there, and the cause is not identified.
 
 ## What it holds
 
