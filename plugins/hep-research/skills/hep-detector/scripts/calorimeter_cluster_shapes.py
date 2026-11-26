@@ -3,8 +3,8 @@
 hooks of <plugin root>/skills/hep-detector/references/calorimeter-cluster-reconstruction.md (Relations and Methods there).
 
 Subcommands (energies in GeV, lengths in mm, moments in cell units). Every output carries the run status as
-"status" (core/status.py: ok, written, passed, failed, rejected) and the artifact label given with --status as
-"status_label" (default unvalidated):
+"status" (core/status.py: ok, written, passed, failed, rejected) and the artifact label as "status_label", with every
+label carried in "status_labels" (see Labels below):
   shapes         per-cluster variables on a cluster-cells JSON (--clusters, format calo-cluster-cells/1) or on a
                  calo-cluster-product/1, /2 or /3 of the calo-cluster adapter (--product, with --cell-size-mm and the noise
                  from --noise-mev or the adapter's --configuration; MeV and cell units converted, members and sharing
@@ -56,6 +56,14 @@ rate ratio. A rate check needs the expected counts at the pooled rate, n_rt p an
 status (overlap noise is not Gaussian). Failed if any region fails; inconclusive if none fails and a rate had too few expected
 counts; passed otherwise. Equal sample ids are refused (exit 2).
 
+Labels (the sticky-label rule of contracts/validate.py): a sticky label (failed, unvalidated, preliminary, synthetic, asimov,
+user-supplied) in the "status", "status_label" or "status_labels" of ANY JSON the run reads (clusters, product header,
+configuration, scan, S-curve table, random-trigger files) is carried into the output and into the S-curve table written;
+--status adds a label and never removes one. A non-sticky input label (observed, validated-in-scope, ...) is never adopted.
+An upgrading --status (observed, validated-in-scope) on an input with a sticky label is refused (exit 2, nothing written).
+Without --status and without carried labels the label is unvalidated. status_label is the leading label in the order
+failed, synthetic, asimov, user-supplied, preliminary, unvalidated, then the given one.
+
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
 (status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
 rejected and error_kind invalid-input on stdout).
@@ -98,6 +106,43 @@ NOISE_FORMAT = "calo-random-trigger/1"
 PRODUCT_FORMATS = ("calo-cluster-product/1", "calo-cluster-product/2", "calo-cluster-product/3")
 CLUSTER_FLAGS = ("split", "ambiguous", "edge", "saturated", "insufficient-cells", "out-of-range")
 EXIT_FAILED, EXIT_INVALID = 1, 2
+STICKY = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")  # contracts/validate.py STICKY_STATUSES
+UPGRADED = ("observed", "validated-in-scope")  # contracts/validate.py UPGRADED
+LEAD_ORDER = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")
+_CARRIED = []  # (input, sticky label) pairs met by this run; reset in main()
+
+
+def carry_labels(doc, what):
+    """Record the sticky labels of an input document (its status, status_label or status_labels: a string or a list)."""
+    if not isinstance(doc, dict):
+        return
+    for key in ("status", "status_label", "status_labels"):
+        value = doc.get(key)
+        for label in ([value] if isinstance(value, str) else value if isinstance(value, list) else []):
+            if label in STICKY and (what, label) not in _CARRIED:
+                _CARRIED.append((what, label))
+
+
+def output_labels(given):
+    """(status_label, status_labels) of this run's output from the carried input labels and --status (None if not given).
+    An upgrading --status on an input with a sticky label is invalid input."""
+    carried = list(dict.fromkeys(label for _, label in _CARRIED))
+    if given in UPGRADED and carried:
+        raise InputError(f"--status {given} would upgrade inputs labelled {carried} "
+                         f"({', '.join(sorted({w for w, _ in _CARRIED}))}): a sticky label is never removed")
+    labels = carried + ([given] if given and given not in carried else [])
+    if not labels:
+        labels = ["unvalidated"]
+    lead = [x for x in LEAD_ORDER if x in labels] or labels
+    return lead[0], [lead[0]] + [x for x in labels if x != lead[0]]
+
+
+def labelled(out, given):
+    """out with status_label and status_labels set by output_labels."""
+    label, labels = output_labels(given)
+    result = dict(out)
+    result["status_label"], result["status_labels"] = label, labels
+    return result
 
 
 def run_status(check_status):
@@ -144,9 +189,11 @@ def _load_json(path, what):
     except OSError as exc:
         raise InputError(f"{what} {path}: cannot be read ({exc.strerror or exc})")
     try:
-        return json.loads(text)
+        doc = json.loads(text)
     except ValueError as exc:
         raise InputError(f"{what} {path}: not JSON ({exc})")
+    carry_labels(doc, what)
+    return doc
 
 
 def _format(doc, expected, what):
@@ -246,6 +293,7 @@ def read_product(path, cell_size_mm, noise_mev):
     if not docs or not isinstance(docs[0], dict):
         raise InputError("product: empty")
     header = docs[0]
+    carry_labels(header, "product")
     if header.get("format") not in PRODUCT_FORMATS:
         raise InputError(f"product: format {header.get('format')!r} is not one of {PRODUCT_FORMATS}")
     if header.get("energy_unit") != "MeV" or header.get("position_unit") != "cell":
@@ -494,13 +542,13 @@ def cmd_shapes(a):
                   "energy_kind": header.get("energy_kind"), "converted": "MeV to GeV; cell units to mm with --cell-size-mm"}
     table = read_scurve(_load_json(a.scurve, "S-curve table")) if a.scurve else None
     results = [cluster_shapes(c, grid, a, table) for c in clusters]
-    return 0, {"status": "ok", "status_label": a.status, "subcommand": "shapes", "input": source, "energy_unit": "GeV", "length_unit": "mm",
+    return 0, labelled({"status": "ok", "status_label": None, "subcommand": "shapes", "input": source, "energy_unit": "GeV", "length_unit": "mm",
                "moment_unit": "cell", "log_weights": {"w0": a.w0, "normalising_energy": a.log_norm,
                                                       "array": f"{a.array_size}x{a.array_size}"},
                "thresholds_noise_units": {"seed": a.seed_threshold}, "s_curve": a.scurve,
                "energy_note": "energy_deposited is the sum of cell energy x sharing fraction; energy_corrected is the input's own "
                               "(this tool applies no energy correction)",
-               "clusters": results}
+               "clusters": results}, a.status)
 
 
 # --- scans: derive-scurve and closure -------------------------------------------------------------------------------------
@@ -567,15 +615,18 @@ def cmd_derive(a):
                         "angle_range_deg": [angle - a.angle_tolerance_deg, angle + a.angle_tolerance_deg],
                         "correction_mm": [s / n if n else None for s, n in zip(sums, counts)], "events_per_bin": counts})
     if short:
-        return EXIT_FAILED, {"status": "failed", "status_label": a.status, "subcommand": "derive-scurve", "ok": False,
-                             "reason": f"bins with fewer than {a.min_events_per_bin} events: no table written", "groups": short}
-    table = {"format": SCURVE_FORMAT, "status": a.status, "sample_id": scan["sample_id"], "coordinate": scan["coordinate"],
+        return EXIT_FAILED, labelled({"status": "failed", "status_label": None, "subcommand": "derive-scurve", "ok": False,
+                                      "reason": f"bins with fewer than {a.min_events_per_bin} events: no table written",
+                                      "groups": short}, a.status)
+    label, labels = output_labels(a.status)  # before anything is written
+    table = {"format": SCURVE_FORMAT, "status": label, "status_labels": labels, "sample_id": scan["sample_id"], "coordinate": scan["coordinate"],
              "cell_size_mm": scan["size"], "cell_origin_mm": scan["origin"], "bins": a.bins,
              "binned_in": "measured in-cell position of the linear centroid", "correction": "impact minus linear centroid, mm",
              "domain": "each entry applies inside its energy_range and angle_range_deg only", "entries": entries}
     if a.out:
         Path(a.out).write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8")
-    return 0, {"status": "written" if a.out else "ok", "status_label": a.status, "subcommand": "derive-scurve", "ok": True, "out": a.out, "table": table}
+    return 0, labelled({"status": "written" if a.out else "ok", "status_label": None, "subcommand": "derive-scurve", "ok": True,
+                        "out": a.out, "table": table}, a.status)
 
 
 def max_mean_residual(evs, positions, scan, bins, min_events):
@@ -650,13 +701,14 @@ def cmd_closure(a):
     overall = "failed" if "failed" in statuses else "passed" if all(s == "passed" for s in statuses) else "inconclusive"
     control_failed = any(g["control_max_abs_mean_residual_mm"] is not None and g["control_max_abs_mean_residual_mm"] >= limit
                          for g in groups)
-    return (EXIT_FAILED if overall == "failed" else 0), {
-        "status": run_status(overall), "status_label": a.status, "subcommand": "closure", "check_status": overall, "method": a.method,
+    return (EXIT_FAILED if overall == "failed" else 0), labelled({
+        "status": run_status(overall), "status_label": None, "subcommand": "closure", "check_status": overall, "method": a.method,
         "scan_sample": scan["sample_id"], "w0": a.w0 if a.method == "log" else None,
         "w0_sample": a.w0_sample if a.method == "log" else None, "log_normalising_energy": "cluster (all scan cells)",
         "scurve_sample": table["sample_id"] if table else None, "limit_mm": limit, "resolution_mm": a.resolution_mm,
         "max_fraction": a.max_fraction, "bins": a.bins, "binned_in": "true in-cell impact position",
-        "negative_control": {"method": "uncorrected linear centroid", "failed_somewhere": control_failed}, "groups": groups}
+        "negative_control": {"method": "uncorrected linear centroid", "failed_somewhere": control_failed}, "groups": groups},
+        a.status)
 
 
 # --- noise-check ----------------------------------------------------------------------------------------------------------
@@ -739,11 +791,11 @@ def cmd_noise(a):
                         "worst_relative_deviation": worst, "rms_check": rms_status, "rates": rates, "check_status": status})
     statuses = [r["check_status"] for r in regions]
     overall = "failed" if "failed" in statuses else "inconclusive" if "inconclusive" in statuses else "passed"
-    return (EXIT_FAILED if overall == "failed" else 0), {
-        "status": run_status(overall), "status_label": a.status, "subcommand": "noise-check", "check_status": overall, "sample": rt["sample_id"],
+    return (EXIT_FAILED if overall == "failed" else 0), labelled({
+        "status": run_status(overall), "status_label": None, "subcommand": "noise-check", "check_status": overall, "sample": rt["sample_id"],
         "reference_sample": ref["sample_id"], "thresholds_noise_units": {"S": s, "N": n, "P": p}, "cl": a.cl,
         "interval": "central Clopper-Pearson of k_rt given k_rt + k_ref (conditional binomial)", "rms_tolerance": a.rms_tolerance,
-        "min_expected": a.min_expected, "rms": "about the sample mean, over events, per cell", "regions": regions}
+        "min_expected": a.min_expected, "rms": "about the sample mean, over events, per cell", "regions": regions}, a.status)
 
 
 # --- example ----------------------------------------------------------------------------------------------------------
@@ -766,14 +818,18 @@ def cmd_example(a):
            "grid": {"0": {"nx": 11, "ny": 11}}, "clusters": [{"id": "example-1", "cells": cells}]}
     if a.out:
         Path(a.out).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
-    return 0, {"status": "written" if a.out else "ok", "status_label": "synthetic", "subcommand": "example",
+    return 0, {"status": "written" if a.out else "ok", "status_label": "synthetic", "status_labels": ["synthetic"], "subcommand": "example",
                "out": a.out, "document": doc}
 
 
 # --- CLI ------------------------------------------------------------------------------------------------------------------
 
+STATUS_HELP = ("artifact label added to the labels carried by the inputs (default: the carried labels, else unvalidated); "
+               "observed or validated-in-scope on an input with a sticky label is refused")
+
+
 def parser():
-    ap = JsonArgumentParser(description=__doc__.split("\n\n")[0])
+    ap = JsonArgumentParser(description=__doc__.split("\n\n")[0], allow_abbrev=False)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sh = sub.add_parser("shapes", help="per-cluster position, moments, core fractions, maxima, pointing and statuses")
     src = sh.add_mutually_exclusive_group(required=True)
@@ -792,7 +848,7 @@ def parser():
     sh.add_argument("--min-cells", type=int, default=2, help="fewer cells with E > 0 is insufficient-cells (2)")
     sh.add_argument("--edge-cells", type=int, default=1, help="seed closer than this to a border or crack is edge (1)")
     sh.add_argument("--scurve", help="calo-scurve-table/1 to correct the linear centroid")
-    sh.add_argument("--status", choices=STATUSES, default="unvalidated")
+    sh.add_argument("--status", choices=STATUSES, default=None, help=STATUS_HELP)
     dv = sub.add_parser("derive-scurve", help="S-curve table from a scan with independent impact points")
     dv.add_argument("--scan", required=True, help="calo-position-scan/1")
     dv.add_argument("--bins", type=int, default=20, help="bins of the measured in-cell position (20)")
@@ -800,7 +856,7 @@ def parser():
     dv.add_argument("--energy-tolerance", type=float, default=0.1, help="relative half-width of an entry's energy domain")
     dv.add_argument("--angle-tolerance-deg", type=float, default=0.5, help="half-width of an entry's angle domain")
     dv.add_argument("--out", help="write the table here")
-    dv.add_argument("--status", choices=STATUSES, default="unvalidated")
+    dv.add_argument("--status", choices=STATUSES, default=None, help=STATUS_HELP)
     cl = sub.add_parser("closure", help="closure test with the linear centroid as the negative control")
     cl.add_argument("--scan", required=True, help="calo-position-scan/1, independent of the tuning")
     cl.add_argument("--method", choices=("linear", "log", "scurve"), required=True)
@@ -811,7 +867,7 @@ def parser():
     cl.add_argument("--max-fraction", type=float, required=True, help="largest |mean residual| allowed, as a fraction of it")
     cl.add_argument("--bins", type=int, default=10, help="bins of the true in-cell position (10)")
     cl.add_argument("--min-events-per-bin", type=int, default=10)
-    cl.add_argument("--status", choices=STATUSES, default="unvalidated")
+    cl.add_argument("--status", choices=STATUSES, default=None, help=STATUS_HELP)
     nc = sub.add_parser("noise-check", help="random-trigger RMS and threshold rates against a disjoint sample")
     nc.add_argument("--random-trigger", required=True, help="calo-random-trigger/1 at the run conditions")
     nc.add_argument("--reference", required=True, help="calo-random-trigger/1, a disjoint sample")
@@ -822,7 +878,7 @@ def parser():
     nc.add_argument("--cl", type=float, default=0.95, help="confidence level of the binomial interval (0.95)")
     nc.add_argument("--min-expected", type=float, default=10.0, help="minimum expected count for a rate check (10)")
     nc.add_argument("--gaussian-reference", action="store_true", help="also report 2 [1 - Phi(T)], labelled")
-    nc.add_argument("--status", choices=STATUSES, default="unvalidated")
+    nc.add_argument("--status", choices=STATUSES, default=None, help=STATUS_HELP)
     ex = sub.add_parser("example", help="print (or --out) a synthetic calo-cluster-cells/1 document, a template")
     ex.add_argument("--out", help="also write the document here")
     return ap
@@ -831,11 +887,14 @@ def parser():
 def main(argv=None):
     ap = parser()
     a = ap.parse_args(argv)
+    del _CARRIED[:]
     handlers = {"shapes": cmd_shapes, "derive-scurve": cmd_derive, "closure": cmd_closure, "noise-check": cmd_noise, "example": cmd_example}
     try:
         code, out = handlers[a.cmd](a)
     except InputError as exc:
-        print(json.dumps({"status": "rejected", "status_label": getattr(a, "status", "unvalidated"), "ok": False,
+        carried = [label for _, label in _CARRIED]
+        lead = [x for x in LEAD_ORDER if x in carried]
+        print(json.dumps({"status": "rejected", "status_label": lead[0] if lead else "unvalidated", "ok": False,
                           "error_kind": "invalid-input", "error": str(exc)}, indent=2))
         return EXIT_INVALID
     print(json.dumps(out, indent=1, allow_nan=False))
