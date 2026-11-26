@@ -9,7 +9,9 @@ Each set lists its parameter uncertainties as nuisances (nuisances()), and has a
 was committed before it was run (benchmarks/published-xs-*.json):
   winkler2017        the paper's printed pp formulas against its own pp table
   korsmeier2018-IIB  the closed form against USINE V3.5's independent tabulation of the same parametrization
-                     (XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat, read in place, never copied)
+                     (XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat, read in place, never copied), and, a
+                     second entry, against the authors' own Supplemental Material table
+                     (supplementary__XS_table_Param_II_B.dat of PRD 97 103019, read from a local copy, never shipped)
 
 Kinematics (crpb:C06): projectile nucleon of kinetic energy T' per nucleon on a nucleon at rest; s = 2 m_p (E' + m_p);
 x_R = E*/E*_max with E*_max = (s - 8 m_p^2)/(2 sqrt(s)); x_F = 2 p*_L / sqrt(s);
@@ -21,6 +23,7 @@ Usage:
   python3 published_sets.py nuisances --set winkler2017|korsmeier2018-IIB
   python3 published_sets.py benchmark --set winkler2017 --tables DIR [--out R.json]
   python3 published_sets.py benchmark --set korsmeier2018-IIB --usine-data DIR [--out R.json]
+  python3 published_sets.py benchmark --set korsmeier2018-IIB --authors-table FILE [--out R.json]
   python3 published_sets.py source-term --set S [--tables DIR] --energies 1,10,100 [--out R.json]
 Exit codes: 0 ok (benchmark: the pass rule holds), 1 a benchmark fails its rule, 2 bad input or a file whose sha256
 differs, 3 numpy missing.
@@ -41,9 +44,12 @@ MB_CM2 = 1e-27
 SETS = {"winkler2017": "models/xs-winkler2017.json", "korsmeier2018-IIB": "models/xs-korsmeier2018-IIB.json"}
 RESULTS = "benchmarks/published-xs-results.json"
 BENCHMARKS = {"winkler2017": "benchmarks/published-xs-winkler2017.json",
-              "korsmeier2018-IIB": "benchmarks/published-xs-korsmeier2018-IIB.json"}
+              "korsmeier2018-IIB": "benchmarks/published-xs-korsmeier2018-IIB.json",
+              "korsmeier2018-IIB-authors": "benchmarks/published-xs-korsmeier2018-IIB-authors.json"}
 CHANNELS = {"pp": ((1, 1), (1, 1)), "pHe": ((1, 1), (4, 2)), "Hep": ((4, 2), (1, 1)), "HeHe": ((4, 2), (4, 2))}
 USINE_TABLE = "XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat"
+AUTHORS_COLUMNS = {"pp": 2, "pHe": 3, "Hep": 8, "HeHe": 9}  # (Z,A)=(1,1) and (2,4) on ISM p, He; 0-based columns
+M2_PER_MB = 1e-31
 N_U = 400  # nodes of the angular grid
 
 
@@ -118,7 +124,8 @@ def invariant_w17(xs: dict, overrides: dict | None = None):
 
 def invariant_k18(xs: dict, channel: str, overrides: dict | None = None):
     """E d3sigma/dp3 (mb GeV^-2) of all antiprotons in one channel of Param. II-B (models/xs-korsmeier2018-IIB.json),
-    or with overrides (the benchmark's header values; keys C1-C6, D1, D2, c1_IS..., or 'Delta_IS_constant')."""
+    or with overrides (the benchmark's header values; keys C1-C6, D1, D2, c1_IS..., or 'Delta_IS_constant'; 'R_linear'
+    true takes the R exponent with (10 - sqrt(s)) as in Winkler 2017 instead of (10 - sqrt(s))^2 as printed)."""
     import numpy as np
     o = overrides or {}
     cc = dict(xs["pp"]["C"], **{k: v for k, v in o.items() if k.startswith("C")})
@@ -129,7 +136,7 @@ def invariant_k18(xs: dict, channel: str, overrides: dict | None = None):
 
     def inv(s, x_r, p_t, x_f, e_max):
         m_t = np.sqrt(p_t ** 2 + M_P ** 2)
-        r = _low_r(np, s, x_r, e_max, cc["C5"], cc["C6"], squared=True)
+        r = _low_r(np, s, x_r, e_max, cc["C5"], cc["C6"], squared=not o.get("R_linear", False))
         f0 = sigma_in_mb(np, s, (30.9, -1.74, 0.71)) * _winkler_shape(np, s, x_r, m_t, cc["C1"], cc["C2"], cc["C3"],
                                                                        cc["C4"], r)
         d_is = (np.full_like(s, o["Delta_IS_constant"]) if "Delta_IS_constant" in o
@@ -343,6 +350,72 @@ def benchmark_k18(usine_data: Path) -> dict:
                                                        "header_parameters": over, "loop_order": tab["order"]})
 
 
+def read_k18_authors_table(path: Path, sha: str | None = None) -> dict:
+    """The authors' Param. II-B table -> {'proj': nodes, 'frag': nodes, 'values': [nproj, nfrag, ncol] in m^2/GeV};
+    the antiproton energy runs fastest; sha, when given, must equal the file's sha256."""
+    import numpy as np
+    path = Path(path)
+    if not path.is_file():
+        raise SetError(f"{path} not found (the Supplemental Material table supplementary__XS_table_Param_II_B.dat)")
+    if sha and sha256(path) != sha:
+        raise SetError(f"{path.name}: sha256 differs from the recorded {sha}")
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if "Param. II-B" not in text or "m^2/GeV" not in text:
+        raise SetError(f"{path.name}: header does not name Param. II-B and m^2/GeV")
+    rows = np.array([[float(x) for x in ln.split()] for ln in text.splitlines()
+                     if ln.strip() and not ln.startswith("#")])
+    proj = np.unique(rows[:, 0])
+    frag = np.unique(rows[:, 1])
+    if len(proj) * len(frag) != len(rows):
+        raise SetError(f"{path.name}: {len(rows)} rows are not a {len(proj)} x {len(frag)} grid")
+    vals = rows[:, 2:].reshape(len(proj), len(frag), rows.shape[1] - 2)
+    if not (np.allclose(rows[:, 0].reshape(len(proj), len(frag)), proj[:, None])
+            and np.allclose(rows[:, 1].reshape(len(proj), len(frag)), frag[None, :])):
+        raise SetError(f"{path.name}: rows are not ordered with the antiproton energy fastest")
+    return {"proj": proj, "frag": frag, "values": vals}
+
+
+def benchmark_k18_authors(table_path: Path) -> dict:
+    """Closed form with the printed parameters against the authors' own table (the second K18 benchmark entry)."""
+    import numpy as np
+    key = "korsmeier2018-IIB-authors"
+    xs, bench = load(SETS["korsmeier2018-IIB"]), load(BENCHMARKS[key])
+    tab = read_k18_authors_table(table_path, bench["reference"]["sha256"])
+    rows = []
+    for ch, col in AUTHORS_COLUMNS.items():
+        arr = tab["values"][:, :, col]
+        inv, inv_lin = invariant_k18(xs, ch), invariant_k18(xs, ch, {"R_linear": True})
+        for i in range(0, len(tab["proj"]), 10):
+            e = float(tab["proj"][i])
+            if not 10.0 <= e <= 1e5:
+                continue
+            row_max = arr[i].max()
+            for j in range(0, len(tab["frag"]), 10):
+                ref = float(arr[i, j])
+                if row_max <= 0 or ref < 1e-3 * row_max:
+                    continue
+                t = float(tab["frag"][j])
+                val = float(dsigma_dt(inv, [e], t)[0]) * M2_PER_MB
+                rs = math.sqrt(2.0 * M_P * (e + 2.0 * M_P))
+                row = {"channel": ch, "T_proj_gev_per_n": e, "T_pbar_gev": t, "sqrt_s_gev": rs, "table": ref,
+                       "computed": val, "rel_dev": val / ref - 1.0}
+                if rs < 10.0:
+                    alt = float(dsigma_dt(inv_lin, [e], t)[0]) * M2_PER_MB
+                    lo, hi = sorted((val / ref - 1.0, alt / ref - 1.0))
+                    row["envelope_R_reading"] = [lo, hi]
+                    row["table_inside_envelope"] = bool(lo <= 0.0 <= hi)
+                rows.append(row)
+    out = _verdict(key, bench, rows, {"table": bench["reference"]["file"], "table_sha256": bench["reference"]["sha256"]})
+    misses = out["misses"]
+    unattributed = [r for r in misses if not r.get("table_inside_envelope", False)]
+    out["misses_attributed_R_reading"] = len(misses) - len(unattributed)
+    out["misses_unattributed"] = len(unattributed)
+    out["counts_for_p1_1"] = bool(out["rule_80_percent"] and not unattributed)
+    out["max_abs_rel_dev_above_sqrt_s_10_gev"] = max((abs(r["rel_dev"]) for r in rows if r["sqrt_s_gev"] >= 10.0),
+                                                     default=None)
+    return out
+
+
 def _verdict(set_id: str, bench: dict, rows: list, extra: dict) -> dict:
     tol = 0.05
     for r in rows:
@@ -497,6 +570,8 @@ def main(argv=None) -> int:
     ap.add_argument("--set", required=True, choices=sorted(SETS))
     ap.add_argument("--tables", type=Path, help="folder with the Winkler 2017 ancillary files")
     ap.add_argument("--usine-data", type=Path, help="USINE's inputs folder (HEP_USINE_DATA)")
+    ap.add_argument("--authors-table", type=Path,
+                    help="local copy of supplementary__XS_table_Param_II_B.dat (PRD 97 103019 Supplemental Material)")
     ap.add_argument("--energies", default="1,2,5,10,20,50,100,200,500")
     ap.add_argument("--out", type=Path)
     opts = ap.parse_args(argv)
@@ -513,9 +588,11 @@ def main(argv=None) -> int:
                 if not opts.tables:
                     raise SetError("--tables is needed for the winkler2017 benchmark")
                 out = benchmark_w17(opts.tables)
+            elif opts.authors_table:
+                out = benchmark_k18_authors(opts.authors_table)
             else:
                 if not opts.usine_data:
-                    raise SetError("--usine-data is needed for the korsmeier2018-IIB benchmark")
+                    raise SetError("--usine-data or --authors-table is needed for the korsmeier2018-IIB benchmark")
                 out = benchmark_k18(opts.usine_data)
         elif opts.action == "prediction":
             other = next(k for k in SETS if k != opts.set)
@@ -530,7 +607,7 @@ def main(argv=None) -> int:
     if opts.out:
         opts.out.write_text(text, encoding="utf-8")
     sys.stdout.write(json.dumps({k: v for k, v in out.items() if k not in ("rows", "misses")}, indent=1)[:4000] + "\n")
-    return 0 if opts.action != "benchmark" or out["rule_80_percent"] else 1
+    return 0 if opts.action != "benchmark" or out.get("counts_for_p1_1", out["rule_80_percent"]) else 1
 
 
 if __name__ == "__main__":
