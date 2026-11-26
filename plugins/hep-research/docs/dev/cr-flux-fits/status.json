@@ -8,9 +8,16 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 610,
+  "jobs_submitted": 611,
   "core_hours": 171.91,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "e1-toys-pilot3",
+    "wp": "E1",
+    "core_hours": 2,
+    "jobs": 2
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -874,7 +881,14 @@
      "E1-r3-e1-toys-pilot3": {
       "label": "APPR-E1-r3-e1-toys-pilot3",
       "agent_id": "ad9370778b346aa09",
-      "dispatched_at": "2026-11-26T16:35Z"
+      "dispatched_at": "2026-11-26T16:05:36Z",
+      "note": "16:35Z was an orchestrator placeholder, corrected from the agent transcript start time",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7977040",
+       "submitted_at": "2026-11-26T16:12Z"
+      }
      }
     }
    },
