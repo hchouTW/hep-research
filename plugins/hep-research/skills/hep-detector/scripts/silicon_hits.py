@@ -50,10 +50,13 @@ Subcommands:
 
 Check statuses (closure, lorentz-check, pull-check): passed, failed, inconclusive, rescaled; the worst wins
 (failed, inconclusive, rescaled, passed). The run status and exit code follow core/status.py: passed and rescaled 0,
-failed 1, inconclusive 'incomplete' 3; bad input 'rejected' 2. Every output carries status_label (--status, default
-unvalidated, or synthetic when --status is not given and an input's status or status_label is synthetic; always
-synthetic for example): no qualifying channel-level benchmark exists, so results are unvalidated, or synthetic in
-tests.
+failed 1, inconclusive 'incomplete' 3; bad input 'rejected' 2. Every output, and every JSON file a run writes,
+carries status_label and status_labels: the sticky labels (failed, synthetic, asimov, preliminary, user-supplied,
+unvalidated) carried by any input it reads (its status or status_label, including a config.feta file), plus --status
+(default unvalidated), which never removes them; status_label is the first in that order. An upgrading --status
+(observed, validated-in-scope) on an input with a sticky label is rejected (exit 2, nothing written); an input's
+non-sticky label is never adopted. example is synthetic. No qualifying channel-level benchmark exists, so results
+are unvalidated, or synthetic in tests.
 Charge from many layers: multisample_pid.py. Run:
   python3 <plugin root>/skills/hep-detector/scripts/silicon_hits.py reconstruct channels.json --config config.json
 Standard library only.
@@ -91,6 +94,10 @@ CHECK_ORDER = ("failed", "inconclusive", "rescaled", "passed")
 RUN_STATUS = {"passed": "passed", "rescaled": "ok", "failed": "failed", "inconclusive": "incomplete"}
 T07_MAGIC, T07_ROLE, T07_PLANES = b"T07HITS1", b"reconstruction-input", 8
 T07_GRID = 2.0 ** 30
+# contracts/validate.py STICKY_STATUSES, in the order that picks the effective status_label; an input's non-sticky
+# label (observed, validated-in-scope) is never adopted, and --status may not upgrade an input with a sticky label.
+STICKY_ORDER = ("failed", "synthetic", "asimov", "preliminary", "user-supplied", "unvalidated")
+UPGRADING = ("observed", "validated-in-scope")
 CONVENTIONS = {
     "thresholds": "noise units (signal > k N; cluster sum S / sqrt(sum N^2) > k) or electrons with the noise in electrons",
     "angle": "degrees from the sensor normal, per view; W = D |tan(theta) + tan(theta_L)|",
@@ -199,9 +206,11 @@ def check_feta_table(t, what):
             "provenance": t.get("provenance"), "flat": t.get("flat")}
 
 
-def tables_from(value, base, what):
+def tables_from(value, base, what, seen=None):
     if isinstance(value, str):
         doc, _ = load_json((base / value) if not os.path.isabs(value) else value, what)
+        if seen is not None:
+            seen.append(doc)  # a file the run reads: its status label is carried (sticky_labels)
         value = need(doc, "tables", what)
     if not isinstance(value, list):
         raise InputError(f"{what}: a list of tables, or the path of a JSON file with 'tables'")
@@ -210,7 +219,7 @@ def tables_from(value, base, what):
 
 # ------------------------------------------------------------------------------------------------------ the config
 
-def read_config(cfg, base):
+def read_config(cfg, base, seen=None):
     if not isinstance(cfg, dict):
         raise InputError("config: not a JSON object")
     sig_unit = need(cfg, "signal_unit", "config")
@@ -315,7 +324,7 @@ def read_config(cfg, base):
                             "provenance": lor.get("provenance")}
         sensors[name] = S
     feta = [check_feta_table(t, f"config.feta[{i}]")
-            for i, t in enumerate(tables_from(cfg.get("feta", []), base, "config.feta"))]
+            for i, t in enumerate(tables_from(cfg.get("feta", []), base, "config.feta", seen))]
     charge_tables = []
     for i, t in enumerate(cfg.get("charge_tables", [])):
         w = f"config.charge_tables[{i}]"
@@ -1296,6 +1305,33 @@ def example_inputs():
 
 # ------------------------------------------------------------------------------------------------------------- main
 
+def sticky_labels(docs):
+    """The sticky labels (STICKY_ORDER) carried by the input documents: their own status or status_label, a string
+    or a list of strings. Run statuses such as ok or passed and non-sticky labels are not carried."""
+    found = set()
+    for d in docs:
+        if not isinstance(d, dict):
+            continue
+        for key in ("status", "status_label", "status_labels"):
+            value = d.get(key)
+            for x in (value if isinstance(value, list) else [value]):
+                if isinstance(x, str) and x in STICKY_ORDER:
+                    found.add(x)
+    return [x for x in STICKY_ORDER if x in found]
+
+
+def apply_labels(head, given, docs):
+    """Carry the inputs' sticky labels into head (status_label, status_labels). --status (or its default
+    unvalidated) is added, never replaces a carried label; an upgrading --status on such an input is refused."""
+    carried = sticky_labels(docs)
+    if carried and given in UPGRADING:
+        head["status_label"], head["status_labels"] = carried[0], carried
+        raise InputError(f"--status {given}: an input carries the sticky label(s) {', '.join(carried)}; a run "
+                         f"cannot upgrade them (contracts/validate.py STICKY_STATUSES); nothing was written")
+    labels = [x for x in STICKY_ORDER if x in carried or x == given] + ([given] if given in UPGRADING else [])
+    head["status_label"], head["status_labels"] = labels[0], labels
+
+
 def main(argv=None):
     parser = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1326,37 +1362,33 @@ def main(argv=None):
     eg.add_argument("--write-inputs", metavar="DIR", help="also write its channels.json and config.json to DIR")
     eg.add_argument("--out", help="also write the silicon-hits/1 product to this file")
     for sp in (rc, bf, cl, lc, pc, ex):
-        add_status_argument(sp)
+        add_status_argument(sp, default=None, help_text="status label of the inputs (default unvalidated); an "
+                            "input's sticky label is kept, and an upgrading label on such an input is refused")
     args = parser.parse_args(argv)
-    given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
     example = args.command == "example"
-    defaults = ["--status"] if "--status" not in given and not example else []
-    label = "synthetic" if example else args.status
+    given = getattr(args, "status", None) or "unvalidated"
+    defaults = ["--status"] if getattr(args, "status", None) is None and not example else []
     warnings = []
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
-    head = {"status_label": label, "label": LABEL, "inputs": inputs, "defaults_used": defaults}
-
-    def adopt_synthetic_label(*docs):
-        """An input labelled synthetic (its status or status_label) makes the output synthetic when --status is left
-        at its default; an explicit --status wins, and no other input label is adopted."""
-        if "--status" not in given and any(
-                isinstance(d, dict) and "synthetic" in (d.get("status"), d.get("status_label")) for d in docs):
-            head["status_label"] = "synthetic"
+    head = {"status_label": "synthetic" if example else given, "label": LABEL, "inputs": inputs,
+            "defaults_used": defaults}
     try:
         if args.command in ("reconstruct", "example"):
+            seen = []
             if example:
                 doc, raw = example_inputs()
                 csha = hashlib.sha256(json.dumps(raw, sort_keys=True).encode("utf-8")).hexdigest()
                 base = Path(".")
-                if args.write_inputs:
-                    write_json(Path(args.write_inputs) / "channels.json", doc)
-                    write_json(Path(args.write_inputs) / "config.json", raw)
             else:
                 doc, _ = load_json(args.channels, "channels")
                 raw, csha = load_json(args.config, "config")
-                adopt_synthetic_label(doc, raw)
                 base = Path(args.config).resolve().parent
-            cfg = read_config(raw, base)
+            apply_labels(head, given, [doc, raw])
+            cfg = read_config(raw, base, seen)
+            apply_labels(head, given, [doc, raw] + seen)
+            if example and args.write_inputs:
+                write_json(Path(args.write_inputs) / "channels.json", doc)
+                write_json(Path(args.write_inputs) / "config.json", raw)
             events, counts = reconstruct(doc, cfg, warnings)
             out = {"format": "silicon-hits/1", "status": "ok", **head, "conventions": CONVENTIONS,
                    "thresholds": cfg["thresholds"], "estimator": cfg["estimator"], "config_sha256": csha,
@@ -1366,31 +1398,30 @@ def main(argv=None):
         elif args.command == "build-feta":
             doc, sha = load_json(args.sample, "sample")
             spec, _ = load_json(args.spec, "spec")
-            adopt_synthetic_label(doc, spec)
+            apply_labels(head, given, [doc, spec])
             res, warnings = build_feta(doc, sha, spec)
             out = {"status": "ok", **head, **res, "warnings": warnings}
             if args.out:
-                write_json(args.out, {"format": res["format"], "status_label": head["status_label"], "tables": res["tables"]})
+                write_json(args.out, {"format": res["format"], "status_label": head["status_label"],
+                                      "status_labels": head["status_labels"], "tables": res["tables"]})
+        elif args.command == "export-acts":
+            doc, _ = load_json(args.hits, "hits")
+            apply_labels(head, given, [doc])
+            res = export_acts(doc, args.out, args.ambiguous, args.drop_1d)
+            out = {"status": "written", **head, **res, "warnings": warnings}
         else:
-            if args.command == "export-acts":
-                doc, _ = load_json(args.hits, "hits")
-                adopt_synthetic_label(doc)
-                res = export_acts(doc, args.out, args.ambiguous, args.drop_1d)
-                out = {"status": "written", **head, **res, "warnings": warnings}
+            doc, sha = load_json(getattr(args, "sample", None) or getattr(args, "scan", None)
+                                 or args.residuals, "input")
+            spec, _ = load_json(args.spec, "spec")
+            feta = load_json(args.feta, "feta")[0] if args.command == "closure" else None
+            apply_labels(head, given, [doc, spec, feta])
+            if args.command == "closure":
+                res = closure(doc, sha, feta, spec)
+            elif args.command == "lorentz-check":
+                res = lorentz_check(doc, spec)
             else:
-                doc, sha = load_json(getattr(args, "sample", None) or getattr(args, "scan", None)
-                                     or args.residuals, "input")
-                spec, _ = load_json(args.spec, "spec")
-                adopt_synthetic_label(doc, spec)
-                if args.command == "closure":
-                    feta, _ = load_json(args.feta, "feta")
-                    adopt_synthetic_label(feta)
-                    res = closure(doc, sha, feta, spec)
-                elif args.command == "lorentz-check":
-                    res = lorentz_check(doc, spec)
-                else:
-                    res = pull_check(doc, spec, defaults)
-                out = {"status": RUN_STATUS[res["check_status"]], **head, **res, "warnings": warnings}
+                res = pull_check(doc, spec, defaults)
+            out = {"status": RUN_STATUS[res["check_status"]], **head, **res, "warnings": warnings}
     except InputError as exc:
         out = {"status": "rejected", **head, "error": str(exc)}
     except (OverflowError, ZeroDivisionError) as exc:
@@ -1398,7 +1429,8 @@ def main(argv=None):
     try:
         text = json.dumps(out, indent=1, allow_nan=False)
     except ValueError:
-        out = {"status": "rejected", "status_label": head["status_label"], "error": "a result is not finite"}
+        out = {"status": "rejected", "status_label": head["status_label"], "status_labels": head.get("status_labels"),
+               "error": "a result is not finite"}
         text = json.dumps(out, indent=1)
     print(text)
     return exit_code(out["status"])
