@@ -40,7 +40,8 @@ gauss_late_tail_const (g_late an exponential with free tau or a fixed table; no 
 extended binned likelihood on bins fixed before the fit (at most half the central sigma_68 wide, an edge at each
 pre-fit join, merged to at least 5 effective entries), minimized by core.stats.fit_diagnostics.newton_fit; its minimum
 is the saturated-model likelihood ratio, tested over the range and over the bins beyond each join, each at gof_p_min
-over the number of tests. A free parameter ending at its bound is fixed there and reported at_bound. Outputs:
+over the number of tests. A free parameter ending at its bound is fixed there and reported at_bound; a fixed value
+outside its bounds is refused (exit 2). Outputs:
 parameters with uncertainties, correlations and bounds, the three effective sigmas and the FWHM with bootstrap
 uncertainties, the tail fraction, p-values, minimizer and covariance status, the status set (ok, tail_unconstrained,
 moments_undefined, shape_mismatch, floor_from_tails, floor_from_sideband, insufficient_entries, fit_failed; fit_failed
@@ -988,9 +989,14 @@ class _Problem:
             total += 0.5 * ((p[name] - c0) / sc) ** 2
         return total if math.isfinite(total) else math.inf
 
-    def penalized(self, p):
+    def penalized(self, p, held=()):
+        """Objective with free parameters clipped to their bounds plus a quadratic penalty; held (fixed) parameters
+        enter unclipped, so the fit runs at the value it reports."""
         clipped, penalty = {}, 0.0
         for key, value in p.items():
+            if key in held:
+                clipped[key] = value
+                continue
             lo, hi = self.bounds[key]
             clipped[key] = min(max(value, lo), hi)
             penalty += (value - clipped[key]) ** 2
@@ -1055,7 +1061,7 @@ def _minimize(problem, names, fixed, start, settings):
         calls[0] += 1
         if calls[0] > settings['max_calls']:
             raise _CallLimit()
-        return problem.penalized(full(xf))
+        return problem.penalized(full(xf), fixed)
     try:
         res = newton_fit(f, [start[k] for k in free], max_iter=settings['max_iter'], edm_tol=settings['edm_tol'])
     except _CallLimit:
@@ -1347,8 +1353,9 @@ def _fwhm(model, p):
     return out[1] - out[0]
 
 
-def _one_fit(ctx, model, fit_range, user_fixed_ext, floor_cfg, detail=True, bins=None):
-    """Fit one model over one range; statuses and outputs in input units (resolution-shape-models.md, Tool hooks)."""
+def _one_fit(ctx, model, fit_range, user_fixed_ext, floor_cfg, detail=True, bins=None, check_fixed=False):
+    """Fit one model over one range; statuses and outputs in input units (resolution-shape-models.md, Tool hooks).
+    check_fixed (the nominal fit): a caller's fixed value outside its parameter's bounds is refused."""
     spec, th, distribution = ctx['spec'], ctx['thresholds'], ctx['distribution']
     med, s68, w_all = ctx['median'], ctx['s68'], ctx['w_all']
     model.prepare(s68)
@@ -1364,6 +1371,11 @@ def _one_fit(ctx, model, fit_range, user_fixed_ext, floor_cfg, detail=True, bins
     elif model.flat and mode == 'constrained':
         constraint = (model.flat, _to_internal(model, model.flat, c0, med, s68, w_all),
                       _to_internal(model, model.flat, sc, med, s68, w_all))
+    for k in (user_fixed_ext if check_fixed else ()):
+        if k in fixed and not bounds[k][0] <= fixed[k] <= bounds[k][1]:
+            lo_e, hi_e = (_to_external(model, k, b, med, s68, w_all) for b in bounds[k])
+            raise ShapeInputError(f'fixed.{k} = {user_fixed_ext[k]:g} lies outside its bounds [{lo_e:g}, {hi_e:g}]: '
+                                  f'widen bounds.{k}')
     for k, v in fixed.items():
         start[k] = v
     if bins is None:
@@ -1629,7 +1641,7 @@ def shape_fit(spec, model_hook=None):
            'sources': sources, 'n_grid': n_grid}
     floor_cfg, floor_statuses, floor_rec = _floor_setup(spec, model, distribution, fit_range, th, unit)
 
-    nominal, _ = _one_fit(ctx, model, fit_range, fixed, floor_cfg)
+    nominal, _ = _one_fit(ctx, model, fit_range, fixed, floor_cfg, check_fixed=True)
     _finish_statuses(nominal, floor_statuses, model)
     internal = nominal.pop('_internal', None)
     bins = (nominal['bins']['edges'], nominal['bins']['sum_w'], nominal['bins']['sum_w2'])
