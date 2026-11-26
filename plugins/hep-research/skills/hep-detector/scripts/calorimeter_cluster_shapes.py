@@ -2,7 +2,9 @@
 """Position corrections, shower-shape variables and the closure and noise checks of calorimeter clusters, per the Tool
 hooks of <plugin root>/skills/hep-detector/references/calorimeter-cluster-reconstruction.md (Relations and Methods there).
 
-Subcommands (energies in GeV, lengths in mm, moments in cell units; every output carries status, default unvalidated):
+Subcommands (energies in GeV, lengths in mm, moments in cell units). Every output carries the run status as
+"status" (core/status.py: ok, written, passed, failed, rejected) and the artifact label given with --status as
+"status_label" (default unvalidated):
   shapes         per-cluster variables on a cluster-cells JSON (--clusters, format calo-cluster-cells/1) or on a
                  calo-cluster-product/1, /2 or /3 of the calo-cluster adapter (--product, with --cell-size-mm and the noise
                  from --noise-mev or the adapter's --configuration; MeV and cell units converted, members and sharing
@@ -14,6 +16,7 @@ Subcommands (energies in GeV, lengths in mm, moments in cell units; every output
                  scurve (a table derived on another scan); passed, failed or inconclusive, per (energy, angle) group.
   noise-check    random-trigger events against the conditions sigma_noise (per-region RMS) and the rates of |zeta| above
                  S, N and P against a disjoint random-trigger sample (exact Clopper-Pearson interval).
+  example        a synthetic calo-cluster-cells/1 document (a template for --clusters), labelled synthetic.
 
 Relations used (sources as cited on the page):
   zeta_i = E_i / sigma_noise,i; seed |zeta| > S, growth > N, boundary > P, S > N >= P   (arXiv:1603.02934 sec. 3.1)
@@ -30,7 +33,8 @@ negative_cells). energy_deposited is the sum of E_i; energy_corrected is only wh
 tool applies no energy correction. The position is quoted at a stated layer (--depth-layer, default the layer with the
 largest energy) at that layer's energy-weighted depth. Local maxima: cells with zeta > S larger than each of their 8 neighbours
 in the same layer. Edge: the seed (largest-E_i cell of the depth layer) within --edge-cells of the grid border or of a crack
-(a crack at k lies between indices k-1 and k), when the grid is given. Ambiguous: the input associates both a track and a
+(a crack at k lies between indices k-1 and k), when the grid is given; a border counts only along an axis with more than
+one cell (a grid without ny, a strip layer or 1D scan, has no y border). Ambiguous: the input associates both a track and a
 conversion vertex with the cluster (both objects kept; an analysis picks one). Per-cluster statuses: ok, split, ambiguous,
 edge, saturated, insufficient-cells (fewer than --min-cells cells with E_i > 0: moments and log position null),
 out-of-range (S-curve asked outside its energy or angle domain: no corrected position).
@@ -52,8 +56,9 @@ rate ratio. A rate check needs the expected counts at the pooled rate, n_rt p an
 status (overlap noise is not Gaussian). Failed if any region fails; inconclusive if none fails and a rate had too few expected
 counts; passed otherwise. Equal sample ids are refused (exit 2).
 
-Exit codes: 0 done (shapes, derive-scurve, and checks passed or inconclusive); 1 a check failed (or derive-scurve found a bin
-with too few events: no table written); 2 invalid input (JSON with status failed and error_kind invalid-input on stdout).
+Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
+(status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
+rejected and error_kind invalid-input on stdout).
 Run: python3 <plugin root>/skills/hep-detector/scripts/calorimeter_cluster_shapes.py shapes --clusters c.json \
          --seed-threshold 4 --w0 4 --log-norm cluster
      python3 <plugin root>/skills/hep-detector/scripts/calorimeter_cluster_shapes.py closure --scan scan.json --method log \
@@ -95,6 +100,12 @@ CLUSTER_FLAGS = ("split", "ambiguous", "edge", "saturated", "insufficient-cells"
 EXIT_FAILED, EXIT_INVALID = 1, 2
 
 
+def run_status(check_status):
+    """The run status (core/status.py RUN_STATUSES) of a check: passed -> passed (exit 0), failed -> failed (exit 1),
+    inconclusive -> ok (exit 0; the verdict stays in check_status)."""
+    return {"passed": "passed", "failed": "failed"}.get(check_status, "ok")
+
+
 class InputError(ValueError):
     """Invalid input: reported as JSON with exit 2."""
 
@@ -103,7 +114,8 @@ class JsonArgumentParser(argparse.ArgumentParser):
     """argparse that also prints the reason as JSON on stdout: exit 2 = invalid input. Subparsers inherit it."""
 
     def error(self, message):
-        print(json.dumps({'status': 'failed', 'ok': False, 'error_kind': 'invalid-input', 'error': message}, indent=2))
+        print(json.dumps({'status': 'rejected', 'status_label': 'unvalidated', 'ok': False, 'error_kind': 'invalid-input',
+                          'error': message}, indent=2))
         self.print_usage(sys.stderr)
         self.exit(2, f'{self.prog}: error: {message}\n')
 
@@ -393,12 +405,16 @@ def cluster_shapes(cl, grid, opts, table):
     edge_checked = grid is not None and depth in grid
     if edge_checked:
         g = grid[depth]
-        dist = min(seed["ix"], g["nx"] - 1 - seed["ix"], seed["iy"], g["ny"] - 1 - seed["iy"])
+        terms = []  # a border counts only along an axis with more than one cell (a strip layer or 1D scan has ny = 1)
+        if g["nx"] > 1:
+            terms += [seed["ix"], g["nx"] - 1 - seed["ix"]]
+        if g["ny"] > 1:
+            terms += [seed["iy"], g["ny"] - 1 - seed["iy"]]
         for k in g["cracks_ix"]:
-            dist = min(dist, abs(seed["ix"] - (k - 1)), abs(seed["ix"] - k))
+            terms += [abs(seed["ix"] - (k - 1)), abs(seed["ix"] - k)]
         for k in g["cracks_iy"]:
-            dist = min(dist, abs(seed["iy"] - (k - 1)), abs(seed["iy"] - k))
-        if dist < opts.edge_cells:
+            terms += [abs(seed["iy"] - (k - 1)), abs(seed["iy"] - k)]
+        if terms and min(terms) < opts.edge_cells:
             flags.append("edge")
     if any(c["saturated"] and c["fraction"] > 0 for c in cells):
         flags.append("saturated")
@@ -478,7 +494,7 @@ def cmd_shapes(a):
                   "energy_kind": header.get("energy_kind"), "converted": "MeV to GeV; cell units to mm with --cell-size-mm"}
     table = read_scurve(_load_json(a.scurve, "S-curve table")) if a.scurve else None
     results = [cluster_shapes(c, grid, a, table) for c in clusters]
-    return 0, {"status": a.status, "subcommand": "shapes", "input": source, "energy_unit": "GeV", "length_unit": "mm",
+    return 0, {"status": "ok", "status_label": a.status, "subcommand": "shapes", "input": source, "energy_unit": "GeV", "length_unit": "mm",
                "moment_unit": "cell", "log_weights": {"w0": a.w0, "normalising_energy": a.log_norm,
                                                       "array": f"{a.array_size}x{a.array_size}"},
                "thresholds_noise_units": {"seed": a.seed_threshold}, "s_curve": a.scurve,
@@ -551,7 +567,7 @@ def cmd_derive(a):
                         "angle_range_deg": [angle - a.angle_tolerance_deg, angle + a.angle_tolerance_deg],
                         "correction_mm": [s / n if n else None for s, n in zip(sums, counts)], "events_per_bin": counts})
     if short:
-        return EXIT_FAILED, {"status": "failed", "subcommand": "derive-scurve", "ok": False,
+        return EXIT_FAILED, {"status": "failed", "status_label": a.status, "subcommand": "derive-scurve", "ok": False,
                              "reason": f"bins with fewer than {a.min_events_per_bin} events: no table written", "groups": short}
     table = {"format": SCURVE_FORMAT, "status": a.status, "sample_id": scan["sample_id"], "coordinate": scan["coordinate"],
              "cell_size_mm": scan["size"], "cell_origin_mm": scan["origin"], "bins": a.bins,
@@ -559,7 +575,7 @@ def cmd_derive(a):
              "domain": "each entry applies inside its energy_range and angle_range_deg only", "entries": entries}
     if a.out:
         Path(a.out).write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8")
-    return 0, {"status": a.status, "subcommand": "derive-scurve", "ok": True, "out": a.out, "table": table}
+    return 0, {"status": "written" if a.out else "ok", "status_label": a.status, "subcommand": "derive-scurve", "ok": True, "out": a.out, "table": table}
 
 
 def max_mean_residual(evs, positions, scan, bins, min_events):
@@ -635,7 +651,7 @@ def cmd_closure(a):
     control_failed = any(g["control_max_abs_mean_residual_mm"] is not None and g["control_max_abs_mean_residual_mm"] >= limit
                          for g in groups)
     return (EXIT_FAILED if overall == "failed" else 0), {
-        "status": a.status, "subcommand": "closure", "check_status": overall, "method": a.method,
+        "status": run_status(overall), "status_label": a.status, "subcommand": "closure", "check_status": overall, "method": a.method,
         "scan_sample": scan["sample_id"], "w0": a.w0 if a.method == "log" else None,
         "w0_sample": a.w0_sample if a.method == "log" else None, "log_normalising_energy": "cluster (all scan cells)",
         "scurve_sample": table["sample_id"] if table else None, "limit_mm": limit, "resolution_mm": a.resolution_mm,
@@ -724,10 +740,34 @@ def cmd_noise(a):
     statuses = [r["check_status"] for r in regions]
     overall = "failed" if "failed" in statuses else "inconclusive" if "inconclusive" in statuses else "passed"
     return (EXIT_FAILED if overall == "failed" else 0), {
-        "status": a.status, "subcommand": "noise-check", "check_status": overall, "sample": rt["sample_id"],
+        "status": run_status(overall), "status_label": a.status, "subcommand": "noise-check", "check_status": overall, "sample": rt["sample_id"],
         "reference_sample": ref["sample_id"], "thresholds_noise_units": {"S": s, "N": n, "P": p}, "cl": a.cl,
         "interval": "central Clopper-Pearson of k_rt given k_rt + k_ref (conditional binomial)", "rms_tolerance": a.rms_tolerance,
         "min_expected": a.min_expected, "rms": "about the sample mean, over events, per cell", "regions": regions}
+
+
+# --- example ----------------------------------------------------------------------------------------------------------
+
+def cmd_example(a):
+    """A synthetic calo-cluster-cells/1 document: one 5x5 cluster in layer 0 of an 11x11 grid, 10 mm cells, Gaussian-like
+    profile of 1 GeV around (x, y) = (52, 57) mm, noise 0.005 GeV. A template for --clusters; never a detector result."""
+    size, cx, cy, width = 10.0, 52.0, 57.0, 8.0
+    cells = []
+    for ix in range(3, 8):
+        for iy in range(3, 8):
+            x, y = (ix + 0.5) * size, (iy + 0.5) * size
+            e = math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * width ** 2))
+            cells.append({"id": f"0-{ix}-{iy}", "layer": 0, "ix": ix, "iy": iy, "x": x, "y": y, "z": 0.0,
+                          "energy": round(e, 6), "noise": 0.005})
+    total = sum(c["energy"] for c in cells)
+    for c in cells:
+        c["energy"] = round(c["energy"] / total, 6)
+    doc = {"format": CLUSTERS_FORMAT, "status": "synthetic", "energy_unit": "GeV", "length_unit": "mm",
+           "grid": {"0": {"nx": 11, "ny": 11}}, "clusters": [{"id": "example-1", "cells": cells}]}
+    if a.out:
+        Path(a.out).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+    return 0, {"status": "written" if a.out else "ok", "status_label": "synthetic", "subcommand": "example",
+               "out": a.out, "document": doc}
 
 
 # --- CLI ------------------------------------------------------------------------------------------------------------------
@@ -783,17 +823,20 @@ def parser():
     nc.add_argument("--min-expected", type=float, default=10.0, help="minimum expected count for a rate check (10)")
     nc.add_argument("--gaussian-reference", action="store_true", help="also report 2 [1 - Phi(T)], labelled")
     nc.add_argument("--status", choices=STATUSES, default="unvalidated")
+    ex = sub.add_parser("example", help="print (or --out) a synthetic calo-cluster-cells/1 document, a template")
+    ex.add_argument("--out", help="also write the document here")
     return ap
 
 
 def main(argv=None):
     ap = parser()
     a = ap.parse_args(argv)
-    handlers = {"shapes": cmd_shapes, "derive-scurve": cmd_derive, "closure": cmd_closure, "noise-check": cmd_noise}
+    handlers = {"shapes": cmd_shapes, "derive-scurve": cmd_derive, "closure": cmd_closure, "noise-check": cmd_noise, "example": cmd_example}
     try:
         code, out = handlers[a.cmd](a)
     except InputError as exc:
-        print(json.dumps({"status": "failed", "ok": False, "error_kind": "invalid-input", "error": str(exc)}, indent=2))
+        print(json.dumps({"status": "rejected", "status_label": getattr(a, "status", "unvalidated"), "ok": False,
+                          "error_kind": "invalid-input", "error": str(exc)}, indent=2))
         return EXIT_INVALID
     print(json.dumps(out, indent=1, allow_nan=False))
     return code
