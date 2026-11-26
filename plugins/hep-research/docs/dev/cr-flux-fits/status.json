@@ -593,7 +593,7 @@
    "rework_rounds": 0,
    "resumptions": 3,
    "agents": {
-    "worker": "pending-2026-11-26",
+    "worker": "af3b9c22e27d7bc36",
     "approvers": {
      "G1-r1-fit-side-consistency-pilot": {
       "label": "APPR-G1-r1-fit-side-consistency-pilot",
@@ -684,7 +684,7 @@
    "rework_rounds": 0,
    "resumptions": 3,
    "agents": {
-    "worker": "pending-2026-11-26",
+    "worker": "ad816d10df39a1b9f",
     "approvers": {
      "P1-r1-p1-conformance-pilot-edr2": {
       "label": "APPR-P1-r1-p1-conformance-pilot-edr2",
@@ -815,7 +815,7 @@
    "rework_rounds": 0,
    "resumptions": 2,
    "agents": {
-    "worker": "pending-2026-11-26",
+    "worker": "ac32a6a4510a205a6",
     "approvers": {
      "E1-r1-e1-data-pilot": {
       "label": "APPR-E1-r1-e1-data-pilot",
