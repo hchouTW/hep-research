@@ -836,6 +836,25 @@ class ExportAndCli(unittest.TestCase):
         code, res = run("reconstruct", self.put("c_okl.json", dict(plain_ch, status_label="ok")), "--config", cfgp)
         self.assertEqual((code, res["status"]), (2, "rejected"))  # status_label takes artifact labels only
 
+    def test_a_run_status_in_status_is_ignored_failed_is_carried(self):
+        # lead clarification: status may hold a run status (ignored) or a label; failed is both and is carried
+        ch, cfg = self.templates()
+        plain_cfg = json.loads(cfg.read_text())
+        plain_cfg.pop("status")
+        cfgp = self.put("cfg_plain.json", plain_cfg)
+        plain_ch = json.loads(ch.read_text())
+        for run_status in ("ok", "written", "Passed"):
+            code, res = run("reconstruct", self.put("c.json", dict(plain_ch, status=run_status)), "--config", cfgp)
+            self.assertEqual((code, res["status_labels"]), (0, ["unvalidated"]), run_status)
+        code, res = run("reconstruct", self.put("cf.json", dict(plain_ch, status="failed")), "--config", cfgp,
+                        "--out", self.dir / "hf.json")
+        self.assertEqual((code, res["status_label"]), (0, "failed"))
+        self.assertEqual(json.loads((self.dir / "hf.json").read_text())["status_labels"], ["failed", "unvalidated"])
+        code, res = run("reconstruct", self.put("cb.json", dict(plain_ch, status="bogus")), "--config", cfgp,
+                        "--out", self.dir / "hb.json")
+        self.assertEqual((code, res["status"]), (2, "rejected"))
+        self.assertFalse((self.dir / "hb.json").exists())
+
     def test_asimov_is_carried_and_marked_not_observed(self):
         b = dict(sample(20000, 0.6, 3, "wide-1"), status_label="Asimov")
         code, res = run("build-feta", self.put("b.json", b), "--spec", self.put("bs.json", BUILD_SPEC),
