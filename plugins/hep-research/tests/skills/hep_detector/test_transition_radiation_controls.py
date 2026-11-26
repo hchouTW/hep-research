@@ -5,6 +5,10 @@ tool; all inputs SYNTHETIC: Gaussian per-layer deposits, references from the sam
 - closure: two halves drawn from the references' own model pass; a test half whose deposits are scaled by 1.3 fails
   (the negative control of the closure test); too few events are inconclusive; the Sidak per-bin level
   (1 - alpha)^(1/n_bins) is recorded; a tolerance above the page's default without a justification is refused;
+  each leg pinned alone (a test half with only the signal, or only the background, scaled fails through that leg);
+  --min-background at the passing count and one above it; the inconclusive-share cap (1 of 2 bins inconclusive is
+  inconclusive at 0.3 and 0.49, passes at a justified 0.5; no conclusive bin never passes); the working point is
+  fixed on the reference-half signal (efficiency ceil(0.9 n) / n; unchanged when background tracks are dropped);
 - negative control: radiator-first muons drawn from the electrons' distribution at equal beta gamma pass; muons with
   a lower, shifted deposit (what a momentum-dependent estimator or mismatched references would give) fail;
   momentum-binned references that cannot be rebinned to the gamma bin are inapplicable (exit 3, reported as not
@@ -76,15 +80,22 @@ MOM_BINS = [(0.5, 3.0), (3.0, 10.0)]
 MOM_MODEL = {(0.5, 3.0): {"e": (8.0, 3.0), "pi": (6.0, 3.0)}, (3.0, 10.0): {"e": (9.0, 3.0), "pi": (6.2, 3.0)}}
 
 
-def closure_rows(n, scale_test=1.0, seed=11):
+def closure_rows(n, scale_test=1.0, seed=11, species_scale=None):
+    """n: events per species and half (or one count per bin); species_scale: {species: scale} of the test half."""
     rng = random.Random(seed)
     rows = []
-    for (lo, hi), p in zip(MOM_BINS, (1.5, 6.0)):
+    counts = n if isinstance(n, tuple) else (n,) * len(MOM_BINS)
+    for (lo, hi), p, nb in zip(MOM_BINS, (1.5, 6.0), counts):
         for s in ("e", "pi"):
             mu, sd = MOM_MODEL[(lo, hi)][s]
-            rows += tracks(rng, s, n, p, mu, sd, "ref")
-            rows += tracks(rng, s, n, p, mu, sd, "test", scale=scale_test)
+            scale = scale_test if species_scale is None else species_scale.get(s, 1.0)
+            rows += tracks(rng, s, nb, p, mu, sd, "ref")
+            rows += tracks(rng, s, nb, p, mu, sd, "test", scale=scale)
     return rows
+
+
+def holds_zero(interval):
+    return interval[0] <= 0 <= interval[1]
 
 
 class Closure(unittest.TestCase):
@@ -120,6 +131,64 @@ class Closure(unittest.TestCase):
         code, out = self.closure(rows, "--signal-tolerance", 0.2, "--justification", "pilot sample, recorded")
         self.assertNotEqual(code, 2)
         self.assertEqual(out["tolerances_above_default"], ["--signal-tolerance"])
+
+    def test_signal_leg_alone_fails(self):
+        # only the test-half signal moves: the signal-difference interval excludes 0, the background one holds it
+        code, out = self.closure(closure_rows(2000, species_scale={"e": 1.3}))
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        legs = [(holds_zero(b["signal_difference_interval"]), holds_zero(b["background_difference_interval"]))
+                for b in out["bins"] if b["bin_status"] == "failed"]
+        self.assertIn((False, True), legs, out["bins"])
+
+    def test_background_leg_alone_fails(self):
+        # only the test-half background moves: the background-difference interval alone excludes 0
+        code, out = self.closure(closure_rows(2000, species_scale={"pi": 1.3}))
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        legs = [(holds_zero(b["signal_difference_interval"]), holds_zero(b["background_difference_interval"]))
+                for b in out["bins"] if b["bin_status"] == "failed"]
+        self.assertIn((True, False), legs, out["bins"])
+
+    def test_min_background_count(self):
+        rows = closure_rows(2000)
+        code, out = self.closure(rows)
+        self.assertEqual(out["check_status"], "passed")
+        self.assertEqual(out["min_background"], 10)
+        passing = [b["background_ref_passing"] for b in out["bins"]]
+        self.assertTrue(all(k >= 10 for k in passing))
+        code, out = self.closure(rows, "--min-background", min(passing))  # at the count: still conclusive
+        self.assertEqual(out["check_status"], "passed")
+        code, out = self.closure(rows, "--min-background", min(passing) + 1)  # one short: that bin inconclusive
+        states = [b["bin_status"] for b in out["bins"]]
+        self.assertEqual(states.count("inconclusive"), 1, out["bins"])
+        self.assertEqual((code, out["check_status"]), (3, "inconclusive"))  # 1 of 2 bins exceeds the 0.3 cap
+
+    def test_inconclusive_share_cap(self):
+        rows = closure_rows((2000, 40))  # bin 1 conclusive, bin 2 too few events
+        code, out = self.closure(rows)
+        self.assertEqual([b["bin_status"] for b in out["bins"]], ["passed", "inconclusive"])
+        self.assertEqual((code, out["check_status"], out["max_inconclusive_share"]), (3, "inconclusive", 0.3))
+        just = ("--justification", "share widened for this test, recorded")
+        code, out = self.closure(rows, "--max-inconclusive", 0.49, *just)
+        self.assertEqual(out["check_status"], "inconclusive")
+        code, out = self.closure(rows, "--max-inconclusive", 0.5, *just)
+        self.assertEqual((code, out["check_status"]), (0, "passed"))
+        self.assertEqual(out["tolerances_above_default"], ["--max-inconclusive"])
+        code, out = self.closure(closure_rows((40, 40)), "--max-inconclusive", 0.99, *just)
+        self.assertEqual(out["check_status"], "inconclusive")  # no conclusive bin never passes
+
+    def test_working_point_fixed_on_reference_signal(self):
+        rows = closure_rows(2000)
+        code, out = self.closure(rows)
+        for b in out["bins"]:
+            n = b["counts"]["ref"]["sig"]
+            self.assertGreaterEqual(b["signal_efficiency"]["ref"], 0.9)
+            self.assertLess(b["signal_efficiency"]["ref"], 0.9 + 2.0 / n)
+        # dropping reference-half background tracks leaves the working point unchanged
+        thinned = [r for r in rows if not (r["species"] == "pi" and r["half"] == "ref"
+                                          and int(r["track"].rsplit("-", 1)[1]) % 2)]
+        code2, out2 = self.closure(thinned)
+        self.assertEqual([b["threshold"] for b in out["bins"]], [b["threshold"] for b in out2["bins"]])
+        self.assertNotEqual(out["bins"][0]["counts"]["ref"]["bkg"], out2["bins"][0]["counts"]["ref"]["bkg"])
 
 
 GAMMA_BINS = [(500.0, 1e4)]
