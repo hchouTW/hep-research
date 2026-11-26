@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 19,
+ "cycle": 20,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -1037,9 +1037,7 @@
   "running_slurm": [
    "7916744"
   ],
-  "open_decisions": [
-   26
-  ],
+  "open_decisions": [],
   "resumed": {
    "at": "2026-11-26",
    "by": "new main session (maintainer: \"continue\", \"auto continue\"; sub-agent limit 8)",
