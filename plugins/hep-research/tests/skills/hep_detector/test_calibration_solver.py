@@ -764,6 +764,28 @@ class LabelsInWrittenFiles(unittest.TestCase):
             self.assertEqual((code, out["status"]), (2, "rejected"), out)
             self.assertFalse(folder.exists())
 
+    def test_status_key_may_hold_a_run_status(self):
+        """Lead clarification of D6/2: under `status` a run status is ignored, failed is carried, a token in neither
+        vocabulary is rejected; under `status_label` a run status is rejected."""
+        header = ["channel", "class", "peak", "peak_err", "entries"]
+        with tmpdir() as d:
+            for value, want in (("ok", ["unvalidated"]), ("converged", ["unvalidated"]), ("failed", ["failed"]),
+                                ("Passed, synthetic", ["synthetic"])):
+                path = write_csv(Path(d) / "s.csv", header + ["status"], [r + [value] for r in InputLabels.rows(None)])
+                code, out = run(["scale", "--peaks", path, *InputLabels.BASE])
+                self.assertEqual((code, out["status_labels"]), (0, want), value)
+                comment = self.peaks_with(d, "c.csv", f"# status: {value}\n")
+                code, out = run(["scale", "--peaks", comment, *InputLabels.BASE])
+                self.assertEqual((code, out["status_labels"]), (0, want), value)
+            # negative controls: a token in neither vocabulary, or a run status under status_label(s), is rejected
+            for key, value in (("status", "bogus"), ("status_label", "ok"), ("status_labels", "converged")):
+                path = write_csv(Path(d) / "r.csv", header + [key], [r + [value] for r in InputLabels.rows(None)])
+                snap = Path(d) / "never.json"
+                code, out = run(["scale", "--peaks", path, *InputLabels.BASE, "--write-snapshot", snap, *self.SNAP])
+                self.assertEqual((code, out["status"]), (2, "rejected"), (key, value))
+                self.assertIn(f"unknown token(s) ['{value}']", out["error"])
+                self.assertFalse(snap.exists())
+
     def test_asimov_is_marked_not_observed(self):
         """D6/3: asimov, like synthetic, marks the snapshot description and the payload source."""
         with tmpdir() as d:
