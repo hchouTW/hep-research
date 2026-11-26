@@ -8,7 +8,7 @@ Oracles are written here from counts and closed forms, never from the tool and n
   counts, to 1e-12 relative; swap control (--signal-value 0 flips every sign); identical species give LLR = 0;
 - negative controls: fully correlated layers (one draw copied into every layer) fail the n-layer independence test,
   while independent layers with the same marginals pass it; a value outside the edges fails the build and writes no
-  file.
+  file, also when it lies only in the held-out half.
 Tolerances, seeds and sample sizes are fixed before the first run. All inputs are SYNTHETIC.
 """
 import json
@@ -271,6 +271,26 @@ class CoverageNegativeControl(Base):
         code, out = self.build(self.control(signal=grid_tracks() + [(8.0, 0.5, 0.5)]))
         self.assertEqual(code, 1, out)
         self.assertEqual(out["pdf_layers"]["a"]["signal"]["out_of_edges"]["above"], 1)
+
+    def test_held_out_value_outside_the_edges_fails(self):
+        # one background track above the last edge; over the seeds tried it lands either in the build half or in the
+        # held-out half, and both must give failed (exit 1, no file), never rejected
+        bkg = grid_tracks() + [(0.5, 9.0, 0.5)]
+        control = self.control(background=bkg)
+        held_out_seen = False
+        for seed in range(1, 13):
+            code, out = self.build(control, "pdfs.json", "--independence-check", "--holdout-fraction", "0.8",
+                                   "--seed", seed)
+            self.assertEqual(code, 1, out)
+            self.assertEqual(out["status"], "failed")
+            self.assertFalse((self.d / "pdfs.json").exists())
+            rep = out["pdf_layers"]["b"]["background"]
+            self.assertEqual(rep["out_of_edges"]["above"] + rep["out_of_edges_holdout"]["above"], 1)
+            if rep["out_of_edges_holdout"]["above"] == 1:
+                held_out_seen = True
+                self.assertEqual(rep["out_of_edges"], {"below": 0, "above": 0})
+                self.assertIn("(held out)", out["error"])
+        self.assertTrue(held_out_seen, "no seed put the out-of-edge track in the held-out half")
 
     def test_negative_summed_bin_fails(self):
         sig = [list(t) + [1, 1.0] for t in grid_tracks()] + [[0.5, 0.5, 0.5, 1, -20.0]]
