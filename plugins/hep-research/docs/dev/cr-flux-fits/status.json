@@ -377,12 +377,12 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "blocked",
-   "dispatches": 1,
+   "state": "dispatched",
+   "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 5,
    "agents": {
-    "worker": "a8ae88f43dfab6ce8",
+    "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
      "F1C-r1-d1-jacobian-pilot": {
       "label": "APPR-F1C-r1-d1-jacobian-pilot",
@@ -475,14 +475,14 @@
     "2026-11-23 v3 complete (1172/2600; per family 386/295/295 of 753); F1C resumed; edr1 allowed again (wn09 drained)",
     "2026-11-23 BLOCKED: SLIM and QUAINT-Vc0 converged in D9 windows, BIG not; F1C-4 fails; Gate F stays closed (D10)",
     "2026-11-23 ALL-3 full run finished; F1C-caused failures fixed in 42b2396a0 (naming, subprocess timeouts, 2 UsineProviderOffline tests). Remaining: test_cli_robustness quotes the conformance deviation 4.3e-5 in skills/hep-theory/references/cosmic-ray-propagation.md (G2 file, merged); F1C 0.4.0 gave 4.17e-5, so at F1C merge (0.5.0 rerun) that page needs the new number (escalation 22); others are login-node load",
-    "2026-11-26 escalation 21 answered (a): BIG-Vc0 (V_c=0, boundary_kkt); reopened and redispatched (dispatch 2)"
+    "2026-11-26 escalation 21 answered (a): BIG-Vc0 (V_c=0, boundary_kkt); reopened and redispatched (dispatch 2)",
+    "2026-11-26 dispatch 2 (BIG-Vc0); throttle share 300 (G1 50, P1 50, E1 100); workflow.json: skills/hep-theory/references/cosmic-ray-propagation.md added to F1C files for the quoted conformance number only (escalation 22)"
    ],
    "base": "befc792a6",
-   "dispatched_at": "2026-11-23",
-   "throttle_share": 400,
+   "dispatched_at": "2026-11-26T15:20Z",
+   "throttle_share": 300,
    "head": "42b2396a0",
-   "report": "$CRFLUX_OUT/f1c/report.md",
-   "reason": "F1C-R8: BIG not converged after 3 stencils; step 4 not evaluable (design outside V_c >= 0); escalation 21 (critical, D13)"
+   "report": "$CRFLUX_OUT/f1c/report.md"
   },
   "G2": {
    "state": "merged",
@@ -650,7 +650,7 @@
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 150,
+   "throttle_share": 50,
    "head": "d05043c0e",
    "report": "$CRFLUX_OUT/g1/report.md"
   },
@@ -755,7 +755,7 @@
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 250,
+   "throttle_share": 50,
    "head": "f55d837d3",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
