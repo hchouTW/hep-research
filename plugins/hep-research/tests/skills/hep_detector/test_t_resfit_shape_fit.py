@@ -313,6 +313,49 @@ class NegativeAndPositiveControls(unittest.TestCase):
         r = cr.shape_fit(dict(base, fixed={"n": 5.0}))  # unsourced, a grid point whose fit passes
         self.assertNotIn("tail_unconstrained", r["statuses"])
 
+    def test_tail_unconstrained_alone_never_gives_ok(self):
+        # an unsourced fixed alpha is the only status set; its sourced twin is the positive control
+        r = cr.shape_fit(spec(self.cb, "cb_low", fixed={"alpha": 1.5}))
+        self.assertEqual(r["statuses"], ["tail_unconstrained"])
+        self.assertNotIn("ok", r["statuses"])
+        self.assertFalse(r["ok"])
+        self.assertFalse(r["passes"])
+        r = cr.shape_fit(spec(self.cb, "cb_low", fixed={"alpha": 1.5},
+                              fixed_sources={"alpha": {"source": "generated value of the control", "uncertainty": 0.0}}))
+        self.assertEqual(r["statuses"], ["ok"])
+
+    def test_fixed_value_outside_its_bounds_refused(self):
+        bad = [({"n": 150.0}, None, "fixed.n = 150 lies outside its bounds [1.01, 100]: widen bounds.n"),
+               ({"alpha": 6.0}, None, "fixed.alpha = 6 lies outside its bounds [0.05, 5]: widen bounds.alpha"),
+               ({"sigma": 1000.0}, None, "fixed.sigma = 1000 lies outside its bounds"),
+               ({"n": 30.0}, {"n": [1.01, 20.0]}, "fixed.n = 30 lies outside its bounds [1.01, 20]: widen bounds.n")]
+        for fixed, bounds, message in bad:
+            with self.subTest(fixed=fixed, bounds=bounds):
+                extra = {"fixed": fixed}
+                if bounds:
+                    extra["bounds"] = bounds
+                with self.assertRaises(cr.ShapeInputError) as ctx:
+                    cr.shape_fit(spec(self.cb, "cb_low", **extra))
+                self.assertIn(message, str(ctx.exception))
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "n150.json"
+            path.write_text(json.dumps(spec(self.cb[:2000], "cb_low", fixed={"n": 150.0})))
+            proc = run_cli("--shape-fit", path)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("widen bounds.n", json.loads(proc.stdout)["error"])
+        # positive control: widened bounds, the fit runs at the fixed value it reports (not clipped to n = 100)
+        wide = {"n": [1.01, 200.0]}
+        r150 = cr.shape_fit(spec(self.cb, "cb_low", fixed={"n": 150.0}, bounds=wide))
+        r100 = cr.shape_fit(spec(self.cb, "cb_low", fixed={"n": 100.0}, bounds=wide))
+        self.assertEqual(r150["parameters"]["n"]["value"], 150.0)
+        self.assertTrue(r150["parameters"]["n"]["fixed"])
+        self.assertGreater(abs(r150["parameters"]["alpha"]["value"] - r100["parameters"]["alpha"]["value"]), 1e-3)
+        # internally generated fixed values (the n grid up to 50) are not refused under narrower bounds
+        r = cr.shape_fit(spec(self.cb, "cb_low", fixed={"n": 5.0}, bounds={"n": [1.01, 20.0]}, n_scan=True))
+        self.assertEqual(r["statuses"], ["ok"])
+        alpha = {pt["n"]: pt["alpha"] for pt in r["systematics"]["n_scan"]["points"]}
+        self.assertGreater(abs(alpha[50.0] - alpha[20.0]), 1e-3, alpha)  # n = 50 is fitted at 50, not at the bound 20
+
     def test_unconverged_and_degenerate_fits_fail_at_every_setting(self):
         for gof_p_min in (0.05, 0.5):
             for rel in (0.5, 0.1):
