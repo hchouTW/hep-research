@@ -15,6 +15,10 @@ Subcommands:
           every measurement (with --noise-seed the residuals are first replaced by Gaussian noise of each sigma, so
           the input becomes synthetic), solves the input with and without the shift, and reports the recovered
           amplitude, its uncertainty, the pull and whether the mode is flagged.
+  example --out FILE [--seed S]
+          write a small seeded synthetic input (a straight-track telescope of six planes, dx shifts, the first and
+          last plane fixed as references, known shifts injected and kept under "example_truth"; labelled
+          synthetic) to start from; status "written". Solving it returns converged with no flag.
 
 Input JSON (units: shifts um, rotations urad; residuals and sigmas in any unit, consistent with the derivatives):
   parameters        [{"name", "element", "dof", "type", "fixed": false}]; "type" names a key of "tolerances"
@@ -51,7 +55,8 @@ absorb them) and out of the covariance. Uncertainties are the square roots of th
 Statuses: "converged" or "not-converged" (a group's local matrix singular, a non-finite or inaccurate linear solve,
 a correction beyond linear_range, or no information), with the flag "unconstrained-mode" on either whenever a mode
 is free: "converged" alone is never reported while a mode is free. "rejected": unusable input (exit 2).
-Exit codes: 0 converged, 1 not-converged, 2 rejected, 3 numpy missing (status missing-dependency).
+Exit codes: 0 converged (or written), 1 not-converged, 2 rejected, 3 numpy missing (status missing-dependency);
+every report with a non-zero exit code also carries "error" (for not-converged: its reasons).
 Outputs carry status_label (--status, default unvalidated; use synthetic for toy inputs): no output of this tool
 has been compared with a qualifying alignment dataset. A momentum-scale or curvature-offset residual goes to
 propagate_scale_distortion.py; generic Fisher-matrix degeneracy screens of model parameters are in hep-statistics.
@@ -59,6 +64,7 @@ propagate_scale_distortion.py; generic Fisher-matrix degeneracy screens of model
 Run: python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py solve --input align.json --status synthetic
      python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py inject --input align.json --mode twist \\
          --amplitude 5 --noise-seed 1 --status synthetic
+     python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py example --out align.json
 Requires numpy.
 """
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -186,8 +192,8 @@ def parse_input(doc):
             if not isinstance(m, dict):
                 raise InputError(f"group {gid} measurement {k}: must be an object")
             s = _num(m.get("sigma"), f"group {gid} measurement {k} sigma")
-            if s <= 0:
-                raise InputError(f"group {gid} measurement {k}: sigma must be > 0")
+            if s <= 0 or s * s == 0 or not math.isfinite(1.0 / (s * s)):
+                raise InputError(f"group {gid} measurement {k}: sigma must be > 0 with a finite 1/sigma^2")
             loc = m.get("local", [])
             if not isinstance(loc, list) or len(loc) != nl:
                 raise InputError(f"group {gid} measurement {k}: 'local' must have n_local={nl} numbers")
@@ -293,6 +299,9 @@ def solve(np, inp):
     n = len(names)
     D = np.array([tol[info[nm]["type"]] for nm in names])
     C, b, chi2_0, nmeas, nloc, singular = reduce_groups(np, inp)
+    if not (np.all(np.isfinite(C)) and np.all(np.isfinite(b)) and math.isfinite(chi2_0)):
+        raise InputError("numerical range: the reduced matrix or vector is not finite; the residuals, sigmas or "
+                         "derivatives are outside the representable range")
     u0, Z, rank = constraint_basis(np, inp, D)
     Cs = D[:, None] * C * D[None, :]
     bs = D * b
@@ -492,6 +501,44 @@ def inject(np, doc, mode, amplitude, seed):
     return inj_out, rec
 
 
+EXAMPLE_PLANES_MM = (0.0, 150.0, 300.0, 450.0, 600.0, 750.0)
+EXAMPLE_SHIFTS_UM = (0.0, 12.0, -8.0, 5.0, 20.0, 0.0)
+EXAMPLE_SIGMA_UM = 5.0
+
+
+def example_input(seed):
+    """A seeded synthetic telescope input (standard library only): straight tracks x = a + b z, residual = dx of the
+    plane + Gaussian noise (local parameters a, b in um and um per 1000 mm), the first and last plane fixed."""
+    import random
+    rng = random.Random(seed)
+    params = [{"name": f"P{k}.dx", "element": f"P{k}", "dof": "dx", "type": "shift",
+               "fixed": k in (0, len(EXAMPLE_PLANES_MM) - 1)} for k in range(len(EXAMPLE_PLANES_MM))]
+    groups = []
+    for t in range(200):
+        meas = [{"residual": EXAMPLE_SHIFTS_UM[k] + rng.gauss(0.0, EXAMPLE_SIGMA_UM), "sigma": EXAMPLE_SIGMA_UM,
+                 "local": [1.0, z / 1000.0], "global": {f"P{k}.dx": 1.0}} for k, z in enumerate(EXAMPLE_PLANES_MM)]
+        groups.append({"id": f"b{t}", "kind": "track", "n_local": 2, "measurements": meas})
+    zbar = sum(EXAMPLE_PLANES_MM) / len(EXAMPLE_PLANES_MM)
+    return {"status_label": "synthetic",
+            "description": "synthetic straight-track telescope written by alignment_solver.py example; the two "
+            "fixed planes fix the shift and shear gauges",
+            "parameters": params, "tolerances": {"shift": 10.0}, "threshold_fraction": 1e-8, "overlap_cut": 0.9,
+            "declared_modes": [{"name": "shear", "vector": {f"P{k}.dx": z - zbar
+                                                            for k, z in enumerate(EXAMPLE_PLANES_MM)}}],
+            "constraints": [], "linear_range": {"shift": 100.0}, "groups": groups,
+            "example_truth": {f"P{k}.dx": v for k, v in enumerate(EXAMPLE_SHIFTS_UM)
+                              if k not in (0, len(EXAMPLE_PLANES_MM) - 1)}}
+
+
+def np_errors():
+    """numpy's linear-algebra error class when numpy is importable (an empty tuple otherwise)."""
+    try:
+        import numpy as np
+    except ImportError:
+        return ()
+    return np.linalg.LinAlgError
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Track-based alignment solver with unconstrained-mode flags and "
                                  "weak-mode injection tests.")
@@ -507,7 +554,22 @@ def main(argv=None):
             sp.add_argument("--mode", required=True, help="name of the declared mode to inject")
             sp.add_argument("--amplitude", type=float, required=True, help="multiples of the declared vector")
             sp.add_argument("--noise-seed", type=int, help="replace the residuals by Gaussian noise (synthetic)")
+    ex = sub.add_parser("example")
+    ex.add_argument("--out", required=True, help="where to write the synthetic example input")
+    ex.add_argument("--seed", type=int, default=1, help="random seed of the example (default 1)")
     args = ap.parse_args(argv)
+    if args.cmd == "example":
+        report = {"tool": "alignment_solver", "label": LABEL, "command": "example", "status_label": "synthetic"}
+        try:
+            Path(args.out).write_text(json.dumps(example_input(args.seed)) + "\n", encoding="utf-8")
+        except OSError as e:
+            report.update({"status": "rejected", "error": f"cannot write --out: {e}"})
+            print(json.dumps(report, indent=1))
+            return EXIT_BAD_INPUT
+        report.update({"status": "written", "out": str(args.out), "seed": args.seed,
+                       "next": f"alignment_solver.py solve --input {args.out} --status synthetic"})
+        print(json.dumps(report, indent=1))
+        return exit_code("written")
     if not args.cmd:
         ap.print_help()
         return EXIT_BAD_INPUT
@@ -517,9 +579,11 @@ def main(argv=None):
         try:
             import numpy as np
         except ImportError:
-            report.update({"status": "missing-dependency", "reasons": ["numpy is required"]})
+            report.update({"status": "missing-dependency", "reasons": ["numpy is required"],
+                           "error": "numpy is required"})
             print(json.dumps(report, indent=1))
             return EXIT_INCOMPLETE
+        np.seterr(all="ignore")  # overflow is caught below as a non-finite reduced system or result
         if args.cmd == "solve":
             out, _ = solve(np, parse_input(doc))
         else:
@@ -529,8 +593,9 @@ def main(argv=None):
             out["injection"] = rec
             if args.noise_seed is not None and args.status == "unvalidated":
                 report["status_label"] = "synthetic"
-    except InputError as e:
-        report.update({"status": "rejected", "reasons": [str(e)]})
+    except (InputError, ArithmeticError, ValueError, np_errors()) as e:
+        msg = str(e) if isinstance(e, InputError) else f"numerical range: {type(e).__name__}: {e}"
+        report.update({"status": "rejected", "reasons": [msg], "error": msg})
         print(json.dumps(report, indent=1))
         return EXIT_BAD_INPUT
     cov = out.pop("_cov_x", None)
@@ -538,13 +603,22 @@ def main(argv=None):
         out["covariance"] = {"parameters": parse_input(doc)["names"], "unit": "um and urad products",
                              "matrix": cov}
     report.update(out)
-    text = json.dumps(report, indent=1)
+    if report.get("status") == "not-converged":
+        report["error"] = "not converged: " + "; ".join(report.get("reasons") or ["see reasons"])
+    try:
+        text = json.dumps(report, indent=1, allow_nan=False)
+    except ValueError:
+        msg = "numerical range: a result is not finite; the inputs are outside the representable range"
+        report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd, "status_label": args.status,
+                  "status": "rejected", "reasons": [msg], "error": msg}
+        print(json.dumps(report, indent=1))
+        return EXIT_BAD_INPUT
     if args.out:
         try:
             Path(args.out).write_text(text + "\n", encoding="utf-8")
         except OSError as e:
             report = {"tool": "alignment_solver", "status": "rejected", "reasons": [f"cannot write --out: {e}"],
-                      "status_label": args.status}
+                      "error": f"cannot write --out: {e}", "status_label": args.status}
             print(json.dumps(report, indent=1))
             return EXIT_BAD_INPUT
     print(text)
