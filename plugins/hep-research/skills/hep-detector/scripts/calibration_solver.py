@@ -911,10 +911,17 @@ def main(argv=None) -> int:
         elif args.command == "timing" and args.write_payloads:
             write_payloads(args, res)
         doc = res.finish(converged)
+        try:
+            text = json.dumps(doc, indent=1, allow_nan=False)
+        except ValueError as err:  # a non-finite number in the report
+            raise OverflowError(str(err)) from None
     except (InputError, LinAlgError) as err:
         print(json.dumps({"status": "rejected", "status_label": args.status, "error": str(err)}, indent=2))
         return exit_code("rejected")
-    text = json.dumps(doc, indent=1, allow_nan=False)
+    except (OverflowError, ZeroDivisionError) as err:  # magnitudes outside double range: no finite result
+        print(json.dumps({"status": "rejected", "status_label": args.status,
+                          "error": f"input magnitudes give a non-finite result ({err})"}, indent=2))
+        return exit_code("rejected")
     if args.out:
         try:
             Path(args.out).write_text(text + "\n", encoding="utf-8")
