@@ -25,7 +25,8 @@ Controls (page Tool hooks):
   modes only (twist among them), whitened pulls of mean 0 and width 1 within 4 standard errors;
 - positive 2: Z-mass pairs sharing a vertex added, twist injected at >= 5 sigma -> recovered within 2 sigma, finite
   uncertainty (unbounded in control 1), eigenvalue above the threshold, converged without the twist flag, the
-  remaining exact nulls still flagged, no undeclared flag, the constraint reported;
+  remaining exact nulls still flagged, every declared mode flagged exactly when its eigenvalue (Rayleigh quotient)
+  is below the threshold fraction, no undeclared flag, the constraint reported;
 - gauges left free -> an undeclared flag, never converged alone;
 - muon chambers aligned to extrapolated inner-tracker tracks (priors with scattering-widened errors) -> converged,
   no flag, pulls N(0, 1); the same chambers without the link -> the chamber-system frame flagged (undeclared);
@@ -35,7 +36,9 @@ Controls (page Tool hooks):
 - not-converged: a correction beyond the declared linear range; a group whose local matrix is singular;
 - inject subcommand: weak-mode injection on the pair sample recovers the twist; on the residual-only sample it is
   flagged and not recovered;
-- rejected (exit 2): missing tolerances, threshold fraction or overlap cut (no defaults for declared quantities).
+- rejected (exit 2, with "error"): missing tolerances, threshold fraction or overlap cut (no defaults for declared
+  quantities); a sigma whose 1/sigma^2 overflows; residuals and derivatives that overflow the reduced system;
+- example subcommand: the written synthetic telescope input solves converged, shifts recovered within 4 sigma.
 """
 import ast
 import json
@@ -333,9 +336,12 @@ class BarrelControls(unittest.TestCase):
         self.assertGreater(tw["rayleigh_eigenvalue_relative"], FRAC)
         self.assertEqual(out["undeclared_flagged"], 0)
         self.assertTrue(set(out["unconstrained_modes"]) <= set(DECLARED))
-        for m in out["declared_modes"]:  # every declared mode still below the threshold stays flagged
-            if m["rayleigh_eigenvalue_relative"] < 1e-12:
-                self.assertTrue(m["flagged"], m["name"])
+        for m in out["declared_modes"]:  # flagged exactly when the mode's eigenvalue is below the threshold
+            self.assertEqual(m["flagged"], m["rayleigh_eigenvalue_relative"] < FRAC,
+                             (m["name"], m["rayleigh_eigenvalue_relative"]))
+        # d0-shift, tilt and telescope stay exact nulls; the mass pseudo-measurement acts on the curvature, so it
+        # also constrains curl (a curvature offset) besides the twist
+        self.assertTrue({"d0-shift", "tilt", "telescope"} <= {m["name"] for m in out["declared_modes"] if m["flagged"]})
         self.assertIn("unconstrained-mode", out["flags"])  # d0-shift, tilt, telescope remain exact nulls
         self.assertIn("resonance-pair", out["constraints_used"]["group_kinds"])
 
@@ -425,6 +431,39 @@ class ChamberAndTelescope(unittest.TestCase):
             code, out = run(doc)
             self.assertEqual((code, out["status"]), (2, "rejected"), key)
             self.assertIn(key, out["reasons"][0])
+            self.assertIn(key, out["error"])
+
+    def test_non_finite_inputs_rejected_as_json(self):
+        doc = telescope(6, n_tracks=50, second_reference=True)
+        doc["groups"][0]["measurements"][0]["sigma"] = 1e-300  # 1/sigma^2 overflows
+        code, out = run(doc)
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("sigma", out["error"])
+        doc = telescope(6, n_tracks=50, second_reference=True)
+        for row in doc["groups"][0]["measurements"]:
+            row["residual"], row["global"] = 1e308, {k: 1e308 for k in row["global"]}
+        code, out = run(doc)
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("numerical range", out["error"])
+
+    def test_example_subcommand_writes_a_solvable_synthetic_input(self):
+        sys.path.insert(0, str(ROOT))
+        from core.status import ARTIFACT_LABELS, RUN_STATUSES
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+            path = Path(tmp) / "example.json"
+            p = subprocess.run([sys.executable, "-B", str(TOOL), "example", "--out", str(path)], capture_output=True,
+                               text=True, timeout=300, env=ENV)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            w = json.loads(p.stdout)
+            self.assertEqual((w["status"], w["status_label"]), ("written", "synthetic"))
+            self.assertIn(w["status"], RUN_STATUSES)
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        code, out = run(doc)
+        self.assertEqual((code, out["status"], out["flags"]), (0, "converged", []))
+        self.assertIn(out["status_label"], ARTIFACT_LABELS)
+        for name, value in doc["example_truth"].items():
+            el = out["corrections"][name.split(".")[0]]["dx"]
+            self.assertLess(abs(el["value"] - value), 4 * el["sigma"], name)
 
     def test_python39_grammar(self):
         ast.parse(TOOL.read_text(encoding="utf-8"), feature_version=(3, 9))

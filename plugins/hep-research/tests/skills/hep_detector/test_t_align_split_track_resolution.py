@@ -14,9 +14,11 @@ track of two halves weighted by their errors has 1/sigma^2 = 1/sigma_1^2 + 1/sig
 (d) shared hits, a shared seed only, a common constraint only -> correlated-halves;
 (e) (b) and (b) with sigma_2 = 1.3 sigma_1, simulated with two sigma_1 halves -> sim-data-mismatch;
 (f) equal halves whose simulated half errors correlate at 0.3 -> correlated-halves;
+(e') only the ratio of the halves' mean fit errors differs between data and simulation -> sim-data-mismatch;
 plus unequal-halves (simulated half attributes differ from the data), pull-width-off (fit errors 20% small),
 tails-dominate (10% of pairs twenty times wider), insufficient-pairs (150 pairs), the first-match order, the rule that
-only ok and ok-corrected deliver a resolution, and rejected bounds (exit 2).
+only ok and ok-corrected deliver a resolution, rejected bounds and non-finite input (exit 2, with "error"), the run
+status of core.status ("ok", "failed", "incomplete") beside the verdict, and the --example-out input.
 """
 import ast
 import json
@@ -93,7 +95,8 @@ class SplitTrackControls(unittest.TestCase):
 
     def test_a_equal_halves_ok(self):
         code, out, b = one(sample(1, S1, S1), sample(2, S1, S1, sim=True, truth_width=S1))
-        self.assertEqual((code, out["status"], b["status"]), (0, "ok", "ok"), b.get("correction_reasons"))
+        self.assertEqual((code, out["status"], out["verdict"], b["verdict"]), (0, "ok", "ok", "ok"),
+                         b.get("correction_reasons"))
         self.assertWithin(b["resolution"], S1, b["resolution_error"])
         self.assertWithin(b["data"]["sigma_split"], S1, b["data"]["sigma_split_error"])
         self.assertEqual(out["status_label"], "synthetic")
@@ -102,7 +105,7 @@ class SplitTrackControls(unittest.TestCase):
         s2 = 1.5 * S1
         truth = 1 / math.sqrt(1 / S1 ** 2 + 1 / s2 ** 2)
         code, out, b = one(sample(3, S1, s2), sample(4, S1, s2, sim=True))  # CONFIG: both bounds at their maximum
-        self.assertEqual((code, b["status"]), (0, "ok-corrected"))
+        self.assertEqual((code, b["verdict"]), (0, "ok-corrected"))
         self.assertIn("simulated half widths differ", b["correction_reasons"])
         self.assertWithin(b["resolution"], truth, b["resolution_error"])
         self.assertWithin(b["sim"]["sigma_truth"], truth, b["sim"]["sigma_truth_error"])
@@ -112,7 +115,7 @@ class SplitTrackControls(unittest.TestCase):
     def test_c_without_simulation_untested(self):
         for s2 in (S1, 1.5 * S1):
             code, out, b = one(sample(5, S1, s2))
-            self.assertEqual((code, b["status"]), (1, "unequal-halves-untested"))
+            self.assertEqual((code, b["verdict"]), (1, "unequal-halves-untested"))
             self.assertIsNone(b["resolution"])
             self.assertIn("not a resolution", b["note"])
 
@@ -120,52 +123,62 @@ class SplitTrackControls(unittest.TestCase):
         sim = sample(6, S1, S1, sim=True, truth_width=S1)
         for flag in ({"shared_hits": 2}, {"shared_seed": True}, {"common_constraint": True}):
             code, out, b = one(sample(7, S1, S1, **flag), sim)
-            self.assertEqual((code, b["status"]), (1, "correlated-halves"), flag)
+            self.assertEqual((code, b["verdict"]), (1, "correlated-halves"), flag)
             self.assertIsNone(b["resolution"])
 
     def test_e_sim_data_mismatch(self):
         sim = sample(8, S1, S1, sim=True, truth_width=S1)
         for s2 in (1.5 * S1, 1.3 * S1):
             code, out, b = one(sample(9, S1, s2), sim)
-            self.assertEqual((code, b["status"]), (1, "sim-data-mismatch"), s2)
+            self.assertEqual((code, b["verdict"]), (1, "sim-data-mismatch"), s2)
+
+    def test_e_fit_error_ratio_alone_mismatch(self):
+        # data and simulation have the same split widths; only the simulated half-2 fit errors are 50% larger
+        sim = sample(30, S1, S1, sim=True, truth_width=S1)
+        sim["e2"] = [1.5 * e for e in sim["e2"]]
+        code, out, b = one(sample(31, S1, S1), sim)
+        self.assertLess(abs(b["data"]["sigma_split"] / b["sim"]["sigma_split"] - 1), CONFIG["split_width_tolerance"]
+                        ["split_width"])
+        self.assertEqual((code, out["status"], b["verdict"]), (1, "failed", "sim-data-mismatch"))
+        self.assertIsNone(b["resolution"])
 
     def test_f_correlated_simulated_half_errors(self):
         code, out, b = one(sample(10, S1, S1), sample(11, S1, S1, sim=True, rho=0.3, truth_width=S1))
-        self.assertEqual((code, b["status"]), (1, "correlated-halves"))
+        self.assertEqual((code, b["verdict"]), (1, "correlated-halves"))
         self.assertWithin(b["sim"]["half_error_correlation"], 0.3, 0.05)
 
     def test_unequal_halves_attributes(self):
         other = json.loads(json.dumps(HALVES))
         other["2"]["hits"] = 14
         code, out, b = one(sample(12, S1, S1), sample(13, S1, S1, sim=True, truth_width=S1, halves=other))
-        self.assertEqual((code, b["status"]), (1, "unequal-halves"))
+        self.assertEqual((code, b["verdict"]), (1, "unequal-halves"))
 
     def test_pull_width_off(self):
         code, out, b = one(sample(14, S1, S1, err_scale=0.8), sample(15, S1, S1, sim=True, truth_width=S1,
                                                                     err_scale=0.8))
-        self.assertEqual((code, b["status"]), (1, "pull-width-off"))
+        self.assertEqual((code, b["verdict"]), (1, "pull-width-off"))
         self.assertWithin(b["data"]["pull_width"], 1.25, b["data"]["pull_width_error"])
 
     def test_tails_dominate(self):
         code, out, b = one(sample(16, S1, S1, tail=0.1), sample(17, S1, S1, sim=True, truth_width=S1, tail=0.1))
-        self.assertEqual((code, b["status"]), (1, "tails-dominate"))
+        self.assertEqual((code, b["verdict"]), (1, "tails-dominate"))
         self.assertGreater(b["data"]["tails_ratio"], 1.5)
 
     def test_insufficient_pairs_first(self):
         code, out, b = one(sample(18, S1, S1, n=150, shared_hits=1), sample(19, S1, S1, sim=True, truth_width=S1))
-        self.assertEqual((code, b["status"]), (3, "insufficient-pairs"))
+        self.assertEqual((code, out["status"], b["verdict"]), (3, "incomplete", "insufficient-pairs"))
         code, out, b = one(sample(20, S1, S1), sample(21, S1, S1, n=150, sim=True, truth_width=S1))
-        self.assertEqual(b["status"], "insufficient-pairs")
+        self.assertEqual(b["verdict"], "insufficient-pairs")
         self.assertIsNone(b["resolution"])
 
     def test_order_and_overall_status(self):
         code, out, b = one(sample(22, S1, S1, shared_seed=True))  # correlated wins over untested
-        self.assertEqual(b["status"], "correlated-halves")
+        self.assertEqual(b["verdict"], "correlated-halves")
         good = {"label": "good", "data": sample(23, S1, S1), "sim": sample(24, S1, S1, sim=True, truth_width=S1)}
         bad = {"label": "bad", "data": sample(25, S1, 1.5 * S1)}
         code, out = run([good, bad])
-        self.assertEqual((code, out["status"]), (1, "unequal-halves-untested"))
-        self.assertEqual([x["status"] for x in out["bins"]], ["ok", "unequal-halves-untested"])
+        self.assertEqual((code, out["status"], out["verdict"]), (1, "failed", "unequal-halves-untested"))
+        self.assertEqual([x["verdict"] for x in out["bins"]], ["ok", "unequal-halves-untested"])
         self.assertIsNotNone(out["bins"][0]["resolution"])
         self.assertIsNone(out["bins"][1]["resolution"])
 
@@ -185,10 +198,39 @@ class SplitTrackControls(unittest.TestCase):
             config[key] = val
             code, out = run([{"label": "x", "data": sample(29, S1, S1, n=300)}], config)
             self.assertEqual((code, out["status"]), (2, "rejected"), key)
+            self.assertIn("error", out)
         config = dict(CONFIG)
         del config["pull_band"]
         code, out = run([{"label": "x", "data": sample(29, S1, S1, n=300)}], config)
         self.assertEqual((code, out["status"]), (2, "rejected"))
+
+    def test_run_status_vocabulary_and_example(self):
+        sys.path.insert(0, str(ROOT))
+        from core.status import ARTIFACT_LABELS, RUN_STATUSES
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+            path = Path(tmp) / "example.json"
+            p = subprocess.run([sys.executable, "-B", str(TOOL), "--example-out", str(path)], capture_output=True,
+                               text=True, timeout=300)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            w = json.loads(p.stdout)
+            self.assertEqual((w["status"], w["status_label"]), ("written", "synthetic"))
+            p = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path)], capture_output=True,
+                               text=True, timeout=300)
+        out = json.loads(p.stdout)
+        self.assertEqual((p.returncode, out["status"], out["verdict"]), (0, "ok", "ok-corrected"))
+        self.assertIn("factor differs from 1", out["bins"][0]["correction_reasons"])
+        self.assertIn(out["status"], RUN_STATUSES)
+        self.assertIn(out["status_label"], ARTIFACT_LABELS)
+        self.assertEqual(RUN_STATUSES["failed"], 1)  # the run status of every non-delivering verdict but one
+        self.assertEqual(RUN_STATUSES["incomplete"], 3)  # insufficient-pairs
+
+    def test_non_finite_values_rejected_as_json(self):
+        data = sample(32, S1, S1, n=300)
+        data["v1"] = [1e308] * 300
+        data["v2"] = [-1e308] * 300
+        code, out = run([{"label": "x", "data": data}])
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("error", out)
 
     def test_python39_grammar(self):
         ast.parse(TOOL.read_text(encoding="utf-8"), feature_version=(3, 9))
