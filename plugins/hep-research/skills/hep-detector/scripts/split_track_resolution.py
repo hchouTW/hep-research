@@ -50,13 +50,13 @@ status "written", exit 0.
 Labels (contracts/validate.py STICKY_STATUSES): a sticky label the input declares in "status", "status_label" or
 "status_labels" (failed, unvalidated, preliminary, synthetic, asimov, user-supplied) survives into the report and
 --out. A declared label is a string or list, split on commas and spaces, case-insensitive; an unknown token is
-rejected (exit 2); --status adds a label and never removes one, and an upgrading --status (observed,
-validated-in-scope) on such an input is rejected (exit 2, nothing written); an input's observed or
-validated-in-scope label is never adopted. "status_labels" lists every carried label, "not_observed" is true for
-synthetic or asimov; "status_label" is the first of failed, synthetic, asimov, user-supplied, preliminary,
-unvalidated among them (else --status; else unvalidated). The input's "description" is echoed as input_description.
-This tool's outputs have not been compared with a qualifying dataset. An agreement test between two split
-measurements (chi2 of the difference) is hep-statistics split_consistency.py.
+rejected (exit 2) (in "status", a core run status such as ok or written is ignored); --status adds a label and never
+removes one, and an upgrading --status (observed, validated-in-scope) on such an input is rejected (exit 2, nothing
+written); an input's observed or validated-in-scope label is never adopted. "status_labels" lists every carried
+label, "not_observed" is true for synthetic or asimov; "status_label" is the first of failed, synthetic, asimov,
+user-supplied, preliminary, unvalidated among them (else --status; else unvalidated). The input's "description" is
+echoed as input_description. This tool's outputs have not been compared with a qualifying dataset. An agreement test
+between two split measurements (chi2 of the difference) is hep-statistics split_consistency.py.
 
 Run: python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --input split.json --status unvalidated
      python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --example-out split.json
@@ -85,7 +85,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import (ARTIFACT_LABELS, DEFAULT_LABEL, EXIT_BAD_INPUT, EXIT_INCOMPLETE,  # noqa: E402
-                         EXIT_NEGATIVE, EXIT_OK, add_status_argument)
+                         EXIT_NEGATIVE, EXIT_OK, RUN_STATUSES, add_status_argument)
 
 LABEL = "[General method]"
 ORDER = ("insufficient-pairs", "correlated-halves", "unequal-halves-untested", "unequal-halves", "sim-data-mismatch",
@@ -387,8 +387,9 @@ NOT_OBSERVED_LABELS = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSER
 def carried_labels(doc):
     """The sticky labels an input declares in its own "status", "status_label" or "status_labels": a string or a list
     of strings, split on commas and spaces, case-insensitive ("Synthetic, unvalidated"). Every token must be a known
-    artifact label (core.status ARTIFACT_LABELS), else InputError (rejected, exit 2); a non-sticky label (observed,
-    validated-in-scope) is known but never adopted."""
+    artifact label (core.status ARTIFACT_LABELS), else InputError (rejected, exit 2), except that "status" may also
+    hold a core run status (RUN_STATUSES: ok, written, ...), which is ignored ("failed", in both, is carried); a
+    non-sticky label (observed, validated-in-scope) is known but never adopted."""
     found = set()
     if isinstance(doc, dict):
         for key in ("status", "status_label", "status_labels"):
@@ -399,6 +400,8 @@ def carried_labels(doc):
             if items is None or not all(isinstance(x, str) for x in items):
                 raise InputError(f"input {key!r} must be a label string or a list of label strings")
             for token in " ".join(items).replace(",", " ").lower().split():
+                if key == "status" and token in RUN_STATUSES and token not in ARTIFACT_LABELS:
+                    continue  # a core run status (ok, written, converged, ...) of the run that wrote the input
                 if token not in ARTIFACT_LABELS:
                     raise InputError(f"input {key!r}: unknown status label {token!r}; known: "
                                      f"{', '.join(ARTIFACT_LABELS)}")
