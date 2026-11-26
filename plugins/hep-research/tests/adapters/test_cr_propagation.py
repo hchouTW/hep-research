@@ -1229,7 +1229,7 @@ class UsineProviderOffline(unittest.TestCase):
         decl = usine_provider.declaration()
         self.assertEqual(decl["id"], "usine")
         adapter = json.loads((ADAPTER / "adapter.json").read_text())
-        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, the adapter keeps its own version)
+        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, 0.5.0 since F1C; the adapter keeps its own)
         self.assertEqual(decl["version"], next(d for d in adapter["provider"] if d["id"] == "usine")
                          .get("version", adapter["version"]))
         self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES))
@@ -1873,8 +1873,9 @@ class ProviderVersionMigration(unittest.TestCase):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
         self.assertEqual(adapter["version"], "0.3.0")
-        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics)
-        self.assertEqual(versions, {"usine": "0.4.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
+        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: F1C's 16-digit
+        # macro reading (escalation 25: the next number above integration's at F1C's merge)
+        self.assertEqual(versions, {"usine": "0.5.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -2875,7 +2876,7 @@ F1C = FIX / "f1c"
 
 
 class F1CMacroReading(unittest.TestCase):
-    """F1C step 2 (VALIDATION.md CRFLUX-F1C, rule F1C-R3): provider usine 0.4.0 reads the 16-digit values of USINE's
+    """F1C step 2 (VALIDATION.md CRFLUX-F1C, rule F1C-R3): provider usine 0.5.0 reads the 16-digit values of USINE's
     plot macros, each checked to round to the 6-digit table; a mismatch or a missing macro is an error."""
     TABLE = "local_fluxes_11B_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
 
@@ -2943,11 +2944,14 @@ class F1CKeptRuns(unittest.TestCase):
         return run
 
     def test_kept_run_is_read_again(self):
-        request = {"provider": "usine", "provider_version": "0.4.0", "observables": self.OBS, "transport": None}
-        run = self.kept(request, {}, "0.3.0")   # kept by 0.3.0, whose reader alone differs
+        request = {"provider": "usine", "provider_version": "0.5.0", "observables": self.OBS, "transport": None}
         os.environ.update(HEP_USINE_RUN_DIR=str(self.keep), HEP_USINE_READ="table")
-        out = usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
-        self.assertEqual(out["computational_run_ref"], f"usine-run-{run.name}")
+        for old in ("0.4.0", "0.3.0"):   # kept by 0.4.0, then by 0.3.0, whose reader alone differs
+            run = self.kept(request, {}, old)
+            out = usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+            self.assertEqual(out["computational_run_ref"], f"usine-run-{run.name}")
+            if old == "0.4.0":
+                shutil.rmtree(run)
         pred = out["predictions"][0]
         self.assertEqual(pred["parameter_point"]["usine_run"], run.name)
         self.assertIn("6-digit tables", pred["observable"]["process"])
@@ -2963,16 +2967,16 @@ class F1CKeptRuns(unittest.TestCase):
             usine_provider.reading()
 
     def test_leftover_of_an_interrupted_attempt_is_never_reused(self):
-        request = {"provider": "usine", "provider_version": "0.4.0", "observables": self.OBS, "transport": None}
+        request = {"provider": "usine", "provider_version": "0.5.0", "observables": self.OBS, "transport": None}
         os.environ.update(HEP_USINE_RUN_DIR=str(self.keep), HEP_USINE_READ="table")
-        run = self.kept(request, {}, "0.4.0")
+        run = self.kept(request, {}, "0.5.0")
         (run / f"{run.name}.computational-run.json").unlink()   # interrupted before the record was written
         stale = run / "out" / "stale-partial-output.out"
         stale.write_text("partial\n", encoding="utf-8")
         with self.assertRaises(RuntimeError):   # not reused; removed, then the run needs USINE (absent here)
             usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
         self.assertFalse(run.exists())
-        run = self.kept(request, {}, "0.4.0")   # complete, but an output changed after its record
+        run = self.kept(request, {}, "0.5.0")   # complete, but an output changed after its record
         table = run / "out" / "local_fluxes_12C_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
         table.write_text(table.read_text(encoding="utf-8").replace("e", "E", 1), encoding="utf-8")
         with self.assertRaises(RuntimeError):

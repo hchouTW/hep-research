@@ -24,9 +24,9 @@ Software checks establish contract consistency only, not physical validity.
   `phi_p1_gv`, ...). Tests in `tests/core/test_provider_g3.py`, `tests/contracts/test_g3_observables.py`,
   `tests/skills/hep_statistics/test_propagation_fit_g3.py`, `tests/tools/test_provider_registry_g3.py`,
   `profiles/theory/cr-secondary-ratio/tests/test_bin_integrals.py`; VALIDATION CRFLUX-G3.
-- crflux f1c: provider `usine` 0.4.0 reads the isotope fluxes from the ROOT plot macros USINE writes with each
+- crflux f1c: provider `usine` 0.5.0 (escalation 25; above G3's 0.4.0) reads the isotope fluxes from the ROOT plot macros USINE writes with each
   `usine -l` run (16 significant digits), each value checked to round to the 6-digit table; `HEP_USINE_READ=table`
-  gives the 0.3.0 reading; a kept run folder of the same translation is read again instead of rerun, and a leftover
+  gives the earlier 6-digit reading; a kept run folder of the same translation is read again instead of rerun, and a leftover
   of an interrupted attempt is removed before a rerun (conformance gate rerun at 0.4.0: passed). `propagation_fit.py`
   gains opt-in campaign tooling for provider fits: `--record-missing` (no provider call; the uncached requests of a
   stage are written for a batch campaign), `optimizer.search: "none"`, `optimizer.coordinates: "whitened"|"axis"`

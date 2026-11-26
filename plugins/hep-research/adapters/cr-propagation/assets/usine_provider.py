@@ -50,10 +50,10 @@ nonzero phi_<period>_gv (the LIS is unmodulated), so these tables are never modu
 numerical_tolerance NUMERICAL_TOLERANCE (0.005): a rounded-up bound on the largest relative change of B/C (2-1000 GV)
 and 10Be/9Be (0.05-10 GeV/n) bins between this grid and one with 80 nodes per decade and 200 Bessel terms (2.0e-3,
 with reacceleration; VALIDATION CRPROP-B1); not a physics uncertainty.
-Reading (provider 0.4.0, F1C; VALIDATION.md CRFLUX-F1C): the isotope fluxes are read from the run's ROOT plot
+Reading (provider 0.5.0, F1C; VALIDATION.md CRFLUX-F1C): the isotope fluxes are read from the run's ROOT plot
 macros with 16 significant digits (usine_to_prediction.macro_values, checked to round to the 6-digit tables at every
-node), so -2 ln L no longer carries the 6-digit rounding noise of 0.3.0. HEP_USINE_READ=table selects the 0.3.0
-reading (6-digit tables) for comparisons only; it changes the values without changing the cache key, so use it only
+node), so -2 ln L no longer carries the 6-digit rounding noise of 0.4.0 and earlier. HEP_USINE_READ=table selects the
+earlier reading (6-digit tables) for comparisons only; it changes the values without changing the cache key, so use it only
 with a provider cache of its own. Every prediction names its reading in observable.process.
 Kept runs (HEP_USINE_RUN_DIR): a run folder already there for the point (this version's run name, or the name a
 version in REUSABLE_RUN_VERSIONS gave it, whose reader alone differs) is read again instead of running USINE when its
@@ -97,8 +97,10 @@ import usine_to_prediction as reader  # noqa: E402
 import usine_translate as translator  # noqa: E402
 
 PROVIDER_ID = "usine"
-READING_DEFAULT = "macro"   # 0.4.0 (F1C): 16-digit plot-macro values; "table" is the 6-digit reading of 0.3.0
-REUSABLE_RUN_VERSIONS = ("0.3.0",)   # versions whose run folders hold the same USINE run (only the reader changed)
+READING_DEFAULT = "macro"   # 0.5.0 (F1C): 16-digit plot-macro values; "table" is the 6-digit reading up to 0.4.0
+# versions whose run folders hold the same USINE run (only the reader changed): 0.3.0; 0.4.0 (G3's isotopic-lis reads
+# the same run, and F1C's campaigns of 2026-11-23 ran under that number with this reader)
+REUSABLE_RUN_VERSIONS = ("0.3.0", "0.4.0")
 READING_NOTES = {"macro": "values read from USINE's ROOT plot macros with 16 significant digits, each checked to "
                           "round to the 6-digit table",
                  "table": "values read from USINE's 6-digit tables (HEP_USINE_READ=table)"}

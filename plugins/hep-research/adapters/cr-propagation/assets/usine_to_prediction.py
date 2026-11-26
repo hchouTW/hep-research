@@ -15,7 +15,7 @@ Reading (F1C, VALIDATION.md CRFLUX-F1C): the tables print 6 significant digits (
 few 1e-6 relative on every value. The same run also writes ROOT plot macros (local_fluxes_<NAME>_Ekn.C) whose model
 graphs hold the same points with 16 significant digits; read_isotope(..., reading="macro") reads those and checks
 that every node and value rounds to the table's printed characters (any mismatch is a ReadError, never a fallback).
-reading="table" (the default here) is the 6-digit reading of provider usine 0.3.0 and earlier.
+reading="table" (the default here) is the 6-digit reading of provider usine 0.4.0 and earlier.
 
 Values (r3 P2, P3): an element ratio X/Y in a bin is the bin integral of the summed numerator isotopes over the bin
 integral of the summed denominator isotopes, never the bin average of the ratio. On the axis ekn every isotope is
