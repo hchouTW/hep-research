@@ -16,7 +16,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
 | hep-statistics | 14 | 212 | 0 |
-| hep-theory | 31 | 246 | 0 |
+| hep-theory | 31 | 248 | 0 |
 
 ## Overlapping pairs
 
@@ -336,7 +336,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `roofit-and-roostats-methods.md` | hep-statistics | 7.6 | yes | 6 | - | 09237aeef 2026-10-17 |
 | `statistical-inference-for-physics.md` | hep-statistics | 13.3 | yes | 11 | hep-authoring, hep-citations, hep-computing, hep-theory | e03c03967 2026-10-22 |
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
-| `time-series-inference.md` | hep-statistics | 23.5 | yes | 15 | hep-detector, hep-measurement | d8ab97cb5 2026-10-23 |
+| `time-series-inference.md` | hep-statistics | 23.5 | yes | 15 | hep-detector, hep-measurement | 3779e4dd5 2026-11-23 |
 | `unfolding.md` | hep-statistics | 7.9 | yes | 28 | hep-detector, hep-measurement | 97471b3fb 2026-10-19 |
 | `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 3 | - | 83ae4f6b3 2026-10-13 |
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
@@ -368,4 +368,4 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `sidis-and-tmd.md` | hep-theory | 9.2 | no | 7 | - | bd9d753e9 2026-10-23 |
 | `small-x-and-saturation.md` | hep-theory | 6.9 | no | 3 | - | 2414de9a3 2026-10-23 |
 | `smeft-and-eft.md` | hep-theory | 3.4 | yes | 3 | - | fa29fcf34 2026-10-13 |
-| `solar-modulation-models.md` | hep-theory | 6.4 | no | 6 | - | e70b1a845 2026-10-23 |
+| `solar-modulation-models.md` | hep-theory | 7.7 | no | 7 | hep-measurement | a1454445c 2026-11-26 |

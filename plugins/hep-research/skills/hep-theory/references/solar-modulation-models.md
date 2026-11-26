@@ -10,10 +10,10 @@ Three analytic models run as code in the hep-measurement modulation model librar
 energy-dependent force field and the Cholis et al. form (models `cholis2016` and `cholis2016-per-period`). The
 library's tool contract is `<plugin root>/contracts/tool_contracts/solar_modulation_models.json` (tool
 `solar-modulation-models`); its `models` operation lists each model's parameters and inputs and whether it is
-`charge_dependent`. Every model reduces to the force field. The derivations, unit checks and limit tests are in profile
-`theory:heliospheric-modulation`, `derivations/models-derivation-record.md`. The hep-statistics propagation fit calls
-the library fit-side through its configuration key `modulation.model`; a charge-dependent model needs `charge_sign` on
-every term of a dataset. Part of [cosmic-ray phenomenology](cosmic-ray-phenomenology.md).
+`charge_dependent`. Every model reduces to the force field. The derivations, unit checks and limit tests are in the
+heliospheric-modulation theory-domain profile (`<plugin root>/profiles/registry.json`), file
+`derivations/models-derivation-record.md`. The hep-statistics propagation fit calls the library fit-side through its
+configuration key `modulation.model`; a charge-dependent model needs `charge_sign` on every term of a dataset. Part of [cosmic-ray phenomenology](cosmic-ray-phenomenology.md).
 Sources were read in full text on 2026-10-23 (list at the end of that page).
 
 ## Models

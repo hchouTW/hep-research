@@ -7,7 +7,8 @@ modulation model of the plugin (cr-flux-fits plan r15, card M1). A model maps an
 potential is replaced by an effective potential phi_eff at the TOA point; the force field itself is the existing
 hep-measurement script solar_modulation_force_field.py, whose force_field() function is called, not rewritten.
 <plugin root>/skills/hep-theory/references/solar-modulation-models.md lists the models; the derivation records, unit
-checks and limit tests are in <plugin root>/profiles/theory/heliospheric-modulation/ (derivations/).
+checks and limit tests are in the heliospheric-modulation theory-domain profile listed in
+<plugin root>/profiles/registry.json (its derivations folder).
 
 Models (--model; parameters with --param NAME=VALUE, every one required, GV unless stated):
   force-field          phi_eff = phi_gv. The plain force field.
