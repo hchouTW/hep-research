@@ -60,15 +60,15 @@ derived_against in chain order). A walk coefficient or a speed that is not posit
 format requires both positive.
 
 Input labels (sticky, as contracts/validate.py STICKY_STATUSES): a CSV input may declare its own label, in a
-`status_label`, `status_labels` (or `status`) column, a comment line `# status_label: synthetic`, or a comment header whose first word
-is SYNTHETIC (`# SYNTHETIC ...`). A sticky input label (failed, unvalidated, preliminary, synthetic, asimov,
-user-supplied) survives: status_label is synthetic whenever an input (or --example) is synthetic, whatever --status
-says, status_labels lists every label carried, and a --status that would upgrade it (observed, validated-in-scope) is
-rejected (exit 2). An input label observed or validated-in-scope is never adopted. A declared value may list several
-labels (`synthetic, unvalidated`, any case); a token that is not a known label is rejected (exit 2), except that
-under `status` a core run status (ok, converged, ...) is ignored and failed is carried as the label failed. Every written
-file (snapshot description and source_of_facts, payload producer source) carries all of status_labels, and a
-not-observed label (synthetic, asimov) prefixes it with SYNTHETIC, ASIMOV or SYNTHETIC/ASIMOV.
+`status_label`, `status_labels` (or `status`) column, a comment line `# status_label: synthetic`, or a comment
+header whose first word is SYNTHETIC (`# SYNTHETIC ...`). A sticky input label (failed, unvalidated, preliminary,
+synthetic, asimov, user-supplied) survives: status_label is synthetic whenever an input (or --example) is synthetic,
+whatever --status says, status_labels lists every label carried, and a --status that would upgrade it (observed,
+validated-in-scope) is rejected (exit 2). An input label observed or validated-in-scope is never adopted. A declared
+value may list several labels (`synthetic, unvalidated`, any case); a token that is not a known label is rejected
+(exit 2), except that under `status` a core run status (ok, converged, ...) is ignored and failed is carried as the
+label failed. Every written file (snapshot description and source_of_facts, payload producer source) carries all of
+status_labels, and a not-observed label (synthetic, asimov) prefixes it with SYNTHETIC, ASIMOV or SYNTHETIC/ASIMOV.
 
 Output: JSON on stdout (and --out): status, status_set, status_detail, status_label (--status, default unvalidated;
 see Input labels), status_labels, constants, class_scale, classes, period, chain_position, iterations,
@@ -159,7 +159,7 @@ RUN_STATUS_KEY = "status"  # may hold a core run status (ok, converged, ...) ins
 STICKY_LABELS = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
 UPGRADING_LABELS = ("observed", "validated-in-scope")  # a --status that would upgrade a sticky input label
 LABEL_PRIORITY = ("synthetic", "asimov", "failed", "preliminary", "user-supplied", "unvalidated")  # status_label
-NOT_OBSERVED_LABELS = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES: marked in every written file
+NOT_OBSERVED_LABELS = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES, marked in written files
 
 
 def label_tokens(value: str, what: str, key: str = "status_label") -> set:
