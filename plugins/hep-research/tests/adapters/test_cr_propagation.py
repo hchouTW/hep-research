@@ -3117,6 +3117,29 @@ class F1CProviderBatch(unittest.TestCase):
         import crflux_job
         cls.j = crflux_job
 
+    def test_thread_caps(self):
+        """Escalation 28 (shared by every WP's jobs): BLAS/OpenMP pools get the job's CPU count, in the tools'
+        environment and in the job process itself before anything imports numpy; an explicit value is kept."""
+        from unittest import mock
+        j = self.j
+        self.assertEqual(set(j.thread_caps({}).values()), {"1"})
+        self.assertEqual(j.thread_caps({"SLURM_CPUS_PER_TASK": "4"})["OMP_NUM_THREADS"], "4")
+        self.assertEqual(j.thread_caps({"SLURM_CPUS_PER_TASK": "0"})["OPENBLAS_NUM_THREADS"], "1")
+        clean = {k: v for k, v in os.environ.items() if k not in j.THREAD_VARIABLES and k != "SLURM_CPUS_PER_TASK"}
+        with mock.patch.dict(os.environ, clean, clear=True):
+            env = j.base_environment()
+            self.assertEqual({k: env[k] for k in j.THREAD_VARIABLES}, dict.fromkeys(j.THREAD_VARIABLES, "1"))
+            os.environ["MKL_NUM_THREADS"] = "2"
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                j.main(["no-such-mode"])
+            self.assertEqual(os.environ["OMP_NUM_THREADS"], "1")
+            self.assertEqual(os.environ["MKL_NUM_THREADS"], "2")
+        proc = subprocess.run([sys.executable, "-c", "import os, sys; sys.path.insert(0, sys.argv[1]); "
+                               "import crflux_job; crflux_job.main(['--help'])", str(ROOT / "tools")],
+                              capture_output=True, text=True, timeout=120,
+                              env={k: v for k, v in clean.items()})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
     def test_groups_and_refusals(self):
         a = {"provider": "usine", "transport": {"x": 1}, "points": [{"delta": 0.5}]}
         b = dict(a, points=[{"delta": 0.6}])

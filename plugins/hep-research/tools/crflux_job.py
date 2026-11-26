@@ -290,10 +290,24 @@ def module_diagnostics(site: dict, base: dict) -> dict:
         return {"exit_status": None, "output": f"{type(exc).__name__}: {exc}"}
 
 
+# Thread pools of BLAS/OpenMP runtimes (escalation 28): Slurm starts the job with --export=NONE, so without these a
+# pool is sized from the whole node and spins on the job's one core. Every job's tools get the job's CPU count.
+THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
+                    "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS")
+
+
+def thread_caps(environ=None) -> dict:
+    """{variable: n} with n = SLURM_CPUS_PER_TASK (1 when unset or not a positive integer)."""
+    value = (os.environ if environ is None else environ).get("SLURM_CPUS_PER_TASK", "")
+    n = value if value.isdigit() and int(value) > 0 else "1"
+    return {k: n for k in THREAD_VARIABLES}
+
+
 def base_environment(scratch: Path | None = None) -> dict:
     keep = ("HOME", "USER", "LOGNAME", "LANG", "TZ") + tuple(k for k in os.environ if k.startswith("SLURM_"))
     env = {k: os.environ[k] for k in keep if k in os.environ}
     env["PATH"] = BASE_PATH
+    env.update(thread_caps())
     if scratch is not None:
         env["TMPDIR"] = str(scratch)
     return env
@@ -1083,6 +1097,8 @@ def mergeable(detail: dict) -> dict:
 
 
 def main(argv=None) -> int:
+    for k, v in thread_caps().items():   # this process too, before any tool imports numpy (escalation 28)
+        os.environ.setdefault(k, v)
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--site", default=str(SITE_FILE), help="site file (default: crflux-site.json at the worktree top)")
     sub = ap.add_subparsers(dest="mode", required=True)
