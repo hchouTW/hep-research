@@ -32,7 +32,7 @@ sys.path.insert(0, str(SCRIPTS))
 import solar_modulation_models as smm  # noqa: E402
 
 M1_1_TOLERANCE = 1e-6        # frozen M1-1: relative, against the force-field script
-TABLE_II_TOLERANCE_GV = 0.02  # Table II prints B to 0.1 nT, alpha to 0.1 degree and Phi to 0.01 GV (see VALIDATION)
+CHOLIS_TABLE_TOLERANCE_GV = 0.02  # Table II prints B to 0.1 nT, alpha to 0.1 degree and Phi to 0.01 GV (see VALIDATION)
 SPECIES = (("proton", 0.938272, 1, 1), ("helium-4", 3.727379, 2, 4), ("carbon-12", 11.174862, 6, 12))
 KINDS = {"Ek_total": [0.2, 1.0, 5.0, 40.0], "Ek_per_nucleon": [0.2, 1.0, 5.0, 40.0], "rigidity": [0.8, 2.0, 10.0, 80.0]}
 PROTON_MASS = 0.938272
@@ -48,7 +48,7 @@ def tool(*args):
     return proc, (json.loads(proc.stdout) if proc.stdout.strip() else None)
 
 
-def ff_script(energy, kind, mass, charge, a, phi, lis_args):
+def force_field_script(energy, kind, mass, charge, a, phi, lis_args):
     args = ["--modulate", "--energy", repr(energy), "--energy-kind", kind, "--mass", repr(mass), "--charge", charge,
             "--phi", repr(phi), *lis_args]
     if kind == "Ek_per_nucleon":
@@ -82,9 +82,9 @@ class ForceFieldLimit(unittest.TestCase):
         return [("force-field", {"phi_gv": 0.62}, {}, 0.62),
                 ("energy-dependent-ff", {"low_energy_phi_gv": 0.55, "high_energy_phi_gv": 0.55}, {}, 0.55),
                 ("cholis2016", {"phi0_gv": 0.35, "phi1_gv": 3.9, "R0_mod_gv": 0.5},
-                 {"b-tot-nt": b, "tilt-deg": tilt, "polarity": "pos", "charge-sign": "pos"}, 0.35 * g),
+                 {"field-strength": b, "tilt-deg": tilt, "polarity": "pos", "charge-sign": "pos"}, 0.35 * g),
                 ("cholis2016", {"phi0_gv": 0.35, "phi1_gv": 0.0, "R0_mod_gv": 0.5},
-                 {"b-tot-nt": b, "tilt-deg": tilt, "polarity": "neg", "charge-sign": "pos"}, 0.35 * g),
+                 {"field-strength": b, "tilt-deg": tilt, "polarity": "neg", "charge-sign": "pos"}, 0.35 * g),
                 ("cholis2016-per-period", {"phi_gv": 0.48, "drift_gv": 0.3, "R0_mod_gv": 0.5},
                  {"polarity": "neg", "charge-sign": "neg"}, 0.48),
                 ("cholis2016-per-period", {"phi_gv": 0.48, "drift_gv": 0.0, "R0_mod_gv": 0.5},
@@ -112,7 +112,7 @@ class ForceFieldLimit(unittest.TestCase):
                     for x, pnt in zip(xs, out["points"]):
                         key = (x, kind, name, round(phi, 12), table)
                         if key not in self.ff_cache:
-                            self.ff_cache[key] = ff_script(x, kind, mass, z, a, phi, self.lis_args(kind, table))
+                            self.ff_cache[key] = force_field_script(x, kind, mass, z, a, phi, self.lis_args(kind, table))
                         ref = self.ff_cache[key]
                         dev = abs(pnt["flux_toa"] / ref - 1.0)
                         worst = max(worst, dev)
@@ -171,7 +171,7 @@ class CholisModel(unittest.TestCase):
     """Cholis, Hooper and Linden 2016, Eq. (12)."""
 
     # era, |B| (nT), alpha (deg), polarity A, Phi(q>0) at R = 1, 2, 3 GV, Phi(q<0) at R = 1, 2, 3 GV (Table II, f ~ alpha^4)
-    TABLE_II = [
+    CHOLIS_TABLE = [
         ("07/92", 8.9, 32.1, "pos", (0.78, 0.78, 0.78), (0.90, 0.82, 0.80)),
         ("07/93", 7.9, 35.4, "pos", (0.69, 0.69, 0.69), (0.85, 0.75, 0.72)),
         ("07/97", 6.4, 22.6, "pos", (0.56, 0.56, 0.56), (0.58, 0.57, 0.56)),
@@ -197,21 +197,21 @@ class CholisModel(unittest.TestCase):
         return smm.effective_phi("cholis2016", params or self.BEST, ek, mass, charge,
                                  {"b_tot_nt": b, "tilt_deg": tilt, "polarity": polarity, "charge_sign": sign})
 
-    def test_table_ii(self):
+    def test_cholis_table(self):
         worst = 0.0
-        for era, b, tilt, pol, pos, neg in self.TABLE_II:
+        for era, b, tilt, pol, pos, neg in self.CHOLIS_TABLE:
             for sign, tab in (("pos", pos), ("neg", neg)):
                 for r, want in zip((1.0, 2.0, 3.0), tab):
                     got = self.phi(r, b, tilt, pol, sign)
                     worst = max(worst, abs(got - want))
                     with self.subTest(era=era, sign=sign, R=r):
-                        self.assertLessEqual(abs(got - want), TABLE_II_TOLERANCE_GV)
+                        self.assertLessEqual(abs(got - want), CHOLIS_TABLE_TOLERANCE_GV)
         print(f"\nTable II: largest |Phi - Phi_table| = {worst:.4f} GV over 96 values", file=sys.stderr)
 
-    def test_table_ii_first_row_through_the_cli(self):
+    def test_cholis_table_first_row_through_the_cli(self):
         proc, out = tool("modulate", "--model", "cholis2016", "--energy", "1", "2", "3", "--energy-kind", "rigidity",
                          "--mass", PROTON_MASS, "--charge", "1", "--charge-sign", "neg", "--polarity", "pos",
-                         "--b-tot-nt", "8.9", "--tilt-deg", "32.1", "--param", "phi0_gv=0.35", "--param", "phi1_gv=3.9",
+                         "--field-strength", "8.9", "--tilt-deg", "32.1", "--param", "phi0_gv=0.35", "--param", "phi1_gv=3.9",
                          "--param", "R0_mod_gv=0.5", "--lis-normalization", "1e4", "--lis-index", "2.7")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertTrue(out["charge_dependent"])
@@ -282,12 +282,12 @@ class Refusals(unittest.TestCase):
         return out["error"]
 
     def test_charge_dependent_model_needs_charge_sign_and_polarity(self):
-        params = ["--param", "phi0_gv=0.35", "--param", "phi1_gv=3.9", "--param", "R0_mod_gv=0.5", "--b-tot-nt", "5",
+        params = ["--param", "phi0_gv=0.35", "--param", "phi1_gv=3.9", "--param", "R0_mod_gv=0.5", "--field-strength", "5",
                   "--tilt-deg", "40"]
         self.assertIn("charge_sign", self.refused("--model", "cholis2016", *params, "--polarity", "pos").replace(
             "charge-sign", "charge_sign"))
         self.assertIn("polarity", self.refused("--model", "cholis2016", *params, "--charge-sign", "pos"))
-        self.assertIn("b-tot-nt", self.refused("--model", "cholis2016", "--param", "phi0_gv=0.35", "--param",
+        self.assertIn("field-strength", self.refused("--model", "cholis2016", "--param", "phi0_gv=0.35", "--param",
                                                "phi1_gv=3.9", "--param", "R0_mod_gv=0.5", "--tilt-deg", "40",
                                                "--polarity", "pos", "--charge-sign", "pos"))
 
@@ -301,13 +301,13 @@ class Refusals(unittest.TestCase):
         self.refused("--model", "cholis2016-per-period", "--param", "phi_gv=0.5", "--param", "drift_gv=0.1",
                      "--param", "R0_mod_gv=0", "--polarity", "pos", "--charge-sign", "neg")
         self.refused("--model", "cholis2016", "--param", "phi0_gv=0.35", "--param", "phi1_gv=3.9", "--param",
-                     "R0_mod_gv=0.5", "--b-tot-nt", "5", "--tilt-deg", "95", "--polarity", "pos", "--charge-sign",
+                     "R0_mod_gv=0.5", "--field-strength", "5", "--tilt-deg", "95", "--polarity", "pos", "--charge-sign",
                      "neg")
         self.refused("--model", "spherical-cow", "--param", "phi_gv=0.5")
 
     def test_no_extrapolation_of_a_table(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "lis.json"
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "lis.json"
             path.write_text(json.dumps({"variable": "Ek_total", "points": [[0.5, 10.0], [1.2, 3.0]]}))
             proc, out = tool("modulate", "--model", "force-field", "--param", "phi_gv=0.5", "--energy", "1.0",
                              "--mass", "0.938272", "--charge", "1", "--lis-table", str(path))

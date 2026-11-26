@@ -266,6 +266,7 @@ MODULATION_CONTRACT = "contracts/tool_contracts/solar_modulation_models.json"
 FORCE_FIELD_MODEL = "force-field"
 # the heliospheric inputs per period (modulation.heliosphere) that each model of the library takes (M1)
 HELIOSPHERE_INPUTS = {"cholis2016": ("b_tot_nt", "tilt_deg", "polarity"), "cholis2016-per-period": ("polarity",)}
+HELIOSPHERE_FLAGS = {"b_tot_nt": "--field-strength", "tilt_deg": "--tilt-deg", "polarity": "--polarity"}   # tool options
 FIT_SIDE_AXES = ("ekn", "rigidity")
 MODULATION_PATHS = ("fit", "provider")
 ISOTOPIC_LIS_WANT = "isotopic-lis"   # core.provider.protocol.ISOTOPIC_LIS
@@ -772,7 +773,7 @@ class FitSideModulation:
         for k, v in params:
             argv += ["--param", f"{k}={v!r}"]
         for k, v in inputs:
-            argv += [f"--{k.replace('_', '-')}", str(v) if isinstance(v, str) else repr(float(v))]
+            argv += [HELIOSPHERE_FLAGS[k], str(v) if isinstance(v, str) else repr(float(v))]
         if charge_sign is not None:
             argv += ["--charge-sign", charge_sign]
         proc = subprocess.run(argv, capture_output=True, text=True, timeout=300,

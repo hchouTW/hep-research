@@ -48,15 +48,15 @@ except ImportError as exc:  # run as a script: explain the missing package; impo
     sys.exit(2)
 
 pos = {"positive": True}
-T, TL, TH, phiL, phiH = sp.symbols("T T_L T_H phi_L phi_H", **pos)
+T, t_low, t_high, phi_low, phi_high = sp.symbols("T T_L T_H phi_L phi_H", **pos)
 R, R0, m, Z, B, alpha, phi0, phi1 = sp.symbols("R R_0 m Z B alpha phi_0 phi_1", **pos)
 H = sp.symbols("H", nonnegative=True)
 CORTI_T_LOW, CORTI_T_HIGH = sp.Rational(125, 1000), sp.Rational(465, 100)   # GeV (Corti et al. 2016, Sec. 3)
 
 
 def corti_transition():
-    t = (T - TL) / (TH - TL)
-    return phiL + (phiH - phiL) * t ** 2 * (3 - 2 * t)
+    t = (T - t_low) / (t_high - t_low)
+    return phi_low + (phi_high - phi_low) * t ** 2 * (3 - 2 * t)
 
 
 def beta_of(rig, charge, mass):
@@ -98,15 +98,15 @@ def unit_checks() -> dict:
 def derive() -> dict:
     f = corti_transition()
     df = sp.diff(f, T)
-    t = (T - TL) / (TH - TL)
+    t = (T - t_low) / (t_high - t_low)
     checks = {}
-    checks["corti_f_at_T_L_is_phi_L"] = sp.simplify(f.subs(T, TL) - phiL) == 0
-    checks["corti_f_at_T_H_is_phi_H"] = sp.simplify(f.subs(T, TH) - phiH) == 0
-    checks["corti_zero_derivative_at_T_L"] = sp.simplify(df.subs(T, TL)) == 0
-    checks["corti_zero_derivative_at_T_H"] = sp.simplify(df.subs(T, TH)) == 0
+    checks["corti_f_at_T_L_is_phi_L"] = sp.simplify(f.subs(T, t_low) - phi_low) == 0
+    checks["corti_f_at_T_H_is_phi_H"] = sp.simplify(f.subs(T, t_high) - phi_high) == 0
+    checks["corti_zero_derivative_at_T_L"] = sp.simplify(df.subs(T, t_low)) == 0
+    checks["corti_zero_derivative_at_T_H"] = sp.simplify(df.subs(T, t_high)) == 0
     checks["corti_derivative_6_dphi_t_1_minus_t_over_dT"] = sp.simplify(
-        df - 6 * (phiH - phiL) * t * (1 - t) / (TH - TL)) == 0
-    checks["corti_equal_potentials_is_the_force_field"] = sp.simplify(f.subs(phiH, phiL) - phiL) == 0
+        df - 6 * (phi_high - phi_low) * t * (1 - t) / (t_high - t_low)) == 0
+    checks["corti_equal_potentials_is_the_force_field"] = sp.simplify(f.subs(phi_high, phi_low) - phi_low) == 0
     checks["corti_cubic_is_the_unique_one_with_these_four_conditions"] = _cubic_unique()
     checks["corti_T_L_below_T_H"] = bool(CORTI_T_LOW < CORTI_T_HIGH)
     ff = phi0 * B / 4
@@ -157,9 +157,9 @@ def _cubic_unique() -> bool:
     c = sp.symbols("c0:4")
     s = sp.symbols("s")   # s = t
     poly = sum(ci * s ** i for i, ci in enumerate(c))
-    sol = sp.solve([poly.subs(s, 0) - phiL, poly.subs(s, 1) - phiH, sp.diff(poly, s).subs(s, 0),
+    sol = sp.solve([poly.subs(s, 0) - phi_low, poly.subs(s, 1) - phi_high, sp.diff(poly, s).subs(s, 0),
                     sp.diff(poly, s).subs(s, 1)], c, dict=True)
-    return len(sol) == 1 and sp.simplify(poly.subs(sol[0]) - (phiL + (phiH - phiL) * s ** 2 * (3 - 2 * s))) == 0
+    return len(sol) == 1 and sp.simplify(poly.subs(sol[0]) - (phi_low + (phi_high - phi_low) * s ** 2 * (3 - 2 * s))) == 0
 
 
 def main(argv=None) -> int:

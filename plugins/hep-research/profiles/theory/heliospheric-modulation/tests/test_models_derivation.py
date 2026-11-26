@@ -40,7 +40,7 @@ class ModelDerivationTests(unittest.TestCase):
         d = derive_models
         corti = d.corti_transition()
         for t_kin in (0.3, 1.0, 2.5, 4.0):
-            sym = float(corti.subs({d.T: t_kin, d.TL: d.CORTI_T_LOW, d.TH: d.CORTI_T_HIGH, d.phiL: 0.6, d.phiH: 0.45}))
+            sym = float(corti.subs({d.T: t_kin, d.t_low: d.CORTI_T_LOW, d.t_high: d.CORTI_T_HIGH, d.phi_low: 0.6, d.phi_high: 0.45}))
             self.assertAlmostEqual(smm.corti_phi(t_kin, 0.6, 0.45), sym, delta=1e-14)
         phi = d.cholis_phi()
         for (rig, z, mass, h) in ((1.0, 1, 0.938272, 1), (3.0, 2, 3.727379, 1), (2.0, 1, 0.938272, 0)):
@@ -55,9 +55,9 @@ class ModelDerivationTests(unittest.TestCase):
 
     def test_wrong_variants_are_caught(self):
         d = derive_models
-        t = (d.T - d.TL) / (d.TH - d.TL)
-        linear = d.phiL + (d.phiH - d.phiL) * t   # a linear ramp has a kink at T_L
-        self.assertNotEqual(sp.simplify(sp.diff(linear, d.T).subs(d.T, d.TL)), 0)
+        t = (d.T - d.t_low) / (d.t_high - d.t_low)
+        linear = d.phi_low + (d.phi_high - d.phi_low) * t   # a linear ramp has a kink at T_L
+        self.assertNotEqual(sp.simplify(sp.diff(linear, d.T).subs(d.T, d.t_low)), 0)
         wrong = d.phi0 * d.B / 4 + d.phi1 * d.H * d.B / 4 * d.drift_shape(d.R, d.R0, 1) * (d.alpha / (sp.pi / 2)) ** 4
         self.assertNotEqual(sp.simplify(wrong - d.cholis_phi()), 0)   # beta dropped
 

@@ -47,7 +47,7 @@
       "input": "polarity"
      },
      {
-      "flag": "--b-tot-nt",
+      "flag": "--field-strength",
       "input": "b_tot_nt"
      },
      {

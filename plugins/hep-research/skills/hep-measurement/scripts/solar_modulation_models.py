@@ -20,7 +20,7 @@ Models (--model; parameters with --param NAME=VALUE, every one required, GV unle
                        (its Eq. (1)); the paper fits protons only, so another species is outside its validated use.
   cholis2016           Cholis, Hooper and Linden 2016 (PRD 93, 043016; arXiv:1511.01507v3), Eq. (12) (= Eq. (2)):
                        phi_eff = phi0_gv (B / 4 nT) + phi1_gv H(-qA) (B / 4 nT) (1 + (R/R0)^2) / (beta (R/R0)^3)
-                       (alpha / (pi/2))^4, R0 = R0_mod_gv; inputs --b-tot-nt (B, field at Earth, nT), --tilt-deg
+                       (alpha / (pi/2))^4, R0 = R0_mod_gv; inputs --field-strength (B, field at Earth, nT), --tilt-deg
                        (alpha, current-sheet tilt, degrees, 0-90), --polarity (sign of A), --charge-sign (sign of q).
                        R and beta are the particle's rigidity and speed at TOA (a stated choice: the paper names "the
                        rigidity and velocity of the CR" without saying which side; its Table II tabulates Phi against
@@ -53,7 +53,7 @@ point that needs the LIS outside its table): one JSON object with status failed 
 3 incomplete (inputs: a rotation below --min-coverage).
 Run: python3 <plugin root>/skills/hep-measurement/scripts/solar_modulation_models.py modulate --model cholis2016
        --energy 1.0 --energy-kind rigidity --mass 0.938272 --charge 1 --charge-sign neg --polarity pos
-       --b-tot-nt 5.3 --tilt-deg 67.3 --param phi0_gv=0.35 --param phi1_gv=3.9 --param R0_mod_gv=0.5
+       --field-strength 5.3 --tilt-deg 67.3 --param phi0_gv=0.35 --param phi1_gv=3.9 --param R0_mod_gv=0.5
        --lis-normalization 1e4 --lis-index 2.7
      python3 <plugin root>/skills/hep-measurement/scripts/solar_modulation_models.py models
 Standard library only.
@@ -73,6 +73,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import functools
 import json
 import math
 import subprocess
@@ -88,9 +89,11 @@ import solar_modulation_force_field as ff  # noqa: E402  (the force field itself
 
 BARTELS = PLUGIN / "skills" / "hep-theory" / "scripts" / "bartels_rotation.py"
 CHARGE_SIGNS = ("pos", "neg")
+INPUT_FLAGS = {"b_tot_nt": "--field-strength", "tilt_deg": "--tilt-deg", "polarity": "--polarity",
+               "charge_sign": "--charge-sign"}   # the command-line option of each model input
 CORTI_T_LOW_GEV = 0.125    # Corti et al. 2016, Sec. 3, below Table 2: T_L fixed at 0.125 GeV
 CORTI_T_HIGH_GEV = 4.65    # ... and T_H at 4.65 GeV
-CHOLIS_B_REF_NT = 4.0      # Cholis et al. 2016, Eq. (12): |B_tot| / 4 nT
+CHOLIS_FIELD_REFERENCE = 4.0      # Cholis et al. 2016, Eq. (12): |B_tot| / 4 nT
 CHOLIS_TILT_REF_DEG = 90.0  # alpha / (pi / 2), alpha in degrees
 
 MODELS = {
@@ -135,7 +138,7 @@ def drift_shape(rigidity_gv: float, beta: float, r0_gv: float) -> float:
     return (1.0 + x * x) / (beta * x ** 3)
 
 
-def qa_negative(charge_sign: str, polarity: str) -> bool:
+def opposite_signs(charge_sign: str, polarity: str) -> bool:
     """H(-qA) = 1 when the particle's charge sign and the field polarity A differ (qA < 0)."""
     return charge_sign != polarity
 
@@ -148,9 +151,9 @@ def effective_phi(model: str, params: dict, ek_toa: float, mass: float, charge: 
         return corti_phi(ek_toa, params["low_energy_phi_gv"], params["high_energy_phi_gv"])
     p = math.sqrt(ek_toa * (ek_toa + 2.0 * mass))          # momentum, GeV
     rigidity, beta = p / charge, p / (ek_toa + mass)        # GV, 1
-    h = 1.0 if qa_negative(inputs["charge_sign"], inputs["polarity"]) else 0.0
+    h = 1.0 if opposite_signs(inputs["charge_sign"], inputs["polarity"]) else 0.0
     if model == "cholis2016":
-        g = inputs["b_tot_nt"] / CHOLIS_B_REF_NT
+        g = inputs["b_tot_nt"] / CHOLIS_FIELD_REFERENCE
         f = (inputs["tilt_deg"] / CHOLIS_TILT_REF_DEG) ** 4
         return params["phi0_gv"] * g + params["phi1_gv"] * h * g * drift_shape(rigidity, beta, params["R0_mod_gv"]) * f
     if model == "cholis2016-per-period":
@@ -176,9 +179,8 @@ def check_model(model: str, params: dict, inputs: dict) -> tuple[dict, dict]:
     for name in decl["inputs"]:
         value = inputs.get(name)
         if value is None:
-            raise ValueError(f"model {model} is charge dependent and needs --{name.replace('_', '-')}"
-                             if name in ("charge_sign", "polarity") else
-                             f"model {model} needs --{name.replace('_', '-')}")
+            raise ValueError(f"model {model} is charge dependent and needs {INPUT_FLAGS[name]}"
+                             if name in ("charge_sign", "polarity") else f"model {model} needs {INPUT_FLAGS[name]}")
         if name in ("charge_sign", "polarity"):
             if value not in CHARGE_SIGNS:
                 raise ValueError(f"{name} must be one of {list(CHARGE_SIGNS)}")
@@ -191,7 +193,7 @@ def check_model(model: str, params: dict, inputs: dict) -> tuple[dict, dict]:
                 raise ValueError("tilt_deg must lie in [0, 90] degrees")
     extra = sorted(k for k, v in inputs.items() if v is not None and k not in decl["inputs"])
     if extra:
-        raise ValueError(f"model {model} takes no {', '.join('--' + k.replace('_', '-') for k in extra)}")
+        raise ValueError(f"model {model} takes no {', '.join(INPUT_FLAGS[k] for k in extra)}")
     return out, used
 
 
@@ -206,7 +208,7 @@ def modulate_point(model, params, inputs, value, kind, mass, charge, lis, mass_n
     if MODELS[model]["charge_dependent"]:
         p = math.sqrt(ek * (ek + 2.0 * mass))
         out["rigidity_toa_gv"] = p / charge
-        out["qa_negative"] = qa_negative(inputs["charge_sign"], inputs["polarity"])
+        out["qa_negative"] = opposite_signs(inputs["charge_sign"], inputs["polarity"])
         if p / charge < params["R0_mod_gv"]:
             out["note"] = ("below-R0: R < R0, where the paper expects the rigidity-dependent term not to apply "
                            "(Cholis et al. 2016, after Eq. (7))")
@@ -235,23 +237,21 @@ def run_modulate(args) -> dict:
     inputs = {"b_tot_nt": args.b_tot_nt, "tilt_deg": args.tilt_deg, "polarity": args.polarity,
               "charge_sign": args.charge_sign}
     params, inputs = check_model(args.model, params, inputs)
+    if args.lis_table and (args.lis_normalization is not None or args.lis_index is not None):
+        raise ValueError("give --lis-table or the power-law parameters, not both")
+    if not args.lis_table and (args.lis_normalization is None or args.lis_index is None):
+        raise ValueError("modulate requires --lis-normalization and --lis-index (or --lis-table)")
     if args.lis_table:
-        if args.lis_normalization is not None or args.lis_index is not None:
-            raise ValueError("give --lis-table or the power-law parameters, not both")
-        lis = ff.load_lis_table(args.lis_table, args.energy_kind)
         lis_desc = {"lis_table": args.lis_table}
     else:
-        if args.lis_normalization is None or args.lis_index is None:
-            raise ValueError("modulate requires --lis-normalization and --lis-index (or --lis-table)")
-        norm = ff._finite(args.lis_normalization, "lis_normalization", allow_zero=False)
         if not math.isfinite(args.lis_index):
             raise ValueError("lis_index must be a finite number")
-        index = args.lis_index
-
-        def lis(x):
-            return ff.power_law_lis(x, norm, index)
-        lis_desc = {"lis_normalization": norm, "lis_index": index}
-    points = [modulate_point(args.model, params, inputs, e, args.energy_kind, mass, charge, lis, args.mass_number)
+        lis_desc = {"lis_normalization": ff._finite(args.lis_normalization, "lis_normalization", allow_zero=False),
+                    "lis_index": args.lis_index}
+    lis_flux = (ff.load_lis_table(args.lis_table, args.energy_kind) if args.lis_table else
+                functools.partial(ff.power_law_lis, normalization=lis_desc.get("lis_normalization"),
+                                  index=args.lis_index))
+    points = [modulate_point(args.model, params, inputs, e, args.energy_kind, mass, charge, lis_flux, args.mass_number)
               for e in args.energy]
     head = {"method": f"solar modulation model {args.model} (force field at the model's effective potential, "
                       "solar_modulation_force_field.py)", "model": args.model,
@@ -336,7 +336,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--charge-sign", choices=CHARGE_SIGNS, dest="charge_sign",
                    help="sign of the particle's charge q (charge-dependent models)")
     m.add_argument("--polarity", choices=CHARGE_SIGNS, help="sign of the heliospheric field polarity A")
-    m.add_argument("--b-tot-nt", type=float, dest="b_tot_nt", help="(cholis2016) field strength at Earth, nT")
+    m.add_argument("--field-strength", type=float, dest="b_tot_nt", help="(cholis2016) field strength at Earth, nT")
     m.add_argument("--tilt-deg", type=float, dest="tilt_deg", help="(cholis2016) current-sheet tilt angle, degrees")
     m.add_argument("--lis-normalization", type=float, dest="lis_normalization")
     m.add_argument("--lis-index", type=float, dest="lis_index")

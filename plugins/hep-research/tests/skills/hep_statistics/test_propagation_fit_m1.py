@@ -119,11 +119,11 @@ class ForceFieldUnchanged(M1Base):
     def test_values_equal_the_g1_tool_call(self):
         import propagation_fit as pf
         spec = {"by": "fit"}
-        new, _, fs_new = self.values_at(spec, TRUTH, kind="modulating")
+        switched, _, fs_new = self.values_at(spec, TRUTH, kind="modulating")
         with mock.patch.object(pf.FitSideModulation, "_tool", legacy_tool):
-            old, _, _ = self.values_at(spec, TRUTH, kind="modulating")
+            legacy, _, _ = self.values_at(spec, TRUTH, kind="modulating")
         for name in ("bc", "c"):
-            self.assertTrue(np.array_equal(new[name], old[name]), (name, new[name], old[name]))
+            self.assertTrue(np.array_equal(switched[name], legacy[name]), (name, switched[name], legacy[name]))
         self.assertEqual(fs_new.record()["tool"], "skills/hep-measurement/scripts/solar_modulation_models.py")
 
     def test_fit_equals_the_g1_fit(self):
@@ -134,24 +134,24 @@ class ForceFieldUnchanged(M1Base):
         cfg = self.config({"by": "fit"}, ("delta", PHI), TRUTH, toa, signs=(None, None),
                           provider="g1-isotopic-toy-modulating")
         with mock.patch.dict(os.environ, {"G1_TOY_DECLARATION": "modulating"}):
-            new = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=200)
+            switched = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=200)
             with mock.patch.object(pf.FitSideModulation, "_tool", legacy_tool):
-                old = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=200)
-        self.assertEqual(new["status"], "ok", new.get("reason"))
-        self.assertEqual(old["status"], "ok", old.get("reason"))
-        fn, fo = new["fits"][0], old["fits"][0]
+                legacy = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=200)
+        self.assertEqual(switched["status"], "ok", switched.get("reason"))
+        self.assertEqual(legacy["status"], "ok", legacy.get("reason"))
+        fn, fo = switched["fits"][0], legacy["fits"][0]
         self.assertEqual(fn["convergence"]["status"], "converged")
         self.assertEqual(fn["chi2"], fo["chi2"])
         self.assertEqual(fn["best_fit_coordinates"], fo["best_fit_coordinates"])
         self.assertEqual([(p["name"], p["best_fit_coordinate"], p["sigma_coordinate"]) for p in fn["parameters"]],
                          [(p["name"], p["best_fit_coordinate"], p["sigma_coordinate"]) for p in fo["parameters"]])
-        self.assertEqual(new["modulation"]["model"], "force-field")
-        self.assertEqual(new["modulation"]["parameters"], {"bc": PHI, "c": PHI})
-        self.assertEqual(new["modulation"]["tool_calls"], old["modulation"]["tool_calls"])
+        self.assertEqual(switched["modulation"]["model"], "force-field")
+        self.assertEqual(switched["modulation"]["parameters"], {"bc": PHI, "c": PHI})
+        self.assertEqual(switched["modulation"]["tool_calls"], legacy["modulation"]["tool_calls"])
 
 
 class OtherModels(M1Base):
-    def test_energy_dependent_ff_with_equal_potentials_is_the_force_field(self):
+    def test_energy_dependent_force_field_with_equal_potentials_is_the_force_field(self):
         spec = {"by": "fit", "model": "energy-dependent-ff"}
         point = {"delta": 0.5, f"corti_phi_low_{PERIOD}_gv": 0.7, f"corti_phi_high_{PERIOD}_gv": 0.7}
         got, ev, fs = self.values_at(spec, point)
@@ -299,8 +299,8 @@ class NamingGate(M1Base):
 
     def gate(self, names):
         from contracts.naming_check import registries, run_check
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
             (root / "art").mkdir()
             (root / "naming").mkdir()
             (root / "art" / "m1-names.json").write_text(json.dumps(
