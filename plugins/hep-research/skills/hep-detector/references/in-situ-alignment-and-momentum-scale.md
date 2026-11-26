@@ -169,7 +169,8 @@ the same twist, injected at no less than 5 standard deviations of its reported u
 2 standard deviations, with that uncertainty below the one in control (1), its eigenvalue above the threshold,
 status `converged` without the twist flag, `unconstrained-mode` still flagged for every declared mode whose
 eigenvalue stays below the threshold, no other mode flagged, and the constraint used reported. Statuses: `converged` or `not-converged`, with `unconstrained-mode` as a
-flag on either; `converged` alone is not allowed while a mode is free. A scale or
+flag on either; `converged` alone is not allowed while a mode is free. Other run statuses: `rejected` (unusable
+input), `written` (`example`), `missing-dependency` (no numpy). A scale or
 curvature-offset residual goes to `propagate_scale_distortion.py` ([calibration residual
 propagation](calibration-residual-propagation.md)).
 
