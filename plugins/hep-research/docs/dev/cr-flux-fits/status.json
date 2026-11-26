@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 20,
+ "cycle": 21,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -816,10 +816,10 @@
    ]
   },
   "E1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 2,
    "rework_rounds": 0,
-   "resumptions": 2,
+   "resumptions": 3,
    "agents": {
     "worker": "aa940833270ea0bfc",
     "approvers": {
@@ -870,6 +870,11 @@
        "submitted_at": "2026-11-23T11:46:29Z"
       },
       "outcome": "ended: all 499 chunks TIMEOUT at 00:20:00 (UserCPU ~53 s, SystemCPU ~19 min per job: unpinned BLAS/OpenMP threads spinning on a shared node; pilot alone was 5:40 user), no outputs, not reset"
+     },
+     "E1-r3-e1-toys-pilot3": {
+      "label": "APPR-E1-r3-e1-toys-pilot3",
+      "agent_id": "ad9370778b346aa09",
+      "dispatched_at": "2026-11-26T16:35Z"
      }
     }
    },
@@ -883,12 +888,13 @@
     "2026-11-23 resumption 1: data fits recorded (q_obs 13.18; Z 2.05 six-parameter, 3.63 one-parameter Chernoff vs published 4.07; E1-3 energy_scale 0.0113±0.0098); E1-R9 passed; full toys 400-199999 (499 chunks) to approver",
     "2026-11-23 ~12:00Z session stopped: Slurm 7916744 (e1-toys-full) left running; poll at resumption",
     "2026-11-26 resumed with outcome of E1-r2-e1-toys-full (all TIMEOUT) and the thread-oversubscription diagnosis",
-    "2026-11-26 ~15:00Z: main session ended 02:51Z with the resumed worker stopped (HEAD e886bf779, uncommitted thread-pin edits + test_e1_job_hygiene.py kept for review); redispatched from last commit with the 7916744 outcome (§0.10, dispatch 2 of 3)"
+    "2026-11-26 ~15:00Z: main session ended 02:51Z with the resumed worker stopped (HEAD e886bf779, uncommitted thread-pin edits + test_e1_job_hygiene.py kept for review); redispatched from last commit with the 7916744 outcome (§0.10, dispatch 2 of 3)",
+    "2026-11-26 resumption 2 WAITING_JOBS (HEAD 33901a363): timeout cause corrected - per-evaluation stat calls on CephFS in covariance_fit._plugin (~14e6 per chunk; kernel time scales with co-located chunks), not BLAS threads (pools already 1 under the cgroup affinity); fix d03d6812d, thread pin kept as precaution e7aac3ee1, tests 270bc9671; pilot3 (toys 0-399 repeat, E1-R9 identity) to approver; full set e1-toys-full3 after the pilot; ~170 of 1000 core-h used"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
    "throttle_share": 100,
-   "head": "e886bf779",
+   "head": "33901a363",
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
