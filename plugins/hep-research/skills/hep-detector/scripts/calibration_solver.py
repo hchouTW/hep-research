@@ -60,12 +60,13 @@ derived_against in chain order). A walk coefficient or a speed that is not posit
 format requires both positive.
 
 Input labels (sticky, as contracts/validate.py STICKY_STATUSES): a CSV input may declare its own label, in a
-`status_label` (or `status`) column, a comment line `# status_label: synthetic`, or a comment header whose first word
+`status_label`, `status_labels` (or `status`) column, a comment line `# status_label: synthetic`, or a comment header whose first word
 is SYNTHETIC (`# SYNTHETIC ...`). A sticky input label (failed, unvalidated, preliminary, synthetic, asimov,
 user-supplied) survives: status_label is synthetic whenever an input (or --example) is synthetic, whatever --status
 says, status_labels lists every label carried, and a --status that would upgrade it (observed, validated-in-scope) is
 rejected (exit 2). An input label observed or validated-in-scope is never adopted. A declared value may list several
-labels (`synthetic, unvalidated`, any case); a token that is not a known label is rejected (exit 2). Every written
+labels (`synthetic, unvalidated`, any case); a token that is not a known label is rejected (exit 2), except that
+under `status` a core run status (ok, converged, ...) is ignored and failed is carried as the label failed. Every written
 file (snapshot description and source_of_facts, payload producer source) carries all of status_labels, and a
 not-observed label (synthetic, asimov) prefixes it with SYNTHETIC, ASIMOV or SYNTHETIC/ASIMOV.
 
@@ -105,7 +106,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root,
 from contracts.schema import validate as validate_schema  # noqa: E402
 from core.simulation import conditions  # noqa: E402
 from core.stats._linalg import LinAlgError, jacobi_eigh, solve  # noqa: E402
-from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, add_status_argument, exit_code  # noqa: E402
+from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, add_status_argument, exit_code  # noqa: E402
 
 TOOL = "calibration_solver.py"
 PAYLOAD_FORMAT = "timing-payload/1"
@@ -152,7 +153,8 @@ def _int(text, what: str) -> int:
     return value
 
 
-LABEL_KEYS = ("status_label", "status")  # an input's own label: a column, or a comment line "# status_label: X"
+LABEL_KEYS = ("status_label", "status_labels", "status")  # an input's own label: a column, or "# status_label: X"
+RUN_STATUS_KEY = "status"  # may hold a core run status (ok, converged, ...) instead of a label: such a token is ignored
 # Labels that survive every handoff (contracts/validate.py STICKY_STATUSES); an output never drops one an input carries
 STICKY_LABELS = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
 UPGRADING_LABELS = ("observed", "validated-in-scope")  # a --status that would upgrade a sticky input label
@@ -160,10 +162,14 @@ LABEL_PRIORITY = ("synthetic", "asimov", "failed", "preliminary", "user-supplied
 NOT_OBSERVED_LABELS = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES: marked in every written file
 
 
-def label_tokens(value: str, what: str) -> set:
+def label_tokens(value: str, what: str, key: str = "status_label") -> set:
     """A declared label value split into tokens (comma or space separated, any case). Every token must be a known
-    label (core.status ARTIFACT_LABELS); an unknown token is a rejection, never dropped (finding D6/2)."""
+    label (core.status ARTIFACT_LABELS); an unknown token is a rejection, never dropped (finding D6/2). Under the key
+    `status` a token that is a core run status and not a label (ok, converged, ...) is ignored; `failed`, in both
+    vocabularies, is carried as the label failed."""
     tokens = {t for t in value.replace(",", " ").replace(";", " ").lower().split() if t}
+    if key == RUN_STATUS_KEY:
+        tokens -= set(RUN_STATUSES) - set(ARTIFACT_LABELS)
     unknown = sorted(tokens - set(ARTIFACT_LABELS))
     if unknown:
         raise InputError(f"{what}: declared label {value.strip()!r} has unknown token(s) {unknown}; known labels "
@@ -185,13 +191,13 @@ def input_labels(comments: list, rows: list, what: str = "input") -> set:
         text = line.strip().lstrip("#").strip()
         key, sep, value = text.partition(":")
         if sep and key.strip().lower() in LABEL_KEYS:
-            labels |= label_tokens(value, f"{what} comment '{line.strip()}'")
+            labels |= label_tokens(value, f"{what} comment '{line.strip()}'", key.strip().lower())
         elif text.split(None, 1)[:1] and text.split(None, 1)[0].rstrip(":,;.").lower() == "synthetic":
             labels.add("synthetic")
     for key in LABEL_KEYS:
         if rows and key in rows[0]:
             for i, r in enumerate(rows, start=2):
-                labels |= label_tokens(r.get(key) or "", f"{what} row {i} column {key}")
+                labels |= label_tokens(r.get(key) or "", f"{what} row {i} column {key}", key)
     return labels
 
 
