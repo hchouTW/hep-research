@@ -264,7 +264,7 @@ keys: give each `--layers` column its own entry for per-layer PDFs.
 - **Reference PDFs from a control sample** (`build-pdfs`): a labelled control CSV (`--label-column` 0/1) and the
   user's `--edges` give the `--pdfs` file, one entry per `--layers` column (`--pooled`: one layer-averaged PDF, a
   stated simplification), with entries, `n_eff` and thin or empty bins per layer; `--weight-column` takes sWeights.
-  Status `failed` (exit 1, no file): a value outside the edges, or a negative summed bin. `--independence-check`
+  Status `failed` (exit 1, no file): a value outside the edges (held-out tracks included), or a negative summed bin. `--independence-check`
   runs the `n`-layer test above on held-out tracks against layer-shuffled ones; non-overlapping intervals fail.
 - **Correlations.** Only `charge --method weighted-mean` takes one (`--correlation`); every other mode says
   "independence assumed".
