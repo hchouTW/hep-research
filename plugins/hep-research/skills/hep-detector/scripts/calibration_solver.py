@@ -19,7 +19,8 @@ Subcommands
   constant, so the step is damped and does not oscillate). Energies of the other channels of a cluster and the other
   photon couple the channels: this is what the iteration resolves.
   --example (instead of --peaks): a built-in SYNTHETIC peaks table (two classes of four channels, peaks near 135,
-  peak_err 0.3, 500 entries; invented numbers, no detector) solved as --peaks; status_label is forced to synthetic.
+  peak_err 0.3, 500 entries; invented numbers, no detector) solved as --peaks; status_label is forced to synthetic
+  and every writer (--write-snapshot) is refused (exit 2): invented numbers never leave as detector constants.
 - timing: per channel, by weighted linear least squares (time_chain convention of adapters/timing-pid:
   t1 = t_raw - o_c, t2 = t1 - a_c / sqrt(A), then propagation):
   single-ended (--ends 1; hits: counter, class, time_ns, t_ref_ns, amplitude, position_cm from the read-out end):
@@ -58,6 +59,10 @@ relative reference; checked with core/simulation/conditions.py and contracts/sch
 derived_against in chain order). A walk coefficient or a speed that is not positive is refused (exit 1): the payload
 format requires both positive.
 
+Input labels: a CSV input may declare its own label, in a `status_label` (or `status`) column or a comment line
+`# status_label: synthetic`; when one says synthetic and --status is left at its default, status_label is synthetic.
+A synthetic label also marks a written snapshot's description and payload source as synthetic.
+
 Output: JSON on stdout (and --out): status, status_set, status_detail, status_label (--status, default unvalidated),
 constants, class_scale, classes, period, chain_position, iterations, stopping_check, unconstrained_modes,
 insufficient_entries, conventions, written (path, format, sha256), refusals, warnings. Exit 0 converged, 1
@@ -94,7 +99,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root,
 from contracts.schema import validate as validate_schema  # noqa: E402
 from core.simulation import conditions  # noqa: E402
 from core.stats._linalg import LinAlgError, jacobi_eigh, solve  # noqa: E402
-from core.status import add_status_argument, exit_code  # noqa: E402
+from core.status import DEFAULT_LABEL, add_status_argument, exit_code  # noqa: E402
 
 TOOL = "calibration_solver.py"
 PAYLOAD_FORMAT = "timing-payload/1"
@@ -141,10 +146,26 @@ def _int(text, what: str) -> int:
     return value
 
 
-def read_csv(path: str, required: tuple, what: str) -> list:
+LABEL_KEYS = ("status_label", "status")  # an input's own label: a column, or a comment line "# status_label: X"
+
+
+def input_labels(comments: list, rows: list) -> set:
+    labels = set()
+    for line in comments:
+        key, sep, value = line.lstrip().lstrip("#").partition(":")
+        if sep and key.strip().lower() in LABEL_KEYS:
+            labels.add(value.strip().lower())
+    for key in LABEL_KEYS:
+        if rows and key in rows[0]:
+            labels.update((r.get(key) or "").strip().lower() for r in rows)
+    return labels - {""}
+
+
+def read_csv(path: str, required: tuple, what: str, res=None) -> list:
     try:
         with open(path, newline="", encoding="utf-8") as fh:
-            lines = [line for line in fh if line.strip() and not line.lstrip().startswith("#")]
+            raw = [line for line in fh if line.strip()]
+        lines = [line for line in raw if not line.lstrip().startswith("#")]
     except OSError as exc:
         raise InputError(f"{what}: cannot read {path}: {exc.strerror or exc}") from None
     except UnicodeDecodeError:
@@ -155,6 +176,8 @@ def read_csv(path: str, required: tuple, what: str) -> list:
     missing = [c for c in required if c not in rows[0]]
     if missing:
         raise InputError(f"{what}: {path} lacks column(s) {missing}; required {list(required)}")
+    if res is not None and "synthetic" in input_labels([x for x in raw if x.lstrip().startswith("#")], rows):
+        res.synthetic_input(what)
     return rows
 
 
@@ -281,6 +304,15 @@ class Result:
                                                                           "channels": [], "per_class": {}},
                     "written": [], "refusals": [], "warnings": []}
 
+    def synthetic_input(self, what: str) -> None:
+        """An input declares itself synthetic: the default label becomes synthetic (an explicit --status stays)."""
+        if not self.args.status_given:
+            self.args.status = self.doc["status_label"] = "synthetic"
+            self.doc["warnings"].append(f"{what}: the input is labelled synthetic; status_label synthetic")
+        elif self.args.status != "synthetic":
+            self.doc["warnings"].append(f"{what}: the input is labelled synthetic but --status {self.args.status} "
+                                        "was given")
+
     def mode(self, name: str, constraint: str, cls=None) -> None:
         self.doc["unconstrained_modes"].append({"mode": name, "class": cls, "constraint": constraint})
 
@@ -354,7 +386,7 @@ def scale_peaks(args, res: Result) -> bool:
         rows = [dict(r) for r in EXAMPLE_PEAKS]
         res.doc["warnings"].append("--example: built-in synthetic peaks, not a measurement")
     else:
-        rows = read_csv(args.peaks, ("channel", "class", "peak", "peak_err", "entries"), "--peaks")
+        rows = read_csv(args.peaks, ("channel", "class", "peak", "peak_err", "entries"), "--peaks", res)
     classes, fitted, counts = {}, {}, {}
     for i, row in enumerate(rows, start=2):
         ch = _int(row["channel"], f"--peaks row {i} channel")
@@ -427,7 +459,7 @@ def scale_entries(args, res: Result) -> bool:
         raise InputError("--entries needs --reference absolute (an expected E/p or a resonance mass)")
     if args.observable is None or args.window is None or args.max_iterations is None:
         raise InputError("--entries needs --observable, --window and --max-iterations (fixed before solving)")
-    rows = read_csv(args.entries, ("candidate", "cluster", "channel", "class", "energy", "ref"), "--entries")
+    rows = read_csv(args.entries, ("candidate", "cluster", "channel", "class", "energy", "ref"), "--entries", res)
     classes, cands = {}, {}
     for i, row in enumerate(rows, start=2):
         ch = _int(row["channel"], f"--entries row {i} channel")
@@ -553,7 +585,7 @@ def timing(args, res: Result) -> bool:
                 "length_cm") + (() if args.reference == "difference" else ("t_ref_ns",))
         if args.fixed_speed is not None:
             raise InputError("--fixed-speed is for single-ended counters")
-    rows = read_csv(args.hits, cols, "--hits")
+    rows = read_csv(args.hits, cols, "--hits", res)
     if args.time_sigma is None and "sigma_ns" not in rows[0]:
         raise InputError("--hits: give a sigma_ns column or --time-sigma")
     classes, hits = {}, {}
@@ -732,7 +764,8 @@ def write_payloads(args, res: Result) -> None:
         res.doc["refusals"].append(f"--write-payloads: timing-payload/1 needs positive walk and speed; walk <= 0 for "
                                    f"channels {bad}, speed <= 0 for channels {bad_v}")
         return
-    source = f"{args.source}; {TOOL} reference {args.reference}, period {args.period}, label {args.status}"
+    source = ("SYNTHETIC input, not a detector measurement; " if args.status == "synthetic" else "") + \
+        f"{args.source}; {TOOL} reference {args.reference}, period {args.period}, label {args.status}"
     out = Path(args.write_payloads)
     out.mkdir(parents=True, exist_ok=True)
     against = []
@@ -763,8 +796,10 @@ def write_snapshot(args, res: Result) -> None:
         scale = res.doc["class_scale"].get(e["class"])
         total = e["c"] * (scale["value"] if scale else 1.0)
         rows.append({"cell": dict(fixed, **{args.cell_field: e["channel"]}), "gain_factor": 1.0 / total})
+    kind = "SYNTHETIC test constants (not a detector measurement)" if args.status == "synthetic" else \
+        "detector gain constants"
     snapshot = {"schema": conditions.SCHEMA, "readout": args.readout, "version": args.snapshot_version,
-                "description": f"detector gain constants from {TOOL} ({res.doc['mode']}), period {args.period}",
+                "description": f"{kind} from {TOOL} ({res.doc['mode']}), period {args.period}",
                 "source_of_facts": {"producer": TOOL, "status_label": args.status, "period": args.period,
                                     "reference": args.reference, "chain_position": args.chain_position,
                                     "gain_factor": "measured relative response = 1 / (S_class c_k)"
@@ -807,6 +842,7 @@ def build_parser() -> argparse.ArgumentParser:
                        help="systematic floor per class (same unit); without it: floor-not-estimated")
         p.add_argument("--out", help="also write the JSON report here")
         add_status_argument(p)
+        p.set_defaults(status=None)  # None: left at its default (DEFAULT_LABEL), an input's own label may apply
 
     s = sub.add_parser("scale", help="multiplicative constants c_k (peaks, E/p, MIP MPV, gain equalization)")
     src = s.add_mutually_exclusive_group(required=True)
@@ -862,6 +898,9 @@ def validate_args(args) -> None:
             raise InputError("--max-iterations must be at least 1")
         if args.window is not None and not (math.isfinite(args.window) and 0 < args.window < 1):
             raise InputError("--window must be in (0, 1)")
+        if args.example and args.write_snapshot:
+            raise InputError("--example is a built-in synthetic table: --write-snapshot is refused (the snapshot "
+                             "would read as detector gain constants)")
         if args.write_snapshot and not (args.readout and args.cell_field and args.iov):
             raise InputError("--write-snapshot needs --readout, --cell-field and --iov")
         if args.iov and args.iov[1] <= args.iov[0]:
@@ -879,6 +918,9 @@ def validate_args(args) -> None:
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+    args.status_given = args.status is not None
+    if not args.status_given:
+        args.status = DEFAULT_LABEL
     mode = {"scale": "scale-entries" if getattr(args, "entries", None) else "scale-peaks",
             "timing": "timing-single-ended" if getattr(args, "ends", 1) == 1 else "timing-two-ended"}[args.command]
     if getattr(args, "example", False):
