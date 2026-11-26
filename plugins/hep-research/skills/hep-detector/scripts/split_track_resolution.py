@@ -47,14 +47,16 @@ Exit codes: 0 ok or ok-corrected (every bin), 1 any other verdict, 2 rejected in
 --example-out FILE writes a seeded synthetic input instead (equal halves with simulation pairs and the full
 track the mean of its halves, so its verdict is ok-corrected: the factor is 1/sqrt(2)),
 status "written", exit 0.
-Labels (contracts/validate.py STICKY_STATUSES): a sticky label the input carries in its "status" or "status_label"
-(failed, unvalidated, preliminary, synthetic, asimov, user-supplied) survives into the report and --out; --status
-adds a label and never removes one, and an upgrading --status (observed, validated-in-scope) on such an input is
-rejected (exit 2, nothing written); an input's observed or validated-in-scope label is never adopted.
-"status_labels" lists every carried label; "status_label" is the first of failed, synthetic, asimov, user-supplied,
-preliminary, unvalidated among them (else --status; else unvalidated). The input's "description" is echoed as
-input_description. This tool's outputs have not been compared with a qualifying dataset. An agreement test between
-two split measurements (chi2 of the difference) is hep-statistics split_consistency.py.
+Labels (contracts/validate.py STICKY_STATUSES): a sticky label the input declares in "status", "status_label" or
+"status_labels" (failed, unvalidated, preliminary, synthetic, asimov, user-supplied) survives into the report and
+--out. A declared label is a string or list, split on commas and spaces, case-insensitive; an unknown token is
+rejected (exit 2); --status adds a label and never removes one, and an upgrading --status (observed,
+validated-in-scope) on such an input is rejected (exit 2, nothing written); an input's observed or
+validated-in-scope label is never adopted. "status_labels" lists every carried label, "not_observed" is true for
+synthetic or asimov; "status_label" is the first of failed, synthetic, asimov, user-supplied, preliminary,
+unvalidated among them (else --status; else unvalidated). The input's "description" is echoed as input_description.
+This tool's outputs have not been compared with a qualifying dataset. An agreement test between two split
+measurements (chi2 of the difference) is hep-statistics split_consistency.py.
 
 Run: python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --input split.json --status unvalidated
      python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --example-out split.json
@@ -82,8 +84,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
-from core.status import (DEFAULT_LABEL, EXIT_BAD_INPUT, EXIT_INCOMPLETE, EXIT_NEGATIVE, EXIT_OK,  # noqa: E402
-                         add_status_argument)
+from core.status import (ARTIFACT_LABELS, DEFAULT_LABEL, EXIT_BAD_INPUT, EXIT_INCOMPLETE,  # noqa: E402
+                         EXIT_NEGATIVE, EXIT_OK, add_status_argument)
 
 LABEL = "[General method]"
 ORDER = ("insufficient-pairs", "correlated-halves", "unequal-halves-untested", "unequal-halves", "sim-data-mismatch",
@@ -369,7 +371,8 @@ def example_input(seed, n=1000, sigma=0.01):
         out.update({"shared_hits": [0] * n, "shared_seed": [False] * n, "common_constraint": [False] * n,
                     "halves": halves})
         return out
-    return {"status_label": "synthetic", "description": "synthetic split-track input written by "
+    return {"status_label": "synthetic", "status_labels": ["synthetic"],
+            "description": "synthetic split-track input written by "
             "split_track_resolution.py --example-out", "variable": "q/p", "unit": "c/GeV", "binning_variable": "p",
             "config": EXAMPLE_CONFIG, "bins": [{"label": "example", "data": smp(False), "sim": smp(True)}]}
 
@@ -378,18 +381,29 @@ def example_input(seed, n=1000, sigma=0.01):
 # label the input carries survives into the report and every file the run writes; --status adds to it, never removes.
 STICKY_LABELS = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")
 UPGRADING_LABELS = ("observed", "validated-in-scope")
+NOT_OBSERVED_LABELS = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES: "not_observed": true
 
 
 def carried_labels(doc):
-    """The sticky labels an input carries in its own "status" or "status_label" (a string or a list of strings).
-    A non-sticky label (observed, validated-in-scope) is never adopted."""
+    """The sticky labels an input declares in its own "status", "status_label" or "status_labels": a string or a list
+    of strings, split on commas and spaces, case-insensitive ("Synthetic, unvalidated"). Every token must be a known
+    artifact label (core.status ARTIFACT_LABELS), else InputError (rejected, exit 2); a non-sticky label (observed,
+    validated-in-scope) is known but never adopted."""
     found = set()
     if isinstance(doc, dict):
-        for key in ("status", "status_label"):
-            v = doc.get(key)
-            for x in [v] if isinstance(v, str) else v if isinstance(v, list) else []:
-                if x in STICKY_LABELS:
-                    found.add(x)
+        for key in ("status", "status_label", "status_labels"):
+            if key not in doc:
+                continue
+            v = doc[key]
+            items = [v] if isinstance(v, str) else v if isinstance(v, list) else None
+            if items is None or not all(isinstance(x, str) for x in items):
+                raise InputError(f"input {key!r} must be a label string or a list of label strings")
+            for token in " ".join(items).replace(",", " ").lower().split():
+                if token not in ARTIFACT_LABELS:
+                    raise InputError(f"input {key!r}: unknown status label {token!r}; known: "
+                                     f"{', '.join(ARTIFACT_LABELS)}")
+                if token in STICKY_LABELS:
+                    found.add(token)
     return [x for x in STICKY_LABELS if x in found]
 
 
@@ -402,6 +416,12 @@ def resolve_labels(given, carried):
     labels = list(carried) + ([given] if given is not None and given not in carried else [])
     labels = labels or [DEFAULT_LABEL]
     return next((x for x in STICKY_LABELS if x in labels), labels[0]), labels
+
+
+def set_labels(report, given, carried):
+    """status_label, every carried label (status_labels) and not_observed (a synthetic or asimov label) on a report."""
+    report["status_label"], report["status_labels"] = resolve_labels(given, carried)
+    report["not_observed"] = any(x in NOT_OBSERVED_LABELS for x in report["status_labels"])
 
 
 def run_status(verdict):
@@ -422,7 +442,8 @@ def main(argv=None):
                         "input carries (never replacing them; an upgrading label on such an input is rejected)")
     args = ap.parse_args(argv)
     if args.example_out:
-        report = {"tool": "split_track_resolution", "label": LABEL, "status_label": "synthetic"}
+        report = {"tool": "split_track_resolution", "label": LABEL, "status_label": "synthetic",
+                  "status_labels": ["synthetic"], "not_observed": True}
         try:
             Path(args.example_out).write_text(json.dumps(example_input(args.seed)) + "\n", encoding="utf-8")
         except OSError as e:
@@ -434,7 +455,7 @@ def main(argv=None):
         print(json.dumps(report, indent=1))
         return EXIT_OK
     report = {"tool": "split_track_resolution", "label": LABEL}
-    report["status_label"], report["status_labels"] = resolve_labels(args.status, [])
+    set_labels(report, args.status, [])
     try:
         p = Path(args.input)
         if not p.is_file():
@@ -446,8 +467,8 @@ def main(argv=None):
         if not isinstance(doc, dict):
             raise InputError("input must be a JSON object")
         carried = carried_labels(doc)
-        report["status_label"], report["status_labels"] = resolve_labels(None, carried)  # kept if --status upgrades
-        report["status_label"], report["status_labels"] = resolve_labels(args.status, carried)
+        set_labels(report, None, carried)  # kept if --status upgrades
+        set_labels(report, args.status, carried)
         if isinstance(doc.get("description"), str):
             report["input_description"] = doc["description"]
         cfg = parse_config(doc.get("config"))
@@ -475,7 +496,8 @@ def main(argv=None):
     except ValueError:
         msg = "numerical range: a result is not finite; the inputs are outside the representable range"
         print(json.dumps({"tool": "split_track_resolution", "label": LABEL, "status_label": report["status_label"],
-                          "status_labels": report["status_labels"], "status": "rejected", "reasons": [msg],
+                          "status_labels": report["status_labels"], "not_observed": report["not_observed"],
+                          "status": "rejected", "reasons": [msg],
                           "error": msg}, indent=1))
         return EXIT_BAD_INPUT
     if args.out:
@@ -485,7 +507,8 @@ def main(argv=None):
             print(json.dumps({"tool": "split_track_resolution", "status": "rejected",
                               "reasons": [f"cannot write --out: {e}"], "error": f"cannot write --out: {e}",
                               "status_label": report["status_label"],
-                              "status_labels": report["status_labels"]}, indent=1))
+                              "status_labels": report["status_labels"],
+                              "not_observed": report["not_observed"]}, indent=1))
             return EXIT_BAD_INPUT
     print(text)
     if overall in DELIVERS:
