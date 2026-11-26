@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 22,
+ "cycle": 23,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -8,9 +8,16 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 611,
+  "jobs_submitted": 1110,
   "core_hours": 172.01,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "e1-toys-full3",
+    "wp": "E1",
+    "jobs": 998,
+    "core_hours": 333
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -887,7 +894,13 @@
      "E1-r3-e1-toys-full3": {
       "label": "APPR-E1-r3-e1-toys-full3",
       "agent_id": "aa07c23d0210d0a0c",
-      "dispatched_at": "2026-11-26T16:23:15Z"
+      "dispatched_at": "2026-11-26T16:23:15Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7977293",
+       "submitted_at": "2026-11-26T16:27Z"
+      }
      }
     }
    },
