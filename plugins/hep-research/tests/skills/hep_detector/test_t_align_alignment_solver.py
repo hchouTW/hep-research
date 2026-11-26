@@ -1,9 +1,10 @@
 """T-ALIGN: alignment_solver.py against the Tool hooks of in-situ-alignment-and-momentum-scale.md.
 
 All inputs are SYNTHETIC toys built here (no qualifying alignment dataset exists in the run's benchmarks), so every
-run passes --status synthetic. The oracles do not import the module under test: the geometries, the injected
-deformations and the expected mode structure are derived in this file from the track model, and the solver runs as a
-subprocess (each call with a timeout).
+run passes --status synthetic (the example-input test also runs without it and checks the sticky-label rule: a
+synthetic input stays synthetic under any --status, an upgrading --status is rejected). The oracles do not import
+the module under test: the geometries, the injected deformations and the expected mode structure are derived in this
+file from the track model, and the solver runs as a subprocess (each call with a timeout).
 
 Toy barrel (narrow staves, cylindrical first-order hit model): 4 layers at r = 50, 90, 140, 200 mm with 8, 12, 16,
 22 staves (phi offsets staggered so that tracks link staves), |z| < 300 mm. Each stave has a tangential shift u (um),
@@ -44,6 +45,7 @@ import ast
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -466,15 +468,45 @@ class ChamberAndTelescope(unittest.TestCase):
         for name, value in doc["example_truth"].items():
             el = out["corrections"][name.split(".")[0]]["dx"]
             self.assertLess(abs(el["value"] - value), 4 * el["sigma"], name)
-        # negative controls: an explicit --status wins; an input without a synthetic label stays unvalidated, and
-        # an input claiming a stronger label is not believed
-        self.assertEqual(run(doc, status=("--status", "preliminary"))[1]["status_label"], "preliminary")
-        for label in (None, "observed"):
+        self.sticky_label_cases(doc)
+
+    def sticky_label_cases(self, doc):
+        """contracts/validate.py STICKY_STATUSES: an input's sticky label survives into the report and --out."""
+        tmp_dir = tempfile.mkdtemp(dir=os.environ.get("TMPDIR") or None)
+        self.addCleanup(shutil.rmtree, tmp_dir, True)
+        out_path = Path(tmp_dir) / "report.json"
+        # --status unvalidated does not remove synthetic, in the report and in the file written
+        code, out = run(doc, "--out", out_path, status=("--status", "unvalidated"))
+        self.assertEqual((code, out["status_label"], out["status_labels"]),
+                         (0, "synthetic", ["synthetic", "unvalidated"]))
+        self.assertEqual(json.loads(out_path.read_text(encoding="utf-8"))["status_label"], "synthetic")
+        self.assertEqual(run(doc, status=("--status", "preliminary"))[1]["status_label"], "synthetic")
+        # an upgrading --status (also abbreviated) on a synthetic input is rejected and nothing is written
+        out_path.unlink()
+        for flag, label in (("--status", "observed"), ("--status", "validated-in-scope"), ("--stat", "observed")):
+            code, out = run(doc, "--out", out_path, status=(flag, label))
+            self.assertEqual((code, out["status"], out["status_label"]), (2, "rejected", "synthetic"), (flag, label))
+            self.assertIn("error", out)
+            self.assertFalse(out_path.exists())
+        listed = dict(doc, status=["synthetic"])  # the label under "status", as a list
+        del listed["status_label"]
+        self.assertEqual(run(listed, status=())[1]["status_label"], "synthetic")
+        # negative controls: a non-sticky input label is never adopted; an unlabelled input takes --status as given
+        for label in (None, "observed", "validated-in-scope"):
             unlabelled = dict(doc)
             del unlabelled["status_label"]
             if label:
                 unlabelled["status_label"] = label
             self.assertEqual(run(unlabelled, status=())[1]["status_label"], "unvalidated", label)
+        code, out = run(unlabelled, status=("--status", "observed"))
+        self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "observed", ["observed"]))
+        # inject --noise-seed is synthetic whatever --status says; an upgrading --status is rejected
+        code, out = run(unlabelled, "--mode", "shear", "--amplitude", 1e-3, "--noise-seed", 2, cmd="inject",
+                        status=("--status", "unvalidated"))
+        self.assertEqual((code, out["status_label"]), (0, "synthetic"), out.get("reasons"))
+        code, out = run(unlabelled, "--mode", "shear", "--amplitude", 1e-3, "--noise-seed", 2, cmd="inject",
+                        status=("--status", "observed"))
+        self.assertEqual((code, out["status"], out["status_label"]), (2, "rejected", "synthetic"))
 
     def test_python39_grammar(self):
         ast.parse(TOOL.read_text(encoding="utf-8"), feature_version=(3, 9))

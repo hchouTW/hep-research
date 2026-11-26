@@ -217,23 +217,44 @@ class SplitTrackControls(unittest.TestCase):
             p = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path)], capture_output=True,
                                text=True, timeout=300)  # no --status: the input's own synthetic label is reported
             doc = json.loads(path.read_text(encoding="utf-8"))
+            out_path = Path(tmp_dir) / "report.json"
+
+            def solve(d, *status):
+                path.write_text(json.dumps(d), encoding="utf-8")
+                q = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path), "--out", str(out_path),
+                                    *status], capture_output=True, text=True, timeout=300)
+                return q.returncode, json.loads(q.stdout)
+
+            # contracts/validate.py STICKY_STATUSES: the synthetic label survives any non-upgrading --status, in the
+            # report and in the --out file
+            code, kept = solve(doc, "--status", "unvalidated")
+            self.assertEqual((code, kept["status_label"], kept["status_labels"]),
+                             (0, "synthetic", ["synthetic", "unvalidated"]))
+            self.assertEqual(json.loads(out_path.read_text(encoding="utf-8"))["status_label"], "synthetic")
+            self.assertEqual(solve(doc, "--status", "preliminary")[1]["status_label"], "synthetic")
+            out_path.unlink()
+            for status in (("--status", "observed"), ("--status", "validated-in-scope"), ("--stat", "observed")):
+                code, up = solve(doc, *status)  # an upgrading --status (also abbreviated) is rejected
+                self.assertEqual((code, up["status"], up["status_label"]), (2, "rejected", "synthetic"), status)
+                self.assertIn("error", up)
+                self.assertFalse(out_path.exists())
+            listed = dict(doc, status=["synthetic"])
+            del listed["status_label"]
+            self.assertEqual(solve(listed)[1]["status_label"], "synthetic")
             labels = {}
-            for label in (None, "observed"):  # negative controls: no synthetic label in the input
-                doc.pop("status_label", None)
+            for label in (None, "observed", "validated-in-scope"):  # negative controls: never adopted
+                unlabelled = dict(doc)
+                del unlabelled["status_label"]
                 if label:
-                    doc["status_label"] = label
-                path.write_text(json.dumps(doc), encoding="utf-8")
-                q = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path)], capture_output=True,
-                                   text=True, timeout=300)
-                labels[label] = json.loads(q.stdout)["status_label"]
-            q = subprocess.run([sys.executable, "-B", str(TOOL), "--input", str(path), "--status", "preliminary"],
-                               capture_output=True, text=True, timeout=300)
-            labels["--status"] = json.loads(q.stdout)["status_label"]
+                    unlabelled["status_label"] = label
+                labels[label] = solve(unlabelled)[1]["status_label"]
+            code, given = solve(unlabelled, "--status", "observed")  # unlabelled input: --status as given
         out = json.loads(p.stdout)
         self.assertEqual((p.returncode, out["status"], out["verdict"]), (0, "ok", "ok-corrected"))
         self.assertEqual(out["status_label"], "synthetic")
         self.assertIn("--example-out", out["input_description"])
-        self.assertEqual(labels, {None: "unvalidated", "observed": "unvalidated", "--status": "preliminary"})
+        self.assertEqual(labels, {None: "unvalidated", "observed": "unvalidated", "validated-in-scope": "unvalidated"})
+        self.assertEqual((code, given["status_label"], given["status_labels"]), (0, "observed", ["observed"]))
         self.assertIn("factor differs from 1", out["bins"][0]["correction_reasons"])
         self.assertIn(out["status"], RUN_STATUSES)
         self.assertIn(out["status_label"], ARTIFACT_LABELS)
