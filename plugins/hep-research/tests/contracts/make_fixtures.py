@@ -471,7 +471,7 @@ VALID = {
         theory_crprop()["extension"], degenerate_directions=["D0/L (synthetic)", CRPROP_DEGENERACY])),
     "theory_spec_crprop_high_break.json": theory_crprop_breaks(CRPROP_HIGH_BREAK),
     "prediction_v26.json": prediction_v26(),
-    "prediction_modulated_once.json": prediction_modulated(phi_synthetic_period_gv=0.5),
+    "prediction_modulated_once.json": prediction_modulated(phi_p1_gv=0.5),
     "prediction_v26_validated_linked.json": _v26(dict(prediction_v26(), status=["validated-in-scope", "synthetic"],
                                                       inputs=LINKED_SPEC)),
     "prediction_v26_derivation_status.json": prediction_v26(theory_spec_ref=None, derivation_status="numerical-evidence"),
@@ -561,7 +561,7 @@ bad["theory_crprop_high_break_incomplete.json"] = (
 bad["theory_crprop_break_kind_unknown.json"] = (theory_crprop_breaks(dict(CRPROP_HIGH_BREAK, kind="middle")),
                                                 ["theory.transport_break_kind_unknown"])
 # cr-propagation K2 (contracts 3.15.0): a prediction modulated at two force-field potentials
-bad["prediction_modulated_twice.json"] = (prediction_modulated(phi_synthetic_a_gv=0.5, phi_synthetic_b_gv=0.6),
+bad["prediction_modulated_twice.json"] = (prediction_modulated(phi_p1_gv=0.5, phi_p2_gv=0.6),
                                           ["prediction.modulated_twice"])
 
 WARNING = {"theory_v26_conventions_incomplete.json": (theory_v26(conventions={"hbar_c_one": True}), ["theory.conventions_incomplete"]),

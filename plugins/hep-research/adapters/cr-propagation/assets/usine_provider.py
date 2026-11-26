@@ -41,6 +41,12 @@ Values: the ratio of the bin-integrated summed numerator and denominator (r3 P2)
 on the axis rigidity and at equal E/n on the axis ekn (P3); fluxes per E_k/n from USINE's tables (P11). Unmodulated
 unless the point carries phi_<period>_gv (above). Not decomposable. Labels: synthetic and unvalidated with the ILLUSTRATIVE cross sections,
 unvalidated with USINE's own inputs.
+Isotopic LIS (cr-flux-fits work package G3, provider version 0.4.0): with want "isotopic-lis" (listed in the
+declaration's wants) a result also carries isotopic_lis, the unmodulated per-isotope tables of the same run (E_k/n
+nodes and flux per E_k/n in USINE's unit, every isotope of each requested observable's numerator and denominator):
+the tables isotope_tables returns for the point, built by one function (isotopic_lis), for fit-side modulation (P17:
+each isotope modulated with its Z and A before the sum). core/provider refuses isotopic-lis at a point carrying a
+nonzero phi_<period>_gv (the LIS is unmodulated), so these tables are never modulated.
 numerical_tolerance NUMERICAL_TOLERANCE (0.005): a rounded-up bound on the largest relative change of B/C (2-1000 GV)
 and 10Be/9Be (0.05-10 GeV/n) bins between this grid and one with 80 nodes per decade and 200 Bessel terms (2.0e-3,
 with reacceleration; VALIDATION CRPROP-B1); not a physics uncertainty.
@@ -263,6 +269,22 @@ def kept_run(keep: Path, names: list[str], spec: dict, phi_gv: float):
     return None
 
 
+def isotopic_lis(observables: list[dict], species, tables: dict) -> dict:
+    """The isotopic_lis block (cr-provider/1, G3) of one run: every isotope of each observable's numerator and
+    denominator with its charge, mass number, E_k/n nodes and flux, and each observable's terms in request order. The
+    same tables as isotope_tables' "isotopes" for the same run."""
+    isotopes, terms = {}, []
+    for obs in observables:
+        num, den = reader.present(obs["id"], species)
+        terms.append({"id": obs["id"], "numerator": list(num), "denominator": list(den)})
+        for nuclide in num + den:
+            z, a = reader.charge_and_mass(nuclide)
+            isotopes[nuclide] = {"charge": z, "mass_number": a, "ekn": [float(x) for x in tables[nuclide][0]],
+                                 "flux": [float(x) for x in tables[nuclide][1]]}
+    return {"variable": "kinetic_energy_per_nucleon", "unit": "GeV/n", "flux_unit": reader.FLUX_UNIT,
+            "isotopes": isotopes, "observables": terms}
+
+
 def evaluate_point(request: dict, point: dict, context: dict) -> dict:
     transport, notes = transport_for(request, point)
     phi_gv, modifiers = run_options(point)
@@ -302,6 +324,8 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
            "computational_run_ref": rec["artifact_id"] if keep else None}
     if "lis" in context["want"]:
         out["predictions"] = predictions
+    if "isotopic-lis" in context["want"]:
+        out["isotopic_lis"] = isotopic_lis(request["observables"], spec["species"], tables)
     return out
 
 
@@ -316,13 +340,7 @@ def isotope_tables(request: dict, point: dict) -> dict:
     name = "c" + point_hash(request.get("transport"), request["provider"], request["provider_version"], point)[:16]
     with tempfile.TemporaryDirectory(prefix="usine-conformance-") as scratch:
         spec, _, tables = run_point(transport, name, request["observables"], Path(scratch) / name, phi_gv, modifiers)
-    isotopes = {}
-    for obs in request["observables"]:
-        num, den = reader.present(obs["id"], spec["species"])
-        for nuclide in num + den:
-            z, a = reader.charge_and_mass(nuclide)
-            isotopes[nuclide] = {"charge": z, "mass_number": a, "ekn": list(tables[nuclide][0]),
-                                 "flux": list(tables[nuclide][1])}
+    isotopes = isotopic_lis(request["observables"], spec["species"], tables)["isotopes"]
     return {"phi_gv": phi_gv, "isotopes": isotopes, "substitutes": notes + list(spec["substitutes"])}
 
 

@@ -846,8 +846,8 @@ class Dragon2ProviderOffline(unittest.TestCase):
     def test_declaration_and_ranges(self):
         decl = dragon2_provider.declaration()
         self.assertEqual(decl["id"], "dragon2")
-        own = next(d for d in json.loads((ADAPTER / "adapter.json").read_text())["provider"] if d["id"] == "usine")
-        self.assertEqual(decl["version"], own["version"])   # the provider's own version (L2-2; 0.4.0 since F1C)
+        own = next(d for d in json.loads((ADAPTER / "adapter.json").read_text())["provider"] if d["id"] == "dragon2")
+        self.assertEqual(decl["version"], own["version"])   # the provider's own version (L2-2)
         self.assertEqual(set(decl["observables"]), set(dragon2_provider.OBSERVABLES))
         self.assertEqual(set(decl["domain"]), set(dragon2_provider.POINT_TARGETS))
         zr, er = dragon2_provider.run_ranges([{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 1000.0]]},
@@ -1226,8 +1226,10 @@ class UsineProviderOffline(unittest.TestCase):
         self.assertEqual(usine_provider.DEFAULT_TRANSPORT, usine_spec("d1-isotopic")["transport"])
         decl = usine_provider.declaration()
         self.assertEqual(decl["id"], "usine")
-        own = next(d for d in json.loads((ADAPTER / "adapter.json").read_text())["provider"] if d["id"] == "usine")
-        self.assertEqual(decl["version"], own["version"])   # the provider's own version (L2-2; 0.4.0 since F1C)
+        adapter = json.loads((ADAPTER / "adapter.json").read_text())
+        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, the adapter keeps its own version)
+        self.assertEqual(decl["version"], next(d for d in adapter["provider"] if d["id"] == "usine")
+                         .get("version", adapter["version"]))
         self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES))
         read = set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
         patterned = {n for n in decl["domain"] if usine_provider.PHI_NAME.fullmatch(n) or usine_provider.XS_NAME.fullmatch(n)}
@@ -1322,6 +1324,12 @@ class LiveUsine(unittest.TestCase):
                         for a, b in zip(rerun[1], recorded[1]):
                             self.assertTrue(math.isclose(a, b, rel_tol=USINE_LIVE_RTOL, abs_tol=1e-300),
                                             (fname, a, b))
+
+    def test_isotopic_lis_equals_isotope_tables(self):
+        """cr-flux-fits G3-5, live: want isotopic-lis returns USINE's per-isotope LIS equal to its isotope_tables output
+        (two USINE runs at the same point: the entrypoint's evaluation and the conformance hook)."""
+        self.assertIsNone(live_usine_reason())
+        _check_isotopic_lis(self, USINE_REQUEST)
 
 
 # ------------------------------------------------------------------ B3 (cr-propagation r4): harmonized comparison
@@ -1863,7 +1871,8 @@ class ProviderVersionMigration(unittest.TestCase):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
         self.assertEqual(adapter["version"], "0.3.0")
-        self.assertEqual(versions, {"usine": "0.4.0", "dragon2": "0.3.0", "emulator": "1.0.0"})  # usine: F1C reader
+        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics)
+        self.assertEqual(versions, {"usine": "0.4.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -2774,6 +2783,86 @@ class UsineF1Record(unittest.TestCase):
             self.assertEqual(doc["status"], self.rec["data"]["status"])
             self.assertTrue(validate_artifact(doc).ok)
             self.assertEqual(doc["extension"]["covariance"]["note"], self.rec["data"]["covariance_note"])
+
+
+
+# ---------------------------------------------------------------------- cr-flux-fits G3 (appended): isotopic-lis
+def _check_isotopic_lis(case, request):
+    """want ["lis", "isotopic-lis"] through the entrypoint's protocol loop (core.provider.entrypoint.respond, in
+    process): the isotopic_lis block equals isotope_tables' isotopes at the same point, it passes the core checks of
+    the response and of the declared semantics, and the predictions equal those of want ["lis"] (G3-5)."""
+    import copy
+    from core.provider import protocol
+    from core.provider.entrypoint import respond
+    decl = usine_provider.declaration()
+    req = dict(copy.deepcopy(request), want=["lis", "isotopic-lis"])
+    out = respond(req, decl, usine_provider.evaluate_point)
+    case.assertEqual(out["status"], "ok", json.dumps(out)[:800])
+    case.assertEqual(protocol.check_response(out, req), [])
+    res = out["results"][0]
+    case.assertEqual(protocol.check_semantics(res, req, decl), [])
+    block = res["isotopic_lis"]
+    hook = usine_provider.isotope_tables(dict(req, want=["lis"]), req["points"][0])
+    case.assertEqual(hook["phi_gv"], 0.0)
+    case.assertEqual(block["isotopes"], hook["isotopes"])
+    case.assertEqual([t["id"] for t in block["observables"]], [o["id"] for o in req["observables"]])
+    for term in block["observables"]:
+        num, den = usine_reader.present(term["id"], block["isotopes"])
+        case.assertEqual((term["numerator"], term["denominator"]), (num, den))
+    case.assertEqual(block["flux_unit"], usine_reader.FLUX_UNIT)
+    plain = respond(dict(req, want=["lis"]), decl, usine_provider.evaluate_point)["results"][0]
+    case.assertEqual([p["values"] for p in plain["predictions"]], [p["values"] for p in res["predictions"]])
+    return block
+
+
+class UsineIsotopicLisOffline(unittest.TestCase):
+    """cr-flux-fits G3-5, offline: with the stand-in executable replaying the d1-isotopic tables, want isotopic-lis
+    returns the tables isotope_tables reads (the live check is LiveUsine.test_isotopic_lis_equals_isotope_tables);
+    the declaration lists isotopic-lis and passes the core rules; a point carrying the modulation potential cannot
+    ask for the LIS (invalid-request); DRAGON2 refuses it (unsupported-want) before any run."""
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        fake = Path(self._td.name) / "bin" / "usine"
+        fake.parent.mkdir()
+        fake.write_text(FAKE_USINE.format(python=sys.executable, src=str(USINE_FIX / "outputs" / "d1-isotopic")))
+        fake.chmod(0o755)
+        # the stand-in replays d1-isotopic's tables only (no plot macros): the table reading (F1C, HEP_USINE_READ)
+        env = {"HEP_USINE_BIN": str(fake), "HEP_USINE_DATA": self._td.name, "HEP_USINE_READ": "table"}
+        from unittest import mock
+        self._env = mock.patch.dict(os.environ, env)
+        self._env.start()
+        os.environ.pop("HEP_USINE_RUN_DIR", None)
+
+    def tearDown(self):
+        self._env.stop()
+        self._td.cleanup()
+
+    def test_isotopic_lis_equals_isotope_tables(self):
+        block = _check_isotopic_lis(self, USINE_REQUEST)
+        tables = usine_tables("d1-isotopic")
+        for nuclide, t in block["isotopes"].items():
+            self.assertEqual((t["ekn"], t["flux"]), (list(tables[nuclide][0]), list(tables[nuclide][1])))
+        self.assertEqual(sorted(block["isotopes"]), sorted({"10B", "11B", "12C", "13C", "9Be", "10Be"}
+                                                           & set(tables)))
+
+    def test_declaration_and_refusals(self):
+        import copy
+        from core.provider import protocol
+        from core.provider.entrypoint import respond
+        decl = usine_provider.declaration()
+        self.assertEqual(protocol.check_declaration(decl), [])
+        self.assertEqual(decl["wants"], ["lis", "isotopic-lis"])
+        self.assertTrue(protocol.uses_new_fields(decl))
+        modulated = dict(copy.deepcopy(USINE_REQUEST), want=["isotopic-lis"],
+                         points=[dict(USINE_REQUEST["points"][0], phi_2011_2016_gv=0.7)])
+        out = respond(modulated, decl, usine_provider.evaluate_point)
+        self.assertEqual(out["results"][0]["reason"], "invalid-request")
+        d2 = dragon2_provider.declaration()
+        req = dict(copy.deepcopy(USINE_REQUEST), provider="dragon2", provider_version=d2["version"],
+                   want=["lis", "isotopic-lis"], observables=USINE_REQUEST["observables"][:1])
+        out = respond(req, d2, lambda *_: self.fail("DRAGON2 evaluated"))
+        self.assertEqual((out["status"], out["reason"]), ("failed", "unsupported-want"))
 
 
 if __name__ == "__main__":

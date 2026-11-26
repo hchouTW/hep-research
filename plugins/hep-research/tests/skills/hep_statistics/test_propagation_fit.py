@@ -1,9 +1,9 @@
 """propagation_fit.py (cr-propagation C2): multi-dataset propagation fit through a cr-provider/1 provider.
 
-Uses the closed-form provider of theory:cr-secondary-ratio (B/C bin-averaged in ln(E/n), convention crsr:bin_average)
-on one SYNTHETIC Asimov dataset made here (8 bins, 5% uncorrelated + 3% fully correlated). Checks: Asimov recovery,
-the refusals of C2-5 (missing covariance exit 3, out-of-domain start, bin-integrated data, modulation without isotopic
-LIS), the loop limits of C2-6 (restart cap, toy-failure threshold, chain-step cap, posterior withheld below the ESS
+Uses the closed-form provider of theory:cr-secondary-ratio (B/C as the ratio of bin-integrated fluxes, r3 P2, since
+cr-flux-fits G3) on one SYNTHETIC Asimov dataset made here (8 bins, 5% uncorrelated + 3% fully correlated). Checks:
+Asimov recovery, the refusals of C2-5 (missing covariance exit 3, out-of-domain start, data averaged in ln(E/n),
+modulation without isotopic LIS), the loop limits of C2-6 (restart cap, toy-failure threshold, chain-step cap, posterior withheld below the ESS
 limit), families outside the provider domain listed as not expressible, an exact D0/L degeneracy held for the
 verdict, and the evaluation budget. The provider runs as a subprocess with a cache shared by the tests of this module
 (about 200 provider point evaluations per run). The full end-to-end study is examples/propagation-fit/run.py.
@@ -187,9 +187,13 @@ class PropagationFit(unittest.TestCase):
         code, out = self.cli(cfg)
         self.assertEqual((code, out["reason"]), (1, "out-of-domain"))
 
-    def test_bin_integrated_data_are_refused(self):
+    def test_ln_averaged_data_are_refused(self):
+        """Data declared as the ratio averaged in ln(E/n) (the closed form's values before G3) are another quantity
+        than the provider's ratio of bin integrals (G3, Appendix A item 5)."""
         rec = copy.deepcopy(self.record)
-        rec["extension"]["observable"]["bin_semantics"] = "bin-integrated"
+        rec["extension"]["observable"]["bin_semantics"] = "bin-averaged"
+        rec["extension"]["observable"]["conventions"] = {
+            "crsr:bin_average": "a binned value is the ratio averaged uniformly in ln(E/n) over the bin"}
         code, out = self.cli(self.config(record=rec))
         self.assertEqual((code, out["reason"]), (1, "bin-semantics-mismatch"))
         self.assertIn("P2", out["detail"])
@@ -201,9 +205,9 @@ class PropagationFit(unittest.TestCase):
         self.assertEqual((code, out["reason"]), (1, "not-comparable"))
         self.assertIn("cross_section_set", out["detail"])
 
-    def test_missing_binning_convention_is_refused(self):
+    def test_one_sided_binning_convention_is_refused(self):
         rec = copy.deepcopy(self.record)
-        rec["extension"]["observable"]["conventions"].pop("crsr:bin_average")
+        rec["extension"]["observable"]["conventions"]["crsr:bin_average"] = "ratio averaged uniformly in ln(E/n)"
         code, out = self.cli(self.config(record=rec))
         self.assertEqual((code, out["reason"]), (1, "bin-semantics-mismatch"))
 

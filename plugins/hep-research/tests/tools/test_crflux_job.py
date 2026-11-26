@@ -139,9 +139,10 @@ class SiteFileTests(unittest.TestCase):
         code, rep = cli("--site", self.s.path, "usine-rerun", "--run", "3", "--offset", "4", "--out", self.s.out)
         self.assertEqual(code, 2, rep)
         self.assertIn("--run 7", rep["error"])
-        code, rep = cli("--site", self.s.path, "live-test", "usine", "--case", "4", "--offset", "4", "--out", self.s.out)
+        # 9 live USINE cases since cr-flux-fits G3 (LiveUsine.test_isotopic_lis_equals_isotope_tables): 5 + 4 is past them
+        code, rep = cli("--site", self.s.path, "live-test", "usine", "--case", "5", "--offset", "4", "--out", self.s.out)
         self.assertEqual(code, 2, rep)
-        self.assertIn("--case 8", rep["error"])
+        self.assertIn("--case 9", rep["error"])
 
 
 class ModuleAndProbeTests(unittest.TestCase):

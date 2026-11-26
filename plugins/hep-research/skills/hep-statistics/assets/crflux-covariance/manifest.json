@@ -1,0 +1,101 @@
+{
+ "schema": "covariance-set-manifest/1",
+ "title": "cr-flux-fits covariance set (plan r15, WP H2): model-supplied covariances and third-party alternatives",
+ "frozen": "committed before any fit (R9, H2-2); a fit names the member it uses by its id; a change is a new commit with new fingerprints",
+ "records_dir": "the datasets/ folder of the experiment profile that holds these dataset records (passed as --records-dir); every member records the sha256 of the record it was built from",
+ "lengths": "lengths.json",
+ "fingerprints": "fingerprints.json",
+ "scale_factors": [0.5, 1, 2],
+ "scale_factor_note": "the scanned object: one common factor multiplying every energy correlation length of lengths.json (0 and inf unchanged); 1 is the nominal set",
+ "tau_corr_days": [0, 27, 135, 675],
+ "tau_note": "tau_corr_days, the cross-period correlation time of the time-dependent systematics of the per-period series (P23): unknown in the sources read, so a set of model alternatives (0 = no cross-period correlation, then 1, 5 and 25 Bartels rotations); it is not multiplied by the scale factor",
+ "double_counting_warning": "every nominal member keeps rigidity_scale in C (length inf); a fit that also carries a rigidity_scale nuisance (N2) must use the @no-rigidity-scale members, or it counts the rigidity-scale uncertainty twice",
+ "covariance_labels": {
+  "model-supplied": "built here from the published per-source uncertainties and the lengths of lengths.json (P22); a model, not a measured correlation",
+  "third-party": "published by another group; a model alternative labelled with its source, never the main result of this plan's own fits, except in R2, where it is the reproduced paper's own input (Q3)"
+ },
+ "selection_rule": "a covariance model is not judged by delta chi2 (P25); it survives when its member passes H2's validation (validator with default tolerances, no error or warning, and Cholesky)",
+ "time_integrated": [
+  "antiproton-flux-2016",
+  "antiproton-flux-2021-review",
+  "antiproton-flux-2025-average",
+  "antiproton-to-proton-2016-v2",
+  "antiproton-to-proton-2021-review",
+  "boron-to-carbon-2016-v2",
+  "boron-to-carbon-2021-review",
+  "carbon-flux-2023",
+  "electron-flux-2019",
+  "electron-flux-2025-average",
+  "helium-flux-2021-review",
+  "helium3-flux-2024",
+  "helium3-to-helium4-2024",
+  "helium4-flux-2024",
+  "iron-flux-2021",
+  "magnesium-flux-2023",
+  "neon-flux-2023",
+  "nitrogen-flux-2021-review",
+  "oxygen-flux-2023",
+  "positron-flux-2019-v2",
+  "positron-flux-2025-average",
+  "positron-fraction-2021-review",
+  "proton-flux-2021-review",
+  "proton-flux-2025-average",
+  "silicon-flux-2026"
+ ],
+ "series": [
+  {"record": "proton-flux-br-2025", "derive_time_independent": true, "derive_basis": "the paper states that the total systematic error adds the time-independent and time-dependent terms in quadrature (the antiproton paper's Data analysis section, for its p, e-, e+ and antiproton tables); the dataset record keeps the total per period"},
+  {"record": "electron-flux-br-2025", "derive_time_independent": true, "derive_basis": "as for proton-flux-br-2025"},
+  {"record": "positron-flux-br-2025", "derive_time_independent": true, "derive_basis": "as for proton-flux-br-2025"},
+  {"record": "antiproton-flux-br-2025", "derive_time_independent": true, "derive_basis": "as for proton-flux-br-2025"},
+  {"record": "helium-flux-br-2025", "derive_time_independent": false, "derive_basis": "the table gives the time-independent part as its own column"}
+ ],
+ "series_layout": "bins are (period, bin) pairs, period-major; statistical errors diagonal; time-dependent systematics D (R_T kron R_E) D; time-independent parts are nuisances returned beside C, never in it (P23, H2-3)",
+ "third_party": [
+  {"id": "heisig2020-boron-to-carbon", "file": "third-party/heisig2020-boron-to-carbon.json", "dataset_record": "boron-to-carbon-2016-v2", "diagonal_check": "equals statistical^2 + systematic_total^2 of the record in every bin (ratio 1.000000)"},
+  {"id": "heisig2020-antiproton-flux", "file": "third-party/heisig2020-antiproton-flux.json", "dataset_record": "antiproton-flux-2016", "diagonal_check": "within 0.875-1.296 of statistical^2 + systematic_total^2 of the record: the record's table is rounded to one or two significant digits per error, the file's diagonal is not (its header says the diagonal is the squared published total error)"},
+  {"id": "heisig2020-antiproton-to-proton", "file": "third-party/heisig2020-antiproton-to-proton.json", "dataset_record": "antiproton-to-proton-2016-v2", "diagonal_check": "within 0.798-1.256 of the record's squared total, for the same rounding reason"}
+ ],
+ "variants_note": "added in H2 rework round 1, before any fit (R9): every base member above is unchanged; variant members carry the variant in their id, <record>@<variant>@scale<f>, and series nuisance members end in @nuisances (they hold the time-independent nuisances only; their C is the base series member's)",
+ "variants": [
+  {"id": "xs-long-f50", "lengths_variant": "xs-long-f50", "exclude": [],
+   "purpose": "P22: cross-section-dominated components (nuclear acceptance, antiproton total systematic, per-rotation time-independent part) with a long-range part, l = 1.0, carrying 0.5 of their variance",
+   "time_integrated": ["boron-to-carbon-2016-v2", "boron-to-carbon-2021-review", "carbon-flux-2023", "helium-flux-2021-review", "iron-flux-2021", "magnesium-flux-2023", "neon-flux-2023", "nitrogen-flux-2021-review", "oxygen-flux-2023", "proton-flux-2021-review", "silicon-flux-2026", "antiproton-flux-2016", "antiproton-flux-2021-review", "antiproton-flux-2025-average", "antiproton-to-proton-2016-v2", "antiproton-to-proton-2021-review"],
+   "series_nuisances": [{"record": "proton-flux-br-2025", "derive_time_independent": true}, {"record": "electron-flux-br-2025", "derive_time_independent": true}, {"record": "positron-flux-br-2025", "derive_time_independent": true}, {"record": "antiproton-flux-br-2025", "derive_time_independent": true}, {"record": "helium-flux-br-2025", "derive_time_independent": false}]},
+  {"id": "xs-long-f80", "lengths_variant": "xs-long-f80", "exclude": [],
+   "purpose": "as xs-long-f50 with the long-range part 0.8 of the variance (the amplitude is an assumption, A7)",
+   "time_integrated": ["boron-to-carbon-2016-v2", "boron-to-carbon-2021-review", "carbon-flux-2023", "helium-flux-2021-review", "iron-flux-2021", "magnesium-flux-2023", "neon-flux-2023", "nitrogen-flux-2021-review", "oxygen-flux-2023", "proton-flux-2021-review", "silicon-flux-2026", "antiproton-flux-2016", "antiproton-flux-2021-review", "antiproton-flux-2025-average", "antiproton-to-proton-2016-v2", "antiproton-to-proton-2021-review"],
+   "series_nuisances": [{"record": "proton-flux-br-2025", "derive_time_independent": true}, {"record": "electron-flux-br-2025", "derive_time_independent": true}, {"record": "positron-flux-br-2025", "derive_time_independent": true}, {"record": "antiproton-flux-br-2025", "derive_time_independent": true}, {"record": "helium-flux-br-2025", "derive_time_independent": false}]},
+  {"id": "no-rigidity-scale", "lengths_variant": null, "exclude": ["rigidity_scale"],
+   "purpose": "for fits that carry a shared rigidity_scale nuisance (N2): the same C without the rigidity-scale block, so the uncertainty is not counted twice",
+   "time_integrated": ["boron-to-carbon-2016-v2", "boron-to-carbon-2021-review", "carbon-flux-2023", "helium-flux-2021-review", "iron-flux-2021", "magnesium-flux-2023", "neon-flux-2023", "nitrogen-flux-2021-review", "oxygen-flux-2023", "proton-flux-2021-review", "silicon-flux-2026"]},
+  {"id": "xs-long-f50-no-rigidity-scale", "lengths_variant": "xs-long-f50", "exclude": ["rigidity_scale"],
+   "purpose": "xs-long-f50 for fits with a rigidity_scale nuisance",
+   "time_integrated": ["boron-to-carbon-2016-v2", "boron-to-carbon-2021-review", "carbon-flux-2023", "helium-flux-2021-review", "iron-flux-2021", "magnesium-flux-2023", "neon-flux-2023", "nitrogen-flux-2021-review", "oxygen-flux-2023", "proton-flux-2021-review", "silicon-flux-2026"]},
+  {"id": "xs-long-f80-no-rigidity-scale", "lengths_variant": "xs-long-f80", "exclude": ["rigidity_scale"],
+   "purpose": "xs-long-f80 for fits with a rigidity_scale nuisance",
+   "time_integrated": ["boron-to-carbon-2016-v2", "boron-to-carbon-2021-review", "carbon-flux-2023", "helium-flux-2021-review", "iron-flux-2021", "magnesium-flux-2023", "neon-flux-2023", "nitrogen-flux-2021-review", "oxygen-flux-2023", "proton-flux-2021-review", "silicon-flux-2026"]}
+ ],
+ "eigenmode_nuisances_note": "rework round 2: nuisance priors are judged by H2-1 like C; the helium priors that fail in full form get members in the eigenmode basis of lengths.json nuisance_prior_rule (A8); p, e-, e+ and pbar (11 bins) and helium at scale 0.5 pass in full form and are unchanged",
+ "eigenmode_nuisances": [
+  {"record": "helium-flux-br-2025", "lengths_variant": null, "scales": [1, 2], "derive_time_independent": false},
+  {"record": "helium-flux-br-2025", "lengths_variant": "xs-long-f50", "scales": [1, 2], "derive_time_independent": false},
+  {"record": "helium-flux-br-2025", "lengths_variant": "xs-long-f80", "scales": [1, 2], "derive_time_independent": false}
+ ],
+ "superseded_note": "members, or the nuisance-prior part of members, that fail H2-1 and are replaced; their fingerprint entries are kept unchanged and marked in fingerprints.json superseded; set reports them as excluded, not as passing",
+ "superseded": [
+  {"members": ["helium-flux-br-2025@scale1@tau0d", "helium-flux-br-2025@scale1@tau27d", "helium-flux-br-2025@scale1@tau135d", "helium-flux-br-2025@scale1@tau675d"], "part": "nuisance-prior", "by": "helium-flux-br-2025@scale1@nuisances-eigenmodes", "reason": "C passes H2-1 and stays usable; the full prior of its time-independent nuisance (40 energy bins, l = 0.1) fails H2-1 (validator ill_conditioned and rank_deficient; rework round 2): use the eigenmode prior of the replacement member"},
+  {"members": ["helium-flux-br-2025@xs-long-f50@scale1@nuisances"], "part": "member", "by": "helium-flux-br-2025@xs-long-f50@scale1@nuisances-eigenmodes", "reason": "its full nuisance prior fails H2-1 (validator ill_conditioned and rank_deficient; rework round 2): replaced by the eigenmode prior"},
+  {"members": ["helium-flux-br-2025@xs-long-f80@scale1@nuisances"], "part": "member", "by": "helium-flux-br-2025@xs-long-f80@scale1@nuisances-eigenmodes", "reason": "its full nuisance prior fails H2-1 (validator ill_conditioned and rank_deficient; rework round 2): replaced by the eigenmode prior"},
+  {"members": ["helium-flux-br-2025@scale2@tau0d", "helium-flux-br-2025@scale2@tau27d", "helium-flux-br-2025@scale2@tau135d", "helium-flux-br-2025@scale2@tau675d"], "part": "nuisance-prior", "by": "helium-flux-br-2025@scale2@nuisances-eigenmodes", "reason": "C passes H2-1 and stays usable; the full prior of its time-independent nuisance (40 energy bins, l = 0.2) fails H2-1 (validator rank_deficient, Cholesky fails; rework round 2): use the eigenmode prior of the replacement member"},
+  {"members": ["helium-flux-br-2025@xs-long-f50@scale2@nuisances"], "part": "member", "by": "helium-flux-br-2025@xs-long-f50@scale2@nuisances-eigenmodes", "reason": "its full nuisance prior fails H2-1 (validator rank_deficient, Cholesky fails; rework round 2): replaced by the eigenmode prior"},
+  {"members": ["helium-flux-br-2025@xs-long-f80@scale2@nuisances"], "part": "member", "by": "helium-flux-br-2025@xs-long-f80@scale2@nuisances-eigenmodes", "reason": "its full nuisance prior fails H2-1 (validator rank_deficient, Cholesky fails; rework round 2): replaced by the eigenmode prior"}
+ ],
+ "not_built": [
+  {"record": "positron-to-electron-ratio-br-2018", "reason": "its only systematic column has time class not-stated: the P23 split into time-independent nuisances and C_tdep cannot be made without splitting it (refused, never assumed)"},
+  {"record": "pamela-antiproton-flux-2013", "reason": "no values in the record (the table fetch was blocked)"},
+  {"record": "antiproton-to-proton-2016, boron-to-carbon-2016, helium-isotopes-2019, positron-flux-2019, positron-fraction-2013, positron-fraction-2014, proton-flux-2015", "reason": "metadata-only records (their -v2 or newer value records are in the set where they exist)"},
+  {"record": "per-rotation carbon, nitrogen and oxygen", "reason": "values not transcribed (rotation lists only)"},
+  {"source": "arXiv:2005.04237 ancillary AMS_CovMatrix_p.dat (72 bins) and AMS_CovMatrix_He.dat (68 bins)", "reason": "they belong to the 2015 proton and helium tables, for which the profile has no value record (proton-flux-2015 is metadata only; no 2015 helium record), so their bins cannot be labelled from a record; downloaded and checked (validator pass, Cholesky), not committed"},
+  {"source": "arXiv:2005.04237 ancillary CorrMatrix_sigmaabs_pC.dat and CorrMatrix_sigmaabs_pbarC.dat", "reason": "correlation matrices of absorption cross-section uncertainties on a 61-point rigidity grid, inputs to that paper's covariances, not data covariances; numerically rank deficient (smallest eigenvalue -1.7e-11 and -5.8e-12, Cholesky fails), so not a covariance member"}
+ ]
+}

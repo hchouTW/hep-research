@@ -5,6 +5,25 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts `CV-G3` (unreleased, planned 3.29.0; `CONTRACTS_VERSION` stays 3.28.0 until CP1), `CORE_VERSION` 1.17.0, provider
+  `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
+  flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
+  and `wants`; the axis `energy` (GeV); the want item `isotopic-lis` (result field `isotopic_lis`, the unmodulated
+  per-isotope LIS), refused with `unsupported-want` by a provider that does not list it (DRAGON2 until N2) and at a
+  modulated point; the period grammar of `phi_<period>_gv` (`core/provider/periods.py`: `br<NNNN>`, `YYYY`,
+  `YYYY_YYYY`, `YYYY_MM[_DD]_to_YYYY_MM[_DD]`, `p<N>` for synthetic configurations; never a charge sign), applied by
+  core/provider and by `propagation_fit.py` on both modulation paths (reason `invalid-period`); `charge_sign` per term
+  in a dataset entry. A declaration that uses the new fields gives `bin_semantics` for every observable, its
+  predictions are checked against the declared semantics (`check_semantics`; a fraction must equal the integral of
+  its numerator over the sum of its terms' integrals within 1e-12), and `propagation_fit.py` needs `bin_semantics` on
+  both sides (`bin-semantics-missing`); a declaration without them validates as before. `observable_spec` gains the
+  optional `axis` and `species[].charge_sign` (rule `observable.axis_unit`), and the comparison gate refuses two
+  sides on different axes. USINE serves `isotopic-lis` (the tables of its `isotope_tables` hook). The closed-form
+  provider of `theory:cr-secondary-ratio` returns ratios of bin integrals (r3 P2, Appendix A item 5), weighted by the
+  model's own carbon flux for an R^-2.3 source (harmonized-v1). Test labels renamed to the grammar (`phi_p_gv` ->
+  `phi_p1_gv`, ...). Tests in `tests/core/test_provider_g3.py`, `tests/contracts/test_g3_observables.py`,
+  `tests/skills/hep_statistics/test_propagation_fit_g3.py`, `tests/tools/test_provider_registry_g3.py`,
+  `profiles/theory/cr-secondary-ratio/tests/test_bin_integrals.py`; VALIDATION CRFLUX-G3.
 - crflux f1c: provider `usine` 0.4.0 reads the isotope fluxes from the ROOT plot macros USINE writes with each
   `usine -l` run (16 significant digits), each value checked to round to the 6-digit table; `HEP_USINE_READ=table`
   gives the 0.3.0 reading; a kept run folder of the same translation is read again instead of rerun, and a leftover
@@ -15,7 +34,6 @@ Software checks establish contract consistency only, not physical validity.
   `optimizer.diagnosis` (line scans of the noise by scale); fits without these keys are unchanged.
   `tools/crflux_job.py` gains `provider-batch` and `conformance`. r3 F1 (VALIDATION.md CRFLUX-F1C): SLIM and
   QUAINT-Vc0 converge with δ and K10 in the D9 windows; BIG does not (F1C blocked).
-
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the
@@ -50,6 +68,29 @@ Software checks establish contract consistency only, not physical validity.
   checks each status statement, the tested commits, the provider ids and the modulation declarations. r3
   (`docs/dev/cr-propagation/cr-propagation-plan.md` and `.zh.md`) carries the five amendments of the cr-flux-fits plan's
   Appendix A and an r4 Version-history row. VALIDATION.md CRFLUX-G2.
+- crflux h2: model-supplied covariances (plan r15 §H2, P22, P23). `build_covariance.py` gains the `log10-gauss`
+  kernel (Derome et al. 2019, A&A 627, A158, Eq. 15: Gaussian in log10 of the bin centre, length in decades; 0 and
+  "inf" give the uncorrelated and fully correlated limits) and four subcommands: `dataset` (C of a time-integrated
+  dataset record from its per-source columns), `series` (C_stat + C_tdep(tau) over (period, bin) pairs of a
+  per-rotation record; time-independent parts are returned as nuisances and never enter C; `--derive-time-independent`
+  derives them from the tabulated total by the source's quadrature rule; an unstated time class is refused), `set`
+  (build, validate with `validate_covariance.py` defaults plus Cholesky, and fingerprint every member of a manifest)
+  and `import-matrix`. New committed covariance set `skills/hep-statistics/assets/crflux-covariance/` (frozen before
+  any fit, R9): `lengths.json` (one length per source, each with its basis; Derome 2019 uses per-source lengths, so
+  the set does), `manifest.json` (25 time-integrated tables x scale factors 0.5, 1, 2; the p, e-, e+, pbar and He
+  per-rotation series x the same factors x tau_corr_days 0, 27, 135, 675; 138 members), three third-party
+  matrices from the arXiv:2005.04237 ancillary files (B/C 2016, pbar 2016, pbar/p 2016; labelled `third-party`, for
+  R2 and as alternatives) and `fingerprints.json`. Every member passes the validator with no warning and a Cholesky
+  factorization (VALIDATION.md CRFLUX-H2). New subsection in `time-series-inference.md`.
+  Rework round 1 adds 225 members, before any fit, with every base member unchanged: lengths variants `xs-long-f50`
+  and `xs-long-f80` (P22: the acceptance, antiproton total systematic and per-rotation time-independent parts get a
+  long-range share at l = 1.0, which is half or 0.8 of their variance, as Derome's split); `no-rigidity-scale`
+  members of the nuclear tables for fits with a rigidity_scale nuisance (N2), with a double-counting warning; split
+  lengths, manifest variants, `series-nuisances` members and `set --add-fingerprints` in `build_covariance.py`.
+  Rework round 2: every time-independent nuisance prior is judged by H2-1 like C (validator defaults, no warning,
+  Cholesky). The helium priors at scale 1 and 2 fail in full form and are superseded, with their fingerprint entries
+  kept and marked, by six `@nuisances-eigenmodes` members built with the committed truncation (modes with eigenvalue
+  >= 1e-6 x the largest; `series --nuisance-basis eigenmodes`).
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the

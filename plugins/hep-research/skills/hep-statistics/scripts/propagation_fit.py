@@ -56,6 +56,14 @@ phi_<period>_gv is fitted or fixed like any provider parameter, each request car
 its datasets, and the result records the modulation as provider-side with the declared model and implementation
 ("modulation"). The fit never modulates a provider-modulated prediction again: a top-of-atmosphere prediction for a
 dataset the fit did not ask the provider to modulate is refused (exit 1, reason double-modulation).
+Periods and charge sign (cr-flux-fits G3): a dataset's period is a time label only, checked by the period grammar of
+core/provider/periods.py before either modulation path (provider-side or fit-side) is chosen: a Bartels rotation
+br<NNNN>, a year, a year range YYYY_YYYY, a date range YYYY_MM[_DD]_to_YYYY_MM[_DD], or p<N> for a dataset with
+status synthetic; anything else (2013_pos, 2013pos, 2013_plus) is refused (exit 1, reason invalid-period). The charge
+sign of each charged term goes in the dataset entry's optional charge_sign (one of pos, neg for a flux, one per term
+for a ratio or a fraction), recorded in the result; a model that depends on it requires it (M1). When the provider's
+declaration uses the G3 fields (quantity, axis, level or the want item isotopic-lis), bin_semantics must be given on
+both sides, the dataset's and the prediction's (exit 1, reason bin-semantics-missing), and then compared as above.
 Parameter priors (F1): parameters.<name>.prior {"mean", "sigma"} adds ((p - mean) / sigma)^2 in the parameter's own
 units to -2 ln L of the provider fits and profile intervals (for example a modulation potential or a provider
 cross-section parameter with an external constraint); the Fisher matrix and the dof count them. Response-model
@@ -112,7 +120,8 @@ p is unchanged; the main fits, profile intervals and posterior never use w. Toy 
 
 Input (fit --input CONFIG.json; relative paths are read from the config's folder):
  {"provider": {"id", "version"},
-  "datasets": [{"name", "measurement": "record.json" | {dataset-record}, "observable": "B/C", "period": optional}],
+  "datasets": [{"name", "measurement": "record.json" | {dataset-record}, "observable": "B/C", "period": optional,
+                "charge_sign": optional ("pos" | "neg" for a flux, a list with one per term for a ratio or fraction)}],
   "gate_plan": {"measurement_conditions", "mappings", "transformations"} (optional, contracts/comparison/gate.py),
   "parameters": {name: {"start": x, "scale": "log" | "linear", "step": optional,
                         "prior": {"mean": m, "sigma": s} optional, "enters_squared": false}}, "fixed": {name: value},
@@ -206,7 +215,7 @@ NOISE_EDM_FACTOR = 0.5      # k: the EDM may not exceed the noise of one -ln L e
 NOISE_STENCIL = 0.02        # stencil spacing of the noise measurement, in conditional sigma (1 / sqrt(F_ii))
 NOISE_STEP_RANGE = (0.1, 1.0)   # the step factor a of the verdict's differences, in conditional sigma
 NOISE_BUDGET = 40           # default per-fit evaluation budget of the noise measurement (4 per coordinate)
-AXES = {"kinetic_energy_per_nucleon": ("ekn", "GeV/n"), "rigidity": ("rigidity", "GV")}
+AXES = {"kinetic_energy_per_nucleon": ("ekn", "GeV/n"), "rigidity": ("rigidity", "GV"), "energy": ("energy", "GeV")}
 SUPPORTED_NUISANCES = ("production-norm", "parent-abundance")
 REFUSED_NUISANCES = {"inelastic-norm": "an inelastic cross-section change needs a new propagation (P5)",
                      "inelastic-scale": "an inelastic cross-section change needs a new propagation (P5)",
@@ -298,9 +307,11 @@ def _r(x):
 
 # --------------------------------------------------------------------------- datasets
 class Dataset:
-    def __init__(self, name, record, observable, base: Path, period=None):
+    def __init__(self, name, record, observable, base: Path, period=None, charge_sign=None):
         from covariance_fit import CovFitIncomplete, CovFitInputError, data_covariance
+        from core.provider.periods import check_charge_sign, period_label_problem
         self.name, self.record, self.observable, self.period = name, record, observable, period
+        self.charge_sign = charge_sign
         if not isinstance(record, dict) or record.get("artifact_type") != "dataset-record":
             raise FitInputError(f"dataset {name}: the measurement must be a dataset-record artifact")
         ext = record.get("extension") or {}
@@ -322,6 +333,15 @@ class Dataset:
         self.bin_semantics = obs.get("bin_semantics")
         self.conventions = obs.get("conventions") or {}
         self.labels = [s for s in (record.get("status") or []) if isinstance(s, str)]
+        if period is not None:   # the period grammar (G3), before either modulation path is chosen
+            why = period_label_problem(period, synthetic="synthetic" in self.labels)
+            if why:
+                raise FitRefused("invalid-period", f"dataset {name}: {why}")
+        if charge_sign is not None:
+            species = obs.get("species") if isinstance(obs.get("species"), list) else []
+            why = check_charge_sign(charge_sign, obs.get("quantity"), len(species) or None)
+            if why:
+                raise FitInputError(f"dataset {name}: {why}")
         try:
             cov, self.cov_info = data_covariance(ext, base, len(self.y))
         except CovFitIncomplete as exc:
@@ -484,6 +504,8 @@ def binning_meaning(observable: dict):
     if observable.get("quantity") == "ratio" and not own and (
             sem == "bin-integrated" or (sem == "bin-averaged" and stated)):
         return "ratio of bin integrals (P2)", {}
+    if observable.get("quantity") == "fraction" and not own and sem == "bin-integrated":
+        return "fraction of bin integrals (P2, G3)", {}   # a bin-averaged label is ambiguous for a fraction
     return sem, own
 
 
@@ -500,11 +522,18 @@ def _refuse_double_modulation(datasets, first_predictions: dict, provider_modula
                              "second force field to modulated values (the fit-side isotopic path is not implemented)")
 
 
-def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_keys, run_record_keys=()) -> dict:
-    """Explicit bin-semantics check (P2), then contracts/comparison/gate.py, on the provider's prediction."""
+def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_keys, run_record_keys=(),
+          require_bin_semantics: bool = False) -> dict:
+    """Explicit bin-semantics check (P2), then contracts/comparison/gate.py, on the provider's prediction. With
+    require_bin_semantics (a provider declaration that uses the G3 fields) both sides must state bin_semantics."""
     from contracts import CONTRACTS_VERSION
     from contracts.comparison.gate import check as gate_check
     obs = pred.get("observable") or {}
+    if require_bin_semantics and not (ds.bin_semantics and obs.get("bin_semantics")):
+        raise FitRefused("bin-semantics-missing",
+                         f"dataset {ds.name} ({ds.bin_semantics!r}) and provider {registry_entry.provider_id} "
+                         f"({obs.get('bin_semantics')!r}): a provider declaration that uses quantity, axis, level or "
+                         "isotopic-lis needs bin_semantics on both sides (G3-4)")
     p_sem, p_own = binning_meaning(obs)
     d_sem, d_own = binning_meaning(ds.record["extension"].get("observable") or {})
     if p_sem != d_sem:
@@ -2734,7 +2763,7 @@ def _family(fams, name, what):
 
 def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, allow_outside=False,
         out_dir: Path | None = None, cfg_ref="config", record_missing=False) -> dict:
-    from core.provider.protocol import modulation_parameters
+    from core.provider.protocol import modulation_parameters, uses_new_fields
     from core.provider.registry import RegistryError, load_registry, parse_registry
     from core.provider.runner import ProviderRunner
     _keys(cfg, CONFIG_KEYS, "the configuration")
@@ -2760,11 +2789,11 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
         raise FitInputError("datasets must be a non-empty list")
     datasets = []
     for k, d in enumerate(ds_cfg):
-        d = _keys(d, {"name", "measurement", "observable", "period"}, f"datasets[{k}]")
+        d = _keys(d, {"name", "measurement", "observable", "period", "charge_sign"}, f"datasets[{k}]")
         if not isinstance(d.get("name"), str) or not isinstance(d.get("observable"), str):
             raise FitInputError(f"datasets[{k}] needs a name and an observable id")
         datasets.append(Dataset(d["name"], _load(d.get("measurement"), base, f"datasets[{k}].measurement"),
-                                d["observable"], base, d.get("period")))
+                                d["observable"], base, d.get("period"), d.get("charge_sign")))
     if len({ds.name for ds in datasets}) != len(datasets):
         raise FitInputError("dataset names must be unique")
     periods = sorted({ds.period for ds in datasets if ds.period})
@@ -2851,7 +2880,8 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
         if not isinstance(run_ids, list) or not all(isinstance(k, str) for k in run_ids):
             raise FitInputError("run_record_keys must be a list of parameter_point keys")
         gates = [] if start_missing else [
-            _gate(ds, *ev.first_predictions[ds.name], cfg.get("gate_plan") or {}, entry, point_keys, run_ids)
+            _gate(ds, *ev.first_predictions[ds.name], cfg.get("gate_plan") or {}, entry, point_keys, run_ids,
+                  uses_new_fields(entry.declaration))
             for ds in datasets]
         fits = []
         for fam in families:
@@ -2869,7 +2899,9 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
                                                "component": entry.component, "user_supplied": entry.user_supplied,
                                                "decomposable": decomposable, "transport": transport},
                   "datasets": [{"name": ds.name, "observable": ds.observable, "axis": ds.axis, "bins": len(ds.y),
-                                "bin_semantics": ds.bin_semantics, "covariance": ds.cov_info} for ds in datasets],
+                                "bin_semantics": ds.bin_semantics, "covariance": ds.cov_info,
+                                **({"charge_sign": ds.charge_sign} if ds.charge_sign is not None else {})}
+                               for ds in datasets],
                   "gate": gates, "channels": ev.channels, "families_not_expressible": not_expressible,
                   "modulation": modulation,
                   "fits": fits, "warnings": warnings,
