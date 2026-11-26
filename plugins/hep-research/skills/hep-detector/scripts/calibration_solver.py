@@ -339,12 +339,12 @@ class Result:
                                         "output label)")
         if not sticky:
             return
-        new = sorted(sticky - self.args.carried)
+        added_labels = sorted(sticky - self.args.carried)
         self.args.carried |= sticky
         resolve_label(self.args)
         self.doc["status_label"], self.doc["status_labels"] = self.args.status, list(self.args.status_labels)
-        if new:
-            self.doc["warnings"].append(f"{what}: the input is labelled {new}; status_label {self.args.status}")
+        if added_labels:
+            self.doc["warnings"].append(f"{what}: the input is labelled {added_labels}; status_label {self.args.status}")
         if self.args.status_requested in UPGRADING_LABELS:
             raise InputError(f"{what}: the input is labelled {sorted(sticky)}; --status {self.args.status_requested} "
                              "would upgrade it (a sticky label survives every handoff)")
