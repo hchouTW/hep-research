@@ -57,7 +57,7 @@ alike to the test split). --config JSON: see skills/hep-detector/assets/software
 e_over_pi, volume_definition, density_edges_gev_per_cm3, energy_ranges_gev, split_train, split_test, input_kind
 synthetic|simulation|data, reference_kind beam|proxy|truth, reference_description, claimed_e_over_h,
 claimed_e_over_h_basis, min_cells_per_bin, min_pivot_ratio, control, generator). Energies in GeV, volumes in cm^3,
-densities in GeV/cm^3. Standard library plus core.stats.
+densities in GeV/cm^3. Standard library plus core.stats and core.status.
 
 Output: one JSON object on stdout; "status" is the run status (ok, failed, rejected), "status_label" the artifact
 status above. Exit codes: 0 ok; 1 failed (status_label failed, ok false); 2 invalid input (status rejected,
@@ -94,6 +94,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the sibling calorime
 from calorimeter_resolution import fit_resolution  # noqa: E402
 from core.stats._linalg import LinAlgError, solve  # noqa: E402
 from core.stats.statistical_toys import chi2_sf  # noqa: E402
+from core.status import exit_code  # noqa: E402
 
 INPUT_KINDS = ('synthetic', 'simulation', 'data')
 REFERENCE_KINDS = ('beam', 'proxy', 'truth')
@@ -781,14 +782,14 @@ def main(argv=None):
         print(json.dumps({'status': 'rejected', 'status_label': 'failed', 'ok': False, 'error_kind': 'invalid-input',
                           'error': str(exc)}, indent=2))
         print(f'software_compensation.py: error: {exc}', file=sys.stderr)
-        return 2
+        return exit_code('rejected')
     except ValueError as exc:  # a non-finite number in the result
         print(json.dumps({'status': 'failed', 'status_label': 'failed', 'ok': False, 'error_kind': 'failed',
                           'error': str(exc)}, indent=2))
         print(f'software_compensation.py: error: {exc}', file=sys.stderr)
-        return 1
+        return exit_code('failed')
     print(text)
-    return 0 if out['ok'] else 1
+    return exit_code(out['status'])
 
 
 if __name__ == '__main__':
