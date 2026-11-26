@@ -20,6 +20,8 @@ asserts what is established (see the class docstrings), never a widened toleranc
 correction, not a tolerance change): DRAGON2's columns are per total kinetic energy, and the converter now multiplies
 each by its mass number A; C1 and C3 were recomputed on the same runs.
 """
+import contextlib
+import io
 import json
 import math
 import os
@@ -3030,6 +3032,80 @@ class F1COutcome(unittest.TestCase):
                                   capture_output=True, text=True, timeout=120)
             self.assertEqual(proc.returncode, 1, proc.stderr)
             self.assertEqual(json.loads(proc.stdout)["state"], "BLOCKED")
+
+
+class F1CBoundVariant(unittest.TestCase):
+    """F1C-R10 (dispatch 2): the declared variant BIG-Vc0, its start, its boundary_kkt sign test and its ledger."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def test_kkt_sign_test(self):
+        c = self.c
+        q = lambda v, v0, s: ((v - v0) / s) ** 2 + 83.0  # noqa: E731  -2 ln L along V_c, minimum at v0
+        h = c.KKT_STEP
+        inside = c.kkt_judge([q(0.0, 1.36, 4.18), q(h, 1.36, 4.18), q(2 * h, 1.36, 4.18)], h, 2.74e-4)
+        self.assertFalse(inside["passed"])                      # the minimum lies inside V_c > 0: rejected
+        self.assertAlmostEqual(inside["gradient_m2lnl"], -2 * 1.36 / 4.18 ** 2, places=12)   # exact on a quadratic
+        self.assertAlmostEqual(inside["quadratic_minimum"], 1.36, places=9)
+        self.assertLess(inside["z_gradient"], -3)
+        below = c.kkt_judge([q(0.0, -1.0, 4.18), q(h, -1.0, 4.18), q(2 * h, -1.0, 4.18)], h, 2.74e-4)
+        self.assertTrue(below["passed"])                        # the minimum lies beyond the bound: V_c = 0 accepted
+        # D1 >= 0 alone (the r3 precedent) is not enough: a minimum at 0.2 km/s gives D1 > 0 but g < 0
+        near = c.kkt_judge([q(0.0, 0.2, 4.18), q(h, 0.2, 4.18), q(2 * h, 0.2, 4.18)], h, None)
+        self.assertGreater(near["D1"], 0.0)
+        self.assertFalse(near["passed"])
+        self.assertNotIn("z_gradient", near)
+
+    def test_start_is_the_projected_accepted_point(self):
+        c = self.c
+        names = ["D0_cm2_s", "delta", "V_A_kms", "V_c_kms", "R_break_gv", "delta_below", "phi_2011_2016_gv",
+                 "xs_norm_12C_H_11B", "xs_slope_12C_H_11B"]
+        pts = [[65.47, 0.5, 69.1, 1.5, 3.58, -0.21, 0.765, 1.13, 0.18], [65.48, 0.4986, 69.1, 1.36, 3.59, -0.213,
+                                                                          0.768, 1.133, 0.182]]
+        rec = {"iterations": [{"iteration": k + 1, "point": p, "m2lnl": 83.3 - k} for k, p in enumerate(pts)]}
+        with tempfile.TemporaryDirectory() as scratch:
+            src, out = Path(scratch) / "it.json", Path(scratch) / "start.json"
+            src.write_text(json.dumps(rec), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                c.main(["vc0-start", "--from", str(src), "--iteration", "2", "--out", str(out)])
+            doc = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(doc["family"], "BIG-Vc0")
+        self.assertEqual(doc["point"]["V_c_kms"], 0.0)
+        self.assertEqual(doc["source"]["point"]["V_c_kms"], 1.36)
+        self.assertAlmostEqual(doc["point"]["D0_cm2_s"], math.exp(65.48), delta=1e-12 * math.exp(65.48))
+        for n, v in zip(names, pts[1]):
+            if n not in ("D0_cm2_s", "V_c_kms"):
+                self.assertEqual(doc["point"][n], v)
+
+    def test_variant_optimizer_and_ledger(self):
+        c = self.c
+        opt = c.variant_optimizer("BIG-Vc0", "whitened", Path("."))
+        self.assertEqual((opt["coordinates"], opt["hold"], opt["axis_check"], opt["noise"]["max_evaluations"]),
+                         ("whitened", ["V_A_kms"], False, 28))
+        self.assertNotIn("response_surface", opt)
+        base = {"status": "converged", "verdict_iterations": 2, "response_surface_rounds": 0, "cause": "B",
+                "step2": "done", "in_windows": True}
+        led = {"runs": {"diagnosis": 194, "step2": 2, "families": {"BIG": 386, "SLIM": 295, "QUAINT-Vc0": 295,
+                                                                   "BIG-Vc0": 300}},
+               "families": {"BIG": dict(base, status="failed", verdict_iterations=3, superseded_by="BIG-Vc0"),
+                            "SLIM": dict(base), "QUAINT-Vc0": dict(base), "BIG-Vc0": dict(base, kkt="passed")}}
+        self.assertEqual(c.outcome(led)["state"], "DONE")
+        led["families"]["BIG-Vc0"]["kkt"] = "failed"
+        self.assertEqual(c.outcome(led)["state"], "BLOCKED")
+        led["families"]["BIG-Vc0"].pop("kkt")
+        self.assertEqual(c.outcome(led)["next"], {"BIG-Vc0": "kkt"})
+        led["families"]["BIG-Vc0"]["kkt"] = "passed"
+        led["runs"]["families"]["BIG-Vc0"] = 368                  # BIG and BIG-Vc0 share BIG's 753
+        res = c.outcome(led)
+        self.assertEqual(res["state"], "BLOCKED")
+        self.assertIn("BIG: 754 runs", res["reasons"][0])
+        led["runs"]["families"]["BIG-Vc0"] = 300
+        led["families"].pop("BIG-Vc0")
+        self.assertEqual(c.outcome(led)["state"], "BLOCKED")      # superseded by a variant that is not there
 
 
 class F1CProviderBatch(unittest.TestCase):
