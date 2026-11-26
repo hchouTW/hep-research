@@ -653,7 +653,8 @@
     "2026-11-23 resumption 2: G1-1 case 0 passed (3.36e-6 < 1e-3); full campaign (cases 1-2, --chunks c0001 c0002) to approver",
     "2026-11-23 ~12:00Z session stopped by the maintainer: worker stopped during final checks at 38a91611b with an uncommitted VALIDATION.md edit; all 3 G1-1 cases ran (Slurm 7915681, 7916276); redispatch from last commit (§0.10)",
     "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)",
-    "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped (HEAD 8368058ce, VALIDATION table committed; full check finished 03:51Z: 32 pass, 2 fail = load timeouts + test_ci_plan pyc copy); redispatched from last commit (§0.10, dispatch 3 of 3)"
+    "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped (HEAD 8368058ce, VALIDATION table committed; full check finished 03:51Z: 32 pass, 2 fail = load timeouts + test_ci_plan pyc copy); redispatched from last commit (§0.10, dispatch 3 of 3)",
+    "2026-11-26 hand-back with only check_relocation running (pid 2576965); all failing modules pass alone; ams_optional fails only on a base defect (escalation 29) and a timeout; orchestrator waits for check_relocation, then G1 closes within dispatch 3"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
