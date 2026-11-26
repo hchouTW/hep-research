@@ -507,6 +507,26 @@ class Rejections(unittest.TestCase):
             code, out = run(["scale", "--entries", path, *full[3:]])
             self.assertEqual(code, 2)
 
+    def test_builtin_example_is_synthetic_and_meets_its_criteria(self):
+        example = ["scale", "--example", "--reference", "absolute", "--reference-value", "135.0",
+                   "--chain-position", "example", "--period", "P0", "--min-entries", "100", "--tolerance", "0.01",
+                   "--offset-threshold", "0.1", "--floor", "0.003"]
+        code, out = run(example + ["--target-precision", "0.01"])
+        self.assertEqual(code, 0, out)
+        self.assertEqual((out["status"], out["status_set"]), ("converged", ["converged"]))
+        self.assertEqual(out["status_label"], "synthetic")  # invented input, whatever --status says
+        self.assertEqual(len(out["constants"]), 8)
+        for cls in ("A", "B"):
+            cs = [e["c"] for e in out["constants"] if e["class"] == cls]
+            self.assertAlmostEqual(statistics.fmean(cs), 1.0, delta=1e-9)  # mean one per class
+        # negative control: a target the 0.3 / 135 peaks cannot reach is reported, never converged alone
+        code, out = run(example + ["--target-precision", "1e-4"])
+        self.assertIn("target-not-met", out["status_set"])
+        self.assertEqual(out["status_detail"]["target-not-met"], ["A", "B"])
+        # --example is a peaks source: the entries-mode options are rejected with it
+        code, out = run(example + ["--target-precision", "0.01", "--max-iterations", "3"])
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+
     def test_help_under_isolated_mode(self):
         res = subprocess.run([sys.executable, "-I", str(TOOL), "--help"], capture_output=True, text=True,
                              timeout=TIMEOUT)
