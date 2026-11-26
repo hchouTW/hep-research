@@ -207,7 +207,8 @@ def bpl_log(theta, x, smoothness=0.0):
     return _bpl.log_flux(np.asarray(x, dtype=float), theta[0], theta[1], theta[2], theta[3], smoothness)
 
 
-_PLUGIN_MODULES: dict = {}  # resolved plugin path -> loaded module, so a likelihood evaluation never re-imports it
+_PLUGIN_MODULES: dict = {}  # plugin path (resolved, and absolute as given) -> loaded module, so a likelihood
+# evaluation never re-imports it and never touches the file system
 
 
 def _plugin(spec, allow=False, base_dir=None):
@@ -224,10 +225,16 @@ def _plugin(spec, allow=False, base_dir=None):
     path = Path(spec["path"])
     if not path.is_absolute() and base_dir is not None:
         path = Path(base_dir) / path
-    if not path.is_file():
-        raise CovFitInputError(f"plugin file {path} not found")
-    key = str(path.resolve())
-    mod = _PLUGIN_MODULES.get(key)
+    # an absolute path is looked up as given first, so a likelihood evaluation makes no file-system call: is_file
+    # and resolve stat each component of the path, about 10 calls per evaluation and 25 000 per toy, which on a
+    # shared file system with many jobs per node cost more kernel time than the fit (cr-flux-fits E1, Slurm 7916744)
+    given = str(path) if path.is_absolute() else None
+    mod = _PLUGIN_MODULES.get(given) if given else None
+    if mod is None:
+        if not path.is_file():
+            raise CovFitInputError(f"plugin file {path} not found")
+        key = str(path.resolve())
+        mod = _PLUGIN_MODULES.get(key)
     if mod is None:
         sys.dont_write_bytecode = True  # importing the plugin leaves no __pycache__ next to it
         try:
@@ -237,6 +244,8 @@ def _plugin(spec, allow=False, base_dir=None):
         except Exception as exc:  # noqa: BLE001 - any failure of user code is reported, never a traceback
             raise CovFitPluginError(f"the plugin {path} failed to load: {type(exc).__name__}: {exc}") from exc
         _PLUGIN_MODULES[key] = mod
+    if given:
+        _PLUGIN_MODULES[given] = mod
     fn = getattr(mod, spec["function"], None)
     k = spec["n_params"]
     if not callable(fn) or not (isinstance(k, int) and not isinstance(k, bool) and k >= 1):

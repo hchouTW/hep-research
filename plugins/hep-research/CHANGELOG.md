@@ -18,7 +18,9 @@ Software checks establish contract consistency only, not physical validity.
   of each dataset is judged on its correlation matrix in this mode. Fixed: a plugin model was re-imported on every
   likelihood evaluation with a scale nuisance, and its abscissae were a module global that a scaled evaluation
   overwrote for every dataset; the plugin is now loaded once per path and gets its abscissae explicitly. Inputs
-  without the new keys give the same numbers as before.
+  without the new keys give the same numbers as before. A loaded plugin given by an absolute path is now found
+  without a file-system call: every likelihood evaluation stat-ed each component of its path (about 18 000 calls
+  per fit), which on the shared file system under many jobs per node took most of the job's time.
 - crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts `CV-G3` (unreleased, planned 3.29.0; `CONTRACTS_VERSION` stays 3.28.0 until CP1), `CORE_VERSION` 1.17.0, provider
   `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
   flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
