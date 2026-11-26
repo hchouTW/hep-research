@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 23,
+ "cycle": 24,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -384,7 +384,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 5,
@@ -462,6 +462,16 @@
        "submitted_at": "2026-11-23T07:18:04Z"
       },
       "outcome": "complete: 13 chunks, 325/325 ok, 111-277 s (queued ~1 h, edr2 full)"
+     },
+     "F1C-r6-w1-BIG-Vc0-jacobian": {
+      "label": "APPR-F1C-r6-w1-BIG-Vc0-jacobian",
+      "agent_id": "a2f1062d13bb46f99",
+      "dispatched_at": "2026-11-26T16:33:51Z"
+     },
+     "F1C-r7-conformance-0.5.0-pilot": {
+      "label": "APPR-F1C-r7-conformance-0.5.0-pilot",
+      "agent_id": "a7efab12f00520baf",
+      "dispatched_at": "2026-11-26T16:33:51Z"
      }
     }
    },
@@ -483,12 +493,13 @@
     "2026-11-23 BLOCKED: SLIM and QUAINT-Vc0 converged in D9 windows, BIG not; F1C-4 fails; Gate F stays closed (D10)",
     "2026-11-23 ALL-3 full run finished; F1C-caused failures fixed in 42b2396a0 (naming, subprocess timeouts, 2 UsineProviderOffline tests). Remaining: test_cli_robustness quotes the conformance deviation 4.3e-5 in skills/hep-theory/references/cosmic-ray-propagation.md (G2 file, merged); F1C 0.4.0 gave 4.17e-5, so at F1C merge (0.5.0 rerun) that page needs the new number (escalation 22); others are login-node load",
     "2026-11-26 escalation 21 answered (a): BIG-Vc0 (V_c=0, boundary_kkt); reopened and redispatched (dispatch 2)",
-    "2026-11-26 dispatch 2 (BIG-Vc0); throttle share 300 (G1 50, P1 50, E1 100); workflow.json: skills/hep-theory/references/cosmic-ray-propagation.md added to F1C files for the quoted conformance number only (escalation 22)"
+    "2026-11-26 dispatch 2 (BIG-Vc0); throttle share 300 (G1 50, P1 50, E1 100); workflow.json: skills/hep-theory/references/cosmic-ray-propagation.md added to F1C files for the quoted conformance number only (escalation 22)",
+    "2026-11-26 dispatch 2 return 1 WAITING_JOBS (HEAD 076afe6f2; integration eea752eb1 merged): F1C-R10 declares BIG-Vc0 (8 free, V_A held, start = BIG it.2 centre projected to V_c=0; sign test D1>=0 and one-sided g>=0 at the accepted point, no noise allowance) before any run; worker PREDICTS the sign test fails (step-1 V_c line gives g ~ -0.16 per km/s at V_c=0, noise ~1.4e-3); crflux_job.py thread cap (shared by all WPs) 1209877f9; usine 0.5.0 (esc. 25). Requests: r6 BIG-Vc0 jacobian+probes (11 runs) and r7 conformance 0.5.0 pilot (2) to parallel approvers"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "42b2396a0",
+   "head": "076afe6f2",
    "report": "$CRFLUX_OUT/f1c/report.md"
   },
   "G2": {
