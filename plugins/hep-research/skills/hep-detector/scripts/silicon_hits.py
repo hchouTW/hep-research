@@ -40,6 +40,9 @@ Subcommands:
   angle (field_on), with the field-off scan as control (spec.tolerance_deg, below half spec.expected_theta_L_deg).
 - pull-check RESIDUALS.json --spec SPEC.json: pull widths per class on subsample A, rescaled there and re-checked
   on the disjoint subsample B (spec.tolerance, spec.min_count, spec.width rms or mad).
+- example [--write-inputs DIR] [--out FILE]: reconstruct a built-in synthetic event (two strip views of plane 1,
+  a pixel sensor on plane 2), status_label synthetic; --write-inputs writes its channels.json and config.json as
+  templates of the input formats.
 - export-acts HITS.json --out FILE --ambiguous keep|drop [--drop-1d]: the 2D hits of a silicon-hits/1 product as a
   T07HITS1 data file (plane 1..8, loc0_mm = u, loc1_mm = v on the 2^-30 mm grid, sorted by plane and position, one
   sigma per coordinate for the whole file). Differing sigmas, a plane outside 1..8, a null position or a 1D hit
@@ -48,7 +51,8 @@ Subcommands:
 Check statuses (closure, lorentz-check, pull-check): passed, failed, inconclusive, rescaled; the worst wins
 (failed, inconclusive, rescaled, passed). The run status and exit code follow core/status.py: passed and rescaled 0,
 failed 1, inconclusive 'incomplete' 3; bad input 'rejected' 2. Every output carries status_label (--status, default
-unvalidated): no qualifying channel-level benchmark exists, so results are unvalidated, or synthetic in tests.
+unvalidated; always synthetic for example): no qualifying channel-level benchmark exists, so results are
+unvalidated, or synthetic in tests.
 Charge from many layers: multisample_pid.py. Run:
   python3 <plugin root>/skills/hep-detector/scripts/silicon_hits.py reconstruct channels.json --config config.json
 Standard library only.
@@ -698,7 +702,9 @@ def reconstruct(doc, cfg, warnings):
                     if own is not None and angles.get("v" if S["view"] == "u" else "u") is None:
                         reasons.append("path length from this view's angle only")
                     eta, _ = eta_of([(k, sig_e[k]) for k in chans])
-                    q_corr = charge_correction(cfg, S["layout"], eta, q_path, ctx, status, reasons)
+                    # the cluster's own view angle, so an angle-binned charge table applies (or is out of range)
+                    q_corr = charge_correction(cfg, S["layout"], eta, q_path, dict(ctx, angle_deg=own), status,
+                                               reasons)
                     cctx = dict(ctx, angle_deg=own, charge_e=q_corr if q_corr is not None else q_path)
                     c = strip_cluster(chans, split, sig_e, raw if cfg["signal_unit"] == "ADC" else sig_e,
                                       noise_e, S, L, cfg, cctx)
@@ -1253,6 +1259,35 @@ def export_acts(doc, out_path, ambiguous, drop_1d):
             "grid_mm": "2^-30", "order": "plane, loc0, loc1"}
 
 
+# ---------------------------------------------------------------------------------------------- built-in example
+
+def example_inputs():
+    """A built-in SYNTHETIC event and its config: two strip views (u, v) of plane 1 and a pixel sensor on plane 2.
+    The numbers are illustrative, not those of any detector; `example --write-inputs DIR` writes them as templates."""
+    strip = {"kind": "strip", "pitch_um": 100.0, "implant_pitch_um": 50.0, "n_channels": 16, "origin_um": 0.0,
+             "thickness_um": 300.0, "noise": 1000.0}
+    pixel = {"kind": "pixel", "pitch_um": [50.0, 100.0], "n_channels": [20, 20], "origin_um": [0.0, 0.0],
+             "thickness_um": 200.0, "noise": 150.0}
+    config = {"status": "synthetic", "signal_unit": "electrons", "noise_unit": "electrons",
+              "thresholds": {"unit": "noise", "seed": 4, "neighbour": 2, "cluster": 5, "split_valley": 3},
+              "estimator": {"wide_width_pitches": 2.0, "wide_size_without_angle": 4, "cog_weighting": "signal"},
+              "layouts": {"S": strip, "P": pixel},
+              "sensors": {"su": {"layout": "S", "plane": 1, "region": "r1", "view": "u"},
+                          "sv": {"layout": "S", "plane": 1, "region": "r1", "view": "v"},
+                          "px": {"layout": "P", "plane": 2, "region": "r2"}},
+              "uncertainty": [{"kind": "strip", "size": [1, 100], "sigma_um": 10.0, "provenance": "synthetic"},
+                              {"kind": "pixel", "size": [1, 100], "sigma_um": 8.0, "provenance": "synthetic"}]}
+    u = [0.0] * 16
+    u[5:8] = [3000.0, 10000.0, 5000.0]
+    v = [0.0] * 16
+    v[9] = 6000.0
+    channels = {"status": "synthetic", "events": [{"sensors": [
+        {"sensor": "su", "signals": u, "angle_deg": {"u": 0.0, "v": 0.0}},
+        {"sensor": "sv", "signals": v, "angle_deg": {"u": 0.0, "v": 0.0}},
+        {"sensor": "px", "pixels": [[5, 5, 10000.0], [6, 5, 6000.0]], "angle_deg": {"u": 10.0, "v": 0.0}}]}]}
+    return channels, config
+
+
 # ------------------------------------------------------------------------------------------------------------- main
 
 def main(argv=None):
@@ -1281,19 +1316,33 @@ def main(argv=None):
     ex.add_argument("--out", required=True)
     ex.add_argument("--ambiguous", required=True, choices=("keep", "drop"))
     ex.add_argument("--drop-1d", action="store_true")
+    eg = sub.add_parser("example", help="reconstruct a built-in synthetic event (status_label synthetic)")
+    eg.add_argument("--write-inputs", metavar="DIR", help="also write its channels.json and config.json to DIR")
+    eg.add_argument("--out", help="also write the silicon-hits/1 product to this file")
     for sp in (rc, bf, cl, lc, pc, ex):
         add_status_argument(sp)
     args = parser.parse_args(argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
-    defaults = ["--status"] if "--status" not in given else []
+    example = args.command == "example"
+    defaults = ["--status"] if "--status" not in given and not example else []
+    label = "synthetic" if example else args.status
     warnings = []
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
-    head = {"status_label": args.status, "label": LABEL, "inputs": inputs, "defaults_used": defaults}
+    head = {"status_label": label, "label": LABEL, "inputs": inputs, "defaults_used": defaults}
     try:
-        if args.command == "reconstruct":
-            doc, _ = load_json(args.channels, "channels")
-            raw, csha = load_json(args.config, "config")
-            cfg = read_config(raw, Path(args.config).resolve().parent)
+        if args.command in ("reconstruct", "example"):
+            if example:
+                doc, raw = example_inputs()
+                csha = hashlib.sha256(json.dumps(raw, sort_keys=True).encode("utf-8")).hexdigest()
+                base = Path(".")
+                if args.write_inputs:
+                    write_json(Path(args.write_inputs) / "channels.json", doc)
+                    write_json(Path(args.write_inputs) / "config.json", raw)
+            else:
+                doc, _ = load_json(args.channels, "channels")
+                raw, csha = load_json(args.config, "config")
+                base = Path(args.config).resolve().parent
+            cfg = read_config(raw, base)
             events, counts = reconstruct(doc, cfg, warnings)
             out = {"format": "silicon-hits/1", "status": "ok", **head, "conventions": CONVENTIONS,
                    "thresholds": cfg["thresholds"], "estimator": cfg["estimator"], "config_sha256": csha,
@@ -1331,7 +1380,7 @@ def main(argv=None):
     try:
         text = json.dumps(out, indent=1, allow_nan=False)
     except ValueError:
-        out = {"status": "rejected", "status_label": args.status, "error": "a result is not finite"}
+        out = {"status": "rejected", "status_label": label, "error": "a result is not finite"}
         text = json.dumps(out, indent=1)
     print(text)
     return exit_code(out["status"])
