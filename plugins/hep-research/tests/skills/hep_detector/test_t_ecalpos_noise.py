@@ -97,7 +97,8 @@ class NoiseCheck(unittest.TestCase):
         rt, ref = sample("rt-1", 101, 2000), sample("ref-1", 202, 2000)
         out = self.check(rt, ref, code=0)
         self.assertEqual(out["check_status"], "passed")
-        self.assertEqual(out["status"], "synthetic")
+        self.assertEqual(out["status"], "passed")
+        self.assertEqual(out["status_label"], "synthetic")
         for region in out["regions"]:
             self.assertEqual(region["rms_check"], "passed")
             idx = [j for j, (r, _) in enumerate(REGIONS) if r == region["region"]]

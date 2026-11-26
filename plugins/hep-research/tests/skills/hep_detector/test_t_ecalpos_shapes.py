@@ -169,7 +169,8 @@ class Positions(Base):
         self.close(b["energy_deposited"], a["energy_deposited"])
         self.assertEqual(b["energy_corrected"], 4.2)
         self.assertEqual(a["sharing_fractions"], [["0-0-0", 0.25], ["0-1-0", 1.0], ["0-0-1", 0.5]])
-        self.assertEqual(out["status"], "synthetic")
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["status_label"], "synthetic")
 
 
 class Moments(Base):
@@ -235,6 +236,29 @@ class Statuses(Base):
         self.assertNotIn("edge", s[0])
         self.assertFalse(out["clusters"][0]["edge_checked"])
 
+    def test_edge_on_a_one_dimensional_grid(self):
+        # a grid without ny (strip layer, 1D scan): only the x border counts; iy = 0 is not a border
+        def strip(cx):
+            return [cell(cx + a, 0, math.exp(-abs(a) / 0.35)) for a in range(-3, 4)]
+        s, out = self.flags([{"id": "middle", "cells": strip(20)}, {"id": "end", "cells": strip(0)}], {"0": {"nx": 40}})
+        self.assertEqual([("edge" in x) for x in s], [False, True])
+        self.assertTrue(out["clusters"][0]["edge_checked"])
+        s, _ = self.flags([{"id": "end-y", "cells": [cell(5, b, math.exp(-abs(b) / 0.35)) for b in range(0, 4)]}],
+                          {"0": {"nx": 1, "ny": 30}})
+        self.assertEqual(["edge" in x for x in s], [True])        # along y the border still counts
+
+    def test_example_document_runs_through_shapes(self):
+        path = Path(self.scratch.name) / "example.json"
+        rc, out, err = run(["example", "--out", str(path)])
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((out["status"], out["status_label"]), ("written", "synthetic"))
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), out["document"])
+        rc, res, err = run(["shapes", "--clusters", str(path), "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"])
+        self.assertEqual(rc, 0, err)
+        cells = [dict(c, fraction=1.0) for c in out["document"]["clusters"][0]["cells"]]
+        self.assertAlmostEqual(res["clusters"][0]["position"]["linear"]["x"], o_linear(cells, "x"), places=9)
+        self.assertEqual(res["clusters"][0]["statuses"], ["ok"])
+
     def test_saturated(self):
         cells = shower(10, 10)
         sat = [dict(c) for c in cells]
@@ -278,7 +302,7 @@ class Refusals(Base):
                            (doc([{"id": 1, "cells": []}]), []), (good, ["--array-size", "4"])):
             with self.subTest(bad=bad.get("format"), extra=extra):
                 out = self.shapes(bad, "--w0", "4", "--log-norm", "cluster", *extra, code=2)
-                self.assertEqual(out["status"], "failed")
+                self.assertEqual(out["status"], "rejected")
                 self.assertEqual(out["error_kind"], "invalid-input")
 
 

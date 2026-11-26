@@ -144,11 +144,12 @@ class Closure(unittest.TestCase):
             evs = [ev for ev in self.b["events"] if ev["energy"] == energy]
             want = o_max_residual(evs, [x for x, ev in zip(lin, self.b["events"]) if ev["energy"] == energy])
             self.assertAlmostEqual(g["max_abs_mean_residual_mm"], want, places=9)
-        self.assertEqual(out["status"], "synthetic")
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(out["status_label"], "synthetic")
 
     def test_log_weights_tuned_on_a_separate_sample_pass(self):
         rc, out = self.closure("b", "--method", "log", "--w0", repr(self.w0), "--w0-sample", "tune-steep", code=0)
-        self.assertEqual(out["check_status"], "passed")
+        self.assertEqual((out["check_status"], out["status"]), ("passed", "passed"))
         self.assertEqual([(g["energy"], g["angle_deg"], g["check_status"]) for g in out["groups"]],
                          [(10.0, 0.0, "passed"), (40.0, 0.0, "passed")])
         self.assertEqual(out["w0_sample"], "tune-steep")
@@ -180,6 +181,7 @@ class Closure(unittest.TestCase):
             with self.subTest(method=extra[1]):
                 rc, out = self.closure("wide", *extra, code=0)
                 self.assertEqual(out["check_status"], "inconclusive")
+                self.assertEqual(out["status"], "ok")                 # run status: inconclusive is never passed
                 self.assertFalse(out["negative_control"]["failed_somewhere"])
                 for g in out["groups"]:
                     self.assertEqual(g["check_status"], "inconclusive")
@@ -192,6 +194,7 @@ class Closure(unittest.TestCase):
     def test_same_sample_is_refused(self):
         rc, out = self.closure("b", "--method", "log", "--w0", repr(self.w0), "--w0-sample", "scan-b", code=2)
         self.assertEqual(out["error_kind"], "invalid-input")
+        self.assertEqual(out["status"], "rejected")
         rc, out = self.closure("a", "--method", "scurve", "--scurve", self.table, code=2)
         self.assertIn("derivation sample", out["error"])
         rc, out = self.closure("b", "--method", "log", "--w0", "4", code=2)          # no tuning sample named
