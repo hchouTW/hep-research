@@ -224,7 +224,7 @@ but no second source was read).
 
 ## Tool hooks
 
-`scripts/split_track_resolution.py` implements these hooks (synthetic toys only). It takes paired estimates of one quantity from two halves (`q/p` in c/GeV or positions in mm),
+`scripts/split_track_resolution.py` implements these hooks (synthetic toys only; the statuses below are its `verdict`, and its run `status` is `ok`, `failed` or `incomplete`). It takes paired estimates of one quantity from two halves (`q/p` in c/GeV or positions in mm),
 their fit errors, shared hits per pair, shared-seed and common-constraint flags, and the hit counts, lever arm, field
 region and material of each half, for data pairs and for simulation pairs with truth; the binning variable; and, fixed
 before the fit, the core-fit range, truncation level, declared fraction and split-width tolerance (relative to the
