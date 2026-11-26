@@ -64,8 +64,10 @@ Input labels (sticky, as contracts/validate.py STICKY_STATUSES): a CSV input may
 is SYNTHETIC (`# SYNTHETIC ...`). A sticky input label (failed, unvalidated, preliminary, synthetic, asimov,
 user-supplied) survives: status_label is synthetic whenever an input (or --example) is synthetic, whatever --status
 says, status_labels lists every label carried, and a --status that would upgrade it (observed, validated-in-scope) is
-rejected (exit 2). An input label observed or validated-in-scope is never adopted. A synthetic label marks a written
-snapshot's description and payload source as SYNTHETIC.
+rejected (exit 2). An input label observed or validated-in-scope is never adopted. A declared value may list several
+labels (`synthetic, unvalidated`, any case); a token that is not a known label is rejected (exit 2). Every written
+file (snapshot description and source_of_facts, payload producer source) carries all of status_labels, and a
+not-observed label (synthetic, asimov) prefixes it with SYNTHETIC, ASIMOV or SYNTHETIC/ASIMOV.
 
 Output: JSON on stdout (and --out): status, status_set, status_detail, status_label (--status, default unvalidated;
 see Input labels), status_labels, constants, class_scale, classes, period, chain_position, iterations,
@@ -103,7 +105,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root,
 from contracts.schema import validate as validate_schema  # noqa: E402
 from core.simulation import conditions  # noqa: E402
 from core.stats._linalg import LinAlgError, jacobi_eigh, solve  # noqa: E402
-from core.status import DEFAULT_LABEL, add_status_argument, exit_code  # noqa: E402
+from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, add_status_argument, exit_code  # noqa: E402
 
 TOOL = "calibration_solver.py"
 PAYLOAD_FORMAT = "timing-payload/1"
@@ -155,23 +157,42 @@ LABEL_KEYS = ("status_label", "status")  # an input's own label: a column, or a 
 STICKY_LABELS = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
 UPGRADING_LABELS = ("observed", "validated-in-scope")  # a --status that would upgrade a sticky input label
 LABEL_PRIORITY = ("synthetic", "asimov", "failed", "preliminary", "user-supplied", "unvalidated")  # status_label
+NOT_OBSERVED_LABELS = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES: marked in every written file
 
 
-def input_labels(comments: list, rows: list) -> set:
+def label_tokens(value: str, what: str) -> set:
+    """A declared label value split into tokens (comma or space separated, any case). Every token must be a known
+    label (core.status ARTIFACT_LABELS); an unknown token is a rejection, never dropped (finding D6/2)."""
+    tokens = {t for t in value.replace(",", " ").replace(";", " ").lower().split() if t}
+    unknown = sorted(tokens - set(ARTIFACT_LABELS))
+    if unknown:
+        raise InputError(f"{what}: declared label {value.strip()!r} has unknown token(s) {unknown}; known labels "
+                         f"{list(ARTIFACT_LABELS)}")
+    return tokens
+
+
+def not_observed_marker(labels) -> str:
+    """'SYNTHETIC', 'ASIMOV' or 'SYNTHETIC/ASIMOV' when the labels hold a not-observed label, else ''."""
+    return "/".join(x.upper() for x in NOT_OBSERVED_LABELS if x in labels)
+
+
+def input_labels(comments: list, rows: list, what: str = "input") -> set:
     """Labels an input declares: a `status_label`/`status` column, a comment `# status_label: X`, or a comment
-    header whose first word is SYNTHETIC (`# SYNTHETIC ...`, `# synthetic: ...`, as the hep-detector example CSVs)."""
+    header whose first word is SYNTHETIC (`# SYNTHETIC ...`, `# synthetic: ...`, as the hep-detector example CSVs).
+    A declared value may list several labels (`synthetic, unvalidated`); each token must be a known label."""
     labels = set()
     for line in comments:
         text = line.strip().lstrip("#").strip()
         key, sep, value = text.partition(":")
         if sep and key.strip().lower() in LABEL_KEYS:
-            labels.add(value.strip().lower())
+            labels |= label_tokens(value, f"{what} comment '{line.strip()}'")
         elif text.split(None, 1)[:1] and text.split(None, 1)[0].rstrip(":,;.").lower() == "synthetic":
             labels.add("synthetic")
     for key in LABEL_KEYS:
         if rows and key in rows[0]:
-            labels.update((r.get(key) or "").strip().lower() for r in rows)
-    return labels - {""}
+            for i, r in enumerate(rows, start=2):
+                labels |= label_tokens(r.get(key) or "", f"{what} row {i} column {key}")
+    return labels
 
 
 def read_csv(path: str, required: tuple, what: str, res=None) -> list:
@@ -190,7 +211,7 @@ def read_csv(path: str, required: tuple, what: str, res=None) -> list:
     if missing:
         raise InputError(f"{what}: {path} lacks column(s) {missing}; required {list(required)}")
     if res is not None:
-        res.input_label(what, input_labels([x for x in raw if x.lstrip().startswith("#")], rows))
+        res.input_label(what, input_labels([x for x in raw if x.lstrip().startswith("#")], rows, what))
     return rows
 
 
@@ -335,8 +356,8 @@ class Result:
         sticky = {x for x in labels if x in STICKY_LABELS}
         ignored = sorted(labels - sticky)
         if ignored:
-            self.doc["warnings"].append(f"{what}: input label(s) {ignored} not adopted (an input never upgrades the "
-                                        "output label)")
+            self.doc["warnings"].append(f"{what}: input label(s) {ignored} not adopted (only the sticky labels "
+                                        f"{list(STICKY_LABELS)} carry over from an input)")
         if not sticky:
             return
         added_labels = sorted(sticky - self.args.carried)
@@ -800,8 +821,10 @@ def write_payloads(args, res: Result) -> None:
         res.doc["refusals"].append(f"--write-payloads: timing-payload/1 needs positive walk and speed; walk <= 0 for "
                                    f"channels {bad}, speed <= 0 for channels {bad_v}")
         return
-    source = ("SYNTHETIC input, not a detector measurement; " if "synthetic" in args.status_labels else "") + \
-        f"{args.source}; {TOOL} reference {args.reference}, period {args.period}, label {args.status}"
+    marker = not_observed_marker(args.status_labels)
+    source = (f"{marker} input, not observed, not a detector measurement; " if marker else "") + \
+        f"{args.source}; {TOOL} reference {args.reference}, period {args.period}, " \
+        f"labels {', '.join(args.status_labels)}"
     out = Path(args.write_payloads)
     out.mkdir(parents=True, exist_ok=True)
     against = []
@@ -832,10 +855,12 @@ def write_snapshot(args, res: Result) -> None:
         scale = res.doc["class_scale"].get(e["class"])
         total = e["c"] * (scale["value"] if scale else 1.0)
         rows.append({"cell": dict(fixed, **{args.cell_field: e["channel"]}), "gain_factor": 1.0 / total})
-    kind = "SYNTHETIC test constants (not a detector measurement)" if "synthetic" in args.status_labels else \
+    marker = not_observed_marker(args.status_labels)
+    kind = f"{marker} test constants (not observed, not a detector measurement)" if marker else \
         "detector gain constants"
     snapshot = {"schema": conditions.SCHEMA, "readout": args.readout, "version": args.snapshot_version,
-                "description": f"{kind} from {TOOL} ({res.doc['mode']}), period {args.period}",
+                "description": f"{kind} from {TOOL} ({res.doc['mode']}), period {args.period}, "
+                               f"labels {', '.join(args.status_labels)}",
                 "source_of_facts": {"producer": TOOL, "status_label": args.status,
                     "status_labels": list(args.status_labels), "period": args.period,
                                     "reference": args.reference, "chain_position": args.chain_position,
