@@ -672,28 +672,133 @@ class InputLabels(unittest.TestCase):
             self.assertFalse(refused.exists())
 
 
-class PeaksStopping(unittest.TestCase):
-    def test_round_off_fails_the_stopping_check(self):
-        """Finding D5/2 (M11): peaks mode is one closed-form step of relation 2, so its stopping check fails only
-        when the remaining offset (floating-point round-off) exceeds the threshold in units of peak_err: peak_err far
-        below double precision of the peak gives not-converged, exit 1, nothing written. Mutant: peak_err 0.3."""
-        peaks = (133.1, 136.4, 134.8, 135.9, 139.2)
-        base = ["--reference", "absolute", "--reference-value", "135", "--chain-position", "x", "--period", "P",
-                "--min-entries", "1", "--tolerance", "0.01", "--offset-threshold", "0.1", "--target-precision", "0.01",
-                "--floor", "0.001"]
-        header = ["channel", "class", "peak", "peak_err", "entries"]
+class LabelsInWrittenFiles(unittest.TestCase):
+    """Findings D6/1 to D6/3: every written file carries all of status_labels; declared label values are tokens of
+    known labels; asimov is marked as not observed like synthetic."""
+
+    SNAP = ["--readout", "ecal", "--cell-field", "channel", "--iov", "0", "1000"]
+
+    def peaks_with(self, d, name, header_line):
+        plain = write_csv(Path(d) / "plain.csv", ["channel", "class", "peak", "peak_err", "entries"],
+                          InputLabels.rows(None))
+        path = Path(d) / name
+        path.write_text(header_line + plain.read_text(encoding="utf-8"), encoding="utf-8")
+        return path
+
+    def hits_with(self, d, header_lines):
+        rng = random.Random(37)
+        path = write_csv(Path(d) / "hits.csv", SINGLE_HEADER, single_hits(rng, single_truth(rng, counters=2), 200,
+                                                                           0.05))
+        labelled = Path(d) / "labelled.csv"
+        labelled.write_text(header_lines + path.read_text(encoding="utf-8"), encoding="utf-8")
+        return labelled
+
+    def timing_base(self, hits):
+        timing = [a for a in Timing.TIMING if a not in ("--status", "synthetic")]
+        return ["timing", "--hits", hits, "--ends", "1", "--reference", "absolute", "--source", "test", *timing]
+
+    def payload_sources(self, out):
+        self.assertEqual(sorted(e["step"] for e in out["written"]), ["offset", "propagation", "walk"], out)
+        return [json.loads(Path(e["path"]).read_text(encoding="utf-8"))["producer"]["source"] for e in out["written"]]
+
+    def test_two_labels_reach_every_payload(self):
+        """D6/1: hits marked failed and SYNTHETIC; hits unvalidated with --status preliminary."""
         with tmpdir() as d:
-            tiny = write_csv(Path(d) / "tiny.csv", header, [[k, "A", p, 1e-13, 500] for k, p in enumerate(peaks)])
+            hits = self.hits_with(d, "# status_label: failed\n# SYNTHETIC test hits\n")
+            code, out = run(self.timing_base(hits) + ["--write-payloads", Path(d) / "p1"])
+            self.assertEqual((code, out["status_labels"]), (0, ["synthetic", "failed"]), out)
+            for source in self.payload_sources(out):
+                self.assertTrue(source.startswith("SYNTHETIC"), source)
+                self.assertIn("labels synthetic, failed", source)
+            hits = self.hits_with(d, "# status_label: unvalidated\n")
+            code, out = run(self.timing_base(hits) + ["--write-payloads", Path(d) / "p2", "--status", "preliminary"])
+            self.assertEqual((code, out["status_labels"]), (0, ["preliminary", "unvalidated"]), out)
+            for source in self.payload_sources(out):
+                self.assertIn("labels preliminary, unvalidated", source)
+                self.assertFalse(source.startswith("SYNTHETIC"), source)  # negative control: observed-type input
+
+    def test_two_labels_reach_the_snapshot(self):
+        with tmpdir() as d:
+            path = self.peaks_with(d, "two.csv", "# status_label: failed\n# SYNTHETIC test peaks\n")
             snap = Path(d) / "snap.json"
-            code, out = run(["scale", "--peaks", tiny, *base, "--write-snapshot", snap, "--readout", "ecal",
-                             "--cell-field", "channel", "--iov", "0", "10"])
-            self.assertEqual((code, out["status"]), (1, "not-converged"), out)
-            self.assertFalse(out["stopping_check"]["passed"])
-            self.assertFalse(snap.exists())
-            self.assertEqual(out["written"], [])
-            usual = write_csv(Path(d) / "usual.csv", header, [[k, "A", p, 0.3, 500] for k, p in enumerate(peaks)])
-            code, out = run(["scale", "--peaks", usual, *base])
-            self.assertEqual((code, out["status"]), (0, "converged"), out)
+            code, out = run(["scale", "--peaks", path, *InputLabels.BASE, "--write-snapshot", snap, *self.SNAP])
+            self.assertEqual((code, out["status_labels"]), (0, ["synthetic", "failed"]), out)
+            doc = json.loads(snap.read_text(encoding="utf-8"))
+            self.assertTrue(doc["description"].startswith("SYNTHETIC"), doc["description"])
+            self.assertIn("labels synthetic, failed", doc["description"])
+            self.assertEqual(doc["source_of_facts"]["status_labels"], ["synthetic", "failed"])
+
+    def test_declared_label_forms(self):
+        """D6/2: a list, capitals and several labels are tokens; an unknown token is a rejection, nothing written."""
+        with tmpdir() as d:
+            for name, line, want in (("list.csv", "# status_label: synthetic, unvalidated\n",
+                                      ["synthetic", "unvalidated"]),
+                                     ("caps.csv", "# status_label: Synthetic\n", ["synthetic"]),
+                                     ("spaced.csv", "# status_label: SYNTHETIC preliminary\n",
+                                      ["synthetic", "preliminary"])):
+                path = self.peaks_with(d, name, line)
+                snap = Path(d) / f"{name}.json"
+                code, out = run(["scale", "--peaks", path, *InputLabels.BASE, "--write-snapshot", snap, *self.SNAP])
+                self.assertEqual((code, out["status_labels"]), (0, want), name)
+                doc = json.loads(snap.read_text(encoding="utf-8"))
+                self.assertTrue(doc["description"].startswith("SYNTHETIC"), doc["description"])
+                self.assertFalse(any("not adopted" in w for w in out["warnings"]), out["warnings"])
+            header = ["channel", "class", "peak", "peak_err", "entries", "status_label"]
+            column = write_csv(Path(d) / "column.csv", header, [r + ["synthetic, unvalidated"]
+                                                                for r in InputLabels.rows(None)])
+            code, out = run(["scale", "--peaks", column, *InputLabels.BASE])
+            self.assertEqual((code, out["status_labels"]), (0, ["synthetic", "unvalidated"]), out)
+            # negative controls: an unknown token, in a comment or a column, is a rejection and writes nothing
+            unknown_comment = self.peaks_with(d, "toy.csv", "# status_label: Synthetic toy\n")
+            unknown_column = write_csv(Path(d) / "toycol.csv", header, [r + ["synthetic toy"]
+                                                                        for r in InputLabels.rows(None)])
+            for path in (unknown_comment, unknown_column):
+                snap = Path(d) / f"{path.name}.json"
+                code, out = run(["scale", "--peaks", path, *InputLabels.BASE, "--write-snapshot", snap, *self.SNAP])
+                self.assertEqual((code, out["status"]), (2, "rejected"), path.name)
+                self.assertIn("unknown token(s) ['toy']", out["error"])
+                self.assertFalse(snap.exists(), path.name)
+            hits = self.hits_with(d, "# status_label: synthetic-ish\n")
+            folder = Path(d) / "never"
+            code, out = run(self.timing_base(hits) + ["--write-payloads", folder])
+            self.assertEqual((code, out["status"]), (2, "rejected"), out)
+            self.assertFalse(folder.exists())
+
+    def test_asimov_is_marked_not_observed(self):
+        """D6/3: asimov, like synthetic, marks the snapshot description and the payload source."""
+        with tmpdir() as d:
+            path = self.peaks_with(d, "asimov.csv", "# status_label: asimov\n")
+            snap = Path(d) / "snap.json"
+            code, out = run(["scale", "--peaks", path, *InputLabels.BASE, "--write-snapshot", snap, *self.SNAP])
+            self.assertEqual((code, out["status_label"]), (0, "asimov"), out)
+            doc = json.loads(snap.read_text(encoding="utf-8"))
+            self.assertTrue(doc["description"].startswith("ASIMOV test constants (not observed"), doc["description"])
+            both = self.peaks_with(d, "both.csv", "# status_label: asimov, synthetic\n")
+            snap = Path(d) / "both.json"
+            code, out = run(["scale", "--peaks", both, *InputLabels.BASE, "--write-snapshot", snap, *self.SNAP])
+            self.assertEqual(code, 0, out)
+            self.assertTrue(json.loads(snap.read_text(encoding="utf-8"))["description"].startswith("SYNTHETIC/ASIMOV"))
+            hits = self.hits_with(d, "# status_label: asimov\n")
+            code, out = run(self.timing_base(hits) + ["--write-payloads", Path(d) / "p"])
+            self.assertEqual((code, out["status_label"]), (0, "asimov"), out)
+            for source in self.payload_sources(out):
+                self.assertTrue(source.startswith("ASIMOV input, not observed"), source)
+            code, out = run(self.timing_base(hits) + ["--write-payloads", Path(d) / "q", "--status", "observed"])
+            self.assertEqual((code, out["status"]), (2, "rejected"), out)
+            self.assertFalse((Path(d) / "q").exists())
+            # negative control: an unlabelled input carries no not-observed marker
+            plain = Path(d) / "plain.csv"
+            snap = Path(d) / "plain.json"
+            code, out = run(["scale", "--peaks", plain, *InputLabels.BASE, "--write-snapshot", snap, *self.SNAP])
+            self.assertEqual(code, 0, out)
+            self.assertTrue(json.loads(snap.read_text(encoding="utf-8"))["description"].startswith(
+                "detector gain constants"))
+
+
+# Finding D6/4: the session-5 PeaksStopping.test_round_off_fails_the_stopping_check was dropped. Peaks mode is one
+# closed-form step of relation 2, so its remaining offset is floating-point round-off only; whether that round-off is
+# nonzero is not a property a test may rely on. A deterministic stopping-check failure with nothing written is
+# ScaleEntries.test_eop_converges_and_one_iteration_is_not_converged (--max-iterations 1).
 
 
 if __name__ == "__main__":
