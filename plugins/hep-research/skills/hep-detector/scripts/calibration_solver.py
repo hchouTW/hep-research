@@ -18,6 +18,8 @@ Subcommands
   seed channels of both photons, and relation 2 acts on the mass, which scales as the square root of each seed
   constant, so the step is damped and does not oscillate). Energies of the other channels of a cluster and the other
   photon couple the channels: this is what the iteration resolves.
+  --example (instead of --peaks): a built-in SYNTHETIC peaks table (two classes of four channels, peaks near 135,
+  peak_err 0.3, 500 entries; invented numbers, no detector) solved as --peaks; status_label is forced to synthetic.
 - timing: per channel, by weighted linear least squares (time_chain convention of adapters/timing-pid:
   t1 = t_raw - o_c, t2 = t1 - a_c / sqrt(A), then propagation):
   single-ended (--ends 1; hits: counter, class, time_ns, t_ref_ns, amplitude, position_cm from the read-out end):
@@ -98,6 +100,10 @@ TOOL = "calibration_solver.py"
 PAYLOAD_FORMAT = "timing-payload/1"
 CHANNEL_MAP_FORMAT = "timing-channel-map/1"
 PAYLOAD_UNITS = {"offset": "ns", "walk": "ns", "propagation": "cm/ns"}
+# --example: SYNTHETIC peaks (channel, class, peak, peak_err, entries); invented numbers, not a detector's
+EXAMPLE_PEAKS = tuple({"channel": str(ch), "class": cls, "peak": str(peak), "peak_err": "0.3", "entries": "500"}
+                      for ch, cls, peak in ((0, "A", 133.1), (1, "A", 136.4), (2, "A", 134.8), (3, "A", 135.9),
+                                            (4, "B", 139.2), (5, "B", 141.0), (6, "B", 138.5), (7, "B", 140.3)))
 NULL_MODE_RATIO = 1e-10  # smallest over largest eigenvalue of a unit-diagonal normal matrix: a null mode below it
 
 
@@ -344,7 +350,11 @@ def insufficient(res: Result, counts: dict, classes: dict) -> set:
 
 
 def scale_peaks(args, res: Result) -> bool:
-    rows = read_csv(args.peaks, ("channel", "class", "peak", "peak_err", "entries"), "--peaks")
+    if getattr(args, "example", False):
+        rows = [dict(r) for r in EXAMPLE_PEAKS]
+        res.doc["warnings"].append("--example: built-in synthetic peaks, not a measurement")
+    else:
+        rows = read_csv(args.peaks, ("channel", "class", "peak", "peak_err", "entries"), "--peaks")
     classes, fitted, counts = {}, {}, {}
     for i, row in enumerate(rows, start=2):
         ch = _int(row["channel"], f"--peaks row {i} channel")
@@ -802,6 +812,7 @@ def build_parser() -> argparse.ArgumentParser:
     src = s.add_mutually_exclusive_group(required=True)
     src.add_argument("--peaks", help="CSV channel,class,peak,peak_err,entries")
     src.add_argument("--entries", help="CSV candidate,cluster,channel,class,energy,ref")
+    src.add_argument("--example", action="store_true", help="built-in synthetic peaks table (label synthetic)")
     s.add_argument("--reference", choices=("absolute", "relative"), required=True)
     s.add_argument("--reference-value", type=float, help="x_ref (absolute): expected peak, E/p or resonance mass")
     s.add_argument("--reference-value-err", type=float, default=0.0, help="uncertainty of x_ref")
@@ -845,7 +856,7 @@ def validate_args(args) -> None:
             raise InputError("--reference relative takes no --reference-value (the class mean is the reference)")
         if not (math.isfinite(args.reference_value_err) and args.reference_value_err >= 0):
             raise InputError("--reference-value-err must be non-negative")
-        if args.peaks and (args.max_iterations is not None or args.window is not None or args.observable):
+        if not args.entries and (args.max_iterations is not None or args.window is not None or args.observable):
             raise InputError("--max-iterations, --window and --observable are for --entries (peaks: one closed step)")
         if args.max_iterations is not None and args.max_iterations < 1:
             raise InputError("--max-iterations must be at least 1")
@@ -870,6 +881,8 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     mode = {"scale": "scale-entries" if getattr(args, "entries", None) else "scale-peaks",
             "timing": "timing-single-ended" if getattr(args, "ends", 1) == 1 else "timing-two-ended"}[args.command]
+    if getattr(args, "example", False):
+        args.status = "synthetic"  # invented input: never unvalidated or any stronger label
     try:
         validate_args(args)
         res = Result(args, mode)
