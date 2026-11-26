@@ -57,15 +57,19 @@ a correction beyond linear_range, or no information), with the flag "unconstrain
 is free: "converged" alone is never reported while a mode is free. "rejected": unusable input (exit 2).
 Exit codes: 0 converged (or written), 1 not-converged, 2 rejected, 3 numpy missing (status missing-dependency);
 every report with a non-zero exit code also carries "error" (for not-converged: its reasons).
-Outputs carry status_label: --status when given; otherwise synthetic when the input's own status_label is synthetic
-(its "description" is echoed as input_description), else unvalidated; inject --noise-seed is synthetic. No output
-of this tool has been compared with a qualifying alignment dataset. A momentum-scale or curvature-offset residual
-goes to propagate_scale_distortion.py; generic Fisher-matrix degeneracy screens of model parameters are in
-hep-statistics.
+Labels (contracts/validate.py STICKY_STATUSES): a sticky label the input carries in its "status" or "status_label"
+(failed, unvalidated, preliminary, synthetic, asimov, user-supplied; inject --noise-seed adds synthetic) survives
+into the report and --out; --status adds a label and never removes one, and an upgrading --status (observed,
+validated-in-scope) on such an input is rejected (exit 2, nothing written); an input's observed or
+validated-in-scope label is never adopted. "status_labels" lists every carried label; "status_label" is the first of
+failed, synthetic, asimov, user-supplied, preliminary, unvalidated among them (else --status; else unvalidated).
+The input's "description" is echoed as input_description. No output of this tool has been compared with a
+qualifying alignment dataset. A momentum-scale or curvature-offset residual goes to propagate_scale_distortion.py;
+generic Fisher-matrix degeneracy screens of model parameters are in hep-statistics.
 
-Run: python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py solve --input align.json --status synthetic
+Run: python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py solve --input align.json --status unvalidated
      python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py inject --input align.json --mode twist \\
-         --amplitude 5 --noise-seed 1 --status synthetic
+         --amplitude 5 --noise-seed 1
      python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py example --out align.json
 Requires numpy.
 """
@@ -532,13 +536,34 @@ def example_input(seed):
                               if k not in (0, len(EXAMPLE_PLANES_MM) - 1)}}
 
 
-def input_label(given, doc):
-    """--status when given; else synthetic if the input labels itself synthetic, else the default (unvalidated)."""
-    if given is not None:
-        return given
-    if isinstance(doc, dict) and doc.get("status_label") == "synthetic":
-        return "synthetic"
-    return DEFAULT_LABEL
+# The sticky labels of contracts/validate.py STICKY_STATUSES, in the order that picks the reported status_label: a
+# label the input carries survives into the report and every file the run writes; --status adds to it, never removes.
+STICKY_LABELS = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")
+UPGRADING_LABELS = ("observed", "validated-in-scope")
+
+
+def carried_labels(doc):
+    """The sticky labels an input carries in its own "status" or "status_label" (a string or a list of strings).
+    A non-sticky label (observed, validated-in-scope) is never adopted."""
+    found = set()
+    if isinstance(doc, dict):
+        for key in ("status", "status_label"):
+            v = doc.get(key)
+            for x in [v] if isinstance(v, str) else v if isinstance(v, list) else []:
+                if x in STICKY_LABELS:
+                    found.add(x)
+    return [x for x in STICKY_LABELS if x in found]
+
+
+def resolve_labels(given, carried):
+    """(status_label, status_labels): the carried sticky labels plus --status; unvalidated when neither is given.
+    An upgrading --status on an input that carries a sticky label is an InputError (rejected, exit 2)."""
+    if given in UPGRADING_LABELS and carried:
+        raise InputError(f"--status {given} would remove the input's sticky label(s) {', '.join(carried)}; a run "
+                         "never upgrades an input's label")
+    labels = list(carried) + ([given] if given is not None and given not in carried else [])
+    labels = labels or [DEFAULT_LABEL]
+    return next((x for x in STICKY_LABELS if x in labels), labels[0]), labels
 
 
 def np_errors():
@@ -560,8 +585,8 @@ def main(argv=None):
         sp.add_argument("--out", help="write the JSON report here as well as to stdout")
         sp.add_argument("--covariance", action="store_true",
                         help="include the covariance of the free parameters (projected, param units)")
-        add_status_argument(sp, default=None, help_text="status label of the inputs, echoed as status_label "
-                            "(default: synthetic if the input's status_label is synthetic, else unvalidated)")
+        add_status_argument(sp, default=None, help_text="status label of the inputs, added to the sticky labels the "
+                            "input carries (never replacing them; an upgrading label on such an input is rejected)")
         if name == "inject":
             sp.add_argument("--mode", required=True, help="name of the declared mode to inject")
             sp.add_argument("--amplitude", type=float, required=True, help="multiples of the declared vector")
@@ -585,11 +610,14 @@ def main(argv=None):
     if not args.cmd:
         ap.print_help()
         return EXIT_BAD_INPUT
-    report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd,
-              "status_label": input_label(args.status, None)}
+    seeded = ["synthetic"] if args.cmd == "inject" and args.noise_seed is not None else []  # noise is synthetic
+    report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd}
+    report["status_label"], report["status_labels"] = resolve_labels(None if seeded else args.status, seeded)
     try:
         doc = load(args.input)
-        report["status_label"] = input_label(args.status, doc)
+        carried = [x for x in STICKY_LABELS if x in carried_labels(doc) + seeded]
+        report["status_label"], report["status_labels"] = resolve_labels(None, carried)  # kept if --status upgrades
+        report["status_label"], report["status_labels"] = resolve_labels(args.status, carried)
         if isinstance(doc, dict) and isinstance(doc.get("description"), str):
             report["input_description"] = doc["description"]
         try:
@@ -607,8 +635,6 @@ def main(argv=None):
                 raise InputError("--amplitude must be finite")
             out, rec = inject(np, doc, args.mode, args.amplitude, args.noise_seed)
             out["injection"] = rec
-            if args.noise_seed is not None and args.status is None:
-                report["status_label"] = "synthetic"
     except (InputError, ArithmeticError, ValueError, np_errors()) as e:
         msg = str(e) if isinstance(e, InputError) else f"numerical range: {type(e).__name__}: {e}"
         report.update({"status": "rejected", "reasons": [msg], "error": msg})
@@ -626,7 +652,8 @@ def main(argv=None):
     except ValueError:
         msg = "numerical range: a result is not finite; the inputs are outside the representable range"
         report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd,
-                  "status_label": report["status_label"], "status": "rejected", "reasons": [msg], "error": msg}
+                  "status_label": report["status_label"], "status_labels": report["status_labels"],
+                  "status": "rejected", "reasons": [msg], "error": msg}
         print(json.dumps(report, indent=1))
         return EXIT_BAD_INPUT
     if args.out:
@@ -634,7 +661,8 @@ def main(argv=None):
             Path(args.out).write_text(text + "\n", encoding="utf-8")
         except OSError as e:
             report = {"tool": "alignment_solver", "status": "rejected", "reasons": [f"cannot write --out: {e}"],
-                      "error": f"cannot write --out: {e}", "status_label": report["status_label"]}
+                      "error": f"cannot write --out: {e}", "status_label": report["status_label"],
+                      "status_labels": report["status_labels"]}
             print(json.dumps(report, indent=1))
             return EXIT_BAD_INPUT
     print(text)

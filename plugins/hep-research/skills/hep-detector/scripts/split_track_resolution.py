@@ -47,12 +47,16 @@ Exit codes: 0 ok or ok-corrected (every bin), 1 any other verdict, 2 rejected in
 --example-out FILE writes a seeded synthetic input instead (equal halves with simulation pairs and the full
 track the mean of its halves, so its verdict is ok-corrected: the factor is 1/sqrt(2)),
 status "written", exit 0.
-Outputs carry status_label: --status when given; otherwise synthetic when the input's own status_label is synthetic
-(its "description" is echoed as input_description), else unvalidated. This tool's outputs have not been compared
-with a qualifying dataset. An agreement test between two split measurements (chi2 of the difference) is
-hep-statistics split_consistency.py.
+Labels (contracts/validate.py STICKY_STATUSES): a sticky label the input carries in its "status" or "status_label"
+(failed, unvalidated, preliminary, synthetic, asimov, user-supplied) survives into the report and --out; --status
+adds a label and never removes one, and an upgrading --status (observed, validated-in-scope) on such an input is
+rejected (exit 2, nothing written); an input's observed or validated-in-scope label is never adopted.
+"status_labels" lists every carried label; "status_label" is the first of failed, synthetic, asimov, user-supplied,
+preliminary, unvalidated among them (else --status; else unvalidated). The input's "description" is echoed as
+input_description. This tool's outputs have not been compared with a qualifying dataset. An agreement test between
+two split measurements (chi2 of the difference) is hep-statistics split_consistency.py.
 
-Run: python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --input split.json --status synthetic
+Run: python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --input split.json --status unvalidated
      python3 <plugin root>/skills/hep-detector/scripts/split_track_resolution.py --example-out split.json
 Standard library only.
 """
@@ -370,13 +374,34 @@ def example_input(seed, n=1000, sigma=0.01):
             "config": EXAMPLE_CONFIG, "bins": [{"label": "example", "data": smp(False), "sim": smp(True)}]}
 
 
-def input_label(given, doc):
-    """--status when given; else synthetic if the input labels itself synthetic, else the default (unvalidated)."""
-    if given is not None:
-        return given
-    if isinstance(doc, dict) and doc.get("status_label") == "synthetic":
-        return "synthetic"
-    return DEFAULT_LABEL
+# The sticky labels of contracts/validate.py STICKY_STATUSES, in the order that picks the reported status_label: a
+# label the input carries survives into the report and every file the run writes; --status adds to it, never removes.
+STICKY_LABELS = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")
+UPGRADING_LABELS = ("observed", "validated-in-scope")
+
+
+def carried_labels(doc):
+    """The sticky labels an input carries in its own "status" or "status_label" (a string or a list of strings).
+    A non-sticky label (observed, validated-in-scope) is never adopted."""
+    found = set()
+    if isinstance(doc, dict):
+        for key in ("status", "status_label"):
+            v = doc.get(key)
+            for x in [v] if isinstance(v, str) else v if isinstance(v, list) else []:
+                if x in STICKY_LABELS:
+                    found.add(x)
+    return [x for x in STICKY_LABELS if x in found]
+
+
+def resolve_labels(given, carried):
+    """(status_label, status_labels): the carried sticky labels plus --status; unvalidated when neither is given.
+    An upgrading --status on an input that carries a sticky label is an InputError (rejected, exit 2)."""
+    if given in UPGRADING_LABELS and carried:
+        raise InputError(f"--status {given} would remove the input's sticky label(s) {', '.join(carried)}; a run "
+                         "never upgrades an input's label")
+    labels = list(carried) + ([given] if given is not None and given not in carried else [])
+    labels = labels or [DEFAULT_LABEL]
+    return next((x for x in STICKY_LABELS if x in labels), labels[0]), labels
 
 
 def run_status(verdict):
@@ -393,8 +418,8 @@ def main(argv=None):
     src.add_argument("--example-out", help="write a seeded synthetic example input here and stop")
     ap.add_argument("--seed", type=int, default=1, help="random seed of --example-out (default 1)")
     ap.add_argument("--out", help="write the JSON report here as well as to stdout")
-    add_status_argument(ap, default=None, help_text="status label of the inputs, echoed as status_label "
-                        "(default: synthetic if the input's status_label is synthetic, else unvalidated)")
+    add_status_argument(ap, default=None, help_text="status label of the inputs, added to the sticky labels the "
+                        "input carries (never replacing them; an upgrading label on such an input is rejected)")
     args = ap.parse_args(argv)
     if args.example_out:
         report = {"tool": "split_track_resolution", "label": LABEL, "status_label": "synthetic"}
@@ -408,7 +433,8 @@ def main(argv=None):
                        "next": f"split_track_resolution.py --input {args.example_out}"})
         print(json.dumps(report, indent=1))
         return EXIT_OK
-    report = {"tool": "split_track_resolution", "label": LABEL, "status_label": input_label(args.status, None)}
+    report = {"tool": "split_track_resolution", "label": LABEL}
+    report["status_label"], report["status_labels"] = resolve_labels(args.status, [])
     try:
         p = Path(args.input)
         if not p.is_file():
@@ -419,7 +445,9 @@ def main(argv=None):
             raise InputError(f"cannot read {args.input}: {e}")
         if not isinstance(doc, dict):
             raise InputError("input must be a JSON object")
-        report["status_label"] = input_label(args.status, doc)
+        carried = carried_labels(doc)
+        report["status_label"], report["status_labels"] = resolve_labels(None, carried)  # kept if --status upgrades
+        report["status_label"], report["status_labels"] = resolve_labels(args.status, carried)
         if isinstance(doc.get("description"), str):
             report["input_description"] = doc["description"]
         cfg = parse_config(doc.get("config"))
@@ -447,7 +475,8 @@ def main(argv=None):
     except ValueError:
         msg = "numerical range: a result is not finite; the inputs are outside the representable range"
         print(json.dumps({"tool": "split_track_resolution", "label": LABEL, "status_label": report["status_label"],
-                          "status": "rejected", "reasons": [msg], "error": msg}, indent=1))
+                          "status_labels": report["status_labels"], "status": "rejected", "reasons": [msg],
+                          "error": msg}, indent=1))
         return EXIT_BAD_INPUT
     if args.out:
         try:
@@ -455,7 +484,8 @@ def main(argv=None):
         except OSError as e:
             print(json.dumps({"tool": "split_track_resolution", "status": "rejected",
                               "reasons": [f"cannot write --out: {e}"], "error": f"cannot write --out: {e}",
-                              "status_label": report["status_label"]}, indent=1))
+                              "status_label": report["status_label"],
+                              "status_labels": report["status_labels"]}, indent=1))
             return EXIT_BAD_INPUT
     print(text)
     if overall in DELIVERS:
