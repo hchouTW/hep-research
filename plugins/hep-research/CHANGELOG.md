@@ -8,6 +8,23 @@ Software checks establish contract consistency only, not physical validity.
 - crflux orchestrator (escalation 26, maintainer decision 2026-11-26): `docs/dev/**` is `export-ignore` in `.gitattributes`, except the
   five developer pages that shipped skill references and the README link to, so the upload zip drops from 4,991 to about 4,418 entries
   (limit 5,000) and later work packages can add files; the README's size statement is updated (about 3,700 files, 88.3 MB).
+- crflux g1: fit-side isotopic modulation in `propagation_fit.py` (cr-flux-fits plan r15 §G1, P17). A dataset with
+  a period can now be modulated by the fit: the provider is asked for its unmodulated isotopic LIS (`want: ["lis",
+  "isotopic-lis"]`, no `phi_<period>_gv` in any request), each isotope is modulated with its own Z and A through the
+  force-field tool contract (`solar_modulation_force_field.py`, its command line as a subprocess, `--lis-table`),
+  integrated over the bins (on rigidity over the bin's E_k/n interval for that isotope), summed per numerator and
+  denominator, and only then divided; a ratio is never modulated. New config block `modulation` (`by`: `fit` or
+  `provider`; `bounds` for a fit-side phi the provider declares no range for). Default path unchanged: provider-side
+  when the provider's declared modulation covers every period, else fit-side when it serves `isotopic-lis`, else
+  `modulation-needs-isotopic-lis`. Fit-side refusals: any top-of-atmosphere prediction (`double-modulation`), a result
+  without `isotopic_lis` (`modulation-needs-isotopic-lis`, never a fall-back to provider-side), isotopic tables whose
+  unmodulated sums differ from the provider's own values beyond its `numerical_tolerance`
+  (`isotopic-lis-inconsistent`), a bin needing LIS values beyond the table (`isotopic-lis-range`), the axis `energy`
+  (`fit-side-axis`), multipliers (`not-decomposable`), a failed tool call (`modulation-tool-failed`). The result's
+  `modulation` records the path, the bounds, the tool calls and the unmodulated check. Tests in
+  `tests/skills/hep_statistics/test_propagation_fit_g1.py` (SYNTHETIC isotopic toy provider in
+  `tests/adapters/fixtures/cr_propagation/g1/`, and USINE replayed offline); the live USINE comparison (G1-1) is
+  `tests/skills/hep_statistics/g1_fit_side_consistency.py`; VALIDATION CRFLUX-G1.
 - crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts `CV-G3` (unreleased, planned 3.29.0; `CONTRACTS_VERSION` stays 3.28.0 until CP1), `CORE_VERSION` 1.17.0, provider
   `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
   flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
