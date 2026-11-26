@@ -39,7 +39,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROFILE = HERE.parent
-M_P = 0.93827208816  # GeV, CODATA 2018 (crpb:C06)
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+from published_benchmark import M_P_GEV as M_P  # noqa: E402  GeV, CODATA 2018, pinned there (crpb:C06)
 MB_CM2 = 1e-27
 SETS = {"winkler2017": "models/xs-winkler2017.json", "korsmeier2018-IIB": "models/xs-korsmeier2018-IIB.json"}
 RESULTS = "benchmarks/published-xs-results.json"
