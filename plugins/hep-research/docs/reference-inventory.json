@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 82,
-   "bytes": 1386629,
+   "bytes": 1387646,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2699,16 +2699,18 @@
   {
    "path": "skills/hep-detector/references/hadronic-calorimeter-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 24556,
+   "bytes": 24575,
    "lines": 206,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
     "skills/hep-detector/references/event-reconstruction.md",
-    "skills/hep-detector/references/hadronic-calorimeter-timing-and-model-validation.md"
+    "skills/hep-detector/references/hadronic-calorimeter-timing-and-model-validation.md",
+    "skills/hep-detector/scripts/software_compensation.py",
+    "tests/skills/hep_detector/test_software_compensation.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0ceff6ed6 2026-11-21"
+   "last_commit": "30516312b 2026-11-23"
   },
   {
    "path": "skills/hep-detector/references/hadronic-calorimeter-timing-and-model-validation.md",
@@ -2813,8 +2815,8 @@
   {
    "path": "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
    "owner": "hep-detector",
-   "bytes": 26264,
-   "lines": 320,
+   "bytes": 27039,
+   "lines": 327,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
@@ -2825,7 +2827,7 @@
     "skills/hep-detector/references/transition-radiation-detectors.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0c50a294b 2026-11-20"
+   "last_commit": "7e307a40b 2026-11-26"
   },
   {
    "path": "skills/hep-detector/references/muon-systems.md",
@@ -3682,16 +3684,18 @@
   {
    "path": "skills/hep-detector/references/transition-radiation-detectors.md",
    "owner": "hep-detector",
-   "bytes": 30811,
-   "lines": 281,
+   "bytes": 31034,
+   "lines": 283,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-transition-radiation.md",
     "skills/hep-detector/references/event-reconstruction.md",
-    "skills/hep-detector/references/particle-identification.md"
+    "skills/hep-detector/references/particle-identification.md",
+    "skills/hep-detector/scripts/transition_radiation.py",
+    "tests/skills/hep_detector/test_transition_radiation_controls.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "80698276b 2026-11-23"
+   "last_commit": "c18be4841 2026-11-23"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",

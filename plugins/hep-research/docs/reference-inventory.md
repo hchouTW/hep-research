@@ -11,7 +11,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-authoring | 49 | 359 | 0 |
 | hep-citations | 11 | 84 | 0 |
 | hep-computing | 41 | 405 | 0 |
-| hep-detector | 82 | 1387 | 0 |
+| hep-detector | 82 | 1388 | 0 |
 | hep-measurement | 12 | 125 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
@@ -253,13 +253,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `gaseous-tracker-distortions.md` | hep-detector | 24.6 | no | 2 | - | adbf01c8e 2026-11-21 |
 | `geant4-study-protocol.md` | hep-detector | 48.9 | no | 16 | hep-citations | 43ee063e0 2026-11-19 |
 | `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | da7df3d16 2026-11-12 |
-| `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.6 | no | 3 | - | 0ceff6ed6 2026-11-21 |
+| `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.6 | no | 5 | - | 30516312b 2026-11-23 |
 | `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 22.2 | no | 3 | - | 0ceff6ed6 2026-11-21 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
 | `in-situ-alignment-and-momentum-scale.md` | hep-detector | 17.7 | no | 6 | - | 9f1847f24 2026-11-20 |
 | `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 9 | - | 6e982c4a7 2026-11-20 |
 | `multimessenger-analysis.md` | hep-detector | 6.9 | no | 2 | - | 9257d7b5d 2026-10-15 |
-| `multisample-pid-and-reference-pdfs.md` | hep-detector | 26.3 | no | 6 | - | 0c50a294b 2026-11-20 |
+| `multisample-pid-and-reference-pdfs.md` | hep-detector | 27.0 | no | 6 | - | 7e307a40b 2026-11-26 |
 | `muon-systems.md` | hep-detector | 24.6 | no | 14 | hep-citations | 4a584b67a 2026-11-21 |
 | `neutrino-astronomy.md` | hep-detector | 11.7 | no | 19 | hep-statistics | 55a3cbf19 2026-11-22 |
 | `noble-liquid-neutrino-and-rare-event-detectors.md` | hep-detector | 24.5 | no | 21 | - | 81c8d4f67 2026-11-13 |
@@ -294,7 +294,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `timing-detectors.md` | hep-detector | 24.9 | no | 15 | - | 5e311eea5 2026-11-23 |
 | `track-fit-extensions-and-material-mapping.md` | hep-detector | 25.8 | no | 3 | - | c4f27c00f 2026-11-23 |
 | `tracking-and-vertexing.md` | hep-detector | 23.3 | yes | 29 | hep-citations | 628afa7c2 2026-11-23 |
-| `transition-radiation-detectors.md` | hep-detector | 30.8 | no | 3 | - | 80698276b 2026-11-23 |
+| `transition-radiation-detectors.md` | hep-detector | 31.0 | no | 5 | - | c18be4841 2026-11-23 |
 | `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 17 | - | a1267715b 2026-10-25 |
 | `analysis-design.md` | hep-measurement | 16.4 | yes | 19 | hep-computing, hep-detector | 16214af17 2026-10-26 |
 | `analysis-validation.md` | hep-measurement | 4.4 | yes | 6 | hep-computing, hep-detector | 9257d7b5d 2026-10-15 |

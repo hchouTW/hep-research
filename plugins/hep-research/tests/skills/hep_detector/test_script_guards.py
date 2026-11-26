@@ -491,6 +491,12 @@ class EdgeCaseCliTests(_TempFiles, unittest.TestCase):
             ('geant4_benchmarks.py', 'reference', '--study-spec', ASSETS / 'geant4-study-spec.example.json',
              '--material', 'Si_study', '--particle', 'mu-', '--energy-mev', '1e308', '--thickness-mm', '1e308'),
             ('extract_names.py', '--surface', 'N99', '--root', self.tmp, '--out', self.tmp / 'o.json'),
+            ('software_compensation.py', 'generate', '--config', ASSETS / 'software-compensation.example.json', '--kind', 'positive', '--e-over-h', 'nan', '--cells-out', self.tmp / 'swc_c.csv', '--events-out', self.tmp / 'swc_e.csv'),
+            ('software_compensation.py', 'fit', '--cells', self.tmp / 'swc_none.csv', '--events', self.tmp / 'swc_none.csv', '--config', self.write('swc_nan.json', '{"e_over_pi": NaN, "volume_definition": "cell"}')),
+            ('software_compensation.py', 'fit', '--cells', self.tmp / 'swc_none.csv', '--events', self.tmp / 'swc_none.csv', '--config', ASSETS / 'software-compensation.example.json'),
+            ('transition_radiation.py', 'spectrum', '--configuration', 'interface', '--gamma', '1e308', '--foil-plasma-ev', '20', '--gap-plasma-ev', '0', '--energy-min', '1', '--energy-max', '100'),
+            ('transition_radiation.py', 'window', '--l1-um', '1e308', '--l2-um', '1e308', '--omega1-ev', '1e308', '--formula-set', 'analytic'),
+            ('transition_radiation.py', 'score', ASSETS / 'trd-references.synthetic.json', '--references', ASSETS / 'no-such-references.json'),
         ]
 
     def test_all_scripts_emit_strict_json_and_no_traceback(self):

@@ -736,6 +736,8 @@ F04_CASES = {
     'geant4_benchmarks.py': ['reference', '--study-spec', ASSETS / 'geant4-study-spec.example.json', '--material',
                              'Si_study', '--particle', 'mu-', '--energy-mev', '10000', '--thickness-mm', '0.3'],
     'extract_names.py': ['--surface', 'N11', '--root', ASSETS, '--out', OUTDIR / 'naming-n11.json'],
+    'software_compensation.py': ['generate', '--config', ASSETS / 'software-compensation.example.json', '--kind', 'negative', '--events-per-energy', '20', '--cells-out', OUTDIR / 'swc-f04-cells.csv', '--events-out', OUTDIR / 'swc-f04-events.csv'],
+    'transition_radiation.py': ['window', '--l1-um', '15', '--l2-um', '200', '--omega1-ev', '20', '--formula-set', 'analytic', '--hypothesis', 'e=0.000511', '--momentum', '2'],
 }
 
 

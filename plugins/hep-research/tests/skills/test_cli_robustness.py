@@ -275,6 +275,8 @@ MISSING_FILE_ARGS = {
     "adapters/root-uproot/assets/coffea_dijet_processor.py": [M],
     "adapters/root-uproot/assets/root_to_parquet.py": ["--input", M, "--out", OUT],
     "adapters/unbinned-fit/assets/unbinned_fit.py": ["fit", "--data", M, "--config", M],
+    "skills/hep-detector/scripts/software_compensation.py": ["fit", "--cells", M, "--events", M, "--config", M],
+    "skills/hep-detector/scripts/transition_radiation.py": ["score", M, "--references", M],
 }
 # the deprecated aliases of hep-research 0.70.0 (removed in 0.72.0) forward to their targets: the same arguments
 MISSING_FILE_ARGS.update({k.replace("/simcal_", "/calib_").replace("/g4sim_simcal_eval", "/g4sim_calib_eval"): v
