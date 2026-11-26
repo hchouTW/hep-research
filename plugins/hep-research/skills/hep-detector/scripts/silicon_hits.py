@@ -55,7 +55,8 @@ carries status_label and status_labels: the sticky labels (failed, synthetic, as
 unvalidated) carried by any input it reads (its status or status_label, including a config.feta file), plus --status
 (default unvalidated), which never removes them; status_label is the first in that order. An upgrading --status
 (observed, validated-in-scope) on an input with a sticky label is rejected (exit 2, nothing written); an input's
-non-sticky label is never adopted. example is synthetic. No qualifying channel-level benchmark exists, so results
+non-sticky label is never adopted. A declared label is split at commas and spaces, case-insensitively; an unknown
+token is rejected (exit 2). not_observed is true when synthetic or asimov is carried. example is synthetic. No qualifying channel-level benchmark exists, so results
 are unvalidated, or synthetic in tests.
 Charge from many layers: multisample_pid.py. Run:
   python3 <plugin root>/skills/hep-detector/scripts/silicon_hits.py reconstruct channels.json --config config.json
@@ -86,7 +87,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
-from core.status import add_status_argument, exit_code  # noqa: E402
+from core.status import ARTIFACT_LABELS, RUN_STATUSES, add_status_argument, exit_code  # noqa: E402
 
 LABEL = "[General method]"
 SQRT12 = math.sqrt(12.0)
@@ -98,6 +99,7 @@ T07_GRID = 2.0 ** 30
 # label (observed, validated-in-scope) is never adopted, and --status may not upgrade an input with a sticky label.
 STICKY_ORDER = ("failed", "synthetic", "asimov", "preliminary", "user-supplied", "unvalidated")
 UPGRADING = ("observed", "validated-in-scope")
+NOT_OBSERVED = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES
 CONVENTIONS = {
     "thresholds": "noise units (signal > k N; cluster sum S / sqrt(sum N^2) > k) or electrons with the noise in electrons",
     "angle": "degrees from the sensor normal, per view; W = D |tan(theta) + tan(theta_L)|",
@@ -1305,18 +1307,33 @@ def example_inputs():
 
 # ------------------------------------------------------------------------------------------------------------- main
 
+def label_tokens(value, key):
+    """A declared label (a string or a list of strings) split into lower-case tokens at commas and spaces. Every
+    token of status_label(s) must be a core artifact label; a token of status may also be a run status (ok, passed:
+    a product of a run). An unknown token is refused, never dropped."""
+    out = []
+    for item in (value if isinstance(value, list) else [value]):
+        if item is None:
+            continue
+        if not isinstance(item, str):
+            raise InputError(f"{key}: {item!r} is not a status label")
+        for tok in item.replace(",", " ").lower().split():
+            if tok in ARTIFACT_LABELS:
+                out.append(tok)
+            elif not (key.endswith(".status") and tok in RUN_STATUSES):
+                raise InputError(f"{key}: '{tok}' is not a known status label ({', '.join(ARTIFACT_LABELS)})")
+    return out
+
+
 def sticky_labels(docs):
-    """The sticky labels (STICKY_ORDER) carried by the input documents: their own status or status_label, a string
-    or a list of strings. Run statuses such as ok or passed and non-sticky labels are not carried."""
+    """All sticky labels (STICKY_ORDER) carried by the input documents: their own status, status_label or
+    status_labels. Non-sticky labels and run statuses are not carried."""
     found = set()
-    for d in docs:
+    for i, d in enumerate(docs):
         if not isinstance(d, dict):
             continue
         for key in ("status", "status_label", "status_labels"):
-            value = d.get(key)
-            for x in (value if isinstance(value, list) else [value]):
-                if isinstance(x, str) and x in STICKY_ORDER:
-                    found.add(x)
+            found.update(label_tokens(d.get(key), f"input {i + 1}.{key}"))
     return [x for x in STICKY_ORDER if x in found]
 
 
@@ -1326,10 +1343,12 @@ def apply_labels(head, given, docs):
     carried = sticky_labels(docs)
     if carried and given in UPGRADING:
         head["status_label"], head["status_labels"] = carried[0], carried
+        head["not_observed"] = any(x in NOT_OBSERVED for x in carried)
         raise InputError(f"--status {given}: an input carries the sticky label(s) {', '.join(carried)}; a run "
                          f"cannot upgrade them (contracts/validate.py STICKY_STATUSES); nothing was written")
     labels = [x for x in STICKY_ORDER if x in carried or x == given] + ([given] if given in UPGRADING else [])
     head["status_label"], head["status_labels"] = labels[0], labels
+    head["not_observed"] = any(x in NOT_OBSERVED for x in labels)
 
 
 def main(argv=None):
@@ -1403,7 +1422,8 @@ def main(argv=None):
             out = {"status": "ok", **head, **res, "warnings": warnings}
             if args.out:
                 write_json(args.out, {"format": res["format"], "status_label": head["status_label"],
-                                      "status_labels": head["status_labels"], "tables": res["tables"]})
+                                      "status_labels": head["status_labels"], "not_observed": head["not_observed"],
+                                      "tables": res["tables"]})
         elif args.command == "export-acts":
             doc, _ = load_json(args.hits, "hits")
             apply_labels(head, given, [doc])
