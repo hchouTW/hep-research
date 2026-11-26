@@ -10623,3 +10623,55 @@ V_c, 4.2 km/s, above the bound), so no step-4 round was run (F1C-R7a). **F1C-4 n
 BLOCKED** (`f1c_campaign.py outcome`: BLOCKED). No declared default: "more digits" alone fails for QUAINT-Vc0, the
 whitened verdict for BIG, and step 4 is not evaluable for BIG. USINE runs: 1172 of 2600 (step 1 194 of 200, step 2
 conformance 2, per family BIG 386, SLIM 295, QUAINT-Vc0 295 of 753); BIG has 367 left.
+
+**Dispatch 2 (2026-11-26; decisions.md addendum of 2026-11-26, escalation 21 answered (a)). F1C-R10, written before
+any dispatch-2 USINE run.** BIG is refitted as the declared variant **BIG-Vc0**, judged by `boundary_kkt`, as r3 F1
+dispatch 2 did for QUAINT-Vc0 (CRPROP-F1, "QUAINT V_c"); the record of BIG above (not converged, 3 stencils) stays as
+evidence and is not rewritten. Nothing above is loosened; F1C-4 is judged for BIG-Vc0, SLIM and QUAINT-Vc0 (their
+iteration-2 results above, not redone) with the D9 windows unchanged (BIG: δ [0.45, 0.52], K10 [0.266, 0.338]).
+- **Variant.** BIG with `V_c_kms` fixed at its provider-domain lower bound 0 (`VC0_VARIANTS` in
+  `tests/adapters/fixtures/cr_propagation/f1c/f1c_campaign.py`, the form of run.py's `VARIANTS`); everything else is
+  BIG's configuration (F1C-R1).
+- **Parameter set.** Free: D0_cm2_s (log), delta, V_A_kms, R_break_gv, delta_below, phi_2011_2016_gv,
+  xs_norm_12C_H_11B, xs_slope_12C_H_11B (8, with BIG's priors). V_A_kms is held for the verdict as K1 and F1C-R4 hold
+  it for BIG (`optimizer.hold`, new and opt-in): without V_c the smallest eigenvalue ratio of BIG's F (K1 point) is
+  1.8e-8, next to the 1e-8 of the automatic exact-flat rule, so the hold is declared instead of left to that rule.
+  Judged: the other 7 (n = 7).
+- **Start (said before the runs).** BIG's best accepted point, the centre of its verdict iteration 2 (trial 1.1,
+  −2 ln L 83.343846, `$CRFLUX_OUT/f1c/record/v3-BIG/iterations12.json`), projected to V_c = 0: every other value
+  unchanged (`f1c_campaign.py vc0-start`, written to `$CRFLUX_OUT/f1c/record/big-vc0-start.json`). r3's precedent
+  restarted from the lowest cached point of the family; BIG-Vc0 has no cached point of its own, and the projection
+  of BIG's lowest accepted point is that choice here. The flattest direction of BIG's F is 0.998 pure V_c, so the
+  other coordinates are near their conditional minimum at V_c = 0.
+- **Convergence of the free parameters.** F1C-R1 (forward-difference J at the start, 0.1 × run.py STEPS; 9 runs),
+  F1C-R2 (σ_noise measured at the start, budget 28 = 4 per judged coordinate), F1C-R3 (16-digit reading), F1C-R5
+  (whitened verdict, a = clip(2√(σ_f n), 0.1, 1), 2n² + 1 = 99 points, accepted when the Hessian is positive
+  definite and EDM ≤ max(1e-5, σ_noise,16/2)), F1C-R6 and R6a (damped Newton, at most 3 stencils, accepted or not).
+  No axis check: QUAINT-Vc0's axis check failed, so the declared default cannot be "more digits" whatever BIG-Vc0
+  gives (F1C-R6). Step 4 is not reachable: a round needs 2(n+1)(n+2)/2 + 2n + 1 = 87 runs, and after 3 stencils at
+  most 28 of BIG's runs remain, so BIG-Vc0 unconverged after 3 stencils passes the cap and ends BLOCKED (F1C-R8).
+- **boundary_kkt at V_c = 0 (the sign condition).** At the accepted point x* (every free value at x*), −2 ln L at
+  V_c = 0, h, 2h with h = 0.5 km/s (run.py STEPS["V_c_kms"], the precedent's step); m(0) is the stencil centre, so
+  2 runs per point. D1 = m(h) − m(0) (the precedent's one-run difference) and the one-sided second-order gradient
+  g = (−3 m(0) + 4 m(h) − m(2h)) / (2h) of −2 ln L in km/s⁻¹. **V_c = 0 is accepted when D1 ≥ 0 and g ≥ 0**, with no
+  noise allowance (stricter than the precedent's D1 ≥ 0 alone, which accepts a minimum up to h/2 inside the
+  region, and than fit_diagnostics.boundary_kkt's −1e-4 allowance). Reported beside, not deciding:
+  SE(D1) = √2 σ_noise,16, SE(g) = √26 σ_noise,16 / (2h), z = value/SE, the second difference and, when g < 0, the
+  minimum of the quadratic through the three values. By the envelope argument g is the profile slope only at a
+  converged x*, so the probes are evaluated at every stencil centre (in that stencil's campaign, `f1c_campaign.py
+  kkt`) but only those at the accepted x* decide. **BIG-Vc0 passes** when its whitened verdict converges at x* and
+  the sign test passes there, and δ, K10 at x* lie in BIG's windows. A failed sign test (−2 ln L falls into
+  V_c > 0: V_c would move up) is reported as such: BIG-Vc0 is not accepted, F1C-4 fails and F1C ends BLOCKED; no
+  tolerance changes.
+- **Expectation recorded before the runs (not a criterion).** BIG's step-1 line along its flattest eigenvector
+  (record `results/BIG-diagnosis`, 6-digit): Δ(−2 ln L) = −0.0010 at V_c = 1.34, +0.0507 at 0.46, +0.102 at
+  2.55 km/s from the K1 point at 1.50 km/s, with conditional σ 4.18 km/s. A quadratic profile with its minimum at
+  1.36 km/s gives g ≈ −2 × 1.36 / 4.18² = −0.16 km/s⁻¹ at V_c = 0, against SE(g) ≈ 1.4e-3 at BIG's σ_noise,16:
+  the sign test is expected to fail unless −2 ln L is far from quadratic between 0 and 1.4 km/s.
+- **Budget.** BIG-Vc0's runs count against BIG's per-family cap of 753 (386 used, 367 left) and F1C + F1Cb's 2600
+  (1172 used). Plan: J 9, noise 28, stencils 98 + 99 + 99, probes 2 per centre: at most 339.
+- **Provider version (escalation 25).** The merged provider (G3's 0.4.0 plus F1C's macro reader) is numbered 0.5.0,
+  and its conformance gate is rerun (pilot). Until that result is recorded the registry refuses usine at 0.5.0, so
+  the first BIG-Vc0 campaign (J and its probes) runs at the commit before the renumbering, under the label 0.4.0 with
+  this reader, as dispatch 1 ran D1 at 0.3.0; its kept runs are read again at 0.5.0 (`REUSABLE_RUN_VERSIONS`) before
+  the fit uses them, and every later campaign runs at 0.5.0.
