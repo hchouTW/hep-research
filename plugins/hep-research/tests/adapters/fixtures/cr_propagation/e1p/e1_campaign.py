@@ -28,11 +28,20 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+
+# One thread for every BLAS/OpenMP pool, set before NumPy and SciPy are imported (and inherited by the subprocesses
+# below): a chunk is a one-CPU job. Under Slurm's core cpuset OpenBLAS already sizes its pool from the affinity
+# mask; this keeps a host without a cpuset from sizing it from the node. A value set by the caller is kept.
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
+               "VECLIB_MAXIMUM_THREADS")
+for _v in THREAD_VARS:
+    os.environ.setdefault(_v, "1")
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -285,8 +294,25 @@ def cmd_toys(start: int, stop: int, seed: int, toy_seed: int, out: Path | None) 
     emit({"status": "ok", "range": [start, stop], "chunk_seed": seed, "toy_seed": toy_seed, "n_toys": len(toys), "n_ok": n_ok,
           "n_failed": len(toys) - n_ok,
           "generator": {"theta_null": th0.tolist(), "energy_scale_null": s0, "chi2_null_data": null["chi2"]},
-          "toys": toys, "wall_s": round(time.time() - t0, 1)}, out)
+          "toys": toys, "wall_s": round(time.time() - t0, 1), "process": process_facts()}, out)
     return 0
+
+
+def process_facts() -> dict:
+    """The chunk's CPU facts for the run record: the affinity mask's size, the process's thread count (Linux), the
+    thread variables, and the CPU time split (a kernel share far above the user share means the job waited on
+    system calls, as in Slurm 7916744)."""
+    try:
+        threads = len(os.listdir("/proc/self/task"))
+    except OSError:
+        threads = None
+    try:
+        affinity = len(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        affinity = None
+    t = os.times()
+    return {"affinity_cpus": affinity, "threads": threads, "thread_vars": {v: os.environ.get(v) for v in THREAD_VARS},
+            "user_cpu_s": round(t.user, 1), "system_cpu_s": round(t.system, 1)}
 
 
 def _predict(theta, s, bins):
