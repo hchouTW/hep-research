@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 25,
+ "cycle": 26,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -632,9 +632,9 @@
    "report": "$CRFLUX_OUT/h1/report.md"
   },
   "G1": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 3,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 3,
    "agents": {
     "worker": "a0b0c910e992e067f",
@@ -696,7 +696,8 @@
     "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)",
     "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped (HEAD 8368058ce, VALIDATION table committed; full check finished 03:51Z: 32 pass, 2 fail = load timeouts + test_ci_plan pyc copy); redispatched from last commit (§0.10, dispatch 3 of 3)",
     "2026-11-26 hand-back with only check_relocation running (pid 2576965); all failing modules pass alone; ams_optional fails only on a base defect (escalation 29) and a timeout; orchestrator waits for check_relocation, then G1 closes within dispatch 3",
-    "2026-11-26 DONE at 981cf8dc1 (G1-1/2/3 pass; ALL-3 under §0.9: load timeouts, copy race, escalation 29 base defect; every G1-touching module passes alone); verifier dispatched"
+    "2026-11-26 DONE at 981cf8dc1 (G1-1/2/3 pass; ALL-3 under §0.9: load timeouts, copy race, escalation 29 base defect; every G1-touching module passes alone); verifier dispatched",
+    "2026-11-26 verifier REWORK round 1: ALL-6 (host name hpa-wn05 in VALIDATION §CRFLUX-G1 line 10506); all other entries pass (G1-1 recomputed: 3.364e-6, 2.292e-6, 5.178e-6); ALL-7 not judged by verifier (orchestrator checks report.md); worker resumed for the fix"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
