@@ -47,8 +47,8 @@ Subcommands:
   --signal-efficiency before the background is counted (value >= threshold is signal-like), signal and
   background efficiency with Clopper-Pearson intervals at --cl, rejection = 1 / background efficiency (with no
   background passing, only a lower limit 1 / upper bound).
-- closure HITS.csv --references REF.json: references built on the reference half (--half-column, values ref and
-  test): per reference bin, at the Sidak level (1 - alpha)^(1 / n_bins), the interval on the test half's signal
+- closure HITS.csv --references REF.json: references built on the reference half (the hits' half column, values ref
+  and test): per reference bin, at the Sidak level (1 - alpha)^(1 / n_bins), the interval on the test half's signal
   efficiency minus the reference half's (the target) and on the background-efficiency difference (Newcombe hybrid
   score from Wilson intervals) must hold 0; signal half-width at most --signal-tolerance (default
   0.25 (1 - eps_target)), the reference half's background interval half-width at most --background-fraction
@@ -113,12 +113,13 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+from core import constants  # noqa: E402
 from core.stats.tail_estimation import clopper_pearson  # noqa: E402
 from core.status import add_status_argument, exit_code  # noqa: E402
 
 LABEL = "[General method]"
-ALPHA_FS = 1.0 / 137.035999084  # fine-structure constant (CODATA 2018)
-HBARC_EV_UM = 0.1973269804  # hbar c in eV um (CODATA 2018)
+ALPHA_FS = constants.constant("fine_structure_constant").value  # CODATA 2022, from core/constants
+HBARC_EV_UM = constants.hbar_c("eV m").value * 1e6  # hbar c in eV um (exact, from core/constants)
 PLASMA_COEFF_EV = 28.81  # PDG passage review eq. 34.46
 PDF_FLOOR = 1e-12
 NORMAL = statistics.NormalDist()
