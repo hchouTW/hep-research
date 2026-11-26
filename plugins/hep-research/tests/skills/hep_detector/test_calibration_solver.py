@@ -523,6 +523,18 @@ class Rejections(unittest.TestCase):
         code, out = run(example + ["--target-precision", "1e-4"])
         self.assertIn("target-not-met", out["status_set"])
         self.assertEqual(out["status_detail"]["target-not-met"], ["A", "B"])
+        # magnitudes outside double range: a JSON rejection, never a traceback
+        at = example.index("135.0")
+        code, out = run(example[:at] + ["1e308"] + example[at + 1:] + ["--target-precision", "0.01"])
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        with tmpdir() as d:  # peaks that underflow 1 / x^2
+            path = write_csv(Path(d) / "tiny.csv", ["channel", "class", "peak", "peak_err", "entries"],
+                             [[0, "A", "5e-324", "5e-324", 10], [1, "A", "5e-324", "5e-324", 10]])
+            code, out = run(["scale", "--peaks", path,
+                             "--reference", "relative", "--chain-position", "x", "--period", "P0",
+                             "--min-entries", "1", "--tolerance", "0.01", "--offset-threshold", "0.1",
+                             "--target-precision", "0.01"])
+            self.assertEqual((code, out["status"]), (2, "rejected"))
         # --example is a peaks source: the entries-mode options are rejected with it
         code, out = run(example + ["--target-precision", "0.01", "--max-iterations", "3"])
         self.assertEqual((code, out["status"]), (2, "rejected"))
