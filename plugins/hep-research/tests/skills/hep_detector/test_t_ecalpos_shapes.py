@@ -253,8 +253,10 @@ class Statuses(Base):
         self.assertEqual(rc, 0, err)
         self.assertEqual((out["status"], out["status_label"]), ("written", "synthetic"))
         self.assertEqual(json.loads(path.read_text(encoding="utf-8")), out["document"])
+        self.assertEqual(out["document"]["status"], "synthetic")
         rc, res, err = run(["shapes", "--clusters", str(path), "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"])
         self.assertEqual(rc, 0, err)
+        self.assertEqual((res["status_label"], res["status_labels"]), ("synthetic", ["synthetic"]))   # no --status given
         cells = [dict(c, fraction=1.0) for c in out["document"]["clusters"][0]["cells"]]
         self.assertAlmostEqual(res["clusters"][0]["position"]["linear"]["x"], o_linear(cells, "x"), places=9)
         self.assertEqual(res["clusters"][0]["statuses"], ["ok"])
@@ -293,6 +295,95 @@ class Statuses(Base):
         self.close(inside["corrected"]["x"], xl - 0.3)
         for c in out["clusters"][1:]:
             self.assertIsNone(c["position"]["corrected"])
+
+
+class StickyLabels(Base):
+    """The sticky-label rule (contracts/validate.py STICKY_STATUSES): an input's sticky label survives into the output and
+    every file written; --status adds and never removes; an upgrading --status on a sticky input is refused (exit 2)."""
+
+    def labelled_doc(self, status):
+        d = doc([{"id": 1, "cells": shower(5, 5)}])
+        if status is not None:
+            d["status"] = status
+        return d
+
+    def shapes_labels(self, status, *extra, code=0):
+        path = self.write("c.json", self.labelled_doc(status))
+        rc, out, err = run(["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster", *extra])
+        self.assertEqual(rc, code, f"{out} {err[-300:]}")
+        return out
+
+    def test_synthetic_input_without_status_stays_synthetic(self):
+        out = self.shapes_labels("synthetic")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("synthetic", ["synthetic"]))
+
+    def test_non_upgrading_status_keeps_synthetic(self):
+        out = self.shapes_labels("synthetic", "--status", "unvalidated")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("synthetic", ["synthetic", "unvalidated"]))
+        out = self.shapes_labels(["synthetic", "preliminary"], "--status", "projection")
+        self.assertEqual(out["status_label"], "synthetic")
+        self.assertEqual(set(out["status_labels"]), {"synthetic", "preliminary", "projection"})
+
+    def test_upgrading_status_on_a_sticky_input_is_refused(self):
+        for given in ("observed", "validated-in-scope"):
+            with self.subTest(given=given):
+                out = self.shapes_labels("synthetic", "--status", given, code=2)
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+                self.assertEqual(out["status_label"], "synthetic")
+        out = self.shapes_labels("synthetic", "--stat", "observed", code=2)     # an abbreviated --status counts as given
+        self.assertEqual(out["status"], "rejected")
+
+    def test_observed_input_label_is_not_adopted(self):
+        for status in ("observed", "validated-in-scope", "ok"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status)
+                self.assertEqual((out["status_label"], out["status_labels"]), ("unvalidated", ["unvalidated"]))
+
+    def test_unlabelled_input_accepts_an_upgrading_status(self):
+        # negative control of the refusal: without a sticky input label, --status observed is used as given
+        out = self.shapes_labels(None, "--status", "observed")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("observed", ["observed"]))
+        out = self.shapes_labels(None)
+        self.assertEqual(out["status_label"], "unvalidated")
+
+    def test_status_label_key_and_side_inputs_carry(self):
+        d = self.labelled_doc(None)
+        d["status_label"] = "asimov"
+        path = self.write("c.json", d)
+        table = {"format": "calo-scurve-table/1", "status": "synthetic", "sample_id": "derive-1", "coordinate": "x",
+                 "cell_size_mm": 10.0, "cell_origin_mm": -5.0, "bins": 2, "entries": []}
+        tpath = self.write("t.json", table)
+        rc, out, err = run(["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster",
+                            "--scurve", tpath])
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out["status_label"], "synthetic")
+        self.assertEqual(set(out["status_labels"]), {"asimov", "synthetic"})
+
+    def scan_doc(self, status):
+        events = [{"energy": 10.0, "impact_mm": u, "cells": [[0.0, 10.0 - u], [10.0, u]]} for u in (1.0, 2.0, 3.0, 6.0, 7.0, 8.0)]
+        d = {"format": "calo-position-scan/1", "sample_id": "scan-1", "coordinate": "x", "cell_size_mm": 10.0,
+             "cell_origin_mm": 0.0, "events": events}
+        if status is not None:
+            d["status"] = status
+        return d
+
+    def test_written_table_carries_the_scan_label(self):
+        spath = self.write("s.json", self.scan_doc("synthetic"))
+        tpath = Path(self.scratch.name) / "table.json"
+        args = ["derive-scurve", "--scan", spath, "--bins", "2", "--min-events-per-bin", "1", "--out", str(tpath)]
+        rc, out, err = run(args + ["--status", "unvalidated"])
+        self.assertEqual(rc, 0, err)
+        written = json.loads(tpath.read_text(encoding="utf-8"))
+        self.assertEqual((written["status"], written["status_labels"]), ("synthetic", ["synthetic", "unvalidated"]))
+        self.assertEqual(out["status_label"], "synthetic")
+        tpath.unlink()
+        rc, out, err = run(args + ["--status", "observed"])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        self.assertFalse(tpath.exists())                                       # nothing written
+        spath = self.write("s.json", self.scan_doc(None))
+        rc, out, err = run(args + ["--status", "observed"])                     # negative control: unlabelled scan
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(tpath.read_text(encoding="utf-8"))["status"], "observed")
 
 
 class Refusals(Base):
