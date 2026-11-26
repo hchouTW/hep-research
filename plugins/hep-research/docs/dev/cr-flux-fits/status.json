@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 18,
+ "cycle": 19,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -474,7 +474,8 @@
     "2026-11-23 resumption 4: SLIM and QUAINT-Vc0 converged at iteration 2 (in D9 windows); BIG to iteration 3; v3 (325 runs) to approver",
     "2026-11-23 v3 complete (1172/2600; per family 386/295/295 of 753); F1C resumed; edr1 allowed again (wn09 drained)",
     "2026-11-23 BLOCKED: SLIM and QUAINT-Vc0 converged in D9 windows, BIG not; F1C-4 fails; Gate F stays closed (D10)",
-    "2026-11-23 ALL-3 full run finished; F1C-caused failures fixed in 42b2396a0 (naming, subprocess timeouts, 2 UsineProviderOffline tests). Remaining: test_cli_robustness quotes the conformance deviation 4.3e-5 in skills/hep-theory/references/cosmic-ray-propagation.md (G2 file, merged); F1C 0.4.0 gave 4.17e-5, so at F1C merge (0.5.0 rerun) that page needs the new number (escalation 22); others are login-node load"
+    "2026-11-23 ALL-3 full run finished; F1C-caused failures fixed in 42b2396a0 (naming, subprocess timeouts, 2 UsineProviderOffline tests). Remaining: test_cli_robustness quotes the conformance deviation 4.3e-5 in skills/hep-theory/references/cosmic-ray-propagation.md (G2 file, merged); F1C 0.4.0 gave 4.17e-5, so at F1C merge (0.5.0 rerun) that page needs the new number (escalation 22); others are login-node load",
+    "2026-11-26 escalation 21 answered (a): BIG-Vc0 (V_c=0, boundary_kkt); reopened and redispatched (dispatch 2)"
    ],
    "base": "befc792a6",
    "dispatched_at": "2026-11-23",
@@ -749,7 +750,8 @@
     "2026-11-23 live p̄ pilot 3 passed (fix attempt 2: nucleus grid to 1000x top); P1 resumed to finish; physics note on cross sections above tabulated range for the reviewer",
     "2026-11-23 ~12:00Z session stopped: worker stopped during full checks at f55d837d3 (live pilot recorded); redispatch to finish",
     "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)",
-    "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped before its full checks (HEAD f55d837d3); redispatched from last commit (§0.10, dispatch 3 of 3)"
+    "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped before its full checks (HEAD f55d837d3); redispatched from last commit (§0.10, dispatch 3 of 3)",
+    "2026-11-26 escalation 24 answered (a): consent for KDD 2018 SM fetch sent to the running P1 worker"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
@@ -758,7 +760,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -767,12 +769,13 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
    ],
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "R1": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -781,7 +784,8 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
    ],
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
@@ -888,7 +892,7 @@
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -897,7 +901,8 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
    ],
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
@@ -915,7 +920,7 @@
    ]
   },
   "R3": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -924,12 +929,13 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
    ],
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "E2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -938,12 +944,13 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
    ],
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "P2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -952,7 +959,8 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
    ],
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
@@ -970,7 +978,7 @@
    ]
   },
   "R2": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -979,12 +987,13 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
    ],
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "R4": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -993,7 +1002,8 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
    ],
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
@@ -1028,8 +1038,6 @@
    "7916744"
   ],
   "open_decisions": [
-   21,
-   24,
    26
   ],
   "resumed": {
