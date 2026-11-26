@@ -213,6 +213,19 @@ class StripClustering(unittest.TestCase):
         self.assertIsNone(c["charge_corrected_e"])
         self.assertIn("out-of-range", c["status"])
 
+    def test_angle_binned_charge_table_uses_the_cluster_view_angle(self):
+        # D3/1: the table's valid range has angle_deg; the cluster's own view angle (u) selects it, v does not
+        cfg = config(charge_tables=[{"layout": "S", "valid": {"angle_deg": [-10, 10]}, "eta_edges": [0, 0.5, 1],
+                                     "factor": [1.2, 0.8], "provenance": "synthetic"}])
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 5, "v": 30}})
+        cos = 1 / math.sqrt(1 + math.tan(math.radians(5)) ** 2 + math.tan(math.radians(30)) ** 2)
+        self.assertAlmostEqual(c["charge_corrected_e"], 18 * cos * 1.2, places=9)  # eta 1/3 -> first bin
+        self.assertEqual(c["status"], ["ok"])
+        (c,) = one(cfg, {"sensor": "su", "signals": strip_signals([3, 10, 5]), "angle_deg": {"u": 20, "v": 0}})
+        self.assertIsNone(c["charge_corrected_e"])
+        self.assertIn("out-of-range", c["status"])
+        self.assertTrue(any(r.startswith("charge table: angle_deg 20") for r in c["reasons"]))
+
     def test_thresholds_in_electrons_need_noise_in_electrons(self):
         cfg = config(noise_unit="ADC", thresholds={"unit": "electrons", "seed": 4, "neighbour": 2, "cluster": 5})
         with self.assertRaises(SH.InputError):
@@ -424,6 +437,63 @@ class FetaAndClosure(unittest.TestCase):
             SH.closure(self.narrow_test, sha(self.narrow_test), self.feta_narrow, dict(CLOSURE_SPEC, intercept_bins=3))
 
 
+def exact_closure_sample(d, d_cog, sample_id="exact-test"):
+    """A hand-built closure sample whose statistics are exact: every eta = 0.5 (so with 2 flatness bins the bin is
+    non-flat: chi2 = N, p = erfc(sqrt(N / 2))), true positions at phase 0.25 (intercept bin 0) and 0.75 (bin 1) of
+    the pitch, f(eta) the identity, the corrected residual +d in bin 0 and -d in bin 1, the centre-of-gravity
+    residual +d_cog and -d_cog. So statistic = d and control statistic = d_cog in the full, low- and high-edge
+    sub-samples (angles 1, 5 and 9 deg; edge width 2 deg)."""
+    rows = []
+    for k, angle in enumerate((1.0, 5.0, 9.0)):
+        for rep in range(4):
+            for phase, sign in ((0.25, 1.0), (0.75, -1.0)):
+                true = 1000.0 + (k * 4 + rep) * P_UM + phase * P_UM
+                rows.append({"eta": 0.5, "x_left_um": true - 0.5 * P_UM + sign * d, "cog_um": true + sign * d_cog,
+                             "true_um": true, "charge_e": 1.0, "angle_deg": angle})
+    return {"sample_id": sample_id, "layout": "S", "pitch_um": P_UM, "implant_pitch_um": P_UM, "origin_um": 1000.0,
+            "clusters": rows}
+
+
+IDENTITY_FETA = {"tables": [{"layout": "S", "valid": {"charge_e": [0, 1e9], "angle_deg": [0, 10]}, "eta": [0, 1],
+                             "f": [0, 1], "provenance": {"sample_id": "exact-build", "sample_sha256": "0" * 64}}]}
+EXACT_SPEC = {"bins": [SPEC_BIN], "intercept_bins": 2, "min_entries": 1, "fraction": 0.3, "edge_axis": "angle_deg",
+              "edge_width": 2.0, "flatness": {"bins": 2, "p_min": 0.01}}
+
+
+class ClosureExactOracle(unittest.TestCase):
+    """Cut = fraction x expected resolution = 0.3 x 10 um = 3 um, by hand; statistics fixed by construction."""
+
+    def closure(self, d, d_cog):
+        doc = exact_closure_sample(d, d_cog)
+        return SH.closure(doc, sha(doc), IDENTITY_FETA, EXACT_SPEC)
+
+    def test_statistic_and_cut_are_the_hand_values(self):
+        res = self.closure(2.9, 5.0)
+        (b,) = res["bins"]
+        self.assertFalse(b["flat"])
+        self.assertAlmostEqual(b["flatness"]["p"], math.erfc(math.sqrt(12.0)), places=12)  # N = 24
+        for name in ("full", "low-edge", "high-edge"):
+            s = b["samples"][name]
+            self.assertEqual(s["cut_um"], 3.0)
+            self.assertAlmostEqual(s["statistic_um"], 2.9, places=9)
+            self.assertAlmostEqual(s["control_statistic_um"], 5.0, places=9)
+            self.assertEqual(s["status"], "passed")
+        self.assertEqual(res["check_status"], "passed")
+
+    def test_the_cut_is_exactly_fraction_times_resolution(self):
+        # M11: a scaled cut moves one of these two across it
+        self.assertEqual(self.closure(2.99, 5.0)["check_status"], "passed")
+        self.assertEqual(self.closure(3.01, 5.0)["check_status"], "failed")
+        self.assertEqual(self.closure(2.0, 3.01)["check_status"], "passed")  # control just fails the cut
+
+    def test_non_flat_bin_where_the_control_also_passes_is_inconclusive(self):
+        # M1: f(eta) closes (2 um), but the uncorrected centre of gravity closes too (2.99 um < 3 um): the test
+        # has not shown that f(eta) matters, so it is inconclusive, not passed
+        res = self.closure(2.0, 2.99)
+        self.assertEqual([s["status"] for s in res["bins"][0]["samples"].values()], ["inconclusive"] * 3)
+        self.assertEqual(res["check_status"], "inconclusive")
+
+
 # ------------------------------------------------------------------------------------------------ Lorentz and pulls
 
 ANGLES = list(range(-20, 21, 4))
@@ -596,6 +666,18 @@ class ExportAndCli(unittest.TestCase):
                          (1, "failed", "failed", "synthetic"))
         code, res = run("closure", b, "--feta", self.dir / "f.json", "--spec", self.dir / "cs.json")
         self.assertEqual((code, res["status"]), (2, "rejected"))
+
+    def test_example_is_synthetic_and_its_inputs_reproduce_it(self):
+        code, res = run("example", "--write-inputs", self.dir / "eg", "--out", self.dir / "eg.json")
+        self.assertEqual((code, res["status"], res["status_label"], res["format"]), (0, "ok", "synthetic", "silicon-hits/1"))
+        self.assertEqual(res["summary"]["clusters"], 3)
+        su = res["events"][0]["clusters"][0]
+        self.assertAlmostEqual(su["position_um"], (500 * 3 + 600 * 10 + 700 * 5) / 18, places=9)  # hand centre of gravity
+        code, again = run("reconstruct", self.dir / "eg" / "channels.json", "--config", self.dir / "eg" / "config.json",
+                          "--status", "synthetic")
+        self.assertEqual(code, 0, again)
+        self.assertEqual(again["events"], res["events"])
+        self.assertTrue((self.dir / "eg.json").exists())
 
     def test_missing_inputs_are_rejected(self):
         m = "/nonexistent/silicon-hits-test/in.json"
