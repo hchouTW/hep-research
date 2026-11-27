@@ -191,7 +191,7 @@
   "supersedes": [],
   "superseded_by": [],
   "notes": "Independent tabulation used as the external benchmark reference of the korsmeier2018-IIB set; read in place from USINE's inputs folder (GPL-2.0, never copied).",
-  "verification_limitations": "Header and the blocks 1H -> 1H-bar and 4He -> 1H-bar read; the header's Delta_IS and Delta_Lambda parameters differ from the paper's and the Delta_IS energy dependence is not stated.",
+  "verification_limitations": "Header and the blocks 1H -> 1H-bar and 4He -> 1H-bar read; the header's Delta_IS and Delta_Lambda parameters differ from the paper's and the Delta_IS energy dependence is not stated. The values do not follow that header: against the profile's korsmeier2018-IIB as shipped (paper Delta values, linear R) the table is within 0.989-1.041 at sqrt(s) >= 10 GeV and 0.93-0.99 below, in all four channels, while with the header's values the ratio is 1.05-1.29 (physics review D14 of 2026-11-27, finding F4, $CRFLUX_OUT/p1/review/reviewer-checks/usine_vs_k18.py; reproduced by the worker the same day). It is therefore effectively K18 II-B at its central values, with no nuisances; it is the production table of every live USINE antiproton run of the provider (antiproton_production_set default), so neither profile set nor the K18 nuisance shifts reach the propagation.",
   "verification_note": "Read 2026-11-23 from the D16 USINE prefix built by ENV (cr-flux-fits P1)."
  },
  {

@@ -221,7 +221,8 @@ def sha256(path: Path) -> str:
 
 ANTIPROTON = "1H-bar"
 # cr-flux-fits P1: USINE's own antiproton inputs (inputs/XS_ANTINUC, read in place); the production default is the
-# Korsmeier, Donato and Di Mauro 2018 Param. II-B tabulation USINE ships (theory:cr-secondary-antiprotons crpb:S08)
+# Korsmeier, Donato and Di Mauro 2018 Param. II-B tabulation USINE ships (theory:cr-secondary-antiprotons crpb:S08;
+# within 0.989-1.041 of the profile's set as shipped above sqrt(s) = 10 GeV and 0.93-0.99 below, not its own header)
 PBAR_FILES = {"pbar_production": "XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat",
               "pbar_inelastic_ann": "XS_ANTINUC/sigInelANN_pbar+HHe_Donato01.dat",
               "pbar_inelastic_nonann": "XS_ANTINUC/sigInelNONANN_pbar+HHe_Donato01.dat",

@@ -335,7 +335,10 @@ def flux_prediction(observable: str, axis: str, edges: list[float], values: list
                 "process": (f"force-field modulated {observable} (USINE SolMod0DFF, phi = {mod['phi_gv']:.10g} GV, "
                             "|Z|/A = 1)" if mod else f"unmodulated local interstellar {observable}")
                            + f" from a USINE V3.5 run ({run['model']}): bin average of {'+'.join(terms)} "
-                             "(secondary antiprotons with tertiaries and losses, theory:cr-secondary-antiprotons P21)",
+                             "(secondary antiprotons with tertiaries and losses, theory:cr-secondary-antiprotons P21)"
+                           + (f"; antiproton production table {prod} (USINE's own table, not a set of "
+                              "theory:cr-secondary-antiprotons)" if (prod := (run.get("usine_inputs") or {})
+                                                                      .get("pbar_production")) else ""),
                 "unit": FLUX_AXIS_UNIT[axis],
                 "normalization": {"kind": "exposure", "value": "not-applicable",
                                   "convention": "absolute flux of the run, normalised by USINE to the primary data of "

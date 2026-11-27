@@ -3021,3 +3021,10 @@ class UsinePbarOffline(unittest.TestCase):
         self.assertEqual(sem["pbar"]["quantity"], "flux")
         self.assertEqual(sem["pbar"]["species"][0]["charge_sign"], "neg")
         self.assertEqual(sem["pbar/p"]["level"], ["lis"])  # a TOA pbar/p is modulated fit-side, per sign (P17, P18)
+
+    def test_pbar_prediction_names_its_production_table(self):
+        """Physics review F4: the live propagation uses USINE's own production table, not a profile set."""
+        spec = dict(self.spec(), substitutes=[])
+        process = usine_reader.prediction("pbar", "ekn", [1.0, 2.0], [1.0], {}, spec)["observable"]["process"]
+        self.assertIn(usine_translate.PBAR_FILES["pbar_production"], process)
+        self.assertIn("not a set of theory:cr-secondary-antiprotons", process)

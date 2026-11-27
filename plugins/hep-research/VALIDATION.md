@@ -10635,6 +10635,12 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
 
   Both predictions were regenerated. Their `values`, `uncertainties` and `parameter_point` are identical to those before the change, compared in Python.
 - **F5, W17 nuisances.** `models/xs-winkler2017.json` `nuisance_note` now states that the parameter nuisances (norm, c8, c9, c10, hyperon factor) and the 57 flux eigenmodes are alternatives, never used together (R8). The flux eigenmodes are the set's uncertainty for fits on the 57 AMS-02 bins. The parameter nuisances have no implementation on the table set and are listed for reference only. The W17 prediction now carries `cross_section_nuisances: []` with a note explaining why; it used to list the five parameter nuisances. The nuisance declarations themselves, read by P1-5's test, are unchanged. The values of both predictions are unchanged.
+- **F4, the production table of the live propagation.** Every live USINE p̄ run, including Slurm 7916855, uses USINE's own `XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat` (crpb:S08, the `antiproton_production_set` default), not a profile set.
+  - Against the profile's korsmeier2018-IIB as shipped (paper Δ values, linear R) it is within 0.989–1.041 at √s ≥ 10 GeV and 0.93–0.99 below, in all four channels. With its own header's Δ values the ratio is 1.05–1.29 (`$CRFLUX_OUT/p1/review/reviewer-checks/usine_vs_k18.py`; I reran it on 2026-11-27 with the same ranges).
+  - It is therefore effectively K18 II-B at its central values, with no nuisances. The "Korsmeier II-B tabulation" wording above (step 2) holds within 4% above √s = 10 GeV. Entry 1 failed because it applied the table's header and the printed R, not because the table is a different set.
+  - Recorded under crpb:S08 `verification_limitations`. The provider's p̄ prediction now names the table in its `process` text: `usine_to_prediction.flux_prediction` reads `usine_inputs.pbar_production` from the run record, with a new offline test.
+  - The change is text only: no value, hash input or declaration changes, so the provider version stays 0.5.0.
+  - Not done, for P2, R2 and P25: the Winkler 2017 set and the K18 nuisance shifts cannot be propagated through USINE, which accepts only `usine:` files. Setup 1 and the P25 cross-section axis need a USINE-format XS_ANTINUC table written from each profile set (generated outside the plugin, sha256 recorded) and accepted by `antiproton_production_set`.
 
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
 
