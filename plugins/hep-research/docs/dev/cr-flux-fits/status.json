@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 68,
+ "cycle": 69,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1381,
    "P2+R2": 0
   },
-  "jobs_submitted": 1167,
+  "jobs_submitted": 1168,
   "core_hours": 218.71,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -748,9 +748,9 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 5,
-   "rework_rounds": 1,
+   "rework_rounds": 2,
    "resumptions": 3,
    "agents": {
     "worker": "a2e8080cf54aea23b",
@@ -808,7 +808,8 @@
      "agent_id": "aa7c1b3c1f1238db2",
      "dispatched_at": "2026-11-27T18:32:37Z",
      "worktree": ".claude/worktrees/crflux-p1-verify",
-     "verdict": "REWORK at 9e3c72f4c: ALL-6 node names (hpa-wn05/28/29) in P1 VALIDATION; CHANGELOG still says conformance pending; all physics mechanics pass (5 benchmark entries reproduced byte-identical, commit order ok, P1-2 live test ok); ALL-3 only escalation 33 (P1-caused in a non-P1 file: fix at merge) and 29"
+     "verdict": "REWORK at 9e3c72f4c: ALL-6 node names (hpa-wn05/28/29) in P1 VALIDATION; CHANGELOG still says conformance pending; all physics mechanics pass (5 benchmark entries reproduced byte-identical, commit order ok, P1-2 live test ok); ALL-3 only escalation 33 (P1-caused in a non-P1 file: fix at merge) and 29",
+     "recheck": "PASS at 65540809b"
     },
     "physics_reviewer": {
      "agent_id": "a894f8e0ac0405281",
@@ -840,7 +841,8 @@
     "2026-11-27 dispatch 5 DONE at 9e3c72f4c: linear-R entry 562/562 within 5%% (non-blind, disclosed); ALL-3 failures environmental or escalations 29/33; verifier and physics reviewer dispatched in parallel. At merge: escalation 33 (test_crflux_job 10th live case) needs the one-line fix or integration fails it",
     "2026-11-27 verifier REWORK (text only); rework message held until the physics reviewer reports, to send one combined set; escalation 41 notice (44 node names in older VALIDATION sections)",
     "2026-11-27 rework round 1 (verifier text fixes + physics F1-F6, notes F8-F11) sent; F6 preferred as an offline quantification to avoid a new live run",
-    "2026-11-27 rework 1 DONE at 65540809b (V1-V3, F1-F6, F8-F11; F6 quantified offline ~0.5%% on 1-2 GV, extreme bound 6.6%%, no new live run; all five benchmark entries byte-identical; provider stays 0.5.0); verifier and physics reviewer re-check in parallel"
+    "2026-11-27 rework 1 DONE at 65540809b (V1-V3, F1-F6, F8-F11; F6 quantified offline ~0.5%% on 1-2 GV, extreme bound 6.6%%, no new live run; all five benchmark entries byte-identical; provider stays 0.5.0); verifier and physics reviewer re-check in parallel",
+    "2026-11-27 verifier and physics re-checks PASS at 65540809b; merge into integration conflicted in propagation_fit.py (code, with E1/N1/M1 changes) - merge aborted, integration unchanged; per 0.5 sent back as rework round 2 (last) to merge integration into its branch"
    ],
    "base": "2d32beb4f",
    "dispatched_at": "2026-11-27T13:49:12Z",
@@ -1148,7 +1150,12 @@
      "T1-r1-t1-closure-pilot": {
       "label": "APPR-T1-r1-t1-closure-pilot",
       "agent_id": "aff4bf325ada74e0d",
-      "dispatched_at": "2026-11-27T19:07:28Z"
+      "dispatched_at": "2026-11-27T19:07:28Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8003348"
+      }
      }
     }
    },
