@@ -222,8 +222,8 @@ together rather than one at a time:
   20), then one global Newton step for the full covariance; C from `build_covariance.py series` at each `tau` of a
   list of at least three, the time-independent parts as explicit nuisances. It reports the period series with the
   uncertainty of adjacent-period differences beside the single-period one, and residual autocorrelation. A capped
-  loop gives `not-converged`. Provider-propagated LIS is refused unless the campaign's Gate F declaration names the
-  noise treatment the run uses. Closure: `<plugin root>/examples/modulation-series-fit/` (synthetic).
+  loop gives `not-converged`. A provider LIS needs an open Gate F declaration. Closure:
+  `<plugin root>/examples/modulation-series-fit/` (synthetic).
 - **Tool.** `<plugin root>/skills/hep-statistics/scripts/covariance_fit.py fit` with a plug-in model
   (`{"plugin": {"path", "function", "n_params"}}`, `n_params` = the shared parameters plus `P`; `x` can be a running
   bin index that the function maps to period and rigidity; the plug-in file runs with your permissions, so only with
