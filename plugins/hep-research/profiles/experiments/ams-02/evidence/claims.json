@@ -7024,5 +7024,59 @@
     "numeric_quotation_allowed": true,
     "last_reviewed": "2026-11-22",
     "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C253",
+    "claim": "Voyager 1 CRS table apjaa2409t7_ascii.txt (Table 7, \"Voyager 1 Intensities of H for 2012/342-2015/181\") of Cummings et al., ApJ 831, 18 (2016) gives the hydrogen intensity J in 15 kinetic-energy intervals from 3.0 to 346.0 MeV measured in the local interstellar medium over 2012/342-2015/181, with columns sig (statistical combined in quadrature with a 5% point-to-point systematic) and sys (a 5% absolute-intensity systematic, likely correlated across elements); the values are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/voyager1-proton-lis-2016.json; file SHA-256 b6862e5892e64bad47cbd36110ee9cd4ad9037943cf28a5c373fcbadb8c61228",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S81"
+    ],
+    "location": "journal supplementary table https://iopscience.iop.org/0004-637X/831/1/18/suppdata/apjaa2409t7_ascii.txt?doi=10.3847/0004-637X/831/1/18 (accessed 2026-11-27), linked from https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18",
+    "scope": {
+      "text": "Voyager 1 hydrogen intensities in the LISM (non-AMS), Table 7",
+      "species": [
+        "hydrogen"
+      ],
+      "range": "3.0-346.0 MeV",
+      "data_period": "2012-12-07 to 2015-06-30 (2012/342-2015/181)",
+      "analysis": "N1 transcription (cr-flux-fits)"
+    },
+    "limitations": "non-AMS data from another instrument outside the heliosphere; the table combines the statistical uncertainty with a 5% point-to-point systematic in one column, so no per-source breakdown; the erratum (ApJ 992, 218) does not concern this table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-27",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C254",
+    "claim": "Voyager 1 CRS table apjaa2409t8_ascii.txt (Table 8, \"Voyager 1 Intensities of He for 2012/342-2015/181\") of Cummings et al., ApJ 831, 18 (2016) gives the helium intensity J in 16 kinetic-energy per nucleon intervals from 3.0 to 661.4 MeV/n measured in the local interstellar medium over 2012/342-2015/181, with columns sig (statistical combined in quadrature with a 5% point-to-point systematic) and sys (a 5% absolute-intensity systematic, likely correlated across elements); the values are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/voyager1-helium-lis-2016.json; file SHA-256 de660cf56b353c81d8e2f16daf786c54cacc14d91594170fa5cd0c42a317e757",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S81"
+    ],
+    "location": "journal supplementary table https://iopscience.iop.org/0004-637X/831/1/18/suppdata/apjaa2409t8_ascii.txt?doi=10.3847/0004-637X/831/1/18 (accessed 2026-11-27), linked from https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18",
+    "scope": {
+      "text": "Voyager 1 helium intensities in the LISM (non-AMS), Table 8",
+      "species": [
+        "helium"
+      ],
+      "range": "3.0-661.4 MeV/n",
+      "data_period": "2012-12-07 to 2015-06-30 (2012/342-2015/181)",
+      "analysis": "N1 transcription (cr-flux-fits)"
+    },
+    "limitations": "non-AMS data from another instrument outside the heliosphere; the table combines the statistical uncertainty with a 5% point-to-point systematic in one column, so no per-source breakdown; the erratum (ApJ 992, 218) does not concern this table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-11-27",
+    "evidence_status": "public-fact"
   }
 ]

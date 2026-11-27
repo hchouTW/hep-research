@@ -67,10 +67,10 @@ class NewerLiteratureTests(unittest.TestCase):
                    supersedes=[], superseded_by=[], dois=[], locator_text="test")
         claim = dict(claims[0], id=f"ams02:C{max(int(c['id'].split(':C')[1]) for c in claims) + 1}", source_ids=[new_id], claim="test claim",
                      verification_strength="metadata-only", numeric_quotation_allowed=False)
-        ok = vel.check_ledger(sources + [new], claims + [claim], date(2026, 11, 22), 365, "ams02")
+        ok = vel.check_ledger(sources + [new], claims + [claim], date(2026, 11, 27), 365, "ams02")
         self.assertEqual(ok["status"], "pass", ok["errors"])
         over = dict(claim, verification_strength="full-text")
-        bad = vel.check_ledger(sources + [new], claims + [over], date(2026, 11, 22), 365, "ams02")
+        bad = vel.check_ledger(sources + [new], claims + [over], date(2026, 11, 27), 365, "ams02")
         self.assertIn("claim.stronger_than_sources", {e["code"] for e in bad["errors"]})
 
 

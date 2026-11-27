@@ -246,6 +246,10 @@ CONTRACTS_VERSION = "3.28.0"
 # validator errs on an axis whose first variable has another unit (observable.axis_unit) and the comparison gate refuses
 # two sides on different axes (axis, read from the field or from a known variable name and unit). No capability: every
 # 3.28 artifact keeps its outcome (it carries neither field), and a 3.28 reader ignores the optional fields.
+# The same unreleased minor CV-G3 (cr-flux-fits work package M1, which shares it: CV-G3 is not released) adds the tool
+# contract tool_contracts/solar_modulation_models.json (tool solar-modulation-models: operations modulate, inputs,
+# models), the modulation model library that propagation_fit.py's fit-side modulation calls; no schema, rule,
+# vocabulary term or capability changes, so every artifact keeps its outcome.
 # 3.28.0 (minor; detector reconstruction T06) adds eight schemas read by contracts/reconstruction.py and contracts/conditions.py, through contracts/sidecar_reader.py:
 # reconstruction_common.json, reconstruction_port.json (reconstruction-port/1), reconstruction_product.json (reconstruction-product/1),
 # reconstruction_recipe.json (reconstruction-recipe/1), conditions_payload.json (conditions-payload/1), binding_evidence.json (binding-evidence/1),

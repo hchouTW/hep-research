@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 42,
+ "cycle": 68,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -748,9 +748,9 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 5,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 3,
    "agents": {
     "worker": "a2e8080cf54aea23b",
@@ -803,6 +803,19 @@
       },
       "outcome": "complete: live p̄ test PASSED (45 s test, 1:44 job, hpa-wn29)"
      }
+    },
+    "verifier": {
+     "agent_id": "aa7c1b3c1f1238db2",
+     "dispatched_at": "2026-11-27T18:32:37Z",
+     "worktree": ".claude/worktrees/crflux-p1-verify",
+     "verdict": "REWORK at 9e3c72f4c: ALL-6 node names (hpa-wn05/28/29) in P1 VALIDATION; CHANGELOG still says conformance pending; all physics mechanics pass (5 benchmark entries reproduced byte-identical, commit order ok, P1-2 live test ok); ALL-3 only escalation 33 (P1-caused in a non-P1 file: fix at merge) and 29"
+    },
+    "physics_reviewer": {
+     "agent_id": "a894f8e0ac0405281",
+     "dispatched_at": "2026-11-27T18:32:37Z",
+     "note": "parallel; independent brief; judges the non-blind linear-R entry (escalation 38)",
+     "verdict": "PASS, no blocking (review $CRFLUX_OUT/p1/review/p1-physics-review.md sha256 2da5f1a9...): linear-R K18 entry counts under conditions F1(a-d); new out-of-sample check 6119 points below sqrt(s)=10 GeV, linear 0.29%% max vs squared up to 1.8e4; column-bug diagnosis confirmed; should-fix F2-F6 (W17 post-hoc attribution, prediction conventions text, live uses Boudaud19, W17 nuisance double-count, pbar grid below XS table range)",
+     "recheck": "PASS 2026-11-27 at 65540809b: F1-F11 resolved (recheck file $CRFLUX_OUT/p1/review/p1-physics-review-recheck.md sha256 ba984342...); F6 adequate for P1, condition for P2 recorded as escalation 44"
     }
    },
    "branch": "worktree-crflux-p1",
@@ -822,12 +835,17 @@
     "2026-11-27 redispatch 3 PARTIAL at d67a2437c: P1-1 failed vs the authors Param. II-B table (1/563 within 5%); ALL-3 fails on packaging 5002/5000 (branch lacks the escalation-26 change) and on tests/tools/test_crflux_job.py (escalation 33, not a P1 file); would be blocked (escalation 31), but the maintainer answered at once: one extra dispatch (4) for a convention probe",
     "2026-11-27 dispatch 4 (maintainer exception, escalation 31): convention probe of the KDD 2018 Param. II-B table; merge integration for escalation 26",
     "2026-11-27 dispatch 4 PARTIAL: the 1.8-2.9x factor was a column-index bug in P1s reader (crpb:C19); authors code CRXS (crpb:S10) = profile convention; header-column benchmark 502/562 within 5%, all >10 GeV within 0.15%, 25 points <10 GeV just outside the committed R envelope (P1-1 still FAILED); authors code uses linear R (crpb:C20), giving all 562 within 0.26% (diagnostic, known before any entry); escalation 38",
-    "2026-11-27 dispatch 5 (maintainer exception, escalation 38): linear-R model and fourth benchmark entry, tolerance first, disclosure"
+    "2026-11-27 dispatch 5 (maintainer exception, escalation 38): linear-R model and fourth benchmark entry, tolerance first, disclosure",
+    "2026-11-27 dispatch 5 hand-back NEEDS_CONSENT: linear-R model (CRXS beef7269 line refs) and fourth entry, tolerance first (fb635beaa), 562/562 within 5%, max 0.26%, disclosure recorded (non-blind, for D14); earlier records byte-identical; K18/W17 now 0.94-1.08; ALL-3 blocked only by the withdrawn checks campaign (escalation 39) -> P1 resumed to run ALL-3 on the login node in the same dispatch",
+    "2026-11-27 dispatch 5 DONE at 9e3c72f4c: linear-R entry 562/562 within 5%% (non-blind, disclosed); ALL-3 failures environmental or escalations 29/33; verifier and physics reviewer dispatched in parallel. At merge: escalation 33 (test_crflux_job 10th live case) needs the one-line fix or integration fails it",
+    "2026-11-27 verifier REWORK (text only); rework message held until the physics reviewer reports, to send one combined set; escalation 41 notice (44 node names in older VALIDATION sections)",
+    "2026-11-27 rework round 1 (verifier text fixes + physics F1-F6, notes F8-F11) sent; F6 preferred as an offline quantification to avoid a new live run",
+    "2026-11-27 rework 1 DONE at 65540809b (V1-V3, F1-F6, F8-F11; F6 quantified offline ~0.5%% on 1-2 GV, extreme bound 6.6%%, no new live run; all five benchmark entries byte-identical; provider stays 0.5.0); verifier and physics reviewer re-check in parallel"
    ],
-   "base": "5073436ed",
+   "base": "2d32beb4f",
    "dispatched_at": "2026-11-27T13:49:12Z",
    "throttle_share": 50,
-   "head": "1aa82551b",
+   "head": "65540809b",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
@@ -863,31 +881,53 @@
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "M1": {
-   "state": "dispatched",
+   "state": "merged",
    "dispatches": 1,
-   "rework_rounds": 0,
+   "rework_rounds": 2,
    "resumptions": 0,
    "agents": {
-    "worker": "ae9ea96a3541bb758"
+    "worker": "ae9ea96a3541bb758",
+    "verifier": {
+     "agent_id": "a4b92136e77920369",
+     "dispatched_at": "2026-11-27T15:30:06Z",
+     "worktree": ".claude/worktrees/crflux-m1-verify",
+     "verdict": "PASS",
+     "recheck": "REWORK at c78abf5b4 (round 2, last): ALL-3 fails on a proton-mass literal (solar_modulation_models.py:109, CODATA 2018, should come from core/constants) caught by test_constant_literals in the rw1 relocated run (10956 tests, 1 failure); all other entries pass (M1-1 2384 comparisons max 3.4e-15; M1-5 identical); scripts in $CRFLUX_OUT/m1/verify/rw1/",
+     "recheck2": "PASS at 3fcacedbe"
+    },
+    "physics_reviewer": {
+     "agent_id": "a36ce0a3db24331a2",
+     "dispatched_at": "2026-11-27T15:30:06Z",
+     "note": "dispatched in parallel with the verifier (maintainer: highly parallel); brief without verifier or worker conclusions, aiming at R2",
+     "verdict": "REWORK (review file $CRFLUX_OUT/m1/review/m1-physics-review.md sha256 feb638d6...; independent brief, R2 floor met on reviewer side)",
+     "recheck": "PASS 2026-11-27 at c78abf5b4: F1-F10 resolved (own probes rerun: LIS-side Phi matches independent solve; Table II 162 values, one documented exception); note R1: fit config accepts any B>0 while the tool refuses outside 0.5-50 nT (CP1 nicety); recheck file $CRFLUX_OUT/m1/review/m1-physics-review-recheck.md sha256 b0e26e4b..."
+    }
    },
    "branch": "worktree-crflux-m1",
-   "merge_commit": null,
+   "merge_commit": "0646c7801",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 ready (G1 merged); dispatched (assignment $CRFLUX_OUT/m1/assignment.md)",
     "2026-11-27 NEEDS_CONSENT (escalation 32): all M1-1..7 pass; maintainer allowed the three inventory files at once; worker resumed in the same dispatch",
-    "2026-11-27 PARTIAL (checks still running at forced hand-back); M1-1..7 pass; vmodel passes alone, ams_optional only escalation 29; worker resumed to rerun relocation failures and finish"
+    "2026-11-27 PARTIAL (checks still running at forced hand-back); M1-1..7 pass; vmodel passes alone, ams_optional only escalation 29; worker resumed to rerun relocation failures and finish",
+    "2026-11-27 DONE at caeccc71c (M1-1..7, ALL-1..7; ALL-3: relocated units 10943 run 0 failures; vmodel alone OK; ams_optional only escalation 29); verifier and physics reviewer dispatched in parallel",
+    "2026-11-27 verifier PASS (M1-1 own check 1341 comparisons max rel dev 0; M1-5 base vs HEAD propagation_fit results identical; CONTRACTS_VERSION unchanged, CV-G3 note; ALL-3 environmental or escalation 29); ALL-7 checked by orchestrator: report.md contains every 0.8 field (Files changed, Acceptance, Checks, Run records, Campaigns, Decisions, Deviations, Escalate, Not done); verifier scripts kept in $CRFLUX_OUT/m1/verify/; waiting for the physics reviewer",
+    "2026-11-27 physics review REWORK round 1: blocking - Cholis R/beta side (TOA vs LIS) unflagged, 5.5x flux difference at 1 GV, record overclaims Table II support; should-fix - unconstrained drift/phi1/R0 parameters created, Corti on nuclei unflagged, below-R0 nodes unreported, missing opposite-sign ratio and phi1-free tests, Table II subset (96/162) with flat tolerance, averaging windows overstated; worker resumed",
+    "2026-11-27 rework round 2 (last): fix the mass literal from core/constants, rerun the affected modules, rewrite the stale VALIDATION rework section",
+    "2026-11-27 rework 2 at 3fcacedbe: proton mass from core/constants (CODATA 2022), VALIDATION rework section rewritten; post-fix reruns running (rw2/summary.txt); verifier re-checking the fix in parallel",
+    "2026-11-27 verifier PASS at 3fcacedbe; merged 0646c7801 (CHANGELOG/VALIDATION append conflicts kept both, integration first); post-merge checks running; ALL-7 checked by orchestrator",
+    "2026-11-27 post-merge checks pass (impacted + propagation_fit G1/G3/N1/M1 suites, constant literals, heliospheric profile, static 32/32): propagation_fit.py auto-merge of N1 and M1 is sound; M1 worktrees removed (branch kept)"
    ],
    "base": "c60fce0e0",
    "dispatched_at": "2026-11-26T18:13:38Z",
    "throttle_share": 0,
-   "head": "ed42c6493"
+   "head": "3fcacedbe"
   },
   "N1": {
-   "state": "dispatched",
+   "state": "merged",
    "dispatches": 1,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 2,
    "agents": {
     "worker": "a744e4ab64aa861af",
@@ -916,10 +956,24 @@
       },
       "outcome": "complete (40/40 done, attempt 1, 7-22 s, 0.16 core-h)"
      }
+    },
+    "verifier": {
+     "agent_id": "a8939ab964e328c35",
+     "dispatched_at": "2026-11-27T15:43:39Z",
+     "worktree": ".claude/worktrees/crflux-n1-verify",
+     "verdict": "PASS at 44322d864 (N1-2 failed under the escalation-36 decision; recomputed N1-1/N1-2 from 40 chunks; fresh 11.7%% cell sample 0 differences; escalation-34 scope respected); scripts in $CRFLUX_OUT/n1/verify/",
+     "recheck": "PASS 2026-11-27 at a14e83a48 (label-only code change; reran toys bit-identical; fresh 11.7%% cell sample 0 differences)"
+    },
+    "physics_reviewer": {
+     "agent_id": "a8fc36bc7d860770f",
+     "dispatched_at": "2026-11-27T15:43:39Z",
+     "note": "parallel with verifier; independent brief (R2 target)",
+     "verdict": "PASS with 3 should-fix (review file $CRFLUX_OUT/n1/review/n1-physics-review.md sha256 009a6108...; R2 floor met reviewer-side)",
+     "recheck": "PASS 2026-11-27 at a14e83a48 (all findings resolved; F2 to CP1 as escalation 40; recheck file $CRFLUX_OUT/n1/review/n1-physics-review-recheck.md); R2 pending ingestion into the hep-review store (default store on NFS refused) - CP1 note"
     }
    },
    "branch": "worktree-crflux-n1",
-   "merge_commit": null,
+   "merge_commit": "39ad78840",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -931,17 +985,23 @@
     "2026-11-27 closure pilot complete (7987841, 13 s); N1 resumed to validate the output and freeze the full closure",
     "2026-11-27 resumption 2 WAITING_JOBS: pilot output genuine (100/100 converged, pulls sane; driver process record user 9.24 s, sacct counts only the batch step); full closure (40 chunks, 4000 toys) to approver",
     "2026-11-27 full closure (7988038) complete; N1 resumed (summarize N1-1..3, checks, done)",
-    "2026-11-27 closure summarized: N1-1 pass (|bias| 0.020 sigma, pulls ok), N1-2 FAIL (escalation 36, maintainer: merge with N1-2 failed), N1-3, N1-4 pass; worker resumed to finish ALL-3"
+    "2026-11-27 closure summarized: N1-1 pass (|bias| 0.020 sigma, pulls ok), N1-2 FAIL (escalation 36, maintainer: merge with N1-2 failed), N1-3, N1-4 pass; worker resumed to finish ALL-3",
+    "2026-11-27 DONE at 44322d864 (N1-1, N1-3, N1-4 pass; N1-2 failed, escalation 36 decision; ALL-3 pass except escalation 29); verifier and physics reviewer dispatched in parallel",
+    "2026-11-27 physics review PASS, no blocking: F1 N1-2 interpretation wrong (anchor does break the degeneracy; 0.99 is residual correlation; criterion cannot pass in this design) - escalation-36 addendum corrected; F2 Voyager normalization per segment (for real-data fits); F3 single-nuclide approximation unlabeled in the tool; rework round 1 (text + label) sent while the verifier runs",
+    "2026-11-27 verifier PASS at 44322d864; after rework 1 the verifier and physics reviewer re-check the text/label changes",
+    "2026-11-27 rework 1 DONE at a14e83a48 (single-nuclide label, kind_flag, N1-2 wording per reviewer, limits stated); verifier and physics reviewer re-check in parallel",
+    "2026-11-27 merged into integration at 39ad78840 (clean); ALL-7 checked by orchestrator (all 0.8 fields present); post-merge checks running",
+    "2026-11-27 post-merge checks pass: impacted modules + propagation_fit suites OK, AMS profile OK, static 31/32 with tmd-gaussian-lo timing out at 600 s under load and passing alone (37 OK in 97 s); N1 merged; worktrees removed (branch kept)"
    ],
-   "base": "15bfc7836",
+   "base": "f83eae3f6",
    "dispatched_at": "2026-11-27T00:19:13Z",
-   "throttle_share": 50,
-   "head": "25f8e0b3e"
+   "throttle_share": 0,
+   "head": "a14e83a48"
   },
   "E1": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 2,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 4,
    "agents": {
     "worker": "aa940833270ea0bfc",
@@ -1029,11 +1089,13 @@
     "physics_reviewer": {
      "agent_id": "a55b0c4b45c6ac5a4",
      "dispatched_at": "2026-11-27T13:59:22Z",
-     "worktree": ".claude/worktrees/crflux-e1-verify (read-only)"
+     "worktree": ".claude/worktrees/crflux-e1-verify (read-only)",
+     "verdict": "PASS (R1 achieved, not R2: brief carried verifier notes; drop file $CRFLUX_OUT/e1/review/e1-physics-review.md sha256 007f8d3f...)",
+     "recheck": "PASS 2026-11-27 at 264240482: findings 1-5 and note 7 resolved; optional wording (\"likely come from\" for the polish-bounds clause) left for CP1"
     }
    },
    "branch": "worktree-crflux-e1",
-   "merge_commit": null,
+   "merge_commit": "f83eae3f6",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -1048,12 +1110,15 @@
     "2026-11-26 resumption 3 WAITING_JOBS (HEAD 77d648080): E1-R9 pilot3 identity pass (max |dq| 0); e1-toys-full3 (499 chunks, toys 400-199999, 00:20:00, 1000 MB, limit 333 core-h) to approver",
     "2026-11-27 e1-toys-full3 (7977293) complete: 499/499 done on attempt 1, 303-373 s each, 46.5 core-h; E1 resumed (resumption 4: summarize, Z, checks, done)",
     "2026-11-27 DONE at 857bf818f: toy-calibrated Z 3.29 (101/200000, failed toys counted as exceeding; 3.59 excluding them; Chernoff 3.63; Z6 2.05); ~216 of 1000 core-h; verifier dispatched (physics review follows, D14)",
-    "2026-11-27 verifier PASS (E1-1/2/3 and ALL-1..6; p-value and Z recomputed from 200000 raw toys: 101/200000, Z 3.288; q_obs 13.183; ALL-3 failures environmental or escalation 29; ALL-7 (orchestrator, corrected): the final report.md section lacks the headed §0.8 fields Files changed, Run records, Campaigns, Decisions used and Not done (content largely in the hand-back); recorded as a should-fix note, the worker is closed, so the orchestrator will append the missing fields from the hand-back before merge); physics reviewer dispatched (D14)"
+    "2026-11-27 verifier PASS (E1-1/2/3 and ALL-1..6; p-value and Z recomputed from 200000 raw toys: 101/200000, Z 3.288; q_obs 13.183; ALL-3 failures environmental or escalation 29; ALL-7 (orchestrator, corrected): the final report.md section lacks the headed §0.8 fields Files changed, Run records, Campaigns, Decisions used and Not done (content largely in the hand-back); recorded as a should-fix note, the worker is closed, so the orchestrator will append the missing fields from the hand-back before merge); physics reviewer dispatched (D14)",
+    "2026-11-27 physics review PASS, no blocking finding; 5 should-fix text items (Z6 threshold reading 2.05 vs n2 3.63; report Z in [3.29, 3.59], failed toys at small q from finite-difference Hessian/polish bounds; S01 vs S02 attribution; CHANGELOG/docstring on correlation-matrix diagnostics; 4.07 sigma comparison sentence); rework round 1 for these text fixes before merge; notes for P2/N2/T2: q without PD Hessian, bound ehat_shift_gev, bounded polish, failed-toy stop rule relative to k",
+    "2026-11-27 rework 1 DONE at 264240482 (text and evidence only: eplus:C05 attribution, Z6 both readings 2.05/3.63, Z in [3.29, 3.59], CHANGELOG/docstring, 4.07 sigma comparison, nuisance note; report.md now has all 0.8 fields); same verifier and physics reviewer re-check the rework",
+    "2026-11-27 merged f83eae3f6 (clean); post-merge impact tests OK, static 32/32; E1 worktrees removed (branch kept)"
    ],
    "base": "2e3a18872",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 100,
-   "head": "857bf818f",
+   "throttle_share": 0,
+   "head": "264240482",
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
@@ -1073,17 +1138,32 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T1": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "waiting-jobs",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "a78621c9cf46581f0",
+    "approvers": {
+     "T1-r1-t1-closure-pilot": {
+      "label": "APPR-T1-r1-t1-closure-pilot",
+      "agent_id": "aff4bf325ada74e0d",
+      "dispatched_at": "2026-11-27T19:07:28Z"
+     }
+    }
+   },
+   "branch": "worktree-crflux-t1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
-   ]
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-27 ready (G1, M1, H2, N1 merged); dispatched in parallel with M1 post-merge checks (assignment $CRFLUX_OUT/t1/assignment.md)",
+    "2026-11-27 WAITING_JOBS (HEAD abddab9de): closure design committed f96206d5f before any toy (149 periods, 4 tau x 600 toys, start off truth, failed-toy rule relative to expected); T1-2/4/5/6 pass on unit tests; consent escalation 42 allowed (workflow.json fixed in dcfa9ef8d after a failed first edit); pilot to approver"
+   ],
+   "base": "0646c7801",
+   "dispatched_at": "2026-11-27T18:29:38Z",
+   "throttle_share": 100,
+   "head": "abddab9de"
   },
   "R3": {
    "state": "unavailable",
@@ -1179,7 +1259,7 @@
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "V1": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1187,7 +1267,9 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": []
+   "notes": [
+    "2026-11-27 skipped per card fallback: no R track merged with a pass (R1-R4 unavailable), F1Cb skipped; reported at CP1"
+   ]
   },
   "RC": {
    "state": "pending",

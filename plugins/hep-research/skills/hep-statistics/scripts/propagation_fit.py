@@ -53,8 +53,10 @@ conformance gate of tools/provider_registry.py --conformance, as the USINE provi
 K2); phi_<period>_gv is then a provider parameter and each request carries only the phi of its datasets' periods.
 Fit-side (cr-flux-fits G1): the provider serves the want item isotopic-lis; each request carries no modulation
 parameter and wants lis and isotopic-lis, and the fit modulates every isotope of the provider's unmodulated isotopic
-LIS through the force-field tool contract (contracts/tool_contracts/solar_modulation_force_field.json, called as a
-subprocess per isotope and E_k/n node, --lis-table), integrates each isotope over the bins (on the axis rigidity over
+LIS through the modulation model tool contract (contracts/tool_contracts/solar_modulation_models.json since M1; G1
+called the force-field contract, and the library's force-field model is that script's force field, so force-field
+results are unchanged; called as a subprocess per isotope and E_k/n node, --lis-table),
+integrates each isotope over the bins (on the axis rigidity over
 the bin's E_k/n interval for its own Z and A), sums the numerator and the denominator isotopes and forms the ratio
 (for a flux, the sum, over the bin width when bin-averaged); a ratio is never modulated. The provider's own
 unmodulated values must equal the fit's unmodulated sums of its tables within its numerical_tolerance (reason
@@ -64,7 +66,24 @@ prediction per dataset (no channel components, so no multipliers) and never fall
 (a result without isotopic_lis: exit 1, reason modulation-needs-isotopic-lis). The path: modulation.by "fit" or
 "provider"; by default provider-side when the provider's declared modulation covers every period (as before G1),
 else fit-side when the provider serves isotopic-lis, else refused (exit 1, reason modulation-needs-isotopic-lis).
-Either way phi_<period>_gv must be fitted or fixed, and the result records the path, the model and the implementation
+Fit-side models (M1, modulation.model; default force-field): force-field (phi_<period>_gv); energy-dependent-ff (Corti
+et al. 2016 Eq. 7: corti_phi_low_<period>_gv, corti_phi_high_<period>_gv); cholis2016 (Cholis et al. 2016 Eq. 12: the
+global phi0_gv, phi1_gv, R0_mod_gv, with each period's |B| in nT, tilt in degrees and polarity A in
+modulation.heliosphere.<period> {"b_tot_nt", "tilt_deg", "polarity"}, for example from the tool's inputs operation);
+cholis2016-per-period (phi_<period>_gv, the drift amplitude cholis_drift_<period>_<s>_gv of the sign s with qA < 0 in
+that period, and R0_mod_gv; modulation.heliosphere.<period> {"polarity"}). The Cholis models need
+modulation.rigidity_side, toa or lis (where R and beta are read: the paper does not say, a P25 model alternative,
+recorded with every result). A period's drift amplitude exists only when one of its terms has the drifting sign;
+without any term with qA < 0, phi1_gv (cholis2016) and R0_mod_gv must be fixed (exit 1, reason
+modulation-parameter-unconstrained). The result's modulation.validity counts the nodes read below R0 at each fit's
+best point (reported, not refused) and lists the isotopes outside the model's validated species (energy-dependent-ff:
+the proton only). Every fit-side parameter other than a provider-declared phi needs modulation.bounds (R0_mod_gv with
+min > 0). A charge-dependent model (cholis2016,
+cholis2016-per-period, declared charge_dependent by the tool) needs the charge_sign of every term of every dataset with
+a period (exit 1, reason charge-sign-missing) and serves a flux or a ratio (a fraction: charge-sign-unsupported); a
+model other than the force field needs modulation.by "fit".
+Either way the modulation parameters must be fitted or fixed, and the result records the path, the model and the
+implementation
 ("modulation"; fit-side also the tool calls and the largest unmodulated deviation per dataset). The fit never
 modulates a modulated prediction again: a top-of-atmosphere prediction for a dataset the fit did not ask the provider
 to modulate, or any top-of-atmosphere prediction on the fit-side path, is refused (exit 1, reason double-modulation).
@@ -152,8 +171,11 @@ Input (fit --input CONFIG.json; relative paths are read from the config's folder
                      "layout": "union" | "joint" | "per-center"},
   "provider_requests": "per-dataset" (default) | "per-point" (one request and one provider run per point for every
                        dataset; distinct observable ids, a provider that is not decomposable),
-  "modulation": {"by": "fit" | "provider", "bounds": {"phi_<period>_gv": [min, max]}} (optional, cr-flux-fits G1:
-                the modulation path; bounds in GV for a fit-side phi the provider declares no range for),
+  "modulation": {"by": "fit" | "provider", "bounds": {"phi_<period>_gv": [min, max]}, "model": "force-field",
+                 "heliosphere": {period: {"b_tot_nt", "tilt_deg", "polarity"}}, "rigidity_side": "toa" | "lis"}
+                (optional, cr-flux-fits G1: the
+                modulation path; bounds in GV for a fit-side parameter the provider declares no range for; M1: the
+                fit-side model and the heliospheric inputs per period of a model that takes them),
   "transport": {transport block} | "transport.json", "run_record_keys": [parameter_point keys],
   "computational_runs": "folder holding the provider's computational-run artifacts" (optional),
   "toys": {"family", "n", "seed", "truth": {name: value}, "test": [names | "flattest"]},
@@ -165,14 +187,36 @@ with --out DIR also result.json, statistical-result.json and, when a base theory
 validated with contracts/validate.py; the toy seeds are in extension.seeds and coverage.seed). Labels of the data and of the provider (synthetic, unvalidated, user-supplied,
 outside-validated-range) carry to the result.
 
+Spline LIS (cr-flux-fits N1, P16; subcommand spline-lis, no provider): the LIS of each species is a natural cubic
+spline of ln J (flux per GV) in ln R through knots lis_<s>_knot_<k> (the knot count is a model alternative), never
+extrapolated (reason lis-range); every dataset with a period is modulated fit-side by the force field re-implemented in
+process, checked against solar_modulation_force_field.py to 1e-10 (E' = E + Z phi on the nucleus' total kinetic
+energy, Z and A of the species' nuclide; M1's modulation switch does not reach this path), and a dataset marked
+unmodulated (a Voyager 1 record from outside the heliosphere, the anchor) is compared
+with the LIS itself; bins are integrated over R with Gauss-Legendre nodes in ln R fixed at load time (no file access
+per evaluation). The covariance of each dataset is the sum of its components, each given a correlation
+(uncorrelated or fully-correlated) in the configuration; none is assumed (exit 3). With "closure" (status synthetic)
+it runs a toy study: the data become the truth prediction, the components keep their relative size, toys are drawn
+from that covariance (toy_seed per index; first and n select a chunk), each is fitted from the truth and its
+estimates and errors are reported. A dataset whose record species is an element (hydrogen, helium, ...), not one
+nuclide, is fitted with the species' single-nuclide LIS: the result then carries the label
+single-nuclide-approximation and lists each such dataset under "approximations" (no isotopic split here).
+Configuration: {"lis": {"form": "spline", "species": {s: {"z", "a",
+"knots_gv": [...]}}}, "datasets": [{"name", "measurement", "payload_path": optional, "species", "period" |
+"unmodulated": true, "covariance": {component: correlation}, "range": [lo, hi] optional}], "modulation":
+{"bounds": {"phi_<period>_gv": [min, max]}}, "fixed": {name: value}, "optimizer": {"start": {...},
+"max_evaluations"}, "closure": {"truth", "n", "seed", "first"}, "status"}.
+
 Usage:
   python3 propagation_fit.py fit --input CONFIG.json --provider-registry REGISTRY.json [--cache-dir DIR]
       [--out DIR] [--max-evaluations 2000] [--allow-outside-validated-range]
+  python3 propagation_fit.py spline-lis --input CONFIG.json [--out RESULT.json]
 The registry comes from tools/provider_registry.py --write; the cache (core/provider) keeps provider results between
 runs; --max-evaluations caps the provider point evaluations of the run (status failed, reason evaluation-budget).
 Exit codes: 0 done; 1 refused or failed (gate, bin semantics, out-of-domain start, restart cap, toy-failure threshold,
 response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation, fit-side
-modulation failures: isotopic-lis-range, isotopic-lis-inconsistent, fit-side-axis, modulation-tool-failed); 2 bad input or NumPy/SciPy
+modulation failures: isotopic-lis-range, isotopic-lis-inconsistent, fit-side-axis, modulation-tool-failed,
+charge-sign-missing, charge-sign-unsupported, modulation-parameter-unconstrained); 2 bad input or NumPy/SciPy
 missing; 3 incomplete (a dataset covariance is missing). Output JSON labelled [General method].
 """
 from __future__ import annotations
@@ -242,9 +286,17 @@ CONFIG_KEYS = {"provider", "datasets", "gate_plan", "parameters", "fixed", "nuis
                "posterior", "intervals", "transport", "computational_runs", "run_record_keys", "provider_requests",
                "modulation"}
 TOTAL_COMPONENT = "total"   # the one pseudo-component of a provider that is not decomposable
-# fit-side isotopic modulation (cr-flux-fits G1): the force-field tool contract, called per isotope as a subprocess
-FORCE_FIELD_TOOL_REL = "skills/hep-measurement/scripts/solar_modulation_force_field.py"
-FORCE_FIELD_CONTRACT = "contracts/tool_contracts/solar_modulation_force_field.json"
+# fit-side isotopic modulation (cr-flux-fits G1): a modulation tool contract, called per isotope as a subprocess; since
+# M1 the model library's contract (its force-field model calls the force-field script, so force-field results are
+# unchanged; G1 called contracts/tool_contracts/solar_modulation_force_field.json directly)
+MODULATION_TOOL_REL = "skills/hep-measurement/scripts/solar_modulation_models.py"
+MODULATION_CONTRACT = "contracts/tool_contracts/solar_modulation_models.json"
+FORCE_FIELD_MODEL = "force-field"
+# the heliospheric inputs per period (modulation.heliosphere) that each model of the library takes (M1)
+HELIOSPHERE_INPUTS = {"cholis2016": ("b_tot_nt", "tilt_deg", "polarity"), "cholis2016-per-period": ("polarity",)}
+HELIOSPHERE_FLAGS = {"b_tot_nt": "--field-strength", "tilt_deg": "--tilt-deg", "polarity": "--polarity",
+                     "rigidity_side": "--rigidity-side"}   # tool options
+RIGIDITY_SIDES = ("toa", "lis")   # where the Cholis models read R and beta (the tool's rigidity_side; P25 alternatives)
 FIT_SIDE_AXES = ("ekn", "rigidity")
 MODULATION_PATHS = ("fit", "provider")
 ISOTOPIC_LIS_WANT = "isotopic-lis"   # core.provider.protocol.ISOTOPIC_LIS
@@ -415,7 +467,7 @@ class Evaluator:
         """The point sent for a group of datasets: without the modulation potentials of periods none of them has (a
         provider that modulates reads one period per request; F1)."""
         if self.fit_side is not None:   # fit-side modulation: the provider gets no modulation parameter at all
-            return {k: v for k, v in pt.items() if k not in set(self.fit_side.parameters.values())}
+            return {k: v for k, v in pt.items() if k not in self.fit_side.names()}
         mine = {getattr(ds, "period", None) for ds in group} - {None}
         others = {f"phi_{getattr(d, 'period', None)}_gv" for d in self.datasets
                   if getattr(d, "period", None) and getattr(d, "period", None) not in mine}
@@ -509,14 +561,13 @@ class Evaluator:
         """(1 x bins) of a dataset modulated fit-side at its period's phi (unmodulated without a period)."""
         if self.channels is None:
             self.channels = [TOTAL_COMPONENT]
-        name = self.fit_side.parameters.get(ds.name)
-        if name is None:
+        setting = self.fit_side.setting(ds.name, pt)
+        if setting is None:
             values = np.asarray(pred["values"]["values"], dtype=float)
             kept = pred
         else:
-            phi = float(pt[name])
-            values = self.fit_side.values(ds, res_all["isotopic_lis"], index, pred, phi)
-            kept = modulated_prediction(pred, values, name, phi)
+            values = self.fit_side.values(ds, res_all["isotopic_lis"], index, pred, setting)
+            kept = self.fit_side.prediction(pred, values, ds.name, pt)
         if ds.name not in self.first_predictions:
             self.first_predictions[ds.name] = (kept, sorted(res_all.get("labels") or []))
         return values[None, :]
@@ -596,11 +647,22 @@ class FitSideModulation:
     Z and A), the isotopes of the numerator and of the denominator are summed, and a ratio is formed from the two sums.
     A ratio is never modulated. An isotope's top-of-atmosphere table is the tool's flux at the LIS table's own E_k/n
     nodes whose LIS energy E_k/n + |Z| phi / A stays inside the table (nothing is extrapolated), integrated with the
-    same power-law interpolation between nodes as the provider's LIS."""
+    same power-law interpolation between nodes as the provider's LIS.
+    Since M1 the tool is the modulation model library (contracts/tool_contracts/solar_modulation_models.json): model
+    force-field (the default, one call per node as in G1, its force field the force-field script's, so its results are
+    unchanged), energy-dependent-ff, cholis2016 or cholis2016-per-period (one call per isotope, table and parameter
+    setting, all nodes at once). bindings map each dataset's tool parameters to fit parameters; a charge-dependent model
+    also takes each dataset's charge_sign per term and the period's heliospheric inputs."""
 
-    def __init__(self, parameters: dict, python: str | None = None, workers: int | None = None):
+    def __init__(self, parameters: dict, python: str | None = None, workers: int | None = None,
+                 model: str = FORCE_FIELD_MODEL, bindings: dict | None = None, inputs: dict | None = None,
+                 signs: dict | None = None, charge_dependent: bool = False):
         import tempfile
-        self.parameters = dict(parameters)   # dataset name -> phi_<period>_gv
+        self.parameters = dict(parameters)   # dataset name -> phi_<period>_gv (force field) or its bindings (M1)
+        self.model, self.charge_dependent = model, bool(charge_dependent)
+        self.bindings = dict(bindings or {})   # dataset name -> {tool parameter: fit parameter} (models other than FF)
+        self.inputs = dict(inputs or {})       # dataset name -> heliospheric inputs of its period
+        self.signs = dict(signs or {})         # dataset name -> charge_sign as given (one per term)
         self.python = python or sys.executable
         try:
             cpus = len(os.sched_getaffinity(0))
@@ -612,12 +674,47 @@ class FitSideModulation:
         self.tables: dict = {}
         self.tool_calls = 0
         self.lis_check: dict = {}   # dataset -> largest relative deviation of the unmodulated sums from the provider
+        self.unconstrained: list = []   # Cholis parameters no term constrains (review F2), refused when free
+        self.below_r0: dict = {}        # memo key -> (nodes read below R0, nodes) of the Cholis models (review F4)
+        self.outside_species: set = set()   # isotopes the tool flags outside its model's validated species (F3)
 
     def close(self) -> None:
         self._lis_table_dir.cleanup()
 
-    def record(self) -> dict:
-        return {"tool": FORCE_FIELD_TOOL_REL, "contract": FORCE_FIELD_CONTRACT, "tool_calls": self.tool_calls,
+    def validity(self, best_points=None) -> dict:
+        """The validity notes of the library's models (physics review F3, F4): the isotopes outside the model's
+        validated species; for the Cholis models, the nodes read below R0 at each fit's best point (the paper applies
+        Eq. (12) for R >~ R0; such nodes are reported, not refused) and the largest count over all evaluations."""
+        out = {}
+        if self.outside_species:
+            out["outside_validated_species"] = {
+                "isotopes": sorted(self.outside_species),
+                "note": "Corti et al. 2016 fit protons only; phi(T) is read at the nucleus's total TOA kinetic energy "
+                        "(their Eq. (1)), an extrapolation"}
+        if self.model in HELIOSPHERE_INPUTS:
+            rows = []
+            for family, pt in best_points or []:
+                below = total = 0
+                found = True
+                for ds_name in self.bindings:
+                    setting = self.setting(ds_name, pt)
+                    hits = [v for k, v in self.below_r0.items() if k[3] == setting]
+                    found &= bool(hits)
+                    below += sum(h[0] for h in hits)
+                    total += sum(h[1] for h in hits)
+                rows.append({"family": family, "nodes_below_R0": below, "nodes": total,
+                             **({} if found else {"note": "the best point was not evaluated exactly"})})
+            out["below_R0"] = {
+                "applicability": "Cholis et al. 2016 expect the rigidity-dependent term to apply for R >~ R0 (after "
+                                 "their Eq. (7)); nodes read below R0 are counted here, not refused",
+                "rigidity_side": sorted({(v or {}).get("rigidity_side") for v in self.inputs.values()} - {None}),
+                "at_best_fit": rows,
+                "max_over_evaluations": max((v[0] for v in self.below_r0.values()), default=0)}
+        return out
+
+    def record(self, best_points=None) -> dict:
+        return {"tool": MODULATION_TOOL_REL, "contract": MODULATION_CONTRACT, "tool_calls": self.tool_calls,
+                **({"validity": self.validity(best_points)} if self.model != FORCE_FIELD_MODEL else {}),
                 "isotopic_lis_check": {k: _r(v) for k, v in sorted(self.lis_check.items())}}
 
     def _lis_file(self, nuclide: str, ekn, flux) -> tuple:
@@ -632,29 +729,34 @@ class FitSideModulation:
         return digest, path
 
     def _tool(self, ekn: float, table: Path, z: int, a: int, phi: float) -> float:
-        """flux_toa of the force-field tool (its tool-contract command line) at one top-of-atmosphere E_k/n."""
+        """flux_toa of the modulation tool's force-field model (its tool-contract command line) at one
+        top-of-atmosphere E_k/n."""
         import subprocess
         from core.constants.physical import nuclear_mass_gev
-        argv = [self.python, "-I", str(PLUGIN / FORCE_FIELD_TOOL_REL), "--modulate", "--energy", repr(float(ekn)),
+        argv = [self.python, "-I", str(PLUGIN / MODULATION_TOOL_REL), "modulate", "--model", FORCE_FIELD_MODEL,
+                "--param", f"phi_gv={float(phi)!r}", "--energy", repr(float(ekn)),
                 "--energy-kind", "Ek_per_nucleon", "--mass", repr(nuclear_mass_gev(z, a)), "--charge", str(abs(z)),
-                "--mass-number", str(a), "--phi", repr(float(phi)), "--lis-table", str(table)]
+                "--mass-number", str(a), "--lis-table", str(table)]
         proc = subprocess.run(argv, capture_output=True, text=True, timeout=120,
                               env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
         try:
             value = float(json.loads(proc.stdout)["flux_toa"])
         except (ValueError, KeyError, TypeError):
-            raise FitRefused("modulation-tool-failed", f"the force-field tool (exit {proc.returncode}) gave no flux_toa "
+            raise FitRefused("modulation-tool-failed", f"the modulation tool (exit {proc.returncode}) gave no flux_toa "
                              f"at E_k/n = {ekn:.6g} GeV/n, Z = {z}, A = {a}, phi = {phi:.6g} GV: "
                              f"{(proc.stdout or proc.stderr)[-300:]}") from None
         if proc.returncode != 0 or not math.isfinite(value) or value < 0:
-            raise FitRefused("modulation-tool-failed", f"the force-field tool exited {proc.returncode} with flux_toa "
+            raise FitRefused("modulation-tool-failed", f"the modulation tool exited {proc.returncode} with flux_toa "
                              f"{value!r} at E_k/n = {ekn:.6g} GeV/n, Z = {z}, A = {a}, phi = {phi:.6g} GV")
         return value
 
-    def toa_table(self, nuclide: str, iso: dict, phi: float, need_lo: float, need_hi: float):
-        """(E_k/n nodes, top-of-atmosphere flux) of one isotope covering [need_lo, need_hi] GeV/n at potential phi."""
+    def toa_table(self, nuclide: str, iso: dict, phi, need_lo: float, need_hi: float, charge_sign=None):
+        """(E_k/n nodes, top-of-atmosphere flux) of one isotope covering [need_lo, need_hi] GeV/n at potential phi (a
+        number: the force field) or at a model setting (a tuple, from setting(); M1)."""
         ekn, flux = [float(x) for x in iso["ekn"]], [float(y) for y in iso["flux"]]
         z, a = int(iso["charge"]), int(iso["mass_number"])
+        if isinstance(phi, tuple):
+            return self._model_table(nuclide, iso, ekn, flux, z, a, phi, need_lo, need_hi, charge_sign)
         if phi == 0.0:
             return ekn, flux
         shift = abs(z) * phi / a
@@ -677,6 +779,107 @@ class FitSideModulation:
             self.tool_calls += len(todo)
             self.memo.update({k: v for (k, _), v in zip(todo, values)})
         return nodes, [self.memo[k] for k in keys]
+
+    def names(self) -> set:
+        """Every fit parameter of the fit-side modulation (never sent to the provider)."""
+        out = set(v for v in self.parameters.values() if isinstance(v, str))
+        for b in self.bindings.values():
+            out.update(v for v in b.values() if isinstance(v, str))
+        return out
+
+    def setting(self, dataset: str, pt: dict):
+        """The modulation setting of a dataset at point pt: None (no period: unmodulated), its phi (force field) or a
+        hashable (model, parameters, inputs) tuple (M1)."""
+        if self.model == FORCE_FIELD_MODEL:
+            name = self.parameters.get(dataset)
+            return None if name is None else float(pt[name])
+        binding = self.bindings.get(dataset)
+        if binding is None:
+            return None
+        return (self.model, tuple(sorted((k, float(pt[v]) if isinstance(v, str) else float(v))
+                                         for k, v in binding.items())),
+                tuple(sorted((self.inputs.get(dataset) or {}).items())))
+
+    def prediction(self, pred: dict, values, dataset: str, pt: dict) -> dict:
+        """The provider's unmodulated prediction carrying the fit-side modulated values (modulated_prediction)."""
+        if self.model == FORCE_FIELD_MODEL:
+            name = self.parameters[dataset]
+            return modulated_prediction(pred, values, name, float(pt[name]))
+        point = {v: float(pt[v]) for v in self.bindings[dataset].values() if isinstance(v, str)}
+        return modulated_prediction(pred, values, None, None, model=self.model, point=point,
+                                    inputs=self.inputs.get(dataset))
+
+    def _model_table(self, nuclide, iso, ekn, flux, z, a, setting, need_lo, need_hi, charge_sign):
+        """A model other than the force field: the tool at every LIS node from the last at or below need_lo to the
+        first at or above need_hi, in one call; a node whose LIS energy leaves the table is refused by the tool and
+        then here (isotopic-lis-range): nothing is extrapolated."""
+        first = max([i for i, e in enumerate(ekn) if e <= need_lo * (1 + 1e-9)], default=None)
+        last = min([i for i, e in enumerate(ekn) if e >= need_hi * (1 - 1e-9)], default=None)
+        if first is None or last is None:
+            raise FitRefused("isotopic-lis-range", f"isotope {nuclide} (Z = {z}, A = {a}): the top-of-atmosphere range "
+                             f"[{need_lo:.6g}, {need_hi:.6g}] GeV/n leaves the provider's table "
+                             f"[{ekn[0]:.6g}, {ekn[-1]:.6g}] GeV/n (nothing is extrapolated)")
+        digest, table = self._lis_file(nuclide, ekn, flux)
+        nodes = ekn[first:last + 1]
+        key = (digest, z, a, setting, charge_sign, first, last)
+        if key not in self.memo:
+            self.memo[key], notes = self._tool_grid(nodes, table, z, a, setting, charge_sign)
+            self.tool_calls += 1
+            if self.model in HELIOSPHERE_INPUTS:
+                self.below_r0[key] = (sum("below-R0" in n for n in notes), len(nodes))
+            if any("outside-validated-species" in n for n in notes):
+                self.outside_species.add(nuclide)
+        return nodes, self.memo[key]
+
+    def _tool_grid(self, nodes, table: Path, z: int, a: int, setting: tuple, charge_sign) -> tuple:
+        """(flux_toa, note) of the modulation tool (its tool-contract command line) at every node, one model
+        setting."""
+        import subprocess
+        from core.constants.physical import nuclear_mass_gev
+        model, params, inputs = setting
+        argv = [self.python, "-I", str(PLUGIN / MODULATION_TOOL_REL), "modulate", "--model", model,
+                "--energy", *[repr(float(e)) for e in nodes], "--energy-kind", "Ek_per_nucleon",
+                "--mass", repr(nuclear_mass_gev(z, a)), "--charge", str(abs(z)), "--mass-number", str(a),
+                "--lis-table", str(table)]
+        for k, v in params:
+            argv += ["--param", f"{k}={v!r}"]
+        for k, v in inputs:
+            argv += [HELIOSPHERE_FLAGS[k], str(v) if isinstance(v, str) else repr(float(v))]
+        if charge_sign is not None:
+            argv += ["--charge-sign", charge_sign]
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=300,
+                              env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        try:
+            doc = json.loads(proc.stdout)
+        except ValueError:
+            doc = {}
+        where = f"Z = {z}, A = {a}, model {model} {dict(params)}"
+        if proc.returncode == 2 and "outside the table" in str(doc.get("error", "")):
+            raise FitRefused("isotopic-lis-range", f"{where}: {doc['error']} (nothing is extrapolated)")
+        points = doc.get("points") if len(nodes) > 1 else [doc]
+        try:
+            values = [float(pnt["flux_toa"]) for pnt in points]
+        except (KeyError, TypeError, ValueError):
+            raise FitRefused("modulation-tool-failed", f"the modulation tool (exit {proc.returncode}) gave no flux_toa "
+                             f"at {where}: {(proc.stdout or proc.stderr)[-300:]}") from None
+        if proc.returncode != 0 or len(values) != len(nodes) or not all(math.isfinite(v) and v >= 0 for v in values):
+            raise FitRefused("modulation-tool-failed", f"the modulation tool exited {proc.returncode} with "
+                             f"{len(values)} values for {len(nodes)} nodes at {where}")
+        return values, [str(pnt.get("note", "")) for pnt in points]
+
+    def term_signs(self, ds, quantity) -> dict:
+        """charge_sign per side of a dataset for a charge-dependent model: a flux's one sign; a ratio's numerator and
+        denominator signs. A fraction's denominator sums both signs, which one tool call per side cannot carry."""
+        if not self.charge_dependent:
+            return {"numerator": None, "denominator": None}
+        sign = self.signs.get(ds.name)
+        if quantity == "flux":
+            return {"numerator": sign, "denominator": None}
+        if quantity == "ratio" and isinstance(sign, list) and len(sign) == 2:
+            return {"numerator": sign[0], "denominator": sign[1]}
+        raise FitRefused("charge-sign-unsupported", f"dataset {ds.name}: a {quantity} with charge_sign {sign!r}; "
+                         f"fit-side modulation with the charge-dependent model {self.model} serves a flux or a ratio "
+                         "(one sign per side)")
 
     @staticmethod
     def ekn_edges(axis: str, edges, z: int, a: int) -> list:
@@ -713,13 +916,16 @@ class FitSideModulation:
         isotopes = block.get("isotopes") or {}
         pairs = list(zip(ds.edges, ds.edges[1:]))
         sums = {"numerator": np.zeros(len(pairs)), "denominator": np.zeros(len(pairs))}
+        signs = self.term_signs(ds, obs.get("quantity") or ("ratio" if ratio else "flux")) \
+            if isinstance(phi, tuple) else {}
         for side in ("numerator", "denominator"):
             for nuc in term[side]:
                 iso = isotopes.get(nuc)
                 if not isinstance(iso, dict):
                     raise FitRefused("invalid-response", f"isotopic_lis has no table for {nuc} ({ds.observable})")
                 e_edges = self.ekn_edges(ds.axis, ds.edges, int(iso["charge"]), int(iso["mass_number"]))
-                xs, ys = self.toa_table(nuc, iso, phi, e_edges[0], e_edges[-1])
+                xs, ys = (self.toa_table(nuc, iso, phi, e_edges[0], e_edges[-1], signs[side]) if signs else
+                          self.toa_table(nuc, iso, phi, e_edges[0], e_edges[-1]))
                 sums[side] += np.array([_loglog_integral(xs, ys, lo, hi) for lo, hi in zip(e_edges, e_edges[1:])])
         if ratio:
             if np.any(sums["denominator"] <= 0):
@@ -730,19 +936,31 @@ class FitSideModulation:
         return sums["numerator"]
 
 
-def modulated_prediction(pred: dict, values, phi_name: str, phi: float) -> dict:
+def modulated_prediction(pred: dict, values, phi_name: str | None, phi: float | None, model: str = FORCE_FIELD_MODEL,
+                         point: dict | None = None, inputs: dict | None = None) -> dict:
     """The provider's unmodulated prediction with the fit-side modulated values: level top-of-atmosphere, the
-    potential in its parameter_point, and the modulation stated (for the gate and the result)."""
+    potential (or, for another model of the library, M1, its parameters) in its parameter_point, and the modulation
+    stated (for the gate and the result)."""
     out = copy.deepcopy(pred)
     obs = out.setdefault("observable", {})
     obs["level"] = "top-of-atmosphere"
-    obs["process"] = (f"fit-side force-field modulated ({phi_name} = {phi:.10g} GV, per isotope with its Z and A before "
-                      "the sum, propagation_fit.py through the force-field tool contract) " + str(obs.get("process", "")))
+    if model == FORCE_FIELD_MODEL:
+        obs["process"] = (f"fit-side force-field modulated ({phi_name} = {phi:.10g} GV, per isotope with its Z and A "
+                          "before the sum, propagation_fit.py through the force-field tool contract) "
+                          + str(obs.get("process", "")))
+        stated, point = "force-field", {phi_name: float(phi)}
+    else:
+        given = ", ".join(f"{k} = {v:.10g} GV" for k, v in sorted(point.items()))
+        helio = f"; inputs {dict(sorted(inputs.items()))}" if inputs else ""
+        obs["process"] = (f"fit-side {model} modulated ({given}{helio}, per isotope with its Z and A before the sum, "
+                          "propagation_fit.py through the modulation model tool contract) "
+                          + str(obs.get("process", "")))
+        stated = model
     if isinstance(obs.get("phase_space"), dict):
-        obs["phase_space"]["definition"] = ("flux near Earth after fit-side force-field solar modulation of the "
+        obs["phase_space"]["definition"] = (f"flux near Earth after fit-side {stated} solar modulation of the "
                                             "provider's local interstellar isotopes: "
                                             + str(obs["phase_space"].get("definition", "")))
-    out["parameter_point"] = dict(out.get("parameter_point") or {}, **{phi_name: float(phi)})
+    out["parameter_point"] = dict(out.get("parameter_point") or {}, **point)
     out.setdefault("values", {})["values"] = [float(v) for v in values]
     out["allowed_transformations"] = [
         "level-identification",
@@ -2550,7 +2768,7 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
     declared_phi = modulation_parameters(entry.declaration)
     provider_modulates = bool(periods) and all(f"phi_{p}_gv" in declared_phi for p in periods)
     path, domain = _modulation_path(cfg.get("modulation"), periods, provider_modulates, declared, declared_phi,
-                                    ISOTOPIC_LIS_WANT in served_wants(entry.declaration), entry, domain)
+                                    ISOTOPIC_LIS_WANT in served_wants(entry.declaration), entry, domain, datasets)
     provider_modulates = path == "provider"
     fixed_global = {k: _num(v, f"fixed.{k}") for k, v in _keys(cfg.get("fixed") or {}, list(domain), "fixed").items()}
     transport = None
@@ -2560,8 +2778,17 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
             raise FitInputError("transport must be a JSON object (contracts ext_theory_spec transport block) or a path")
     opt = _opt_cfg(cfg)
     rm_cfg = _rm_cfg(cfg)
-    fit_side = FitSideModulation({ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period}) \
-        if path == "fit" else None
+    fit_side = _fit_side_modulation(cfg.get("modulation"), datasets) if path == "fit" else None
+    if fit_side is not None and getattr(fit_side, "unconstrained", None):
+        free = set(cfg.get("parameters") or {})
+        for fam in cfg.get("families") or []:
+            free |= set((fam or {}).get("free") or []) if isinstance(fam, dict) else set()
+        loose = sorted(free & set(fit_side.unconstrained))
+        if loose:
+            fit_side.close()
+            raise FitRefused("modulation-parameter-unconstrained",
+                             f"{loose} would be fitted, but no term of any dataset has qA < 0, so they do not "
+                             f"enter the {fit_side.model} prediction (H(-qA) = 0 everywhere): fix them instead")
     try:
         return _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref,
                                 entry, domain, datasets, periods, declared, provider_modulates, fit_side,
@@ -2571,21 +2798,173 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
             fit_side.close()
 
 
-def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, serves_isotopic, entry, domain):
+def modulation_models(python: str | None = None) -> dict:
+    """The model declarations of the modulation tool (its models operation, run once as a subprocess): each model's
+    parameters, inputs and charge_dependent (M1)."""
+    import subprocess
+    if "models" not in _MODEL_DECLARATIONS:
+        proc = subprocess.run([python or sys.executable, "-I", str(PLUGIN / MODULATION_TOOL_REL), "models"],
+                              capture_output=True, text=True, timeout=120,
+                              env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        try:
+            _MODEL_DECLARATIONS["models"] = json.loads(proc.stdout)["models"]
+        except (ValueError, KeyError, TypeError):
+            raise FitRefused("modulation-tool-failed", f"the modulation tool's models operation exited "
+                             f"{proc.returncode}: {(proc.stdout or proc.stderr)[-300:]}") from None
+    return _MODEL_DECLARATIONS["models"]
+
+
+_MODEL_DECLARATIONS: dict = {}
+
+
+def drift_sign(polarity: str) -> str:
+    """The charge sign whose particles drift in a period of field polarity A (qA < 0; cholis2016, P18)."""
+    return "neg" if polarity == "pos" else "pos"
+
+
+def term_signs_of(ds) -> list:
+    """The charge_sign of every term of a dataset (none when it gives none)."""
+    sign = getattr(ds, "charge_sign", None)
+    return [] if sign is None else (list(sign) if isinstance(sign, list) else [sign])
+
+
+def drift_periods(helio: dict, datasets) -> set:
+    """The periods in which some term of some dataset has the drifting sign (qA < 0) of the period's polarity."""
+    return {ds.period for ds in datasets if ds.period in helio
+            and drift_sign(helio[ds.period]["polarity"]) in term_signs_of(ds)}
+
+
+def unconstrained_parameters(model: str, helio: dict, datasets) -> list:
+    """Fit parameters of a Cholis model that no datum constrains (review F2): without any term with qA < 0, phi1_gv
+    (cholis2016) and R0_mod_gv (both) do not enter the prediction; they must be fixed, never fitted."""
+    if model not in HELIOSPHERE_INPUTS or drift_periods(helio, datasets):
+        return []
+    return ["phi1_gv", "R0_mod_gv"] if model == "cholis2016" else ["R0_mod_gv"]
+
+
+def fit_side_bindings(model: str, period: str, helio: dict | None, drifts: bool = True) -> dict:
+    """{tool parameter: fit parameter} of one period's datasets for a model of the library (names N13, M1): the force
+    field phi_<period>_gv; energy-dependent-ff corti_phi_low_<period>_gv and corti_phi_high_<period>_gv; cholis2016 the
+    global phi0_gv, phi1_gv and R0_mod_gv (the period enters through its heliospheric inputs); cholis2016-per-period
+    phi_<period>_gv (here the drift-free part phi0 |B| / 4 nT, not the force-field potential of every species), the
+    drift amplitude of the drifting sign s, cholis_drift_<period>_<s>_gv, and the global R0_mod_gv. The drift amplitude
+    exists only when some term of the period has the drifting sign (drifts; else the tool gets 0, which H(-qA) = 0
+    makes irrelevant). A charge sign is never encoded in the period slot."""
+    if model == FORCE_FIELD_MODEL:
+        return {"phi_gv": f"phi_{period}_gv"}
+    if model == "energy-dependent-ff":
+        return {"low_energy_phi_gv": f"corti_phi_low_{period}_gv", "high_energy_phi_gv": f"corti_phi_high_{period}_gv"}
+    if model == "cholis2016":
+        return {"phi0_gv": "phi0_gv", "phi1_gv": "phi1_gv", "R0_mod_gv": "R0_mod_gv"}
+    if model == "cholis2016-per-period":
+        return {"phi_gv": f"phi_{period}_gv",
+                "drift_gv": f"cholis_drift_{period}_{drift_sign(helio['polarity'])}_gv" if drifts else 0.0,
+                "R0_mod_gv": "R0_mod_gv"}
+    raise FitInputError(f"modulation.model {model!r} has no fit-side parameter names")
+
+
+def _model_spec(spec, periods):
+    """(model, its declaration, heliosphere per period) of modulation.model and modulation.heliosphere, checked
+    against the tool's declarations: every period of a model with heliospheric inputs has exactly those inputs."""
+    model = spec.get("model", FORCE_FIELD_MODEL)
+    models = modulation_models() if model != FORCE_FIELD_MODEL or spec.get("heliosphere") else \
+        {FORCE_FIELD_MODEL: {"parameters": {"phi_gv": "GV"}, "inputs": [], "charge_dependent": False}}
+    if model not in models:
+        raise FitInputError(f"modulation.model must be one of {sorted(models)}")
+    wanted = HELIOSPHERE_INPUTS.get(model, ())
+    helio_cfg = spec.get("heliosphere")
+    side = spec.get("rigidity_side")
+    if not wanted:
+        if helio_cfg:
+            raise FitInputError(f"modulation.heliosphere given, but model {model} takes no heliospheric inputs")
+        if side is not None:
+            raise FitInputError(f"modulation.rigidity_side given, but model {model} reads no rigidity")
+        return model, models[model], {}
+    if side not in RIGIDITY_SIDES:
+        raise FitInputError(f"modulation.rigidity_side must be one of {list(RIGIDITY_SIDES)} for model {model}: the "
+                            "paper does not say whether R and beta are read at TOA or at the LIS, so the side is a "
+                            "stated model alternative (P25), never a default")
+    helio = _keys(helio_cfg or {}, list(periods), "modulation.heliosphere")
+    out = {}
+    for p in periods:
+        entry = helio.get(p)
+        if not isinstance(entry, dict) or set(entry) != set(wanted):
+            raise FitInputError(f"modulation.heliosphere.{p} must give exactly {sorted(wanted)} for model {model} "
+                                "(the inputs of the period; nothing is left at a default)")
+        row = {}
+        for k in wanted:
+            if k == "polarity":
+                if entry[k] not in ("pos", "neg"):
+                    raise FitInputError(f"modulation.heliosphere.{p}.polarity must be pos or neg")
+                row[k] = entry[k]
+            else:
+                row[k] = _num(entry[k], f"modulation.heliosphere.{p}.{k}")
+        if "b_tot_nt" in row and not row["b_tot_nt"] > 0:
+            raise FitInputError(f"modulation.heliosphere.{p}.b_tot_nt must be > 0 nT")
+        if "tilt_deg" in row and not 0.0 <= row["tilt_deg"] <= 90.0:
+            raise FitInputError(f"modulation.heliosphere.{p}.tilt_deg must lie in [0, 90] degrees")
+        row["rigidity_side"] = side
+        out[p] = row
+    return model, models[model], out
+
+
+def _fit_side_modulation(spec, datasets) -> "FitSideModulation":
+    """The FitSideModulation of modulation.model (default force-field, exactly G1's). A charge-dependent model needs
+    each modulated dataset's charge_sign for every term (M1-6): a dataset with a period and without it is refused."""
+    spec = spec or {}
+    periods = sorted({ds.period for ds in datasets if ds.period})
+    model, decl, helio = _model_spec(spec, periods)
+    if model == FORCE_FIELD_MODEL:
+        return FitSideModulation({ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period})
+    charge_dependent = bool(decl.get("charge_dependent"))
+    if charge_dependent:
+        lacking = [ds.name for ds in datasets if ds.period and ds.charge_sign is None]
+        if lacking:
+            raise FitRefused("charge-sign-missing", f"datasets {lacking} have a period but no charge_sign, and model "
+                             f"{model} is charge_dependent: it needs the charge sign of every term (G3 field "
+                             "charge_sign, one per term), never a default")
+    drifting = drift_periods(helio, datasets)
+    bindings = {ds.name: fit_side_bindings(model, ds.period, helio.get(ds.period), ds.period in drifting)
+                for ds in datasets if ds.period}
+    inputs = {ds.name: dict(helio[ds.period]) for ds in datasets if ds.period and ds.period in helio}
+    fs = FitSideModulation(bindings, model=model, bindings=bindings, inputs=inputs,
+                           signs={ds.name: ds.charge_sign for ds in datasets if ds.period},
+                           charge_dependent=charge_dependent)
+    fs.unconstrained = unconstrained_parameters(model, helio, datasets)
+    return fs
+
+
+def fit_side_names(spec, periods, datasets=None) -> list:
+    """The fit-side modulation parameters of the periods for modulation.model (sorted, each once); with datasets, a
+    period's drift amplitude only when one of its terms drifts (review F2)."""
+    model, _, helio = _model_spec(spec or {}, periods)
+    drifting = drift_periods(helio, datasets) if datasets is not None else set(helio)
+    names = set()
+    for p in periods:
+        names.update(v for v in fit_side_bindings(model, p, helio.get(p), p in drifting).values() if isinstance(v, str))
+    return sorted(names)
+
+
+def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, serves_isotopic, entry, domain,
+                     datasets=None):
     """(path, domain) of the solar modulation (P17: fit-side or provider-side, never both). modulation.by "fit" asks
     for fit-side isotopic modulation, "provider" for the provider's declared modulation; without it, the provider's
     declared modulation when it covers every period (as before G1), else fit-side when the provider serves
     isotopic-lis, else refused. Fit-side, each phi_<period>_gv is a parameter of the fit, not of the provider: its range
     is the provider's domain entry when it declares one (a provider with a modulation block), else
     modulation.bounds.<name> [min, max] with 0 <= min < max; the domain returned holds these ranges."""
-    spec = _keys(spec or {}, {"by", "bounds"}, "modulation")
+    spec = _keys(spec or {}, {"by", "bounds", "model", "heliosphere", "rigidity_side"}, "modulation")
     by = spec.get("by")
     if by is not None and by not in MODULATION_PATHS:
         raise FitInputError(f"modulation.by must be one of {list(MODULATION_PATHS)}")
     if not periods:
-        if spec.get("bounds"):
-            raise FitInputError("modulation.bounds given, but no dataset has a period")
+        if spec.get("bounds") or spec.get("model") or spec.get("heliosphere") or spec.get("rigidity_side"):
+            raise FitInputError("modulation.bounds, model or heliosphere given, but no dataset has a period")
         return None, domain
+    model = spec.get("model", FORCE_FIELD_MODEL)
+    if model != FORCE_FIELD_MODEL and by != "fit":
+        raise FitInputError(f"modulation.model {model!r} is a fit-side model: give modulation.by \"fit\" (a provider's "
+                            "declared modulation is its own force field)")
     if by == "provider" or (by is None and provider_modulates):
         if not provider_modulates:
             raise FitRefused("modulation-needs-isotopic-lis",
@@ -2605,10 +2984,10 @@ def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, 
                          "cannot modulate fit-side, and "
                          + (f"its declared modulation covers only {declared_phi}" if declared else
                             "it declares no modulation block (contracts 3.15.0)"))
-    bounds = _keys(spec.get("bounds") or {}, [f"phi_{p}_gv" for p in periods], "modulation.bounds")
+    names = fit_side_names(spec, periods, datasets)
+    bounds = _keys(spec.get("bounds") or {}, names, "modulation.bounds")
     out = dict(domain)
-    for p in periods:
-        name = f"phi_{p}_gv"
+    for name in names:
         if name in bounds:
             b = bounds[name]
             if not (isinstance(b, list) and len(b) == 2):
@@ -2616,6 +2995,8 @@ def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, 
             lo, hi = _num(b[0], f"modulation.bounds.{name}[0]"), _num(b[1], f"modulation.bounds.{name}[1]")
             if not 0.0 <= lo < hi:
                 raise FitInputError(f"modulation.bounds.{name} must satisfy 0 <= min < max (GV)")
+            if name == "R0_mod_gv" and not lo > 0.0:
+                raise FitInputError("modulation.bounds.R0_mod_gv must satisfy 0 < min (the reference rigidity, GV)")
             if name in domain and (lo < domain[name]["min"] or hi > domain[name]["max"]):
                 raise FitInputError(f"modulation.bounds.{name} leaves the provider's declared range "
                                     f"[{domain[name]['min']:g}, {domain[name]['max']:g}] GV")
@@ -2644,22 +3025,34 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
             stated_phi = set(model.params) | set(fixed_global)
             for f in cfg.get("families") or []:
                 stated_phi |= set((f or {}).get("fixed") or {}) if isinstance(f, dict) else set()
-            unstated = [f"phi_{p}_gv" for p in periods if f"phi_{p}_gv" not in stated_phi]
+            wanted = sorted(fit_side.names()) if fit_side is not None else [f"phi_{p}_gv" for p in periods]
+            unstated = [n for n in wanted if n not in stated_phi]
             if unstated:
                 raise FitInputError(f"datasets with periods need {unstated} fitted or fixed (modulated "
                                     f"{'by the provider' if provider_modulates else 'fit-side'}; nothing is left at a "
                                     "default)")
         if fit_side is not None:
-            modulation = {"by": "fit", "model": "force-field", "provider": entry.provider_id,
-                          "implementation": "propagation_fit.py FitSideModulation: the force-field tool contract "
-                                            f"({FORCE_FIELD_CONTRACT}) per isotope, its command line as a subprocess",
+            modulation = {"by": "fit", "model": fit_side.model, "provider": entry.provider_id,
+                          "implementation": "propagation_fit.py FitSideModulation: the modulation model tool contract "
+                                            f"({MODULATION_CONTRACT}, model {fit_side.model}) per isotope, its command "
+                                            "line as a subprocess",
                           "parameters": dict(fit_side.parameters),
-                          "bounds_gv": {n: [domain[n]["min"], domain[n]["max"]]
-                                        for n in sorted(set(fit_side.parameters.values()))},
+                          "bounds_gv": {n: [domain[n]["min"], domain[n]["max"]] for n in sorted(fit_side.names())},
                           "note": "the provider is asked for its unmodulated isotopic LIS (want isotopic-lis) without "
                                   "any modulation parameter; the fit modulates each isotope with its Z and A, then "
                                   "integrates over the bins, sums the isotopes and forms ratios (P17); a ratio is "
                                   "never modulated"}
+            if fit_side.model == "cholis2016-per-period":
+                modulation["parameter_meaning"] = {
+                    "phi_<period>_gv": "the drift-free part phi0 |B| / 4 nT of Cholis et al. Eq. (12), shared by both "
+                                       "charge signs; not the force-field potential of every species (compare across "
+                                       "models with care, P25)",
+                    "cholis_drift_<period>_<s>_gv": "phi1 (|B| / 4 nT) (alpha / (pi/2))^4 for the drifting sign s "
+                                                    "(qA < 0) of the period"}
+            if fit_side.model != FORCE_FIELD_MODEL:
+                modulation.update(charge_dependent=fit_side.charge_dependent,
+                                  heliosphere={k: dict(v) for k, v in sorted(fit_side.inputs.items())},
+                                  charge_sign={k: v for k, v in sorted(fit_side.signs.items())})
         elif provider_modulates:
             modulation = {"by": "provider", "provider": entry.provider_id, "model": (declared or {}).get("model"),
                           "implementation": (declared or {}).get("implementation"),
@@ -2812,7 +3205,10 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
                 labels.add("unvalidated")
         labels.update(ev.labels)
         if fit_side is not None:
-            modulation.update(fit_side.record())
+            best_points = [(f["family"], ev.point(model.values(f["_internal"]["names"], f["_internal"]["scales"],
+                                                               f["_internal"]["t_hat"], f["_internal"]["fixed"])))
+                           for f in result.get("fits") or [] if isinstance(f, dict) and "_internal" in f]
+            modulation.update(fit_side.record(best_points))
         result["provider_evaluations"] = dict(runner.stats, points_sent=ev.points_sent,
                                               max_evaluations=max_evaluations,
                                               **evaluation_records(ev.records, cfg.get("computational_runs"), base))
@@ -2947,6 +3343,379 @@ def _jsonable(x):
     return x
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Shared spline LIS with fit-side force-field modulation (cr-flux-fits N1, rule P16; subcommand spline-lis)
+# ---------------------------------------------------------------------------------------------------------------
+SPLINE_LIS_KEYS = {"lis", "datasets", "modulation", "fixed", "optimizer", "closure", "status"}
+SPLINE_AXES = {"rigidity": "GV", "kinetic_energy": "GeV", "kinetic_energy_per_nucleon": "GeV/n"}
+SPLINE_UNIT_TO_GEV = {"GV": 1.0, "GeV": 1.0, "GeV/n": 1.0, "MeV": 1e-3, "MeV/n": 1e-3}
+SPLINE_GAUSS_LEGENDRE_NODES = 8          # Gauss-Legendre nodes per bin, in ln R
+SPLINE_CORRELATIONS = ("uncorrelated", "fully-correlated")
+SPLINE_NAME = re.compile(r"^[a-z][a-z0-9]*$")
+# a record species that is one nuclide (or one particle); any other name (hydrogen, helium, carbon, ...) is an element,
+# whose isotopes a single-nuclide LIS does not separate: such a fit carries SINGLE_NUCLIDE_LABEL (N1 review F3)
+SPLINE_SINGLE_NUCLIDE_SPECIES = re.compile(r"^(proton|antiproton|electron|positron|\d+[A-Z][a-z]?|[a-z]+-\d+)$")
+SINGLE_NUCLIDE_LABEL = "single-nuclide-approximation"
+
+
+def _flux_unit_ok(unit: str, var_unit: str) -> bool:
+    """A differential-flux unit per m^2 s sr per unit of the axis: 'm^-2 sr^-1 s^-1 GV^-1' or '... (MeV/n)^-1'."""
+    parts = unit.replace("(", "").replace(")", "").split()
+    want = {"m^-2", "s^-1", "sr^-1", f"{var_unit}^-1"}
+    return len(parts) == 4 and set(parts) == want
+
+
+class SplineLIS:
+    """ln J_LIS(R) (flux per GV) as a natural cubic spline in ln R through the knots; never extrapolated."""
+
+    def __init__(self, species: str, z: int, a: int, knots_gv):
+        from core.constants.physical import nuclear_mass_gev
+        if not SPLINE_NAME.match(species):
+            raise FitInputError(f"lis species {species!r} must be lower-case letters and digits (lis_<s>_knot_<k>)")
+        ks = [_num(k, f"lis.species.{species}.knots_gv") for k in knots_gv or []]
+        if len(ks) < 4 or any(k <= 0 for k in ks) or any(b <= a_ for a_, b in zip(ks, ks[1:])):
+            raise FitInputError(f"lis.species.{species}.knots_gv needs at least 4 increasing positive rigidities")
+        self.species, self.z, self.a = species, int(z), int(a)
+        if self.z < 1 or self.a < 1:
+            raise FitInputError(f"lis.species.{species}: z and a must be positive integers")
+        self.mass = nuclear_mass_gev(self.z, self.a)
+        self.x = np.log(np.array(ks))
+        self.names = [f"lis_{species}_knot_{k}" for k in range(len(ks))]
+
+    def spline(self, y):
+        from scipy.interpolate import CubicSpline
+        return CubicSpline(self.x, np.asarray(y, dtype=float), bc_type="natural")
+
+    def ln_flux(self, y, ln_r, spline=None):
+        lo, hi = self.x[0], self.x[-1]
+        if np.min(ln_r) < lo - 1e-12 or np.max(ln_r) > hi + 1e-12:
+            raise FitRefused("lis-range", f"species {self.species}: the LIS is needed at R = "
+                             f"[{math.exp(np.min(ln_r)):.6g}, {math.exp(np.max(ln_r)):.6g}] GV, outside its knots "
+                             f"[{math.exp(lo):.6g}, {math.exp(hi):.6g}] GV (never extrapolated)")
+        return (spline or self.spline(y))(ln_r)
+
+    # kinematics of the nucleus (Z, A, bare-nucleus mass m): E total kinetic energy (GeV), p = sqrt(E (E + 2m)),
+    # R = p / Z (GV); the same relations as core/kinematics/relativistic.py (checked in the tests)
+    def rigidity_from_kinetic_energy(self, ek):
+        return np.sqrt(ek * (ek + 2.0 * self.mass)) / self.z
+
+    def kinetic_energy_from_rigidity(self, r):
+        p = r * self.z
+        return np.sqrt(p * p + self.mass ** 2) - self.mass
+
+    def kinetic_energy_from_axis(self, x, axis):
+        if axis == "rigidity":
+            return self.kinetic_energy_from_rigidity(x)
+        return x * (self.a if axis == "kinetic_energy_per_nucleon" else 1.0)
+
+    def toa_flux_r(self, y, r, phi, spline=None):
+        """Force field (Gleeson & Axford 1968, as skills/hep-measurement/scripts/solar_modulation_force_field.py):
+        E' = E + Z phi, J_TOA,E(E) = E (E + 2m) / (E' (E' + 2m)) J_LIS,E(E'); per GV, J_R = J_E Z beta, so
+        J_TOA,R(R) = E (E + 2m) / (E' (E' + 2m)) (beta / beta') J_LIS,R(R'). phi = 0 returns the LIS."""
+        if phi == 0.0:
+            return np.exp(self.ln_flux(y, np.log(r), spline))
+        ek = self.kinetic_energy_from_rigidity(r)
+        ek2 = ek + self.z * phi
+        r2 = self.rigidity_from_kinetic_energy(ek2)
+        beta = np.sqrt(ek * (ek + 2 * self.mass)) / (ek + self.mass)
+        beta2 = np.sqrt(ek2 * (ek2 + 2 * self.mass)) / (ek2 + self.mass)
+        jac = ek * (ek + 2 * self.mass) / (ek2 * (ek2 + 2 * self.mass))
+        return jac * beta / beta2 * np.exp(self.ln_flux(y, np.log(r2), spline))
+
+
+class SplineDataset:
+    """One binned payload: bin edges and values in the record's units, the covariance assembled from its components
+    with the correlation each is given in the configuration (never assumed), and the fixed integration nodes."""
+
+    def __init__(self, entry: dict, base: Path, lis: dict, status_synthetic: bool):
+        from core.provider.periods import period_label_problem
+        entry = _keys(entry, ["name", "measurement", "payload_path", "species", "period", "unmodulated", "covariance",
+                              "range"], "datasets[]")
+        self.name = entry.get("name")
+        if not isinstance(self.name, str) or not self.name:
+            raise FitInputError("datasets[].name is required")
+        doc = _load(entry.get("measurement"), base, f"datasets[{self.name}].measurement")
+        ext = doc.get("extension") or {}
+        payload = ext
+        for k in entry.get("payload_path") or ["data"]:
+            try:
+                payload = payload[k]
+            except (KeyError, IndexError, TypeError):
+                raise FitInputError(f"datasets[{self.name}].payload_path {entry.get('payload_path')} not in the record")
+        obs = ext.get("observable") or {}
+        if obs.get("bin_semantics") != "bin-averaged" or obs.get("quantity") != "differential-flux":
+            raise FitRefused("bin-semantics", f"dataset {self.name}: spline-lis fits bin-averaged differential fluxes")
+        var = (obs.get("variables") or [{}])[0]
+        self.axis, unit = var.get("name"), var.get("unit")
+        if self.axis not in SPLINE_AXES or unit not in SPLINE_UNIT_TO_GEV:
+            raise FitInputError(f"dataset {self.name}: axis {self.axis!r} in {unit!r} is not supported "
+                                f"(axes {sorted(SPLINE_AXES)}, units {sorted(SPLINE_UNIT_TO_GEV)})")
+        if not _flux_unit_ok(payload.get("unit", ""), unit):
+            raise FitInputError(f"dataset {self.name}: flux unit {payload.get('unit')!r} is not m^-2 s^-1 sr^-1 {unit}^-1")
+        self.unit_factor = SPLINE_UNIT_TO_GEV[unit]
+        edges = [_num(e, f"{self.name}.edges") for e in payload.get("edges") or []]
+        values = [_num(v, f"{self.name}.values") for v in payload.get("values") or []]
+        if len(edges) != len(values) + 1 or not values:
+            raise FitInputError(f"dataset {self.name}: edges and values do not match")
+        comps = payload.get("uncertainties") or []
+        corr = entry.get("covariance")
+        if not isinstance(corr, dict) or set(corr) != {u.get("name") for u in comps}:
+            raise FitIncomplete(f"dataset {self.name}: covariance must give the correlation of every uncertainty "
+                                f"component {[u.get('name') for u in comps]} (none is assumed)", [self.name])
+        rng = entry.get("range")
+        keep = np.ones(len(values), dtype=bool)
+        if rng is not None:
+            lo, hi = (_num(v, f"{self.name}.range") for v in rng)
+            keep = np.array([lo <= a and b <= hi for a, b in zip(edges, edges[1:])])
+        idx = np.flatnonzero(keep)
+        if idx.size == 0:
+            raise FitInputError(f"dataset {self.name}: no bin inside range")
+        self.lo = np.array(edges[:-1])[idx]
+        self.hi = np.array(edges[1:])[idx]
+        self.y = np.array(values)[idx]
+        self.components = []
+        for u in comps:
+            c = corr[u["name"]]
+            if c not in SPLINE_CORRELATIONS:
+                raise FitInputError(f"dataset {self.name}: correlation of {u['name']} must be one of {SPLINE_CORRELATIONS}")
+            s = np.array([_num(v, f"{self.name}.{u['name']}") for v in u.get("values") or []])
+            if s.size != len(values):
+                raise FitInputError(f"dataset {self.name}: component {u['name']} has the wrong length")
+            self.components.append((u["name"], c, s[idx]))
+        self.species = entry.get("species")
+        if self.species not in lis:
+            raise FitInputError(f"dataset {self.name}: species {self.species!r} has no LIS")
+        self.unmodulated = entry.get("unmodulated") is True
+        self.period = entry.get("period")
+        if self.unmodulated == (self.period is not None):
+            raise FitInputError(f"dataset {self.name}: give exactly one of period (modulated) or unmodulated: true")
+        if self.period is not None:
+            why = period_label_problem(self.period, synthetic=status_synthetic)
+            if why:
+                raise FitRefused("invalid-period", f"dataset {self.name}: {why}")
+        self.labels = list(doc.get("status") or [])
+        names = [sp.get("name") for sp in obs.get("species") or [] if isinstance(sp, dict)]
+        self.element = [n for n in names if not (isinstance(n, str) and SPLINE_SINGLE_NUCLIDE_SPECIES.match(n))]
+        sp = lis[self.species]
+        a_gev, b_gev = self.lo * self.unit_factor, self.hi * self.unit_factor
+        ra, rb = (sp.rigidity_from_kinetic_energy(sp.kinetic_energy_from_axis(v, self.axis)) if self.axis != "rigidity" else v
+                  for v in (a_gev, b_gev))
+        t, w = np.polynomial.legendre.leggauss(SPLINE_GAUSS_LEGENDRE_NODES)
+        la, lb = np.log(ra), np.log(rb)
+        half = 0.5 * (lb - la)
+        self.nodes_r = np.exp(0.5 * (la + lb)[:, None] + half[:, None] * t[None, :])
+        self.weights = half[:, None] * w[None, :] * self.nodes_r     # dR = R d(ln R)
+        self.width_gev = b_gev - a_gev
+
+    def relative_components(self):
+        return [(n, c, s / self.y) for n, c, s in self.components]
+
+    def covariance(self, mu=None):
+        """Sum of the components (absolute, or relative times mu for synthetic data scaled to the truth)."""
+        ref = self.y if mu is None else mu
+        cov = np.zeros((self.y.size, self.y.size))
+        for _, c, s in self.components:
+            v = s / self.y * ref
+            cov += np.diag(v * v) if c == "uncorrelated" else np.outer(v, v)
+        return cov
+
+    def predict(self, sp: SplineLIS, y_knots, phi: float, spline=None):
+        flux = sp.toa_flux_r(y_knots, self.nodes_r.ravel(), phi, spline).reshape(self.nodes_r.shape)
+        return (flux * self.weights).sum(axis=1) / self.width_gev * self.unit_factor
+
+
+class SplineModel:
+    def __init__(self, cfg: dict, base: Path):
+        cfg = _keys(cfg, sorted(SPLINE_LIS_KEYS), "spline-lis configuration")
+        lis_cfg = (cfg.get("lis") or {})
+        if lis_cfg.get("form") != "spline":
+            raise FitInputError('lis.form must be "spline" (the provider-propagated LIS needs Gate F; not here)')
+        self.lis = {s: SplineLIS(s, d.get("z"), d.get("a"), d.get("knots_gv"))
+                    for s, d in (lis_cfg.get("species") or {}).items()}
+        if not self.lis:
+            raise FitInputError("lis.species is empty")
+        self.status = cfg.get("status")
+        synthetic = self.status == "synthetic"
+        self.datasets = [SplineDataset(e, base, self.lis, synthetic) for e in cfg.get("datasets") or []]
+        if not self.datasets:
+            raise FitInputError("datasets is empty")
+        if len({d.name for d in self.datasets}) != len(self.datasets):
+            raise FitInputError("dataset names must be distinct")
+        periods = sorted({d.period for d in self.datasets if d.period is not None})
+        bounds = ((cfg.get("modulation") or {}).get("bounds") or {})
+        self.names = [n for s in self.lis.values() for n in s.names] + [f"phi_{p}_gv" for p in periods]
+        self.bounds = {}
+        for p in periods:
+            b = bounds.get(f"phi_{p}_gv")
+            if not isinstance(b, list) or len(b) != 2:
+                raise FitInputError(f"modulation.bounds.phi_{p}_gv = [min, max] in GV is required (the card gives none)")
+            lo, hi = (_num(v, f"phi_{p}_gv bound") for v in b)
+            if not 0 <= lo < hi:
+                raise FitInputError(f"modulation.bounds.phi_{p}_gv must satisfy 0 <= min < max")
+            self.bounds[f"phi_{p}_gv"] = (lo, hi)
+        fixed = cfg.get("fixed") or {}
+        unknown = set(fixed) - set(self.names)
+        if unknown:
+            raise FitInputError(f"fixed names unknown parameters {sorted(unknown)}")
+        self.fixed = {k: _num(v, f"fixed.{k}") for k, v in fixed.items()}
+        self.free = [n for n in self.names if n not in self.fixed]
+        self.y_obs = np.concatenate([d.y for d in self.datasets])
+        self.labels = sorted({lab for d in self.datasets for lab in d.labels} | ({"synthetic"} if synthetic else set())
+                             | ({SINGLE_NUCLIDE_LABEL} if any(d.element for d in self.datasets) else set()))
+        self.approximations = [{"label": SINGLE_NUCLIDE_LABEL, "dataset": d.name, "record_species": d.element,
+                                "modelled_as": f"Z = {self.lis[d.species].z}, A = {self.lis[d.species].a}"}
+                               for d in self.datasets if d.element]
+
+    def full(self, theta_free) -> dict:
+        p = dict(self.fixed)
+        p.update(zip(self.free, (float(v) for v in theta_free)))
+        return p
+
+    def predict(self, params: dict):
+        knots = {s: [params[n] for n in sp.names] for s, sp in self.lis.items()}
+        splines = {s: sp.spline(knots[s]) for s, sp in self.lis.items()}   # one spline per species and evaluation
+        out = []
+        for d in self.datasets:
+            phi = 0.0 if d.unmodulated else params[f"phi_{d.period}_gv"]
+            out.append(d.predict(self.lis[d.species], knots[d.species], phi, splines[d.species]))
+        return np.concatenate(out)
+
+    def covariance(self, mu=None):
+        blocks, i = [], 0
+        for d in self.datasets:
+            blocks.append(d.covariance(None if mu is None else mu[i:i + d.y.size]))
+            i += d.y.size
+        from scipy.linalg import block_diag
+        return block_diag(*blocks)
+
+    def free_bounds(self):
+        lo = [self.bounds.get(n, (-np.inf, np.inf))[0] for n in self.free]
+        hi = [self.bounds.get(n, (-np.inf, np.inf))[1] for n in self.free]
+        return np.array(lo), np.array(hi)
+
+
+def spline_fit(model: SplineModel, y, chol, start: dict, opt: dict) -> dict:
+    """Least squares of the whitened residuals L^-1 (y - mu); converged when least_squares succeeds and the EDM of
+    -ln L (0.5 g^T H^-1 g, g = J^T r, H = J^T J) is at most EDM_TOL_BASE; parameter covariance (J^T J)^-1."""
+    from scipy.linalg import solve_triangular
+    lo, hi = model.free_bounds()
+    x0 = np.clip(np.array([start[n] for n in model.free], dtype=float), lo, hi)
+
+    def res(theta):
+        return solve_triangular(chol, y - model.predict(model.full(theta)), lower=True)
+
+    try:
+        sol = optimize.least_squares(res, x0, bounds=(lo, hi), method="trf", jac="2-point", x_scale="jac",
+                                     ftol=1e-12, xtol=1e-12, gtol=1e-12,
+                                     max_nfev=int(opt.get("max_evaluations", 4000)))
+    except FitRefused as exc:
+        return {"converged": False, "reason": exc.reason, "detail": exc.detail}
+    J, r = sol.jac, sol.fun
+    H = J.T @ J
+    g = J.T @ r
+    try:
+        Hinv = np.linalg.inv(H)
+        edm = float(0.5 * g @ Hinv @ g)
+    except np.linalg.LinAlgError:
+        return {"converged": False, "reason": "singular-fisher", "x": sol.x.tolist()}
+    sig = np.sqrt(np.clip(np.diag(Hinv), 0, None))
+    at_bound = [n for n, v, a, b in zip(model.free, sol.x, lo, hi) if np.isclose(v, a) or np.isclose(v, b)]
+    ok = bool(sol.status > 0 and edm <= EDM_TOL_BASE and not at_bound)
+    corr = Hinv / np.outer(sig, sig) if np.all(sig > 0) else None
+    return {"converged": ok, "reason": None if ok else ("at-bound" if at_bound else "not-converged"),
+            "x": sol.x.tolist(), "sigma": sig.tolist(), "chi2": float(r @ r), "edm": edm, "nfev": int(sol.nfev),
+            "at_bound": at_bound, "correlation": None if corr is None else corr.tolist()}
+
+
+def run_spline_lis(cfg: dict, base: Path) -> dict:
+    """The spline-lis subcommand: one fit of the datasets, or with closure a synthetic toy study (known LIS knots and
+    phi series -> toys drawn from the stated covariance -> fit -> estimates and pulls per toy)."""
+    from core.stats.toy_ensemble import toy_seed
+    if isinstance(cfg, dict) and (cfg.get("closure") is not None) != (cfg.get("status") == "synthetic"):
+        raise FitInputError('a closure study needs "status": "synthetic", and status synthetic needs a closure block')
+    model = SplineModel(cfg, base)
+    opt = cfg.get("optimizer") or {}
+    out = {"tool": "propagation_fit.py spline-lis", "label": LABEL, "parameters": model.free, "fixed": model.fixed,
+           "datasets": [{"name": d.name, "species": d.species, "period": d.period, "unmodulated": d.unmodulated,
+                         "bins": int(d.y.size), "correlations": {n: c for n, c, _ in d.components},
+                         "element_species": d.element}
+                        for d in model.datasets],
+           "lis": {s: {"z": sp.z, "a": sp.a, "mass_gev": sp.mass, "knots_gv": np.exp(sp.x).tolist()}
+                   for s, sp in model.lis.items()},
+           "modulation": {"model": "force-field", "path": "fit-side, in process",
+                          "convention": "E' = E + Z phi on the total kinetic energy (solar_modulation_force_field.py)"}}
+    closure = cfg.get("closure")
+    if closure is None:
+        if model.status == "synthetic":
+            raise FitInputError("status synthetic needs a closure block")
+        start = {n: _num(v, f"start {n}") for n, v in (opt.get("start") or {}).items()}
+        missing = [n for n in model.free if n not in start]
+        if missing:
+            raise FitInputError(f"optimizer.start must give every free parameter; missing {missing}")
+        chol = np.linalg.cholesky(model.covariance())
+        fit = spline_fit(model, model.y_obs, chol, start, opt)
+        out.update({"status": "ok" if fit["converged"] else "failed", "fit": fit, "labels": model.labels,
+                    "approximations": model.approximations})
+        return out
+    closure = _keys(closure, ["truth", "n", "seed", "first"], "closure")
+    if model.status != "synthetic":
+        raise FitInputError('a closure study needs "status": "synthetic"')
+    truth = {n: _num(v, f"closure.truth.{n}") for n, v in (closure.get("truth") or {}).items()}
+    if set(truth) != set(model.names):
+        raise FitInputError(f"closure.truth must give every parameter {model.names}")
+    for n, v in model.fixed.items():
+        if v != truth[n]:
+            raise FitInputError(f"fixed {n} differs from its truth: the closure fixes at the truth")
+    n = _int(closure.get("n"), "closure.n", 1, 100000)
+    first = _int(closure.get("first", 0), "closure.first", 0, 10 ** 9)
+    seed = _int(closure.get("seed"), "closure.seed", 0, 2 ** 31 - 1)
+    mu = model.predict(truth)
+    cov = model.covariance(mu)
+    chol = np.linalg.cholesky(cov)
+    asimov = spline_fit(model, mu, chol, truth, opt)
+    rows = []
+    for i in range(first, first + n):
+        s = toy_seed(seed, i)
+        y = mu + chol @ np.random.default_rng(s).standard_normal(mu.size)
+        fit = spline_fit(model, y, chol, truth, opt)
+        row = {"index": i, "seed": s, "converged": fit["converged"], "reason": fit.get("reason")}
+        if "sigma" in fit:
+            row.update({"x": fit["x"], "sigma": fit["sigma"], "chi2": fit["chi2"], "edm": fit["edm"],
+                        "nfev": fit["nfev"]})
+        rows.append(row)
+    out.update({"status": "ok", "labels": model.labels, "approximations": model.approximations,
+                "closure": {"truth": truth, "n": n, "first": first, "seed": seed, "n_bins": int(mu.size),
+                            "asimov": {k: asimov.get(k) for k in ("converged", "x", "sigma", "chi2", "edm",
+                                                                    "correlation")},
+                            "toys": rows}})
+    return out
+
+
+def _main_spline_lis(args) -> int:
+    path = Path(args.input)
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
+        return 2
+    try:
+        result = run_spline_lis(cfg, path.resolve().parent)
+    except FitInputError as exc:
+        print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
+        return 2
+    except FitIncomplete as exc:
+        print(json.dumps({"status": "incomplete", "error": str(exc), "missing": exc.missing, "label": LABEL}))
+        return 3
+    except FitRefused as exc:
+        print(json.dumps({"status": "failed", "reason": exc.reason, "detail": exc.detail, "label": LABEL}))
+        return 1
+    text = json.dumps(_jsonable(result), indent=1)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+    print(text)
+    return 0 if result["status"] == "ok" else 1
+
+
 # ---------------------------------------------------------------- cr-flux-fits P1 step 4: pbar/p, terms modulated apart
 FORCE_FIELD_TOOL = Path(__file__).resolve().parents[2] / "hep-measurement" / "scripts" / "solar_modulation_force_field.py"
 
@@ -3066,10 +3835,15 @@ def main(argv=None) -> int:
     f.add_argument("--max-evaluations", type=int, default=2000, help="cap on provider point evaluations (default 2000)")
     f.add_argument("--allow-outside-validated-range", action="store_true",
                    help="evaluate outside the provider domain; results labelled outside-validated-range")
+    sp = sub.add_parser("spline-lis", help="shared spline LIS with fit-side force field, or its closure toys (N1)")
+    sp.add_argument("--input", required=True, help="spline-lis configuration JSON (see the module docstring)")
+    sp.add_argument("--out", help="write the result JSON to this file as well")
     args = ap.parse_args(argv)
     if np is None or optimize is None:
         print(json.dumps({"status": "rejected", "error": "propagation_fit.py needs NumPy and SciPy"}))
         return 2
+    if args.command == "spline-lis":
+        return _main_spline_lis(args)
     path = Path(args.input)
     try:
         cfg = json.loads(path.read_text(encoding="utf-8"))

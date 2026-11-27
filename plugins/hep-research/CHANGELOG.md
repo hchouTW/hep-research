@@ -5,6 +5,39 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux e1: positron phenomenological fit (cr-flux-fits plan r15 §E1). New profile
+  `theory:cr-positron-phenomenology` 0.1.0 (`profiles/theory/cr-positron-phenomenology/`): the diffuse-plus-source
+  parametrization of the positron flux at the top of the atmosphere (`C_d`, `gamma_d`, `C_s`, `gamma_s`,
+  `ehat_shift_gev`, `inv_E_s_per_gev`; E1 = 7 GeV, E2 = 60 GeV), its bin averages (Gauss-Legendre in ln E) as the
+  plugin `predict(theta, edges)` of `covariance_fit.py`, a theory-spec and the start-point prediction for the
+  comparison gate; it is not yet listed in `profiles/registry.json` (outside E1's files). `covariance_fit.py` datasets
+  mode: a dataset may give `bins` for a plugin that returns bin averages; `scale_nuisance` takes `shape` (an
+  energy-dependent scale that moves the bin edges) and `center`; top-level `fixed`, `bounds` (L-BFGS-B, then a BFGS
+  polish with parameters on a bound held there and a Karush-Kuhn-Tucker check; output `at_bound`, no error for them)
+  and `scales`; `parameter_covariance` in the output; inputs with these keys go to the datasets mode; the covariance
+  of each dataset is judged on its correlation matrix in this mode. Fixed: a plugin model was re-imported on every
+  likelihood evaluation with a scale nuisance, and its abscissae were a module global that a scaled evaluation
+  overwrote for every dataset; the plugin is now loaded once per path and gets its abscissae explicitly. Fit
+  results (chi2, parameters, errors) are unchanged for inputs without the new keys; in the datasets mode the reported
+  condition number, the near-singular flag and the singular refusal are now computed on the correlation matrix for
+  every input. A loaded plugin given by an absolute path is now found
+  without a file-system call: every likelihood evaluation stat-ed each component of its path (about 18 000 calls
+  per fit), which on the shared file system under many jobs per node took most of the job's time.
+- crflux m1: solar modulation model library (cr-flux-fits plan r15 §M1, P17, P18). New
+  `skills/hep-measurement/scripts/solar_modulation_models.py` with tool contract
+  `contracts/tool_contracts/solar_modulation_models.json` (operations `modulate`, `inputs`, `models`; shares the
+  unreleased contracts minor CV-G3). Models: `force-field` (the force-field script's `force_field()`, called, not
+  rewritten), `energy-dependent-ff` (Corti et al. 2016, Eq. 7, T_L = 0.125 GeV and T_H = 4.65 GeV fixed),
+  `cholis2016` (Cholis, Hooper and Linden 2016, Eq. 12; charge dependent: `charge_sign`, `polarity`, |B| in nT, tilt
+  in degrees) and `cholis2016-per-period` (the same rigidity and charge dependence with free per-period amplitudes);
+  each declares `charge_dependent` and reduces to the force field. `inputs` averages the tilt and field series per
+  Bartels rotation through `bartels_rotation.py average` with the lag `helio_lag_days`. `propagation_fit.py`'s
+  fit-side modulation now calls this contract (force-field results unchanged, checked against the G1 call); new
+  `modulation.model` and `modulation.heliosphere`, parameter names `corti_phi_low_<period>_gv`,
+  `corti_phi_high_<period>_gv`, `phi0_gv`, `phi1_gv`, `R0_mod_gv`, `cholis_drift_<period>_<s>_gv`; a charge-dependent
+  model refuses a dataset without `charge_sign` (`charge-sign-missing`). Profile `theory:heliospheric-modulation`
+  gains `scripts/derive_models.py` and `derivations/models-derivation-record.md` (SymPy limits and units; sources
+  helmod:S03 re-read and S04 added, 2026-11-26). VALIDATION CRFLUX-M1.
 - crflux p1: p̄ source term and propagation (cr-flux-fits plan r15 §P1; provider `usine` 0.5.0, conformance passed: Slurm 7916306, max relative deviation 4.277e-5 over 390 nodes). Profile `theory:cr-secondary-antiprotons` gains two published cross-section sets (`scripts/published_sets.py`): Winkler 2017 (ancillary tables read in place, sha256 checked; Setup 1 of Heisig et al. 2020) and Korsmeier, Donato and Di Mauro 2018 Param. II-B (closed form), their parameter uncertainties as nuisances, benchmarks with tolerances committed first (Winkler: 329/349 within 5%; 12 of 20 misses beyond the committed bound, attributed post hoc by the physics review to the R-exponent reading; Korsmeier fails against USINE's tabulation, against the authors' Supplemental Material table with columns misread, and, a third entry with the columns read by header label as the authors' CRXS code shows, by 25 points just outside the committed R-reading envelope below sqrt(s) = 10 GeV; these three records stand unchanged) and a source-term prediction with each set nominal. Since dispatch 5 (maintainer decision of 2026-11-27, escalation 38) the Param. II-B model takes the authors' linear R exponent from CRXS (`pp.R_exponent = 1`, not fitted), which lowers its source term below sqrt(s) = 10 GeV (prediction bins 1-20 GeV by factors 0.49-0.83, to 0.94-1.08 of Winkler's); a fourth entry with that model, its rule copied unchanged and committed first, passes (562 of 562 points within 5%, largest deviation 0.26%) but is not blind, so the physics reviewer decides whether it counts. The USINE provider serves secondary antiprotons (species.antiprotons: USINE's antinucleus module, tertiaries and ionization/Coulomb losses on) as observables `pbar` and `pbar/p`; `propagation_fit.py` gains `pbar_over_p_fit_side`, a top-of-atmosphere p̄/p from the separately modulated terms, each with the potential of its own charge sign.
 - crflux orchestrator (escalation 26, maintainer decision 2026-11-26): `docs/dev/**` is `export-ignore` in `.gitattributes`, except the
   five developer pages that shipped skill references and the README link to, so the upload zip drops from 4,991 to about 4,418 entries
@@ -375,6 +408,17 @@ Software checks establish contract consistency only, not physical validity.
   that own its noble-liquid, water/scintillator, bolometer, rare-event and air-shower/IACT/neutrino-telescope rows,
   fills two "—" cells of Table 7 with links, and says that the forward-proton, beam-monitor and luminosity rows of
   Table 9 are stated for a collider only.
+- crflux n1: shared spline LIS and the Voyager 1 anchor (cr-flux-fits plan r15 §N1, P16). New subcommand
+  `propagation_fit.py spline-lis`. The LIS of each species is a natural cubic spline of ln J in ln R through the
+  knots `lis_<s>_knot_<k>`, never extrapolated. Datasets with a period are modulated fit-side by the force field,
+  re-implemented in process and checked against `solar_modulation_force_field.py` to 1e-10, and datasets marked
+  `unmodulated` are compared with the LIS itself. Every uncertainty component needs a stated correlation (exit 3
+  otherwise), and a `closure` block runs synthetic toys. An element dataset fitted with a single-nuclide LIS
+  carries the label `single-nuclide-approximation`. In the closure the Voyager anchor makes phi identifiable
+  (sigma(phi) about 0.012 GV), but a residual |corr| of about 0.99 remains with the knots inside the AMS range,
+  so N1-2 fails (escalation 36). New non-AMS records `voyager1-proton-lis-2016.json` and `voyager1-helium-lis-2016.json`
+  (Cummings et al. 2016, Tables 7 and 8, held as contiguous segments in `ams02:segments`), with ledger source S81,
+  claims C253 and C254 and their tests. The H1 value-record test keeps its AMS-only assertions for AMS records.
 
 ## 0.70.0 (2026-11-16)
 

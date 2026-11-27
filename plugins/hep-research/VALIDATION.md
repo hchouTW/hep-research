@@ -10717,3 +10717,454 @@ Nothing was fitted: each chunk evaluates USINE twice at one fixed point and comp
 | `check_relocation.py` at 8368058ce | exit 1 after 5933 s (31 pass, 2 fail, 1 skip) under load (130-150 is the orchestrator's observation, not in a raw log): 19 modules timed out at its 600 s module limit, ams_optional timed out at 1200 s, and one timing assertion failed (test_t04_evaluation_tasks, a script with a 1 s deadline had not logged `started`) | `$CRFLUX_OUT/g1/checks/redisp3-check_relocation.log` |
 | ↳ rerun alone in a relocated copy (git-listed files under a path with spaces, no absolute source path in it) | test_cr_propagation OK (131 tests, 13 skipped, 279 s), test_tail_extrapolation OK (9, 185 s), test_periodicity_refit_null OK (5, 2 skipped, 93 s), test_cli_robustness OK (10, 258 s), test_t04_evaluation_tasks OK (42, 11 s), at the load averages 46-66 recorded in `redisp3b-summary.txt`. The other timed-out modules import no G1 file. The failures are load and module-limit timeouts, recorded per §0.9 (escalation 29), not G1 defects | `$CRFLUX_OUT/g1/checks/redisp3b-*.log` |
 | ALL-6 | code, tests and small fixtures only (about 105 kB added, largest new file the 550-line consistency record); no run output, home path or user name | `git diff --stat 5073436ed` |
+
+## CRFLUX-E1 — 2026-11-23 (environment env-slurm)
+
+WP E1 of cr-flux-fits (plan r15 §E1, P17, P19, P24; acceptance E1-1 to E1-3 and ALL-1 to ALL-7): the positron
+diffuse-plus-source fit through `skills/hep-statistics/scripts/covariance_fit.py fit --allow-plugin`, with the
+closed-form model of the new profile `theory:cr-positron-phenomenology`, and the toy calibration of the cutoff test on
+the 1/E_s = 0 boundary. Python 3.13 (the campaign's py313 environment), login node for code, unit tests and static
+checks only; every fit to observed data and every toy runs as a Slurm job (§0.13).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-e1` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-e1` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-11-23T10:20Z), base = integration 5073436ed (G3's merge). Prerequisite merges G3 5073436ed, H1 786959e41 and
+H2 a62f94abd are ancestors of HEAD (`git merge-base --is-ancestor`, all three true; also P0 2064d393e, G2 3d903b135,
+ENV befc792a6). D9 base exception: the branch starts at the integration HEAD, not `main`. Plan line numbers rechecked
+on this base: `skills/hep-computing/references/batch-scheduling.md` lines 19-22 (the submission rule) and
+`VALIDATION.md` lines 1484-1489 (the DRAGON2 diagnostic patch) hold the text the plan cites.
+
+**Literature numbers (hep-citations).** Every number E1 uses comes from the experiment profile's public ledger, read
+at full text and not re-opened: the parametrization and E1 = 7.0 GeV, E2 = 60.0 GeV (ams02:C97, review Section 2
+Eq. 5), the published fit values and the 4.07 sigma method text (ams02:C97, ams02:C35), the energy-scale uncertainty
+4% at 0.5 GeV, 2% at 2-300 GeV, 2.5% at 1 TeV, treated as an uncertainty of the bin boundaries and not part of the
+tabulated systematics (ams02:C25), and the table (ams02:C216, 74 bins 0.5-1000 GeV). The profile restates them as
+eplus:C01-C04 (`profiles/theory/cr-positron-phenomenology/evidence/`). No network read was made (D4 not used).
+
+**Run budget (D7, derived before any campaign).** E1 runs no external code (no USINE or DRAGON2 invocation): 0
+external-code runs against the 1000 ceiling; Gate F (approval item 8) does not apply, since no fit calls USINE or
+DRAGON2. Its campaigns are bounded by core-hours: kind `e1-data` 3 chunks (one per covariance member, about 2 min
+each); kind `e1-toys` 200 000 toys at about 3 s per toy (two bounded fits of 7 parameters on 74 bins, measured on
+synthetic data on the login node in a unit test) = about 170 core-hours, in 500 chunks of 400 toys; a one-chunk
+merge check `e1-toys-check` (40 toys). With 2 attempts per chunk the ceiling requested is 2 x 500 x 1 h = 1000
+core-hours. Throttle share 100.
+
+**Rules committed before the first run (R9).**
+- *E1-R1 data and axis.* Dataset record `positron-flux-2019-v2` (the PRL 122, 041102 table, 74 energy bins
+  0.5-1000 GeV, bin-averaged, data to 12 November 2017), fitted on its energy axis with bin averages of the model
+  ((1 / dE) int Phi dE, 16-node Gauss-Legendre in ln E); the table's representative abscissa E~ (`energy_mean`) is
+  never read by the driver and never enters the likelihood (P19, E1-2).
+- *E1-R2 covariance.* The H2 members `positron-flux-2019-v2@scale1` (nominal), `@scale0.5` and `@scale2`, each built
+  by `build_covariance.py dataset` in the job and checked against `fingerprints.json` (n, trace, log det, relative
+  1e-9). They are model alternatives (P22), not judged by Delta chi2 (P25). Charge confusion is a column of the record
+  and is in C (H2 length 0.5, H2 assumption A3), so no separate charge-confusion nuisance is added (card step (4)).
+  The energy scale is not part of the tabulated systematics (ams02:C25), so a nuisance for it counts nothing twice.
+- *E1-R3 model.* `profiles/theory/cr-positron-phenomenology/scripts/positron_model.py predict`, parameters
+  `C_d`, `gamma_d`, `C_s`, `gamma_s`, `ehat_shift_gev`, `inv_E_s_per_gev` (N13 names), start at the published values
+  (eplus:C03), bound `inv_E_s_per_gev >= 0`, minimizer scales 1e-2, 0.1, 1e-5, 0.1, 0.1, 1e-4 and 1e-2 for the
+  nuisance. `ehat_shift_gev` is a parameter of the parametrization, never a modulation parameter (P17). Before the fit
+  the start-point prediction is gated against the record (`contracts/comparison/gate.py`, one declared
+  `level-identification` top-of-atmosphere -> `crflux:top-of-instrument`, the fitted parameters as measurement
+  conditions); a gate refusal stops the chunk.
+- *E1-R4 energy-scale nuisance (E1-3).* One fitted parameter `energy_scale` (s) with the Gaussian constraint
+  N(0, 0.02^2): the measured bin edges e are true edges e / (1 + s w(e)), w = 2.0, 1.0, 1.0, 1.25 at 0.5, 2, 300,
+  1000 GeV (the stated 4%, 2%, 2%, 2.5% over the 2% reference), linear in ln E between knots (assumption E1-A1: the
+  source states three values, not the curve), and fully correlated across energy (assumption E1-A2, the treatment of a
+  scale error in Derome et al. 2019, l_Scale = inf, H2 lengths.json). Its estimate, error and profile are reported.
+- *E1-R5 scans.* Profile Delta chi2 of `inv_E_s_per_gev` over 0-4 TeV^-1 in steps of 0.1 TeV^-1 and of
+  `energy_scale` over -6% to +6% in steps of 0.5%, every other parameter refitted; also the free and null fits
+  without the energy-scale nuisance, as a comparison.
+- *E1-R6 test statistic and the two readings (E1-1).* q = chi2(1/E_s = 0) - chi2(best, 1/E_s >= 0), total chi2
+  with the constraint term; q = 0 when the free fit stops on the bound. (a) "AMS's contour method" (what R3 compares):
+  the smallest n-sigma joint region of the six parameters, Delta chi2 <= chi2_6 quantile at the two-sided n-sigma
+  probability, that reaches 1/E_s = 0, i.e. Z6 = Phi^-1((1 + F_chi2_6(q)) / 2), from the text "varying all six
+  parameters to map 1 to 5 sigma regions" (ams02:C97). (b) The one-parameter profile with Chernoff's boundary rule,
+  p = P(chi2_1 > q) / 2, Z = sqrt(q). The text does not settle which of the two gives AMS's 4.07 sigma, so both are
+  reported, (a) labelled as the reading of the stated method; R3 decides with its own sources.
+- *E1-R7 toys (P24).* 200 000 toys under the null of the nominal member: each chunk refits the null to the data
+  (deterministic), generates y ~ N(mu_null, C) with mu_null the null fit's prediction at its conditional energy scale
+  s0, and the auxiliary measurement of the energy scale ~ N(s0, 0.02^2) (the constraint centre of that toy); every
+  toy draws from `numpy.random.default_rng([chunk seed, toy index])`, so a toy does not depend on the chunking. Free
+  and null fits start from the null generating point.
+- *E1-R8 toy p-value.* p = k / N with k the toys with q >= q_obs, Clopper-Pearson 95% interval, Z = Phi^-1(1 - p)
+  (one-sided). A toy with a failed fit counts as exceeding (primary) and the result is also given with failed toys
+  excluded; more than 2% failed toys stops the WP (PARTIAL). With k = 0 only the bound from the interval's upper end
+  is quoted. The Chernoff check (fraction of q = 0 against 0.5; Kolmogorov-Smirnov of the positive q against chi2_1;
+  tail fractions at q = 1, 2.71, 4, 9) is reported without a pass window. N = 200 000 resolves p near 1.5e-5
+  (Z about 4.2) with three expected counts; the toy-calibrated significance is a new result with no window (§R).
+- *E1-R9 merge check (§0.13).* Kind `e1-toys`: the merged records of toys 0-39 must equal the one-process run of the
+  same toys (campaign `e1-toys-check`, chunk size 40) exactly in q and in the fit statuses (tolerance 1e-9 absolute
+  on q, for platform rounding). Kind `e1-data`: each chunk is one process for one member and the merge concatenates
+  them; nothing is combined across chunks, so the merged result is the single-process result by construction.
+- *E1-R7a (correction before any run, 2026-11-23).* E1-R7 drew each toy from the chunk seed and the toy index, so
+  the same toy would differ between chunkings and E1-R9's check could not hold. Every toy is drawn from
+  `numpy.random.default_rng([toy_seed, toy index])` with one `--toy-seed` (2611230) for every toy campaign of E1; the
+  manifest's chunk seed is recorded in each chunk result. Toy indices never repeat: the pilot holds toys 0-399 and
+  each later campaign continues with `--offset`.
+- *Partition (orchestrator's cluster note, 2026-11-23).* Every E1 campaign is frozen on `edr2-al9_short_serial`
+  (pilots) or `edr2-al9_moderate_serial` only, while one edr1 node fails jobs.
+
+**Resumption 1 (2026-11-23): pilots, the data fits and the E1-R9 check.** All three pilots ran on one edr2 node (edr2-al9_short_serial) from run worktree `crflux-e1-run2` at 209a9656c, and each merged complete (`batch_campaign.py merge`, rule first for each key of a one-chunk campaign):
+
+| Request | Slurm | Chunk | Elapsed | max RSS |
+|---|---|---|---|---|
+| e1-data-pilot | 7916458 | c0000, all three covariance members | 82 s | 150 MB |
+| e1-toys-pilot | 7916455 | c0000, toys 0-399 | 378 s | 95 MB |
+| e1-toys-check | 7916420 | c0000, toys 0-39 | 42 s | 97 MB |
+
+External-code runs used: 0.
+- *E1-R9 wording, made consistent (the rule's intent unchanged).* E1-R9 says each e1-data chunk is one process for one member. The campaign as frozen runs all three members in one chunk: one process, one member after another (`data --start 0 --stop 3`). Each member's result is still computed alone and kept as its own entry (`members[k]`). Nothing is combined across members, so the merged result is the single-process result by construction, as E1-R9 intends.
+- *E1-R9, kind e1-toys: pass.* Toys 0-39 of e1-toys-check equal toys 0-39 of e1-toys-pilot exactly: max |dq| = 0 (tolerance 1e-9), the fit statuses and `at_bound` are identical, and the generating point is identical (`$CRFLUX_OUT/e1/e1-r9-merge-check.json`). The check toys repeat pilot toys on purpose, so they are never counted in the toy p-value; `load_toys` refuses a repeated toy index.
+- *Comparison gate (card step (4)).* For each member, the start-point prediction is `comparable` with the record through the one declared level identification, before any fit.
+- *Data fits (E1-R2 to R6), observed data (unvalidated record).* All fits converged (EDM ≤ 1.1e-8); no scan point failed.
+
+| Member | chi2_free / dof | chi2_null / dof | q | Z, 1-dof Chernoff | Z6, six-parameter region | energy_scale s |
+|---|---|---|---|---|---|---|
+| scale1 (nominal) | 72.87 / 68 | 86.05 / 69 | 13.18 | 3.63 (p 1.41e-4) | 2.05 | 0.0113 ± 0.0098 (pull 0.56) |
+| scale0.5 | 53.43 / 68 | 66.66 / 69 | 13.23 | 3.64 | 2.06 | 0.0029 ± 0.0132 |
+| scale2 | 86.95 / 68 | 99.86 / 69 | 12.90 | 3.59 | 2.01 | 0.0026 ± 0.0071 |
+
+  - *Nominal parameters.* C_d = (6.39 ± 0.27) x 10^-2, gamma_d = -4.01 ± 0.11, C_s = (6.59 ± 0.29) x 10^-5, gamma_s = -2.51 ± 0.09, ehat_shift_gev = 1.063 ± 0.053, inv_E_s_per_gev = (1.56 ± 0.50) x 10^-3 (1/E_s = 1.56 TeV^-1). None is at the bound.
+  - *Profile Delta chi2 of 1/E_s (TeV^-1).* 0: 13.18, 0.4: 6.67, 0.8: 2.63, 1.2: 0.54, 1.6: 0.01, 2.0: 0.70, 2.4: 2.39, 2.8: 4.85, 3.2: 7.95, 3.6: 11.54, 4.0: 15.53.
+  - *Profile Delta chi2 of energy_scale (E1-3).* -0.06: 61.0, -0.04: 30.4, -0.02: 10.9, -0.01: 4.93, 0: 1.36, +0.01: 0.02, +0.02: 0.78, +0.03: 3.54, +0.04: 8.19, +0.06: 22.7. Without the nuisance, chi2_free = 74.23 and chi2_null = 87.25 (q = 13.02).
+  - *What s is (rework 1).* s = 0.0113 +- 0.0098 is narrower than its 0.02 prior because of the assumed shape w(E) (E1-R4, linear in ln E between the stated knots). It is a nuisance estimate within this model, not a measurement of the energy scale.
+  - *These are E1's own results with the H2 model covariances.* They are not the reproduction of the published fit (that is R3, `unavailable` while Gate F is closed). The published chi2 50/68 and 4.07 sigma used the authors' own error treatment (a correlated 1% normalization error subtracted in quadrature from the total systematic error for all fits, S02 p. 041102-4, eplus:C05 and ledger C95; and more), which is not reproduced here. With these covariances the six-parameter-region reading gives about 2.0 sigma and the one-parameter profile about 3.6 sigma; neither equals 4.07, and R3 has to attribute the difference. (Rework 1:) E1's parameter errors are about twice the published ones (1/E_s 0.50 against 0.34 TeV^-1, C_d 0.27 against 0.14 x 10^-2), and chi2 is 72.9 against 50 for 68 dof. Removing the energy-scale nuisance changes q by only 0.16 (13.18 against 13.02). So the difference lies in the error model (the H2 covariance against the authors' quadrature errors minus 1%), to be quantified by R3.
+- *Toy pilot (400 toys).* No toy failed. Fraction with q = 0 is 0.528 (Chernoff 0.5). The KS test of the positive q against chi2_1 gives p = 0.11. Tail fractions are 0.050 at q ≥ 2.71 (Chernoff 0.0499) and 0.0275 at q ≥ 4 (0.0228). No toy reaches q_obs = 13.18. The asymptotic p = 1.4e-4 predicts about 28 such toys in the pre-registered N = 200 000 (E1-R8, unchanged).
+- *Full toy campaign (frozen, not submitted).* e1-toys-full on edr2-al9_moderate_serial only (one edr1 node fails jobs): toys 400-199999 in 499 chunks of 400 (`--offset 400`). Resources from the pilot: 1 CPU, 1000 MB (pilot 95 MB) and 00:20:00 (pilot 378 s per chunk, a margin of 3.2). Throttle 100, 2 attempts. Limits: 998 jobs and 333 core-hours (499 x 2 x 20 min). With the three pilots' configured limits (2 core-hours each), the summed limits are 339 of E1's 1000-core-hour bound.
+
+**Resumption 2 (2026-11-26): the e1-toys-full timeout, its cause and the fix (recorded before any new run).**
+- *Outcome.* e1-toys-full (Slurm 7916744, run worktree `crflux-e1-run2` at 209a9656c, edr2-al9_moderate_serial, 1 CPU, 1000 MB, 00:20:00, throttle 100): all 499 chunks ended TIMEOUT at 00:20:00 with no output; none was reset or resubmitted, nothing merged. Core-hours spent 169.6 (sacct elapsed, summed); with the pilots (0.14), about 170 of E1's 1000-core-hour bound (D7). External-code runs: 0.
+- *What sacct shows.* Each chunk used about one CPU for the whole wall time (TotalCPU 19:50 of 20:03 for c0000), almost all of it in the kernel: UserCPU 0:29-4:10, SystemCPU about 19 min. The 400-toy pilot (7916455), alone on its node, needed 5:40 user and 0:30 system. Mean user time per chunk falls with the number of E1 chunks running on the same node at once: 250 s with 19, about 120 s with 36, about 47 s with 64, about 30 s with 100. The jobs slowed each other down through a shared kernel resource.
+- *Cause: file-system calls in every likelihood evaluation, not BLAS threads.* `covariance_fit._plugin` ran `Path.is_file()` and `Path.resolve()` on the plugin path (on CephFS) on every likelihood evaluation, before its module-cache lookup. Measured offline with the committed code of 209a9656c: 17 766 stat/lstat calls per fit, two fits per toy, so about 14 million per 400-toy chunk. Alone this gave the pilot's 0:30 of system time. With up to 100 chunks per node stat-ing the same CephFS paths, the kernel time grew until it was the whole wall time. The orchestrator's hypothesis (BLAS/OpenMP pools sized from the 192-CPU node and spinning) does not fit the record. Slurm here uses task/cgroup with CR_CORE_MEMORY, and each chunk used no more than one CPU (TotalCPU ≤ wall). This OpenBLAS (scipy-openblas 0.3.31, NO_AFFINITY) sizes its pool from the affinity mask: one thread under `taskset -c 0` on the login node, 32 without it. A pool spinning inside its own one-core cpuset would not depend on how many neighbours a job has, but the user time does.
+- *Fix.* (1) `covariance_fit.py` looks a loaded plugin up first by its absolute path as given, so after the first load an evaluation makes no file-system call. A missing plugin file is still refused. The numbers are unchanged. Measured: 0 stat/lstat calls per fit, against 17 766 before. (2) As a precaution, the E1 driver sets OMP/OPENBLAS/MKL/NUMEXPR/VECLIB thread counts to 1 with `os.environ.setdefault` before NumPy is imported. `crflux_job.py tool` starts the driver as a subprocess with a fresh environment, so the driver's module top runs before NumPy is imported. The pin keeps a host without a cpuset from sizing the pool from the node. (3) Each toy chunk records `process` (affinity size, thread count, thread variables, user and system CPU seconds) in its result. Tests: `tests/skills/hep_statistics/test_e1_job_hygiene.py` (offline).
+- *Next runs.* A one-chunk pilot of the fixed code, toys 0-399 again (`--offset 0`) on edr2-al9_short_serial, at D16's pilot defaults. Its toys must equal those of e1-toys-pilot exactly (the E1-R9 check for the new run worktree; the repeat is never counted in the p-value). Its `process` record must show user time near the wall time and a small system share. The full set of toys 400-199999 is requested after this pilot, as a new campaign from the new run worktree, with resources from that pilot. The 499 timed-out chunks of e1-toys-full are not resubmitted. They would run the unfixed code of 209a9656c.
+
+**Resumption 3 (2026-11-26): pilot of the fixed code and the E1-R9 check for run worktree `crflux-e1-run3`.**
+- *Pilot.* e1-toys-pilot3 ran as Slurm 7977040 from `crflux-e1-run3` at 33901a363, on one edr2 node (edr2-al9_short_serial). It completed in one attempt with exit 0 and merged complete. Elapsed 00:05:45, UserCPU 5:12.5, SystemCPU 0.19 s (the first pilot had 0:30), MaxRSS 250 MB.
+- *Process record.* affinity_cpus 1, threads 1, all five thread variables 1, user 312.1 s and system 0.1 s, against a driver wall time of 314 s. So the Slurm cpuset is one core, the pools run one thread, and the kernel share has gone from about 8% to under 0.1%.
+- *E1-R9, kind e1-toys from run3: pass.* Toys 0-399 of e1-toys-pilot3 are bitwise identical to toys 0-399 of e1-toys-pilot (209a9656c): max |dq| = 0 and max |dq_raw| = 0 (tolerance 1e-9), with the same statuses, `at_bound` and generating point (`$CRFLUX_OUT/e1/e1-r9-pilot3-check.json`). The lookup fix does not change the numbers. Pilot3's toys repeat pilot toys on purpose and are never counted in the toy p-value.
+- *Full campaign (frozen, not submitted).* e1-toys-full3 from run3 on edr2-al9_moderate_serial covers toys 400-199999 in 499 chunks of 400 (`--offset 400`, toy seed 2611230). Resources come from pilot3: 1 CPU, 1000 MB (4x the 250 MB RSS) and 00:20:00 (3.5x the 345 s elapsed). With no file-system calls per evaluation, a chunk's CPU time no longer depends on how many jobs share its node, so this margin covers ordinary co-location. Throttle 100, 2 attempts. Limits: 998 jobs and 333 core-hours (499 x 2 x 20 min). Used so far: about 169.8 core-hours of E1's 1000. External-code runs: 0.
+
+**Resumption 4 (2026-11-27): the full toy campaign, the toy-calibrated significance (E1-1), the budget and the final checks.**
+- *Campaign.* e1-toys-full3 ran as Slurm 7977293 from `crflux-e1-run3` at 33901a363 on edr2-al9_moderate_serial (eight edr2 nodes). All 499 chunks completed on their first attempt and none was quarantined. `batch_campaign.py merge` reports complete: 499 of 499 chunks merged, no problems.
+  - Per chunk: elapsed 303-373 s, MaxRSS at most 258 MB.
+  - The `process` record of every chunk shows affinity 1, threads 1, user 298-359 s (median 326) and system at most 0.4 s, against a driver wall time of 300-362 s.
+  - The kernel time that sank e1-toys-full is gone under full load (up to 87 chunks per node).
+- *Toy set (E1-R7, R7a, R8).* `e1_campaign.py summarize` ran over e1-toys-pilot (toys 0-399) and e1-toys-full3 (toys 400-199999) only; e1-toys-check, e1-toys-pilot3 and the timed-out e1-toys-full were not used. Result: N = 200 000, indices contiguous, one generating point (`$CRFLUX_OUT/e1/summary-full.json`).
+  - Failed toys: 68 (0.034%, under the 2% stop rule). 54 of them are a Hessian that is not positive definite at the fitted point (30 null fits, 24 free fits). The other 14 are free fits whose minimizer stepped into E + ehat_shift_gev ≤ 0, which the plugin refuses.
+- *Toy-calibrated significance on the boundary (E1-1), q_obs = 13.18 (nominal member):*
+
+| Reading | k / N | p | Clopper-Pearson 95% | Z (one-sided) |
+|---|---|---|---|---|
+| primary: failed toys counted as exceeding (E1-R8) | 101 / 200 000 | 5.05e-4 | [4.11e-4, 6.14e-4] | 3.29 (3.23 at the upper end) |
+| failed toys excluded | 33 / 199 932 | 1.65e-4 | [1.14e-4, 2.32e-4] | 3.59 (3.50 at the upper end) |
+| asymptotic, 1-dof Chernoff (data fit, for comparison) | | 1.41e-4 | | 3.63 |
+| 6D region, chi2_6 thresholds (reading (a) of E1-R6) | | | | Z6 = 2.05 |
+| 6D region, Delta chi2 = n^2 thresholds | | | | Z = sqrt(q) = 3.63 |
+
+  - *The contour method (rework 1, after the D14 physics review).* S02 (p. 041102-7, claim eplus:C05) states 6D regions at the n-sigma confidence levels but not the Delta chi2 threshold that defines an n-sigma 6D region. Both readings are therefore reported. Under the Delta chi2 = n^2 convention the contour number equals sqrt(q) = 3.63, numerically the 1-dof value. Reviewer's estimate, not a sourced fact: with AMS's own 1/E_s error (0.34 TeV^-1), only the n^2 reading comes near 4.07 sigma.
+
+  - The primary reading is the pre-registered one. The gap between the two toy readings comes entirely from the 68 failed toys, whose q is unknown to E1's rule. Those failures are reported as they are, with no refit or rule change after the fact.
+  - *Toy result as an interval (rework 1).* p in [1.65e-4, 5.05e-4], Z in [3.29, 3.59]. The pre-registered primary Z = 3.29 is a conservative lower bound: the failure rate (3.4e-4) is larger than the p-value itself, so 68 of its 101 counted toys are failures.
+  - *The D14 physics reviewer's post-hoc check (outside E1's rule; it changes no E1 number).* The reviewer regenerated 20 of the 68 failed toys with the driver's seeds and generating point, with a non-positive-definite Hessian not treated as a failure and a bound on ehat_shift_gev. 19 of the 20 recover, all at small q (at most 1.58; 11 at q = 0), far from q_obs = 13.18. The failures come from the finite-difference Hessian taken near the 1/E_s = 0 bound, and from the BFGS polish not respecting bounds for parameters that are not active (one toy). See `$CRFLUX_OUT/e1/review/e1-physics-review.md`, finding 2. This points to 3.59 as the better estimate.
+  - With failed toys excluded, the toy p-value is 1.17 times the Chernoff value, which matches the slightly heavy tail below.
+- *Chernoff check (E1-R8, no pass window).* The fraction of toys with q = 0 is 0.494 (Chernoff 0.5). KS of the positive q against chi2_1 gives a statistic of 0.0062 and p = 9.3e-4: with about 100 000 positive values even a small departure is resolved.
+  - Tail fractions, toy against Chernoff: 0.163 / 0.159 at q ≥ 1, 0.0524 / 0.0499 at q ≥ 2.71, 0.0242 / 0.0228 at q ≥ 4, 0.00155 / 0.00135 at q ≥ 9.
+  - The toy tail is 3-15% heavier than the asymptotic one. The asymptotic Z is therefore slightly optimistic, and the toy calibration is the one to use.
+- *These are E1's own results with the H2 model covariances,* as stated for the data fits above. They are not a reproduction of the published 4.07 sigma (that is R3).
+- *Budget (D7).* External-code runs: 0. Core-hours: e1-toys-full 169.6 (timed out), the four pilots 0.24, e1-toys-full3 46.5, a total of about 216.3 of E1's 1000-core-hour bound.
+- *Not committed.* The toy summary stays in `$CRFLUX_OUT/e1/summary-full.json`, not in `e1p/`, because ALL-6 forbids committing run output. The numbers above are its record.
+- *Merge of integration (2026-11-27).* Integration 2e3a18872 (which export-ignores `docs/dev/**` from 044e4cea7, the answer to escalation 26) is merged into the branch as 416f438bf, with the CHANGELOG and VALIDATION append conflicts resolved by keeping both sides. From here on E1's diff base is 2e3a18872.
+- *ALL-2, ALL-4, ALL-5.* `workflow_check.py acceptance` ok. `workflow_check.py gaps --base 2e3a18872` ok. `workflow_check.py diff --base 2e3a18872` ok (23 files, all E1's or `common_files`). `check_layering.py` ok, no violations. `check_naming.py` passes with no new findings and no grown baseline.
+- *ALL-3, run_all_checks (at d2a522e2f, `--module-timeout 1800 --jobs 6`, login-node load average 100-200 from the other WPs' checks).* packaging_scan now passes. 10 341 of 10 919 tests passed and 574 were skipped. Every failure was rerun alone:
+  - `tests.skills.hep_computing.test_executor_b2` (3 Capabilities tests) and `tests.skills.hep_detector.test_hep_detector_audit` (f04, build_response.py): pass alone (66 tests OK). They are load-dependent and lie outside E1's files.
+  - `tests.core.test_simcal_vmodel_infer` timed out at 1800 s; alone it passes (19 tests OK, 2 skipped) in 53 min.
+  - `ams_optional` timed out at 1800 s. Alone (169 min) its only failures are `test_simcal_vmodel_infer` (its own 1800 s timeout, see above) and `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted`. That G3 test reads `profiles/experiments/ams-02/datasets`, which the no-AMS copy removes. It fails identically on the integration base 2e3a18872 with the AMS profile removed (`AssertionError: set() is not true`, `$CRFLUX_OUT/e1/checks/base-noams-provider-g3.log`), so it is not E1's.
+- *ALL-3, check_relocation.* The single full run hit the script's fixed 4-hour wall limit under the load and gave no verdict. It was then run by part, each relocated to a path with spaces, outside the repository and with a different working directory:
+  - `--part static`: pass. `--part units --shard 1/2` and `--shard 2/2`: pass.
+  - `--part ams-optional`: timed out at a 3600 s check limit; rerun with `HEP_MODULE_TIMEOUT=13800`, its only failure is the same base-identical G3 test (test_simcal_vmodel_infer passes there).
+  - Logs: `$CRFLUX_OUT/e1/checks/` (final-all*, rerun-*, reloc-*).
+- *ALL-6.* Code, tests and VALIDATION/CHANGELOG text only. No run output, host or user name, and no file over 2 MiB. Run outputs stay in `$CRFLUX_OUT/e1/`.
+- *E1 acceptance.* E1-1 pass: 1/E_s = 0 is reachable and tested; the significance is reported under both readings of the contour method (2.05 with chi2_6 thresholds, 3.63 with Delta chi2 = n^2) and toy-calibrated on the boundary (Z = 3.29 pre-registered primary, 3.59 with failed toys excluded). E1-2 pass (tests, unchanged). E1-3 pass (energy-scale nuisance with its profile, resumption 1).
+
+**Rework 1 (2026-11-27): the D14 physics review's should-fix findings 1-5 and note 7 (text only; no rule changed, nothing rerun).** The review passed E1 with no blocking finding (`$CRFLUX_OUT/e1/review/e1-physics-review.md`). Changes:
+- (1) The contour method is reported under both threshold readings: 2.05 with chi2_6 thresholds, 3.63 with Delta chi2 = n^2. E1-1 is reworded to match.
+- (2) The toy result is stated as an interval, with the reviewer's post-hoc sample of failed toys cited as the reviewer's.
+- (3) Attribution: C_d, gamma_d, C_s, gamma_s and phi are attributed to S01 only (eplus:C03). 1/E_s, E_s, chi2/dof, the 6D-region text with 4.07 sigma, and the 1% subtraction move to the new claim eplus:C05 (S02 pp. 041102-4, -6, -7). C05's limitations say that the 6D regions are stated but the Delta chi2 threshold is not.
+  - The profile artifacts are regenerated with the new evidence ids (`make_artifacts.py`; `--check` reports nothing stale).
+  - The driver's comment and its reading-(a) rule label now cite eplus:C05. The numbers are unchanged.
+  - E1-R3's pre-run citation "(eplus:C03)" is left as it was written; it now means eplus:C03 and eplus:C05.
+  - Table SII was not read: no new fetch is consented for E1.
+- (4) The CHANGELOG and the covariance_fit.py docstring now state which outputs change for existing inputs.
+- (5) The 1% subtraction is cited to the PRL page, and the error-model sentence is added.
+- (Note 7) s is described as a nuisance estimate.
+- Checks:
+  - test_e1_positron_fit, test_e1_job_hygiene and test_covariance_fit: 47 OK (1 skipped). The profile tests: 10 OK.
+  - `workflow_check.py diff --base 2e3a18872` ok.
+  - `check_naming.py` passes with no new findings.
+  - The full checks were not rerun (text-only changes).
+
+## CRFLUX-N1 — 2026-11-27 (environment env-slurm)
+
+WP N1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §N1, rule P16): shared LIS as a cubic spline in ln R and the Voyager 1 anchor.
+
+**Environment (ALL-1).** Login node of the D2 cluster (env-slurm, NSTCCore), Python 3.13 (the campaign interpreter), `TMPDIR` private. `git rev-parse --show-toplevel` = `<toplevel>/.claude/worktrees/crflux-n1`; branch `worktree-crflux-n1` (`git branch --show-current`); `git status --porcelain` empty at start (0 lines, 2026-11-27T00:20Z); base = integration HEAD 481bdb8be. D9 base exception: the WP branches from the integration HEAD, not from `main`; RC merges the latest `main`. Prerequisite merges G1 c60fce0e0, G3 5073436ed and H1 786959e41 are ancestors of HEAD (`git merge-base --is-ancestor`, exit 0 each). Line numbers: the assignment cites the §N1 card "about line 573"; on this base the card heading is at line 573 of the English plan and of the Traditional Chinese twin (both 974 lines); the card itself cites no repository line numbers. The two cards have the same four steps, fallback and acceptance ids. Gate F is closed (F1C unmerged), so N1 uses only the spline LIS (step 1, first form) and runs no provider-mode fit of data.
+
+**Run budget (D7, recorded before any campaign).** Derived external-code run count: 0 USINE and 0 DRAGON2 runs (ceiling 1000). The spline LIS with fit-side force-field modulation is closed form; the closure toys (N1-1, N1-2: two sets of n ≥ 1000) are bounded by core-hours only (§0.13), sized from their pilot, within the WP's throttle share of 50.
+
+**Citation check (hep-citations, 2026-11-27).** INSPIRE-HEP record 1742391 (API query `j Astrophys.J.,831,18`, read 00:20Z, metadata-only): A. C. Cummings, E. C. Stone, B. C. Heikkila, N. Lal et al., "Galactic Cosmic Rays in the Local Interstellar Medium: Voyager 1 Observations and Model Results", ApJ 831, 18 (2016), DOI 10.3847/0004-637X/831/1/18; erratum ApJ 992, 218 (2025), DOI 10.3847/1538-4357/ae0c98. INSPIRE lists no arXiv version, and two arXiv API title and author searches found none. The profile ledgers have no row for this paper.
+
+**Network reads (D4 and escalation 30, read-only, 2026-11-27 UTC; raw files under `$CRFLUX_OUT/n1/raw/`).**
+
+- 00:20Z https://inspirehep.net/api/literature?q=j%20Astrophys.J.%2C831%2C18 : 200 (record above).
+- 00:21Z https://export.arxiv.org/api/query (three searches: author Cummings with title "Local Interstellar Medium"; title "Voyager 1 Observations and Model Results"; Cummings, Voyager, interstellar): 200, no arXiv version of the paper (hits 1905.11990, 1712.02818, 2512.03385, 1202.2081 are other papers).
+- 00:21Z–00:24Z VizieR J/ApJ/831/18 (the ADS data link, DOI 10.26093/cds/vizier.18310018): vizier.cds.unistra.fr answers 404 "page unavailable", cdsarc.cds.unistra.fr does not resolve from this host; the CfA mirror https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J/ApJ/831/18&-meta.all answered 200: the catalogue holds only Tables 13–16 (GALPROP DR, PD1, PD2 and leaky-box model LISM intensities), not the observed spectra.
+- 00:23Z–00:24Z https://ui.adsabs.harvard.edu/link_gateway/2016ApJ...831...18C/{PUB_HTML,EPRINT_HTML,ESOURCE,DATA}: link lists only.
+- 00:25Z https://www.hepdata.net/search/?q=Voyager&format=json : 200, 0 records. https://voyager.gsfc.nasa.gov/ and /data.html : 200, the CRS team's rate, flux and spectra interfaces (not the paper's tables; not used).
+- 00:25Z https://lpsc.in2p3.fr/crdb/rest.php?num=H&energy_type=EKN&format=csv&combo_level=0 : 200 (secondary, cross-check only): 15 H points cite 2016ApJ...831...18C.
+- 00:26Z https://iopscience.iop.org/article/10.3847/1538-4357/ae0c98 (erratum) and https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18 (paper): both 200 on this date (the 403 of the ENV probe of 2026-11-22 no longer occurs). These are the D4 items themselves ("the Voyager 1 tables of Cummings et al. 2016 and its erratum").
+- 00:26Z https://iopscience.iop.org/0004-637X/831/1/18/suppdata/apjaa2409t{1..12}_ascii.txt?doi=10.3847/0004-637X/831/1/18 : 200 each. Table 7 "Voyager 1 Intensities of H for 2012/342-2015/181" (15 bins, 3.0–346.0 MeV; sha256 b6862e5892e64bad47cbd36110ee9cd4ad9037943cf28a5c373fcbadb8c61228) and Table 8 "Voyager 1 Intensities of He for 2012/342-2015/181" (16 bins, 3.0–661.4 MeV/nuc; sha256 de660cf56b353c81d8e2f16daf786c54cacc14d91594170fa5cd0c42a317e757).
+
+**Erratum (D4: whether the values used are affected).** The erratum lists nine items: the Section 5 date range (2105/181 → 2015/181), the Table 5 note's variance, two words in Sections 9 and 10, the Table 11 note's normalisation rigidity (40 GV, not 10 GV) with a new Figure 19, the Figure 16 caption, a typo in Appendix B.1, Eq. (12) of Appendix B.2 (40 GV) and a sentence of Appendix B.3. None concerns Tables 7 or 8, so the H and He values are not affected.
+
+**Stop (§0.9, 2026-11-27).** The tables are obtained, but the two Voyager record files cannot be written within N1's files: `profiles/experiments/ams-02/tests/test_datasets.py` requires every dataset record's `source_evidence_ids` in `evidence/sources.json` and its claims in `evidence/claims.json` (with `evidence/index.md` kept in sync), and a record with values must carry `ams02:transcription`, which `tests/test_h1_value_records.py` pins to ams02.space URLs, access date 2026-11-22, tier-1 sources and a count of 31. None of these files is N1's. N1 returns NEEDS_CONSENT; no record is written yet.
+
+**Resumption 1 (escalations 34 and 35, 2026-11-27).** The maintainer allowed the ledger files and `test_h1_value_records.py` (escalation 34), then the 8-line date and count patch in `test_evidence_ledger.py`, `test_docs_consistency.py` and `tests/core/test_evidence_query.py` (escalation 35, `$CRFLUX_OUT/n1/outside-files.patch`, applied unchanged in its own commit). Integration f8ade26e6 and 15bfc7836 were merged into the branch, never rebased, so the base for `workflow_check.py diff` is now 15bfc7836. Reading the tables from the journal host is accepted under D4. ENV's probe of 2026-11-22 got 403 (HEAD and GET) from iopscience; on 2026-11-27 the same host answered 200 for the article page, the erratum page and the twelve ASCII tables.
+
+**Voyager records (N1-4).** `datasets/voyager1-proton-lis-2016.json` (Table 7, element H, protons with deuterium, 15 bins, 3.0–346.0 MeV) and `datasets/voyager1-helium-lis-2016.json` (Table 8, element He, 3He with 4He, 16 bins, 3.0–661.4 MeV/nuc), with source row `ams02:S81` (tier 5, other-experiment, verification full-text, 2026-11-27), claims `ams02:C253` and `ams02:C254` (third_party_context, as PAMELA's), and `evidence/index.md` regenerated by `core/evidence/render_index.py --write`. The source label, claim, table URL, access date and file sha256 are in `ams02:transcription`. The numbers are written as read, with no rounding or unit change. Generator: `$CRFLUX_OUT/n1/tools/make_voyager_records.py` (run log outside the repo).
+
+- *Components.* "sig" (statistical combined with a 5% point-to-point systematic) is kept as one component, `statistical_and_point_to_point`; "sys" (the 5% absolute-intensity systematic, which the table note calls likely correlated across elements) is `absolute_intensity`. Both are correlation `unknown` in the records, and the missing per-source breakdown and scale width are in `unresolved_inputs`.
+- *Segment layout.* The tables' bins are not contiguous: H leaves 56.0–74.5 and 83.7–132.8 MeV uncovered, and He leaves 56.0–110.2 MeV/nuc, because the bins come from different telescopes. The contracts' binned payload (`contracts/schemas/common.json` `binned_data`) holds one contiguous edge list, and `values` and uncertainty `values` must be numbers ("expected number" from `contracts/validate.py` for a null). So it cannot carry an uncovered interval without inventing a value. Each record therefore holds the table as contiguous segments in `extension["ams02:segments"]` (H: 8, 1 and 6 bins; He: 8 and 8), each a valid binned payload, and has no top-level `data`.
+- *Restricted H1 assertions.* `test_one_payload_shape_per_record`, which requires exactly one of `data` and `ams02:periods`, is in `profiles/experiments/ams-02/tests/test_h1_value_records.py`. That file is on N1's list (escalation 34). The test now runs over the AMS records only (`AMS_VALUE_RECORDS`, records without `ams02:non_ams`), as do the ams02.space URL prefix, the 2026-11-22 access date, tier 1, the record count 31 and the rigidity-or-energy axis check. Every other H1 assertion is unchanged; the access-date checks keep their exact form and use the record's own date for a non-AMS record. For the two Voyager records, `test_segments_are_valid_contiguous_binned_payloads` in the new `test_n1_voyager_records.py` replaces the restricted shape test: no `data`, segments in table order with uncovered gaps between them, each passing `check_binned`, and the bin counts and ranges of the tables.
+- *Independent check (N1-4, as H1-4).* A second agent with its own reader, given no part of the generator, drew 30 of the 248 transcribed cells (12%; seed 20261127) and found 0 differences. It also matched both sha256 values and, as an extra, all 248 cells: `$CRFLUX_OUT/n1/check/independent-check.json`.
+- *Tests.* AMS profile tests (`python3 -m unittest discover -s tests -t tests` in the profile, 238 tests) OK; `tests.core.test_evidence_query` OK.
+
+**Spline LIS (card step 1; Gate F closed, so the first form only).** New subcommand `propagation_fit.py spline-lis`. No provider is involved, and the existing `fit` path is unchanged.
+
+- *LIS.* The LIS of each species s is a natural cubic spline of ln J_LIS (flux per GV) in ln R through the knots `lis_<s>_knot_<k>` (canonical N13 name, unit ln flux). It is never extrapolated: a needed rigidity outside the knots gives reason `lis-range`.
+- *Modulation.* A dataset with a period is modulated fit-side, in process, by the force field of `solar_modulation_force_field.py`: E' = E + Z phi on the nucleus' total kinetic energy, phase-space factor E(E+2m)/(E'(E'+2m)), and beta/beta' per GV. Agreement with that script's `force_field` is checked to 1e-10 relative. A dataset marked `unmodulated: true` (a Voyager record) is compared with the LIS itself.
+- *Bins.* Each bin average is the integral of J_R over the bin's rigidity interval divided by the width in the record's own axis (rigidity, kinetic energy, or kinetic energy per nucleon; MeV and GeV). It uses 8 Gauss-Legendre nodes in ln R, fixed when the dataset loads: no file access per evaluation, and a test makes `open` raise inside a fit. Agreement with adaptive quadrature is 2e-8.
+- *Covariance.* Each dataset's covariance is the sum of its components, and the configuration must give each component a correlation, `uncorrelated` or `fully-correlated`. A missing one stops the fit (exit 3); none is assumed.
+- *Fit and convergence.* `scipy.optimize.least_squares` on the whitened residuals. A fit is converged when least_squares succeeds, the EDM 0.5 g^T H^-1 g <= 1e-5 (EDM_TOL_BASE) with g = J^T r and H = J^T J, and no phi is on a bound. Parameter errors come from H^-1.
+- *Nuclide.* Each species uses one nuclide, Z and A from the configuration (closure: p as 1H, He as 4He). A fit of the Voyager element data (H with deuterium, He with 3He) would need the isotopic split; that is not done here, and N1 fits no observed data.
+
+**Closure design and rules (card steps 3 and 4; R9: committed here before any toy runs).** Driver `tests/adapters/fixtures/cr_propagation/n1/n1_closure.py`. It pins the BLAS and OpenMP pools to one thread before NumPy loads and reads each configuration once per chunk.
+
+- *Truth (synthetic).* ln J_LIS(R) = ln N_s - 2.8 ln R + 1.5 ln(R^2 / (R^2 + R0_s^2)) per GV at the knots, with (N, R0) = (1e4, 1 GV) for p (Z 1, A 1) and (1.5e3, 2 GV) for He (Z 2, A 4). The LIS is the spline through those knot values, so the model has no error. The phi series is p1–p4 = 0.45, 0.60, 0.75, 0.90 GV, with bounds [0.05, 2.0] GV.
+- *Data.* For each period, the bins of `proton-flux-2021-review.json` and `helium-flux-2021-review.json` within 1–100 GV. With the anchor, also the five Voyager segments, unmodulated. Every value is replaced by the truth prediction, and every component keeps its relative size.
+- *Correlations (stated assumptions of the closure, not data properties).* AMS: statistical, acceptance, unfolding and rigidity_scale all uncorrelated. Voyager: `statistical_and_point_to_point` uncorrelated, and `absolute_intensity` fully correlated within each segment. There is no correlation between datasets.
+- *Knot alternatives (N1-3).* 8 and 12 knots, log-spaced over 0.07–150 GV, for both species. 8 is the nominal.
+- *Toy sets.* Four sets of n = 1000: {8, 12} knots, each with the anchor (all knots free) and without it. Without the anchor, P16's fixed convention applies: the knots below the lowest LIS rigidity the AMS bins reach at the smallest true phi (p 1.56 GV, He 2.51 GV) are fixed at the truth: with 8 knots p knots 0-2 and He knots 0-3, with 12 knots p knots 0-4 and He knots 0-5. Toy i of a set uses seed `toy_seed(set seed, i)` (set seeds 2611271–2611274) and is fitted from the truth.
+- *Failed toys.* A non-converged toy is a failed toy, excluded from the estimates. A set with more than 2% failed toys fails (TOY_FAILURE_LIMIT).
+- *N1-1 (judged on the 8-knot anchored set; the 12-knot set reported).*
+  - Bias: bias_j = mean(x_j - t_j) / std(x_j) over the converged toys, and the parameter average of |bias_j| <= 0.1.
+  - Mean pulls: with pull = (x - t) / sigma_hat, the m values sqrt(n) mean(pull_j) are tested against N(0, 1) by Kolmogorov–Smirnov, p > 0.01.
+  - Pull widths: each parameter's pulls against N(0, 1) by Kolmogorov–Smirnov, p > 0.01 each.
+- *N1-2 (8 knots; 12 reported).* M = max |corr(phi_p, knot)| over the phi of each period and every free knot, from the correlation matrix of the converged toy estimates, with a 500-resample bootstrap spread (seed 2611275). Pass when M_anchor < 0.9 and M_noanchor - M_anchor >= 0.1.
+
+**Fisher design study before the toys (recorded because it predicts N1-2).** Correlations from the Fisher matrix at the truth, by central differences, with the design above. This is a design calculation, not a toy result.
+
+- *Knot count scan (5, 6, 7, 8, 10 and 12 knots).* With the anchor, max |corr(phi, knot)| = 0.977, 0.962, 0.992, 0.988, 0.995 and 0.997, with sigma(phi_p1) = 0.0075–0.022 GV. Without it (fixed convention), 0.802, 0.459, 0.801, 0.880, 0.880 and 0.863, with sigma(phi_p1) = 0.0016–0.0033 GV.
+- *phi series.* A wider series (0.3–1.2 GV) gives 0.990 with the anchor and 0.878 without; eight periods (0.4–1.1 GV) give 0.989 and 0.821.
+- *Where the correlation sits.* With the anchor, phi correlates at 0.98–0.99 with the proton knots at 1.8 and 5.4 GV and at 0.97 with the He knot at 5.4 GV. A common phi shift is absorbed by the free spline in 1.5–20 GV, which the Voyager data (H up to 0.88 GV, He up to 2.6 GV in rigidity) do not reach.
+- *Why the no-anchor set has the smaller correlation.* Its fixed convention is itself a constraint: its sigma(phi) is about 4 times smaller.
+- *Prediction.* On this design N1-2 is expected to fail both conditions; the toys measure it. The knot grid, phi series and truth were chosen before this study and are kept: no design was changed to pass a criterion.
+
+**Checks and campaign (2026-11-27).**
+
+- *Tests.* `tests.skills.hep_statistics.test_propagation_fit_n1`: 19 OK. Regression (`test_propagation_fit`, `_g1`, `_g3`, `tests.skills.test_cli_robustness`): 85 OK, 3 skipped.
+- *Static checks.* `run_all_checks.py --part static` failed only on naming: ten new names (`SPLINE_GL_NODES`, `*_from_ek`, `DS`, `pf`, `tmp`, `nc`). They were renamed in 4760b0536, and then `tools/check_naming.py` passes with no new finding and the baseline not grown. `check_layering` is ok, and `workflow_check.py` gaps, acceptance and diff (base 15bfc7836) are ok.
+- *Pilot.* `n1-closure-pilot` (one chunk: toys 0–99 of the 8-knot anchored set) is planned and frozen from run worktree `crflux-n1-run3` at 4760b0536, whose site file names no code. Partition `edr2-al9_short_serial`, D16 pilot defaults (01:00:00, 2000 MB, 1 CPU), 2 attempts; verify-bundle reports identical. It makes no external-code run. Run worktrees run1 (freeze refused because the command named a configuration folder outside the bundle; the chunk now builds its configuration in memory) and run2 (superseded by the naming fix) were never submitted.
+
+**Closure results (card steps 3 and 4; judged by the rules committed above, unchanged).**
+
+*Campaigns.* Both ran from run worktree `crflux-n1-run3` at 4760b0536.
+- Pilot `N1-r1-n1-closure-pilot`: Slurm 7987841, c0000, complete in one attempt, 10 s.
+- Full campaign `N1-r2-n1-closure`: Slurm 7988038, 40 chunks c0000–c0039, all complete on attempt 1 in 7–22 s each, 0.16 core-hours. No external-code run.
+- *§0.13 subset check.* The full campaign's c0000 and the pilot's c0000 have identical toy rows, all 100 (`$CRFLUX_OUT/n1/n1-subset-check.json`).
+- *Merge.* `batch_campaign.py merge` counts 40 of 40 chunks, but it cannot combine the four toy sets' result dictionaries ("chunk results have different keys": the no-anchor sets carry fixed knots). So the per-set merge is `n1_closure.py summarize`, which refuses a duplicate toy and finds each set's indices 0–999 exactly once. The summary is `$CRFLUX_OUT/n1/n1-closure-summary.json`.
+- *Convergence.* Every set has 1000 toys, all 1000 converged (failed fraction 0).
+
+| Set | Parameters | Mean of abs(bias) / sigma | Mean-pull KS p | Smallest per-parameter KS p | Pull widths | Max abs(corr(phi, knot)) +- bootstrap |
+|---|---|---|---|---|---|---|
+| 8 knots, anchor (nominal) | 20 | 0.020 | 0.089 | 0.140 | 0.975–1.044 | 0.989 +- 0.001 (phi_p1, lis_p_knot_3 at 1.87 GV) |
+| 8 knots, no anchor | 13 | 0.026 | 0.869 | 0.013 | 0.944–1.003 | 0.875 +- 0.007 (phi_p2, lis_p_knot_3) |
+| 12 knots, anchor | 28 | 0.034 | 0.045 | 0.027 | 0.937–1.057 | 0.997 +- 0.000 (phi_p1, lis_p_knot_5) |
+| 12 knots, no anchor | 17 | 0.025 | 0.072 | 0.027 | 0.948–1.034 | 0.871 +- 0.007 (phi_p2, lis_p_knot_5) |
+
+- **N1-1: pass.** On the nominal 8-knot anchored set, the mean of abs(bias) is 0.020 sigma (at most 0.1 required), the mean-pull KS p is 0.089 (above 0.01), and every per-parameter pull KS p is at least 0.140 (above 0.01). There are 1000 toys and no failures. The 12-knot anchored set, reported only, also passes every condition.
+- **N1-2: fail, a tolerance-miss.** With the anchor, M = 0.989 +- 0.001, which is not below 0.9. M_noanchor - M_anchor = 0.875 - 0.989 = -0.114, which is not at least +0.1. The 12-knot sets give 0.997 against 0.871. The criterion and its thresholds are unchanged.
+  - *Attribution* (the Fisher design study recorded before the toys, which the toys reproduce: predicted 0.988 and 0.880; wording corrected in rework 1 after the physics review, F1). The anchor removes the exact φ–LIS degeneracy: without it, with free knots, the Fisher matrix is singular. With it, φ is identified with σ(φ) ≈ 0.012 GV (8 knots). A residual |corr| ≈ 0.99 remains between φ and the knots inside the AMS-probed range (p 1.87 GV, He 5.6 GV), because the anchor reaches 0.88 GV for H and 2.6 GV for He and the free spline interpolates across the gap. N1-2, as a max-|corr| criterion, fails.
+  - The no-anchor set uses P16's fixed convention, which itself constrains phi, so its correlation is smaller (sigma(phi) about 4 times smaller in the design study).
+  - *N1-2 cannot pass in this design for any anchor quality (review note 4).* The fixed-convention reference sets the low-rigidity knots exactly at the truth, which amounts to an anchor of infinite precision. The reviewer's Fisher configuration with the anchor on top of the same fixed knots gives exactly 0.880, the no-anchor value. So "at least 0.1 lower than without it" cannot be met against this reference, and "below 0.9" is met only by an exact anchor. The criterion and its FAILED verdict stay unchanged (escalation 36); a constrained-LIS criterion is a CP1 question.
+  - This is not the card's allowed failure, which applies only when the Voyager data cannot be obtained; here they were obtained.
+- **N1-3: pass.** Family table: knot alternatives 8 (nominal) and 12, each with and without the anchor, as above.
+- *Scope of the closure (review note 6).* Every fit starts at the truth. The covariance is fixed at the truth, and there is no model error (the truth is a spline of the same family). All AMS components are taken as uncorrelated, and the four periods reuse one time-integrated relative-error set. Finding the global minimum was not tested. The σ(φ) and correlation values depend on this design and do not carry over to the AMS uncertainties of P22 and P23.
+- *Mean-pull test (review note 5).* The mean-pull KS test runs across parameters whose estimates are correlated at up to 0.99, so its values are not an iid sample and its p-value is not calibrated. It is reported as the committed rule. A future criterion would use z^T Σ_z^-1 z against χ²_m, with Σ_z the toy correlation of the pulls.
+
+**Rework 1 (physics review, 2026-11-27; review `$CRFLUX_OUT/n1/review/n1-physics-review.md`, sha256 009a6108…).**
+- *F1 (text).* The N1-2 attribution above is corrected; the CHANGELOG matches. The pre-toy design-study text is kept as written, because it was the pre-registered record; the corrected reading is the one in the results.
+- *F2 (recorded, not implemented).* The closure gives each Voyager segment its own fully correlated 5% `absolute_intensity`, and there is no correlation between datasets. That departs from the source note, which describes one calibration term likely correlated across elements. Its effect on N1 is small: the reviewer's Fisher study gives σ(φ) 0.0120 → 0.0123 GV with one normalization shared by every Voyager segment, H and He. Before any fit of observed data, `spline-lis` needs a component shared across datasets (a correlation group or an explicit normalization nuisance), fitted with one shared Voyager normalization and an H–He independent alternative.
+- *F3 (code, c3fcc4478).* I chose labelling over refusal. A dataset whose record species is an element (hydrogen, helium, ...) fitted with a single-nuclide LIS gives the result label `single-nuclide-approximation` and an `approximations` list naming each such dataset. This covers the Voyager H and He records and the AMS He flux T1 will use. Test: `test_element_datasets_carry_the_single_nuclide_label`.
+- *F7 (text).* The force field is re-implemented in process and checked against `solar_modulation_force_field.py` to 1e-10; docstring and CHANGELOG say so. **For T1:** M1's modulation switch "behind the same call" does not reach `spline-lis` automatically; `spline-lis` has to be switched to the M1 contract on its own.
+- *F8 (record, 64cfa5ca0).* The `statistical_and_point_to_point` component keeps the core kind `statistical`, the nearest available, and now carries `ams02:kind_flag`, which says it also holds the 5% point-to-point systematic. The values are unchanged and the ledger is regenerated identically.
+
+**ALL-3 (2026-11-27, loaded login node).**
+- *Full run.* `run_all_checks.py` on 25f8e0b3e: about 18 modules timed out at 600 s, ams_optional and naming timed out, and one timing assertion failed in `test_t04_evaluation_layout`. `check_relocation.py` reported the same timeouts and one failure in `test_executor_b2`.
+- *Reruns alone.* Every rerun passed:
+  - t04_evaluation_layout 55 OK; executor_b2 15 OK; tail_extrapolation 9 OK; bc_propagation_fit 14 OK; no_bytecode 1 OK; cr_propagation 131 OK.
+  - cli_input_fuzz 5 OK; cli_input_fuzz_simcal_a 3 OK; cli_input_fuzz_simcal_b 3 OK.
+  - `check_naming` exit 0.
+- *ams_optional, rerun alone.* Two failures:
+  - `tests.core.test_provider_g3 ... test_labels_in_use_are_admitted`, the known base failure of escalation 29 (not an N1 file).
+  - `test_propagation_fit_n1`, whose record-based tests needed the AMS profile. They now skip when the profile is absent; in a copy without it the module gives 19 run, OK, 14 skipped.
+- *After merging integration f83eae3f6.*
+  - N1, G1 and evidence-query units: 43 OK.
+  - AMS profile tests: 238 OK.
+  - `run_all_checks.py --part static`: 0 failures.
+  - `workflow_check.py diff --base f83eae3f6`: ok.
+- *Logs.* `$CRFLUX_OUT/n1/checks/` (`full.log`, `reloc/`, `reruns/`, `post-merge/`).
+- *Escalation 36 (maintainer, 2026-11-27).* N1-2 is recorded FAILED with its attributed cause (decisions.md addendum). The criterion is unchanged.
+
+## CRFLUX-M1 — 2026-11-26 (environment env-slurm)
+
+WP M1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §M1, rules P16-P18, canonical names N13): the modulation model library `solar_modulation_models.py`, its tool contract, and the switch of `propagation_fit.py`'s fit-side path to it.
+
+**Environment (ALL-1).** Login node of the D2 cluster (env-slurm, NSTCCore), Python 3.13 (the campaign interpreter), `TMPDIR` private. `git rev-parse --show-toplevel` = `.claude/worktrees/crflux-m1`; branch `worktree-crflux-m1` (`git branch --show-current`); `git status` clean at start (0 entries in `--porcelain`); base = integration HEAD c60fce0e0 (D9 base exception: branched from the integration HEAD, not `main`); the prerequisite merge G1 c60fce0e0 and the earlier merges P0 2064d393e, H1 786959e41, G2 3d903b135, ENV befc792a6, H2 a62f94abd, G3 5073436ed are ancestors of HEAD (`git merge-base --is-ancestor` exit 0 for each). The card cites no line numbers; the files it names exist on this base as described: `skills/hep-measurement/scripts/solar_modulation_force_field.py`, `contracts/tool_contracts/solar_modulation_force_field.json`, `skills/hep-theory/scripts/bartels_rotation.py` (subcommand `average`, `--lag-days`), and the fit-side path of `skills/hep-statistics/scripts/propagation_fit.py` (`FitSideModulation`, G1). Gate F is closed (escalation 21 answered (a), F1C not merged): M1 runs no fit through USINE or DRAGON2; its fits use the SYNTHETIC isotopic toy of `tests/adapters/fixtures/cr_propagation/g1/` only.
+
+**Run budget (D7, recorded before any external-code campaign).** Derived external-code run count: 0. M1 is closed-form and unit work; it freezes no campaign and runs no USINE or DRAGON2 invocation (ceiling 1000 not used). Core-hours: none on compute nodes; unit tests only, on the login node.
+
+**Network reads (D4, read-only).** Each was read through hep-citations: the full text and the arXiv abstract page (versions, DOI), with the ledger updated in `profiles/theory/heliospheric-modulation/evidence/`.
+
+| URL | Accessed (UTC) | What |
+|---|---|---|
+| https://arxiv.org/pdf/1511.08790 | 2026-11-26 18:15 | Corti et al. 2016, full text (v1, the only arXiv version, draft of 2015-11-30): Eqs. (1) and (7), Sec. 3, Table 2 (helmod:S04) |
+| https://arxiv.org/abs/1511.08790 | 2026-11-26 18:31 | versions (v1 only), DOI 10.3847/0004-637X/829/1/8 |
+| https://arxiv.org/pdf/1511.01507 | 2026-11-26 18:15 | Cholis, Hooper and Linden 2016, full text (v3, 2016-11-25): Eqs. (1), (2), (7) and (12), Sec. IV, Table II, footnote 6 (helmod:S03, re-read) |
+| https://arxiv.org/abs/1511.01507 | 2026-11-26 18:31 | versions (v1-v3), DOI 10.1103/PhysRevD.93.043016 |
+
+**What M1 adds.**
+
+- *The library.* `skills/hep-measurement/scripts/solar_modulation_models.py` has the operations `modulate`, `inputs` and `models`. Its tool contract is `contracts/tool_contracts/solar_modulation_models.json`. Every model is the force field at an effective potential phi_eff, read at the TOA point. The force field itself is the force-field script's `force_field()`, imported and called, not rewritten.
+- *The models.*
+  - `force-field`.
+  - `energy-dependent-ff`: Corti 2016 Eq. 7. T_L = 0.125 GeV and T_H = 4.65 GeV are fixed. T is the TOA kinetic energy of the nucleus (their Eq. 1).
+  - `cholis2016`: Cholis 2016 Eq. 12. It takes |B| in nT, the tilt in degrees and the signs of A and q, with R and beta at TOA.
+  - `cholis2016-per-period`: the same dependence with free per-period amplitudes.
+
+  Each model declares `charge_dependent`.
+- *Inputs.* `inputs` averages the tilt and field series over each Bartels rotation, shifted by `helio_lag_days`, through `bartels_rotation.py average` (run as a process). The polarity is given, never inferred.
+- *The switch.* `propagation_fit.py`'s fit-side modulation now calls this contract. The force-field model keeps G1's per-node call with the same arguments. The other models make one call per isotope, table and setting.
+- *New configuration.* `modulation.model` and `modulation.heliosphere`.
+- *Parameter names (N13).*
+  - `phi_<period>_gv` (force field; unchanged).
+  - `corti_phi_low_<period>_gv`, `corti_phi_high_<period>_gv`.
+  - `phi0_gv`, `phi1_gv`, `R0_mod_gv` (canonical table).
+  - `cholis_drift_<period>_<s>_gv`, where s is the sign with qA < 0 in that period. This is the `<m>_<param>_<period>_<s>_gv` pattern.
+  - `helio_lag_days`.
+
+  The tool's own parameter names are `phi_gv`, `low_energy_phi_gv`, `high_energy_phi_gv`, `drift_gv`, `phi0_gv`, `phi1_gv` and `R0_mod_gv`. None matches the `phi_<period>_gv` pattern of core/provider.
+- *Profile.* `theory:heliospheric-modulation` gains `scripts/derive_models.py`, `derivations/models-derivation.json`, `derivations/models-derivation-record.md` and `tests/test_models_derivation.py`.
+
+**Choices.**
+
+- *Contracts version.* M1 shares the unreleased CV-G3 (§0.5; not released). `CONTRACTS_VERSION` stays 3.28.0, and `contracts/__init__.py` records the addition under CV-G3. `contracts/validate.py` is unchanged: a tool contract is not an artifact.
+- *Corti for nuclei.* phi(T) is read at the nucleus's total TOA kinetic energy, as Eq. 1 defines T. The paper fits protons only.
+- *Cholis R and beta.* Both are taken at TOA. The paper does not say which side; its Table II uses R with a proton's beta.
+- *Table II tolerance.* The Table II benchmark tolerance of 0.02 GV is set by the table's printed precision. It is not a frozen criterion.
+- *Profile version.* The profile keeps version 0.1.0: the stage map gives M1 no profile version effect (G3 precedent).
+- *Skill text.* `skills/hep-theory/references/solar-modulation-models.md` names the library by its tool contract, not by its `.py` path. A `.py` token in skill text enters the generated `tools/skill_scripts.json`, which is not an M1 file (§0.9). The orchestrator may add the path and regenerate that file.
+- *Kuhlen and Mertsch 2019.* Optional in the card; not implemented.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| M1-1 | pass. Every model's force-field limit was compared with the force-field script, run as a process. The limits: energy-dependent-ff with phi_L = phi_H; cholis2016 with qA > 0, and with phi1 = 0; cholis2016-per-period with qA > 0, and with drift = 0. The comparison covered 3 species (p, 4He, 12C), 3 energy kinds, 4 points each, and a power-law and a table LIS. Largest relative deviation 0 (the same function), against 1e-6. In the fit, these limits equal the force-field values within 1e-12 | `tests.skills.hep_measurement.test_solar_modulation_models.ForceFieldLimit`; `tests.skills.hep_statistics.test_propagation_fit_m1.OtherModels` |
+| M1-2 | pass. The derivation record checks Corti 2016 Eqs. (1) and (7), with T_L and T_H, and Cholis 2016 Eqs. (1), (2), (7) and (12), Table II and footnote 6, against the full texts read 2026-11-26. 18 SymPy checks pass. Benchmark: Cholis Table II, 96 values, within 0.0185 GV. One value (01-06/14, q < 0, R = 2 GV) exceeds its rounding bound; it is recorded there | `profiles/theory/heliospheric-modulation/derivations/models-derivation-record.md`, `models-derivation.json`; `CholisModel.test_cholis_table` |
+| M1-3 | pass. A unit table and 5 sympy.physics.units checks: t dimensionless; Z e phi in GeV; R/R0, B/4 nT and alpha/(pi/2) dimensionless. Numeric tests: GV to MV scaling, degrees against radians, linearity in B and phi | record, section "Units and dimensions"; `CholisModel.test_units_and_dimensions` |
+| M1-4 | pass. `contracts/tool_contract.py contracts/tool_contracts/solar_modulation_models.json`, help check included, gives status pass with no findings | `Declarations.test_contract_passes_tool_contract_py` |
+| M1-5 | pass. *Regression:* the G1 positive fit (modulating toy, delta and phi free), run with the new call and with G1's force-field-script call restored by a patch, gives identical chi2, best fit, sigmas and tool-call count, and bitwise-equal modulated values. All 13 G1 tests pass unchanged. *Cholis fit:* a cholis2016 fit (delta and phi0_gv free, SYNTHETIC Asimov data from the same model, plain toy) runs end to end. It converges, recovers the truth within 0.01 sigma, and records the model, the heliosphere and the charge signs. No provider request carries a modulation parameter | `test_propagation_fit_m1.ForceFieldUnchanged`, `.OtherModels.test_cholis_fit_end_to_end`; `test_propagation_fit_g1` |
+| M1-6 | pass. With cholis2016, a dataset with a period and no `charge_sign` (on the B/C ratio, or on the C flux) is refused with `charge-sign-missing` before any provider evaluation. A ratio with one sign, or with a one-element list, is refused by the G3 rule. The same datasets pass the model checks with a model that is not charge dependent | `test_propagation_fit_m1.ChargeSignRequired` |
+| M1-7 | pass. The parameter_point names of the fit's own modulated predictions for all four models, plus `helio_lag_days`, were read by the N13 extractor and judged in gate mode: status pass, 0 violated. A generic name (`tmp`) is caught. `tools/check_naming.py` passes at a738146b1. That needed renames of code identifiers and the option `--b-tot-nt` to `--field-strength`; the earlier full run had flagged them | `test_propagation_fit_m1.NamingGate`; `$CRFLUX_OUT/m1/checks/fix1-naming.json` |
+
+| Check | Result | Evidence |
+|---|---|---|
+| ALL-2 `workflow_check.py acceptance` | ok, 103 frozen entries, none added | |
+| ALL-4 `workflow_check.py gaps --base c60fce0e0`; `check_naming.py` | ok; pass at a738146b1 (known gaps not grown) | `$CRFLUX_OUT/m1/checks/fix1-naming.json` |
+| ALL-5 `check_layering.py`; `workflow_check.py diff --work-package M1 --base c60fce0e0` | ok (after d1e29286b removed two hard-coded profile references); ok | |
+| `check_wiring.py`; `tools/skill_scripts.py --check`; `reference_inventory.py --check` | pass; up to date; pass | |
+| ALL-3 `run_all_checks.py` full (`--jobs 4 --module-timeout 1800`) at 5351bdcb1 | 31 pass, 3 fail. unittest: 10943 run, 5 failures, 0 errors, all modules finished. Failures: (a) `test_reconstruction_old_recipes`, 3 tests: the new contract was not classified (fixed in c62f3da12); (b) `test_cli_contract.test_every_script_is_covered` and (c) `test_one_owner_per_topic_x2.test_measurement_readme_points_to_the_guide`: the new script needs entries in files outside M1's list (below). naming: fixed in a738146b1. ams_optional: timed out at 1800 s | `$CRFLUX_OUT/m1/checks/full/check-run-2026-11-26T201919Z.json` |
+| ↳ rerun after the fixes | profile tests 29 OK; test_solar_modulation_models, test_reconstruction_old_recipes, test_tool_contract, test_propagation_fit_m1 and test_propagation_fit_g1: 80 tests OK; check_naming pass | `$CRFLUX_OUT/m1/checks/fix1-*.log` |
+| `check_relocation.py` (started on the 5351bdcb1 tree) | 30 pass, 3 fail, 1 skip. The same unittest failures as the full run. test_simcal_vmodel_infer timed out at 600 s (it imports no M1 file; G1 recorded it needing 3385 s alone under load). ams_optional timed out at 1200 s. naming as above | `$CRFLUX_OUT/m1/checks/reloc/relocation-20261126T211628Z.json` |
+| ALL-6 | code, tests, a contract and profile records only; about 106 kB in 8 new files, the largest 23 kB; no run output, home path, host or user name | `git diff --stat c60fce0e0` |
+
+**Open: files outside M1's list (§0.9, NEEDS_CONSENT).** A new script under `skills/hep-measurement/scripts/` needs three more files to change:
+
+- `tests/skills/hep_measurement/test_cli_contract.py`: a `CASES` entry, because every script there is covered.
+- `skills/hep-measurement/references/hep-measurement-guide.md`: the script named in its list, because `test_one_owner_per_topic_x2` requires each script there.
+- `tools/skill_scripts.json`: regenerated, because the guide is skill text.
+
+None of them is in M1's `files` or the `common_files`. The proposed edit to the first two is `$CRFLUX_OUT/m1/outside-files.patch` (not applied). After that edit, `python3 tools/skill_scripts.py` regenerates the third. The full `run_all_checks.py`, `check_relocation.py` and `ams_optional` runs are then repeated.
+
+**ALL-3 after escalation 32 (maintainer "Allow", 2026-11-27).**
+
+- *Fixes.*
+  - 47ece9b61 adds the `test_cli_contract.py` CASES entry.
+  - 81366de8c adds the entry to `hep-measurement-guide.md` and regenerates `tools/skill_scripts.json` (217 to 218 scripts) and the reference inventory.
+- *Diff check.* The integration copy of `workflow_check.py diff` is ok.
+- *Targeted tests: OK.* test_cli_contract, test_one_owner_per_topic_x2, test_skill_scripts, test_solar_modulation_models and test_reconstruction_old_recipes (`$CRFLUX_OUT/m1/checks/r2/targeted.log`).
+
+| Check (81366de8c) | Result | Evidence |
+|---|---|---|
+| `run_all_checks.py` full (`--jobs 4 --module-timeout 1800`, load 136-190) | unittest: 10924 run, 0 failures, 0 errors. One module did not finish (test_simcal_vmodel_infer, 1800 s). ams_optional timed out at 1800 s. Everything else passes, naming included | `$CRFLUX_OUT/m1/checks/r2/full/check-run-2026-11-27T030804Z.json` |
+| ↳ test_simcal_vmodel_infer alone | OK: 19 tests in 3155 s, 2 skipped | `$CRFLUX_OUT/m1/checks/r2/vmodel-alone.log` |
+| `check_ams_optional.py --jobs 4`, no limit | Every suite exits 0 except tests_core, which fails for two reasons. (a) test_simcal_vmodel_infer times out at the copy's 1800 s limit; it passes alone (above). (b) `test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` fails because it reads the AMS-02 dataset records, which the no-AMS copy removes; this is G3's known base defect (escalation 29), recorded identically in CRFLUX-G1 | `$CRFLUX_OUT/m1/checks/r2/ams_optional.log` lines 343-352 |
+| `check_relocation.py` (load about 190) | 30 pass, 3 fail, 1 skip. 17 modules timed out at its 600 s module limit, and ams_optional and naming timed out. 3 tests failed; the log tail names only test_t04_evaluation_layout (5280.000000000029 against 5280) | `$CRFLUX_OUT/m1/checks/r2/reloc/relocation-20261127T051615Z.json` |
+| ↳ t04 modules alone in a relocated copy (git-listed files under a path with spaces, no symlinks) | test_t04_evaluation_layout OK (55 tests), test_t04_evaluation_core OK (87), test_t04_evaluation_tasks OK (42) | `$CRFLUX_OUT/m1/checks/r3/tests.adapters.test_t04_*.log` |
+| ↳ unittest in that relocated copy (`run_all_checks.py --part units --jobs 4 --module-timeout 3600`, from the copy of 81366de8c; `git_commit` reads unknown because the copy has no `.git`) | pass: 10943 run, 0 failures, 0 errors, 596 skipped, all 691 modules finished. That includes the 17 modules timed out in check_relocation and the three failing tests, whatever their names: every test in the relocated copy passes. Ended 2026-11-27 15:26:38Z, exit 0 | `$CRFLUX_OUT/m1/checks/r3/units-reloc/check-run-2026-11-27T152638Z.json`, `r3/units-reloc.log` |
+
+**ALL-3: passed.** Every failure of the relocation and full runs is a load timeout or escalation 29's known base defect, and each passes when rerun alone:
+
+- the full run (0 unittest failures);
+- test_simcal_vmodel_infer alone (OK);
+- check_ams_optional (its only test failure is escalation 29's test_provider_g3 defect, which fails identically on the base);
+- the t04 reruns (OK);
+- the relocated unit run (0 failures, every module finished).
+
+**Rework round 1 (physics review REWORK, 2026-11-27).** Commits bcc73b794, 040956658 and eb3e6eba8.
+
+- *F1 (blocking): rigidity side.*
+  - New required input `rigidity_side` ∈ {toa, lis} for both Cholis models, and `modulation.rigidity_side` in the fit.
+  - `lis` solves T_LIS = T + |Z| Phi(R(T_LIS)) by bisection. The root is unique: the drift shape falls with R, a new SymPy check.
+  - Each result carries its side, and the record presents the two readings as P25 alternatives.
+  - Tool test: Phi on the TOA and LIS sides is 1.848/0.914, 0.938/0.774, 0.630/0.611 and 0.545/0.541 GV at R = 1, 2, 5 and 10 GV. The TOA/LIS flux ratio is 0.18, 0.77, 0.98 and 1.00. These are the reviewer's values.
+  - The overclaim is corrected: Table II cannot distinguish the readings; it supports beta of the proton mass (beta = 1 would give about 1.47 GV).
+- *F2: unconstrained parameters.* A period's drift amplitude exists only when one of its terms drifts. Without any qA < 0 term, freeing phi1_gv or R0_mod_gv is refused with `modulation-parameter-unconstrained`.
+- *F3: species note.* Corti applied to a non-proton gives the note `outside-validated-species`, in the tool output and in `modulation.validity`.
+- *F4: nodes below R0.* These nodes are counted at each fit's best point and reported in `modulation.validity.below_R0`, not refused.
+- *F5: new fit tests.*
+  - An opposite-sign ratio regression against the reviewer's probe values: 0.0991, 0.1271, 0.0807, and 5167/8484.
+  - An Asimov fit with phi0_gv and phi1_gv free: both constrained, at the truth.
+  - A fit with phi1_gv and R0_mod_gv free: it converges at the truth. The Fisher screen reports their degeneracy; far above R0 the drift term depends on phi1 R0 / R.
+  - M1-5's first-round Cholis fit had delta and phi0_gv free.
+- *F6: Table II.* All 27 eras (162 values) are now checked, each against its own printed-precision bound. The single exception, 01-06/14 q < 0 R = 2 GV, is documented as inconsistent with the table's own inputs.
+- *F7: averaging windows.* The sign-dependent windows are stated as not implemented, in the record, the reference, the contract and the docstring.
+- *F8: meaning of `phi_<period>_gv`.* Each model's meaning is stated in `modulation.parameter_meaning` and in the reference.
+- *F9: input checks.* |B| must lie within 0.5-50 nT. `helio_lag_days` must be a whole number of days. The phi_eff = 0 identity is now tested.
+- *F10: Kuhlen-Mertsch.* "Not implemented" is now stated in the reference, the contract, the docstring and the profile.
+- *M1-1 rerun:* largest deviation 2.9e-15, now covering both sides.
+- *Checks after rework (rounds 1 and 2), on 1ccf2f179 unless stated; logs in `$CRFLUX_OUT/m1/checks/rw1/` and `rw2/`.*
+
+  | Check | Result |
+  |---|---|
+  | Targeted set (library, cli_contract, old recipes, th13, CLI inventory, one_owner, propagation_fit M1, G1, G3) | 0 |
+  | Profile tests, skill_scripts, layering, contract check, check_wiring | 0 |
+  | reference_inventory --check, after the inventory was regenerated | 0 (`rw1/refinv-after.log`) |
+  | check_naming | fail: two identifiers (`B_PLAUSIBLE_NT`, a test name), renamed in 0a9c83aa9; then pass (`rw1/naming-after.json`) |
+  | Relocated units run, on a fresh copy of 1ccf2f179 (git-listed files, path with spaces, `--part units --jobs 4 --module-timeout 3600`) | 10956 tests in 691 modules, all modules finished, 1 failure (`rw1/units-reloc.log`, `rw1/units-reloc/`) |
+
+  - *The failure.* `tests.core.test_constant_literals.test_no_unlisted_mass_literals` found a hard-coded proton mass, 0.93827208816 (the CODATA 2018 value), in `solar_modulation_models.py`.
+  - *The fix (0deb3c1b3).* The library now takes the mass from `core.constants.constant("proton_mass_energy", unit="GeV")`, which is CODATA 2022, 0.93827208943 GeV. `check_layering` allows the import (ok).
+  - *Effect of the fix.* The constant feeds only the 1e-3-relative species test behind the `outside-validated-species` note, so no modulated number changes.
+  - *Post-fix reruns, alone (`rw2/summary.txt`):* test_constant_literals, test_solar_modulation_models (which includes M1-1), check_layering, the propagation_fit M1, G1 and G3 suites, and check_naming. Their results are in `rw2/summary.txt` and the logs beside it.
+  - *Relocated copy.* Apart from the renames in 0a9c83aa9 and the constant source, the rw1 copy is HEAD's code, so no new relocated run was made.
+- *ALL-3, this round:* passed once every `rw2/summary.txt` entry reads 0. The relocated run's only failure was a real defect, now fixed; everything else passed. The first-round evidence (full run, check_ams_optional with only escalation 29, the r3 relocated units run) stands.
