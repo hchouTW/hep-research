@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 31,
+ "cycle": 32,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -377,7 +377,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 5,
@@ -479,6 +479,11 @@
        "submitted_at": "2026-11-26T16:41Z"
       },
       "outcome": "complete (all chunks done, attempt 1)"
+     },
+     "F1C-r8-s1-BIG-rs-round1": {
+      "label": "APPR-F1C-r8-s1-BIG-rs-round1",
+      "agent_id": "a493df6754be55a16",
+      "dispatched_at": "2026-11-27T01:09:27Z"
      }
     }
    },
@@ -504,12 +509,13 @@
     "2026-11-26 dispatch 2 return 1 WAITING_JOBS (HEAD 076afe6f2; integration eea752eb1 merged): F1C-R10 declares BIG-Vc0 (8 free, V_A held, start = BIG it.2 centre projected to V_c=0; sign test D1>=0 and one-sided g>=0 at the accepted point, no noise allowance) before any run; worker PREDICTS the sign test fails (step-1 V_c line gives g ~ -0.16 per km/s at V_c=0, noise ~1.4e-3); crflux_job.py thread cap (shared by all WPs) 1209877f9; usine 0.5.0 (esc. 25). Requests: r6 BIG-Vc0 jacobian+probes (11 runs) and r7 conformance 0.5.0 pilot (2) to parallel approvers",
     "2026-11-26 recorded base set to eea752eb1 (integration merged into the branch in 0e36875f6); workflow_check diff for later requests and ALL-5 uses it",
     "2026-11-27 r6 (7977662) and r7 (7977609) complete, 1 attempt each; F1C resumed (sign-test check at the start point first)",
-    "2026-11-27 r7 conformance 0.5.0 passed (4.1681e-5, recorded 6fff04da8; cosmic-ray-propagation.md 4.2e-5, escalation 22); r6 11/11 merged; start-point probes favour V_c>0 strongly; budget conflict (BIG cap) -> maintainer switched escalation 21 to option (b) now; BIG-Vc0 stopped before noise stage. Runs 1185/2600, BIG family 397/753"
+    "2026-11-27 r7 conformance 0.5.0 passed (4.1681e-5, recorded 6fff04da8; cosmic-ray-propagation.md 4.2e-5, escalation 22); r6 11/11 merged; start-point probes favour V_c>0 strongly; budget conflict (BIG cap) -> maintainer switched escalation 21 to option (b) now; BIG-Vc0 stopped before noise stage. Runs 1185/2600, BIG family 397/753",
+    "2026-11-27 dispatch 2 return 2 WAITING_JOBS (HEAD 746c9730e; integration de538d408 merged af1d3a553): F1C-R11 (option b, truncated V_c>=0 Sobol design, quadratic surface, R7 criteria, face rule = R10 sign test) committed 6263f535d before any run; round 1 (90 runs) to approver. Notice: declared worst case 397+345+18 Fisher = 760 > 753 BIG cap; worker told to show how the rule stays in the cap before round 2"
    ],
-   "base": "eea752eb1",
+   "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "076afe6f2",
+   "head": "746c9730e",
    "report": "$CRFLUX_OUT/f1c/report.md"
   },
   "G2": {
