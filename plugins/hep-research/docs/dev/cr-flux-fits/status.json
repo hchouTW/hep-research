@@ -10,7 +10,20 @@
   },
   "jobs_submitted": 1265,
   "core_hours": 222.3,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "t2-c90-closure-pilot",
+    "slurm_job": "8005838",
+    "jobs": 2,
+    "core_hours": 2
+   },
+   {
+    "campaign": "t2-family-data-pilot",
+    "slurm_job": "8005849",
+    "jobs": 2,
+    "core_hours": 2
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -1283,7 +1296,13 @@
      "T2-r1-t2-family-data-pilot": {
       "label": "APPR-T2-r1-t2-family-data-pilot",
       "agent_id": "a21ee7d2491b5c067",
-      "dispatched_at": "2026-11-27T22:04:33Z"
+      "dispatched_at": "2026-11-27T22:04:33Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8005849"
+      },
+      "advisory": "pilot is the whole one-item campaign: its result is final, any rerun is a separate resubmit request; status.json reservations were empty during approval (both pilots still fit)"
      }
     }
    },
