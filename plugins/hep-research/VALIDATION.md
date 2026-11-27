@@ -10608,3 +10608,20 @@ WP M1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - `tools/skill_scripts.json`: regenerated, because the guide is skill text.
 
 None of them is in M1's `files` or the `common_files`. The proposed edit to the first two is `$CRFLUX_OUT/m1/outside-files.patch` (not applied). After that edit, `python3 tools/skill_scripts.py` regenerates the third. The full `run_all_checks.py`, `check_relocation.py` and `ams_optional` runs are then repeated.
+
+**ALL-3 after escalation 32 (maintainer "Allow", 2026-11-27).**
+
+- *Fixes.*
+  - 47ece9b61 adds the `test_cli_contract.py` CASES entry.
+  - 81366de8c adds the entry to `hep-measurement-guide.md` and regenerates `tools/skill_scripts.json` (217 to 218 scripts) and the reference inventory.
+- *Diff check.* The integration copy of `workflow_check.py diff` is ok.
+- *Targeted tests: OK.* test_cli_contract, test_one_owner_per_topic_x2, test_skill_scripts, test_solar_modulation_models and test_reconstruction_old_recipes (`$CRFLUX_OUT/m1/checks/r2/targeted.log`).
+
+| Check (81366de8c) | Result | Evidence |
+|---|---|---|
+| `run_all_checks.py` full (`--jobs 4 --module-timeout 1800`, load 136-190) | unittest: 10924 run, 0 failures, 0 errors. One module did not finish (test_simcal_vmodel_infer, 1800 s). ams_optional timed out at 1800 s. Everything else passes, naming included | `$CRFLUX_OUT/m1/checks/r2/full/check-run-2026-11-27T030804Z.json` |
+| ↳ test_simcal_vmodel_infer alone | OK: 19 tests in 3155 s, 2 skipped | `$CRFLUX_OUT/m1/checks/r2/vmodel-alone.log` |
+| `check_ams_optional.py --jobs 4`, no limit | Every suite exits 0 except tests_core, which fails for two reasons. (a) test_simcal_vmodel_infer times out at the copy's 1800 s limit; it passes alone (above). (b) `test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` fails because it reads the AMS-02 dataset records, which the no-AMS copy removes; this is G3's known base defect (escalation 29), recorded identically in CRFLUX-G1 | `$CRFLUX_OUT/m1/checks/r2/ams_optional.log` lines 343-352 |
+| `check_relocation.py` (load about 190) | 30 pass, 3 fail, 1 skip. 17 modules timed out at its 600 s module limit, and ams_optional and naming timed out. 3 tests failed; the log tail names only test_t04_evaluation_layout (5280.000000000029 against 5280) | `$CRFLUX_OUT/m1/checks/r2/reloc/relocation-20261127T051615Z.json` |
+| ↳ t04 modules alone in a relocated copy (git-listed files under a path with spaces, no symlinks) | test_t04_evaluation_layout OK (55 tests), test_t04_evaluation_core OK (87), test_t04_evaluation_tasks OK (42) | `$CRFLUX_OUT/m1/checks/r3/tests.adapters.test_t04_*.log` |
+| ↳ unittest in that relocated copy (`run_all_checks.py --part units --module-timeout 3600`), to name the two failures the relocation record does not list and to rerun the timed-out modules | running at hand-back | `$CRFLUX_OUT/m1/checks/r3/units-reloc.log`, `r3/units-reloc/` |
