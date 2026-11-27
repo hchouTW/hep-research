@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 64,
+ "cycle": 65,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -748,9 +748,9 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 5,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 3,
    "agents": {
     "worker": "a2e8080cf54aea23b",
@@ -813,7 +813,8 @@
     "physics_reviewer": {
      "agent_id": "a894f8e0ac0405281",
      "dispatched_at": "2026-11-27T18:32:37Z",
-     "note": "parallel; independent brief; judges the non-blind linear-R entry (escalation 38)"
+     "note": "parallel; independent brief; judges the non-blind linear-R entry (escalation 38)",
+     "verdict": "PASS, no blocking (review $CRFLUX_OUT/p1/review/p1-physics-review.md sha256 2da5f1a9...): linear-R K18 entry counts under conditions F1(a-d); new out-of-sample check 6119 points below sqrt(s)=10 GeV, linear 0.29%% max vs squared up to 1.8e4; column-bug diagnosis confirmed; should-fix F2-F6 (W17 post-hoc attribution, prediction conventions text, live uses Boudaud19, W17 nuisance double-count, pbar grid below XS table range)"
     }
    },
    "branch": "worktree-crflux-p1",
@@ -836,7 +837,8 @@
     "2026-11-27 dispatch 5 (maintainer exception, escalation 38): linear-R model and fourth benchmark entry, tolerance first, disclosure",
     "2026-11-27 dispatch 5 hand-back NEEDS_CONSENT: linear-R model (CRXS beef7269 line refs) and fourth entry, tolerance first (fb635beaa), 562/562 within 5%, max 0.26%, disclosure recorded (non-blind, for D14); earlier records byte-identical; K18/W17 now 0.94-1.08; ALL-3 blocked only by the withdrawn checks campaign (escalation 39) -> P1 resumed to run ALL-3 on the login node in the same dispatch",
     "2026-11-27 dispatch 5 DONE at 9e3c72f4c: linear-R entry 562/562 within 5%% (non-blind, disclosed); ALL-3 failures environmental or escalations 29/33; verifier and physics reviewer dispatched in parallel. At merge: escalation 33 (test_crflux_job 10th live case) needs the one-line fix or integration fails it",
-    "2026-11-27 verifier REWORK (text only); rework message held until the physics reviewer reports, to send one combined set; escalation 41 notice (44 node names in older VALIDATION sections)"
+    "2026-11-27 verifier REWORK (text only); rework message held until the physics reviewer reports, to send one combined set; escalation 41 notice (44 node names in older VALIDATION sections)",
+    "2026-11-27 rework round 1 (verifier text fixes + physics F1-F6, notes F8-F11) sent; F6 preferred as an offline quantification to avoid a new live run"
    ],
    "base": "2d32beb4f",
    "dispatched_at": "2026-11-27T13:49:12Z",
