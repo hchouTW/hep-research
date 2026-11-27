@@ -8,9 +8,17 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 1112,
+  "jobs_submitted": 1118,
   "core_hours": 218.55,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "s1-BIG-rs-round1",
+    "wp": "F1C",
+    "jobs": 12,
+    "usine_runs": 180,
+    "core_hours": 6
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -483,7 +491,13 @@
      "F1C-r8-s1-BIG-rs-round1": {
       "label": "APPR-F1C-r8-s1-BIG-rs-round1",
       "agent_id": "a493df6754be55a16",
-      "dispatched_at": "2026-11-27T01:09:27Z"
+      "dispatched_at": "2026-11-27T01:09:27Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7987470",
+       "submitted_at": "2026-11-27T01:17Z"
+      }
      }
     }
    },
