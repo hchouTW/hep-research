@@ -66,7 +66,7 @@ MEMBER_STEM = "positron-flux-2019-v2"
 
 # E1-R2: the members, item order puts the nominal first (pilot)
 SCALES = (1, 0.5, 2)
-# E1-R3: start point = the published values of the review's fit [eplus:C03], scales for the minimizer
+# E1-R3: start point = the published values of the fit [eplus:C03, eplus:C05], scales for the minimizer
 PARAMS = ("C_d", "gamma_d", "C_s", "gamma_s", "ehat_shift_gev", "inv_E_s_per_gev")
 START = [6.51e-2, -4.07, 6.80e-5, -2.58, 1.10, 1.23e-3]
 PSCALES = [1e-2, 0.1, 1e-5, 0.1, 0.1, 1e-4, 1e-2]
@@ -166,7 +166,7 @@ def significances(q: float) -> dict:
     return {"q": q,
             "ams_contour_6par": {
                 "rule": "the smallest n-sigma joint region of the six parameters (Delta chi2 <= chi2_6 quantile at "
-                        "the two-sided n-sigma probability) that reaches 1/E_s = 0 (eplus:C03: all six parameters "
+                        "the two-sided n-sigma probability) that reaches 1/E_s = 0 (eplus:C05: all six parameters "
                         "varied to map 1-5 sigma regions)",
                 "cl": cl6, "z": float(stats.norm.isf((1 - cl6) / 2)) if cl6 < 1 else float("inf")},
             "profile_1dof": {

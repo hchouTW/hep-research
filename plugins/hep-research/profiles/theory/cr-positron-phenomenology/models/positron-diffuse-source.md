@@ -1,7 +1,7 @@
 # Diffuse-plus-source parametrization of the positron flux
 
 Status: phenomenological closed form (derivation status `empirical-observation`). Source: the positron flux paper of
-2019 and the review of the first seven years [eplus:C01, eplus:C03], restated from the experiment profile's ledger.
+2019 and the review of the first seven years [eplus:C01, eplus:C03, eplus:C05], restated from the experiment profile's ledger.
 
 ## Formula
 
@@ -9,14 +9,14 @@ Phi(E) = (E^2 / Ehat^2) [C_d (Ehat / E1)^gamma_d + C_s (Ehat / E2)^gamma_s exp(-
 
 with E1 = 7.0 GeV and E2 = 60.0 GeV fixed [eplus:C01]. E is the positron energy at the top of the atmosphere in GeV.
 
-| Index | Name (N13) | Meaning | Unit | Published [eplus:C03] |
+| Index | Name (N13) | Meaning | Unit | Published |
 |---|---|---|---|---|
-| 0 | `C_d` | diffuse normalization at Ehat = E1 | m^-2 sr^-1 s^-1 GeV^-1 | (6.51 +- 0.14) x 10^-2 |
-| 1 | `gamma_d` | diffuse index | 1 | -4.07 +- 0.06 |
-| 2 | `C_s` | source normalization at Ehat = E2 | m^-2 sr^-1 s^-1 GeV^-1 | (6.80 +- 0.15) x 10^-5 |
-| 3 | `gamma_s` | source index | 1 | -2.58 +- 0.05 |
-| 4 | `ehat_shift_gev` | energy shift phi of Ehat | GeV | 1.10 +- 0.03 |
-| 5 | `inv_E_s_per_gev` | 1 / E_s, the cutoff | GeV^-1 | (1.23 +- 0.34) x 10^-3 |
+| 0 | `C_d` | diffuse normalization at Ehat = E1 | m^-2 sr^-1 s^-1 GeV^-1 | (6.51 +- 0.14) x 10^-2 [eplus:C03] |
+| 1 | `gamma_d` | diffuse index | 1 | -4.07 +- 0.06 [eplus:C03] |
+| 2 | `C_s` | source normalization at Ehat = E2 | m^-2 sr^-1 s^-1 GeV^-1 | (6.80 +- 0.15) x 10^-5 [eplus:C03] |
+| 3 | `gamma_s` | source index | 1 | -2.58 +- 0.05 [eplus:C03] |
+| 4 | `ehat_shift_gev` | energy shift phi of Ehat | GeV | 1.10 +- 0.03 [eplus:C03] |
+| 5 | `inv_E_s_per_gev` | 1 / E_s, the cutoff | GeV^-1 | (1.23 +- 0.34) x 10^-3 [eplus:C05] |
 
 The normalizations carry the flux unit of the published table because E1, E2 and Ehat are in GeV and the factor
 E^2 / Ehat^2 is dimensionless.

@@ -2,7 +2,7 @@
 """Write the theory-spec (derivations/theory-spec.json) and the start-point prediction
 (predictions/start-point.prediction.json) of theory:cr-positron-phenomenology. NumPy (for the bin averages).
 
-The start-point prediction is the parametrization at the published parameter point [eplus:C03] averaged over the bins
+The start-point prediction is the parametrization at the published parameter point [eplus:C03, eplus:C05] averaged over the bins
 of benchmarks/start-point-bins.json (the 74 energy bins, 0.5-1000 GeV, of the positron flux table the parametrization
 was published with [eplus:C04]); it is what the comparison gate (contracts/comparison/gate.py) checks against a
 dataset record before a fit (plan step E1 (4)). `start_point_prediction(edges, theta)` builds the same artifact on
@@ -34,7 +34,7 @@ BINS_PATH = PROFILE / "benchmarks" / "start-point-bins.json"
 CORE_KEYS = ("unit_system", "hbar_c_one", "metric_signature", "coupling_normalization", "renormalization_scheme",
              "scales", "energy_variable", "frame", "angle_definition", "spin_treatment", "mass_approximation")
 PUBLISHED = {"C_d": 6.51e-2, "gamma_d": -4.07, "C_s": 6.80e-5, "gamma_s": -2.58, "ehat_shift_gev": 1.10,
-             "inv_E_s_per_gev": 1.23e-3}  # [eplus:C03]; 1/E_s = 1.23 TeV^-1
+             "inv_E_s_per_gev": 1.23e-3}  # [eplus:C03]; 1/E_s = 1.23 TeV^-1 [eplus:C05]
 
 
 def _header(artifact_id, artifact_type, objective, evidence, inputs=()):
@@ -104,7 +104,7 @@ def theory_spec() -> dict:
     }
     doc = _header("eplus-theory-spec-diffuse-plus-source", "theory-spec",
                   "Theory spec of the diffuse-plus-source parametrization of the positron flux in "
-                  "theory:cr-positron-phenomenology", ["eplus:C01", "eplus:C03"])
+                  "theory:cr-positron-phenomenology", ["eplus:C01", "eplus:C03", "eplus:C05"])
     doc["extension"] = ext
     return doc
 
@@ -117,7 +117,7 @@ def start_point_prediction(edges, theta=None) -> dict:
     doc = _header("eplus-prediction-start-point", "prediction",
                   "The diffuse-plus-source parametrization at a parameter point (by default the published one), bin "
                   "averages on the given energy bins: the start point of a fit, checked by the comparison gate first",
-                  ["eplus:C01", "eplus:C03"],
+                  ["eplus:C01", "eplus:C03", "eplus:C05"],
                   [{"ref": "derivations/theory-spec.json", "artifact_type": "theory-spec",
                     "artifact_id": "eplus-theory-spec-diffuse-plus-source", "status": ["unvalidated"]}])
     doc["extension"] = {
