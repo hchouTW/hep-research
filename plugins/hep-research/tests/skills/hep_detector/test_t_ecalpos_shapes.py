@@ -254,6 +254,9 @@ class Statuses(Base):
         self.assertEqual((out["status"], out["status_label"]), ("written", "synthetic"))
         self.assertEqual(json.loads(path.read_text(encoding="utf-8")), out["document"])
         self.assertEqual(out["document"]["status"], "synthetic")
+        written = json.loads(path.read_text(encoding="utf-8"))              # the written file read back
+        self.assertEqual((written["status_label"], written["status_labels"], written["not_observed"]),
+                         ("synthetic", ["synthetic"], True))
         rc, res, err = run(["shapes", "--clusters", str(path), "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"])
         self.assertEqual(rc, 0, err)
         self.assertEqual((res["status_label"], res["status_labels"]), ("synthetic", ["synthetic"]))   # no --status given
@@ -298,8 +301,9 @@ class Statuses(Base):
 
 
 class StickyLabels(Base):
-    """The sticky-label rule (contracts/validate.py STICKY_STATUSES): an input's sticky label survives into the output and
-    every file written; --status adds and never removes; an upgrading --status on a sticky input is refused (exit 2)."""
+    """The Stage D input-label rule (contracts/validate.py STICKY_STATUSES, core/status.py artifact_labels): an input's
+    sticky label survives into the output and every file written; --status adds and never removes; an upgrading --status
+    on a sticky input is refused (exit 2); run statuses in status carry artifact_labels(s, ())."""
 
     def labelled_doc(self, status):
         d = doc([{"id": 1, "cells": shower(5, 5)}])
@@ -363,8 +367,8 @@ class StickyLabels(Base):
         self.assertEqual((rc, out["status"]), (2, "rejected"))
 
     def test_run_status_in_status_is_skipped_not_a_label(self):
-        # F04 convention: an input's status may be the run status of the tool that wrote it (tool chaining)
-        for status in ("ok", "written", "converged", "Passed"):
+        # an input's status may be the run status s of the tool that wrote it: it carries core.status.artifact_labels(s, ())
+        for status in ("ok", "written", "converged", "Passed", "pass"):
             with self.subTest(status=status):
                 out = self.shapes_labels(status)
                 self.assertEqual((out["status_label"], out["status_labels"]), ("unvalidated", ["unvalidated"]))
@@ -375,6 +379,79 @@ class StickyLabels(Base):
         self.shapes_labels("failed", "--status", "observed", code=2)
         out = self.shapes_labels("written, synthetic")
         self.assertEqual(out["status_labels"], ["synthetic"])
+
+    def test_negative_run_status_carries_failed(self):
+        for status in ("fail", "invalid", "not-converged", "rerun-required"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status)
+                self.assertEqual((out["status_label"], out["status_labels"]), ("failed", ["failed"]))
+                out = self.shapes_labels(status, "--status", "observed", code=2)
+                self.assertEqual((out["status"], out["status_labels"]), ("rejected", ["failed"]))
+
+    def test_incomplete_run_status_carries_unvalidated(self):
+        out = self.shapes_labels("incomplete")
+        self.assertEqual(out["status_labels"], ["unvalidated"])
+        out = self.shapes_labels("incomplete", "--status", "observed", code=2)   # unvalidated is carried: no upgrade
+        self.assertEqual(out["status"], "rejected")
+
+    def test_no_artifact_run_status_is_rejected(self):
+        for status in ("rejected", "refused", "error", "missing-dependency", "not-run", "bogus"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status, code=2)
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+                self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]),
+                                 ("unvalidated", ["unvalidated"], False))
+
+    def test_sticky_label_only_in_status_labels(self):
+        d = self.labelled_doc(None)
+        d["status_labels"] = ["synthetic"]
+        path = self.write("c.json", d)
+        args = ["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"]
+        rc, out, err = run(args)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]), ("synthetic", ["synthetic"], True))
+        rc, out, err = run(args + ["--status", "observed"])
+        self.assertEqual((rc, out["status"], out["status_labels"], out["not_observed"]), (2, "rejected", ["synthetic"], True))
+        d = self.labelled_doc(None)
+        d["status_labels"] = "ok"                     # a run status is not a label
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), *args[3:]])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+
+    def test_key_names_case_insensitive_and_semicolons_split(self):
+        d = self.labelled_doc(None)
+        d["Status_Label"] = "Preliminary; asimov"
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), "--seed-threshold", "4", "--w0", "4",
+                            "--log-norm", "cluster"])
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((out["status_label"], out["status_labels"]), ("asimov", ["asimov", "preliminary"]))
+
+    def test_null_label_value_is_rejected(self):
+        out = self.shapes_labels(None)
+        self.assertEqual(out["status_label"], "unvalidated")
+        d = self.labelled_doc(None)
+        d["status_label"] = None
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), "--seed-threshold", "4", "--w0", "4",
+                            "--log-norm", "cluster"])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+
+    def test_projection_status_with_and_without_a_sticky_input(self):
+        out = self.shapes_labels(None, "--status", "projection")
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]), ("projection", ["projection"], False))
+        out = self.shapes_labels("synthetic", "--status", "projection")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("synthetic", ["synthetic", "projection"]))
+        out = self.shapes_labels("synthetic", "--status", "outside-validated-range")
+        self.assertEqual(out["status_labels"], ["synthetic", "outside-validated-range"])
+
+    def test_rejection_reports_the_labels_carried_so_far(self):
+        d = self.labelled_doc("synthetic")
+        d["energy_unit"] = "MeV"                      # invalid after the labels were read
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), "--seed-threshold", "4", "--w0", "4",
+                            "--log-norm", "cluster"])
+        self.assertEqual(rc, 2)
+        self.assertEqual((out["status"], out["status_label"], out["status_labels"], out["not_observed"]),
+                         ("rejected", "synthetic", ["synthetic"], True))
+        self.assertIn("error", out)
+        self.assertNotIn("Traceback", err)
 
     def test_asimov_is_carried_and_marked_not_observed_like_synthetic(self):
         for status in ("asimov", "synthetic"):
@@ -423,6 +500,7 @@ class StickyLabels(Base):
         self.assertEqual(rc, 0, err)
         written = json.loads(tpath.read_text(encoding="utf-8"))
         self.assertEqual((written["status"], written["status_labels"]), ("synthetic", ["synthetic", "unvalidated"]))
+        self.assertEqual(written["status_label"], "synthetic")
         self.assertTrue(written["not_observed"])
         self.assertEqual(out["status_label"], "synthetic")
         tpath.unlink()

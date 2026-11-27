@@ -5,8 +5,12 @@ adapters/calo-cluster/assets/calo_recipe/product.py) checks the conversion: MeV 
 cell width, members and sharing fractions carried, the product's own energy and cell-unit position carried apart from the
 recomputed ones, kind two-peak read as split. An incomplete product (no end line), an unknown format and a product without
 its cell width are refused (exit 2): the negative controls. When NumPy and SciPy import, one product is also made by the
-adapter's reconstruct CLI from a hand-written calo-cells/1 readout and read back (skipped with the reason otherwise).
-Expectations are computed here from the product text, never from the script's output.
+adapter's reconstruct CLI from a hand-written calo-cells/1 readout and read back, and one calo-cluster-product/3 from a
+labelled calo-cells/2 readout (label simulated-unvalidated) with the adapter's calo-cluster-configuration/2 (skipped with
+the reason otherwise). Labels (the Stage D input-label rule): a /3 header's `label` and a /2 configuration's `label` carry
+unvalidated (synthetic when the value says synthetic, toy or example), so --status observed is refused; the configuration
+is read for its labels even with --noise-mev; an unlabelled /1 product with --status observed gives observed (negative
+control). Expectations are computed here from the product text, never from the script's output.
 """
 import importlib.util
 import json
@@ -34,7 +38,7 @@ def row(channel, e, comp, sat=0):
     return [channel, e, 0.0, e, 1.0, e, sat, comp]
 
 
-def hand_product(fmt="calo-cluster-product/1", end=True):
+def hand_product(fmt="calo-cluster-product/1", end=True, label=None):
     ny = 8
     ch = lambda ix, iy: ix * ny + iy                          # noqa: E731  (the product's channel rule)
     cells = [row(ch(2, 2), 400.0, 0), row(ch(2, 3), 60.0, 0), row(ch(3, 2), 40.0, 0),
@@ -52,6 +56,8 @@ def hand_product(fmt="calo-cluster-product/1", end=True):
     header = {"format": fmt, "recipe": "reco.calo.cell-cluster/1", "product_id": "hand-1",
               "energy_kind": "clustered deposited energy", "energy_unit": "MeV", "position_unit": "cell",
               "grid": {"nx": 8, "ny": ny}, "events": 1}
+    if label is not None:
+        header["label"] = label
     event = {"event": 0, "cells": cells, "objects": objects, "components": [], "dead_channels": []}
     lines = [json.dumps(header), json.dumps(event)]
     if end:
@@ -117,6 +123,95 @@ class Product(unittest.TestCase):
         rc, out, _ = self.shapes(self.path("nosize.jsonl", text), "--noise-mev", "2")
         self.assertEqual(rc, 2)
         self.assertIn("cell-size", out["error"])
+
+    def unlabelled(self, product, *extra, code=0):
+        rc, out, err = run(["shapes", "--product", product, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster",
+                            "--cell-size-mm", str(CELL_MM), *extra])
+        self.assertEqual(rc, code, f"{out} {err[-300:]}")
+        self.assertNotIn("Traceback", err)
+        return out
+
+    def test_product_3_header_label_is_carried(self):
+        for label, want in (("simulated-unvalidated", ["unvalidated"]), ("synthetic-toy", ["synthetic", "unvalidated"]),
+                            ("example", ["synthetic", "unvalidated"]), ("validated-in-scope", ["unvalidated"])):
+            with self.subTest(label=label):
+                text, *_ = hand_product(fmt="calo-cluster-product/3", label=label)
+                product = self.path("p3.jsonl", text)
+                out = self.unlabelled(product, "--noise-mev", "2")
+                self.assertEqual((out["status_label"], out["status_labels"]), (want[0], want))
+                self.assertEqual(out["not_observed"], "synthetic" in want)
+                if label != "validated-in-scope":               # a validated value is never adopted, never carried
+                    out = self.unlabelled(product, "--noise-mev", "2", "--status", "observed", code=2)
+                    self.assertEqual((out["status"], out["status_labels"]), ("rejected", want))
+        text, *_ = hand_product(fmt="calo-cluster-product/3", label=7)
+        out = self.unlabelled(self.path("p3bad.jsonl", text), "--noise-mev", "2", code=2)
+        self.assertEqual(out["status"], "rejected")
+
+    def test_unlabelled_product_accepts_observed(self):
+        # negative control: a /1 product and a /1 configuration carry no label
+        text, *_ = hand_product()
+        out = self.unlabelled(self.path("p1.jsonl", text), "--configuration", str(ASSETS / "t08-grid-1.configuration.json"),
+                              "--status", "observed")
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]), ("observed", ["observed"], False))
+
+    def test_configuration_label_read_with_noise_mev(self):
+        text, *_ = hand_product()
+        product = self.path("p1.jsonl", text)
+        conf = str(ASSETS / "zdcsim-prototype-v2.configuration.json")        # calo-cluster-configuration/2, labelled
+        out = self.unlabelled(product, "--noise-mev", "2", "--configuration", conf)
+        self.assertEqual((out["status_label"], out["status_labels"]), ("unvalidated", ["unvalidated"]))
+        out = self.unlabelled(product, "--noise-mev", "2", "--configuration", conf, "--status", "observed", code=2)
+        self.assertEqual((out["status"], out["status_labels"], out["not_observed"]), ("rejected", ["unvalidated"], False))
+        conf2 = self.path("conf.json", json.dumps({"format": "calo-cluster-configuration/2", "label": "synthetic",
+                                                   "noise_sigma_mev": None}))
+        out = self.unlabelled(product, "--noise-mev", "2", "--configuration", conf2, "--status", "unvalidated")
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]),
+                         ("synthetic", ["synthetic", "unvalidated"], True))
+
+    @unittest.skipUnless(HAVE_NUMERIC, "the calo-cluster adapter needs NumPy and SciPy, not importable here")
+    def test_adapter_product_3_label_is_carried(self):
+        sys.path.insert(0, str(ASSETS))
+        try:
+            from calo_recipe import cell_input
+            import numpy
+        finally:
+            sys.path.remove(str(ASSETS))
+        import hashlib
+        n, events = 6, 2
+        raw = numpy.zeros((events, n, n))
+        raw[0, 2, 2], raw[0, 2, 3], raw[0, 3, 2] = 300.0, 40.0, 30.0
+        raw[1, 3, 3], raw[1, 3, 4], raw[1, 4, 3] = 250.0, 35.0, 20.0
+        live, sat = numpy.ones(raw.shape, bool), numpy.zeros(raw.shape, bool)
+        h = hashlib.sha256(b"t-ecalpos hand-made").hexdigest()
+        provenance = {"producer": {"name": "hand-made", "source_sha256": h}, "configuration": [{"sha256": h}],
+                      "run": {"seed": 1, "events": events}, "input": {"sha256": h, "entries": events},
+                      "conversion": {"rule": "hand-made test readout"}}
+        d = Path(self.scratch.name)
+        (d / "cells.bin").write_bytes(cell_input.cells_bytes(raw, live, sat, raw_unit="MeV", label="simulated-unvalidated",
+                                                             provenance=provenance))
+        ped = cell_input.payload_bytes("pedestal", "subtract", 0.0, n * n, "MeV", "nominal", "hand-made test constant")
+        gain = cell_input.payload_bytes("gain", "multiply", 1.0, n * n, "MeV/MeV", "nominal", "hand-made test constant",
+                                        derived_against=[hashlib.sha256(ped).hexdigest()])
+        (d / "ped.json").write_bytes(ped)
+        (d / "gain.json").write_bytes(gain)
+        product = d / "product3.jsonl"
+        conf = str(ASSETS / "zdcsim-prototype-v2.configuration.json")
+        res = subprocess.run([sys.executable, "-B", str(ASSETS / "calo_cluster.py"), "reconstruct", "--cells", str(d / "cells.bin"),
+                              "--pedestal-payload", str(d / "ped.json"), "--gain-payload", str(d / "gain.json"),
+                              "--product", str(product), "--product-id", "t-ecalpos-3", "--configuration", conf],
+                             capture_output=True, text=True, timeout=300)
+        self.assertEqual(res.returncode, 0, res.stdout[-400:] + res.stderr[-400:])
+        header = json.loads(product.read_text(encoding="utf-8").splitlines()[0])
+        self.assertEqual((header["format"], header["label"]), ("calo-cluster-product/3", "simulated-unvalidated"))
+        self.assertNotIn("status", header)                     # the adapter writes no status key: only its label
+        out = self.unlabelled(str(product), "--noise-mev", "1")
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]), ("unvalidated", ["unvalidated"], False))
+        self.assertEqual(out["input"]["format"], "calo-cluster-product/3")
+        self.assertTrue(out["clusters"])
+        out = self.unlabelled(str(product), "--noise-mev", "1", "--status", "observed", code=2)
+        self.assertEqual((out["status"], out["status_label"], out["status_labels"]), ("rejected", "unvalidated", ["unvalidated"]))
+        out = self.unlabelled(str(product), "--noise-mev", "1", "--configuration", conf, "--status", "preliminary")
+        self.assertEqual(out["status_labels"], ["preliminary", "unvalidated"])
 
     @unittest.skipUnless(HAVE_NUMERIC, "the calo-cluster adapter needs NumPy and SciPy, not importable here")
     def test_adapter_product_round_trip(self):
