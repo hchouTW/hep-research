@@ -48,3 +48,17 @@
 /tests/adapters/fixtures/geant4 -export-ignore
 /tests/adapters/fixtures/geant4/records -export-ignore
 /tests/adapters/fixtures/geant4/records/mirror-* -export-ignore
+# Developer-only campaign records (maintainer decision 2026-11-26, cr-flux-fits escalation 26: "export-ignore docs/dev/**"): every
+# path under docs/dev/ stays in git but leaves the uploaded zip, keeping it under the 5,000-entry limit; tools/check_packaging.py
+# still fails when a shipped file references a docs/dev/ path that does not resolve inside the zip.
+/docs/dev/** export-ignore
+# folders and files under docs/dev/ that shipped skill references link to
+/docs/dev -export-ignore
+/docs/dev/engineering -export-ignore
+/docs/dev/engineering/product-framing.md -export-ignore
+/docs/dev/engineering/web-and-delivery-practices.md -export-ignore
+/docs/dev/example-authoring.md -export-ignore
+/docs/dev/cross-artifact-check -export-ignore
+/docs/dev/cross-artifact-check/README.md -export-ignore
+/docs/dev/detector-reconstruction -export-ignore
+/docs/dev/detector-reconstruction/final-report.md -export-ignore

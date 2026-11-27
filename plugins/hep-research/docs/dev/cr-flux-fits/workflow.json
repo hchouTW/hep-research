@@ -181,7 +181,8 @@
     "tools/crflux_job.py",
     "tests/adapters/test_cr_propagation.py",
     "tests/adapters/fixtures/cr_propagation/f1c/**",
-    "tests/adapters/fixtures/cr_propagation/usine/**"
+    "tests/adapters/fixtures/cr_propagation/usine/**",
+    "skills/hep-theory/references/cosmic-ray-propagation.md"
    ],
    "acceptance": [
     "F1C-1",
