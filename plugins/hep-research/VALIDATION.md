@@ -10801,3 +10801,14 @@ not BIG-Vc0: V_c_kms is free in [0, max] as in BIG's configuration. F1C-R7 appli
 - **Code.** `optimizer.response_surface.truncate` and `boundary_step`, both opt-in, in `_response_surface_truncated`.
   Tests: F1CResponseSurface.test_truncated_design_interior_and_boundary and test_truncated_record_mode_and_options.
   Without `truncate`, F1C-R7's method is unchanged.
+- *F1C-R11 budget, itemized (2026-11-27, before round 1 is read; no rule changes).* The worst case of 345 already
+  includes the final Fisher stage. In order:
+  - round-1 design: 90 (the centre is cached);
+  - round-1 checks ≤ 17, face probes ≤ 2, round-2 design 90;
+  - round-2 checks ≤ 17, face probes ≤ 2, round-3 design 90;
+  - round-3 checks ≤ 17 + 2;
+  - the result's Fisher stage at the accepted point: 18 (2 × 9 free coordinates, BIG's recorded count).
+  - That is 90 + 109 + 109 + 19 + 18 = 345. With the 397 runs that BIG and BIG-Vc0 have used, the total is
+    742 ≤ 753.
+  Every request is checked against the pooled cap before it is frozen: if one would cross 753, it is not requested,
+  and F1C stops there and ends BLOCKED (F1C-R8). The cap is never exceeded.
