@@ -2361,6 +2361,14 @@
   ],
   "attribution": "no miss: every point is within 5%. Largest |dev| 0.26% (Hep, T_proj/n = 21.5 GeV/n, T_pbar = 0.1 GeV, sqrt(s) = 6.63 GeV); 76 points below sqrt(s) = 10 GeV, largest |dev| 0.26% there; above 10 GeV 0.15%, the same points and values as the header-columns entry, since R = 1 there.",
   "disclosure": "not blind: the 0.26% agreement under the linear reading was seen in dispatch 4 (diagnostic after the header-columns run, $CRFLUX_OUT/p1/bench/k18-authors-linear-R-diagnostic-4.txt) before this entry existed; the linear exponent was chosen by the maintainer from the authors' code (escalation 38), not tuned to the table. The physics reviewer (D14) judges whether this counts as P1-1's second benchmarked set.",
-  "verdict": "passes P1-4 as committed: 562 of 562 points within 5%, no miss, so under the committed rule the set counts for P1-1, subject to the physics reviewer's judgement on the disclosure. The three earlier Param. II-B entries (korsmeier2018-IIB, korsmeier2018-IIB-authors, korsmeier2018-IIB-authors-header-columns) stand unchanged as failures."
+  "verdict": "passes P1-4 as committed: 562 of 562 points within 5%, no miss, so under the committed rule the set counts for P1-1, subject to the physics reviewer's judgement on the disclosure. The three earlier Param. II-B entries (korsmeier2018-IIB, korsmeier2018-IIB-authors, korsmeier2018-IIB-authors-header-columns) stand unchanged as failures.",
+  "reviewer_note_F1": {
+   "source": "physics review D14, 2026-11-27, finding F1 ($CRFLUX_OUT/p1/review/p1-physics-review.md, sha256 2da5f1a9...); a reviewer note beside the result, the committed entry unchanged",
+   "verdict_of_review": "counts as P1-1's second benchmarked set, under conditions (a)-(d)",
+   "a_benchmarked_object": "Param. II-B as tabulated in the PRD Supplemental Material (crpb:S09) and coded in CRXS (crpb:S10), with the linear R exponent; not eqn::param_Winkler_III as printed (exponent 2). Any later citation of the formula must say so.",
+   "b_r_sensitive_evidence": "only 76 of the 562 committed points (sqrt(s) < 10 GeV; T_proj/n = 10, 21.5, 46.4 GeV/n) are sensitive to R; the other 486 equal the blind header-columns entry. The R-sensitive evidence is the reviewer's out-of-sample check $CRFLUX_OUT/p1/review/reviewer-checks/oos_k18.json: 6119 points at sqrt(s) < 10 GeV in the four channels (about 6040 never evaluated by any entry or diagnostic; 704 at T_proj/n = 5.84-10 GeV/n, outside the committed point set), largest |dev| 0.29% with the linear reading, none above 1% (printed reading: about 4970 points above 5%). Post hoc, not an R9 entry.",
+   "c_later_changes": "any later change to the K18 II-B model (models/xs-korsmeier2018-IIB.json values or reading) needs a new benchmark entry committed before its comparison",
+   "d_nuisances": "the C5 and C6 nuisances (xs_pbar_k18_pp_mode_*) take tab::Fit_results_pp on the assumption that the authors' fit used the linear form; the table, CRXS and the C6/c10 coherence support it, but the fit code is not public"
+  }
  }
 }

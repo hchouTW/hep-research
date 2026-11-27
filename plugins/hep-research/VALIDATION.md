@@ -10620,6 +10620,13 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
   - P1 changes no file of either failing test.
 - **Runs:** 18 of 32 external-code runs, none new this dispatch; no Slurm job.
 
+**Rework 1 (2026-11-27, dispatch 5): verifier REWORK (text) and physics review PASS (D14, `$CRFLUX_OUT/p1/review/p1-physics-review.md`, sha256 2da5f1a9…), findings F1-F11.**
+- **F1, conditions for counting K18 II-B (also in the results record `korsmeier2018-IIB-authors-linear-R`, key `reviewer_note_F1`; the entry file is unchanged).** The reviewer counts the fourth entry as P1-1's second benchmarked set under four conditions:
+  - (a) The benchmarked object is Param. II-B as tabulated in the PRD Supplemental Material (crpb:S09) and coded in CRXS (crpb:S10), with the linear R. It is not eqn::param_Winkler_III as printed, and any later citation of the formula must say so.
+  - (b) Only 76 of the 562 committed points are sensitive to R. The R-sensitive evidence is the reviewer's post-hoc out-of-sample check `$CRFLUX_OUT/p1/review/reviewer-checks/oos_k18.json`: 6119 points at √s < 10 GeV, 704 of them at T_proj/n = 5.84–10 GeV/n. The largest |dev| is 0.29%, and no point is above 1%. It is not an R9 entry.
+  - (c) Any later change to the K18 model needs a new entry committed first.
+  - (d) The C5 and C6 nuisances assume the authors' fit used the linear form. The table, CRXS and the C6/c10 coherence support that; the fit code is not public.
+
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
 
 WP G1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §G1, rules P4, P17): the fit-side isotopic modulation path of `propagation_fit.py`.
