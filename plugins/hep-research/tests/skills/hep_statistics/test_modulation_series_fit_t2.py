@@ -513,6 +513,18 @@ class Driver(unittest.TestCase):
             self.assertEqual(m.parameter_count["periods"], 139)
             self.assertEqual(m.charge_gate["status"], "pass")
 
+    def test_stdout_is_the_whole_result(self):
+        """crflux_job.py tool records the tool's stdout as the chunk result: one complete JSON line, never cut."""
+        import contextlib
+        import io
+        import t2_campaigns as t2
+        doc = {"toys": [{"index": i, "pulls": [0.1] * 78} for i in range(25)]}
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            t2._write(doc, None)
+        self.assertGreater(len(buf.getvalue()), 2000)
+        self.assertEqual(json.loads(buf.getvalue()), doc)
+
     def test_c90_summarize_rules(self):
         if np is None:
             self.skipTest("NumPy missing")

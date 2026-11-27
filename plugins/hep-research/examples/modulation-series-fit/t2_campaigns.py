@@ -119,11 +119,13 @@ def c90_config(root: Path, start: int, n: int) -> dict:
 
 
 def _write(doc, out):
+    """The whole result as one JSON line on stdout (tools/crflux_job.py tool keeps --out for itself and records the
+    tool's stdout as the chunk's result, so stdout is never shortened) and, with --out, the same in OUT."""
     text = json.dumps(doc)
     if out:
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         Path(out).write_text(text + "\n", encoding="utf-8")
-    print(text[:2000] if len(text) > 2000 else text)
+    print(text)
 
 
 def _proc():
