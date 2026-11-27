@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 55,
+ "cycle": 56,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -943,7 +943,8 @@
      "agent_id": "a8fc36bc7d860770f",
      "dispatched_at": "2026-11-27T15:43:39Z",
      "note": "parallel with verifier; independent brief (R2 target)",
-     "verdict": "PASS with 3 should-fix (review file $CRFLUX_OUT/n1/review/n1-physics-review.md sha256 009a6108...; R2 floor met reviewer-side)"
+     "verdict": "PASS with 3 should-fix (review file $CRFLUX_OUT/n1/review/n1-physics-review.md sha256 009a6108...; R2 floor met reviewer-side)",
+     "recheck": "PASS 2026-11-27 at a14e83a48 (all findings resolved; F2 to CP1 as escalation 40; recheck file $CRFLUX_OUT/n1/review/n1-physics-review-recheck.md); R2 pending ingestion into the hep-review store (default store on NFS refused) - CP1 note"
     }
    },
    "branch": "worktree-crflux-n1",
