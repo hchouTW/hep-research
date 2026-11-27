@@ -10634,6 +10634,7 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
   - current `versions` (plugin 0.70.0, contracts 3.28.0) and `provenance.created` 2026-11-27.
 
   Both predictions were regenerated. Their `values`, `uncertainties` and `parameter_point` are identical to those before the change, compared in Python.
+- **F5, W17 nuisances.** `models/xs-winkler2017.json` `nuisance_note` now states that the parameter nuisances (norm, c8, c9, c10, hyperon factor) and the 57 flux eigenmodes are alternatives, never used together (R8). The flux eigenmodes are the set's uncertainty for fits on the 57 AMS-02 bins. The parameter nuisances have no implementation on the table set and are listed for reference only. The W17 prediction now carries `cross_section_nuisances: []` with a note explaining why; it used to list the five parameter nuisances. The nuisance declarations themselves, read by P1-5's test, are unchanged. The values of both predictions are unchanged.
 
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
 

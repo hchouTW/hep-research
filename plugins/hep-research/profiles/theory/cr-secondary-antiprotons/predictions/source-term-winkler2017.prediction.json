@@ -149,13 +149,8 @@
     ]
    },
    "flagged_channels": [],
-   "cross_section_nuisances": [
-    "xs_pbar_w17_norm",
-    "xs_pbar_w17_c8",
-    "xs_pbar_w17_c9",
-    "xs_pbar_w17_c10",
-    "xs_pbar_w17_hyperon_br"
-   ]
+   "cross_section_nuisances": [],
+   "cross_section_nuisances_note": "none applicable: the parameter nuisances of models/xs-winkler2017.json (norm, c8, c9, c10, hyperon factor) have no implementation on the table set, and its 57 flux eigenmodes, their alternative, act only in a fit on the 57 AMS-02 bins; the two are never used together"
   },
   "representation": "numerical",
   "values": {

@@ -644,9 +644,14 @@ def prediction(set_id: str, tables_dir: Path | None = None, alternative: str | N
                               "primary_fluxes": DEFAULT_INPUTS["label"], "n_H_cm3": DEFAULT_INPUTS["n_cm3"]["H"],
                               "n_He_cm3": DEFAULT_INPUTS["n_cm3"]["He"], "channel_fractions": res["fractions"],
                               "flagged_channels": [],
-                              "cross_section_nuisances": [n["name"] for n in nuisances(set_id)
-                                                          if n["kind"] != "covariance-eigenmode"
-                                                          or "flux_mode" not in n["name"]]}
+                              "cross_section_nuisances": [] if set_id == "winkler2017" else
+                              [n["name"] for n in nuisances(set_id) if n["kind"] != "covariance-eigenmode"
+                               or "flux_mode" not in n["name"]]}
+    if set_id == "winkler2017":  # review F5: the table set's parameter nuisances act on nothing here
+        ext["parameter_point"]["cross_section_nuisances_note"] = (
+            "none applicable: the parameter nuisances of models/xs-winkler2017.json (norm, c8, c9, c10, hyperon "
+            "factor) have no implementation on the table set, and its 57 flux eigenmodes, their alternative, act only "
+            "in a fit on the 57 AMS-02 bins; the two are never used together")
     unc = []
     if alternative:
         alt = bin_averages(alternative, PREDICTION_EDGES, tables_dir)
