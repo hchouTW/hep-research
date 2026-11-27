@@ -111,7 +111,7 @@ class Closure(unittest.TestCase):
         self.assertLess(abs(out["per_bin_level"] - 0.95 ** 0.5), 1e-12)
         self.assertEqual(out["n_bins"], 2)
         self.assertLess(abs(out["signal_tolerance"] - 0.025), 1e-12)
-        self.assertEqual(out["status_label"], "unvalidated")
+        self.assertEqual(out["status_label"], "synthetic")  # carried from the synthetic references (label rule)
 
     def test_scaled_half_fails(self):
         code, out = self.closure(closure_rows(2000, scale_test=1.3))

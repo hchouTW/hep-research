@@ -24,7 +24,8 @@ import the tool):
   conditions-mismatch; insufficient-layers;
 - negative controls: a simulated column whose mean is twice the reference fails; a missing file is exit 2 with a JSON
   status; a tolerance cannot be widened without a justification (in the controls module).
-All inputs are SYNTHETIC; outputs carry status_label unvalidated (no qualifying benchmark dataset).
+All inputs are SYNTHETIC; outputs carry status_label unvalidated (no qualifying benchmark dataset), or synthetic
+where a synthetic-labelled input is read (the input-label rule; test_t_lbl_tr_labels.py).
 """
 import csv
 import json
@@ -337,7 +338,7 @@ class Score(unittest.TestCase):
         self.assertEqual(by["few"]["status"], "insufficient-layers")
         self.assertIsNone(by["few"]["llr"]["e/pi"])
         self.assertEqual(by["far"]["status"], "out-of-range")
-        self.assertEqual(out["status_label"], "unvalidated")
+        self.assertEqual(out["status_label"], "synthetic")  # carried from the synthetic references (label rule)
 
     def test_gamma_binned_union_not_hull_and_gamma_statuses(self):
         model = {"e": (8.0, 3.0), "mu": (8.0, 3.0)}
