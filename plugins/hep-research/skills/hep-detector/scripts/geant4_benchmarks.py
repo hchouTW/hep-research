@@ -412,20 +412,20 @@ def write_json_atomic(path, doc) -> None:
     while not d.exists():
         made.append(d)
         d = d.parent
-    tmp = None
+    staging = None
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=str(out.parent))
+        fd, staging = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".staging", dir=str(out.parent))
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
             fh.flush()
             os.fsync(fh.fileno())
-        os.replace(tmp, out)
-        tmp = None
+        os.replace(staging, out)
+        staging = None
     finally:
-        if tmp is not None:
+        if staging is not None:
             try:
-                os.unlink(tmp)
+                os.unlink(staging)
             except OSError:
                 pass
             for x in made:
