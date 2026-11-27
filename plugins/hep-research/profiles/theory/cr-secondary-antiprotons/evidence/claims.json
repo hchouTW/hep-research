@@ -298,10 +298,10 @@
   "scope": {
    "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
   },
-  "limitations": "As printed, eqn::param_Winkler_III has (10 - sqrt(s))^2 in the exponent of R; evaluated so, the set lies 1.8-2.2 times above Winkler 2017 for 5-20 GeV antiprotons (VALIDATION CRFLUX-P1), which the paper's statement of agreement between Param. II and Winkler does not support: a possible misprint, not resolved.",
+  "limitations": "As printed, eqn::param_Winkler_III has (10 - sqrt(s))^2 in the exponent of R; evaluated so, the set lies 1.8-2.2 times above Winkler 2017 for 5-20 GeV antiprotons (VALIDATION CRFLUX-P1), which the paper's statement of agreement between Param. II and Winkler does not support: a possible misprint. The authors' code takes the exponent linear (claim crpb:C20), and since cr-flux-fits P1 dispatch 5 (2026-11-27, maintainer decision, escalation 38) the profile's model does so too; the K18/W17 source-term ratio is then 0.94-1.08 in every prediction bin from 1 to 500 GeV, 1.07 and 1.08 at 5-10 and 10-20 GeV (VALIDATION CRFLUX-P1, dispatch 5). Whether eqn::param_Winkler_III is a misprint is not stated by the authors; the code is the evidence.",
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
-  "last_reviewed": "2026-11-23"
+  "last_reviewed": "2026-11-27"
  },
  {
   "id": "crpb:C16",
@@ -392,7 +392,7 @@
    "crpb:S10"
   ],
   "location": "crpb:S10 cpp/src/xs_definitions.cxx: inv_pp_pbar_CM__Winkler, Korsmeier_II_C1_to_C16, Korsmeier_III_C1_to_C16, Korsmeier_II_D1_to_D2; cpp/src/xs_pbar.cxx: KORSMEIER_II branch of inv_AA_pbar_CM",
-  "limitations": "Bears on the open question of claim crpb:C15 (a possible misprint of eqn::param_Winkler_III). The first commit of the code (aeb3494e9b, 2018-09-11) already has the linear form, written as exp(C10*(10-sqrt(s))*pow(x_R-m_p/E_pbar_Max, 2)) with the same Korsmeier_II parameters; the C0 switch came later (commit diffs read 2026-11-27). The profile's model file keeps the printed reading; the benchmark's attribution envelope spans both readings.",
+  "limitations": "Bears on the open question of claim crpb:C15 (a possible misprint of eqn::param_Winkler_III). The first commit of the code (aeb3494e9b, 2018-09-11) already has the linear form, written as exp(C10*(10-sqrt(s))*pow(x_R-m_p/E_pbar_Max, 2)) with the same Korsmeier_II parameters; the C0 switch came later (commit diffs read 2026-11-27). Line references at commit beef7269: cpp/src/xs_definitions.cxx line 51 (R) and line 357 (Korsmeier_II_C1_to_C16, C0 = 1), cpp/src/xs_pbar.cxx line 27 (the KORSMEIER_II branch uses that array). Since cr-flux-fits P1 dispatch 5 (2026-11-27) the profile's model file takes this linear exponent (pp.R_exponent = 1, not fitted); the benchmark entries committed before that evaluate the printed exponent explicitly, and every entry's attribution envelope spans both readings. Rechecked 2026-11-27 against the local copies, whose sha256 equal those logged in $CRFLUX_OUT/p1/raw/crxs/access.txt (no new fetch).",
   "claim_types": [
    "published_result"
   ],

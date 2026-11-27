@@ -60,10 +60,23 @@ class K18AuthorsBenchmarkTests(unittest.TestCase):
     def test_r_reading_matters_only_below_sqrt_s_10_gev(self):
         import published_sets as ps
         xs = load(ps.SETS["korsmeier2018-IIB"])
-        a = ps.dsigma_dt(ps.invariant_k18(xs, "pp"), [20.0, 200.0], 2.0)
+        a = ps.dsigma_dt(ps.invariant_k18(xs, "pp", ps.R_PRINTED), [20.0, 200.0], 2.0)
         b = ps.dsigma_dt(ps.invariant_k18(xs, "pp", {"R_linear": True}), [20.0, 200.0], 2.0)
         self.assertNotAlmostEqual(float(a[0] / b[0]), 1.0, places=3)  # sqrt(s) = 6.3 GeV
         self.assertAlmostEqual(float(a[1] / b[1]), 1.0, places=12)  # sqrt(s) = 19.5 GeV
+
+    def test_model_takes_the_authors_linear_r_exponent(self):
+        import published_sets as ps
+        xs = load(ps.SETS["korsmeier2018-IIB"])
+        self.assertEqual(xs["pp"]["R_exponent"], 1)
+        self.assertIn("xs_definitions.cxx line 51", xs["pp"]["R_exponent_source"])
+        self.assertIn("crpb:C20", xs["claims"])
+        shipped = ps.dsigma_dt(ps.invariant_k18(xs, "pp"), [20.0], 2.0)
+        linear = ps.dsigma_dt(ps.invariant_k18(xs, "pp", {"R_linear": True}), [20.0], 2.0)
+        self.assertEqual(float(shipped[0]), float(linear[0]))
+        broken = dict(xs, pp=dict(xs["pp"], R_exponent=3))
+        with self.assertRaises(ps.SetError):
+            ps.invariant_k18(broken, "pp")
 
     def test_header_columns_entry_keeps_the_committed_rule(self):
         import published_sets as ps

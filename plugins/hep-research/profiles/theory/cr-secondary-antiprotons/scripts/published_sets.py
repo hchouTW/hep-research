@@ -63,6 +63,10 @@ USINE_TABLE = "XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat"
 AUTHORS_COLUMNS = {"pp": 2, "pHe": 3, "Hep": 8, "HeHe": 9}
 AUTHORS_COLUMN_LABELS = {"pp": "Z= 1, A= 1 (ISM p )", "pHe": "Z= 1, A= 1 (ISM He)", "Hep": "Z= 2, A= 4 (ISM p )",
                          "HeHe": "Z= 2, A= 4 (ISM He)"}
+# The entries committed before the model took the authors' linear R exponent (47fa022a8, 8165298f5, 454605612)
+# evaluate the printed reading, so their records reproduce unchanged.
+R_PRINTED = {"R_linear": False}
+AUTHORS_ENTRIES = ("korsmeier2018-IIB-authors", "korsmeier2018-IIB-authors-header-columns")
 AUTHORS_LABEL = re.compile(r"Z=\s*\d+,\s*A=\s*\d+\s*\(ISM (?:p |He)\)")
 M2_PER_MB = 1e-31
 N_U = 400  # nodes of the angular grid
@@ -140,7 +144,9 @@ def invariant_w17(xs: dict, overrides: dict | None = None):
 def invariant_k18(xs: dict, channel: str, overrides: dict | None = None):
     """E d3sigma/dp3 (mb GeV^-2) of all antiprotons in one channel of Param. II-B (models/xs-korsmeier2018-IIB.json),
     or with overrides (the benchmark's header values; keys C1-C6, D1, D2, c1_IS..., or 'Delta_IS_constant'; 'R_linear'
-    true takes the R exponent with (10 - sqrt(s)) as in Winkler 2017 instead of (10 - sqrt(s))^2 as printed)."""
+    true takes the R exponent with (10 - sqrt(s)) as in Winkler 2017, false with (10 - sqrt(s))^2 as printed in
+    eqn::param_Winkler_III; without it the model file's pp.R_exponent decides, 1 since cr-flux-fits P1 dispatch 5, as
+    in the authors' code, crpb:C20)."""
     import numpy as np
     o = overrides or {}
     cc = dict(xs["pp"]["C"], **{k: v for k, v in o.items() if k.startswith("C")})
@@ -148,10 +154,16 @@ def invariant_k18(xs: dict, channel: str, overrides: dict | None = None):
     g = dict(xs["galaxy_factor"]["values"], **{k: v for k, v in o.items() if k in xs["galaxy_factor"]["values"]})
     (a1, z1), (a2, z2) = CHANNELS[channel]
     table = xs["nuclear"]["F_pro"]
+    if "R_linear" in o:
+        squared = not o["R_linear"]
+    elif xs["pp"].get("R_exponent") in (1, 2):
+        squared = xs["pp"]["R_exponent"] == 2
+    else:
+        raise SetError("models/xs-korsmeier2018-IIB.json: pp.R_exponent must be 1 or 2")
 
     def inv(s, x_r, p_t, x_f, e_max):
         m_t = np.sqrt(p_t ** 2 + M_P ** 2)
-        r = _low_r(np, s, x_r, e_max, cc["C5"], cc["C6"], squared=not o.get("R_linear", False))
+        r = _low_r(np, s, x_r, e_max, cc["C5"], cc["C6"], squared=squared)
         f0 = sigma_in_mb(np, s, (30.9, -1.74, 0.71)) * _winkler_shape(np, s, x_r, m_t, cc["C1"], cc["C2"], cc["C3"],
                                                                        cc["C4"], r)
         d_is = (np.full_like(s, o["Delta_IS_constant"]) if "Delta_IS_constant" in o
@@ -348,7 +360,7 @@ def benchmark_k18(usine_data: Path) -> dict:
     rows = []
     for label, (block, col, ch) in plan.items():
         arr = tab["blocks"][block][:, :, col]
-        inv = invariant_k18(xs, ch, over)
+        inv = invariant_k18(xs, ch, {**over, **R_PRINTED})
         for i in range(0, len(tab["proj"]), 10):
             e = tab["proj"][i]
             if not 10.0 <= e <= 1e5:
@@ -420,8 +432,9 @@ def authors_columns_by_label(tab: dict) -> dict:
 def benchmark_k18_authors(table_path: Path, key: str = "korsmeier2018-IIB-authors") -> dict:
     """Closed form with the printed parameters against the authors' own table: entry korsmeier2018-IIB-authors (the
     second K18 entry, columns AUTHORS_COLUMNS as recorded) or korsmeier2018-IIB-authors-header-columns (the third,
-    columns by header label)."""
-    if key not in ("korsmeier2018-IIB-authors", "korsmeier2018-IIB-authors-header-columns"):
+    columns by header label), both with the printed R exponent; the attribution envelope spans the printed and the
+    linear reading."""
+    if key not in AUTHORS_ENTRIES:
         raise SetError(f"unknown authors-table benchmark entry {key!r}")
     xs, bench = load(SETS["korsmeier2018-IIB"]), load(BENCHMARKS[key])
     tab = read_k18_authors_table(table_path, bench["reference"]["sha256"])
@@ -429,7 +442,7 @@ def benchmark_k18_authors(table_path: Path, key: str = "korsmeier2018-IIB-author
     rows = []
     for ch, col in columns.items():
         arr = tab["values"][:, :, col]
-        inv, inv_lin = invariant_k18(xs, ch), invariant_k18(xs, ch, {"R_linear": True})
+        inv, inv_lin = invariant_k18(xs, ch, R_PRINTED), invariant_k18(xs, ch, {"R_linear": True})
         for i in range(0, len(tab["proj"]), 10):
             e = float(tab["proj"][i])
             if not 10.0 <= e <= 1e5:
@@ -621,8 +634,7 @@ def main(argv=None) -> int:
     ap.add_argument("--usine-data", type=Path, help="USINE's inputs folder (HEP_USINE_DATA)")
     ap.add_argument("--authors-table", type=Path,
                     help="local copy of supplementary__XS_table_Param_II_B.dat (PRD 97 103019 Supplemental Material)")
-    ap.add_argument("--authors-entry", default="korsmeier2018-IIB-authors-header-columns",
-                    choices=("korsmeier2018-IIB-authors", "korsmeier2018-IIB-authors-header-columns"),
+    ap.add_argument("--authors-entry", default="korsmeier2018-IIB-authors-header-columns", choices=AUTHORS_ENTRIES,
                     help="which authors'-table benchmark entry to run (default: the header-label one)")
     ap.add_argument("--energies", default="1,2,5,10,20,50,100,200,500")
     ap.add_argument("--out", type=Path)

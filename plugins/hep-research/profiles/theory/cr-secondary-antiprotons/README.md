@@ -54,6 +54,11 @@ code CRXS shows (crpb:S10, claim crpb:C19). A third entry (2026-11-27,
 columns by their header labels: 502 of 562 points pass, every point above sqrt(s) = 10 GeV within 0.15%, but 25
 misses below 10 GeV lie just outside the committed R-reading envelope (by at most 0.10%, on its linear edge; the
 authors' code uses the linear exponent, claim crpb:C20), so under the committed rule the set still does not count.
+Since 2026-11-27 (dispatch 5, maintainer decision) the model takes the authors' linear R exponent
+(`pp.R_exponent = 1`, from CRXS cpp/src/xs_definitions.cxx line 51 with C0 = 1, claim crpb:C20; not fitted); the
+three earlier entries evaluate the printed exponent explicitly, so their records reproduce. This lowers the K18
+prediction below sqrt(s) = 10 GeV only: by factors 0.49-0.83 in the bins from 1 to 20 GeV, below 0.1% above 20 GeV,
+and K18/W17 becomes 0.94-1.08 in every bin.
 
 ## What it holds
 
