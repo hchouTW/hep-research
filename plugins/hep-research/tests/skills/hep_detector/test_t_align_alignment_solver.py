@@ -39,9 +39,12 @@ Controls (page Tool hooks):
   flagged and not recovered;
 - rejected (exit 2, with "error"): missing tolerances, threshold fraction or overlap cut (no defaults for declared
   quantities); a sigma whose 1/sigma^2 overflows; residuals and derivatives that overflow the reduced system;
-- example subcommand: the written synthetic telescope input solves converged, shifts recovered within 4 sigma.
+- example subcommand: the written synthetic telescope input solves converged, shifts recovered within 4 sigma;
+  the written file carries status_label, status_labels and not_observed.
 - InputLabelRule: each case of the Stage D input-label rule (run statuses mapped by core.status.artifact_labels,
-  rejections as JSON, --status projection kept), every written file read back.
+  rejections as JSON, --status projection kept, label keys case-insensitive, a not-converged run labelled failed
+  even after --status observed, inject output synthetic unless the amplitude is 0 and no noise seed is given),
+  every written file read back.
 """
 import ast
 import json
@@ -474,7 +477,8 @@ class ChamberAndTelescope(unittest.TestCase):
 
     def sticky_label_cases(self, doc):
         """contracts/validate.py STICKY_STATUSES: an input's sticky label survives into the report and --out."""
-        bare = {k: v for k, v in doc.items() if k not in ("status_label", "status_labels")}  # no declared label
+        bare = {k: v for k, v in doc.items()
+                if k not in ("status_label", "status_labels", "not_observed")}  # no declared label
         tmp_dir = tempfile.mkdtemp(dir=os.environ.get("TMPDIR") or None)
         self.addCleanup(shutil.rmtree, tmp_dir, True)
         out_path = Path(tmp_dir) / "report.json"
@@ -529,7 +533,7 @@ class ChamberAndTelescope(unittest.TestCase):
         code, out = run(unlabelled, status=("--status", "observed"))
         self.assertEqual((code, out["status_label"], out["status_labels"], out["not_observed"]),
                          (0, "observed", ["observed"], False))
-        # inject --noise-seed is synthetic whatever --status says; an upgrading --status is rejected
+        # inject (--noise-seed or a non-zero amplitude) is synthetic whatever --status says; upgrading is rejected
         code, out = run(unlabelled, "--mode", "shear", "--amplitude", 1e-3, "--noise-seed", 2, cmd="inject",
                         status=("--status", "unvalidated"))
         self.assertEqual((code, out["status_label"], out["not_observed"]), (0, "synthetic", True), out.get("reasons"))
@@ -560,20 +564,23 @@ class InputLabelRule(unittest.TestCase):
                            text=True, timeout=300, env=LABEL_ENV)
         assert p.returncode == 0, p.stderr
         doc = json.loads(path.read_text(encoding="utf-8"))
-        cls.bare = {k: v for k, v in doc.items() if k not in ("status", "status_label", "status_labels")}
+        cls.bare = {k: v for k, v in doc.items()
+                    if k not in ("status", "status_label", "status_labels", "not_observed")}
 
     @classmethod
     def tearDownClass(cls):
         cls._tmp.cleanup()
 
-    def run_tool(self, labels, *status):
-        """Run on the bare example plus the given label keys; returns (exit code, stdout JSON, --out JSON or None)."""
+    def run_tool(self, labels, *status, base=None, cmd=None, extra=()):
+        """Run on the bare example (or base) plus the given label keys; returns (exit code, stdout JSON, --out JSON
+        or None). cmd replaces SOLVE_ARGS, extra goes after --input."""
         inp, out = self.tmp / f"{self.id()}.in.json", self.tmp / f"{self.id()}.out.json"
         if out.exists():
             out.unlink()
-        inp.write_text(json.dumps(dict(self.bare, **labels)), encoding="utf-8")
-        p = subprocess.run([sys.executable, "-B", str(TOOL), *SOLVE_ARGS, "--input", str(inp), "--out", str(out),
-                            *status], capture_output=True, text=True, timeout=300, env=LABEL_ENV)
+        inp.write_text(json.dumps(dict(self.bare if base is None else base, **labels)), encoding="utf-8")
+        p = subprocess.run([sys.executable, "-B", str(TOOL), *(SOLVE_ARGS if cmd is None else cmd), "--input",
+                            str(inp), *extra, "--out", str(out), *status], capture_output=True, text=True,
+                           timeout=300, env=LABEL_ENV)
         self.assertNotIn("Traceback", p.stderr)
         rep = json.loads(p.stdout)
         written = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
@@ -666,6 +673,50 @@ class InputLabelRule(unittest.TestCase):
         self.assertEqual(self.labels_of(written), ("synthetic", ["synthetic", "projection"], True))
         code, rep, written = self.run_tool({}, "--status", "outside-validated-range")
         self.assertEqual(self.labels_of(written), ("outside-validated-range", ["outside-validated-range"], False))
+
+    def test_example_file_carries_all_three_labels(self):
+        """bin/LABEL-RULE.md item 2: the written example input carries status_label, status_labels, not_observed."""
+        path = self.tmp / "example-read-back.json"
+        p = subprocess.run([sys.executable, "-B", str(TOOL), *EXAMPLE_ARGS, str(path)], capture_output=True,
+                           text=True, timeout=300, env=LABEL_ENV)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(self.labels_of(doc), ("synthetic", ["synthetic"], True))
+        self.assertEqual(self.labels_of(json.loads(p.stdout)), ("synthetic", ["synthetic"], True))
+
+    def test_json_label_keys_case_insensitive(self):
+        code, rep, written = self.run_tool({"Status_Label": "synthetic"})
+        self.assertEqual(self.labels_of(written), ("synthetic", ["synthetic"], True))
+        code, rep, written = self.run_tool({"STATUS_LABELS": ["Asimov"]})
+        self.assertEqual(self.labels_of(written), ("asimov", ["asimov"], True))
+        code, rep, written = self.run_tool({"Status": "fail"})
+        self.assertEqual(self.labels_of(written), ("failed", ["failed"], False))
+        code, rep, _ = self.run_tool({"Status_Label": "synthetic"}, "--status", "observed")
+        self.assertEqual((code, rep["status_label"]), (2, "synthetic"))
+        code, rep, _ = self.run_tool({"Status_Label": "ok"})  # a run status is not a label, whatever the key case
+        self.assertEqual(code, 2)
+
+    def test_not_converged_run_carries_failed_after_status_observed(self):
+        """The run's own status goes through core.status.artifact_labels: not-converged adds failed."""
+        base = dict(self.bare, linear_range={"shift": 1.0})  # the example's 5-20 um shifts exceed 1 um
+        code, rep, written = self.run_tool({}, "--status", "observed", base=base)
+        self.assertEqual((code, rep["status"]), (1, "not-converged"))
+        self.assertEqual(self.labels_of(written), ("failed", ["observed", "failed"], False))
+        code, rep, written = self.run_tool({}, base=base)
+        self.assertEqual(self.labels_of(written), ("failed", ["unvalidated", "failed"], False))
+
+    def test_inject_deformation_is_synthetic_without_noise_seed(self):
+        inj = ("--mode", "shear", "--amplitude", "0.01")  # at most 3.75 um, inside linear_range
+        code, rep, written = self.run_tool({}, cmd=("inject",), extra=inj)
+        self.assertNotEqual(code, 2, rep)
+        self.assertEqual(self.labels_of(written), ("synthetic", ["synthetic"], True))
+        code, rep, _ = self.run_tool({}, "--status", "observed", cmd=("inject",), extra=inj)
+        self.assertEqual((code, rep["status_label"], rep["status_labels"]), (2, "synthetic", ["synthetic"]))
+        # negative control: amplitude 0 and no noise seed inject nothing, so an unlabelled input keeps --status
+        code, rep, written = self.run_tool({}, "--status", "observed", cmd=("inject",),
+                                           extra=("--mode", "shear", "--amplitude", "0"))
+        self.assertNotEqual(code, 2, rep)
+        self.assertEqual(self.labels_of(written), ("observed", ["observed"], False))
 
 
 if __name__ == "__main__":

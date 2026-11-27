@@ -16,11 +16,14 @@ track of two halves weighted by their errors has 1/sigma^2 = 1/sigma_1^2 + 1/sig
 (f) equal halves whose simulated half errors correlate at 0.3 -> correlated-halves;
 (e') only the ratio of the halves' mean fit errors differs between data and simulation -> sim-data-mismatch;
 plus unequal-halves (simulated half attributes differ from the data), pull-width-off (fit errors 20% small),
-tails-dominate (10% of pairs twenty times wider), insufficient-pairs (150 pairs), the first-match order, the rule that
+tails-dominate (10% of pairs twenty times wider), insufficient-pairs (150 pairs), the 10-pair floor (9 pairs: counts
+only; 10: diagnostics; in data and in simulation), the first-match order, the rule that
 only ok and ok-corrected deliver a resolution, rejected bounds and non-finite input (exit 2, with "error"), the run
 status of core.status ("ok", "failed", "incomplete") beside the verdict, and the --example-out input.
 InputLabelRule: each case of the Stage D input-label rule (run statuses mapped by core.status.artifact_labels,
-rejections as JSON, --status projection kept), every written file read back.
+rejections as JSON, --status projection kept, label keys case-insensitive, failed and incomplete runs labelled
+failed and unvalidated even after --status observed), every written file read back; the --example-out file carries
+status_label, status_labels and not_observed.
 """
 import ast
 import json
@@ -236,7 +239,7 @@ class SplitTrackControls(unittest.TestCase):
             self.assertEqual((written["status_label"], written["status_labels"], written["not_observed"]),
                              ("synthetic", ["synthetic", "unvalidated"], True))
             self.assertEqual(solve(doc, "--status", "preliminary")[1]["status_label"], "synthetic")
-            bare = {k: v for k, v in doc.items() if k not in ("status_label", "status_labels")}
+            bare = {k: v for k, v in doc.items() if k not in ("status_label", "status_labels", "not_observed")}
             # several tokens, capitalised or as a list, are split; asimov is carried like synthetic
             for declared, want in (("Synthetic, unvalidated", ["synthetic", "unvalidated"]),
                                    (["SYNTHETIC unvalidated"], ["synthetic", "unvalidated"]), ("Asimov", ["asimov"])):
@@ -297,6 +300,26 @@ class SplitTrackControls(unittest.TestCase):
         self.assertEqual((code, out["status"]), (2, "rejected"))
         self.assertIn("error", out)
 
+    def test_ten_pair_floor(self):
+        """Below 10 pairs a bin reports its pair counts only; at 10 the diagnostics are computed (insufficient-pairs
+        either way, since the declared minimum is 200)."""
+        code, out, b = one(sample(40, S1, S1, n=9))
+        self.assertEqual((code, b["verdict"], b["n_data_pairs"]), (3, "insufficient-pairs", 9))
+        self.assertNotIn("data", b)
+        self.assertIsNone(b["resolution"])
+        code, out, b = one(sample(40, S1, S1, n=10))
+        self.assertEqual((code, b["verdict"]), (3, "insufficient-pairs"))
+        self.assertEqual(b["data"]["n_pairs"], 10)
+        for key in ("sigma_split", "sigma_split_error", "pull_width", "truncated_rms", "tails_ratio"):
+            self.assertIn(key, b["data"])
+        self.assertIsNone(b["resolution"])
+        code, out, b = one(sample(41, S1, S1, n=300), sample(42, S1, S1, n=9, sim=True, truth_width=S1))
+        self.assertEqual((b["verdict"], b["n_sim_pairs"]), ("insufficient-pairs", 9))
+        self.assertNotIn("sim", b)
+        code, out, b = one(sample(41, S1, S1, n=300), sample(42, S1, S1, n=10, sim=True, truth_width=S1))
+        self.assertEqual((b["verdict"], b["sim"]["n_pairs"]), ("insufficient-pairs", 10))
+        self.assertIn("factor", b)
+
     def test_python39_grammar(self):
         ast.parse(TOOL.read_text(encoding="utf-8"), feature_version=(3, 9))
 
@@ -320,20 +343,23 @@ class InputLabelRule(unittest.TestCase):
                            text=True, timeout=300, env=LABEL_ENV)
         assert p.returncode == 0, p.stderr
         doc = json.loads(path.read_text(encoding="utf-8"))
-        cls.bare = {k: v for k, v in doc.items() if k not in ("status", "status_label", "status_labels")}
+        cls.bare = {k: v for k, v in doc.items()
+                    if k not in ("status", "status_label", "status_labels", "not_observed")}
 
     @classmethod
     def tearDownClass(cls):
         cls._tmp.cleanup()
 
-    def run_tool(self, labels, *status):
-        """Run on the bare example plus the given label keys; returns (exit code, stdout JSON, --out JSON or None)."""
+    def run_tool(self, labels, *status, base=None, cmd=None, extra=()):
+        """Run on the bare example (or base) plus the given label keys; returns (exit code, stdout JSON, --out JSON
+        or None). cmd replaces SOLVE_ARGS, extra goes after --input."""
         inp, out = self.tmp / f"{self.id()}.in.json", self.tmp / f"{self.id()}.out.json"
         if out.exists():
             out.unlink()
-        inp.write_text(json.dumps(dict(self.bare, **labels)), encoding="utf-8")
-        p = subprocess.run([sys.executable, "-B", str(TOOL), *SOLVE_ARGS, "--input", str(inp), "--out", str(out),
-                            *status], capture_output=True, text=True, timeout=300, env=LABEL_ENV)
+        inp.write_text(json.dumps(dict(self.bare if base is None else base, **labels)), encoding="utf-8")
+        p = subprocess.run([sys.executable, "-B", str(TOOL), *(SOLVE_ARGS if cmd is None else cmd), "--input",
+                            str(inp), *extra, "--out", str(out), *status], capture_output=True, text=True,
+                           timeout=300, env=LABEL_ENV)
         self.assertNotIn("Traceback", p.stderr)
         rep = json.loads(p.stdout)
         written = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
@@ -426,6 +452,43 @@ class InputLabelRule(unittest.TestCase):
         self.assertEqual(self.labels_of(written), ("synthetic", ["synthetic", "projection"], True))
         code, rep, written = self.run_tool({}, "--status", "outside-validated-range")
         self.assertEqual(self.labels_of(written), ("outside-validated-range", ["outside-validated-range"], False))
+
+    def test_example_file_carries_all_three_labels(self):
+        """bin/LABEL-RULE.md item 2: the written example input carries status_label, status_labels, not_observed."""
+        path = self.tmp / "example-read-back.json"
+        p = subprocess.run([sys.executable, "-B", str(TOOL), *EXAMPLE_ARGS, str(path)], capture_output=True,
+                           text=True, timeout=300, env=LABEL_ENV)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(self.labels_of(doc), ("synthetic", ["synthetic"], True))
+        self.assertEqual(self.labels_of(json.loads(p.stdout)), ("synthetic", ["synthetic"], True))
+
+    def test_json_label_keys_case_insensitive(self):
+        code, rep, written = self.run_tool({"Status_Label": "synthetic"})
+        self.assertEqual(self.labels_of(written), ("synthetic", ["synthetic"], True))
+        code, rep, written = self.run_tool({"STATUS_LABELS": ["Asimov"]})
+        self.assertEqual(self.labels_of(written), ("asimov", ["asimov"], True))
+        code, rep, written = self.run_tool({"Status": "fail"})
+        self.assertEqual(self.labels_of(written), ("failed", ["failed"], False))
+        code, rep, _ = self.run_tool({"Status_Label": "synthetic"}, "--status", "observed")
+        self.assertEqual((code, rep["status_label"]), (2, "synthetic"))
+        code, rep, _ = self.run_tool({"Status_Label": "ok"})  # a run status is not a label, whatever the key case
+        self.assertEqual(code, 2)
+
+    def test_failed_and_incomplete_runs_carry_their_label_after_status_observed(self):
+        """The run's own status goes through core.status.artifact_labels: failed adds failed, incomplete unvalidated."""
+        b = self.bare["bins"][0]
+        no_sim = dict(self.bare, bins=[{"label": b["label"], "data": b["data"]}])  # unequal-halves-untested
+        code, rep, written = self.run_tool({}, "--status", "observed", base=no_sim)
+        self.assertEqual((code, rep["status"], rep["verdict"]), (1, "failed", "unequal-halves-untested"))
+        self.assertEqual(self.labels_of(written), ("failed", ["observed", "failed"], False))
+
+        def cut(smp, n):
+            return {k: v[:n] if isinstance(v, list) else v for k, v in smp.items()}
+        few = dict(self.bare, bins=[{"label": b["label"], "data": cut(b["data"], 150), "sim": b["sim"]}])
+        code, rep, written = self.run_tool({}, "--status", "observed", base=few)
+        self.assertEqual((code, rep["status"], rep["verdict"]), (3, "incomplete", "insufficient-pairs"))
+        self.assertEqual(self.labels_of(written), ("unvalidated", ["observed", "unvalidated"], False))
 
 
 if __name__ == "__main__":
