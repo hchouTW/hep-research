@@ -83,6 +83,7 @@ Scripts:
 - `degeneracy.py`: two-level degeneracy diagnostics (a Fisher screen, then profile-likelihood scans that record the range where a degeneracy holds).
 - `propagation_fit.py`: multi-dataset propagation fits through a registered provider.
 - `build_covariance.py`: a `[Proposal]` covariance from declared correlation models, each block checked for positive semi-definiteness, with a scan of the length.
+- `modulation_series_fit.py`: per-period modulation parameters on one shared LIS over many periods and species (outer LIS loop, per-period profiling, tau alternatives, time-independent nuisances, full covariance); provider mode only with an open Gate F declaration.
 - `periodicity_scan.py`: weighted generalized Lomb-Scargle on unevenly sampled series; band-maximum global p-value from white, AR(1) or Ornstein-Uhlenbeck surrogates, the red-noise null refitted on every surrogate by default; caps on points, frequencies and surrogates.
 - `time_structure.py`: `changepoint` (binary segmentation or PELT, threshold or penalty calibrated by toys to a declared false-alarm rate) and `lag` (cross-correlation with phase-randomized surrogates and a look-elsewhere correction over lags, hysteresis between rising and falling branches).
 - `pdf_reweighting.py`, `hessian_profiling.py`: updating published PDF sets.

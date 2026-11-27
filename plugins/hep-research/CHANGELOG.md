@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux t1: time-series fit tool (cr-flux-fits plan r15 §T1). New `skills/hep-statistics/scripts/modulation_series_fit.py`
+  (`fit`, `closure`): per-period modulation parameters of one M1 model (force field, energy-dependent force field,
+  Cholis 2016 forms) on one shared LIS over a period grid that is the union of the series' rotations (each species
+  masked on its missing rotations); outer Levenberg-Marquardt over the LIS and shared parameters with the per-period
+  parameters profiled by block-coordinate sweeps (caps 50 and 20; a capped fit is `not-converged`), then a global
+  Newton step and the full covariance; H2 covariance per `tau` (at least three alternatives), time-independent
+  systematics as explicit eigenmode nuisances; period series with adjacent-difference uncertainties and residual
+  autocorrelation. LIS from the N1 spline; provider mode is implemented and refused unless a Gate F declaration
+  (`crflux-gate-f/1`) gives F1C's default noise treatment and the run uses it. Synthetic closure driver
+  `examples/modulation-series-fit/closure.py`; tests `tests/skills/hep_statistics/test_modulation_series_fit.py`,
+  `tests/examples/test_modulation_series_fit.py`.
 - crflux e1: positron phenomenological fit (cr-flux-fits plan r15 §E1). New profile
   `theory:cr-positron-phenomenology` 0.1.0 (`profiles/theory/cr-positron-phenomenology/`): the diffuse-plus-source
   parametrization of the positron flux at the top of the atmosphere (`C_d`, `gamma_d`, `C_s`, `gamma_s`,
