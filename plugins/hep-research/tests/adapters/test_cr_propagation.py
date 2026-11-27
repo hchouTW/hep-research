@@ -3025,6 +3025,6 @@ class UsinePbarOffline(unittest.TestCase):
     def test_pbar_prediction_names_its_production_table(self):
         """Physics review F4: the live propagation uses USINE's own production table, not a profile set."""
         spec = dict(self.spec(), substitutes=[])
-        process = usine_reader.prediction("pbar", "ekn", [1.0, 2.0], [1.0], {}, spec)["observable"]["process"]
-        self.assertIn(usine_translate.PBAR_FILES["pbar_production"], process)
-        self.assertIn("not a set of theory:cr-secondary-antiprotons", process)
+        process_text = usine_reader.prediction("pbar", "ekn", [1.0, 2.0], [1.0], {}, spec)["observable"]["process"]
+        self.assertIn(usine_translate.PBAR_FILES["pbar_production"], process_text)
+        self.assertIn("not a set of theory:cr-secondary-antiprotons", process_text)
