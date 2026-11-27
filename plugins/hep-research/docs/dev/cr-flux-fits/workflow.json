@@ -544,7 +544,12 @@
     "tests/skills/hep_statistics/**",
     "profiles/experiments/ams-02/datasets/voyager1-proton-lis-2016.json",
     "profiles/experiments/ams-02/datasets/voyager1-helium-lis-2016.json",
-    "tests/adapters/fixtures/cr_propagation/n1/**"
+    "tests/adapters/fixtures/cr_propagation/n1/**",
+    "profiles/experiments/ams-02/evidence/sources.json",
+    "profiles/experiments/ams-02/evidence/claims.json",
+    "profiles/experiments/ams-02/evidence/index.md",
+    "profiles/experiments/ams-02/tests/test_h1_value_records.py",
+    "profiles/experiments/ams-02/tests/test_n1_voyager_records.py"
    ],
    "acceptance": [
     "N1-1",

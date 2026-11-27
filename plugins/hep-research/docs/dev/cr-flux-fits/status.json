@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 29,
+ "cycle": 30,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -863,11 +863,13 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 prerequisites merged (G1, G3, H1) but capability net-data is partial (iopscience refuses this client for the Voyager tables of Cummings et al. 2016); waits per §0.6; escalation 30",
     "2026-11-27 escalation 30 answered (another source); ready",
-    "2026-11-27 dispatched (assignment $CRFLUX_OUT/n1/assignment.md); Voyager source consent (escalation 30)"
+    "2026-11-27 dispatched (assignment $CRFLUX_OUT/n1/assignment.md); Voyager source consent (escalation 30)",
+    "2026-11-27 NEEDS_CONSENT (escalation 34) after obtaining Voyager Tables 7-8 (journal host under D4); maintainer allowed the evidence-ledger and H1-test edits at once; worker resumed in dispatch 1"
    ],
    "base": "481bdb8be",
    "dispatched_at": "2026-11-27T00:19:13Z",
-   "throttle_share": 50
+   "throttle_share": 50,
+   "head": "876745575"
   },
   "E1": {
    "state": "dispatched",
