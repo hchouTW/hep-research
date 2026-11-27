@@ -10679,3 +10679,16 @@ iteration-2 results above, not redone) with the D9 windows unchanged (BIG: δ [0
   `VC0_VARIANTS` is now `BOUND_VARIANTS`, the subcommand `vc0-start` is `variant-start` (`configs --variant-start`)
   and `kkt --sigma-m2lnl` is `kkt --noise-sigma`; F1C-R10 is unchanged. The frozen run worktree crflux-f1c-run6
   (1209877f9) runs only `tools/crflux_job.py`, which this change does not touch.
+- *Correction of a reason given in F1C-R10's start item (2026-11-27, after the J campaign; the rule is unchanged).*
+  "The other coordinates are near their conditional minimum at V_c = 0" is wrong. The flattest eigenvector of BIG's F
+  is 0.998 V_c in the fit coordinates, but its other components (ln D0 0.054 and others) are many conditional σ of
+  those coordinates over the 4.18 km/s extent. Projecting V_c alone therefore leaves BIG's flat valley: the start has
+  −2 ln L 115.687 (no priors), against BIG's 83.344 at V_c = 1.36 km/s. The start-point probes (record
+  `record/w1r-BIG-Vc0-kkt-start/kkt.json`) give D1 = −20.70 and g = −51.39 km/s⁻¹, with SE 3.9e-4 and 1.4e-3,
+  the second difference 40.0 km/s⁻², and a quadratic minimum at V_c = 1.29 km/s with every other value fixed. By
+  F1C-R10 these do not decide: the envelope argument needs the free parameters at their conditional minimum. The
+  sign test is judged at the accepted point after the whitened verdict. Driver fixes for the probes, which change no
+  rule: each probe states its own point's measurement conditions (at V_c = 0 the translation notes that USINE's
+  adiabatic term vanishes, so the gate refused the V_c > 0 probes), and the probe's −2 ln L is read from its
+  result.json. With no free parameter, the statistical-result artifact is refused for having no parameter of
+  interest; that refusal is the expected end of a probe.

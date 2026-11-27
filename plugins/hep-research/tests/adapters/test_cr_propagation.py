@@ -3064,6 +3064,26 @@ class F1CBoundVariant(unittest.TestCase):
         self.assertFalse(near["passed"])
         self.assertNotIn("z_gradient", near)
 
+    def test_probe_value(self):
+        c = self.c
+        refusal = {"status": "failed", "reason": "artifact-invalid",
+                   "detail": "statistical-result does not validate: $.extension.parameters_of_interest"}
+        with tempfile.TemporaryDirectory() as scratch:
+            sub = Path(scratch)
+            (sub / "result.json").write_text(json.dumps({"fits": [{"free": [], "chi2": 83.4}]}), encoding="utf-8")
+            (sub / "stdout.json").write_text(json.dumps(refusal), encoding="utf-8")
+            self.assertEqual(c.probe_value(sub, 1), 83.4)            # the expected refusal of a probe
+            (sub / "stdout.json").write_text(json.dumps({"status": "ok"}), encoding="utf-8")
+            self.assertEqual(c.probe_value(sub, 0), 83.4)
+            (sub / "stdout.json").write_text(json.dumps(dict(refusal, reason="out-of-domain")), encoding="utf-8")
+            with self.assertRaises(SystemExit):                       # any other failure stops
+                c.probe_value(sub, 1)
+            (sub / "stdout.json").write_text(json.dumps(refusal), encoding="utf-8")
+            (sub / "result.json").write_text(json.dumps({"fits": [{"free": ["delta"], "chi2": 83.4}]}),
+                                             encoding="utf-8")
+            with self.assertRaises(SystemExit):                       # a probe never has a free parameter
+                c.probe_value(sub, 1)
+
     def test_start_is_the_projected_accepted_point(self):
         c = self.c
         names = ["D0_cm2_s", "delta", "V_A_kms", "V_c_kms", "R_break_gv", "delta_below", "phi_2011_2016_gv",

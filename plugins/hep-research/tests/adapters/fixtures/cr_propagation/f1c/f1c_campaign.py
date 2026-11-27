@@ -291,7 +291,22 @@ def kkt_judge(m2lnl: list, h: float, sigma_m2lnl: float | None) -> dict:
     return out
 
 
+def probe_value(sub: Path, rc: int) -> float:
+    """-2 ln L of one probe (a fit with no free parameter) from its result.json. propagation_fit.py writes result.json
+    first and then refuses the statistical-result artifact, which needs a parameter of interest: that refusal (exit 1,
+    reason artifact-invalid at $.extension.parameters_of_interest) is the expected end of a probe; any other is not."""
+    out = json.loads((sub / "stdout.json").read_text(encoding="utf-8") or "{}")
+    expected = (out.get("reason") == "artifact-invalid" and "parameters_of_interest" in str(out.get("detail")))
+    if rc != 0 and not (rc == 1 and expected):
+        raise SystemExit(f"kkt: probe {sub.name} failed (exit {rc}, {out.get('reason')}); see {sub}")
+    fit = json.loads((sub / "result.json").read_text(encoding="utf-8"))["fits"][0]
+    if fit.get("free") or fit.get("chi2") is None:
+        raise SystemExit(f"kkt: probe {sub.name} is not a single evaluation (free {fit.get('free')})")
+    return float(fit["chi2"])
+
+
 def cmd_kkt(a) -> int:
+    import run
     if a.point:
         point = json.loads(Path(a.point).read_text(encoding="utf-8"))
         point = point.get("point", point)
@@ -310,8 +325,13 @@ def cmd_kkt(a) -> int:
         # every parameter fixed at the point by the family, none free (one provider request per probe; the priors
         # of the free fit drop out, a constant for the differences below)
         held = {n: fixed.pop(n) for n in list(cfg["parameters"])}
+        for n, v in held.items():
+            cfg["parameters"][n]["start"] = v
         cfg["fixed"] = fixed
         cfg["families"] = [{"name": f"{base['families'][0]['name']}-kkt{k}", "free": [], "fixed": held}]
+        # the measurement conditions of the probe's own point, as configs states them for the start (at V_c = 0 the
+        # translation adds a note that USINE's adiabatic term vanishes, so they differ between the probes)
+        cfg["gate_plan"]["measurement_conditions"] = provider_conditions(run, base["families"][0]["name"], cfg)
         cfg["optimizer"] = {"max_iterations": 1, "max_restarts": 0, "seed": 0, "polish_steps": 0}
         path = out / f"probe-{k}.json"
         path.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
@@ -320,9 +340,7 @@ def cmd_kkt(a) -> int:
         if rc == 3:
             missing.append(str(sub / "missing.json"))
             continue
-        if rc != 0:
-            raise SystemExit(f"kkt: probe {k} failed (exit {rc}); see {sub}")
-        values.append(json.loads((sub / "result.json").read_text(encoding="utf-8"))["fits"][0]["chi2"])
+        values.append(probe_value(sub, rc))
     if missing:
         print(json.dumps({"status": "incomplete-cache", "missing": missing}, indent=1))
         return 3
