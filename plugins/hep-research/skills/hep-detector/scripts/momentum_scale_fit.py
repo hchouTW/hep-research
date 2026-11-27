@@ -1,0 +1,1128 @@
+#!/usr/bin/env python3
+"""Muon momentum-scale fit: a multiplicative scale and per-region sagitta (curvature-offset) biases from dimuon
+resonance pairs, and the curvature offset from the cosmics endpoint method (the Tool hooks of
+<plugin root>/skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md).
+
+Convention (written into every report): q/pT_reco = (q/pT_true) / (1 + s) + delta, pT in GeV, q = +1 or -1. s is
+the momentum scale (dimensionless); delta is the sagitta bias, an additive offset of the signed curvature, reported in
+1/TeV (c/TeV) and given in 1/GeV in the propagate block. To first order this is p' = p (1 + q pT delta)^-1 of
+arXiv:2007.07624 (sec. 6.1, eq. 22) with a scale added, and q/pT -> q/pT + kappa of arXiv:1206.4071 (sec. 6.2.2,
+eq. 9) with delta = kappa. The correction applied to a measured leg is pT_corr = pT / ((1 + s)(1 - q pT delta)).
+
+Subcommands:
+  resonance PAIRS.csv  (--reference-mass M --mass-source TEXT [--peak-offset DM SOURCE] | --reference-sample SIM.csv)
+          --scale-tolerance T --sagitta-tolerance T_TEV --threshold-fraction F
+          [--eta-edges ...] [--phi-edges ...] [--scale-per-region] [--peak-window LO HI] [--n-min N]
+          [--sagitta-constraint VALUE ERROR SOURCE] [--stop-fraction F] [--max-iterations N]
+          [--apply-range LO HI] [--covariance] [--out FILE] [--status LABEL]
+      PAIRS.csv: one opposite-charge pair per row, columns q1, pt1, eta1, phi1, q2, pt2, eta2, phi2 and optional
+      weight (lines starting with # are comments). Each leg falls in an (eta, phi) region (edges as given; one region
+      by default). Parameters: the scale s (one, or one per region with --scale-per-region) and delta_r per region.
+      Each pair gives the residual f = ln m^2(corrected legs) - ln M_t^2 (muon mass included); Gauss-Newton steps
+      on sum w f^2 until every update is below --stop-fraction (default 0.01) of its uncertainty, at most
+      --max-iterations (default 50); the per-pair linearised form is eq. 23 of arXiv:2007.07624 and the iteration
+      replaces its eqs. 24-25. The pair scatter sets the variance: sigma^2 = sum w f^2 / (sum w - n_parameters).
+      Absolute mode: M_t = M + DM. Without --peak-offset the fitted quantity (the mean of ln m^2 over the pairs) is
+      not the pole mass (the lineshape and the resolution shift the reconstructed peak, arXiv:1206.4071 sec. 6.1.1
+      footnote 2): flag no-lineshape-correction. estimator_mass_gev (exp of half the mean ln m^2 before any
+      correction) is reported so that a run on simulation gives DM = estimator_mass_gev - M.
+      Relative mode: the reference sample (simulation, same columns) is fitted with the same model and the same
+      target (its own estimator mass); the reported parameters are data minus reference, covariance the sum. The
+      reference's common sagitta is zero by definition (its geometry is the reference).
+      Common sagitta: the mass fit is given no information on the uniform direction (every delta_r equal): with
+      legs of equal true pT the common bias cancels in the mass, and any regression on reconstructed leg-pT
+      asymmetries measures it only through resolution (errors in variables). The source states the method is only
+      sensitive to relative sagitta biases (arXiv:2007.07624 sec. 6.1.1, PDF p. 29). The uniform direction comes
+      only from --sagitta-constraint (a Gaussian term on the mean of delta_r over the fitted regions, in 1/TeV, for
+      example the kappa of the cosmics subcommand); without it the mode is flagged unconstrained-mode, named
+      global-sagitta, and every delta_r is reported relative to it.
+      Modes: every parameter is divided by its declared tolerance (s by --scale-tolerance, delta by
+      --sagitta-tolerance in 1/TeV) so that units cannot move the spectrum; an eigenvector of the scaled Fisher
+      matrix whose eigenvalue is below --threshold-fraction times the largest is an unconstrained mode. Free modes
+      are projected out of the steps and the covariance; a parameter whose unit vector lies at least 3/4
+      (NULL_FRACTION) in the free subspace is reported with value null ("measured": false).
+      Low counts: a region with fewer than --n-min legs (default 50, written out) is flagged low-counts, named and
+      left unfitted (pairs with a leg in it are dropped, repeated until stable).
+  cosmics DATA.csv --template SIM.csv --edges E0 ... En --kappa-grid K1 ... Km [--n-min N] [--apply-range LO HI]
+          [--out FILE] [--status LABEL]
+      Columns q, pt and optional weight (one muon per row). Endpoint method of arXiv:1206.4071 sec. 6.2.2: the
+      template's q/pT (1/TeV) is shifted by each kappa of the grid (at least 5 values, 1/TeV), histogrammed in
+      --edges (1/TeV, 0 must be an edge), normalised to the data separately for q/pT < 0 and q/pT > 0, and
+      chi2 = sum (d - s)^2 / s over bins with s > 0; a parabola is fitted to the grid point of lowest chi2 and its
+      two neighbours on each side (five points) and its minimum is kappa, with the error from delta chi2 = 1. The
+      lowest chi2 on the first or last grid point, or a parabola without a minimum inside the grid, gives
+      minimum-at-grid-edge and not-converged. The endpoint is blind to a multiplicative scale: scale is reported as
+      not measured.
+  example --out FILE [--seed S] [--pairs N]
+      write a seeded SYNTHETIC resonance-pair CSV (Z-like pairs with equal leg pT, injected s and two eta regions
+      with opposite delta; truth in its comment lines); status written.
+
+Statuses (a set: "status" plus "flags", together in "status_set"): converged or not-converged, with the flags
+unconstrained-mode (naming the mode), low-counts (naming the regions), minimum-at-grid-edge,
+no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
+never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
+Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
+Labels (contracts/validate.py STICKY_STATUSES, NOT_OBSERVED_STATUSES, UPGRADED; core/status.py, imported): every
+input CSV contributes labels from "# status_label: ...", "# status_labels: ...", "# status: ..." comments (":" or
+"=", case-insensitive keys), a comment whose first word is SYNTHETIC or ASIMOV, and status_label, status_labels or
+status columns. Tokens split on commas, semicolons and whitespace, case-insensitive. A status_label(s) token must be a
+core.status artifact label; a status token is an artifact label or a core run status, which carries
+core.status.artifact_labels(status, ()) and is rejected when that is None. The sticky labels survive into stdout and
+--out (status_label first of failed, synthetic, asimov, preliminary, user-supplied, unvalidated; status_labels all;
+not_observed true for synthetic or asimov). --status (default None) is added, never replaces them; an upgrading
+--status (observed, validated-in-scope) is rejected when a sticky label is carried. An input's own non-sticky label
+is never adopted. No output of this tool has been compared with a qualifying momentum-scale dataset: results are
+unvalidated (synthetic for the shipped example). The scale and the common sagitta go to propagate_scale_distortion.py
+(modes scale and inverse-offset; the "propagate" block holds the arguments).
+
+Run: python3 <plugin root>/skills/hep-detector/scripts/momentum_scale_fit.py example --out pairs.csv
+     python3 <plugin root>/skills/hep-detector/scripts/momentum_scale_fit.py resonance pairs.csv \\
+         --reference-mass 91.1876 --mass-source "PDG" --eta-edges -2.5 0 2.5 --scale-tolerance 1e-4 \\
+         --sagitta-tolerance 0.05 --threshold-fraction 1e-4 --sagitta-constraint 0 0.1 "cosmics fit"
+Standard library only.
+"""
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[3])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
+
+import argparse
+import bisect
+import csv
+import hashlib
+import json
+import math
+import os
+import random
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402
+from core import constants as K  # noqa: E402
+from core.stats._linalg import jacobi_eigh  # noqa: E402
+from core.status import (ARTIFACT_LABELS, DEFAULT_LABEL, EXIT_BAD_INPUT, RUN_STATUSES,  # noqa: E402
+                         add_status_argument, artifact_labels, exit_code)
+
+TOOL = "momentum_scale_fit"
+LABEL = "[General method]"
+NULL_FRACTION = 0.75    # a parameter at least this far (squared projection) in the free subspace is not measured
+NUMERICAL_FLOOR = 1e-14  # eigenvalues below this fraction of the largest are exact zeros
+CONVENTIONS = {
+    "model": "q/pT_reco = (q/pT_true) / (1 + s) + delta",
+    "correction": "pT_corr = pT / ((1 + s) (1 - q pT delta))",
+    "pt": "GeV", "s": "dimensionless", "delta": "1/TeV (c/TeV) in the report; 1/GeV in the propagate block",
+    "q": "+1 or -1, the reconstructed charge sign",
+    "sources": "arXiv:2007.07624 sec. 6.1 eq. 22 and sec. 6.1.1 eqs. 23-25; arXiv:1206.4071 sec. 6.2.2 eq. 9"}
+PROPAGATE = "skills/hep-detector/scripts/propagate_scale_distortion.py"
+
+
+class InputError(ValueError):
+    """Input the tool cannot use (status rejected, exit 2)."""
+
+
+def _muon_mass():
+    return float(K.particle("muon", "mass", unit="GeV").value)
+
+
+def _z_mass():
+    return float(K.particle("Z", "mass", unit="GeV").value)
+
+
+# ---------------------------------------------------------------- labels (the Stage D input-label rule)
+_FIRST = ["failed"] + [x for x in NOT_OBSERVED_STATUSES if x != "failed"]
+STICKY_LABELS = tuple(_FIRST + [x for x in STICKY_STATUSES if x not in _FIRST and x != DEFAULT_LABEL]
+                      + [DEFAULT_LABEL])
+TOKEN_SPLIT = re.compile(r"[,;\s]+")
+LABEL_KEYS = ("status", "status_label", "status_labels")
+COMMENT_KEY = re.compile(r"^\s*(status_labels|status_label|status)\s*[:=]\s*(.*)$", re.IGNORECASE)
+
+
+def _tokens(key, text, found):
+    """Add the sticky labels of one label value to found; raise InputError (with .carried) on a bad token."""
+    for token in (t for t in TOKEN_SPLIT.split(str(text).lower()) if t):
+        if token in ARTIFACT_LABELS:
+            labels = [token]
+        elif key == "status" and token in RUN_STATUSES:
+            labels = artifact_labels(token, ())
+            if labels is None:
+                _label_fail(f"input 'status' {token!r}: a run with this status leaves no artifact to read", found)
+        else:
+            _label_fail(f"input {key!r}: unknown {'status' if key == 'status' else 'status label'} {token!r}; "
+                        f"known labels: {', '.join(ARTIFACT_LABELS)}"
+                        + (f"; run statuses: {', '.join(RUN_STATUSES)}" if key == "status" else ""), found)
+        found.extend(x for x in labels if x in STICKY_STATUSES)
+
+
+def _label_fail(msg, found):
+    err = InputError(msg)
+    err.carried = [x for x in STICKY_LABELS if x in found]
+    raise err
+
+
+def resolve_labels(given, carried):
+    """(status_label, status_labels): carried sticky labels plus --status; an upgrade of a sticky input is refused."""
+    if given in UPGRADED and carried:
+        raise InputError(f"--status {given} would remove the input's sticky label(s) {', '.join(carried)}; a run "
+                         "never upgrades an input's label")
+    labels = list(carried) + ([given] if given is not None and given not in carried else [])
+    labels = labels or [DEFAULT_LABEL]
+    return next((x for x in STICKY_LABELS if x in labels), labels[0]), labels
+
+
+def set_labels(report, given, carried):
+    report["status_label"], report["status_labels"] = resolve_labels(given, carried)
+    report["not_observed"] = any(x in NOT_OBSERVED_STATUSES for x in report["status_labels"])
+
+
+# ---------------------------------------------------------------- input
+
+
+def _finite(text, what):
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        raise InputError(f"{what}: {text!r} is not a number") from None
+    if not math.isfinite(value):
+        raise InputError(f"{what}: {text!r} is not finite")
+    return value
+
+
+def _charge(text, what):
+    t = str(text).strip()
+    if t in ("1", "+1", "1.0", "+1.0", "+"):
+        return 1
+    if t in ("-1", "-1.0", "-"):
+        return -1
+    raise InputError(f"{what}: charge {text!r} is not +1 or -1")
+
+
+def read_csv(path, found):
+    """(rows as dicts with lower-case keys, sha256). Label comments and columns are added to found (sticky only)."""
+    p = Path(path)
+    try:
+        raw = p.read_bytes()
+    except OSError as e:
+        raise InputError(f"cannot read {path}: {e.strerror or e}") from None
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise InputError(f"{path}: not UTF-8 text") from None
+    body = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("#"):
+            content = line.lstrip()[1:].strip()
+            m = COMMENT_KEY.match(content)
+            if m:
+                _tokens(m.group(1).lower(), m.group(2), found)
+            elif content.split()[:1] and content.split()[0].strip(":,;").upper() in ("SYNTHETIC", "ASIMOV"):
+                found.append(content.split()[0].strip(":,;").lower())
+            continue
+        if line.strip():
+            body.append(line)
+    if not body:
+        raise InputError(f"{path}: no header row")
+    reader = csv.DictReader(body)
+    if reader.fieldnames is None:
+        raise InputError(f"{path}: no header row")
+    names = [str(n).strip().lower() for n in reader.fieldnames]
+    if len(set(names)) != len(names):
+        raise InputError(f"{path}: duplicate column names")
+    rows = []
+    for k, row in enumerate(reader, start=2):
+        if None in row:
+            raise InputError(f"{path}: row {k} has more fields than the header")
+        r = {str(a).strip().lower(): (b.strip() if isinstance(b, str) else b) for a, b in row.items()}
+        if any(v is None for v in r.values()):
+            raise InputError(f"{path}: row {k} has fewer fields than the header")
+        for key in LABEL_KEYS:
+            if key in r and r[key]:
+                _tokens(key, r[key], found)
+        rows.append(r)
+    return rows, hashlib.sha256(raw).hexdigest()
+
+
+def _weight(r, what):
+    if "weight" not in r:
+        return 1.0
+    w = _finite(r["weight"], f"{what} weight")
+    if w < 0:
+        raise InputError(f"{what}: weight {w} is negative")
+    return w
+
+
+def _wrap_phi(phi):
+    return math.atan2(math.sin(phi), math.cos(phi))
+
+
+def parse_pairs(rows, path):
+    need = ("q1", "pt1", "eta1", "phi1", "q2", "pt2", "eta2", "phi2")
+    if not rows:
+        raise InputError(f"{path}: no pairs")
+    missing = [c for c in need if c not in rows[0]]
+    if missing:
+        raise InputError(f"{path}: missing column(s) {', '.join(missing)}")
+    pairs = []
+    for k, r in enumerate(rows, start=1):
+        what = f"{path} pair {k}"
+        legs = []
+        for i in ("1", "2"):
+            q = _charge(r["q" + i], what)
+            pt = _finite(r["pt" + i], f"{what} pt{i}")
+            if pt <= 0:
+                raise InputError(f"{what}: pt{i} = {pt} must be > 0")
+            eta = _finite(r["eta" + i], f"{what} eta{i}")
+            phi = _finite(r["phi" + i], f"{what} phi{i}")
+            legs.append((q, pt, eta, _wrap_phi(phi)))
+        if legs[0][0] == legs[1][0]:
+            raise InputError(f"{what}: same-sign pair (a resonance pair has opposite charges)")
+        pairs.append({"legs": legs, "w": _weight(r, what)})
+    if sum(p["w"] for p in pairs) <= 0:
+        raise InputError(f"{path}: the weights sum to zero")
+    return pairs
+
+
+def parse_muons(rows, path):
+    if not rows:
+        raise InputError(f"{path}: no muons")
+    missing = [c for c in ("q", "pt") if c not in rows[0]]
+    if missing:
+        raise InputError(f"{path}: missing column(s) {', '.join(missing)}")
+    out = []
+    for k, r in enumerate(rows, start=1):
+        what = f"{path} muon {k}"
+        q = _charge(r["q"], what)
+        pt = _finite(r["pt"], f"{what} pt")
+        if pt <= 0:
+            raise InputError(f"{what}: pt = {pt} must be > 0")
+        out.append((q * 1000.0 / pt, _weight(r, what), pt))  # q/pT in 1/TeV
+    return out
+
+
+# ---------------------------------------------------------------- kinematics
+
+
+def _leg4(pt, eta, phi, mmu):
+    px, py, pz = pt * math.cos(phi), pt * math.sin(phi), pt * math.sinh(eta)
+    return math.sqrt(pt * pt * math.cosh(eta) ** 2 + mmu * mmu), px, py, pz
+
+
+def mass2_and_slopes(legs_pt, legs, mmu):
+    """m^2 of two muons with transverse momenta legs_pt and the slopes d ln m^2 / d ln pT of each leg."""
+    (_, _, e1, f1), (_, _, e2, f2) = legs
+    E1, x1, y1, z1 = _leg4(legs_pt[0], e1, f1, mmu)
+    E2, x2, y2, z2 = _leg4(legs_pt[1], e2, f2, mmu)
+    dot = x1 * x2 + y1 * y2 + z1 * z2
+    m2 = 2 * mmu * mmu + 2 * (E1 * E2 - dot)
+    if not m2 > 0:
+        return m2, None
+    s1 = 2 * (E2 * legs_pt[0] ** 2 * math.cosh(e1) ** 2 / E1 - dot) / m2
+    s2 = 2 * (E1 * legs_pt[1] ** 2 * math.cosh(e2) ** 2 / E2 - dot) / m2
+    return m2, (s1, s2)
+
+
+# ---------------------------------------------------------------- regions
+
+
+def _json_edge(x):
+    return x if math.isfinite(x) else None  # an open edge (the default single eta region) is null in JSON
+
+
+def make_regions(eta_edges, phi_edges):
+    ee = eta_edges or [-math.inf, math.inf]
+    pe = phi_edges or [-math.pi, math.pi]
+    regions = []
+    for i in range(len(ee) - 1):
+        for j in range(len(pe) - 1):
+            regions.append({"name": f"eta[{ee[i]:g},{ee[i + 1]:g})phi[{pe[j]:g},{pe[j + 1]:g})",
+                            "eta": [_json_edge(ee[i]), _json_edge(ee[i + 1])], "phi": [pe[j], pe[j + 1]]})
+    return ee, pe, regions
+
+
+def region_of(eta, phi, ee, pe):
+    def idx(x, edges):
+        if x < edges[0] or x > edges[-1]:
+            return None
+        return min(bisect.bisect_right(edges, x) - 1, len(edges) - 2)
+    i, j = idx(eta, ee), idx(phi, pe)
+    if i is None or j is None:
+        return None
+    return i * (len(pe) - 1) + j
+
+
+# ---------------------------------------------------------------- resonance fit
+
+
+def _scaled_eigen(A, tol):
+    n = len(A)
+    As = [[A[i][j] * tol[i] * tol[j] for j in range(n)] for i in range(n)]
+    info = {}
+    vals, vecs = jacobi_eigh(As, info=info)
+    if not info.get("converged", True):
+        raise ArithmeticError("the eigen-decomposition did not converge")
+    cols = [[vecs[k][i] for k in range(n)] for i in range(n)]
+    return As, vals, cols
+
+
+def fit_pairs(pairs, cfg, target_m2, constraint, uniform):
+    """One Gauss-Newton fit. uniform: 'free' (no information but the constraint) or 'zero' (held at zero).
+    Returns a dict with theta, covariance, spectrum, free modes, iterations and the reasons it did not converge."""
+    names, kinds, regs = cfg["names"], cfg["kinds"], cfg["param_region"]
+    P = len(names)
+    tol = [cfg["tol_s"] if k == "s" else cfg["tol_d"] for k in kinds]
+    didx = [i for i, k in enumerate(kinds) if k == "delta"]
+    nd = len(didx)
+    u = [0.0] * P
+    for i in didx:
+        u[i] = 1.0 / math.sqrt(nd)
+    theta = [0.0] * P
+    mmu = cfg["mmu"]
+    reasons = []
+    out = None
+    for iteration in range(1, cfg["max_iterations"] + 2):
+        A = [[0.0] * P for _ in range(P)]
+        g = [0.0] * P
+        sw = swf2 = 0.0
+        rows = []
+        for pr in pairs:
+            legs = pr["legs"]
+            pts, dl = [], []
+            for leg, (sidx, didx_leg) in zip(legs, pr["pidx"]):
+                q, pt = leg[0], leg[1]
+                s, d = theta[sidx], theta[didx_leg]
+                den = (1.0 + s) * (1.0 - q * pt * d)
+                if not den > 0:
+                    reasons.append(f"iteration {iteration}: a correction factor (1 + s)(1 - q pT delta) is not "
+                                   "positive; the bias is too large for the model")
+                    return {"theta": theta, "reasons": reasons, "iterations": iteration}
+                pts.append(pt / den)
+                dl.append(((sidx, -1.0 / (1.0 + s)), (didx_leg, q * pt / (1.0 - q * pt * d))))
+            m2, slopes = mass2_and_slopes(pts, legs, mmu)
+            if slopes is None:
+                reasons.append("a corrected pair mass is not positive")
+                return {"theta": theta, "reasons": reasons, "iterations": iteration}
+            f = math.log(m2) - math.log(target_m2)
+            row = [0.0] * P
+            for slope, dmap in zip(slopes, dl):
+                for j, v in dmap:
+                    row[j] += slope * v
+            proj = sum(row[i] * u[i] for i in range(P))  # no mass information on the uniform sagitta direction
+            row = [row[i] - proj * u[i] for i in range(P)]
+            w = pr["w"]
+            sw += w
+            swf2 += w * f * f
+            rows.append((row, f, w))
+        dof = sw - P
+        if dof <= 0:
+            reasons.append("fewer pairs (sum of weights) than parameters")
+            return {"theta": theta, "reasons": reasons, "iterations": iteration}
+        sigma2 = swf2 / dof
+        if not sigma2 > 0:
+            sigma2 = 1e-300
+        for row, f, w in rows:
+            for i in range(P):
+                if row[i] == 0.0:
+                    continue
+                g[i] -= w * row[i] * f / sigma2
+                for j in range(P):
+                    A[i][j] += w * row[i] * row[j] / sigma2
+        if constraint is not None and uniform == "free":
+            c = [1.0 / nd if k == "delta" else 0.0 for k in kinds]
+            value, err = constraint
+            resid = value - sum(c[i] * theta[i] for i in range(P))
+            for i in range(P):
+                g[i] += c[i] * resid / err ** 2
+                for j in range(P):
+                    A[i][j] += c[i] * c[j] / err ** 2
+        As, vals, cols = _scaled_eigen(A, tol)
+        lmax = max(vals) if vals else 0.0
+        if not lmax > 0:
+            reasons.append("no information in the pairs")
+            return {"theta": theta, "reasons": reasons, "iterations": iteration}
+        free, kept = [], []
+        for lam, v in zip(vals, cols):
+            along_u = sum(v[i] * u[i] for i in range(P)) ** 2
+            if uniform == "zero" and along_u > 0.99:
+                continue  # held at zero by definition (the reference geometry)
+            if lam < cfg["fraction"] * lmax or lam < NUMERICAL_FLOOR * lmax:
+                free.append((lam, v))
+            else:
+                kept.append((lam, v))
+        gs = [g[i] * tol[i] for i in range(P)]
+        step_u = [0.0] * P
+        cov_u = [[0.0] * P for _ in range(P)]
+        for lam, v in kept:
+            proj = sum(v[i] * gs[i] for i in range(P)) / lam
+            for i in range(P):
+                step_u[i] += proj * v[i]
+                for j in range(P):
+                    cov_u[i][j] += v[i] * v[j] / lam
+        step = [step_u[i] * tol[i] for i in range(P)]
+        cov = [[cov_u[i][j] * tol[i] * tol[j] for j in range(P)] for i in range(P)]
+        out = {"theta": theta, "cov": cov, "eigenvalues": vals, "lmax": lmax, "free": free,
+               "sigma_f": math.sqrt(sigma2), "sum_w": sw, "iterations": iteration, "reasons": reasons}
+        big = 0.0
+        for i in range(P):
+            err = math.sqrt(cov[i][i]) if cov[i][i] > 0 else 0.0
+            if err > 0:
+                big = max(big, abs(step[i]) / err)
+        if big < cfg["stop_fraction"]:
+            out["converged"] = True
+            return out
+        if iteration > cfg["max_iterations"]:
+            break
+        theta = [theta[i] + step[i] for i in range(P)]
+    reasons.append(f"no convergence within --max-iterations {cfg['max_iterations']}: the largest update is still "
+                   f"above {cfg['stop_fraction']} of its uncertainty")
+    out = out or {"theta": theta}
+    out.update(converged=False, reasons=reasons)
+    return out
+
+
+def _mode_name(v, kinds):
+    d2 = sum(v[i] ** 2 for i, k in enumerate(kinds) if k == "delta")
+    s2 = 1.0 - d2
+    dcomp = [v[i] for i, k in enumerate(kinds) if k == "delta"]
+    big = max((abs(x) for x in dcomp), default=0.0)
+    if d2 >= 0.9 and big > 0 and (all(x > 0 for x in dcomp) or all(x < 0 for x in dcomp)) and \
+            min(abs(x) for x in dcomp) >= 0.5 * big:
+        return "global-sagitta"
+    if s2 >= 0.9:
+        return "scale"
+    return "mixed"
+
+
+def assign(pairs, ee, pe, regions, window, mmu):
+    """Region index per leg and the pairs kept (inside the regions and the mass window)."""
+    kept, outside, out_window = [], 0, 0
+    for pr in pairs:
+        ridx = [region_of(leg[2], leg[3], ee, pe) for leg in pr["legs"]]
+        if None in ridx:
+            outside += 1
+            continue
+        m2, _ = mass2_and_slopes([leg[1] for leg in pr["legs"]], pr["legs"], mmu)
+        if window is not None and not (m2 > 0 and window[0] <= math.sqrt(m2) <= window[1]):
+            out_window += 1
+            continue
+        kept.append(dict(pr, regions=ridx, m2=m2))
+    return kept, outside, out_window
+
+
+def prune_low(kept, nreg, n_min):
+    """Drop regions with fewer than n_min legs (and every pair touching them) until stable."""
+    dead = set()
+    while True:
+        counts = [0] * nreg
+        for pr in kept:
+            for r in pr["regions"]:
+                counts[r] += 1
+        new = {r for r in range(nreg) if counts[r] < n_min and r not in dead}
+        if not new:
+            return kept, dead, counts
+        dead |= new
+        kept = [pr for pr in kept if not (set(pr["regions"]) & dead)]
+
+
+def build_cfg(regions_live, per_region_scale, args, mmu):
+    names, kinds, preg = [], [], []
+    sindex, dindex = {}, {}
+    if per_region_scale:
+        for r in regions_live:
+            sindex[r] = len(names)
+            names.append(f"s[{r}]")
+            kinds.append("s")
+            preg.append(r)
+    else:
+        names.append("s")
+        kinds.append("s")
+        preg.append(None)
+        for r in regions_live:
+            sindex[r] = 0
+    for r in regions_live:
+        dindex[r] = len(names)
+        names.append(f"delta[{r}]")
+        kinds.append("delta")
+        preg.append(r)
+    return {"names": names, "kinds": kinds, "param_region": preg, "sindex": sindex, "dindex": dindex,
+            "tol_s": args.scale_tolerance, "tol_d": args.sagitta_tolerance / 1000.0, "fraction": args.threshold_fraction,
+            "stop_fraction": args.stop_fraction, "max_iterations": args.max_iterations, "mmu": mmu}
+
+
+def estimator_mass(pairs):
+    sw = sum(p["w"] for p in pairs)
+    return math.exp(0.5 * sum(p["w"] * math.log(p["m2"]) for p in pairs) / sw)
+
+
+def prepare(pairs, ee, pe, regions, args, mmu, what):
+    kept, outside, out_window = assign(pairs, ee, pe, regions, args.peak_window, mmu)
+    kept, dead, counts = prune_low(kept, len(regions), args.n_min)
+    return {"kept": kept, "dead": dead, "counts": counts, "outside": outside, "out_window": out_window, "what": what}
+
+
+def run_resonance(args, found):
+    mmu = _muon_mass()
+    rows, sha = read_csv(args.pairs, found)
+    pairs = parse_pairs(rows, args.pairs)
+    ref = None
+    if args.reference_sample:
+        rrows, rsha = read_csv(args.reference_sample, found)
+        ref = (parse_pairs(rrows, args.reference_sample), rsha)
+    ee, pe, regions = make_regions(args.eta_edges, args.phi_edges)
+    data = prepare(pairs, ee, pe, regions, args, mmu, "data")
+    samples = [data]
+    if ref is not None:
+        samples.append(prepare(ref[0], ee, pe, regions, args, mmu, "reference"))
+    dead = set().union(*(s["dead"] for s in samples))
+    live = [r for r in range(len(regions)) if r not in dead]
+    flags, reasons = [], []
+    report = {"method": "resonance: per-pair ln m^2 residual, Gauss-Newton, tolerance-scaled mode analysis",
+              "conventions": CONVENTIONS,
+              "inputs": {"pairs": str(args.pairs), "pairs_sha256": sha, "pairs_read": len(pairs),
+                         "mode": "relative" if ref else "absolute"},
+              "declared": {"scale_tolerance": args.scale_tolerance,
+                           "sagitta_tolerance_per_tev": args.sagitta_tolerance,
+                           "threshold_fraction": args.threshold_fraction, "stop_fraction": args.stop_fraction,
+                           "max_iterations": args.max_iterations, "n_min": args.n_min,
+                           "null_fraction": NULL_FRACTION, "peak_window_gev": args.peak_window,
+                           "eta_edges": args.eta_edges, "phi_edges": args.phi_edges,
+                           "scale_per_region": bool(args.scale_per_region)}}
+    if ref:
+        report["inputs"].update(reference_sample=str(args.reference_sample), reference_sha256=ref[1],
+                                reference_pairs_read=len(ref[0]))
+    else:
+        report["inputs"].update(reference_mass_gev=args.reference_mass, mass_source=args.mass_source,
+                                peak_offset_gev=args.peak_offset[0] if args.peak_offset else None,
+                                peak_offset_source=args.peak_offset[1] if args.peak_offset else None)
+        if not args.peak_offset:
+            flags.append("no-lineshape-correction")
+    report["regions"] = [dict(reg, index=k, legs={s["what"]: s["counts"][k] for s in samples},
+                              fitted=k in live) for k, reg in enumerate(regions)]
+    for s in samples:
+        report["inputs"][f"{s['what']}_pairs_outside_regions"] = s["outside"]
+        report["inputs"][f"{s['what']}_pairs_outside_window"] = s["out_window"]
+        report["inputs"][f"{s['what']}_pairs_used"] = len([p for p in s["kept"] if not set(p["regions"]) & dead])
+    if dead:
+        flags.append("low-counts")
+        report["low_count_regions"] = [regions[r]["name"] for r in sorted(dead)]
+    constraint = None
+    if args.sagitta_constraint:
+        constraint = (args.sagitta_constraint[0] / 1000.0, args.sagitta_constraint[1] / 1000.0)
+        report["constraint_used"] = {"kind": "common sagitta (mean of delta_r over the fitted regions)",
+                                     "value_per_tev": args.sagitta_constraint[0],
+                                     "error_per_tev": args.sagitta_constraint[1],
+                                     "source": args.sagitta_constraint[2]}
+    if not live:
+        reasons.append(f"no region has --n-min {args.n_min} legs")
+        report.update(status="not-converged", flags=flags, reasons=reasons)
+        return report
+    cfg = build_cfg(live, args.scale_per_region, args, mmu)
+    fits = {}
+    for s in samples:
+        use = [dict(p, pidx=[(cfg["sindex"][r], cfg["dindex"][r]) for r in p["regions"]])
+               for p in s["kept"] if not set(p["regions"]) & dead]
+        if len(use) <= len(cfg["names"]):
+            reasons.append(f"{s['what']}: {len(use)} pairs for {len(cfg['names'])} parameters")
+            continue
+        s["use"] = use
+        s["estimator_mass_gev"] = estimator_mass(use)
+    if reasons:
+        report.update(status="not-converged", flags=flags, reasons=reasons)
+        return report
+    if ref:
+        m_t = samples[1]["estimator_mass_gev"]
+        fits["reference"] = fit_pairs(samples[1]["use"], cfg, m_t * m_t, None, "zero")
+        fits["data"] = fit_pairs(samples[0]["use"], cfg, m_t * m_t, constraint, "free")
+        report["target_mass_gev"] = m_t
+    else:
+        m_t = args.reference_mass + (args.peak_offset[0] if args.peak_offset else 0.0)
+        if not m_t > 0:
+            raise InputError("--reference-mass plus --peak-offset must be > 0")
+        fits["data"] = fit_pairs(samples[0]["use"], cfg, m_t * m_t, constraint, "free")
+        report["target_mass_gev"] = m_t
+    for s in samples:
+        report[f"{s['what']}_estimator_mass_gev"] = s["estimator_mass_gev"]
+    report["estimator_mass_gev"] = samples[0]["estimator_mass_gev"]
+    converged = all(f.get("converged") for f in fits.values())
+    for name, f in fits.items():
+        reasons.extend(f"{name}: {r}" for r in f.get("reasons", []))
+    if not all("cov" in f for f in fits.values()):
+        report.update(status="not-converged", flags=flags, reasons=reasons)
+        return report
+    P = len(cfg["names"])
+    theta = list(fits["data"]["theta"])
+    cov = [row[:] for row in fits["data"]["cov"]]
+    if ref:
+        rt, rc = fits["reference"]["theta"], fits["reference"]["cov"]
+        theta = [theta[i] - rt[i] for i in range(P)]
+        cov = [[cov[i][j] + rc[i][j] for j in range(P)] for i in range(P)]
+    tol = [cfg["tol_s"] if k == "s" else cfg["tol_d"] for k in cfg["kinds"]]
+    free_frac = [0.0] * P
+    modes = []
+    spectra = {}
+    for name, f in fits.items():
+        spectra[name] = {"eigenvalues_scaled": f["eigenvalues"],
+                         "threshold": cfg["fraction"] * f["lmax"], "largest": f["lmax"],
+                         "iterations": f["iterations"], "sigma_ln_m2": f["sigma_f"], "sum_weights": f["sum_w"]}
+        for lam, v in f["free"]:
+            for i in range(P):
+                free_frac[i] += v[i] ** 2
+            dom = max(range(P), key=lambda i: abs(v[i]))
+            modes.append({"sample": name, "name": _mode_name(v, cfg["kinds"]), "eigenvalue_scaled": lam,
+                          "fraction_of_largest": lam / f["lmax"], "dominant_parameter": cfg["names"][dom],
+                          "vector_scaled": {cfg["names"][i]: v[i] for i in range(P)}})
+    if modes:
+        flags.insert(0, "unconstrained-mode")
+        report["unconstrained_modes"] = modes
+    report["spectrum"] = spectra
+    params = []
+    for i in range(P):
+        k, r = cfg["kinds"][i], cfg["param_region"][i]
+        factor = 1000.0 if k == "delta" else 1.0
+        measured = free_frac[i] < NULL_FRACTION
+        err = math.sqrt(cov[i][i]) * factor if cov[i][i] > 0 else 0.0
+        item = {"name": cfg["names"][i], "kind": k, "region": regions[r]["name"] if r is not None else "all",
+                "unit": "1/TeV" if k == "delta" else "1", "measured": measured,
+                "value": theta[i] * factor if measured else None, "uncertainty": err if measured else None,
+                "free_fraction": free_frac[i], "tolerance": tol[i] * factor}
+        if measured and free_frac[i] > 1e-9:
+            item["defined_up_to"] = sorted({m["name"] for m in modes if abs(m["vector_scaled"][cfg["names"][i]])
+                                            > 1e-6})
+            item["note"] = "the component along the free modes is set to zero (tolerance-scaled coordinates)"
+        params.append(item)
+    report["parameters"] = params
+    if args.covariance:
+        report["covariance"] = {"parameters": cfg["names"], "unit": "s: 1; delta: 1/TeV",
+                                "matrix": [[cov[i][j] * (1000.0 if cfg["kinds"][i] == "delta" else 1.0)
+                                            * (1000.0 if cfg["kinds"][j] == "delta" else 1.0) for j in range(P)]
+                                           for i in range(P)]}
+    legs_pt = [leg[1] for s in samples[:1] for p in s["use"] for leg in p["legs"]]
+    report["anchors"] = {"pt_min_gev": min(legs_pt), "pt_max_gev": max(legs_pt),
+                         "note": "the scale and sagitta hold in this pT range; beyond it they are extrapolated"}
+    if args.apply_range:
+        report["apply_range_gev"] = list(args.apply_range)
+        if args.apply_range[0] < min(legs_pt) or args.apply_range[1] > max(legs_pt):
+            flags.append("extrapolated")
+    # common values for propagate_scale_distortion.py
+    dvals = [p for p in params if p["kind"] == "delta"]
+    common_delta = None
+    if dvals and all(p["measured"] for p in dvals) and not any(m["name"] == "global-sagitta" for m in modes):
+        common_delta = sum(p["value"] for p in dvals) / len(dvals)
+    svals = [p for p in params if p["kind"] == "s"]
+    common_s = svals[0]["value"] if len(svals) == 1 and svals[0]["measured"] else None
+    report["propagate"] = propagate_block(common_s, common_delta)
+    report.update(status="converged" if converged else "not-converged", flags=flags, reasons=reasons)
+    return report
+
+
+def propagate_block(s, delta_per_tev):
+    block = {"tool": PROPAGATE, "note": "the combined map 1/x_m = 1/((1 + s) x) + q delta is the composition of the "
+             "two modes; propagate each and add the shifts (first order)"}
+    if s is not None:
+        block["scale"] = {"mode": "scale", "scale": s, "argv": ["--mode", "scale", "--scale", repr(s)]}
+    else:
+        block["scale"] = {"omitted": "no single measured scale (per-region scale or a free mode)"}
+    if delta_per_tev is not None:
+        d = delta_per_tev / 1000.0
+        block["inverse_offset"] = {"mode": "inverse-offset", "delta_per_gev": d,
+                                   "argv": ["--mode", "inverse-offset", "--delta", repr(d)]}
+    else:
+        block["inverse_offset"] = {"omitted": "the common sagitta is not measured (free mode, or not measured by "
+                                   "this method)"}
+    return block
+
+
+# ---------------------------------------------------------------- cosmics endpoint
+
+
+def _hist(values, edges):
+    h = [0.0] * (len(edges) - 1)
+    lost = 0.0
+    for x, w in values:
+        if x < edges[0] or x >= edges[-1]:
+            lost += w
+            continue
+        h[bisect.bisect_right(edges, x) - 1] += w
+    return h, lost
+
+
+def run_cosmics(args, found):
+    rows, sha = read_csv(args.data, found)
+    data = parse_muons(rows, args.data)
+    trows, tsha = read_csv(args.template, found)
+    tmpl = parse_muons(trows, args.template)
+    edges, grid = args.edges, args.kappa_grid
+    zero = edges.index(0.0)
+    flags, reasons, warnings = [], [], []
+    hd, lost_d = _hist([(x, w) for x, w, _ in data], edges)
+    nd_neg, nd_pos = sum(hd[:zero]), sum(hd[zero:])
+    counts = {"negative": sum(1 for x, _, _ in data if edges[0] <= x < 0),
+              "positive": sum(1 for x, _, _ in data if 0 <= x < edges[-1])}
+    report = {"method": "cosmics endpoint: template q/pT shifted by kappa, per-sign normalisation, "
+                        "chi2 = sum (d - s)^2 / s, parabola through five grid points, delta chi2 = 1",
+              "conventions": CONVENTIONS,
+              "inputs": {"data": str(args.data), "data_sha256": sha, "template": str(args.template),
+                         "template_sha256": tsha, "data_muons": len(data), "template_muons": len(tmpl),
+                         "data_weight_outside_edges": lost_d},
+              "declared": {"edges_per_tev": edges, "kappa_grid_per_tev": grid, "n_min": args.n_min,
+                           "normalisation": "separately for q/pT < 0 and q/pT > 0 (arXiv:1206.4071 sec. 6.2.2)",
+                           "fit_points": 5},
+              "data_counts": counts}
+    low = [k for k, v in counts.items() if v < args.n_min]
+    if low:
+        flags.append("low-counts")
+        report["low_count_signs"] = low
+    if nd_neg <= 0 or nd_pos <= 0:
+        reasons.append("the data have no entries on one side of q/pT = 0 inside the edges")
+        report.update(status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
+        return report
+    sw_t = sum(w for _, w, _ in tmpl)
+    sw_d = sum(w for _, w, _ in data)
+    if sw_t < 10 * sw_d:
+        warnings.append(f"template weight {sw_t:g} is below ten times the data weight {sw_d:g}: the template's own "
+                        "fluctuations are not in chi2 or in its error")
+    chi2s, empty_bins = [], []
+    for kappa in grid:
+        hs, _ = _hist([(x + kappa, w) for x, w, _ in tmpl], edges)
+        ns_neg, ns_pos = sum(hs[:zero]), sum(hs[zero:])
+        if ns_neg <= 0 or ns_pos <= 0:
+            reasons.append(f"kappa {kappa:g}: the shifted template is empty on one side of q/pT = 0")
+            report.update(status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
+            return report
+        c, skipped = 0.0, 0
+        for b in range(len(hs)):
+            norm = nd_neg / ns_neg if b < zero else nd_pos / ns_pos
+            sv = hs[b] * norm
+            if sv > 0:
+                c += (hd[b] - sv) ** 2 / sv
+            elif hd[b] > 0:
+                skipped += 1
+        chi2s.append(c)
+        empty_bins.append(skipped)
+    report["scan"] = [{"kappa_per_tev": k, "chi2": c, "data_bins_without_template": e}
+                      for k, c, e in zip(grid, chi2s, empty_bins)]
+    imin = min(range(len(grid)), key=lambda i: chi2s[i])
+    lo = min(max(imin - 2, 0), len(grid) - 5)
+    pts = list(range(lo, lo + 5))
+    a, b, c = _parabola([grid[i] for i in pts], [chi2s[i] for i in pts])
+    report["parabola"] = {"points": [grid[i] for i in pts], "a": a, "b": b, "c": c}
+    edge = imin in (0, len(grid) - 1)
+    kappa = err = None
+    if a > 0:
+        kappa = -b / (2 * a)
+        err = 1.0 / math.sqrt(a)
+        if not grid[0] <= kappa <= grid[-1]:
+            edge = True
+    else:
+        reasons.append("the parabola has no minimum (a <= 0)")
+    if edge:
+        flags.append("minimum-at-grid-edge")
+        reasons.append("the chi2 minimum is on or beyond the edge of the kappa grid: extend the grid")
+    converged = a > 0 and not edge
+    report["kappa_per_tev"] = kappa if converged else None
+    report["kappa_uncertainty_per_tev"] = err if converged else None
+    report["scale"] = {"measured": False, "value": None,
+                       "note": "the endpoint is blind to a multiplicative scale (it leaves the minimum at zero); "
+                               "take the scale from a resonance fit and extrapolate it with an uncertainty"}
+    pts_pt = [pt for x, _, pt in data if edges[0] <= x < edges[-1]]
+    report["anchors"] = {"pt_min_gev": min(pts_pt), "pt_max_gev": max(pts_pt),
+                         "note": "kappa holds for the pT range of the cosmic muons used"}
+    if args.apply_range:
+        report["apply_range_gev"] = list(args.apply_range)
+        if args.apply_range[0] < min(pts_pt) or args.apply_range[1] > max(pts_pt):
+            flags.append("extrapolated")
+    report["sagitta_constraint_argv"] = (["--sagitta-constraint", repr(kappa), repr(err),
+                                          f"cosmics endpoint fit of {Path(args.data).name}"] if converged else None)
+    report["propagate"] = propagate_block(None, kappa if converged else None)
+    report["propagate"]["scale"] = {"omitted": "not measured by the endpoint method"}
+    report.update(status="converged" if converged else "not-converged", flags=flags, reasons=reasons,
+                  warnings=warnings)
+    return report
+
+
+def _parabola(xs, ys):
+    """Least-squares y = a x^2 + b x + c through the points (centred for conditioning)."""
+    x0 = sum(xs) / len(xs)
+    sx = [[(x - x0) ** k for k in (2, 1, 0)] for x in xs]
+    m = [[sum(r[i] * r[j] for r in sx) for j in range(3)] for i in range(3)]
+    v = [sum(r[i] * y for r, y in zip(sx, ys)) for i in range(3)]
+    sol = _solve3(m, v)
+    a, bp, cp = sol
+    return a, bp - 2 * a * x0, a * x0 * x0 - bp * x0 + cp
+
+
+def _solve3(m, v):
+    a = [row[:] + [v[i]] for i, row in enumerate(m)]
+    n = 3
+    for c in range(n):
+        piv = max(range(c, n), key=lambda r: abs(a[r][c]))
+        if abs(a[piv][c]) < 1e-300:
+            raise ArithmeticError("the kappa grid points do not determine a parabola")
+        a[c], a[piv] = a[piv], a[c]
+        for r in range(n):
+            if r != c:
+                f = a[r][c] / a[c][c]
+                a[r] = [x - f * y for x, y in zip(a[r], a[c])]
+    return [a[i][n] / a[i][i] for i in range(n)]
+
+
+# ---------------------------------------------------------------- example
+
+
+def example_rows(seed, n):
+    """SYNTHETIC Z-like pairs: equal leg pT (no Z transverse boost), injected s and delta = +/-0.3/TeV in eta < 0
+    and eta >= 0, log-normal pT smearing of 1%."""
+    rng = random.Random(seed)
+    mz, mmu = _z_mass(), _muon_mass()
+    s_true = 1e-3
+    out = []
+    for _ in range(n):
+        e1, e2 = rng.uniform(-2.4, 2.4), rng.uniform(-2.4, 2.4)
+        f1 = rng.uniform(-math.pi, math.pi)
+        f2 = _wrap_phi(f1 + math.pi)
+        p = math.sqrt((mz * mz - 2 * mmu * mmu) / (2 * (math.cosh(e1 - e2) + 1)))  # massless-leg approximation
+        q1 = rng.choice((1, -1))
+        row = []
+        for q, e, f in ((q1, e1, f1), (-q1, e2, f2)):
+            d = (0.3 if e >= 0 else -0.3) / 1000.0
+            inv = (q / p) / (1 + s_true) + d
+            pt = abs(1.0 / inv) * math.exp(rng.gauss(0.0, 0.01))
+            row += [q, pt, e, f]
+        out.append(row)
+    return out
+
+
+# ---------------------------------------------------------------- CLI
+
+
+def write_atomic(path, text):
+    """Write text to path through a temporary file in the same folder and os.replace (nothing left on failure)."""
+    target = Path(path)
+    fd, tmp = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent or Path(".")))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, str(target))
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+class JsonArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        print(json.dumps({"tool": TOOL, "status": "rejected", "status_label": DEFAULT_LABEL,
+                          "status_labels": [DEFAULT_LABEL], "not_observed": False, "error": message}, indent=1))
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_BAD_INPUT)
+
+
+def _ffloat(text):
+    try:
+        v = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number") from None
+    if not math.isfinite(v):
+        raise argparse.ArgumentTypeError(f"{text!r} is not finite")
+    return v
+
+
+def _check_args(args):
+    def pos(v, what):
+        if v is not None and not v > 0:
+            raise InputError(f"{what} must be > 0")
+    if args.cmd == "resonance":
+        if (args.reference_sample is None) == (args.reference_mass is None):
+            raise InputError("give exactly one of --reference-mass (absolute) and --reference-sample (relative)")
+        if args.reference_mass is not None:
+            pos(args.reference_mass, "--reference-mass")
+            if not args.mass_source or not args.mass_source.strip():
+                raise InputError("--reference-mass needs --mass-source (where the reference mass comes from)")
+        if args.peak_offset is not None:
+            if args.reference_sample is not None:
+                raise InputError("--peak-offset applies to the absolute mode only")
+            args.peak_offset = (_finite(args.peak_offset[0], "--peak-offset"), args.peak_offset[1])
+            if not args.peak_offset[1].strip():
+                raise InputError("--peak-offset needs a source")
+        pos(args.scale_tolerance, "--scale-tolerance")
+        pos(args.sagitta_tolerance, "--sagitta-tolerance")
+        if not 0 < args.threshold_fraction < 1:
+            raise InputError("--threshold-fraction must be in (0, 1)")
+        if not 0 < args.stop_fraction < 1:
+            raise InputError("--stop-fraction must be in (0, 1)")
+        if args.max_iterations < 1:
+            raise InputError("--max-iterations must be >= 1")
+        for name, edges, lo, hi in (("--eta-edges", args.eta_edges, -math.inf, math.inf),
+                                    ("--phi-edges", args.phi_edges, -math.pi - 1e-9, math.pi + 1e-9)):
+            if edges is not None:
+                if len(edges) < 2 or any(b <= a for a, b in zip(edges, edges[1:])):
+                    raise InputError(f"{name} must be at least two increasing values")
+                if edges[0] < lo or edges[-1] > hi:
+                    raise InputError(f"{name} must lie in [-pi, pi]")
+        if args.peak_window is not None:
+            if not 0 < args.peak_window[0] < args.peak_window[1]:
+                raise InputError("--peak-window needs 0 < LO < HI (GeV)")
+        if args.sagitta_constraint is not None:
+            v = _finite(args.sagitta_constraint[0], "--sagitta-constraint value")
+            e = _finite(args.sagitta_constraint[1], "--sagitta-constraint error")
+            if not e > 0:
+                raise InputError("--sagitta-constraint error must be > 0")
+            if not args.sagitta_constraint[2].strip():
+                raise InputError("--sagitta-constraint needs a source")
+            args.sagitta_constraint = (v, e, args.sagitta_constraint[2])
+    if args.cmd == "cosmics":
+        e = args.edges
+        if len(e) < 5 or any(b <= a for a, b in zip(e, e[1:])):
+            raise InputError("--edges must be at least five increasing values (1/TeV)")
+        if 0.0 not in e or e.index(0.0) < 2 or e.index(0.0) > len(e) - 3:
+            raise InputError("--edges must have 0 as an edge with at least two bins on each side")
+        g = args.kappa_grid
+        if len(g) < 5 or any(b <= a for a, b in zip(g, g[1:])):
+            raise InputError("--kappa-grid must be at least five increasing values (1/TeV)")
+    if args.cmd in ("resonance", "cosmics"):
+        if args.n_min < 1:
+            raise InputError("--n-min must be >= 1")
+        if args.apply_range is not None and not 0 < args.apply_range[0] < args.apply_range[1]:
+            raise InputError("--apply-range needs 0 < LO < HI (GeV)")
+    if getattr(args, "out", None):
+        parent = Path(args.out).resolve().parent
+        if not parent.is_dir():
+            raise InputError(f"--out: folder {parent} does not exist")
+        if Path(args.out).is_dir():
+            raise InputError("--out is a folder")
+
+
+def build_parser():
+    ap = JsonArgumentParser(description="Muon momentum-scale fit: scale and sagitta biases from resonance pairs; "
+                            "curvature offset from the cosmics endpoint method.")
+    sub = ap.add_subparsers(dest="cmd", parser_class=JsonArgumentParser)
+    help_status = ("status label of the inputs, added to the sticky labels they carry (never replacing them; an "
+                   "upgrading label on such an input is rejected)")
+    rs = sub.add_parser("resonance", help="scale and per-region sagitta from opposite-charge resonance pairs")
+    rs.add_argument("pairs", help="pairs CSV: q1,pt1,eta1,phi1,q2,pt2,eta2,phi2[,weight]")
+    rs.add_argument("--reference-mass", type=_ffloat, help="absolute mode: the reference mass in GeV")
+    rs.add_argument("--mass-source", help="absolute mode: where the reference mass comes from")
+    rs.add_argument("--peak-offset", nargs=2, metavar=("DM", "SOURCE"),
+                    help="absolute mode: reconstructed estimator minus pole mass (GeV) from simulation, and its source")
+    rs.add_argument("--reference-sample", help="relative mode: simulated pairs CSV (same columns)")
+    rs.add_argument("--eta-edges", type=_ffloat, nargs="+", help="eta region edges (default one region)")
+    rs.add_argument("--phi-edges", type=_ffloat, nargs="+", help="phi region edges in [-pi, pi] (default one)")
+    rs.add_argument("--scale-per-region", action="store_true", help="one scale per region instead of a common one")
+    rs.add_argument("--peak-window", type=_ffloat, nargs=2, metavar=("LO", "HI"),
+                    help="keep pairs whose uncorrected mass is in [LO, HI] GeV")
+    rs.add_argument("--n-min", type=int, default=50, help="fewest legs per region (default 50)")
+    rs.add_argument("--scale-tolerance", type=_ffloat, required=True, help="tolerance of s (declared, no default)")
+    rs.add_argument("--sagitta-tolerance", type=_ffloat, required=True,
+                    help="tolerance of delta in 1/TeV (declared, no default)")
+    rs.add_argument("--threshold-fraction", type=_ffloat, required=True,
+                    help="a scaled eigenvalue below this fraction of the largest is a free mode (no default)")
+    rs.add_argument("--sagitta-constraint", nargs=3, metavar=("VALUE", "ERROR", "SOURCE"),
+                    help="Gaussian constraint on the common sagitta (1/TeV), e.g. from the cosmics subcommand")
+    rs.add_argument("--stop-fraction", type=_ffloat, default=0.01,
+                    help="stop when every update is below this fraction of its uncertainty (default 0.01)")
+    rs.add_argument("--max-iterations", type=int, default=50, help="most Gauss-Newton iterations (default 50)")
+    rs.add_argument("--covariance", action="store_true", help="include the covariance matrix")
+    cs = sub.add_parser("cosmics", help="curvature offset kappa from the cosmics endpoint method")
+    cs.add_argument("data", help="data CSV: q,pt[,weight]")
+    cs.add_argument("--template", required=True, help="simulated muons CSV: q,pt[,weight], no bias")
+    cs.add_argument("--edges", type=_ffloat, nargs="+", required=True, help="q/pT bin edges in 1/TeV (0 an edge)")
+    cs.add_argument("--kappa-grid", type=_ffloat, nargs="+", required=True, help="kappa values in 1/TeV (>= 5)")
+    cs.add_argument("--n-min", type=int, default=50, help="fewest data muons per charge sign (default 50)")
+    for sp in (rs, cs):
+        sp.add_argument("--apply-range", type=_ffloat, nargs=2, metavar=("LO", "HI"),
+                        help="pT range (GeV) the result will be applied to; outside the anchors: extrapolated")
+        sp.add_argument("--out", help="also write the JSON report here (atomically)")
+        add_status_argument(sp, default=None, help_text=help_status)
+    ex = sub.add_parser("example", help="write a seeded synthetic resonance-pair CSV")
+    ex.add_argument("--out", required=True, help="CSV to write")
+    ex.add_argument("--seed", type=int, default=1, help="random seed (default 1)")
+    ex.add_argument("--pairs", type=int, default=4000, help="number of pairs (default 4000)")
+    return ap
+
+
+def main(argv=None):
+    ap = build_parser()
+    args = ap.parse_args(argv)
+    if not args.cmd:
+        ap.print_help()
+        return EXIT_BAD_INPUT
+    report = {"tool": TOOL, "label": LABEL, "command": args.cmd}
+    if args.cmd == "example":
+        report.update(status_label="synthetic", status_labels=["synthetic"], not_observed=True)
+        try:
+            if args.pairs < 10:
+                raise InputError("--pairs must be >= 10")
+            _check_args(args)
+            rows = example_rows(args.seed, args.pairs)
+            lines = ["# SYNTHETIC example pairs written by momentum_scale_fit.py example",
+                     "# status_label: synthetic", "# status_labels: synthetic", "# not_observed: true",
+                     f"# example_truth: s = 0.001; delta = -0.3/TeV for eta < 0 and +0.3/TeV for eta >= 0; "
+                     f"seed {args.seed}; 1% log-normal pT smearing; equal leg pT",
+                     "q1,pt1,eta1,phi1,q2,pt2,eta2,phi2"]
+            lines += [",".join(repr(x) for x in r) for r in rows]
+            write_atomic(args.out, "\n".join(lines) + "\n")
+        except (InputError, OSError) as e:
+            report.update(status="rejected", error=str(e))
+            print(json.dumps(report, indent=1))
+            return EXIT_BAD_INPUT
+        report.update(status="written", out=str(args.out), seed=args.seed, pairs=args.pairs,
+                      next=f"momentum_scale_fit.py resonance {args.out} --reference-mass {_z_mass()} --mass-source "
+                           "\"PDG 2026 (core.constants)\" --eta-edges -2.4 0 2.4 --scale-tolerance 1e-4 "
+                           "--sagitta-tolerance 0.05 --threshold-fraction 1e-4")
+        print(json.dumps(report, indent=1))
+        return exit_code("written")
+    found = []
+    set_labels(report, args.status, [])
+    try:
+        _check_args(args)
+        try:
+            if args.cmd == "resonance":
+                out = run_resonance(args, found)
+            else:
+                out = run_cosmics(args, found)
+        finally:
+            carried = [x for x in STICKY_LABELS if x in found]
+            set_labels(report, None, carried)  # kept if --status upgrades
+        set_labels(report, args.status, carried)
+        report.update(out)
+        report["status_set"] = [report["status"]] + list(report.get("flags", []))
+        if report["status"] == "not-converged":
+            report["error"] = "not converged: " + "; ".join(report.get("reasons") or ["see reasons"])
+        text = json.dumps(report, indent=1, allow_nan=False)
+    except (InputError, ArithmeticError, ValueError, OverflowError) as e:
+        msg = str(e) if isinstance(e, InputError) else f"numerical range: {type(e).__name__}: {e}"
+        if getattr(e, "carried", None) is not None:
+            set_labels(report, None, e.carried)
+        bad = {"tool": TOOL, "label": LABEL, "command": args.cmd, "status": "rejected", "error": msg,
+               "status_label": report["status_label"], "status_labels": report["status_labels"],
+               "not_observed": report["not_observed"]}
+        print(json.dumps(bad, indent=1))
+        return EXIT_BAD_INPUT
+    if args.out:
+        try:
+            write_atomic(args.out, text + "\n")
+        except OSError as e:
+            bad = {"tool": TOOL, "label": LABEL, "command": args.cmd, "status": "rejected",
+                   "error": f"cannot write --out: {e}", "status_label": report["status_label"],
+                   "status_labels": report["status_labels"], "not_observed": report["not_observed"]}
+            print(json.dumps(bad, indent=1))
+            return EXIT_BAD_INPUT
+    print(text)
+    return exit_code(report["status"])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
