@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1275,
    "P2+R2": 0
   },
-  "jobs_submitted": 1159,
+  "jobs_submitted": 1167,
   "core_hours": 218.55,
   "reservations": [
    {
@@ -16,6 +16,13 @@
     "wp": "N1",
     "jobs": 80,
     "core_hours": 27
+   },
+   {
+    "campaign": "s2-BIG-rs-round2",
+    "wp": "F1C",
+    "jobs": 16,
+    "usine_runs": 212,
+    "core_hours": 8
    }
   ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -502,7 +509,13 @@
      "F1C-r9-s2-BIG-rs-round2": {
       "label": "APPR-F1C-r9-s2-BIG-rs-round2",
       "agent_id": "a38bb13a9e4c7574b",
-      "dispatched_at": "2026-11-27T02:16:31Z"
+      "dispatched_at": "2026-11-27T02:16:31Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7988250",
+       "submitted_at": "2026-11-27T02:22Z"
+      }
      }
     }
    },
