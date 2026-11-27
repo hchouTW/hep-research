@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 43,
+ "cycle": 44,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -822,12 +822,13 @@
     "2026-11-27 redispatch 3 PARTIAL at d67a2437c: P1-1 failed vs the authors Param. II-B table (1/563 within 5%); ALL-3 fails on packaging 5002/5000 (branch lacks the escalation-26 change) and on tests/tools/test_crflux_job.py (escalation 33, not a P1 file); would be blocked (escalation 31), but the maintainer answered at once: one extra dispatch (4) for a convention probe",
     "2026-11-27 dispatch 4 (maintainer exception, escalation 31): convention probe of the KDD 2018 Param. II-B table; merge integration for escalation 26",
     "2026-11-27 dispatch 4 PARTIAL: the 1.8-2.9x factor was a column-index bug in P1s reader (crpb:C19); authors code CRXS (crpb:S10) = profile convention; header-column benchmark 502/562 within 5%, all >10 GeV within 0.15%, 25 points <10 GeV just outside the committed R envelope (P1-1 still FAILED); authors code uses linear R (crpb:C20), giving all 562 within 0.26% (diagnostic, known before any entry); escalation 38",
-    "2026-11-27 dispatch 5 (maintainer exception, escalation 38): linear-R model and fourth benchmark entry, tolerance first, disclosure"
+    "2026-11-27 dispatch 5 (maintainer exception, escalation 38): linear-R model and fourth benchmark entry, tolerance first, disclosure",
+    "2026-11-27 dispatch 5 hand-back NEEDS_CONSENT: linear-R model (CRXS beef7269 line refs) and fourth entry, tolerance first (fb635beaa), 562/562 within 5%, max 0.26%, disclosure recorded (non-blind, for D14); earlier records byte-identical; K18/W17 now 0.94-1.08; ALL-3 blocked only by the withdrawn checks campaign (escalation 39) -> P1 resumed to run ALL-3 on the login node in the same dispatch"
    ],
-   "base": "5073436ed",
+   "base": "2d32beb4f",
    "dispatched_at": "2026-11-27T13:49:12Z",
    "throttle_share": 50,
-   "head": "1aa82551b",
+   "head": "3045282de",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
