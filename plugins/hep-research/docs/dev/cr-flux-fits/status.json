@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 34,
+ "cycle": 35,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -870,7 +870,7 @@
    "head": "39b54cd11"
   },
   "N1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 1,
@@ -888,6 +888,11 @@
        "submitted_at": "2026-11-27T02:00Z"
       },
       "outcome": "complete (c0000 done, 1 attempt, 13 s; sacct MaxRSS 0.88 MB and CPU 0 - worker asked to confirm the output holds 100 fitted toys before sizing)"
+     },
+     "N1-r2-n1-closure": {
+      "label": "APPR-N1-r2-n1-closure",
+      "agent_id": "a3e0c7b854403a71a",
+      "dispatched_at": "2026-11-27T02:03:13Z"
      }
     }
    },
@@ -901,7 +906,8 @@
     "2026-11-27 dispatched (assignment $CRFLUX_OUT/n1/assignment.md); Voyager source consent (escalation 30)",
     "2026-11-27 NEEDS_CONSENT (escalation 34) after obtaining Voyager Tables 7-8 (journal host under D4); maintainer allowed the evidence-ledger and H1-test edits at once; worker resumed in dispatch 1",
     "2026-11-27 WAITING_JOBS (HEAD c64d74931; integration 15bfc7836 merged): Voyager H/He records written (S81, C253-C254; segments layout for inter-telescope gaps), independent 12% cell check no difference; spline LIS in propagation_fit.py; pre-toy Fisher study predicts N1-2 fails (|corr(phi, knot)| 0.96-0.997 with anchor vs 0.46-0.88 without: Voyager reaches only <=2.6 GV, spline free 1.5-20 GV); closure pilot (100 toys, 0 external runs) to approver",
-    "2026-11-27 closure pilot complete (7987841, 13 s); N1 resumed to validate the output and freeze the full closure"
+    "2026-11-27 closure pilot complete (7987841, 13 s); N1 resumed to validate the output and freeze the full closure",
+    "2026-11-27 resumption 2 WAITING_JOBS: pilot output genuine (100/100 converged, pulls sane; driver process record user 9.24 s, sacct counts only the batch step); full closure (40 chunks, 4000 toys) to approver"
    ],
    "base": "15bfc7836",
    "dispatched_at": "2026-11-27T00:19:13Z",
