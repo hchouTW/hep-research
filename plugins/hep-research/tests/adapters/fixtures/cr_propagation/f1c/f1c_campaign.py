@@ -111,6 +111,8 @@ def variant_optimizer(family: str, variant: str, work: Path) -> dict:
         opt.update(coordinates=variant, verdict_iterations=VERDICT_ITERATIONS, axis_check=(variant == "whitened"))
         if variant == "whitened":   # step 4 (F1C-R7): every family is cause B (VALIDATION.md CRFLUX-F1C)
             opt["response_surface"] = {"rounds": 3, "seed": 41070}
+            if family == "BIG":   # option (b) of escalation 21 (F1C-R11): truncated to the domain, V_c >= 0
+                opt["response_surface"].update(truncate=True, boundary_step=KKT_STEP)
     else:
         raise SystemExit(f"unknown variant {variant}")
     return opt

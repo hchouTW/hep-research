@@ -1434,6 +1434,76 @@ class F1CResponseSurface(unittest.TestCase):
         self.assertEqual((res["status"], res["reason"]), ("failed", "design-outside-domain"))
         self.assertGreater(res["outside_points"], 0)
 
+    def truncated(self, f, x0, bounds, sigma=2e-7, rounds=3, n=4, barrier=None):
+        np, pf = self.np, self.pf
+        lo = np.array([b[0] for b in bounds])
+        hi = np.array([b[1] for b in bounds])
+        return pf._response_surface_truncated(f, np.asarray(x0, dtype=float), np.eye(n), list(range(n)), lo, hi,
+                                              sigma, max(1e-5, 0.5 * sigma),
+                                              {"rounds": rounds, "seed": 7, "truncate": True, "boundary_step": 0.5},
+                                              barrier or (lambda stage: None))
+
+    def test_truncated_design_interior_and_boundary(self):
+        """F1C-R11: the truncated design stays in the domain and keeps its size; an interior minimum is judged as
+        F1C-R7; a minimum beyond the V_c-like bound is judged on the face, with F1C-R10's sign test."""
+        np = self.np
+        seen = []
+
+        def quad(m):
+            def f(t):
+                t = np.asarray(t, dtype=float)
+                seen.append(t.copy())
+                return 0.5 * float((t - m) @ (t - m))
+            return f
+        bounds = [(-50.0, 50.0)] * 3 + [(0.0, 50.0)]
+        inner = self.truncated(quad(np.array([0.0, 0.0, 0.0, 0.3])), [0.0, 0.0, 0.0, 0.3], bounds)
+        self.assertEqual(inner["status"], "converged", inner)
+        self.assertEqual(inner["rounds"][0]["design_kept"], 5 * 6)
+        self.assertEqual(inner["rounds"][0]["minimum_on"], "interior")
+        self.assertLess(inner["rounds"][0]["checks_kept"], 9)          # the checks below the bound were dropped
+        self.assertTrue(all(p[3] >= 0.0 for p in seen))                  # nothing is ever asked outside the domain
+        seen.clear()
+        face = self.truncated(quad(np.array([0.1, 0.0, 0.0, -0.8])), [0.1, 0.0, 0.0, 0.4], bounds)
+        self.assertEqual(face["status"], "converged", face)
+        self.assertEqual(len(face["rounds"]), 2)                         # moved onto the face once
+        last = face["rounds"][-1]
+        self.assertEqual(last["minimum_on"], {"index": 3, "bound": "lower"})
+        self.assertEqual(face["x"][3], 0.0)
+        self.assertTrue(last["sign_test"]["passed"])
+        self.assertAlmostEqual(last["sign_test"]["gradient_m2lnl"], 2 * 0.8, places=6)   # d(-2 ln L)/dt at 0
+        self.assertTrue(all(p[3] >= 0.0 for p in seen))
+        # the same face, but -2 ln L falls into the domain at the bound (a kink): the surface puts its minimum
+        # beyond the bound, the direct probes do not agree, so the sign test fails
+        def kink(t):
+            t = np.asarray(t, dtype=float)
+            return 0.5 * float(t[:3] @ t[:3]) + (0.5 * (t[3] + 0.8) ** 2 if t[3] > 0.02 else 0.32 + 5.0 * (0.02 - t[3]))
+        bad = self.truncated(kink, [0.0, 0.0, 0.0, 0.0], bounds, rounds=1)
+        self.assertEqual(bad["status"], "failed")
+
+    def test_truncated_record_mode_and_options(self):
+        np, pf = self.np, self.pf
+        stages = []
+
+        def nan_f(t):
+            return math.nan
+        res = None
+        try:
+            res = self.truncated(nan_f, [0.0, 0.0, 0.0, 0.2], [(-50.0, 50.0)] * 3 + [(0.0, 50.0)],
+                                 barrier=lambda s: (stages.append(s), (_ for _ in ()).throw(RuntimeError(s))))
+        except RuntimeError as exc:
+            self.assertEqual(str(exc), "response-surface-1-design")
+        self.assertIsNone(res)
+        ok = pf._opt_cfg({"optimizer": {"search": "none", "max_restarts": 0, "coordinates": "whitened",
+                                        "noise": {"mode": "declared", "sigma_m2lnl": 1e-6},
+                                        "response_surface": {"rounds": 3, "seed": 1, "truncate": True,
+                                                             "boundary_step": 0.5}}})
+        self.assertEqual((ok["response_surface"]["truncate"], ok["response_surface"]["boundary_step"]), (True, 0.5))
+        for rs in ({"truncate": True}, {"truncate": "yes", "boundary_step": 0.5}, {"boundary_step": 0.5}):
+            with self.assertRaises(pf.FitInputError, msg=rs):
+                pf._opt_cfg({"optimizer": {"search": "none", "max_restarts": 0, "coordinates": "whitened",
+                                           "noise": {"mode": "declared", "sigma_m2lnl": 1e-6},
+                                           "response_surface": rs}})
+
     def test_a_rejected_trial_spends_a_stencil(self):
         np, pf = self.np, self.pf
         F = np.eye(3)

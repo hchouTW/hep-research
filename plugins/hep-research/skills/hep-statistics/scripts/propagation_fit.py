@@ -1468,7 +1468,8 @@ def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, op
     x = t_of(d_c)
     out["stencils_used"] = stencils_used
     if status != "converged" and opt.get("response_surface") and coords == "whitened":   # F1C step 4
-        rs = _response_surface(nll, x, B, judged, lo, hi, float(sigma_m2lnl), thr, opt["response_surface"], barrier)
+        method = (_response_surface_truncated if opt["response_surface"].get("truncate") else _response_surface)
+        rs = method(nll, x, B, judged, lo, hi, float(sigma_m2lnl), thr, opt["response_surface"], barrier)
         out["response_surface"] = rs
         if rs["status"] == "converged":
             status, reasons, x = "converged", [], np.asarray(rs["x"], dtype=float)
@@ -1629,6 +1630,152 @@ def _response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier
         if ok:
             return dict(out, status="converged", x=centre.tolist())
         centre = t_at(centre, u_min)
+    return dict(out, status="failed", reason="round-cap", x=centre.tolist())
+
+
+RESPONSE_SURFACE_CANDIDATES = 4096   # F1C-R11: Sobol candidates drawn per round to fill the truncated design
+
+
+def _response_surface_truncated(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier):
+    """F1C step 4 restricted to the provider domain (VALIDATION.md CRFLUX-F1C, rule F1C-R11; option (b) of
+    escalation 21). As _response_surface (F1C-R7), except: the design is truncated, not reflected: the scrambled Sobol
+    sequence (seed + round) in the cube of +-1 whitened sigma is taken in order and a point is kept only when it lies
+    in the provider domain, until (n+1)(n+2) points are kept (at most RESPONSE_SURFACE_CANDIDATES drawn, else the
+    method stops, design-cannot-fill); direct checks outside the domain are dropped and the chi^2 quantile counts the
+    checks kept. The surface minimum is taken over the domain: the unconstrained minimum when it lies inside
+    (interior, F1C-R7's criteria), else the minimum on the one domain face it crosses (boundary; a lower bound only,
+    else minimum-outside-domain). On the face the criteria are the same with the constrained minimum u* in place of
+    u_min (EDM = (q(0) - q(u*)) / 2 on -ln L, the expected decrease from the centre), and the face's coordinate is
+    judged by F1C-R10's sign test from direct probes at the face value + h and + 2h (h = cfg["boundary_step"]) with
+    every other value at u*: D1 >= 0 and g >= 0, no noise allowance. The next round is centred on the minimum (on the
+    face for a boundary minimum). In record mode the checks and probes of a round and the design of the next go to
+    one campaign."""
+    from scipy.stats import chi2 as chi2d
+    from scipy.stats import qmc
+    n = len(judged)
+    rounds, seed, h = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0)), float(cfg["boundary_step"])
+    n_design = (n + 1) * (n + 2)
+    out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr, "truncated": True,
+           "boundary_step": h, "mahalanobis_max": RESPONSE_SURFACE_MAHALANOBIS_MAX,
+           "check_quantile": RESPONSE_SURFACE_CHECK_QUANTILE, "rule": "VALIDATION.md CRFLUX-F1C F1C-R11"}
+    centre = np.asarray(x0, dtype=float)
+
+    def t_at(c, u):
+        t = c.copy()
+        t[judged] = c[judged] + B @ np.asarray(u, dtype=float)
+        return t
+
+    def inside(t):
+        return bool(np.all(t >= lo) and np.all(t <= hi))
+
+    def design(c, r):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            cand = qmc.Sobol(n, scramble=True, seed=seed + r).random(RESPONSE_SURFACE_CANDIDATES) * 2.0 - 1.0
+        kept = [u for u in cand if inside(t_at(c, u))][:n_design]
+        return np.array(kept), len(cand)
+
+    def face_minimum(beta, c):
+        """(u, face) of the regression minimum over the domain: face None inside, else (coordinate, bound)."""
+        b, A = _quad_parts(beta, n)
+        u = -np.linalg.solve(A, b)
+        t = t_at(c, u)
+        if inside(t):
+            return u, None
+        crossed = [(i, "lower") for i in range(len(t)) if t[i] < lo[i]] + \
+                  [(i, "upper") for i in range(len(t)) if t[i] > hi[i]]
+        if len(crossed) != 1 or crossed[0][1] != "lower" or crossed[0][0] not in judged:
+            return u, ("outside", crossed)
+        i = crossed[0][0]
+        a = B[judged.index(i), :]
+        a_solved = np.linalg.solve(A, a)
+        u_star = u + a_solved * ((lo[i] - c[i]) - a @ u) / (a @ a_solved)
+        return u_star, (i, "lower")
+
+    def edm_of(beta, c):
+        b, A = _quad_parts(beta, n)
+        u, _ = face_minimum(beta, c)
+        return float(-(b @ u + 0.5 * u @ A @ u) / 2.0)
+
+    def on_face(t, face):
+        if face is not None and face[0] != "outside":
+            t = t.copy()
+            t[face[0]] = lo[face[0]]   # exactly on the bound
+        return t
+
+    U, drawn = design(centre, 1)
+    for r in range(1, rounds + 1):
+        if len(U) < n_design:
+            return dict(out, status="failed", reason="design-cannot-fill", x=centre.tolist(), round=r,
+                        detail=f"{len(U)} of {drawn} Sobol candidates of round {r} lie in the provider domain")
+        pts = [t_at(centre, u) for u in U]
+        y = np.array([2 * nll(centre)] + [2 * nll(p) for p in pts])
+        barrier(f"response-surface-{r}-design")
+        X = _quad_features(np.vstack([np.zeros(n), U]))
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        cov = sigma_m2lnl ** 2 * np.linalg.pinv(X.T @ X)
+        b, A = _quad_parts(beta, n)
+        rec = {"round": r, "centre": centre.tolist(), "design_kept": len(U), "candidates_drawn": drawn,
+               "residual_rms_m2lnl": float(np.sqrt(np.mean((y - X @ beta) ** 2)))}
+        try:
+            np.linalg.cholesky(A)
+        except np.linalg.LinAlgError:
+            out["rounds"].append(dict(rec, status="failed", reason="regression-not-positive-definite"))
+            return dict(out, status="failed", reason="regression-not-positive-definite", x=centre.tolist())
+        u_min, face = face_minimum(beta, centre)
+        if face is not None and face[0] == "outside":
+            out["rounds"].append(dict(rec, status="failed", reason="minimum-outside-domain", crossed=face[1]))
+            return dict(out, status="failed", reason="minimum-outside-domain", x=centre.tolist())
+        edm = edm_of(beta, centre)
+        grad = np.zeros(len(beta))
+        for k in range(len(beta)):   # delta method for the standard error of the EDM
+            e = np.zeros(len(beta))
+            e[k] = 1e-6 * max(1.0, abs(beta[k]))
+            grad[k] = (edm_of(beta + e, centre) - edm_of(beta - e, centre)) / (2 * e[k])
+        se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
+        maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
+        t_min = on_face(t_at(centre, u_min), face)
+        checks_u = [u_min] + [u_min + sg * RESPONSE_SURFACE_CHECK_OFFSET * np.eye(n)[i] for i in range(n)
+                              for sg in (1.0, -1.0)]
+        kept_u = [u for k, u in enumerate(checks_u) if k == 0 or inside(t_at(centre, u))]
+        checks = [t_min] + [t_at(centre, u) for u in kept_u[1:]]
+        yc = np.array([2 * nll(p) for p in checks])
+        probes = []
+        if face is not None:   # F1C-R10's sign test on the face: the face value + h, + 2h, all else at u*
+            for k in (1, 2):
+                p = t_min.copy()
+                p[face[0]] = lo[face[0]] + k * h
+                probes.append(2 * nll(p))
+        nxt = t_min
+        if r < rounds:   # record mode: the next design goes with these checks
+            U_next, drawn_next = design(nxt, r + 1)
+            if not (np.all(np.isfinite(yc)) and np.all(np.isfinite(probes))):
+                for u in U_next:
+                    nll(t_at(nxt, u))
+        barrier(f"response-surface-{r}-checks")
+        Xc = _quad_features(np.vstack(kept_u))
+        var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
+        chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
+        q99 = float(chi2d.ppf(RESPONSE_SURFACE_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RESPONSE_SURFACE_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        rr = dict(rec, edm=edm, edm_se=se, mahalanobis=maha, checks_kept=len(checks), checks_chi2=chi2v,
+                  checks_q99=q99, minimum=t_min.tolist(),
+                  minimum_on=("interior" if face is None else {"index": face[0], "bound": face[1]}))
+        if face is not None:
+            m0, m1, m2 = yc[0], probes[0], probes[1]
+            d1, g = float(m1 - m0), float((-3.0 * m0 + 4.0 * m1 - m2) / (2.0 * h))
+            sign = {"m2lnl": [float(m0), float(m1), float(m2)], "h": h, "D1": d1, "gradient_m2lnl": g,
+                    "passed": bool(d1 >= 0.0 and g >= 0.0), "se_D1": sigma_m2lnl * math.sqrt(2.0),
+                    "se_gradient": sigma_m2lnl * math.sqrt(26.0) / (2.0 * h)}
+            rr["sign_test"] = sign
+            ok = ok and sign["passed"]
+        out["rounds"].append(dict(rr, status="converged" if ok else "failed"))
+        if ok:
+            return dict(out, status="converged", x=centre.tolist(),
+                        **({"bound_index": face[0]} if face is not None else {}))
+        centre = nxt
+        if r < rounds:
+            U, drawn = U_next, drawn_next
     return dict(out, status="failed", reason="round-cap", x=centre.tolist())
 
 
@@ -2989,11 +3136,21 @@ def _opt_cfg(cfg) -> dict:
             raise FitInputError("optimizer.axis_check must be true or false")
         out["axis_check"] = ac
         if o.get("response_surface") is not None:
-            rs = _keys(o["response_surface"], {"rounds", "seed"}, "optimizer.response_surface")
+            rs = _keys(o["response_surface"], {"rounds", "seed", "truncate", "boundary_step"},
+                       "optimizer.response_surface")
             if o["coordinates"] != "whitened":
                 raise FitInputError("optimizer.response_surface needs optimizer.coordinates 'whitened'")
             out["response_surface"] = {"rounds": _int(rs.get("rounds", 3), "optimizer.response_surface.rounds", 1, 3),
                                        "seed": _int(rs.get("seed", 0), "optimizer.response_surface.seed", 0, 2 ** 31)}
+            if rs.get("truncate") is not None:   # F1C-R11 (option b): the design truncated to the provider domain
+                if not isinstance(rs["truncate"], bool):
+                    raise FitInputError("optimizer.response_surface.truncate must be true or false")
+                step = _num(rs.get("boundary_step"), "optimizer.response_surface.boundary_step")
+                if rs["truncate"] and not step > 0:
+                    raise FitInputError("optimizer.response_surface.boundary_step must be > 0 (the boundary probes)")
+                out["response_surface"].update(truncate=rs["truncate"], boundary_step=step)
+            elif rs.get("boundary_step") is not None:
+                raise FitInputError("optimizer.response_surface.boundary_step needs truncate true")
         if o.get("hold") is not None:   # F1C-R10: held for the verdict in addition to the exactly flat directions
             if not isinstance(o["hold"], list) or not all(isinstance(x, str) for x in o["hold"]):
                 raise FitInputError("optimizer.hold must be a list of parameter names")

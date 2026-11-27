@@ -3111,6 +3111,10 @@ class F1CBoundVariant(unittest.TestCase):
         self.assertEqual((opt["coordinates"], opt["hold"], opt["axis_check"], opt["noise"]["max_evaluations"]),
                          ("whitened", ["V_A_kms"], False, 28))
         self.assertNotIn("response_surface", opt)
+        # option (b) (F1C-R11): BIG's step 4 truncated to the domain; the other families keep F1C-R7's design
+        self.assertEqual(c.variant_optimizer("BIG", "whitened", Path("."))["response_surface"],
+                         {"rounds": 3, "seed": 41070, "truncate": True, "boundary_step": 0.5})
+        self.assertNotIn("truncate", c.variant_optimizer("SLIM", "whitened", Path("."))["response_surface"])
         base = {"status": "converged", "verdict_iterations": 2, "response_surface_rounds": 0, "cause": "B",
                 "step2": "done", "in_windows": True}
         led = {"runs": {"diagnosis": 194, "step2": 2, "families": {"BIG": 386, "SLIM": 295, "QUAINT-Vc0": 295,
