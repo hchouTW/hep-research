@@ -121,7 +121,8 @@
        ],
        "ams02:source_column": "sig",
        "ams02:note": "1 sigma statistical uncertainty combined in quadrature with a 5% point-to-point systematic (table note); kept as one component, never split",
-       "ams02:time_class": "not-applicable: time-integrated table (one period)"
+       "ams02:time_class": "not-applicable: time-integrated table (one period)",
+       "ams02:kind_flag": "mixed: kind statistical is the nearest core uncertainty kind; the component also holds a 5% point-to-point systematic, uncorrelated bin to bin by the table note's construction (N1 review F8)"
       },
       {
        "name": "absolute_intensity",
@@ -219,7 +220,8 @@
        ],
        "ams02:source_column": "sig",
        "ams02:note": "1 sigma statistical uncertainty combined in quadrature with a 5% point-to-point systematic (table note); kept as one component, never split",
-       "ams02:time_class": "not-applicable: time-integrated table (one period)"
+       "ams02:time_class": "not-applicable: time-integrated table (one period)",
+       "ams02:kind_flag": "mixed: kind statistical is the nearest core uncertainty kind; the component also holds a 5% point-to-point systematic, uncorrelated bin to bin by the table note's construction (N1 review F8)"
       },
       {
        "name": "absolute_intensity",

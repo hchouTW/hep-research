@@ -95,6 +95,8 @@ class VoyagerPayloadTests(unittest.TestCase):
                 for u in s["data"]["uncertainties"]:
                     self.assertEqual(u["correlation"], "unknown", name)
                     self.assertTrue(u.get("ams02:time_class"), name)
+                sig = s["data"]["uncertainties"][0]       # statistical with a 5% point-to-point systematic (F8)
+                self.assertIn("5% point-to-point systematic", sig["ams02:kind_flag"], name)
             unresolved = " ".join(load(name)["unresolved_inputs"])
             self.assertIn("per-source systematic breakdown", unresolved, name)
             self.assertIn("scale width", unresolved, name)
