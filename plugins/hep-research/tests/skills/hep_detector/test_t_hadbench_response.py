@@ -22,7 +22,9 @@ Tolerances are fixed here before the first run. Every subprocess call has a time
 Session T-HADBENCH-4 adds: validation evidence blocked by synthetic, asimov or failed labels; a failed run labelled
 failed; strict JSON (non-finite and nonsensical numbers refused, nothing written); the atomic --out write under a
 1 KiB file-size limit; every target slab classified, absorber changes compared with each other and actives unchanged
-in a control; the MIP summary tied to its run record; no upgrading label printed on a rejection."""
+in a control; the MIP summary tied to its run record; no upgrading label printed on a rejection.
+Session T-HADBENCH-5 adds: a non-finite CSV value, a NaN in a run record and a boolean energy refused; one MIP unit
+shared by two sections added linearly (fully correlated), distinct units in quadrature."""
 import hashlib
 import json
 import os
@@ -742,6 +744,90 @@ class RejectionLabels(_Fixture):
         code, out = run("run", "--config", self.config([b]), "--status", "projection")
         self.assertEqual(out["status_labels"], ["projection"])  # negative control: a non-upgrading label is kept
 
+
+
+class StrictInputs(_Fixture):
+    """T-HADBENCH-5 (V/3): a non-finite CSV deposit, a NaN in the hadron run record and a boolean energy_MeV are
+    refused (exit 2, strict JSON on stdout, nothing written); the same configuration with finite values runs
+    (negative control)."""
+
+    def refused(self, b):
+        out_file = self.d / "never.json"
+        code, out = run("run", "--config", self.config([b]), "--out", out_file)  # run() parses strict JSON
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertFalse(out_file.exists())
+        return out
+
+    def bad_csv(self, value):
+        self.events("pi.csv", REF_LINEAR)
+        lines = (self.d / "pi.csv").read_text(encoding="utf-8").splitlines()
+        lines[5] = f"3,{value}"
+        (self.d / "pi.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return "pi.csv"
+
+    def test_a_non_finite_deposit_is_refused(self):
+        for value in ("nan", "inf", "-inf"):
+            for est in ("gauss-2rms/1", "mean"):
+                with self.subTest((value, est)):
+                    out = self.refused(self.linear(self.bad_csv(value), estimator=est))
+                    self.assertIn("not a finite number", out["error"])
+
+    def test_a_nan_in_the_run_record_is_refused(self):
+        csv = self.events("pi.csv", REF_LINEAR)
+        doc = record()
+        doc["extension"]["simulation"]["extra"] = float("nan")
+        (self.d / "run.json").write_text(json.dumps(doc), encoding="utf-8")  # json.dumps writes NaN
+        self.assertIn("NaN", (self.d / "run.json").read_text(encoding="utf-8"))
+        self.assertIn("finite", self.refused(self.linear(csv, control_rule="declared-size/1"))["error"])
+        self.assertIn("finite", self.refused(self.linear(csv))["error"])
+
+    def test_a_boolean_energy_is_refused(self):
+        self.assertIn("energy_MeV", self.refused(self.linear(self.events("pi.csv", REF_LINEAR), energy_MeV=True))[
+            "error"])
+
+    def test_negative_control_finite_inputs_run(self):
+        out_file = self.d / "bench.json"
+        code, out = run("run", "--config", self.config([self.linear(self.events("pi.csv", REF_LINEAR),
+                                                                    estimator="gauss-2rms/1")]), "--out", out_file)
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out_file.exists())
+
+
+class SharedMipUnit(_Fixture):
+    """T-HADBENCH-5 (V/4): two sections calibrated with one MIP unit share its error, so their shares add linearly
+    (fully correlated): the MIP part equals the unit's own se / value; with two distinct units the parts add in
+    quadrature, sqrt((w1 s1)^2 + (w2 s2)^2) (negative control). Both sections read the same deposit column, so the
+    shares are w_i = (1 / mip_i) / (1 / mip_1 + 1 / mip_2), 1/2 each for one shared unit."""
+
+    def part(self, second_summary):
+        e = 30.0
+        ref = 1 - 0.28 * e ** (0.88 - 1)
+        sec = dict(self.linear()["sections"][0], gev_per_mip=[0.0236, 0.0002])
+        sec2 = dict(sec, name="hcal2", mip=dict(sec["mip"], summary=second_summary))
+        b = self.linear(self.events("p.csv", ref * e / (2 * 0.0236)), particle="proton", energy_MeV=30000.0,
+                        sections=[sec, sec2],
+                        published={"form": "power-law/1", "m": [0.88, 0.04], "a": [0.28, 0.05],
+                                   "energy_scale": "available-energy", "range_GeV": [10.0, 80.0],
+                                   "source": "arXiv:1412.2653 Table 2, PDF p. 15 (transcribed for the test)"})
+        code, out = run("run", "--config", self.config([b]))
+        self.assertEqual(code, 0, out)
+        r = out["benchmarks"][0]
+        mips = r["mip_unit"]
+        inv = [1 / m["mip_MeV"] for m in mips]
+        return (r["tolerance"]["parts"]["mip_unit_relative_se"], [m["se_MeV"] / m["mip_MeV"] for m in mips],
+                [x / sum(inv) for x in inv])
+
+    def test_one_shared_unit_adds_linearly(self):
+        got, (s1, s2), _ = self.part("mip.json")
+        self.assertEqual(s1, s2)
+        self.assertAlmostEqual(got, s1, delta=1e-12)  # (1/2 + 1/2) s, not s / sqrt(2)
+
+    def test_negative_control_two_units_add_in_quadrature(self):
+        self.mip_summary(name="mip2.json", seed=8)
+        got, (s1, s2), (w1, w2) = self.part("mip2.json")
+        self.assertNotEqual(s1, s2)
+        self.assertAlmostEqual(got, math.hypot(w1 * s1, w2 * s2), delta=1e-9)
+        self.assertLess(got, 0.9 * (w1 * s1 + w2 * s2))  # not the linear sum
 
 if __name__ == "__main__":
     unittest.main()

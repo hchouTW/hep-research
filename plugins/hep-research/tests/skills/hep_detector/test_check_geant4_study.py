@@ -406,6 +406,109 @@ class UpgradeLabels(unittest.TestCase):
                 self.assertEqual((code, written), (2, False), out)
 
 
+class RunRecordLabels(UpgradeLabels):
+    """T-HADBENCH-5 (V/1, V/2, V/4): run and reference records are read through the same input-label reader as the
+    other inputs (string status, status_label, mixed case); stdout carries the record's labels; --status is added to
+    the record, and an upgrading --status, or --upgrade on a benchmarks file whose status is not ok, or a preliminary
+    reference record, is refused with nothing written. The unchanged J14 inputs upgrade (negative control,
+    test_unchanged_inputs_upgrade)."""
+
+    NOMINAL = Path("output") / "artifacts" / "runs" / "mpv-nominal.computational-run.json"
+
+    def with_nominal(self, change, *extra, bench=None):
+        """label with the nominal run record changed by `change` (a dict update; None removes a key), restored after."""
+        path = self.root / self.NOMINAL
+        original = path.read_bytes()
+        doc = json.loads(original)
+        for k, v in change.items():
+            if v is None:
+                doc.pop(k, None)
+            else:
+                doc[k] = v
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        try:
+            return self.label(self.bench if bench is None else bench, *extra)
+        finally:
+            path.write_bytes(original)
+
+    def test_sticky_run_record_labels_in_any_form(self):
+        cases = {"string status": {"status": "synthetic"}, "status_label": {"status_label": "synthetic"},
+                 "mixed case": {"status": ["Synthetic"]}, "comma list": {"status": "unvalidated, SYNTHETIC"}}
+        for name, change in cases.items():
+            with self.subTest(name):
+                code, out, written = self.with_nominal(change, "--upgrade")
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertIn("--upgrade refused", out["error"])
+                self.assertEqual(out["status_label"], "synthetic", out)
+                code, out, written = self.with_nominal(change)
+                self.assertEqual((code, written), (0, True), out)
+                self.assertIn("synthetic", out["labels"])
+                record = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+                self.assertIn("synthetic", record["status"])
+
+    def test_a_string_status_is_not_read_letter_by_letter(self):
+        """negative control for the string form: 'unvalidated' as a string carries unvalidated only, and upgrades."""
+        code, out, written = self.with_nominal({"status": "unvalidated"}, "--upgrade")
+        self.assertEqual((code, out["labels"], written), (0, ["validated-in-scope"], True), out)
+
+    def test_a_bad_run_record_status_is_refused(self):
+        for bad in ({"status": "bogus"}, {"status": "rejected"}, {"status_label": "ok"}, {"status": 3}):
+            with self.subTest(bad):
+                code, out, written = self.with_nominal(bad)
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+
+    def test_stdout_labels_are_the_record_labels(self):
+        bench = dict(self.bench, status_label="synthetic", status_labels=["synthetic"])
+        code, out, written = self.label(bench)
+        record = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, written), (0, True), out)
+        self.assertEqual((out["status_label"], out["status_labels"], record["status"]),
+                         ("synthetic", ["unvalidated", "synthetic"], ["unvalidated", "synthetic"]))
+        code, out, written = self.label(bench, "--status", "unvalidated")
+        self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "synthetic",
+                                                                             ["unvalidated", "synthetic"]))
+
+    def test_an_upgrading_status_is_refused_and_never_printed(self):
+        bench = dict(self.bench, status_label="synthetic", status_labels=["synthetic"])
+        for given, extra in (("observed", ()), ("validated-in-scope", ("--upgrade",)), ("observed", ("--upgrade",))):
+            with self.subTest((given, extra)):
+                code, out, written = self.label(bench, "--status", given, *extra)
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertEqual(out["status_label"], "synthetic", out)
+                self.assertNotIn(given, out["status_labels"])
+        code, out, written = self.label(self.bench, "--status", "observed")  # phase 1: the record is unvalidated
+        self.assertEqual((code, written, out["status_label"]), (2, False, "unvalidated"), out)
+
+    def test_status_is_added_to_the_record(self):
+        code, out, written = self.label(self.bench, "--status", "projection")
+        record = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, record["status"], out["status_labels"]),
+                         (0, ["unvalidated", "projection"], ["unvalidated", "projection"]), out)
+        code, out, written = self.label(self.bench, "--upgrade", "--status", "validated-in-scope")
+        self.assertEqual((code, out["labels"], out["status_label"]), (0, ["validated-in-scope"], "validated-in-scope"),
+                         out)  # negative control: an upgrade that holds may be confirmed by --status
+
+    def test_upgrade_needs_a_benchmarks_status_of_ok(self):
+        for name, bench in {"incomplete": dict(self.bench, status="incomplete"),
+                            "no status": {k: v for k, v in self.bench.items() if k != "status"}}.items():
+            with self.subTest(name):
+                code, out, written = self.label(bench, "--upgrade")
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertIn("not ok", out["error"])
+
+    def test_a_preliminary_reference_record_refuses_the_upgrade(self):
+        def ref(status):
+            (self.root / "ref.json").write_text(json.dumps({
+                "artifact_type": "dataset-record", "artifact_id": "ref", "contract_version": "3.1.0",
+                "status": status}), encoding="utf-8")
+            return self.label(self.bench, "--upgrade", "--reference-record", "ref.json")
+        code, out, written = ref(["preliminary"])
+        self.assertEqual((code, written), (2, False), out)
+        self.assertNotIn("validated-in-scope", out["status_labels"])
+        code, out, written = ref(["unvalidated"])  # negative control
+        self.assertEqual((code, out["labels"], written), (0, ["validated-in-scope"], True), out)
+
+
 class EffectiveConfigInputs(unittest.TestCase):
     """Geant4 program A2.4/A2.6: the hadronic model assignment reads the probe first (the declared table otherwise;
     both present and different is an error), and the thin-layer rule reads the minimum thickness from the effective
