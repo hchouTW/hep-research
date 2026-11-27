@@ -3,10 +3,11 @@ N1-1 to N1-3), driven through `propagation_fit.py spline-lis`.
 
   n1_closure.py configs --plugin-root ROOT --out DIR
       writes the toy-set configurations (knot alternatives x with / without the Voyager anchor) into DIR
-  n1_closure.py chunk --configs DIR --start A --stop B --seed S --out OUT
+  n1_closure.py chunk --configs DIR --start A --stop B --seed S [--out OUT]
       fits toys [A, B) of the campaign's item list: item i belongs to set i // N_PER_SET, toy i % N_PER_SET; a chunk
       never spans two sets; the toy seeds come from each set's closure.seed and the toy index (toy_seed), so a toy is
-      the same whatever the chunking (S is recorded only)
+      the same whatever the chunking (S is recorded only); the result is printed as one JSON line (the output that
+      tools/crflux_job.py tool records) and, with --out, also written there
   n1_closure.py summarize --configs DIR --inputs FILE... --out OUT
       the N1-1 and N1-2 quantities, by the rules committed in VALIDATION.md CRFLUX-N1 before any toy ran
 
@@ -127,7 +128,10 @@ def cmd_chunk(args):
     res["process"] = {"affinity": len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
                       "thread_vars": {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},
                       "user_s": os.times().user, "system_s": os.times().system}
-    Path(args.out).write_text(json.dumps(pf._jsonable(res)) + "\n")
+    text = json.dumps(pf._jsonable(res))
+    if args.out:
+        Path(args.out).write_text(text + "\n")
+    print(text)
     return 0
 
 
@@ -223,7 +227,7 @@ def main(argv=None):
     k.add_argument("--start", type=int, required=True)
     k.add_argument("--stop", type=int, required=True)
     k.add_argument("--seed", type=int, required=True)
-    k.add_argument("--out", required=True)
+    k.add_argument("--out")
     s = sub.add_parser("summarize")
     s.add_argument("--configs", required=True)
     s.add_argument("--inputs", nargs="+", required=True)
