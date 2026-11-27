@@ -345,6 +345,67 @@ class StudyRecord(unittest.TestCase):
         self.assertEqual(out["highest_usable_label"], "unvalidated")
 
 
+class UpgradeLabels(unittest.TestCase):
+    """T-HADBENCH-4 (V/1): label reads the sticky labels of the benchmarks file (and the other JSON inputs); --upgrade
+    refuses (exit 2, nothing written) when an evidence input is synthetic, failed, ... ; the J14 inputs, unchanged,
+    are re-issued validated-in-scope (negative control)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._t = tempfile.TemporaryDirectory()
+        cls.root = Path(cls._t.name) / "project"
+        shutil.copytree(J14 / "output", cls.root / "output")
+        for name in ("study-mpv.json", "specs", "recorded/specs"):
+            src = J14 / name
+            (shutil.copytree if src.is_dir() else shutil.copyfile)(src, cls.root / name)
+        cls.bench = json.loads((cls.root / "output" / "benchmarks-mpv.json").read_text(encoding="utf-8"))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._t.cleanup()
+
+    def label(self, bench, *extra, write="out.json"):
+        (self.root / "bench.json").write_text(json.dumps(bench), encoding="utf-8")
+        target = self.root / write
+        if target.exists():
+            target.unlink()
+        o = "output"
+        runs = [a for r in ("nominal", "control", "control-minus", "cut-0.1", "cut-0.03", "em-option0", "em-option3",
+                            "pai", "ftfp-bert-emz")
+                for a in ("--run-record", f"{o}/artifacts/runs/mpv-{r}.computational-run.json")]
+        code, out = run("label", "--spec", "study-mpv.json", "--benchmarks", "bench.json", "--convergence",
+                        f"{o}/convergence-mpv.json", "--variations", f"{o}/variations-mpv.json", *runs,
+                        "--project-root", ".", "--write", write, "--created", "2026-01-01", *extra, cwd=self.root)
+        return code, out, target.exists()
+
+    def test_unchanged_inputs_upgrade(self):
+        code, out, written = self.label(self.bench, "--upgrade")
+        self.assertEqual((code, out["labels"], written), (0, ["validated-in-scope"], True), out.get("upgrade"))
+
+    def test_sticky_benchmark_labels_refuse_the_upgrade(self):
+        cases = {"synthetic": dict(self.bench, status_label="synthetic", status_labels=["synthetic"]),
+                 "failed status": dict(self.bench, status="failed"),
+                 "preliminary": dict(self.bench, status_labels=["unvalidated", "preliminary"])}
+        for name, bench in cases.items():
+            with self.subTest(name):
+                code, out, written = self.label(bench, "--upgrade")
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertIn("--upgrade refused", out["error"])
+
+    def test_sticky_benchmark_labels_enter_the_record(self):
+        bench = dict(self.bench, status_label="synthetic", status_labels=["synthetic"])
+        code, out, written = self.label(bench)
+        self.assertEqual((code, out["labels"], written), (0, ["unvalidated", "synthetic"], True), out)
+        code, out, _ = self.label(dict(self.bench, status="incomplete"))
+        self.assertEqual(out["labels"], ["unvalidated"])
+
+    def test_unknown_or_no_artifact_status_is_refused(self):
+        for bad in ("bogus", "rejected"):
+            with self.subTest(bad):
+                code, out, written = self.label(dict(self.bench, status=bad))
+                self.assertEqual((code, written), (2, False), out)
+
+
 class EffectiveConfigInputs(unittest.TestCase):
     """Geant4 program A2.4/A2.6: the hadronic model assignment reads the probe first (the declared table otherwise;
     both present and different is an error), and the thin-layer rule reads the minimum thickness from the effective

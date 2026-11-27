@@ -13,9 +13,21 @@ evidence for a physics list. Oracles never import the module under test for an e
 - estimator closure: the gauss-2rms/1 core mean of a pure Gaussian sample equals its sample mean within the SE, and
   a low tail moves the plain mean, not the core mean;
 - the declared-size/1 control model in closed form: with one material for the active and absorber volumes the
-  stopping power cancels, so the expected shift is (t_A + t_P) / (t_A + (1 + d) t_P) - 1.
-Tolerances are fixed here before the first run. Every subprocess call has a timeout."""
+  stopping power cancels, so the expected shift is (t_A + t_P) / (t_A + (1 + d) t_P) - 1;
+- the W-AHCAL fit range 3-10 GeV/c is a beam momentum (arXiv:1311.3505 sec. 7, PDF p. 15), compared as such
+  (published.range_quantity beam-momentum), while the fit's abscissa is the available energy;
+- the tolerance is the sum of its reported parts (published + systematic + EM scale + k x hypot(MC SE, MIP-unit SE x
+  response)), written out here, and the MIP-unit part equals the MIP unit's own reported SE / value.
+Tolerances are fixed here before the first run. Every subprocess call has a timeout.
+Session T-HADBENCH-4 adds: validation evidence blocked by synthetic, asimov or failed labels; a failed run labelled
+failed; strict JSON (non-finite and nonsensical numbers refused, nothing written); the atomic --out write under a
+1 KiB file-size limit; every target slab classified, absorber changes compared with each other and actives unchanged
+in a control; the MIP summary tied to its run record; no upgrading label printed on a rejection."""
+import hashlib
 import json
+import os
+import resource
+import signal
 import math
 import random
 import subprocess
@@ -47,9 +59,10 @@ def material(name, density, z=26.0, a=55.845):
             "elements": [{"symbol": "X", "z": h(z), "a_g_mole": h(a), "mass_fraction": h(1.0)}]}
 
 
-def record(abs_density=7.874, scint_density=1.06, status=None, abs_mm=20.0, scint_mm=5.0, layers=4):
-    """A SYNTHETIC run record: `layers` sampling layers (absorber Abs, active Scint) in a vacuum world, as the
-    effective-config tree a g4sim probe records."""
+def record(abs_density=7.874, scint_density=1.06, status=None, abs_mm=20.0, scint_mm=5.0, layers=4,
+           abs2_density=None, abs2_mm=3.0):
+    """A SYNTHETIC run record: `layers` sampling layers (absorber Abs, with abs2_density a second absorber Abs2 of
+    material Pb behind it, then active Scint) in a vacuum world, as the effective-config tree a g4sim probe records."""
     lvs = [{"id": 0, "name": "World", "solid": {"type": "G4Box", "parameters": {
         "half_x_mm": h(500.0), "half_y_mm": h(500.0), "half_z_mm": h(500.0)}}, "material": "Vac", "field": None},
         {"id": 1, "name": "Abs", "solid": {"type": "G4Box", "parameters": {
@@ -57,17 +70,23 @@ def record(abs_density=7.874, scint_density=1.06, status=None, abs_mm=20.0, scin
         {"id": 2, "name": "Scint", "solid": {"type": "G4Box", "parameters": {
             "half_x_mm": h(scint_mm / 2), "half_y_mm": h(100.0), "half_z_mm": h(100.0)}}, "material": "PS",
          "field": None}]
+    stack = [(1, abs_mm), (2, scint_mm)]
+    mats = [material("Vac", 1e-25), material("Fe", abs_density), material("PS", scint_density, z=3.5, a=6.5)]
+    if abs2_density is not None:
+        lvs.append({"id": 3, "name": "Abs2", "solid": {"type": "G4Box", "parameters": {
+            "half_x_mm": h(abs2_mm / 2), "half_y_mm": h(100.0), "half_z_mm": h(100.0)}}, "material": "Pb",
+            "field": None})
+        stack = [(1, abs_mm), (3, abs2_mm), (2, scint_mm)]
+        mats.append(material("Pb", abs2_density, z=82.0, a=207.2))
     pls = [{"name": "World", "copy_number": 0, "logical": 0, "mother_logical": None, "translation_mm": [h(0.0)] * 3,
             "rotation": None, "kind": "placement"}]
     x = 0.0
     for k in range(layers):
-        for lv, t in ((1, abs_mm), (2, scint_mm)):
+        for lv, t in stack:
             pls.append({"name": lvs[lv]["name"], "copy_number": k, "logical": lv, "mother_logical": 0,
                         "translation_mm": [h(x + t / 2), h(0.0), h(0.0)], "rotation": None, "kind": "placement"})
             x += t
-    tree = {"logical_volumes": lvs, "placements": pls, "global_field": None,
-            "materials": [material("Vac", 1e-25), material("Fe", abs_density),
-                          material("PS", scint_density, z=3.5, a=6.5)]}
+    tree = {"logical_volumes": lvs, "placements": pls, "global_field": None, "materials": mats}
     doc = {"artifact_type": "computational-run", "artifact_id": "run",
            "extension": {"simulation": {"effective_config": {"recorded": True, "geometry": {"tree": tree}}}}}
     if status is not None:
@@ -83,15 +102,26 @@ def study_material(name, density, z_over_a, i_ev, st):
 
 STUDY = {"schema": "geant4-study-spec/1", "materials": [
     study_material("Fe_study", 7.874, 0.46557, 286.0, (0.1468, 2.9632, -0.0012, 3.1531, 4.2911, 0.12)),
-    study_material("Scint_study", 1.06, 0.53768, 68.7, (0.1645, 3.2224, 0.1647, 2.5031, 3.2999, 0.0))]}
+    study_material("Scint_study", 1.06, 0.53768, 68.7, (0.1645, 3.2224, 0.1647, 2.5031, 3.2999, 0.0)),
+    study_material("Pb_study", 11.35, 0.39575, 823.0, (0.0936, 3.1608, 0.3776, 3.8073, 6.2018, 0.14))]}
 ABSORBER = [{"volume": "Abs", "material": "Fe_study", "thickness_mm": 20.0}]
+ABSORBER2 = {"volume": "Abs2", "material": "Pb_study", "thickness_mm": 3.0}
 ACTIVE = [{"volume": "Scint", "material": "Scint_study", "thickness_mm": 5.0}]
 
 
-def run(*args):
+def _refuse_constant(c):
+    raise ValueError(f"non-strict JSON constant {c}")
+
+
+def run(*args, preexec_fn=None):
+    """The script's exit code and its stdout, parsed as strict JSON (NaN or Infinity fail the test)."""
     p = subprocess.run([sys.executable, "-B", str(SCRIPT), *map(str, args)], capture_output=True, text=True,
-                       timeout=600)
-    return p.returncode, json.loads(p.stdout)
+                       timeout=600, preexec_fn=preexec_fn)
+    return p.returncode, json.loads(p.stdout, parse_constant=_refuse_constant)
+
+
+def sha256(path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 class _Fixture(unittest.TestCase):
@@ -111,11 +141,13 @@ class _Fixture(unittest.TestCase):
         (self.d / name).write_text(json.dumps(doc), encoding="utf-8")
         return name
 
-    def mip_summary(self, name="mip.json", n=20000, seed=7):
+    def mip_summary(self, name="mip.json", n=20000, seed=7, tie="mip-run.json"):
+        """A SYNTHETIC muon summary tied (run.run_record.sha256) to the run record file `tie` (None: untied)."""
         rng = random.Random(seed)
         rows = [{"event": i, "edep_Scint_MeV": rng.gauss(MIP_MEV, 0.1)} for i in range(n)]
         decl = [{"name": "mip_layer", "source_column": "edep_Scint_MeV", "bins": {"lo": 0.0, "hi": 2.0, "width": 0.01}}]
-        self.write(name, S.build(rows, decl, n // K, K))
+        run_info = {"run_record": {"artifact_id": "run", "sha256": sha256(self.d / tie)}} if tie else None
+        self.write(name, S.build(rows, decl, n // K, K, run=run_info))
 
     def events(self, name, mean_mip, n=3200, seed=1, header=(), sd=0.1, tail=0.0):
         """Per-event CSV: the scintillator deposit of an event whose visible energy is mean_mip MIP (10 % spread);
@@ -137,7 +169,9 @@ class _Fixture(unittest.TestCase):
                            "mip": {"summary": "mip.json", "observable": "mip_layer", "run_record": "mip-run.json"}}],
              "published": {"form": "linear/1", "u": [3.95, 3.16], "v": [25.56, 0.61],
                            "energy_scale": "available-energy", "range_GeV": [3.0, 10.0],
-                           "source": "arXiv:1311.3505 Table 4, PDF p. 26 (transcribed for the test)"},
+                           "range_quantity": "beam-momentum",
+                           "source": "arXiv:1311.3505 Table 4, PDF p. 26; range 3-10 GeV/c sec. 7, PDF p. 15 "
+                                     "(transcribed for the test)"},
              "systematic_relative": 0.01, "tolerance": {"k_sigma": 3},
              "cell_threshold_mip": 0.5, "event_selection": "SYNTHETIC: none",
              "measured_configuration": {"target_geometry_sha256": self.measured["target_geometry_sha256"],
@@ -442,6 +476,271 @@ class InputLabels(_Fixture):
         self.assertEqual(out["defaults_used"], [])
         code, out, written = self.go("--status", "projection", status=["synthetic"])
         self.check_labels(out, written, ["synthetic", "projection"])
+
+
+class EvidenceLabels(NegativeControls):
+    """V/1, V/2: synthetic, asimov or failed labels block validation evidence; a failed run is labelled failed."""
+
+    def test_synthetic_input_blocks_evidence(self):
+        b, _ = self.controlled()
+        self.write("run.json", record(status=["synthetic"]))
+        out_file = self.d / "out.json"
+        code, out = run("run", "--config", self.config([b]), "--out", out_file)
+        written = json.loads(out_file.read_text(encoding="utf-8"))
+        for doc in (out, written):
+            r = doc["benchmarks"][0]
+            self.assertEqual(r["negative_control"]["status"], "caught", r)
+            self.assertFalse(r["validation_evidence"], r)
+            self.assertEqual(r["validation_evidence_blocked_by"], ["synthetic"])
+            self.assertEqual(doc["status_labels"], ["synthetic"])
+            self.assertTrue(any(g.startswith("labelled synthetic") for g in doc["gaps"]), doc["gaps"])
+
+    def test_negative_control_unlabelled_keeps_evidence(self):
+        """The same inputs without a sticky label stay evidence (the blocking is the label's doing)."""
+        b, _ = self.controlled()
+        code, out = run("run", "--config", self.config([b]))
+        self.assertTrue(out["benchmarks"][0]["validation_evidence"], out)
+        self.assertNotIn("validation_evidence_blocked_by", out["benchmarks"][0])
+
+    def test_a_failed_run_is_labelled_failed_and_blocks_evidence(self):
+        good, _ = self.controlled()
+        bad = self.linear(self.events("off.csv", REF_LINEAR * 1.5))
+        out_file = self.d / "out.json"
+        code, out = run("run", "--config", self.config([good, bad]), "--out", out_file, "--status", "observed")
+        written = json.loads(out_file.read_text(encoding="utf-8"))
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        for doc in (out, written):
+            self.assertEqual(doc["status_label"], "failed")
+            self.assertEqual(doc["status_labels"], ["failed"])   # observed dropped next to failed
+            self.assertFalse(doc["benchmarks"][0]["validation_evidence"])
+            self.assertEqual(doc["benchmarks"][0]["validation_evidence_blocked_by"], ["failed"])
+
+    def test_offset_nominal_written_failed(self):
+        out_file = self.d / "out.json"
+        code, out = run("run", "--config", self.config([self.linear(self.events("off.csv", REF_LINEAR * 1.5))]),
+                        "--out", out_file)
+        written = json.loads(out_file.read_text(encoding="utf-8"))
+        self.assertEqual(code, 1, out)
+        for doc in (out, written):
+            self.assertEqual((doc["status_label"], doc["status_labels"]), ("failed", ["failed", "unvalidated"]))
+
+
+class StrictNumbers(_Fixture):
+    """V/3: non-finite or nonsensical numbers are refused (exit 2, strict JSON, nothing written)."""
+
+    def refused(self, cfg, *extra):
+        out_file = self.d / "never.json"
+        code, out = run(*extra[:1], "--config", cfg, *extra[1:], *(("--out", out_file) if extra[:1] == ("run",)
+                                                                     else ()))
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertFalse(out_file.exists())
+        return out
+
+    def test_bad_numbers_in_a_run_config(self):
+        csv = self.events("pi.csv", REF_LINEAR)
+        pub = self.linear()["published"]
+        sec = dict(self.linear()["sections"][0])
+        power = {"form": "power-law/1", "m": [0.88, 0.04], "a": [0.28, 0.05], "energy_scale": "available-energy",
+                 "range_GeV": [10.0, 80.0], "source": "SYNTHETIC"}
+        cases = {"range nan": self.linear(csv, published=dict(pub, range_GeV=[float("nan"), 10.0])),
+                 "range inf": self.linear(csv, published=dict(pub, range_GeV=[3.0, float("inf")])),
+                 "range inverted": self.linear(csv, published=dict(pub, range_GeV=[10.0, 3.0])),
+                 "range bool": self.linear(csv, published=dict(pub, range_GeV=[True, 10.0])),
+                 "range quantity": self.linear(csv, published=dict(pub, range_quantity="rapidity")),
+                 "k_sigma nan": self.linear(csv, tolerance={"k_sigma": float("nan")}),
+                 "k_sigma inf": self.linear(csv, tolerance={"k_sigma": float("inf")}),
+                 "k_sigma negative": self.linear(csv, tolerance={"k_sigma": -1}),
+                 "threshold nan": self.linear(csv, cell_threshold_mip=float("nan")),
+                 "gev_per_mip negative": self.linear(csv, particle="proton", energy_MeV=30000.0, published=power,
+                                                     sections=[dict(sec, gev_per_mip=[-0.0236, 0.0002])])}
+        for name, b in cases.items():
+            with self.subTest(name):
+                self.refused(self.config([b]), "run")  # run() parses stdout as strict JSON
+
+    def test_bad_numbers_in_plan_controls(self):
+        csv = self.events("pi.csv", REF_LINEAR)
+        for name, vol in {"thickness inf": dict(ABSORBER[0], thickness_mm=float("inf")),
+                          "thickness true": dict(ABSORBER[0], thickness_mm=True),
+                          "copies true": dict(ABSORBER[0], copies=True)}.items():
+            with self.subTest(name):
+                b = self.linear(csv, control_rule="declared-size/1", absorber_volumes=[vol])
+                self.refused(self.config([b], "plan.json"), "plan-controls", "--benchmark", "hadronic-response")
+
+    def test_reference_nan_energy_is_strict_json(self):
+        code, out = run("reference", "--study-spec", self.d / "study.json", "--material", "Fe_study", "--particle",
+                        "mu-", "--energy-mev", "nan")
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertEqual(out["inputs"]["energy_mev"], "nan")
+
+    def test_negative_control_finite_numbers_run(self):
+        code, out = run("run", "--config", self.config([self.linear(self.events("pi.csv", REF_LINEAR),
+                                                                    tolerance={"k_sigma": 0})]))
+        self.assertEqual(code, 0, out)
+
+
+def _limit_file_size():
+    """preexec: a 1 KiB file-size limit, SIGXFSZ ignored so that a write beyond it fails with EFBIG."""
+    signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (1024, 1024))
+
+
+class AtomicWrite(_Fixture):
+    """V/4: a failed --out write leaves no partial file, no temporary file, and an existing file unchanged."""
+
+    def test_failed_write_leaves_nothing(self):
+        cfg = self.config([self.linear(self.events("pi.csv", REF_LINEAR))])
+        out_dir = self.d / "new" / "sub"
+        code, out = run("run", "--config", cfg, "--out", out_dir / "bench.json", preexec_fn=_limit_file_size)
+        self.assertEqual((code, out["status"]), (2, "rejected"), out)
+        self.assertFalse((self.d / "new").exists(), list((self.d).rglob("*")))
+        keep = self.d / "keep.json"
+        keep.write_text("old\n", encoding="utf-8")
+        code, out = run("run", "--config", cfg, "--out", keep, preexec_fn=_limit_file_size)
+        self.assertEqual(code, 2, out)
+        self.assertEqual(keep.read_text(encoding="utf-8"), "old\n")
+        self.assertEqual([p.name for p in self.d.iterdir() if p.name.startswith(".keep.json")], [])
+
+    def test_negative_control_unlimited_write_succeeds(self):
+        cfg = self.config([self.linear(self.events("pi.csv", REF_LINEAR))])
+        code, out = run("run", "--config", cfg, "--out", self.d / "new" / "bench.json")
+        self.assertEqual(code, 0, out)
+        self.assertGreater((self.d / "new" / "bench.json").stat().st_size, 1024)
+
+
+class TargetClassification(NegativeControls):
+    """V/5: every target slab is an absorber or an active volume; a control counts only when every absorber changed
+    by the same amount and no active (or unclassified) volume changed."""
+
+    def two_absorbers(self, declare=True):
+        self.write("run.json", record(abs2_density=11.35))
+        self.write("mip-run.json", record(abs2_density=11.35))
+        self.mip_summary()
+        measured = geant4_configuration(record(abs2_density=11.35)["extension"]["simulation"],
+                                        ["Abs", "Abs2", "Scint"], "tree-v1")
+        return {"target_slabs": ["Abs", "Abs2", "Scint"],
+                "absorber_volumes": ABSORBER + ([ABSORBER2] if declare else []),
+                "measured_configuration": {"target_geometry_sha256": measured["target_geometry_sha256"],
+                                           "hash_scheme": "tree-v1"}}
+
+    def make(self, over, ctl_record, run_over=None):
+        """Controls planned on `over`; the run config takes run_over (default over) in their place."""
+        b = self.linear(self.events("pi.csv", REF_LINEAR), control_rule="declared-size/1", **over)
+        plan = self.plan(b)
+        b.update(run_over or {})
+        ncs = []
+        for c in plan["controls"]:
+            d = c["injected_relative"]
+            csv = self.events(f"ctl{c['sign']}.csv", REF_LINEAR * (1 + c["expected_shift_relative"]),
+                              seed=11 if c["sign"] == "+" else 12)
+            rr = self.write(f"ctl{c['sign']}.json", ctl_record(1 + d))
+            ncs.append({"csv": csv, "run_record": rr, "injected_relative": d, "injected": "SYNTHETIC"})
+        b["negative_controls"] = ncs
+        return run("run", "--config", self.config([b]))[1]["benchmarks"][0]
+
+    def assert_not_counted(self, r):
+        self.assertTrue(all(c["injection_in_run"] is None for c in r["negative_control"]["controls"]), r)
+        self.assertFalse(r["validation_evidence"])
+
+    def test_both_absorbers_changed_counts(self):
+        """Positive control for the cases below: both declared absorbers scaled together."""
+        r = self.make(self.two_absorbers(), lambda f: record(abs_density=7.874 * f, abs2_density=11.35 * f))
+        self.assertTrue(r["negative_control"]["at_claimed_detection_limit"], r["negative_control"])
+        self.assertIsNone(r["configuration_gap"])
+        self.assertTrue(r["validation_evidence"], r)
+
+    def test_only_one_of_two_absorbers_changed_is_not_counted(self):
+        r = self.make(self.two_absorbers(), lambda f: record(abs_density=7.874 * f, abs2_density=11.35))
+        self.assert_not_counted(r)
+
+    def test_an_active_volume_changed_too_is_not_counted(self):
+        r = self.make({}, lambda f: record(abs_density=7.874 * f, scint_density=1.06 * f))
+        self.assert_not_counted(r)
+
+    def test_an_undeclared_absorber_is_a_gap(self):
+        r = self.make(self.two_absorbers(), lambda f: record(abs_density=7.874 * f, abs2_density=11.35),
+                      run_over={"absorber_volumes": ABSORBER})  # Abs2 left out of the classification
+        self.assertIn("unclassified target slab", r["configuration_gap"] or "", r)
+        self.assertFalse(r["validation_evidence"])
+        code, out = run("plan-controls", "--config", self.config([self.linear(
+            self.events("pi.csv", REF_LINEAR), control_rule="declared-size/1", **self.two_absorbers(declare=False))],
+            "plan.json"), "--benchmark", "hadronic-response")
+        self.assertEqual(code, 2, out)
+
+
+class MipTie(_Fixture):
+    """V/6: the MIP summary is tied to the run record whose target hash is checked."""
+
+    def gap(self):
+        return run("run", "--config", self.config([self.linear(self.events("pi.csv", REF_LINEAR))]))[1][
+            "benchmarks"][0]["configuration_gap"] or ""
+
+    def test_untied_or_other_summary_is_a_gap(self):
+        self.assertEqual(self.gap(), "")  # negative control: tied to mip-run.json
+        self.mip_summary(tie=None)
+        self.assertIn("not tied", self.gap())
+        self.write("other.json", dict(record(), artifact_id="another"))  # same target, another run record
+        self.mip_summary(tie="other.json")
+        self.assertIn("not tied", self.gap())
+
+
+class ToleranceParts(_Fixture):
+    """V/6: the tolerance is the sum of its parts, with the MIP-unit SE and EM-scale terms (oracle written out)."""
+
+    def check(self, r, em):
+        p = r["tolerance"]["parts"]
+        mip = r["mip_unit"][0]
+        self.assertAlmostEqual(p["mip_unit_relative_se"], mip["se_MeV"] / mip["mip_MeV"], delta=1e-15)
+        self.assertGreater(p["mip_unit_relative_se"], 1e-4)
+        self.assertAlmostEqual(p["em_scale"], em, delta=1e-15)
+        total = (p["published_uncertainty"] + p["systematic"] + p["em_scale"]
+                 + 3 * math.hypot(r["relative_se"], p["mip_unit_relative_se"] * r["geant4"] / r["reference_value"]))
+        self.assertAlmostEqual(r["tolerance"]["total"], total, delta=1e-12)
+        self.assertGreater(3 * p["mip_unit_relative_se"] * r["geant4"] / r["reference_value"], 1e-4)
+
+    def test_linear(self):
+        r = run("run", "--config", self.config([self.linear(self.events("pi.csv", REF_LINEAR))]))[1]["benchmarks"][0]
+        self.check(r, 0.0)
+
+    def test_power_law(self):
+        e = 30.0
+        ref = 1 - 0.28 * e ** (0.88 - 1)
+        sec = dict(self.linear()["sections"][0], gev_per_mip=[0.0236, 0.0002])
+        b = self.linear(self.events("p.csv", ref * e / 0.0236), particle="proton", energy_MeV=30000.0, sections=[sec],
+                        published={"form": "power-law/1", "m": [0.88, 0.04], "a": [0.28, 0.05],
+                                   "energy_scale": "available-energy", "range_GeV": [10.0, 80.0],
+                                   "source": "arXiv:1412.2653 Table 2, PDF p. 15 (transcribed for the test)"})
+        r = run("run", "--config", self.config([b]))[1]["benchmarks"][0]
+        self.check(r, 0.0002 / 0.0236)
+
+
+class RangeQuantity(_Fixture):
+    """V/6: the fit range is compared in the quantity the source states it in: a pi+ of total energy 3.002 GeV has
+    p = sqrt(3.002^2 - 0.13957^2) = 2.9988 GeV/c, inside 3-10 GeV of available energy, outside 3-10 GeV/c."""
+
+    def verdict(self, quantity):
+        pub = dict(self.linear()["published"], range_quantity=quantity)
+        b = self.linear(self.events("pi.csv", 3.95 + 25.56 * 3.002), energy_MeV=3002.0 - M_PI, published=pub)
+        return run("run", "--config", self.config([b]))[1]["benchmarks"][0]
+
+    def test_beam_momentum_range(self):
+        r = self.verdict("beam-momentum")
+        self.assertEqual(r["verdict"], "not-applicable", r)
+        self.assertAlmostEqual(r["published_fit"]["range_value"], math.sqrt(3.002 ** 2 - (M_PI / 1000) ** 2), delta=1e-9)
+        self.assertNotEqual(self.verdict("available-energy")["verdict"], "not-applicable")
+
+
+class RejectionLabels(_Fixture):
+    """V/6: a rejection never prints an upgrading label."""
+
+    def test_rejected_run_with_an_upgrading_status(self):
+        b = self.linear(self.events("pi.csv", REF_LINEAR), estimator=None)
+        for given in ("validated-in-scope", "observed"):
+            with self.subTest(given):
+                code, out = run("run", "--config", self.config([b]), "--status", given)
+                self.assertEqual((code, out["status"], out["status_label"]), (2, "rejected", "unvalidated"), out)
+                self.assertNotIn(given, out["status_labels"])
+        code, out = run("run", "--config", self.config([b]), "--status", "projection")
+        self.assertEqual(out["status_labels"], ["projection"])  # negative control: a non-upgrading label is kept
 
 
 if __name__ == "__main__":
