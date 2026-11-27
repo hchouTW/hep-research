@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Time-series fit of solar modulation: per-period modulation parameters on one shared LIS (cr-flux-fits T1).
 
-Purpose: fit multi-species, multi-period flux series (one binned payload per period, for example the AMS-02
+Purpose: fit multi-species, multi-period flux series (one binned payload per period, for example an experiment's
 per-Bartels-rotation records) with one LIS source and one modulation model of the M1 library, as the plan's section 1
 architecture states: propagate once, modulate many times. Needs NumPy and SciPy.
 
