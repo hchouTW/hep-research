@@ -10529,3 +10529,189 @@ Nothing was fitted: each chunk evaluates USINE twice at one fixed point and comp
 | `check_relocation.py` at 8368058ce | exit 1 after 5933 s (31 pass, 2 fail, 1 skip) under load (130-150 is the orchestrator's observation, not in a raw log): 19 modules timed out at its 600 s module limit, ams_optional timed out at 1200 s, and one timing assertion failed (test_t04_evaluation_tasks, a script with a 1 s deadline had not logged `started`) | `$CRFLUX_OUT/g1/checks/redisp3-check_relocation.log` |
 | ↳ rerun alone in a relocated copy (git-listed files under a path with spaces, no absolute source path in it) | test_cr_propagation OK (131 tests, 13 skipped, 279 s), test_tail_extrapolation OK (9, 185 s), test_periodicity_refit_null OK (5, 2 skipped, 93 s), test_cli_robustness OK (10, 258 s), test_t04_evaluation_tasks OK (42, 11 s), at the load averages 46-66 recorded in `redisp3b-summary.txt`. The other timed-out modules import no G1 file. The failures are load and module-limit timeouts, recorded per §0.9 (escalation 29), not G1 defects | `$CRFLUX_OUT/g1/checks/redisp3b-*.log` |
 | ALL-6 | code, tests and small fixtures only (about 105 kB added, largest new file the 550-line consistency record); no run output, home path or user name | `git diff --stat 5073436ed` |
+
+## CRFLUX-E1 — 2026-11-23 (environment env-slurm)
+
+WP E1 of cr-flux-fits (plan r15 §E1, P17, P19, P24; acceptance E1-1 to E1-3 and ALL-1 to ALL-7): the positron
+diffuse-plus-source fit through `skills/hep-statistics/scripts/covariance_fit.py fit --allow-plugin`, with the
+closed-form model of the new profile `theory:cr-positron-phenomenology`, and the toy calibration of the cutoff test on
+the 1/E_s = 0 boundary. Python 3.13 (the campaign's py313 environment), login node for code, unit tests and static
+checks only; every fit to observed data and every toy runs as a Slurm job (§0.13).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-e1` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-e1` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-11-23T10:20Z), base = integration 5073436ed (G3's merge). Prerequisite merges G3 5073436ed, H1 786959e41 and
+H2 a62f94abd are ancestors of HEAD (`git merge-base --is-ancestor`, all three true; also P0 2064d393e, G2 3d903b135,
+ENV befc792a6). D9 base exception: the branch starts at the integration HEAD, not `main`. Plan line numbers rechecked
+on this base: `skills/hep-computing/references/batch-scheduling.md` lines 19-22 (the submission rule) and
+`VALIDATION.md` lines 1484-1489 (the DRAGON2 diagnostic patch) hold the text the plan cites.
+
+**Literature numbers (hep-citations).** Every number E1 uses comes from the experiment profile's public ledger, read
+at full text and not re-opened: the parametrization and E1 = 7.0 GeV, E2 = 60.0 GeV (ams02:C97, review Section 2
+Eq. 5), the published fit values and the 4.07 sigma method text (ams02:C97, ams02:C35), the energy-scale uncertainty
+4% at 0.5 GeV, 2% at 2-300 GeV, 2.5% at 1 TeV, treated as an uncertainty of the bin boundaries and not part of the
+tabulated systematics (ams02:C25), and the table (ams02:C216, 74 bins 0.5-1000 GeV). The profile restates them as
+eplus:C01-C04 (`profiles/theory/cr-positron-phenomenology/evidence/`). No network read was made (D4 not used).
+
+**Run budget (D7, derived before any campaign).** E1 runs no external code (no USINE or DRAGON2 invocation): 0
+external-code runs against the 1000 ceiling; Gate F (approval item 8) does not apply, since no fit calls USINE or
+DRAGON2. Its campaigns are bounded by core-hours: kind `e1-data` 3 chunks (one per covariance member, about 2 min
+each); kind `e1-toys` 200 000 toys at about 3 s per toy (two bounded fits of 7 parameters on 74 bins, measured on
+synthetic data on the login node in a unit test) = about 170 core-hours, in 500 chunks of 400 toys; a one-chunk
+merge check `e1-toys-check` (40 toys). With 2 attempts per chunk the ceiling requested is 2 x 500 x 1 h = 1000
+core-hours. Throttle share 100.
+
+**Rules committed before the first run (R9).**
+- *E1-R1 data and axis.* Dataset record `positron-flux-2019-v2` (the PRL 122, 041102 table, 74 energy bins
+  0.5-1000 GeV, bin-averaged, data to 12 November 2017), fitted on its energy axis with bin averages of the model
+  ((1 / dE) int Phi dE, 16-node Gauss-Legendre in ln E); the table's representative abscissa E~ (`energy_mean`) is
+  never read by the driver and never enters the likelihood (P19, E1-2).
+- *E1-R2 covariance.* The H2 members `positron-flux-2019-v2@scale1` (nominal), `@scale0.5` and `@scale2`, each built
+  by `build_covariance.py dataset` in the job and checked against `fingerprints.json` (n, trace, log det, relative
+  1e-9). They are model alternatives (P22), not judged by Delta chi2 (P25). Charge confusion is a column of the record
+  and is in C (H2 length 0.5, H2 assumption A3), so no separate charge-confusion nuisance is added (card step (4)).
+  The energy scale is not part of the tabulated systematics (ams02:C25), so a nuisance for it counts nothing twice.
+- *E1-R3 model.* `profiles/theory/cr-positron-phenomenology/scripts/positron_model.py predict`, parameters
+  `C_d`, `gamma_d`, `C_s`, `gamma_s`, `ehat_shift_gev`, `inv_E_s_per_gev` (N13 names), start at the published values
+  (eplus:C03), bound `inv_E_s_per_gev >= 0`, minimizer scales 1e-2, 0.1, 1e-5, 0.1, 0.1, 1e-4 and 1e-2 for the
+  nuisance. `ehat_shift_gev` is a parameter of the parametrization, never a modulation parameter (P17). Before the fit
+  the start-point prediction is gated against the record (`contracts/comparison/gate.py`, one declared
+  `level-identification` top-of-atmosphere -> `crflux:top-of-instrument`, the fitted parameters as measurement
+  conditions); a gate refusal stops the chunk.
+- *E1-R4 energy-scale nuisance (E1-3).* One fitted parameter `energy_scale` (s) with the Gaussian constraint
+  N(0, 0.02^2): the measured bin edges e are true edges e / (1 + s w(e)), w = 2.0, 1.0, 1.0, 1.25 at 0.5, 2, 300,
+  1000 GeV (the stated 4%, 2%, 2%, 2.5% over the 2% reference), linear in ln E between knots (assumption E1-A1: the
+  source states three values, not the curve), and fully correlated across energy (assumption E1-A2, the treatment of a
+  scale error in Derome et al. 2019, l_Scale = inf, H2 lengths.json). Its estimate, error and profile are reported.
+- *E1-R5 scans.* Profile Delta chi2 of `inv_E_s_per_gev` over 0-4 TeV^-1 in steps of 0.1 TeV^-1 and of
+  `energy_scale` over -6% to +6% in steps of 0.5%, every other parameter refitted; also the free and null fits
+  without the energy-scale nuisance, as a comparison.
+- *E1-R6 test statistic and the two readings (E1-1).* q = chi2(1/E_s = 0) - chi2(best, 1/E_s >= 0), total chi2
+  with the constraint term; q = 0 when the free fit stops on the bound. (a) "AMS's contour method" (what R3 compares):
+  the smallest n-sigma joint region of the six parameters, Delta chi2 <= chi2_6 quantile at the two-sided n-sigma
+  probability, that reaches 1/E_s = 0, i.e. Z6 = Phi^-1((1 + F_chi2_6(q)) / 2), from the text "varying all six
+  parameters to map 1 to 5 sigma regions" (ams02:C97). (b) The one-parameter profile with Chernoff's boundary rule,
+  p = P(chi2_1 > q) / 2, Z = sqrt(q). The text does not settle which of the two gives AMS's 4.07 sigma, so both are
+  reported, (a) labelled as the reading of the stated method; R3 decides with its own sources.
+- *E1-R7 toys (P24).* 200 000 toys under the null of the nominal member: each chunk refits the null to the data
+  (deterministic), generates y ~ N(mu_null, C) with mu_null the null fit's prediction at its conditional energy scale
+  s0, and the auxiliary measurement of the energy scale ~ N(s0, 0.02^2) (the constraint centre of that toy); every
+  toy draws from `numpy.random.default_rng([chunk seed, toy index])`, so a toy does not depend on the chunking. Free
+  and null fits start from the null generating point.
+- *E1-R8 toy p-value.* p = k / N with k the toys with q >= q_obs, Clopper-Pearson 95% interval, Z = Phi^-1(1 - p)
+  (one-sided). A toy with a failed fit counts as exceeding (primary) and the result is also given with failed toys
+  excluded; more than 2% failed toys stops the WP (PARTIAL). With k = 0 only the bound from the interval's upper end
+  is quoted. The Chernoff check (fraction of q = 0 against 0.5; Kolmogorov-Smirnov of the positive q against chi2_1;
+  tail fractions at q = 1, 2.71, 4, 9) is reported without a pass window. N = 200 000 resolves p near 1.5e-5
+  (Z about 4.2) with three expected counts; the toy-calibrated significance is a new result with no window (§R).
+- *E1-R9 merge check (§0.13).* Kind `e1-toys`: the merged records of toys 0-39 must equal the one-process run of the
+  same toys (campaign `e1-toys-check`, chunk size 40) exactly in q and in the fit statuses (tolerance 1e-9 absolute
+  on q, for platform rounding). Kind `e1-data`: each chunk is one process for one member and the merge concatenates
+  them; nothing is combined across chunks, so the merged result is the single-process result by construction.
+- *E1-R7a (correction before any run, 2026-11-23).* E1-R7 drew each toy from the chunk seed and the toy index, so
+  the same toy would differ between chunkings and E1-R9's check could not hold. Every toy is drawn from
+  `numpy.random.default_rng([toy_seed, toy index])` with one `--toy-seed` (2611230) for every toy campaign of E1; the
+  manifest's chunk seed is recorded in each chunk result. Toy indices never repeat: the pilot holds toys 0-399 and
+  each later campaign continues with `--offset`.
+- *Partition (orchestrator's cluster note, 2026-11-23).* Every E1 campaign is frozen on `edr2-al9_short_serial`
+  (pilots) or `edr2-al9_moderate_serial` only, while one edr1 node fails jobs.
+
+**Resumption 1 (2026-11-23): pilots, the data fits and the E1-R9 check.** All three pilots ran on one edr2 node (edr2-al9_short_serial) from run worktree `crflux-e1-run2` at 209a9656c, and each merged complete (`batch_campaign.py merge`, rule first for each key of a one-chunk campaign):
+
+| Request | Slurm | Chunk | Elapsed | max RSS |
+|---|---|---|---|---|
+| e1-data-pilot | 7916458 | c0000, all three covariance members | 82 s | 150 MB |
+| e1-toys-pilot | 7916455 | c0000, toys 0-399 | 378 s | 95 MB |
+| e1-toys-check | 7916420 | c0000, toys 0-39 | 42 s | 97 MB |
+
+External-code runs used: 0.
+- *E1-R9 wording, made consistent (the rule's intent unchanged).* E1-R9 says each e1-data chunk is one process for one member. The campaign as frozen runs all three members in one chunk: one process, one member after another (`data --start 0 --stop 3`). Each member's result is still computed alone and kept as its own entry (`members[k]`). Nothing is combined across members, so the merged result is the single-process result by construction, as E1-R9 intends.
+- *E1-R9, kind e1-toys: pass.* Toys 0-39 of e1-toys-check equal toys 0-39 of e1-toys-pilot exactly: max |dq| = 0 (tolerance 1e-9), the fit statuses and `at_bound` are identical, and the generating point is identical (`$CRFLUX_OUT/e1/e1-r9-merge-check.json`). The check toys repeat pilot toys on purpose, so they are never counted in the toy p-value; `load_toys` refuses a repeated toy index.
+- *Comparison gate (card step (4)).* For each member, the start-point prediction is `comparable` with the record through the one declared level identification, before any fit.
+- *Data fits (E1-R2 to R6), observed data (unvalidated record).* All fits converged (EDM ≤ 1.1e-8); no scan point failed.
+
+| Member | chi2_free / dof | chi2_null / dof | q | Z, 1-dof Chernoff | Z6, six-parameter region | energy_scale s |
+|---|---|---|---|---|---|---|
+| scale1 (nominal) | 72.87 / 68 | 86.05 / 69 | 13.18 | 3.63 (p 1.41e-4) | 2.05 | 0.0113 ± 0.0098 (pull 0.56) |
+| scale0.5 | 53.43 / 68 | 66.66 / 69 | 13.23 | 3.64 | 2.06 | 0.0029 ± 0.0132 |
+| scale2 | 86.95 / 68 | 99.86 / 69 | 12.90 | 3.59 | 2.01 | 0.0026 ± 0.0071 |
+
+  - *Nominal parameters.* C_d = (6.39 ± 0.27) x 10^-2, gamma_d = -4.01 ± 0.11, C_s = (6.59 ± 0.29) x 10^-5, gamma_s = -2.51 ± 0.09, ehat_shift_gev = 1.063 ± 0.053, inv_E_s_per_gev = (1.56 ± 0.50) x 10^-3 (1/E_s = 1.56 TeV^-1). None is at the bound.
+  - *Profile Delta chi2 of 1/E_s (TeV^-1).* 0: 13.18, 0.4: 6.67, 0.8: 2.63, 1.2: 0.54, 1.6: 0.01, 2.0: 0.70, 2.4: 2.39, 2.8: 4.85, 3.2: 7.95, 3.6: 11.54, 4.0: 15.53.
+  - *Profile Delta chi2 of energy_scale (E1-3).* -0.06: 61.0, -0.04: 30.4, -0.02: 10.9, -0.01: 4.93, 0: 1.36, +0.01: 0.02, +0.02: 0.78, +0.03: 3.54, +0.04: 8.19, +0.06: 22.7. Without the nuisance, chi2_free = 74.23 and chi2_null = 87.25 (q = 13.02).
+  - *What s is (rework 1).* s = 0.0113 +- 0.0098 is narrower than its 0.02 prior because of the assumed shape w(E) (E1-R4, linear in ln E between the stated knots). It is a nuisance estimate within this model, not a measurement of the energy scale.
+  - *These are E1's own results with the H2 model covariances.* They are not the reproduction of the published fit (that is R3, `unavailable` while Gate F is closed). The published chi2 50/68 and 4.07 sigma used the authors' own error treatment (a correlated 1% normalization error subtracted in quadrature from the total systematic error for all fits, S02 p. 041102-4, eplus:C05 and ledger C95; and more), which is not reproduced here. With these covariances the six-parameter-region reading gives about 2.0 sigma and the one-parameter profile about 3.6 sigma; neither equals 4.07, and R3 has to attribute the difference. (Rework 1:) E1's parameter errors are about twice the published ones (1/E_s 0.50 against 0.34 TeV^-1, C_d 0.27 against 0.14 x 10^-2), and chi2 is 72.9 against 50 for 68 dof. Removing the energy-scale nuisance changes q by only 0.16 (13.18 against 13.02). So the difference lies in the error model (the H2 covariance against the authors' quadrature errors minus 1%), to be quantified by R3.
+- *Toy pilot (400 toys).* No toy failed. Fraction with q = 0 is 0.528 (Chernoff 0.5). The KS test of the positive q against chi2_1 gives p = 0.11. Tail fractions are 0.050 at q ≥ 2.71 (Chernoff 0.0499) and 0.0275 at q ≥ 4 (0.0228). No toy reaches q_obs = 13.18. The asymptotic p = 1.4e-4 predicts about 28 such toys in the pre-registered N = 200 000 (E1-R8, unchanged).
+- *Full toy campaign (frozen, not submitted).* e1-toys-full on edr2-al9_moderate_serial only (one edr1 node fails jobs): toys 400-199999 in 499 chunks of 400 (`--offset 400`). Resources from the pilot: 1 CPU, 1000 MB (pilot 95 MB) and 00:20:00 (pilot 378 s per chunk, a margin of 3.2). Throttle 100, 2 attempts. Limits: 998 jobs and 333 core-hours (499 x 2 x 20 min). With the three pilots' configured limits (2 core-hours each), the summed limits are 339 of E1's 1000-core-hour bound.
+
+**Resumption 2 (2026-11-26): the e1-toys-full timeout, its cause and the fix (recorded before any new run).**
+- *Outcome.* e1-toys-full (Slurm 7916744, run worktree `crflux-e1-run2` at 209a9656c, edr2-al9_moderate_serial, 1 CPU, 1000 MB, 00:20:00, throttle 100): all 499 chunks ended TIMEOUT at 00:20:00 with no output; none was reset or resubmitted, nothing merged. Core-hours spent 169.6 (sacct elapsed, summed); with the pilots (0.14), about 170 of E1's 1000-core-hour bound (D7). External-code runs: 0.
+- *What sacct shows.* Each chunk used about one CPU for the whole wall time (TotalCPU 19:50 of 20:03 for c0000), almost all of it in the kernel: UserCPU 0:29-4:10, SystemCPU about 19 min. The 400-toy pilot (7916455), alone on its node, needed 5:40 user and 0:30 system. Mean user time per chunk falls with the number of E1 chunks running on the same node at once: 250 s with 19, about 120 s with 36, about 47 s with 64, about 30 s with 100. The jobs slowed each other down through a shared kernel resource.
+- *Cause: file-system calls in every likelihood evaluation, not BLAS threads.* `covariance_fit._plugin` ran `Path.is_file()` and `Path.resolve()` on the plugin path (on CephFS) on every likelihood evaluation, before its module-cache lookup. Measured offline with the committed code of 209a9656c: 17 766 stat/lstat calls per fit, two fits per toy, so about 14 million per 400-toy chunk. Alone this gave the pilot's 0:30 of system time. With up to 100 chunks per node stat-ing the same CephFS paths, the kernel time grew until it was the whole wall time. The orchestrator's hypothesis (BLAS/OpenMP pools sized from the 192-CPU node and spinning) does not fit the record. Slurm here uses task/cgroup with CR_CORE_MEMORY, and each chunk used no more than one CPU (TotalCPU ≤ wall). This OpenBLAS (scipy-openblas 0.3.31, NO_AFFINITY) sizes its pool from the affinity mask: one thread under `taskset -c 0` on the login node, 32 without it. A pool spinning inside its own one-core cpuset would not depend on how many neighbours a job has, but the user time does.
+- *Fix.* (1) `covariance_fit.py` looks a loaded plugin up first by its absolute path as given, so after the first load an evaluation makes no file-system call. A missing plugin file is still refused. The numbers are unchanged. Measured: 0 stat/lstat calls per fit, against 17 766 before. (2) As a precaution, the E1 driver sets OMP/OPENBLAS/MKL/NUMEXPR/VECLIB thread counts to 1 with `os.environ.setdefault` before NumPy is imported. `crflux_job.py tool` starts the driver as a subprocess with a fresh environment, so the driver's module top runs before NumPy is imported. The pin keeps a host without a cpuset from sizing the pool from the node. (3) Each toy chunk records `process` (affinity size, thread count, thread variables, user and system CPU seconds) in its result. Tests: `tests/skills/hep_statistics/test_e1_job_hygiene.py` (offline).
+- *Next runs.* A one-chunk pilot of the fixed code, toys 0-399 again (`--offset 0`) on edr2-al9_short_serial, at D16's pilot defaults. Its toys must equal those of e1-toys-pilot exactly (the E1-R9 check for the new run worktree; the repeat is never counted in the p-value). Its `process` record must show user time near the wall time and a small system share. The full set of toys 400-199999 is requested after this pilot, as a new campaign from the new run worktree, with resources from that pilot. The 499 timed-out chunks of e1-toys-full are not resubmitted. They would run the unfixed code of 209a9656c.
+
+**Resumption 3 (2026-11-26): pilot of the fixed code and the E1-R9 check for run worktree `crflux-e1-run3`.**
+- *Pilot.* e1-toys-pilot3 ran as Slurm 7977040 from `crflux-e1-run3` at 33901a363, on one edr2 node (edr2-al9_short_serial). It completed in one attempt with exit 0 and merged complete. Elapsed 00:05:45, UserCPU 5:12.5, SystemCPU 0.19 s (the first pilot had 0:30), MaxRSS 250 MB.
+- *Process record.* affinity_cpus 1, threads 1, all five thread variables 1, user 312.1 s and system 0.1 s, against a driver wall time of 314 s. So the Slurm cpuset is one core, the pools run one thread, and the kernel share has gone from about 8% to under 0.1%.
+- *E1-R9, kind e1-toys from run3: pass.* Toys 0-399 of e1-toys-pilot3 are bitwise identical to toys 0-399 of e1-toys-pilot (209a9656c): max |dq| = 0 and max |dq_raw| = 0 (tolerance 1e-9), with the same statuses, `at_bound` and generating point (`$CRFLUX_OUT/e1/e1-r9-pilot3-check.json`). The lookup fix does not change the numbers. Pilot3's toys repeat pilot toys on purpose and are never counted in the toy p-value.
+- *Full campaign (frozen, not submitted).* e1-toys-full3 from run3 on edr2-al9_moderate_serial covers toys 400-199999 in 499 chunks of 400 (`--offset 400`, toy seed 2611230). Resources come from pilot3: 1 CPU, 1000 MB (4x the 250 MB RSS) and 00:20:00 (3.5x the 345 s elapsed). With no file-system calls per evaluation, a chunk's CPU time no longer depends on how many jobs share its node, so this margin covers ordinary co-location. Throttle 100, 2 attempts. Limits: 998 jobs and 333 core-hours (499 x 2 x 20 min). Used so far: about 169.8 core-hours of E1's 1000. External-code runs: 0.
+
+**Resumption 4 (2026-11-27): the full toy campaign, the toy-calibrated significance (E1-1), the budget and the final checks.**
+- *Campaign.* e1-toys-full3 ran as Slurm 7977293 from `crflux-e1-run3` at 33901a363 on edr2-al9_moderate_serial (eight edr2 nodes). All 499 chunks completed on their first attempt and none was quarantined. `batch_campaign.py merge` reports complete: 499 of 499 chunks merged, no problems.
+  - Per chunk: elapsed 303-373 s, MaxRSS at most 258 MB.
+  - The `process` record of every chunk shows affinity 1, threads 1, user 298-359 s (median 326) and system at most 0.4 s, against a driver wall time of 300-362 s.
+  - The kernel time that sank e1-toys-full is gone under full load (up to 87 chunks per node).
+- *Toy set (E1-R7, R7a, R8).* `e1_campaign.py summarize` ran over e1-toys-pilot (toys 0-399) and e1-toys-full3 (toys 400-199999) only; e1-toys-check, e1-toys-pilot3 and the timed-out e1-toys-full were not used. Result: N = 200 000, indices contiguous, one generating point (`$CRFLUX_OUT/e1/summary-full.json`).
+  - Failed toys: 68 (0.034%, under the 2% stop rule). 54 of them are a Hessian that is not positive definite at the fitted point (30 null fits, 24 free fits). The other 14 are free fits whose minimizer stepped into E + ehat_shift_gev ≤ 0, which the plugin refuses.
+- *Toy-calibrated significance on the boundary (E1-1), q_obs = 13.18 (nominal member):*
+
+| Reading | k / N | p | Clopper-Pearson 95% | Z (one-sided) |
+|---|---|---|---|---|
+| primary: failed toys counted as exceeding (E1-R8) | 101 / 200 000 | 5.05e-4 | [4.11e-4, 6.14e-4] | 3.29 (3.23 at the upper end) |
+| failed toys excluded | 33 / 199 932 | 1.65e-4 | [1.14e-4, 2.32e-4] | 3.59 (3.50 at the upper end) |
+| asymptotic, 1-dof Chernoff (data fit, for comparison) | | 1.41e-4 | | 3.63 |
+| 6D region, chi2_6 thresholds (reading (a) of E1-R6) | | | | Z6 = 2.05 |
+| 6D region, Delta chi2 = n^2 thresholds | | | | Z = sqrt(q) = 3.63 |
+
+  - *The contour method (rework 1, after the D14 physics review).* S02 (p. 041102-7, claim eplus:C05) states 6D regions at the n-sigma confidence levels but not the Delta chi2 threshold that defines an n-sigma 6D region. Both readings are therefore reported. Under the Delta chi2 = n^2 convention the contour number equals sqrt(q) = 3.63, numerically the 1-dof value. Reviewer's estimate, not a sourced fact: with AMS's own 1/E_s error (0.34 TeV^-1), only the n^2 reading comes near 4.07 sigma.
+
+  - The primary reading is the pre-registered one. The gap between the two toy readings comes entirely from the 68 failed toys, whose q is unknown to E1's rule. Those failures are reported as they are, with no refit or rule change after the fact.
+  - *Toy result as an interval (rework 1).* p in [1.65e-4, 5.05e-4], Z in [3.29, 3.59]. The pre-registered primary Z = 3.29 is a conservative lower bound: the failure rate (3.4e-4) is larger than the p-value itself, so 68 of its 101 counted toys are failures.
+  - *The D14 physics reviewer's post-hoc check (outside E1's rule; it changes no E1 number).* The reviewer regenerated 20 of the 68 failed toys with the driver's seeds and generating point, with a non-positive-definite Hessian not treated as a failure and a bound on ehat_shift_gev. 19 of the 20 recover, all at small q (at most 1.58; 11 at q = 0), far from q_obs = 13.18. The failures come from the finite-difference Hessian taken near the 1/E_s = 0 bound, and from the BFGS polish not respecting bounds for parameters that are not active (one toy). See `$CRFLUX_OUT/e1/review/e1-physics-review.md`, finding 2. This points to 3.59 as the better estimate.
+  - With failed toys excluded, the toy p-value is 1.17 times the Chernoff value, which matches the slightly heavy tail below.
+- *Chernoff check (E1-R8, no pass window).* The fraction of toys with q = 0 is 0.494 (Chernoff 0.5). KS of the positive q against chi2_1 gives a statistic of 0.0062 and p = 9.3e-4: with about 100 000 positive values even a small departure is resolved.
+  - Tail fractions, toy against Chernoff: 0.163 / 0.159 at q ≥ 1, 0.0524 / 0.0499 at q ≥ 2.71, 0.0242 / 0.0228 at q ≥ 4, 0.00155 / 0.00135 at q ≥ 9.
+  - The toy tail is 3-15% heavier than the asymptotic one. The asymptotic Z is therefore slightly optimistic, and the toy calibration is the one to use.
+- *These are E1's own results with the H2 model covariances,* as stated for the data fits above. They are not a reproduction of the published 4.07 sigma (that is R3).
+- *Budget (D7).* External-code runs: 0. Core-hours: e1-toys-full 169.6 (timed out), the four pilots 0.24, e1-toys-full3 46.5, a total of about 216.3 of E1's 1000-core-hour bound.
+- *Not committed.* The toy summary stays in `$CRFLUX_OUT/e1/summary-full.json`, not in `e1p/`, because ALL-6 forbids committing run output. The numbers above are its record.
+- *Merge of integration (2026-11-27).* Integration 2e3a18872 (which export-ignores `docs/dev/**` from 044e4cea7, the answer to escalation 26) is merged into the branch as 416f438bf, with the CHANGELOG and VALIDATION append conflicts resolved by keeping both sides. From here on E1's diff base is 2e3a18872.
+- *ALL-2, ALL-4, ALL-5.* `workflow_check.py acceptance` ok. `workflow_check.py gaps --base 2e3a18872` ok. `workflow_check.py diff --base 2e3a18872` ok (23 files, all E1's or `common_files`). `check_layering.py` ok, no violations. `check_naming.py` passes with no new findings and no grown baseline.
+- *ALL-3, run_all_checks (at d2a522e2f, `--module-timeout 1800 --jobs 6`, login-node load average 100-200 from the other WPs' checks).* packaging_scan now passes. 10 341 of 10 919 tests passed and 574 were skipped. Every failure was rerun alone:
+  - `tests.skills.hep_computing.test_executor_b2` (3 Capabilities tests) and `tests.skills.hep_detector.test_hep_detector_audit` (f04, build_response.py): pass alone (66 tests OK). They are load-dependent and lie outside E1's files.
+  - `tests.core.test_simcal_vmodel_infer` timed out at 1800 s; alone it passes (19 tests OK, 2 skipped) in 53 min.
+  - `ams_optional` timed out at 1800 s. Alone (169 min) its only failures are `test_simcal_vmodel_infer` (its own 1800 s timeout, see above) and `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted`. That G3 test reads `profiles/experiments/ams-02/datasets`, which the no-AMS copy removes. It fails identically on the integration base 2e3a18872 with the AMS profile removed (`AssertionError: set() is not true`, `$CRFLUX_OUT/e1/checks/base-noams-provider-g3.log`), so it is not E1's.
+- *ALL-3, check_relocation.* The single full run hit the script's fixed 4-hour wall limit under the load and gave no verdict. It was then run by part, each relocated to a path with spaces, outside the repository and with a different working directory:
+  - `--part static`: pass. `--part units --shard 1/2` and `--shard 2/2`: pass.
+  - `--part ams-optional`: timed out at a 3600 s check limit; rerun with `HEP_MODULE_TIMEOUT=13800`, its only failure is the same base-identical G3 test (test_simcal_vmodel_infer passes there).
+  - Logs: `$CRFLUX_OUT/e1/checks/` (final-all*, rerun-*, reloc-*).
+- *ALL-6.* Code, tests and VALIDATION/CHANGELOG text only. No run output, host or user name, and no file over 2 MiB. Run outputs stay in `$CRFLUX_OUT/e1/`.
+- *E1 acceptance.* E1-1 pass: 1/E_s = 0 is reachable and tested; the significance is reported under both readings of the contour method (2.05 with chi2_6 thresholds, 3.63 with Delta chi2 = n^2) and toy-calibrated on the boundary (Z = 3.29 pre-registered primary, 3.59 with failed toys excluded). E1-2 pass (tests, unchanged). E1-3 pass (energy-scale nuisance with its profile, resumption 1).
+
+**Rework 1 (2026-11-27): the D14 physics review's should-fix findings 1-5 and note 7 (text only; no rule changed, nothing rerun).** The review passed E1 with no blocking finding (`$CRFLUX_OUT/e1/review/e1-physics-review.md`). Changes:
+- (1) The contour method is reported under both threshold readings: 2.05 with chi2_6 thresholds, 3.63 with Delta chi2 = n^2. E1-1 is reworded to match.
+- (2) The toy result is stated as an interval, with the reviewer's post-hoc sample of failed toys cited as the reviewer's.
+- (3) Attribution: C_d, gamma_d, C_s, gamma_s and phi are attributed to S01 only (eplus:C03). 1/E_s, E_s, chi2/dof, the 6D-region text with 4.07 sigma, and the 1% subtraction move to the new claim eplus:C05 (S02 pp. 041102-4, -6, -7). C05's limitations say that the 6D regions are stated but the Delta chi2 threshold is not.
+  - The profile artifacts are regenerated with the new evidence ids (`make_artifacts.py`; `--check` reports nothing stale).
+  - The driver's comment and its reading-(a) rule label now cite eplus:C05. The numbers are unchanged.
+  - E1-R3's pre-run citation "(eplus:C03)" is left as it was written; it now means eplus:C03 and eplus:C05.
+  - Table SII was not read: no new fetch is consented for E1.
+- (4) The CHANGELOG and the covariance_fit.py docstring now state which outputs change for existing inputs.
+- (5) The 1% subtraction is cited to the PRL page, and the error-model sentence is added.
+- (Note 7) s is described as a nuisance estimate.
+- Checks:
+  - test_e1_positron_fit, test_e1_job_hygiene and test_covariance_fit: 47 OK (1 skipped). The profile tests: 10 OK.
+  - `workflow_check.py diff --base 2e3a18872` ok.
+  - `check_naming.py` passes with no new findings.
+  - The full checks were not rerun (text-only changes).
