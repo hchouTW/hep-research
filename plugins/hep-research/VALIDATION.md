@@ -10665,6 +10665,18 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
   - workflow_check diff against 2d32beb4f: ok.
   - **All five benchmark entries rerun at the final code:** every output is byte-identical to the original raw outputs (`$CRFLUX_OUT/p1/bench/w17.json`, `k18-run2.json`, `k18-authors-rerun-4.json`, `k18-authors-header-columns-4.json`, `k18-authors-linear-R-5.json`). Copies are in `$CRFLUX_OUT/p1/bench/rework-1/`.
 
+**Rework 2 (2026-11-27, dispatch 5): merge conflict with integration (E1, N1, M1).** Integration e56cbc664 was merged by `git merge` in 875d98b7e; it is the new workflow_check base.
+- **propagation_fit.py:** both sides had added a block before `main()`, N1's spline-lis block and P1's p̄/p fit-side block (`pbar_over_p_fit_side`, P1-3). The two blocks share no names and do not reference each other. Both are kept: N1's block as integration has it, then P1's block unchanged. The merged file equals integration's plus exactly P1's 108 added lines, and nothing outside the conflict was reformatted or reordered.
+- **CHANGELOG:** both sides kept, integration's E1 and M1 entries first. **VALIDATION:** merged without conflict; no line of either side is lost (checked by line multiset).
+- **M1 and P1-3:** `pbar_over_p_fit_side` loads `skills/hep-measurement/scripts/solar_modulation_force_field.py` and calls its `force_field` directly. That file is unchanged since 2d32beb4f, and the function never goes through M1's model-library path. So it needs neither `rigidity_side` (Cholis models only) nor a dataset `charge_sign`, and nothing changes. Each isotope takes its sign from its own charge (1H-bar neg, 1H pos) and the potential of that sign, so each side of the ratio gets its own sign, as in M1.
+- **Checks after the merge (login node):** all pass.
+  - tests.skills.hep_statistics: test_propagation_fit_p1 (4 tests), test_propagation_fit (54, 3 skipped), test_propagation_fit_g1 (13), test_propagation_fit_g3 (8), test_propagation_fit_n1 (20), test_propagation_fit_m1 (17).
+  - tests.skills.hep_measurement.test_solar_modulation_models (25).
+  - cr-secondary-antiprotons profile suite with `HEP_K18_AUTHORS_TABLE`, `HEP_WINKLER_TABLES_DIR` and `HEP_USINE_DATA` set (69 tests, none skipped); cr-secondary-ratio (75).
+  - tests.adapters.test_cr_propagation offline (142 tests, 14 live skipped); tests.core.test_constant_literals (3).
+  - workflow_check diff against e56cbc664: ok, 27 files, 0 problems. check_naming `--base e56cbc664`: pass.
+  - All five benchmark entries are byte-identical to the original raw outputs. Logs are in `$CRFLUX_OUT/p1/checks/rework-2/`.
+
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
 
 WP G1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §G1, rules P4, P17): the fit-side isotopic modulation path of `propagation_fit.py`.
