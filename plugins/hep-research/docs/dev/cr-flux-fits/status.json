@@ -1301,7 +1301,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "8005936"
-      }
+      },
+      "outcome": "complete (c0000 done, 1 attempt, 17 s; output parses: 25 toys, 78 pull names, start != truth, threads 1)"
      },
      "T2-r2-t2-c90-closure": {
       "label": "APPR-T2-r2-t2-c90-closure",
@@ -1311,7 +1312,13 @@
      "T2-r2-t2-family-data-pilot2": {
       "label": "APPR-T2-r2-t2-family-data-pilot2",
       "agent_id": "aec538f52678daa6f",
-      "dispatched_at": "2026-11-27T22:15:18Z"
+      "dispatched_at": "2026-11-27T22:15:18Z",
+      "verdict": "APPROVE",
+      "advisory": "truncated pilot-1 stdout held only the first family config header, no fit statistic: R9 and blindness unaffected",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8005944"
+      }
      }
     }
    },
