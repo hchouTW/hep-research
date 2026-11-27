@@ -40,6 +40,9 @@ try:
     HAVE = True
 except ImportError:  # pragma: no cover
     HAVE = False
+# the AMS-02 profile (its records give the bins) is absent in check_ams_optional.py's copy
+HAVE_AMS = (DATASET_DIR.parent / "profile.json").is_file()
+NEEDS_AMS = unittest.skipUnless(HAVE_AMS, "the AMS-02 profile is not in this copy")
 
 KNOTS = [0.07, 0.2, 0.6, 1.8, 5.0, 15.0, 40.0, 120.0]
 
@@ -100,6 +103,7 @@ class PhysicsTests(unittest.TestCase):
         self.assertAlmostEqual(float(sp.kinetic_energy_from_axis(np.array([ekn]), "kinetic_energy_per_nucleon")[0]),
                                convert(ekn, "kinetic_energy_per_nucleon", "kinetic_energy", s), places=12)
 
+    @NEEDS_AMS
     def test_unmodulated_dataset_is_the_lis_and_units_are_converted(self):
         cfg, truth = small_config()
         m = self.fit_tool.SplineModel(cfg, Path("."))
@@ -122,6 +126,7 @@ class PhysicsTests(unittest.TestCase):
             ref = quad(j_e, a_, b_, epsrel=1e-12)[0] / (b_ - a_) * 1e-3
             self.assertAlmostEqual(pred[i] / ref, 1.0, places=6, msg=i)   # 8 Gauss-Legendre nodes in ln R
 
+    @NEEDS_AMS
     def test_modulation_lowers_the_flux(self):
         cfg, truth = small_config()
         m = self.fit_tool.SplineModel(cfg, Path("."))
@@ -130,6 +135,7 @@ class PhysicsTests(unittest.TestCase):
         y = [truth[n] for n in sp.names]
         self.assertTrue(np.all(d.predict(sp, y, 0.8) < d.predict(sp, y, 0.0)))
 
+    @NEEDS_AMS
     def test_asimov_closure_returns_the_truth(self):
         cfg, truth = small_config(n=1)
         res = self.fit_tool.run_spline_lis(cfg, Path("."))
@@ -140,6 +146,7 @@ class PhysicsTests(unittest.TestCase):
             self.assertAlmostEqual(x, truth[n], places=5, msg=n)
         self.assertIn("synthetic", res["labels"])
 
+    @NEEDS_AMS
     def test_toy_seeds_do_not_depend_on_chunking(self):
         cfg, _ = small_config(n=2)
         whole = self.fit_tool.run_spline_lis(cfg, Path("."))["closure"]["toys"]
@@ -149,6 +156,7 @@ class PhysicsTests(unittest.TestCase):
         self.assertEqual(part[0]["seed"], whole[1]["seed"])
         self.assertEqual(part[0]["x"], whole[1]["x"])
 
+    @NEEDS_AMS
     def test_no_file_system_call_inside_a_fit(self):
         cfg, truth = small_config(n=1)
         m = self.fit_tool.SplineModel(cfg, Path("."))
@@ -170,6 +178,7 @@ class PhysicsTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE, "needs NumPy and SciPy")
+@NEEDS_AMS
 class RefusalTests(unittest.TestCase):
     def run_cli(self, cfg):
         with tempfile.TemporaryDirectory() as work_dir:
@@ -237,6 +246,7 @@ class DriverTests(unittest.TestCase):
         import n1_closure
         self.closure = n1_closure
 
+    @NEEDS_AMS
     def test_configs_cover_the_card(self):
         with tempfile.TemporaryDirectory() as work_dir:
             self.closure.main(["configs", "--plugin-root", str(PLUGIN), "--out", work_dir])
