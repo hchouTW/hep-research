@@ -10601,3 +10601,27 @@ WP N1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *Tests.* `tests.skills.hep_statistics.test_propagation_fit_n1`: 19 OK. Regression (`test_propagation_fit`, `_g1`, `_g3`, `tests.skills.test_cli_robustness`): 85 OK, 3 skipped.
 - *Static checks.* `run_all_checks.py --part static` failed only on naming: ten new names (`SPLINE_GL_NODES`, `*_from_ek`, `DS`, `pf`, `tmp`, `nc`). They were renamed in 4760b0536, and then `tools/check_naming.py` passes with no new finding and the baseline not grown. `check_layering` is ok, and `workflow_check.py` gaps, acceptance and diff (base 15bfc7836) are ok.
 - *Pilot.* `n1-closure-pilot` (one chunk: toys 0–99 of the 8-knot anchored set) is planned and frozen from run worktree `crflux-n1-run3` at 4760b0536, whose site file names no code. Partition `edr2-al9_short_serial`, D16 pilot defaults (01:00:00, 2000 MB, 1 CPU), 2 attempts; verify-bundle reports identical. It makes no external-code run. Run worktrees run1 (freeze refused because the command named a configuration folder outside the bundle; the chunk now builds its configuration in memory) and run2 (superseded by the naming fix) were never submitted.
+
+**Closure results (card steps 3 and 4; judged by the rules committed above, unchanged).**
+
+*Campaigns.* Both ran from run worktree `crflux-n1-run3` at 4760b0536.
+- Pilot `N1-r1-n1-closure-pilot`: Slurm 7987841, c0000, complete in one attempt, 10 s.
+- Full campaign `N1-r2-n1-closure`: Slurm 7988038, 40 chunks c0000–c0039, all complete on attempt 1 in 7–22 s each, 0.16 core-hours. No external-code run.
+- *§0.13 subset check.* The full campaign's c0000 and the pilot's c0000 have identical toy rows, all 100 (`$CRFLUX_OUT/n1/n1-subset-check.json`).
+- *Merge.* `batch_campaign.py merge` counts 40 of 40 chunks, but it cannot combine the four toy sets' result dictionaries ("chunk results have different keys": the no-anchor sets carry fixed knots). So the per-set merge is `n1_closure.py summarize`, which refuses a duplicate toy and finds each set's indices 0–999 exactly once. The summary is `$CRFLUX_OUT/n1/n1-closure-summary.json`.
+- *Convergence.* Every set has 1000 toys, all 1000 converged (failed fraction 0).
+
+| Set | Parameters | Mean of abs(bias) / sigma | Mean-pull KS p | Smallest per-parameter KS p | Pull widths | Max abs(corr(phi, knot)) +- bootstrap |
+|---|---|---|---|---|---|---|
+| 8 knots, anchor (nominal) | 20 | 0.020 | 0.089 | 0.140 | 0.975–1.044 | 0.989 +- 0.001 (phi_p1, lis_p_knot_3 at 1.87 GV) |
+| 8 knots, no anchor | 13 | 0.026 | 0.869 | 0.013 | 0.944–1.003 | 0.875 +- 0.007 (phi_p2, lis_p_knot_3) |
+| 12 knots, anchor | 28 | 0.034 | 0.045 | 0.027 | 0.937–1.057 | 0.997 +- 0.000 (phi_p1, lis_p_knot_5) |
+| 12 knots, no anchor | 17 | 0.025 | 0.072 | 0.027 | 0.948–1.034 | 0.871 +- 0.007 (phi_p2, lis_p_knot_5) |
+
+- **N1-1: pass.** On the nominal 8-knot anchored set, the mean of abs(bias) is 0.020 sigma (at most 0.1 required), the mean-pull KS p is 0.089 (above 0.01), and every per-parameter pull KS p is at least 0.140 (above 0.01). There are 1000 toys and no failures. The 12-knot anchored set, reported only, also passes every condition.
+- **N1-2: fail, a tolerance-miss.** With the anchor, M = 0.989 +- 0.001, which is not below 0.9. M_noanchor - M_anchor = 0.875 - 0.989 = -0.114, which is not at least +0.1. The 12-knot sets give 0.997 against 0.871. The criterion and its thresholds are unchanged.
+  - *Attribution* (the Fisher design study recorded before the toys, which the toys reproduce: predicted 0.988 and 0.880). With free knots, a common phi shift is absorbed by the LIS spline between 1.5 and 20 GV: phi correlates with the proton knot at 1.87 GV and the He knot at 5.6 GV. The Voyager data do not reach that range (H up to 0.88 GV, He up to 2.6 GV in rigidity).
+  - The no-anchor set uses P16's fixed convention, which itself constrains phi, so its correlation is smaller (sigma(phi) about 4 times smaller in the design study).
+  - The anchor constrains the LIS below about 1 GV, but in this model it does not break the phi–LIS degeneracy at AMS rigidities.
+  - This is not the card's allowed failure, which applies only when the Voyager data cannot be obtained; here they were obtained.
+- **N1-3: pass.** Family table: knot alternatives 8 (nominal) and 12, each with and without the anchor, as above.
