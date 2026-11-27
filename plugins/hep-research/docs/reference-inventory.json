@@ -40,12 +40,12 @@
   },
   "hep-statistics": {
    "references": 14,
-   "bytes": 213344,
+   "bytes": 213369,
    "uncited": 0
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 248244,
+   "bytes": 248931,
    "uncited": 0
   }
  },
@@ -4705,7 +4705,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "1a00fab6f 2026-11-27"
+   "last_commit": "09de76be1 2026-11-27"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -4890,7 +4890,7 @@
   {
    "path": "skills/hep-statistics/references/time-series-inference.md",
    "owner": "hep-statistics",
-   "bytes": 24547,
+   "bytes": 24572,
    "lines": 293,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -4914,7 +4914,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "e04ed2675 2026-11-27"
+   "last_commit": "09de76be1 2026-11-27"
   },
   {
    "path": "skills/hep-statistics/references/unfolding.md",
@@ -5026,8 +5026,8 @@
   {
    "path": "skills/hep-theory/references/cosmic-ray-propagation.md",
    "owner": "hep-theory",
-   "bytes": 23622,
-   "lines": 264,
+   "bytes": 24309,
+   "lines": 270,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/theory/cr-secondary-antiprotons/README.md",

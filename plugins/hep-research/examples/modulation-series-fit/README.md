@@ -17,3 +17,22 @@ A chunk is a toy batch: run it as a batch job, never on a login node. The design
 tau alternatives, nuisances, toy count, start point, the T1-1 rules and the failed-toy rule) was committed in
 `VALIDATION.md` (CRFLUX-T1) before any toy ran; `tests/examples/test_modulation_series_fit.py` checks it on a few
 periods.
+
+## Charge sign and polarity reversal (card T2)
+
+`t2_campaigns.py` drives the T2 campaigns of the same tool. The C90 closure is SYNTHETIC (a logistic truth on the bins,
+rotations and errors of the AMS-02 positron-to-electron ratio table). The family comparison fits OBSERVED proton and
+antiproton per-rotation records with the three polarity families; its calibration toys are SYNTHETIC, generated at
+each family's fit to those data.
+
+```bash
+python3 examples/modulation-series-fit/t2_campaigns.py c90-predict --out pred.json         # Fisher, no toy
+python3 examples/modulation-series-fit/t2_campaigns.py c90-chunk --start 0 --stop 25 --out c0000.json
+python3 examples/modulation-series-fit/t2_campaigns.py c90-summarize --inputs c*.json --pilot pilot.json --out s.json
+python3 examples/modulation-series-fit/t2_campaigns.py families-chunk --start 0 --stop 1 --out observed.json
+python3 examples/modulation-series-fit/t2_campaigns.py family-toys-chunk --observed observed.json --start 0 --stop 10
+python3 examples/modulation-series-fit/t2_campaigns.py families-calibrate --observed observed.json --inputs t*.json
+```
+
+Chunks and the data fit are batch jobs, never login-node runs. The epoch edges, switch date, truth, toy counts, seeds
+and the T2-2 and T2-4 rules were committed in `VALIDATION.md` (CRFLUX-T2) before any of them ran.
