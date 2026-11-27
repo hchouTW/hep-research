@@ -56,17 +56,25 @@ rate ratio. A rate check needs the expected counts at the pooled rate, n_rt p an
 status (overlap noise is not Gaussian). Failed if any region fails; inconclusive if none fails and a rate had too few expected
 counts; passed otherwise. Equal sample ids are refused (exit 2).
 
-Labels (the sticky-label rule of contracts/validate.py): a sticky label (failed, unvalidated, preliminary, synthetic, asimov,
-user-supplied) in the "status", "status_label" or "status_labels" of ANY JSON the run reads (clusters, product header,
-configuration, scan, S-curve table, random-trigger files) is carried into the output and into the S-curve table written;
---status adds a label and never removes one. A non-sticky input label (observed, validated-in-scope, ...) is never adopted.
-An upgrading --status (observed, validated-in-scope) on an input with a sticky label is refused (exit 2, nothing written).
-Without --status and without carried labels the label is unvalidated. status_label is the leading label in the order
-failed, synthetic, asimov, user-supplied, preliminary, unvalidated, then the given one. A declared label may be a list or
-a string of several labels (split at commas and spaces, case-insensitive); a token that is not a known artifact label is
-refused (exit 2), except that in "status" a core run status (ok, passed, written, ...: core.status RUN_STATUSES; failed is
-also a label and is carried) is the writing tool's run status and is skipped. synthetic and asimov are not observed (contracts/validate.py NOT_OBSERVED_STATUSES): "not_observed" is
-true in the output and in the table written when either is carried.
+Labels (the Stage D input-label rule; the lists are imported from contracts/validate.py, STICKY_STATUSES,
+NOT_OBSERVED_STATUSES and UPGRADED, and core/status.py, ARTIFACT_LABELS, RUN_STATUSES and artifact_labels). Every JSON the run
+reads (clusters, product header, configuration, scan, S-curve table, random-trigger files; none names another file)
+contributes labels from its "status_label" and "status_labels" (every token an artifact label, else exit 2) and its
+"status" (each token an artifact label, or a run status s of the tool that wrote it, which contributes
+artifact_labels(s, ()): nothing for ok, passed, written or converged, failed for fail or invalid, unvalidated for
+incomplete; a run status after which no artifact may exist, such as rejected or refused, and a token in neither vocabulary
+give exit 2). The `label` of a calo-cluster-product/3 header or a calo-cluster-configuration/2 (simulated-unvalidated)
+gives unvalidated (and synthetic when it says synthetic, toy or example); the configuration is read for its labels even with
+--noise-mev. Key names are case-insensitive; values are a string or a list of strings, split at commas, semicolons and
+whitespace, case-insensitive; any other value gives exit 2. The sticky labels among them (failed, unvalidated,
+preliminary, synthetic, asimov, user-supplied) are carried into stdout and into every file written (the S-curve table, the
+example document): "status_label" is the leading label in the order failed, synthetic, asimov, user-supplied,
+preliminary, unvalidated, then the given one; "status_labels" lists them all; "not_observed" is true when synthetic or
+asimov is among them. --status (default none; any artifact label) adds a label and never removes one; an upgrading
+--status (observed, validated-in-scope) when a sticky label is carried gives exit 2 with nothing written. A non-sticky
+input label (observed, validated-in-scope, projection, ...) is never adopted. Without carried labels and --status the label
+is unvalidated. A rejection prints status rejected with the labels carried so far (status_label, status_labels,
+not_observed) and the error.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
 (status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
@@ -75,7 +83,7 @@ Run: python3 <plugin root>/skills/hep-detector/scripts/calorimeter_cluster_shape
          --seed-threshold 4 --w0 4 --log-norm cluster
      python3 <plugin root>/skills/hep-detector/scripts/calorimeter_cluster_shapes.py closure --scan scan.json --method log \
          --w0 4 --w0-sample tune-1 --resolution-mm 1 --max-fraction 0.2
-Standard library plus <plugin root>/core/stats/tail_estimation.py.
+Standard library plus <plugin root>/core/stats/tail_estimation.py, core/status.py and contracts/validate.py.
 """
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
     import sys as _sys
@@ -100,11 +108,10 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402
 from core.stats.tail_estimation import clopper_pearson  # noqa: E402
-from core.status import RUN_STATUSES  # noqa: E402
+from core.status import ARTIFACT_LABELS, RUN_STATUSES, artifact_labels  # noqa: E402
 
-STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
-            'validated-in-scope', 'projection', 'outside-validated-range')  # contracts/vocab/core.json artifact_statuses
 CLUSTERS_FORMAT = "calo-cluster-cells/1"
 SCAN_FORMAT = "calo-position-scan/1"
 SCURVE_FORMAT = "calo-scurve-table/1"
@@ -112,42 +119,78 @@ NOISE_FORMAT = "calo-random-trigger/1"
 PRODUCT_FORMATS = ("calo-cluster-product/1", "calo-cluster-product/2", "calo-cluster-product/3")
 CLUSTER_FLAGS = ("split", "ambiguous", "edge", "saturated", "insufficient-cells", "out-of-range")
 EXIT_FAILED, EXIT_INVALID = 1, 2
-STICKY = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")  # contracts/validate.py STICKY_STATUSES
-UPGRADED = ("observed", "validated-in-scope")  # contracts/validate.py UPGRADED
-LEAD_ORDER = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")
+LEAD_ORDER = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")  # status_label precedence
+DECLARED_KEYS = ("status", "status_label", "status_labels")
+_TOKEN_SPLIT = re.compile(r"[,;\s]+")
+_SYNTHETIC_WORDS = re.compile(r"synthetic|toy|example")
 _CARRIED = []  # (input, sticky label) pairs met by this run; reset in main()
 
 
-NOT_OBSERVED = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES
-
-
-def label_tokens(value, where, run_status_allowed=False):
-    """The labels of a declared status: a string or a list of strings, each split at commas and spaces, case-insensitive.
-    Every token must be a known artifact label (STATUSES); an unknown token is invalid input, never dropped. In a "status"
-    key (run_status_allowed) a token that is a core run status (core.status RUN_STATUSES) and not a label is the F04 run
-    status of the tool that wrote the file: skipped, neither a label nor refused (failed is in both and is a label)."""
+def _tokens(value, where):
+    """A label value: a string or a list of strings, split at commas, semicolons and whitespace, lower-cased."""
     items = [value] if isinstance(value, str) else value if isinstance(value, list) else None
     if items is None or not all(isinstance(x, str) for x in items):
-        raise InputError(f"{where}: a status label must be a string or a list of strings")
-    tokens = [tok.lower() for x in items for tok in re.split(r"[,\s]+", x) if tok]
-    if run_status_allowed:
-        tokens = [tok for tok in tokens if tok in STATUSES or tok not in RUN_STATUSES]
-    unknown = [tok for tok in tokens if tok not in STATUSES]
-    if unknown:
-        raise InputError(f"{where}: unknown status label(s) {unknown}; known: {list(STATUSES)}")
-    return tokens
+        raise InputError(f"{where}: a label must be a string or a list of strings")
+    return [tok.lower() for x in items for tok in _TOKEN_SPLIT.split(x) if tok]
 
 
-def carry_labels(doc, what):
-    """Record the sticky labels of an input document (its status, status_label or status_labels)."""
+def declared_labels(key, value, where):
+    """The labels of a status, status_label or status_labels value. In status_label(s) every token must be an artifact
+    label (core.status ARTIFACT_LABELS). In status a token is an artifact label or a run status s (core.status
+    RUN_STATUSES) of the tool that wrote the file, which contributes artifact_labels(s, ()): nothing for ok or written,
+    failed for fail, unvalidated for incomplete; a run status after which no artifact may exist (rejected, refused, ...)
+    is invalid input. A token in neither vocabulary is invalid input, never dropped."""
+    out = []
+    for tok in _tokens(value, where):
+        if tok in ARTIFACT_LABELS:
+            out.append(tok)
+        elif key == "status" and tok in RUN_STATUSES:
+            added = artifact_labels(tok, ())
+            if added is None:
+                raise InputError(f"{where}: run status {tok!r}: no artifact may exist from such a run")
+            out.extend(added)
+        else:
+            known = list(ARTIFACT_LABELS) + (list(RUN_STATUSES) if key == "status" else [])
+            raise InputError(f"{where}: unknown status token {tok!r}; known: {known}")
+    return out
+
+
+def format_labels(value, where):
+    """The labels of a format's own label field (the `label` of a calo-cluster-product/3 header or a
+    calo-cluster-configuration/2, e.g. simulated-unvalidated): a sticky artifact label is carried as such, an upgrading
+    one (observed, validated-in-scope) is never adopted, and any other value gives unvalidated, plus synthetic when it says
+    synthetic, toy or example."""
+    out = []
+    for tok in _tokens(value, where):
+        if tok in STICKY_STATUSES:
+            out.append(tok)
+        elif tok not in UPGRADED:
+            out.extend((["synthetic"] if _SYNTHETIC_WORDS.search(tok) else []) + ["unvalidated"])
+    return out
+
+
+def carry_labels(doc, what, format_label=False):
+    """Record the sticky labels of an input document: its status, status_label and status_labels (key names
+    case-insensitive) and, with format_label, its format's own label field."""
     if not isinstance(doc, dict):
         return
-    for key in ("status", "status_label", "status_labels"):
-        if key not in doc or doc[key] is None:
+    for raw_key, value in doc.items():
+        key = raw_key.lower() if isinstance(raw_key, str) else None
+        if key in DECLARED_KEYS:
+            labels = declared_labels(key, value, f"{what}.{raw_key}")
+        elif key == "label" and format_label:
+            labels = format_labels(value, f"{what}.{raw_key}")
+        else:
             continue
-        for label in label_tokens(doc[key], f"{what}.{key}", run_status_allowed=(key == "status")):
-            if label in STICKY and (what, label) not in _CARRIED:
+        for label in labels:
+            if label in STICKY_STATUSES and (what, label) not in _CARRIED:
                 _CARRIED.append((what, label))
+
+
+def _ordered(labels):
+    labels = list(dict.fromkeys(labels)) or ["unvalidated"]
+    lead = [x for x in LEAD_ORDER if x in labels] or labels
+    return lead[0], [lead[0]] + [x for x in labels if x != lead[0]]
 
 
 def output_labels(given):
@@ -157,20 +200,27 @@ def output_labels(given):
     if given in UPGRADED and carried:
         raise InputError(f"--status {given} would upgrade inputs labelled {carried} "
                          f"({', '.join(sorted({w for w, _ in _CARRIED}))}): a sticky label is never removed")
-    labels = carried + ([given] if given and given not in carried else [])
-    if not labels:
-        labels = ["unvalidated"]
-    lead = [x for x in LEAD_ORDER if x in labels] or labels
-    return lead[0], [lead[0]] + [x for x in labels if x != lead[0]]
+    return _ordered(carried + ([given] if given else []))
+
+
+def label_fields(labels):
+    """status_label, status_labels and not_observed for a list of labels already ordered by _ordered."""
+    return {"status_label": labels[0], "status_labels": list(labels),
+            "not_observed": any(x in NOT_OBSERVED_STATUSES for x in labels)}
 
 
 def labelled(out, given):
-    """out with status_label and status_labels set by output_labels."""
-    label, labels = output_labels(given)
+    """out with status_label, status_labels and not_observed set by output_labels."""
+    _, labels = output_labels(given)
     result = dict(out)
-    result["status_label"], result["status_labels"] = label, labels
-    result["not_observed"] = any(x in NOT_OBSERVED for x in labels)
+    result.update(label_fields(labels))
     return result
+
+
+def rejection(message):
+    """The JSON of a rejected run: status rejected, the labels carried so far, the error."""
+    _, labels = _ordered([label for _, label in _CARRIED])
+    return dict({"status": "rejected", "ok": False, "error_kind": "invalid-input", "error": message}, **label_fields(labels))
 
 
 def run_status(check_status):
@@ -187,8 +237,7 @@ class JsonArgumentParser(argparse.ArgumentParser):
     """argparse that also prints the reason as JSON on stdout: exit 2 = invalid input. Subparsers inherit it."""
 
     def error(self, message):
-        print(json.dumps({'status': 'rejected', 'status_label': 'unvalidated', 'ok': False, 'error_kind': 'invalid-input',
-                          'error': message}, indent=2))
+        print(json.dumps(rejection(message), indent=2))
         self.print_usage(sys.stderr)
         self.exit(2, f'{self.prog}: error: {message}\n')
 
@@ -211,7 +260,7 @@ def _int(value, where):
     return value
 
 
-def _load_json(path, what):
+def _load_json(path, what, format_label=False):
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError as exc:
@@ -220,7 +269,7 @@ def _load_json(path, what):
         doc = json.loads(text)
     except ValueError as exc:
         raise InputError(f"{what} {path}: not JSON ({exc})")
-    carry_labels(doc, what)
+    carry_labels(doc, what, format_label)
     return doc
 
 
@@ -321,7 +370,7 @@ def read_product(path, cell_size_mm, noise_mev):
     if not docs or not isinstance(docs[0], dict):
         raise InputError("product: empty")
     header = docs[0]
-    carry_labels(header, "product")
+    carry_labels(header, "product", format_label=True)
     if header.get("format") not in PRODUCT_FORMATS:
         raise InputError(f"product: format {header.get('format')!r} is not one of {PRODUCT_FORMATS}")
     if header.get("energy_unit") != "MeV" or header.get("position_unit") != "cell":
@@ -554,6 +603,7 @@ def cmd_shapes(a):
     if a.min_cells < 1 or a.edge_cells < 0:
         raise InputError("--min-cells must be at least 1 and --edge-cells non-negative")
     header = None
+    conf = _load_json(a.configuration, "configuration", format_label=True) if a.configuration else None  # read for labels
     if a.clusters:
         clusters, grid = read_clusters(_load_json(a.clusters, "clusters"))
         source = {"format": CLUSTERS_FORMAT, "path": str(a.clusters)}
@@ -561,8 +611,7 @@ def cmd_shapes(a):
         if a.cell_size_mm is None or a.cell_size_mm <= 0:
             raise InputError("--product needs --cell-size-mm (positive): the product's positions are in cell units")
         noise = a.noise_mev
-        if noise is None and a.configuration:
-            conf = _load_json(a.configuration, "configuration")
+        if noise is None and conf is not None:
             noise = conf.get("noise_sigma_mev") if isinstance(conf, dict) else None
         noise = _num(noise, "noise (--noise-mev or the configuration's noise_sigma_mev)", positive=True)
         clusters, grid, header = read_product(a.product, a.cell_size_mm, noise)
@@ -647,8 +696,7 @@ def cmd_derive(a):
                                       "reason": f"bins with fewer than {a.min_events_per_bin} events: no table written",
                                       "groups": short}, a.status)
     label, labels = output_labels(a.status)  # before anything is written
-    table = {"format": SCURVE_FORMAT, "status": label, "status_labels": labels,
-             "not_observed": any(x in NOT_OBSERVED for x in labels), "sample_id": scan["sample_id"], "coordinate": scan["coordinate"],
+    table = {"format": SCURVE_FORMAT, "status": label, **label_fields(labels), "sample_id": scan["sample_id"], "coordinate": scan["coordinate"],
              "cell_size_mm": scan["size"], "cell_origin_mm": scan["origin"], "bins": a.bins,
              "binned_in": "measured in-cell position of the linear centroid", "correction": "impact minus linear centroid, mm",
              "domain": "each entry applies inside its energy_range and angle_range_deg only", "entries": entries}
@@ -843,11 +891,11 @@ def cmd_example(a):
     total = sum(c["energy"] for c in cells)
     for c in cells:
         c["energy"] = round(c["energy"] / total, 6)
-    doc = {"format": CLUSTERS_FORMAT, "status": "synthetic", "energy_unit": "GeV", "length_unit": "mm",
+    doc = {"format": CLUSTERS_FORMAT, "status": "synthetic", **label_fields(["synthetic"]), "energy_unit": "GeV", "length_unit": "mm",
            "grid": {"0": {"nx": 11, "ny": 11}}, "clusters": [{"id": "example-1", "cells": cells}]}
     if a.out:
         Path(a.out).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
-    return 0, {"status": "written" if a.out else "ok", "status_label": "synthetic", "status_labels": ["synthetic"], "not_observed": True, "subcommand": "example",
+    return 0, {"status": "written" if a.out else "ok", **label_fields(["synthetic"]), "subcommand": "example",
                "out": a.out, "document": doc}
 
 
@@ -866,7 +914,7 @@ def parser():
     src.add_argument("--product", help="calo-cluster-product/1, /2 or /3 of the calo-cluster adapter")
     sh.add_argument("--cell-size-mm", type=float, help="with --product: the cell width in mm")
     sh.add_argument("--noise-mev", type=float, help="with --product: the per-cell noise in MeV")
-    sh.add_argument("--configuration", help="with --product: the adapter configuration (its noise_sigma_mev)")
+    sh.add_argument("--configuration", help="the adapter configuration: with --product its noise_sigma_mev unless --noise-mev; always read for its labels")
     sh.add_argument("--seed-threshold", type=float, required=True, help="S in noise units, for local maxima")
     sh.add_argument("--w0", type=float, required=True, help="W0 of the log weights (tuned for this geometry and layer)")
     sh.add_argument("--log-norm", choices=("cluster", "layer", "array"), required=True,
@@ -877,7 +925,7 @@ def parser():
     sh.add_argument("--min-cells", type=int, default=2, help="fewer cells with E > 0 is insufficient-cells (2)")
     sh.add_argument("--edge-cells", type=int, default=1, help="seed closer than this to a border or crack is edge (1)")
     sh.add_argument("--scurve", help="calo-scurve-table/1 to correct the linear centroid")
-    sh.add_argument("--status", choices=STATUSES, default=None, help=STATUS_HELP)
+    sh.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     dv = sub.add_parser("derive-scurve", help="S-curve table from a scan with independent impact points")
     dv.add_argument("--scan", required=True, help="calo-position-scan/1")
     dv.add_argument("--bins", type=int, default=20, help="bins of the measured in-cell position (20)")
@@ -885,7 +933,7 @@ def parser():
     dv.add_argument("--energy-tolerance", type=float, default=0.1, help="relative half-width of an entry's energy domain")
     dv.add_argument("--angle-tolerance-deg", type=float, default=0.5, help="half-width of an entry's angle domain")
     dv.add_argument("--out", help="write the table here")
-    dv.add_argument("--status", choices=STATUSES, default=None, help=STATUS_HELP)
+    dv.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     cl = sub.add_parser("closure", help="closure test with the linear centroid as the negative control")
     cl.add_argument("--scan", required=True, help="calo-position-scan/1, independent of the tuning")
     cl.add_argument("--method", choices=("linear", "log", "scurve"), required=True)
@@ -896,7 +944,7 @@ def parser():
     cl.add_argument("--max-fraction", type=float, required=True, help="largest |mean residual| allowed, as a fraction of it")
     cl.add_argument("--bins", type=int, default=10, help="bins of the true in-cell position (10)")
     cl.add_argument("--min-events-per-bin", type=int, default=10)
-    cl.add_argument("--status", choices=STATUSES, default=None, help=STATUS_HELP)
+    cl.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     nc = sub.add_parser("noise-check", help="random-trigger RMS and threshold rates against a disjoint sample")
     nc.add_argument("--random-trigger", required=True, help="calo-random-trigger/1 at the run conditions")
     nc.add_argument("--reference", required=True, help="calo-random-trigger/1, a disjoint sample")
@@ -907,24 +955,21 @@ def parser():
     nc.add_argument("--cl", type=float, default=0.95, help="confidence level of the binomial interval (0.95)")
     nc.add_argument("--min-expected", type=float, default=10.0, help="minimum expected count for a rate check (10)")
     nc.add_argument("--gaussian-reference", action="store_true", help="also report 2 [1 - Phi(T)], labelled")
-    nc.add_argument("--status", choices=STATUSES, default=None, help=STATUS_HELP)
+    nc.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     ex = sub.add_parser("example", help="print (or --out) a synthetic calo-cluster-cells/1 document, a template")
     ex.add_argument("--out", help="also write the document here")
     return ap
 
 
 def main(argv=None):
+    del _CARRIED[:]
     ap = parser()
     a = ap.parse_args(argv)
-    del _CARRIED[:]
     handlers = {"shapes": cmd_shapes, "derive-scurve": cmd_derive, "closure": cmd_closure, "noise-check": cmd_noise, "example": cmd_example}
     try:
         code, out = handlers[a.cmd](a)
     except InputError as exc:
-        carried = [label for _, label in _CARRIED]
-        lead = [x for x in LEAD_ORDER if x in carried]
-        print(json.dumps({"status": "rejected", "status_label": lead[0] if lead else "unvalidated", "ok": False,
-                          "error_kind": "invalid-input", "error": str(exc)}, indent=2))
+        print(json.dumps(rejection(str(exc)), indent=2))
         return EXIT_INVALID
     print(json.dumps(out, indent=1, allow_nan=False))
     return code
