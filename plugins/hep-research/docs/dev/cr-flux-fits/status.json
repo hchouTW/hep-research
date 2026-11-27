@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 60,
+ "cycle": 61,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -864,7 +864,7 @@
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "M1": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 1,
    "rework_rounds": 2,
    "resumptions": 0,
@@ -896,12 +896,13 @@
     "2026-11-27 DONE at caeccc71c (M1-1..7, ALL-1..7; ALL-3: relocated units 10943 run 0 failures; vmodel alone OK; ams_optional only escalation 29); verifier and physics reviewer dispatched in parallel",
     "2026-11-27 verifier PASS (M1-1 own check 1341 comparisons max rel dev 0; M1-5 base vs HEAD propagation_fit results identical; CONTRACTS_VERSION unchanged, CV-G3 note; ALL-3 environmental or escalation 29); ALL-7 checked by orchestrator: report.md contains every 0.8 field (Files changed, Acceptance, Checks, Run records, Campaigns, Decisions, Deviations, Escalate, Not done); verifier scripts kept in $CRFLUX_OUT/m1/verify/; waiting for the physics reviewer",
     "2026-11-27 physics review REWORK round 1: blocking - Cholis R/beta side (TOA vs LIS) unflagged, 5.5x flux difference at 1 GV, record overclaims Table II support; should-fix - unconstrained drift/phi1/R0 parameters created, Corti on nuclei unflagged, below-R0 nodes unreported, missing opposite-sign ratio and phi1-free tests, Table II subset (96/162) with flat tolerance, averaging windows overstated; worker resumed",
-    "2026-11-27 rework round 2 (last): fix the mass literal from core/constants, rerun the affected modules, rewrite the stale VALIDATION rework section"
+    "2026-11-27 rework round 2 (last): fix the mass literal from core/constants, rerun the affected modules, rewrite the stale VALIDATION rework section",
+    "2026-11-27 rework 2 at 3fcacedbe: proton mass from core/constants (CODATA 2022), VALIDATION rework section rewritten; post-fix reruns running (rw2/summary.txt); verifier re-checking the fix in parallel"
    ],
    "base": "c60fce0e0",
    "dispatched_at": "2026-11-26T18:13:38Z",
    "throttle_share": 0,
-   "head": "c78abf5b4"
+   "head": "3fcacedbe"
   },
   "N1": {
    "state": "merged",
