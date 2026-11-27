@@ -1261,7 +1261,7 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T2": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 1,
@@ -1279,7 +1279,7 @@
        "slurm_job": "8005838"
       },
       "advisory": "c90-predict ran just before the design commit, not after; 3 earlier smoke toys used seed 11, not the committed seed (to the worker for VALIDATION)",
-      "outcome": "complete (c0000 done, 1 attempt, 4 s; worker asked to confirm 25 fitted toys)"
+      "outcome": "complete (c0000 done, 1 attempt, 4 s; worker asked to confirm 25 fitted toys); result unusable: driver cut stdout at 2000 chars (fixed 5d480b739)"
      },
      "T2-r1-t2-family-data-pilot": {
       "label": "APPR-T2-r1-t2-family-data-pilot",
@@ -1291,7 +1291,22 @@
        "slurm_job": "8005849"
       },
       "advisory": "pilot is the whole one-item campaign: its result is final, any rerun is a separate resubmit request; status.json reservations were empty during approval (both pilots still fit)",
-      "outcome": "complete (c0000 done, 1 attempt, 46 s; final result of the one-item campaign)"
+      "outcome": "complete (c0000 done, 1 attempt, 46 s; final result of the one-item campaign); result unusable: driver cut stdout at 2000 chars (fixed 5d480b739)"
+     },
+     "T2-r2-t2-c90-closure-pilot2": {
+      "label": "APPR-T2-r2-t2-c90-closure-pilot2",
+      "agent_id": "a49463e3d959d4b35",
+      "dispatched_at": "2026-11-27T22:15:18Z"
+     },
+     "T2-r2-t2-c90-closure": {
+      "label": "APPR-T2-r2-t2-c90-closure",
+      "agent_id": "ab0c62564ed977c1c",
+      "dispatched_at": "2026-11-27T22:15:18Z"
+     },
+     "T2-r2-t2-family-data-pilot2": {
+      "label": "APPR-T2-r2-t2-family-data-pilot2",
+      "agent_id": "aec538f52678daa6f",
+      "dispatched_at": "2026-11-27T22:15:18Z"
      }
     }
    },
@@ -1302,7 +1317,8 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-27 prerequisites merged (T1 1551b3452, M1 0646c7801); dispatched (assignment $CRFLUX_OUT/t2/assignment.md)",
     "2026-11-27 WAITING_JOBS at e3fe5e3fe (run worktree crflux-t2-run1 at 18c9d0b37): tool committed (gate, 3 polarity families, T2-5 count, C90 fit, hysteresis); epoch edges and switch date committed with sources (R9); pre-toy Fisher prediction for T2-4: per-bin pulls nearly independent (mean |corr| 0.029), KS pass probability 0.992; two pilots frozen (c90 closure, family data fit) to approvers",
-    "2026-11-27 both pilots complete (8005838, 8005849); reservations released; T2 resumed (resumption 1)"
+    "2026-11-27 both pilots complete (8005838, 8005849); reservations released; T2 resumed (resumption 1)",
+    "2026-11-27 resumption 1 WAITING_JOBS at 6fac8f451 (run worktree crflux-t2-run2 at 5d480b739): pilot-1 outputs unparseable (stdout truncation in t2_campaigns.py, fixed); three requests to approvers (c90 pilot2, c90 full 24 chunks to be submitted only after pilot2, family data pilot2)"
    ]
   },
   "R2": {
