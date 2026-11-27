@@ -898,7 +898,7 @@ class InputLabelRule(unittest.TestCase):
         self.dir = Path(self.scratch.name)
         code, _ = run("example", "--write-inputs", self.dir / "eg")
         self.assertEqual(code, 0)
-        self.ch0 = plain(self.dir / "eg" / "channels.json")
+        self.unlabelled_channels = plain(self.dir / "eg" / "channels.json")
         cfg = plain(self.dir / "eg" / "config.json")
         for c in cfg["uncertainty"]:  # one sigma for every hit, so the product can be exported as T07HITS1
             c["sigma_um"] = 10.0
@@ -915,7 +915,7 @@ class InputLabelRule(unittest.TestCase):
 
     def channels(self, **labels):
         return self.put("ch-" + "-".join(f"{k}{v}" for k, v in sorted(labels.items())).replace(" ", "_")
-                        .replace("/", "_")[:80] + ".json", dict(self.ch0, **labels))
+                        .replace("/", "_")[:80] + ".json", dict(self.unlabelled_channels, **labels))
 
     def reco(self, ch, *extra, out="h.json"):
         out = self.dir / out
@@ -954,7 +954,7 @@ class InputLabelRule(unittest.TestCase):
         self.assertEqual(w["status_labels"], ["unvalidated"])
 
     def test_negative_control_unlabelled_input_with_status_observed_is_observed(self):
-        code, res, w = self.reco(self.put("ch.json", self.ch0), "--status", "observed")
+        code, res, w = self.reco(self.put("ch.json", self.unlabelled_channels), "--status", "observed")
         self.assertEqual((code, res["status"], res["status_label"]), (0, "ok", "observed"))
         self.assertEqual((w["status_label"], w["status_labels"], w["not_observed"]), ("observed", ["observed"], False))
 
@@ -992,7 +992,7 @@ class InputLabelRule(unittest.TestCase):
 
     def test_non_string_and_null_values_are_refused(self):
         for value in (None, 3, ["synthetic", None]):
-            code, res, w = self.reco(self.put("ch-bad.json", dict(self.ch0, status_labels=value)))
+            code, res, w = self.reco(self.put("ch-bad.json", dict(self.unlabelled_channels, status_labels=value)))
             self.assert_rejected(code, res, w)
 
     def test_tokens_split_at_semicolons_and_keys_in_any_case(self):
@@ -1020,7 +1020,7 @@ class InputLabelRule(unittest.TestCase):
 
     def test_status_projection_without_a_sticky_input(self):
         for label in ("projection", "outside-validated-range"):
-            code, res, err = run_raw("reconstruct", self.put("ch.json", self.ch0), "--config", self.cfg,
+            code, res, err = run_raw("reconstruct", self.put("ch.json", self.unlabelled_channels), "--config", self.cfg,
                                      "--status", label, "--out", self.dir / "h.json")
             self.assertEqual((code, res["status_label"], res["status_labels"]), (0, label, [label]), err)
             self.assertEqual(json.loads((self.dir / "h.json").read_text())["status_labels"], [label])
@@ -1063,7 +1063,7 @@ class InputLabelRule(unittest.TestCase):
         cfg = self.put("conf/cfg.json", dict(plain(self.cfg), feta="tables.json"))
         elsewhere = self.dir / "cwd"
         elsewhere.mkdir()
-        code, res = run("reconstruct", self.put("ch.json", self.ch0), "--config", cfg, cwd=elsewhere)
+        code, res = run("reconstruct", self.put("ch.json", self.unlabelled_channels), "--config", cfg, cwd=elsewhere)
         self.assertEqual((code, res["status_label"], res["not_observed"]), (0, "asimov", True), res)
 
     def test_export_writes_a_labels_sidecar_and_nothing_on_rejection(self):
