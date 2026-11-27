@@ -1261,7 +1261,7 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T2": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -1353,7 +1353,8 @@
     "2026-11-27 resumption 1 WAITING_JOBS at 6fac8f451 (run worktree crflux-t2-run2 at 5d480b739): pilot-1 outputs unparseable (stdout truncation in t2_campaigns.py, fixed); three requests to approvers (c90 pilot2, c90 full 24 chunks to be submitted only after pilot2, family data pilot2)",
     "2026-11-27 resumption 2: c90 pilot2 (8005936) and family data pilot2 (8005944) complete; full c90 closure submitted 8005956 after its approval conditions held, then complete 24/24; T2 freezing family toys",
     "2026-11-27 resumption 2 WAITING_JOBS at a269ac0ae: T2-4 PASS (600/600 converged, dt bias -0.075 sigma, KS p 0.109, c0000 = pilot 2); family data pilot2 gave no usable fit; inner-loop bound fix acc437407 (T1 tool, interior unchanged, T1 tests pass); design revision 2 (0809df8ec); family data pilot3 to approver (attempt 2 of 3)",
-    "2026-11-27 family data pilot3 complete (8006161, 3:29); T2 resumed (resumption 3)"
+    "2026-11-27 family data pilot3 complete (8006161, 3:29); T2 resumed (resumption 3)",
+    "2026-11-27 resumption 3 BLOCKED at 668b87258: family fits converge but fail goodness of fit on observed protons (escalation 46); no request pending; decision to maintainer"
    ]
   },
   "R2": {
