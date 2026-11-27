@@ -46,6 +46,21 @@ Input (fit, joint datasets with optional scale nuisances; S4): {"model", "model_
   Phi(x / (1 + s)) / (1 + s) with a fitted s constrained by N(0, sigma^2); output "scale_nuisances" [{dataset, kind,
   sigma, s, error, pull}]. A top-level scale_nuisance with y, cov, x is one dataset. Without a declaration nothing
   changes: the plain fit path is not used for these inputs and is unchanged.
+  Binned plugin models and parameter control (same mode): a dataset may give "bins": [[low, high], ...] instead of x;
+  the plugin then receives the (n, 2) edges and returns bin averages (a fit on bin integrals, never on a
+  representative abscissa). Its scale_nuisance may add "shape": {"x": [...], "factor": [...]} (s(e) = s w(e), w linear
+  in ln e between knots, constant outside; needs bins) and "center" (the constraint is N(center, sigma^2), e.g. a toy's
+  auxiliary value); with bins the scale moves the edges: true edges e / (1 + s w(e)), prediction = average over the
+  true bin x (t_high - t_low) / (high - low). Top level, over the parameter vector (model parameters, then the scale
+  nuisances in dataset order): "fixed": [{"index", "value"}] (not fitted; a profile scan), "bounds": [[low, high] |
+  null, ...] (null side = open; L-BFGS-B, then a BFGS polish with parameters at a bound held there, accepted only if
+  the likelihood rises into the bound; output "at_bound"), "scales": [positive | null, ...] (the minimizer works in
+  p / scale; EDM is invariant). Output adds "fixed", "at_bound" and "parameter_covariance" (null for fixed and
+  at-bound parameters); theta_errors are null for them. dof = points - model parameters not fixed. In this mode each
+  dataset's covariance is judged (singular, near-singular, condition number) on its correlation matrix, so a table
+  whose values span many decades is not called singular for its units. Fit results (chi2, parameters, errors) are
+  unchanged for inputs without the new keys; the reported condition number, near-singular flag and singular refusal
+  of this mode are computed on the correlation matrix for every input.
 Input (break-scan): {"y", "cov", "x", "smoothness": 0 (sharp), "break_range": [lo, hi], "grid_points": 40}: the profile
   chi2 over ln x_b, a toy-calibrated interval for the break (not Wilks: the break is not a regular parameter) and the
   toy-calibrated no-break test.
@@ -194,10 +209,15 @@ def bpl_log(theta, x, smoothness=0.0):
     return _bpl.log_flux(np.asarray(x, dtype=float), theta[0], theta[1], theta[2], theta[3], smoothness)
 
 
-def _plugin(spec, n, allow=False, base_dir=None):
-    """A user model: {"path": "model.py", "function": "predict", "n_params": k}; predict(theta, x) -> n values. It runs
-    user code, so only with allow (--allow-plugin); a relative path is resolved against base_dir (the input file's
-    folder); its exceptions become CovFitPluginError (F-09)."""
+_PLUGIN_MODULES: dict = {}  # plugin path (resolved, and absolute as given) -> loaded module, so a likelihood
+# evaluation never re-imports it and never touches the file system
+
+
+def _plugin(spec, allow=False, base_dir=None):
+    """A user model: {"path": "model.py", "function": "predict", "n_params": k}; predict(theta, x) -> one value per row
+    of x (x is the abscissae, or the (n, 2) bin edges of a dataset that gives "bins"). It runs user code, so only with
+    allow (--allow-plugin); a relative path is resolved against base_dir (the input file's folder); the module is
+    loaded once per path; its exceptions become CovFitPluginError (F-09). Returns (call, k) with call(theta, x)."""
     import importlib.util
     if not isinstance(spec, dict) or not all(k in spec for k in ("path", "function", "n_params")):
         raise CovFitInputError('a plugin model needs {"path", "function", "n_params"}')
@@ -207,40 +227,55 @@ def _plugin(spec, n, allow=False, base_dir=None):
     path = Path(spec["path"])
     if not path.is_absolute() and base_dir is not None:
         path = Path(base_dir) / path
-    if not path.is_file():
-        raise CovFitInputError(f"plugin file {path} not found")
-    sys.dont_write_bytecode = True  # importing the plugin leaves no __pycache__ next to it
-    try:
-        mod_spec = importlib.util.spec_from_file_location("covariance_fit_plugin", path)
-        mod = importlib.util.module_from_spec(mod_spec)
-        mod_spec.loader.exec_module(mod)  # type: ignore[union-attr]
-    except Exception as exc:  # noqa: BLE001 - any failure of user code is reported, never a traceback
-        raise CovFitPluginError(f"the plugin {path} failed to load: {type(exc).__name__}: {exc}") from exc
+    # an absolute path is looked up as given first, so a likelihood evaluation makes no file-system call: is_file
+    # and resolve stat each component of the path, about 10 calls per evaluation and 25 000 per toy, which on a
+    # shared file system with many jobs per node cost more kernel time than the fit (cr-flux-fits E1, Slurm 7916744)
+    given = str(path) if path.is_absolute() else None
+    mod = _PLUGIN_MODULES.get(given) if given else None
+    if mod is None:
+        if not path.is_file():
+            raise CovFitInputError(f"plugin file {path} not found")
+        key = str(path.resolve())
+        mod = _PLUGIN_MODULES.get(key)
+    if mod is None:
+        sys.dont_write_bytecode = True  # importing the plugin leaves no __pycache__ next to it
+        try:
+            mod_spec = importlib.util.spec_from_file_location("covariance_fit_plugin", path)
+            mod = importlib.util.module_from_spec(mod_spec)
+            mod_spec.loader.exec_module(mod)  # type: ignore[union-attr]
+        except Exception as exc:  # noqa: BLE001 - any failure of user code is reported, never a traceback
+            raise CovFitPluginError(f"the plugin {path} failed to load: {type(exc).__name__}: {exc}") from exc
+        _PLUGIN_MODULES[key] = mod
+    if given:
+        _PLUGIN_MODULES[given] = mod
     fn = getattr(mod, spec["function"], None)
     k = spec["n_params"]
-    if not callable(fn) or not (isinstance(k, int) and k >= 1):
+    if not callable(fn) or not (isinstance(k, int) and not isinstance(k, bool) and k >= 1):
         raise CovFitInputError("the plugin function must exist and n_params must be a positive integer")
 
-    def f(th):
+    def call(th, x):
+        n = len(x)
         try:
-            out = np.asarray(fn(np.asarray(th, dtype=float), _plugin_x), dtype=float)
+            out = np.asarray(fn(np.asarray(th, dtype=float), x), dtype=float)
         except Exception as exc:  # noqa: BLE001
             raise CovFitPluginError(f"the plugin function {spec['function']} raised {type(exc).__name__}: {exc}") from exc
         if out.shape != (n,) or not np.all(np.isfinite(out)):
             raise CovFitError(f"the plugin returned {out.shape} or non-finite values; expected {n} finite values")
         return out
-    return f, k
-
-
-_plugin_x: object = None
+    return call, k
 
 
 def model_fn(name, x, options=None, allow_plugin=False, base_dir=None):
     """Prediction function and parameter count. Models: constant, line, exponential-normalized, broken-power-law
-    (sharp), smoothly-broken-power-law (options.smoothness), plugin (options.plugin, see _plugin)."""
-    global _plugin_x
+    (sharp), smoothly-broken-power-law (options.smoothness), plugin (options.plugin, see _plugin). Only a plugin takes
+    bin edges (x of shape (n, 2)); every other model takes one abscissa per point."""
     x = np.asarray(x, dtype=float)
     options = options or {}
+    if name == "plugin":
+        call, k = _plugin(options.get("plugin"), allow_plugin, base_dir)
+        return (lambda th: call(th, x)), k
+    if x.ndim != 1:
+        raise CovFitInputError(f"model {name!r} takes one abscissa per point; bin edges are for a plugin model only")
     if name in ("broken-power-law", "smoothly-broken-power-law"):
         if np.any(x <= 0):
             raise CovFitInputError("a power law needs positive abscissae")
@@ -248,9 +283,6 @@ def model_fn(name, x, options=None, allow_plugin=False, base_dir=None):
         if name == "smoothly-broken-power-law" and not (isinstance(sm, (int, float)) and sm > 0):
             raise CovFitInputError("smoothly-broken-power-law needs model_options.smoothness > 0")
         return (lambda th: np.exp(bpl_log(th, x, float(sm)))), 4
-    if name == "plugin":
-        _plugin_x = x
-        return _plugin(options.get("plugin"), len(x), allow_plugin, base_dir)
     if name == "tabulated-grid":
         raise CovFitInputError("tabulated-grid takes predictions and a measurement, not y and cov: use grid_fit(doc) or "
                                "the fit command with the tabulated-grid input")
@@ -441,21 +473,94 @@ def _scale_decl(d, name):
     sn = d.get("scale_nuisance")
     if sn is None:
         return None
-    if not isinstance(sn, dict) or set(sn) != {"sigma", "kind"}:
-        raise CovFitInputError(f"dataset {name!r}: scale_nuisance must be exactly {{sigma, kind}}")
+    if not isinstance(sn, dict) or not {"sigma", "kind"} <= set(sn) or set(sn) - {"sigma", "kind", "shape", "center"}:
+        raise CovFitInputError(f"dataset {name!r}: scale_nuisance must be {{sigma, kind}} with optional shape and center")
     sig, kind = sn["sigma"], sn["kind"]
     if isinstance(sig, bool) or not isinstance(sig, (int, float)) or not math.isfinite(sig) or sig <= 0:
         raise CovFitInputError(f"dataset {name!r}: scale_nuisance.sigma must be a finite number > 0")
     if kind not in SCALE_KINDS:
         raise CovFitInputError(f"dataset {name!r}: scale_nuisance.kind must be one of {list(SCALE_KINDS)}")
-    return {"sigma": float(sig), "kind": kind}
+    center = sn.get("center", 0.0)
+    if isinstance(center, bool) or not isinstance(center, (int, float)) or not math.isfinite(center):
+        raise CovFitInputError(f"dataset {name!r}: scale_nuisance.center must be a finite number")
+    shape = sn.get("shape")
+    if shape is not None:
+        ok = isinstance(shape, dict) and set(shape) == {"x", "factor"} and isinstance(shape["x"], list) \
+            and isinstance(shape["factor"], list) and len(shape["x"]) == len(shape["factor"]) >= 1
+        if ok:
+            try:
+                sx = np.asarray(shape["x"], dtype=float)
+                sf = np.asarray(shape["factor"], dtype=float)
+            except (TypeError, ValueError):
+                ok = False
+            else:
+                ok = bool(np.all(np.isfinite(sx)) and np.all(sx > 0) and np.all(np.diff(sx) > 0)
+                          and np.all(np.isfinite(sf)) and np.all(sf > 0))
+        if not ok:
+            raise CovFitInputError(f"dataset {name!r}: scale_nuisance.shape must be {{x, factor}}: equal-length lists, "
+                                   "x positive and increasing, factor positive")
+        if d.get("bins") is None:
+            raise CovFitInputError(f"dataset {name!r}: scale_nuisance.shape needs the dataset's bins (an energy-"
+                                   "dependent scale moves each bin edge by its own amount)")
+        shape = {"x": sx, "factor": sf}
+    return {"sigma": float(sig), "kind": kind, "center": float(center), "shape": shape}
+
+
+def _shape_factor(shape, e):
+    """w(e) of an energy-dependent scale: linear in ln e between the knots, constant beyond the end knots."""
+    if shape is None:
+        return np.ones_like(e)
+    return np.interp(np.log(e), np.log(shape["x"]), shape["factor"])
+
+
+def _bins(d, name, n):
+    b = d.get("bins")
+    if b is None:
+        return None
+    try:
+        b = np.asarray(b, dtype=float)
+    except (TypeError, ValueError):
+        raise CovFitInputError(f"dataset {name!r}: bins must be [[low, high], ...]") from None
+    if b.shape != (n, 2) or not np.all(np.isfinite(b)) or np.any(b[:, 1] <= b[:, 0]) or np.any(b <= 0):
+        raise CovFitInputError(f"dataset {name!r}: bins must be {n} pairs [low, high] with 0 < low < high")
+    return b
+
+
+def _param_list(doc, key, ntot, npar, check):
+    """A per-parameter list (model parameters first, then the scale nuisances in dataset order) of length npar or
+    ntot; missing trailing entries are None."""
+    v = doc.get(key)
+    if v is None:
+        return [None] * ntot
+    if not isinstance(v, list) or len(v) not in (npar, ntot):
+        raise CovFitInputError(f"{key} must be a list with one entry per model parameter ({npar}) or per parameter "
+                               f"including the scale nuisances ({ntot})")
+    out = list(v) + [None] * (ntot - len(v))
+    for i, e in enumerate(out):
+        if e is not None and not check(e):
+            raise CovFitInputError(f"{key}[{i}] is not valid: {e!r}")
+    return out
+
+
+def _num(x):
+    return not isinstance(x, bool) and isinstance(x, (int, float)) and math.isfinite(x)
 
 
 def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
     """Joint fit of one model to several datasets (block-diagonal covariance); a dataset may declare
     scale_nuisance {sigma, kind}: its prediction is Phi(x / (1 + s)) / (1 + s) with s a fitted nuisance constrained by
     N(0, sigma^2), for an abscissa (energy, rigidity, momentum) known to a relative scale. A top-level scale_nuisance
-    with y, cov, x is a single dataset."""
+    with y, cov, x is a single dataset.
+
+    Options of this mode (E1, cr-flux-fits): a dataset may give "bins" [[low, high], ...] instead of x, for a plugin
+    model that returns bin averages (the plugin receives the (n, 2) edges); its scale nuisance then moves the bin edges
+    (true edges e / (1 + s w(e)), the measured bin keeps its width, so the prediction is the model's average over the
+    true bin times (t_high - t_low) / (high - low)); "shape" {x, factor} gives w(e), linear in ln e between knots,
+    and "center" the Gaussian constraint's centre (a toy's auxiliary measurement). Top-level "fixed"
+    [{"index", "value"}], "bounds" [[low, high] | null, ...] and "scales" [positive | null, ...] act on the
+    parameter vector (model parameters, then the scale nuisances in dataset order): fixed parameters are not fitted,
+    bounds use L-BFGS-B and then a BFGS polish with the parameters at a bound held there (Karush-Kuhn-Tucker check:
+    the likelihood must rise into the bound), and the minimizer works in p / scale."""
     if doc.get("multiplicative") or doc.get("constraints"):
         raise CovFitInputError("the datasets mode takes no multiplicative or constraints (fit each dataset alone)")
     if "datasets" in doc:
@@ -463,7 +568,7 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         if not isinstance(sets, list) or not sets:
             raise CovFitInputError("datasets must be a non-empty list of {name, y, cov, x}")
     else:
-        sets = [{"name": "dataset", "y": doc["y"], "cov": doc["cov"], "x": doc.get("x"),
+        sets = [{"name": "dataset", "y": doc["y"], "cov": doc["cov"], "x": doc.get("x"), "bins": doc.get("bins"),
                  "scale_nuisance": doc.get("scale_nuisance")}]
     model, opts = doc.get("model", "constant"), doc.get("model_options")
     data, names = [], []
@@ -479,22 +584,75 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         n = len(y)
         if cov.shape != (n, n) or not np.allclose(cov, cov.T, rtol=1e-12, atol=0) or not np.all(np.isfinite(cov)):
             raise CovFitInputError(f"dataset {name!r}: cov must be a symmetric {n} x {n} matrix")
-        x = np.arange(n, dtype=float) if d.get("x") is None else np.asarray(d["x"], dtype=float)
-        if x.shape != (n,):
-            raise CovFitInputError(f"dataset {name!r}: x must have {n} entries")
-        q, info = subspace(cov, None)
+        bins = _bins(d, name, n)
+        if bins is not None:
+            if d.get("x") is not None:
+                raise CovFitInputError(f"dataset {name!r}: give x or bins, not both")
+            if model != "plugin":
+                raise CovFitInputError(f"dataset {name!r}: bins need a plugin model that returns bin averages")
+            x = bins
+        else:
+            x = np.arange(n, dtype=float) if d.get("x") is None else np.asarray(d["x"], dtype=float)
+            if x.shape != (n,):
+                raise CovFitInputError(f"dataset {name!r}: x must have {n} entries")
+        dg = np.diag(cov)
+        if np.any(dg <= 0):
+            raise CovFitError(f"dataset {name!r}: the covariance has a non-positive variance")
+        # judged on the correlation matrix: a table whose values span many decades (a falling flux) has variances
+        # spanning many more, so an absolute eigenvalue ratio would call a well-conditioned covariance singular
+        q, info = subspace(cov / np.sqrt(np.outer(dg, dg)), None)
+        info["judged_on"] = "correlation matrix (scale-free)"
         f, npar = model_fn(model, x, opts, allow_plugin, base_dir)
-        data.append({"name": name, "y": y, "cov": cov, "x": x, "f": f, "scale": _scale_decl(d, name), "info": info})
+        data.append({"name": name, "y": y, "cov": cov, "x": x, "binned": bins is not None, "f": f,
+                     "scale": _scale_decl(d, name), "info": info})
     nuis = [k for k, d in enumerate(data) if d["scale"]]
+    ntot = npar + len(nuis)
     start = doc.get("start")
     if start is None and model in ("broken-power-law", "smoothly-broken-power-law"):
         raise CovFitInputError("a broken power law needs start [ln A, gamma1, gamma2, ln x_b] (or use break-scan)")
     y_all = np.concatenate([d["y"] for d in data])
     th0 = np.asarray(start if start is not None else ([float(np.mean(y_all))] + [0.0] * (npar - 1)), dtype=float)
+    if th0.shape != (npar,):
+        raise CovFitInputError(f"start must hold the {npar} model parameters")
+    p0 = np.append(th0, [data[k]["scale"]["center"] for k in nuis])
+
+    fixed = {}
+    for e in doc.get("fixed") or []:
+        if not isinstance(e, dict) or set(e) != {"index", "value"} or isinstance(e["index"], bool) \
+                or not isinstance(e["index"], int) or not 0 <= e["index"] < ntot or not _num(e["value"]):
+            raise CovFitInputError(f"fixed entries are {{index (0..{ntot - 1}), value}}: {e!r}")
+        fixed[e["index"]] = float(e["value"])
+    bounds = _param_list(doc, "bounds", ntot, npar, lambda b: isinstance(b, list) and len(b) == 2 and all(
+        v is None or _num(v) for v in b) and (b[0] is None or b[1] is None or b[0] < b[1]))
+    scales = _param_list(doc, "scales", ntot, npar, lambda v: _num(v) and v > 0)
+    for i, v in fixed.items():
+        p0[i] = v
+        b = bounds[i]
+        if b is not None and ((b[0] is not None and v < b[0]) or (b[1] is not None and v > b[1])):
+            raise CovFitInputError(f"fixed parameter {i} = {v} lies outside its bounds {b}")
+    for i, b in enumerate(bounds):
+        if b is not None and i not in fixed:
+            lo, hi = (-np.inf if b[0] is None else b[0]), (np.inf if b[1] is None else b[1])
+            if not lo <= p0[i] <= hi:
+                raise CovFitInputError(f"the start of parameter {i} ({p0[i]}) lies outside its bounds {b}")
+    sc = np.array([1.0 if v is None else float(v) for v in scales])
+    free = [i for i in range(ntot) if i not in fixed]
+    if not free:
+        raise CovFitInputError("every parameter is fixed; nothing to fit")
 
     def pred(d, th, s):
         if s == 0.0:
             return d["f"](th)
+        if d["binned"]:
+            e = d["x"]
+            den = 1.0 + s * _shape_factor(d["scale"]["shape"], e)
+            if np.any(den <= 0):
+                return None
+            t = e / den
+            if np.any(t[:, 1] <= t[:, 0]):
+                return None
+            f_s, _ = model_fn(model, t, opts, allow_plugin, base_dir)
+            return f_s(th) * (t[:, 1] - t[:, 0]) / (e[:, 1] - e[:, 0])
         f_s, _ = model_fn(model, d["x"] / (1.0 + s), opts, allow_plugin, base_dir)
         return f_s(th) / (1.0 + s)
 
@@ -505,35 +663,123 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
             s = float(svals.get(k, 0.0))
             if s <= -1.0:
                 return None
-            r = d["y"] - pred(d, th, s)
+            mu = pred(d, th, s)
+            if mu is None:
+                return None
+            r = d["y"] - mu
             out.append(float(r @ np.linalg.solve(d["cov"], r)))
-        pen = sum((float(svals[k]) / data[k]["scale"]["sigma"]) ** 2 for k in nuis)
+        pen = sum(((float(svals[k]) - data[k]["scale"]["center"]) / data[k]["scale"]["sigma"]) ** 2 for k in nuis)
         return out, pen
 
     def m2ll(p):
         v = parts(p)
         return float("inf") if v is None else sum(v[0]) + v[1]
-    res = optimize.minimize(m2ll, np.append(th0, np.zeros(len(nuis))), method="BFGS", options={"gtol": 1e-8})
-    p = res.x
-    hess, edm = _verdict(m2ll, p)
-    cov_p = 2.0 * np.linalg.inv(hess)
-    err = np.sqrt(np.diag(cov_p))
+
+    def full(u, idx, base):
+        p = base.copy()
+        p[idx] = np.asarray(u) * sc[idx]
+        return p
+
+    def minimize_bfgs(idx, base):
+        fun = (lambda u: m2ll(full(u, idx, base)))
+        res = optimize.minimize(fun, base[idx] / sc[idx], method="BFGS", options={"gtol": 1e-8})
+        return full(res.x, idx, base)
+
+    plain = not fixed and all(b is None for b in bounds) and np.all(sc == 1.0)
+    at_bound: list[int] = []
+    if plain:  # the path of every input without fixed, bounds or scales: unchanged numbers
+        res = optimize.minimize(m2ll, p0, method="BFGS", options={"gtol": 1e-8})
+        p = res.x
+    else:
+        idx = np.array(free)
+        bounded = [i for i in free if bounds[i] is not None]
+        if bounded:
+            lb = [(None if bounds[i] is None or bounds[i][0] is None else bounds[i][0] / sc[i],
+                   None if bounds[i] is None or bounds[i][1] is None else bounds[i][1] / sc[i]) for i in free]
+            res = optimize.minimize(lambda u: m2ll(full(u, idx, p0)), p0[idx] / sc[idx], method="L-BFGS-B",
+                                    bounds=lb, options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 20000})
+            p = full(res.x, idx, p0)
+
+            def outside_of(i, v):
+                lo, hi = bounds[i]
+                return (lo is not None and v < lo) or (hi is not None and v > hi)
+
+            def side(i, v):  # the bound of parameter i that v is at or beyond (None: inside)
+                lo, hi = bounds[i]
+                tol = 1e-6 * sc[i]  # within a millionth of the parameter's scale: on the bound
+                if lo is not None and v <= lo + tol:
+                    return lo
+                if hi is not None and v >= hi - tol:
+                    return hi
+                return None
+            active: dict = {}
+            released: set = set()
+            for _ in range(6):
+                for i in bounded:  # pin a parameter on (or beyond) a bound to it exactly, unless released inside
+                    b = side(i, p[i])
+                    if b is not None and (i not in released or outside_of(i, p[i])):
+                        active[i] = b
+                        p[i] = b
+                inner = np.array([i for i in free if i not in active], dtype=int)
+                if inner.size:
+                    p = minimize_bfgs(inner, p)
+                outside = [i for i in inner if bounds[i] is not None and outside_of(i, p[i])]
+                kkt = []
+                for i, b in active.items():  # the likelihood must rise into the bound
+                    z = p.copy()
+                    z[i] += 1e-5 * sc[i] * (1.0 if b == bounds[i][0] else -1.0)
+                    if m2ll(z) < m2ll(p) - 1e-9:
+                        kkt.append(i)
+                if not outside and not kkt:
+                    break
+                for i in kkt:  # the minimum lies inside: release it (polished freely in the next pass)
+                    del active[i]
+                    released.add(i)
+                    p[i] += 1e-3 * sc[i] * (1.0 if side(i, p[i]) == bounds[i][0] else -1.0)
+            else:
+                raise CovFitError("the active set of the bounds did not settle (Karush-Kuhn-Tucker check failed)")
+            at_bound = sorted(active)
+        else:
+            p = minimize_bfgs(idx, p0)
+    judged = np.array([i for i in free if i not in at_bound], dtype=int)
+    if plain:
+        hess, edm = _verdict(m2ll, p)
+        cov_full = 2.0 * np.linalg.inv(hess)
+    elif judged.size:
+        hess, edm = _verdict(lambda u: m2ll(full(u, judged, p)), p[judged] / sc[judged])
+        cov_full = np.full((ntot, ntot), np.nan)
+        cov_full[np.ix_(judged, judged)] = 2.0 * np.linalg.inv(hess) * np.outer(sc[judged], sc[judged])
+    else:
+        edm, cov_full = 0.0, np.full((ntot, ntot), np.nan)
+    err = np.sqrt(np.diag(cov_full))
     chi2_sets, pen = parts(p)
     chi2 = float(sum(chi2_sets) + pen)
-    dof = int(len(y_all) - npar)
+    dof = int(len(y_all) - sum(1 for i in range(npar) if i not in fixed))
     from scipy.stats import chi2 as chi2_dist
+
+    def num(v):
+        return None if not math.isfinite(v) else float(v)
     scale_out = [{"dataset": data[k]["name"], "kind": data[k]["scale"]["kind"], "sigma": data[k]["scale"]["sigma"],
-                  "s": float(p[npar + j]), "error": float(err[npar + j]),
-                  "pull": float(p[npar + j] / data[k]["scale"]["sigma"])} for j, k in enumerate(nuis)]
-    return {"label": LABEL, "model": model, "mode": "datasets", "theta": p[:npar].tolist(),
-            "theta_errors": err[:npar].tolist(), "chi2": chi2, "dof": dof,
-            "p_value": float(chi2_dist.sf(chi2, dof)) if dof > 0 else None, "edm": edm,
-            "datasets": [{"name": d["name"], "n": len(d["y"]), "chi2": c, "covariance": d["info"]}
-                         for d, c in zip(data, chi2_sets)],
-            "scale_nuisances": scale_out, "constraint_chi2": float(pen),
-            "note": ("Phi_obs(x) = Phi_model(x / (1 + s)) / (1 + s) for a dataset that declares scale_nuisance, with a "
-                     "Gaussian constraint (s / sigma)^2 counted in chi2; dof = total points - model parameters (each "
-                     "constrained nuisance adds one parameter and one constraint)")}
+                  "s": float(p[npar + j]), "error": num(err[npar + j]),
+                  "pull": float((p[npar + j] - data[k]["scale"]["center"]) / data[k]["scale"]["sigma"]),
+                  **({"center": data[k]["scale"]["center"]} if data[k]["scale"]["center"] else {}),
+                  **({"shape": {"x": data[k]["scale"]["shape"]["x"].tolist(),
+                                "factor": data[k]["scale"]["shape"]["factor"].tolist()}}
+                     if data[k]["scale"]["shape"] is not None else {})} for j, k in enumerate(nuis)]
+    out = {"label": LABEL, "model": model, "mode": "datasets", "theta": p[:npar].tolist(),
+           "theta_errors": [num(v) for v in err[:npar]] if not plain else err[:npar].tolist(), "chi2": chi2,
+           "dof": dof, "p_value": float(chi2_dist.sf(chi2, dof)) if dof > 0 else None, "edm": edm,
+           "datasets": [{"name": d["name"], "n": len(d["y"]), "chi2": c, "covariance": d["info"],
+                         **({"bins": True} if d["binned"] else {})} for d, c in zip(data, chi2_sets)],
+           "scale_nuisances": scale_out, "constraint_chi2": float(pen),
+           "note": ("Phi_obs(x) = Phi_model(x / (1 + s)) / (1 + s) for a dataset that declares scale_nuisance, with a "
+                    "Gaussian constraint (s / sigma)^2 counted in chi2; dof = total points - model parameters (each "
+                    "constrained nuisance adds one parameter and one constraint)")}
+    if not plain:
+        out.update({"fixed": [{"index": i, "value": v} for i, v in sorted(fixed.items())], "at_bound": at_bound,
+                    "parameter_covariance": [[num(v) for v in row] for row in cov_full],
+                    "dof_note": "dof counts the model parameters that are not fixed; one at a bound still counts"})
+    return out
 
 
 # ------------------------------------------------------------------------------------- break position (STH-T3.13)
@@ -1231,7 +1477,7 @@ def main(argv=None) -> int:
             out = break_scan(doc, a.toys, a.seed, a.cl)
         elif doc.get("model") == "tabulated-grid":
             out = grid_fit(doc, Path(a.input).resolve().parent)
-        elif "datasets" in doc or "scale_nuisance" in doc:
+        elif any(k in doc for k in ("datasets", "scale_nuisance", "bins", "fixed", "bounds", "scales")):
             out = fit_datasets(doc, a.allow_plugin, Path(a.input).resolve().parent)
         else:
             out = fit(doc["y"], doc["cov"], doc.get("model", "constant"), doc.get("x"), doc.get("constraints"),

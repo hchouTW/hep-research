@@ -5,6 +5,24 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux e1: positron phenomenological fit (cr-flux-fits plan r15 §E1). New profile
+  `theory:cr-positron-phenomenology` 0.1.0 (`profiles/theory/cr-positron-phenomenology/`): the diffuse-plus-source
+  parametrization of the positron flux at the top of the atmosphere (`C_d`, `gamma_d`, `C_s`, `gamma_s`,
+  `ehat_shift_gev`, `inv_E_s_per_gev`; E1 = 7 GeV, E2 = 60 GeV), its bin averages (Gauss-Legendre in ln E) as the
+  plugin `predict(theta, edges)` of `covariance_fit.py`, a theory-spec and the start-point prediction for the
+  comparison gate; it is not yet listed in `profiles/registry.json` (outside E1's files). `covariance_fit.py` datasets
+  mode: a dataset may give `bins` for a plugin that returns bin averages; `scale_nuisance` takes `shape` (an
+  energy-dependent scale that moves the bin edges) and `center`; top-level `fixed`, `bounds` (L-BFGS-B, then a BFGS
+  polish with parameters on a bound held there and a Karush-Kuhn-Tucker check; output `at_bound`, no error for them)
+  and `scales`; `parameter_covariance` in the output; inputs with these keys go to the datasets mode; the covariance
+  of each dataset is judged on its correlation matrix in this mode. Fixed: a plugin model was re-imported on every
+  likelihood evaluation with a scale nuisance, and its abscissae were a module global that a scaled evaluation
+  overwrote for every dataset; the plugin is now loaded once per path and gets its abscissae explicitly. Fit
+  results (chi2, parameters, errors) are unchanged for inputs without the new keys; in the datasets mode the reported
+  condition number, the near-singular flag and the singular refusal are now computed on the correlation matrix for
+  every input. A loaded plugin given by an absolute path is now found
+  without a file-system call: every likelihood evaluation stat-ed each component of its path (about 18 000 calls
+  per fit), which on the shared file system under many jobs per node took most of the job's time.
 - crflux orchestrator (escalation 26, maintainer decision 2026-11-26): `docs/dev/**` is `export-ignore` in `.gitattributes`, except the
   five developer pages that shipped skill references and the README link to, so the upload zip drops from 4,991 to about 4,418 entries
   (limit 5,000) and later work packages can add files; the README's size statement is updated (about 3,700 files, 88.3 MB).
