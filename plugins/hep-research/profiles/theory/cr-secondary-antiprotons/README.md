@@ -47,7 +47,13 @@ Winkler's at 5-20 GeV (claim crpb:C15). A second entry (2026-11-26,
 `benchmarks/published-xs-korsmeier2018-IIB-authors.json`) compares the closed form with the authors' own Supplemental
 Material table (crpb:S09; `published_sets.py benchmark --set korsmeier2018-IIB --authors-table FILE`, local copy, not
 shipped): it also fails (1 of 563 points within 5%); above sqrt(s) = 10 GeV the table is 1.8-2.9 times the closed
-form, which agrees with USINE's tabulation there, and the cause is not identified.
+form, which agrees with USINE's tabulation there. The cause is the profile's column reading, not a convention of the
+table: that entry's indices selected the (Z,A) = (1,2) and (6,12) columns (factors 2^D1 and 3^D1), as the authors'
+code CRXS shows (crpb:S10, claim crpb:C19). A third entry (2026-11-27,
+`benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json`, the default of `--authors-table`) selects
+columns by their header labels: 502 of 562 points pass, every point above sqrt(s) = 10 GeV within 0.15%, but 25
+misses below 10 GeV lie just outside the committed R-reading envelope (by at most 0.10%, on its linear edge; the
+authors' code uses the linear exponent, claim crpb:C20), so under the committed rule the set still does not count.
 
 ## What it holds
 
