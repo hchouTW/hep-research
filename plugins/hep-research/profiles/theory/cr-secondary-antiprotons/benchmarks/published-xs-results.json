@@ -240,7 +240,14 @@
    }
   ],
   "attribution": "every miss lies at sqrt(s) <= 8.3 GeV, inside the low-energy correction R of eq:lowcorrection (computed below the table in all 20); bound: |dev| <= 0.76, confined to sqrt(s) <= 8.3 GeV. Envelope check (each miss recomputed with c9 in {0.5, 1.0, 1.5} x 1e-3 and c10 in {0.65, 0.70, 0.75}, the rounding of the printed one-figure values): 8 of the 20 misses are reached by that rounding (table_inside_envelope); the other 12 (sqrt(s) = 5.4-8.3 GeV) are not, so R as printed does not reproduce the table there beyond the rounding. Above sqrt(s) = 10 GeV every point passes (max |dev| 0.020). The nominal predictions use the table itself, not this formula",
-  "verdict": "passes P1-4 (94% of points within 5%; every miss attributed with a bound): counts for P1-1"
+  "verdict": "passes P1-4 (94% of points within 5%; every miss attributed with a bound): counts for P1-1",
+  "reviewer_note_F2": {
+   "source": "physics review D14, 2026-11-27, finding F2 ($CRFLUX_OUT/p1/review/p1-physics-review.md, sha256 2da5f1a9...); a reviewer note beside the result, the committed entry unchanged",
+   "under_the_committed_rule": "329 of 349 points within 5%; of the 20 misses, 8 are reached by the rounding envelope of c9 and c10 recorded in 'attribution', 12 are not: under its own committed attribution bound the set does not fully pass",
+   "post_hoc_attribution": "the reviewer attributes all 20 misses to the reading of the R exponent: each lies inside the envelope of the linear (printed, eq:lowcorrection) and squared readings, and the squared reading is within 6.8% of the table at every miss ($CRFLUX_OUT/p1/review/reviewer-checks/w17_env.py; reproduced by the worker on 2026-11-27: 349 points, 20 misses, 20 inside, 0.068). Post hoc, not an R9 entry.",
+   "mirror_finding": "Winkler (and Kappl and Winkler 2014) print the linear exponent, but Winkler's pp table follows the squared one; the K18 II-B case is the mirror (printed squared, tabulated and coded linear). Each set is defined by its authors' tabulation, which P1 uses for both (claims crpb:C13, crpb:C15).",
+   "counts": "W17 counts for P1-1 with this post-hoc attribution recorded; the production object is the table itself, read with axes, units, Galaxy factor and integral confirmed to 2% above sqrt(s) = 10 GeV"
+  }
  },
  "korsmeier2018-IIB": {
   "label": "Result of the external benchmark benchmarks/published-xs-korsmeier2018-IIB.json, first run on 2026-11-23 (login node, numpy; tolerance and points committed first in 47fa022a8). Per-node summary of the 562 points. Regenerate: python3 scripts/published_sets.py benchmark --set korsmeier2018-IIB --usine-data <USINE inputs folder>",

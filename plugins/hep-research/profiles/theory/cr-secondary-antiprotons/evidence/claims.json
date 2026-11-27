@@ -258,10 +258,10 @@
   "scope": {
    "text": "cr-flux-fits P1 published cross-section sets, 2026-11-23"
   },
-  "limitations": "The full parameter covariance is not published; the flux-level covariance on the 57 AMS-02 bins is.",
+  "limitations": "The full parameter covariance is not published; the flux-level covariance on the 57 AMS-02 bins is. Winkler's pp table (anc/pp_cross.dat) follows (10 - sqrt(s))^2 in the exponent of R, not the linear form printed in eq:lowcorrection (and in arXiv:1408.0299): at the 20 misses of the committed W17 benchmark the squared reading is within 6.8% of the table and every miss lies inside the linear/squared envelope (physics review D14 of 2026-11-27, finding F2, $CRFLUX_OUT/p1/review/reviewer-checks/w17_env.py; reproduced by the worker the same day). The set is defined by its tables, which P1 uses; the printed R formula alone does not reproduce them below sqrt(s) = 10 GeV.",
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
-  "last_reviewed": "2026-11-23"
+  "last_reviewed": "2026-11-27"
  },
  {
   "id": "crpb:C14",
