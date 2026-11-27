@@ -14,11 +14,13 @@ Subcommands:
           weak-mode injection test on the same derivatives: adds the residual shift G.(A m) of a declared mode m to
           every measurement (with --noise-seed the residuals are first replaced by Gaussian noise of each sigma, so
           the input becomes synthetic), solves the input with and without the shift, and reports the recovered
-          amplitude, its uncertainty, the pull and whether the mode is flagged.
+          amplitude, its uncertainty, the pull and whether the mode is flagged. Its output is labelled synthetic
+          (the corrections include the injected deformation) unless --amplitude is 0 and --noise-seed is absent.
   example --out FILE [--seed S]
           write a small seeded synthetic input (a straight-track telescope of six planes, dx shifts, the first and
           last plane fixed as references, known shifts injected and kept under "example_truth"; labelled
-          synthetic) to start from; status "written". Solving it returns converged with no flag.
+          synthetic: status_label, status_labels and not_observed true) to start from; status "written". Solving
+          it returns converged with no flag.
 
 Input JSON (units: shifts um, rotations urad; residuals and sigmas in any unit, consistent with the derivatives):
   parameters        [{"name", "element", "dof", "type", "fixed": false}]; "type" names a key of "tolerances"
@@ -64,13 +66,15 @@ which carries core.status.artifact_labels(status, ()) (nothing for ok/written/co
 fail/not-converged/invalid/rerun-required, unvalidated for incomplete) and is rejected when that is None (rejected,
 error, refused, missing-dependency, not-run); any other token, or a non-string value, is rejected (exit 2, JSON
 with status rejected, status_label, status_labels carried so far, error; nothing written). The sticky labels
-(failed, unvalidated, preliminary, synthetic, asimov, user-supplied; inject --noise-seed adds synthetic) survive into the report and --out;
+(failed, unvalidated, preliminary, synthetic, asimov, user-supplied; inject adds synthetic unless --amplitude is 0
+and --noise-seed is absent) survive into the report and --out; the label keys are matched case-insensitively;
 --status (default None, any artifact label) is added, never replaces them, and an upgrading --status (observed,
 validated-in-scope) on such an input is rejected; projection or outside-validated-range is added and kept. An
 input's own non-sticky label is never adopted. "status_labels" lists every carried label, "not_observed" is true
 for synthetic or asimov; "status_label" is the first of failed, synthetic, asimov, preliminary, user-supplied,
-unvalidated among them (else --status; else unvalidated). The input's "description" is echoed as input_description. No output of this tool has been compared
-with a qualifying alignment dataset. A momentum-scale or curvature-offset residual goes to
+unvalidated among them (else --status; else unvalidated). The run's own status is then mapped through
+core.status.artifact_labels: not-converged adds failed (also after --status observed). The input's "description"
+is echoed as input_description. No output of this tool has been compared with a qualifying alignment dataset. A momentum-scale or curvature-offset residual goes to
 propagate_scale_distortion.py; generic Fisher-matrix degeneracy screens of model parameters are in hep-statistics.
 
 Run: python3 <plugin root>/skills/hep-detector/scripts/alignment_solver.py solve --input align.json --status unvalidated
@@ -534,7 +538,7 @@ def example_input(seed):
                  "local": [1.0, z / 1000.0], "global": {f"P{k}.dx": 1.0}} for k, z in enumerate(EXAMPLE_PLANES_MM)]
         groups.append({"id": f"b{t}", "kind": "track", "n_local": 2, "measurements": meas})
     zbar = sum(EXAMPLE_PLANES_MM) / len(EXAMPLE_PLANES_MM)
-    return {"status_label": "synthetic", "status_labels": ["synthetic"],
+    return {"status_label": "synthetic", "status_labels": ["synthetic"], "not_observed": True,
             "description": "synthetic straight-track telescope written by alignment_solver.py example; the two "
             "fixed planes fix the shift and shear gauges",
             "parameters": params, "tolerances": {"shift": 10.0}, "threshold_fraction": 1e-8, "overlap_cut": 0.9,
@@ -573,10 +577,10 @@ def carried_labels(doc):
 
     if not isinstance(doc, dict):
         return []
-    for key in ("status", "status_label", "status_labels"):
-        if key not in doc:
+    for raw_key, v in doc.items():  # key names are case-insensitive, as in the CSV rule
+        key = raw_key.lower() if isinstance(raw_key, str) else None
+        if key not in ("status", "status_label", "status_labels"):
             continue
-        v = doc[key]
         items = [v] if isinstance(v, str) else v if isinstance(v, list) else None
         if items is None or not all(isinstance(x, str) for x in items):
             fail(f"input {key!r} must be a label string or a list of label strings")
@@ -611,6 +615,17 @@ def set_labels(report, given, carried):
     """status_label, every carried label (status_labels) and not_observed (NOT_OBSERVED_STATUSES) on a report."""
     report["status_label"], report["status_labels"] = resolve_labels(given, carried)
     report["not_observed"] = any(x in NOT_OBSERVED_STATUSES for x in report["status_labels"])
+
+
+def add_run_status(report):
+    """Map the run's own status through core.status.artifact_labels: a not-converged (negative) run adds failed and
+    an incomplete one unvalidated to the labels already resolved, so a failed run is never labelled observed alone."""
+    labels = artifact_labels(report["status"], report["status_labels"])
+    if labels is None:  # no artifact may exist from this run; the caller reports it as rejected
+        return
+    report["status_labels"] = labels
+    report["status_label"] = next((x for x in STICKY_LABELS if x in labels), labels[0])
+    report["not_observed"] = any(x in NOT_OBSERVED_STATUSES for x in labels)
 
 
 def np_errors():
@@ -658,7 +673,8 @@ def main(argv=None):
     if not args.cmd:
         ap.print_help()
         return EXIT_BAD_INPUT
-    seeded = ["synthetic"] if args.cmd == "inject" and args.noise_seed is not None else []  # noise is synthetic
+    # inject: Gaussian noise, or an injected deformation inside the corrections, makes the output synthetic
+    seeded = ["synthetic"] if args.cmd == "inject" and (args.noise_seed is not None or args.amplitude != 0) else []
     report = {"tool": "alignment_solver", "label": LABEL, "command": args.cmd}
     set_labels(report, None if seeded else args.status, seeded)
     try:
@@ -695,6 +711,7 @@ def main(argv=None):
         out["covariance"] = {"parameters": parse_input(doc)["names"], "unit": "um and urad products",
                              "matrix": cov}
     report.update(out)
+    add_run_status(report)
     if report.get("status") == "not-converged":
         report["error"] = "not converged: " + "; ".join(report.get("reasons") or ["see reasons"])
     try:

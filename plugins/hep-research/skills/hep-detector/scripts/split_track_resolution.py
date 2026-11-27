@@ -45,8 +45,8 @@ The run status (key "status", core.status vocabulary) follows the overall verdic
 report with a non-zero exit code carries "error".
 Exit codes: 0 ok or ok-corrected (every bin), 1 any other verdict, 2 rejected input, 3 insufficient-pairs (incomplete).
 --example-out FILE writes a seeded synthetic input instead (equal halves with simulation pairs and the full
-track the mean of its halves, so its verdict is ok-corrected: the factor is 1/sqrt(2)),
-status "written", exit 0.
+track the mean of its halves, so its verdict is ok-corrected: the factor is 1/sqrt(2); labelled synthetic:
+status_label, status_labels and not_observed true), status "written", exit 0.
 Labels (contracts/validate.py STICKY_STATUSES, NOT_OBSERVED_STATUSES, UPGRADED; core/status.py, imported): the
 input's "status_label" and "status_labels" tokens (strings or lists, split on commas, semicolons and whitespace,
 case-insensitive) must be core.status artifact labels; a "status" token is an artifact label or a core run status,
@@ -54,12 +54,15 @@ which carries core.status.artifact_labels(status, ()) (nothing for ok/written/co
 fail/not-converged/invalid/rerun-required, unvalidated for incomplete) and is rejected when that is None (rejected,
 error, refused, missing-dependency, not-run); any other token, or a non-string value, is rejected (exit 2, JSON
 with status rejected, status_label, status_labels carried so far, error; nothing written). The sticky labels
-(failed, unvalidated, preliminary, synthetic, asimov, user-supplied) survive into the report and --out;
+(failed, unvalidated, preliminary, synthetic, asimov, user-supplied) survive into the report and --out; the label
+keys are matched case-insensitively;
 --status (default None, any artifact label) is added, never replaces them, and an upgrading --status (observed,
 validated-in-scope) on such an input is rejected; projection or outside-validated-range is added and kept. An
 input's own non-sticky label is never adopted. "status_labels" lists every carried label, "not_observed" is true
 for synthetic or asimov; "status_label" is the first of failed, synthetic, asimov, preliminary, user-supplied,
-unvalidated among them (else --status; else unvalidated). The input's "description" is
+unvalidated among them (else --status; else unvalidated). The run's own status is then mapped through
+core.status.artifact_labels: failed adds failed, incomplete adds unvalidated (also after --status observed). The
+input's "description" is
 echoed as input_description. This tool's outputs have not been compared with a qualifying dataset. An agreement test
 between two split measurements (chi2 of the difference) is hep-statistics split_consistency.py.
 
@@ -378,7 +381,7 @@ def example_input(seed, n=1000, sigma=0.01):
         out.update({"shared_hits": [0] * n, "shared_seed": [False] * n, "common_constraint": [False] * n,
                     "halves": halves})
         return out
-    return {"status_label": "synthetic", "status_labels": ["synthetic"],
+    return {"status_label": "synthetic", "status_labels": ["synthetic"], "not_observed": True,
             "description": "synthetic split-track input written by "
             "split_track_resolution.py --example-out", "variable": "q/p", "unit": "c/GeV", "binning_variable": "p",
             "config": EXAMPLE_CONFIG, "bins": [{"label": "example", "data": smp(False), "sim": smp(True)}]}
@@ -412,10 +415,10 @@ def carried_labels(doc):
 
     if not isinstance(doc, dict):
         return []
-    for key in ("status", "status_label", "status_labels"):
-        if key not in doc:
+    for raw_key, v in doc.items():  # key names are case-insensitive, as in the CSV rule
+        key = raw_key.lower() if isinstance(raw_key, str) else None
+        if key not in ("status", "status_label", "status_labels"):
             continue
-        v = doc[key]
         items = [v] if isinstance(v, str) else v if isinstance(v, list) else None
         if items is None or not all(isinstance(x, str) for x in items):
             fail(f"input {key!r} must be a label string or a list of label strings")
@@ -450,6 +453,17 @@ def set_labels(report, given, carried):
     """status_label, every carried label (status_labels) and not_observed (NOT_OBSERVED_STATUSES) on a report."""
     report["status_label"], report["status_labels"] = resolve_labels(given, carried)
     report["not_observed"] = any(x in NOT_OBSERVED_STATUSES for x in report["status_labels"])
+
+
+def add_run_status(report):
+    """Map the run's own status through core.status.artifact_labels: a failed run adds failed and an incomplete one
+    (insufficient-pairs) unvalidated to the labels already resolved, so such a run is never labelled observed alone."""
+    labels = artifact_labels(report["status"], report["status_labels"])
+    if labels is None:  # no artifact may exist from this run
+        return
+    report["status_labels"] = labels
+    report["status_label"] = next((x for x in STICKY_LABELS if x in labels), labels[0])
+    report["not_observed"] = any(x in NOT_OBSERVED_STATUSES for x in labels)
 
 
 def run_status(verdict):
@@ -519,6 +533,7 @@ def main(argv=None):
                                    "factor_beyond_error": f"{FACTOR_NSIGMA:g} standard errors",
                                    "bounds": BOUNDS},
                    "bins": reps})
+    add_run_status(report)
     if overall not in DELIVERS:
         report["error"] = f"verdict {overall}: no resolution delivered (the numbers are diagnostics)"
     try:
