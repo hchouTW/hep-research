@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 58,
+ "cycle": 59,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -902,7 +902,7 @@
    "head": "c78abf5b4"
   },
   "N1": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 1,
    "rework_rounds": 1,
    "resumptions": 2,
@@ -950,7 +950,7 @@
     }
    },
    "branch": "worktree-crflux-n1",
-   "merge_commit": null,
+   "merge_commit": "39ad78840",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -967,11 +967,12 @@
     "2026-11-27 physics review PASS, no blocking: F1 N1-2 interpretation wrong (anchor does break the degeneracy; 0.99 is residual correlation; criterion cannot pass in this design) - escalation-36 addendum corrected; F2 Voyager normalization per segment (for real-data fits); F3 single-nuclide approximation unlabeled in the tool; rework round 1 (text + label) sent while the verifier runs",
     "2026-11-27 verifier PASS at 44322d864; after rework 1 the verifier and physics reviewer re-check the text/label changes",
     "2026-11-27 rework 1 DONE at a14e83a48 (single-nuclide label, kind_flag, N1-2 wording per reviewer, limits stated); verifier and physics reviewer re-check in parallel",
-    "2026-11-27 merged into integration at 39ad78840 (clean); ALL-7 checked by orchestrator (all 0.8 fields present); post-merge checks running"
+    "2026-11-27 merged into integration at 39ad78840 (clean); ALL-7 checked by orchestrator (all 0.8 fields present); post-merge checks running",
+    "2026-11-27 post-merge checks pass: impacted modules + propagation_fit suites OK, AMS profile OK, static 31/32 with tmd-gaussian-lo timing out at 600 s under load and passing alone (37 OK in 97 s); N1 merged; worktrees removed (branch kept)"
    ],
    "base": "f83eae3f6",
    "dispatched_at": "2026-11-27T00:19:13Z",
-   "throttle_share": 50,
+   "throttle_share": 0,
    "head": "a14e83a48"
   },
   "E1": {
