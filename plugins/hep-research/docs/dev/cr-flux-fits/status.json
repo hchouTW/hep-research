@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 74,
+ "cycle": 75,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -1143,7 +1143,7 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 2,
@@ -1171,6 +1171,11 @@
        "slurm_job": "8004306"
       },
       "outcome": "complete (c0000 done, 1 attempt, 68 s, 671 MB)"
+     },
+     "T1-r3-t1-closure": {
+      "label": "APPR-T1-r3-t1-closure",
+      "agent_id": "a1c7dd7be800bc05c",
+      "dispatched_at": "2026-11-27T19:28:53Z"
      }
     }
    },
@@ -1183,12 +1188,13 @@
     "2026-11-27 WAITING_JOBS (HEAD abddab9de): closure design committed f96206d5f before any toy (149 periods, 4 tau x 600 toys, start off truth, failed-toy rule relative to expected); T1-2/4/5/6 pass on unit tests; consent escalation 42 allowed (workflow.json fixed in dcfa9ef8d after a failed first edit); pilot to approver",
     "2026-11-27 closure pilot (8003348) complete; T1 resumed to validate and freeze the full closure (96 chunks)",
     "2026-11-27 pilot 1: 3/25 toys hit the 20-sweep cap (inner EDM 1.2-2.1e-8 vs 1e-8, forward-difference Jacobian error); fixed with central differences 4d4e40fea (no tolerance/cap change); pilot 2 on the fixed code (run2 at 03256be2f) to approver; orchestrator confirmed f is taken from pilot 2, pilot 1 f=3 reported beside it",
-    "2026-11-27 pilot 2 (8004306) complete; T1 resumed to take f and freeze the full closure"
+    "2026-11-27 pilot 2 (8004306) complete; T1 resumed to take f and freeze the full closure",
+    "2026-11-27 pilot 2: 25/25 converged (max EDM 2.6e-10), f=0 (pilot 1 f=3 beside it; set not judged if > 38 of 600 fail); full closure T1-r3 (96 chunks, 2400 toys, 4 tau sets) to approver"
    ],
    "base": "0646c7801",
    "dispatched_at": "2026-11-27T18:29:38Z",
    "throttle_share": 100,
-   "head": "03256be2f"
+   "head": "427dd9fe2"
   },
   "R3": {
    "state": "unavailable",
