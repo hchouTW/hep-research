@@ -10,7 +10,14 @@
   },
   "jobs_submitted": 1265,
   "core_hours": 222.3,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "t2-c90-closure",
+    "slurm_job": "8005956",
+    "jobs": 48,
+    "core_hours": 24
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -1307,7 +1314,13 @@
      "T2-r2-t2-c90-closure": {
       "label": "APPR-T2-r2-t2-c90-closure",
       "agent_id": "ab0c62564ed977c1c",
-      "dispatched_at": "2026-11-27T22:15:18Z"
+      "dispatched_at": "2026-11-27T22:15:18Z",
+      "verdict": "APPROVE (conditional: pilot2 complete exit 0 in 1 attempt, wall <= 3 min, 25 toys parse with status, f recorded, bundle identical, hash unchanged)",
+      "conditions_checked": "2026-11-27: pilot2 8005936 COMPLETED 0:0 in 17 s, MaxRSS 11 MB; 25/25 toys converged (f = 0); verify-bundle identical; config hash checked by submit-approved.sh",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8005956"
+      }
      },
      "T2-r2-t2-family-data-pilot2": {
       "label": "APPR-T2-r2-t2-family-data-pilot2",
@@ -1318,7 +1331,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "8005944"
-      }
+      },
+      "outcome": "complete (c0000 done, 1 attempt, 39 s; final result of the one-item campaign)"
      }
     }
    },
