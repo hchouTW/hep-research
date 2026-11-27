@@ -158,7 +158,13 @@ an unknown token, is rejected, exit 2), and CSV comments '# status_label: ...' o
 --status (default none) is added, never replacing them, and observed or validated-in-scope is refused (exit 2, nothing
 written) when a sticky label is carried. stdout and the --out file carry status_label (first of failed, synthetic,
 asimov, preliminary, user-supplied, unvalidated, then --status; unvalidated when none), status_labels and
-not_observed (true with synthetic or asimov).
+not_observed (true with synthetic or asimov); a failed run adds failed and an incomplete one unvalidated
+(core.status.artifact_labels), and an upgrading --status is dropped next to either. With synthetic, asimov or failed
+among the labels no benchmark is validation_evidence (validation_evidence_blocked_by names them). Inputs and outputs
+are strict JSON: NaN or an infinite number in an input file, a non-finite or nonsensical number in a config field
+(k_sigma, range_GeV, thickness_mm, copies, gev_per_mip, injected_relative) or a non-finite CLI number is refused (exit
+2, nothing written); --out is written atomically (a temporary file in its folder, then renamed), so a failed write
+leaves no file.
 Output JSON: status, status_label, status_labels, inputs, defaults_used, benchmarks [{benchmark, grade, reference {source, version,
 validity}, scope {particle, energy_MeV, material, thickness_mm, observable}, statistic, geant4, reference_value,
 relative_difference, relative_se, tolerance {total, parts}, detection_limit_relative, verdict, negative_control
@@ -194,6 +200,7 @@ import re
 import statistics
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
@@ -311,9 +318,22 @@ def _note_lines(lines, path, columns=None, rows=()) -> None:
                     _carry(c, r[c], Path(path).name)
 
 
+def strict_json(text: str, where: str):
+    """json.loads that refuses NaN, Infinity and numbers that overflow to infinity (strict JSON, finite numbers)."""
+    def constant(c):
+        raise BenchmarkError(f"{where}: {c} is not a finite number (strict JSON)")
+
+    def number(t):
+        x = float(t)
+        if not math.isfinite(x):
+            raise BenchmarkError(f"{where}: {t} is not a finite number")
+        return x
+    return json.loads(text, parse_constant=constant, parse_float=number)
+
+
 def _load_json(path) -> dict:
-    """A JSON input, its labels carried."""
-    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    """A JSON input (strict: finite numbers only), its labels carried."""
+    doc = strict_json(Path(path).read_text(encoding="utf-8"), Path(path).name)
     _note_json(doc, path)
     return doc
 
@@ -350,9 +370,69 @@ def output_labels(given: str | None) -> list:
     if given in UPGRADED and _CARRIED:
         raise LabelError(f"--status {given} would upgrade inputs labelled {', '.join(_CARRIED)}: refused")
     labels = list(_CARRIED) + ([given] if given and given not in _CARRIED else [])
-    labels = labels or [DEFAULT_LABEL]
+    return _ordered(labels or [DEFAULT_LABEL])
+
+
+def _ordered(labels: list) -> list:
     return sorted(labels, key=lambda x: (LABEL_PRECEDENCE.index(x) if x in LABEL_PRECEDENCE else len(LABEL_PRECEDENCE),
                                          labels.index(x)))
+
+
+def run_labels(status: str, given: str | None) -> list:
+    """The labels of a run's outputs: output_labels plus what the run status adds (core.status.artifact_labels:
+    failed after a negative verdict, unvalidated after an incomplete run); an upgrading --status is dropped next to
+    a label the run added (a failed or incomplete run is never observed or validated-in-scope)."""
+    labels = output_labels(given)
+    added = artifact_labels(status, labels) if status in RUN_STATUSES else labels
+    if added is None:
+        added = labels
+    if len(added) > len(labels):
+        added = [x for x in added if x not in UPGRADED] or [DEFAULT_LABEL]
+    return _ordered(list(dict.fromkeys(added)))
+
+
+def rejection_labels(given: str | None) -> list:
+    """What a rejection prints: the labels carried so far, plus a --status that does not upgrade (rule 5; an
+    upgrading label is never printed on a rejection)."""
+    labels = list(_CARRIED) + ([given] if given and given not in UPGRADED and given not in _CARRIED else [])
+    return _ordered(labels or [DEFAULT_LABEL])
+
+
+EVIDENCE_BLOCKING = ("synthetic", "asimov", "failed")  # labels under which nothing is validation evidence
+
+
+def write_json_atomic(path, doc) -> None:
+    """Strict JSON (allow_nan False: a non-finite number is a ValueError before anything is written) to a temporary
+    file in the target's folder, then os.replace: a failed write leaves neither a partial file nor the temporary one
+    (nor a folder this call created)."""
+    import os
+    text = json.dumps(doc, indent=1, sort_keys=True, allow_nan=False) + "\n"
+    out = Path(path)
+    made, d = [], out.parent
+    while not d.exists():
+        made.append(d)
+        d = d.parent
+    tmp = None
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".tmp", dir=str(out.parent))
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, out)
+        tmp = None
+    finally:
+        if tmp is not None:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            for x in made:
+                try:
+                    x.rmdir()
+                except OSError:
+                    pass
 
 
 def label_fields(labels: list) -> dict:
@@ -553,8 +633,11 @@ def _tol(b: dict, se_rel: float, extra: float = 0.0) -> tuple[float, dict, float
     t = b.get("tolerance", {})
     acc = t.get("reference_accuracy_relative")
     k = t.get("k_sigma", 3.0)
-    if not isinstance(acc, (int, float)) or acc < 0:
-        raise BenchmarkError(f"{b['benchmark']}: tolerance.reference_accuracy_relative is required")
+    if not isinstance(acc, (int, float)) or isinstance(acc, bool) or not math.isfinite(acc) or acc < 0:
+        raise BenchmarkError(f"{b['benchmark']}: tolerance.reference_accuracy_relative (a finite number >= 0) is "
+                             "required")
+    if not isinstance(k, (int, float)) or isinstance(k, bool) or not math.isfinite(k) or k < 0:
+        raise BenchmarkError(f"{b['benchmark']}: tolerance.k_sigma must be a finite number >= 0, not {k!r}")
     total = acc + k * se_rel + extra
     return total, {"reference_accuracy": acc, "mc_statistics": k * se_rel, "k_sigma": k, "binning": extra}, \
         total + 2 * se_rel
@@ -970,6 +1053,15 @@ HADRONIC_SCALES = ("available-energy", "beam-momentum")
 HADRONIC_PARTICLES = {"pi+": "meson", "pi-": "meson", "proton": "baryon"}
 
 
+def _number(x, what: str, low: float = 0.0, strict: bool = False) -> float:
+    """A finite number (never a bool) >= low (> low when strict), else refused."""
+    if not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(x) or (
+            x <= low if strict else x < low):
+        raise BenchmarkError(f"hadronic-response: {what} must be a finite number {'>' if strict else '>='} {low:g}, "
+                             f"not {x!r}")
+    return float(x)
+
+
 def _pair(x, what: str) -> tuple[float, float]:
     try:
         v, se = (float(y) for y in x)
@@ -1113,11 +1205,19 @@ def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dic
     if not isinstance(syst, (int, float)) or isinstance(syst, bool) or not math.isfinite(syst) or syst < 0:
         raise BenchmarkError("hadronic-response: systematic_relative (a stated, justified nonnegative number) is "
                              "required")
-    try:
-        e_lo, e_hi = (float(x) for x in pub["range_GeV"])
-    except (KeyError, TypeError, ValueError):
-        raise BenchmarkError("hadronic-response: published.range_GeV must be [low, high], the fitted energy "
-                             "range") from None
+    rng = pub.get("range_GeV")
+    if not isinstance(rng, list) or len(rng) != 2:
+        raise BenchmarkError("hadronic-response: published.range_GeV must be [low, high], the fitted energy range")
+    e_lo, e_hi = (_number(x, "published.range_GeV") for x in rng)
+    if not e_lo < e_hi:
+        raise BenchmarkError(f"hadronic-response: published.range_GeV {rng} must have low < high")
+    range_q = pub.get("range_quantity", scale)
+    if range_q not in HADRONIC_SCALES:
+        raise BenchmarkError(f"hadronic-response: published.range_quantity must be one of {list(HADRONIC_SCALES)} (the "
+                             "quantity the source states the fitted range in; default energy_scale)")
+    thr = b.get("cell_threshold_mip")
+    if thr is not None:
+        _number(thr, "cell_threshold_mip")
     if form == "linear/1":
         (u, su), (v, sv) = _pair(pub.get("u"), "published.u"), _pair(pub.get("v"), "published.v")
     else:
@@ -1130,7 +1230,12 @@ def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dic
                              "(no gev_per_mip)")
     gev = [_pair(sc.get("gev_per_mip"), f"sections[{i}].gev_per_mip") for i, sc in enumerate(secs)] \
         if form == "power-law/1" else []
+    if any(g[0] <= 0 for g in gev):
+        raise BenchmarkError("hadronic-response: sections[].gev_per_mip must be positive (GeV per MIP)")
     e_gev, p_mev = energy_scale_gev(b["particle"], b["energy_MeV"], scale)
+    e_range = p_mev / 1000 if range_q == "beam-momentum" else energy_scale_gev(b["particle"], b["energy_MeV"],
+                                                                               "available-energy")[0]
+    range_unit = "GeV/c" if range_q == "beam-momentum" else "GeV"
     conventions = {"cell_threshold_mip": b.get("cell_threshold_mip"), "event_selection": b.get("event_selection"),
                    "note": "the per-event CSV holds section sums, not cells: the cell threshold and the published event "
                            "selection are recorded, not applied; check them against the run by hand"}
@@ -1139,14 +1244,17 @@ def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dic
             "energy_scale": {"kind": scale, "value_GeV": e_gev, "beam_momentum_MeV": p_mev,
                              "convention": "available energy: total energy for mesons (arXiv:1311.3505 eq. 7.2), "
                                            "kinetic energy for baryons (arXiv:1412.2653 eq. 3.2)"},
-            "published_fit": {k: pub.get(k) for k in ("form", "u", "v", "m", "a", "range_GeV")},
+            "published_fit": {**{k: pub.get(k) for k in ("form", "u", "v", "m", "a", "range_GeV")},
+                              "range_quantity": range_q, "range_value": e_range},
             "conventions_unchecked": conventions,
             "reference": {"source": pub["source"], "version": pub.get("version"),
-                          "validity": "the measured configuration only (stack, particle, energy range "
-                                      f"{e_lo:g}-{e_hi:g} GeV, readout and selection); " + (pub.get("validity") or "")}}
-    if not e_lo <= e_gev <= e_hi:
+                          "validity": "the measured configuration only (stack, particle, fitted range "
+                                      f"{e_lo:g}-{e_hi:g} {range_unit} ({range_q}), readout and selection); "
+                                      + (pub.get("validity") or "")}}
+    if not e_lo <= e_range <= e_hi:
         return {**base, "verdict": "not-applicable",
-                "reason": f"E = {e_gev:.6g} GeV is outside the published fit range {e_lo:g}-{e_hi:g} GeV"}
+                "reason": f"{range_q} {e_range:.6g} {range_unit} is outside the published fit range {e_lo:g}-{e_hi:g} "
+                          f"{range_unit}"}
     mips = [mip_unit(sc, i, cfg_dir) for i, sc in enumerate(secs)]
     base["mip_unit"] = mips
     bad = next((m for m in mips if "mip_MeV" not in m), None)
@@ -1220,9 +1328,10 @@ def _sampling_terms(b: dict, study: dict) -> tuple[float, float]:
         for v in vols:
             mat = material(study, v.get("material"))
             t, n = v.get("thickness_mm"), v.get("copies", 1)
-            if not isinstance(t, (int, float)) or not t > 0 or not isinstance(n, int) or n < 1:
-                raise BenchmarkError(f"hadronic-response: {key} entry {v.get('volume')}: thickness_mm > 0 and an "
-                                     "integer copies >= 1 are required")
+            if not isinstance(t, (int, float)) or isinstance(t, bool) or not math.isfinite(t) or not 0 < t <= 1e4 \
+                    or not isinstance(n, int) or isinstance(n, bool) or n < 1:
+                raise BenchmarkError(f"hadronic-response: {key} entry {v.get('volume')}: a finite thickness_mm in "
+                                     "(0, 1e4] and an integer copies >= 1 are required")
             total += n * mat["density_g_cm3"] * t / 10 * s_min_mev_cm2_g(mat)
         return total
     return term("active_volumes"), term("absorber_volumes")
@@ -1266,16 +1375,21 @@ def _absorber_injection(b: dict, nc: dict, cfg_dir: Path) -> float | None:
     1e-6) on every absorber volume of its effective-config tree against the nominal's, every active volume unchanged;
     None otherwise. A nominal whose tree disagrees with a declared thickness is refused (the model would be wrong)."""
     changes = []
-    for key in ("absorber_volumes", "active_volumes"):
-        for v in b.get(key) or []:
+    declared = {v.get("volume") for key in ("absorber_volumes", "active_volumes") for v in b.get(key) or []}
+    rest = [{"volume": s} for s in b.get("target_slabs") or [] if s not in declared]  # unclassified: must not change
+    for key, vols in (("absorber_volumes", b.get("absorber_volumes") or []),
+                      ("active_volumes", b.get("active_volumes") or []), ("unclassified", rest)):
+        for v in vols:
             a, c = _lv_areal(cfg_dir, b.get("run_record"), v.get("volume")), _lv_areal(cfg_dir, nc.get("run_record"),
                                                                                       v.get("volume"))
             if a is None or c is None or a[0] == 0.0:
                 return None
-            if abs(a[1] - float(v.get("thickness_mm", 0))) > 1e-6 * a[1]:
+            if key != "unclassified" and abs(a[1] - float(v.get("thickness_mm", 0))) > 1e-6 * a[1]:
                 raise BenchmarkError(f"hadronic-response: {key} {v.get('volume')}: declared thickness_mm "
                                      f"{v.get('thickness_mm')} differs from the nominal run's {a[1]:.9g} mm")
             changes.append((key, c[0] / a[0] - 1))
+    if any(abs(x) > 1e-6 for k, x in changes if k == "unclassified"):
+        return None
     absb = [x for k, x in changes if k == "absorber_volumes"]
     if not absb or any(abs(x - absb[0]) > 1e-6 * max(1.0, abs(absb[0])) for x in absb) or any(
             abs(x) > 1e-6 for k, x in changes if k == "active_volumes"):
@@ -1283,12 +1397,39 @@ def _absorber_injection(b: dict, nc: dict, cfg_dir: Path) -> float | None:
     return absb[0]
 
 
+def classification_gap(b: dict) -> str | None:
+    """hadronic-response: every target slab is classified, absorber_volumes or active_volumes (and every declared
+    volume is a target slab), else the control model and the injection check would miss a volume: a gap."""
+    targets = list(b.get("target_slabs") or [])
+    names = [v.get("volume") for key in ("absorber_volumes", "active_volumes") for v in b.get(key) or []
+             if isinstance(v, dict)]
+    both = sorted({x for x in names if names.count(x) > 1})
+    loose = [t for t in targets if t not in names]
+    extra = [x for x in names if x not in targets]
+    if not (b.get("absorber_volumes") and b.get("active_volumes")):
+        return "absorber_volumes and active_volumes must classify every target slab (declared-size/1 control model)"
+    if loose or extra or both:
+        return ("target slabs and the absorber/active classification differ: "
+                + "; ".join(x for x in (f"unclassified target slab(s) {loose}" if loose else "",
+                                        f"declared volume(s) {extra} not in target_slabs" if extra else "",
+                                        f"volume(s) {both} declared twice" if both else "") if x)
+                + " (every target slab is an absorber or an active volume)")
+    return None
+
+
 def _mip_gap(b: dict, conf: dict, cfg_dir: Path) -> str | None:
-    """A configuration gap when a section's MIP calibration run is not of the hadron run's target (its hash)."""
+    """A configuration gap when a section's MIP calibration run is not of the hadron run's target (its hash), or its
+    summary is not tied to that run record (the summary's run.run_record.sha256 equals the record file's sha256)."""
     for i, sec in enumerate(b.get("sections") or []):
         rr = (sec.get("mip") or {}).get("run_record")
         if not rr:
             return f"sections[{i}].mip names no run_record: the MIP unit's target cannot be compared with the run's"
+        summ = _load_json(cfg_dir / sec["mip"]["summary"])
+        tie = ((summ.get("run") or {}).get("run_record") or {}).get("sha256")
+        if tie != hashlib.sha256((cfg_dir / rr).read_bytes()).hexdigest():
+            return (f"sections[{i}].mip: the MIP calibration summary is not tied to its run_record (run.run_record."
+                    f"sha256 {'missing' if not tie else 'differs'}): the MIP unit cannot be traced to the hashed "
+                    "target")
         c = configuration({**b, "run_record": rr}, cfg_dir)
         if c.get("configuration_gap") or (c.get("target_geometry_sha256"), c.get("hash_scheme")) != (
                 conf.get("target_geometry_sha256"), conf.get("hash_scheme")):
@@ -1897,6 +2038,9 @@ def slab_expected_shift(b: dict, study: dict, injected_relative: float) -> float
 
 def expected_shift(b: dict, study: dict, injected_relative: float) -> float:
     """declared-size/1: a control's expected shift of the observable from its areal-density injection alone."""
+    if not isinstance(injected_relative, (int, float)) or isinstance(injected_relative, bool) or not math.isfinite(
+            injected_relative):
+        raise BenchmarkError(f"injected_relative must be a finite number, not {injected_relative!r}")
     if b.get("benchmark") == "multiple-scattering-reference":
         return ms_expected_shift(b, study, injected_relative)
     if b.get("benchmark") == "hadronic-response":
@@ -2111,7 +2255,7 @@ def run_benchmark(b: dict, study: dict, cfg_dir: Path) -> dict:
                                     (None if matched else "setup-matched: the target hash differs from the measured "
                                                           "configuration (measured_configuration)"))
         if name == "hadronic-response" and not out["configuration_gap"]:
-            out["configuration_gap"] = _mip_gap(b, conf, cfg_dir)
+            out["configuration_gap"] = classification_gap(b) or _mip_gap(b, conf, cfg_dir)
     if name == "longitudinal-profile" and res.get("depth_origin") != "front-face":
         out["convention_gap"] = ("published.depth_origin is not stated: a fit from the shower start cannot be "
                                  "excluded, so the comparison is not evidence (state front-face)")
@@ -2173,10 +2317,17 @@ def cmd_run(args) -> tuple[str, dict]:
     doc = {"benchmarks": results, "gaps": gaps, "failed": failed,
            "constants": {"K_MeV_mol_cm2": K_BETHE, "m_e_MeV": ME, "source": "core/constants (CODATA 2022)"},
            "note": "reference inputs come from the study spec; the Geant4 material dump is never read"}
-    if args.out:  # the labels are known (every input read) before anything is written; a refusal writes nothing
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(json.dumps({"status": status, **label_fields(output_labels(args.status)), **doc},
-                                             indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    labels = run_labels(status, args.status)  # every input read: the labels are known; a refusal writes nothing
+    blocking = [x for x in labels if x in EVIDENCE_BLOCKING]
+    blocked = [r for r in results if blocking and r.get("validation_evidence")]
+    for r in blocked:  # synthetic, asimov or failed: nothing here is validation evidence (label --upgrade refuses too)
+        r["validation_evidence"] = False
+        r["validation_evidence_blocked_by"] = blocking
+    if blocked:
+        gaps.append(f"labelled {', '.join(blocking)}: {', '.join(r['benchmark'] for r in blocked)} not validation "
+                    "evidence")
+    if args.out:
+        write_json_atomic(args.out, {"status": status, **label_fields(labels), **doc})
     return status, doc
 
 
@@ -2213,6 +2364,8 @@ def cmd_plan_controls(args) -> tuple[str, dict]:
         raise BenchmarkError(f"the config has {len(refs)} {args.benchmark} benchmark(s); --index {args.index} names "
                              "none")
     b = refs[args.index]
+    if args.benchmark == "hadronic-response" and classification_gap(b):
+        raise BenchmarkError(f"hadronic-response: {classification_gap(b)}")
     res = bench_ms_reference(b, study, cfg_dir) if args.benchmark == "multiple-scattering-reference" else \
         evaluate(b, source(b, cfg_dir), study, cfg_dir)
     dlp = planned_detection_limit(res)
@@ -2291,19 +2444,27 @@ def main(argv=None) -> int:
                                                          "(never replacing them; observed or validated-in-scope is "
                                                          "refused when an input carries a sticky label)")
     args = ap.parse_args(argv)
-    inputs = {k: v for k, v in vars(args).items() if k != "status"}
+    inputs = {k: (v if not isinstance(v, float) or math.isfinite(v) else str(v)) for k, v in vars(args).items()
+              if k != "status"}
     del _CARRIED[:]
     try:
+        bad = [k for k, v in vars(args).items() if isinstance(v, float) and not math.isfinite(v)]
+        if bad:
+            raise BenchmarkError(f"--{bad[0].replace('_', '-')} must be a finite number")
         status, doc = {"run": cmd_run, "reference": cmd_reference, "scope-keys": cmd_scope_keys,
                        "plan-controls": cmd_plan_controls}[args.command](args)
-        labels = label_fields(output_labels(args.status))
+        labels = label_fields(run_labels(status, args.status))
+        text = json.dumps({"status": status, **labels, "inputs": inputs,
+                           "defaults_used": ["status"] if args.status is None else [], **doc},
+                          indent=1, default=str, allow_nan=False)
     except (BenchmarkError, OSError, KeyError, ValueError, TypeError, ArithmeticError) as exc:
-        status, doc = "rejected", {"error": f"{type(exc).__name__}: {exc}" if isinstance(exc, KeyError) else str(exc)}
-        carried = list(_CARRIED) or ([args.status] if args.status else [DEFAULT_LABEL])
-        labels = {"status_label": carried[0], "status_labels": carried}
-    print(json.dumps({"status": status, **labels, "inputs": inputs,
-                      "defaults_used": ["status"] if args.status is None else [], **doc},
-                     indent=1, default=str))
+        status, doc = "rejected", {"error": f"{type(exc).__name__}: {exc}" if isinstance(exc, (KeyError, OSError))
+                                   else str(exc)}
+        labels = label_fields(rejection_labels(args.status))
+        text = json.dumps({"status": status, **labels, "inputs": inputs,
+                           "defaults_used": ["status"] if args.status is None else [], **doc},
+                          indent=1, default=str, allow_nan=False)
+    print(text)
     return exit_code(status)
 
 

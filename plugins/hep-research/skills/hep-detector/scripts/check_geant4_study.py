@@ -36,7 +36,11 @@ Subcommands:
               listing the gaps; only invalid input is refused (exit 2). Run records from geant4 adapter 0.6.0 name
               their installation's origin: label lists them (geant4_installations) and, for a registered
               installation (geant4_build.py register: no source commit, build options or dataset MD5s), adds a
-              provenance note; the origin is reported, not a gap.
+              provenance note; the origin is reported, not a gap. The benchmarks, convergence, variations and results
+              files add their sticky labels (top-level status_label, status_labels, status; a run status maps through
+              core.status.artifact_labels) to the record's; --upgrade is refused (exit 2, nothing written) when one
+              of them or a run record carries a sticky label other than unvalidated (failed, synthetic, asimov,
+              preliminary, user-supplied), or a reference record carries failed, synthetic or asimov.
 Usage (paths relative to the current folder):
   check_geant4_study.py spec --spec STUDY.json [--rules RULES.json] [--effective-config EFFECTIVE_CONFIG.json]
   check_geant4_study.py run --spec STUDY.json --summary SUMMARY.json [...] [--out CONVERGENCE.json]
@@ -69,6 +73,7 @@ import datetime
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -85,11 +90,16 @@ from contracts.validate import (geant4_tree_thickness_mm, qualification_missing,
 from core.simulation import estimates as E  # noqa: E402
 from core.simulation.summary import SUMMARY_VERSION  # noqa: E402
 from core.stats import batch_means as M, decisions as D  # noqa: E402
-from core.status import add_status_argument, exit_code  # noqa: E402
+from core.status import ARTIFACT_LABELS, RUN_STATUSES, add_status_argument, artifact_labels, exit_code  # noqa: E402
 
 STATUSES = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "observed", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range")
 PROPAGATING = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
+# label --upgrade (Stage D input-label rule): refused (exit 2, nothing written) when an evidence input (the benchmarks,
+# convergence, variations or results file, or a run record) carries a sticky label other than unvalidated, the label
+# the phase-2 upgrade replaces, or a reference record carries failed, synthetic or asimov
+UPGRADE_BLOCKING = tuple(x for x in PROPAGATING if x != "unvalidated")
+REFERENCE_BLOCKING = ("failed", "synthetic", "asimov")
 RULES = PLUGIN / "skills" / "hep-detector" / "assets" / "geant4-physics-rules.json"
 REQUIRED = ("observable", "particle", "geometry_source", "physics", "convergence_plan", "statistical_target",
             "validation_plan", "variation_plan", "downstream_use")
@@ -166,6 +176,35 @@ def load_json(path) -> dict:
         raise
     except ValueError as exc:
         raise StudyError(f"{path}: not JSON ({exc})") from exc
+
+
+def input_labels(doc, where: str) -> list:
+    """The sticky labels a JSON input declares at its top level: status_label and status_labels hold artifact labels;
+    status holds artifact labels or a run status, which carries core.status.artifact_labels(status, ()) (failed for
+    a failed run, unvalidated for an incomplete one). A run status from which no artifact may exist, or a token in
+    neither vocabulary, is refused."""
+    found = []
+    if not isinstance(doc, dict):
+        return found
+    for key in ("status_label", "status_labels", "status"):
+        v = doc.get(key)
+        if v is None:
+            continue
+        vals = [v] if isinstance(v, str) else v
+        if not isinstance(vals, list) or not all(isinstance(x, str) for x in vals):
+            raise StudyError(f"{where}: {key} must be a string or a list of strings")
+        for t in (t.lower() for x in vals for t in re.split(r"[,;\s]+", x) if t):
+            if t in ARTIFACT_LABELS:
+                add = [t]
+            elif key == "status" and t in RUN_STATUSES:
+                add = artifact_labels(t, ())
+                if add is None:
+                    raise StudyError(f"{where}: status {t!r} is a run from which no artifact may exist")
+            else:
+                raise StudyError(f"{where}: {key} {t!r} is not an artifact label"
+                                 + (" or a run status" if key == "status" else ""))
+            found += [a for a in add if a in PROPAGATING and a not in found]
+    return found
 
 
 def get(doc, dotted: str):
@@ -904,10 +943,23 @@ def cmd_label(args) -> tuple[str, dict]:
                          "artifact_id": rec.get("artifact_id"), "version": rec.get("contract_version"),
                          "sha256": sha256_file(Path(path)), "status": rec.get("status", [])})
     overlap = evidence_overlap(conv, bench, var)
-    labels = ["unvalidated"] + [s for r in run_refs for s in r["status"] if s in PROPAGATING]
+    carried = []  # the sticky labels of the benchmarks, convergence, variations and results files
+    for flag, d in (("--benchmarks", bench), ("--convergence", conv), ("--variations", var), ("--results", results)):
+        if d is not None:
+            carried += [x for x in input_labels(d, flag) if x not in carried]
+    labels = ["unvalidated"] + carried + [s for r in run_refs for s in r["status"] if s in PROPAGATING]
     labels = list(dict.fromkeys(labels))
     upgrade, refused = False, []
     if args.upgrade:
+        n_ref = len(args.reference_record or [])
+        evid = carried + [s for r in run_refs[:len(run_refs) - n_ref] for s in r["status"]]
+        refl = [s for r in run_refs[len(run_refs) - n_ref:] for s in r["status"]] if n_ref else []
+        block = list(dict.fromkeys([s for s in evid if s in UPGRADE_BLOCKING] +
+                                   [s for s in refl if s in REFERENCE_BLOCKING]))
+        if block:
+            raise StudyError(f"--upgrade refused: the inputs carry the sticky label(s) {', '.join(block)} (a "
+                             "synthetic, asimov, failed, preliminary or user-supplied input is never re-issued "
+                             "validated-in-scope)")
         if not eligible and qmissing is not None:
             refused.append(f"the {declared['observable_kind']} qualification path does not hold (B2.8: every "
                            "condition passed and matched by its own scope keys, and a passed convergence gate)")
