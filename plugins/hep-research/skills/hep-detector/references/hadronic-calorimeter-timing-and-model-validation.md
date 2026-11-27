@@ -83,11 +83,11 @@ response therefore depends on the electronics integration time (PDG RPP 2025 sec
   and source with table and page; and a measured configuration hash computed from a
   geometry built from the apparatus description. Outputs: the batch mean over event blocks, `reference_value` and
   `reference_se` (parameters propagated without their correlation), tolerance parts (published, systematic, EM scale,
-  `k_sigma` times the MC and MIP-unit SE), verdict, scope (particle, energy, target hash) and
+  `k_sigma` times the MC and MIP-unit SE; sections sharing one MIP unit add its SE linearly), verdict, scope (particle, energy, target hash) and
   `conventions_unchecked`: the cell threshold and event selection are recorded, not applied (the CSV holds section
   sums), so check them against the run by hand. Outside the fit range: not applicable (exit 3). Inputs are strict
-  JSON with finite numbers (NaN, infinities, a negative `k_sigma` or GeV per MIP, a boolean thickness are refused,
-  exit 2) and `--out` is written atomically, so a failed write leaves no file.
+  JSON with finite numbers (NaN or infinities in a CSV or run record, a negative `k_sigma` or GeV per MIP, a boolean
+  energy or thickness are refused, exit 2) and `--out` is written atomically, so a failed write leaves no file.
 - **`longitudinal-profile`** (setup-matched): `t_max`, the batch mean of Gamma-plus-`Q0` fits to the per-layer mean
   deposits at fixed depths from the front. `published.depth_origin` must be `front-face` for evidence (unstated is a
   convention gap); `shower-start` is refused, as a start-referenced fit needs per-event start alignment (HC9), which no
