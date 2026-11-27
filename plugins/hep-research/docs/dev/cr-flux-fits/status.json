@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 53,
+ "cycle": 54,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -936,7 +936,8 @@
     "verifier": {
      "agent_id": "a8939ab964e328c35",
      "dispatched_at": "2026-11-27T15:43:39Z",
-     "worktree": ".claude/worktrees/crflux-n1-verify"
+     "worktree": ".claude/worktrees/crflux-n1-verify",
+     "verdict": "PASS at 44322d864 (N1-2 failed under the escalation-36 decision; recomputed N1-1/N1-2 from 40 chunks; fresh 11.7%% cell sample 0 differences; escalation-34 scope respected); scripts in $CRFLUX_OUT/n1/verify/"
     },
     "physics_reviewer": {
      "agent_id": "a8fc36bc7d860770f",
@@ -960,7 +961,8 @@
     "2026-11-27 full closure (7988038) complete; N1 resumed (summarize N1-1..3, checks, done)",
     "2026-11-27 closure summarized: N1-1 pass (|bias| 0.020 sigma, pulls ok), N1-2 FAIL (escalation 36, maintainer: merge with N1-2 failed), N1-3, N1-4 pass; worker resumed to finish ALL-3",
     "2026-11-27 DONE at 44322d864 (N1-1, N1-3, N1-4 pass; N1-2 failed, escalation 36 decision; ALL-3 pass except escalation 29); verifier and physics reviewer dispatched in parallel",
-    "2026-11-27 physics review PASS, no blocking: F1 N1-2 interpretation wrong (anchor does break the degeneracy; 0.99 is residual correlation; criterion cannot pass in this design) - escalation-36 addendum corrected; F2 Voyager normalization per segment (for real-data fits); F3 single-nuclide approximation unlabeled in the tool; rework round 1 (text + label) sent while the verifier runs"
+    "2026-11-27 physics review PASS, no blocking: F1 N1-2 interpretation wrong (anchor does break the degeneracy; 0.99 is residual correlation; criterion cannot pass in this design) - escalation-36 addendum corrected; F2 Voyager normalization per segment (for real-data fits); F3 single-nuclide approximation unlabeled in the tool; rework round 1 (text + label) sent while the verifier runs",
+    "2026-11-27 verifier PASS at 44322d864; after rework 1 the verifier and physics reviewer re-check the text/label changes"
    ],
    "base": "f83eae3f6",
    "dispatched_at": "2026-11-27T00:19:13Z",
