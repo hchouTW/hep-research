@@ -148,6 +148,27 @@ class NoiseCheck(unittest.TestCase):
                 self.assertAlmostEqual(row["gaussian_rate"]["value"], 2 * (1 - 0.5 * (1 + math.erf(t / math.sqrt(2)))), places=12)
                 self.assertIn("Gaussian", row["gaussian_rate"]["label"])
 
+    def test_non_finite_options_are_refused(self):
+        rt, ref = self.write(sample("rt-nf", 11, 50)), self.write(sample("ref-nf", 12, 50))
+        base = {"--seed-threshold": "3", "--growth-threshold": "2", "--boundary-threshold": "1", "--rms-tolerance": "0.5",
+                "--cl": "0.95", "--min-expected": "1"}
+        for option, bad in (("--seed-threshold", "1e309"), ("--seed-threshold", "inf"), ("--rms-tolerance", "nan"),
+                            ("--min-expected", "nan"), ("--cl", "nan"), ("--boundary-threshold", "-inf")):
+            with self.subTest(option=option, value=bad):
+                args = dict(base, **{option: bad})
+                proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "noise-check", "--random-trigger", rt,
+                                       "--reference", ref, *[f"{k}={v}" for k, v in args.items()]],
+                                      capture_output=True, text=True, timeout=300)
+                self.assertEqual(proc.returncode, 2, proc.stderr[-300:])
+                self.assertNotIn("Traceback", proc.stderr)
+                out = json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+                self.assertIn("not a finite number", out["error"])
+        proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "noise-check", "--random-trigger", rt, "--reference", ref,
+                               *[x for kv in base.items() for x in kv]], capture_output=True, text=True, timeout=300)
+        self.assertNotEqual(proc.returncode, 2, proc.stdout[-300:])           # negative control: finite values run
+        json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+
     def test_refusals(self):
         rt = sample("same", 1, 50)
         out = self.check(rt, dict(sample("same", 2, 50)), code=2)

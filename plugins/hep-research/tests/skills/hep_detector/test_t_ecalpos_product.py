@@ -147,6 +147,29 @@ class Product(unittest.TestCase):
         out = self.unlabelled(self.path("p3bad.jsonl", text), "--noise-mev", "2", code=2)
         self.assertEqual(out["status"], "rejected")
 
+    def test_provenance_producer_label_is_carried(self):
+        # the sticky user-supplied that the zdcsim fixture tool writes into provenance.producer.label (T-LABELS)
+        text, *_ = hand_product(fmt="calo-cluster-product/3", label="simulated-unvalidated")
+        lines = text.splitlines()
+        header = json.loads(lines[0])
+        header["provenance"] = {"producer": {"name": "zdcsim", "source_sha256": "0" * 64, "label": "user-supplied"}}
+        product = self.path("p3prov.jsonl", "\n".join([json.dumps(header)] + lines[1:]) + "\n")
+        out = self.unlabelled(product, "--noise-mev", "2")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("user-supplied", ["user-supplied", "unvalidated"]))
+        out = self.unlabelled(product, "--noise-mev", "2", "--status", "observed", code=2)
+        self.assertEqual((out["status"], out["status_labels"]), ("rejected", ["user-supplied", "unvalidated"]))
+        # negative control: a producer without a label adds nothing beyond the header's own label
+        header["provenance"]["producer"].pop("label")
+        product = self.path("p3noprov.jsonl", "\n".join([json.dumps(header)] + lines[1:]) + "\n")
+        out = self.unlabelled(product, "--noise-mev", "2")
+        self.assertEqual(out["status_labels"], ["unvalidated"])
+        header["format"] = "calo-cluster-product/1"
+        header.pop("label")
+        end = json.dumps({"end": "calo-cluster-product/1", "events": 1})
+        product = self.path("p1noprov.jsonl", "\n".join([json.dumps(header)] + lines[1:-1] + [end]) + "\n")
+        out = self.unlabelled(product, "--noise-mev", "2", "--status", "observed")
+        self.assertEqual(out["status_labels"], ["observed"])
+
     def test_unlabelled_product_accepts_observed(self):
         # negative control: a /1 product and a /1 configuration carry no label
         text, *_ = hand_product()
