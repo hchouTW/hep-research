@@ -10,14 +10,7 @@
   },
   "jobs_submitted": 1265,
   "core_hours": 222.3,
-  "reservations": [
-   {
-    "campaign": "t2-c90-closure",
-    "slurm_job": "8005956",
-    "jobs": 48,
-    "core_hours": 24
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -1271,7 +1264,7 @@
    "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 1,
+   "resumptions": 2,
    "agents": {
     "worker": "ae8acb1b1ea0e613c",
     "dispatched_at": "2026-11-27T21:21:22Z",
@@ -1320,7 +1313,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "8005956"
-      }
+      },
+      "outcome": "complete (24/24 done, attempt 1, 16-17 s, 0.11 core-h)"
      },
      "T2-r2-t2-family-data-pilot2": {
       "label": "APPR-T2-r2-t2-family-data-pilot2",
@@ -1344,7 +1338,8 @@
     "2026-11-27 prerequisites merged (T1 1551b3452, M1 0646c7801); dispatched (assignment $CRFLUX_OUT/t2/assignment.md)",
     "2026-11-27 WAITING_JOBS at e3fe5e3fe (run worktree crflux-t2-run1 at 18c9d0b37): tool committed (gate, 3 polarity families, T2-5 count, C90 fit, hysteresis); epoch edges and switch date committed with sources (R9); pre-toy Fisher prediction for T2-4: per-bin pulls nearly independent (mean |corr| 0.029), KS pass probability 0.992; two pilots frozen (c90 closure, family data fit) to approvers",
     "2026-11-27 both pilots complete (8005838, 8005849); reservations released; T2 resumed (resumption 1)",
-    "2026-11-27 resumption 1 WAITING_JOBS at 6fac8f451 (run worktree crflux-t2-run2 at 5d480b739): pilot-1 outputs unparseable (stdout truncation in t2_campaigns.py, fixed); three requests to approvers (c90 pilot2, c90 full 24 chunks to be submitted only after pilot2, family data pilot2)"
+    "2026-11-27 resumption 1 WAITING_JOBS at 6fac8f451 (run worktree crflux-t2-run2 at 5d480b739): pilot-1 outputs unparseable (stdout truncation in t2_campaigns.py, fixed); three requests to approvers (c90 pilot2, c90 full 24 chunks to be submitted only after pilot2, family data pilot2)",
+    "2026-11-27 resumption 2: c90 pilot2 (8005936) and family data pilot2 (8005944) complete; full c90 closure submitted 8005956 after its approval conditions held, then complete 24/24; T2 freezing family toys"
    ]
   },
   "R2": {
