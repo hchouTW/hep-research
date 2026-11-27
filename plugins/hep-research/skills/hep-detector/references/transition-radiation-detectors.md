@@ -204,7 +204,8 @@ Rules that hold across the rows:
 ## Tool hooks
 
 - **Tool**: `transition_radiation.py` (`window`, `spectrum`, `score`, `efficiency`, `closure`, `negative-control`;
-  `spectrum --compare-csv` is the independent reference for a simulated XTR column); outputs `unvalidated`.
+  `spectrum --compare-csv` is the independent reference for a simulated XTR column); outputs `unvalidated`, plus
+  the sticky labels its inputs carry (`synthetic`, `asimov`, `failed`), which `--status` never upgrades.
 - **Inputs**: per hit, layer, deposit (keV, gain-calibrated), path length (cm), optional slice charges; per track,
   momentum or rigidity and charge, and run conditions (gain, xenon pressure, temperature); references per species, layer and momentum or `gamma` bin, with conditions range;
   per radiator `gamma_thr` and `gamma_sat` with their formula set (analytic or practical, one for both), and, where
