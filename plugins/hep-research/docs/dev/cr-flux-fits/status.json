@@ -1265,7 +1265,10 @@
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
+   "agents": {
+    "worker": "ae8acb1b1ea0e613c",
+    "dispatched_at": "2026-11-27T21:21:22Z"
+   },
    "branch": "worktree-crflux-t2",
    "merge_commit": null,
    "runs_used": 0,
