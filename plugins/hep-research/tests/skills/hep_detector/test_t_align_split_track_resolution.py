@@ -19,6 +19,8 @@ plus unequal-halves (simulated half attributes differ from the data), pull-width
 tails-dominate (10% of pairs twenty times wider), insufficient-pairs (150 pairs), the first-match order, the rule that
 only ok and ok-corrected deliver a resolution, rejected bounds and non-finite input (exit 2, with "error"), the run
 status of core.status ("ok", "failed", "incomplete") beside the verdict, and the --example-out input.
+InputLabelRule: each case of the Stage D input-label rule (run statuses mapped by core.status.artifact_labels,
+rejections as JSON, --status projection kept), every written file read back.
 """
 import ast
 import json
@@ -297,6 +299,133 @@ class SplitTrackControls(unittest.TestCase):
 
     def test_python39_grammar(self):
         ast.parse(TOOL.read_text(encoding="utf-8"), feature_version=(3, 9))
+
+
+
+EXAMPLE_ARGS = ("--example-out",)
+SOLVE_ARGS = ()
+LABEL_ENV = None
+class InputLabelRule(unittest.TestCase):
+    """The Stage D input-label rule (contracts/validate.py STICKY_STATUSES, UPGRADED; core.status ARTIFACT_LABELS,
+    RUN_STATUSES, artifact_labels), one case per test, on the tool's own synthetic example with its labels removed.
+    Every written --out file is read back; a rejection must be strict JSON with status_label, status_labels and
+    error, no traceback, and no --out file."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None)
+        cls.tmp = Path(cls._tmp.name)
+        path = cls.tmp / "example.json"
+        p = subprocess.run([sys.executable, "-B", str(TOOL), *EXAMPLE_ARGS, str(path)], capture_output=True,
+                           text=True, timeout=300, env=LABEL_ENV)
+        assert p.returncode == 0, p.stderr
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        cls.bare = {k: v for k, v in doc.items() if k not in ("status", "status_label", "status_labels")}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def run_tool(self, labels, *status):
+        """Run on the bare example plus the given label keys; returns (exit code, stdout JSON, --out JSON or None)."""
+        inp, out = self.tmp / f"{self.id()}.in.json", self.tmp / f"{self.id()}.out.json"
+        if out.exists():
+            out.unlink()
+        inp.write_text(json.dumps(dict(self.bare, **labels)), encoding="utf-8")
+        p = subprocess.run([sys.executable, "-B", str(TOOL), *SOLVE_ARGS, "--input", str(inp), "--out", str(out),
+                            *status], capture_output=True, text=True, timeout=300, env=LABEL_ENV)
+        self.assertNotIn("Traceback", p.stderr)
+        rep = json.loads(p.stdout)
+        written = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+        if p.returncode == 2:
+            self.assertEqual(rep["status"], "rejected")
+            for key in ("status_label", "status_labels", "error"):
+                self.assertIn(key, rep)
+            self.assertIsNone(written, "a rejected run writes nothing")
+        else:
+            self.assertIsNotNone(written)
+            for key in ("status_label", "status_labels", "not_observed"):
+                self.assertEqual(written[key], rep[key], key)
+        return p.returncode, rep, written
+
+    def labels_of(self, rep):
+        return rep["status_label"], rep["status_labels"], rep["not_observed"]
+
+    def test_synthetic_input_is_synthetic(self):
+        code, rep, written = self.run_tool({"status_label": "synthetic"})
+        self.assertNotEqual(code, 2)
+        self.assertEqual(self.labels_of(written), ("synthetic", ["synthetic"], True))
+
+    def test_synthetic_input_kept_under_status_unvalidated(self):
+        code, rep, written = self.run_tool({"status_label": "synthetic"}, "--status", "unvalidated")
+        self.assertEqual(self.labels_of(written), ("synthetic", ["synthetic", "unvalidated"], True))
+
+    def test_synthetic_input_with_status_observed_rejected(self):
+        code, rep, _ = self.run_tool({"status_label": "synthetic"}, "--status", "observed")
+        self.assertEqual((code, rep["status_label"], rep["status_labels"]), (2, "synthetic", ["synthetic"]))
+
+    def test_observed_labelled_input_not_adopted(self):
+        for label in ("observed", "validated-in-scope", "projection"):
+            code, rep, written = self.run_tool({"status_label": label})
+            self.assertEqual(self.labels_of(written), ("unvalidated", ["unvalidated"], False), label)
+
+    def test_negative_control_unlabelled_input_status_observed(self):
+        code, rep, written = self.run_tool({}, "--status", "observed")
+        self.assertEqual(self.labels_of(written), ("observed", ["observed"], False))
+
+    def test_status_ok_carries_nothing(self):
+        for status in ("ok", "written", "Converged", "passed"):
+            code, rep, written = self.run_tool({"status": status})
+            self.assertEqual(self.labels_of(written), ("unvalidated", ["unvalidated"], False), status)
+        code, rep, written = self.run_tool({"status": "ok"}, "--status", "observed")
+        self.assertEqual(self.labels_of(written), ("observed", ["observed"], False))
+
+    def test_status_fail_carries_failed(self):
+        for status in ("fail", "not-converged", "invalid", "rerun-required", "failed"):
+            code, rep, written = self.run_tool({"status": status})
+            self.assertNotEqual(code, 2, status)
+            self.assertEqual(self.labels_of(written), ("failed", ["failed"], False), status)
+
+    def test_status_fail_with_status_observed_rejected(self):
+        code, rep, _ = self.run_tool({"status": "fail"}, "--status", "observed")
+        self.assertEqual((code, rep["status_label"], rep["status_labels"]), (2, "failed", ["failed"]))
+
+    def test_status_incomplete_carries_unvalidated(self):
+        code, rep, written = self.run_tool({"status": "incomplete"}, "--status", "preliminary")
+        self.assertEqual(self.labels_of(written), ("preliminary", ["unvalidated", "preliminary"], False))
+        code, rep, _ = self.run_tool({"status": "incomplete"}, "--status", "observed")
+        self.assertEqual(code, 2)
+
+    def test_status_rejected_rejects_the_input(self):
+        for status in ("rejected", "error", "refused", "missing-dependency", "not-run"):
+            code, rep, _ = self.run_tool({"status": status})
+            self.assertEqual(code, 2, status)
+        code, rep, _ = self.run_tool({"status": "synthetic; rejected"})  # what was carried so far is reported
+        self.assertEqual((code, rep["status_label"], rep["status_labels"]), (2, "synthetic", ["synthetic"]))
+
+    def test_status_bogus_rejected(self):
+        for labels in ({"status": "bogus"}, {"status": ["ok", 3]}, {"status": {"label": "ok"}}):
+            code, rep, _ = self.run_tool(labels)
+            self.assertEqual(code, 2, labels)
+
+    def test_status_label_holding_a_run_status_rejected(self):
+        for labels in ({"status_label": "ok"}, {"status_labels": ["written"]}, {"status_label": "incomplete"}):
+            code, rep, _ = self.run_tool(labels)
+            self.assertEqual(code, 2, labels)
+
+    def test_two_label_input_written_files_carry_both(self):
+        code, rep, written = self.run_tool({"status_labels": "Asimov; preliminary"})
+        self.assertEqual(self.labels_of(written), ("asimov", ["asimov", "preliminary"], True))
+        code, rep, written = self.run_tool({"status": "fail", "status_label": "SYNTHETIC"})
+        self.assertEqual(self.labels_of(written), ("failed", ["failed", "synthetic"], True))
+
+    def test_status_projection_accepted_and_kept(self):
+        code, rep, written = self.run_tool({}, "--status", "projection")
+        self.assertEqual(self.labels_of(written), ("projection", ["projection"], False))
+        code, rep, written = self.run_tool({"status_label": "synthetic"}, "--status", "projection")
+        self.assertEqual(self.labels_of(written), ("synthetic", ["synthetic", "projection"], True))
+        code, rep, written = self.run_tool({}, "--status", "outside-validated-range")
+        self.assertEqual(self.labels_of(written), ("outside-validated-range", ["outside-validated-range"], False))
 
 
 if __name__ == "__main__":
