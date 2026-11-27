@@ -43,13 +43,32 @@ true_deposit_gev / V instead (weights still multiply the EM-scale energies).
 
 Statuses (status_label): synthetic when input_kind is synthetic; validated-in-scope when input_kind is data, the
 reference is a beam energy or a stated non-calorimetric proxy (reference_kind beam, or proxy with
-reference_description) and both controls passed; unvalidated otherwise (for example simulation); failed when a
+reference_description), both controls passed and no sticky label is carried (below); unvalidated otherwise (for
+example simulation); failed when a
 control fails, a (range, density bin) holds fewer than min_cells_per_bin training cells (reason empty-bin or
 sparse-bin), a weight is unconstrained (too few events, or the smallest pivot of the unit-diagonal normal matrix below
 min_pivot_ratio), or a test event's E_raw or E_ref lies outside the trained energy ranges (outside-trained-range);
 outside-validated-range only when that last case is forced with --allow-outside-validated-range (the nearest range's
 weights are applied). A train/test overlap (one event id with both split values, or a split value named as both) is
 invalid input, not a status. Density below the first edge or above the last falls into the first or last bin.
+
+Input labels (the Stage D input-label rule). Every input contributes labels: the config's top-level status_label,
+status_labels (artifact labels only) and status (an artifact label, or a run status mapped by
+core.status.artifact_labels(s, ()): nothing for ok, failed for fail, unvalidated for incomplete; a status after which
+no artifact may exist, such as rejected, and any unknown token is invalid input), its input_kind (synthetic carries
+synthetic, simulation unvalidated); in the CSVs a status_label, status_labels or status column, '# status_label: ...'
+or '# status: ...' comment lines (keys case-insensitive, ':' or '='; '#' lines are comments anywhere in the file), or a
+comment whose first word is SYNTHETIC or ASIMOV. Tokens split on commas, semicolons and whitespace, case-insensitive;
+a non-string value is invalid input. Only the sticky labels (contracts.validate STICKY_STATUSES) are carried, never an
+input's own observed, validated-in-scope or projection. --status LABEL (any core artifact label, default none) is
+added, never replaces them; observed or validated-in-scope is invalid input when a sticky label is carried, and
+validated-in-scope also when the fit's own verdict is not validated-in-scope. A carried sticky label bars the fit's
+own validated-in-scope (it reports unvalidated unless synthetic, asimov, unvalidated or failed is already carried).
+Every output carries status_label (the first of status_labels in the precedence failed, outside-validated-range,
+synthetic, asimov, unvalidated, preliminary, user-supplied, projection, observed, validated-in-scope), status_labels
+and not_observed (true with synthetic or asimov); the CSVs generate writes start with a '# SYNTHETIC ...' line and
+'# status_label:', '# status_labels:' and '# not_observed:' comment lines, which fit reads back. The run status
+(status, ok, exit code) is the run's own; a carried 'failed' changes the label, not the exit code.
 
 Inputs. --cells CSV: event_id, cell_energy_gev, cell_volume_cm3 (> 0), optional true_deposit_gev. --events CSV:
 event_id, e_reference_gev, e_ecal_track_gev, e_tail_gev, split, selected (0 or 1; the training selection, applied
@@ -61,7 +80,8 @@ densities in GeV/cm^3. Standard library plus core.stats and core.status.
 
 Output: one JSON object on stdout; "status" is the run status (ok, failed, rejected), "status_label" the artifact
 status above. Exit codes: 0 ok; 1 failed (status_label failed, ok false); 2 invalid input (status rejected,
-error_kind invalid-input).
+error_kind invalid-input, status_label and status_labels the labels carried so far, status_label null when none;
+nothing is written).
 Run: python3 <plugin root>/skills/hep-detector/scripts/software_compensation.py generate --config <plugin root>/skills/hep-detector/assets/software-compensation.example.json --kind positive --cells-out cells.csv --events-out events.csv
      python3 <plugin root>/skills/hep-detector/scripts/software_compensation.py fit --cells cells.csv --events events.csv --config <plugin root>/skills/hep-detector/assets/software-compensation.example.json
 """
@@ -84,6 +104,7 @@ import csv
 import json
 import math
 import random
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -94,7 +115,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the sibling calorime
 from calorimeter_resolution import fit_resolution  # noqa: E402
 from core.stats._linalg import LinAlgError, solve  # noqa: E402
 from core.stats.statistical_toys import chi2_sf  # noqa: E402
-from core.status import exit_code  # noqa: E402
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402
+from core.status import ARTIFACT_LABELS, RUN_STATUSES, artifact_labels, exit_code  # noqa: E402
 
 INPUT_KINDS = ('synthetic', 'simulation', 'data')
 REFERENCE_KINDS = ('beam', 'proxy', 'truth')
@@ -108,16 +130,98 @@ FEM_CONCENTRATION = 10.0  # beta(m c, (1 - m) c)
 MAX_DISTINCT_ENERGIES = 20  # test events are grouped by distinct E_ref up to this many values, else by energy range
 
 
+# the documented precedence of status_label; a label core adds later ranks after these
+LABEL_PRECEDENCE = ('failed', 'outside-validated-range', 'synthetic', 'asimov', 'unvalidated', 'preliminary',
+                    'user-supplied', 'projection', 'observed', 'validated-in-scope')
+LABEL_KEYS = ('status_label', 'status_labels')
+KIND_LABELS = {'synthetic': 'synthetic', 'simulation': 'unvalidated'}  # input_kind -> carried label
+
+
 class InputError(ValueError):
     """Unusable input: exit 2."""
+
+
+def ordered_labels(labels):
+    """Unique labels in the documented precedence."""
+    order = list(dict.fromkeys(LABEL_PRECEDENCE + tuple(ARTIFACT_LABELS)))
+    rank = {label: i for i, label in enumerate(order)}
+    return sorted(dict.fromkeys(labels), key=lambda label: rank.get(label, len(rank)))
+
+
+def label_fields(labels):
+    """status_label, status_labels and not_observed of an output."""
+    labels = ordered_labels(labels)
+    return {'status_label': labels[0] if labels else None, 'status_labels': labels,
+            'not_observed': any(label in labels for label in NOT_OBSERVED_STATUSES)}
+
+
+def _tokens(value, where):
+    items = value if isinstance(value, list) else [value]
+    if not all(isinstance(item, str) for item in items):
+        raise InputError(f'{where}: a label value must be a string or a list of strings')
+    tokens = [t for item in items for t in re.split(r'[,;\s]+', item.strip().lower()) if t]
+    if not tokens:
+        raise InputError(f'{where}: empty label value')
+    return tokens
+
+
+class Carry:
+    """Sticky labels carried from the inputs (and --status), with where each came from."""
+
+    def __init__(self):
+        self.labels = []
+        self.sources = []
+
+    def _add(self, label, where):
+        if label in STICKY_STATUSES:  # an input's own non-sticky label is never adopted
+            if label not in self.labels:
+                self.labels.append(label)
+            self.sources.append({'source': where, 'label': label})
+
+    def label_value(self, value, where):
+        for token in _tokens(value, where):
+            if token not in ARTIFACT_LABELS:
+                raise InputError(f'{where}: {token!r} is not an artifact status label; known: {list(ARTIFACT_LABELS)}')
+            self._add(token, where)
+
+    def status_value(self, value, where):
+        for token in _tokens(value, where):
+            if token in ARTIFACT_LABELS:
+                self._add(token, where)
+            elif token in RUN_STATUSES:
+                mapped = artifact_labels(token, ())
+                if mapped is None:
+                    raise InputError(f'{where}: run status {token!r}: no artifact may exist from such a run')
+                for label in mapped:
+                    self._add(label, where)
+            else:
+                raise InputError(f'{where}: {token!r} is neither an artifact status label nor a run status')
+
+    def field(self, key, value, where):
+        """A status_label, status_labels or status field (key case-insensitive); other keys are ignored."""
+        name = key.strip().lower()
+        if name in LABEL_KEYS:
+            self.label_value(value, f'{where} {name}')
+        elif name == 'status':
+            self.status_value(value, f'{where} status')
+
+    def comment(self, text, where):
+        """A '#' comment line of a CSV (without the '#')."""
+        match = re.match(r'\s*(status_labels?|status)\s*[:=]\s*(.*?)\s*$', text, re.I)
+        if match:
+            self.field(match.group(1), match.group(2), where)
+            return
+        first = re.match(r'\s*([A-Za-z]+)', text)
+        if first and first.group(1).lower() in NOT_OBSERVED_STATUSES:
+            self._add(first.group(1).lower(), f'{where} header comment')
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
     """argparse that also prints the reason as JSON on stdout: exit 2 = invalid input. Subparsers inherit it."""
 
     def error(self, message):
-        print(json.dumps({'status': 'rejected', 'status_label': 'failed', 'ok': False,
-                          'error_kind': 'invalid-input', 'error': message}, indent=2))
+        print(json.dumps(dict({'status': 'rejected'}, **label_fields([]), ok=False, error_kind='invalid-input',
+                              error=message), indent=2))
         self.print_usage(sys.stderr)
         self.exit(2, f'{self.prog}: error: {message}\n')
 
@@ -140,7 +244,8 @@ def _labels(value, name):
     return set(value)
 
 
-def load_config(path):
+def load_config(path, carry=None):
+    carry = Carry() if carry is None else carry
     try:
         with open(path, encoding='utf-8') as handle:
             cfg = json.load(handle)
@@ -150,6 +255,8 @@ def load_config(path):
         raise InputError(f'{path} is not valid JSON: {exc}')
     if not isinstance(cfg, dict):
         raise InputError('the config must be a JSON object')
+    for key, value in cfg.items():
+        carry.field(key, value, f'{path}')
     out = {}
     out['e_over_pi'] = _number(cfg.get('e_over_pi', 1.0), 'e_over_pi', 0.0, strict=True)
     volume = cfg.get('volume_definition')
@@ -186,6 +293,8 @@ def load_config(path):
     if cfg.get('input_kind') not in INPUT_KINDS:
         raise InputError(f'input_kind must be one of {list(INPUT_KINDS)}')
     out['input_kind'] = cfg['input_kind']
+    if cfg['input_kind'] in KIND_LABELS:
+        carry.label_value(KIND_LABELS[cfg['input_kind']], f'{path} input_kind {cfg["input_kind"]}')
     if cfg.get('reference_kind') not in REFERENCE_KINDS:
         raise InputError(f'reference_kind must be one of {list(REFERENCE_KINDS)}')
     out['reference_kind'] = cfg['reference_kind']
@@ -239,19 +348,41 @@ def load_config(path):
     return out
 
 
-def _read_csv(path, required, optional=()):
+def _read_csv(path, required, carry, optional=()):
+    """Rows as (line number, dict); '#' lines are comments (their labels are carried), label columns are carried."""
+    lines, numbers = [], []
     try:
         with open(path, newline='', encoding='utf-8') as handle:
-            reader = csv.DictReader(handle)
-            fields = reader.fieldnames or []
-            missing = [c for c in required if c not in fields]
-            if missing:
-                raise InputError(f'{path}: missing column(s) {missing}')
-            rows = list(reader)
+            for n, line in enumerate(handle, 1):
+                stripped = line.strip()
+                if stripped.startswith('#'):
+                    carry.comment(stripped[1:], f'{path} line {n}')
+                    continue
+                lines.append(line)
+                numbers.append(n)
+        reader = csv.DictReader(lines)
+        fields = reader.fieldnames or []
+        missing = [c for c in required if c not in fields]
+        if missing:
+            raise InputError(f'{path}: missing column(s) {missing}')
+        rows = []
+        for row in reader:
+            rows.append((numbers[min(reader.line_num, len(numbers)) - 1], row))
     except OSError as exc:
         raise InputError(f'cannot read {path}: {exc}')
+    except UnicodeDecodeError as exc:
+        raise InputError(f'{path}: not UTF-8 text: {exc}')
     except csv.Error as exc:
         raise InputError(f'{path}: malformed CSV: {exc}')
+    label_columns = [c for c in fields if c and c.strip().lower() in LABEL_KEYS + ('status',)]
+    seen = set()
+    for n, row in rows:
+        for column in label_columns:
+            value = row.get(column)
+            if value is None or not value.strip() or (column, value) in seen:
+                continue
+            seen.add((column, value))
+            carry.field(column, value, f'{path} line {n} column')
     return rows, [c for c in optional if c in fields]
 
 
@@ -274,16 +405,17 @@ def bin_index(density, edges):
     return nbins - 1
 
 
-def load_inputs(cells_path, events_path, cfg, bin_on_true):
+def load_inputs(cells_path, events_path, cfg, bin_on_true, carry):
     erows, _ = _read_csv(events_path, ('event_id', 'e_reference_gev', 'e_ecal_track_gev', 'e_tail_gev', 'split',
-                                       'selected'))
-    crows, optional = _read_csv(cells_path, ('event_id', 'cell_energy_gev', 'cell_volume_cm3'), ('true_deposit_gev',))
+                                       'selected'), carry)
+    crows, optional = _read_csv(cells_path, ('event_id', 'cell_energy_gev', 'cell_volume_cm3'), carry,
+                                ('true_deposit_gev',))
     if bin_on_true and 'true_deposit_gev' not in optional:
         raise InputError('--bin-on-true needs a true_deposit_gev column in the cells CSV')
     nbins = len(cfg['edges']) - 1
     events = {}
     splits = {}
-    for n, row in enumerate(erows, 2):
+    for n, row in erows:
         eid = row['event_id']
         split = row['split']
         splits.setdefault(eid, set()).add(split)
@@ -305,12 +437,12 @@ def load_inputs(cells_path, events_path, cfg, bin_on_true):
     if both:
         raise InputError(f'train/test overlap: event id(s) {both[:5]} appear in both the training and the test split')
     seen = {}
-    for row in erows:
+    for _, row in erows:
         seen[row['event_id']] = seen.get(row['event_id'], 0) + 1
     duplicated = sorted(eid for eid, count in seen.items() if count > 1)
     if duplicated:
         raise InputError(f'duplicate event id(s) in {events_path}: {duplicated[:5]}')
-    for n, row in enumerate(crows, 2):
+    for n, row in crows:
         event = events.get(row['event_id'])
         if event is None:
             raise InputError(f'{cells_path} line {n}: event_id {row["event_id"]!r} is not in the events CSV')
@@ -401,7 +533,11 @@ def control_events(cfg, template, kind, seed):
     return out
 
 
-def cmd_generate(args, cfg):
+def cmd_generate(args, cfg, carry):
+    carry.label_value('synthetic', 'generate')
+    if args.status in UPGRADED:
+        raise InputError(f'--status {args.status}: the generated events are synthetic; an upgrading label is refused')
+    labels = label_fields(carry.labels + ([args.status] if args.status else []))
     gen = cfg['generator']
     seed = gen['seed'] if args.seed is None else args.seed
     rng_split = random.Random(f'{seed}:split')
@@ -422,6 +558,12 @@ def cmd_generate(args, cfg):
         with open(args.cells_out, 'w', newline='', encoding='utf-8') as cfile, \
                 open(args.events_out, 'w', newline='', encoding='utf-8') as efile:
             cw, ew = csv.writer(cfile), csv.writer(efile)
+            for handle in (cfile, efile):
+                handle.write('# SYNTHETIC toy events written by software_compensation.py generate; not the performance '
+                             'of any detector\n')
+                handle.write(f'# status_label: {labels["status_label"]}\n')
+                handle.write(f'# status_labels: {", ".join(labels["status_labels"])}\n')
+                handle.write(f'# not_observed: {"true" if labels["not_observed"] else "false"}\n')
             cw.writerow(['event_id', 'cell_energy_gev', 'cell_volume_cm3', 'true_deposit_gev'])
             ew.writerow(['event_id', 'e_reference_gev', 'e_ecal_track_gev', 'e_tail_gev', 'split', 'selected'])
             for energy in gen['energies_gev']:
@@ -437,7 +579,7 @@ def cmd_generate(args, cfg):
                     ncells += len(cells)
     except OSError as exc:
         raise InputError(f'cannot write the outputs: {exc}')
-    return {'status': 'ok', 'status_label': 'synthetic', 'ok': True, 'kind': args.kind, 'e_over_h': e_over_h,
+    return {'status': 'ok', **labels, 'input_labels': carry.sources, 'ok': True, 'kind': args.kind, 'e_over_h': e_over_h,
             'cell_fluctuation': fluctuation, 'event_stochastic': gen['event_stochastic'], 'seed': seed,
             'events': nevents, 'cells': ncells, 'energies_gev': gen['energies_gev'],
             'ecal_track_gev': gen['ecal_track_gev'], 'cells_csv': str(args.cells_out),
@@ -705,8 +847,12 @@ def evaluate_controls(events, cfg, allow_outside):
             'seed': ctl['seed'], 'negative': nrep, 'positive': prep}, reasons
 
 
-def cmd_fit(args, cfg):
-    events = load_inputs(args.cells, args.events, cfg, args.bin_on_true)
+def cmd_fit(args, cfg, carry):
+    events = load_inputs(args.cells, args.events, cfg, args.bin_on_true, carry)
+    carried = list(carry.labels)
+    if args.status in UPGRADED and carried:
+        raise InputError(f'--status {args.status}: the inputs carry {ordered_labels(carried)}; an upgrading label is '
+                         'refused')
     result = analyse(events, cfg, args.allow_outside_validated_range)
     controls, control_reasons = evaluate_controls(events, cfg, args.allow_outside_validated_range)
     reasons = sorted({f['reason'] for f in result['failures']} | set(control_reasons))
@@ -716,9 +862,10 @@ def cmd_fit(args, cfg):
     elif result['forced_outside']:
         label = 'outside-validated-range'
         why = 'test events outside the trained energy ranges were corrected (forced)'
-    elif cfg['input_kind'] == 'synthetic':
-        label = 'synthetic'
-        why = 'input_kind synthetic'
+    elif carried or args.status in STICKY_STATUSES:
+        sticky = ordered_labels(carried + ([args.status] if args.status in STICKY_STATUSES else []))
+        label = None if set(sticky) & {'synthetic', 'asimov', 'unvalidated', 'failed'} else 'unvalidated'
+        why = f'carried label(s) {sticky}' + ('' if label is None else ': validated-in-scope is barred')
     elif cfg['input_kind'] == 'data' and cfg['reference_kind'] in ('beam', 'proxy'):
         label = 'validated-in-scope'
         why = ('data with a known reference energy independent of the calorimeter, a disjoint test split and both '
@@ -727,13 +874,17 @@ def cmd_fit(args, cfg):
         label = 'unvalidated'
         why = (f'input_kind {cfg["input_kind"]} with reference_kind {cfg["reference_kind"]}: validated-in-scope needs '
                'data with a beam or non-calorimetric proxy reference')
+    if args.status == 'validated-in-scope' and label != 'validated-in-scope':
+        raise InputError(f'--status validated-in-scope: the fit\'s own verdict is {label or ordered_labels(carried)}')
     ok = label != 'failed'
+    labels = label_fields(carried + [x for x in (label, args.status) if x])
     weights = []
     for fit in result['fits']:
         weights.append({k: fit.get(k) for k in ('energy_range_gev', 'training_events', 'cells_per_bin', 'weights',
                                                 'weight_errors', 'covariance', 'flatness', 'min_pivot_ratio',
                                                 'residual_rms_gev', 'failures')})
-    out = {'status': 'ok' if ok else 'failed', 'status_label': label, 'ok': ok, 'status_reason': why,
+    out = {'status': 'ok' if ok else 'failed', **labels, 'input_labels': carry.sources, 'ok': ok,
+           'status_reason': why,
            'failure_reasons': reasons,
            'method': ('local software compensation, E_LC = E_ecal_track + (e/pi)[sum_i w(rho_i, E_raw) E_i + E_tail] '
                       '(HC3); linear least squares per energy range on the training split; E_raw selects the set'),
@@ -773,19 +924,27 @@ def main(argv=None):
                           '(status outside-validated-range instead of failed)')
     fit.add_argument('--bin-on-true', action='store_true',
                      help='density from true_deposit_gev instead of the cell energy')
+    for command in (gen, fit):
+        command.add_argument('--status', choices=ARTIFACT_LABELS, default=None,
+                             help='artifact label added to the labels carried from the inputs (default none); '
+                                  'observed or validated-in-scope is refused when a sticky label is carried')
     args = parser.parse_args(argv)
+    carry = Carry()
     try:
-        cfg = load_config(args.config)
-        out = cmd_generate(args, cfg) if args.command == 'generate' else cmd_fit(args, cfg)
+        cfg = load_config(args.config, carry)
+        out = cmd_generate(args, cfg, carry) if args.command == 'generate' else cmd_fit(args, cfg, carry)
         text = json.dumps(out, indent=2, allow_nan=False)
     except InputError as exc:
-        print(json.dumps({'status': 'rejected', 'status_label': 'failed', 'ok': False, 'error_kind': 'invalid-input',
-                          'error': str(exc)}, indent=2))
+        # what was carried so far; an upgrading --status is reported only on a run that is not rejected
+        so_far = carry.labels + ([args.status] if args.status and args.status not in UPGRADED else [])
+        print(json.dumps(dict({'status': 'rejected'}, **label_fields(so_far), ok=False, error_kind='invalid-input',
+                              error=str(exc)), indent=2))
         print(f'software_compensation.py: error: {exc}', file=sys.stderr)
         return exit_code('rejected')
     except ValueError as exc:  # a non-finite number in the result
-        print(json.dumps({'status': 'failed', 'status_label': 'failed', 'ok': False, 'error_kind': 'failed',
-                          'error': str(exc)}, indent=2))
+        so_far = carry.labels + ([args.status] if args.status else [])
+        print(json.dumps(dict({'status': 'failed'}, **label_fields(so_far + ['failed']), ok=False,
+                              error_kind='failed', error=str(exc)), indent=2))
         print(f'software_compensation.py: error: {exc}', file=sys.stderr)
         return exit_code('failed')
     print(text)
