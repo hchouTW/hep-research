@@ -57,15 +57,19 @@ a correction beyond linear_range, or no information), with the flag "unconstrain
 is free: "converged" alone is never reported while a mode is free. "rejected": unusable input (exit 2).
 Exit codes: 0 converged (or written), 1 not-converged, 2 rejected, 3 numpy missing (status missing-dependency);
 every report with a non-zero exit code also carries "error" (for not-converged: its reasons).
-Labels (contracts/validate.py STICKY_STATUSES): a sticky label the input declares in "status", "status_label" or
-"status_labels" (failed, unvalidated, preliminary, synthetic, asimov, user-supplied; inject --noise-seed adds
-synthetic) survives into the report and --out. A declared label is a string or list, split on commas and spaces,
-case-insensitive; an unknown token is rejected (exit 2) (in "status", a core run status such as ok or written is
-ignored); --status adds a label and never removes one, and an upgrading --status (observed, validated-in-scope) on
-such an input is rejected (exit 2, nothing written); an input's observed or validated-in-scope label is never
-adopted. "status_labels" lists every carried label, "not_observed" is true for synthetic or asimov; "status_label"
-is the first of failed, synthetic, asimov, user-supplied, preliminary, unvalidated among them (else --status; else
-unvalidated). The input's "description" is echoed as input_description. No output of this tool has been compared
+Labels (contracts/validate.py STICKY_STATUSES, NOT_OBSERVED_STATUSES, UPGRADED; core/status.py, imported): the
+input's "status_label" and "status_labels" tokens (strings or lists, split on commas, semicolons and whitespace,
+case-insensitive) must be core.status artifact labels; a "status" token is an artifact label or a core run status,
+which carries core.status.artifact_labels(status, ()) (nothing for ok/written/converged, failed for
+fail/not-converged/invalid/rerun-required, unvalidated for incomplete) and is rejected when that is None (rejected,
+error, refused, missing-dependency, not-run); any other token, or a non-string value, is rejected (exit 2, JSON
+with status rejected, status_label, status_labels carried so far, error; nothing written). The sticky labels
+(failed, unvalidated, preliminary, synthetic, asimov, user-supplied; inject --noise-seed adds synthetic) survive into the report and --out;
+--status (default None, any artifact label) is added, never replaces them, and an upgrading --status (observed,
+validated-in-scope) on such an input is rejected; projection or outside-validated-range is added and kept. An
+input's own non-sticky label is never adopted. "status_labels" lists every carried label, "not_observed" is true
+for synthetic or asimov; "status_label" is the first of failed, synthetic, asimov, preliminary, user-supplied,
+unvalidated among them (else --status; else unvalidated). The input's "description" is echoed as input_description. No output of this tool has been compared
 with a qualifying alignment dataset. A momentum-scale or curvature-offset residual goes to
 propagate_scale_distortion.py; generic Fisher-matrix degeneracy screens of model parameters are in hep-statistics.
 
@@ -92,13 +96,15 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402
 from core.status import (ARTIFACT_LABELS, DEFAULT_LABEL, EXIT_BAD_INPUT, EXIT_INCOMPLETE,  # noqa: E402
-                         RUN_STATUSES, add_status_argument, exit_code)
+                         RUN_STATUSES, add_status_argument, artifact_labels, exit_code)
 
 LABEL = "[General method]"
 LOCAL_SINGULAR_RCOND = 1e-12   # a group's local matrix with min/max eigenvalue below this cannot be eliminated
@@ -539,43 +545,61 @@ def example_input(seed):
                               if k not in (0, len(EXAMPLE_PLANES_MM) - 1)}}
 
 
-# The sticky labels of contracts/validate.py STICKY_STATUSES, in the order that picks the reported status_label: a
-# label the input carries survives into the report and every file the run writes; --status adds to it, never removes.
-STICKY_LABELS = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")
-UPGRADING_LABELS = ("observed", "validated-in-scope")
-NOT_OBSERVED_LABELS = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES: "not_observed": true
+# The label vocabularies are the repository's own (contracts/validate.py STICKY_STATUSES, NOT_OBSERVED_STATUSES,
+# UPGRADED; core/status.py ARTIFACT_LABELS, RUN_STATUSES, artifact_labels), imported, not copied. A sticky label an
+# input carries survives into the report and every file the run writes; --status adds to it, never removes. The
+# reported status_label is the first carried label in this tool's precedence: failed, then the not-observed labels
+# (synthetic, asimov), then the other sticky labels in STICKY_STATUSES order with unvalidated last.
+_FIRST = ["failed"] + [x for x in NOT_OBSERVED_STATUSES if x != "failed"]
+STICKY_LABELS = tuple(_FIRST + [x for x in STICKY_STATUSES if x not in _FIRST and x != DEFAULT_LABEL]
+                      + [DEFAULT_LABEL])
+TOKEN_SPLIT = re.compile(r"[,;\s]+")
 
 
 def carried_labels(doc):
-    """The sticky labels an input declares in its own "status", "status_label" or "status_labels": a string or a list
-    of strings, split on commas and spaces, case-insensitive ("Synthetic, unvalidated"). Every token must be a known
-    artifact label (core.status ARTIFACT_LABELS), else InputError (rejected, exit 2), except that "status" may also
-    hold a core run status (RUN_STATUSES: ok, written, ...), which is ignored ("failed", in both, is carried); a
-    non-sticky label (observed, validated-in-scope) is known but never adopted."""
-    found = set()
-    if isinstance(doc, dict):
-        for key in ("status", "status_label", "status_labels"):
-            if key not in doc:
-                continue
-            v = doc[key]
-            items = [v] if isinstance(v, str) else v if isinstance(v, list) else None
-            if items is None or not all(isinstance(x, str) for x in items):
-                raise InputError(f"input {key!r} must be a label string or a list of label strings")
-            for token in " ".join(items).replace(",", " ").lower().split():
-                if key == "status" and token in RUN_STATUSES and token not in ARTIFACT_LABELS:
-                    continue  # a core run status (ok, written, converged, ...) of the run that wrote the input
-                if token not in ARTIFACT_LABELS:
-                    raise InputError(f"input {key!r}: unknown status label {token!r}; known: "
-                                     f"{', '.join(ARTIFACT_LABELS)}")
-                if token in STICKY_LABELS:
-                    found.add(token)
+    """The sticky labels an input declares (rule: case-insensitive tokens split on commas, semicolons and whitespace;
+    a non-string value is rejected). In "status_label" and "status_labels" every token must be a core.status
+    ARTIFACT_LABELS label. In "status" a token is either an artifact label or a core run status s, which carries
+    exactly core.status.artifact_labels(s, ()): nothing for ok/written/converged, failed for fail/not-converged/...,
+    unvalidated for incomplete; a run status that allows no artifact (rejected, error, refused, missing-dependency,
+    not-run) rejects the input. Any other token is rejected. A rejection is an InputError whose .carried lists the
+    sticky labels found so far. A non-sticky label (observed, validated-in-scope, projection, ...) is never carried."""
+    found = []
+
+    def fail(msg):
+        err = InputError(msg)
+        err.carried = [x for x in STICKY_LABELS if x in found]
+        raise err
+
+    if not isinstance(doc, dict):
+        return []
+    for key in ("status", "status_label", "status_labels"):
+        if key not in doc:
+            continue
+        v = doc[key]
+        items = [v] if isinstance(v, str) else v if isinstance(v, list) else None
+        if items is None or not all(isinstance(x, str) for x in items):
+            fail(f"input {key!r} must be a label string or a list of label strings")
+        for token in (t for t in TOKEN_SPLIT.split(" ".join(items).lower()) if t):
+            if token in ARTIFACT_LABELS:
+                labels = [token]
+            elif key == "status" and token in RUN_STATUSES:
+                labels = artifact_labels(token, ())
+                if labels is None:
+                    fail(f"input 'status' {token!r}: a run with this status leaves no artifact to read")
+            else:
+                fail(f"input {key!r}: unknown {'status' if key == 'status' else 'status label'} {token!r}; known "
+                     f"labels: {', '.join(ARTIFACT_LABELS)}" + (f"; run statuses: {', '.join(RUN_STATUSES)}"
+                                                               if key == "status" else ""))
+            found.extend(x for x in labels if x in STICKY_STATUSES)
     return [x for x in STICKY_LABELS if x in found]
 
 
 def resolve_labels(given, carried):
-    """(status_label, status_labels): the carried sticky labels plus --status; unvalidated when neither is given.
-    An upgrading --status on an input that carries a sticky label is an InputError (rejected, exit 2)."""
-    if given in UPGRADING_LABELS and carried:
+    """(status_label, status_labels): the carried sticky labels plus --status (any ARTIFACT_LABELS value; a non-sticky
+    one such as projection is added and kept); unvalidated when neither is given. An upgrading --status (UPGRADED)
+    on an input that carries a sticky label is an InputError (rejected, exit 2)."""
+    if given in UPGRADED and carried:
         raise InputError(f"--status {given} would remove the input's sticky label(s) {', '.join(carried)}; a run "
                          "never upgrades an input's label")
     labels = list(carried) + ([given] if given is not None and given not in carried else [])
@@ -584,9 +608,9 @@ def resolve_labels(given, carried):
 
 
 def set_labels(report, given, carried):
-    """status_label, every carried label (status_labels) and not_observed (a synthetic or asimov label) on a report."""
+    """status_label, every carried label (status_labels) and not_observed (NOT_OBSERVED_STATUSES) on a report."""
     report["status_label"], report["status_labels"] = resolve_labels(given, carried)
-    report["not_observed"] = any(x in NOT_OBSERVED_LABELS for x in report["status_labels"])
+    report["not_observed"] = any(x in NOT_OBSERVED_STATUSES for x in report["status_labels"])
 
 
 def np_errors():
@@ -661,6 +685,8 @@ def main(argv=None):
             out["injection"] = rec
     except (InputError, ArithmeticError, ValueError, np_errors()) as e:
         msg = str(e) if isinstance(e, InputError) else f"numerical range: {type(e).__name__}: {e}"
+        if getattr(e, "carried", None) is not None:  # rejected while reading the labels: what was carried so far
+            set_labels(report, None, [x for x in STICKY_LABELS if x in e.carried + seeded])
         report.update({"status": "rejected", "reasons": [msg], "error": msg})
         print(json.dumps(report, indent=1))
         return EXIT_BAD_INPUT
