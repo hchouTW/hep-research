@@ -165,9 +165,26 @@ with --out DIR also result.json, statistical-result.json and, when a base theory
 validated with contracts/validate.py; the toy seeds are in extension.seeds and coverage.seed). Labels of the data and of the provider (synthetic, unvalidated, user-supplied,
 outside-validated-range) carry to the result.
 
+Spline LIS (cr-flux-fits N1, P16; subcommand spline-lis, no provider): the LIS of each species is a natural cubic
+spline of ln J (flux per GV) in ln R through knots lis_<s>_knot_<k> (the knot count is a model alternative), never
+extrapolated (reason lis-range); every dataset with a period is modulated fit-side, in process, with the force field
+of solar_modulation_force_field.py (E' = E + Z phi on the nucleus' total kinetic energy, Z and A of the species'
+nuclide), and a dataset marked unmodulated (a Voyager 1 record from outside the heliosphere, the anchor) is compared
+with the LIS itself; bins are integrated over R with Gauss-Legendre nodes in ln R fixed at load time (no file access
+per evaluation). The covariance of each dataset is the sum of its components, each given a correlation
+(uncorrelated or fully-correlated) in the configuration; none is assumed (exit 3). With "closure" (status synthetic)
+it runs a toy study: the data become the truth prediction, the components keep their relative size, toys are drawn
+from that covariance (toy_seed per index; first and n select a chunk), each is fitted from the truth and its
+estimates and errors are reported. Configuration: {"lis": {"form": "spline", "species": {s: {"z", "a",
+"knots_gv": [...]}}}, "datasets": [{"name", "measurement", "payload_path": optional, "species", "period" |
+"unmodulated": true, "covariance": {component: correlation}, "range": [lo, hi] optional}], "modulation":
+{"bounds": {"phi_<period>_gv": [min, max]}}, "fixed": {name: value}, "optimizer": {"start": {...},
+"max_evaluations"}, "closure": {"truth", "n", "seed", "first"}, "status"}.
+
 Usage:
   python3 propagation_fit.py fit --input CONFIG.json --provider-registry REGISTRY.json [--cache-dir DIR]
       [--out DIR] [--max-evaluations 2000] [--allow-outside-validated-range]
+  python3 propagation_fit.py spline-lis --input CONFIG.json [--out RESULT.json]
 The registry comes from tools/provider_registry.py --write; the cache (core/provider) keeps provider results between
 runs; --max-evaluations caps the provider point evaluations of the run (status failed, reason evaluation-budget).
 Exit codes: 0 done; 1 refused or failed (gate, bin semantics, out-of-domain start, restart cap, toy-failure threshold,
@@ -2947,6 +2964,367 @@ def _jsonable(x):
     return x
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Shared spline LIS with fit-side force-field modulation (cr-flux-fits N1, rule P16; subcommand spline-lis)
+# ---------------------------------------------------------------------------------------------------------------
+SPLINE_LIS_KEYS = {"lis", "datasets", "modulation", "fixed", "optimizer", "closure", "status"}
+SPLINE_AXES = {"rigidity": "GV", "kinetic_energy": "GeV", "kinetic_energy_per_nucleon": "GeV/n"}
+SPLINE_UNIT_TO_GEV = {"GV": 1.0, "GeV": 1.0, "GeV/n": 1.0, "MeV": 1e-3, "MeV/n": 1e-3}
+SPLINE_GL_NODES = 8          # Gauss-Legendre nodes per bin, in ln R
+SPLINE_CORRELATIONS = ("uncorrelated", "fully-correlated")
+SPLINE_NAME = re.compile(r"^[a-z][a-z0-9]*$")
+
+
+def _flux_unit_ok(unit: str, var_unit: str) -> bool:
+    """A differential-flux unit per m^2 s sr per unit of the axis: 'm^-2 sr^-1 s^-1 GV^-1' or '... (MeV/n)^-1'."""
+    parts = unit.replace("(", "").replace(")", "").split()
+    want = {"m^-2", "s^-1", "sr^-1", f"{var_unit}^-1"}
+    return len(parts) == 4 and set(parts) == want
+
+
+class SplineLIS:
+    """ln J_LIS(R) (flux per GV) as a natural cubic spline in ln R through the knots; never extrapolated."""
+
+    def __init__(self, species: str, z: int, a: int, knots_gv):
+        from core.constants.physical import nuclear_mass_gev
+        if not SPLINE_NAME.match(species):
+            raise FitInputError(f"lis species {species!r} must be lower-case letters and digits (lis_<s>_knot_<k>)")
+        ks = [_num(k, f"lis.species.{species}.knots_gv") for k in knots_gv or []]
+        if len(ks) < 4 or any(k <= 0 for k in ks) or any(b <= a_ for a_, b in zip(ks, ks[1:])):
+            raise FitInputError(f"lis.species.{species}.knots_gv needs at least 4 increasing positive rigidities")
+        self.species, self.z, self.a = species, int(z), int(a)
+        if self.z < 1 or self.a < 1:
+            raise FitInputError(f"lis.species.{species}: z and a must be positive integers")
+        self.mass = nuclear_mass_gev(self.z, self.a)
+        self.x = np.log(np.array(ks))
+        self.names = [f"lis_{species}_knot_{k}" for k in range(len(ks))]
+
+    def spline(self, y):
+        from scipy.interpolate import CubicSpline
+        return CubicSpline(self.x, np.asarray(y, dtype=float), bc_type="natural")
+
+    def ln_flux(self, y, ln_r, spline=None):
+        lo, hi = self.x[0], self.x[-1]
+        if np.min(ln_r) < lo - 1e-12 or np.max(ln_r) > hi + 1e-12:
+            raise FitRefused("lis-range", f"species {self.species}: the LIS is needed at R = "
+                             f"[{math.exp(np.min(ln_r)):.6g}, {math.exp(np.max(ln_r)):.6g}] GV, outside its knots "
+                             f"[{math.exp(lo):.6g}, {math.exp(hi):.6g}] GV (never extrapolated)")
+        return (spline or self.spline(y))(ln_r)
+
+    # kinematics of the nucleus (Z, A, bare-nucleus mass m): E total kinetic energy (GeV), p = sqrt(E (E + 2m)),
+    # R = p / Z (GV); the same relations as core/kinematics/relativistic.py (checked in the tests)
+    def rigidity_from_ek(self, ek):
+        return np.sqrt(ek * (ek + 2.0 * self.mass)) / self.z
+
+    def ek_from_rigidity(self, r):
+        p = r * self.z
+        return np.sqrt(p * p + self.mass ** 2) - self.mass
+
+    def ek_from_axis(self, x, axis):
+        if axis == "rigidity":
+            return self.ek_from_rigidity(x)
+        return x * (self.a if axis == "kinetic_energy_per_nucleon" else 1.0)
+
+    def toa_flux_r(self, y, r, phi, spline=None):
+        """Force field (Gleeson & Axford 1968, as skills/hep-measurement/scripts/solar_modulation_force_field.py):
+        E' = E + Z phi, J_TOA,E(E) = E (E + 2m) / (E' (E' + 2m)) J_LIS,E(E'); per GV, J_R = J_E Z beta, so
+        J_TOA,R(R) = E (E + 2m) / (E' (E' + 2m)) (beta / beta') J_LIS,R(R'). phi = 0 returns the LIS."""
+        if phi == 0.0:
+            return np.exp(self.ln_flux(y, np.log(r), spline))
+        ek = self.ek_from_rigidity(r)
+        ek2 = ek + self.z * phi
+        r2 = self.rigidity_from_ek(ek2)
+        beta = np.sqrt(ek * (ek + 2 * self.mass)) / (ek + self.mass)
+        beta2 = np.sqrt(ek2 * (ek2 + 2 * self.mass)) / (ek2 + self.mass)
+        jac = ek * (ek + 2 * self.mass) / (ek2 * (ek2 + 2 * self.mass))
+        return jac * beta / beta2 * np.exp(self.ln_flux(y, np.log(r2), spline))
+
+
+class SplineDataset:
+    """One binned payload: bin edges and values in the record's units, the covariance assembled from its components
+    with the correlation each is given in the configuration (never assumed), and the fixed integration nodes."""
+
+    def __init__(self, entry: dict, base: Path, lis: dict, status_synthetic: bool):
+        from core.provider.periods import period_label_problem
+        entry = _keys(entry, ["name", "measurement", "payload_path", "species", "period", "unmodulated", "covariance",
+                              "range"], "datasets[]")
+        self.name = entry.get("name")
+        if not isinstance(self.name, str) or not self.name:
+            raise FitInputError("datasets[].name is required")
+        doc = _load(entry.get("measurement"), base, f"datasets[{self.name}].measurement")
+        ext = doc.get("extension") or {}
+        payload = ext
+        for k in entry.get("payload_path") or ["data"]:
+            try:
+                payload = payload[k]
+            except (KeyError, IndexError, TypeError):
+                raise FitInputError(f"datasets[{self.name}].payload_path {entry.get('payload_path')} not in the record")
+        obs = ext.get("observable") or {}
+        if obs.get("bin_semantics") != "bin-averaged" or obs.get("quantity") != "differential-flux":
+            raise FitRefused("bin-semantics", f"dataset {self.name}: spline-lis fits bin-averaged differential fluxes")
+        var = (obs.get("variables") or [{}])[0]
+        self.axis, unit = var.get("name"), var.get("unit")
+        if self.axis not in SPLINE_AXES or unit not in SPLINE_UNIT_TO_GEV:
+            raise FitInputError(f"dataset {self.name}: axis {self.axis!r} in {unit!r} is not supported "
+                                f"(axes {sorted(SPLINE_AXES)}, units {sorted(SPLINE_UNIT_TO_GEV)})")
+        if not _flux_unit_ok(payload.get("unit", ""), unit):
+            raise FitInputError(f"dataset {self.name}: flux unit {payload.get('unit')!r} is not m^-2 s^-1 sr^-1 {unit}^-1")
+        self.unit_factor = SPLINE_UNIT_TO_GEV[unit]
+        edges = [_num(e, f"{self.name}.edges") for e in payload.get("edges") or []]
+        values = [_num(v, f"{self.name}.values") for v in payload.get("values") or []]
+        if len(edges) != len(values) + 1 or not values:
+            raise FitInputError(f"dataset {self.name}: edges and values do not match")
+        comps = payload.get("uncertainties") or []
+        corr = entry.get("covariance")
+        if not isinstance(corr, dict) or set(corr) != {u.get("name") for u in comps}:
+            raise FitIncomplete(f"dataset {self.name}: covariance must give the correlation of every uncertainty "
+                                f"component {[u.get('name') for u in comps]} (none is assumed)", [self.name])
+        rng = entry.get("range")
+        keep = np.ones(len(values), dtype=bool)
+        if rng is not None:
+            lo, hi = (_num(v, f"{self.name}.range") for v in rng)
+            keep = np.array([lo <= a and b <= hi for a, b in zip(edges, edges[1:])])
+        idx = np.flatnonzero(keep)
+        if idx.size == 0:
+            raise FitInputError(f"dataset {self.name}: no bin inside range")
+        self.lo = np.array(edges[:-1])[idx]
+        self.hi = np.array(edges[1:])[idx]
+        self.y = np.array(values)[idx]
+        self.components = []
+        for u in comps:
+            c = corr[u["name"]]
+            if c not in SPLINE_CORRELATIONS:
+                raise FitInputError(f"dataset {self.name}: correlation of {u['name']} must be one of {SPLINE_CORRELATIONS}")
+            s = np.array([_num(v, f"{self.name}.{u['name']}") for v in u.get("values") or []])
+            if s.size != len(values):
+                raise FitInputError(f"dataset {self.name}: component {u['name']} has the wrong length")
+            self.components.append((u["name"], c, s[idx]))
+        self.species = entry.get("species")
+        if self.species not in lis:
+            raise FitInputError(f"dataset {self.name}: species {self.species!r} has no LIS")
+        self.unmodulated = entry.get("unmodulated") is True
+        self.period = entry.get("period")
+        if self.unmodulated == (self.period is not None):
+            raise FitInputError(f"dataset {self.name}: give exactly one of period (modulated) or unmodulated: true")
+        if self.period is not None:
+            why = period_label_problem(self.period, synthetic=status_synthetic)
+            if why:
+                raise FitRefused("invalid-period", f"dataset {self.name}: {why}")
+        self.labels = list(doc.get("status") or [])
+        sp = lis[self.species]
+        a_gev, b_gev = self.lo * self.unit_factor, self.hi * self.unit_factor
+        ra, rb = (sp.rigidity_from_ek(sp.ek_from_axis(v, self.axis)) if self.axis != "rigidity" else v
+                  for v in (a_gev, b_gev))
+        t, w = np.polynomial.legendre.leggauss(SPLINE_GL_NODES)
+        la, lb = np.log(ra), np.log(rb)
+        half = 0.5 * (lb - la)
+        self.nodes_r = np.exp(0.5 * (la + lb)[:, None] + half[:, None] * t[None, :])
+        self.weights = half[:, None] * w[None, :] * self.nodes_r     # dR = R d(ln R)
+        self.width_gev = b_gev - a_gev
+
+    def relative_components(self):
+        return [(n, c, s / self.y) for n, c, s in self.components]
+
+    def covariance(self, mu=None):
+        """Sum of the components (absolute, or relative times mu for synthetic data scaled to the truth)."""
+        ref = self.y if mu is None else mu
+        cov = np.zeros((self.y.size, self.y.size))
+        for _, c, s in self.components:
+            v = s / self.y * ref
+            cov += np.diag(v * v) if c == "uncorrelated" else np.outer(v, v)
+        return cov
+
+    def predict(self, sp: SplineLIS, y_knots, phi: float, spline=None):
+        flux = sp.toa_flux_r(y_knots, self.nodes_r.ravel(), phi, spline).reshape(self.nodes_r.shape)
+        return (flux * self.weights).sum(axis=1) / self.width_gev * self.unit_factor
+
+
+class SplineModel:
+    def __init__(self, cfg: dict, base: Path):
+        cfg = _keys(cfg, sorted(SPLINE_LIS_KEYS), "spline-lis configuration")
+        lis_cfg = (cfg.get("lis") or {})
+        if lis_cfg.get("form") != "spline":
+            raise FitInputError('lis.form must be "spline" (the provider-propagated LIS needs Gate F; not here)')
+        self.lis = {s: SplineLIS(s, d.get("z"), d.get("a"), d.get("knots_gv"))
+                    for s, d in (lis_cfg.get("species") or {}).items()}
+        if not self.lis:
+            raise FitInputError("lis.species is empty")
+        self.status = cfg.get("status")
+        synthetic = self.status == "synthetic"
+        self.datasets = [SplineDataset(e, base, self.lis, synthetic) for e in cfg.get("datasets") or []]
+        if not self.datasets:
+            raise FitInputError("datasets is empty")
+        if len({d.name for d in self.datasets}) != len(self.datasets):
+            raise FitInputError("dataset names must be distinct")
+        periods = sorted({d.period for d in self.datasets if d.period is not None})
+        bounds = ((cfg.get("modulation") or {}).get("bounds") or {})
+        self.names = [n for s in self.lis.values() for n in s.names] + [f"phi_{p}_gv" for p in periods]
+        self.bounds = {}
+        for p in periods:
+            b = bounds.get(f"phi_{p}_gv")
+            if not isinstance(b, list) or len(b) != 2:
+                raise FitInputError(f"modulation.bounds.phi_{p}_gv = [min, max] in GV is required (the card gives none)")
+            lo, hi = (_num(v, f"phi_{p}_gv bound") for v in b)
+            if not 0 <= lo < hi:
+                raise FitInputError(f"modulation.bounds.phi_{p}_gv must satisfy 0 <= min < max")
+            self.bounds[f"phi_{p}_gv"] = (lo, hi)
+        fixed = cfg.get("fixed") or {}
+        unknown = set(fixed) - set(self.names)
+        if unknown:
+            raise FitInputError(f"fixed names unknown parameters {sorted(unknown)}")
+        self.fixed = {k: _num(v, f"fixed.{k}") for k, v in fixed.items()}
+        self.free = [n for n in self.names if n not in self.fixed]
+        self.y_obs = np.concatenate([d.y for d in self.datasets])
+        self.labels = sorted({lab for d in self.datasets for lab in d.labels} | ({"synthetic"} if synthetic else set()))
+
+    def full(self, theta_free) -> dict:
+        p = dict(self.fixed)
+        p.update(zip(self.free, (float(v) for v in theta_free)))
+        return p
+
+    def predict(self, params: dict):
+        knots = {s: [params[n] for n in sp.names] for s, sp in self.lis.items()}
+        splines = {s: sp.spline(knots[s]) for s, sp in self.lis.items()}   # one spline per species and evaluation
+        out = []
+        for d in self.datasets:
+            phi = 0.0 if d.unmodulated else params[f"phi_{d.period}_gv"]
+            out.append(d.predict(self.lis[d.species], knots[d.species], phi, splines[d.species]))
+        return np.concatenate(out)
+
+    def covariance(self, mu=None):
+        blocks, i = [], 0
+        for d in self.datasets:
+            blocks.append(d.covariance(None if mu is None else mu[i:i + d.y.size]))
+            i += d.y.size
+        from scipy.linalg import block_diag
+        return block_diag(*blocks)
+
+    def free_bounds(self):
+        lo = [self.bounds.get(n, (-np.inf, np.inf))[0] for n in self.free]
+        hi = [self.bounds.get(n, (-np.inf, np.inf))[1] for n in self.free]
+        return np.array(lo), np.array(hi)
+
+
+def spline_fit(model: SplineModel, y, chol, start: dict, opt: dict) -> dict:
+    """Least squares of the whitened residuals L^-1 (y - mu); converged when least_squares succeeds and the EDM of
+    -ln L (0.5 g^T H^-1 g, g = J^T r, H = J^T J) is at most EDM_TOL_BASE; parameter covariance (J^T J)^-1."""
+    from scipy.linalg import solve_triangular
+    lo, hi = model.free_bounds()
+    x0 = np.clip(np.array([start[n] for n in model.free], dtype=float), lo, hi)
+
+    def res(theta):
+        return solve_triangular(chol, y - model.predict(model.full(theta)), lower=True)
+
+    try:
+        sol = optimize.least_squares(res, x0, bounds=(lo, hi), method="trf", jac="2-point", x_scale="jac",
+                                     ftol=1e-12, xtol=1e-12, gtol=1e-12,
+                                     max_nfev=int(opt.get("max_evaluations", 4000)))
+    except FitRefused as exc:
+        return {"converged": False, "reason": exc.reason, "detail": exc.detail}
+    J, r = sol.jac, sol.fun
+    H = J.T @ J
+    g = J.T @ r
+    try:
+        Hinv = np.linalg.inv(H)
+        edm = float(0.5 * g @ Hinv @ g)
+    except np.linalg.LinAlgError:
+        return {"converged": False, "reason": "singular-fisher", "x": sol.x.tolist()}
+    sig = np.sqrt(np.clip(np.diag(Hinv), 0, None))
+    at_bound = [n for n, v, a, b in zip(model.free, sol.x, lo, hi) if np.isclose(v, a) or np.isclose(v, b)]
+    ok = bool(sol.status > 0 and edm <= EDM_TOL_BASE and not at_bound)
+    corr = Hinv / np.outer(sig, sig) if np.all(sig > 0) else None
+    return {"converged": ok, "reason": None if ok else ("at-bound" if at_bound else "not-converged"),
+            "x": sol.x.tolist(), "sigma": sig.tolist(), "chi2": float(r @ r), "edm": edm, "nfev": int(sol.nfev),
+            "at_bound": at_bound, "correlation": None if corr is None else corr.tolist()}
+
+
+def run_spline_lis(cfg: dict, base: Path) -> dict:
+    """The spline-lis subcommand: one fit of the datasets, or with closure a synthetic toy study (known LIS knots and
+    phi series -> toys drawn from the stated covariance -> fit -> estimates and pulls per toy)."""
+    from core.stats.toy_ensemble import toy_seed
+    if isinstance(cfg, dict) and (cfg.get("closure") is not None) != (cfg.get("status") == "synthetic"):
+        raise FitInputError('a closure study needs "status": "synthetic", and status synthetic needs a closure block')
+    model = SplineModel(cfg, base)
+    opt = cfg.get("optimizer") or {}
+    out = {"tool": "propagation_fit.py spline-lis", "label": LABEL, "parameters": model.free, "fixed": model.fixed,
+           "datasets": [{"name": d.name, "species": d.species, "period": d.period, "unmodulated": d.unmodulated,
+                         "bins": int(d.y.size), "correlations": {n: c for n, c, _ in d.components}}
+                        for d in model.datasets],
+           "lis": {s: {"z": sp.z, "a": sp.a, "mass_gev": sp.mass, "knots_gv": np.exp(sp.x).tolist()}
+                   for s, sp in model.lis.items()},
+           "modulation": {"model": "force-field", "path": "fit-side, in process",
+                          "convention": "E' = E + Z phi on the total kinetic energy (solar_modulation_force_field.py)"}}
+    closure = cfg.get("closure")
+    if closure is None:
+        if model.status == "synthetic":
+            raise FitInputError("status synthetic needs a closure block")
+        start = {n: _num(v, f"start {n}") for n, v in (opt.get("start") or {}).items()}
+        missing = [n for n in model.free if n not in start]
+        if missing:
+            raise FitInputError(f"optimizer.start must give every free parameter; missing {missing}")
+        chol = np.linalg.cholesky(model.covariance())
+        fit = spline_fit(model, model.y_obs, chol, start, opt)
+        out.update({"status": "ok" if fit["converged"] else "failed", "fit": fit, "labels": model.labels})
+        return out
+    closure = _keys(closure, ["truth", "n", "seed", "first"], "closure")
+    if model.status != "synthetic":
+        raise FitInputError('a closure study needs "status": "synthetic"')
+    truth = {n: _num(v, f"closure.truth.{n}") for n, v in (closure.get("truth") or {}).items()}
+    if set(truth) != set(model.names):
+        raise FitInputError(f"closure.truth must give every parameter {model.names}")
+    for n, v in model.fixed.items():
+        if v != truth[n]:
+            raise FitInputError(f"fixed {n} differs from its truth: the closure fixes at the truth")
+    n = _int(closure.get("n"), "closure.n", 1, 100000)
+    first = _int(closure.get("first", 0), "closure.first", 0, 10 ** 9)
+    seed = _int(closure.get("seed"), "closure.seed", 0, 2 ** 31 - 1)
+    mu = model.predict(truth)
+    cov = model.covariance(mu)
+    chol = np.linalg.cholesky(cov)
+    asimov = spline_fit(model, mu, chol, truth, opt)
+    rows = []
+    for i in range(first, first + n):
+        s = toy_seed(seed, i)
+        y = mu + chol @ np.random.default_rng(s).standard_normal(mu.size)
+        fit = spline_fit(model, y, chol, truth, opt)
+        row = {"index": i, "seed": s, "converged": fit["converged"], "reason": fit.get("reason")}
+        if "sigma" in fit:
+            row.update({"x": fit["x"], "sigma": fit["sigma"], "chi2": fit["chi2"], "edm": fit["edm"],
+                        "nfev": fit["nfev"]})
+        rows.append(row)
+    out.update({"status": "ok", "labels": model.labels,
+                "closure": {"truth": truth, "n": n, "first": first, "seed": seed, "n_bins": int(mu.size),
+                            "asimov": {k: asimov.get(k) for k in ("converged", "x", "sigma", "chi2", "edm",
+                                                                    "correlation")},
+                            "toys": rows}})
+    return out
+
+
+def _main_spline_lis(args) -> int:
+    path = Path(args.input)
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
+        return 2
+    try:
+        result = run_spline_lis(cfg, path.resolve().parent)
+    except FitInputError as exc:
+        print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
+        return 2
+    except FitIncomplete as exc:
+        print(json.dumps({"status": "incomplete", "error": str(exc), "missing": exc.missing, "label": LABEL}))
+        return 3
+    except FitRefused as exc:
+        print(json.dumps({"status": "failed", "reason": exc.reason, "detail": exc.detail, "label": LABEL}))
+        return 1
+    text = json.dumps(_jsonable(result), indent=1)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+    print(text)
+    return 0 if result["status"] == "ok" else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -2958,10 +3336,15 @@ def main(argv=None) -> int:
     f.add_argument("--max-evaluations", type=int, default=2000, help="cap on provider point evaluations (default 2000)")
     f.add_argument("--allow-outside-validated-range", action="store_true",
                    help="evaluate outside the provider domain; results labelled outside-validated-range")
+    sp = sub.add_parser("spline-lis", help="shared spline LIS with fit-side force field, or its closure toys (N1)")
+    sp.add_argument("--input", required=True, help="spline-lis configuration JSON (see the module docstring)")
+    sp.add_argument("--out", help="write the result JSON to this file as well")
     args = ap.parse_args(argv)
     if np is None or optimize is None:
         print(json.dumps({"status": "rejected", "error": "propagation_fit.py needs NumPy and SciPy"}))
         return 2
+    if args.command == "spline-lis":
+        return _main_spline_lis(args)
     path = Path(args.input)
     try:
         cfg = json.loads(path.read_text(encoding="utf-8"))
