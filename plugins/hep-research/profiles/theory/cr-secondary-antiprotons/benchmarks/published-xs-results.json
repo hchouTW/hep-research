@@ -1,5 +1,5 @@
 {
- "label": "Results of the four external benchmarks of the published sets (benchmarks/published-xs-winkler2017.json, published-xs-korsmeier2018-IIB.json, published-xs-korsmeier2018-IIB-authors.json and published-xs-korsmeier2018-IIB-authors-header-columns.json), one entry per benchmark",
+ "label": "Results of the five external benchmarks of the published sets (benchmarks/published-xs-winkler2017.json, published-xs-korsmeier2018-IIB.json, published-xs-korsmeier2018-IIB-authors.json, published-xs-korsmeier2018-IIB-authors-header-columns.json and published-xs-korsmeier2018-IIB-authors-linear-R.json), one entry per benchmark",
  "winkler2017": {
   "label": "Result of the external benchmark benchmarks/published-xs-winkler2017.json, run once on 2026-11-23 (login node, numpy; tolerance and points committed first in 47fa022a8). Regenerate: python3 scripts/published_sets.py benchmark --set winkler2017 --tables <folder of the ancillary files>",
   "illustrative": false,
@@ -1798,5 +1798,569 @@
   "diagnostic_after_the_run": "not part of the committed rule: every one of the 60 misses is at sqrt(s) < 10 GeV (largest 9.52 GeV). The 25 unattributed misses (pp, pHe, Hep, HeHe at 10 and 21.5 GeV/n) lie outside the envelope by +0.01% to +0.10%, all on its linear-R edge: the closed form with the linear exponent (10 - sqrt(s)), the authors' code (claim crpb:C20), is above the table there by 0.01-0.10%. Taking the linear reading at every point below 10 GeV, all 562 points agree within 0.26% ($CRFLUX_OUT/p1/bench/k18-authors-linear-R-diagnostic-4.txt). The earlier authors' entry's factors 1.774 (pp, pHe) and 2.48 (Hep, HeHe) at small x_R are 2^D1 = 1.775 and (12/4)^D1 = 2.483 for D1 = 0.828: the ratios of the (1,2) and (6,12) columns it read to the (1,1) and (2,4) columns, in the target-fragmentation region where F_pro = 0 (claim crpb:C19).",
   "attribution": "above sqrt(s) = 10 GeV every point passes (largest |dev| 0.15%). Below 10 GeV, 35 misses are inside the envelope of the two R readings (crpb:C15, crpb:C20); 25 are outside it, by at most 0.10% beyond the linear edge, so under the committed rule they are unattributed. The rule is not reinterpreted here.",
   "verdict": "fails P1-4 as committed: 502 of 562 points within 5% (89.3%, the 80% rule holds), but 25 misses are unattributed, so the set does not count for P1-1. The two earlier Param. II-B entries (korsmeier2018-IIB, korsmeier2018-IIB-authors) stand unchanged as failures."
+ },
+ "korsmeier2018-IIB-authors-linear-R": {
+  "label": "Result of the external benchmark benchmarks/published-xs-korsmeier2018-IIB-authors-linear-R.json, run once on 2026-11-27T14:02Z at fb635beaa (login node, numpy, about 5 s; reference, column rule, points, tolerance and attribution rule committed first in fb635beaa, copied unchanged from 454605612). Not blind: see the entry's disclosure. Per-node summary of the points. Regenerate: python3 scripts/published_sets.py benchmark --set korsmeier2018-IIB --authors-table <local copy of supplementary__XS_table_Param_II_B.dat> --authors-entry korsmeier2018-IIB-authors-linear-R",
+  "illustrative": false,
+  "set": "korsmeier2018-IIB",
+  "tolerance": 0.05,
+  "points": 562,
+  "passed": 562,
+  "pass_fraction": 1.0,
+  "rule_80_percent": true,
+  "max_abs_rel_dev": 0.002562215874993945,
+  "max_abs_rel_dev_above_sqrt_s_10_gev": 0.00152061557303651,
+  "misses_attributed_R_reading": 0,
+  "misses_unattributed": 0,
+  "counts_for_p1_1": true,
+  "table": "supplementary__XS_table_Param_II_B.dat",
+  "table_sha256": "f1327da6e86527dc42fdcb6ea541134953d8540fe4ea15f9fde8242fdce1719f",
+  "columns": {
+   "pp": {
+    "values_index": 0,
+    "file_column_1_based": 3,
+    "label": "Z= 1, A= 1 (ISM p )"
+   },
+   "pHe": {
+    "values_index": 1,
+    "file_column_1_based": 4,
+    "label": "Z= 1, A= 1 (ISM He)"
+   },
+   "Hep": {
+    "values_index": 6,
+    "file_column_1_based": 9,
+    "label": "Z= 2, A= 4 (ISM p )"
+   },
+   "HeHe": {
+    "values_index": 7,
+    "file_column_1_based": 10,
+    "label": "Z= 2, A= 4 (ISM He)"
+   }
+  },
+  "summary": [
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 10.0,
+    "sqrt_s_gev": 4.72,
+    "points": 5,
+    "passed": 5,
+    "median_rel_dev": 5.2983370112835715e-05,
+    "min_rel_dev": -0.0010920335451591878,
+    "max_rel_dev": 0.0005290258873407172
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 21.5,
+    "sqrt_s_gev": 6.63,
+    "points": 7,
+    "passed": 7,
+    "median_rel_dev": -2.395117610531905e-05,
+    "min_rel_dev": -0.0024456206831862115,
+    "max_rel_dev": 0.0008653998991627887
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 46.4,
+    "sqrt_s_gev": 9.52,
+    "points": 7,
+    "passed": 7,
+    "median_rel_dev": 0.0009362615146351061,
+    "min_rel_dev": 0.0005938981465574145,
+    "max_rel_dev": 0.0011263395474043758
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 100.0,
+    "sqrt_s_gev": 13.83,
+    "points": 8,
+    "passed": 8,
+    "median_rel_dev": 0.0009674297756591121,
+    "min_rel_dev": 0.0008871891883055483,
+    "max_rel_dev": 0.0013670259664277928
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 215.4,
+    "sqrt_s_gev": 20.19,
+    "points": 10,
+    "passed": 10,
+    "median_rel_dev": 0.0010064240822943438,
+    "min_rel_dev": 0.000882559298756469,
+    "max_rel_dev": 0.0013713412973999084
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 464.2,
+    "sqrt_s_gev": 29.57,
+    "points": 10,
+    "passed": 10,
+    "median_rel_dev": 0.0010025138142393253,
+    "min_rel_dev": 0.0008804519860283744,
+    "max_rel_dev": 0.001223545451987107
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 1000.0,
+    "sqrt_s_gev": 43.36,
+    "points": 11,
+    "passed": 11,
+    "median_rel_dev": 0.0010140884199332234,
+    "min_rel_dev": 0.000878088774834751,
+    "max_rel_dev": 0.0012460740857640484
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 2154.4,
+    "sqrt_s_gev": 63.61,
+    "points": 12,
+    "passed": 12,
+    "median_rel_dev": 0.0010303576204048204,
+    "min_rel_dev": 0.0008780227239224558,
+    "max_rel_dev": 0.0012490914085003801
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 4641.6,
+    "sqrt_s_gev": 93.35,
+    "points": 13,
+    "passed": 13,
+    "median_rel_dev": 0.001053808905580489,
+    "min_rel_dev": 0.000877741119940989,
+    "max_rel_dev": 0.0012727313477074453
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 10000.0,
+    "sqrt_s_gev": 137.0,
+    "points": 14,
+    "passed": 14,
+    "median_rel_dev": 0.0010885204645975088,
+    "min_rel_dev": 0.0008780788921853855,
+    "max_rel_dev": 0.001298127012522965
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 21544.3,
+    "sqrt_s_gev": 201.08,
+    "points": 14,
+    "passed": 14,
+    "median_rel_dev": 0.0010956377866082612,
+    "min_rel_dev": 0.0008759581633706048,
+    "max_rel_dev": 0.0012518973465596162
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 46415.9,
+    "sqrt_s_gev": 295.14,
+    "points": 15,
+    "passed": 15,
+    "median_rel_dev": 0.0011375109551567952,
+    "min_rel_dev": 0.000875313507167963,
+    "max_rel_dev": 0.0012773265112291377
+   },
+   {
+    "channel": "pp",
+    "T_proj_gev_per_n": 100000.0,
+    "sqrt_s_gev": 433.2,
+    "points": 15,
+    "passed": 15,
+    "median_rel_dev": 0.001149189500916581,
+    "min_rel_dev": 0.0008769813080278244,
+    "max_rel_dev": 0.001284551527509059
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 10.0,
+    "sqrt_s_gev": 4.72,
+    "points": 5,
+    "passed": 5,
+    "median_rel_dev": 0.0002006082698942091,
+    "min_rel_dev": -0.0009440945023659886,
+    "max_rel_dev": 0.0005834643189852606
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 21.5,
+    "sqrt_s_gev": 6.63,
+    "points": 7,
+    "passed": 7,
+    "median_rel_dev": 0.0001254557325749417,
+    "min_rel_dev": -0.0022972986223354086,
+    "max_rel_dev": 0.0008941912587834278
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 46.4,
+    "sqrt_s_gev": 9.52,
+    "points": 7,
+    "passed": 7,
+    "median_rel_dev": 0.00100365474924069,
+    "min_rel_dev": 0.0007449956833889271,
+    "max_rel_dev": 0.0010756954124975238
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 100.0,
+    "sqrt_s_gev": 13.83,
+    "points": 8,
+    "passed": 8,
+    "median_rel_dev": 0.0010704206164484642,
+    "min_rel_dev": 0.0010379279618477621,
+    "max_rel_dev": 0.0012475278584567207
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 215.4,
+    "sqrt_s_gev": 20.19,
+    "points": 9,
+    "passed": 9,
+    "median_rel_dev": 0.0010759730398692824,
+    "min_rel_dev": 0.0010310251043395002,
+    "max_rel_dev": 0.0011749663396105614
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 464.2,
+    "sqrt_s_gev": 29.57,
+    "points": 10,
+    "passed": 10,
+    "median_rel_dev": 0.0010952222533056055,
+    "min_rel_dev": 0.0010291437110105939,
+    "max_rel_dev": 0.0011644256656540009
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 1000.0,
+    "sqrt_s_gev": 43.36,
+    "points": 11,
+    "passed": 11,
+    "median_rel_dev": 0.0011183559441034774,
+    "min_rel_dev": 0.0010242114047300799,
+    "max_rel_dev": 0.001161770923265193
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 2154.4,
+    "sqrt_s_gev": 63.61,
+    "points": 12,
+    "passed": 12,
+    "median_rel_dev": 0.0011263086843515957,
+    "min_rel_dev": 0.0010269508793434579,
+    "max_rel_dev": 0.001159645034264356
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 4641.6,
+    "sqrt_s_gev": 93.35,
+    "points": 13,
+    "passed": 13,
+    "median_rel_dev": 0.0011552902869349513,
+    "min_rel_dev": 0.0010263382891613215,
+    "max_rel_dev": 0.0011775786684624645
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 10000.0,
+    "sqrt_s_gev": 137.0,
+    "points": 13,
+    "passed": 13,
+    "median_rel_dev": 0.0011572472203744688,
+    "min_rel_dev": 0.00102507293498455,
+    "max_rel_dev": 0.0011992828327889171
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 21544.3,
+    "sqrt_s_gev": 201.08,
+    "points": 14,
+    "passed": 14,
+    "median_rel_dev": 0.001168562278144214,
+    "min_rel_dev": 0.0010229132078243275,
+    "max_rel_dev": 0.001221739209349204
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 46415.9,
+    "sqrt_s_gev": 295.14,
+    "points": 15,
+    "passed": 15,
+    "median_rel_dev": 0.001193871219416831,
+    "min_rel_dev": 0.0010246556752913083,
+    "max_rel_dev": 0.0012546691709647284
+   },
+   {
+    "channel": "pHe",
+    "T_proj_gev_per_n": 100000.0,
+    "sqrt_s_gev": 433.2,
+    "points": 15,
+    "passed": 15,
+    "median_rel_dev": 0.0012219184479140832,
+    "min_rel_dev": 0.001025443022304895,
+    "max_rel_dev": 0.0012847789755308092
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 10.0,
+    "sqrt_s_gev": 4.72,
+    "points": 5,
+    "passed": 5,
+    "median_rel_dev": -6.680150822935271e-05,
+    "min_rel_dev": -0.0012079721338678073,
+    "max_rel_dev": 0.0006426260092162739
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 21.5,
+    "sqrt_s_gev": 6.63,
+    "points": 7,
+    "passed": 7,
+    "median_rel_dev": -4.71382347587701e-05,
+    "min_rel_dev": -0.002562215874993945,
+    "max_rel_dev": 0.0010019581541038658
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 46.4,
+    "sqrt_s_gev": 9.52,
+    "points": 7,
+    "passed": 7,
+    "median_rel_dev": 0.0008289365517808456,
+    "min_rel_dev": 0.00047792522995049325,
+    "max_rel_dev": 0.0012759844379044427
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 100.0,
+    "sqrt_s_gev": 13.83,
+    "points": 8,
+    "passed": 8,
+    "median_rel_dev": 0.00088702682577535,
+    "min_rel_dev": 0.0007684838848334152,
+    "max_rel_dev": 0.0015186138841938313
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 215.4,
+    "sqrt_s_gev": 20.19,
+    "points": 10,
+    "passed": 10,
+    "median_rel_dev": 0.0009118549164330858,
+    "min_rel_dev": 0.0007632307788403292,
+    "max_rel_dev": 0.00152061557303651
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 464.2,
+    "sqrt_s_gev": 29.57,
+    "points": 10,
+    "passed": 10,
+    "median_rel_dev": 0.0009021781304923149,
+    "min_rel_dev": 0.0007621544053022511,
+    "max_rel_dev": 0.0013735493568085566
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 1000.0,
+    "sqrt_s_gev": 43.36,
+    "points": 11,
+    "passed": 11,
+    "median_rel_dev": 0.000897935282999418,
+    "min_rel_dev": 0.0007611376697915784,
+    "max_rel_dev": 0.0013946762225784948
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 2154.4,
+    "sqrt_s_gev": 63.61,
+    "points": 12,
+    "passed": 12,
+    "median_rel_dev": 0.0009511142130976813,
+    "min_rel_dev": 0.0007575790481952893,
+    "max_rel_dev": 0.0013985308877810798
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 4641.6,
+    "sqrt_s_gev": 93.35,
+    "points": 13,
+    "passed": 13,
+    "median_rel_dev": 0.001010564730324237,
+    "min_rel_dev": 0.0007613786390474608,
+    "max_rel_dev": 0.0014208612998261039
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 10000.0,
+    "sqrt_s_gev": 137.0,
+    "points": 14,
+    "passed": 14,
+    "median_rel_dev": 0.0010594009653882575,
+    "min_rel_dev": 0.0007590189911210743,
+    "max_rel_dev": 0.0014490418750989775
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 21544.3,
+    "sqrt_s_gev": 201.08,
+    "points": 14,
+    "passed": 14,
+    "median_rel_dev": 0.001064997336810647,
+    "min_rel_dev": 0.0007593943749757415,
+    "max_rel_dev": 0.0013772202030661873
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 46415.9,
+    "sqrt_s_gev": 295.14,
+    "points": 15,
+    "passed": 15,
+    "median_rel_dev": 0.0011210691579337517,
+    "min_rel_dev": 0.0007550293143303577,
+    "max_rel_dev": 0.001402590848852192
+   },
+   {
+    "channel": "Hep",
+    "T_proj_gev_per_n": 100000.0,
+    "sqrt_s_gev": 433.2,
+    "points": 15,
+    "passed": 15,
+    "median_rel_dev": 0.0011329913655351298,
+    "min_rel_dev": 0.0007588592271878802,
+    "max_rel_dev": 0.0013609214998047126
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 10.0,
+    "sqrt_s_gev": 4.72,
+    "points": 5,
+    "passed": 5,
+    "median_rel_dev": 8.321096537322603e-05,
+    "min_rel_dev": -0.0010591581273119433,
+    "max_rel_dev": 0.0005527429724934141
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 21.5,
+    "sqrt_s_gev": 6.63,
+    "points": 7,
+    "passed": 7,
+    "median_rel_dev": 7.011386371713613e-06,
+    "min_rel_dev": -0.002414513652034156,
+    "max_rel_dev": 0.000896398722765035
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 46.4,
+    "sqrt_s_gev": 9.52,
+    "points": 7,
+    "passed": 7,
+    "median_rel_dev": 0.0009612655094213274,
+    "min_rel_dev": 0.0006275069666825672,
+    "max_rel_dev": 0.0011576735024396712
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 100.0,
+    "sqrt_s_gev": 13.83,
+    "points": 8,
+    "passed": 8,
+    "median_rel_dev": 0.0009977621679461146,
+    "min_rel_dev": 0.000918370029747928,
+    "max_rel_dev": 0.0013986564154098158
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 215.4,
+    "sqrt_s_gev": 20.19,
+    "points": 10,
+    "passed": 10,
+    "median_rel_dev": 0.001038118807213273,
+    "min_rel_dev": 0.0009132116918659783,
+    "max_rel_dev": 0.0014013780032939849
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 464.2,
+    "sqrt_s_gev": 29.57,
+    "points": 10,
+    "passed": 10,
+    "median_rel_dev": 0.0010323444682163174,
+    "min_rel_dev": 0.0009109195604726228,
+    "max_rel_dev": 0.0012545232694294306
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 1000.0,
+    "sqrt_s_gev": 43.36,
+    "points": 11,
+    "passed": 11,
+    "median_rel_dev": 0.0010451606443977468,
+    "min_rel_dev": 0.0009090958195296928,
+    "max_rel_dev": 0.0012778151526067205
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 2154.4,
+    "sqrt_s_gev": 63.61,
+    "points": 12,
+    "passed": 12,
+    "median_rel_dev": 0.0010614555070816989,
+    "min_rel_dev": 0.000908002592045154,
+    "max_rel_dev": 0.001278591890712999
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 4641.6,
+    "sqrt_s_gev": 93.35,
+    "points": 13,
+    "passed": 13,
+    "median_rel_dev": 0.0010846034246219105,
+    "min_rel_dev": 0.0009087301732646491,
+    "max_rel_dev": 0.0012998474053889097
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 10000.0,
+    "sqrt_s_gev": 137.0,
+    "points": 14,
+    "passed": 14,
+    "median_rel_dev": 0.0011180688740252132,
+    "min_rel_dev": 0.0009088855638734739,
+    "max_rel_dev": 0.0013281248894008169
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 21544.3,
+    "sqrt_s_gev": 201.08,
+    "points": 14,
+    "passed": 14,
+    "median_rel_dev": 0.0011268132624336902,
+    "min_rel_dev": 0.0009068511953904679,
+    "max_rel_dev": 0.0012829862252947688
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 46415.9,
+    "sqrt_s_gev": 295.14,
+    "points": 15,
+    "passed": 15,
+    "median_rel_dev": 0.0011667902253917894,
+    "min_rel_dev": 0.0009066525114180823,
+    "max_rel_dev": 0.0013079499249661897
+   },
+   {
+    "channel": "HeHe",
+    "T_proj_gev_per_n": 100000.0,
+    "sqrt_s_gev": 433.2,
+    "points": 15,
+    "passed": 15,
+    "median_rel_dev": 0.0011800041036709175,
+    "min_rel_dev": 0.0009070337955765506,
+    "max_rel_dev": 0.0013126047577729505
+   }
+  ],
+  "attribution": "no miss: every point is within 5%. Largest |dev| 0.26% (Hep, T_proj/n = 21.5 GeV/n, T_pbar = 0.1 GeV, sqrt(s) = 6.63 GeV); 76 points below sqrt(s) = 10 GeV, largest |dev| 0.26% there; above 10 GeV 0.15%, the same points and values as the header-columns entry, since R = 1 there.",
+  "disclosure": "not blind: the 0.26% agreement under the linear reading was seen in dispatch 4 (diagnostic after the header-columns run, $CRFLUX_OUT/p1/bench/k18-authors-linear-R-diagnostic-4.txt) before this entry existed; the linear exponent was chosen by the maintainer from the authors' code (escalation 38), not tuned to the table. The physics reviewer (D14) judges whether this counts as P1-1's second benchmarked set.",
+  "verdict": "passes P1-4 as committed: 562 of 562 points within 5%, no miss, so under the committed rule the set counts for P1-1, subject to the physics reviewer's judgement on the disclosure. The three earlier Param. II-B entries (korsmeier2018-IIB, korsmeier2018-IIB-authors, korsmeier2018-IIB-authors-header-columns) stand unchanged as failures."
  }
 }

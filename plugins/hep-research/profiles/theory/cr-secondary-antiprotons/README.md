@@ -58,7 +58,12 @@ Since 2026-11-27 (dispatch 5, maintainer decision) the model takes the authors' 
 (`pp.R_exponent = 1`, from CRXS cpp/src/xs_definitions.cxx line 51 with C0 = 1, claim crpb:C20; not fitted); the
 three earlier entries evaluate the printed exponent explicitly, so their records reproduce. This lowers the K18
 prediction below sqrt(s) = 10 GeV only: by factors 0.49-0.83 in the bins from 1 to 20 GeV, below 0.1% above 20 GeV,
-and K18/W17 becomes 0.94-1.08 in every bin.
+and K18/W17 becomes 0.94-1.08 in every bin. A fourth entry
+(`benchmarks/published-xs-korsmeier2018-IIB-authors-linear-R.json`, `--authors-entry
+korsmeier2018-IIB-authors-linear-R`; reference, columns, points, tolerance and attribution rule copied unchanged and
+committed first) runs the model as it ships: 562 of 562 points within 5%, largest |dev| 0.26%. It is not blind (the
+0.26% was seen in a dispatch-4 diagnostic before the entry existed); whether it counts as P1-1's second benchmarked set
+is for the physics reviewer.
 
 ## What it holds
 

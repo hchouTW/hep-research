@@ -135,6 +135,15 @@ class K18AuthorsBenchmarkTests(unittest.TestCase):
                          (res["points"], res["passed"], res["counts_for_p1_1"]))
 
     @unittest.skipUnless(os.environ.get("HEP_K18_AUTHORS_TABLE"), "HEP_K18_AUTHORS_TABLE not set")
+    def test_linear_r_benchmark_reproduces_the_recorded_result(self):
+        import published_sets as ps
+        out = ps.benchmark_k18_authors(Path(os.environ["HEP_K18_AUTHORS_TABLE"]), ps.AUTHORS_LINEAR_R)
+        res = load("benchmarks/published-xs-results.json")[ps.AUTHORS_LINEAR_R]
+        self.assertEqual((out["points"], out["passed"], out["counts_for_p1_1"]),
+                         (res["points"], res["passed"], res["counts_for_p1_1"]))
+        self.assertAlmostEqual(out["max_abs_rel_dev"], res["max_abs_rel_dev"], places=12)
+
+    @unittest.skipUnless(os.environ.get("HEP_K18_AUTHORS_TABLE"), "HEP_K18_AUTHORS_TABLE not set")
     def test_benchmark_reproduces_the_recorded_result(self):
         import published_sets as ps
         out = ps.benchmark_k18_authors(Path(os.environ["HEP_K18_AUTHORS_TABLE"]))
