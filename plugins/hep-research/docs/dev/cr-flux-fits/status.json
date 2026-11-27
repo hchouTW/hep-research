@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 42,
+ "cycle": 43,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -1179,7 +1179,7 @@
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "V1": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1187,7 +1187,9 @@
    "branch": null,
    "merge_commit": null,
    "runs_used": 0,
-   "notes": []
+   "notes": [
+    "2026-11-27 skipped per card fallback: no R track merged with a pass (R1-R4 unavailable), F1Cb skipped; reported at CP1"
+   ]
   },
   "RC": {
    "state": "pending",
