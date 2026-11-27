@@ -10811,3 +10811,20 @@ WP N1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
   - The anchor constrains the LIS below about 1 GV, but in this model it does not break the phi–LIS degeneracy at AMS rigidities.
   - This is not the card's allowed failure, which applies only when the Voyager data cannot be obtained; here they were obtained.
 - **N1-3: pass.** Family table: knot alternatives 8 (nominal) and 12, each with and without the anchor, as above.
+
+**ALL-3 (2026-11-27, loaded login node).**
+- *Full run.* `run_all_checks.py` on 25f8e0b3e: about 18 modules timed out at 600 s, ams_optional and naming timed out, and one timing assertion failed in `test_t04_evaluation_layout`. `check_relocation.py` reported the same timeouts and one failure in `test_executor_b2`.
+- *Reruns alone.* Every rerun passed:
+  - t04_evaluation_layout 55 OK; executor_b2 15 OK; tail_extrapolation 9 OK; bc_propagation_fit 14 OK; no_bytecode 1 OK; cr_propagation 131 OK.
+  - cli_input_fuzz 5 OK; cli_input_fuzz_simcal_a 3 OK; cli_input_fuzz_simcal_b 3 OK.
+  - `check_naming` exit 0.
+- *ams_optional, rerun alone.* Two failures:
+  - `tests.core.test_provider_g3 ... test_labels_in_use_are_admitted`, the known base failure of escalation 29 (not an N1 file).
+  - `test_propagation_fit_n1`, whose record-based tests needed the AMS profile. They now skip when the profile is absent; in a copy without it the module gives 19 run, OK, 14 skipped.
+- *After merging integration f83eae3f6.*
+  - N1, G1 and evidence-query units: 43 OK.
+  - AMS profile tests: 238 OK.
+  - `run_all_checks.py --part static`: 0 failures.
+  - `workflow_check.py diff --base f83eae3f6`: ok.
+- *Logs.* `$CRFLUX_OUT/n1/checks/` (`full.log`, `reloc/`, `reruns/`, `post-merge/`).
+- *Escalation 36 (maintainer, 2026-11-27).* N1-2 is recorded FAILED with its attributed cause (decisions.md addendum). The criterion is unchanged.
