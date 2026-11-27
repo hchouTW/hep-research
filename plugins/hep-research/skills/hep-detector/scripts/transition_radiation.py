@@ -80,10 +80,25 @@ not); empty bins get a floor of 1e-12 times the largest density of the layer and
 edges contributes no term and is counted. Layers are assumed independent (the page's layer likelihood, arXiv:1111.4188
 eqs. 12-13); time slices are correlated and are not used as factors.
 
-Output: JSON with status, status_label (--status, default unvalidated; no qualifying benchmark dataset exists, so
-results are unvalidated), label "[General method]", inputs, defaults_used, warnings and the results. Checks give
-check_status passed, failed, inconclusive or inapplicable. Exit codes: 0 ok or passed; 1 failed; 2 invalid input
-(status rejected); 3 inconclusive or inapplicable (status incomplete).
+Labels (the input-label rule; lists imported from contracts/validate.py and core/status.py): every input file the
+run reads (REF.json, HITS.csv, VALUES.csv, the attenuation tables, --compare-csv) contributes labels. JSON: the
+top-level keys status, status_label, status_labels (any case). CSV: a status_label or status_labels column, comment
+lines '# status_label: ...', '# status_labels: ...' or '# status: ...' (any case, ':' or '='), and a comment whose
+first word is SYNTHETIC or ASIMOV. Tokens split at commas, semicolons and whitespace, any case. A status_label(s)
+token must be an artifact label (ARTIFACT_LABELS); a status token is an artifact label or a run status, carried as
+core.status.artifact_labels(status, ()) (ok: nothing, fail: failed, incomplete: unvalidated); a run status after
+which no artifact may exist (rejected, refused, error, ...), an unknown token or a non-string value is rejected
+(exit 2). Only the sticky labels (STICKY_STATUSES) are carried: an input's observed or validated-in-scope is never
+adopted. --status (default None, then unvalidated) is added to them, never replaces them; an upgrading --status
+(UPGRADED: observed, validated-in-scope) while a sticky label is carried is rejected (exit 2). The tool writes no
+file: stdout and every rejection carry status_label (first of failed, synthetic, asimov, preliminary,
+user-supplied, unvalidated, then the --status value), status_labels (all), carried_labels (from the inputs) and
+not_observed (synthetic or asimov among them). No qualifying benchmark dataset exists, so results are unvalidated,
+or synthetic on synthetic inputs.
+Output: JSON with status, the labels above, label "[General method]" (the method tag, not a status), inputs,
+defaults_used, warnings and the results. Checks give check_status passed, failed, inconclusive or inapplicable.
+Exit codes: 0 ok or passed; 1 failed; 2 invalid input (status rejected); 3 inconclusive or inapplicable (status
+incomplete).
 Run: python3 <plugin root>/skills/hep-detector/scripts/transition_radiation.py window --l1-um 15 --l2-um 200 \\
          --omega1-ev 20 --formula-set analytic --hypothesis e=0.000511 --momentum 2
 Standard library only.
@@ -107,15 +122,18 @@ import bisect
 import csv
 import json
 import math
+import re
 import statistics
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402
 from core import constants  # noqa: E402
 from core.stats.tail_estimation import clopper_pearson  # noqa: E402
-from core.status import add_status_argument, exit_code  # noqa: E402
+from core.status import (ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, add_status_argument,  # noqa: E402
+                         artifact_labels, exit_code)
 
 LABEL = "[General method]"
 ALPHA_FS = constants.constant("fine_structure_constant").value  # CODATA 2022, from core/constants
@@ -134,9 +152,116 @@ class InputError(ValueError):
     """Invalid input or arguments (status rejected, exit 2)."""
 
 
+LABEL_KEYS = ("status", "status_label", "status_labels")
+TOKEN_SPLIT = re.compile(r"[,;\s]+")
+COMMENT_KEY = re.compile(r"^(status_labels|status_label|status)\s*[:=]\s*(.*)$", re.IGNORECASE)
+COMMENT_FIRST_WORD = {"SYNTHETIC": "synthetic", "ASIMOV": "asimov"}
+
+
+def label_precedence(label):
+    """The documented order of status_label: failed, the not-observed labels (synthetic, asimov), the other sticky
+    labels in contracts order with unvalidated last, then a non-sticky --status value."""
+    if label in STICKY_STATUSES:
+        rank = 0 if label == "failed" else 1 if label in NOT_OBSERVED_STATUSES else 3 if label == DEFAULT_LABEL else 2
+        return rank, STICKY_STATUSES.index(label)
+    return 4, ARTIFACT_LABELS.index(label)
+
+
+def label_tokens(key, value, what):
+    """The artifact labels one status, status_label or status_labels value declares (a string or a list of strings).
+    A status_label(s) token must be an artifact label; a status token may also be a run status, carried as
+    core.status.artifact_labels(status, ()); a run status after which no artifact may exist, an unknown token or a
+    non-string value is an InputError, never dropped."""
+    k = key.lower()
+    out = []
+    for item in value if isinstance(value, list) else [value]:
+        if not isinstance(item, str):
+            raise InputError(f"{what} {key}: {item!r} is not a status label (a string)")
+        for tok in TOKEN_SPLIT.split(item.strip().lower()):
+            if not tok:
+                continue
+            if tok in ARTIFACT_LABELS:
+                out.append(tok)
+            elif k == "status" and tok in RUN_STATUSES:
+                added = artifact_labels(tok, ())
+                if added is None:
+                    raise InputError(f"{what} {key}: '{tok}' is a run status after which no artifact may exist; "
+                                     "this input cannot be used")
+                out.extend(added)
+            else:
+                raise InputError(f"{what} {key}: '{tok}' is not a known status label ({', '.join(ARTIFACT_LABELS)})"
+                                 + (" or run status" if k == "status" else ""))
+    return out
+
+
+class Labels:
+    """The sticky labels (contracts/validate.py STICKY_STATUSES) carried from every input the run reads, plus
+    --status, which is added and never replaces them; an upgrading --status (UPGRADED) is refused once a sticky label
+    is carried; an input's non-sticky label is never carried."""
+
+    def __init__(self, given):
+        self.given = given
+        self.carried = []
+
+    def add(self, tokens):
+        for x in tokens:
+            if x in STICKY_STATUSES and x not in self.carried:
+                self.carried.append(x)
+        self.carried.sort(key=label_precedence)
+        if self.carried and self.given in UPGRADED:
+            raise InputError(f"--status {self.given}: an input carries the sticky label(s) {', '.join(self.carried)}; "
+                             "a run cannot upgrade them (contracts/validate.py STICKY_STATUSES)")
+
+    def add_doc(self, doc, what):
+        if isinstance(doc, dict):
+            for key, value in doc.items():
+                if isinstance(key, str) and key.lower() in LABEL_KEYS:
+                    self.add(label_tokens(key, value, what))
+
+    def labels(self):
+        if self.carried and self.given in UPGRADED:
+            return list(self.carried)  # the upgrade was refused: what was carried
+        return sorted(set(self.carried) | {self.given or DEFAULT_LABEL}, key=label_precedence)
+
+    def stamp(self, record):
+        labels = self.labels()
+        return {"status": record["status"], "status_label": labels[0], "status_labels": labels,
+                "carried_labels": list(self.carried), "not_observed": any(x in NOT_OBSERVED_STATUSES for x in labels),
+                **record}
+
+
+def read_csv(path, what, labels):
+    """(fieldnames, rows) of a CSV file whose '#' lines are comments; labels from comment lines (status_label,
+    status_labels or status keys with ':' or '=', or a first word SYNTHETIC or ASIMOV) and from status_label or
+    status_labels columns (any case) are added to labels."""
+    data = []
+    with Path(path).open(newline="") as fh:
+        for line in fh:
+            if not line.lstrip().startswith("#"):
+                data.append(line)
+                continue
+            body = line.strip().lstrip("#").strip()
+            m = COMMENT_KEY.match(body)
+            if m:
+                labels.add(label_tokens(m.group(1), m.group(2), f"{what} comment"))
+            elif body:
+                first = body.split()[0].strip(":;,.-").upper()
+                if first in COMMENT_FIRST_WORD:
+                    labels.add([COMMENT_FIRST_WORD[first]])
+    reader = csv.DictReader(data)
+    rows = list(reader)
+    names = reader.fieldnames
+    for col in [c for c in names or [] if isinstance(c, str) and c.strip().lower() in LABEL_KEYS[1:]]:
+        for i, r in enumerate(rows):
+            v = r.get(col)
+            if v not in (None, ""):
+                labels.add(label_tokens(col.strip(), v, f"{what} row {i + 1}"))
+    return names, rows
+
+
 class JsonArgumentParser(argparse.ArgumentParser):
     def error(self, message):
-        print(json.dumps({"status": "rejected", "error": message}, indent=2))
+        print(json.dumps(Labels(None).stamp({"status": "rejected", "error": message}), indent=2))
         self.print_usage(sys.stderr)
         self.exit(exit_code("rejected"), f"{self.prog}: error: {message}\n")
 
@@ -314,13 +439,12 @@ def plasma_energy(plasma, density, z_over_a, what):
         "28.81 eV sqrt(rho <Z/A>)"
 
 
-def read_table(path, density, what):
+def read_table(path, density, what, labels):
     """Absorption length (cm) as a function of energy (keV) from a CSV table, log-log interpolation."""
     p = Path(path)
     if not p.is_file():
         raise InputError(f"{what}: file not found: {path}")
-    with p.open(newline="") as fh:
-        rows = [r for r in csv.DictReader(line for line in fh if not line.lstrip().startswith("#"))]
+    _names, rows = read_csv(p, what, labels)
     if not rows or "energy_keV" not in rows[0]:
         raise InputError(f"{what}: needs a column energy_keV")
     e, lam = [], []
@@ -501,12 +625,13 @@ def run_spectrum(args, warnings, defaults):
         warnings.append(f"radiator absorption is applied only to a stack; ignored for --configuration {cfg}")
     foil_tab = gap_tab = det_tab = None
     if cfg == "stack" and not args.no_absorption:
-        foil_tab = read_table(args.foil_attenuation, args.foil_density, "--foil-attenuation")
-        gap_tab = read_table(args.gap_attenuation, args.gap_density, "--gap-attenuation")
+        foil_tab = read_table(args.foil_attenuation, args.foil_density, "--foil-attenuation", args.labels)
+        gap_tab = read_table(args.gap_attenuation, args.gap_density, "--gap-attenuation", args.labels)
     if args.detector_attenuation is not None:
         if args.detector_thickness_cm is None:
             raise InputError("--detector-attenuation needs --detector-thickness-cm")
-        det_tab = read_table(args.detector_attenuation, args.detector_density, "--detector-attenuation")
+        det_tab = read_table(args.detector_attenuation, args.detector_density, "--detector-attenuation",
+                             args.labels)
         t_det = _positive(args.detector_thickness_cm, "--detector-thickness-cm")
     notes = set()
     ratio = (emax / emin) ** (1.0 / (npts - 1))
@@ -581,11 +706,10 @@ def compare_csv(args, res, warnings, defaults):
         raise InputError("--compare-quantity detected needs --detector-attenuation")
     ref = res["detected_energy_keV"] if args.compare_quantity == "detected" else res["total_energy_keV"]
     scale = 1000.0 if args.compare_unit == "MeV" else 1.0
-    with p.open(newline="") as fh:
-        reader = csv.DictReader(line for line in fh if not line.lstrip().startswith("#"))
-        if reader.fieldnames is None or args.column not in reader.fieldnames:
-            raise InputError(f"--compare-csv: no column {args.column!r}")
-        vals = [_finite(r[args.column], f"{args.column} row {i + 1}") * scale for i, r in enumerate(reader)]
+    names, rows = read_csv(p, "--compare-csv", args.labels)
+    if names is None or args.column not in names:
+        raise InputError(f"--compare-csv: no column {args.column!r}")
+    vals = [_finite(r[args.column], f"{args.column} row {i + 1}") * scale for i, r in enumerate(rows)]
     n = len(vals)
     if n == 0:
         raise InputError("--compare-csv: no events")
@@ -616,7 +740,7 @@ def compare_csv(args, res, warnings, defaults):
 
 
 # ---------------------------------------------------------------------------------------------------- references
-def load_references(path, warnings):
+def load_references(path, warnings, labels):
     p = Path(path)
     if not p.is_file():
         raise InputError(f"--references: file not found: {path}")
@@ -624,6 +748,7 @@ def load_references(path, warnings):
         ref = json.loads(p.read_text())
     except json.JSONDecodeError as exc:
         raise InputError(f"--references: not JSON ({exc})") from None
+    labels.add_doc(ref, "--references")
     if not isinstance(ref, dict) or ref.get("format") != "trd-references/1":
         raise InputError("--references: format must be trd-references/1")
     if ref.get("binning") not in ("momentum", "gamma"):
@@ -709,12 +834,11 @@ def density_at(pdf, x):
     return pdf["density"][i]
 
 
-def read_hits(path, ref, need_species=False, need_half=False):
+def read_hits(path, ref, labels, need_species=False, need_half=False):
     p = Path(path)
     if not p.is_file():
         raise InputError(f"hits file not found: {path}")
-    with p.open(newline="") as fh:
-        rows = list(csv.DictReader(line for line in fh if not line.lstrip().startswith("#")))
+    _names, rows = read_csv(p, "hits file", labels)
     if not rows:
         raise InputError("hits file: no rows")
     cols = set(rows[0])
@@ -934,8 +1058,8 @@ def reference_summary(ref):
 
 
 def run_score(args, warnings, defaults):
-    ref = load_references(args.references, warnings)
-    tracks, slices = read_hits(args.hits, ref)
+    ref = load_references(args.references, warnings, args.labels)
+    tracks, slices = read_hits(args.hits, ref, args.labels)
     species = list(dict.fromkeys(s for b in ref["bins"] for s in b["species"]))
     pairs, defaulted = parse_pairs(args.pairs, species)
     if defaulted:
@@ -994,8 +1118,7 @@ def run_efficiency(args, warnings, defaults):
     edges = [_finite(x, "--bins") for x in args.bins.split(",")]
     if len(edges) < 2 or any(b <= a for a, b in zip(edges, edges[1:])):
         raise InputError("--bins: at least two increasing edges")
-    with p.open(newline="") as fh:
-        rows = list(csv.DictReader(line for line in fh if not line.lstrip().startswith("#")))
+    _names, rows = read_csv(p, "values file", args.labels)
     for c in (args.value_column, args.label_column, args.bin_column):
         if not rows or c not in rows[0]:
             raise InputError(f"values file: missing column {c}")
@@ -1082,8 +1205,8 @@ def species_bin(trk, ref, p, species_name, bins):
 
 
 def run_closure(args, warnings, defaults):
-    ref = load_references(args.references, warnings)
-    tracks, slices = read_hits(args.hits, ref, need_species=True, need_half=True)
+    ref = load_references(args.references, warnings, args.labels)
+    tracks, slices = read_hits(args.hits, ref, args.labels, need_species=True, need_half=True)
     eps = _finite(args.signal_efficiency, "--signal-efficiency")
     if not 0 < eps < 1:
         raise InputError("--signal-efficiency must be in (0, 1)")
@@ -1179,8 +1302,8 @@ def rebinned_species_bins(ref, name):
 
 
 def run_negative_control(args, warnings, defaults):
-    ref = load_references(args.references, warnings)
-    tracks, slices = read_hits(args.hits, ref, need_species=True, need_half=True)
+    ref = load_references(args.references, warnings, args.labels)
+    tracks, slices = read_hits(args.hits, ref, args.labels, need_species=True, need_half=True)
     eps = _finite(args.signal_efficiency, "--signal-efficiency")
     if not 0 < eps < 1:
         raise InputError("--signal-efficiency must be in (0, 1)")
@@ -1376,7 +1499,9 @@ def build_parser():
             c.add_argument("--control", required=True)
             c.add_argument("--gamma-bins", required=True, help="comma-separated gamma edges")
     for sp in sub.choices.values():
-        add_status_argument(sp)
+        add_status_argument(sp, default=None, help_text="artifact status label added to the labels the inputs carry "
+                            "(default none given: unvalidated); observed or validated-in-scope is refused when an "
+                            "input carries a sticky label")
     return parser
 
 
@@ -1399,22 +1524,23 @@ def main(argv=None):
         defaults = [k for k in defaults if k in ("--charge", "--points")]
     warnings = []
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
+    labels = args.labels = Labels(args.status)
     try:
         result = RUNNERS[args.command](args, warnings, defaults)
         check = result.get("check_status")
         if check is None and isinstance(result.get("comparison"), dict):
             check = result["comparison"]["check_status"]
         status = CHECK_RUN_STATUS[check] if check else "ok"
-        out = {"status": status, "status_label": args.status, "label": LABEL, "command": args.command,
-               "inputs": inputs, "defaults_used": defaults, "warnings": warnings, **result}
+        out = labels.stamp({"status": status, "label": LABEL, "command": args.command, "inputs": inputs,
+                            "defaults_used": defaults, "warnings": warnings, **result})
     except InputError as exc:
-        out = {"status": "rejected", "status_label": args.status, "inputs": inputs, "error": str(exc)}
+        out = labels.stamp({"status": "rejected", "inputs": inputs, "error": str(exc)})
     except (OverflowError, ZeroDivisionError, ValueError) as exc:
-        out = {"status": "rejected", "status_label": args.status, "inputs": inputs, "error": f"numerical range: {exc}"}
+        out = labels.stamp({"status": "rejected", "inputs": inputs, "error": f"numerical range: {exc}"})
     try:
         text = json.dumps(out, indent=2, allow_nan=False)
     except ValueError:
-        out = {"status": "rejected", "status_label": args.status, "error": "a result is not finite"}
+        out = labels.stamp({"status": "rejected", "error": "a result is not finite"})
         text = json.dumps(out, indent=2)
     print(text)
     return exit_code(out["status"])
