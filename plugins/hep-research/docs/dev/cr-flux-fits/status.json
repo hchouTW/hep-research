@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 30,
+ "cycle": 31,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -484,7 +484,7 @@
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 1172,
+   "runs_used": 1185,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -503,7 +503,8 @@
     "2026-11-26 dispatch 2 (BIG-Vc0); throttle share 300 (G1 50, P1 50, E1 100); workflow.json: skills/hep-theory/references/cosmic-ray-propagation.md added to F1C files for the quoted conformance number only (escalation 22)",
     "2026-11-26 dispatch 2 return 1 WAITING_JOBS (HEAD 076afe6f2; integration eea752eb1 merged): F1C-R10 declares BIG-Vc0 (8 free, V_A held, start = BIG it.2 centre projected to V_c=0; sign test D1>=0 and one-sided g>=0 at the accepted point, no noise allowance) before any run; worker PREDICTS the sign test fails (step-1 V_c line gives g ~ -0.16 per km/s at V_c=0, noise ~1.4e-3); crflux_job.py thread cap (shared by all WPs) 1209877f9; usine 0.5.0 (esc. 25). Requests: r6 BIG-Vc0 jacobian+probes (11 runs) and r7 conformance 0.5.0 pilot (2) to parallel approvers",
     "2026-11-26 recorded base set to eea752eb1 (integration merged into the branch in 0e36875f6); workflow_check diff for later requests and ALL-5 uses it",
-    "2026-11-27 r6 (7977662) and r7 (7977609) complete, 1 attempt each; F1C resumed (sign-test check at the start point first)"
+    "2026-11-27 r6 (7977662) and r7 (7977609) complete, 1 attempt each; F1C resumed (sign-test check at the start point first)",
+    "2026-11-27 r7 conformance 0.5.0 passed (4.1681e-5, recorded 6fff04da8; cosmic-ray-propagation.md 4.2e-5, escalation 22); r6 11/11 merged; start-point probes favour V_c>0 strongly; budget conflict (BIG cap) -> maintainer switched escalation 21 to option (b) now; BIG-Vc0 stopped before noise stage. Runs 1185/2600, BIG family 397/753"
    ],
    "base": "eea752eb1",
    "dispatched_at": "2026-11-26T15:20Z",

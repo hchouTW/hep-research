@@ -549,7 +549,10 @@
     "profiles/experiments/ams-02/evidence/claims.json",
     "profiles/experiments/ams-02/evidence/index.md",
     "profiles/experiments/ams-02/tests/test_h1_value_records.py",
-    "profiles/experiments/ams-02/tests/test_n1_voyager_records.py"
+    "profiles/experiments/ams-02/tests/test_n1_voyager_records.py",
+    "profiles/experiments/ams-02/tests/test_evidence_ledger.py",
+    "profiles/experiments/ams-02/tests/test_docs_consistency.py",
+    "tests/core/test_evidence_query.py"
    ],
    "acceptance": [
     "N1-1",
