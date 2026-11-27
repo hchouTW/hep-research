@@ -20,7 +20,9 @@ train/test overlap is invalid input (exit 2). Hardening (verifier V-T-SWCOMP-too
 criterion (flatness, no gain, errors not larger) failing alone fails the control (decision logic checked in-process on
 crafted fit results, the one place the module is imported) and the run (CLI); a test event with E_raw inside but E_ref
 outside the trained ranges, and the converse, fail; the weight set is selected by E_raw, not E_ref. Statuses: synthetic, unvalidated, validated-in-scope on synthetic
-events relabelled as data in a temporary folder (the rule, not a physics claim).
+events relabelled as data in a temporary folder (the rule, not a physics claim): the generated files carry their synthetic
+label, so only copies with the label comment lines removed by hand reach validated-in-scope (input-label rule,
+test_t_lbl_swcomp_labels.py).
 
 Tolerances were fixed before the first run. Every subprocess has a timeout; outputs go to a temporary folder.
 Run from the plugin root: python3 -m unittest tests.skills.hep_detector.test_software_compensation -v
@@ -362,7 +364,18 @@ class SoftwareCompensationTests(unittest.TestCase):
 
     # ------------------------------------------------------------------ statuses
     def test_status_rules(self):
+        # the generated CSVs carry their synthetic label (input-label rule): a config claiming data cannot upgrade them
         cells, events = self.samples["positive"][:2]
+        cfg = write_json(self.tmp / "status_syn.json", base_config(input_kind="data", reference_kind="beam"))
+        code, out, err = run("fit", "--cells", cells, "--events", events, "--config", cfg)
+        self.assertEqual((code, out["status_label"], out["not_observed"]), (0, "synthetic", True), err)
+        # the rule itself, on copies with the label comment lines removed by hand (relabelled as data; not a claim)
+        stripped = []
+        for path in (cells, events):
+            copy = self.tmp / f"unlabelled_{path.name}"
+            copy.write_text("".join(line for line in path.read_text().splitlines(True) if not line.startswith("#")))
+            stripped.append(copy)
+        cells, events = stripped
         cases = [({"input_kind": "data", "reference_kind": "beam"}, "validated-in-scope"),
                  ({"input_kind": "data", "reference_kind": "proxy", "reference_description": "track momentum"},
                   "validated-in-scope"),
