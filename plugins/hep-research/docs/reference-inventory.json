@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 14,
-   "bytes": 212209,
+   "bytes": 213344,
    "uncited": 0
   },
   "hep-theory": {
@@ -4674,7 +4674,7 @@
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",
    "owner": "hep-statistics",
-   "bytes": 14737,
+   "bytes": 14789,
    "lines": 102,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -4705,7 +4705,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "4b7653be1 2026-11-16"
+   "last_commit": "1a00fab6f 2026-11-27"
   },
   {
    "path": "skills/hep-statistics/references/inference-recipes.md",
@@ -4890,8 +4890,8 @@
   {
    "path": "skills/hep-statistics/references/time-series-inference.md",
    "owner": "hep-statistics",
-   "bytes": 23464,
-   "lines": 283,
+   "bytes": 24547,
+   "lines": 293,
    "linked_from_skill_md": true,
    "cited_by": [
     "examples/multi-era-fit/run.py",
@@ -4914,7 +4914,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "3779e4dd5 2026-11-23"
+   "last_commit": "e04ed2675 2026-11-27"
   },
   {
    "path": "skills/hep-statistics/references/unfolding.md",
