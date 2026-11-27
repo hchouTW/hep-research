@@ -10698,3 +10698,20 @@ External-code runs used: 0.
   - Logs: `$CRFLUX_OUT/e1/checks/` (final-all*, rerun-*, reloc-*).
 - *ALL-6.* Code, tests and VALIDATION/CHANGELOG text only. No run output, host or user name, and no file over 2 MiB. Run outputs stay in `$CRFLUX_OUT/e1/`.
 - *E1 acceptance.* E1-1 pass: 1/E_s = 0 is reachable and tested; the significance is reported under both readings of the contour method (2.05 with chi2_6 thresholds, 3.63 with Delta chi2 = n^2) and toy-calibrated on the boundary (Z = 3.29 pre-registered primary, 3.59 with failed toys excluded). E1-2 pass (tests, unchanged). E1-3 pass (energy-scale nuisance with its profile, resumption 1).
+
+**Rework 1 (2026-11-27): the D14 physics review's should-fix findings 1-5 and note 7 (text only; no rule changed, nothing rerun).** The review passed E1 with no blocking finding (`$CRFLUX_OUT/e1/review/e1-physics-review.md`). Changes:
+- (1) The contour method is reported under both threshold readings: 2.05 with chi2_6 thresholds, 3.63 with Delta chi2 = n^2. E1-1 is reworded to match.
+- (2) The toy result is stated as an interval, with the reviewer's post-hoc sample of failed toys cited as the reviewer's.
+- (3) Attribution: C_d, gamma_d, C_s, gamma_s and phi are attributed to S01 only (eplus:C03). 1/E_s, E_s, chi2/dof, the 6D-region text with 4.07 sigma, and the 1% subtraction move to the new claim eplus:C05 (S02 pp. 041102-4, -6, -7). C05's limitations say that the 6D regions are stated but the Delta chi2 threshold is not.
+  - The profile artifacts are regenerated with the new evidence ids (`make_artifacts.py`; `--check` reports nothing stale).
+  - The driver's comment and its reading-(a) rule label now cite eplus:C05. The numbers are unchanged.
+  - E1-R3's pre-run citation "(eplus:C03)" is left as it was written; it now means eplus:C03 and eplus:C05.
+  - Table SII was not read: no new fetch is consented for E1.
+- (4) The CHANGELOG and the covariance_fit.py docstring now state which outputs change for existing inputs.
+- (5) The 1% subtraction is cited to the PRL page, and the error-model sentence is added.
+- (Note 7) s is described as a nuisance estimate.
+- Checks:
+  - test_e1_positron_fit, test_e1_job_hygiene and test_covariance_fit: 47 OK (1 skipped). The profile tests: 10 OK.
+  - `workflow_check.py diff --base 2e3a18872` ok.
+  - `check_naming.py` passes with no new findings.
+  - The full checks were not rerun (text-only changes).
