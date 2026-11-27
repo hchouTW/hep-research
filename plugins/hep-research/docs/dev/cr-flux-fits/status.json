@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 44,
+ "cycle": 45,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -940,9 +940,9 @@
    "head": "25f8e0b3e"
   },
   "E1": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 2,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 4,
    "agents": {
     "worker": "aa940833270ea0bfc",
@@ -1030,7 +1030,8 @@
     "physics_reviewer": {
      "agent_id": "a55b0c4b45c6ac5a4",
      "dispatched_at": "2026-11-27T13:59:22Z",
-     "worktree": ".claude/worktrees/crflux-e1-verify (read-only)"
+     "worktree": ".claude/worktrees/crflux-e1-verify (read-only)",
+     "verdict": "PASS (R1 achieved, not R2: brief carried verifier notes; drop file $CRFLUX_OUT/e1/review/e1-physics-review.md sha256 007f8d3f...)"
     }
    },
    "branch": "worktree-crflux-e1",
@@ -1049,7 +1050,8 @@
     "2026-11-26 resumption 3 WAITING_JOBS (HEAD 77d648080): E1-R9 pilot3 identity pass (max |dq| 0); e1-toys-full3 (499 chunks, toys 400-199999, 00:20:00, 1000 MB, limit 333 core-h) to approver",
     "2026-11-27 e1-toys-full3 (7977293) complete: 499/499 done on attempt 1, 303-373 s each, 46.5 core-h; E1 resumed (resumption 4: summarize, Z, checks, done)",
     "2026-11-27 DONE at 857bf818f: toy-calibrated Z 3.29 (101/200000, failed toys counted as exceeding; 3.59 excluding them; Chernoff 3.63; Z6 2.05); ~216 of 1000 core-h; verifier dispatched (physics review follows, D14)",
-    "2026-11-27 verifier PASS (E1-1/2/3 and ALL-1..6; p-value and Z recomputed from 200000 raw toys: 101/200000, Z 3.288; q_obs 13.183; ALL-3 failures environmental or escalation 29; ALL-7 (orchestrator, corrected): the final report.md section lacks the headed §0.8 fields Files changed, Run records, Campaigns, Decisions used and Not done (content largely in the hand-back); recorded as a should-fix note, the worker is closed, so the orchestrator will append the missing fields from the hand-back before merge); physics reviewer dispatched (D14)"
+    "2026-11-27 verifier PASS (E1-1/2/3 and ALL-1..6; p-value and Z recomputed from 200000 raw toys: 101/200000, Z 3.288; q_obs 13.183; ALL-3 failures environmental or escalation 29; ALL-7 (orchestrator, corrected): the final report.md section lacks the headed §0.8 fields Files changed, Run records, Campaigns, Decisions used and Not done (content largely in the hand-back); recorded as a should-fix note, the worker is closed, so the orchestrator will append the missing fields from the hand-back before merge); physics reviewer dispatched (D14)",
+    "2026-11-27 physics review PASS, no blocking finding; 5 should-fix text items (Z6 threshold reading 2.05 vs n2 3.63; report Z in [3.29, 3.59], failed toys at small q from finite-difference Hessian/polish bounds; S01 vs S02 attribution; CHANGELOG/docstring on correlation-matrix diagnostics; 4.07 sigma comparison sentence); rework round 1 for these text fixes before merge; notes for P2/N2/T2: q without PD Hessian, bound ehat_shift_gev, bounded polish, failed-toy stop rule relative to k"
    ],
    "base": "2e3a18872",
    "dispatched_at": "2026-11-23",
