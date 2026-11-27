@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 62,
+ "cycle": 63,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -748,7 +748,7 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 5,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -803,6 +803,16 @@
       },
       "outcome": "complete: live p̄ test PASSED (45 s test, 1:44 job, hpa-wn29)"
      }
+    },
+    "verifier": {
+     "agent_id": "aa7c1b3c1f1238db2",
+     "dispatched_at": "2026-11-27T18:32:37Z",
+     "worktree": ".claude/worktrees/crflux-p1-verify"
+    },
+    "physics_reviewer": {
+     "agent_id": "a894f8e0ac0405281",
+     "dispatched_at": "2026-11-27T18:32:37Z",
+     "note": "parallel; independent brief; judges the non-blind linear-R entry (escalation 38)"
     }
    },
    "branch": "worktree-crflux-p1",
@@ -823,12 +833,13 @@
     "2026-11-27 dispatch 4 (maintainer exception, escalation 31): convention probe of the KDD 2018 Param. II-B table; merge integration for escalation 26",
     "2026-11-27 dispatch 4 PARTIAL: the 1.8-2.9x factor was a column-index bug in P1s reader (crpb:C19); authors code CRXS (crpb:S10) = profile convention; header-column benchmark 502/562 within 5%, all >10 GeV within 0.15%, 25 points <10 GeV just outside the committed R envelope (P1-1 still FAILED); authors code uses linear R (crpb:C20), giving all 562 within 0.26% (diagnostic, known before any entry); escalation 38",
     "2026-11-27 dispatch 5 (maintainer exception, escalation 38): linear-R model and fourth benchmark entry, tolerance first, disclosure",
-    "2026-11-27 dispatch 5 hand-back NEEDS_CONSENT: linear-R model (CRXS beef7269 line refs) and fourth entry, tolerance first (fb635beaa), 562/562 within 5%, max 0.26%, disclosure recorded (non-blind, for D14); earlier records byte-identical; K18/W17 now 0.94-1.08; ALL-3 blocked only by the withdrawn checks campaign (escalation 39) -> P1 resumed to run ALL-3 on the login node in the same dispatch"
+    "2026-11-27 dispatch 5 hand-back NEEDS_CONSENT: linear-R model (CRXS beef7269 line refs) and fourth entry, tolerance first (fb635beaa), 562/562 within 5%, max 0.26%, disclosure recorded (non-blind, for D14); earlier records byte-identical; K18/W17 now 0.94-1.08; ALL-3 blocked only by the withdrawn checks campaign (escalation 39) -> P1 resumed to run ALL-3 on the login node in the same dispatch",
+    "2026-11-27 dispatch 5 DONE at 9e3c72f4c: linear-R entry 562/562 within 5%% (non-blind, disclosed); ALL-3 failures environmental or escalations 29/33; verifier and physics reviewer dispatched in parallel. At merge: escalation 33 (test_crflux_job 10th live case) needs the one-line fix or integration fails it"
    ],
    "base": "2d32beb4f",
    "dispatched_at": "2026-11-27T13:49:12Z",
    "throttle_share": 50,
-   "head": "3045282de",
+   "head": "9e3c72f4c",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
