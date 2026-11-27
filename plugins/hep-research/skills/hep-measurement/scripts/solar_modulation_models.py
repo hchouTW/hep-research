@@ -105,7 +105,7 @@ CORTI_T_LOW_GEV = 0.125    # Corti et al. 2016, Sec. 3, below Table 2: T_L fixed
 CORTI_T_HIGH_GEV = 4.65    # ... and T_H at 4.65 GeV
 CHOLIS_FIELD_REFERENCE = 4.0      # Cholis et al. 2016, Eq. (12): |B_tot| / 4 nT
 CHOLIS_TILT_REF_DEG = 90.0  # alpha / (pi / 2), alpha in degrees
-B_PLAUSIBLE_NT = (0.5, 50.0)   # |B| at Earth; the paper quotes ~4-8 nT monthly (Sec. II): catches a value in T or G
+FIELD_PLAUSIBLE_RANGE = (0.5, 50.0)   # |B| at Earth; the paper quotes ~4-8 nT monthly (Sec. II): catches a value in T or G
 PROTON_MASS_GEV = 0.93827208816   # CODATA 2018 proton mass (core.constants), Corti et al. fit protons only
 
 MODELS = {
@@ -228,9 +228,9 @@ def check_model(model: str, params: dict, inputs: dict) -> tuple[dict, dict]:
             used[name] = value
         elif name == "b_tot_nt":
             used[name] = ff._finite(value, name, allow_zero=False)
-            if not B_PLAUSIBLE_NT[0] <= used[name] <= B_PLAUSIBLE_NT[1]:
+            if not FIELD_PLAUSIBLE_RANGE[0] <= used[name] <= FIELD_PLAUSIBLE_RANGE[1]:
                 raise ValueError(f"b_tot_nt {used[name]!r} lies outside the plausible field at Earth "
-                                 f"[{B_PLAUSIBLE_NT[0]:g}, {B_PLAUSIBLE_NT[1]:g}] nT: give it in nT, not T or G")
+                                 f"[{FIELD_PLAUSIBLE_RANGE[0]:g}, {FIELD_PLAUSIBLE_RANGE[1]:g}] nT: give it in nT, not T or G")
         else:
             used[name] = ff._finite(value, name)
             if used[name] > CHOLIS_TILT_REF_DEG:

@@ -105,7 +105,7 @@ R = 1, 2 and 3 GV, which makes 162 values. It uses the tabulated abs(B) and alph
   q < 0 value at 1 GV would be about 1.47 GV against the printed 1.83 GV.
 
 The tests are `CholisModel.test_cholis_table`, `.test_cholis_table_exception_is_inconsistent_with_its_own_inputs` and
-`.test_beta_of_the_proton_mass_is_what_table_ii_supports`.
+`.test_beta_of_the_proton_mass_is_what_the_cholis_table_supports`.
 
 **Rigidity side, a model alternative (review F1).** The paper says only that R and beta are "the rigidity and
 velocity of the CR". Table II tabulates Phi against its argument R, so it cannot distinguish the TOA from the LIS

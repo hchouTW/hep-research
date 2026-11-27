@@ -261,7 +261,7 @@ class CholisModel(unittest.TestCase):
             self.assertLessEqual(abs(self.phi(r, 5.3, 67.3, "pos", "neg") - want),
                                  self.printed_bound(r, 5.3, 67.3, "pos", "neg"))
 
-    def test_beta_of_the_proton_mass_is_what_table_ii_supports(self):
+    def test_beta_of_the_proton_mass_is_what_the_cholis_table_supports(self):
         """Table II supports beta of the proton mass: with beta = 1 the 01-06/14 q < 0 value at 1 GV would be about
         1.47 GV against the printed 1.83 GV (and the code's 1.848 GV)."""
         g, f = 5.3 / 4.0, (67.3 / 90.0) ** 4
