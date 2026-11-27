@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 59,
+ "cycle": 60,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -864,9 +864,9 @@
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "M1": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 1,
-   "rework_rounds": 1,
+   "rework_rounds": 2,
    "resumptions": 0,
    "agents": {
     "worker": "ae9ea96a3541bb758",
@@ -874,7 +874,8 @@
      "agent_id": "a4b92136e77920369",
      "dispatched_at": "2026-11-27T15:30:06Z",
      "worktree": ".claude/worktrees/crflux-m1-verify",
-     "verdict": "PASS"
+     "verdict": "PASS",
+     "recheck": "REWORK at c78abf5b4 (round 2, last): ALL-3 fails on a proton-mass literal (solar_modulation_models.py:109, CODATA 2018, should come from core/constants) caught by test_constant_literals in the rw1 relocated run (10956 tests, 1 failure); all other entries pass (M1-1 2384 comparisons max 3.4e-15; M1-5 identical); scripts in $CRFLUX_OUT/m1/verify/rw1/"
     },
     "physics_reviewer": {
      "agent_id": "a36ce0a3db24331a2",
@@ -894,7 +895,8 @@
     "2026-11-27 PARTIAL (checks still running at forced hand-back); M1-1..7 pass; vmodel passes alone, ams_optional only escalation 29; worker resumed to rerun relocation failures and finish",
     "2026-11-27 DONE at caeccc71c (M1-1..7, ALL-1..7; ALL-3: relocated units 10943 run 0 failures; vmodel alone OK; ams_optional only escalation 29); verifier and physics reviewer dispatched in parallel",
     "2026-11-27 verifier PASS (M1-1 own check 1341 comparisons max rel dev 0; M1-5 base vs HEAD propagation_fit results identical; CONTRACTS_VERSION unchanged, CV-G3 note; ALL-3 environmental or escalation 29); ALL-7 checked by orchestrator: report.md contains every 0.8 field (Files changed, Acceptance, Checks, Run records, Campaigns, Decisions, Deviations, Escalate, Not done); verifier scripts kept in $CRFLUX_OUT/m1/verify/; waiting for the physics reviewer",
-    "2026-11-27 physics review REWORK round 1: blocking - Cholis R/beta side (TOA vs LIS) unflagged, 5.5x flux difference at 1 GV, record overclaims Table II support; should-fix - unconstrained drift/phi1/R0 parameters created, Corti on nuclei unflagged, below-R0 nodes unreported, missing opposite-sign ratio and phi1-free tests, Table II subset (96/162) with flat tolerance, averaging windows overstated; worker resumed"
+    "2026-11-27 physics review REWORK round 1: blocking - Cholis R/beta side (TOA vs LIS) unflagged, 5.5x flux difference at 1 GV, record overclaims Table II support; should-fix - unconstrained drift/phi1/R0 parameters created, Corti on nuclei unflagged, below-R0 nodes unreported, missing opposite-sign ratio and phi1-free tests, Table II subset (96/162) with flat tolerance, averaging windows overstated; worker resumed",
+    "2026-11-27 rework round 2 (last): fix the mass literal from core/constants, rerun the affected modules, rewrite the stale VALIDATION rework section"
    ],
    "base": "c60fce0e0",
    "dispatched_at": "2026-11-26T18:13:38Z",
