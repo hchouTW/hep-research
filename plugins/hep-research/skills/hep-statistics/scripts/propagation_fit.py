@@ -45,17 +45,29 @@ with the other fit_diagnostics conditions unchanged. Without optimizer.noise the
 With polish_steps, a polished point with a higher -ln L than the optimizer's is discarded and the optimizer's point is
 judged. An unconverged fit has reason not-converged (restart-cap when restarts were allowed and all were used); a run
 with no converged fit writes no statistical-result.
-Solar modulation: a dataset with a "period" asks for phi_<period>_gv, applied per isotope through the force-field tool
-contract before ratios are formed (P4). This fit-side isotopic path is the documented default but is not implemented
-yet: a provider that returns only ratios cannot be modulated, so such a dataset is refused (exit 1, reason
-modulation-needs-isotopic-lis), unless the provider's declaration carries a modulation block listing phi_<period>_gv
-(contracts 3.15.0: the declared, checked exception to "providers never modulate", for a provider that modulates each
-isotope in its own run and passed the conformance gate of tools/provider_registry.py --conformance, as the USINE
-provider does with USINE's SolMod0DFF; F1, K2). The declaration decides, not the presence of phi in the domain. Then
-phi_<period>_gv is fitted or fixed like any provider parameter, each request carries only the phi of the periods of
-its datasets, and the result records the modulation as provider-side with the declared model and implementation
-("modulation"). The fit never modulates a provider-modulated prediction again: a top-of-atmosphere prediction for a
-dataset the fit did not ask the provider to modulate is refused (exit 1, reason double-modulation).
+Solar modulation: a dataset with a "period" asks for phi_<period>_gv, applied per isotope with its Z and A before
+the isotopes are summed and ratios formed (P4, P17), on exactly one of two paths, never both. Provider-side: the
+provider's declaration carries a modulation block listing phi_<period>_gv (contracts 3.15.0: the declared, checked
+exception to "providers never modulate", for a provider that modulates each isotope in its own run and passed the
+conformance gate of tools/provider_registry.py --conformance, as the USINE provider does with USINE's SolMod0DFF; F1,
+K2); phi_<period>_gv is then a provider parameter and each request carries only the phi of its datasets' periods.
+Fit-side (cr-flux-fits G1): the provider serves the want item isotopic-lis; each request carries no modulation
+parameter and wants lis and isotopic-lis, and the fit modulates every isotope of the provider's unmodulated isotopic
+LIS through the force-field tool contract (contracts/tool_contracts/solar_modulation_force_field.json, called as a
+subprocess per isotope and E_k/n node, --lis-table), integrates each isotope over the bins (on the axis rigidity over
+the bin's E_k/n interval for its own Z and A), sums the numerator and the denominator isotopes and forms the ratio
+(for a flux, the sum, over the bin width when bin-averaged); a ratio is never modulated. The provider's own
+unmodulated values must equal the fit's unmodulated sums of its tables within its numerical_tolerance (reason
+isotopic-lis-inconsistent otherwise). phi_<period>_gv is then a parameter of the fit, with the provider's declared range
+if it has one, else modulation.bounds; fit-side modulation serves the axes ekn and rigidity, gives one modulated
+prediction per dataset (no channel components, so no multipliers) and never falls back to provider-side modulation
+(a result without isotopic_lis: exit 1, reason modulation-needs-isotopic-lis). The path: modulation.by "fit" or
+"provider"; by default provider-side when the provider's declared modulation covers every period (as before G1),
+else fit-side when the provider serves isotopic-lis, else refused (exit 1, reason modulation-needs-isotopic-lis).
+Either way phi_<period>_gv must be fitted or fixed, and the result records the path, the model and the implementation
+("modulation"; fit-side also the tool calls and the largest unmodulated deviation per dataset). The fit never
+modulates a modulated prediction again: a top-of-atmosphere prediction for a dataset the fit did not ask the provider
+to modulate, or any top-of-atmosphere prediction on the fit-side path, is refused (exit 1, reason double-modulation).
 Periods and charge sign (cr-flux-fits G3): a dataset's period is a time label only, checked by the period grammar of
 core/provider/periods.py before either modulation path (provider-side or fit-side) is chosen: a Bartels rotation
 br<NNNN>, a year, a year range YYYY_YYYY, a date range YYYY_MM[_DD]_to_YYYY_MM[_DD], or p<N> for a dataset with
@@ -140,6 +152,8 @@ Input (fit --input CONFIG.json; relative paths are read from the config's folder
                      "layout": "union" | "joint" | "per-center"},
   "provider_requests": "per-dataset" (default) | "per-point" (one request and one provider run per point for every
                        dataset; distinct observable ids, a provider that is not decomposable),
+  "modulation": {"by": "fit" | "provider", "bounds": {"phi_<period>_gv": [min, max]}} (optional, cr-flux-fits G1:
+                the modulation path; bounds in GV for a fit-side phi the provider declares no range for),
   "transport": {transport block} | "transport.json", "run_record_keys": [parameter_point keys],
   "computational_runs": "folder holding the provider's computational-run artifacts" (optional),
   "toys": {"family", "n", "seed", "truth": {name: value}, "test": [names | "flattest"]},
@@ -157,7 +171,8 @@ Usage:
 The registry comes from tools/provider_registry.py --write; the cache (core/provider) keeps provider results between
 runs; --max-evaluations caps the provider point evaluations of the run (status failed, reason evaluation-budget).
 Exit codes: 0 done; 1 refused or failed (gate, bin semantics, out-of-domain start, restart cap, toy-failure threshold,
-response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation); 2 bad input or NumPy/SciPy
+response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation, fit-side
+modulation failures: isotopic-lis-range, isotopic-lis-inconsistent, fit-side-axis, modulation-tool-failed); 2 bad input or NumPy/SciPy
 missing; 3 incomplete (a dataset covariance is missing). Output JSON labelled [General method].
 """
 from __future__ import annotations
@@ -179,6 +194,7 @@ import argparse
 import copy
 import json
 import math
+import os
 import re
 import sys
 import warnings
@@ -223,8 +239,15 @@ REFUSED_NUISANCES = {"inelastic-norm": "an inelastic cross-section change needs 
                                          "new propagation (P5)"}
 CONFIG_KEYS = {"provider", "datasets", "gate_plan", "parameters", "fixed", "nuisances", "families", "optimizer",
                "degeneracy_scan", "theory_spec", "covariance_alternatives", "response_model", "toys", "family_toys",
-               "posterior", "intervals", "transport", "computational_runs", "run_record_keys", "provider_requests"}
+               "posterior", "intervals", "transport", "computational_runs", "run_record_keys", "provider_requests",
+               "modulation"}
 TOTAL_COMPONENT = "total"   # the one pseudo-component of a provider that is not decomposable
+# fit-side isotopic modulation (cr-flux-fits G1): the force-field tool contract, called per isotope as a subprocess
+FORCE_FIELD_TOOL_REL = "skills/hep-measurement/scripts/solar_modulation_force_field.py"
+FORCE_FIELD_CONTRACT = "contracts/tool_contracts/solar_modulation_force_field.json"
+FIT_SIDE_AXES = ("ekn", "rigidity")
+MODULATION_PATHS = ("fit", "provider")
+ISOTOPIC_LIS_WANT = "isotopic-lis"   # core.provider.protocol.ISOTOPIC_LIS
 # a ratio declared bin-averaged whose conventions state the ratio of bin-integrated fluxes is the P2 quantity
 P2_STATEMENT = re.compile(r"ratio of (the )?bin-integrated", re.IGNORECASE)
 
@@ -370,7 +393,7 @@ class Evaluator:
     """Components per dataset at one transport point, through core/provider (memo plus the runner's disk cache)."""
 
     def __init__(self, runner, provider_id, version, datasets, fixed, max_evaluations, decomposable=True,
-                 transport=None, per_point=False, record=False):
+                 transport=None, per_point=False, fit_side=None, record=False):
         self.runner, self.provider_id, self.version = runner, provider_id, version
         # record mode (F1C): a point not in the runner's cache is never sent; its request is kept and NaN returned
         self.record = bool(record)
@@ -380,6 +403,12 @@ class Evaluator:
                                 "dataset); the components of an unevaluated point are unknown otherwise")
         self.datasets, self.fixed, self.max_evaluations = datasets, dict(fixed), int(max_evaluations)
         self.decomposable, self.transport = bool(decomposable), transport
+        # fit-side isotopic modulation (G1): the provider is asked for its unmodulated isotopic LIS without any
+        # modulation parameter, and the fit modulates (FitSideModulation); its results are kept per provider point
+        self.fit_side = fit_side
+        self.raw: dict = {}
+        if fit_side is not None:
+            self.decomposable = False
         # provider_requests "per-point": one request names every dataset's observable (distinct ids), one run per point
         self.groups = [list(datasets)] if per_point else [[ds] for ds in datasets]
         self.memo: dict = {}
@@ -400,6 +429,8 @@ class Evaluator:
     def group_point(self, pt: dict, group) -> dict:
         """The point sent for a group of datasets: without the modulation potentials of periods none of them has (a
         provider that modulates reads one period per request; F1)."""
+        if self.fit_side is not None:   # fit-side modulation: the provider gets no modulation parameter at all
+            return {k: v for k, v in pt.items() if k not in set(self.fit_side.parameters.values())}
         mine = {getattr(ds, "period", None) for ds in group} - {None}
         others = {f"phi_{getattr(d, 'period', None)}_gv" for d in self.datasets
                   if getattr(d, "period", None) and getattr(d, "period", None) not in mine}
@@ -412,52 +443,67 @@ class Evaluator:
         if key in self.memo:
             return self.memo[key]
         out = {}
-        for group in self.groups:
+        for gi, group in enumerate(self.groups):
             g_pt = self.group_point(pt, group)
-            if self.record:
-                req = self._request(g_pt, group)
-                entry = self.runner.entries[self.provider_id]
-                path = self.runner._cache_path(req, g_pt, entry)
-                if path is None:
-                    raise FitInputError("--record-missing needs --cache-dir and a deterministic provider")
-                if not path.is_file():
-                    self.missing.setdefault(str(path), req)
-                    if self.channels is None:
-                        self.channels = [TOTAL_COMPONENT]
-                    for ds in group:
-                        out[ds.name] = np.full((1, len(ds.y)), np.nan)
-                    continue
-            if self.points_sent >= self.max_evaluations:
-                raise FitRefused("evaluation-budget", f"the run reached --max-evaluations {self.max_evaluations} "
-                                 "provider point evaluations (decision D7 budget); nothing more is evaluated")
-            resp = self.runner.evaluate(self._request(g_pt, group))
-            res_all = (resp.get("results") or [None])[0]
-            if resp.get("status") != "ok" or not isinstance(res_all, dict) or res_all.get("status") != "ok":
-                reason = (res_all or {}).get("reason") or resp.get("reason") or "provider-failed"
-                detail = (res_all or {}).get("detail") or resp.get("detail") or ""
-                raise FitRefused(reason, f"provider {self.provider_id} at {g_pt}: {reason} {detail}".strip())
-            preds = res_all.get("predictions") or []
-            if len(preds) != len(group) or any(
-                    not np.allclose(p["values"].get("edges", ds.edges), ds.edges, rtol=1e-9, atol=0)
-                    for p, ds in zip(preds, group)):
-                raise FitRefused("invalid-response", f"provider {self.provider_id} at {pt}: the predictions do not "
-                                 f"match the requested observables {[ds.observable for ds in group]} in order")
-            self.labels.update(res_all.get("labels") or [])
-            evaluation = res_all.get("evaluation") or {}
-            self.records.append({**({"dataset": group[0].name} if len(group) == 1 else
-                                    {"datasets": [ds.name for ds in group]}),
-                                 "point": dict(g_pt), "input_hash": evaluation.get("input_hash"),
-                                 "computational_run_ref": evaluation.get("computational_run_ref"),
-                                 "labels": sorted(res_all.get("labels") or [])})
-            for ds, pred in zip(group, preds):
-                out[ds.name] = self._components_of(ds, res_all, pred)
+            raw_key = (gi, tuple(sorted((k, repr(float(v))) for k, v in g_pt.items())))
+            if raw_key in self.raw:   # fit-side: the same provider point at another modulation potential
+                res_all, preds = self.raw[raw_key]
+            else:
+                if self.record:   # record mode (F1C): an uncached point is kept as a request, never sent
+                    req = self._request(g_pt, group)
+                    entry = self.runner.entries[self.provider_id]
+                    path = self.runner._cache_path(req, g_pt, entry)
+                    if path is None:
+                        raise FitInputError("--record-missing needs --cache-dir and a deterministic provider")
+                    if not path.is_file():
+                        self.missing.setdefault(str(path), req)
+                        if self.channels is None:
+                            self.channels = [TOTAL_COMPONENT]
+                        for ds in group:
+                            out[ds.name] = np.full((1, len(ds.y)), np.nan)
+                        continue
+                res_all, preds = self._evaluate(group, g_pt, pt)
+                if self.fit_side is not None:
+                    self.raw[raw_key] = (res_all, preds)
+            for k, (ds, pred) in enumerate(zip(group, preds)):
+                out[ds.name] = (self._components_of(ds, res_all, pred) if self.fit_side is None else
+                                self._fit_side_components(ds, res_all, pred, k, pt))
         self.memo[key] = out
         return out
 
+    def _evaluate(self, group, g_pt, pt):
+        """One provider request for a group of datasets at g_pt: (its result, its predictions)."""
+        if self.points_sent >= self.max_evaluations:
+            raise FitRefused("evaluation-budget", f"the run reached --max-evaluations {self.max_evaluations} "
+                             "provider point evaluations (decision D7 budget); nothing more is evaluated")
+        resp = self.runner.evaluate(self._request(g_pt, group))
+        res_all = (resp.get("results") or [None])[0]
+        if resp.get("status") != "ok" or not isinstance(res_all, dict) or res_all.get("status") != "ok":
+            reason = (res_all or {}).get("reason") or resp.get("reason") or "provider-failed"
+            detail = (res_all or {}).get("detail") or resp.get("detail") or ""
+            raise FitRefused(reason, f"provider {self.provider_id} at {g_pt}: {reason} {detail}".strip())
+        preds = res_all.get("predictions") or []
+        if len(preds) != len(group) or any(
+                not np.allclose(p["values"].get("edges", ds.edges), ds.edges, rtol=1e-9, atol=0)
+                for p, ds in zip(preds, group)):
+            raise FitRefused("invalid-response", f"provider {self.provider_id} at {pt}: the predictions do not "
+                             f"match the requested observables {[ds.observable for ds in group]} in order")
+        if self.fit_side is not None:
+            self._check_fit_side_result(group, res_all, preds)
+        self.labels.update(res_all.get("labels") or [])
+        evaluation = res_all.get("evaluation") or {}
+        self.records.append({**({"dataset": group[0].name} if len(group) == 1 else
+                                {"datasets": [ds.name for ds in group]}),
+                             "point": dict(g_pt), "input_hash": evaluation.get("input_hash"),
+                             "computational_run_ref": evaluation.get("computational_run_ref"),
+                             "labels": sorted(res_all.get("labels") or [])})
+        return res_all, preds
+
     def _request(self, g_pt: dict, group) -> dict:
+        want = (["lis", ISOTOPIC_LIS_WANT] if self.fit_side is not None else
+                ["lis", "components"] if self.decomposable else ["lis"])
         req = {"protocol": "cr-provider/1", "provider": self.provider_id, "provider_version": self.version,
-               "points": [g_pt], "observables": [ds.observable_request() for ds in group],
-               "want": ["lis", "components"] if self.decomposable else ["lis"], "seed": None}
+               "points": [g_pt], "observables": [ds.observable_request() for ds in group], "want": want, "seed": None}
         if self.transport is not None:
             req["transport"] = self.transport
         return req
@@ -467,6 +513,50 @@ class Evaluator:
         The stages are those whose points do not depend on the values of the stage itself."""
         if self.missing:
             raise CacheIncomplete(stage, list(self.missing.values()))
+
+    def _check_fit_side_result(self, group, res_all, preds) -> None:
+        """Fit-side modulation needs the unmodulated isotopic LIS: a top-of-atmosphere prediction is refused
+        (double-modulation, P17), and a result without isotopic_lis stops the fit (never a fall-back to provider-side
+        modulation, card G1 stop rule). The provider's own unmodulated values must equal the fit's unmodulated sums of
+        the same tables within the provider's numerical tolerance (they are the tables behind the prediction)."""
+        from core.provider.protocol import level_class
+        for ds, pred in zip(group, preds):
+            if level_class((pred.get("observable") or {}).get("level")) == "top-of-atmosphere":
+                raise FitRefused("double-modulation", f"provider {self.provider_id} returned a top-of-atmosphere "
+                                 f"prediction for dataset {ds.name} while the fit modulates fit-side: it was asked for "
+                                 "its unmodulated LIS, and the fit never applies a force field to modulated values")
+        block = res_all.get("isotopic_lis")
+        if not isinstance(block, dict) or not isinstance(block.get("isotopes"), dict):
+            raise FitRefused("modulation-needs-isotopic-lis", f"provider {self.provider_id} returned no isotopic_lis "
+                             "for a fit-side modulated fit; the fit stops and never falls back to provider-side "
+                             "modulation")
+        tol = max(1e-9, float((res_all.get("evaluation") or {}).get("numerical_tolerance") or 0.0))
+        for k, (ds, pred) in enumerate(zip(group, preds)):
+            lis = self.fit_side.values(ds, block, k, pred, 0.0)
+            given = np.asarray(pred["values"]["values"], dtype=float)
+            dev = float(np.max(np.abs(lis / given - 1.0))) if np.all(given != 0) else math.inf
+            if not dev <= tol:
+                raise FitRefused("isotopic-lis-inconsistent", f"dataset {ds.name}: the unmodulated sums of the "
+                                 f"isotopic_lis tables differ from provider {self.provider_id}'s own values by "
+                                 f"{dev:.3g} relative (tolerance {tol:.3g}, its numerical_tolerance): the tables are "
+                                 "not the ones behind its prediction")
+            self.fit_side.lis_check[ds.name] = max(dev, self.fit_side.lis_check.get(ds.name, 0.0))
+
+    def _fit_side_components(self, ds, res_all, pred, index, pt):
+        """(1 x bins) of a dataset modulated fit-side at its period's phi (unmodulated without a period)."""
+        if self.channels is None:
+            self.channels = [TOTAL_COMPONENT]
+        name = self.fit_side.parameters.get(ds.name)
+        if name is None:
+            values = np.asarray(pred["values"]["values"], dtype=float)
+            kept = pred
+        else:
+            phi = float(pt[name])
+            values = self.fit_side.values(ds, res_all["isotopic_lis"], index, pred, phi)
+            kept = modulated_prediction(pred, values, name, phi)
+        if ds.name not in self.first_predictions:
+            self.first_predictions[ds.name] = (kept, sorted(res_all.get("labels") or []))
+        return values[None, :]
 
     def _components_of(self, ds, res, pred):
         """(channels x bins) of one dataset's prediction; FitRefused when they cannot carry the multipliers."""
@@ -509,17 +599,207 @@ def binning_meaning(observable: dict):
     return sem, own
 
 
+def _loglog_integral(xs, ys, a: float, b: float) -> float:
+    """Integral over [a, b] (inside the nodes) of a table interpolated as a power law between nodes (linear where a
+    node value is 0), integrated exactly: the interpolation the USINE reader uses for its bin integrals (r3 P2)."""
+    if not (xs[0] * (1 - 1e-9) <= a < b <= xs[-1] * (1 + 1e-9)):
+        raise FitRefused("isotopic-lis-range", f"the interval [{a:.6g}, {b:.6g}] GeV/n leaves the table's range "
+                         f"[{xs[0]:.6g}, {xs[-1]:.6g}]; nothing is extrapolated")
+    a, b = max(a, xs[0]), min(b, xs[-1])
+    total = 0.0
+    for i in range(len(xs) - 1):
+        lo, hi = max(a, xs[i]), min(b, xs[i + 1])
+        if hi <= lo:
+            continue
+        x0, x1, y0, y1 = xs[i], xs[i + 1], ys[i], ys[i + 1]
+        if y0 <= 0 or y1 <= 0:
+            ya = y0 + (y1 - y0) * (lo - x0) / (x1 - x0)
+            yb = y0 + (y1 - y0) * (hi - x0) / (x1 - x0)
+            total += 0.5 * (ya + yb) * (hi - lo)
+            continue
+        s = math.log(y1 / y0) / math.log(x1 / x0)
+        if abs(s + 1.0) < 1e-12:
+            total += y0 * x0 * math.log(hi / lo)
+        else:
+            total += y0 * x0 / (s + 1.0) * ((hi / x0) ** (s + 1.0) - (lo / x0) ** (s + 1.0))
+    return total
+
+
+class FitSideModulation:
+    """Fit-side isotopic modulation (cr-flux-fits G1, P17, r3 P4): the provider's unmodulated per-isotope LIS (want
+    isotopic-lis) is modulated isotope by isotope, each with its own Z and A, through the force-field tool contract
+    (contracts/tool_contracts/solar_modulation_force_field.json, its command line as a subprocess, --lis-table); then
+    each isotope is integrated over the bin (on the axis rigidity over the E_k/n interval of the bin for that isotope's
+    Z and A), the isotopes of the numerator and of the denominator are summed, and a ratio is formed from the two sums.
+    A ratio is never modulated. An isotope's top-of-atmosphere table is the tool's flux at the LIS table's own E_k/n
+    nodes whose LIS energy E_k/n + |Z| phi / A stays inside the table (nothing is extrapolated), integrated with the
+    same power-law interpolation between nodes as the provider's LIS."""
+
+    def __init__(self, parameters: dict, python: str | None = None, workers: int | None = None):
+        import tempfile
+        self.parameters = dict(parameters)   # dataset name -> phi_<period>_gv
+        self.python = python or sys.executable
+        try:
+            cpus = len(os.sched_getaffinity(0))
+        except (AttributeError, OSError):   # pragma: no cover
+            cpus = os.cpu_count() or 1
+        self.workers = max(1, min(8, cpus)) if workers is None else max(1, int(workers))
+        self._lis_table_dir = tempfile.TemporaryDirectory(prefix="propagation-fit-modulation-")
+        self.memo: dict = {}
+        self.tables: dict = {}
+        self.tool_calls = 0
+        self.lis_check: dict = {}   # dataset -> largest relative deviation of the unmodulated sums from the provider
+
+    def close(self) -> None:
+        self._lis_table_dir.cleanup()
+
+    def record(self) -> dict:
+        return {"tool": FORCE_FIELD_TOOL_REL, "contract": FORCE_FIELD_CONTRACT, "tool_calls": self.tool_calls,
+                "isotopic_lis_check": {k: _r(v) for k, v in sorted(self.lis_check.items())}}
+
+    def _lis_file(self, nuclide: str, ekn, flux) -> tuple:
+        import hashlib
+        digest = hashlib.sha256(json.dumps([nuclide, list(ekn), list(flux)]).encode()).hexdigest()
+        path = self.tables.get(digest)
+        if path is None:
+            path = Path(self._lis_table_dir.name) / f"lis-{digest[:24]}.json"
+            path.write_text(json.dumps({"variable": "Ek_per_nucleon",
+                                        "points": [[float(x), float(y)] for x, y in zip(ekn, flux)]}), encoding="utf-8")
+            self.tables[digest] = path
+        return digest, path
+
+    def _tool(self, ekn: float, table: Path, z: int, a: int, phi: float) -> float:
+        """flux_toa of the force-field tool (its tool-contract command line) at one top-of-atmosphere E_k/n."""
+        import subprocess
+        from core.constants.physical import nuclear_mass_gev
+        argv = [self.python, "-I", str(PLUGIN / FORCE_FIELD_TOOL_REL), "--modulate", "--energy", repr(float(ekn)),
+                "--energy-kind", "Ek_per_nucleon", "--mass", repr(nuclear_mass_gev(z, a)), "--charge", str(abs(z)),
+                "--mass-number", str(a), "--phi", repr(float(phi)), "--lis-table", str(table)]
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=120,
+                              env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        try:
+            value = float(json.loads(proc.stdout)["flux_toa"])
+        except (ValueError, KeyError, TypeError):
+            raise FitRefused("modulation-tool-failed", f"the force-field tool (exit {proc.returncode}) gave no flux_toa "
+                             f"at E_k/n = {ekn:.6g} GeV/n, Z = {z}, A = {a}, phi = {phi:.6g} GV: "
+                             f"{(proc.stdout or proc.stderr)[-300:]}") from None
+        if proc.returncode != 0 or not math.isfinite(value) or value < 0:
+            raise FitRefused("modulation-tool-failed", f"the force-field tool exited {proc.returncode} with flux_toa "
+                             f"{value!r} at E_k/n = {ekn:.6g} GeV/n, Z = {z}, A = {a}, phi = {phi:.6g} GV")
+        return value
+
+    def toa_table(self, nuclide: str, iso: dict, phi: float, need_lo: float, need_hi: float):
+        """(E_k/n nodes, top-of-atmosphere flux) of one isotope covering [need_lo, need_hi] GeV/n at potential phi."""
+        ekn, flux = [float(x) for x in iso["ekn"]], [float(y) for y in iso["flux"]]
+        z, a = int(iso["charge"]), int(iso["mass_number"])
+        if phi == 0.0:
+            return ekn, flux
+        shift = abs(z) * phi / a
+        usable = [i for i, e in enumerate(ekn) if e + shift <= ekn[-1] * (1 + 1e-12)]
+        first = max([i for i in usable if ekn[i] <= need_lo * (1 + 1e-9)], default=None)
+        last = min([i for i in usable if ekn[i] >= need_hi * (1 - 1e-9)], default=None)
+        if first is None or last is None:
+            raise FitRefused("isotopic-lis-range", f"isotope {nuclide} (Z = {z}, A = {a}) at phi = {phi:.6g} GV: the "
+                             f"top-of-atmosphere range [{need_lo:.6g}, {need_hi:.6g}] GeV/n needs LIS values from "
+                             f"{need_lo:.6g} to {need_hi + shift:.6g} GeV/n, the provider's table covers "
+                             f"[{ekn[0]:.6g}, {ekn[-1]:.6g}] GeV/n (nothing is extrapolated)")
+        digest, table = self._lis_file(nuclide, ekn, flux)
+        nodes = ekn[first:last + 1]
+        keys = [(digest, z, a, repr(float(phi)), repr(e)) for e in nodes]
+        todo = [(k, e) for k, e in zip(keys, nodes) if k not in self.memo]
+        if todo:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=self.workers) as pool:
+                values = list(pool.map(lambda ke: self._tool(ke[1], table, z, a, phi), todo))
+            self.tool_calls += len(todo)
+            self.memo.update({k: v for (k, _), v in zip(todo, values)})
+        return nodes, [self.memo[k] for k in keys]
+
+    @staticmethod
+    def ekn_edges(axis: str, edges, z: int, a: int) -> list:
+        """The bin edges as E_k/n (GeV/n) of an isotope (Z, A): R = sqrt(T (T + 2M)) / Z, T = A E_k/n, M the
+        bare-nucleus mass of core.constants.physical (as the USINE reader maps rigidity bins)."""
+        if axis == "ekn":
+            return [float(e) for e in edges]
+        from core.constants.physical import nuclear_mass_gev
+        mass = nuclear_mass_gev(z, a)
+        return [(math.sqrt((float(r) * z) ** 2 + mass ** 2) - mass) / a for r in edges]
+
+    def values(self, ds, block: dict, index: int, pred: dict, phi: float):
+        """The values of dataset ds at potential phi (0: the unmodulated sums) from the isotopic_lis block, entry
+        number index, formed as the provider forms pred, its unmodulated prediction of the same observable: the ratio
+        of the summed bin integrals, or for a flux their sum (bin-integrated) or sum over the bin width
+        (bin-averaged)."""
+        terms = block.get("observables") or []
+        term = terms[index] if index < len(terms) else None
+        if not isinstance(term, dict) or term.get("id") != ds.observable:
+            raise FitRefused("invalid-response", f"isotopic_lis.observables[{index}] is not {ds.observable!r}")
+        if ds.axis not in FIT_SIDE_AXES:
+            raise FitRefused("fit-side-axis", f"dataset {ds.name} is binned in {ds.axis}: the isotopic LIS is per "
+                             "E_k/n, so fit-side modulation serves the axes ekn and rigidity only")
+        obs = pred.get("observable") or {}
+        meaning, _ = binning_meaning(obs)
+        ratio = bool(term["denominator"])
+        if ratio and meaning not in ("ratio of bin integrals (P2)", "fraction of bin integrals (P2, G3)"):
+            raise FitRefused("bin-semantics-mismatch", f"dataset {ds.name}: the provider's prediction is {meaning!r}, "
+                             "not a ratio of bin integrals; fit-side modulation forms only the ratio of the "
+                             "bin-integrated modulated isotopes (P2, P17)")
+        if not ratio and obs.get("bin_semantics") not in ("bin-integrated", "bin-averaged"):
+            raise FitRefused("bin-semantics-mismatch", f"dataset {ds.name}: a flux formed fit-side is a bin integral "
+                             f"or a bin average; the provider declares {obs.get('bin_semantics')!r}")
+        isotopes = block.get("isotopes") or {}
+        pairs = list(zip(ds.edges, ds.edges[1:]))
+        sums = {"numerator": np.zeros(len(pairs)), "denominator": np.zeros(len(pairs))}
+        for side in ("numerator", "denominator"):
+            for nuc in term[side]:
+                iso = isotopes.get(nuc)
+                if not isinstance(iso, dict):
+                    raise FitRefused("invalid-response", f"isotopic_lis has no table for {nuc} ({ds.observable})")
+                e_edges = self.ekn_edges(ds.axis, ds.edges, int(iso["charge"]), int(iso["mass_number"]))
+                xs, ys = self.toa_table(nuc, iso, phi, e_edges[0], e_edges[-1])
+                sums[side] += np.array([_loglog_integral(xs, ys, lo, hi) for lo, hi in zip(e_edges, e_edges[1:])])
+        if ratio:
+            if np.any(sums["denominator"] <= 0):
+                raise FitRefused("invalid-response", f"dataset {ds.name}: a denominator bin integral is 0")
+            return sums["numerator"] / sums["denominator"]
+        if obs.get("bin_semantics") == "bin-averaged":
+            return sums["numerator"] / np.array([hi - lo for lo, hi in pairs])
+        return sums["numerator"]
+
+
+def modulated_prediction(pred: dict, values, phi_name: str, phi: float) -> dict:
+    """The provider's unmodulated prediction with the fit-side modulated values: level top-of-atmosphere, the
+    potential in its parameter_point, and the modulation stated (for the gate and the result)."""
+    out = copy.deepcopy(pred)
+    obs = out.setdefault("observable", {})
+    obs["level"] = "top-of-atmosphere"
+    obs["process"] = (f"fit-side force-field modulated ({phi_name} = {phi:.10g} GV, per isotope with its Z and A before "
+                      "the sum, propagation_fit.py through the force-field tool contract) " + str(obs.get("process", "")))
+    if isinstance(obs.get("phase_space"), dict):
+        obs["phase_space"]["definition"] = ("flux near Earth after fit-side force-field solar modulation of the "
+                                            "provider's local interstellar isotopes: "
+                                            + str(obs["phase_space"].get("definition", "")))
+    out["parameter_point"] = dict(out.get("parameter_point") or {}, **{phi_name: float(phi)})
+    out.setdefault("values", {})["values"] = [float(v) for v in values]
+    out["allowed_transformations"] = [
+        "level-identification",
+        "level-identification: top-of-atmosphere to top-of-instrument for an instrument in space (no atmosphere to "
+        "cross)"] + [t for t in (out.get("allowed_transformations") or []) if isinstance(t, str) and t.startswith("rebin")]
+    return out
+
+
 def _refuse_double_modulation(datasets, first_predictions: dict, provider_modulates: bool, provider_id: str) -> None:
-    """The fit never modulates twice (contracts 3.15.0, K2): a top-of-atmosphere prediction is accepted only for a
-    dataset with a period whose phi_<period>_gv the provider's declared modulation applies; any other modulated
-    prediction would be modulated again by the fit-side path (P4), which is not implemented, so it is refused."""
+    """The fit never modulates twice (contracts 3.15.0, K2, P17): a top-of-atmosphere prediction is accepted only for
+    a dataset with a period whose phi_<period>_gv the provider's declared modulation applies (the provider-side path);
+    any other modulated prediction is refused. On the fit-side path every provider result is checked as it arrives
+    (Evaluator), and the predictions kept for the gate are the fit's own modulated ones."""
     for ds in datasets:
         pred = (first_predictions.get(ds.name) or ({},))[0]
         level = (pred.get("observable") or {}).get("level") if isinstance(pred, dict) else None
         if level == "top-of-atmosphere" and not (provider_modulates and ds.period):
             raise FitRefused("double-modulation", f"provider {provider_id} returned a top-of-atmosphere prediction for "
                              f"dataset {ds.name}, which the fit did not ask it to modulate; the fit never applies a "
-                             "second force field to modulated values (the fit-side isotopic path is not implemented)")
+                             "second force field to modulated values")
 
 
 def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_keys, run_record_keys=(),
@@ -2775,7 +3055,7 @@ def _family(fams, name, what):
 
 def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, allow_outside=False,
         out_dir: Path | None = None, cfg_ref="config", record_missing=False) -> dict:
-    from core.provider.protocol import modulation_parameters, uses_new_fields
+    from core.provider.protocol import modulation_parameters, served_wants, uses_new_fields
     from core.provider.registry import RegistryError, load_registry, parse_registry
     from core.provider.runner import ProviderRunner
     _keys(cfg, CONFIG_KEYS, "the configuration")
@@ -2812,14 +3092,9 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
     declared = entry.declaration.get("modulation") if isinstance(entry.declaration.get("modulation"), dict) else None
     declared_phi = modulation_parameters(entry.declaration)
     provider_modulates = bool(periods) and all(f"phi_{p}_gv" in declared_phi for p in periods)
-    if periods and not provider_modulates:
-        raise FitRefused("modulation-needs-isotopic-lis",
-                         f"datasets with periods {periods} need phi_<period>_gv ({[f'phi_{p}_gv' for p in periods]}) "
-                         "applied per isotope before ratios are formed (P4); provider "
-                         f"{entry.provider_id} returns only {entry.declaration['observables']}, no isotopic LIS, and "
-                         + (f"its declared modulation covers only {declared_phi}" if declared else
-                            "declares no modulation block (contracts 3.15.0)")
-                         + "; the fit-side isotopic path is not implemented")
+    path, domain = _modulation_path(cfg.get("modulation"), periods, provider_modulates, declared, declared_phi,
+                                    ISOTOPIC_LIS_WANT in served_wants(entry.declaration), entry, domain)
+    provider_modulates = path == "provider"
     fixed_global = {k: _num(v, f"fixed.{k}") for k, v in _keys(cfg.get("fixed") or {}, list(domain), "fixed").items()}
     transport = None
     if cfg.get("transport") is not None:
@@ -2828,30 +3103,119 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
             raise FitInputError("transport must be a JSON object (contracts ext_theory_spec transport block) or a path")
     opt = _opt_cfg(cfg)
     rm_cfg = _rm_cfg(cfg)
+    fit_side = FitSideModulation({ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period}) \
+        if path == "fit" else None
+    try:
+        return _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref,
+                                entry, domain, datasets, periods, declared, provider_modulates, fit_side,
+                                fixed_global, transport, opt, rm_cfg, ProviderRunner, uses_new_fields,
+                                record_missing=record_missing)
+    finally:
+        if fit_side is not None:
+            fit_side.close()
+
+
+def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, serves_isotopic, entry, domain):
+    """(path, domain) of the solar modulation (P17: fit-side or provider-side, never both). modulation.by "fit" asks
+    for fit-side isotopic modulation, "provider" for the provider's declared modulation; without it, the provider's
+    declared modulation when it covers every period (as before G1), else fit-side when the provider serves
+    isotopic-lis, else refused. Fit-side, each phi_<period>_gv is a parameter of the fit, not of the provider: its range
+    is the provider's domain entry when it declares one (a provider with a modulation block), else
+    modulation.bounds.<name> [min, max] with 0 <= min < max; the domain returned holds these ranges."""
+    spec = _keys(spec or {}, {"by", "bounds"}, "modulation")
+    by = spec.get("by")
+    if by is not None and by not in MODULATION_PATHS:
+        raise FitInputError(f"modulation.by must be one of {list(MODULATION_PATHS)}")
+    if not periods:
+        if spec.get("bounds"):
+            raise FitInputError("modulation.bounds given, but no dataset has a period")
+        return None, domain
+    if by == "provider" or (by is None and provider_modulates):
+        if not provider_modulates:
+            raise FitRefused("modulation-needs-isotopic-lis",
+                             f"modulation.by provider, but provider {entry.provider_id} "
+                             + (f"declares modulation for {declared_phi} only" if declared else
+                                "declares no modulation block (contracts 3.15.0)")
+                             + f"; the periods {periods} need phi_<period>_gv")
+        if spec.get("bounds"):
+            raise FitInputError("modulation.bounds is for fit-side modulation; provider-side, phi ranges are the "
+                                "provider's domain")
+        return "provider", domain
+    if not serves_isotopic:
+        raise FitRefused("modulation-needs-isotopic-lis",
+                         f"datasets with periods {periods} need phi_<period>_gv ({[f'phi_{p}_gv' for p in periods]}) "
+                         "applied per isotope before ratios are formed (P4, P17); provider "
+                         f"{entry.provider_id} serves no isotopic LIS (its wants do not list isotopic-lis), so the fit "
+                         "cannot modulate fit-side, and "
+                         + (f"its declared modulation covers only {declared_phi}" if declared else
+                            "it declares no modulation block (contracts 3.15.0)"))
+    bounds = _keys(spec.get("bounds") or {}, [f"phi_{p}_gv" for p in periods], "modulation.bounds")
+    out = dict(domain)
+    for p in periods:
+        name = f"phi_{p}_gv"
+        if name in bounds:
+            b = bounds[name]
+            if not (isinstance(b, list) and len(b) == 2):
+                raise FitInputError(f"modulation.bounds.{name} must be [min, max] in GV")
+            lo, hi = _num(b[0], f"modulation.bounds.{name}[0]"), _num(b[1], f"modulation.bounds.{name}[1]")
+            if not 0.0 <= lo < hi:
+                raise FitInputError(f"modulation.bounds.{name} must satisfy 0 <= min < max (GV)")
+            if name in domain and (lo < domain[name]["min"] or hi > domain[name]["max"]):
+                raise FitInputError(f"modulation.bounds.{name} leaves the provider's declared range "
+                                    f"[{domain[name]['min']:g}, {domain[name]['max']:g}] GV")
+            out[name] = {"min": lo, "max": hi}
+        elif name not in domain:
+            raise FitInputError(f"fit-side modulation: give modulation.bounds.{name} [min, max] in GV (the provider "
+                                "declares no range for it; nothing is left at a default)")
+    return "fit", out
+
+
+def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref, entry, domain,
+                     datasets, periods, declared, provider_modulates, fit_side, fixed_global, transport, opt, rm_cfg,
+                     ProviderRunner, uses_new_fields, record_missing=False) -> dict:
     warnings = []
     labels = set()
     for ds in datasets:
         labels.update(ds.labels)
     with ProviderRunner(registry, cache_dir=cache_dir, allow_outside=allow_outside, session="serve") as runner:
-        decomposable = bool(entry.declaration.get("decomposable"))
+        decomposable = bool(entry.declaration.get("decomposable")) and fit_side is None
         ev = Evaluator(runner, entry.provider_id, entry.version, datasets, fixed_global, max_evaluations,
                        decomposable=decomposable, transport=transport,
-                       per_point=_per_point_requests(cfg, datasets, decomposable), record=record_missing)
+                       per_point=_per_point_requests(cfg, datasets, decomposable), fit_side=fit_side,
+                       record=record_missing)
         model = Model(cfg, datasets, ev, domain)
         modulation = None
-        if provider_modulates:
+        if periods:
             stated_phi = set(model.params) | set(fixed_global)
             for f in cfg.get("families") or []:
                 stated_phi |= set((f or {}).get("fixed") or {}) if isinstance(f, dict) else set()
             unstated = [f"phi_{p}_gv" for p in periods if f"phi_{p}_gv" not in stated_phi]
             if unstated:
-                raise FitInputError(f"datasets with periods need {unstated} fitted or fixed (the provider modulates; "
-                                    "nothing is left at a default)")
+                raise FitInputError(f"datasets with periods need {unstated} fitted or fixed (modulated "
+                                    f"{'by the provider' if provider_modulates else 'fit-side'}; nothing is left at a "
+                                    "default)")
+        if fit_side is not None:
+            modulation = {"by": "fit", "model": "force-field", "provider": entry.provider_id,
+                          "implementation": "propagation_fit.py FitSideModulation: the force-field tool contract "
+                                            f"({FORCE_FIELD_CONTRACT}) per isotope, its command line as a subprocess",
+                          "parameters": dict(fit_side.parameters),
+                          "bounds_gv": {n: [domain[n]["min"], domain[n]["max"]]
+                                        for n in sorted(set(fit_side.parameters.values()))},
+                          "note": "the provider is asked for its unmodulated isotopic LIS (want isotopic-lis) without "
+                                  "any modulation parameter; the fit modulates each isotope with its Z and A, then "
+                                  "integrates over the bins, sums the isotopes and forms ratios (P17); a ratio is "
+                                  "never modulated"}
+        elif provider_modulates:
             modulation = {"by": "provider", "provider": entry.provider_id, "model": (declared or {}).get("model"),
                           "implementation": (declared or {}).get("implementation"),
                           "parameters": {ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period},
                           "note": "the provider applies the force field to each isotope in its own run before forming "
                                   "ratios (P4); each request carries only the phi of its datasets' periods"}
+        if model.nuisances and fit_side is not None:
+            raise FitRefused("not-decomposable", f"fit-side modulation gives one modulated prediction per dataset, no "
+                             "channel components, so the multipliers "
+                             f"{[n['name'] for n in model.nuisances]} cannot act on it (a modulated ratio is not linear "
+                             "in the LIS components)")
         if model.nuisances and not decomposable:
             raise FitRefused("not-decomposable", f"provider {entry.provider_id} declares decomposable: false, so its "
                              "predictions have no channel components for the multipliers "
@@ -2884,7 +3248,7 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
         start_fixed = dict(f0.get("fixed") or {})
         ev.components({**start_fixed, **start_vals})
         start_missing = bool(ev.missing)   # record mode, start not cached: gate at a later, complete pass
-        if not start_missing:
+        if fit_side is None and not start_missing:   # fit-side: each provider result was checked as it arrived
             _refuse_double_modulation(datasets, ev.first_predictions, provider_modulates, entry.provider_id)
         model.bind_channels(ev.channels)
         point_keys = ev.point({**start_fixed, **start_vals})
@@ -2994,6 +3358,8 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
             if result["posterior"]["status"] != "ok":
                 labels.add("unvalidated")
         labels.update(ev.labels)
+        if fit_side is not None:
+            modulation.update(fit_side.record())
         result["provider_evaluations"] = dict(runner.stats, points_sent=ev.points_sent,
                                               max_evaluations=max_evaluations,
                                               **evaluation_records(ev.records, cfg.get("computational_runs"), base))
