@@ -61,10 +61,12 @@ only validation evidence; `sanity` benchmarks are plausibility checks; `interfac
                     = sum gev_per_mip x E_vis (arXiv:1412.2653 eq. 3.4); energy_scale available-energy (total energy
                     for mesons, kinetic for baryons) or beam-momentum, in GeV; range_GeV (outside: not applicable);
                     source, version, validity}; tolerance = published uncertainty (parameters without correlation) +
-                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit).
-                    estimator has no default; cell_threshold_mip and event_selection are recorded unchecked. Response
-                    only: resolution, radius, the profile from the shower start and the time structure have no
-                    benchmark (published-data, interface).
+                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit;
+                    sections sharing one MIP unit add its SE linearly, distinct units in quadrature). A non-finite
+                    CSV value, a NaN in a run record or a boolean energy_MeV is refused (exit 2). estimator has no
+                    default; cell_threshold_mip and event_selection are recorded unchecked. Response only:
+                    resolution, radius, the profile from the shower start and the time structure have no benchmark
+                    (published-data, interface).
   published-data    (interface) the Geant4 mean of a named column and a published value, handed to hep-statistics.
 Detector benchmarks (CV-B2, element_sim and simreco runs) and their config keys, paths relative to the config file
 (worked configs: examples/design-minimal-spectrometer/live.py):
@@ -477,10 +479,11 @@ def heavy_particle_props(name: str, what: str) -> tuple[float, int]:
 
 def check_inputs(energy_mev, thickness_mm=None) -> None:
     """Refuse a kinetic energy or thickness outside what the references can be evaluated for."""
-    if not isinstance(energy_mev, (int, float)) or not math.isfinite(energy_mev) or not 0 < energy_mev <= 1e9:
-        raise BenchmarkError("energy_MeV must be a finite kinetic energy in (0, 1e9] MeV")
-    if thickness_mm is not None and (not isinstance(thickness_mm, (int, float)) or not math.isfinite(thickness_mm)
-                                     or not 0 < thickness_mm <= 1e4):
+    if not isinstance(energy_mev, (int, float)) or isinstance(energy_mev, bool) or not math.isfinite(energy_mev) \
+            or not 0 < energy_mev <= 1e9:
+        raise BenchmarkError(f"energy_MeV must be a finite kinetic energy in (0, 1e9] MeV, not {energy_mev!r}")
+    if thickness_mm is not None and (not isinstance(thickness_mm, (int, float)) or isinstance(thickness_mm, bool)
+                                     or not math.isfinite(thickness_mm) or not 0 < thickness_mm <= 1e4):
         raise BenchmarkError("thickness_mm must be in (0, 1e4] mm")
 
 
@@ -525,7 +528,8 @@ def landau_mpv(ekin: float, mass: float, z: int, mat: dict, thickness_mm: float)
 
 
 def read_csv(path: Path) -> list[dict]:
-    """Rows of a layered_sim CSV (or a gzip-compressed copy, .csv.gz), numbers as floats."""
+    """Rows of a layered_sim CSV (or a gzip-compressed copy, .csv.gz), numbers as floats; a non-finite number (nan,
+    inf) is refused, naming its line and column."""
     raw = gzip.decompress(path.read_bytes()).decode() if path.suffix == ".gz" else path.read_text(encoding="utf-8")
     lines = raw.splitlines()
     if not lines or lines[0] != "# SIMULATION":
@@ -536,10 +540,15 @@ def read_csv(path: Path) -> list[dict]:
         raise BenchmarkError(f"{path.name}: no column header")
     cols = body[0].split(",")
     rows = []
-    for ln in body[1:]:
+    for n, ln in enumerate(body[1:], 2):
         if ln:
             vals = ln.split(",")
-            rows.append({c: (float(v) if _is_num(v) else v) for c, v in zip(cols, vals)})
+            row = {c: (float(v) if _is_num(v) else v) for c, v in zip(cols, vals)}
+            bad = next((c for c, v in row.items() if isinstance(v, float) and not math.isfinite(v)), None)
+            if bad is not None:
+                raise BenchmarkError(f"{path.name}: data line {n - 1}, column {bad}: {row[bad]!r} is not a finite "
+                                     "number")
+            rows.append(row)
     if not rows:
         raise BenchmarkError(f"{path.name}: no events")
     _note_lines([], path, cols, rows)
@@ -1281,7 +1290,13 @@ def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dic
         ref, ref_se = 1 - pa * p, math.hypot(p * spa, pa * p * math.log(e_gev) * spm)
         part = [statistics.fmean(g[0] * x[i] for x in evis) for i, g in enumerate(gev)]
         share = [x / math.fsum(part) for x in part]
-        rel_mip = math.sqrt(math.fsum((w * m["se_MeV"] / m["mip_MeV"]) ** 2 for w, m in zip(share, mips)))
+        # sections that share one MIP unit (the same summary and observable) share its error: their shares add
+        # linearly (fully correlated); distinct MIP units add in quadrature
+        unit: dict = {}
+        for w, m in zip(share, mips):
+            key = (m["summary"], m["observable"])
+            unit[key] = (unit.get(key, (0.0, m))[0] + w, m)
+        rel_mip = math.sqrt(math.fsum((w * m["se_MeV"] / m["mip_MeV"]) ** 2 for w, m in unit.values()))
         em = math.sqrt(math.fsum((w * g[1] / g[0]) ** 2 for w, g in zip(share, gev)))
     if not ref > 0:
         raise BenchmarkError(f"hadronic-response: the published fit gives a nonpositive reference {ref:.4g}")
@@ -1356,7 +1371,7 @@ def _lv_areal(cfg_dir: Path, rr, name: str) -> tuple[float, float] | None:
         return None
     try:
         rec = _load_json(cfg_dir / rr)
-    except LabelError:
+    except BenchmarkError:  # a label or a non-finite number (strict JSON) is refused, never read as a missing tree
         raise
     except (OSError, ValueError, TypeError):
         return None
@@ -1478,7 +1493,7 @@ def configuration(b: dict, cfg_dir: Path) -> dict:
         return {"configuration": None, "configuration_gap": "no run_record: the configuration cannot be derived"}
     path = cfg_dir / rr
     raw = path.read_bytes()
-    rec = json.loads(raw.decode("utf-8"))
+    rec = strict_json(raw.decode("utf-8"), path.name)  # strict: a NaN in the run record is refused, never read
     _note_json(rec, path)
     targets = b.get("target_slabs") or ([b["slab"]] if b.get("slab") and b["benchmark"] not in (
         "longitudinal-profile", "hadronic-response") else None)

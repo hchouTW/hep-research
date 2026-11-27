@@ -38,9 +38,14 @@ Subcommands:
               installation (geant4_build.py register: no source commit, build options or dataset MD5s), adds a
               provenance note; the origin is reported, not a gap. The benchmarks, convergence, variations and results
               files add their sticky labels (top-level status_label, status_labels, status; a run status maps through
-              core.status.artifact_labels) to the record's; --upgrade is refused (exit 2, nothing written) when one
-              of them or a run record carries a sticky label other than unvalidated (failed, synthetic, asimov,
-              preliminary, user-supplied), or a reference record carries failed, synthetic or asimov.
+              core.status.artifact_labels) to the record's, and so do the run and reference records, read by the
+              same reader (keys and tokens in any case, a string or a list, split on commas, semicolons and spaces);
+              --upgrade is refused (exit 2, nothing written) when one of them or a run record carries a sticky label
+              other than unvalidated (failed, synthetic, asimov, preliminary, user-supplied), a reference record
+              carries failed, synthetic, asimov or preliminary, or the benchmarks file's status is not ok. --status
+              (default none) is added to the record's labels; observed or validated-in-scope is refused unless the
+              upgrade holds. stdout's status_label (first by failed, synthetic, asimov, preliminary, user-supplied,
+              unvalidated) and status_labels are the record's; a rejection prints the labels carried so far.
 Usage (paths relative to the current folder):
   check_geant4_study.py spec --spec STUDY.json [--rules RULES.json] [--effective-config EFFECTIVE_CONFIG.json]
   check_geant4_study.py run --spec STUDY.json --summary SUMMARY.json [...] [--out CONVERGENCE.json]
@@ -87,6 +92,7 @@ from contracts import trace  # noqa: E402
 from contracts.schema import validate as schema_validate  # noqa: E402
 from contracts.validate import (geant4_tree_thickness_mm, qualification_missing, qualification_reference,  # noqa: E402
                                 qualified_uncertainty, scope_outside)
+from contracts.validate import STICKY_STATUSES, UPGRADED  # noqa: E402  (the input-label rule's own lists)
 from core.simulation import estimates as E  # noqa: E402
 from core.simulation.summary import SUMMARY_VERSION  # noqa: E402
 from core.stats import batch_means as M, decisions as D  # noqa: E402
@@ -94,12 +100,14 @@ from core.status import ARTIFACT_LABELS, RUN_STATUSES, add_status_argument, arti
 
 STATUSES = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "observed", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range")
-PROPAGATING = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
+# status_label precedence on stdout (the record's status list keeps its order: unvalidated first, then the carried)
+LABEL_PRECEDENCE = ("failed", "synthetic", "asimov", "preliminary", "user-supplied", "unvalidated")
+_CARRIED: list = []  # label: the sticky labels carried so far (printed on a rejection, rule 5)
 # label --upgrade (Stage D input-label rule): refused (exit 2, nothing written) when an evidence input (the benchmarks,
 # convergence, variations or results file, or a run record) carries a sticky label other than unvalidated, the label
 # the phase-2 upgrade replaces, or a reference record carries failed, synthetic or asimov
-UPGRADE_BLOCKING = tuple(x for x in PROPAGATING if x != "unvalidated")
-REFERENCE_BLOCKING = ("failed", "synthetic", "asimov")
+UPGRADE_BLOCKING = tuple(x for x in STICKY_STATUSES if x != "unvalidated")
+REFERENCE_BLOCKING = ("failed", "synthetic", "asimov", "preliminary")
 RULES = PLUGIN / "skills" / "hep-detector" / "assets" / "geant4-physics-rules.json"
 REQUIRED = ("observable", "particle", "geometry_source", "physics", "convergence_plan", "statistical_target",
             "validation_plan", "variation_plan", "downstream_use")
@@ -182,13 +190,14 @@ def input_labels(doc, where: str) -> list:
     """The sticky labels a JSON input declares at its top level: status_label and status_labels hold artifact labels;
     status holds artifact labels or a run status, which carries core.status.artifact_labels(status, ()) (failed for
     a failed run, unvalidated for an incomplete one). A run status from which no artifact may exist, or a token in
-    neither vocabulary, is refused."""
+    neither vocabulary, is refused. Key names are case-insensitive; tokens are split on commas, semicolons and
+    whitespace and read case-insensitively. Run records and reference records are read through this reader too."""
     found = []
     if not isinstance(doc, dict):
         return found
-    for key in ("status_label", "status_labels", "status"):
-        v = doc.get(key)
-        if v is None:
+    for k, v in doc.items():
+        key = k.lower() if isinstance(k, str) else None
+        if key not in ("status_label", "status_labels", "status") or v is None:
             continue
         vals = [v] if isinstance(v, str) else v
         if not isinstance(vals, list) or not all(isinstance(x, str) for x in vals):
@@ -203,8 +212,26 @@ def input_labels(doc, where: str) -> list:
             else:
                 raise StudyError(f"{where}: {key} {t!r} is not an artifact label"
                                  + (" or a run status" if key == "status" else ""))
-            found += [a for a in add if a in PROPAGATING and a not in found]
+            found += [a for a in add if a in STICKY_STATUSES and a not in found]
+    for a in found:
+        if a not in _CARRIED:
+            _CARRIED.append(a)
     return found
+
+
+def declared_status(rec: dict) -> list:
+    """An input record's status as the study record lists it (inputs[].status): its status tokens, lower-cased."""
+    v = rec.get("status")
+    vals = [v] if isinstance(v, str) else (v if isinstance(v, list) else [])
+    return [t.lower() for x in vals if isinstance(x, str) for t in re.split(r"[,;\s]+", x) if t]
+
+
+def stdout_labels(labels: list) -> dict:
+    """status_label (the first of the labels by LABEL_PRECEDENCE) and status_labels (the labels in their order)."""
+    labels = list(dict.fromkeys(labels)) or ["unvalidated"]
+    first = min(labels, key=lambda x: (LABEL_PRECEDENCE.index(x) if x in LABEL_PRECEDENCE else len(LABEL_PRECEDENCE),
+                                       labels.index(x)))
+    return {"status_label": first, "status_labels": labels}
 
 
 def get(doc, dotted: str):
@@ -916,9 +943,10 @@ def cmd_label(args) -> tuple[str, dict]:
                 gaps += [f"{b['benchmark']}: {o}" for o in outside]
             elif conv.get("convergence", {}).get("gate") == "pass":
                 eligible.append({"benchmark": b["benchmark"], "scope": b["scope"]})
-    run_refs, seen, installations = [], {}, []
+    run_refs, ref_labels, seen, installations = [], [], {}, []
     for path in args.run_record or []:
         rec = load_json(path)
+        ref_labels.append(input_labels(rec, f"--run-record {path}"))  # the same reader as every other input
         if rec.get("artifact_type") != "computational-run":
             raise StudyError(f"{path}: not a computational-run")
         sim = get(rec, "extension.simulation") or {}
@@ -933,33 +961,39 @@ def cmd_label(args) -> tuple[str, dict]:
         seen[key] = path
         run_refs.append({"ref": _rel(Path(path), root), "artifact_type": "computational-run",
                          "artifact_id": rec["artifact_id"], "version": rec["contract_version"],
-                         "sha256": sha256_file(Path(path)), "status": rec["status"]})
+                         "sha256": sha256_file(Path(path)), "status": declared_status(rec)})
         inst = B.geant4_installation(rec)  # None for records from before adapter 0.6.0 (source builds)
         if inst:
             installations.append({"artifact_id": rec["artifact_id"], **inst})
     for path in args.reference_record or []:
         rec = load_json(path)
+        ref_labels.append(input_labels(rec, f"--reference-record {path}"))
         run_refs.append({"ref": _rel(Path(path), root), "artifact_type": rec.get("artifact_type"),
                          "artifact_id": rec.get("artifact_id"), "version": rec.get("contract_version"),
-                         "sha256": sha256_file(Path(path)), "status": rec.get("status", [])})
+                         "sha256": sha256_file(Path(path)), "status": declared_status(rec)})
     overlap = evidence_overlap(conv, bench, var)
     carried = []  # the sticky labels of the benchmarks, convergence, variations and results files
     for flag, d in (("--benchmarks", bench), ("--convergence", conv), ("--variations", var), ("--results", results)):
         if d is not None:
             carried += [x for x in input_labels(d, flag) if x not in carried]
-    labels = ["unvalidated"] + carried + [s for r in run_refs for s in r["status"] if s in PROPAGATING]
+    labels = ["unvalidated"] + carried + [s for r in ref_labels for s in r]
     labels = list(dict.fromkeys(labels))
+    _CARRIED[:] = labels
     upgrade, refused = False, []
+    n_ref = len(args.reference_record or [])
     if args.upgrade:
-        n_ref = len(args.reference_record or [])
-        evid = carried + [s for r in run_refs[:len(run_refs) - n_ref] for s in r["status"]]
-        refl = [s for r in run_refs[len(run_refs) - n_ref:] for s in r["status"]] if n_ref else []
+        evid = carried + [s for r in ref_labels[:len(ref_labels) - n_ref] for s in r]
+        refl = [s for r in ref_labels[len(ref_labels) - n_ref:] for s in r] if n_ref else []
         block = list(dict.fromkeys([s for s in evid if s in UPGRADE_BLOCKING] +
                                    [s for s in refl if s in REFERENCE_BLOCKING]))
         if block:
             raise StudyError(f"--upgrade refused: the inputs carry the sticky label(s) {', '.join(block)} (a "
-                             "synthetic, asimov, failed, preliminary or user-supplied input is never re-issued "
-                             "validated-in-scope)")
+                             "synthetic, asimov, failed, preliminary or user-supplied input, or a failed, synthetic, "
+                             "asimov or preliminary reference record, is never re-issued validated-in-scope)")
+        if bench.get("status") != "ok":
+            raise StudyError(f"--upgrade refused: the benchmarks file's status is {bench.get('status')!r}, not ok "
+                             "(only a complete benchmark run, every reference benchmark passed or not applicable "
+                             "listed as a gap, is upgraded)")
         if not eligible and qmissing is not None:
             refused.append(f"the {declared['observable_kind']} qualification path does not hold (B2.8: every "
                            "condition passed and matched by its own scope keys, and a passed convergence gate)")
@@ -968,17 +1002,23 @@ def cmd_label(args) -> tuple[str, dict]:
                            "convergence gate, the declared scope inside the benchmark scope)")
         if gaps:
             refused.append(f"{len(gaps)} gap(s) remain")
-        n_ref = len(args.reference_record or [])
         evidence = run_refs[:len(run_refs) - n_ref] if n_ref else run_refs
         if not evidence:
             refused.append("no run record to reference as evidence")
         upgrade = not refused
     if upgrade:  # phase 2 (contracts 3.1.0): the run records become evidence records, their labels not inherited
-        refs = run_refs[len(evidence):]
-        labels = ["validated-in-scope"] + [s for r in refs for s in r["status"] if s in PROPAGATING and
-                                           s != "unvalidated"]
+        labels = ["validated-in-scope"] + [s for r in ref_labels[len(evidence):] for s in r if s != "unvalidated"]
         labels = list(dict.fromkeys(labels))
-    doc = {"highest_usable_label": "validated-in-scope" if upgrade else "unvalidated", "labels": labels, "gaps": gaps,
+    given = args.status  # rule 3: --status is added to the carried labels, never replacing them
+    if given and given not in labels:
+        sticky = [x for x in labels if x in STICKY_STATUSES]
+        if given in UPGRADED and (sticky or not upgrade):
+            raise StudyError(f"--status {given} would upgrade a record labelled {', '.join(labels)}: refused (only "
+                             "--upgrade re-issues a study record, as validated-in-scope)")
+        labels.append(given)
+    _CARRIED[:] = [x for x in labels if x not in UPGRADED]
+    doc = {"highest_usable_label": "validated-in-scope" if upgrade else "unvalidated", "labels": labels,
+           **stdout_labels(labels), "gaps": gaps,
            "upgrade": ("re-issued as validated-in-scope" if upgrade else
                        {"refused": refused} if args.upgrade else "not requested"),
            "phase2_upgrade_eligible_scopes": eligible,
@@ -1085,6 +1125,10 @@ def nominal_identity(paths: list) -> dict:
     return {"geometry": nominal[0]} if len(nominal) == 1 else {}
 
 
+STATUS_HELP = ("artifact label added to the labels carried from the inputs (never replacing them; observed or "
+               "validated-in-scope is refused when a sticky label is carried)")
+
+
 def main(argv=None) -> int:
     ap = JsonArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="command", required=True)
@@ -1126,14 +1170,14 @@ def main(argv=None) -> int:
                    help="phase 2: re-issue an eligible study with no gaps as validated-in-scope (run records become "
                         "evidence records); otherwise the record stays unvalidated and the refusal is reported")
     for sp in sub.choices.values():
-        add_status_argument(sp)
+        add_status_argument(sp, default=None, help_text=STATUS_HELP)
     p = sub.add_parser("confirm-models", help="whether two physics lists used different models, from what their runs read back")
     for name in ("first", "second"):
         p.add_argument(f"--{name}", required=True, help="effective-em.json of a run")
         p.add_argument(f"--{name}-list", required=True)
     p.add_argument("--family", required=True, choices=sorted(MODEL_FAMILIES))
     p.add_argument("--out")
-    add_status_argument(p)
+    add_status_argument(p, default=None, help_text=STATUS_HELP)
     args = ap.parse_args(argv)
     inputs = {k: v for k, v in vars(args).items() if k != "status" and not (k == "effective_config" and v is None)}
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
@@ -1141,12 +1185,17 @@ def main(argv=None) -> int:
                 if hasattr(args, k) and f"--{k.replace('_', '-')}" not in given]
     handlers = {"spec": cmd_spec, "run": cmd_run, "variations": cmd_variations, "confirm-models": cmd_confirm_models,
                 "label": cmd_label}
+    del _CARRIED[:]
     try:
         status, doc = handlers[args.command](args)
+        if "status_label" not in doc:  # spec, run, variations, confirm-models read no labelled artifact: --status
+            doc = {"status_label": args.status or "unvalidated", **doc}  # echoed (default unvalidated), as before
     except (StudyError, FileNotFoundError, KeyError, TypeError, OSError, ValueError, ArithmeticError) as exc:
-        status, doc = "rejected", {"error": str(exc)}
-    print(json.dumps({"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults,
-                      **doc}, indent=1, default=str))
+        given = [args.status] if args.status and args.status not in UPGRADED else []  # rule 5: what was carried
+        status, doc = "rejected", {**stdout_labels([x for x in _CARRIED if x not in UPGRADED] + given),
+                                   "error": str(exc)}
+    print(json.dumps({"status": status, "inputs": inputs, "defaults_used": defaults, **doc}, indent=1,
+                     default=str))
     return exit_code(status)
 
 
