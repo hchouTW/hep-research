@@ -817,6 +817,135 @@ class LabelsInWrittenFiles(unittest.TestCase):
                 "detector gain constants"))
 
 
+
+class LabelRule(unittest.TestCase):
+    """The Stage D input-label rule (findings F/1, F/2), one case per item of its rule 6. Every written file is read
+    back; every rejection is strict JSON with status_label and status_labels and writes nothing."""
+
+    def setUp(self):
+        self._d = tmpdir()
+        self.d = Path(self._d.name)
+        self.addCleanup(self._d.cleanup)
+        self.n = 0
+
+    def peaks(self, header_line="", column=None, value=None):
+        self.n += 1
+        head = ["channel", "class", "peak", "peak_err", "entries"] + ([column] if column else [])
+        rows = [r + ([value] if column else []) for r in InputLabels.rows(None)]
+        plain = write_csv(self.d / f"plain{self.n}.csv", head, rows)
+        if not header_line:
+            return plain
+        path = self.d / f"labelled{self.n}.csv"
+        path.write_text(header_line + plain.read_text(encoding="utf-8"), encoding="utf-8")
+        return path
+
+    def solve(self, path, *extra):
+        """(exit, report, snapshot document or None): every run asks for a snapshot, which is read back."""
+        snap = self.d / f"snap{self.n}-{len(extra)}.json"
+        code, out = run(["scale", "--peaks", path, *InputLabels.BASE, "--write-snapshot", snap,
+                         *LabelsInWrittenFiles.SNAP, *extra])
+        doc = json.loads(snap.read_text(encoding="utf-8")) if snap.exists() else None
+        if code == 2:
+            self.assertEqual(out["status"], "rejected", out)
+            self.assertIn("status_label", out)
+            self.assertIsInstance(out["status_labels"], list, out)
+            self.assertIn("error", out)
+            self.assertIsNone(doc, "a rejected run wrote a snapshot")
+        elif code == 0:
+            self.assertIsNotNone(doc, out)
+            facts = doc["source_of_facts"]
+            self.assertEqual((facts["status_label"], facts["status_labels"], facts["not_observed"]),
+                             (out["status_label"], out["status_labels"], out["not_observed"]))
+            self.assertIn("labels " + ", ".join(out["status_labels"]), doc["description"])
+        return code, out, doc
+
+    def test_synthetic_input_is_synthetic(self):
+        code, out, doc = self.solve(self.peaks("# status_label: synthetic\n"))
+        self.assertEqual((code, out["status_labels"], out["not_observed"]), (0, ["synthetic"], True))
+        self.assertTrue(doc["description"].startswith("SYNTHETIC"))
+
+    def test_synthetic_input_with_status_unvalidated_keeps_synthetic(self):
+        code, out, _ = self.solve(self.peaks("# status_label: synthetic\n"), "--status", "unvalidated")
+        self.assertEqual((code, out["status_label"], out["status_labels"]),
+                         (0, "synthetic", ["synthetic", "unvalidated"]))
+
+    def test_synthetic_input_with_status_observed_is_rejected(self):
+        code, out, _ = self.solve(self.peaks("# status_label: synthetic\n"), "--status", "observed")
+        self.assertEqual((code, out["status_labels"]), (2, ["synthetic"]))
+
+    def test_observed_input_is_not_adopted(self):
+        code, out, doc = self.solve(self.peaks("# status_label: observed\n"))
+        self.assertEqual((code, out["status_labels"], out["not_observed"]), (0, ["unvalidated"], False))
+        self.assertTrue(doc["description"].startswith("detector gain constants"))
+
+    def test_unlabelled_input_with_status_observed_is_observed(self):
+        """Negative control: nothing carried, so an explicit --status observed stands."""
+        code, out, doc = self.solve(self.peaks(), "--status", "observed")
+        self.assertEqual((code, out["status_labels"]), (0, ["observed"]))
+        self.assertTrue(doc["description"].startswith("detector gain constants"))
+
+    def test_status_ok_carries_nothing(self):
+        code, out, _ = self.solve(self.peaks("# status: ok\n"))
+        self.assertEqual((code, out["status_labels"]), (0, ["unvalidated"]))
+        code, out, _ = self.solve(self.peaks("# status: ok\n"), "--status", "observed")
+        self.assertEqual((code, out["status_labels"]), (0, ["observed"]))
+
+    def test_status_fail_carries_failed(self):
+        """Finding F/2: `# status: fail` is carried as failed (core.status.artifact_labels), never dropped."""
+        for header in ("# status: fail\n", "# Status = not-converged\n"):
+            code, out, _ = self.solve(self.peaks(header))
+            self.assertEqual((code, out["status_labels"]), (0, ["failed"]), header)
+        code, out, _ = self.solve(self.peaks("# status: incomplete\n"))
+        self.assertEqual((code, out["status_labels"]), (0, ["unvalidated"]))
+
+    def test_status_fail_with_status_observed_is_rejected(self):
+        code, out, _ = self.solve(self.peaks("# status: fail\n"), "--status", "observed")
+        self.assertEqual((code, out["status_labels"]), (2, ["failed"]))
+        self.assertIn("would upgrade", out["error"])
+        code, out, _ = self.solve(self.peaks(column="status", value="fail"), "--status", "observed")
+        self.assertEqual((code, out["status_labels"]), (2, ["failed"]))
+
+    def test_status_rejected_is_rejected(self):
+        for value in ("rejected", "refused", "error", "missing-dependency", "not-run"):
+            code, out, _ = self.solve(self.peaks(f"# status: {value}\n"))
+            self.assertEqual(code, 2, value)
+            self.assertIn("no artifact may exist", out["error"])
+
+    def test_status_bogus_is_rejected(self):
+        code, out, _ = self.solve(self.peaks("# status: bogus\n"))
+        self.assertEqual(code, 2)
+        self.assertIn("['bogus']", out["error"])
+
+    def test_status_label_ok_is_rejected(self):
+        code, out, _ = self.solve(self.peaks("# status_label: ok\n"))
+        self.assertEqual(code, 2)
+        self.assertIn("['ok']", out["error"])
+
+    def test_two_label_input_reaches_the_written_file(self):
+        code, out, doc = self.solve(self.peaks("# status_labels: failed; preliminary\n"))
+        self.assertEqual((code, out["status_labels"]), (0, ["failed", "preliminary"]))
+        self.assertEqual(doc["source_of_facts"]["status_labels"], ["failed", "preliminary"])
+
+    def test_status_projection_is_kept(self):
+        for header, want in (("", ["projection"]), ("# status_label: synthetic\n", ["synthetic", "projection"])):
+            code, out, _ = self.solve(self.peaks(header), "--status", "projection")
+            self.assertEqual((code, out["status_labels"]), (0, want), header)
+
+    def test_csv_key_forms(self):
+        """Finding F/2 minor: `=`, `status label`, an ASIMOV header and a capitalised column are read."""
+        for kwargs, want in (({"header_line": "# status_label = synthetic\n"}, ["synthetic"]),
+                             ({"header_line": "# status label: synthetic\n"}, ["synthetic"]),
+                             ({"header_line": "# ASIMOV test peaks\n"}, ["asimov"]),
+                             ({"column": "Status_Label", "value": "Synthetic"}, ["synthetic"]),
+                             ({"column": "STATUS", "value": "fail"}, ["failed"])):
+            code, out, _ = self.solve(self.peaks(**kwargs))
+            self.assertEqual((code, out["status_labels"]), (0, want), kwargs)
+
+    def test_argument_error_is_strict_json(self):
+        code, out = run(["scale", "--peaks", self.peaks(), "--status", "bogus"])
+        self.assertEqual((code, out["status"], out["status_labels"]), (2, "rejected", []))
+
+
 # Finding D6/4: the session-5 PeaksStopping.test_round_off_fails_the_stopping_check was dropped. Peaks mode is one
 # closed-form step of relation 2, so its remaining offset is floating-point round-off only; whether that round-off is
 # nonzero is not a property a test may rely on. A deterministic stopping-check failure with nothing written is
