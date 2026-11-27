@@ -1326,7 +1326,12 @@
        "submission_id": "s001",
        "slurm_job": "8005944"
       },
-      "outcome": "complete (c0000 done, 1 attempt, 39 s; final result of the one-item campaign)"
+      "outcome": "complete (c0000 done, 1 attempt, 39 s; final result of the one-item campaign); all 12 fits stopped at the 20-sweep cap in the first profiling (bound-handling defect, fixed acc437407), no usable fit"
+     },
+     "T2-r3-t2-family-data-pilot3": {
+      "label": "APPR-T2-r3-t2-family-data-pilot3",
+      "agent_id": "a6804be08f0d0823f",
+      "dispatched_at": "2026-11-27T22:37:03Z"
      }
     }
    },
@@ -1339,7 +1344,8 @@
     "2026-11-27 WAITING_JOBS at e3fe5e3fe (run worktree crflux-t2-run1 at 18c9d0b37): tool committed (gate, 3 polarity families, T2-5 count, C90 fit, hysteresis); epoch edges and switch date committed with sources (R9); pre-toy Fisher prediction for T2-4: per-bin pulls nearly independent (mean |corr| 0.029), KS pass probability 0.992; two pilots frozen (c90 closure, family data fit) to approvers",
     "2026-11-27 both pilots complete (8005838, 8005849); reservations released; T2 resumed (resumption 1)",
     "2026-11-27 resumption 1 WAITING_JOBS at 6fac8f451 (run worktree crflux-t2-run2 at 5d480b739): pilot-1 outputs unparseable (stdout truncation in t2_campaigns.py, fixed); three requests to approvers (c90 pilot2, c90 full 24 chunks to be submitted only after pilot2, family data pilot2)",
-    "2026-11-27 resumption 2: c90 pilot2 (8005936) and family data pilot2 (8005944) complete; full c90 closure submitted 8005956 after its approval conditions held, then complete 24/24; T2 freezing family toys"
+    "2026-11-27 resumption 2: c90 pilot2 (8005936) and family data pilot2 (8005944) complete; full c90 closure submitted 8005956 after its approval conditions held, then complete 24/24; T2 freezing family toys",
+    "2026-11-27 resumption 2 WAITING_JOBS at a269ac0ae: T2-4 PASS (600/600 converged, dt bias -0.075 sigma, KS p 0.109, c0000 = pilot 2); family data pilot2 gave no usable fit; inner-loop bound fix acc437407 (T1 tool, interior unchanged, T1 tests pass); design revision 2 (0809df8ec); family data pilot3 to approver (attempt 2 of 3)"
    ]
   },
   "R2": {
