@@ -10604,6 +10604,19 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
 - **Committed first (fb635beaa):** `benchmarks/published-xs-korsmeier2018-IIB-authors-linear-R.json`. Its reference, column rule, point set, tolerance (rule, pass, justification, attribution) and unit conversion are copied unchanged from the header-columns entry; a test asserts they are equal. The parameters are the model as it ships, with no override.
 - **Disclosure (also in the entry and its record):** this entry is not blind. The 0.26% agreement under the linear reading was seen in dispatch 4 (`$CRFLUX_OUT/p1/bench/k18-authors-linear-R-diagnostic-4.txt`) before this entry existed. The exponent was chosen by the maintainer from the authors' code, not tuned to the table, and no tolerance, point or rule was changed. The physics reviewer (D14) judges whether the entry counts as P1-1's second benchmarked set.
 - **Result (run once at fb635beaa, 2026-11-27T14:02Z, login node, numpy, about 5 s; `$CRFLUX_OUT/p1/bench/k18-authors-linear-R-5.json`; recorded in f973a30e1):** 562 of 562 points within 5%, with no miss. The largest |dev| is 0.26% (Hep, T_proj/n = 21.5 GeV/n, T_p̄ = 0.1 GeV, √s = 6.63 GeV). Above √s = 10 GeV the largest |dev| is 0.15%, from 486 points whose values are identical to the header-columns entry's. **Under the committed rule the set passes P1-4 and counts for P1-1**, subject to the reviewer's judgement on the disclosure.
+- **Merge:** integration 2d32beb4f merged by `git merge` (3045282de, no conflict); workflow_check diff against 2d32beb4f ok (27 files, 0 problems); acceptance ok.
+- **Checks (ALL-3, login node, at 3045282de):**
+  - **check_wiring and check_naming:** pass. check_naming was run with `--base 2d32beb4f`.
+  - **Checks campaign: withdrawn.** The orchestrator's checks campaign kind was tried first. `batch_campaign.py freeze` refuses a `--shard K/N` word (`bundle.bad_word`), so no shard can be frozen. The kind was withdrawn as escalation 39.
+  - **Full run_all_checks** (`$CRFLUX_OUT/p1/checks/full-5b/`, `--jobs 6 --module-timeout 1200`, 14:26-16:16Z, login-node load 40-190): failed.
+    - Four modules timed out: test_photon_likelihood_topology, test_unbinned_fit, test_simcal_scripts and test_simcal_vmodel_infer. ams_optional also timed out.
+    - test_executor_b2 Capabilities had 3 failures: its G5 probe reported fail under load.
+    - test_crflux_job test_offset_moves_the_index_and_is_bounded failed (escalation 33, not a P1 file).
+  - **Reruns alone** (`$CRFLUX_OUT/p1/checks/rerun-5/`):
+    - These pass: test_executor_b2 (164 s), test_unbinned_fit (835 s), test_photon_likelihood_topology (1058 s), test_simcal_scripts (1070 s) and test_simcal_vmodel_infer (19 tests, 2683 s).
+    - `--part ams-optional` with a 3600 s limit has one failure: `tests/core/test_provider_g3.py` test_labels_in_use_are_admitted. It reads the AMS-02 dataset records that the no-AMS copy removes (escalation 29, a G3 file, not P1's).
+  - **check_relocation** (`$CRFLUX_OUT/p1/check_relocation-5.log`, `HEP_MODULE_TIMEOUT=2400`, `--jobs 6`): path with spaces, outside the repository, no symlinks, no file naming the source path. It has no timeouts and only the same two failures, escalations 33 and 29.
+  - P1 changes no file of either failing test.
 - **Runs:** 18 of 32 external-code runs, none new this dispatch; no Slurm job.
 
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
