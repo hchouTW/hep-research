@@ -742,6 +742,7 @@ F04_CASES = {
     'split_track_resolution.py': ['--example-out', OUTDIR / 'split-track-example.json'],
     'calibration_solver.py': ['scale', '--example', '--reference', 'absolute', '--reference-value', '135.0', '--chain-position', 'example', '--period', 'P0', '--min-entries', '100', '--tolerance', '0.01', '--offset-threshold', '0.1', '--target-precision', '0.01', '--floor', '0.003', '--out', OUTDIR / 'calibration-solver-example.json'],
     'calorimeter_cluster_shapes.py': ['example'],
+    'silicon_hits.py': ['example', '--out', OUTDIR / 'silicon-hits-example.json'],
 }
 
 

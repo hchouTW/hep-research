@@ -691,6 +691,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/silicon_hits.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/software_compensation.py",
    "depth": 3,
    "skills": [
@@ -2091,7 +2098,7 @@
   }
  ],
  "counts": {
-  "scripts": 223,
+  "scripts": 224,
   "unresolved": 70,
   "named_without_main": 28
  }

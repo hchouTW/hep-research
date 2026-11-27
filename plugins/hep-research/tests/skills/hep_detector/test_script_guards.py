@@ -508,6 +508,9 @@ class EdgeCaseCliTests(_TempFiles, unittest.TestCase):
             ('calorimeter_cluster_shapes.py', 'shapes', '--clusters', ASSETS / 'calorimeter-response.example.json', '--seed-threshold', '4', '--w0', '4', '--log-norm', 'cluster'),
             ('calorimeter_cluster_shapes.py', 'closure', '--scan', ASSETS / 'calorimeter-response.example.json', '--method', 'linear', '--resolution-mm', 'nan', '--max-fraction', '0.2'),
             ('calorimeter_cluster_shapes.py', 'noise-check', '--random-trigger', ASSETS / 'calorimeter-response.example.json', '--reference', ASSETS / 'calorimeter-response.example.json', '--seed-threshold', '1e309', '--growth-threshold', '2', '--boundary-threshold', '0', '--rms-tolerance', '0.1'),
+            ('silicon_hits.py', 'lorentz-check', self.write('sh_scan_big.json', json.dumps({'field_on': [{'angle_deg': 1e308, 'mean_size': 1}, {'angle_deg': 0, 'mean_size': 1}, {'angle_deg': 1, 'mean_size': 2}]})), '--spec', self.write('sh_lspec.json', json.dumps({'tolerance_deg': 0.5, 'expected_theta_L_deg': 4}))),
+            ('silicon_hits.py', 'reconstruct', self.write('sh_nan.json', '{"events": [{"sensors": [{"sensor": "su", "signals": [NaN]}]}]}'), '--config', self.write('sh_cfg_null.json', 'null')),
+            ('silicon_hits.py', 'pull-check', self.write('sh_pull_tiny.json', json.dumps({'entries': [{'class': 'c', 'residual_um': 1e308, 'sigma_um': 5e-324, 'subsample': 'A'}]})), '--spec', self.write('sh_pspec.json', json.dumps({'tolerance': 0.05, 'min_count': 1, 'width': 'rms'}))),
         ]
 
     def test_all_scripts_emit_strict_json_and_no_traceback(self):

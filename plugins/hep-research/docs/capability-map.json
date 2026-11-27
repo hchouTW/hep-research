@@ -755,6 +755,16 @@
    "items": [
     "T-ECALPOS"
    ]
+  },
+  {
+   "id": "silicon-hit-reconstruction",
+   "capability": "Silicon strip and pixel clustering, hit positions and cluster charge, f(eta) closure, Lorentz-angle and pull checks, hits for acts-tracking",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "T-SIHIT"
+   ]
   }
  ]
 }
