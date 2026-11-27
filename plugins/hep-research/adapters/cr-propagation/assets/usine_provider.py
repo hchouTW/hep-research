@@ -47,6 +47,15 @@ nodes and flux per E_k/n in USINE's unit, every isotope of each requested observ
 the tables isotope_tables returns for the point, built by one function (isotopic_lis), for fit-side modulation (P17:
 each isotope modulated with its Z and A before the sum). core/provider refuses isotopic-lis at a point carrying a
 nonzero phi_<period>_gv (the LIS is unmodulated), so these tables are never modulated.
+Antiprotons (cr-flux-fits work package P1, provider version 0.5.0): with USINE's own inputs, a transport with
+species.antiprotons true adds USINE's antinucleus module (usine_translate.py _antiprotons: 1H-bar from 1H and 4He on
+the gas targets, USINE's XS_ANTINUC production, annihilating, non-annihilating and tertiary files, ionization and
+Coulomb losses required, tertiaries on unless species.pbar_tertiaries is false, which is recorded as an
+approximation). Observables: pbar, the bin-averaged antiproton flux (usine_to_prediction.flux_bin_averages; lis, or
+top-of-atmosphere with phi_<period>_gv, |Z|/A = 1), and pbar/p, the ratio of the bin integrals of 1H-bar and 1H
+(lis only in the declaration: a top-of-atmosphere pbar/p needs each term modulated with its own charge sign, which
+the one force-field potential of a point cannot give, so it is formed fit-side, propagation_fit.py
+pbar_over_p_fit_side, rules P17, P18). The isotopic_lis block then holds 1H-bar (charge -1) and 1H.
 numerical_tolerance NUMERICAL_TOLERANCE (0.005): a rounded-up bound on the largest relative change of B/C (2-1000 GV)
 and 10Be/9Be (0.05-10 GeV/n) bins between this grid and one with 80 nodes per decade and 200 Bessel terms (2.0e-3,
 with reacceleration; VALIDATION CRPROP-B1); not a physics uncertainty.
@@ -246,7 +255,8 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
         predictions = []
         for obs in request["observables"]:
             edges = [float(obs["bins"][0][0])] + [float(b) for _, b in obs["bins"]]
-            values = reader.ratio_of_bin_integrals(tables, obs["id"], edges, obs["axis"])
+            values = (reader.flux_bin_averages(tables, obs["id"], edges, obs["axis"]) if obs["id"] in reader.FLUXES
+                      else reader.ratio_of_bin_integrals(tables, obs["id"], edges, obs["axis"]))
             predictions.append(reader.prediction(obs["id"], obs["axis"], edges, values, point, spec))
     labels = ["unvalidated"] if spec.get("mode") == "usine-inputs" else ["synthetic", "unvalidated"]
     out = {"labels": labels, "numerical_tolerance": NUMERICAL_TOLERANCE,

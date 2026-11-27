@@ -139,10 +139,10 @@ class SiteFileTests(unittest.TestCase):
         code, rep = cli("--site", self.s.path, "usine-rerun", "--run", "3", "--offset", "4", "--out", self.s.out)
         self.assertEqual(code, 2, rep)
         self.assertIn("--run 7", rep["error"])
-        # 9 live USINE cases since cr-flux-fits G3 (LiveUsine.test_isotopic_lis_equals_isotope_tables): 5 + 4 is past them
-        code, rep = cli("--site", self.s.path, "live-test", "usine", "--case", "5", "--offset", "4", "--out", self.s.out)
+        # 10 live USINE cases since cr-flux-fits P1 (LiveUsineB1X, the live antiproton case; G3 added the 9th): 6 + 4 is past them
+        code, rep = cli("--site", self.s.path, "live-test", "usine", "--case", "6", "--offset", "4", "--out", self.s.out)
         self.assertEqual(code, 2, rep)
-        self.assertIn("--case 9", rep["error"])
+        self.assertIn("--case 10", rep["error"])
 
 
 class ModuleAndProbeTests(unittest.TestCase):

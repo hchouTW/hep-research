@@ -664,7 +664,9 @@
     "tests/skills/hep_statistics/test_modulation_series_fit.py",
     "examples/modulation-series-fit/**",
     "tests/examples/test_modulation_series_fit.py",
-    "skills/hep-statistics/references/time-series-inference.md"
+    "skills/hep-statistics/references/time-series-inference.md",
+    "tools/skill_scripts.json",
+    "skills/hep-statistics/references/core-stats-guide.md"
    ],
    "acceptance": [
     "T1-1",
