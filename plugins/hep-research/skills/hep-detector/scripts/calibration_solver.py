@@ -59,19 +59,23 @@ relative reference; checked with core/simulation/conditions.py and contracts/sch
 derived_against in chain order). A walk coefficient or a speed that is not positive is refused (exit 1): the payload
 format requires both positive.
 
-Input labels (sticky, as contracts/validate.py STICKY_STATUSES): a CSV input may declare its own label, in a
-`status_label`, `status_labels` (or `status`) column, a comment line `# status_label: synthetic`, or a comment
-header whose first word is SYNTHETIC (`# SYNTHETIC ...`). A sticky input label (failed, unvalidated, preliminary,
-synthetic, asimov, user-supplied) survives: status_label is synthetic whenever an input (or --example) is synthetic,
-whatever --status says, status_labels lists every label carried, and a --status that would upgrade it (observed,
-validated-in-scope) is rejected (exit 2). An input label observed or validated-in-scope is never adopted. A declared
-value may list several labels (`synthetic, unvalidated`, any case); a token that is not a known label is rejected
-(exit 2), except that under `status` a core run status (ok, converged, ...) is ignored and failed is carried as the
-label failed. Every written file (snapshot description and source_of_facts, payload producer source) carries all of
-status_labels, and a not-observed label (synthetic, asimov) prefixes it with SYNTHETIC, ASIMOV or SYNTHETIC/ASIMOV.
+Input labels (the sticky ones of contracts/validate.py STICKY_STATUSES are carried): a CSV input may declare its
+own label in a `status_label`, `status_labels` or `status` column, or a comment `# status_label: X` (`:` or `=`; key
+names in any case, `status label` and `status-label` too), or a comment header whose first word is SYNTHETIC or
+ASIMOV. A value is split into tokens on commas, semicolons and spaces, any case. Under status_label(s) every token
+must be a core.status ARTIFACT_LABELS value. Under `status` a token is a label or a core run status s, which carries
+core.status.artifact_labels(s, ()): nothing for ok/passed/converged, failed for fail/not-converged/..., unvalidated
+for incomplete, and a rejection (exit 2) for rejected/refused/error/not-run. Any other token is a rejection (exit 2,
+nothing written). A sticky input label (failed, unvalidated, preliminary, synthetic, asimov, user-supplied) is
+carried; a non-sticky one (observed, ...) is never adopted. --status (default none) is added to the carried labels;
+an upgrading one (contracts/validate.py UPGRADED: observed, validated-in-scope) is rejected (exit 2) when a sticky
+label is carried. status_label is the first of synthetic, asimov, failed, preliminary, user-supplied, unvalidated;
+status_labels lists them all, and not_observed is true when synthetic or asimov is among them. Every written file
+carries all of status_labels: the snapshot in its description and source_of_facts (with not_observed), the payloads
+(whose keys are fixed) in producer source, prefixed SYNTHETIC, ASIMOV or SYNTHETIC/ASIMOV when not observed.
 
 Output: JSON on stdout (and --out): status, status_set, status_detail, status_label (--status, default unvalidated;
-see Input labels), status_labels, constants, class_scale, classes, period, chain_position, iterations,
+see Input labels), status_labels, not_observed, constants, class_scale, classes, period, chain_position, iterations,
 stopping_check, unconstrained_modes, insufficient_entries, conventions, written (path, format, sha256), refusals,
 warnings. Exit 0 converged, 1 not-converged or refused, 2 rejected input (core/status.py).
 Run: python3 <plugin root>/skills/hep-detector/scripts/calibration_solver.py scale --peaks peaks.csv \\
@@ -98,6 +102,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -106,7 +111,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root,
 from contracts.schema import validate as validate_schema  # noqa: E402
 from core.simulation import conditions  # noqa: E402
 from core.stats._linalg import LinAlgError, jacobi_eigh, solve  # noqa: E402
-from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, add_status_argument, exit_code  # noqa: E402
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402
+from core.status import (ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, add_status_argument,  # noqa: E402
+                         artifact_labels, exit_code)
 
 TOOL = "calibration_solver.py"
 PAYLOAD_FORMAT = "timing-payload/1"
@@ -125,7 +132,8 @@ class InputError(ValueError):
 
 class JsonArgumentParser(argparse.ArgumentParser):
     def error(self, message):
-        print(json.dumps({"status": "rejected", "error": message}, indent=2))
+        print(json.dumps({"status": "rejected", "status_label": None, "status_labels": [], "error": message},
+                         indent=2))
         self.print_usage(sys.stderr)
         self.exit(exit_code("rejected"), f"{self.prog}: error: {message}\n")
 
@@ -154,50 +162,65 @@ def _int(text, what: str) -> int:
 
 
 LABEL_KEYS = ("status_label", "status_labels", "status")  # an input's own label: a column, or "# status_label: X"
-RUN_STATUS_KEY = "status"  # may hold a core run status (ok, converged, ...) instead of a label: such a token is ignored
-# Labels that survive every handoff (contracts/validate.py STICKY_STATUSES); an output never drops one an input carries
-STICKY_LABELS = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
-UPGRADING_LABELS = ("observed", "validated-in-scope")  # a --status that would upgrade a sticky input label
+RUN_STATUS_KEY = "status"  # may hold a core run status (ok, fail, ...) as well as a label
+HEADER_LABELS = ("synthetic", "asimov")  # a comment header whose first word is one of these carries it
 LABEL_PRIORITY = ("synthetic", "asimov", "failed", "preliminary", "user-supplied", "unvalidated")  # status_label
-NOT_OBSERVED_LABELS = ("synthetic", "asimov")  # contracts/validate.py NOT_OBSERVED_STATUSES, marked in written files
 
 
-def label_tokens(value: str, what: str, key: str = "status_label") -> set:
-    """A declared label value split into tokens (comma or space separated, any case). Every token must be a known
-    label (core.status ARTIFACT_LABELS); an unknown token is a rejection, never dropped (finding D6/2). Under the key
-    `status` a token that is a core run status and not a label (ok, converged, ...) is ignored; `failed`, in both
-    vocabularies, is carried as the label failed."""
-    tokens = {t for t in value.replace(",", " ").replace(";", " ").lower().split() if t}
-    if key == RUN_STATUS_KEY:
-        tokens -= set(RUN_STATUSES) - set(ARTIFACT_LABELS)
-    unknown = sorted(tokens - set(ARTIFACT_LABELS))
+def label_key(name) -> str:
+    """A key or column name in canonical form: any case, spaces or hyphens for underscores."""
+    return re.sub(r"[\s-]+", "_", str(name).strip().lower())
+
+
+def label_tokens(value, what: str, key: str = "status_label") -> set:
+    """A declared label value split into tokens (commas, semicolons, spaces; any case). Under status_label(s) every
+    token must be in core.status ARTIFACT_LABELS. Under `status` a token is a label or a core run status s, which
+    carries core.status.artifact_labels(s, ()) and is rejected when that is None (no artifact may exist from such a
+    run). Any other token, and a non-string value, is a rejection, never dropped."""
+    if not isinstance(value, str):
+        raise InputError(f"{what}: declared label {value!r} is not a string")
+    labels, unknown, no_artifact = set(), [], []
+    for token in (t for t in re.split(r"[,;\s]+", value.lower()) if t):
+        if token in ARTIFACT_LABELS:
+            labels.add(token)
+        elif key == RUN_STATUS_KEY and token in RUN_STATUSES:
+            carried = artifact_labels(token, ())
+            if carried is None:
+                no_artifact.append(token)
+            else:
+                labels.update(carried)
+        else:
+            unknown.append(token)
     if unknown:
         raise InputError(f"{what}: declared label {value.strip()!r} has unknown token(s) {unknown}; known labels "
-                         f"{list(ARTIFACT_LABELS)}")
-    return tokens
+                         f"{list(ARTIFACT_LABELS)}" + (f", or under status a run status {list(RUN_STATUSES)}"
+                                                       if key == RUN_STATUS_KEY else ""))
+    if no_artifact:
+        raise InputError(f"{what}: run status {no_artifact} means no artifact may exist from that run; input refused")
+    return labels
 
 
 def not_observed_marker(labels) -> str:
     """'SYNTHETIC', 'ASIMOV' or 'SYNTHETIC/ASIMOV' when the labels hold a not-observed label, else ''."""
-    return "/".join(x.upper() for x in NOT_OBSERVED_LABELS if x in labels)
+    return "/".join(x.upper() for x in NOT_OBSERVED_STATUSES if x in labels)
 
 
 def input_labels(comments: list, rows: list, what: str = "input") -> set:
-    """Labels an input declares: a `status_label`/`status` column, a comment `# status_label: X`, or a comment
-    header whose first word is SYNTHETIC (`# SYNTHETIC ...`, `# synthetic: ...`, as the hep-detector example CSVs).
-    A declared value may list several labels (`synthetic, unvalidated`); each token must be a known label."""
+    """Labels an input declares: a status_label/status_labels/status column (any case), a comment `# KEY: X` or
+    `# KEY = X`, or a comment header whose first word is SYNTHETIC or ASIMOV (`# SYNTHETIC ...`, `# synthetic: ...`,
+    as the hep-detector example CSVs). Each token must be known (label_tokens)."""
     labels = set()
     for line in comments:
         text = line.strip().lstrip("#").strip()
-        key, sep, value = text.partition(":")
-        if sep and key.strip().lower() in LABEL_KEYS:
-            labels |= label_tokens(value, f"{what} comment '{line.strip()}'", key.strip().lower())
-        elif text.split(None, 1)[:1] and text.split(None, 1)[0].rstrip(":,;.").lower() == "synthetic":
-            labels.add("synthetic")
-    for key in LABEL_KEYS:
-        if rows and key in rows[0]:
-            for i, r in enumerate(rows, start=2):
-                labels |= label_tokens(r.get(key) or "", f"{what} row {i} column {key}", key)
+        found = re.match(r"([^:=]*)[:=](.*)$", text)
+        if found and label_key(found.group(1)) in LABEL_KEYS:
+            labels |= label_tokens(found.group(2), f"{what} comment '{line.strip()}'", label_key(found.group(1)))
+        elif text.split(None, 1)[:1] and text.split(None, 1)[0].rstrip(":,;.=").lower() in HEADER_LABELS:
+            labels.add(text.split(None, 1)[0].rstrip(":,;.=").lower())
+    columns = [c for c in (rows[0] if rows else {}) if c is not None and label_key(c) in LABEL_KEYS]
+    for column in columns:
+        for i, r in enumerate(rows, start=2):
+            labels |= label_tokens(r.get(column) or "", f"{what} row {i} column {column}", label_key(column))
     return labels
 
 
@@ -338,10 +361,11 @@ def resolve_label(args) -> None:
     """The effective label: the sticky labels carried by the inputs (args.carried) with an explicit --status that does
     not upgrade them; the default (unvalidated) only when nothing else applies. Writers follow args.status."""
     labels = set(args.carried)
-    if args.status_requested is not None and args.status_requested not in UPGRADING_LABELS or not labels:
+    if args.status_requested is not None and args.status_requested not in UPGRADED or not labels:
         labels.add(args.status_requested or DEFAULT_LABEL)
     ranked = [x for x in LABEL_PRIORITY if x in labels] + sorted(x for x in labels if x not in LABEL_PRIORITY)
     args.status, args.status_labels = ranked[0], ranked
+    args.not_observed = any(x in ranked for x in NOT_OBSERVED_STATUSES)
 
 
 class Result:
@@ -349,7 +373,8 @@ class Result:
         self.args = args
         self.doc = {"tool": TOOL, "mode": mode, "status": None, "status_set": [], "status_detail": {},
                     "status_label": args.status,
-                    "status_labels": list(args.status_labels), "period": args.period, "label": "[General method]",
+                    "status_labels": list(args.status_labels), "not_observed": args.not_observed,
+                    "period": args.period, "label": "[General method]",
                     "constants": [], "class_scale": {}, "classes": {}, "iterations": 0, "stopping_check": {},
                     "unconstrained_modes": [], "insufficient_entries": {"min_entries": args.min_entries,
                                                                           "channels": [], "per_class": {}},
@@ -359,20 +384,21 @@ class Result:
         """Sticky labels of an input survive (finding D5/1): status_label becomes the first of LABEL_PRIORITY among
         them and an explicit --status, status_labels lists them all, and a --status that would upgrade them (observed,
         validated-in-scope) is rejected (exit 2). A non-sticky input label (observed, ...) is never adopted."""
-        sticky = {x for x in labels if x in STICKY_LABELS}
+        sticky = {x for x in labels if x in STICKY_STATUSES}
         ignored = sorted(labels - sticky)
         if ignored:
             self.doc["warnings"].append(f"{what}: input label(s) {ignored} not adopted (only the sticky labels "
-                                        f"{list(STICKY_LABELS)} carry over from an input)")
+                                        f"{list(STICKY_STATUSES)} carry over from an input)")
         if not sticky:
             return
         added_labels = sorted(sticky - self.args.carried)
         self.args.carried |= sticky
         resolve_label(self.args)
         self.doc["status_label"], self.doc["status_labels"] = self.args.status, list(self.args.status_labels)
+        self.doc["not_observed"] = self.args.not_observed
         if added_labels:
             self.doc["warnings"].append(f"{what}: the input is labelled {added_labels}; status_label {self.args.status}")
-        if self.args.status_requested in UPGRADING_LABELS:
+        if self.args.status_requested in UPGRADED:
             raise InputError(f"{what}: the input is labelled {sorted(sticky)}; --status {self.args.status_requested} "
                              "would upgrade it (a sticky label survives every handoff)")
 
@@ -868,7 +894,8 @@ def write_snapshot(args, res: Result) -> None:
                 "description": f"{kind} from {TOOL} ({res.doc['mode']}), period {args.period}, "
                                f"labels {', '.join(args.status_labels)}",
                 "source_of_facts": {"producer": TOOL, "status_label": args.status,
-                    "status_labels": list(args.status_labels), "period": args.period,
+                    "status_labels": list(args.status_labels), "not_observed": args.not_observed,
+                                    "period": args.period,
                                     "reference": args.reference, "chain_position": args.chain_position,
                                     "gain_factor": "measured relative response = 1 / (S_class c_k)"
                                     if args.reference == "absolute" else
@@ -993,7 +1020,7 @@ def main(argv=None) -> int:
     mode = {"scale": "scale-entries" if getattr(args, "entries", None) else "scale-peaks",
             "timing": "timing-single-ended" if getattr(args, "ends", 1) == 1 else "timing-two-ended"}[args.command]
     try:
-        if args.carried and args.status_requested in UPGRADING_LABELS:
+        if args.carried and args.status_requested in UPGRADED:
             raise InputError(f"--example is synthetic; --status {args.status_requested} would upgrade it")
         validate_args(args)
         res = Result(args, mode)
@@ -1027,17 +1054,20 @@ def main(argv=None) -> int:
         except ValueError as err:  # a non-finite number in the report
             raise OverflowError(str(err)) from None
     except (InputError, LinAlgError) as err:
-        print(json.dumps({"status": "rejected", "status_label": args.status, "error": str(err)}, indent=2))
+        print(json.dumps({"status": "rejected", "status_label": args.status, "status_labels": list(args.status_labels),
+                          "error": str(err)}, indent=2))
         return exit_code("rejected")
     except (OverflowError, ZeroDivisionError) as err:  # magnitudes outside double range: no finite result
-        print(json.dumps({"status": "rejected", "status_label": args.status,
+        print(json.dumps({"status": "rejected", "status_label": args.status, "status_labels": list(args.status_labels),
                           "error": f"input magnitudes give a non-finite result ({err})"}, indent=2))
         return exit_code("rejected")
     if args.out:
         try:
             Path(args.out).write_text(text + "\n", encoding="utf-8")
         except OSError as exc:
-            print(json.dumps({"status": "rejected", "error": f"--out: {exc.strerror or exc}"}, indent=2))
+            print(json.dumps({"status": "rejected", "status_label": args.status,
+                              "status_labels": list(args.status_labels), "error": f"--out: {exc.strerror or exc}"},
+                             indent=2))
             return exit_code("rejected")
     print(text)
     return exit_code(doc["status"])
