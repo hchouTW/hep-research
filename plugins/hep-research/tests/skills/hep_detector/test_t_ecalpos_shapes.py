@@ -618,6 +618,84 @@ class NonFinite(Base):
         self.assertEqual(tpath.read_text(encoding="utf-8"), "old\n")
 
 
+    def test_integer_literal_above_the_float_maximum_is_refused(self):
+        huge = "1" + "0" * 400                                           # an integer literal no float can hold
+        good = json.dumps(doc([{"id": 1, "cells": shower(5, 5)}]))
+        energy = '"energy": %r' % shower(5, 5)[0]["energy"]
+        shapes = ["shapes", "--clusters", None, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"]
+        p = Path(self.scratch.name) / "bad.json"
+        for literal in (huge, "-" + huge):
+            with self.subTest(where="shapes cell energy", literal=literal[:3]):
+                p.write_text(good.replace(energy, '"energy": ' + literal, 1), encoding="utf-8")
+                out = self.rejected([str(p) if a is None else a for a in shapes])
+                self.assertIn("more than the float maximum", out["error"])
+        p.write_text(good.replace(energy, '"energy": 1', 1), encoding="utf-8")   # negative control: a plain integer runs
+        proc = run_raw([str(p) if a is None else a for a in shapes])
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        strict(proc.stdout)
+        folder = Path(self.scratch.name) / "tables"
+        folder.mkdir()
+        tpath = folder / "table.json"
+
+        def scan(energy, value):
+            events = [{"energy": 10, "impact_mm": u, "cells": [[0.0, 10.0 - u], [10.0, u]]} for u in (1.0, 2.0, 3.0, 6.0, 7.0, 8.0)]
+            text = json.dumps({"format": "calo-position-scan/1", "sample_id": "scan-1", "coordinate": "x", "cell_size_mm": 10.0,
+                               "cell_origin_mm": 0.0, "events": events})
+            text = text.replace('"energy": 10', '"energy": ' + energy, 1).replace("[10.0, 1.0]", "[10.0, %s]" % value, 1)
+            sp = Path(self.scratch.name) / "scan.json"
+            sp.write_text(text, encoding="utf-8")
+            return ["derive-scurve", "--scan", str(sp), "--bins", "2", "--min-events-per-bin", "1", "--out", str(tpath)]
+
+        for where, args in (("scan energy", scan(huge, "1.0")), ("scan cell value", scan("10", huge))):
+            with self.subTest(where=where):
+                out = self.rejected(args)
+                self.assertIn("more than the float maximum", out["error"])
+                self.assertEqual(list(folder.iterdir()), [])             # nothing written, no staging file
+        proc = run_raw(scan("10", "1"))                                  # negative control: integers in range are written
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(strict(proc.stdout)["status"], "written")
+        self.assertEqual([q.name for q in folder.iterdir()], ["table.json"])
+
+    def test_write_failing_after_staging_leaves_no_staging_file(self):
+        spath = self.scan_path()
+        folder = Path(self.scratch.name) / "w"
+        folder.mkdir()
+        target = folder / "existing-dir"                                 # --out names an existing directory
+        target.mkdir()
+        for args in (["derive-scurve", "--scan", spath, "--bins", "2", "--min-events-per-bin", "1", "--out", str(target)],
+                     ["example", "--out", str(target)]):
+            with self.subTest(subcommand=args[0]):
+                out = self.rejected(args)                               # no input label carried: unvalidated
+                self.assertIn("cannot be written", out["error"])
+                self.assertEqual([q.name for q in folder.iterdir()], ["existing-dir"])   # no staging file left
+                self.assertTrue(target.is_dir())
+                self.assertEqual(list(target.iterdir()), [])
+        # An existing --out file and os.replace failing after the staging file is written: the old file is unchanged.
+        old = folder / "old.json"
+        old.write_text("old\n", encoding="utf-8")
+        code = ("import os, runpy, sys\n"
+                "def refuse(src, dst):\n"
+                "    assert os.path.getsize(src) > 0\n"
+                "    raise PermissionError(13, 'Permission denied')\n"
+                "os.replace = refuse\n"
+                "sys.argv = [sys.argv[1]] + sys.argv[2:]\n"
+                "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+        for args in (["derive-scurve", "--scan", spath, "--bins", "2", "--min-events-per-bin", "1", "--out", str(old)],
+                     ["example", "--out", str(old)]):
+            with self.subTest(subcommand=args[0], case="replace fails"):
+                proc = subprocess.run([sys.executable, "-B", "-c", code, str(SCRIPT), *args], capture_output=True, text=True,
+                                      timeout=120)
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr[-300:])
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertIn("cannot be written", strict(proc.stdout)["error"])
+                self.assertEqual(old.read_text(encoding="utf-8"), "old\n")
+                self.assertEqual(sorted(q.name for q in folder.iterdir()), ["existing-dir", "old.json"])
+        proc = run_raw(["example", "--out", str(old)])                   # negative control: the write succeeds
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(strict(old.read_text(encoding="utf-8"))["status"], "synthetic")
+        self.assertEqual(sorted(q.name for q in folder.iterdir()), ["existing-dir", "old.json"])
+
+
 class Refusals(Base):
     def test_invalid_inputs_exit_2(self):
         good = doc([{"id": 1, "cells": shower(5, 5)}])
