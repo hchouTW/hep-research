@@ -75,7 +75,25 @@ value}, "start": {name or tool parameter: value}, "loop": {"edm_tolerance", "inn
 from toy_seed(seed, index), C scaled to the truth (relative components x the truth prediction); each toy is fitted
 from closure.start (the result records whether that start equals the truth).
 
-Subcommands: fit --input CFG [--out DIR]; closure --input CFG [--out FILE].
+Charge sign (cr-flux-fits T2). modulation.polarity = {era_a_polarity, era_b_polarity, switch_date, transition:
+{start, end}, source, family, shared, bounds, periods} with model cholis2016-per-period sets each period's polarity
+epoch from dates committed before the fit (R9; a period's time is its rotation midpoint) and refuses
+modulation.heliosphere beside it. Families (P18, P24): segmented-transition (the reference: era A, the transition
+segment, where each sign has its own force-field potential, phi_<p>_gv and phi_<p>_gv + ffsign_dphi_<p>_neg_gv, and era
+B), two-era (a step at switch_date) and logistic (the drift amplitude shared out between the two signs by L(t) = 1 / (1
++ exp(-Delta_80 (t - t_half_days) / transition_days)), Delta_80 = 4.39, with t_half_days and transition_days shared).
+Every period has periods x signs parameters; shared must list, before the fit, exactly the time-independent shared
+parameters (R0_mod_gv; the logistic's two): a per-epoch set is refused (per-epoch-parameters), also when declared
+shared (T2-5). Opposite charges must share periods, axis, bin edges and exposure definition (charge-sign-gate, T2-1;
+periods "common" restricts every series to the periods all have). The families command fits the three on the same
+data at every tau and gives Delta chi2 = -2 ln L(reference) - -2 ln L(alternative) and the nested two-era - logistic;
+family-toys generates toys under one family and fits all three (toy calibration, non-nested). c90-fit, c90-closure,
+c90-predict: the C90 logistic fit of a per-rotation ratio record (R0, C, t_half per bin below 6 GeV with a common Delta
+t; above, Delta t fixed and t_half = tau (E/GeV)^rho, C90 Eq. 18, from the low bins; stage-3 errors propagated).
+hysteresis: a loop diagnostic from a fit result only (T2-3).
+
+Subcommands: fit --input CFG [--out DIR]; closure --input CFG [--out FILE]; gate, families, family-toys, c90-fit,
+c90-closure, c90-predict --input CFG [--out FILE]; hysteresis --result RESULT --x SLOT --y SLOT [--family F].
 Exit codes: 0 ok; 1 not-converged or refused (gate-f-closed, noise-treatment-not-default, lis-range, ...); 2 bad
 input or NumPy/SciPy missing (as the other marked hep-statistics scripts); 3 incomplete input. Output: one JSON object with a status key.
 Run: python3 <plugin root>/skills/hep-statistics/scripts/modulation_series_fit.py fit --input series.json --out DIR
@@ -322,7 +340,7 @@ class Series:
     """One species' per-period series: bins inside the range, nodes, H2 covariance per tau, nuisance modes."""
 
     def __init__(self, entry: dict, base: Path, lis_species, synthetic: bool, lengths, scale: float,
-                 eigen_fraction_min: float):
+                 eigen_fraction_min: float, keep_periods=None):
         pf_tool, _, h2 = _tools()
         from core.provider.periods import period_label_problem
         entry = pf_tool._keys(entry, ["name", "measurement", "species", "range", "charge_sign",
@@ -352,6 +370,14 @@ class Series:
             self.record, periods = _trim_record(record, lo, hi, h2)
         except h2.InputError as exc:
             raise pf_tool.FitInputError(f"series {self.name}: {exc}") from None
+        if keep_periods is not None:      # T2: the periods every charge-sign pair shares (modulation.polarity.periods)
+            periods = [q for q in periods if q.get("period") in keep_periods]
+            pkey = [k for k in self.record["extension"] if k == "periods" or k.endswith(":periods")][0]
+            self.record["extension"][pkey] = periods
+            if not periods:
+                raise pf_tool.FitInputError(f"series {self.name}: no period left after the common-period restriction")
+        self.axis = {"variable": var.get("name"), "unit": var.get("unit")}
+        self.record_raw = record
         self.derive = entry.get("derive_time_independent") is True
         self.lengths, self.scale = lengths, scale
         self.eigen_fraction_min = eigen_fraction_min
@@ -491,7 +517,11 @@ class SeriesModel:
         self.taus = [pf_tool._num(t, "covariance.tau_corr_days") for t in cov_cfg.get("tau_corr_days") or []]
         if any(t < 0 for t in self.taus):
             raise pf_tool.FitInputError("covariance.tau_corr_days must be >= 0")
-        self.series = [Series(e, base, lis_species, synthetic, lengths, self.scale, rule) for e in cfg.get("series") or []]
+        pol_cfg = (cfg.get("modulation") or {}).get("polarity") if isinstance(cfg.get("modulation"), dict) else None
+        keep = common_periods(cfg.get("series") or [], base) if isinstance(pol_cfg, dict) and \
+            pol_cfg.get("periods") == "common" else None
+        self.series = [Series(e, base, lis_species, synthetic, lengths, self.scale, rule, keep)
+                       for e in cfg.get("series") or []]
         if not self.series:
             raise pf_tool.FitInputError("series is empty")
         if len({s.name for s in self.series}) != len(self.series):
@@ -523,8 +553,13 @@ class SeriesModel:
 
     # ---- modulation model (M1)
     def _modulation(self, spec: dict, m1, pf_tool):
-        spec = pf_tool._keys(spec, ["model", "bounds", "heliosphere", "rigidity_side"], "modulation")
+        spec = pf_tool._keys(spec, ["model", "bounds", "heliosphere", "rigidity_side", "polarity"], "modulation")
         self.model = spec.get("model", pf_tool.FORCE_FIELD_MODEL)
+        self.family = None
+        self.name_bounds = {}
+        if spec.get("polarity") is not None:     # T2: a polarity family assigns the polarity of every period
+            self.family = PolarityFamily(spec["polarity"], self, spec)
+            spec = dict(spec, heliosphere=self.family.heliosphere())
         if self.model not in m1.MODELS:
             raise pf_tool.FitInputError(f"modulation.model must be one of {sorted(m1.MODELS)}")
         decl = m1.MODELS[self.model]
@@ -558,12 +593,16 @@ class SeriesModel:
         # per-period slots (tool parameter -> name per period) and global names
         self.bindings = {lab: pf_tool.fit_side_bindings(self.model, lab, self.helio.get(lab), lab in drifting)
                          for lab in self.grid}
+        if self.family is not None:
+            self.family.rebind(self)
         self.tool_params = list(decl["parameters"])
         self.slots = [t for t in self.tool_params
                       if any(isinstance(bind.get(t), str) and f"_{lab}_" in bind[t] for lab, bind in self.bindings.items())]
         self.global_tool = [t for t in self.tool_params if t not in self.slots]
         self.global_names = sorted({b[t] for b in self.bindings.values() for t in self.global_tool
                                     if isinstance(b.get(t), str)})
+        if self.family is not None:
+            self.global_names = self.global_names + self.family.global_names
         bounds = spec.get("bounds") or {}
         unknown = set(bounds) - set(self.tool_params)
         if unknown:
@@ -578,6 +617,8 @@ class SeriesModel:
                 raise pf_tool.FitInputError(f"modulation.bounds.{t} must satisfy 0 <= min < max")
             self.tool_bounds[t] = (lo, hi)
         self.unconstrained = pf_tool.unconstrained_parameters(self.model, self.helio, _SignView(self.series))
+        if self.family is not None:
+            self.family.set_bounds(self)
 
     def period_name(self, g: int, slot: str):
         v = self.bindings[self.grid[g]].get(slot)
@@ -615,8 +656,13 @@ class SeriesModel:
         self.v_index = [(g, j) for g in range(len(self.grid)) for j in range(nslot) if self.v_active[g, j]]
         self.v_names = [self.vnames[g, j] for g, j in self.v_index]
         self.names = self.u_names + self.v_names
+        if self.family is not None:
+            self.parameter_count = self.family.check_count(self)
+            self.charge_gate = charge_sign_gate(self.series)
 
     def bounds_of(self, name: str):
+        if name in self.name_bounds:
+            return self.name_bounds[name]
         if name in self.source.bounds:
             return self.source.bounds[name]
         for t in self.tool_params:
@@ -629,8 +675,9 @@ class SeriesModel:
         return np.array([x[0] for x in b], dtype=float), np.array([x[1] for x in b], dtype=float)
 
     def v_bounds(self):
-        lo = np.array([self.tool_bounds[self.slots[j]][0] for _, j in self.v_index], dtype=float)
-        hi = np.array([self.tool_bounds[self.slots[j]][1] for _, j in self.v_index], dtype=float)
+        b = [self.name_bounds.get(self.vnames[g, j], self.tool_bounds[self.slots[j]]) for g, j in self.v_index]
+        lo = np.array([x[0] for x in b], dtype=float)
+        hi = np.array([x[1] for x in b], dtype=float)
         return lo, hi
 
     # ---- packing
@@ -652,6 +699,8 @@ class SeriesModel:
         gidx = s.grid_index[rows]
         if self.model == "force-field":
             return V[gidx, 0][:, None, None]
+        if self.family is not None:
+            return self.family.phi_eff(self, s, curve, V, glob, gidx)
         out = np.empty((rows.size,) + s.nodes_r.shape)
         p = s.nodes_r * curve.z
         ek = np.sqrt(p * p + curve.mass ** 2) - curve.mass
@@ -1266,11 +1315,17 @@ def _header(model: SeriesModel) -> dict:
     if model.charge_dependent:
         mod.update(rigidity_side=model.rigidity_side, drifting_periods=sorted(model.drifting),
                    charge_sign={s.name: s.charge_sign for s in model.series})
+    if model.family is not None:
+        mod["polarity_family"] = model.family.describe()
+        mod["parameter_count"] = model.parameter_count
+        mod["charge_sign_gate"] = model.charge_gate
     if model.model == "cholis2016-per-period":
         mod["parameter_meaning"] = {
             "phi_<period>_gv": "the drift-free part phi0 |B| / 4 nT of Cholis et al. Eq. (12), shared by both charge "
                                "signs; not the force-field potential of every species (compare across models with care)",
             "cholis_drift_<period>_<s>_gv": "phi1 (|B| / 4 nT) (alpha / (pi/2))^4 for the drifting sign s (qA < 0)"}
+        if model.family is not None:
+            mod["parameter_meaning"].update(model.family.meaning())
     elif model.model == "energy-dependent-ff":
         mod["parameter_meaning"] = {"corti_phi_low/high_<period>_gv": "phi below T_L and above T_H (Corti et al. 2016 "
                                                                     "Eq. (7)); not a force-field phi"}
@@ -1408,6 +1463,1040 @@ def run_closure(cfg: dict, base: Path) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------------------------------- T2: charge sign
+FAMILIES = ("segmented-transition", "logistic", "two-era")   # the reference first (plan card T2 step 2)
+USABLE_REASONS = (None, "at-bound")   # a family statistic: a confirmed minimum, also one with a parameter on a bound
+REFERENCE_FAMILY = "segmented-transition"
+DELTA_80 = 4.39             # C90 / S42 Eq. (3): Delta t is the 10%-90% transition time (2 ln 9 = 4.394)
+LOGISTIC_SHARED = ("t_half_days", "transition_days")
+REVERSAL_PREFIX = "ffsign_dphi"   # <m>_<param>_<period>_<s>_gv (N13): the negative sign's offset in the reversal segment
+EPOCH_TOKENS = ("era", "epoch", "reversal", "transition_segment", "before", "after")
+POLARITY_KEYS = {"family", "era_a_polarity", "era_b_polarity", "transition", "switch_date", "source", "shared",
+                 "bounds", "periods"}
+
+
+def _bartels():
+    sys.path.insert(0, str(PLUGIN / "skills" / "hep-theory" / "scripts"))
+    import bartels_rotation as br
+    return br
+
+
+def rotation_mid_days(rotation: int, origin) -> float:
+    """Midpoint of a Bartels rotation in days after the date `origin` (rotation n covers 27 UT days)."""
+    start, end = _bartels().bounds(int(rotation))
+    return (start - origin).days + 0.5 * (end - start).days
+
+
+def _date(text, what):
+    import datetime as dt
+    pf_tool = _tools()[0]
+    try:
+        return dt.date.fromisoformat(str(text))
+    except ValueError:
+        raise pf_tool.FitInputError(f"{what} must be an ISO date YYYY-MM-DD, got {text!r}") from None
+
+
+def common_periods(entries: list, base: Path) -> set:
+    """The period labels every series of the configuration has (modulation.polarity.periods = "common")."""
+    pf_tool = _tools()[0]
+    sets = []
+    for e in entries:
+        rec = pf_tool._load(e.get("measurement"), base, f"series[{e.get('name')}].measurement")
+        ext = rec.get("extension") or {}
+        pkey = [k for k in ext if k == "periods" or k.endswith(":periods")]
+        if len(pkey) != 1:
+            raise pf_tool.FitInputError(f"series {e.get('name')}: the record has no per-period payload")
+        sets.append({q.get("period") for q in ext[pkey[0]]})
+    return set.intersection(*sets) if sets else set()
+
+
+def _exposure_definition(record: dict) -> dict:
+    """What a record states about how its exposure and time bins were built: the source papers and every
+    method-module declaration (an extension key ending in ':method_module'), and the period span."""
+    ext = record.get("extension") or {}
+    out = {"source_evidence_ids": sorted(ext.get("source_evidence_ids") or [])}
+    for k, v in sorted(ext.items()):
+        if k.endswith(":method_module"):
+            out[k] = v
+    return out
+
+
+def charge_sign_gate(series: list) -> dict:
+    """T2-1: opposite charges are compared only on the same periods, axis and exposure definitions. Every series
+    with charge_sign pos is paired with every series with charge_sign neg; each pair must have the same period labels
+    (and rotation numbers), the same axis variable and unit, the same bin edges and the same exposure definition
+    (source papers and method modules of the records). Refused otherwise (reason charge-sign-gate)."""
+    pf_tool = _tools()[0]
+    pos = [s for s in series if s.charge_sign == "pos"]
+    neg = [s for s in series if s.charge_sign == "neg"]
+    if not pos or not neg:
+        raise pf_tool.FitRefused("charge-sign-gate", "a charge-sign comparison needs at least one series of each sign "
+                                 f"(pos {[s.name for s in pos]}, neg {[s.name for s in neg]})")
+    pairs = []
+    for a in pos:
+        for b in neg:
+            checks = {
+                "periods": a.periods == b.periods and a.rotations == b.rotations,
+                "axis": a.axis == b.axis,
+                "edges": a.edges.shape == b.edges.shape and bool(np.allclose(a.edges, b.edges, rtol=1e-12, atol=0)),
+                "exposure": _exposure_definition(a.record_raw) == _exposure_definition(b.record_raw)}
+            pairs.append({"pos": a.name, "neg": b.name, "checks": checks,
+                          "exposure_definition": _exposure_definition(a.record_raw), "periods": len(a.periods)})
+            bad = [k for k, ok in checks.items() if not ok]
+            if bad:
+                raise pf_tool.FitRefused("charge-sign-gate", f"series {a.name} (pos) and {b.name} (neg) differ in "
+                                         f"{bad}: opposite charges must share the period, axis and exposure "
+                                         "definitions (restrict both to their common periods with "
+                                         "modulation.polarity.periods = \"common\")")
+    return {"status": "pass", "pairs": pairs}
+
+
+class PolarityFamily:
+    """How the charge-sign-dependent term of cholis2016-per-period follows the polarity epoch of each period (P18;
+    card T2 step 2). Every period keeps its own two parameters (periods x signs, T2-5): phi_<p>_gv, shared by the two
+    signs, and one charge-sign-dependent term. Families:
+      segmented-transition  (reference) era A before transition.start: the drift term on the sign that drifts under
+                            era_a_polarity (qA < 0); era B from transition.end on: under era_b_polarity; the periods in
+                            [transition.start, transition.end) are a separate segment without a drift pattern: each
+                            sign has its own force-field potential, phi_<p>_gv (pos) and phi_<p>_gv +
+                            ffsign_dphi_<p>_neg_gv (neg).
+      two-era               era A before switch_date, era B from it on; no transition segment.
+      logistic              the drift amplitude cholis_drift_<p>_<s>_gv (s: the drifting sign at the period under
+                            switch_date) acts on the two signs with weights 1 - L(t) and L(t) for the signs drifting in
+                            era A and era B, L(t) = 1 / (1 + exp(-Delta_80 (t - t_half) / Delta t)), t in days after
+                            switch_date, with t_half_days and transition_days shared (time-independent) parameters.
+                            Delta t -> 0 gives a step at t_half (two eras at a free switch), not the reference.
+    A period's time is the midpoint of its Bartels rotation. Epoch edges and the switch date are inputs with their
+    source (committed before the fit, R9), never fitted."""
+
+    def __init__(self, cfg: dict, model, spec: dict):
+        pf_tool = _tools()[0]
+        if not isinstance(cfg, dict):
+            raise pf_tool.FitInputError("modulation.polarity must be an object")
+        per_epoch = [k for k in cfg if k not in POLARITY_KEYS]
+        if per_epoch:
+            if any(any(t in k for t in EPOCH_TOKENS + ("per_epoch", "parameter_sets")) for k in per_epoch):
+                raise pf_tool.FitRefused("per-epoch-parameters", f"modulation.polarity.{per_epoch}: one parameter set "
+                                         "per epoch is refused; every period has its own parameters (one phi per "
+                                         "period, P18)")
+            raise pf_tool.FitInputError(f"modulation.polarity: unknown keys {sorted(per_epoch)}")
+        if model.model != "cholis2016-per-period":
+            raise pf_tool.FitInputError("modulation.polarity needs model cholis2016-per-period (the charge-sign-"
+                                        "dependent term of M1 with one set of parameters per period)")
+        if spec.get("heliosphere"):
+            raise pf_tool.FitInputError("modulation.polarity assigns each period's polarity: give no "
+                                        "modulation.heliosphere with it")
+        self.family = cfg.get("family")
+        if self.family not in FAMILIES:
+            raise pf_tool.FitInputError(f"modulation.polarity.family must be one of {list(FAMILIES)}")
+        self.pol_a, self.pol_b = cfg.get("era_a_polarity"), cfg.get("era_b_polarity")
+        if {self.pol_a, self.pol_b} != {"pos", "neg"}:
+            raise pf_tool.FitInputError("era_a_polarity and era_b_polarity must be pos and neg (one each)")
+        if not isinstance(cfg.get("source"), str) or len(cfg["source"].strip()) < 10:
+            raise pf_tool.FitInputError("modulation.polarity.source: name the source of the epoch edges and the "
+                                        "switch date (R9: committed before the fit)")
+        self.source = cfg["source"]
+        self.switch = _date(cfg.get("switch_date"), "modulation.polarity.switch_date")
+        tr = cfg.get("transition") or {}
+        if not isinstance(tr, dict) or set(tr) != {"start", "end"}:
+            raise pf_tool.FitInputError("modulation.polarity.transition = {start, end} (ISO dates) is required")
+        self.transition_start = _date(tr["start"], "transition.start")
+        self.transition_end = _date(tr["end"], "transition.end")
+        if not self.transition_start < self.switch < self.transition_end:
+            raise pf_tool.FitInputError("the switch date must lie inside the transition segment")
+        self.cfg_bounds = cfg.get("bounds") or {}
+        self.declared_shared = cfg.get("shared")
+        self.periods_rule = cfg.get("periods")
+        if self.periods_rule not in (None, "common"):
+            raise pf_tool.FitInputError('modulation.polarity.periods must be "common" or absent')
+        self.drift_a = pf_tool.drift_sign(self.pol_a)
+        self.drift_b = pf_tool.drift_sign(self.pol_b)
+        self.time = {}
+        self.epoch = {}
+        tr0 = (self.transition_start - self.switch).days
+        tr1 = (self.transition_end - self.switch).days
+        for lab in model.grid:
+            t = rotation_mid_days(model.rotation[lab], self.switch)
+            self.time[lab] = t
+            if self.family == "segmented-transition":
+                self.epoch[lab] = "A" if t < tr0 else ("B" if t >= tr1 else "reversal")
+            else:
+                self.epoch[lab] = "A" if t < 0 else "B"
+        self.global_names = list(LOGISTIC_SHARED) if self.family == "logistic" else []
+
+    def heliosphere(self) -> dict:
+        """The polarity per period that M1's binding names follow (the reversal segment is rebound below)."""
+        return {lab: {"polarity": self.pol_a if (e == "A" or (e == "reversal" and self.time[lab] < 0)) else self.pol_b}
+                for lab, e in self.epoch.items()}
+
+    def rebind(self, model):
+        for lab in model.grid:
+            if self.epoch[lab] == "reversal":
+                model.bindings[lab] = {"phi_gv": f"phi_{lab}_gv", "drift_gv": f"{REVERSAL_PREFIX}_{lab}_neg_gv",
+                                       "R0_mod_gv": "R0_mod_gv"}
+
+    def set_bounds(self, model):
+        pf_tool = _tools()[0]
+        need = list(self.global_names) + (["ffsign_dphi"] if "reversal" in self.epoch.values() else [])
+        unknown = set(self.cfg_bounds) - set(need) - {"drift"}
+        if unknown:
+            raise pf_tool.FitInputError(f"modulation.polarity.bounds: unknown {sorted(unknown)} (needs {need})")
+        if "drift" in self.cfg_bounds:      # optional: the per-period drift amplitude as an unconstrained estimator
+            need = need + ["drift"]
+        for k in need:
+            b = self.cfg_bounds.get(k)
+            if not isinstance(b, list) or len(b) != 2:
+                raise pf_tool.FitInputError(f"modulation.polarity.bounds.{k} = [min, max] is required")
+            lo, hi = (pf_tool._num(v, f"polarity.bounds.{k}") for v in b)
+            if not lo < hi or (k == "transition_days" and lo <= 0):
+                raise pf_tool.FitInputError(f"modulation.polarity.bounds.{k}: min < max (transition_days > 0)")
+            if k == "drift":
+                if lo < 0 and model.rigidity_side != "toa":
+                    raise pf_tool.FitInputError("a negative drift bound needs rigidity_side toa (M1's solve_phi takes "
+                                                "potentials >= 0)")
+                for g, lab in enumerate(model.grid):
+                    n = model.bindings[lab].get("drift_gv")
+                    if isinstance(n, str) and n.startswith("cholis_drift_"):
+                        model.name_bounds[n] = (lo, hi)
+                self.drift_bounds = (lo, hi)
+            elif k == "ffsign_dphi":
+                for lab in model.grid:
+                    if self.epoch[lab] == "reversal":
+                        model.name_bounds[f"{REVERSAL_PREFIX}_{lab}_neg_gv"] = (lo, hi)
+            else:
+                model.name_bounds[k] = (lo, hi)
+
+    def listed_shared(self, model) -> list:
+        """The time-independent shared parameters this family lists before the fit (T2-5)."""
+        return sorted(set(n for n in model.global_names))
+
+    def check_count(self, model) -> dict:
+        """T2-5: modulation parameters = periods x signs + the listed shared ones; a shared parameter may not depend
+        on time or epoch, and one parameter set per epoch is refused, also when declared as shared."""
+        pf_tool = _tools()[0]
+        listed = self.listed_shared(model)
+        decl = self.declared_shared
+        if not isinstance(decl, list) or not all(isinstance(x, str) for x in decl):
+            raise pf_tool.FitRefused("per-epoch-parameters" if isinstance(decl, dict) else "shared-not-declared",
+                                     "modulation.polarity.shared must list, before the fit, the names of the "
+                                     f"time-independent shared parameters ({listed}); a per-epoch mapping is refused")
+        labels = set(model.grid)
+        timed = [x for x in decl if any(t in x.lower() for t in EPOCH_TOKENS) or any(f"_{lab}_" in x or x.endswith(
+            f"_{lab}") for lab in labels) or x.lower().endswith(("_a", "_b", "_a_gv", "_b_gv"))]
+        if timed:
+            raise pf_tool.FitRefused("per-epoch-parameters", f"declared shared parameters {timed} depend on time or "
+                                     "epoch: a shared parameter is time-independent, and one parameter set per "
+                                     "epoch is refused (one phi per period, P18)")
+        if sorted(set(decl)) != listed or len(decl) != len(set(decl)):
+            raise pf_tool.FitRefused("shared-parameters-mismatch", f"declared shared {sorted(decl)} differ from the "
+                                     f"parameters the model lists {listed}")
+        signs = sorted({s.charge_sign for s in model.series})
+        per_period = {}
+        for g, lab in enumerate(model.grid):
+            names = [n for n in model.vnames[g] if n]
+            per_period[lab] = names
+            present = {s.charge_sign for s in model.series if lab in set(s.periods)}
+            if len(names) != len(signs) or present != set(signs):
+                raise pf_tool.FitRefused("parameter-count", f"period {lab}: {len(names)} modulation parameters for "
+                                         f"signs {sorted(present)}; periods x signs is required (T2-5)")
+        n_per = sum(len(v) for v in per_period.values())
+        total = n_per + len(listed)
+        if total != len(model.grid) * len(signs) + len(listed):
+            raise pf_tool.FitRefused("parameter-count", "internal count mismatch")
+        return {"periods": len(model.grid), "signs": signs, "per_period_parameters": n_per,
+                "shared_listed": listed, "shared_declared": sorted(decl), "fixed_shared": sorted(
+                    n for n in listed if n in model.fixed), "total_modulation_parameters": total,
+                "rule": "periods x signs + listed time-independent shared parameters (T2-5)"}
+
+    def weights(self, sign: str, t, glob: dict):
+        """Weight of the drift amplitude on charge sign `sign` at times t (days after switch_date)."""
+        t = np.asarray(t, dtype=float)
+        if self.family == "logistic":
+            x = -DELTA_80 * (t - glob["t_half_days"]) / glob["transition_days"]
+            ell = 0.5 * (1.0 + np.tanh(-0.5 * x))          # 1 / (1 + exp(x)), overflow-free
+            return (1.0 - ell) * (sign == self.drift_a) + ell * (sign == self.drift_b)
+        era_b = np.array([self.epoch_at(v) == "B" for v in t])
+        return np.where(era_b, float(sign == self.drift_b), float(sign == self.drift_a))
+
+    def epoch_at(self, t):
+        if self.family == "segmented-transition":
+            tr0, tr1 = (self.transition_start - self.switch).days, (self.transition_end - self.switch).days
+            return "A" if t < tr0 else ("B" if t >= tr1 else "reversal")
+        return "A" if t < 0 else "B"
+
+    def phi_eff(self, model, s, curve, V, glob, gidx):
+        """phi_eff per (row, bin, node): phi + w_s(t) drift shape(R, beta; R0) in the eras, phi (+ dphi for the
+        negative sign) in the reversal segment. R and beta at TOA in closed form (checked against M1's solve_phi);
+        rigidity_side lis through M1's solve_phi with the weighted amplitude."""
+        _, m1, _ = _tools()
+        labs = [model.grid[g] for g in gidx]
+        t = np.array([self.time[lab] for lab in labs])
+        rev = np.array([self.epoch[lab] == "reversal" for lab in labs])
+        jp, jd = model.slots.index("phi_gv"), model.slots.index("drift_gv")
+        phi, second = V[gidx, jp], V[gidx, jd]
+        w = self.weights(s.charge_sign, t, glob)
+        amp = np.where(rev, 0.0, w * second)
+        off = np.where(rev & (s.charge_sign == "neg"), second, 0.0)
+        r0 = glob["R0_mod_gv"]
+        if model.rigidity_side == "toa":
+            p = s.nodes_r * curve.z
+            ek = np.sqrt(p * p + curve.mass ** 2) - curve.mass
+            beta = p / (ek + curve.mass)
+            shape = m1.drift_shape(s.nodes_r, beta, r0)
+            return (phi + off)[:, None, None] + amp[:, None, None] * shape[None, :, :]
+        out = np.empty((len(labs),) + s.nodes_r.shape)
+        p = s.nodes_r * curve.z
+        ek = np.sqrt(p * p + curve.mass ** 2) - curve.mass
+        other = "neg" if s.charge_sign == "pos" else "pos"     # H(-qA) = 1, the weight carries the sign dependence
+        inputs = {"charge_sign": s.charge_sign, "polarity": other, "rigidity_side": "lis"}
+        for k in range(len(labs)):
+            par = {"phi_gv": float(phi[k] + off[k]), "drift_gv": float(amp[k]), "R0_mod_gv": r0}
+            for idx in np.ndindex(ek.shape):
+                out[(k,) + idx] = m1.solve_phi("cholis2016-per-period", par, float(ek[idx]), curve.mass, curve.z,
+                                               inputs)[0]
+        return out
+
+    def describe(self) -> dict:
+        counts = {e: sum(1 for v in self.epoch.values() if v == e) for e in ("A", "reversal", "B")}
+        return {"family": self.family, "reference_family": REFERENCE_FAMILY, "era_a_polarity": self.pol_a,
+                "era_b_polarity": self.pol_b, "drifting_sign": {"A": self.drift_a, "B": self.drift_b},
+                "switch_date": self.switch.isoformat(), "transition": {"start": self.transition_start.isoformat(),
+                                                                       "end": self.transition_end.isoformat()},
+                "transition_used": self.family == "segmented-transition", "source": self.source,
+                "time_of_period": "midpoint of its Bartels rotation, days after switch_date",
+                "delta_80": DELTA_80 if self.family == "logistic" else None,
+                "epoch_of_period": dict(self.epoch), "periods_per_epoch": counts,
+                "edges_committed_before_fit": "inputs only, never fitted (R9)"}
+
+    def meaning(self) -> dict:
+        out = {}
+        if self.family == "segmented-transition":
+            out[f"{REVERSAL_PREFIX}_<period>_neg_gv"] = ("reversal segment only: the negative sign's force-field "
+                                                         "potential minus phi_<period>_gv (no drift term there)")
+        if self.family == "logistic":
+            out["cholis_drift_<period>_<s>_gv"] = ("logistic family: the period's drift amplitude, on the two signs "
+                                                   "with weights 1 - L(t) (era A drifting sign) and L(t) (era B)")
+            out["t_half_days"] = "logistic midpoint, days after switch_date (time-independent, shared)"
+            out["transition_days"] = "logistic 10%-90% duration Delta t in days (Delta_80 = 4.39; shared)"
+        return out
+
+
+def run_gate(cfg: dict, base: Path) -> dict:
+    """T2-1 alone: build the series of a configuration (its periods restricted to the common ones when
+    modulation.polarity.periods is "common") and run charge_sign_gate; no fit."""
+    pf_tool = _tools()[0]
+    cov_cfg = (cfg or {}).get("covariance") or {}
+    h2 = _tools()[2]
+    lpath = Path(cov_cfg.get("lengths", ""))
+    lpath = lpath if lpath.is_absolute() else base / lpath
+    try:
+        ldoc = h2.load_json(lpath)
+        lengths = h2.Lengths(ldoc, lpath.name)
+    except h2.InputError as exc:
+        raise pf_tool.FitInputError(f"covariance.lengths: {exc}") from None
+    rule = (ldoc.get("nuisance_prior_rule") or {}).get("eigen_fraction_min")
+    pol = ((cfg.get("modulation") or {}).get("polarity") or {})
+    keep = common_periods(cfg.get("series") or [], base) if pol.get("periods") == "common" else None
+    lis = (cfg.get("lis") or {}).get("species") or {}
+    series = [Series(e, base, lis, cfg.get("status") == "synthetic", lengths, float(cov_cfg.get("scale", 1.0)),
+                     rule, keep) for e in cfg.get("series") or []]
+    return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "gate", "status": "ok",
+            "gate": charge_sign_gate(series)}
+
+
+def _family_config(cfg: dict, family: str) -> tuple[dict, dict]:
+    """(SeriesModel configuration of one family, its families entry) from a families configuration."""
+    pf_tool = _tools()[0]
+    fams = cfg.get("families")
+    if not isinstance(fams, dict) or set(fams) != set(FAMILIES):
+        raise pf_tool.FitInputError(f"families must give each of {list(FAMILIES)}: {{shared, start}}")
+    entry = pf_tool._keys(fams[family] or {}, ["shared", "start"], f"families.{family}")
+    out = {k: copy.deepcopy(v) for k, v in cfg.items() if k not in ("families", "toys")}
+    mod = out.setdefault("modulation", {})
+    pol = dict(mod.get("polarity") or {})
+    if "family" in pol or "shared" in pol:
+        raise pf_tool.FitInputError("families: modulation.polarity gives the epochs only; family and shared come "
+                                    "from families.<family>")
+    pol.update(family=family, shared=entry.get("shared"))
+    if family != "logistic":
+        pol["bounds"] = {k: v for k, v in (pol.get("bounds") or {}).items() if k not in LOGISTIC_SHARED}
+    if family != "segmented-transition":
+        pol["bounds"] = {k: v for k, v in (pol.get("bounds") or {}).items() if k != "ffsign_dphi"}
+    mod["polarity"] = pol
+    start = dict(out.get("start") or {})
+    start.update(entry.get("start") or {})
+    out["start"] = start
+    return out, entry
+
+
+def family_deltas(chi2: dict) -> dict:
+    """Delta chi2 = chi2(reference) - chi2(alternative) for each alternative, and the nested pair
+    chi2(two-era) - chi2(logistic) (two-era is the logistic at the Delta t = 0 boundary with t_half at the switch)."""
+    ref = chi2.get(REFERENCE_FAMILY)
+    out = {}
+    for alt in ("logistic", "two-era"):
+        out[f"{REFERENCE_FAMILY}_minus_{alt}"] = None if ref is None or chi2.get(alt) is None else ref - chi2[alt]
+    a, b = chi2.get("two-era"), chi2.get("logistic")
+    out["two-era_minus_logistic"] = None if a is None or b is None else a - b
+    return out
+
+
+def run_families(cfg: dict, base: Path) -> dict:
+    """The three polarity families on the same data, at every tau alternative: fits and the Delta chi2 table."""
+    pf_tool = _tools()[0]
+    if not isinstance(cfg, dict) or cfg.get("status") == "synthetic" or cfg.get("closure") is not None:
+        raise pf_tool.FitInputError("families takes observed or user data; synthetic toys run family-toys")
+    out = {"tool": "modulation_series_fit.py", "label": LABEL, "command": "families", "families": {}}
+    chi2 = {}
+    built = {}
+    for fam in FAMILIES:          # every family is built and checked (T2-1, T2-5) before any fit
+        fcfg, _ = _family_config(cfg, fam)
+        model = SeriesModel(fcfg, base)
+        if len(set(model.taus)) < MIN_TAU_ALTERNATIVES:
+            raise pf_tool.FitInputError(f"covariance.tau_corr_days needs at least {MIN_TAU_ALTERNATIVES} alternatives")
+        built[fam] = (model, _start(model, fcfg.get("start"), pf_tool))
+    for fam in FAMILIES:
+        model, start = built[fam]
+        head = _header(model)
+        fits = []
+        for tau in model.taus:
+            covs = [s.covariance(tau) for s in model.series]
+            try:
+                f = fit_one(model, tau, [s.y_record for s in model.series], covs, start)
+            except (ValueError, np.linalg.LinAlgError, FloatingPointError) as exc:
+                f = {"tau_corr_days": tau, "status": "failed", "reason": "numerical-failure", "detail": str(exc)[:300]}
+            fits.append(f)
+            if f.get("reason") in USABLE_REASONS and f.get("chi2") is not None:
+                chi2.setdefault(tau, {})[fam] = f["chi2"] + f["nuisance_penalty"]
+        out["families"][fam] = {"header": head, "fits": fits}
+    taus = sorted({f["tau_corr_days"] for v in out["families"].values() for f in v["fits"]})
+    out["delta_chi2"] = [{"tau_corr_days": t, "chi2": chi2.get(t, {}), **family_deltas(chi2.get(t, {}))} for t in taus]
+    out["delta_chi2_definition"] = ("-2 ln L (chi2 plus the nuisance penalty) of the reference minus that of the "
+                                    "alternative, from every fit that reached a confirmed minimum (also one with a "
+                                    "parameter on a bound, whose status is recorded); positive favours the "
+                                    "alternative. Families "
+                                    "are not nested (P24): calibrate by toys generated under each family in turn "
+                                    "(family-toys); two-era vs logistic is the nested pair (boundary Delta t = 0)")
+    out["status"] = "ok" if all(f["status"] == "ok" for v in out["families"].values() for f in v["fits"]) \
+        else "not-converged"
+    return out
+
+
+def run_family_toys(cfg: dict, base: Path) -> dict:
+    """Toys generated under one family at a given point (its fit to the data), each fitted by all three families.
+    toys: {generate, truth (every non-nuisance parameter of that family), tau_corr_days, n, first, seed}. Each family
+    starts from families.<family>.start (recorded, with whether it equals the generating truth)."""
+    pf_tool = _tools()[0]
+    from core.stats.toy_ensemble import toy_seed
+    toys = pf_tool._keys(cfg.get("toys") or {}, ["generate", "truth", "tau_corr_days", "n", "first", "seed"], "toys")
+    gen = toys.get("generate")
+    if gen not in FAMILIES:
+        raise pf_tool.FitInputError(f"toys.generate must be one of {list(FAMILIES)}")
+    tau = pf_tool._num(toys.get("tau_corr_days"), "toys.tau_corr_days")
+    n_toys = pf_tool._int(toys.get("n"), "toys.n", 1, 100000)
+    first = pf_tool._int(toys.get("first", 0), "toys.first", 0, 10 ** 9)
+    seed = pf_tool._int(toys.get("seed"), "toys.seed", 0, 2 ** 31 - 1)
+    models, starts = {}, {}
+    for fam in FAMILIES:
+        fcfg, _ = _family_config(cfg, fam)
+        fcfg["status"] = cfg.get("status")
+        models[fam] = SeriesModel(fcfg, base)
+        starts[fam] = _start(models[fam], fcfg.get("start"), pf_tool)
+    gm = models[gen]
+    truth = {n: pf_tool._num(v, f"toys.truth.{n}") for n, v in (toys.get("truth") or {}).items()}
+    want = [n for n in gm.all_names if n not in gm.nuisance_names]
+    if set(truth) != set(want):
+        raise pf_tool.FitInputError(f"toys.truth must give every parameter of {gen} but the nuisances: missing "
+                                    f"{sorted(set(want) - set(truth))}, unknown {sorted(set(truth) - set(want))}")
+    truth.update({n: 0.0 for n in gm.nuisance_names})
+    lis_p, glob, V, _ = gm.unpack(truth)
+    curves = gm.source.evaluate(lis_p)
+    bases = [gm.base_mean(s, curves, V, glob) for s in gm.series]
+    covs = []
+    for s, mu in zip(gm.series, bases):
+        sc = (mu / s.y_record).ravel()
+        covs.append(s.covariance(tau) * np.outer(sc, sc))
+    weights = weights_of(covs)
+    rows = []
+    for i in range(first, first + n_toys):
+        tseed = toy_seed(seed, i)
+        rng = np.random.default_rng(tseed)
+        b_true = rng.standard_normal(len(gm.nuisance_names))
+        ys = []
+        for s, sl, mu, (_, ch) in zip(gm.series, gm.nu_slices(), bases, weights):
+            m_ = (mu * s.nuisance_factor(b_true[sl])).ravel()
+            ys.append((m_ + ch @ rng.standard_normal(m_.size)).reshape(mu.shape))
+        row = {"index": i, "seed": tseed, "fits": {}}
+        for fam in FAMILIES:
+            fitter = Fitter(models[fam], tau, ys, weights)
+            try:
+                res = fitter.fit(starts[fam])
+                b_fit = res["state"][3]
+                row["fits"][fam] = {"converged": res["converged"], "reason": res["reason"], "chi2": res["chi2"],
+                                    "m2lnl": res["chi2"] + float(b_fit @ b_fit), "at_bound": res["at_bound"],
+                                    "edm": res["edm"], "outer_iterations": res["outer_iterations"],
+                                    "shared": {n: float(res["x"][models[fam].names.index(n)])
+                                               for n in models[fam].u_glob}}
+            except SeriesNotConverged as exc:
+                row["fits"][fam] = {"converged": False, "reason": exc.reason, "chi2": exc.info.get("chi2")}
+            except pf_tool.FitRefused as exc:
+                row["fits"][fam] = {"converged": False, "reason": exc.reason}
+            except (ValueError, np.linalg.LinAlgError, FloatingPointError) as exc:
+                row["fits"][fam] = {"converged": False, "reason": "numerical-failure", "detail": str(exc)[:300]}
+        ok = all(row["fits"][f].get("reason", "failed") in USABLE_REASONS and "m2lnl" in row["fits"][f]
+                 for f in FAMILIES)
+        row["all_usable"] = ok
+        row["delta_chi2"] = family_deltas({f: row["fits"][f]["m2lnl"] for f in FAMILIES}) if ok else None
+        rows.append(row)
+    return {"tool": "modulation_series_fit.py", "label": LABEL, "status": "ok", "command": "family-toys",
+            "status_label": cfg.get("status"), "generate": gen, "tau_corr_days": tau, "n": n_toys, "first": first,
+            "seed": seed, "truth": {n: truth[n] for n in want},
+            "start_equals_truth": {f: all(starts[f].get(n) == truth.get(n) for n in want if n in starts[f])
+                                   for f in FAMILIES},
+            "nuisance_generation": "b_true ~ N(0, 1) per toy; every fit's prior is centred at 0",
+            "covariance_scaling": "C(tau) of each record scaled bin by bin to the generating prediction",
+            "toys": rows}
+
+
+def calibrate_families(observed: dict, toy_docs: list) -> dict:
+    """Toy-calibrated p-values of the observed Delta chi2 (families result) from family-toys outputs. For
+    D = chi2(reference) - chi2(alt): under the reference, p = P(D_toy >= D_obs); under the alternative,
+    p = P(D_toy <= D_obs). Nested pair N = chi2(two-era) - chi2(logistic): under two-era, p = P(N_toy >= N_obs), with
+    the asymptotic Chernoff reference (1/2 chi2_1 + 1/2 chi2_2: Delta t on its boundary, t_half free) beside it only."""
+    out = []
+    for row in observed.get("delta_chi2", []):
+        tau = row["tau_corr_days"]
+        res = {"tau_corr_days": tau, "observed": {k: row.get(k) for k in row if k.endswith(("logistic", "two-era"))},
+               "calibration": {}}
+        for doc in toy_docs:
+            if doc.get("tau_corr_days") != tau:
+                continue
+            gen = doc["generate"]
+            ok = [t for t in doc["toys"] if t.get("all_usable")]
+            c = res["calibration"].setdefault(gen, {"n_toys": 0, "n_failed": 0, "deltas": {}})
+            c["n_toys"] += len(doc["toys"])
+            c["n_failed"] += len(doc["toys"]) - len(ok)
+            for t in ok:
+                for k, v in t["delta_chi2"].items():
+                    c["deltas"].setdefault(k, []).append(v)
+        for gen, c in res["calibration"].items():
+            c["p_values"] = {}
+            for k, vals in c["deltas"].items():
+                obs = res["observed"].get(k)
+                if obs is None or not vals:
+                    continue
+                v = np.asarray(vals)
+                if k == "two-era_minus_logistic":
+                    if gen == "two-era":
+                        c["p_values"][k] = {"p": float(np.mean(v >= obs)), "side": "upper (null two-era)",
+                                            "chernoff_reference_p": float(0.5 * stats.chi2.sf(max(obs, 0), 1)
+                                                                          + 0.5 * stats.chi2.sf(max(obs, 0), 2))}
+                    continue
+                alt = k.split("_minus_")[1]
+                if gen == REFERENCE_FAMILY:
+                    c["p_values"][k] = {"p": float(np.mean(v >= obs)), "side": "upper (null reference)"}
+                elif gen == alt:
+                    c["p_values"][k] = {"p": float(np.mean(v <= obs)), "side": f"lower (null {alt})"}
+            c["deltas"] = {k: {"n": len(v), "mean": float(np.mean(v)), "sd": float(np.std(v, ddof=1)) if len(v) > 1
+                               else None} for k, v in c["deltas"].items()}
+        out.append(res)
+    return {"status": "ok", "calibration": out}
+
+
+# ----------------------------------------------------------------------- T2 step 2b: the C90 ratio logistic fit
+C90_RANGE_GEV = (1.0, 21.0)     # C90: fits over 1-21 GeV; bins fully inside (C248: n_E = 32, 14 below 6 GeV)
+C90_SPLIT_GEV = 6.0             # C90: four free parameters below 6 GeV; Delta t fixed and Eq. (18) above
+C90_T_REV = "2013-07-01"        # C90 / S42: t_rev = 1 July 2013, the centre of the period without defined polarity
+
+
+def logistic_fraction(t, t_half, dt):
+    """1 / (exp(-(t - t_half) / (dt / Delta_80)) + 1), overflow-free."""
+    return 0.5 * (1.0 + np.tanh(0.5 * DELTA_80 * (np.asarray(t, dtype=float) - t_half) / dt))
+
+
+def c90_ratio(t, r0, c, t_half, dt):
+    """C90 Eq. (17) (S42 Eq. 3): R_e(t) = R0 [1 + C / (exp(-(t - t_1/2) / (Delta t / Delta_80)) + 1)]."""
+    return r0 * (1.0 + c * logistic_fraction(t, t_half, dt))
+
+
+def _c90_jac(t, r0, c, th, dt):
+    """d R / d (r0, c, t_half, dt) at times t (columns)."""
+    ell = logistic_fraction(t, th, dt)
+    dl = ell * (1.0 - ell)
+    return np.stack([1.0 + c * ell, r0 * ell, -r0 * c * dl * DELTA_80 / dt,
+                     -r0 * c * dl * DELTA_80 * (t - th) / dt ** 2], axis=-1)
+
+
+class RatioData:
+    """A per-rotation ratio record (one binned payload per Bartels rotation, in energy) as arrays: times (days after
+    t_rev, rotation midpoints), the bins fully inside the range split at C90_SPLIT_GEV, values and errors
+    (statistical and systematic added in quadrature, uncorrelated: no correlation is published, P23)."""
+
+    def __init__(self, record: dict, t_rev: str = C90_T_REV, rng_gev=C90_RANGE_GEV, split=C90_SPLIT_GEV,
+                 energy_point: str = "geometric-centre"):
+        pf_tool = _tools()[0]
+        ext = record.get("extension") or {}
+        pkey = [k for k in ext if k == "periods" or k.endswith(":periods")]
+        if len(pkey) != 1:
+            raise pf_tool.FitInputError("the ratio record has no per-period payload")
+        periods = ext[pkey[0]]
+        var = ((ext.get("observable") or {}).get("variables") or [{}])[0]
+        self.axis = {"variable": var.get("name"), "unit": var.get("unit")}
+        edges = np.asarray(periods[0]["data"]["edges"], dtype=float)
+        for q in periods:
+            if q["data"]["edges"] != periods[0]["data"]["edges"]:
+                raise pf_tool.FitInputError(f"period {q.get('period')}: bin edges differ")
+        lo, hi = edges[:-1], edges[1:]
+        keep = np.where((lo >= rng_gev[0] - 1e-12) & (hi <= rng_gev[1] + 1e-12))[0]
+        if keep.size == 0:
+            raise pf_tool.FitInputError("no bin inside the C90 range")
+        straddle = [i for i in keep if lo[i] < split < hi[i]]
+        if straddle:
+            raise pf_tool.FitInputError(f"bins straddle {split} GeV: {straddle}")
+        self.edges_lo, self.edges_hi = lo[keep], hi[keep]
+        if energy_point != "geometric-centre":
+            raise pf_tool.FitInputError("energy_point: geometric-centre is the only choice (E of Eq. (18))")
+        self.energy = np.sqrt(self.edges_lo * self.edges_hi)
+        self.low = self.edges_hi <= split + 1e-12
+        origin = _date(t_rev, "t_rev")
+        self.t_rev = origin.isoformat()
+        self.rotations = [int(q["bartels_rotation"]) for q in periods]
+        self.periods = [q.get("period") for q in periods]
+        self.t = np.array([rotation_mid_days(r, origin) for r in self.rotations])
+        self.y = np.array([[float(q["data"]["values"][i]) for i in keep] for q in periods])
+        var2 = np.zeros_like(self.y)
+        for k, q in enumerate(periods):
+            for u in q["data"].get("uncertainties") or []:
+                var2[k] += np.array([float(u["values"][i]) for i in keep]) ** 2
+        self.sigma = np.sqrt(var2)
+        if np.any(self.sigma <= 0):
+            raise pf_tool.FitInputError("every ratio needs a positive uncertainty")
+        self.record_id = ext.get("dataset_id")
+
+    def describe(self) -> dict:
+        return {"record": self.record_id, "axis": self.axis, "rotations": len(self.rotations),
+                "bins": int(self.energy.size), "bins_below_split": int(self.low.sum()),
+                "bins_above_split": int((~self.low).sum()), "range_gev": list(C90_RANGE_GEV),
+                "split_gev": C90_SPLIT_GEV, "t_rev": self.t_rev, "time_of_period": "rotation midpoint",
+                "energy_of_bin": "geometric centre sqrt(E_lo E_hi), used only in Eq. (18)",
+                "errors": "statistical and systematic in quadrature per point, uncorrelated (none published)"}
+
+
+def _edm(g, H):
+    try:
+        return float(0.5 * g @ np.linalg.solve(H, g))
+    except np.linalg.LinAlgError:
+        return float("inf")
+
+
+def c90_fit(table: RatioData, y=None, start: dict | None = None) -> dict:
+    """C90's procedure on one ratio table (values y, default the record's):
+    stage 1, the bins below the split jointly: R0_i, C_i, t_half_i per bin and one common Delta t;
+    stage 2, Eq. (18) t_half(E) - t_rev = tau (E/GeV)^rho fitted to the stage-1 t_half_i with their covariance (GLS);
+    stage 3, each bin above the split: R0_i and C_i with Delta t fixed at stage 1 and t_half from Eq. (18).
+    Uncertainties: stage 1 from its Hessian; tau, rho from the GLS; stage 3 conditional (as C90, Delta t and t_half
+    fixed) and propagated (adding the uncertainty of Delta t, tau and rho by the implicit-function derivative; used for
+    pulls). Converged when every stage's optimizer succeeded, its EDM <= EDM_TOL_BASE and its Hessian is positive
+    definite; chi2 is reported in every case."""
+    from scipy.optimize import least_squares
+    pf_tool = _tools()[0]
+    y = table.y if y is None else y
+    s = table.sigma
+    t = table.t
+    lo_idx = np.where(table.low)[0]
+    hi_idx = np.where(~table.low)[0]
+    nl = lo_idx.size
+    st = start or {}
+    dt0 = float(st.get("transition_days", 600.0))
+    th0 = float(st.get("t_half_days", 0.0))
+    c0 = float(st.get("c", 0.5))
+    r0_start = y[: min(10, y.shape[0])].mean(axis=0)
+
+    def unpack1(p):
+        return p[0], p[1:].reshape(nl, 3)
+
+    def res1(p):
+        dt, q = unpack1(p)
+        m = c90_ratio(t[:, None], q[:, 0][None, :], q[:, 1][None, :], q[:, 2][None, :], dt)
+        return ((y[:, lo_idx] - m) / s[:, lo_idx]).ravel()
+
+    def jac1(p):
+        dt, q = unpack1(p)
+        J = np.zeros((t.size, nl, 1 + 3 * nl))
+        for k in range(nl):
+            d = _c90_jac(t, q[k, 0], q[k, 1], q[k, 2], dt) / s[:, lo_idx[k]][:, None]
+            J[:, k, 1 + 3 * k:4 + 3 * k] = -d[:, :3]
+            J[:, k, 0] = -d[:, 3]
+        return J.reshape(t.size * nl, 1 + 3 * nl)
+
+    p0 = np.concatenate([[dt0], np.column_stack([r0_start[lo_idx], np.full(nl, c0), np.full(nl, th0)]).ravel()])
+    lb = np.concatenate([[1.0], np.tile([1e-12, -np.inf, -3000.0], nl)])
+    ub = np.concatenate([[5000.0], np.tile([np.inf, np.inf, 5000.0], nl)])
+    s1 = least_squares(res1, p0, jac=jac1, bounds=(lb, ub), method="trf", x_scale="jac", xtol=1e-14, ftol=1e-14,
+                       gtol=1e-12, max_nfev=2000)
+    J1 = jac1(s1.x)
+    H1 = J1.T @ J1
+    g1 = J1.T @ res1(s1.x)
+    edm1 = _edm(g1, H1)
+    try:
+        np.linalg.cholesky(H1)
+        cov1 = np.linalg.inv(H1)
+        pd1 = True
+    except np.linalg.LinAlgError:
+        cov1, pd1 = None, False
+    dt_hat, q1 = unpack1(s1.x)
+    chi2_low = (res1(s1.x).reshape(t.size, nl) ** 2).sum(axis=0)
+    at_bound1 = bool(np.any(np.isclose(s1.x, lb) | np.isclose(s1.x, ub)))
+    out = {"stage1": {"success": bool(s1.success), "edm": edm1, "positive_definite": pd1, "at_bound": at_bound1,
+                      "chi2": float(chi2_low.sum()), "ndf": int(t.size * nl - (1 + 3 * nl)),
+                      "transition_days": float(dt_hat),
+                      "transition_days_sigma": None if cov1 is None else float(math.sqrt(cov1[0, 0]))}}
+    conv = bool(s1.success) and pd1 and edm1 <= pf_tool.EDM_TOL_BASE and not at_bound1
+    bins = []
+    for k, i in enumerate(lo_idx):
+        sig = None if cov1 is None else np.sqrt(np.diag(cov1)[1 + 3 * k:4 + 3 * k])
+        bins.append({"bin": int(i), "e_lo_gev": float(table.edges_lo[i]), "e_hi_gev": float(table.edges_hi[i]),
+                     "stage": 1, "r0": float(q1[k, 0]), "c": float(q1[k, 1]), "t_half_days": float(q1[k, 2]),
+                     "sigma": None if sig is None else {"r0": float(sig[0]), "c": float(sig[1]),
+                                                        "t_half_days": float(sig[2])},
+                     "chi2": float(chi2_low[k]), "ndf_bin": int(t.size - 3)})
+    out["bins"] = bins
+    out["converged"] = conv
+    if not conv:
+        out["reason"] = "stage-1-not-converged"
+        out["chi2_total"] = float(chi2_low.sum())
+        return out
+    # stage 2: Eq. (18) by GLS on the stage-1 t_half
+    th_idx = np.array([1 + 3 * k + 2 for k in range(nl)])
+    S = cov1[np.ix_(th_idx, th_idx)]
+    Lc = np.linalg.cholesky(S)
+    E = table.energy[lo_idx]
+    th = q1[:, 2]
+
+    def res2(p):
+        return solve_triangular(Lc, th - p[0] * E ** p[1], lower=True)
+
+    def jac2(p):
+        K = np.column_stack([E ** p[1], p[0] * E ** p[1] * np.log(E)])
+        return -solve_triangular(Lc, K, lower=True)
+
+    tau0 = float(th[np.argmin(E)]) if th[np.argmin(E)] > 1 else 500.0
+    s2 = least_squares(res2, [tau0, -0.3], jac=jac2, method="lm", xtol=1e-15, ftol=1e-15, gtol=1e-14)
+    J2 = jac2(s2.x)
+    H2m = J2.T @ J2
+    edm2 = _edm(J2.T @ res2(s2.x), H2m)
+    try:
+        np.linalg.cholesky(H2m)
+        cov2 = np.linalg.inv(H2m)
+        pd2 = True
+    except np.linalg.LinAlgError:
+        cov2, pd2 = None, False
+    tau_hat, rho_hat = s2.x
+    out["stage2"] = {"success": bool(s2.success), "edm": edm2, "positive_definite": pd2,
+                     "tau_days": float(tau_hat), "rho": float(rho_hat),
+                     "sigma": None if cov2 is None else {"tau_days": float(math.sqrt(cov2[0, 0])),
+                                                         "rho": float(math.sqrt(cov2[1, 1]))},
+                     "chi2": float(res2(s2.x) @ res2(s2.x)), "ndf": int(nl - 2)}
+    if not (s2.success and pd2 and edm2 <= pf_tool.EDM_TOL_BASE):
+        out.update(converged=False, reason="stage-2-not-converged")
+        return out
+    # joint covariance of eta = (Delta t, tau, rho): A maps the t_half to (tau, rho) (linearized GLS)
+    K = -Lc @ J2                                       # d f / d (tau, rho) unwhitened
+    Si = np.linalg.inv(S)
+    A = cov2 @ K.T @ Si                                # (2 x nl)
+    M = np.zeros((3, cov1.shape[0]))
+    M[0, 0] = 1.0
+    M[1:, th_idx] = A
+    cov_eta = M @ cov1 @ M.T
+    out["shared"] = {"names": ["transition_days", "tau_days", "rho"], "values": [float(dt_hat), float(tau_hat),
+                                                                                  float(rho_hat)],
+                     "covariance": cov_eta.tolist()}
+    # stage 3: per bin above the split, (R0, C) with Delta t and t_half(E) fixed
+    chi2_hi = 0.0
+    hi_ok = True
+    G_rows, H_inv_blocks = [], []
+    for i in hi_idx:
+        th_i = tau_hat * table.energy[i] ** rho_hat
+        ell = logistic_fraction(t, th_i, dt_hat)
+        X = np.column_stack([np.ones_like(t), ell]) / s[:, i][:, None]
+        coef, *_ = np.linalg.lstsq(X, y[:, i] / s[:, i], rcond=None)
+        r0, cc = coef[0], coef[1] / coef[0]
+        d = _c90_jac(t, r0, cc, th_i, dt_hat) / s[:, i][:, None]
+        Jt = -d[:, :2]
+        # eta derivatives: d m / d dt directly, and through t_half = tau E^rho
+        e = table.energy[i]
+        Je = -np.column_stack([d[:, 3], d[:, 2] * e ** rho_hat, d[:, 2] * tau_hat * e ** rho_hat * math.log(e)])
+        r = (y[:, i] - c90_ratio(t, r0, cc, th_i, dt_hat)) / s[:, i]
+        Ht = Jt.T @ Jt
+        edm3 = _edm(Jt.T @ r, Ht)
+        try:
+            np.linalg.cholesky(Ht)
+            Hti = np.linalg.inv(Ht)
+        except np.linalg.LinAlgError:
+            hi_ok = False
+            Hti = np.full((2, 2), np.nan)
+        G = -Hti @ (Jt.T @ Je)
+        G_rows.append(G)
+        H_inv_blocks.append(Hti)
+        tot = Hti + G @ cov_eta @ G.T
+        chi2_i = float(r @ r)
+        chi2_hi += chi2_i
+        hi_ok = hi_ok and edm3 <= pf_tool.EDM_TOL_BASE
+        bins.append({"bin": int(i), "e_lo_gev": float(table.edges_lo[i]), "e_hi_gev": float(table.edges_hi[i]),
+                     "stage": 3, "r0": float(r0), "c": float(cc), "t_half_days": float(th_i),
+                     "t_half_from": "Eq. (18)", "transition_days_fixed": float(dt_hat),
+                     "sigma_conditional": {"r0": float(math.sqrt(Hti[0, 0])), "c": float(math.sqrt(Hti[1, 1]))},
+                     "sigma": {"r0": float(math.sqrt(tot[0, 0])), "c": float(math.sqrt(tot[1, 1]))},
+                     "chi2": chi2_i, "ndf_bin": int(t.size - 2), "edm": edm3})
+    out["stage3"] = {"chi2": chi2_hi, "ndf": int(t.size * hi_idx.size - 2 * hi_idx.size), "converged": hi_ok}
+    out["chi2_total"] = float(chi2_low.sum() + chi2_hi)
+    out["converged"] = bool(hi_ok)
+    if not hi_ok:
+        out["reason"] = "stage-3-not-converged"
+    out["linear_map"] = {"M": M, "cov1": cov1, "G": G_rows, "H_inv": H_inv_blocks}
+    return out
+
+
+def c90_pull_vector(fit: dict, truth_bins: list) -> tuple:
+    """(names, pulls) of every per-bin free parameter: R0, C, t_half below the split; R0, C above (propagated
+    sigma), against the truth per bin."""
+    names, pulls = [], []
+    for b, tr in zip(fit["bins"], truth_bins):
+        keys = ("r0", "c", "t_half_days") if b["stage"] == 1 else ("r0", "c")
+        for k in keys:
+            names.append(f"bin{b['bin']}_{k}")
+            pulls.append((b[k] - tr[k]) / b["sigma"][k])
+    return names, np.array(pulls)
+
+
+def c90_covariance_of_pulls(fit: dict) -> np.ndarray:
+    """Linearized joint covariance of the per-bin free parameters (order of c90_pull_vector) at a converged fit:
+    stage 1 from its Hessian, stage 3 = its own noise plus G eta, with eta = M theta_1 (stage 1 to (Delta t, tau,
+    rho)); bins above the split share only eta."""
+    lm = fit["linear_map"]
+    cov1, M, Gs, Hs = lm["cov1"], lm["M"], lm["G"], lm["H_inv"]
+    n1 = cov1.shape[0] - 1
+    nh = len(Gs)
+    sel1 = np.arange(1, 1 + n1)
+    size = n1 + 2 * nh
+    C = np.zeros((size, size))
+    C[:n1, :n1] = cov1[np.ix_(sel1, sel1)]
+    cross = M @ cov1[:, sel1]                      # cov(eta, theta_1)
+    cov_eta = M @ cov1 @ M.T
+    for a, Ga in enumerate(Gs):
+        ia = slice(n1 + 2 * a, n1 + 2 * a + 2)
+        C[ia, :n1] = Ga @ cross
+        C[:n1, ia] = C[ia, :n1].T
+        for b, Gb in enumerate(Gs):
+            ib = slice(n1 + 2 * b, n1 + 2 * b + 2)
+            C[ia, ib] = Ga @ cov_eta @ Gb.T + (Hs[a] if a == b else 0.0)
+    return C
+
+
+def c90_truth(table: RatioData, cfg: dict) -> dict:
+    """Synthetic truth on the record's grid: Delta t, tau, rho from cfg; R0_i the mean of the record's ratio in bin i
+    over its first `r0_rotations` rotations; C_i = c_at_1gev (1 - ln E / ln e_zero_gev), floored at 0."""
+    pf_tool = _tools()[0]
+    dt = pf_tool._num(cfg.get("transition_days"), "truth.transition_days")
+    tau = pf_tool._num(cfg.get("tau_days"), "truth.tau_days")
+    rho = pf_tool._num(cfg.get("rho"), "truth.rho")
+    c1 = pf_tool._num(cfg.get("c_at_1gev"), "truth.c_at_1gev")
+    ez = pf_tool._num(cfg.get("e_zero_gev"), "truth.e_zero_gev")
+    nr = pf_tool._int(cfg.get("r0_rotations"), "truth.r0_rotations", 1, 1000)
+    r0 = table.y[:nr].mean(axis=0)
+    c = np.clip(c1 * (1.0 - np.log(table.energy) / math.log(ez)), 0.0, None)
+    th = tau * table.energy ** rho
+    bins = [{"r0": float(r0[i]), "c": float(c[i]), "t_half_days": float(th[i])} for i in range(table.energy.size)]
+    order = list(np.where(table.low)[0]) + list(np.where(~table.low)[0])
+    mean = np.array([c90_ratio(table.t, bins[i]["r0"], bins[i]["c"], bins[i]["t_half_days"], dt)
+                     for i in range(table.energy.size)]).T
+    return {"transition_days": dt, "tau_days": tau, "rho": rho, "bins": bins, "order": order, "mean": mean,
+            "rule": cfg}
+
+
+def _c90_data(cfg: dict, base: Path) -> RatioData:
+    pf_tool = _tools()[0]
+    rec = pf_tool._load(cfg.get("measurement"), base, "measurement")
+    return RatioData(rec, cfg.get("t_rev", C90_T_REV))
+
+
+def run_c90_fit(cfg: dict, base: Path) -> dict:
+    pf_tool = _tools()[0]
+    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start"], "c90 configuration")
+    table = _c90_data(cfg, base)
+    fit = c90_fit(table, start=cfg.get("start"))
+    fit.pop("linear_map", None)
+    return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-fit", "status_label": cfg.get("status"),
+            "status": "ok" if fit["converged"] else "not-converged", "data": table.describe(),
+            "procedure": "C90 (Phys. Rept. review, Sec. 16, Eqs. 17-18; S42 Eqs. 3-4), read as three stages; "
+                         "Delta_80 = 4.39", "fit": fit}
+
+
+def run_c90_closure(cfg: dict, base: Path) -> dict:
+    """Synthetic closure of the C90 fit: toys y = R_true + sigma e (sigma the record's errors scaled to the truth)."""
+    pf_tool = _tools()[0]
+    from core.stats.toy_ensemble import toy_seed
+    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start", "truth", "n", "first", "seed"],
+                        "c90 closure configuration")
+    if cfg.get("status") != "synthetic":
+        raise pf_tool.FitInputError('c90-closure needs "status": "synthetic"')
+    table = _c90_data(cfg, base)
+    tr = c90_truth(table, cfg.get("truth") or {})
+    sig = table.sigma * (tr["mean"] / table.y)
+    n_toys = pf_tool._int(cfg.get("n"), "n", 1, 100000)
+    first = pf_tool._int(cfg.get("first", 0), "first", 0, 10 ** 9)
+    seed = pf_tool._int(cfg.get("seed"), "seed", 0, 2 ** 31 - 1)
+    start = cfg.get("start") or {}
+    tbins = [tr["bins"][i] for i in tr["order"]]
+    toy_data = copy.copy(table)
+    toy_data.sigma = sig
+    rows = []
+    for i in range(first, first + n_toys):
+        tseed = toy_seed(seed, i)
+        rng = np.random.default_rng(tseed)
+        y = tr["mean"] + sig * rng.standard_normal(sig.shape)
+        f = c90_fit(toy_data, y, start)
+        row = {"index": i, "seed": tseed, "converged": f["converged"], "reason": f.get("reason"),
+               "chi2_total": f.get("chi2_total")}
+        if f["converged"]:
+            names, pulls = c90_pull_vector(f, tbins)
+            row.update(transition_days=f["stage1"]["transition_days"],
+                       transition_days_sigma=f["stage1"]["transition_days_sigma"],
+                       tau_days=f["stage2"]["tau_days"], rho=f["stage2"]["rho"], tau_rho_sigma=f["stage2"]["sigma"],
+                       pulls=pulls.tolist(), stage1_edm=f["stage1"]["edm"])
+        rows.append(row)
+    return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-closure", "status": "ok",
+            "status_label": "synthetic", "data": table.describe(),
+            "truth": {"transition_days": tr["transition_days"], "tau_days": tr["tau_days"], "rho": tr["rho"],
+                      "bins": tbins, "rule": tr["rule"]},
+            "pull_names": c90_pull_names(table), "n": n_toys, "first": first, "seed": seed,
+            "start": {"transition_days": float(start.get("transition_days", 600.0)),
+                      "t_half_days": float(start.get("t_half_days", 0.0)), "c": float(start.get("c", 0.5)),
+                      "r0": "mean of the toy's first 10 rotations per bin"},
+            "start_equals_truth": False, "errors": "the record's per-point errors scaled to the truth, uncorrelated",
+            "toys": rows}
+
+
+def c90_pull_names(table: RatioData) -> list:
+    out = []
+    for i in list(np.where(table.low)[0]):
+        out += [f"bin{i}_r0", f"bin{i}_c", f"bin{i}_t_half_days"]
+    for i in list(np.where(~table.low)[0]):
+        out += [f"bin{i}_r0", f"bin{i}_c"]
+    return out
+
+
+def ks_pass_probability(corr: np.ndarray, n_draws: int, seed: int, alpha: float = 0.01) -> dict:
+    """If the n-toy mean pulls are sqrt(n) m ~ N(0, corr) (large n), the probability that a KS test of the
+    components against N(0, 1) gives p > alpha; and the same for independent components (corr = 1)."""
+    rng = np.random.default_rng(seed)
+    lc = np.linalg.cholesky(corr + 1e-12 * np.eye(corr.shape[0]))
+    z = rng.standard_normal((n_draws, corr.shape[0])) @ lc.T
+    p = np.array([stats.kstest(v, "norm").pvalue for v in z])
+    zi = rng.standard_normal((n_draws, corr.shape[0]))
+    pi = np.array([stats.kstest(v, "norm").pvalue for v in zi])
+    return {"alpha": alpha, "n_draws": n_draws, "seed": seed, "pass_probability": float(np.mean(p > alpha)),
+            "pass_probability_independent": float(np.mean(pi > alpha))}
+
+
+def run_c90_predict(cfg: dict, base: Path) -> dict:
+    """Pre-toy (Fisher) prediction for the T2-4 KS clause: the linearized correlation of the per-bin pulls at the
+    truth (a fit of the noise-free truth table gives the estimator's linear map) and the KS pass probability."""
+    pf_tool = _tools()[0]
+    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start", "truth", "n", "first", "seed"],
+                        "c90 closure configuration")
+    table = _c90_data(cfg, base)
+    tr = c90_truth(table, cfg.get("truth") or {})
+    d2 = copy.copy(table)
+    d2.sigma = table.sigma * (tr["mean"] / table.y)
+    f = c90_fit(d2, tr["mean"], {"transition_days": tr["transition_days"], "t_half_days": 0.0})
+    if not f["converged"]:
+        raise pf_tool.FitRefused("not-converged", "the noise-free truth table did not fit")
+    C = c90_covariance_of_pulls(f)
+    sd = np.sqrt(np.diag(C))
+    R = C / np.outer(sd, sd)
+    off = R[~np.eye(R.shape[0], dtype=bool)]
+    names = c90_pull_names(table)
+    nl = int(table.low.sum())
+    within = [R[3 * k, 3 * k + 1] for k in range(nl)]
+    return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-predict", "status": "ok",
+            "status_label": "synthetic", "data": table.describe(), "pulls": len(names),
+            "fisher_transition_days_sigma": f["stage1"]["transition_days_sigma"],
+            "correlation_summary": {"mean_offdiagonal": float(off.mean()), "mean_abs_offdiagonal": float(
+                np.abs(off).mean()), "max_abs_offdiagonal": float(np.abs(off).max()),
+                "first_eigenvalue_fraction": float(np.linalg.eigvalsh(R)[-1] / R.shape[0]),
+                "within_bin_r0_c_low": [float(x) for x in within]},
+            "ks": ks_pass_probability(R, 4000, 2611271), "names": names, "correlation": R.tolist()}
+
+
+# ----------------------------------------------------------------------- T2 step 3: hysteresis from T1 output
+def run_hysteresis(result: dict, x_slot: str, y_slot: str, window: int, fit_index: int, draws: int, seed: int) -> dict:
+    """Hysteresis diagnostic from a modulation_series_fit fit result only (T2-3): two per-period series of the same
+    fit (tool parameters x_slot and y_slot, e.g. phi_gv and drift_gv), their centred moving averages over `window`
+    grid periods, the signed area of the loop the averaged curve traces, closed by the chord from its last point to
+    its first (shoelace), and the largest separation in y
+    between two periods with equal averaged x on different branches (before and after the extremum of x). The
+    uncertainties come from draws of the per-period values from the fit's full covariance. No refit."""
+    pf_tool = _tools()[0]
+    fits = result.get("fits") or []
+    if not fits or fit_index >= len(fits):
+        raise pf_tool.FitInputError("the result has no fit at that index (a fit result of modulation_series_fit.py)")
+    fit = fits[fit_index]
+    if fit.get("status") != "ok":
+        raise pf_tool.FitRefused("not-converged", "the fit is not converged: no hysteresis diagnostic")
+    names = fit["covariance"]["names"]
+    cov = fit["covariance"]["matrix"]
+    rows = [r for r in fit["period_series"] if x_slot in r["parameters"] and y_slot in r["parameters"]]
+    if len(rows) < 2 * window + 2:
+        raise pf_tool.FitInputError(f"too few periods with both {x_slot} and {y_slot} for a {window}-period window")
+    xn = [r["parameters"][x_slot]["name"] for r in rows]
+    yn = [r["parameters"][y_slot]["name"] for r in rows]
+    x = np.array([r["parameters"][x_slot]["value"] for r in rows])
+    y = np.array([r["parameters"][y_slot]["value"] for r in rows])
+
+    def stats_of(x, y):
+        k = np.ones(window) / window
+        xs, ys = np.convolve(x, k, mode="valid"), np.convolve(y, k, mode="valid")
+        xc, yc = np.append(xs, xs[0]), np.append(ys, ys[0])      # closed by the chord from the last to the first
+        area = 0.5 * float(np.sum(xc[:-1] * yc[1:] - xc[1:] * yc[:-1]))
+        j = int(np.argmax(xs)) if abs(xs.max() - xs.mean()) >= abs(xs.min() - xs.mean()) else int(np.argmin(xs))
+        best = 0.0
+        if 1 <= j < xs.size - 1:
+            a_x, a_y, b_x, b_y = xs[:j + 1], ys[:j + 1], xs[j:], ys[j:]
+            lo, hi = max(a_x.min(), b_x.min()), min(a_x.max(), b_x.max())
+            if hi > lo:
+                grid = np.linspace(lo, hi, 50)
+                oa, ob = np.argsort(a_x), np.argsort(b_x)
+                d = np.interp(grid, a_x[oa], a_y[oa]) - np.interp(grid, b_x[ob], b_y[ob])
+                best = float(d[np.argmax(np.abs(d))])
+        return xs, ys, area, best, j
+
+    xs, ys, area, sep, j = stats_of(x, y)
+    idx = [names.index(n) if n in names else None for n in xn + yn]
+    sig_area = sig_sep = None
+    if cov is not None and all(i is not None for i in idx):
+        C = np.asarray(cov)[np.ix_(idx, idx)]
+        rng = np.random.default_rng(seed)
+        lc = np.linalg.cholesky(C + 1e-15 * np.trace(C) / C.shape[0] * np.eye(C.shape[0]))
+        a_s, s_s = [], []
+        for _ in range(draws):
+            v = np.concatenate([x, y]) + lc @ rng.standard_normal(C.shape[0])
+            _, _, a, s_, _ = stats_of(v[:x.size], v[x.size:])
+            a_s.append(a)
+            s_s.append(s_)
+        sig_area, sig_sep = float(np.std(a_s, ddof=1)), float(np.std(s_s, ddof=1))
+    return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "hysteresis", "status": "ok",
+            "input": "a modulation_series_fit fit result only (no refit, T2-3)",
+            "status_label": result.get("status_label"), "tau_corr_days": fit.get("tau_corr_days"),
+            "x": x_slot, "y": y_slot, "periods": len(rows), "window_periods": window,
+            "window_note": "a moving average over grid periods (one published analysis used 14 rotations for its "
+                           "flux hysteresis plots, a choice of that analysis, not a rule)",
+            "loop_area": area, "loop_area_sigma": sig_area, "branch_turn_period": rows[j + window // 2]["period"],
+            "max_branch_separation_y": sep, "max_branch_separation_sigma": sig_sep,
+            "uncertainty": f"{draws} draws from the fit's full covariance (seed {seed})" if sig_area is not None
+            else "no covariance in the result", "moving_average": {"x": xs.tolist(), "y": ys.tolist()}}
+
+
 def _emit(doc: dict, out: str | None, as_dir: bool) -> None:
     pf_tool = _tools()[0]
     text = json.dumps(pf_tool._jsonable(doc), indent=1)
@@ -1431,19 +2520,50 @@ def main(argv=None) -> int:
     c = sub.add_parser("closure", help="synthetic closure toys of a configuration")
     c.add_argument("--input", required=True)
     c.add_argument("--out", help="write the result JSON to this file as well")
+    for name, hlp in (("gate", "T2-1: the charge-sign gate of a configuration's series (no fit)"),
+                      ("families", "T2: the three polarity families on one data configuration, Delta chi2 table"),
+                      ("family-toys", "T2: toys generated under one family, each fitted by all three"),
+                      ("c90-fit", "T2 step 2b: the C90 logistic fit of a per-rotation ratio record"),
+                      ("c90-closure", "T2-4: synthetic closure toys of the C90 fit"),
+                      ("c90-predict", "T2-4: pre-toy Fisher prediction of the per-bin pull correlation")):
+        q = sub.add_parser(name, help=hlp)
+        q.add_argument("--input", required=True)
+        q.add_argument("--out", help="write the result JSON to this file as well")
+    h = sub.add_parser("hysteresis", help="T2-3: hysteresis diagnostic from a fit result (T1 output only)")
+    h.add_argument("--result", required=True, help="result.json of modulation_series_fit.py fit or families")
+    h.add_argument("--x", required=True, help="tool parameter of the x series (e.g. phi_gv)")
+    h.add_argument("--y", required=True, help="tool parameter of the y series (e.g. drift_gv)")
+    h.add_argument("--family", help="for a families result: which family's fits")
+    h.add_argument("--fit-index", type=int, default=0, help="which tau alternative (index into fits)")
+    h.add_argument("--window", type=int, default=14, help="moving-average window in grid periods (default 14)")
+    h.add_argument("--draws", type=int, default=2000)
+    h.add_argument("--seed", type=int, default=2611273)
+    h.add_argument("--out")
     args = ap.parse_args(argv)
     if np is None:
         print(json.dumps({"status": "rejected", "error": "modulation_series_fit.py needs NumPy and SciPy"}))
         return 2
     pf_tool = _tools()[0]
-    path = Path(args.input)
+    path = Path(args.result if args.command == "hysteresis" else args.input)
     try:
         cfg = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
         return 2
+    base = path.resolve().parent
+    runners = {"fit": run_fit, "closure": run_closure, "gate": run_gate, "families": run_families,
+               "family-toys": run_family_toys, "c90-fit": run_c90_fit, "c90-closure": run_c90_closure,
+               "c90-predict": run_c90_predict}
     try:
-        result = (run_fit if args.command == "fit" else run_closure)(cfg, path.resolve().parent)
+        if args.command == "hysteresis":
+            doc = cfg
+            if args.family:
+                doc = dict((cfg.get("families") or {}).get(args.family) or {}, status_label=cfg.get("status_label"))
+            if args.window < 1 or args.draws < 2:
+                raise pf_tool.FitInputError("--window >= 1 and --draws >= 2")
+            result = run_hysteresis(doc, args.x, args.y, args.window, args.fit_index, args.draws, args.seed)
+        else:
+            result = runners[args.command](cfg, base)
     except pf_tool.FitInputError as exc:
         print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
         return 2

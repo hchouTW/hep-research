@@ -1,0 +1,537 @@
+"""modulation_series_fit.py, T2 parts (cr-flux-fits card T2): the charge-sign gate (T2-1), the three polarity families
+and their Delta chi2 (T2-2), the parameter count and the refusal of one set per epoch (T2-5), the C90 ratio fit
+(T2-4 tool side), the hysteresis diagnostic from a fit result only (T2-3), and the T2 campaign driver."""
+import copy
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[3]
+SCRIPT = PLUGIN / "skills" / "hep-statistics" / "scripts" / "modulation_series_fit.py"
+DRIVER = PLUGIN / "examples" / "modulation-series-fit" / "t2_campaigns.py"
+for p in (PLUGIN, SCRIPT.parent, PLUGIN / "skills" / "hep-measurement" / "scripts", DRIVER.parent):
+    sys.path.insert(0, str(p))
+
+try:
+    import numpy as np
+    import modulation_series_fit as tool
+    import propagation_fit as pf_tool
+    import solar_modulation_models as m1
+except ImportError:  # pragma: no cover
+    np = None
+
+LENGTHS = str(PLUGIN / "skills" / "hep-statistics" / "assets" / "crflux-covariance" / "lengths.json")
+S42 = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets" / "positron-to-electron-ratio-br-2018.json"
+EDGES = [1.0, 1.5, 2.2, 3.3, 5.0, 8.0, 13.0]
+KNOTS = [0.3, 0.8, 2.0, 5.0, 12.0, 30.0]
+FIRST, N_PER = 2440, 30          # rotations 2440-2469: 2012-02 to 2014-06, across the transition segment
+
+
+def record(rel_stat, did, first=FIRST, n=N_PER, skip=(), edges=EDGES, module="m", variable="rigidity"):
+    nb = len(edges) - 1
+    per = []
+    for k in range(n):
+        br = first + k
+        if br in skip:
+            continue
+        per.append({"period": f"br{br}", "bartels_rotation": br, "data": {
+            "edges": edges, "values": [1.0] * nb, "unit": "m^-2 sr^-1 s^-1 GV^-1", "uncertainties": [
+                {"name": "statistical", "kind": "statistical", "values": [rel_stat] * nb,
+                 "ams02:time_class": "statistical (per period)"},
+                {"name": "time_dependent", "kind": "systematic", "values": [0.003] * nb,
+                 "ams02:time_class": "time-dependent"},
+                {"name": "time_independent", "kind": "systematic", "values": [0.01] * nb,
+                 "ams02:time_class": "time-independent"}]}})
+    return {"status": ["unvalidated"], "extension": {
+        "dataset_id": did, "source_evidence_ids": ["test:S1"], "test:method_module": {"module": module},
+        "ams02:periods": per, "observable": {"quantity": "differential-flux", "species": [{"name": "proton"}],
+                                             "variables": [{"name": variable, "unit": "GV", "edges": edges}]}}}
+
+
+def ln_lis(r, norm):
+    return math.log(norm) - 2.8 * math.log(r) + 1.5 * math.log(r * r / (r * r + 1.0))
+
+
+POLARITY = {"era_a_polarity": "neg", "era_b_polarity": "pos", "switch_date": "2013-07-01",
+            "transition": {"start": "2012-11-01", "end": "2014-04-01"}, "periods": "common",
+            "source": "test: S42 t_rev and Sun et al. 2015 reversal months",
+            "bounds": {"t_half_days": [-400.0, 400.0], "transition_days": [1.0, 2000.0], "ffsign_dphi": [-0.15, 1.0]}}
+SHARED = {"segmented-transition": ["R0_mod_gv"], "two-era": ["R0_mod_gv"],
+          "logistic": ["R0_mod_gv", "t_half_days", "transition_days"]}
+
+
+class T2Case(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if np is None:
+            raise unittest.SkipTest("NumPy/SciPy missing")
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.dir = Path(cls.tmp.name)
+        for name, rec in (("p", record(0.004, "test:p")), ("pbar", record(0.03, "test:pbar"))):
+            (cls.dir / f"{name}.json").write_text(json.dumps(rec))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def families_cfg(self, status="synthetic"):
+        fixed = {"R0_mod_gv": 0.5}
+        start = {"phi_gv": 0.6, "drift_gv": 0.2}
+        for s, norm in (("p", 1e4), ("pbar", 2.0)):
+            for k, r in enumerate(KNOTS):
+                if k < 2:
+                    fixed[f"lis_{s}_knot_{k}"] = ln_lis(r, norm)
+                else:
+                    start[f"lis_{s}_knot_{k}"] = ln_lis(r, norm) + 0.05
+        return {"status": status,
+                "lis": {"source": "spline", "species": {"p": {"z": 1, "a": 1, "knots_gv": KNOTS},
+                                                        "pbar": {"z": 1, "a": 1, "knots_gv": KNOTS}}},
+                "covariance": {"lengths": LENGTHS, "scale": 1, "tau_corr_days": [0, 27, 135]},
+                "modulation": {"model": "cholis2016-per-period", "rigidity_side": "toa",
+                               "bounds": {"phi_gv": [0.05, 2.0], "drift_gv": [0.0, 3.0], "R0_mod_gv": [0.1, 2.0]},
+                               "polarity": copy.deepcopy(POLARITY)},
+                "fixed": fixed, "start": start,
+                "series": [{"name": "p", "measurement": str(self.dir / "p.json"), "species": "p", "range": [1, 13],
+                            "charge_sign": "pos"},
+                           {"name": "pbar", "measurement": str(self.dir / "pbar.json"), "species": "pbar",
+                            "range": [1, 13], "charge_sign": "neg"}],
+                "families": {"segmented-transition": {"shared": list(SHARED["segmented-transition"])},
+                             "two-era": {"shared": list(SHARED["two-era"])},
+                             "logistic": {"shared": list(SHARED["logistic"]),
+                                          "start": {"t_half_days": 30.0, "transition_days": 300.0}}}}
+
+    def model(self, family, cfg=None):
+        fc, _ = tool._family_config(cfg or self.families_cfg(), family)
+        return tool.SeriesModel(fc, self.dir), fc
+
+    def truth(self, m, t_half=0.0, dt=400.0):
+        tr = {}
+        for s, norm in (("p", 1e4), ("pbar", 2.0)):
+            for k, r in enumerate(KNOTS):
+                tr[f"lis_{s}_knot_{k}"] = ln_lis(r, norm)
+        tr.update(R0_mod_gv=0.5, t_half_days=t_half, transition_days=dt)
+        for g, lab in enumerate(m.grid):
+            tr[f"phi_{lab}_gv"] = 0.5 + 0.1 * math.sin(g / 3)
+            for n in m.vnames[g]:
+                if n and n.startswith("cholis_drift"):
+                    tr[n] = 0.3
+                elif n and n.startswith("ffsign"):
+                    tr[n] = 0.05
+        return {k: v for k, v in tr.items() if k in m.all_names}
+
+
+class ChargeSignGate(T2Case):
+    def gate_cfg(self, neg_record):
+        path = self.dir / "neg_variant.json"
+        path.write_text(json.dumps(neg_record))
+        cfg = self.families_cfg()
+        cfg["series"][1]["measurement"] = str(path)
+        return cfg
+
+    def test_pass_and_every_refusal(self):
+        res = tool.run_gate(self.families_cfg(), self.dir)
+        self.assertEqual(res["gate"]["status"], "pass")
+        self.assertTrue(all(res["gate"]["pairs"][0]["checks"].values()))
+        variants = {"edges": record(0.03, "t:n", edges=[1.0, 1.5, 2.2, 3.3, 5.0, 8.0, 14.0]),
+                    "exposure": record(0.03, "t:n", module="other"),
+                    "axis": record(0.03, "t:n", variable="rigidity-other")}
+        for what, rec in variants.items():
+            with self.subTest(what=what):
+                cfg = self.gate_cfg(rec)
+                if what == "axis":
+                    with self.assertRaises(pf_tool.FitInputError):    # the series refuse a non-rigidity axis first
+                        tool.run_gate(cfg, self.dir)
+                    continue
+                if what == "edges":
+                    cfg["series"][1]["range"] = [1, 8]
+                    cfg["series"][0]["range"] = [1, 8]
+                    rec2 = record(0.03, "t:n", edges=[1.0, 1.5, 2.2, 3.3, 5.1, 8.0])
+                    (self.dir / "neg_variant.json").write_text(json.dumps(rec2))
+                with self.assertRaises(pf_tool.FitRefused) as cm:
+                    tool.run_gate(cfg, self.dir)
+                self.assertEqual(cm.exception.reason, "charge-sign-gate")
+                self.assertIn(what, cm.exception.detail)
+
+    def test_periods_must_match_unless_restricted_to_the_common_ones(self):
+        cfg = self.gate_cfg(record(0.03, "t:n", skip=(2445,)))
+        cfg["modulation"]["polarity"].pop("periods")
+        with self.assertRaises(pf_tool.FitRefused) as cm:
+            tool.run_gate(cfg, self.dir)
+        self.assertIn("periods", cm.exception.detail)
+        cfg["modulation"]["polarity"]["periods"] = "common"
+        res = tool.run_gate(cfg, self.dir)
+        self.assertEqual(res["gate"]["pairs"][0]["periods"], N_PER - 1)
+
+    def test_one_sign_only_is_refused(self):
+        cfg = self.families_cfg()
+        cfg["series"][1]["charge_sign"] = "pos"
+        with self.assertRaises(pf_tool.FitRefused):
+            tool.run_gate(cfg, self.dir)
+
+    def test_family_fit_records_the_gate(self):
+        m, _ = self.model("two-era")
+        self.assertEqual(m.charge_gate["status"], "pass")
+        self.assertEqual(tool._header(m)["modulation"]["charge_sign_gate"]["status"], "pass")
+
+
+class PolarityFamilies(T2Case):
+    def test_epochs_follow_the_committed_dates(self):
+        import datetime as dt
+        br = tool._bartels()
+        for fam in tool.FAMILIES:
+            m, _ = self.model(fam)
+            for lab in m.grid:
+                start, end = br.bounds(m.rotation[lab])
+                mid = start + (end - start) / 2
+                if fam == "segmented-transition":
+                    want = "A" if mid < dt.date(2012, 11, 1) else ("B" if mid >= dt.date(2014, 4, 1) else "reversal")
+                else:
+                    want = "A" if mid < dt.date(2013, 7, 1) else "B"
+                self.assertEqual(m.family.epoch[lab], want, (fam, lab))
+        m, _ = self.model("segmented-transition")
+        counts = m.family.describe()["periods_per_epoch"]
+        self.assertTrue(all(counts[e] > 0 for e in ("A", "reversal", "B")), counts)
+
+    def test_names_per_epoch(self):
+        m, _ = self.model("segmented-transition")
+        for g, lab in enumerate(m.grid):
+            second = m.vnames[g, m.slots.index("drift_gv")]
+            want = {"A": f"cholis_drift_{lab}_pos_gv", "B": f"cholis_drift_{lab}_neg_gv",
+                    "reversal": f"ffsign_dphi_{lab}_neg_gv"}[m.family.epoch[lab]]
+            self.assertEqual(second, want)
+            self.assertEqual(m.vnames[g, m.slots.index("phi_gv")], f"phi_{lab}_gv")
+
+    def test_phi_eff_against_m1(self):
+        """The vectorized phi_eff equals M1's solve_phi per node, for each sign and each family."""
+        for fam in tool.FAMILIES:
+            m, _ = self.model(fam)
+            tr = self.truth(m, t_half=40.0, dt=300.0)
+            tr.update({n: 0.0 for n in m.nuisance_names})
+            lis, glob, V, _ = m.unpack(tr)
+            curves = m.source.evaluate(lis)
+            for s in m.series:
+                curve = curves[s.species]
+                phi = m.phi_eff(s, curve, V, glob)
+                for k in (0, len(s.periods) // 2, len(s.periods) - 1):
+                    lab = s.periods[k]
+                    g = m.grid.index(lab)
+                    t = m.family.time[lab]
+                    e = m.family.epoch[lab]
+                    ph, sec = V[g, 0], V[g, 1]
+                    if e == "reversal":
+                        par = {"phi_gv": ph + (sec if s.charge_sign == "neg" else 0.0), "drift_gv": 0.0}
+                    else:
+                        w = float(m.family.weights(s.charge_sign, [t], glob)[0])
+                        par = {"phi_gv": ph, "drift_gv": w * sec}
+                    par["R0_mod_gv"] = 0.5
+                    other = "neg" if s.charge_sign == "pos" else "pos"
+                    for idx in [(0, 0), (2, 3), (5, 7)]:
+                        r = s.nodes_r[idx]
+                        ek = math.sqrt((r * curve.z) ** 2 + curve.mass ** 2) - curve.mass
+                        inputs = {"charge_sign": s.charge_sign, "polarity": other, "rigidity_side": "toa"}
+                        want = m1.solve_phi("cholis2016-per-period", par, ek, curve.mass, curve.z, inputs)[0]
+                        self.assertAlmostEqual(phi[k][idx], want, places=12)
+
+    def test_era_weights_put_the_drift_on_the_sign_opposite_to_the_polarity(self):
+        m, _ = self.model("two-era")
+        # era A: A < 0, positive particles drift; era B: A > 0, negative particles drift (Cholis H(-qA))
+        self.assertEqual(list(m.family.weights("pos", [-100.0, 100.0], {})), [1.0, 0.0])
+        self.assertEqual(list(m.family.weights("neg", [-100.0, 100.0], {})), [0.0, 1.0])
+
+    def test_logistic_weights_and_the_step_limit(self):
+        m, _ = self.model("logistic")
+        glob = {"t_half_days": 50.0, "transition_days": 830.0}
+        t = np.array([50.0 - 415.0, 50.0, 50.0 + 415.0])
+        wn = m.family.weights("neg", t, glob)
+        wp = m.family.weights("pos", t, glob)
+        np.testing.assert_allclose(wn + wp, 1.0)
+        # Delta t is the 10%-90% time: L(t_half +- Delta t / 2) = 0.1, 0.9 with Delta_80 = 4.39 (2 ln 9 = 4.394)
+        self.assertAlmostEqual(wn[0], 0.1, delta=5e-4)
+        self.assertAlmostEqual(wn[1], 0.5, places=12)
+        self.assertAlmostEqual(wn[2], 0.9, delta=5e-4)
+        # Delta t -> 0: a step at t_half, i.e. two eras at a free switch (not the reference)
+        two, _ = self.model("two-era")
+        times = np.array([m.family.time[lab] for lab in m.grid])
+        step = m.family.weights("neg", times, {"t_half_days": 0.0, "transition_days": 1e-3})
+        np.testing.assert_array_equal(step, two.family.weights("neg", times, {}))
+
+    def test_three_family_toy_fits_and_delta_chi2(self):
+        m, fc = self.model("logistic")
+        cfg = self.families_cfg()
+        cfg["families"]["logistic"]["start"] = {"t_half_days": 30.0, "transition_days": 300.0}
+        cfg["toys"] = {"generate": "logistic", "truth": self.truth(m), "tau_corr_days": 27, "n": 1, "seed": 5}
+        out = tool.run_family_toys(cfg, self.dir)
+        row = out["toys"][0]
+        self.assertTrue(row["all_usable"], row["fits"])
+        for fam in tool.FAMILIES:
+            self.assertIn(row["fits"][fam]["reason"], tool.USABLE_REASONS)
+        d = row["delta_chi2"]
+        f = row["fits"]
+        self.assertAlmostEqual(d["segmented-transition_minus_logistic"],
+                               f["segmented-transition"]["m2lnl"] - f["logistic"]["m2lnl"])
+        self.assertAlmostEqual(d["two-era_minus_logistic"], f["two-era"]["m2lnl"] - f["logistic"]["m2lnl"])
+        self.assertGreater(d["two-era_minus_logistic"], 0)     # generated with a 400-day transition
+        self.assertEqual(set(f["logistic"]["shared"]), {"t_half_days", "transition_days"})
+        self.assertEqual(out["start_equals_truth"]["logistic"], False)
+
+    def test_calibration_sides(self):
+        observed = {"delta_chi2": [{"tau_corr_days": 27, "segmented-transition_minus_logistic": 5.0,
+                                    "segmented-transition_minus_two-era": 1.0, "two-era_minus_logistic": 2.0}]}
+
+        def doc(gen, vals):
+            return {"tau_corr_days": 27, "generate": gen, "toys": [
+                {"all_usable": True, "delta_chi2": {"segmented-transition_minus_logistic": v,
+                                                    "segmented-transition_minus_two-era": v,
+                                                    "two-era_minus_logistic": abs(v)}} for v in vals]}
+        vals = [-3.0, -1.0, 0.5, 2.5, 6.0]
+        cal = tool.calibrate_families(observed, [doc("segmented-transition", vals), doc("logistic", vals),
+                                                 doc("two-era", vals)])["calibration"][0]["calibration"]
+        ref = cal["segmented-transition"]["p_values"]["segmented-transition_minus_logistic"]
+        self.assertAlmostEqual(ref["p"], 1 / 5)     # P(D >= 5) under the reference
+        alt = cal["logistic"]["p_values"]["segmented-transition_minus_logistic"]
+        self.assertAlmostEqual(alt["p"], 4 / 5)     # P(D <= 5) under the logistic
+        nest = cal["two-era"]["p_values"]["two-era_minus_logistic"]
+        self.assertAlmostEqual(nest["p"], 3 / 5)    # |v| >= 2: 3, 2.5, 6
+        self.assertIn("chernoff_reference_p", nest)
+
+
+class ParameterCount(T2Case):
+    """T2-5: periods x signs + listed shared parameters; per-epoch sets refused, also when declared shared."""
+
+    def test_count(self):
+        for fam in tool.FAMILIES:
+            m, _ = self.model(fam)
+            c = m.parameter_count
+            self.assertEqual(c["per_period_parameters"], len(m.grid) * 2)
+            self.assertEqual(c["total_modulation_parameters"], len(m.grid) * 2 + len(SHARED[fam]))
+            self.assertEqual(c["shared_listed"], sorted(SHARED[fam]))
+            self.assertEqual(c["fixed_shared"], ["R0_mod_gv"])
+
+    def refuse(self, cfg, family, reason):
+        fc, _ = tool._family_config(cfg, family)
+        with self.assertRaises(pf_tool.FitRefused) as cm:
+            tool.SeriesModel(fc, self.dir)
+        self.assertEqual(cm.exception.reason, reason)
+
+    def test_negative_fixtures(self):
+        cfg = self.families_cfg()
+        cfg["families"]["two-era"]["shared"] = ["R0_mod_gv", "phi_era_a_gv", "phi_era_b_gv"]
+        self.refuse(cfg, "two-era", "per-epoch-parameters")          # per-epoch sets declared as shared
+        cfg = self.families_cfg()
+        cfg["families"]["two-era"]["shared"] = {"era_a": ["phi_gv"], "era_b": ["phi_gv"]}
+        self.refuse(cfg, "two-era", "per-epoch-parameters")          # a per-epoch mapping
+        cfg = self.families_cfg()
+        cfg["families"]["two-era"]["shared"] = ["R0_mod_gv", "drift_reversal_gv"]
+        self.refuse(cfg, "two-era", "per-epoch-parameters")
+        cfg = self.families_cfg()
+        cfg["modulation"]["polarity"]["per_epoch"] = True
+        self.refuse(cfg, "two-era", "per-epoch-parameters")          # one parameter set per epoch
+        cfg = self.families_cfg()
+        cfg["families"]["logistic"]["shared"] = ["R0_mod_gv"]
+        self.refuse(cfg, "logistic", "shared-parameters-mismatch")   # listed shared parameters not declared
+        cfg = self.families_cfg()
+        cfg["families"]["two-era"]["shared"] = None
+        self.refuse(cfg, "two-era", "shared-not-declared")
+
+    def test_a_period_with_one_sign_is_refused(self):
+        (self.dir / "pbar_gap.json").write_text(json.dumps(record(0.03, "t:pbar", skip=(2450,))))
+        cfg = self.families_cfg()
+        cfg["series"][1]["measurement"] = str(self.dir / "pbar_gap.json")
+        cfg["modulation"]["polarity"].pop("periods")
+        self.refuse(cfg, "two-era", "parameter-count")
+
+    def test_command_line_refusal_exit_1(self):
+        cfg = self.families_cfg(status="unvalidated")
+        cfg["families"]["two-era"]["shared"] = ["R0_mod_gv", "R0_mod_era_b_gv"]
+        path = self.dir / "fam.json"
+        path.write_text(json.dumps(cfg))
+        proc = subprocess.run([sys.executable, str(SCRIPT), "families", "--input", str(path)], capture_output=True,
+                              text=True, timeout=600)
+        self.assertEqual(proc.returncode, 1, proc.stdout[-500:] + proc.stderr[-500:])
+        self.assertEqual(json.loads(proc.stdout or "{}").get("reason"), "per-epoch-parameters",
+                         proc.stdout[:300] + proc.stderr[-800:])
+
+    def test_inputs_are_checked(self):
+        cfg = self.families_cfg()
+        cfg["modulation"]["polarity"]["switch_date"] = "2015-01-01"
+        with self.assertRaises(pf_tool.FitInputError):
+            self.model("two-era", cfg)
+        cfg = self.families_cfg()
+        cfg["modulation"]["polarity"]["source"] = ""
+        with self.assertRaises(pf_tool.FitInputError):
+            self.model("two-era", cfg)
+        cfg = self.families_cfg()
+        cfg["modulation"]["model"] = "force-field"
+        with self.assertRaises(pf_tool.FitInputError):
+            self.model("two-era", cfg)
+        cfg = self.families_cfg()
+        cfg["modulation"]["rigidity_side"] = "lis"
+        cfg["modulation"]["polarity"]["bounds"]["drift"] = [-0.5, 3.0]
+        with self.assertRaises(pf_tool.FitInputError):
+            self.model("two-era", cfg)
+
+
+class C90Fit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if np is None:
+            raise unittest.SkipTest("NumPy/SciPy missing")
+        cls.table = tool.RatioData(json.loads(S42.read_text()))
+        cls.truth = tool.c90_truth(cls.table, {"transition_days": 830, "tau_days": 580, "rho": -0.33,
+                                              "c_at_1gev": 1.0, "e_zero_gev": 20.0, "r0_rotations": 20})
+
+    def test_bins_and_axis(self):
+        d = self.table.describe()
+        self.assertEqual((d["bins"], d["bins_below_split"], d["bins_above_split"]), (32, 14, 18))   # C248
+        self.assertEqual(d["rotations"], 79)
+        self.assertEqual(d["axis"]["variable"], "energy")
+        self.assertEqual(self.table.t_rev, "2013-07-01")
+
+    def test_formula(self):
+        # C90 Eq. (17): R0 [1 + C / (exp(-(t - t_half) / (dt / Delta_80)) + 1)]
+        for t in (-500.0, 10.0, 900.0):
+            want = 0.05 * (1 + 0.8 / (math.exp(-(t - 100.0) / (830.0 / 4.39)) + 1))
+            self.assertAlmostEqual(float(tool.c90_ratio(t, 0.05, 0.8, 100.0, 830.0)), want, places=14)
+        j = tool._c90_jac(np.array([123.0]), 0.05, 0.8, 100.0, 830.0)[0]
+        for k, h in enumerate((1e-7, 1e-6, 1e-3, 1e-3)):
+            p = [0.05, 0.8, 100.0, 830.0]
+            q = list(p)
+            q[k] += h
+            p[k] -= h
+            num = (tool.c90_ratio(123.0, *q) - tool.c90_ratio(123.0, *p)) / (2 * h)
+            self.assertAlmostEqual(j[k], float(num), delta=1e-7 * max(1, abs(j[k])))
+
+    def test_noise_free_truth_is_recovered(self):
+        d = copy.copy(self.table)
+        d.sigma = self.table.sigma * (self.truth["mean"] / self.table.y)
+        f = tool.c90_fit(d, self.truth["mean"], {"transition_days": 600.0, "t_half_days": 0.0})
+        self.assertTrue(f["converged"], f.get("reason"))
+        self.assertAlmostEqual(f["stage1"]["transition_days"], 830.0, delta=1e-3)
+        self.assertAlmostEqual(f["stage2"]["tau_days"], 580.0, delta=1e-3)
+        self.assertAlmostEqual(f["stage2"]["rho"], -0.33, delta=1e-6)
+        tb = [self.truth["bins"][i] for i in self.truth["order"]]
+        for b, tr in zip(f["bins"], tb):
+            self.assertAlmostEqual(b["r0"], tr["r0"], delta=1e-9)
+            self.assertAlmostEqual(b["c"], tr["c"], delta=1e-6)
+            if b["stage"] == 3:
+                self.assertGreaterEqual(b["sigma"]["c"], b["sigma_conditional"]["c"])
+        self.assertLess(f["chi2_total"], 1e-10)
+        C = tool.c90_covariance_of_pulls(f)
+        self.assertEqual(C.shape, (78, 78))
+        np.testing.assert_allclose(C, C.T, atol=1e-12)
+        self.assertGreater(np.linalg.eigvalsh(C).min(), 0)
+
+    def test_closure_toy_and_pulls(self):
+        cfg = {"status": "synthetic", "measurement": str(S42), "n": 2, "first": 0, "seed": 3,
+               "truth": {"transition_days": 830, "tau_days": 580, "rho": -0.33, "c_at_1gev": 1.0,
+                         "e_zero_gev": 20.0, "r0_rotations": 20}}
+        out = tool.run_c90_closure(cfg, PLUGIN)
+        self.assertFalse(out["start_equals_truth"])
+        self.assertEqual(len(out["pull_names"]), 78)
+        for t in out["toys"]:
+            self.assertTrue(t["converged"], t.get("reason"))
+            self.assertEqual(len(t["pulls"]), 78)
+            self.assertLess(abs(t["transition_days"] - 830) / t["transition_days_sigma"], 5)
+        again = tool.run_c90_closure(dict(cfg, n=1, first=1), PLUGIN)
+        self.assertEqual(again["toys"][0]["pulls"], out["toys"][1]["pulls"])    # a toy depends on (seed, index)
+        with self.assertRaises(pf_tool.FitInputError):
+            tool.run_c90_closure(dict(cfg, status="observed"), PLUGIN)
+
+    def test_ks_pass_probability(self):
+        r = tool.ks_pass_probability(np.eye(20), 300, 1)
+        self.assertGreater(r["pass_probability"], 0.95)
+        common = np.full((20, 20), 0.9) + 0.1 * np.eye(20)
+        self.assertLess(tool.ks_pass_probability(common, 300, 1)["pass_probability"], 0.5)
+
+
+class Hysteresis(unittest.TestCase):
+    def result(self, cov=True):
+        n = 60
+        names, rows = [], []
+        for k in range(n):
+            lab = f"br{2426 + k}"
+            a = 2 * math.pi * k / n
+            rows.append({"period": lab, "parameters": {
+                "phi_gv": {"name": f"phi_{lab}_gv", "value": 1.0 + 0.5 * math.cos(a)},
+                "drift_gv": {"name": f"cholis_drift_{lab}_pos_gv", "value": 0.5 * math.sin(a)}}})
+            names += [f"phi_{lab}_gv", f"cholis_drift_{lab}_pos_gv"]
+        m = (np.eye(len(names)) * 1e-6).tolist() if cov else None
+        return {"status_label": "synthetic", "fits": [{"status": "ok", "tau_corr_days": 0,
+                                                       "covariance": {"names": names, "matrix": m},
+                                                       "period_series": rows}]}
+
+    def test_loop_area_from_the_result_only(self):
+        if np is None:
+            self.skipTest("NumPy missing")
+        out = tool.run_hysteresis(self.result(), "phi_gv", "drift_gv", 1, 0, 50, 1)
+        want = 0.5 * 60 * math.sin(2 * math.pi / 60) * 0.25    # the 60-gon on a circle of radius 0.5
+        self.assertAlmostEqual(out["loop_area"], want, places=9)
+        self.assertGreater(out["loop_area_sigma"], 0)
+        self.assertIn("no refit", out["input"])
+        smooth = tool.run_hysteresis(self.result(cov=False), "phi_gv", "drift_gv", 5, 0, 50, 1)
+        self.assertIsNone(smooth["loop_area_sigma"])
+        self.assertLess(smooth["loop_area"], out["loop_area"])
+        bad = self.result()
+        bad["fits"][0]["status"] = "not-converged"
+        with self.assertRaises(pf_tool.FitRefused):
+            tool.run_hysteresis(bad, "phi_gv", "drift_gv", 1, 0, 50, 1)
+
+    def test_command_line(self):
+        if np is None:
+            self.skipTest("NumPy missing")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "result.json"
+            p.write_text(json.dumps(self.result()))
+            proc = subprocess.run([sys.executable, str(SCRIPT), "hysteresis", "--result", str(p), "--x", "phi_gv",
+                                   "--y", "drift_gv", "--window", "3", "--draws", "20"], capture_output=True,
+                                  text=True, timeout=300)
+            self.assertEqual(proc.returncode, 0, proc.stderr[-500:])
+            self.assertEqual(json.loads(proc.stdout)["window_periods"], 3)
+
+
+class Driver(unittest.TestCase):
+    def test_committed_design(self):
+        if np is None:
+            self.skipTest("NumPy missing")
+        import t2_campaigns as t2
+        cfg = t2.families_config(PLUGIN)
+        self.assertEqual(cfg["modulation"]["polarity"]["switch_date"], "2013-07-01")
+        self.assertEqual(cfg["modulation"]["polarity"]["transition"], {"start": "2012-11-01", "end": "2014-04-01"})
+        self.assertIn("arXiv:1410.8867", cfg["modulation"]["polarity"]["source"])
+        self.assertEqual(cfg["covariance"]["tau_corr_days"], [0.0, 27.0, 135.0, 675.0])
+        self.assertEqual(t2.C90_TRUTH["transition_days"], 830.0)
+        self.assertGreaterEqual(t2.C90_N, 500)
+        self.assertNotEqual(t2.C90_START["transition_days"], t2.C90_TRUTH["transition_days"])
+        self.assertEqual(len(t2.family_sets()), 12)
+        for fam in tool.FAMILIES:
+            fc, _ = tool._family_config(cfg, fam)
+            m = tool.SeriesModel(fc, PLUGIN)
+            self.assertEqual(m.parameter_count["periods"], 139)
+            self.assertEqual(m.charge_gate["status"], "pass")
+
+    def test_c90_summarize_rules(self):
+        if np is None:
+            self.skipTest("NumPy missing")
+        import t2_campaigns as t2
+        rng = np.random.default_rng(1)
+        names = [f"x{k}" for k in range(10)]
+        toys = [{"index": i, "converged": True, "transition_days": 830 + 20 * rng.standard_normal(),
+                 "transition_days_sigma": 20.0, "tau_days": 580.0, "rho": -0.33,
+                 "pulls": rng.standard_normal(10).tolist()} for i in range(40)]
+        toys.append({"index": 40, "converged": False})
+        doc = {"truth": {"transition_days": 830.0, "tau_days": 580.0, "rho": -0.33}, "pull_names": names,
+               "toys": toys}
+        pilot = {"toys": [{"converged": True}] * 25}
+        s = t2.c90_summarize([doc], pilot)
+        self.assertEqual(s["n_converged"], 40)
+        self.assertFalse(s["verdict"]["n_converged_ge_500"])
+        self.assertEqual(s["failed_toy_rule"]["failures"], 1)
+        self.assertIn("ks_p", s["per_bin_pulls"])
+
+
+if __name__ == "__main__":
+    unittest.main()
