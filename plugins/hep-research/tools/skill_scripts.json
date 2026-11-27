@@ -1153,6 +1153,13 @@
    ]
   },
   {
+   "path": "skills/hep-statistics/scripts/modulation_series_fit.py",
+   "depth": 3,
+   "skills": [
+    "hep-statistics"
+   ]
+  },
+  {
    "path": "skills/hep-statistics/scripts/pcl_efficiency_ratio.py",
    "depth": 3,
    "skills": [
@@ -2056,7 +2063,7 @@
   }
  ],
  "counts": {
-  "scripts": 218,
+  "scripts": 219,
   "unresolved": 70,
   "named_without_main": 28
  }
