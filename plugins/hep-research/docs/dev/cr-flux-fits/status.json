@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 52,
+ "cycle": 53,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -901,9 +901,9 @@
    "head": "caeccc71c"
   },
   "N1": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 1,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 2,
    "agents": {
     "worker": "a744e4ab64aa861af",
@@ -941,7 +941,8 @@
     "physics_reviewer": {
      "agent_id": "a8fc36bc7d860770f",
      "dispatched_at": "2026-11-27T15:43:39Z",
-     "note": "parallel with verifier; independent brief (R2 target)"
+     "note": "parallel with verifier; independent brief (R2 target)",
+     "verdict": "PASS with 3 should-fix (review file $CRFLUX_OUT/n1/review/n1-physics-review.md sha256 009a6108...; R2 floor met reviewer-side)"
     }
    },
    "branch": "worktree-crflux-n1",
@@ -958,7 +959,8 @@
     "2026-11-27 resumption 2 WAITING_JOBS: pilot output genuine (100/100 converged, pulls sane; driver process record user 9.24 s, sacct counts only the batch step); full closure (40 chunks, 4000 toys) to approver",
     "2026-11-27 full closure (7988038) complete; N1 resumed (summarize N1-1..3, checks, done)",
     "2026-11-27 closure summarized: N1-1 pass (|bias| 0.020 sigma, pulls ok), N1-2 FAIL (escalation 36, maintainer: merge with N1-2 failed), N1-3, N1-4 pass; worker resumed to finish ALL-3",
-    "2026-11-27 DONE at 44322d864 (N1-1, N1-3, N1-4 pass; N1-2 failed, escalation 36 decision; ALL-3 pass except escalation 29); verifier and physics reviewer dispatched in parallel"
+    "2026-11-27 DONE at 44322d864 (N1-1, N1-3, N1-4 pass; N1-2 failed, escalation 36 decision; ALL-3 pass except escalation 29); verifier and physics reviewer dispatched in parallel",
+    "2026-11-27 physics review PASS, no blocking: F1 N1-2 interpretation wrong (anchor does break the degeneracy; 0.99 is residual correlation; criterion cannot pass in this design) - escalation-36 addendum corrected; F2 Voyager normalization per segment (for real-data fits); F3 single-nuclide approximation unlabeled in the tool; rework round 1 (text + label) sent while the verifier runs"
    ],
    "base": "f83eae3f6",
    "dispatched_at": "2026-11-27T00:19:13Z",
