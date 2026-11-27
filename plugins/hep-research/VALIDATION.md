@@ -11031,3 +11031,17 @@ WP T1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *Consequence for the rules.* Pilot 1 ran the old code, so its toys are not part of the closure. A second one-chunk pilot (the same c0000, toys 0–24 of the τ 675 d set) runs from a run worktree at the fixed commit. The failed-toy rule's f is the count of that pilot of the code the campaign runs; f = 3 from pilot 1 is reported beside it. Every other rule of the committed design is unchanged.
 
 **Failed-toy rule: which pilot sets f (confirmed 2026-11-27, before pilot 2 ran).** The worker proposed this reading of the committed failed-toy rule before pilot 2 (T1-r2-t1-closure-pilot2) ran, and the orchestrator confirmed it on 2026-11-27. f is the failure count of pilot 2, the pilot of the code the campaign runs (03256be2f). Pilot 1's f = 3, on the old code, is reported beside it. When pilot 2 has fewer failures, this is the stricter choice. The rule is otherwise unchanged.
+
+**Pilot 2 outcome and the full campaign (2026-11-27).**
+- *Pilot 2 run.* T1-r2-t1-closure-pilot2: Slurm 8004306, c0000 finished at the first attempt in 68 s, MaxRSS 671 MB.
+- *Process record.* Affinity 1, threads 1, user 63.9 s.
+- *Convergence.* All 25 toys of the τ 675 d set converged: 8–9 outer iterations, 3 sweeps, at most 10 LIS evaluations per iteration, largest EDM 2.6e-10.
+- *Failed-toy rule.* f = 0 (pilot 1 on the old code: f = 3). For a 600-toy set μ = 600 × 1/27 = 22.2, and the 99.9% Poisson quantile is 38: a set with more than 38 failed toys is not judged. Had pilot 1 set f, the threshold would have been 119.
+- *Pulls (not used for T1-1).* Pooled mean 0.13, sd 0.87; the toys' common-mode pull has sd 0.83.
+- *Pilot 1 against pilot 2.* Same seeds. On the 22 toys that converged in both, the estimates differ by at most 4.9e-6 σ, the effect of the difference scheme.
+- *Login-node fits since the design was committed.* There were four single fits, all disclosed above: one instrumented fit of toy 4, then toys 4, 16 and 23 refit with the fix. Before the design: the 2-toy, 5-period smoke run.
+- *Full campaign `t1-closure` (frozen, not submitted).* Run worktree crflux-t1-run2 at 03256be2f, the pilot-2 code.
+  - Items: 2400 (sets τ 675, 135, 27, 0 d × 600), 96 chunks of 25; a chunk never spans two sets.
+  - Placement: `edr2-al9_moderate_serial`, 1 CPU, 2000 MB, time limit 00:30:00 (pilot 68 s per chunk; the margin covers node contention), throttle 96, 2 attempts, limits 192 jobs and 96 core-hours.
+  - Bundle 4a03403bff66272b4d0b55e7d82576db8c4c57cf468b0d6d1aa8c43603fc819a, config hash dfe149076c939b43a24f76606e61288bd244c142c84923be7d8a7110e70d8f34; verify-bundle reports identical.
+  - Subset check: its c0000 has the same items (0–24) and seed as pilot 2 and must reproduce pilot 2 exactly (§0.13).
