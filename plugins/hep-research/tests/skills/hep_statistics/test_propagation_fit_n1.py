@@ -28,7 +28,7 @@ from unittest import mock
 PLUGIN = Path(__file__).resolve().parents[3]
 SCRIPT = PLUGIN / "skills" / "hep-statistics" / "scripts" / "propagation_fit.py"
 DRIVER = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation" / "n1" / "n1_closure.py"
-DS = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets"
+DATASET_DIR = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets"
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(SCRIPT.parent))
 sys.path.insert(0, str(PLUGIN / "skills" / "hep-measurement" / "scripts"))
@@ -52,12 +52,12 @@ def small_config(anchor=True, closure=True, n=2):
     y = truth_y(KNOTS)
     truth = {f"lis_p_knot_{k}": v for k, v in enumerate(y)}
     truth.update({"phi_p1_gv": 0.5, "phi_p2_gv": 0.8})
-    datasets = [{"name": f"ams_p_{p}", "measurement": str(DS / "proton-flux-2021-review.json"), "species": "p",
+    datasets = [{"name": f"ams_p_{p}", "measurement": str(DATASET_DIR / "proton-flux-2021-review.json"), "species": "p",
                  "period": p, "range": [1.0, 60.0],
                  "covariance": {"statistical": "uncorrelated", "acceptance": "uncorrelated",
                                 "unfolding": "uncorrelated", "rigidity_scale": "uncorrelated"}} for p in ("p1", "p2")]
     if anchor:
-        datasets += [{"name": f"voyager_p_seg{g}", "measurement": str(DS / "voyager1-proton-lis-2016.json"),
+        datasets += [{"name": f"voyager_p_seg{g}", "measurement": str(DATASET_DIR / "voyager1-proton-lis-2016.json"),
                       "payload_path": ["ams02:segments", g, "data"], "species": "p", "unmodulated": True,
                       "covariance": {"statistical_and_point_to_point": "uncorrelated",
                                      "absolute_intensity": "fully-correlated"}} for g in range(3)]
@@ -72,13 +72,13 @@ def small_config(anchor=True, closure=True, n=2):
 @unittest.skipUnless(HAVE, "needs NumPy and SciPy")
 class PhysicsTests(unittest.TestCase):
     def setUp(self):
-        import propagation_fit as pf
-        self.pf = pf
+        import propagation_fit as fit_tool
+        self.fit_tool = fit_tool
 
     def test_force_field_equals_the_plugin_tool(self):
         import solar_modulation_force_field as ff
         for z, a in ((1, 1), (2, 4)):
-            sp = self.pf.SplineLIS("x", z, a, KNOTS)
+            sp = self.fit_tool.SplineLIS("x", z, a, KNOTS)
             y = truth_y(KNOTS)
             spline = sp.spline(y)
             for r in (1.0, 3.3, 20.0):
@@ -90,19 +90,19 @@ class PhysicsTests(unittest.TestCase):
 
     def test_kinematics_equal_core(self):
         from core.kinematics.relativistic import Species, convert
-        sp = self.pf.SplineLIS("he", 2, 4, KNOTS)
+        sp = self.fit_tool.SplineLIS("he", 2, 4, KNOTS)
         s = Species(Z=2, A=4, mass=sp.mass)
         for r in (0.3, 2.0, 50.0):
-            ek = float(sp.ek_from_rigidity(np.array([r]))[0])
+            ek = float(sp.kinetic_energy_from_rigidity(np.array([r]))[0])
             self.assertAlmostEqual(ek / convert(r, "rigidity", "kinetic_energy", s), 1.0, places=12)
-            self.assertAlmostEqual(float(sp.rigidity_from_ek(np.array([ek]))[0]) / r, 1.0, places=12)
+            self.assertAlmostEqual(float(sp.rigidity_from_kinetic_energy(np.array([ek]))[0]) / r, 1.0, places=12)
         ekn = 0.25
-        self.assertAlmostEqual(float(sp.ek_from_axis(np.array([ekn]), "kinetic_energy_per_nucleon")[0]),
+        self.assertAlmostEqual(float(sp.kinetic_energy_from_axis(np.array([ekn]), "kinetic_energy_per_nucleon")[0]),
                                convert(ekn, "kinetic_energy_per_nucleon", "kinetic_energy", s), places=12)
 
     def test_unmodulated_dataset_is_the_lis_and_units_are_converted(self):
         cfg, truth = small_config()
-        m = self.pf.SplineModel(cfg, Path("."))
+        m = self.fit_tool.SplineModel(cfg, Path("."))
         v = next(d for d in m.datasets if d.name == "voyager_p_seg0")
         self.assertTrue(v.unmodulated)
         self.assertEqual(v.unit_factor, 1e-3)               # MeV and per MeV
@@ -114,7 +114,7 @@ class PhysicsTests(unittest.TestCase):
         y = [truth[n] for n in sp.names]
 
         def j_e(e):
-            r = float(sp.rigidity_from_ek(np.array([e]))[0])
+            r = float(sp.rigidity_from_kinetic_energy(np.array([e]))[0])
             beta = math.sqrt(e * (e + 2 * sp.mass)) / (e + sp.mass)
             return float(np.exp(sp.ln_flux(y, np.log([r]))[0])) / beta
         for i in range(v.y.size):
@@ -124,7 +124,7 @@ class PhysicsTests(unittest.TestCase):
 
     def test_modulation_lowers_the_flux(self):
         cfg, truth = small_config()
-        m = self.pf.SplineModel(cfg, Path("."))
+        m = self.fit_tool.SplineModel(cfg, Path("."))
         d = m.datasets[0]
         sp = m.lis["p"]
         y = [truth[n] for n in sp.names]
@@ -132,7 +132,7 @@ class PhysicsTests(unittest.TestCase):
 
     def test_asimov_closure_returns_the_truth(self):
         cfg, truth = small_config(n=1)
-        res = self.pf.run_spline_lis(cfg, Path("."))
+        res = self.fit_tool.run_spline_lis(cfg, Path("."))
         a = res["closure"]["asimov"]
         self.assertTrue(a["converged"])
         self.assertLess(a["chi2"], 1e-8)
@@ -142,16 +142,16 @@ class PhysicsTests(unittest.TestCase):
 
     def test_toy_seeds_do_not_depend_on_chunking(self):
         cfg, _ = small_config(n=2)
-        whole = self.pf.run_spline_lis(cfg, Path("."))["closure"]["toys"]
+        whole = self.fit_tool.run_spline_lis(cfg, Path("."))["closure"]["toys"]
         cfg2 = copy.deepcopy(cfg)
         cfg2["closure"].update({"first": 1, "n": 1})
-        part = self.pf.run_spline_lis(cfg2, Path("."))["closure"]["toys"]
+        part = self.fit_tool.run_spline_lis(cfg2, Path("."))["closure"]["toys"]
         self.assertEqual(part[0]["seed"], whole[1]["seed"])
         self.assertEqual(part[0]["x"], whole[1]["x"])
 
     def test_no_file_system_call_inside_a_fit(self):
         cfg, truth = small_config(n=1)
-        m = self.pf.SplineModel(cfg, Path("."))
+        m = self.fit_tool.SplineModel(cfg, Path("."))
         mu = m.predict(truth)
         chol = np.linalg.cholesky(m.covariance(mu))
         calls = []
@@ -164,7 +164,7 @@ class PhysicsTests(unittest.TestCase):
         def opener(*a, **k):
             raise AssertionError(f"open inside a fit: {a}")
         with mock.patch.object(os, "stat", stat), mock.patch.object(builtins, "open", opener):
-            fit = self.pf.spline_fit(m, mu * 1.001, chol, truth, {})
+            fit = self.fit_tool.spline_fit(m, mu * 1.001, chol, truth, {})
         self.assertTrue(fit["converged"])
         self.assertEqual(calls, [])
 
@@ -172,8 +172,8 @@ class PhysicsTests(unittest.TestCase):
 @unittest.skipUnless(HAVE, "needs NumPy and SciPy")
 class RefusalTests(unittest.TestCase):
     def run_cli(self, cfg):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp) / "cfg.json"
+        with tempfile.TemporaryDirectory() as work_dir:
+            p = Path(work_dir) / "cfg.json"
             p.write_text(json.dumps(cfg))
             r = subprocess.run([sys.executable, str(SCRIPT), "spline-lis", "--input", str(p)], capture_output=True,
                                text=True, timeout=600)
@@ -235,16 +235,16 @@ class RefusalTests(unittest.TestCase):
 class DriverTests(unittest.TestCase):
     def setUp(self):
         import n1_closure
-        self.nc = n1_closure
+        self.closure = n1_closure
 
     def test_configs_cover_the_card(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            self.nc.main(["configs", "--plugin-root", str(PLUGIN), "--out", tmp])
-            sets = json.loads((Path(tmp) / "sets.json").read_text())
-            self.assertEqual(sets["sets"], self.nc.set_names())
-            self.assertGreaterEqual(len(self.nc.KNOT_COUNTS), 2)       # N1-3
+        with tempfile.TemporaryDirectory() as work_dir:
+            self.closure.main(["configs", "--plugin-root", str(PLUGIN), "--out", work_dir])
+            sets = json.loads((Path(work_dir) / "sets.json").read_text())
+            self.assertEqual(sets["sets"], self.closure.set_names())
+            self.assertGreaterEqual(len(self.closure.KNOT_COUNTS), 2)       # N1-3
             for name in sets["sets"]:
-                cfg = json.loads((Path(tmp) / f"{name}.json").read_text())
+                cfg = json.loads((Path(work_dir) / f"{name}.json").read_text())
                 self.assertGreaterEqual(cfg["closure"]["n"], 1000)    # N1-1, N1-2
                 vg = [d for d in cfg["datasets"] if d.get("unmodulated")]
                 self.assertEqual(bool(vg), "noanchor" not in name)
@@ -252,11 +252,11 @@ class DriverTests(unittest.TestCase):
 
     def test_a_chunk_never_spans_two_sets(self):
         with self.assertRaises(SystemExit):
-            self.nc.main(["chunk", "--start", "990", "--stop", "1010", "--seed", "1", "--out", "/nonexistent/out.json"])
+            self.closure.main(["chunk", "--start", "990", "--stop", "1010", "--seed", "1", "--out", "/nonexistent/out.json"])
 
     def test_set_order_matches_the_chunk_mapping(self):
-        self.assertEqual(self.nc.set_names(), [f"knots{self.nc.KNOT_COUNTS[k // 2]}-{'anchor' if k % 2 == 0 else 'noanchor'}"
-                                               for k in range(2 * len(self.nc.KNOT_COUNTS))])
+        self.assertEqual(self.closure.set_names(), [f"knots{self.closure.KNOT_COUNTS[k // 2]}-{'anchor' if k % 2 == 0 else 'noanchor'}"
+                                               for k in range(2 * len(self.closure.KNOT_COUNTS))])
 
     def fake(self, name, names, truth, rng, n, corr_rho):
         toys = []
@@ -272,7 +272,7 @@ class DriverTests(unittest.TestCase):
         rng = np.random.default_rng(3)
         names = ["lis_p_knot_0", "lis_p_knot_1", "phi_p1_gv"]
         truth = {n: 0.0 for n in names}
-        res = self.nc.summarize([self.fake("knots8-anchor", names, truth, rng, 1000, 0.5),
+        res = self.closure.summarize([self.fake("knots8-anchor", names, truth, rng, 1000, 0.5),
                                  self.fake("knots8-noanchor", names, truth, rng, 1000, 0.95)], {})
         v = res["verdict"]["knots8"]
         self.assertTrue(all(v["N1-1"].values()), v)
@@ -282,7 +282,7 @@ class DriverTests(unittest.TestCase):
         self.assertGreater(a["max_abs_corr_bootstrap_std"], 0)
         biased = self.fake("knots8-anchor", names, truth, rng, 1000, 0.95)
         biased["closure"]["truth"] = {n: 0.05 for n in names}          # estimates 0.5 sigma below the truth
-        bad = self.nc.summarize([biased], {})
+        bad = self.closure.summarize([biased], {})
         self.assertFalse(bad["verdict"]["knots8"]["N1-1"]["bias"])
         self.assertNotIn("N1-2", bad["verdict"]["knots8"])       # N1-2 needs both toy sets
 

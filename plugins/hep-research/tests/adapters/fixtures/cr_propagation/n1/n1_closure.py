@@ -40,9 +40,9 @@ PHI_TRUE = {"p1": 0.45, "p2": 0.60, "p3": 0.75, "p4": 0.90}
 PHI_BOUNDS = [0.05, 2.0]
 AMS_RANGE_GV = [1.0, 100.0]
 SEED = {(8, True): 2611271, (8, False): 2611272, (12, True): 2611273, (12, False): 2611274}
-DS = "profiles/experiments/ams-02/datasets/"
-AMS = {"p": DS + "proton-flux-2021-review.json", "he": DS + "helium-flux-2021-review.json"}
-VOYAGER = {"p": (DS + "voyager1-proton-lis-2016.json", 3), "he": (DS + "voyager1-helium-lis-2016.json", 2)}
+DATASET_DIR = "profiles/experiments/ams-02/datasets/"
+AMS = {"p": DATASET_DIR + "proton-flux-2021-review.json", "he": DATASET_DIR + "helium-flux-2021-review.json"}
+VOYAGER = {"p": (DATASET_DIR + "voyager1-proton-lis-2016.json", 3), "he": (DATASET_DIR + "voyager1-helium-lis-2016.json", 2)}
 
 
 def knots(n):
@@ -114,7 +114,7 @@ def cmd_configs(args):
 
 
 def cmd_chunk(args):
-    import propagation_fit as pf
+    import propagation_fit as fit_tool
     import numpy as np
     sets = set_names()
     k = args.start // N_PER_SET
@@ -124,12 +124,12 @@ def cmd_chunk(args):
     cfg = config(PLUGIN, n_knots, anchor)    # the records are read once, when the model is built
     cfg["closure"]["first"] = args.start - k * N_PER_SET
     cfg["closure"]["n"] = args.stop - args.start
-    res = pf.run_spline_lis(cfg, PLUGIN)
+    res = fit_tool.run_spline_lis(cfg, PLUGIN)
     res["set"], res["manifest_seed"] = sets[k], args.seed
     res["process"] = {"affinity": len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
                       "thread_vars": {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},
                       "user_s": os.times().user, "system_s": os.times().system}
-    text = json.dumps(pf._jsonable(res))
+    text = json.dumps(fit_tool._jsonable(res))
     if args.out:
         Path(args.out).write_text(text + "\n")
     print(text)

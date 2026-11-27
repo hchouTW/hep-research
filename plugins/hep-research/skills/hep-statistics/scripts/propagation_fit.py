@@ -2970,7 +2970,7 @@ def _jsonable(x):
 SPLINE_LIS_KEYS = {"lis", "datasets", "modulation", "fixed", "optimizer", "closure", "status"}
 SPLINE_AXES = {"rigidity": "GV", "kinetic_energy": "GeV", "kinetic_energy_per_nucleon": "GeV/n"}
 SPLINE_UNIT_TO_GEV = {"GV": 1.0, "GeV": 1.0, "GeV/n": 1.0, "MeV": 1e-3, "MeV/n": 1e-3}
-SPLINE_GL_NODES = 8          # Gauss-Legendre nodes per bin, in ln R
+SPLINE_GAUSS_LEGENDRE_NODES = 8          # Gauss-Legendre nodes per bin, in ln R
 SPLINE_CORRELATIONS = ("uncorrelated", "fully-correlated")
 SPLINE_NAME = re.compile(r"^[a-z][a-z0-9]*$")
 
@@ -3013,16 +3013,16 @@ class SplineLIS:
 
     # kinematics of the nucleus (Z, A, bare-nucleus mass m): E total kinetic energy (GeV), p = sqrt(E (E + 2m)),
     # R = p / Z (GV); the same relations as core/kinematics/relativistic.py (checked in the tests)
-    def rigidity_from_ek(self, ek):
+    def rigidity_from_kinetic_energy(self, ek):
         return np.sqrt(ek * (ek + 2.0 * self.mass)) / self.z
 
-    def ek_from_rigidity(self, r):
+    def kinetic_energy_from_rigidity(self, r):
         p = r * self.z
         return np.sqrt(p * p + self.mass ** 2) - self.mass
 
-    def ek_from_axis(self, x, axis):
+    def kinetic_energy_from_axis(self, x, axis):
         if axis == "rigidity":
-            return self.ek_from_rigidity(x)
+            return self.kinetic_energy_from_rigidity(x)
         return x * (self.a if axis == "kinetic_energy_per_nucleon" else 1.0)
 
     def toa_flux_r(self, y, r, phi, spline=None):
@@ -3031,9 +3031,9 @@ class SplineLIS:
         J_TOA,R(R) = E (E + 2m) / (E' (E' + 2m)) (beta / beta') J_LIS,R(R'). phi = 0 returns the LIS."""
         if phi == 0.0:
             return np.exp(self.ln_flux(y, np.log(r), spline))
-        ek = self.ek_from_rigidity(r)
+        ek = self.kinetic_energy_from_rigidity(r)
         ek2 = ek + self.z * phi
-        r2 = self.rigidity_from_ek(ek2)
+        r2 = self.rigidity_from_kinetic_energy(ek2)
         beta = np.sqrt(ek * (ek + 2 * self.mass)) / (ek + self.mass)
         beta2 = np.sqrt(ek2 * (ek2 + 2 * self.mass)) / (ek2 + self.mass)
         jac = ek * (ek + 2 * self.mass) / (ek2 * (ek2 + 2 * self.mass))
@@ -3113,9 +3113,9 @@ class SplineDataset:
         self.labels = list(doc.get("status") or [])
         sp = lis[self.species]
         a_gev, b_gev = self.lo * self.unit_factor, self.hi * self.unit_factor
-        ra, rb = (sp.rigidity_from_ek(sp.ek_from_axis(v, self.axis)) if self.axis != "rigidity" else v
+        ra, rb = (sp.rigidity_from_kinetic_energy(sp.kinetic_energy_from_axis(v, self.axis)) if self.axis != "rigidity" else v
                   for v in (a_gev, b_gev))
-        t, w = np.polynomial.legendre.leggauss(SPLINE_GL_NODES)
+        t, w = np.polynomial.legendre.leggauss(SPLINE_GAUSS_LEGENDRE_NODES)
         la, lb = np.log(ra), np.log(rb)
         half = 0.5 * (lb - la)
         self.nodes_r = np.exp(0.5 * (la + lb)[:, None] + half[:, None] * t[None, :])
