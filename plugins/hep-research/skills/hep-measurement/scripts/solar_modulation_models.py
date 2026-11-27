@@ -95,6 +95,7 @@ PLUGIN = HERE.parents[2]
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(HERE))
 import solar_modulation_force_field as ff  # noqa: E402  (the force field itself: called, never rewritten)
+from core import constants  # noqa: E402
 
 BARTELS = PLUGIN / "skills" / "hep-theory" / "scripts" / "bartels_rotation.py"
 CHARGE_SIGNS = ("pos", "neg")
@@ -106,7 +107,8 @@ CORTI_T_HIGH_GEV = 4.65    # ... and T_H at 4.65 GeV
 CHOLIS_FIELD_REFERENCE = 4.0      # Cholis et al. 2016, Eq. (12): |B_tot| / 4 nT
 CHOLIS_TILT_REF_DEG = 90.0  # alpha / (pi / 2), alpha in degrees
 FIELD_PLAUSIBLE_RANGE = (0.5, 50.0)   # |B| at Earth; the paper quotes ~4-8 nT monthly (Sec. II): catches a value in T or G
-PROTON_MASS_GEV = 0.93827208816   # CODATA 2018 proton mass (core.constants), Corti et al. fit protons only
+PROTON_MASS_GEV = constants.constant("proton_mass_energy", unit="GeV").value   # core/constants (CODATA); Corti
+# et al. fit protons only, and a mass more than 1e-3 away from it gets the note outside-validated-species
 
 MODELS = {
     "force-field": {
