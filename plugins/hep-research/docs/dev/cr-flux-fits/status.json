@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 69,
+ "cycle": 70,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -1140,10 +1140,10 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {
     "worker": "a78621c9cf46581f0",
     "approvers": {
@@ -1155,7 +1155,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "8003348"
-      }
+      },
+      "outcome": "complete (c0000 done, 1 attempt, 73 s, 673 MB)"
      }
     }
    },
@@ -1165,7 +1166,8 @@
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-27 ready (G1, M1, H2, N1 merged); dispatched in parallel with M1 post-merge checks (assignment $CRFLUX_OUT/t1/assignment.md)",
-    "2026-11-27 WAITING_JOBS (HEAD abddab9de): closure design committed f96206d5f before any toy (149 periods, 4 tau x 600 toys, start off truth, failed-toy rule relative to expected); T1-2/4/5/6 pass on unit tests; consent escalation 42 allowed (workflow.json fixed in dcfa9ef8d after a failed first edit); pilot to approver"
+    "2026-11-27 WAITING_JOBS (HEAD abddab9de): closure design committed f96206d5f before any toy (149 periods, 4 tau x 600 toys, start off truth, failed-toy rule relative to expected); T1-2/4/5/6 pass on unit tests; consent escalation 42 allowed (workflow.json fixed in dcfa9ef8d after a failed first edit); pilot to approver",
+    "2026-11-27 closure pilot (8003348) complete; T1 resumed to validate and freeze the full closure (96 chunks)"
    ],
    "base": "0646c7801",
    "dispatched_at": "2026-11-27T18:29:38Z",
