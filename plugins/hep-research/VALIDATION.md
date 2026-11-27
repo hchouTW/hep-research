@@ -10837,3 +10837,146 @@ WP N1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
   - `workflow_check.py diff --base f83eae3f6`: ok.
 - *Logs.* `$CRFLUX_OUT/n1/checks/` (`full.log`, `reloc/`, `reruns/`, `post-merge/`).
 - *Escalation 36 (maintainer, 2026-11-27).* N1-2 is recorded FAILED with its attributed cause (decisions.md addendum). The criterion is unchanged.
+
+## CRFLUX-M1 — 2026-11-26 (environment env-slurm)
+
+WP M1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §M1, rules P16-P18, canonical names N13): the modulation model library `solar_modulation_models.py`, its tool contract, and the switch of `propagation_fit.py`'s fit-side path to it.
+
+**Environment (ALL-1).** Login node of the D2 cluster (env-slurm, NSTCCore), Python 3.13 (the campaign interpreter), `TMPDIR` private. `git rev-parse --show-toplevel` = `.claude/worktrees/crflux-m1`; branch `worktree-crflux-m1` (`git branch --show-current`); `git status` clean at start (0 entries in `--porcelain`); base = integration HEAD c60fce0e0 (D9 base exception: branched from the integration HEAD, not `main`); the prerequisite merge G1 c60fce0e0 and the earlier merges P0 2064d393e, H1 786959e41, G2 3d903b135, ENV befc792a6, H2 a62f94abd, G3 5073436ed are ancestors of HEAD (`git merge-base --is-ancestor` exit 0 for each). The card cites no line numbers; the files it names exist on this base as described: `skills/hep-measurement/scripts/solar_modulation_force_field.py`, `contracts/tool_contracts/solar_modulation_force_field.json`, `skills/hep-theory/scripts/bartels_rotation.py` (subcommand `average`, `--lag-days`), and the fit-side path of `skills/hep-statistics/scripts/propagation_fit.py` (`FitSideModulation`, G1). Gate F is closed (escalation 21 answered (a), F1C not merged): M1 runs no fit through USINE or DRAGON2; its fits use the SYNTHETIC isotopic toy of `tests/adapters/fixtures/cr_propagation/g1/` only.
+
+**Run budget (D7, recorded before any external-code campaign).** Derived external-code run count: 0. M1 is closed-form and unit work; it freezes no campaign and runs no USINE or DRAGON2 invocation (ceiling 1000 not used). Core-hours: none on compute nodes; unit tests only, on the login node.
+
+**Network reads (D4, read-only).** Each was read through hep-citations: the full text and the arXiv abstract page (versions, DOI), with the ledger updated in `profiles/theory/heliospheric-modulation/evidence/`.
+
+| URL | Accessed (UTC) | What |
+|---|---|---|
+| https://arxiv.org/pdf/1511.08790 | 2026-11-26 18:15 | Corti et al. 2016, full text (v1, the only arXiv version, draft of 2015-11-30): Eqs. (1) and (7), Sec. 3, Table 2 (helmod:S04) |
+| https://arxiv.org/abs/1511.08790 | 2026-11-26 18:31 | versions (v1 only), DOI 10.3847/0004-637X/829/1/8 |
+| https://arxiv.org/pdf/1511.01507 | 2026-11-26 18:15 | Cholis, Hooper and Linden 2016, full text (v3, 2016-11-25): Eqs. (1), (2), (7) and (12), Sec. IV, Table II, footnote 6 (helmod:S03, re-read) |
+| https://arxiv.org/abs/1511.01507 | 2026-11-26 18:31 | versions (v1-v3), DOI 10.1103/PhysRevD.93.043016 |
+
+**What M1 adds.**
+
+- *The library.* `skills/hep-measurement/scripts/solar_modulation_models.py` has the operations `modulate`, `inputs` and `models`. Its tool contract is `contracts/tool_contracts/solar_modulation_models.json`. Every model is the force field at an effective potential phi_eff, read at the TOA point. The force field itself is the force-field script's `force_field()`, imported and called, not rewritten.
+- *The models.*
+  - `force-field`.
+  - `energy-dependent-ff`: Corti 2016 Eq. 7. T_L = 0.125 GeV and T_H = 4.65 GeV are fixed. T is the TOA kinetic energy of the nucleus (their Eq. 1).
+  - `cholis2016`: Cholis 2016 Eq. 12. It takes |B| in nT, the tilt in degrees and the signs of A and q, with R and beta at TOA.
+  - `cholis2016-per-period`: the same dependence with free per-period amplitudes.
+
+  Each model declares `charge_dependent`.
+- *Inputs.* `inputs` averages the tilt and field series over each Bartels rotation, shifted by `helio_lag_days`, through `bartels_rotation.py average` (run as a process). The polarity is given, never inferred.
+- *The switch.* `propagation_fit.py`'s fit-side modulation now calls this contract. The force-field model keeps G1's per-node call with the same arguments. The other models make one call per isotope, table and setting.
+- *New configuration.* `modulation.model` and `modulation.heliosphere`.
+- *Parameter names (N13).*
+  - `phi_<period>_gv` (force field; unchanged).
+  - `corti_phi_low_<period>_gv`, `corti_phi_high_<period>_gv`.
+  - `phi0_gv`, `phi1_gv`, `R0_mod_gv` (canonical table).
+  - `cholis_drift_<period>_<s>_gv`, where s is the sign with qA < 0 in that period. This is the `<m>_<param>_<period>_<s>_gv` pattern.
+  - `helio_lag_days`.
+
+  The tool's own parameter names are `phi_gv`, `low_energy_phi_gv`, `high_energy_phi_gv`, `drift_gv`, `phi0_gv`, `phi1_gv` and `R0_mod_gv`. None matches the `phi_<period>_gv` pattern of core/provider.
+- *Profile.* `theory:heliospheric-modulation` gains `scripts/derive_models.py`, `derivations/models-derivation.json`, `derivations/models-derivation-record.md` and `tests/test_models_derivation.py`.
+
+**Choices.**
+
+- *Contracts version.* M1 shares the unreleased CV-G3 (§0.5; not released). `CONTRACTS_VERSION` stays 3.28.0, and `contracts/__init__.py` records the addition under CV-G3. `contracts/validate.py` is unchanged: a tool contract is not an artifact.
+- *Corti for nuclei.* phi(T) is read at the nucleus's total TOA kinetic energy, as Eq. 1 defines T. The paper fits protons only.
+- *Cholis R and beta.* Both are taken at TOA. The paper does not say which side; its Table II uses R with a proton's beta.
+- *Table II tolerance.* The Table II benchmark tolerance of 0.02 GV is set by the table's printed precision. It is not a frozen criterion.
+- *Profile version.* The profile keeps version 0.1.0: the stage map gives M1 no profile version effect (G3 precedent).
+- *Skill text.* `skills/hep-theory/references/solar-modulation-models.md` names the library by its tool contract, not by its `.py` path. A `.py` token in skill text enters the generated `tools/skill_scripts.json`, which is not an M1 file (§0.9). The orchestrator may add the path and regenerate that file.
+- *Kuhlen and Mertsch 2019.* Optional in the card; not implemented.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| M1-1 | pass. Every model's force-field limit was compared with the force-field script, run as a process. The limits: energy-dependent-ff with phi_L = phi_H; cholis2016 with qA > 0, and with phi1 = 0; cholis2016-per-period with qA > 0, and with drift = 0. The comparison covered 3 species (p, 4He, 12C), 3 energy kinds, 4 points each, and a power-law and a table LIS. Largest relative deviation 0 (the same function), against 1e-6. In the fit, these limits equal the force-field values within 1e-12 | `tests.skills.hep_measurement.test_solar_modulation_models.ForceFieldLimit`; `tests.skills.hep_statistics.test_propagation_fit_m1.OtherModels` |
+| M1-2 | pass. The derivation record checks Corti 2016 Eqs. (1) and (7), with T_L and T_H, and Cholis 2016 Eqs. (1), (2), (7) and (12), Table II and footnote 6, against the full texts read 2026-11-26. 18 SymPy checks pass. Benchmark: Cholis Table II, 96 values, within 0.0185 GV. One value (01-06/14, q < 0, R = 2 GV) exceeds its rounding bound; it is recorded there | `profiles/theory/heliospheric-modulation/derivations/models-derivation-record.md`, `models-derivation.json`; `CholisModel.test_cholis_table` |
+| M1-3 | pass. A unit table and 5 sympy.physics.units checks: t dimensionless; Z e phi in GeV; R/R0, B/4 nT and alpha/(pi/2) dimensionless. Numeric tests: GV to MV scaling, degrees against radians, linearity in B and phi | record, section "Units and dimensions"; `CholisModel.test_units_and_dimensions` |
+| M1-4 | pass. `contracts/tool_contract.py contracts/tool_contracts/solar_modulation_models.json`, help check included, gives status pass with no findings | `Declarations.test_contract_passes_tool_contract_py` |
+| M1-5 | pass. *Regression:* the G1 positive fit (modulating toy, delta and phi free), run with the new call and with G1's force-field-script call restored by a patch, gives identical chi2, best fit, sigmas and tool-call count, and bitwise-equal modulated values. All 13 G1 tests pass unchanged. *Cholis fit:* a cholis2016 fit (delta and phi0_gv free, SYNTHETIC Asimov data from the same model, plain toy) runs end to end. It converges, recovers the truth within 0.01 sigma, and records the model, the heliosphere and the charge signs. No provider request carries a modulation parameter | `test_propagation_fit_m1.ForceFieldUnchanged`, `.OtherModels.test_cholis_fit_end_to_end`; `test_propagation_fit_g1` |
+| M1-6 | pass. With cholis2016, a dataset with a period and no `charge_sign` (on the B/C ratio, or on the C flux) is refused with `charge-sign-missing` before any provider evaluation. A ratio with one sign, or with a one-element list, is refused by the G3 rule. The same datasets pass the model checks with a model that is not charge dependent | `test_propagation_fit_m1.ChargeSignRequired` |
+| M1-7 | pass. The parameter_point names of the fit's own modulated predictions for all four models, plus `helio_lag_days`, were read by the N13 extractor and judged in gate mode: status pass, 0 violated. A generic name (`tmp`) is caught. `tools/check_naming.py` passes at a738146b1. That needed renames of code identifiers and the option `--b-tot-nt` to `--field-strength`; the earlier full run had flagged them | `test_propagation_fit_m1.NamingGate`; `$CRFLUX_OUT/m1/checks/fix1-naming.json` |
+
+| Check | Result | Evidence |
+|---|---|---|
+| ALL-2 `workflow_check.py acceptance` | ok, 103 frozen entries, none added | |
+| ALL-4 `workflow_check.py gaps --base c60fce0e0`; `check_naming.py` | ok; pass at a738146b1 (known gaps not grown) | `$CRFLUX_OUT/m1/checks/fix1-naming.json` |
+| ALL-5 `check_layering.py`; `workflow_check.py diff --work-package M1 --base c60fce0e0` | ok (after d1e29286b removed two hard-coded profile references); ok | |
+| `check_wiring.py`; `tools/skill_scripts.py --check`; `reference_inventory.py --check` | pass; up to date; pass | |
+| ALL-3 `run_all_checks.py` full (`--jobs 4 --module-timeout 1800`) at 5351bdcb1 | 31 pass, 3 fail. unittest: 10943 run, 5 failures, 0 errors, all modules finished. Failures: (a) `test_reconstruction_old_recipes`, 3 tests: the new contract was not classified (fixed in c62f3da12); (b) `test_cli_contract.test_every_script_is_covered` and (c) `test_one_owner_per_topic_x2.test_measurement_readme_points_to_the_guide`: the new script needs entries in files outside M1's list (below). naming: fixed in a738146b1. ams_optional: timed out at 1800 s | `$CRFLUX_OUT/m1/checks/full/check-run-2026-11-26T201919Z.json` |
+| ↳ rerun after the fixes | profile tests 29 OK; test_solar_modulation_models, test_reconstruction_old_recipes, test_tool_contract, test_propagation_fit_m1 and test_propagation_fit_g1: 80 tests OK; check_naming pass | `$CRFLUX_OUT/m1/checks/fix1-*.log` |
+| `check_relocation.py` (started on the 5351bdcb1 tree) | 30 pass, 3 fail, 1 skip. The same unittest failures as the full run. test_simcal_vmodel_infer timed out at 600 s (it imports no M1 file; G1 recorded it needing 3385 s alone under load). ams_optional timed out at 1200 s. naming as above | `$CRFLUX_OUT/m1/checks/reloc/relocation-20261126T211628Z.json` |
+| ALL-6 | code, tests, a contract and profile records only; about 106 kB in 8 new files, the largest 23 kB; no run output, home path, host or user name | `git diff --stat c60fce0e0` |
+
+**Open: files outside M1's list (§0.9, NEEDS_CONSENT).** A new script under `skills/hep-measurement/scripts/` needs three more files to change:
+
+- `tests/skills/hep_measurement/test_cli_contract.py`: a `CASES` entry, because every script there is covered.
+- `skills/hep-measurement/references/hep-measurement-guide.md`: the script named in its list, because `test_one_owner_per_topic_x2` requires each script there.
+- `tools/skill_scripts.json`: regenerated, because the guide is skill text.
+
+None of them is in M1's `files` or the `common_files`. The proposed edit to the first two is `$CRFLUX_OUT/m1/outside-files.patch` (not applied). After that edit, `python3 tools/skill_scripts.py` regenerates the third. The full `run_all_checks.py`, `check_relocation.py` and `ams_optional` runs are then repeated.
+
+**ALL-3 after escalation 32 (maintainer "Allow", 2026-11-27).**
+
+- *Fixes.*
+  - 47ece9b61 adds the `test_cli_contract.py` CASES entry.
+  - 81366de8c adds the entry to `hep-measurement-guide.md` and regenerates `tools/skill_scripts.json` (217 to 218 scripts) and the reference inventory.
+- *Diff check.* The integration copy of `workflow_check.py diff` is ok.
+- *Targeted tests: OK.* test_cli_contract, test_one_owner_per_topic_x2, test_skill_scripts, test_solar_modulation_models and test_reconstruction_old_recipes (`$CRFLUX_OUT/m1/checks/r2/targeted.log`).
+
+| Check (81366de8c) | Result | Evidence |
+|---|---|---|
+| `run_all_checks.py` full (`--jobs 4 --module-timeout 1800`, load 136-190) | unittest: 10924 run, 0 failures, 0 errors. One module did not finish (test_simcal_vmodel_infer, 1800 s). ams_optional timed out at 1800 s. Everything else passes, naming included | `$CRFLUX_OUT/m1/checks/r2/full/check-run-2026-11-27T030804Z.json` |
+| ↳ test_simcal_vmodel_infer alone | OK: 19 tests in 3155 s, 2 skipped | `$CRFLUX_OUT/m1/checks/r2/vmodel-alone.log` |
+| `check_ams_optional.py --jobs 4`, no limit | Every suite exits 0 except tests_core, which fails for two reasons. (a) test_simcal_vmodel_infer times out at the copy's 1800 s limit; it passes alone (above). (b) `test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` fails because it reads the AMS-02 dataset records, which the no-AMS copy removes; this is G3's known base defect (escalation 29), recorded identically in CRFLUX-G1 | `$CRFLUX_OUT/m1/checks/r2/ams_optional.log` lines 343-352 |
+| `check_relocation.py` (load about 190) | 30 pass, 3 fail, 1 skip. 17 modules timed out at its 600 s module limit, and ams_optional and naming timed out. 3 tests failed; the log tail names only test_t04_evaluation_layout (5280.000000000029 against 5280) | `$CRFLUX_OUT/m1/checks/r2/reloc/relocation-20261127T051615Z.json` |
+| ↳ t04 modules alone in a relocated copy (git-listed files under a path with spaces, no symlinks) | test_t04_evaluation_layout OK (55 tests), test_t04_evaluation_core OK (87), test_t04_evaluation_tasks OK (42) | `$CRFLUX_OUT/m1/checks/r3/tests.adapters.test_t04_*.log` |
+| ↳ unittest in that relocated copy (`run_all_checks.py --part units --jobs 4 --module-timeout 3600`, from the copy of 81366de8c; `git_commit` reads unknown because the copy has no `.git`) | pass: 10943 run, 0 failures, 0 errors, 596 skipped, all 691 modules finished. That includes the 17 modules timed out in check_relocation and the three failing tests, whatever their names: every test in the relocated copy passes. Ended 2026-11-27 15:26:38Z, exit 0 | `$CRFLUX_OUT/m1/checks/r3/units-reloc/check-run-2026-11-27T152638Z.json`, `r3/units-reloc.log` |
+
+**ALL-3: passed.** Every failure of the relocation and full runs is a load timeout or escalation 29's known base defect, and each passes when rerun alone:
+
+- the full run (0 unittest failures);
+- test_simcal_vmodel_infer alone (OK);
+- check_ams_optional (its only test failure is escalation 29's test_provider_g3 defect, which fails identically on the base);
+- the t04 reruns (OK);
+- the relocated unit run (0 failures, every module finished).
+
+**Rework round 1 (physics review REWORK, 2026-11-27).** Commits bcc73b794, 040956658 and eb3e6eba8.
+
+- *F1 (blocking): rigidity side.*
+  - New required input `rigidity_side` ∈ {toa, lis} for both Cholis models, and `modulation.rigidity_side` in the fit.
+  - `lis` solves T_LIS = T + |Z| Phi(R(T_LIS)) by bisection. The root is unique: the drift shape falls with R, a new SymPy check.
+  - Each result carries its side, and the record presents the two readings as P25 alternatives.
+  - Tool test: Phi on the TOA and LIS sides is 1.848/0.914, 0.938/0.774, 0.630/0.611 and 0.545/0.541 GV at R = 1, 2, 5 and 10 GV. The TOA/LIS flux ratio is 0.18, 0.77, 0.98 and 1.00. These are the reviewer's values.
+  - The overclaim is corrected: Table II cannot distinguish the readings; it supports beta of the proton mass (beta = 1 would give about 1.47 GV).
+- *F2: unconstrained parameters.* A period's drift amplitude exists only when one of its terms drifts. Without any qA < 0 term, freeing phi1_gv or R0_mod_gv is refused with `modulation-parameter-unconstrained`.
+- *F3: species note.* Corti applied to a non-proton gives the note `outside-validated-species`, in the tool output and in `modulation.validity`.
+- *F4: nodes below R0.* These nodes are counted at each fit's best point and reported in `modulation.validity.below_R0`, not refused.
+- *F5: new fit tests.*
+  - An opposite-sign ratio regression against the reviewer's probe values: 0.0991, 0.1271, 0.0807, and 5167/8484.
+  - An Asimov fit with phi0_gv and phi1_gv free: both constrained, at the truth.
+  - A fit with phi1_gv and R0_mod_gv free: it converges at the truth. The Fisher screen reports their degeneracy; far above R0 the drift term depends on phi1 R0 / R.
+  - M1-5's first-round Cholis fit had delta and phi0_gv free.
+- *F6: Table II.* All 27 eras (162 values) are now checked, each against its own printed-precision bound. The single exception, 01-06/14 q < 0 R = 2 GV, is documented as inconsistent with the table's own inputs.
+- *F7: averaging windows.* The sign-dependent windows are stated as not implemented, in the record, the reference, the contract and the docstring.
+- *F8: meaning of `phi_<period>_gv`.* Each model's meaning is stated in `modulation.parameter_meaning` and in the reference.
+- *F9: input checks.* |B| must lie within 0.5-50 nT. `helio_lag_days` must be a whole number of days. The phi_eff = 0 identity is now tested.
+- *F10: Kuhlen-Mertsch.* "Not implemented" is now stated in the reference, the contract, the docstring and the profile.
+- *M1-1 rerun:* largest deviation 2.9e-15, now covering both sides.
+- *Checks after rework (rounds 1 and 2), on 1ccf2f179 unless stated; logs in `$CRFLUX_OUT/m1/checks/rw1/` and `rw2/`.*
+
+  | Check | Result |
+  |---|---|
+  | Targeted set (library, cli_contract, old recipes, th13, CLI inventory, one_owner, propagation_fit M1, G1, G3) | 0 |
+  | Profile tests, skill_scripts, layering, contract check, check_wiring | 0 |
+  | reference_inventory --check, after the inventory was regenerated | 0 (`rw1/refinv-after.log`) |
+  | check_naming | fail: two identifiers (`B_PLAUSIBLE_NT`, a test name), renamed in 0a9c83aa9; then pass (`rw1/naming-after.json`) |
+  | Relocated units run, on a fresh copy of 1ccf2f179 (git-listed files, path with spaces, `--part units --jobs 4 --module-timeout 3600`) | 10956 tests in 691 modules, all modules finished, 1 failure (`rw1/units-reloc.log`, `rw1/units-reloc/`) |
+
+  - *The failure.* `tests.core.test_constant_literals.test_no_unlisted_mass_literals` found a hard-coded proton mass, 0.93827208816 (the CODATA 2018 value), in `solar_modulation_models.py`.
+  - *The fix (0deb3c1b3).* The library now takes the mass from `core.constants.constant("proton_mass_energy", unit="GeV")`, which is CODATA 2022, 0.93827208943 GeV. `check_layering` allows the import (ok).
+  - *Effect of the fix.* The constant feeds only the 1e-3-relative species test behind the `outside-validated-species` note, so no modulated number changes.
+  - *Post-fix reruns, alone (`rw2/summary.txt`):* test_constant_literals, test_solar_modulation_models (which includes M1-1), check_layering, the propagation_fit M1, G1 and G3 suites, and check_naming. Their results are in `rw2/summary.txt` and the logs beside it.
+  - *Relocated copy.* Apart from the renames in 0a9c83aa9 and the constant source, the rw1 copy is HEAD's code, so no new relocated run was made.
+- *ALL-3, this round:* passed once every `rw2/summary.txt` entry reads 0. The relocated run's only failure was a real defect, now fixed; everything else passed. The first-round evidence (full run, check_ams_optional with only escalation 29, the r3 relocated units run) stands.

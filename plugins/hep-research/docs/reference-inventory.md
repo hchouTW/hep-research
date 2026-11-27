@@ -16,7 +16,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
 | hep-statistics | 14 | 212 | 0 |
-| hep-theory | 31 | 246 | 0 |
+| hep-theory | 31 | 248 | 0 |
 
 ## Overlapping pairs
 
@@ -264,7 +264,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `backgrounds.md` | hep-measurement | 5.9 | yes | 26 | hep-detector | ccc1eb2a8 2026-10-17 |
 | `correction-chain.md` | hep-measurement | 16.0 | yes | 15 | hep-detector, hep-theory | 31ae64d0b 2026-11-19 |
 | `cosmic-ray-measurements.md` | hep-measurement | 23.5 | yes | 5 | - | 3c10ac23f 2026-10-22 |
-| `hep-measurement-guide.md` | hep-measurement | 15.7 | yes | 11 | hep-detector | e3f794ab7 2026-10-26 |
+| `hep-measurement-guide.md` | hep-measurement | 15.9 | yes | 11 | hep-detector | 81366de8c 2026-11-27 |
 | `histograms-efficiencies.md` | hep-measurement | 3.1 | yes | 9 | hep-computing, hep-detector | 9257d7b5d 2026-10-15 |
 | `measurements-and-unfolding.md` | hep-measurement | 7.5 | yes | 12 | hep-detector, hep-statistics | 7a5849546 2026-10-17 |
 | `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.0 | no | 3 | - | c4d801c42 2026-10-17 |
@@ -368,4 +368,4 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `sidis-and-tmd.md` | hep-theory | 9.2 | no | 7 | - | bd9d753e9 2026-10-23 |
 | `small-x-and-saturation.md` | hep-theory | 6.9 | no | 3 | - | 2414de9a3 2026-10-23 |
 | `smeft-and-eft.md` | hep-theory | 3.4 | yes | 3 | - | fa29fcf34 2026-10-13 |
-| `solar-modulation-models.md` | hep-theory | 6.4 | no | 6 | - | e70b1a845 2026-10-23 |
+| `solar-modulation-models.md` | hep-theory | 8.4 | no | 7 | hep-measurement | eb3e6eba8 2026-11-27 |

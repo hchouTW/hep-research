@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 12,
-   "bytes": 125214,
+   "bytes": 125390,
    "uncited": 0
   },
   "hep-ml": {
@@ -45,7 +45,7 @@
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 246312,
+   "bytes": 248244,
    "uncited": 0
   }
  },
@@ -3395,7 +3395,7 @@
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
    "owner": "hep-measurement",
-   "bytes": 15679,
+   "bytes": 15855,
    "lines": 113,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -3414,7 +3414,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "e3f794ab7 2026-10-26"
+   "last_commit": "81366de8c 2026-11-27"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -5501,10 +5501,11 @@
   {
    "path": "skills/hep-theory/references/solar-modulation-models.md",
    "owner": "hep-theory",
-   "bytes": 6447,
-   "lines": 74,
+   "bytes": 8379,
+   "lines": 88,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-measurement/scripts/solar_modulation_models.py",
     "skills/hep-theory/README.md",
     "skills/hep-theory/references/cosmic-ray-new-physics.md",
     "skills/hep-theory/references/cosmic-ray-phenomenology.md",
@@ -5512,8 +5513,10 @@
     "skills/hep-theory/scripts/bartels_rotation.py",
     "tests/skills/hep_theory/test_cosmic_ray_phenomenology_th13.py"
    ],
-   "cited_by_other_skills": [],
-   "last_commit": "e70b1a845 2026-10-23"
+   "cited_by_other_skills": [
+    "hep-measurement"
+   ],
+   "last_commit": "eb3e6eba8 2026-11-27"
   }
  ],
  "overlap_pairs": [

@@ -1,0 +1,48 @@
+{
+ "label": "theory:heliospheric-modulation modulation model library, M1 (SymPy 1.14.0)",
+ "status": "analytic-derivation",
+ "assumptions": [
+  "every model is the force field (derive.py) with phi replaced by phi_eff at the TOA point",
+  "Corti 2016 Eq. (7): T the TOA kinetic energy of the nucleus (their Eq. (1)); T_L = 0.125 GeV, T_H = 4.65 GeV",
+  "Cholis 2016 Eq. (12): R and beta at TOA or at the LIS (rigidity_side, model alternatives), beta = p / E of the nucleus, H(-qA) in {0, 1}",
+  "units: phi in GV, |Z| e phi in GeV (e = 1), |B| in nT, alpha in rad (tilt_deg / 90 = alpha / (pi/2))"
+ ],
+ "results": {
+  "corti_phi_transition": "phi_L + (T - T_L)**2*(phi_H - phi_L)*(-2*(T - T_L)/(T_H - T_L) + 3)/(T_H - T_L)**2",
+  "corti_phi_derivative": "-6*(T - T_H)*(T - T_L)*(phi_H - phi_L)/(T_H - T_L)**3",
+  "corti_fixed_gev": {
+   "T_L": 0.125,
+   "T_H": 4.65
+  },
+  "cholis_phi": "4*B*H*R_0**3*alpha**4*phi_1*(R**2/R_0**2 + 1)*sqrt(R**2*Z**2 + m**2)/(pi**4*R**4*Z) + B*phi_0/4",
+  "cholis_large_R_drift": "4*B*R_0*alpha**4*phi_1/(pi**4*R)",
+  "per_period_phi": "H*R_0**3*drift_gv*(R**2/R_0**2 + 1)*sqrt(R**2*Z**2 + m**2)/(R**4*Z) + phi_gv",
+  "cholis_drift_shape_slope": "R_0*(-R**4*Z**2 - 3*R**2*R_0**2*Z**2 - 2*R**2*m**2 - 4*R_0**2*m**2)/(R**5*Z*sqrt(R**2*Z**2 + m**2))"
+ },
+ "checks": {
+  "corti_f_at_T_L_is_phi_L": true,
+  "corti_f_at_T_H_is_phi_H": true,
+  "corti_zero_derivative_at_T_L": true,
+  "corti_zero_derivative_at_T_H": true,
+  "corti_derivative_6_dphi_t_1_minus_t_over_dT": true,
+  "corti_equal_potentials_is_the_force_field": true,
+  "corti_cubic_is_the_unique_one_with_these_four_conditions": true,
+  "corti_T_L_below_T_H": true,
+  "cholis_qA_positive_is_the_force_field": true,
+  "cholis_phi1_zero_is_the_force_field": true,
+  "cholis_flat_current_sheet_is_the_force_field": true,
+  "cholis_rigidity_dependence_only_through_R_over_R0": true,
+  "cholis_large_R_drift_falls_as_R0_over_R": true,
+  "cholis_drift_vanishes_as_R_to_infinity": true,
+  "cholis_small_R_drift_grows_as_R0_cubed_over_beta_R_cubed": true,
+  "cholis_beta_is_p_over_E_of_the_nucleus": true,
+  "per_period_form_equals_eq_12": true,
+  "per_period_zero_drift_is_the_force_field": true,
+  "cholis_drift_shape_falls_with_R_so_the_lis_reading_has_one_root": true,
+  "corti_t_dimensionless": true,
+  "z_e_phi_is_an_energy_in_gev": true,
+  "cholis_R_over_R0_dimensionless": true,
+  "cholis_B_over_4nT_dimensionless": true,
+  "cholis_alpha_over_half_pi_dimensionless": true
+ }
+}
