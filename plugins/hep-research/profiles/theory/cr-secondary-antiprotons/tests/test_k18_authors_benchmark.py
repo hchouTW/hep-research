@@ -67,14 +67,14 @@ class K18AuthorsBenchmarkTests(unittest.TestCase):
 
     def test_header_columns_entry_keeps_the_committed_rule(self):
         import published_sets as ps
-        new = load("benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json")
-        old = load("benchmarks/published-xs-korsmeier2018-IIB-authors.json")
+        header_entry = load("benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json")
+        index_entry = load("benchmarks/published-xs-korsmeier2018-IIB-authors.json")
         for key in ("rule", "pass"):
-            self.assertEqual(new["tolerance"][key], old["tolerance"][key])
-        self.assertEqual(new["points"], old["points"])
-        self.assertEqual(new["reference"]["sha256"], old["reference"]["sha256"])
-        self.assertEqual(new["column_rule"]["channels"], ps.AUTHORS_COLUMN_LABELS)
-        self.assertIn("crpb:C19", new["column_rule"]["source"])
+            self.assertEqual(header_entry["tolerance"][key], index_entry["tolerance"][key])
+        self.assertEqual(header_entry["points"], index_entry["points"])
+        self.assertEqual(header_entry["reference"]["sha256"], index_entry["reference"]["sha256"])
+        self.assertEqual(header_entry["column_rule"]["channels"], ps.AUTHORS_COLUMN_LABELS)
+        self.assertIn("crpb:C19", header_entry["column_rule"]["source"])
 
     def test_header_labels_select_the_columns(self):
         import published_sets as ps
