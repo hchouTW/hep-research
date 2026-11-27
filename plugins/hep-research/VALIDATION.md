@@ -11369,3 +11369,41 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *`t2-c90-closure` (full).* 600 toys in 24 chunks of 25 (c0000 = toys 0–24 with the chunk seed of pilot 2: they must agree exactly). `edr2-al9_moderate_serial`, 1 CPU, 2000 MB, time limit 00:30:00, throttle 24 (within the WP's share of 150), 2 attempts, limits 48 jobs and 24 core-hours. Sizing comes from pilot 1 of this kind: it ran the same toys in 1.5 s with exit 0 and no memory failure; only the stdout length differed. Bundle 6331b7b391ad25c0f155438fdfb20f61fd44e2bfd387d4cd14dba5b27b2a349e, config hash e61685c9b8aa21e607d43cb89ae37919e574cf30ee61cc313e990b8230be7a40.
 - *`t2-family-data-pilot2`.* The one-item data fit (3 families × 4 τ), the same manifest as pilot 1 (hash 66cb7c24…), on the pilot defaults. Bundle 6ca002b49bfccde36f8dcf704d23d9c685ae1999459e663391c6f73fe9e17ea0, config hash a18e8f172cda7e9e01e25bd90c972e072ebaefc75c83cb4c7ce133e3c0e04c3e. Its result is the observed Δχ² table and the generating points of the family toys.
 - *Family toys.* Not frozen yet: each set needs its family's data fit (from pilot 2).
+
+**C90 closure result (T2-4; resumption 2, 2026-11-27).**
+- *Campaigns.* T2-r2-t2-c90-closure-pilot2: Slurm 8005936, c0000 finished at attempt 1 (17 s, MaxRSS 11 MB), 25 toys, all converged: f = 0, read from the output by the worker. T2-r2-t2-c90-closure: Slurm 8005956, all 24 chunks finished at attempt 1 (16–17 s each, 0.11 core-hours in all), 0 external-code runs. Every chunk's process record shows affinity 1 and OMP/OPENBLAS threads 1.
+- *Merge.* The engine merge reports complete: 24 of 24 chunks, each exactly once, largest exit status 0 (`$CRFLUX_OUT/t2/t2-c90-closure-merge.json`; rules `first` for the text keys of the chunk record, `max` for exit_status). The toy content was read from the 24 chunk records (`$CRFLUX_OUT/t2/c90-chunks/`): toys 0–599, each exactly once.
+- *Subset check (§0.13).* The full campaign's c0000 equals pilot 2's 25 toys exactly (`t2-c90-subset-check.json`).
+- *Failed-toy rule.* f = 0, μ = 600 × 1/27 = 22.2, threshold 38 (99.9% Poisson quantile). No toy failed: 600 of 600 converged, so the closure is judged. Summary: `$CRFLUX_OUT/t2/t2-c90-closure-summary.json`, from `t2_campaigns.py c90-summarize`.
+
+| quantity | truth | mean of 600 | sd | mean σ̂ | bias (σ) | pull width |
+|---|---|---|---|---|---|---|
+| Δt (d) | 830 | 828.28 | 22.80 | 22.56 | −0.075 | 1.014 |
+| τ (d) | 580 | 581.24 | 15.66 | — | — | — |
+| ρ | −0.33 | −0.3337 | 0.0293 | — | — | — |
+
+- *T2-4: PASSED by the frozen criterion.*
+  - n converged 600 ≥ 500.
+  - |bias of the common Δt| = 0.075σ ≤ 0.1σ.
+  - Per-bin mean pulls of the 78 per-bin free parameters, √n m_k against N(0, 1): KS p = 0.109 > 0.01.
+  - Per-parameter pull widths lie in 0.93–1.07. The largest |√n m_k| is 3.19, about what the largest of 78 draws gives (p ≈ 0.1).
+- *Against the pre-toy prediction.* The toy-estimated pull correlation has mean off-diagonal −0.003 and largest |off-diagonal| 0.83, within a bin (Fisher: −0.002 and 0.80). Fisher σ(Δt) = 22.6 d against 22.8 d from the toys.
+- *Supplementary, not used for the verdict.* KS p per parameter kind: R0 0.69 (32), C 0.36 (32), t_half 0.26 (14).
+- *Scope.* This is a closure on synthetic ratios with the table's errors as uncorrelated (none published, P23). It is not R4 (Gate F closed, R4 unavailable), which would fit the observed table.
+
+**Family data fit, pilot 2: no usable fit, two defects, design revision 2 (resumption 2).**
+- *Run.* T2-r2-t2-family-data-pilot2: Slurm 8005944, attempt 1, 39 s, exit 0. Output parsed: `$CRFLUX_OUT/t2/t2-family-observed.json`.
+- *Result.* All 12 fits (3 families × 4 τ) stop with reason sweep-cap (inner EDM 0.0024–2.05 against 1e-8). Each stops in the first per-period profiling, before the first outer iteration (`lis_calls_per_outer_iteration` empty). No χ² was computed and no Δχ² exists. The committed design gives no generating point, so the family toys cannot be frozen.
+- *Diagnosis, by unit tests on small synthetic fixtures only; no observed-data fit on the login node.* A fixture whose negative-sign drift amplitudes are truly 0 in era B (the expected p̄ situation near solar minimum) reproduces the sweep cap (`test_drift_on_its_bound_does_not_stall_the_profiling`). There are two defects in the bounded inner loop of `modulation_series_fit.py`:
+  - (i) The joint step and the per-period Gauss-Newton step solved the Newton system as if every coordinate were free, then projected onto the bounds. A drift held at 0 with an outward gradient spoiled the step of its period's phi, and backtracking shrank the step toward zero.
+  - (ii) The outer variable projection (Schur complement over the per-period parameters) included the per-period coordinates held at a bound, which do not respond to the outer parameters.
+- *Fix (acc437407).* Projected Newton: the reduced system on the free coordinates, with the coordinates a step carries across a bound put on that bound and the others re-solved (two-metric). The outer variable projection uses the free per-period coordinates only. For points with no coordinate at a bound, both are identical to the old steps, so T1's interior closure is unaffected. T1's 17 + 4 tests pass with T2's 28 (49 OK, `checks/targeted2.log`). With the fix, the bound fixture's segmented and two-era fits are usable, but the logistic still hit the outer cap. Its causes were:
+  - (iii) With Δt at its 1-day floor, L(t) is a step on the 27-day rotation grid, so −ln L is piecewise constant in t_half and the EDM cannot be certified.
+  - (iv) −ln L has several minima in t_half.
+- *Design revision 2, made after the data fit failed with no statistic computed (no χ², Δχ² or parameter value of the observed data was seen; recorded here for the verifier and the physics reviewer).*
+  - (a) The LIS knots start from the data: each record's flux averaged over its rotations, demodulated at φ = 0.6 GV, interpolated in ln R. Check by evaluation only: the start predictions are within 0.5–10% of the data per bin on average (p 1.005–1.10, p̄ 0.97–1.08). Drift starts at 0.1 GV.
+  - (b) The logistic's transition_days bound is now [27, 2500] d. At 27 d (one rotation), the 10%–90% transition is complete between neighbouring rotation midpoints, and −ln L stays smooth in t_half.
+  - (c) The logistic is fitted from four committed starts, t_half ∈ {−450, −150, 150, 450} d. The usable fit with the lowest −2 ln L is kept, and every start's outcome is recorded.
+  - Consequence for the nested pair: two-era is the logistic in the limit Δt → 0 with t_half at the switch, and that limit now lies just outside the floor. At Δt = 27 d, the two rotations next to t_half get a mixture of at most 10%. So N = −2 ln L(two-era) − −2 ln L(logistic) can be slightly negative. On the bound fixture, N = −2.6, with the logistic at t_half 225 d on its 27-d floor. The toy calibration under two-era is unaffected. The Chernoff mixture is reported beside it as an approximate reference only.
+  - Unchanged: everything else in the committed design (data, epochs, edges and switch date, model, other bounds, the φ convention, τ set, statistic, usable-fit rule, toy counts, seeds, p-value rules).
+- *Attempts.* This is the second fix of the family data fit, under the §0.7 cap of 3 attempts. The data fit is repeated as a new campaign from a run worktree at the fixed commit.
