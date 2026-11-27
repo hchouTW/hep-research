@@ -252,8 +252,11 @@ class DriverTests(unittest.TestCase):
 
     def test_a_chunk_never_spans_two_sets(self):
         with self.assertRaises(SystemExit):
-            self.nc.main(["chunk", "--configs", "/nonexistent", "--start", "990", "--stop", "1010", "--seed", "1",
-                          "--out", "/nonexistent/out.json"])
+            self.nc.main(["chunk", "--start", "990", "--stop", "1010", "--seed", "1", "--out", "/nonexistent/out.json"])
+
+    def test_set_order_matches_the_chunk_mapping(self):
+        self.assertEqual(self.nc.set_names(), [f"knots{self.nc.KNOT_COUNTS[k // 2]}-{'anchor' if k % 2 == 0 else 'noanchor'}"
+                                               for k in range(2 * len(self.nc.KNOT_COUNTS))])
 
     def fake(self, name, names, truth, rng, n, corr_rho):
         toys = []

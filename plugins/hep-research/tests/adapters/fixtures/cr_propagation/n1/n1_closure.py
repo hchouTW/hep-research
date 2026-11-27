@@ -3,8 +3,9 @@ N1-1 to N1-3), driven through `propagation_fit.py spline-lis`.
 
   n1_closure.py configs --plugin-root ROOT --out DIR
       writes the toy-set configurations (knot alternatives x with / without the Voyager anchor) into DIR
-  n1_closure.py chunk --configs DIR --start A --stop B --seed S [--out OUT]
-      fits toys [A, B) of the campaign's item list: item i belongs to set i // N_PER_SET, toy i % N_PER_SET; a chunk
+  n1_closure.py chunk --start A --stop B --seed S [--out OUT]
+      builds the set's configuration in memory from this file and this plugin's records (the same as `configs`
+      writes), then fits toys [A, B) of the campaign's item list: item i belongs to set i // N_PER_SET, toy i % N_PER_SET; a chunk
       never spans two sets; the toy seeds come from each set's closure.seed and the toy index (toy_seed), so a toy is
       the same whatever the chunking (S is recorded only); the result is printed as one JSON line (the output that
       tools/crflux_job.py tool records) and, with --out, also written there
@@ -119,11 +120,11 @@ def cmd_chunk(args):
     k = args.start // N_PER_SET
     if (args.stop - 1) // N_PER_SET != k or k >= len(sets):
         raise SystemExit("a chunk must lie inside one toy set")
-    path = Path(args.configs) / f"{sets[k]}.json"
-    cfg = json.loads(path.read_text())       # read once, before any fit
+    n_knots, anchor = KNOT_COUNTS[k // 2], k % 2 == 0
+    cfg = config(PLUGIN, n_knots, anchor)    # the records are read once, when the model is built
     cfg["closure"]["first"] = args.start - k * N_PER_SET
     cfg["closure"]["n"] = args.stop - args.start
-    res = pf.run_spline_lis(cfg, path.parent)
+    res = pf.run_spline_lis(cfg, PLUGIN)
     res["set"], res["manifest_seed"] = sets[k], args.seed
     res["process"] = {"affinity": len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
                       "thread_vars": {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},
@@ -223,7 +224,6 @@ def main(argv=None):
     c.add_argument("--plugin-root", required=True)
     c.add_argument("--out", required=True)
     k = sub.add_parser("chunk")
-    k.add_argument("--configs", required=True)
     k.add_argument("--start", type=int, required=True)
     k.add_argument("--stop", type=int, required=True)
     k.add_argument("--seed", type=int, required=True)
