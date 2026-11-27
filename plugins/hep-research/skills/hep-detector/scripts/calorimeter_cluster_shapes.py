@@ -288,18 +288,18 @@ def write_atomic(path, doc):
     text = strict_dumps(doc) + "\n"
     target = Path(path)
     try:
-        fd, tmp = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".tmp")
+        fd, staging = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".staging")
     except OSError as exc:
         raise InputError(f"{path}: cannot be written ({exc.strerror or exc})")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
-        os.replace(tmp, str(target))
+        os.replace(staging, str(target))
     except OSError as exc:
         raise InputError(f"{path}: cannot be written ({exc.strerror or exc})")
     finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+        if os.path.exists(staging):
+            os.unlink(staging)
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
