@@ -10655,6 +10655,15 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
   - The KW14 primary power laws are stated "in the energy range T > 10 GeV" (arXiv:1408.0299, ams4.tex line 496, local copy read 2026-11-27), but the source-term predictions use them from 5.5 GeV/n, near KW14's threshold E_th = 6 m_p.
   - The K18 nuisances use Hessian errors where the paper samples with Δχ² = 4 (in the K18 model's `known_features`).
 - **F11, the source order for the linear exponent.** Claim crpb:C15 now cites the APS Supplemental table (crpb:S09) as the primary evidence for the linear exponent, using the reviewer's out-of-sample result, and CRXS (crpb:S10, crpb:C20) as corroboration. It used to say "the code is the evidence". The model file is not changed for this.
+- **F7, not done (for P2).** The live test is a smoke and integration test, not a physics check of the propagated p̄. A physics check would compare it with USINE's shipped p̄ example (`init.TEST.par`, crdata_crdbpbar), or with a leaky-box estimate built from the profile's source term. Recommended before P2 relies on the provider.
+- **Checks (rework 1, login node, no Slurm job):**
+  - **Profile suite** `profiles/theory/cr-secondary-antiprotons/tests`, run with all three variables set: `HEP_K18_AUTHORS_TABLE` (the local copy of `supplementary__XS_table_Param_II_B.dat`), `HEP_WINKLER_TABLES_DIR` (the `anc/` folder of arXiv:1701.04866) and `HEP_USINE_DATA` (USINE V3.5 `inputs/`). Result: 69 tests, none skipped, OK. Earlier runs set only `HEP_K18_AUTHORS_TABLE`; the `HEP_USINE_DATA` test the module docstring promised was added in fbce42fac.
+  - tests.skills.hep_statistics.test_propagation_fit_p1: 4 tests OK.
+  - tests.adapters.test_cr_propagation offline: 142 tests OK, 14 skipped (live).
+  - The other 13 modules named by `contracts/rule_registry.py impact`: 202 tests OK. Impact marks the change set as needing a full run (adapter assets changed); the full run_all_checks was last run at 9e3c72f4c (ALL-3 above). The rework's only adapter change is the text of the p̄ prediction's `process` field, which test_cr_propagation covers.
+  - check_naming `--base 2d32beb4f`: pass, after 683a62ebf renamed a test variable.
+  - workflow_check diff against 2d32beb4f: ok.
+  - **All five benchmark entries rerun at the final code:** every output is byte-identical to the original raw outputs (`$CRFLUX_OUT/p1/bench/w17.json`, `k18-run2.json`, `k18-authors-rerun-4.json`, `k18-authors-header-columns-4.json`, `k18-authors-linear-R-5.json`). Copies are in `$CRFLUX_OUT/p1/bench/rework-1/`.
 
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
 
