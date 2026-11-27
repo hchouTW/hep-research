@@ -1184,6 +1184,11 @@
       },
       "outcome": "complete (96/96 done, attempt 1, 94-150 s, 3.55 core-h)"
      }
+    },
+    "verifier": {
+     "agent_id": "a383d397d3f1a6b84",
+     "dispatched_at": "2026-11-27T21:01:35Z",
+     "worktree": ".claude/worktrees/crflux-t1-verify"
     }
    },
    "branch": "worktree-crflux-t1",
