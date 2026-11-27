@@ -3716,6 +3716,114 @@ def _main_spline_lis(args) -> int:
     return 0 if result["status"] == "ok" else 1
 
 
+# ---------------------------------------------------------------- cr-flux-fits P1 step 4: pbar/p, terms modulated apart
+FORCE_FIELD_TOOL = Path(__file__).resolve().parents[2] / "hep-measurement" / "scripts" / "solar_modulation_force_field.py"
+
+
+def _force_field_tool():
+    """The force-field tool contract's implementation (skills/hep-measurement/scripts/solar_modulation_force_field.py,
+    its function force_field), loaded once from its file."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("solar_modulation_force_field", FORCE_FIELD_TOOL)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _powerlaw_integral(xs, ys, a, b) -> float:
+    """int_a^b of the log-log interpolant of (xs, ys) (exact on each power-law segment; linear where a value is 0)."""
+    total = 0.0
+    for x0, x1, y0, y1 in zip(xs, xs[1:], ys, ys[1:]):
+        lo, hi = max(a, x0), min(b, x1)
+        if hi <= lo:
+            continue
+        if y0 <= 0 or y1 <= 0:
+            f = lambda x: y0 + (y1 - y0) * (x - x0) / (x1 - x0)  # noqa: E731
+            total += 0.5 * (f(lo) + f(hi)) * (hi - lo)
+            continue
+        k = math.log(y1 / y0) / math.log(x1 / x0)
+        c = y0 / x0 ** k
+        total += c * (math.log(hi / lo) if abs(k + 1.0) < 1e-12 else (hi ** (k + 1) - lo ** (k + 1)) / (k + 1))
+    if a < xs[0] - 1e-12 * xs[0] or b > xs[-1] * (1 + 1e-12):
+        raise FitRefused("isotopic-lis-range", f"bin [{a:g}, {b:g}] GeV/n outside the modulated table "
+                                                        f"[{xs[0]:g}, {xs[-1]:g}]")
+    return total
+
+
+def modulated_term(iso: dict, phi_gv: float, tool=None) -> tuple[list, list]:
+    """Top-of-atmosphere (E_k/n nodes, flux per E_k/n) of one isotope of an isotopic_lis block, force field with its
+    own |Z| and A (P17): the tool contract's force_field at every LIS node whose shifted energy stays in the table."""
+    tool = tool or _force_field_tool()
+    from core.constants.physical import nuclear_mass_gev
+    z, a = abs(int(iso["charge"])), int(iso["mass_number"])
+    mass = nuclear_mass_gev(z, a)
+    xs, ys = [float(x) for x in iso["ekn"]], [float(y) for y in iso["flux"]]
+    pts = [(x, y) for x, y in zip(xs, ys) if y > 0]
+
+    def lis(x):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if x0 <= x <= x1:
+                return math.exp(math.log(y0) + math.log(x / x0) / math.log(x1 / x0) * math.log(y1 / y0))
+        raise ValueError(f"LIS evaluated at {x:g} GeV/n, outside the table")
+    shift = z * float(phi_gv) / a
+    nodes = [x for x in xs if pts[0][0] <= x + shift <= pts[-1][0]]
+    toa = [tool.force_field(x, "Ek_per_nucleon", mass, z, float(phi_gv), "modulate", lis=lis, mass_number=a)["flux_toa"]
+           for x in nodes]
+    return nodes, toa
+
+
+def _ekn_edges(edges, axis, iso):
+    if axis == "ekn":
+        return list(edges)
+    from core.constants.physical import nuclear_mass_gev
+    z, a = abs(int(iso["charge"])), int(iso["mass_number"])
+    m = nuclear_mass_gev(z, a)
+    return [(math.sqrt((r * z) ** 2 + m ** 2) - m) / a for r in edges]
+
+
+def pbar_over_p_fit_side(isotopic_lis: dict, edges, axis: str, epochs: list, weights_published: bool = True,
+                         numerator=("1H-bar",), denominator=("1H",), tool=None) -> dict:
+    """cr-flux-fits P1 step 4 (rules P17, P18): a top-of-atmosphere pbar/p as the ratio of the bin integrals of the
+    separately modulated differential fluxes of numerator and denominator. Each isotope of the provider's
+    isotopic_lis block (want isotopic-lis, never a provider-modulated table) is modulated fit-side by the force-field
+    tool contract with its own |Z| and A and with the potential of its own charge sign. epochs: [{"weight": w,
+    "phi_gv": {"pos": phi+, "neg": phi-}}, ...], one per polarity epoch the dataset's period spans; each term is the
+    weight-averaged flux sum_k w_k Phi_k (w normalised; the exposure weights H1 records). A multi-epoch period without
+    published weights is fitted as one era (a single epoch) and the result is flagged as an approximation
+    (weights_published false). Returns {"values", "numerator", "denominator", "approximation", "epochs"}."""
+    tool = tool or _force_field_tool()
+    if not epochs:
+        raise FitRefused("bad-config", "pbar/p fit-side: at least one epoch with phi_gv per charge sign")
+    wsum = sum(float(e.get("weight", 1.0)) for e in epochs)
+    if wsum <= 0:
+        raise FitRefused("bad-config", "pbar/p fit-side: epoch weights must sum to a positive value")
+    isotopes = isotopic_lis["isotopes"]
+
+    def term_integrals(names):
+        out = [0.0] * (len(edges) - 1)
+        for name in names:
+            iso = isotopes.get(name)
+            if iso is None:
+                raise FitRefused("isotopic-lis-missing", f"{name} not in the isotopic_lis block")
+            sign = "neg" if int(iso["charge"]) < 0 else "pos"
+            ek = _ekn_edges(edges, axis, iso)
+            for ep in epochs:
+                phi = float(ep["phi_gv"][sign])
+                xs, ys = modulated_term(iso, phi, tool)
+                w = float(ep.get("weight", 1.0)) / wsum
+                for i in range(len(edges) - 1):
+                    out[i] += w * _powerlaw_integral(xs, ys, ek[i], ek[i + 1])
+        return out
+    num, den = term_integrals(numerator), term_integrals(denominator)
+    if any(d <= 0 for d in den):
+        raise FitRefused("bad-config", "pbar/p fit-side: a denominator bin integral is 0")
+    approx = len(epochs) == 1 and not weights_published
+    return {"values": [n / d for n, d in zip(num, den)], "numerator": num, "denominator": den,
+            "approximation": ("one era for a period across polarity epochs without published exposure weights"
+                              if approx else None),
+            "epochs": [{"weight": float(e.get("weight", 1.0)) / wsum, "phi_gv": dict(e["phi_gv"])} for e in epochs]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)

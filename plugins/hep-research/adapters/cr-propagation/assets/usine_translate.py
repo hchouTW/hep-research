@@ -219,8 +219,59 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+ANTIPROTON = "1H-bar"
+# cr-flux-fits P1: USINE's own antiproton inputs (inputs/XS_ANTINUC, read in place); the production default is the
+# Korsmeier, Donato and Di Mauro 2018 Param. II-B tabulation USINE ships (theory:cr-secondary-antiprotons crpb:S08;
+# within 0.989-1.041 of the profile's set as shipped above sqrt(s) = 10 GeV and 0.93-0.99 below, not its own header)
+PBAR_FILES = {"pbar_production": "XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat",
+              "pbar_inelastic_ann": "XS_ANTINUC/sigInelANN_pbar+HHe_Donato01.dat",
+              "pbar_inelastic_nonann": "XS_ANTINUC/sigInelNONANN_pbar+HHe_Donato01.dat",
+              "pbar_tertiary": "XS_ANTINUC/dSdENAR_pbar+HHe_Duperray05_Anderson.dat"}
+PBAR_KEYS = {"pbar_production": "antiproton_production_set", "pbar_inelastic_ann": "antiproton_annihilating_set",
+             "pbar_inelastic_nonann": "antiproton_non_annihilating_set", "pbar_tertiary": "antiproton_tertiary_set"}
+PBAR_LOSSES = ("ionization", "coulomb")
+PBAR_EKN_MIN_GEV = 0.05  # lower edge of USINE's shipped ANTINUC_EknRange (inputs/init.TEST.par), GeV/n
+
+
+PBAR_PROJECTILE_FACTOR = 1000.0  # nucleus grid top over antiproton grid top with antiprotons (fix attempt 2)
+PBAR_PROJECTILE_MAX_GEV = 1.0e7  # top of the projectile grid of the shipped antiproton production tables, GeV/n
+
+
+def nuc_max(spec: dict) -> float:
+    """Upper edge of the nucleus E_k/n grid. With antiprotons it reaches PBAR_PROJECTILE_FACTOR times the run's top
+    (at most PBAR_PROJECTILE_MAX_GEV): USINE forms the secondary antiproton source from the projectile fluxes on its
+    own nucleus grid, and an antiproton of kinetic energy T is made by projectiles of T' >> T (production needs
+    T' above about 7 m_p and the yield extends to T' of order 10-100 T). With the nucleus grid ending at the
+    antiproton grid's top, the source is cut off and the p-bar flux fell by 10 orders of magnitude between 100 and
+    560 GeV/n, to a negative rounding value at 487 GeV/n (live pilot Slurm 7916737, cr-flux-fits P1)."""
+    top = spec["energy_grid"]["ekn_max_gev"]
+    return min(max(top, PBAR_PROJECTILE_FACTOR * top), PBAR_PROJECTILE_MAX_GEV) if spec.get("antiprotons") else top
+
+
+def n_bins(spec: dict) -> int:
+    """USINE's NBins, shared by the nucleus and antinucleus ranges: the run's node count, or with antiprotons enough
+    nodes to keep the run's density (points per decade, default 20) on the extended nucleus range."""
+    grid = spec["energy_grid"]
+    if not spec.get("antiprotons"):
+        return grid["n_points"]
+    lo, hi = grid["ekn_min_gev"], grid["ekn_max_gev"]
+    per_decade = (grid["n_points"] - 1) / math.log10(hi / lo)
+    return max(grid["n_points"], int(math.ceil(per_decade * math.log10(nuc_max(spec) / lo))) + 1)
+
+
+def antinuc_min(spec: dict) -> float:
+    """Lower edge of the antinucleus E_k/n grid: the run's grid, or with antiprotons at most PBAR_EKN_MIN_GEV, so that
+    energy losses and the tertiary redistribution (which move antiprotons down in energy) and USINE's low-energy
+    boundary condition act well below the requested bins (cr-flux-fits P1, live fix attempt 1). USINE uses the same
+    NBins on that range."""
+    lo = spec["energy_grid"]["ekn_min_gev"]
+    return min(lo, PBAR_EKN_MIN_GEV) if spec.get("antiprotons") else lo
+
+
 def charge_and_mass(nuclide: str) -> tuple[int, int]:
-    """'10Be' -> (4, 10)."""
+    """'10Be' -> (4, 10); the antiproton '1H-bar' -> (-1, 1)."""
+    if nuclide == ANTIPROTON:
+        return -1, 1
     m = NUCLIDE.match(nuclide)
     z = {v: k for k, v in ELEMENTS.items()}.get(m.group(2)) if m else None
     if z is None:
@@ -229,8 +280,14 @@ def charge_and_mass(nuclide: str) -> tuple[int, int]:
 
 
 def usine_name(nuclide: str) -> str:
-    """USINE's spelling in output file names: upper case ('10Be' -> '10BE')."""
+    """USINE's spelling of a quantity: upper case ('10Be' -> '10BE', '1H-bar' -> '1H-BAR')."""
     return nuclide.upper()
+
+
+def file_token(quantity: str) -> str:
+    """USINE's spelling of a quantity in an output file name: TUMisc::RemoveSpecialChars drops '/' and '-'
+    ('B/C' -> 'BC', '1H-BAR' -> '1HBAR')."""
+    return quantity.upper().replace("/", "").replace("-", "")
 
 
 def _block(transport: dict, key: str) -> dict:
@@ -298,8 +355,9 @@ TRANSPORT_KEYS = {
     "decay": {"enabled", "lorentz_dilation", "ec_treatment"},
     "gas": {"model", "He_to_H_number"},
     "sources": {"spatial", "injection", "abundances"},
-    "cross_sections": {"production_set", "inelastic_set", "ghost_threshold"},
-    "species": {"network_top", "isotopic"},
+    "cross_sections": {"production_set", "inelastic_set", "ghost_threshold", "antiproton_production_set",
+                       "antiproton_annihilating_set", "antiproton_non_annihilating_set", "antiproton_tertiary_set"},
+    "species": {"network_top", "isotopic", "antiprotons", "pbar_tertiaries"},
 }
 TOP_KEYS = set(TRANSPORT_KEYS) | {"losses", "family", "free"}
 BREAK_KEYS = {"low": {"kind", "R_break_gv", "delta_below", "s", "s_convention"},
@@ -653,6 +711,10 @@ def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int 
     gas = _block(transport, "gas")
     dens = _gas(gas, subs)
     he_ratio = gas.get("He_to_H_number")
+    if not usine_xs and (species_block.get("antiprotons") or "pbar_tertiaries" in species_block
+                         or any(k.startswith("antiproton_") for k in xs_block)):
+        raise SpecError("species.antiprotons: antiprotons need USINE's own cross sections ('usine:' sets); the "
+                        "ILLUSTRATIVE sets have no antinucleus channels")
     if usine_xs:
         mode = _usine_inputs(transport, xs_block, prod_name, inel_name, species_block, src, dens, he_ratio, subs,
                              defaults)
@@ -660,6 +722,8 @@ def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int 
         mode = _illustrative(transport, xs_block, prod_name, inel_name, species_block, src, dens, he_ratio, subs,
                              defaults)
     late = mode.pop("_late_notes")
+    if mode.get("antiprotons") and not mode.get("approximations"):
+        common["switches"]["IsTertiaries"] = True  # the antiproton tertiaries of the Tertiaries line (P21)
     spec = dict(common, **mode)
     if v_a > 0 and reacc.get("zone", "thin-disc") == "whole-halo":
         if usine_xs:
@@ -909,14 +973,59 @@ def _usine_inputs(transport, xs_block, prod_name, inel_name, species_block, src,
             f"network: every nucleus of USINE's chart {CHART_FILE} from 1H to {a_top}{SYMBOLS[z_top - 1]}; no "
             "antinuclei; tertiary chains, ghost nuclei and exotic primaries off"]
     tabled = [s for s in TABLED_ISOTOPES if charge_and_mass(s)[0] <= z_top]
-    return {"mode": "usine-inputs", "gas_cm3": dict(dens, He=he), "targets": targets, "species": tabled,
-            "network_range": f"[1H,{a_top}{SYMBOLS[z_top - 1]}]", "network_top": [z_top, a_top],
-            "pure_secondaries": pure, "usine_inputs": {"production": prod_file, "inelastic": inel_file,
-                                                       "norm_data": data_file},
+    inputs = {"production": prod_file, "inelastic": inel_file, "norm_data": data_file}
+    pbar = _antiprotons(transport, xs_block, species_block, subs)
+    if pbar:
+        inputs.update(pbar["files"])
+        tabled = [ANTIPROTON, "1H"] + tabled
+        late[-1] = late[-1].replace("; no antinuclei; tertiary chains", "; antiprotons on (" + pbar["note"]
+                                    + "); nuclear tertiary chains")
+    out = {"mode": "usine-inputs", "gas_cm3": dict(dens, He=he), "targets": targets, "species": tabled,
+            "network_range": f"[{'1H-BAR' if pbar else '1H'},{a_top}{SYMBOLS[z_top - 1]}]", "network_top": [z_top, a_top],
+            "antinuclei_parents": pbar["parents"] if pbar else "-", "tertiaries": ANTIPROTON if pbar else "-",
+            "antiprotons": bool(pbar), "approximations": pbar["approximations"] if pbar else [],
+            "pure_secondaries": pure, "usine_inputs": inputs,
             "norm_groups": [{"elements": n, "experiment": exp, "ekn_gev": e} for n, exp, e in groups],
             "cross_section_set": f"usine:{prod_file} + usine:{inel_file}",
             "beta_unstable": "chart" if transport.get("decay", {}).get("enabled") else [],
             "_late_notes": late}
+    return out
+
+
+def _antiprotons(transport, xs_block, species_block, subs) -> dict | None:
+    """cr-flux-fits P1 (rule P21): secondary antiprotons from 1H and 4He on H and He with USINE's antinucleus module.
+    species.antiprotons true turns it on; the production, annihilating, non-annihilating and tertiary
+    (non-annihilating rescattering) files are USINE's own (usine:XS_ANTINUC/..., defaults PBAR_FILES). Energy losses
+    'ionization' and 'coulomb' must be in transport.losses and tertiaries stay on unless species.pbar_tertiaries is
+    false, which is recorded as an approximation (P1-2)."""
+    if not species_block.get("antiprotons"):
+        return None
+    files = {}
+    for role, key in PBAR_KEYS.items():
+        given = xs_block.get(key)
+        files[role] = usine_file(str(given), f"cross_sections.{key}") if given else PBAR_FILES[role]
+        if not given:
+            subs.append(f"cross_sections.{key} not given: USINE's {PBAR_FILES[role]}")
+    losses = transport.get("losses") or []
+    missing = [x for x in PBAR_LOSSES if x not in losses]
+    if missing:
+        raise SpecError(f"species.antiprotons: losses {missing} must be on for antiprotons (P21); add them to losses")
+    approximations = []
+    if species_block.get("pbar_tertiaries", True) is not True:
+        approximations.append("tertiary antiprotons off (species.pbar_tertiaries false): flagged as an approximation, "
+                              "allowed only below 5% in every fit bin (P1-2)")
+    parents = "1H-bar:1H,4He"
+    subs.append(f"nucleus E_k/n grid extended to {PBAR_PROJECTILE_FACTOR:g} times the run's top (at most "
+                f"{PBAR_PROJECTILE_MAX_GEV:g} GeV/n), so that the projectiles that make the highest-energy antiprotons "
+                "are propagated; NBins raised to keep the run's node density on it")
+    subs.append(f"antiproton E_k/n grid from at most {PBAR_EKN_MIN_GEV} GeV/n (USINE's shipped ANTINUC_EknRange lower "
+                "edge) to the run's upper edge, with the run's number of nodes")
+    subs.append(f"antiprotons: parents 1H and 4He on the targets of the gas (P21 channels pp, pHe, Hep, HeHe; the "
+                f"production file's heavier projectiles are not used), production {files['pbar_production']}, "
+                f"annihilating {files['pbar_inelastic_ann']}, non-annihilating {files['pbar_inelastic_nonann']}, "
+                f"tertiaries {files['pbar_tertiary']}" + ("" if not approximations else "; " + approximations[0]))
+    return {"files": files, "parents": parents, "approximations": approximations,
+            "note": "tertiaries " + ("off" if approximations else "on") + ", losses " + ", ".join(PBAR_LOSSES)}
 
 
 def _eps(x: float) -> str:
@@ -956,9 +1065,15 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
                       "Base @ CRData @ NormList @ M=0 @ " + ";".join(
                           f"{','.join(n['elements'])}:{n['experiment']}|{_fmt(n['ekn_gev'])}|kEkn"
                           for n in spec["norm_groups"])]
-        crs, parents_line, pure = spec["network_range"], "-", ",".join(spec["pure_secondaries"]) or "-"
+        crs, parents_line = spec["network_range"], spec.get("antinuclei_parents", "-")
+        pure = ",".join(spec["pure_secondaries"]) or "-"
         xs_lines = [f"Base @ XSections @ fProd @ M=1 @ {data_dir}/{ui['production']}",
                     f"Base @ XSections @ fTotInelAnn @ M=1 @ {data_dir}/{ui['inelastic']}"]
+        if spec.get("antiprotons"):
+            xs_lines += [f"Base @ XSections @ fProd @ M=1 @ {data_dir}/{ui['pbar_production']}",
+                         f"Base @ XSections @ fTotInelAnn @ M=1 @ {data_dir}/{ui['pbar_inelastic_ann']}",
+                         f"Base @ XSections @ fTotInelNonAnn @ M=1 @ {data_dir}/{ui['pbar_inelastic_nonann']}",
+                         f"Base @ XSections @ fdSigdENAR @ M=1 @ {data_dir}/{ui['pbar_tertiary']}"]
         if spec.get("production_modifiers"):
             xs_lines.insert(1, f"Base @ XSections @ fProd @ M=1 @ {run_dir}/{MODIFIED_PRODUCTION_FILE}")
     else:
@@ -973,9 +1088,9 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
     lines = [
         f"# USINE initialisation file written by usine_translate.py (hep-research adapter cr-propagation), run {spec['name']}",
         *norm_lines,
-        f"Base @ EnergyGrid @ NBins @ M=0 @ {grid['n_points']}",
-        f"Base @ EnergyGrid @ NUC_EknRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{grid['ekn_max_gev']:.10e}]",
-        f"Base @ EnergyGrid @ ANTINUC_EknRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{grid['ekn_max_gev']:.10e}]",
+        f"Base @ EnergyGrid @ NBins @ M=0 @ {n_bins(spec)}",
+        f"Base @ EnergyGrid @ NUC_EknRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{nuc_max(spec):.10e}]",
+        f"Base @ EnergyGrid @ ANTINUC_EknRange @ M=0 @ [{antinuc_min(spec):.10e},{grid['ekn_max_gev']:.10e}]",
         f"Base @ EnergyGrid @ LEPTONS_EkRange @ M=0 @ [{grid['ekn_min_gev']:.10e},{grid['ekn_max_gev']:.10e}]",
         f"Base @ ListOfCRs @ fAtomicProperties @ M=0 @ {data_dir}/{ATOMIC_FILE}",
         f"Base @ ListOfCRs @ fChartsForCRs @ M=0 @ {data_dir}/{CHART_FILE}",
@@ -985,7 +1100,7 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
         f"Base @ ListOfCRs @ PureSecondaries @ M=0 @ {pure}",
         f"Base @ ListOfCRs @ SSRelativeAbund @ M=0 @ {data_dir}/{SOLAR_FILE}",
         "Base @ MediumCompo @ Targets @ M=0 @ " + ",".join(spec["targets"]),
-        "Base @ XSections @ Tertiaries @ M=0 @ -",
+        f"Base @ XSections @ Tertiaries @ M=0 @ {spec.get('tertiaries', '-')}",
         *xs_lines,
     ]
     if m == "Model2DKisoVc":
@@ -1073,7 +1188,7 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
 
 
 def _ratios(spec: dict) -> list[str]:
-    elements = {ELEMENTS[charge_and_mass(s)[0]] for s in spec["species"]}
+    elements = {ELEMENTS[charge_and_mass(s)[0]] for s in spec["species"] if s != ANTIPROTON}
     return (["B/C"] if {"B", "C"} <= elements else []) + (["10BE/9BE"] if {"10Be", "9Be"} <= set(spec["species"])
                                                           else [])
 
@@ -1091,7 +1206,7 @@ def quantities(spec: dict) -> str:
 
 def output_file(spec: dict, quantity: str, axis: str = "Ekn") -> str:
     """USINE's file name of one quantity ('10BE', 'B/C') of this run, per E_k/n ('Ekn') or rigidity ('R')."""
-    return f"local_fluxes_{quantity.replace('/', '')}_{axis}_{spec['model']}_SolMod0DFF_phi0_00GV.out"
+    return f"local_fluxes_{file_token(quantity)}_{axis}_{spec['model']}_SolMod0DFF_phi0_00GV.out"
 
 
 def expected_outputs(spec: dict) -> list[str]:
@@ -1107,7 +1222,7 @@ def modulated_outputs(spec: dict, out_dir: Path) -> dict[str, Path]:
         return {}
     found = {}
     for s in spec["species"]:
-        hits = [p for p in sorted(Path(out_dir).glob(f"local_fluxes_{usine_name(s)}_Ekn_{spec['model']}_SolMod0DFF_phi"
+        hits = [p for p in sorted(Path(out_dir).glob(f"local_fluxes_{file_token(s)}_Ekn_{spec['model']}_SolMod0DFF_phi"
                                                      "*GV.out")) if not p.name.endswith("_phi0_00GV.out")]
         if len(hits) == 1:
             found[s] = hits[0]

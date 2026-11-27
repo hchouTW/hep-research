@@ -1,0 +1,203 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "crpb-prediction-source-term-winkler2017",
+ "artifact_type": "prediction",
+ "objective": "Secondary antiproton source term with the published cross-section set winkler2017 nominal (crpb:S03), for the published primary fluxes and gas densities of published inputs of Kappl and Winkler 2014 (crpb:S06, arXiv:1408.0299, section 'The Source Term'): interstellar power laws fitted to AMS-02 p and He and densities n_H = 0.9, n_He = 0.1 cm^-3",
+ "bindings": {
+  "experiments": [],
+  "theory": [
+   {
+    "profile": "theory:cr-secondary-antiprotons",
+    "version": "0.1.0"
+   }
+  ]
+ },
+ "versions": {
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "theory:cr-secondary-antiprotons": "0.1.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-11-27",
+  "evidence_ids": [
+   "crpb:C01",
+   "crpb:C02",
+   "crpb:C04",
+   "crpb:C05",
+   "crpb:C06",
+   "crpb:C12",
+   "crpb:C13",
+   "crpb:C14",
+   "crpb:C18",
+   "crpb:S03"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "unvalidated"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "observable": {
+   "quantity": "rate",
+   "process": "secondary antiproton production (prompt, from antineutrons and from hyperons) by cosmic-ray p and He on interstellar H and He, cross-section set winkler2017",
+   "species": [
+    {
+     "name": "antiproton"
+    }
+   ],
+   "variables": [
+    {
+     "name": "antiproton_kinetic_energy",
+     "unit": "GeV",
+     "edges": [
+      1.0,
+      2.0,
+      5.0,
+      10.0,
+      20.0,
+      50.0,
+      100.0,
+      200.0,
+      500.0
+     ]
+    }
+   ],
+   "phase_space": {
+    "definition": "local interstellar source term per unit volume, before propagation",
+    "fiducial": false
+   },
+   "level": "crpb:interstellar-source",
+   "frame": "Galactic rest frame (interstellar gas at rest)",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-applicable",
+    "convention": "absolute production rate per unit volume and energy; no instrument normalization applies"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "cm^-3 s^-1 GeV^-1",
+   "conventions": {
+    "unit_system": "CGS for the source term: q in cm^-3 s^-1 GeV^-1, gas densities in cm^-3, primary fluxes in cm^-2 s^-1 sr^-1 (GeV/n)^-1, cross sections in mb (1 mb = 1e-27 cm^2) and dsigma/dT in mb/GeV; energies in GeV [crpb:C06]",
+    "energy_variable": "antiproton kinetic energy T_pbar in GeV; projectiles by kinetic energy per nucleon T_i in GeV/n",
+    "frame": "Galactic rest frame (interstellar gas at rest)",
+    "mass_approximation": "proton mass m_p = 0.93827208816 GeV (CODATA 2018) for the threshold; nuclear binding and Fermi motion neglected [crpb:C06]",
+    "crpb:source_term": "q_ij(T) = 4 pi n_j int_{T_th}^{oo} dT_i phi_i(T_i) dsigma_ij/dT(T_i, T), summed over projectiles i in {p, He} and targets j in {H, He} (channels pp, pHe, Hep, HeHe; projectile first) [crpb:C01]",
+    "crpb:ism": "interstellar gas of hydrogen and helium only, n_He / n_H = 0.1; heavier targets and projectiles neglected [crpb:C02, crpb:C03]",
+    "crpb:antineutrons_hyperons": "total = prompt antiprotons x (2 + Delta_IS + 2 Delta_Lambda) with both included, booked as (1 + Delta_Lambda) for antiprotons plus (1 + Delta_IS + Delta_Lambda) for antineutrons; Delta_Lambda = c_Lambda (Lambda-bar / pbar); each part can be excluded and the choice is stated [crpb:C04, crpb:C05]",
+    "crpb:cross_sections": "published set winkler2017 (models/xs-winkler2017.json, status published-tables): the ancillary tables of arXiv:1701.04866 (crpb:S03; Setup 1 of Heisig et al. 2020), dsigma/dT of all antiprotons (prompt, from antineutrons and from hyperons) for pp, pHe, Hep and HeHe, read in place with their sha256 checked and interpolated bilinearly in (ln T', ln T); the other published set is a model-alternative uncertainty object, never a Gaussian per bin [crpb:C05]",
+    "crpb:bin_average": "a binned value is the total source term averaged linearly in T_pbar over the bin, (1/Delta T) int q dT (Gauss-Legendre, 8 nodes per bin, no split; every bin lies above the production threshold)"
+   },
+   "validity_range": {
+    "antiproton_kinetic_energy": [
+     1.0,
+     500.0
+    ]
+   }
+  },
+  "theory_spec_ref": "models/xs-winkler2017.json",
+  "derivation_status": "analytic-derivation",
+  "parameter_point": {
+   "cross_section_set": "winkler2017",
+   "cross_section_file": "models/xs-winkler2017.json",
+   "primary_fluxes": "published inputs of Kappl and Winkler 2014 (crpb:S06, arXiv:1408.0299, section 'The Source Term'): interstellar power laws fitted to AMS-02 p and He and densities n_H = 0.9, n_He = 0.1 cm^-3",
+   "n_H_cm3": 0.9,
+   "n_He_cm3": 0.1,
+   "channel_fractions": {
+    "pp": [
+     0.5951097687403839,
+     0.5954260923343577,
+     0.59066485239344,
+     0.5828621436798579,
+     0.571588589778747,
+     0.5568818351218578,
+     0.5433948585994266,
+     0.5275330914697172
+    ],
+    "pHe": [
+     0.2590520212039453,
+     0.24281439509113636,
+     0.22811289935680995,
+     0.2188148387353495,
+     0.21121952520617165,
+     0.20421958410609292,
+     0.19877819925577417,
+     0.19276502667316736
+    ],
+    "Hep": [
+     0.11000093198844864,
+     0.12404499119277229,
+     0.14068104678958,
+     0.15487176693827978,
+     0.17014568243167189,
+     0.1874301915387529,
+     0.20237923918842884,
+     0.21959693604458724
+    ],
+    "HeHe": [
+     0.03583727806722228,
+     0.037714521381733694,
+     0.04054120146016997,
+     0.04345125064651276,
+     0.047046202583409656,
+     0.0514683892332963,
+     0.05544770295637032,
+     0.06010494581252822
+    ]
+   },
+   "flagged_channels": [],
+   "cross_section_nuisances": [],
+   "cross_section_nuisances_note": "none applicable: the parameter nuisances of models/xs-winkler2017.json (norm, c8, c9, c10, hyperon factor) have no implementation on the table set, and its 57 flux eigenmodes, their alternative, act only in a fit on the 57 AMS-02 bins; the two are never used together"
+  },
+  "representation": "numerical",
+  "values": {
+   "edges": [
+    1.0,
+    2.0,
+    5.0,
+    10.0,
+    20.0,
+    50.0,
+    100.0,
+    200.0,
+    500.0
+   ],
+   "values": [
+    9.2459726986608e-30,
+    8.04592659877645e-30,
+    3.170186962833217e-30,
+    8.939673410909283e-31,
+    1.5200389111194255e-31,
+    2.1098893710588337e-32,
+    3.61229606363075e-33,
+    4.61125333513103e-34
+   ],
+   "unit": "cm^-3 s^-1 GeV^-1"
+  },
+  "uncertainties": [
+   {
+    "name": "cross-section set korsmeier2018-IIB instead of winkler2017",
+    "kind": "model-alternative",
+    "correlation": "fully-correlated",
+    "gaussian": false,
+    "values": [
+     -5.588111161981727e-31,
+     -4.0081806734406583e-32,
+     2.0653123284947672e-31,
+     7.132130647234655e-32,
+     9.989894333101244e-33,
+     1.3419092571258874e-33,
+     2.2855937136270826e-34,
+     2.9176950902706045e-35
+    ]
+   }
+  ],
+  "allowed_transformations": [
+   "propagation (outside this profile)",
+   "rebin (recompute the linear average; never merge averaged values without widths)"
+  ]
+ }
+}
