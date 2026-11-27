@@ -1144,7 +1144,7 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T1": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -1188,11 +1188,12 @@
     "verifier": {
      "agent_id": "a383d397d3f1a6b84",
      "dispatched_at": "2026-11-27T21:01:35Z",
-     "worktree": ".claude/worktrees/crflux-t1-verify"
+     "worktree": ".claude/worktrees/crflux-t1-verify",
+     "verdict": "PASS at 8b39b18e2 (T1-1 KS clause failed under escalation 45, attribution confirmed by independent recomputation; T1-2..T1-6 pass; 0 file-system calls inside Fitter.fit); scripts in $CRFLUX_OUT/t1/verify/"
     }
    },
    "branch": "worktree-crflux-t1",
-   "merge_commit": null,
+   "merge_commit": "1551b3452",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -1203,7 +1204,8 @@
     "2026-11-27 pilot 2 (8004306) complete; T1 resumed to take f and freeze the full closure",
     "2026-11-27 pilot 2: 25/25 converged (max EDM 2.6e-10), f=0 (pilot 1 f=3 beside it; set not judged if > 38 of 600 fail); full closure T1-r3 (96 chunks, 2400 toys, 4 tau sets) to approver",
     "2026-11-27 full closure (8004387) complete; T1 resumed to judge T1-1 and finish",
-    "2026-11-27 PARTIAL at 8b39b18e2 (crflux(t1): done; integration 88b67f836 merged): campaign T1-r3 96/96 (8004387, 3.55 core-h), 2400 toys converged; T1-1 KS clause failed (escalation 45, applied under the standing instruction, precedent 36), T1-2..T1-6 pass; ALL-3 pass except escalation 29; verifier dispatched"
+    "2026-11-27 PARTIAL at 8b39b18e2 (crflux(t1): done; integration 88b67f836 merged): campaign T1-r3 96/96 (8004387, 3.55 core-h), 2400 toys converged; T1-1 KS clause failed (escalation 45, applied under the standing instruction, precedent 36), T1-2..T1-6 pass; ALL-3 pass except escalation 29; verifier dispatched",
+    "2026-11-27 merged 1551b3452; post-merge checks pass (impact modules OK, static 32/0); logs $CRFLUX_OUT/merge-t1/"
    ],
    "base": "0646c7801",
    "dispatched_at": "2026-11-27T18:29:38Z",
@@ -1259,16 +1261,17 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T2": {
-   "state": "pending",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
-   "branch": null,
+   "branch": "worktree-crflux-t2",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)"
+    "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
+    "2026-11-27 prerequisites merged (T1 1551b3452, M1 0646c7801); dispatched (assignment $CRFLUX_OUT/t2/assignment.md)"
    ]
   },
   "R2": {
