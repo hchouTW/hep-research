@@ -10624,4 +10624,12 @@ None of them is in M1's `files` or the `common_files`. The proposed edit to the 
 | `check_ams_optional.py --jobs 4`, no limit | Every suite exits 0 except tests_core, which fails for two reasons. (a) test_simcal_vmodel_infer times out at the copy's 1800 s limit; it passes alone (above). (b) `test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` fails because it reads the AMS-02 dataset records, which the no-AMS copy removes; this is G3's known base defect (escalation 29), recorded identically in CRFLUX-G1 | `$CRFLUX_OUT/m1/checks/r2/ams_optional.log` lines 343-352 |
 | `check_relocation.py` (load about 190) | 30 pass, 3 fail, 1 skip. 17 modules timed out at its 600 s module limit, and ams_optional and naming timed out. 3 tests failed; the log tail names only test_t04_evaluation_layout (5280.000000000029 against 5280) | `$CRFLUX_OUT/m1/checks/r2/reloc/relocation-20261127T051615Z.json` |
 | ↳ t04 modules alone in a relocated copy (git-listed files under a path with spaces, no symlinks) | test_t04_evaluation_layout OK (55 tests), test_t04_evaluation_core OK (87), test_t04_evaluation_tasks OK (42) | `$CRFLUX_OUT/m1/checks/r3/tests.adapters.test_t04_*.log` |
-| ↳ unittest in that relocated copy (`run_all_checks.py --part units --module-timeout 3600`), to name the two failures the relocation record does not list and to rerun the timed-out modules | running at hand-back | `$CRFLUX_OUT/m1/checks/r3/units-reloc.log`, `r3/units-reloc/` |
+| ↳ unittest in that relocated copy (`run_all_checks.py --part units --jobs 4 --module-timeout 3600`, from the copy of 81366de8c; `git_commit` reads unknown because the copy has no `.git`) | pass: 10943 run, 0 failures, 0 errors, 596 skipped, all 691 modules finished. That includes the 17 modules timed out in check_relocation and the three failing tests, whatever their names: every test in the relocated copy passes. Ended 2026-11-27 15:26:38Z, exit 0 | `$CRFLUX_OUT/m1/checks/r3/units-reloc/check-run-2026-11-27T152638Z.json`, `r3/units-reloc.log` |
+
+**ALL-3: passed.** Every failure of the relocation and full runs is a load timeout or escalation 29's known base defect, and each passes when rerun alone:
+
+- the full run (0 unittest failures);
+- test_simcal_vmodel_infer alone (OK);
+- check_ams_optional (its only test failure is escalation 29's test_provider_g3 defect, which fails identically on the base);
+- the t04 reruns (OK);
+- the relocated unit run (0 failures, every module finished).
