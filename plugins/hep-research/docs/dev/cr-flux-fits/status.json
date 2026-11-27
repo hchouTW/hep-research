@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 33,
+ "cycle": 34,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -17,12 +17,6 @@
     "jobs": 12,
     "usine_runs": 180,
     "core_hours": 6
-   },
-   {
-    "campaign": "n1-closure-pilot",
-    "wp": "N1",
-    "jobs": 2,
-    "core_hours": 2
    }
   ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -876,10 +870,10 @@
    "head": "39b54cd11"
   },
   "N1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {
     "worker": "a744e4ab64aa861af",
     "approvers": {
@@ -892,7 +886,8 @@
        "submission_id": "s001",
        "slurm_job": "7987841",
        "submitted_at": "2026-11-27T02:00Z"
-      }
+      },
+      "outcome": "complete (c0000 done, 1 attempt, 13 s; sacct MaxRSS 0.88 MB and CPU 0 - worker asked to confirm the output holds 100 fitted toys before sizing)"
      }
     }
    },
@@ -905,7 +900,8 @@
     "2026-11-27 escalation 30 answered (another source); ready",
     "2026-11-27 dispatched (assignment $CRFLUX_OUT/n1/assignment.md); Voyager source consent (escalation 30)",
     "2026-11-27 NEEDS_CONSENT (escalation 34) after obtaining Voyager Tables 7-8 (journal host under D4); maintainer allowed the evidence-ledger and H1-test edits at once; worker resumed in dispatch 1",
-    "2026-11-27 WAITING_JOBS (HEAD c64d74931; integration 15bfc7836 merged): Voyager H/He records written (S81, C253-C254; segments layout for inter-telescope gaps), independent 12% cell check no difference; spline LIS in propagation_fit.py; pre-toy Fisher study predicts N1-2 fails (|corr(phi, knot)| 0.96-0.997 with anchor vs 0.46-0.88 without: Voyager reaches only <=2.6 GV, spline free 1.5-20 GV); closure pilot (100 toys, 0 external runs) to approver"
+    "2026-11-27 WAITING_JOBS (HEAD c64d74931; integration 15bfc7836 merged): Voyager H/He records written (S81, C253-C254; segments layout for inter-telescope gaps), independent 12% cell check no difference; spline LIS in propagation_fit.py; pre-toy Fisher study predicts N1-2 fails (|corr(phi, knot)| 0.96-0.997 with anchor vs 0.46-0.88 without: Voyager reaches only <=2.6 GV, spline free 1.5-20 GV); closure pilot (100 toys, 0 external runs) to approver",
+    "2026-11-27 closure pilot complete (7987841, 13 s); N1 resumed to validate the output and freeze the full closure"
    ],
    "base": "15bfc7836",
    "dispatched_at": "2026-11-27T00:19:13Z",
