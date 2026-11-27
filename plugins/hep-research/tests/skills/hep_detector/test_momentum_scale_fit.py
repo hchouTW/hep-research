@@ -130,18 +130,18 @@ def param(payload, name):
     return next(p for p in payload["parameters"] if p["name"] == name)
 
 
-class _Tmp(unittest.TestCase):
+class _TempDirCase(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.tmp = Path(self._tmp.name)
+        self._temp_dir = tempfile.TemporaryDirectory()
+        self.work_dir = Path(self._temp_dir.name)
 
     def tearDown(self):
-        self._tmp.cleanup()
+        self._temp_dir.cleanup()
 
 
-class ResonanceControls(_Tmp):
+class ResonanceControls(_TempDirCase):
     def test_negative_control_global_sagitta_is_flagged_not_returned(self):
-        f = pairs_csv(self.tmp / "neg.csv", make_pairs(5000, 11, s=1e-3, deltas=(0.5,)))
+        f = pairs_csv(self.work_dir / "neg.csv", make_pairs(5000, 11, s=1e-3, deltas=(0.5,)))
         res, out = run("resonance", f, "--reference-mass", MZ, "--mass-source", "test", *TOL, "--status",
                        "synthetic")
         self.assertEqual(res.returncode, 0, res.stdout[-800:])
@@ -157,7 +157,7 @@ class ResonanceControls(_Tmp):
         self.assertIn("omitted", out["propagate"]["inverse_offset"])
 
     def test_negative_control_discriminates_with_a_constraint(self):
-        f = pairs_csv(self.tmp / "neg.csv", make_pairs(5000, 11, s=1e-3, deltas=(0.5,)))
+        f = pairs_csv(self.work_dir / "neg.csv", make_pairs(5000, 11, s=1e-3, deltas=(0.5,)))
         res, out = run("resonance", f, "--reference-mass", MZ, "--mass-source", "test", *TOL,
                        "--sagitta-constraint", "0.5", "0.05", "synthetic cosmics", "--peak-offset", "0",
                        "synthetic truth: no lineshape")
@@ -169,7 +169,7 @@ class ResonanceControls(_Tmp):
 
     def test_positive_control_four_regions_with_constraint(self):
         truth = (0.3, -0.2, 0.1, 0.4)
-        f = pairs_csv(self.tmp / "pos.csv", make_pairs(20000, 5, s=1e-3, deltas=truth, edges=ETA4))
+        f = pairs_csv(self.work_dir / "pos.csv", make_pairs(20000, 5, s=1e-3, deltas=truth, edges=ETA4))
         res, out = run("resonance", f, "--reference-mass", MZ, "--mass-source", "test", "--eta-edges", *ETA4,
                        *TOL, "--sagitta-constraint", repr(sum(truth) / 4), "0.05", "synthetic cosmics",
                        "--peak-offset", "0", "synthetic truth: no lineshape", "--covariance")
@@ -190,7 +190,7 @@ class ResonanceControls(_Tmp):
         pulls_s, pulls_d = [], []
         n = 40
         for k in range(n):
-            f = pairs_csv(self.tmp / f"toy{k}.csv", make_pairs(2000, 1000 + k, s=1e-3, deltas=truth, edges=ETA4))
+            f = pairs_csv(self.work_dir / f"toy{k}.csv", make_pairs(2000, 1000 + k, s=1e-3, deltas=truth, edges=ETA4))
             kappa = sum(truth) / 4 + rng.gauss(0.0, 0.05)
             res, out = run("resonance", f, "--reference-mass", MZ, "--mass-source", "test", "--eta-edges", *ETA4,
                            *TOL, "--sagitta-constraint", repr(kappa), "0.05", "toy", "--peak-offset", "0", "toy")
@@ -205,7 +205,7 @@ class ResonanceControls(_Tmp):
             self.assertLess(abs(width - 1.0), 0.25, pulls)
 
     def test_low_counts_region_named_and_unfitted(self):
-        f = pairs_csv(self.tmp / "low.csv", make_pairs(1000, 3, s=1e-3))
+        f = pairs_csv(self.work_dir / "low.csv", make_pairs(1000, 3, s=1e-3))
         res, out = run("resonance", f, "--reference-mass", MZ, "--mass-source", "test",
                        "--eta-edges", "-2.4", "0", "2.35", "2.4", *TOL)
         self.assertIn(res.returncode, (0, 1), res.stdout[-800:])
@@ -215,13 +215,13 @@ class ResonanceControls(_Tmp):
         self.assertNotIn("delta[2]", [p["name"] for p in out["parameters"]])
 
     def test_lineshape_flag_absolute_and_relative(self):
-        f = pairs_csv(self.tmp / "d.csv", make_pairs(6000, 21, s=2e-3, deltas=(0.2, -0.2), edges=(-2.4, 0, 2.4)))
+        f = pairs_csv(self.work_dir / "d.csv", make_pairs(6000, 21, s=2e-3, deltas=(0.2, -0.2), edges=(-2.4, 0, 2.4)))
         res, out = run("resonance", f, "--reference-mass", MZ, "--mass-source", "test", "--eta-edges", "-2.4", "0",
                        "2.4", *TOL, "--sagitta-constraint", "0", "0.05", "test")
         self.assertIn("no-lineshape-correction", out["flags"])
         self.assertAlmostEqual(out["estimator_mass_gev"], out["data_estimator_mass_gev"])
         # relative: simulation with the same smearing and no bias; the difference is the injected bias
-        sim = pairs_csv(self.tmp / "sim.csv", make_pairs(6000, 22))
+        sim = pairs_csv(self.work_dir / "sim.csv", make_pairs(6000, 22))
         res, out = run("resonance", f, "--reference-sample", sim, "--eta-edges", "-2.4", "0", "2.4", *TOL,
                        "--sagitta-constraint", "0", "0.05", "test")
         self.assertEqual(res.returncode, 0, res.stdout[-800:])
@@ -233,7 +233,7 @@ class ResonanceControls(_Tmp):
         self.assertLess(abs(d0["value"] - 0.2), 2 * d0["uncertainty"])
 
     def test_extrapolated_outside_anchor_range(self):
-        f = pairs_csv(self.tmp / "e.csv", make_pairs(2000, 9, s=1e-3))
+        f = pairs_csv(self.work_dir / "e.csv", make_pairs(2000, 9, s=1e-3))
         args = ("resonance", f, "--reference-mass", MZ, "--mass-source", "test", *TOL, "--sagitta-constraint", "0",
                 "0.05", "test", "--peak-offset", "0", "test")
         res, out = run(*args, "--apply-range", "20", "40")
@@ -245,11 +245,11 @@ class ResonanceControls(_Tmp):
         self.assertEqual(out["apply_range_gev"], [20.0, 1000.0])
 
     def test_propagate_block_round_trips(self):
-        f = pairs_csv(self.tmp / "p.csv", make_pairs(3000, 4, s=1e-3, deltas=(0.2,)))
+        f = pairs_csv(self.work_dir / "p.csv", make_pairs(3000, 4, s=1e-3, deltas=(0.2,)))
         res, out = run("resonance", f, "--reference-mass", MZ, "--mass-source", "test", *TOL,
                        "--sagitta-constraint", "0.2", "0.05", "test")
         block = out["propagate"]
-        model = self.tmp / "model.json"
+        model = self.work_dir / "model.json"
         model.write_text(json.dumps({"variable": "pT", "unit": "GeV", "edges": [20, 40, 80, 160],
                                      "components": [{"name": "pos", "charge_sign": 1,
                                                      "spectrum": {"kind": "power-law", "index": 3.0, "norm": 1.0}}]}),
@@ -263,7 +263,7 @@ class ResonanceControls(_Tmp):
             self.assertAlmostEqual(json.loads(r.stdout)["inputs"][field], value, places=15)
 
 
-def emulated_common_norm_kappa(data, tmpl, kgrid):
+def emulated_common_norm_kappa(data_muons, tmpl, kgrid):
     """Test-side emulation of the endpoint method with ONE common normalisation (the wrong choice)."""
     def hist(xs):
         h = [0.0] * (len(EDGES) - 1)
@@ -271,7 +271,7 @@ def emulated_common_norm_kappa(data, tmpl, kgrid):
             if EDGES[0] <= x < EDGES[-1]:
                 h[bisect.bisect_right(EDGES, x) - 1] += 1
         return h
-    xd = [q * 1000.0 / pt for q, pt in data]
+    xd = [q * 1000.0 / pt for q, pt in data_muons]
     xt = [q * 1000.0 / pt for q, pt in tmpl]
     hd = hist(xd)
     chi = []
@@ -298,10 +298,10 @@ def emulated_common_norm_kappa(data, tmpl, kgrid):
     return -b / (2 * a), 1 / math.sqrt(a)
 
 
-class CosmicsControls(_Tmp):
-    def cosmics(self, data, tmpl, kgrid, *extra):
-        d = muons_csv(self.tmp / "data.csv", data)
-        t = muons_csv(self.tmp / "tmpl.csv", tmpl)
+class CosmicsControls(_TempDirCase):
+    def cosmics(self, data_muons, tmpl, kgrid, *extra):
+        d = muons_csv(self.work_dir / "data.csv", data_muons)
+        t = muons_csv(self.work_dir / "tmpl.csv", tmpl)
         return run("cosmics", d, "--template", t, "--edges", *EDGES, "--kappa-grid", *kgrid, *extra)
 
     def test_kappa_recovered(self):
@@ -329,18 +329,18 @@ class CosmicsControls(_Tmp):
         self.assertIn("omitted", out["propagate"]["scale"])
 
     def test_negative_control_charge_ratio(self):
-        data, tmpl = cosmic_rows(40000, 5, ratio=1.3), cosmic_rows(400000, 6, ratio=1.0)
+        data_muons, tmpl = cosmic_rows(40000, 5, ratio=1.3), cosmic_rows(400000, 6, ratio=1.0)
         kgrid = grid(0.0, step=0.05, n=21)
-        res, out = self.cosmics(data, tmpl, kgrid)
+        res, out = self.cosmics(data_muons, tmpl, kgrid)
         self.assertEqual(res.returncode, 0, res.stdout[-800:])
         self.assertLess(abs(out["kappa_per_tev"]), 2 * out["kappa_uncertainty_per_tev"])
-        k_common, e_common = emulated_common_norm_kappa(data, tmpl, kgrid)
+        k_common, e_common = emulated_common_norm_kappa(data_muons, tmpl, kgrid)
         self.assertGreater(abs(k_common), 3 * e_common)  # the per-sign normalisation is what removes the bias
 
 
-class CliAndLabels(_Tmp):
+class CliAndLabels(_TempDirCase):
     def pairs(self, labels=("synthetic",), extra=(), name="l.csv"):
-        return pairs_csv(self.tmp / name, make_pairs(400, 8, s=1e-3), labels=labels, extra=extra)
+        return pairs_csv(self.work_dir / name, make_pairs(400, 8, s=1e-3), labels=labels, extra=extra)
 
     def fit(self, f, *extra, out=None):
         args = ["resonance", f, "--reference-mass", MZ, "--mass-source", "test", *TOL, "--n-min", "10",
@@ -349,7 +349,7 @@ class CliAndLabels(_Tmp):
             args += ["--out", out]
         return run(*args)
 
-    def assertRejected(self, res, out, written=None):
+    def assert_rejected(self, res, out, written=None):
         self.assertEqual(res.returncode, 2, res.stdout[-600:] + res.stderr[-600:])
         self.assertNotIn("Traceback", res.stderr)
         self.assertEqual(out["status"], "rejected")
@@ -359,8 +359,8 @@ class CliAndLabels(_Tmp):
             self.assertEqual([p.name for p in Path(written).parent.glob(".*.tmp")], [])
 
     def test_missing_file(self):
-        res, out = self.fit(self.tmp / "nope.csv")
-        self.assertRejected(res, out)
+        res, out = self.fit(self.work_dir / "nope.csv")
+        self.assert_rejected(res, out)
 
     def test_bad_numbers_rejected(self):
         rows = make_pairs(50, 1)
@@ -373,10 +373,10 @@ class CliAndLabels(_Tmp):
                     r[3][0] = value
                 else:
                     r[3][4] = r[3][0]
-                f = pairs_csv(self.tmp / f"bad-{bad}.csv", r)
-                o = self.tmp / "o.json"
+                f = pairs_csv(self.work_dir / f"bad-{bad}.csv", r)
+                o = self.work_dir / "o.json"
                 res, out = self.fit(f, out=o)
-                self.assertRejected(res, out, written=o)
+                self.assert_rejected(res, out, written=o)
 
     def test_non_finite_arguments_rejected(self):
         f = self.pairs()
@@ -388,22 +388,22 @@ class CliAndLabels(_Tmp):
                 tol.update({args[0]: args[1]} if args[0] in tol else {})
                 extra = [] if args[0] in tol else args
                 res, out = run(*base, *[x for kv in tol.items() for x in kv], *extra)
-                self.assertRejected(res, out)
+                self.assert_rejected(res, out)
 
     def test_out_folder_missing_and_atomic(self):
         f = self.pairs()
-        res, out = self.fit(f, out=self.tmp / "no" / "o.json")
-        self.assertRejected(res, out)
+        res, out = self.fit(f, out=self.work_dir / "no" / "o.json")
+        self.assert_rejected(res, out)
 
     def test_synthetic_input_is_synthetic(self):
-        o = self.tmp / "o.json"
+        o = self.work_dir / "o.json"
         res, out = self.fit(self.pairs(), out=o)
         self.assertEqual(out["status_label"], "synthetic")
         self.assertTrue(out["not_observed"])
         self.assertEqual(json.loads(o.read_text())["status_labels"], ["synthetic"])
 
     def test_synthetic_plus_unvalidated_keeps_synthetic(self):
-        o = self.tmp / "o.json"
+        o = self.work_dir / "o.json"
         res, out = self.fit(self.pairs(), "--status", "unvalidated", out=o)
         written = json.loads(o.read_text())
         self.assertEqual(written["status_label"], "synthetic")
@@ -411,13 +411,13 @@ class CliAndLabels(_Tmp):
         self.assertTrue(written["not_observed"])
 
     def test_synthetic_plus_observed_rejected(self):
-        o = self.tmp / "o.json"
+        o = self.work_dir / "o.json"
         res, out = self.fit(self.pairs(), "--status", "observed", out=o)
-        self.assertRejected(res, out, written=o)
+        self.assert_rejected(res, out, written=o)
         self.assertEqual(out["status_labels"], ["synthetic"])
 
     def test_observed_input_label_not_adopted(self):
-        o = self.tmp / "o.json"
+        o = self.work_dir / "o.json"
         res, out = self.fit(self.pairs(labels=("observed",)), out=o)
         written = json.loads(o.read_text())
         self.assertEqual(written["status_label"], "unvalidated")
@@ -425,7 +425,7 @@ class CliAndLabels(_Tmp):
         self.assertFalse(written["not_observed"])
 
     def test_unlabelled_input_plus_observed_is_observed(self):
-        o = self.tmp / "o.json"
+        o = self.work_dir / "o.json"
         res, out = self.fit(self.pairs(labels=()), "--status", "observed", out=o)
         self.assertEqual(json.loads(o.read_text())["status_label"], "observed")
 
@@ -433,20 +433,20 @@ class CliAndLabels(_Tmp):
         for token, expect in (("ok", ["unvalidated"]), ("fail", ["failed"]), ("incomplete", ["unvalidated"]),
                               ("converged", ["unvalidated"])):
             with self.subTest(token=token):
-                o = self.tmp / f"o-{token}.json"
+                o = self.work_dir / f"o-{token}.json"
                 res, out = self.fit(self.pairs(labels=(), extra=(f"# status: {token}",)), out=o)
                 self.assertEqual(json.loads(o.read_text())["status_labels"], expect)
-        o = self.tmp / "o-fail-observed.json"
+        o = self.work_dir / "o-fail-observed.json"
         res, out = self.fit(self.pairs(labels=(), extra=("# status: fail",)), "--status", "observed", out=o)
-        self.assertRejected(res, out, written=o)
+        self.assert_rejected(res, out, written=o)
         for line in ("# status: rejected", "# status: bogus", "# status_label: ok", "# Status = missing-dependency"):
             with self.subTest(line=line):
-                o = self.tmp / "o-bad.json"
+                o = self.work_dir / "o-bad.json"
                 res, out = self.fit(self.pairs(labels=(), extra=(line,)), out=o)
-                self.assertRejected(res, out, written=o)
+                self.assert_rejected(res, out, written=o)
 
     def test_two_labels_carried_into_written_file(self):
-        o = self.tmp / "o.json"
+        o = self.work_dir / "o.json"
         res, out = self.fit(self.pairs(labels=("synthetic", "preliminary")), out=o)
         written = json.loads(o.read_text())
         self.assertEqual(set(written["status_labels"]), {"synthetic", "preliminary"})
@@ -455,7 +455,7 @@ class CliAndLabels(_Tmp):
     def test_projection_kept_with_and_without_sticky_input(self):
         for labels, first in ((("synthetic",), "synthetic"), ((), "projection")):
             with self.subTest(labels=labels):
-                o = self.tmp / f"o-{first}.json"
+                o = self.work_dir / f"o-{first}.json"
                 res, out = self.fit(self.pairs(labels=labels), "--status", "projection", out=o)
                 self.assertIn(res.returncode, (0, 1))
                 written = json.loads(o.read_text())
@@ -463,23 +463,23 @@ class CliAndLabels(_Tmp):
                 self.assertEqual(written["status_label"], first)
 
     def test_asimov_header_and_label_column_and_template_labels(self):
-        o = self.tmp / "o.json"
+        o = self.work_dir / "o.json"
         res, out = self.fit(self.pairs(labels=(), extra=("# ASIMOV pairs for a test",)), out=o)
         self.assertEqual(json.loads(o.read_text())["status_label"], "asimov")
         rows = make_pairs(400, 8)
         lines = ["q1,pt1,eta1,phi1,q2,pt2,eta2,phi2,status_label"] + [",".join(repr(x) for x in r) + ",preliminary"
                                                                       for r in rows]
-        f = self.tmp / "col.csv"
+        f = self.work_dir / "col.csv"
         f.write_text("\n".join(lines) + "\n", encoding="utf-8")
         res, out = self.fit(f)
         self.assertEqual(out["status_labels"], ["preliminary"])
-        d = muons_csv(self.tmp / "d.csv", cosmic_rows(3000, 1), labels=())
-        t = muons_csv(self.tmp / "t.csv", cosmic_rows(30000, 2), labels=("synthetic",))
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(3000, 1), labels=())
+        t = muons_csv(self.work_dir / "t.csv", cosmic_rows(30000, 2), labels=("synthetic",))
         res, out = run("cosmics", d, "--template", t, "--edges", *EDGES, "--kappa-grid", *grid(0.0, 0.1, 9))
         self.assertEqual(out["status_label"], "synthetic")
 
     def test_example_written_and_fitted(self):
-        ex = self.tmp / "ex.csv"
+        ex = self.work_dir / "ex.csv"
         res, out = run("example", "--out", ex, "--pairs", "2000")
         self.assertEqual(res.returncode, 0)
         self.assertEqual(out["status"], "written")

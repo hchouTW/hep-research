@@ -528,10 +528,10 @@ def prune_low(kept, nreg, n_min):
         for pr in kept:
             for r in pr["regions"]:
                 counts[r] += 1
-        new = {r for r in range(nreg) if counts[r] < n_min and r not in dead}
-        if not new:
+        newly_low = {r for r in range(nreg) if counts[r] < n_min and r not in dead}
+        if not newly_low:
             return kept, dead, counts
-        dead |= new
+        dead |= newly_low
         kept = [pr for pr in kept if not (set(pr["regions"]) & dead)]
 
 
@@ -580,8 +580,8 @@ def run_resonance(args, found):
         rrows, rsha = read_csv(args.reference_sample, found)
         ref = (parse_pairs(rrows, args.reference_sample), rsha)
     ee, pe, regions = make_regions(args.eta_edges, args.phi_edges)
-    data = prepare(pairs, ee, pe, regions, args, mmu, "data")
-    samples = [data]
+    data_sample = prepare(pairs, ee, pe, regions, args, mmu, "data")
+    samples = [data_sample]
     if ref is not None:
         samples.append(prepare(ref[0], ee, pe, regions, args, mmu, "reference"))
     dead = set().union(*(s["dead"] for s in samples))
@@ -759,21 +759,21 @@ def _hist(values, edges):
 
 def run_cosmics(args, found):
     rows, sha = read_csv(args.data, found)
-    data = parse_muons(rows, args.data)
+    muons = parse_muons(rows, args.data)
     trows, tsha = read_csv(args.template, found)
     tmpl = parse_muons(trows, args.template)
     edges, grid = args.edges, args.kappa_grid
     zero = edges.index(0.0)
     flags, reasons, warnings = [], [], []
-    hd, lost_d = _hist([(x, w) for x, w, _ in data], edges)
+    hd, lost_d = _hist([(x, w) for x, w, _ in muons], edges)
     nd_neg, nd_pos = sum(hd[:zero]), sum(hd[zero:])
-    counts = {"negative": sum(1 for x, _, _ in data if edges[0] <= x < 0),
-              "positive": sum(1 for x, _, _ in data if 0 <= x < edges[-1])}
+    counts = {"negative": sum(1 for x, _, _ in muons if edges[0] <= x < 0),
+              "positive": sum(1 for x, _, _ in muons if 0 <= x < edges[-1])}
     report = {"method": "cosmics endpoint: template q/pT shifted by kappa, per-sign normalisation, "
                         "chi2 = sum (d - s)^2 / s, parabola through five grid points, delta chi2 = 1",
               "conventions": CONVENTIONS,
               "inputs": {"data": str(args.data), "data_sha256": sha, "template": str(args.template),
-                         "template_sha256": tsha, "data_muons": len(data), "template_muons": len(tmpl),
+                         "template_sha256": tsha, "data_muons": len(muons), "template_muons": len(tmpl),
                          "data_weight_outside_edges": lost_d},
               "declared": {"edges_per_tev": edges, "kappa_grid_per_tev": grid, "n_min": args.n_min,
                            "normalisation": "separately for q/pT < 0 and q/pT > 0 (arXiv:1206.4071 sec. 6.2.2)",
@@ -788,7 +788,7 @@ def run_cosmics(args, found):
         report.update(status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
         return report
     sw_t = sum(w for _, w, _ in tmpl)
-    sw_d = sum(w for _, w, _ in data)
+    sw_d = sum(w for _, w, _ in muons)
     if sw_t < 10 * sw_d:
         warnings.append(f"template weight {sw_t:g} is below ten times the data weight {sw_d:g}: the template's own "
                         "fluctuations are not in chi2 or in its error")
@@ -835,7 +835,7 @@ def run_cosmics(args, found):
     report["scale"] = {"measured": False, "value": None,
                        "note": "the endpoint is blind to a multiplicative scale (it leaves the minimum at zero); "
                                "take the scale from a resonance fit and extrapolate it with an uncertainty"}
-    pts_pt = [pt for x, _, pt in data if edges[0] <= x < edges[-1]]
+    pts_pt = [pt for x, _, pt in muons if edges[0] <= x < edges[-1]]
     report["anchors"] = {"pt_min_gev": min(pts_pt), "pt_max_gev": max(pts_pt),
                          "note": "kappa holds for the pT range of the cosmic muons used"}
     if args.apply_range:
@@ -909,14 +909,14 @@ def example_rows(seed, n):
 def write_atomic(path, text):
     """Write text to path through a temporary file in the same folder and os.replace (nothing left on failure)."""
     target = Path(path)
-    fd, tmp = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent or Path(".")))
+    fd, tmp_path = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp_path", dir=str(target.parent or Path(".")))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
-        os.replace(tmp, str(target))
+        os.replace(tmp_path, str(target))
     except BaseException:
         try:
-            os.unlink(tmp)
+            os.unlink(tmp_path)
         except OSError:
             pass
         raise
