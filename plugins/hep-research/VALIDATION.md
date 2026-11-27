@@ -10745,3 +10745,59 @@ iteration-2 results above, not redone) with the D9 windows unchanged (BIG: δ [0
   adiabatic term vanishes, so the gate refused the V_c > 0 probes), and the probe's −2 ln L is read from its
   result.json. With no free parameter, the statistical-result artifact is refused for having no parameter of
   interest; that refusal is the expected end of a probe.
+
+**BIG-Vc0 stopped (2026-11-27; decisions.md addendum of 2026-11-27, the maintainer's switch to option (b) of
+escalation 21).** BIG-Vc0 is stopped before its noise stage. Its record stays as evidence: the 11 runs of campaign
+w1-BIG-Vc0-jacobian (Slurm 7977662; the Jacobian at the projected start, and the probes at V_c = 0.5 and 1.0 km/s),
+reread at 0.5.0 with identical values (11 of 11), and the start-point probes above. **The boundary_kkt sign test of
+F1C-R10 was not judged**: F1C-R10 judges it at an accepted point, and none was reached. F1C-R10 stays as written.
+Conformance at 0.5.0 (campaign conformance-0.5.0, Slurm 7977609): passed, 4.1681e-5 over 390 nodes, tolerance 1e-3.
+
+**F1C-R11 — option (b): step 4 for BIG restricted to the provider domain (written before any of its runs).** BIG,
+not BIG-Vc0: V_c_kms is free in [0, max] as in BIG's configuration. F1C-R7 applies except where stated here.
+- **Centre and scale.** Round 1 is centred on BIG's accepted point of verdict iteration 2 (the centre of iteration
+  2, trial 1.1; −2 ln L 83.343846; V_c 1.3619 km/s), which BIG's whitened verdict returns after its 3 stencils. The
+  basis is that verdict's: u = Lᵀ(t − t₀) with F_JJ = LLᵀ at the K1 point over BIG's 8 judged coordinates (V_A
+  held). The cube is u ∈ [−1, 1]⁸ (±1 whitened σ).
+- **Truncation, not reflection.** Each round draws scrambled Sobol points (seed 41070 + round, 4096 candidates) in
+  the cube around that round's centre, in sequence order. A point is kept only when every coordinate lies in the
+  provider domain, which in practice means V_c ≥ 0. The first (n+1)(n+2) = 90 kept points are the design, and the
+  centre is added (91 values). Fewer than 90 kept stops the method (design-cannot-fill). No point outside the domain
+  is ever evaluated or clipped.
+- **Surface model.** The full quadratic in u (45 coefficients) is fitted by least squares to −2 ln L at the 91
+  points (16-digit reading), with white noise σ_noise,16 = 2.74e-4 per value. As F1C-R7.
+- **Minimum.** The minimum of the regression over the domain:
+  - **Interior:** the unconstrained minimum u_min when t(u_min) is inside.
+  - **Boundary:** when u_min crosses exactly one lower bound (V_c = 0), the equality-constrained minimum u* on
+    that face (q(u) = bᵀu + ½uᵀAu restricted to t_Vc = 0).
+  - Any other crossing stops the method (minimum-outside-domain). A regression that is not positive definite stops
+    it as in F1C-R7.
+- **Verdict that decides convergence (per round).** The regression must be positive definite, and all of the
+  following must hold:
+  - Mahalanobis distance of the minimum from the centre ≤ 0.055 (metric A/2).
+  - EDM ≤ max(1e-5, σ_noise,16/2) = 1.37e-4, with delta-method SE < half of it. EDM = (q(0) − q(u))/2 on
+    −ln L, the expected decrease from the centre to the minimum; for an interior minimum this is F1C-R7's
+    bᵀA⁻¹b/4.
+  - The direct checks agree: χ² of the residuals below the 99% quantile for the number of checks kept. Checks are
+    at the minimum and at ±0.5 whitened σ along each axis; a check outside the domain is dropped (truncation),
+    and on the face the minimum check lies exactly on V_c = 0.
+  - **Boundary rule** (for a minimum on V_c = 0): F1C-R10's sign test, using direct probes at V_c = 0, 0.5 and
+    1.0 km/s with every other value at the face minimum: D1 ≥ 0 and g = (−3m(0) + 4m(0.5) − m(1))/(2·0.5) ≥ 0, no
+    noise allowance. Here the free parameters are at the surface's constrained minimum, so the envelope argument
+    holds within the verdict's tolerance.
+  - If the round fails, the next round is centred on the minimum (on the face for a boundary minimum).
+- **Rounds and budget.** At most 3 rounds. In record mode, the checks and probes of round r go into one campaign
+  with the design of round r + 1. Worst case:
+  - round-1 design 90 (the centre is cached);
+  - rounds 2 and 3: checks ≤ 17 + probes 2 + next design 90 each;
+  - last checks and probes ≤ 19;
+  - the result's final Fisher stage 18;
+  - total ≤ 345, inside BIG's 356 left of 753. The F1C + F1Cb total is 1185 of 2600 before step 4.
+- **F1C-4 for BIG.** BIG passes D9 when this method converges within 3 rounds and the per-family cap, and δ and K10
+  at the accepted point lie in BIG's windows, unchanged: δ [0.45, 0.52], K10 [0.266, 0.338]. For a boundary
+  minimum, the boundary rule must pass as well. Not converged, or a stop, means F1C-4 fails and F1C ends BLOCKED
+  (F1C-R8). The accepted point is the centre of the converged round, as in F1C-R7. F1C-4 is then judged for BIG
+  (this method), SLIM and QUAINT-Vc0 (iteration 2, above).
+- **Code.** `optimizer.response_surface.truncate` and `boundary_step`, both opt-in, in `_response_surface_truncated`.
+  Tests: F1CResponseSurface.test_truncated_design_interior_and_boundary and test_truncated_record_mode_and_options.
+  Without `truncate`, F1C-R7's method is unchanged.
