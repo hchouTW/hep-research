@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 65,
+ "cycle": 66,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -879,7 +879,7 @@
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "M1": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 1,
    "rework_rounds": 2,
    "resumptions": 0,
@@ -902,7 +902,7 @@
     }
    },
    "branch": "worktree-crflux-m1",
-   "merge_commit": null,
+   "merge_commit": "0646c7801",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -914,7 +914,8 @@
     "2026-11-27 physics review REWORK round 1: blocking - Cholis R/beta side (TOA vs LIS) unflagged, 5.5x flux difference at 1 GV, record overclaims Table II support; should-fix - unconstrained drift/phi1/R0 parameters created, Corti on nuclei unflagged, below-R0 nodes unreported, missing opposite-sign ratio and phi1-free tests, Table II subset (96/162) with flat tolerance, averaging windows overstated; worker resumed",
     "2026-11-27 rework round 2 (last): fix the mass literal from core/constants, rerun the affected modules, rewrite the stale VALIDATION rework section",
     "2026-11-27 rework 2 at 3fcacedbe: proton mass from core/constants (CODATA 2022), VALIDATION rework section rewritten; post-fix reruns running (rw2/summary.txt); verifier re-checking the fix in parallel",
-    "2026-11-27 verifier PASS at 3fcacedbe; merged 0646c7801 (CHANGELOG/VALIDATION append conflicts kept both, integration first); post-merge checks running; ALL-7 checked by orchestrator"
+    "2026-11-27 verifier PASS at 3fcacedbe; merged 0646c7801 (CHANGELOG/VALIDATION append conflicts kept both, integration first); post-merge checks running; ALL-7 checked by orchestrator",
+    "2026-11-27 post-merge checks pass (impacted + propagation_fit G1/G3/N1/M1 suites, constant literals, heliospheric profile, static 32/32): propagation_fit.py auto-merge of N1 and M1 is sound; M1 worktrees removed (branch kept)"
    ],
    "base": "c60fce0e0",
    "dispatched_at": "2026-11-26T18:13:38Z",
