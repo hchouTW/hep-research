@@ -10655,3 +10655,28 @@ External-code runs used: 0.
 - *Process record.* affinity_cpus 1, threads 1, all five thread variables 1, user 312.1 s and system 0.1 s, against a driver wall time of 314 s. So the Slurm cpuset is one core, the pools run one thread, and the kernel share has gone from about 8% to under 0.1%.
 - *E1-R9, kind e1-toys from run3: pass.* Toys 0-399 of e1-toys-pilot3 are bitwise identical to toys 0-399 of e1-toys-pilot (209a9656c): max |dq| = 0 and max |dq_raw| = 0 (tolerance 1e-9), with the same statuses, `at_bound` and generating point (`$CRFLUX_OUT/e1/e1-r9-pilot3-check.json`). The lookup fix does not change the numbers. Pilot3's toys repeat pilot toys on purpose and are never counted in the toy p-value.
 - *Full campaign (frozen, not submitted).* e1-toys-full3 from run3 on edr2-al9_moderate_serial covers toys 400-199999 in 499 chunks of 400 (`--offset 400`, toy seed 2611230). Resources come from pilot3: 1 CPU, 1000 MB (4x the 250 MB RSS) and 00:20:00 (3.5x the 345 s elapsed). With no file-system calls per evaluation, a chunk's CPU time no longer depends on how many jobs share its node, so this margin covers ordinary co-location. Throttle 100, 2 attempts. Limits: 998 jobs and 333 core-hours (499 x 2 x 20 min). Used so far: about 169.8 core-hours of E1's 1000. External-code runs: 0.
+
+**Resumption 4 (2026-11-27): the full toy campaign, the toy-calibrated significance (E1-1), the budget and the final checks.**
+- *Campaign.* e1-toys-full3 ran as Slurm 7977293 from `crflux-e1-run3` at 33901a363 on edr2-al9_moderate_serial (hpa-wn25 to wn31 and wn34). All 499 chunks completed on their first attempt and none was quarantined. `batch_campaign.py merge` reports complete: 499 of 499 chunks merged, no problems.
+  - Per chunk: elapsed 303-373 s, MaxRSS at most 258 MB.
+  - The `process` record of every chunk shows affinity 1, threads 1, user 298-359 s (median 326) and system at most 0.4 s, against a driver wall time of 300-362 s.
+  - The kernel time that sank e1-toys-full is gone under full load (up to 87 chunks per node).
+- *Toy set (E1-R7, R7a, R8).* `e1_campaign.py summarize` ran over e1-toys-pilot (toys 0-399) and e1-toys-full3 (toys 400-199999) only; e1-toys-check, e1-toys-pilot3 and the timed-out e1-toys-full were not used. Result: N = 200 000, indices contiguous, one generating point (`$CRFLUX_OUT/e1/summary-full.json`).
+  - Failed toys: 68 (0.034%, under the 2% stop rule). 54 of them are a Hessian that is not positive definite at the fitted point (30 null fits, 24 free fits). The other 14 are free fits whose minimizer stepped into E + ehat_shift_gev ≤ 0, which the plugin refuses.
+- *Toy-calibrated significance on the boundary (E1-1), q_obs = 13.18 (nominal member):*
+
+| Reading | k / N | p | Clopper-Pearson 95% | Z (one-sided) |
+|---|---|---|---|---|
+| primary: failed toys counted as exceeding (E1-R8) | 101 / 200 000 | 5.05e-4 | [4.11e-4, 6.14e-4] | 3.29 (3.23 at the upper end) |
+| failed toys excluded | 33 / 199 932 | 1.65e-4 | [1.14e-4, 2.32e-4] | 3.59 (3.50 at the upper end) |
+| asymptotic, 1-dof Chernoff (data fit, for comparison) | | 1.41e-4 | | 3.63 |
+| AMS's contour method: six-parameter region (E1-R6 (a)) | | | | Z6 = 2.05 |
+
+  - The primary reading is the pre-registered one. The gap between the two toy readings comes entirely from the 68 failed toys, whose q is unknown. Those failures are reported as they are, with no refit or rule change after the fact.
+  - With failed toys excluded, the toy p-value is 1.17 times the Chernoff value, which matches the slightly heavy tail below.
+- *Chernoff check (E1-R8, no pass window).* The fraction of toys with q = 0 is 0.494 (Chernoff 0.5). KS of the positive q against chi2_1 gives a statistic of 0.0062 and p = 9.3e-4: with about 100 000 positive values even a small departure is resolved.
+  - Tail fractions, toy against Chernoff: 0.163 / 0.159 at q ≥ 1, 0.0524 / 0.0499 at q ≥ 2.71, 0.0242 / 0.0228 at q ≥ 4, 0.00155 / 0.00135 at q ≥ 9.
+  - The toy tail is 3-15% heavier than the asymptotic one. The asymptotic Z is therefore slightly optimistic, and the toy calibration is the one to use.
+- *These are E1's own results with the H2 model covariances,* as stated for the data fits above. They are not a reproduction of the published 4.07 sigma (that is R3).
+- *Budget (D7).* External-code runs: 0. Core-hours: e1-toys-full 169.6 (timed out), the four pilots 0.24, e1-toys-full3 46.5, a total of about 216.3 of E1's 1000-core-hour bound.
+- *Not committed.* The toy summary stays in `$CRFLUX_OUT/e1/summary-full.json`, not in `e1p/`, because ALL-6 forbids committing run output. The numbers above are its record.
