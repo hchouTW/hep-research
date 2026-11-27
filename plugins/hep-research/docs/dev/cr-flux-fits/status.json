@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 57,
+ "cycle": 58,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -864,7 +864,7 @@
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "M1": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 1,
    "rework_rounds": 1,
    "resumptions": 0,
@@ -880,7 +880,8 @@
      "agent_id": "a36ce0a3db24331a2",
      "dispatched_at": "2026-11-27T15:30:06Z",
      "note": "dispatched in parallel with the verifier (maintainer: highly parallel); brief without verifier or worker conclusions, aiming at R2",
-     "verdict": "REWORK (review file $CRFLUX_OUT/m1/review/m1-physics-review.md sha256 feb638d6...; independent brief, R2 floor met on reviewer side)"
+     "verdict": "REWORK (review file $CRFLUX_OUT/m1/review/m1-physics-review.md sha256 feb638d6...; independent brief, R2 floor met on reviewer side)",
+     "recheck": "PASS 2026-11-27 at c78abf5b4: F1-F10 resolved (own probes rerun: LIS-side Phi matches independent solve; Table II 162 values, one documented exception); note R1: fit config accepts any B>0 while the tool refuses outside 0.5-50 nT (CP1 nicety); recheck file $CRFLUX_OUT/m1/review/m1-physics-review-recheck.md sha256 b0e26e4b..."
     }
    },
    "branch": "worktree-crflux-m1",
@@ -898,7 +899,7 @@
    "base": "c60fce0e0",
    "dispatched_at": "2026-11-26T18:13:38Z",
    "throttle_share": 0,
-   "head": "caeccc71c"
+   "head": "c78abf5b4"
   },
   "N1": {
    "state": "verifying",
