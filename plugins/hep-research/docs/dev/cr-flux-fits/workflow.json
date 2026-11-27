@@ -503,7 +503,10 @@
     "tests/skills/hep_statistics/**",
     "profiles/theory/heliospheric-modulation/**",
     "skills/hep-theory/references/solar-modulation-models.md",
-    "tests/contracts/**"
+    "tests/contracts/**",
+    "tests/skills/hep_measurement/test_cli_contract.py",
+    "skills/hep-measurement/references/hep-measurement-guide.md",
+    "tools/skill_scripts.json"
    ],
    "acceptance": [
     "M1-1",

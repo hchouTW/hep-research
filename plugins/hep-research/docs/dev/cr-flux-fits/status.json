@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 27,
+ "cycle": 28,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -733,7 +733,7 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "dispatched",
+   "state": "ready",
    "dispatches": 3,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -803,12 +803,13 @@
     "2026-11-23 ~12:00Z session stopped: worker stopped during full checks at f55d837d3 (live pilot recorded); redispatch to finish",
     "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)",
     "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped before its full checks (HEAD f55d837d3); redispatched from last commit (§0.10, dispatch 3 of 3)",
-    "2026-11-26 escalation 24 answered (a): consent for KDD 2018 SM fetch sent to the running P1 worker"
+    "2026-11-26 escalation 24 answered (a): consent for KDD 2018 SM fetch sent to the running P1 worker",
+    "2026-11-27 redispatch 3 PARTIAL at d67a2437c: P1-1 failed vs the authors Param. II-B table (1/563 within 5%); ALL-3 fails on packaging 5002/5000 (branch lacks the escalation-26 change) and on tests/tools/test_crflux_job.py (escalation 33, not a P1 file); would be blocked (escalation 31), but the maintainer answered at once: one extra dispatch (4) for a convention probe"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
    "throttle_share": 50,
-   "head": "f55d837d3",
+   "head": "d67a2437c",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
@@ -854,14 +855,16 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 ready (G1 merged); dispatched (assignment $CRFLUX_OUT/m1/assignment.md)"
+    "2026-11-26 ready (G1 merged); dispatched (assignment $CRFLUX_OUT/m1/assignment.md)",
+    "2026-11-27 NEEDS_CONSENT (escalation 32): all M1-1..7 pass; maintainer allowed the three inventory files at once; worker resumed in the same dispatch"
    ],
    "base": "c60fce0e0",
    "dispatched_at": "2026-11-26T18:13:38Z",
-   "throttle_share": 0
+   "throttle_share": 0,
+   "head": "39b54cd11"
   },
   "N1": {
-   "state": "waiting-capability",
+   "state": "ready",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -871,7 +874,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 prerequisites merged (G1, G3, H1) but capability net-data is partial (iopscience refuses this client for the Voyager tables of Cummings et al. 2016); waits per §0.6; escalation 30"
+    "2026-11-26 prerequisites merged (G1, G3, H1) but capability net-data is partial (iopscience refuses this client for the Voyager tables of Cummings et al. 2016); waits per §0.6; escalation 30",
+    "2026-11-27 escalation 30 answered (another source); ready"
    ]
   },
   "E1": {
