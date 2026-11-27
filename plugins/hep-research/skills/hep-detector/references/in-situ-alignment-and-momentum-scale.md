@@ -145,7 +145,8 @@ sources read.
 
 ## Tool hooks
 
-No hep-detector script solves alignment. A tool built on this page takes per-hit residuals with track and element
+`scripts/alignment_solver.py` implements these hooks (`solve`; `inject` runs a weak-mode injection test on the
+same derivatives; `example` writes a synthetic telescope input; tested on synthetic barrel, muon-chamber and telescope toys only). It takes per-hit residuals with track and element
 identifiers and uncertainties, and optional constraint inputs (resonance-mass track pairs with the known mass and a
 common vertex, vertex constraints, field-off or cosmic track sets); it returns per-element corrections (um, urad)
 with uncertainties and the eigenvalue spectrum of the reduced matrix, or of the Hessian at the solution for solvers
@@ -168,7 +169,8 @@ the same twist, injected at no less than 5 standard deviations of its reported u
 2 standard deviations, with that uncertainty below the one in control (1), its eigenvalue above the threshold,
 status `converged` without the twist flag, `unconstrained-mode` still flagged for every declared mode whose
 eigenvalue stays below the threshold, no other mode flagged, and the constraint used reported. Statuses: `converged` or `not-converged`, with `unconstrained-mode` as a
-flag on either; `converged` alone is not allowed while a mode is free. A scale or
+flag on either; `converged` alone is not allowed while a mode is free. Other run statuses: `rejected` (unusable
+input), `written` (`example`), `missing-dependency` (no numpy). A scale or
 curvature-offset residual goes to `propagate_scale_distortion.py` ([calibration residual
 propagation](calibration-residual-propagation.md)).
 
