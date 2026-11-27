@@ -64,7 +64,8 @@ contributes labels from its "status_label" and "status_labels" (every token an a
 artifact_labels(s, ()): nothing for ok, passed, written or converged, failed for fail or invalid, unvalidated for
 incomplete; a run status after which no artifact may exist, such as rejected or refused, and a token in neither vocabulary
 give exit 2). The `label` of a calo-cluster-product/3 header or a calo-cluster-configuration/2 (simulated-unvalidated)
-gives unvalidated (and synthetic when it says synthetic, toy or example); the configuration is read for its labels even with
+gives unvalidated (and synthetic when it says synthetic, toy or example), and so does the product header's
+provenance.producer.label (user-supplied, sticky, is carried as such); the configuration is read for its labels even with
 --noise-mev. Key names are case-insensitive; values are a string or a list of strings, split at commas, semicolons and
 whitespace, case-insensitive; any other value gives exit 2. The sticky labels among them (failed, unvalidated,
 preliminary, synthetic, asimov, user-supplied) are carried into stdout and into every file written (the S-curve table, the
@@ -75,6 +76,11 @@ asimov is among them. --status (default none; any artifact label) adds a label a
 input label (observed, validated-in-scope, projection, ...) is never adopted. Without carried labels and --status the label
 is unvalidated. A rejection prints status rejected with the labels carried so far (status_label, status_labels,
 not_observed) and the error.
+
+Numbers: every float option must be finite (NaN, inf and 1e309 are refused at parsing, exit 2, before any read or write),
+and so must every number in an input JSON (NaN, Infinity, overflowing literals: exit 2). Output is strict JSON; a result
+that is not finite is invalid input (exit 2). Files (--out) are serialised first, then written to a temporary file in the
+same folder and moved into place, so a failed run leaves no file at --out.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
 (status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
@@ -102,8 +108,10 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import json
 import math
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__
@@ -233,6 +241,67 @@ class InputError(ValueError):
     """Invalid input: reported as JSON with exit 2."""
 
 
+def finite_float(text):
+    """argparse type: a finite float. NaN, inf and literals that overflow to inf (1e309) are refused at parsing, before any
+    input is read or any file written (exit 2, JSON)."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}")
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f"not a finite number: {text!r}")
+    return value
+
+
+class _NonFinite(ValueError):
+    """A NaN, Infinity or overflowing number literal in an input JSON."""
+
+
+def _refuse_constant(name):
+    raise _NonFinite(f"non-finite number {name} refused")
+
+
+def _finite_literal(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise _NonFinite(f"number {text} is not finite")
+    return value
+
+
+def strict_loads(text):
+    """json.loads refusing NaN, Infinity and number literals that overflow to inf (Python's json accepts them)."""
+    return json.loads(text, parse_constant=_refuse_constant, parse_float=_finite_literal)
+
+
+def strict_dumps(doc):
+    """Strict JSON text of doc; a non-finite number in it is invalid input (an option or input value out of range)."""
+    try:
+        return json.dumps(doc, indent=1, allow_nan=False)
+    except ValueError:
+        raise InputError("a result is not a finite number (an option or input value outside the range this tool can "
+                         "represent): nothing written")
+
+
+def write_atomic(path, doc):
+    """Serialise doc strictly first, then write it to a temporary file in the same folder and os.replace it onto path:
+    a failed run leaves no partial or new file at path."""
+    text = strict_dumps(doc) + "\n"
+    target = Path(path)
+    try:
+        fd, tmp = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".tmp")
+    except OSError as exc:
+        raise InputError(f"{path}: cannot be written ({exc.strerror or exc})")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, str(target))
+    except OSError as exc:
+        raise InputError(f"{path}: cannot be written ({exc.strerror or exc})")
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 class JsonArgumentParser(argparse.ArgumentParser):
     """argparse that also prints the reason as JSON on stdout: exit 2 = invalid input. Subparsers inherit it."""
 
@@ -266,7 +335,9 @@ def _load_json(path, what, format_label=False):
     except OSError as exc:
         raise InputError(f"{what} {path}: cannot be read ({exc.strerror or exc})")
     try:
-        doc = json.loads(text)
+        doc = strict_loads(text)
+    except _NonFinite as exc:
+        raise InputError(f"{what} {path}: {exc}")
     except ValueError as exc:
         raise InputError(f"{what} {path}: not JSON ({exc})")
     carry_labels(doc, what, format_label)
@@ -364,13 +435,19 @@ def read_product(path, cell_size_mm, noise_mev):
     except OSError as exc:
         raise InputError(f"product {path}: cannot be read ({exc.strerror or exc})")
     try:
-        docs = [json.loads(line) for line in lines if line.strip()]
+        docs = [strict_loads(line) for line in lines if line.strip()]
+    except _NonFinite as exc:
+        raise InputError(f"product {path}: {exc}")
     except ValueError as exc:
         raise InputError(f"product {path}: a line is not JSON ({exc})")
     if not docs or not isinstance(docs[0], dict):
         raise InputError("product: empty")
     header = docs[0]
     carry_labels(header, "product", format_label=True)
+    producer = header.get("provenance", {}).get("producer") if isinstance(header.get("provenance"), dict) else None
+    if isinstance(producer, dict):  # e.g. the user-supplied of a fixture tool's provenance.producer.label
+        carry_labels({k: v for k, v in producer.items() if isinstance(k, str) and k.lower() == "label"},
+                     "product.provenance.producer", format_label=True)
     if header.get("format") not in PRODUCT_FORMATS:
         raise InputError(f"product: format {header.get('format')!r} is not one of {PRODUCT_FORMATS}")
     if header.get("energy_unit") != "MeV" or header.get("position_unit") != "cell":
@@ -675,6 +752,8 @@ def cmd_derive(a):
     scan = read_scan(_load_json(a.scan, "scan"))
     if a.bins < 2 or a.min_events_per_bin < 1:
         raise InputError("--bins must be at least 2 and --min-events-per-bin at least 1")
+    if a.energy_tolerance < 0 or a.angle_tolerance_deg < 0:
+        raise InputError("--energy-tolerance and --angle-tolerance-deg must be non-negative")
     entries, short = [], []
     for (energy, angle), evs in groups_of(scan["events"]):
         sums, counts = [0.0] * a.bins, [0] * a.bins
@@ -700,10 +779,12 @@ def cmd_derive(a):
              "cell_size_mm": scan["size"], "cell_origin_mm": scan["origin"], "bins": a.bins,
              "binned_in": "measured in-cell position of the linear centroid", "correction": "impact minus linear centroid, mm",
              "domain": "each entry applies inside its energy_range and angle_range_deg only", "entries": entries}
+    result = labelled({"status": "written" if a.out else "ok", "status_label": None, "subcommand": "derive-scurve", "ok": True,
+                       "out": a.out, "table": table}, a.status)
+    strict_dumps(result)  # the printed result serialises before the table is written
     if a.out:
-        Path(a.out).write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8")
-    return 0, labelled({"status": "written" if a.out else "ok", "status_label": None, "subcommand": "derive-scurve", "ok": True,
-                        "out": a.out, "table": table}, a.status)
+        write_atomic(a.out, table)
+    return 0, result
 
 
 def max_mean_residual(evs, positions, scan, bins, min_events):
@@ -894,7 +975,7 @@ def cmd_example(a):
     doc = {"format": CLUSTERS_FORMAT, "status": "synthetic", **label_fields(["synthetic"]), "energy_unit": "GeV", "length_unit": "mm",
            "grid": {"0": {"nx": 11, "ny": 11}}, "clusters": [{"id": "example-1", "cells": cells}]}
     if a.out:
-        Path(a.out).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+        write_atomic(a.out, doc)
     return 0, {"status": "written" if a.out else "ok", **label_fields(["synthetic"]), "subcommand": "example",
                "out": a.out, "document": doc}
 
@@ -912,15 +993,15 @@ def parser():
     src = sh.add_mutually_exclusive_group(required=True)
     src.add_argument("--clusters", help="calo-cluster-cells/1 JSON (GeV, mm)")
     src.add_argument("--product", help="calo-cluster-product/1, /2 or /3 of the calo-cluster adapter")
-    sh.add_argument("--cell-size-mm", type=float, help="with --product: the cell width in mm")
-    sh.add_argument("--noise-mev", type=float, help="with --product: the per-cell noise in MeV")
+    sh.add_argument("--cell-size-mm", type=finite_float, help="with --product: the cell width in mm")
+    sh.add_argument("--noise-mev", type=finite_float, help="with --product: the per-cell noise in MeV")
     sh.add_argument("--configuration", help="the adapter configuration: with --product its noise_sigma_mev unless --noise-mev; always read for its labels")
-    sh.add_argument("--seed-threshold", type=float, required=True, help="S in noise units, for local maxima")
-    sh.add_argument("--w0", type=float, required=True, help="W0 of the log weights (tuned for this geometry and layer)")
+    sh.add_argument("--seed-threshold", type=finite_float, required=True, help="S in noise units, for local maxima")
+    sh.add_argument("--w0", type=finite_float, required=True, help="W0 of the log weights (tuned for this geometry and layer)")
     sh.add_argument("--log-norm", choices=("cluster", "layer", "array"), required=True,
                     help="the log-weight normalising energy")
     sh.add_argument("--array-size", type=int, default=5, help="fixed NxN array for moments, core and --log-norm array (5)")
-    sh.add_argument("--moment-w0", type=float, help="W0 for sigma_uu (default --w0)")
+    sh.add_argument("--moment-w0", type=finite_float, help="W0 for sigma_uu (default --w0)")
     sh.add_argument("--depth-layer", type=int, help="layer the position is quoted at (default the largest-energy layer)")
     sh.add_argument("--min-cells", type=int, default=2, help="fewer cells with E > 0 is insufficient-cells (2)")
     sh.add_argument("--edge-cells", type=int, default=1, help="seed closer than this to a border or crack is edge (1)")
@@ -930,30 +1011,30 @@ def parser():
     dv.add_argument("--scan", required=True, help="calo-position-scan/1")
     dv.add_argument("--bins", type=int, default=20, help="bins of the measured in-cell position (20)")
     dv.add_argument("--min-events-per-bin", type=int, default=10)
-    dv.add_argument("--energy-tolerance", type=float, default=0.1, help="relative half-width of an entry's energy domain")
-    dv.add_argument("--angle-tolerance-deg", type=float, default=0.5, help="half-width of an entry's angle domain")
+    dv.add_argument("--energy-tolerance", type=finite_float, default=0.1, help="relative half-width of an entry's energy domain")
+    dv.add_argument("--angle-tolerance-deg", type=finite_float, default=0.5, help="half-width of an entry's angle domain")
     dv.add_argument("--out", help="write the table here")
     dv.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     cl = sub.add_parser("closure", help="closure test with the linear centroid as the negative control")
     cl.add_argument("--scan", required=True, help="calo-position-scan/1, independent of the tuning")
     cl.add_argument("--method", choices=("linear", "log", "scurve"), required=True)
-    cl.add_argument("--w0", type=float)
+    cl.add_argument("--w0", type=finite_float)
     cl.add_argument("--w0-sample", help="sample_id of the sample W0 was tuned on (must differ from the scan's)")
     cl.add_argument("--scurve", help="calo-scurve-table/1 derived on another scan")
-    cl.add_argument("--resolution-mm", type=float, required=True, help="resolution fixed in advance")
-    cl.add_argument("--max-fraction", type=float, required=True, help="largest |mean residual| allowed, as a fraction of it")
+    cl.add_argument("--resolution-mm", type=finite_float, required=True, help="resolution fixed in advance")
+    cl.add_argument("--max-fraction", type=finite_float, required=True, help="largest |mean residual| allowed, as a fraction of it")
     cl.add_argument("--bins", type=int, default=10, help="bins of the true in-cell position (10)")
     cl.add_argument("--min-events-per-bin", type=int, default=10)
     cl.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     nc = sub.add_parser("noise-check", help="random-trigger RMS and threshold rates against a disjoint sample")
     nc.add_argument("--random-trigger", required=True, help="calo-random-trigger/1 at the run conditions")
     nc.add_argument("--reference", required=True, help="calo-random-trigger/1, a disjoint sample")
-    nc.add_argument("--seed-threshold", type=float, required=True, help="S (noise units)")
-    nc.add_argument("--growth-threshold", type=float, required=True, help="N (noise units)")
-    nc.add_argument("--boundary-threshold", type=float, required=True, help="P (noise units)")
-    nc.add_argument("--rms-tolerance", type=float, required=True, help="relative tolerance of RMS / sigma_noise - 1")
-    nc.add_argument("--cl", type=float, default=0.95, help="confidence level of the binomial interval (0.95)")
-    nc.add_argument("--min-expected", type=float, default=10.0, help="minimum expected count for a rate check (10)")
+    nc.add_argument("--seed-threshold", type=finite_float, required=True, help="S (noise units)")
+    nc.add_argument("--growth-threshold", type=finite_float, required=True, help="N (noise units)")
+    nc.add_argument("--boundary-threshold", type=finite_float, required=True, help="P (noise units)")
+    nc.add_argument("--rms-tolerance", type=finite_float, required=True, help="relative tolerance of RMS / sigma_noise - 1")
+    nc.add_argument("--cl", type=finite_float, default=0.95, help="confidence level of the binomial interval (0.95)")
+    nc.add_argument("--min-expected", type=finite_float, default=10.0, help="minimum expected count for a rate check (10)")
     nc.add_argument("--gaussian-reference", action="store_true", help="also report 2 [1 - Phi(T)], labelled")
     nc.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     ex = sub.add_parser("example", help="print (or --out) a synthetic calo-cluster-cells/1 document, a template")
@@ -968,10 +1049,11 @@ def main(argv=None):
     handlers = {"shapes": cmd_shapes, "derive-scurve": cmd_derive, "closure": cmd_closure, "noise-check": cmd_noise, "example": cmd_example}
     try:
         code, out = handlers[a.cmd](a)
+        text = strict_dumps(out)
     except InputError as exc:
         print(json.dumps(rejection(str(exc)), indent=2))
         return EXIT_INVALID
-    print(json.dumps(out, indent=1, allow_nan=False))
+    print(text)
     return code
 
 
