@@ -10,7 +10,14 @@
   },
   "jobs_submitted": 1265,
   "core_hours": 222.3,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "t2-family-data-pilot3",
+    "slurm_job": "8006161",
+    "jobs": 2,
+    "core_hours": 2
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -1331,7 +1338,13 @@
      "T2-r3-t2-family-data-pilot3": {
       "label": "APPR-T2-r3-t2-family-data-pilot3",
       "agent_id": "a6804be08f0d0823f",
-      "dispatched_at": "2026-11-27T22:37:03Z"
+      "dispatched_at": "2026-11-27T22:37:03Z",
+      "verdict": "APPROVE",
+      "advisory": "pilot 2 held only sweep-cap statuses and inner-EDM diagnostics (no -2lnL, chi2, fitted values, residuals); startcheck.py 0.5-10% start-vs-data ratio is unfitted and time-averaged, disclosed, flagged for verifier and physics reviewer; edges and switch date unchanged; worst case near the 01:00:00 pilot limit",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8006161"
+      }
      }
     }
    },
