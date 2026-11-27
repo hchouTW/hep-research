@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 51,
+ "cycle": 52,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -966,7 +966,7 @@
    "head": "44322d864"
   },
   "E1": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 2,
    "rework_rounds": 1,
    "resumptions": 4,
@@ -1062,7 +1062,7 @@
     }
    },
    "branch": "worktree-crflux-e1",
-   "merge_commit": null,
+   "merge_commit": "f83eae3f6",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -1079,11 +1079,12 @@
     "2026-11-27 DONE at 857bf818f: toy-calibrated Z 3.29 (101/200000, failed toys counted as exceeding; 3.59 excluding them; Chernoff 3.63; Z6 2.05); ~216 of 1000 core-h; verifier dispatched (physics review follows, D14)",
     "2026-11-27 verifier PASS (E1-1/2/3 and ALL-1..6; p-value and Z recomputed from 200000 raw toys: 101/200000, Z 3.288; q_obs 13.183; ALL-3 failures environmental or escalation 29; ALL-7 (orchestrator, corrected): the final report.md section lacks the headed §0.8 fields Files changed, Run records, Campaigns, Decisions used and Not done (content largely in the hand-back); recorded as a should-fix note, the worker is closed, so the orchestrator will append the missing fields from the hand-back before merge); physics reviewer dispatched (D14)",
     "2026-11-27 physics review PASS, no blocking finding; 5 should-fix text items (Z6 threshold reading 2.05 vs n2 3.63; report Z in [3.29, 3.59], failed toys at small q from finite-difference Hessian/polish bounds; S01 vs S02 attribution; CHANGELOG/docstring on correlation-matrix diagnostics; 4.07 sigma comparison sentence); rework round 1 for these text fixes before merge; notes for P2/N2/T2: q without PD Hessian, bound ehat_shift_gev, bounded polish, failed-toy stop rule relative to k",
-    "2026-11-27 rework 1 DONE at 264240482 (text and evidence only: eplus:C05 attribution, Z6 both readings 2.05/3.63, Z in [3.29, 3.59], CHANGELOG/docstring, 4.07 sigma comparison, nuisance note; report.md now has all 0.8 fields); same verifier and physics reviewer re-check the rework"
+    "2026-11-27 rework 1 DONE at 264240482 (text and evidence only: eplus:C05 attribution, Z6 both readings 2.05/3.63, Z in [3.29, 3.59], CHANGELOG/docstring, 4.07 sigma comparison, nuisance note; report.md now has all 0.8 fields); same verifier and physics reviewer re-check the rework",
+    "2026-11-27 merged f83eae3f6 (clean); post-merge impact tests OK, static 32/32; E1 worktrees removed (branch kept)"
    ],
    "base": "2e3a18872",
    "dispatched_at": "2026-11-23",
-   "throttle_share": 100,
+   "throttle_share": 0,
    "head": "264240482",
    "report": "$CRFLUX_OUT/e1/report.md"
   },
