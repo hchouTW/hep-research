@@ -10633,3 +10633,27 @@ None of them is in M1's `files` or the `common_files`. The proposed edit to the 
 - check_ams_optional (its only test failure is escalation 29's test_provider_g3 defect, which fails identically on the base);
 - the t04 reruns (OK);
 - the relocated unit run (0 failures, every module finished).
+
+**Rework round 1 (physics review REWORK, 2026-11-27).** Commits bcc73b794, 040956658 and eb3e6eba8.
+
+- *F1 (blocking): rigidity side.*
+  - New required input `rigidity_side` ∈ {toa, lis} for both Cholis models, and `modulation.rigidity_side` in the fit.
+  - `lis` solves T_LIS = T + |Z| Phi(R(T_LIS)) by bisection. The root is unique: the drift shape falls with R, a new SymPy check.
+  - Each result carries its side, and the record presents the two readings as P25 alternatives.
+  - Tool test: Phi on the TOA and LIS sides is 1.848/0.914, 0.938/0.774, 0.630/0.611 and 0.545/0.541 GV at R = 1, 2, 5 and 10 GV. The TOA/LIS flux ratio is 0.18, 0.77, 0.98 and 1.00. These are the reviewer's values.
+  - The overclaim is corrected: Table II cannot distinguish the readings; it supports beta of the proton mass (beta = 1 would give about 1.47 GV).
+- *F2: unconstrained parameters.* A period's drift amplitude exists only when one of its terms drifts. Without any qA < 0 term, freeing phi1_gv or R0_mod_gv is refused with `modulation-parameter-unconstrained`.
+- *F3: species note.* Corti applied to a non-proton gives the note `outside-validated-species`, in the tool output and in `modulation.validity`.
+- *F4: nodes below R0.* These nodes are counted at each fit's best point and reported in `modulation.validity.below_R0`, not refused.
+- *F5: new fit tests.*
+  - An opposite-sign ratio regression against the reviewer's probe values: 0.0991, 0.1271, 0.0807, and 5167/8484.
+  - An Asimov fit with phi0_gv and phi1_gv free: both constrained, at the truth.
+  - A fit with phi1_gv and R0_mod_gv free: it converges at the truth. The Fisher screen reports their degeneracy; far above R0 the drift term depends on phi1 R0 / R.
+  - M1-5's first-round Cholis fit had delta and phi0_gv free.
+- *F6: Table II.* All 27 eras (162 values) are now checked, each against its own printed-precision bound. The single exception, 01-06/14 q < 0 R = 2 GV, is documented as inconsistent with the table's own inputs.
+- *F7: averaging windows.* The sign-dependent windows are stated as not implemented, in the record, the reference, the contract and the docstring.
+- *F8: meaning of `phi_<period>_gv`.* Each model's meaning is stated in `modulation.parameter_meaning` and in the reference.
+- *F9: input checks.* |B| must lie within 0.5-50 nT. `helio_lag_days` must be a whole number of days. The phi_eff = 0 identity is now tested.
+- *F10: Kuhlen-Mertsch.* "Not implemented" is now stated in the reference, the contract, the docstring and the profile.
+- *M1-1 rerun:* largest deviation 2.9e-15, now covering both sides.
+- *Checks after rework:* the targeted tests, the profile tests, check_naming, check_wiring, layering and the contract check were running at hand-back. Their results are in `$CRFLUX_OUT/m1/checks/rw1/summary.txt`, with logs in the same folder. The relocated units rerun was not started.
