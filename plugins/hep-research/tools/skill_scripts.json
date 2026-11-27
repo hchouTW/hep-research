@@ -849,6 +849,13 @@
    ]
   },
   {
+   "path": "skills/hep-measurement/scripts/solar_modulation_models.py",
+   "depth": 3,
+   "skills": [
+    "hep-measurement"
+   ]
+  },
+  {
    "path": "skills/hep-measurement/scripts/spectrum_transform.py",
    "depth": 3,
    "skills": [
@@ -2049,7 +2056,7 @@
   }
  ],
  "counts": {
-  "scripts": 217,
+  "scripts": 218,
   "unresolved": 70,
   "named_without_main": 28
  }
