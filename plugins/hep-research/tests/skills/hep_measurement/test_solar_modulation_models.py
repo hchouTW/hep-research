@@ -32,7 +32,8 @@ sys.path.insert(0, str(SCRIPTS))
 import solar_modulation_models as smm  # noqa: E402
 
 M1_1_TOLERANCE = 1e-6        # frozen M1-1: relative, against the force-field script
-CHOLIS_TABLE_TOLERANCE_GV = 0.02  # Table II prints B to 0.1 nT, alpha to 0.1 degree and Phi to 0.01 GV (see VALIDATION)
+# Table II entries outside their printed-precision bound: one, an apparent slip in the source (see the test)
+CHOLIS_TABLE_EXCEPTIONS = {("01-06/14", "neg", 2.0)}
 SPECIES = (("proton", 0.938272, 1, 1), ("helium-4", 3.727379, 2, 4), ("carbon-12", 11.174862, 6, 12))
 KINDS = {"Ek_total": [0.2, 1.0, 5.0, 40.0], "Ek_per_nucleon": [0.2, 1.0, 5.0, 40.0], "rigidity": [0.8, 2.0, 10.0, 80.0]}
 PROTON_MASS = 0.938272
@@ -82,13 +83,15 @@ class ForceFieldLimit(unittest.TestCase):
         return [("force-field", {"phi_gv": 0.62}, {}, 0.62),
                 ("energy-dependent-ff", {"low_energy_phi_gv": 0.55, "high_energy_phi_gv": 0.55}, {}, 0.55),
                 ("cholis2016", {"phi0_gv": 0.35, "phi1_gv": 3.9, "R0_mod_gv": 0.5},
-                 {"field-strength": b, "tilt-deg": tilt, "polarity": "pos", "charge-sign": "pos"}, 0.35 * g),
+                 {"field-strength": b, "tilt-deg": tilt, "polarity": "pos", "charge-sign": "pos", "rigidity-side": "toa"},
+                 0.35 * g),
                 ("cholis2016", {"phi0_gv": 0.35, "phi1_gv": 0.0, "R0_mod_gv": 0.5},
-                 {"field-strength": b, "tilt-deg": tilt, "polarity": "neg", "charge-sign": "pos"}, 0.35 * g),
+                 {"field-strength": b, "tilt-deg": tilt, "polarity": "neg", "charge-sign": "pos", "rigidity-side": "lis"},
+                 0.35 * g),
                 ("cholis2016-per-period", {"phi_gv": 0.48, "drift_gv": 0.3, "R0_mod_gv": 0.5},
-                 {"polarity": "neg", "charge-sign": "neg"}, 0.48),
+                 {"polarity": "neg", "charge-sign": "neg", "rigidity-side": "lis"}, 0.48),
                 ("cholis2016-per-period", {"phi_gv": 0.48, "drift_gv": 0.0, "R0_mod_gv": 0.5},
-                 {"polarity": "pos", "charge-sign": "neg"}, 0.48)]
+                 {"polarity": "pos", "charge-sign": "neg", "rigidity-side": "toa"}, 0.48)]
 
     def lis_args(self, kind, table):
         return ["--lis-table", self.lis[kind]] if table else ["--lis-normalization", "1e4", "--lis-index", "2.7"]
@@ -156,6 +159,18 @@ class EnergyDependentForceField(unittest.TestCase):
         t = (2.0 - tl) / (th - tl)
         self.assertAlmostEqual(mid, (hi - lo) * 6 * t * (1 - t) / (th - tl), delta=1e-7)
 
+    def test_species_other_than_the_proton_are_flagged(self):
+        """F3: Corti et al. fit protons only; a nucleus carries the note outside-validated-species, a proton not."""
+        common = ["modulate", "--model", "energy-dependent-ff", "--param", "low_energy_phi_gv=0.6", "--param",
+                  "high_energy_phi_gv=0.4", "--energy", "1.0", "--lis-normalization", "1", "--lis-index", "2.7"]
+        proc, out = tool(*common, "--mass", "0.938272", "--charge", "1")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("note", out)
+        proc, out = tool(*common, "--mass", "3.727379", "--charge", "2")
+        self.assertTrue(out["note"].startswith("outside-validated-species"))
+        proc, out = tool(*common, "--mass", "1.875613", "--charge", "1")   # a deuteron: Z = 1, not the proton mass
+        self.assertTrue(out["note"].startswith("outside-validated-species"))
+
     def test_phi_is_read_at_the_toa_kinetic_energy_of_the_nucleus(self):
         """T of Eq. (1) is the kinetic energy of the nucleus: a 4He point at 1 GeV/n has T = 4 GeV."""
         proc, out = tool("modulate", "--model", "energy-dependent-ff", "--param", "low_energy_phi_gv=0.6",
@@ -170,24 +185,36 @@ class EnergyDependentForceField(unittest.TestCase):
 class CholisModel(unittest.TestCase):
     """Cholis, Hooper and Linden 2016, Eq. (12)."""
 
-    # era, |B| (nT), alpha (deg), polarity A, Phi(q>0) at R = 1, 2, 3 GV, Phi(q<0) at R = 1, 2, 3 GV (Table II, f ~ alpha^4)
-    CHOLIS_TABLE = [
-        ("07/92", 8.9, 32.1, "pos", (0.78, 0.78, 0.78), (0.90, 0.82, 0.80)),
-        ("07/93", 7.9, 35.4, "pos", (0.69, 0.69, 0.69), (0.85, 0.75, 0.72)),
-        ("07/97", 6.4, 22.6, "pos", (0.56, 0.56, 0.56), (0.58, 0.57, 0.56)),
-        ("05/98", 4.3, 46.3, "pos", (0.38, 0.38, 0.38), (0.63, 0.46, 0.43)),
-        ("07/99", 5.8, 73.9, "pos", (0.51, 0.51, 0.51), (2.71, 1.26, 0.97)),
-        ("08/02", 7.6, 55.1, "neg", (1.54, 0.96, 0.85), (0.66, 0.66, 0.66)),
-        ("12/04", 6.4, 46.5, "neg", (0.95, 0.69, 0.64), (0.56, 0.56, 0.56)),
-        ("07-12/06", 5.2, 34.2, "neg", (0.54, 0.48, 0.47), (0.45, 0.45, 0.45)),
-        ("01-06/09", 4.0, 21.5, "neg", (0.36, 0.36, 0.35), (0.35, 0.35, 0.35)),
-        ("07-12/11", 4.7, 60.5, "neg", (1.21, 0.69, 0.58), (0.41, 0.41, 0.41)),
-        ("01-06/12", 4.8, 67.2, "neg", (1.66, 0.85, 0.68), (0.42, 0.42, 0.42)),
-        ("01-06/14", 5.3, 67.3, "pos", (0.46, 0.46, 0.46), (1.83, 0.92, 0.75)),
-        ("07-12/14", 5.6, 62.0, "pos", (0.49, 0.49, 0.49), (1.54, 0.85, 0.71)),
-        ("01-06/15", 6.6, 56.6, "pos", (0.58, 0.58, 0.58), (1.44, 0.87, 0.76)),
-        ("07-12/15", 7.0, 51.5, "pos", (0.61, 0.61, 0.61), (1.24, 0.83, 0.74)),
-        ("01-06/16", 6.7, 48.8, "pos", (0.59, 0.59, 0.59), (1.07, 0.75, 0.69)),
+    # era, experiment, |B| (nT), alpha (deg), polarity A, Phi(q>0) at R = 1, 2, 3 GV, Phi(q<0) at R = 1, 2, 3 GV
+    # (f ~ alpha^4; the parenthesised f ~ alpha values are not used)
+    CHOLIS_TABLE = [   # all 27 eras of Table II (p. 10), transcribed from the arXiv v3 text
+        ("07/92", "IMAX", 8.9, 32.1, "pos", (0.78, 0.78, 0.78), (0.90, 0.82, 0.80)),
+        ("07/93", "BESS", 7.9, 35.4, "pos", (0.69, 0.69, 0.69), (0.85, 0.75, 0.72)),
+        ("07/97", "BESS", 6.4, 22.6, "pos", (0.56, 0.56, 0.56), (0.58, 0.57, 0.56)),
+        ("05/98", "CAPRICE", 4.3, 46.3, "pos", (0.38, 0.38, 0.38), (0.63, 0.46, 0.43)),
+        ("06/98", "AMS-01", 4.5, 45.2, "pos", (0.39, 0.39, 0.39), (0.63, 0.48, 0.44)),
+        ("07/98", "BESS", 4.6, 46.6, "pos", (0.40, 0.40, 0.40), (0.68, 0.50, 0.46)),
+        ("07/99", "BESS", 5.8, 73.9, "pos", (0.51, 0.51, 0.51), (2.71, 1.26, 0.97)),
+        ("08/02", "BESS", 7.6, 55.1, "neg", (1.54, 0.96, 0.85), (0.66, 0.66, 0.66)),
+        ("12/04", "BESS Polar I", 6.4, 46.5, "neg", (0.95, 0.69, 0.64), (0.56, 0.56, 0.56)),
+        ("07-12/06", "PAMELA", 5.2, 34.2, "neg", (0.54, 0.48, 0.47), (0.45, 0.45, 0.45)),
+        ("01-06/07", "PAMELA", 4.9, 32.1, "neg", (0.49, 0.45, 0.44), (0.43, 0.43, 0.43)),
+        ("07-12/07", "PAMELA", 4.4, 31.1, "neg", (0.44, 0.40, 0.40), (0.39, 0.39, 0.39)),
+        ("12/07", "BESS Polar II", 4.5, 32.5, "neg", (0.45, 0.41, 0.40), (0.39, 0.39, 0.39)),
+        ("01-06/08", "PAMELA", 4.5, 34.7, "neg", (0.47, 0.42, 0.41), (0.39, 0.39, 0.39)),
+        ("07-12/08", "PAMELA", 4.2, 28.8, "neg", (0.40, 0.38, 0.37), (0.37, 0.37, 0.37)),
+        ("01-06/09", "PAMELA", 4.0, 21.5, "neg", (0.36, 0.36, 0.35), (0.35, 0.35, 0.35)),
+        ("07-12/09", "PAMELA", 4.1, 18.7, "neg", (0.36, 0.36, 0.36), (0.36, 0.36, 0.36)),
+        ("01-06/10", "PAMELA", 4.7, 39.7, "neg", (0.56, 0.46, 0.44), (0.41, 0.41, 0.41)),
+        ("07-12/10", "PAMELA", 4.6, 39.9, "neg", (0.55, 0.45, 0.43), (0.40, 0.40, 0.40)),
+        ("01-06/11", "PAMELA", 4.7, 48.3, "neg", (0.73, 0.52, 0.48), (0.41, 0.41, 0.41)),
+        ("07-12/11", "AMS-02/PAMELA", 4.7, 60.5, "neg", (1.21, 0.69, 0.58), (0.41, 0.41, 0.41)),
+        ("01-06/12", "AMS-02/PAMELA", 4.8, 67.2, "neg", (1.66, 0.85, 0.68), (0.42, 0.42, 0.42)),
+        ("01-06/14", "AMS-02", 5.3, 67.3, "pos", (0.46, 0.46, 0.46), (1.83, 0.92, 0.75)),
+        ("07-12/14", "AMS-02", 5.6, 62.0, "pos", (0.49, 0.49, 0.49), (1.54, 0.85, 0.71)),
+        ("01-06/15", "AMS-02", 6.6, 56.6, "pos", (0.58, 0.58, 0.58), (1.44, 0.87, 0.76)),
+        ("07-12/15", "AMS-02", 7.0, 51.5, "pos", (0.61, 0.61, 0.61), (1.24, 0.83, 0.74)),
+        ("01-06/16", "AMS-02", 6.7, 48.8, "pos", (0.59, 0.59, 0.59), (1.07, 0.75, 0.69)),
     ]
     BEST = {"phi0_gv": 0.35, "phi1_gv": 3.9, "R0_mod_gv": 0.5}
 
@@ -197,21 +224,56 @@ class CholisModel(unittest.TestCase):
         return smm.effective_phi("cholis2016", params or self.BEST, ek, mass, charge,
                                  {"b_tot_nt": b, "tilt_deg": tilt, "polarity": polarity, "charge_sign": sign})
 
+    def printed_bound(self, r, b, tilt, pol, sign):
+        """|dPhi/dB| 0.05 nT + |dPhi/dalpha| 0.05 deg + 0.005 GV: the table prints B to 0.1 nT, alpha to 0.1 degree
+        and Phi to 0.01 GV, propagated linearly."""
+        h = 1e-6
+        d_b = (self.phi(r, b + h, tilt, pol, sign) - self.phi(r, b - h, tilt, pol, sign)) / (2 * h)
+        d_a = (self.phi(r, b, min(tilt + h, 90.0), pol, sign) - self.phi(r, b, tilt - h, pol, sign)) / (2 * h)
+        return abs(d_b) * 0.05 + abs(d_a) * 0.05 + 0.005 + 1e-9
+
     def test_cholis_table(self):
-        worst = 0.0
-        for era, b, tilt, pol, pos, neg in self.CHOLIS_TABLE:
+        """All 162 values of Table II, each within its own printed-precision bound, with one documented exception."""
+        self.assertEqual(len(self.CHOLIS_TABLE), 27)
+        worst, checked = 0.0, 0
+        for era, _, b, tilt, pol, pos, neg in self.CHOLIS_TABLE:
             for sign, tab in (("pos", pos), ("neg", neg)):
                 for r, want in zip((1.0, 2.0, 3.0), tab):
                     got = self.phi(r, b, tilt, pol, sign)
                     worst = max(worst, abs(got - want))
+                    checked += 1
+                    if (era, sign, r) in CHOLIS_TABLE_EXCEPTIONS:
+                        continue
                     with self.subTest(era=era, sign=sign, R=r):
-                        self.assertLessEqual(abs(got - want), CHOLIS_TABLE_TOLERANCE_GV)
-        print(f"\nTable II: largest |Phi - Phi_table| = {worst:.4f} GV over 96 values", file=sys.stderr)
+                        self.assertLessEqual(abs(got - want), self.printed_bound(r, b, tilt, pol, sign))
+        self.assertEqual(checked, 162)
+        print(f"\nTable II: largest |Phi - Phi_table| = {worst:.4f} GV over {checked} values", file=sys.stderr)
+
+    def test_cholis_table_exception_is_inconsistent_with_its_own_inputs(self):
+        """01-06/14, q < 0, R = 2 GV prints 0.92 GV. Eq. (12) gives 0.9378 GV, and even the lower edges of the printed
+        inputs (5.25 nT, 67.25 degrees) give about 0.928 GV, while R = 1 and 3 GV of the same row agree: an
+        apparent slip in the source, not in the code."""
+        got = self.phi(2.0, 5.3, 67.3, "pos", "neg")
+        self.assertAlmostEqual(got, 0.9378, delta=5e-5)
+        low_edges = self.phi(2.0, 5.25, 67.25, "pos", "neg")
+        self.assertGreater(low_edges - 0.005, 0.92)   # beyond the printed Phi's own rounding as well
+        for r, want in ((1.0, 1.83), (3.0, 0.75)):
+            self.assertLessEqual(abs(self.phi(r, 5.3, 67.3, "pos", "neg") - want),
+                                 self.printed_bound(r, 5.3, 67.3, "pos", "neg"))
+
+    def test_beta_of_the_proton_mass_is_what_table_ii_supports(self):
+        """Table II supports beta of the proton mass: with beta = 1 the 01-06/14 q < 0 value at 1 GV would be about
+        1.47 GV against the printed 1.83 GV (and the code's 1.848 GV)."""
+        g, f = 5.3 / 4.0, (67.3 / 90.0) ** 4
+        beta_one = 0.35 * g + 3.9 * g * smm.drift_shape(1.0, 1.0, 0.5) * f
+        self.assertAlmostEqual(beta_one, 1.47, delta=0.01)
+        self.assertAlmostEqual(self.phi(1.0, 5.3, 67.3, "pos", "neg"), 1.848, delta=5e-4)
 
     def test_cholis_table_first_row_through_the_cli(self):
         proc, out = tool("modulate", "--model", "cholis2016", "--energy", "1", "2", "3", "--energy-kind", "rigidity",
                          "--mass", PROTON_MASS, "--charge", "1", "--charge-sign", "neg", "--polarity", "pos",
-                         "--field-strength", "8.9", "--tilt-deg", "32.1", "--param", "phi0_gv=0.35", "--param", "phi1_gv=3.9",
+                         "--field-strength", "8.9", "--tilt-deg", "32.1", "--rigidity-side", "toa", "--param",
+                         "phi0_gv=0.35", "--param", "phi1_gv=3.9",
                          "--param", "R0_mod_gv=0.5", "--lis-normalization", "1e4", "--lis-index", "2.7")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertTrue(out["charge_dependent"])
@@ -261,10 +323,78 @@ class CholisModel(unittest.TestCase):
                                     1, {"polarity": "neg", "charge_sign": "pos"})
             self.assertAlmostEqual(per, self.phi(r, b, tilt, "neg", "pos"), delta=1e-12)
 
+    # Phi (GV) on the two sides for 01-06/14, q < 0, best-fit parameters (physics review of M1, F1, side.py), and the
+    # TOA-side over LIS-side flux for a LIS falling as (T + m)^-2.7 in total energy
+    SIDES = {1.0: (1.848, 0.914, 0.18), 2.0: (0.938, 0.774, 0.77), 5.0: (0.630, 0.611, 0.98), 10.0: (0.545, 0.541, 1.00)}
+
+    def side_points(self, side, lis_path):
+        proc, out = tool("modulate", "--model", "cholis2016", "--energy", *map(str, self.SIDES), "--energy-kind",
+                         "rigidity", "--mass", PROTON_MASS, "--charge", "1", "--charge-sign", "neg", "--polarity",
+                         "pos", "--field-strength", "5.3", "--tilt-deg", "67.3", "--rigidity-side", side, "--param",
+                         "phi0_gv=0.35", "--param", "phi1_gv=3.9", "--param", "R0_mod_gv=0.5", "--lis-table",
+                         lis_path)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return out["points"]
+
+    def test_rigidity_side_alternatives(self):
+        """F1: the TOA and LIS readings of R and beta agree at high R and differ at low R by the reviewer's amounts;
+        the LIS reading is self-consistent (T_LIS = T + |Z| Phi(R(T_LIS)))."""
+        with tempfile.TemporaryDirectory() as scratch:
+            lis_r = Path(scratch) / "lis-r.json"
+            pts_r = []
+            for k in range(-40, 61):   # J ~ (T + m)^-2.7 per GeV, written per GV: dJ/dR = dJ/dT beta (Z = 1)
+                r = 10 ** (k / 20.0)
+                ek = math.sqrt(r * r + PROTON_MASS ** 2) - PROTON_MASS
+                pts_r.append([r, (ek + PROTON_MASS) ** -2.7 * r / math.sqrt(r * r + PROTON_MASS ** 2)])
+            lis_r.write_text(json.dumps({"variable": "rigidity", "points": pts_r}), encoding="utf-8")
+            toa, lis = self.side_points("toa", lis_r), self.side_points("lis", lis_r)
+        for (r, (phi_toa, phi_lis, ratio)), a, b in zip(self.SIDES.items(), toa, lis):
+            with self.subTest(R=r):
+                self.assertEqual((a["rigidity_side"], b["rigidity_side"]), ("toa", "lis"))
+                self.assertAlmostEqual(a["phi_effective_gv"], phi_toa, delta=5e-4)
+                self.assertAlmostEqual(b["phi_effective_gv"], phi_lis, delta=5e-4)
+                self.assertAlmostEqual(a["flux_toa"] / b["flux_toa"], ratio, delta=5e-3)
+                # self-consistency: Phi at the LIS energy equals phi_eff
+                ek_lis = b["kinetic_energy_lis_gev"]
+                again = smm.effective_phi("cholis2016", self.BEST, ek_lis, PROTON_MASS, 1,
+                                          {"b_tot_nt": 5.3, "tilt_deg": 67.3, "polarity": "pos", "charge_sign": "neg"})
+                self.assertAlmostEqual(again, b["phi_effective_gv"], delta=1e-12)
+                self.assertAlmostEqual(b["rigidity_read_gv"],
+                                       math.sqrt(ek_lis * (ek_lis + 2 * PROTON_MASS)), delta=1e-9)
+        high = smm.solve_phi("cholis2016", self.BEST, 1000.0, PROTON_MASS, 1,
+                             {"b_tot_nt": 5.3, "tilt_deg": 67.3, "polarity": "pos", "charge_sign": "neg",
+                              "rigidity_side": "lis"})[0]
+        self.assertLess(abs(high / self.phi(1000.9, 5.3, 67.3, "pos", "neg") - 1), 1e-3)   # they agree at high R
+        same = smm.solve_phi("cholis2016", self.BEST, 0.5, PROTON_MASS, 1,
+                             {"b_tot_nt": 5.3, "tilt_deg": 67.3, "polarity": "pos", "charge_sign": "pos",
+                              "rigidity_side": "lis"})[0]
+        self.assertAlmostEqual(same, 0.35 * 5.3 / 4, delta=1e-12)   # qA > 0: no rigidity dependence, one answer
+
+    def test_zero_potential_is_the_identity(self):
+        """phi_eff = 0 in every model (all potentials 0) returns the LIS."""
+        base = ["--energy", "1", "3", "--mass", "0.938272", "--charge", "1", "--lis-normalization", "1e4",
+                "--lis-index", "2.7"]
+        cases = [("force-field", ["--param", "phi_gv=0"]),
+                 ("energy-dependent-ff", ["--param", "low_energy_phi_gv=0", "--param", "high_energy_phi_gv=0"]),
+                 ("cholis2016", ["--param", "phi0_gv=0", "--param", "phi1_gv=0", "--param", "R0_mod_gv=0.5",
+                                 "--field-strength", "5", "--tilt-deg", "60", "--polarity", "neg", "--charge-sign",
+                                 "pos", "--rigidity-side", "lis"]),
+                 ("cholis2016-per-period", ["--param", "phi_gv=0", "--param", "drift_gv=0", "--param",
+                                            "R0_mod_gv=0.5", "--polarity", "neg", "--charge-sign", "pos",
+                                            "--rigidity-side", "toa"])]
+        for model, args in cases:
+            proc, out = tool("modulate", "--model", model, *base, *args)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            for pnt in out["points"]:
+                with self.subTest(model=model, x=pnt["energy_toa"]):
+                    self.assertEqual(pnt["phi_effective_gv"], 0.0)
+                    self.assertAlmostEqual(pnt["flux_toa"] / pnt["flux_lis"], 1.0, delta=1e-15)
+
     def test_below_r0_is_noted(self):
         proc, out = tool("modulate", "--model", "cholis2016-per-period", "--energy", "0.3", "--energy-kind", "rigidity",
                          "--mass", PROTON_MASS, "--charge", "1", "--charge-sign", "pos", "--polarity", "neg",
-                         "--param", "phi_gv=0.4", "--param", "drift_gv=0.1", "--param", "R0_mod_gv=0.5",
+                         "--rigidity-side", "toa", "--param", "phi_gv=0.4", "--param", "drift_gv=0.1", "--param",
+                         "R0_mod_gv=0.5",
                          "--lis-normalization", "1e4", "--lis-index", "2.7")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertTrue(out["note"].startswith("below-R0"))
@@ -290,6 +420,15 @@ class Refusals(unittest.TestCase):
         self.assertIn("field-strength", self.refused("--model", "cholis2016", "--param", "phi0_gv=0.35", "--param",
                                                "phi1_gv=3.9", "--param", "R0_mod_gv=0.5", "--tilt-deg", "40",
                                                "--polarity", "pos", "--charge-sign", "pos"))
+
+    def test_rigidity_side_and_field_range(self):
+        cholis = ["--model", "cholis2016", "--param", "phi0_gv=0.35", "--param", "phi1_gv=3.9", "--param",
+                  "R0_mod_gv=0.5", "--tilt-deg", "40", "--polarity", "pos", "--charge-sign", "neg"]
+        self.assertIn("rigidity-side", self.refused(*cholis, "--field-strength", "5"))        # no side: refused
+        self.refused(*cholis, "--field-strength", "5", "--rigidity-side", "earth")
+        self.assertIn("nT", self.refused(*cholis, "--field-strength", "5e-9", "--rigidity-side", "toa"))   # in T
+        self.refused(*cholis, "--field-strength", "50000", "--rigidity-side", "toa")          # in G x 1e4 or pT
+        self.refused("--model", "force-field", "--param", "phi_gv=0.5", "--rigidity-side", "toa")
 
     def test_parameters_are_exact(self):
         self.refused("--model", "force-field")                                       # missing
@@ -374,6 +513,11 @@ class HeliosphericInputs(unittest.TestCase):
                 self.assertEqual(row["b_tot_nt"], 5.0)
                 self.assertEqual(row["polarity"], "neg")
                 self.assertTrue(out["complete"])
+
+    def test_lag_is_a_whole_number_of_days(self):
+        proc, out = self.inputs("1.5")
+        self.assertEqual(proc.returncode, 2, proc.stdout)
+        self.assertIn("whole number", out["error"])
 
     def test_incomplete_coverage_is_exit_3(self):
         proc, out = tool("inputs", "--tilt-series", self.tilt, "--tilt-column", "tilt_deg", "--field-series",

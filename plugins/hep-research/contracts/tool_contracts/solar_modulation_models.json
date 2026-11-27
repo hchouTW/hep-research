@@ -5,7 +5,7 @@
  "operations": [
   {
    "operation_id": "modulate",
-   "summary": "Solar modulation of one isotope (its Z, A, mass and charge_sign) by one model of the library, at one or more TOA points: the model gives an effective potential phi_eff at each TOA point, and the force field of solar_modulation_force_field.py (called, not rewritten) maps the LIS (power law or table) to the TOA flux at phi_eff. Models: force-field; energy-dependent-ff (Corti et al. 2016, ApJ 829, 8, Sec. 3, Eq. 7); cholis2016 (Cholis, Hooper and Linden 2016, PRD 93, 043016, Eq. 12; charge_dependent, needs charge_sign, polarity, b_tot_nt, tilt_deg); cholis2016-per-period (the same dependence with free per-period amplitudes; charge_dependent). Each reduces to the force field (energy-dependent-ff with phi_low = phi_high; the Cholis forms with qA > 0 or a zero drift term). Called per isotope as a subprocess by propagation_fit.py's fit-side modulation (cr-flux-fits M1); never applied to a ratio. One energy: the force-field script's fields plus model, parameters, model_inputs, phi_effective_gv (and, charge-dependent, rigidity_toa_gv, qa_negative, note below-R0); several: one such object per point under points",
+   "summary": "Solar modulation of one isotope (its Z, A, mass and charge_sign) by one model of the library, at one or more TOA points: the model gives an effective potential phi_eff at each TOA point, and the force field of solar_modulation_force_field.py (called, not rewritten) maps the LIS (power law or table) to the TOA flux at phi_eff. Models: force-field; energy-dependent-ff (Corti et al. 2016, ApJ 829, 8, Sec. 3, Eq. 7); cholis2016 (Cholis, Hooper and Linden 2016, PRD 93, 043016, Eq. 12; charge_dependent, needs charge_sign, polarity, b_tot_nt, tilt_deg and rigidity_side, toa or lis); cholis2016-per-period (the same dependence with free per-period amplitudes; charge_dependent). Each reduces to the force field (energy-dependent-ff with phi_low = phi_high; the Cholis forms with qA > 0 or a zero drift term). Called per isotope as a subprocess by propagation_fit.py's fit-side modulation (cr-flux-fits M1); never applied to a ratio. One energy: the force-field script's fields plus model, parameters, model_inputs, phi_effective_gv (and, charge-dependent, rigidity_toa_gv, rigidity_side, rigidity_read_gv, qa_negative and the note below-R0; energy-dependent-ff for a species other than the proton: the note outside-validated-species); several: one such object per point under points. Kuhlen and Mertsch 2019: optional in M1, not implemented",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -55,6 +55,10 @@
       "input": "tilt_deg"
      },
      {
+      "flag": "--rigidity-side",
+      "input": "rigidity_side"
+     },
+     {
       "flag": "--lis-normalization",
       "input": "lis_normalization"
      },
@@ -78,7 +82,7 @@
      "kind": "parameter",
      "unit": "n/a",
      "required": true,
-     "constraint": "force-field, energy-dependent-ff (Corti et al. 2016 Eq. 7, T_L = 0.125 GeV and T_H = 4.65 GeV fixed), cholis2016 (Cholis et al. 2016 Eq. 12) or cholis2016-per-period; each declares charge_dependent (models operation)"
+     "constraint": "force-field, energy-dependent-ff (Corti et al. 2016 Eq. 7, T_L = 0.125 GeV and T_H = 4.65 GeV fixed), cholis2016 (Cholis et al. 2016 Eq. 12) or cholis2016-per-period; each declares charge_dependent (models operation); Kuhlen and Mertsch 2019 is optional in M1 and not implemented"
     },
     {
      "name": "param",
@@ -142,7 +146,7 @@
      "kind": "magnetic_field",
      "unit": "nT",
      "required": false,
-     "constraint": "(cholis2016) finite, > 0: |B_tot| at Earth averaged over the period's window (inputs operation)"
+     "constraint": "(cholis2016) finite, in [0.5, 50] nT (a value in T or G is refused): |B_tot| at Earth for the period, for example one Bartels-rotation average from the inputs operation"
     },
     {
      "name": "tilt_deg",
@@ -150,6 +154,13 @@
      "unit": "deg",
      "required": false,
      "constraint": "(cholis2016) finite, in [0, 90]: the current-sheet tilt angle alpha; alpha/(pi/2) = tilt_deg/90"
+    },
+    {
+     "name": "rigidity_side",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "toa or lis; required by the Cholis models, refused by the others: where R and beta of Eq. (12) are read. The paper does not say, and Table II cannot distinguish the two readings (it does support beta of the proton mass), so they are modulation-model alternatives (P25). lis solves T_LIS = T + |Z| Phi(R(T_LIS)) (unique root). Echoed per point"
     },
     {
      "name": "lis_normalization",
@@ -273,6 +284,16 @@
      "unit": "GV"
     },
     {
+     "name": "rigidity_side",
+     "kind": "label",
+     "unit": "n/a"
+    },
+    {
+     "name": "rigidity_read_gv",
+     "kind": "rigidity",
+     "unit": "GV"
+    },
+    {
      "name": "qa_negative",
      "kind": "label",
      "unit": "n/a"
@@ -314,7 +335,7 @@
   },
   {
    "operation_id": "inputs",
-   "summary": "Heliospheric inputs of cholis2016 per Bartels rotation: the daily tilt-angle and field series averaged over each rotation shifted earlier by helio_lag_days, through skills/hep-theory/scripts/bartels_rotation.py average (run as a process), with the coverage of each; output heliosphere {br<NNNN>: {b_tot_nt, tilt_deg, polarity}} in the form propagation_fit.py reads as modulation.heliosphere. The polarity is given, never inferred",
+   "summary": "Heliospheric inputs of cholis2016 per Bartels rotation: the daily tilt-angle and field series averaged over one rotation shifted earlier by one whole-day lag helio_lag_days, through skills/hep-theory/scripts/bartels_rotation.py average (run as a process), with the coverage of each; output heliosphere {br<NNNN>: {b_tot_nt, tilt_deg, polarity}} in the form propagation_fit.py reads as modulation.heliosphere. The polarity is given, never inferred. One (B, alpha) per rotation is shared by both charge signs; the paper's sign-dependent windows (3 months before the data for qA > 0, 3-12 months for qA < 0, Cholis et al. Sec. IV) are not implemented, so a p-bar/p use is an approximation",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -420,7 +441,7 @@
      "kind": "time",
      "unit": "day",
      "required": true,
-     "constraint": "whole number of days: each rotation's window is shifted earlier by this lag (model parameter helio_lag_days, no default)"
+     "constraint": "a whole number of days (a fractional value is refused): each rotation's window is shifted earlier by this lag (model parameter helio_lag_days, no default)"
     },
     {
      "name": "min_coverage",

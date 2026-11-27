@@ -16,23 +16,28 @@ Models (--model; parameters with --param NAME=VALUE, every one required, GV unle
                        phi = phi_L = low_energy_phi_gv for T < T_L, phi_H = high_energy_phi_gv for T > T_H, and
                        phi_L + (phi_H - phi_L) t^2 (3 - 2 t), t = (T - T_L) / (T_H - T_L), in between; T_L = 0.125
                        GeV and T_H = 4.65 GeV fixed (not parameters, as in the paper). T is the kinetic energy of the
-                       nucleus at TOA
-                       (its Eq. (1)); the paper fits protons only, so another species is outside its validated use.
+                       nucleus at TOA (its Eq. (1)); the paper fits protons only, so another species is outside its
+                       validated use and carries the note "outside-validated-species".
   cholis2016           Cholis, Hooper and Linden 2016 (PRD 93, 043016; arXiv:1511.01507v3), Eq. (12) (= Eq. (2)):
                        phi_eff = phi0_gv (B / 4 nT) + phi1_gv H(-qA) (B / 4 nT) (1 + (R/R0)^2) / (beta (R/R0)^3)
                        (alpha / (pi/2))^4, R0 = R0_mod_gv; inputs --field-strength (B, field at Earth, nT), --tilt-deg
-                       (alpha, current-sheet tilt, degrees, 0-90), --polarity (sign of A), --charge-sign (sign of q).
-                       R and beta are the particle's rigidity and speed at TOA (a stated choice: the paper names "the
-                       rigidity and velocity of the CR" without saying which side; its Table II tabulates Phi against
-                       R with beta of the proton mass, as here). Applicable for R >~ R0 (paper, after Eq. (7)): a
-                       point below R0 carries the note "below-R0".
+                       (alpha, current-sheet tilt, degrees, 0-90), --polarity (sign of A), --charge-sign (sign of q),
+                       --rigidity-side (required). The paper names R and beta "the rigidity and velocity of the CR"
+                       without saying which side; Table II tabulates Phi against its argument R and cannot tell the
+                       two readings apart (it does support beta of the proton mass). So the side is a model
+                       alternative (P25): toa reads R and beta at the TOA point; lis reads them at the LIS energy,
+                       solving T_LIS = T + |Z| Phi(R(T_LIS)) (unique root: Phi falls with R). The two agree at high R
+                       and differ strongly near 1 GV for qA < 0. |B| must lie in 0.5-50 nT. Applicable for R >~ R0
+                       (paper, after Eq. (7)): a point read below R0 carries the note "below-R0".
   cholis2016-per-period  the same rigidity and charge dependence with the period's two amplitudes free (for fits that
                        give each period its own parameters, P18): phi_eff = phi_gv + H(-qA) drift_gv (1 + (R/R0)^2) /
                        (beta (R/R0)^3), R0 = R0_mod_gv; inputs --polarity, --charge-sign. In cholis2016 terms phi_gv =
-                       phi0 B / 4 nT and drift_gv = phi1 (B / 4 nT) (alpha / (pi/2))^4.
-The charge-dependent models (cholis2016, cholis2016-per-period) need --charge-sign and --polarity; H(-qA) is 1 when
-the two signs differ (qA < 0) and 0 otherwise. Every model reduces to the force field: energy-dependent-ff with
-low_energy_phi_gv = high_energy_phi_gv, the Cholis forms with qA > 0 or phi1_gv (drift_gv) = 0.
+                       phi0 B / 4 nT and drift_gv = phi1 (B / 4 nT) (alpha / (pi/2))^4; also --rigidity-side.
+  Kuhlen and Mertsch 2019 (extended force field with drifts): optional in M1, not implemented.
+The charge-dependent models (cholis2016, cholis2016-per-period) need --charge-sign, --polarity and --rigidity-side;
+H(-qA) is 1 when the two signs differ (qA < 0) and 0 otherwise. Every model reduces to the force field:
+energy-dependent-ff with low_energy_phi_gv = high_energy_phi_gv, the Cholis forms with qA > 0 or phi1_gv (drift_gv)
+= 0.
 
 Subcommands:
   modulate  one model at one or more TOA points of one isotope: --energy X [X ...] in --energy-kind (Ek_total GeV,
@@ -45,7 +50,10 @@ Subcommands:
             <plugin root>/skills/hep-theory/scripts/bartels_rotation.py average (run as a process, its documented CLI),
             with --min-coverage; output "heliosphere": {"br<NNNN>": {"b_tot_nt", "tilt_deg", "polarity"}} in the form
             propagation_fit.py reads (modulation.heliosphere), plus each rotation's coverage. The polarity is given
-            (--polarity, one epoch per call: polarity epochs are segmented by the caller, P18), never inferred.
+            (--polarity, one epoch per call: polarity epochs are segmented by the caller, P18), never inferred. This is
+            a one-rotation average with one whole-day lag, shared by both charge signs: the paper's sign-dependent
+            windows (the 3 months before the data for qA > 0, 3-12 months for qA < 0; Sec. IV) are not implemented,
+            and one (B, alpha) for both signs of a p-bar/p ratio is an approximation.
   models    the model declarations: parameters with units, inputs, charge_dependent, source and equation.
 Status: --status (default unvalidated; one of the core artifact_statuses) is echoed as status.
 Exit codes: 0 ok; 1 the computation failed; 2 usage or invalid input (NaN, inf, an unknown or missing parameter, a
@@ -53,7 +61,8 @@ point that needs the LIS outside its table): one JSON object with status failed 
 3 incomplete (inputs: a rotation below --min-coverage).
 Run: python3 <plugin root>/skills/hep-measurement/scripts/solar_modulation_models.py modulate --model cholis2016
        --energy 1.0 --energy-kind rigidity --mass 0.938272 --charge 1 --charge-sign neg --polarity pos
-       --field-strength 5.3 --tilt-deg 67.3 --param phi0_gv=0.35 --param phi1_gv=3.9 --param R0_mod_gv=0.5
+       --field-strength 5.3 --tilt-deg 67.3 --rigidity-side toa --param phi0_gv=0.35 --param phi1_gv=3.9
+       --param R0_mod_gv=0.5
        --lis-normalization 1e4 --lis-index 2.7
      python3 <plugin root>/skills/hep-measurement/scripts/solar_modulation_models.py models
 Standard library only.
@@ -90,11 +99,14 @@ import solar_modulation_force_field as ff  # noqa: E402  (the force field itself
 BARTELS = PLUGIN / "skills" / "hep-theory" / "scripts" / "bartels_rotation.py"
 CHARGE_SIGNS = ("pos", "neg")
 INPUT_FLAGS = {"b_tot_nt": "--field-strength", "tilt_deg": "--tilt-deg", "polarity": "--polarity",
-               "charge_sign": "--charge-sign"}   # the command-line option of each model input
+               "charge_sign": "--charge-sign", "rigidity_side": "--rigidity-side"}   # the option of each model input
+RIGIDITY_SIDES = ("toa", "lis")   # where R and beta of Cholis Eq. (12) are read; the paper does not say (P25)
 CORTI_T_LOW_GEV = 0.125    # Corti et al. 2016, Sec. 3, below Table 2: T_L fixed at 0.125 GeV
 CORTI_T_HIGH_GEV = 4.65    # ... and T_H at 4.65 GeV
 CHOLIS_FIELD_REFERENCE = 4.0      # Cholis et al. 2016, Eq. (12): |B_tot| / 4 nT
 CHOLIS_TILT_REF_DEG = 90.0  # alpha / (pi / 2), alpha in degrees
+B_PLAUSIBLE_NT = (0.5, 50.0)   # |B| at Earth; the paper quotes ~4-8 nT monthly (Sec. II): catches a value in T or G
+PROTON_MASS_GEV = 0.93827208816   # CODATA 2018 proton mass (core.constants), Corti et al. fit protons only
 
 MODELS = {
     "force-field": {
@@ -109,16 +121,18 @@ MODELS = {
                     "T_L) (T_L <= T <= T_H); phi_high (T > T_H); T the TOA kinetic energy of the nucleus (Eq. (1))"},
     "cholis2016": {
         "parameters": {"phi0_gv": "GV", "phi1_gv": "GV", "R0_mod_gv": "GV"},
-        "inputs": ["b_tot_nt", "tilt_deg", "polarity", "charge_sign"], "charge_dependent": True,
+        "inputs": ["b_tot_nt", "tilt_deg", "polarity", "charge_sign", "rigidity_side"], "charge_dependent": True,
         "source": "Cholis, Hooper and Linden, PRD 93 (2016) 043016, arXiv:1511.01507v3, Eq. (12) (= Eq. (2))",
         "equation": "phi_eff = phi0 (B/4 nT) + phi1 H(-qA) (B/4 nT) (1 + (R/R0)^2) / (beta (R/R0)^3) "
-                    "(alpha/(pi/2))^4; R, beta at TOA"},
+                    "(alpha/(pi/2))^4; R, beta at TOA (rigidity_side toa) or at the LIS (lis: T_LIS = T + |Z| "
+                    "Phi(R(T_LIS)), solved self-consistently)"},
     "cholis2016-per-period": {
         "parameters": {"phi_gv": "GV", "drift_gv": "GV", "R0_mod_gv": "GV"},
-        "inputs": ["polarity", "charge_sign"], "charge_dependent": True,
+        "inputs": ["polarity", "charge_sign", "rigidity_side"], "charge_dependent": True,
         "source": "Cholis, Hooper and Linden 2016, Eq. (12), with phi_gv = phi0 B/4 nT and drift_gv = phi1 (B/4 nT) "
                   "(alpha/(pi/2))^4 free per period",
-        "equation": "phi_eff = phi_gv + drift_gv H(-qA) (1 + (R/R0)^2) / (beta (R/R0)^3); R, beta at TOA"},
+        "equation": "phi_eff = phi_gv + drift_gv H(-qA) (1 + (R/R0)^2) / (beta (R/R0)^3); R, beta at TOA or at the "
+                    "LIS (rigidity_side), as cholis2016"},
 }
 
 
@@ -161,6 +175,26 @@ def effective_phi(model: str, params: dict, ek_toa: float, mass: float, charge: 
     raise ValueError(f"unknown model {model!r}")
 
 
+def solve_phi(model: str, params: dict, ek_toa: float, mass: float, charge: int, inputs: dict) -> tuple[float, float]:
+    """(phi_eff in GV, the kinetic energy in GeV at which R and beta were read). rigidity_side lis (Cholis models)
+    solves
+    T_LIS = T + |Z| Phi(R(T_LIS)) by bisection: Phi falls with R, so g(x) = x - T - |Z| Phi(x) rises and its root in
+    [T, T + |Z| Phi(T)] is unique (g(T) <= 0 <= g(T + |Z| Phi(T))). Every other case reads at the TOA energy."""
+    if inputs.get("rigidity_side") != "lis":
+        return effective_phi(model, params, ek_toa, mass, charge, inputs), ek_toa
+    lo, hi = ek_toa, ek_toa + charge * effective_phi(model, params, ek_toa, mass, charge, inputs)
+    for _ in range(400):
+        if hi - lo <= 1e-15 * hi:
+            break
+        mid = 0.5 * (lo + hi)
+        if mid - ek_toa - charge * effective_phi(model, params, mid, mass, charge, inputs) > 0:
+            hi = mid
+        else:
+            lo = mid
+    root = 0.5 * (lo + hi)
+    return (root - ek_toa) / charge, root
+
+
 def check_model(model: str, params: dict, inputs: dict) -> tuple[dict, dict]:
     """(parameters, inputs) of a model, validated: every parameter given and finite (potentials >= 0, R0 > 0), no
     unknown one; the inputs the model needs given (B > 0 nT, tilt in [0, 90] degrees, signs pos or neg)."""
@@ -180,13 +214,23 @@ def check_model(model: str, params: dict, inputs: dict) -> tuple[dict, dict]:
         value = inputs.get(name)
         if value is None:
             raise ValueError(f"model {model} is charge dependent and needs {INPUT_FLAGS[name]}"
-                             if name in ("charge_sign", "polarity") else f"model {model} needs {INPUT_FLAGS[name]}")
+                             if name in ("charge_sign", "polarity") else
+                             f"model {model} needs {INPUT_FLAGS[name]} (one of {list(RIGIDITY_SIDES)}: the paper does "
+                             "not say where R and beta are read, a model alternative)" if name == "rigidity_side" else
+                             f"model {model} needs {INPUT_FLAGS[name]}")
         if name in ("charge_sign", "polarity"):
             if value not in CHARGE_SIGNS:
                 raise ValueError(f"{name} must be one of {list(CHARGE_SIGNS)}")
             used[name] = value
+        elif name == "rigidity_side":
+            if value not in RIGIDITY_SIDES:
+                raise ValueError(f"rigidity_side must be one of {list(RIGIDITY_SIDES)}")
+            used[name] = value
         elif name == "b_tot_nt":
             used[name] = ff._finite(value, name, allow_zero=False)
+            if not B_PLAUSIBLE_NT[0] <= used[name] <= B_PLAUSIBLE_NT[1]:
+                raise ValueError(f"b_tot_nt {used[name]!r} lies outside the plausible field at Earth "
+                                 f"[{B_PLAUSIBLE_NT[0]:g}, {B_PLAUSIBLE_NT[1]:g}] nT: give it in nT, not T or G")
         else:
             used[name] = ff._finite(value, name)
             if used[name] > CHOLIS_TILT_REF_DEG:
@@ -200,18 +244,26 @@ def check_model(model: str, params: dict, inputs: dict) -> tuple[dict, dict]:
 def modulate_point(model, params, inputs, value, kind, mass, charge, lis, mass_number=None) -> dict:
     """One TOA point: phi_eff from the model, then the force field of solar_modulation_force_field.py at phi_eff."""
     ek = ff.to_total_kinetic(ff._finite(value, "energy", allow_zero=False), kind, mass, charge, mass_number)
-    phi_eff = effective_phi(model, params, ek, mass, charge, inputs)
+    phi_eff, ek_read = solve_phi(model, params, ek, mass, charge, inputs)
     if not math.isfinite(phi_eff) or phi_eff < 0:
         raise ValueError(f"the effective potential {phi_eff!r} GV is not finite and nonnegative at {value:g}")
     out = ff.force_field(value, kind, mass, charge, phi_eff, "modulate", lis, None, mass_number)
     out["phi_effective_gv"] = phi_eff
+    notes = []
     if MODELS[model]["charge_dependent"]:
         p = math.sqrt(ek * (ek + 2.0 * mass))
         out["rigidity_toa_gv"] = p / charge
+        out["rigidity_side"] = inputs["rigidity_side"]
+        out["rigidity_read_gv"] = math.sqrt(ek_read * (ek_read + 2.0 * mass)) / charge
         out["qa_negative"] = opposite_signs(inputs["charge_sign"], inputs["polarity"])
-        if p / charge < params["R0_mod_gv"]:
-            out["note"] = ("below-R0: R < R0, where the paper expects the rigidity-dependent term not to apply "
-                           "(Cholis et al. 2016, after Eq. (7))")
+        if out["rigidity_read_gv"] < params["R0_mod_gv"]:
+            notes.append("below-R0: R < R0, where the paper expects the rigidity-dependent term not to apply "
+                         "(Cholis et al. 2016, after Eq. (7))")
+    if model == "energy-dependent-ff" and (charge != 1 or abs(mass / PROTON_MASS_GEV - 1.0) > 1e-3):
+        notes.append("outside-validated-species: Corti et al. 2016 fit protons only; phi(T) is read here at the "
+                     "nucleus's total TOA kinetic energy (their Eq. (1)), an extrapolation")
+    if notes:
+        out["note"] = "; ".join(notes)
     return out
 
 
@@ -235,7 +287,7 @@ def run_modulate(args) -> dict:
     if len(params) != len(args.param or []):
         raise ValueError("a parameter is given twice")
     inputs = {"b_tot_nt": args.b_tot_nt, "tilt_deg": args.tilt_deg, "polarity": args.polarity,
-              "charge_sign": args.charge_sign}
+              "charge_sign": args.charge_sign, "rigidity_side": args.rigidity_side}
     params, inputs = check_model(args.model, params, inputs)
     if args.lis_table and (args.lis_normalization is not None or args.lis_index is not None):
         raise ValueError("give --lis-table or the power-law parameters, not both")
@@ -266,8 +318,8 @@ def run_inputs(args) -> tuple[dict, int]:
     """Rotation averages of the tilt angle and the field through bartels_rotation.py average, with the lag."""
     if args.polarity not in CHARGE_SIGNS:
         raise ValueError(f"polarity must be one of {list(CHARGE_SIGNS)}")
-    if not math.isfinite(args.helio_lag_days):
-        raise ValueError("helio_lag_days must be finite")
+    if not math.isfinite(args.helio_lag_days) or args.helio_lag_days != int(args.helio_lag_days):
+        raise ValueError("helio_lag_days must be a whole number of days (bartels_rotation.py average)")
     rot = (["--rotation", *map(str, args.rotation)] if args.rotation else
            ["--range", *map(str, args.range)] if args.range else None)
     if rot is None:
@@ -338,6 +390,8 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--polarity", choices=CHARGE_SIGNS, help="sign of the heliospheric field polarity A")
     m.add_argument("--field-strength", type=float, dest="b_tot_nt", help="(cholis2016) field strength at Earth, nT")
     m.add_argument("--tilt-deg", type=float, dest="tilt_deg", help="(cholis2016) current-sheet tilt angle, degrees")
+    m.add_argument("--rigidity-side", choices=RIGIDITY_SIDES, dest="rigidity_side",
+                   help="(Cholis models, required) read R and beta at TOA or at the LIS (self-consistent)")
     m.add_argument("--lis-normalization", type=float, dest="lis_normalization")
     m.add_argument("--lis-index", type=float, dest="lis_index")
     m.add_argument("--lis-table", dest="lis_table")
