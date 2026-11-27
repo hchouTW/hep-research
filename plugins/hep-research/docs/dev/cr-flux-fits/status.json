@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 70,
+ "cycle": 71,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -748,7 +748,7 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 5,
    "rework_rounds": 2,
    "resumptions": 3,
@@ -842,12 +842,13 @@
     "2026-11-27 verifier REWORK (text only); rework message held until the physics reviewer reports, to send one combined set; escalation 41 notice (44 node names in older VALIDATION sections)",
     "2026-11-27 rework round 1 (verifier text fixes + physics F1-F6, notes F8-F11) sent; F6 preferred as an offline quantification to avoid a new live run",
     "2026-11-27 rework 1 DONE at 65540809b (V1-V3, F1-F6, F8-F11; F6 quantified offline ~0.5%% on 1-2 GV, extreme bound 6.6%%, no new live run; all five benchmark entries byte-identical; provider stays 0.5.0); verifier and physics reviewer re-check in parallel",
-    "2026-11-27 verifier and physics re-checks PASS at 65540809b; merge into integration conflicted in propagation_fit.py (code, with E1/N1/M1 changes) - merge aborted, integration unchanged; per 0.5 sent back as rework round 2 (last) to merge integration into its branch"
+    "2026-11-27 verifier and physics re-checks PASS at 65540809b; merge into integration conflicted in propagation_fit.py (code, with E1/N1/M1 changes) - merge aborted, integration unchanged; per 0.5 sent back as rework round 2 (last) to merge integration into its branch",
+    "2026-11-27 rework 2 DONE at e9cc2ca21: integration e56cbc664 merged in 875d98b7e (propagation_fit.py: N1 spline-lis block + P1 pbar_over_p block, disjoint, both kept); all suites pass, benchmarks byte-identical; verifier re-checks the merge (0.5)"
    ],
-   "base": "2d32beb4f",
+   "base": "e56cbc664",
    "dispatched_at": "2026-11-27T13:49:12Z",
    "throttle_share": 50,
-   "head": "65540809b",
+   "head": "e9cc2ca21",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
