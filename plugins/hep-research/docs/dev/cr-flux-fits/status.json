@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 28,
+ "cycle": 29,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -9,27 +9,8 @@
    "P2+R2": 0
   },
   "jobs_submitted": 1112,
-  "core_hours": 172.01,
-  "reservations": [
-   {
-    "campaign": "e1-toys-full3",
-    "wp": "E1",
-    "jobs": 998,
-    "core_hours": 333
-   },
-   {
-    "campaign": "conformance-0.5.0",
-    "wp": "F1C",
-    "jobs": 2,
-    "usine_runs": 4
-   },
-   {
-    "campaign": "w1-BIG-Vc0-jacobian",
-    "wp": "F1C",
-    "jobs": 2,
-    "usine_runs": 22
-   }
-  ],
+  "core_hours": 218.55,
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -396,7 +377,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 5,
@@ -484,7 +465,8 @@
        "submission_id": "s001",
        "slurm_job": "7977662",
        "submitted_at": "2026-11-26T16:46Z"
-      }
+      },
+      "outcome": "complete (all chunks done, attempt 1)"
      },
      "F1C-r7-conformance-0.5.0-pilot": {
       "label": "APPR-F1C-r7-conformance-0.5.0-pilot",
@@ -495,7 +477,8 @@
        "submission_id": "s001",
        "slurm_job": "7977609",
        "submitted_at": "2026-11-26T16:41Z"
-      }
+      },
+      "outcome": "complete (all chunks done, attempt 1)"
      }
     }
    },
@@ -519,7 +502,8 @@
     "2026-11-26 escalation 21 answered (a): BIG-Vc0 (V_c=0, boundary_kkt); reopened and redispatched (dispatch 2)",
     "2026-11-26 dispatch 2 (BIG-Vc0); throttle share 300 (G1 50, P1 50, E1 100); workflow.json: skills/hep-theory/references/cosmic-ray-propagation.md added to F1C files for the quoted conformance number only (escalation 22)",
     "2026-11-26 dispatch 2 return 1 WAITING_JOBS (HEAD 076afe6f2; integration eea752eb1 merged): F1C-R10 declares BIG-Vc0 (8 free, V_A held, start = BIG it.2 centre projected to V_c=0; sign test D1>=0 and one-sided g>=0 at the accepted point, no noise allowance) before any run; worker PREDICTS the sign test fails (step-1 V_c line gives g ~ -0.16 per km/s at V_c=0, noise ~1.4e-3); crflux_job.py thread cap (shared by all WPs) 1209877f9; usine 0.5.0 (esc. 25). Requests: r6 BIG-Vc0 jacobian+probes (11 runs) and r7 conformance 0.5.0 pilot (2) to parallel approvers",
-    "2026-11-26 recorded base set to eea752eb1 (integration merged into the branch in 0e36875f6); workflow_check diff for later requests and ALL-5 uses it"
+    "2026-11-26 recorded base set to eea752eb1 (integration merged into the branch in 0e36875f6); workflow_check diff for later requests and ALL-5 uses it",
+    "2026-11-27 r6 (7977662) and r7 (7977609) complete, 1 attempt each; F1C resumed (sign-test check at the start point first)"
    ],
    "base": "eea752eb1",
    "dispatched_at": "2026-11-26T15:20Z",
@@ -733,12 +717,12 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "ready",
-   "dispatches": 3,
+   "state": "dispatched",
+   "dispatches": 4,
    "rework_rounds": 0,
    "resumptions": 3,
    "agents": {
-    "worker": "a1d3d43e34652e4a3",
+    "worker": "a0829af2c9ba9a11d",
     "approvers": {
      "P1-r1-p1-conformance-pilot-edr2": {
       "label": "APPR-P1-r1-p1-conformance-pilot-edr2",
@@ -804,10 +788,11 @@
     "2026-11-26 resumption session: no done marker and no newer resume note; redispatched from last commit (§0.10)",
     "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped before its full checks (HEAD f55d837d3); redispatched from last commit (§0.10, dispatch 3 of 3)",
     "2026-11-26 escalation 24 answered (a): consent for KDD 2018 SM fetch sent to the running P1 worker",
-    "2026-11-27 redispatch 3 PARTIAL at d67a2437c: P1-1 failed vs the authors Param. II-B table (1/563 within 5%); ALL-3 fails on packaging 5002/5000 (branch lacks the escalation-26 change) and on tests/tools/test_crflux_job.py (escalation 33, not a P1 file); would be blocked (escalation 31), but the maintainer answered at once: one extra dispatch (4) for a convention probe"
+    "2026-11-27 redispatch 3 PARTIAL at d67a2437c: P1-1 failed vs the authors Param. II-B table (1/563 within 5%); ALL-3 fails on packaging 5002/5000 (branch lacks the escalation-26 change) and on tests/tools/test_crflux_job.py (escalation 33, not a P1 file); would be blocked (escalation 31), but the maintainer answered at once: one extra dispatch (4) for a convention probe",
+    "2026-11-27 dispatch 4 (maintainer exception, escalation 31): convention probe of the KDD 2018 Param. II-B table; merge integration for escalation 26"
    ],
    "base": "5073436ed",
-   "dispatched_at": "2026-11-23",
+   "dispatched_at": "2026-11-27T00:19:31Z",
    "throttle_share": 50,
    "head": "d67a2437c",
    "report": "$CRFLUX_OUT/p1/report.md"
@@ -864,22 +849,28 @@
    "head": "39b54cd11"
   },
   "N1": {
-   "state": "ready",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
-   "branch": null,
+   "agents": {
+    "worker": "a744e4ab64aa861af"
+   },
+   "branch": "worktree-crflux-n1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 prerequisites merged (G1, G3, H1) but capability net-data is partial (iopscience refuses this client for the Voyager tables of Cummings et al. 2016); waits per §0.6; escalation 30",
-    "2026-11-27 escalation 30 answered (another source); ready"
-   ]
+    "2026-11-27 escalation 30 answered (another source); ready",
+    "2026-11-27 dispatched (assignment $CRFLUX_OUT/n1/assignment.md); Voyager source consent (escalation 30)"
+   ],
+   "base": "481bdb8be",
+   "dispatched_at": "2026-11-27T00:19:13Z",
+   "throttle_share": 50
   },
   "E1": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 4,
@@ -956,7 +947,8 @@
        "submission_id": "s001",
        "slurm_job": "7977293",
        "submitted_at": "2026-11-26T16:27Z"
-      }
+      },
+      "outcome": "complete (all chunks done, attempt 1)"
      }
     }
    },
@@ -973,7 +965,8 @@
     "2026-11-26 ~15:00Z: main session ended 02:51Z with the resumed worker stopped (HEAD e886bf779, uncommitted thread-pin edits + test_e1_job_hygiene.py kept for review); redispatched from last commit with the 7916744 outcome (§0.10, dispatch 2 of 3)",
     "2026-11-26 resumption 2 WAITING_JOBS (HEAD 33901a363): timeout cause corrected - per-evaluation stat calls on CephFS in covariance_fit._plugin (~14e6 per chunk; kernel time scales with co-located chunks), not BLAS threads (pools already 1 under the cgroup affinity); fix d03d6812d, thread pin kept as precaution e7aac3ee1, tests 270bc9671; pilot3 (toys 0-399 repeat, E1-R9 identity) to approver; full set e1-toys-full3 after the pilot; ~170 of 1000 core-h used",
     "2026-11-26 pilot3 (7977040) complete: 5:45 wall, system CPU 0.19 s (was 30 s); E1 resumed (resumption 3) to check E1-R9 identity and freeze e1-toys-full3",
-    "2026-11-26 resumption 3 WAITING_JOBS (HEAD 77d648080): E1-R9 pilot3 identity pass (max |dq| 0); e1-toys-full3 (499 chunks, toys 400-199999, 00:20:00, 1000 MB, limit 333 core-h) to approver"
+    "2026-11-26 resumption 3 WAITING_JOBS (HEAD 77d648080): E1-R9 pilot3 identity pass (max |dq| 0); e1-toys-full3 (499 chunks, toys 400-199999, 00:20:00, 1000 MB, limit 333 core-h) to approver",
+    "2026-11-27 e1-toys-full3 (7977293) complete: 499/499 done on attempt 1, 303-373 s each, 46.5 core-h; E1 resumed (resumption 4: summarize, Z, checks, done)"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-23",
