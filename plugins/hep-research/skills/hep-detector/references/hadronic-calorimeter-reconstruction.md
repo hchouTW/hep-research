@@ -107,7 +107,8 @@ added first):
   independent of the training events and both controls passed; `unvalidated` otherwise; `failed` when a control fails, a bin is empty, a weight is
   unconstrained, or the raw (weight-selecting) or reference energy leaves the trained range (out of domain; the test
   split covers the same range); `outside-validated-range` only when forced with
-  `--allow-outside-validated-range`. A train/test overlap is an error, not a status.
+  `--allow-outside-validated-range`. A train/test overlap is an error, not a status. Sticky input labels (config, CSV
+  label column or `#` comment, `--status`) are carried into every output and bar `validated-in-scope`.
 
 The hadronic benchmark for `geant4_benchmarks.py` (planned; validation evidence only from `reference` or `setup-matched`
 benchmarks covering the study's particle, energy, material and observable (isolated target, the setup-matched one with the measured hash), negative controls caught at the claimed detection limit in both directions for a two-sided claim, gross
