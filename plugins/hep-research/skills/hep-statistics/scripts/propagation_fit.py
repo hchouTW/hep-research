@@ -167,15 +167,19 @@ outside-validated-range) carry to the result.
 
 Spline LIS (cr-flux-fits N1, P16; subcommand spline-lis, no provider): the LIS of each species is a natural cubic
 spline of ln J (flux per GV) in ln R through knots lis_<s>_knot_<k> (the knot count is a model alternative), never
-extrapolated (reason lis-range); every dataset with a period is modulated fit-side, in process, with the force field
-of solar_modulation_force_field.py (E' = E + Z phi on the nucleus' total kinetic energy, Z and A of the species'
-nuclide), and a dataset marked unmodulated (a Voyager 1 record from outside the heliosphere, the anchor) is compared
+extrapolated (reason lis-range); every dataset with a period is modulated fit-side by the force field re-implemented in
+process, checked against solar_modulation_force_field.py to 1e-10 (E' = E + Z phi on the nucleus' total kinetic
+energy, Z and A of the species' nuclide; M1's modulation switch does not reach this path), and a dataset marked
+unmodulated (a Voyager 1 record from outside the heliosphere, the anchor) is compared
 with the LIS itself; bins are integrated over R with Gauss-Legendre nodes in ln R fixed at load time (no file access
 per evaluation). The covariance of each dataset is the sum of its components, each given a correlation
 (uncorrelated or fully-correlated) in the configuration; none is assumed (exit 3). With "closure" (status synthetic)
 it runs a toy study: the data become the truth prediction, the components keep their relative size, toys are drawn
 from that covariance (toy_seed per index; first and n select a chunk), each is fitted from the truth and its
-estimates and errors are reported. Configuration: {"lis": {"form": "spline", "species": {s: {"z", "a",
+estimates and errors are reported. A dataset whose record species is an element (hydrogen, helium, ...), not one
+nuclide, is fitted with the species' single-nuclide LIS: the result then carries the label
+single-nuclide-approximation and lists each such dataset under "approximations" (no isotopic split here).
+Configuration: {"lis": {"form": "spline", "species": {s: {"z", "a",
 "knots_gv": [...]}}}, "datasets": [{"name", "measurement", "payload_path": optional, "species", "period" |
 "unmodulated": true, "covariance": {component: correlation}, "range": [lo, hi] optional}], "modulation":
 {"bounds": {"phi_<period>_gv": [min, max]}}, "fixed": {name: value}, "optimizer": {"start": {...},
@@ -2973,6 +2977,10 @@ SPLINE_UNIT_TO_GEV = {"GV": 1.0, "GeV": 1.0, "GeV/n": 1.0, "MeV": 1e-3, "MeV/n":
 SPLINE_GAUSS_LEGENDRE_NODES = 8          # Gauss-Legendre nodes per bin, in ln R
 SPLINE_CORRELATIONS = ("uncorrelated", "fully-correlated")
 SPLINE_NAME = re.compile(r"^[a-z][a-z0-9]*$")
+# a record species that is one nuclide (or one particle); any other name (hydrogen, helium, carbon, ...) is an element,
+# whose isotopes a single-nuclide LIS does not separate: such a fit carries SINGLE_NUCLIDE_LABEL (N1 review F3)
+SPLINE_SINGLE_NUCLIDE_SPECIES = re.compile(r"^(proton|antiproton|electron|positron|\d+[A-Z][a-z]?|[a-z]+-\d+)$")
+SINGLE_NUCLIDE_LABEL = "single-nuclide-approximation"
 
 
 def _flux_unit_ok(unit: str, var_unit: str) -> bool:
@@ -3111,6 +3119,8 @@ class SplineDataset:
             if why:
                 raise FitRefused("invalid-period", f"dataset {self.name}: {why}")
         self.labels = list(doc.get("status") or [])
+        names = [sp.get("name") for sp in obs.get("species") or [] if isinstance(sp, dict)]
+        self.element = [n for n in names if not (isinstance(n, str) and SPLINE_SINGLE_NUCLIDE_SPECIES.match(n))]
         sp = lis[self.species]
         a_gev, b_gev = self.lo * self.unit_factor, self.hi * self.unit_factor
         ra, rb = (sp.rigidity_from_kinetic_energy(sp.kinetic_energy_from_axis(v, self.axis)) if self.axis != "rigidity" else v
@@ -3175,7 +3185,11 @@ class SplineModel:
         self.fixed = {k: _num(v, f"fixed.{k}") for k, v in fixed.items()}
         self.free = [n for n in self.names if n not in self.fixed]
         self.y_obs = np.concatenate([d.y for d in self.datasets])
-        self.labels = sorted({lab for d in self.datasets for lab in d.labels} | ({"synthetic"} if synthetic else set()))
+        self.labels = sorted({lab for d in self.datasets for lab in d.labels} | ({"synthetic"} if synthetic else set())
+                             | ({SINGLE_NUCLIDE_LABEL} if any(d.element for d in self.datasets) else set()))
+        self.approximations = [{"label": SINGLE_NUCLIDE_LABEL, "dataset": d.name, "record_species": d.element,
+                                "modelled_as": f"Z = {self.lis[d.species].z}, A = {self.lis[d.species].a}"}
+                               for d in self.datasets if d.element]
 
     def full(self, theta_free) -> dict:
         p = dict(self.fixed)
@@ -3248,7 +3262,8 @@ def run_spline_lis(cfg: dict, base: Path) -> dict:
     opt = cfg.get("optimizer") or {}
     out = {"tool": "propagation_fit.py spline-lis", "label": LABEL, "parameters": model.free, "fixed": model.fixed,
            "datasets": [{"name": d.name, "species": d.species, "period": d.period, "unmodulated": d.unmodulated,
-                         "bins": int(d.y.size), "correlations": {n: c for n, c, _ in d.components}}
+                         "bins": int(d.y.size), "correlations": {n: c for n, c, _ in d.components},
+                         "element_species": d.element}
                         for d in model.datasets],
            "lis": {s: {"z": sp.z, "a": sp.a, "mass_gev": sp.mass, "knots_gv": np.exp(sp.x).tolist()}
                    for s, sp in model.lis.items()},
@@ -3264,7 +3279,8 @@ def run_spline_lis(cfg: dict, base: Path) -> dict:
             raise FitInputError(f"optimizer.start must give every free parameter; missing {missing}")
         chol = np.linalg.cholesky(model.covariance())
         fit = spline_fit(model, model.y_obs, chol, start, opt)
-        out.update({"status": "ok" if fit["converged"] else "failed", "fit": fit, "labels": model.labels})
+        out.update({"status": "ok" if fit["converged"] else "failed", "fit": fit, "labels": model.labels,
+                    "approximations": model.approximations})
         return out
     closure = _keys(closure, ["truth", "n", "seed", "first"], "closure")
     if model.status != "synthetic":
@@ -3292,7 +3308,7 @@ def run_spline_lis(cfg: dict, base: Path) -> dict:
             row.update({"x": fit["x"], "sigma": fit["sigma"], "chi2": fit["chi2"], "edm": fit["edm"],
                         "nfev": fit["nfev"]})
         rows.append(row)
-    out.update({"status": "ok", "labels": model.labels,
+    out.update({"status": "ok", "labels": model.labels, "approximations": model.approximations,
                 "closure": {"truth": truth, "n": n, "first": first, "seed": seed, "n_bins": int(mu.size),
                             "asimov": {k: asimov.get(k) for k in ("converged", "x", "sigma", "chi2", "edm",
                                                                     "correlation")},

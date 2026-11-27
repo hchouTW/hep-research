@@ -157,6 +157,24 @@ class PhysicsTests(unittest.TestCase):
         self.assertEqual(part[0]["x"], whole[1]["x"])
 
     @NEEDS_AMS
+    def test_element_datasets_carry_the_single_nuclide_label(self):
+        """N1 review F3: Voyager H (protons and deuterium) fitted with a 1H LIS is labelled; AMS protons are not."""
+        cfg, _ = small_config(n=1)
+        res = self.fit_tool.run_spline_lis(cfg, Path("."))
+        self.assertIn("single-nuclide-approximation", res["labels"])
+        self.assertEqual({a["dataset"] for a in res["approximations"]},
+                         {"voyager_p_seg0", "voyager_p_seg1", "voyager_p_seg2"})
+        self.assertEqual(res["approximations"][0]["record_species"], ["hydrogen"])
+        cfg, _ = small_config(anchor=False, n=1)
+        res = self.fit_tool.run_spline_lis(cfg, Path("."))
+        self.assertNotIn("single-nuclide-approximation", res["labels"])
+        self.assertEqual(res["approximations"], [])
+        m = self.fit_tool.SplineModel(small_config()[0], Path("."))
+        self.assertTrue(all(self.fit_tool.SPLINE_SINGLE_NUCLIDE_SPECIES.match(n) for n in ("proton", "4He", "helium-4")))
+        self.assertFalse(self.fit_tool.SPLINE_SINGLE_NUCLIDE_SPECIES.match("helium"))
+        self.assertEqual([d.element for d in m.datasets][:2], [[], []])
+
+    @NEEDS_AMS
     def test_no_file_system_call_inside_a_fit(self):
         cfg, truth = small_config(n=1)
         m = self.fit_tool.SplineModel(cfg, Path("."))
