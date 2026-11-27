@@ -223,10 +223,10 @@ def csv_labels(path, carried, used_columns):
             text = fh.read()
     except (OSError, UnicodeDecodeError):
         return
-    data = []
+    table_lines = []
     for ln in text.splitlines(True):
         if not ln.startswith("#"):
-            data.append(ln)
+            table_lines.append(ln)
             continue
         body = ln.lstrip("#").strip()
         m = COMMENT_KEY.match(body)
@@ -237,7 +237,7 @@ def csv_labels(path, carried, used_columns):
         if first in ("SYNTHETIC", "ASIMOV"):
             _carry(carried, [first.lower()], f"{path} header", False)
     try:
-        reader = csv.DictReader(data)
+        reader = csv.DictReader(table_lines)
         cols = [c for c in (reader.fieldnames or []) if isinstance(c, str) and c not in used_columns
                 and c.strip().lower() in LABEL_KEYS + ("status",)]
         rows = list(reader) if cols else []
