@@ -168,19 +168,26 @@ class OtherModels(M1Base):
         """qA > 0 (polarity pos for positive nuclei) or phi1 = 0: the force field at phi0 B / 4 nT."""
         ref, _, _ = self.values_at({"by": "fit"}, {"delta": 0.5, PHI: 0.35 * 5.0 / 4.0})
         for helio, phi1 in ((dict(HELIO, polarity="pos"), 3.9), (HELIO, 0.0)):
-            spec = {"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: helio}}
+            spec = {"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: helio}, "rigidity_side": "toa"}
             got, _, _ = self.values_at(spec, dict(CHOLIS_TRUTH, phi1_gv=phi1))
             for name in ("bc", "c"):
                 self.assertLess(np.max(np.abs(got[name] / ref[name] - 1.0)), 1e-12, (helio, phi1, name))
-        drift, _, _ = self.values_at({"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO}}, CHOLIS_TRUTH)
+        drift, _, _ = self.values_at({"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO},
+                                      "rigidity_side": "toa"}, CHOLIS_TRUTH)
         self.assertTrue(np.all(drift["c"] < ref["c"]))   # the drift term adds potential: less flux at Earth
 
     def test_per_period_names_and_limit(self):
         import propagation_fit as pf
-        spec = {"by": "fit", "model": "cholis2016-per-period", "heliosphere": {PERIOD: {"polarity": "neg"}}}
-        self.assertEqual(pf.fit_side_names(spec, [PERIOD]),
+        spec = {"by": "fit", "model": "cholis2016-per-period", "heliosphere": {PERIOD: {"polarity": "neg"}},
+                "rigidity_side": "toa"}
+        positive = self.datasets()
+        self.assertEqual(pf.fit_side_names(spec, [PERIOD], positive),
                          ["R0_mod_gv", f"cholis_drift_{PERIOD}_pos_gv", f"phi_{PERIOD}_gv"])
-        self.assertEqual(pf.fit_side_names(dict(spec, heliosphere={PERIOD: {"polarity": "pos"}}), [PERIOD]),
+        flipped = dict(spec, heliosphere={PERIOD: {"polarity": "pos"}})
+        # review F2: positive nuclei do not drift when A > 0, so the period gets no drift amplitude
+        self.assertEqual(pf.fit_side_names(flipped, [PERIOD], positive), ["R0_mod_gv", f"phi_{PERIOD}_gv"])
+        negative = self.datasets(signs=(["neg", "neg"], "neg"))
+        self.assertEqual(pf.fit_side_names(flipped, [PERIOD], negative),
                          ["R0_mod_gv", f"cholis_drift_{PERIOD}_neg_gv", f"phi_{PERIOD}_gv"])
         point = {"delta": 0.5, PHI: 0.6, f"cholis_drift_{PERIOD}_pos_gv": 0.0, "R0_mod_gv": 0.5}
         got, _, _ = self.values_at(spec, point)
@@ -192,7 +199,8 @@ class OtherModels(M1Base):
         """M1-5, second part: a cholis2016 fit (delta and phi0 free) on a SYNTHETIC Asimov dataset made with the
         same model recovers the truth; the result records the model, its inputs and the charge signs."""
         import propagation_fit as pf
-        spec = {"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO}, "bounds": CHOLIS_BOUNDS}
+        spec = {"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO}, "bounds": CHOLIS_BOUNDS,
+                "rigidity_side": "toa"}
         asimov, _, _ = self.values_at(spec, CHOLIS_TRUTH)
         cfg = self.config(spec, ("delta", "phi0_gv"), CHOLIS_TRUTH, [asimov["bc"], asimov["c"]])
         with mock.patch.dict(os.environ, {"G1_TOY_DECLARATION": "plain"}):
@@ -205,7 +213,10 @@ class OtherModels(M1Base):
                                  p)
         mod = res["modulation"]
         self.assertEqual((mod["by"], mod["model"], mod["charge_dependent"]), ("fit", "cholis2016", True))
-        self.assertEqual(mod["heliosphere"], {"bc": HELIO, "c": HELIO})
+        side = dict(HELIO, rigidity_side="toa")
+        self.assertEqual(mod["heliosphere"], {"bc": side, "c": side})
+        self.assertEqual(mod["validity"]["below_R0"]["rigidity_side"], ["toa"])
+        self.assertEqual(mod["validity"]["below_R0"]["at_best_fit"][0]["nodes_below_R0"], 0)   # R0 0.5 GV here
         self.assertEqual(mod["charge_sign"], {"bc": ["pos", "pos"], "c": "pos"})
         self.assertEqual(mod["contract"], "contracts/tool_contracts/solar_modulation_models.json")
         for rec in res["provider_evaluations"]["records"]:
@@ -213,11 +224,122 @@ class OtherModels(M1Base):
         self.assertTrue(all(g["comparable"] for g in res["gate"]))
 
 
+class ReviewRework(M1Base):
+    """Physics review of M1, rework round 1: F1 rigidity side, F2 unconstrained parameters, F3 species note, F4 nodes
+    below R0, F5 opposite-sign ratio and a fit with the drift parameters free."""
+
+    def cholis(self, side="toa", **extra):
+        return dict({"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO}, "bounds": CHOLIS_BOUNDS,
+                     "rigidity_side": side}, **extra)
+
+    def test_rigidity_side_is_required_and_changes_the_low_rigidity_values(self):
+        import propagation_fit as pf
+        spec = self.cholis()
+        del spec["rigidity_side"]
+        cfg = self.config(spec, ("delta",), CHOLIS_TRUTH, [[0.1] * 3, [1.0] * 3])
+        with self.assertRaises(pf.FitInputError) as ctx:
+            pf.run(cfg, self.work, registry("plain"), max_evaluations=0)
+        self.assertIn("rigidity_side", str(ctx.exception))
+        toa, _, _ = self.values_at(self.cholis("toa"), CHOLIS_TRUTH)
+        lis, ev, _ = self.values_at(self.cholis("lis"), CHOLIS_TRUTH)
+        self.assertGreater(lis["c"][0] / toa["c"][0], 1.05)         # lowest C bin (about 2 GV): the sides differ
+        self.assertLess(abs(lis["bc"][-1] / toa["bc"][-1] - 1), 0.01)   # 12-30 GV: they nearly agree
+        pred, _ = ev.first_predictions["c"]
+        self.assertIn("'rigidity_side': 'lis'", pred["observable"]["process"])   # every result carries its side
+
+    def test_opposite_sign_ratio(self):
+        """F5: each term of a ratio is modulated with its own sign; only the qA < 0 side drifts (A < 0 here). The
+        reviewer's probe values are the regression."""
+        spec = self.cholis()
+        expected = {("pos", "pos"): 0.0991, ("neg", "pos"): 0.1271, ("pos", "neg"): 0.0807}   # lowest B/C bin
+        for (num, den), bc_low in expected.items():
+            got, _, _ = self.values_at(spec, CHOLIS_TRUTH, datasets=self.datasets(signs=([num, den], "pos")))
+            with self.subTest(signs=(num, den)):
+                self.assertAlmostEqual(got["bc"][0] / bc_low, 1.0, delta=1e-3)
+        pos, _, _ = self.values_at(spec, CHOLIS_TRUTH, datasets=self.datasets(signs=(["pos", "pos"], "pos")))
+        neg, _, _ = self.values_at(spec, CHOLIS_TRUTH, datasets=self.datasets(signs=(["pos", "pos"], "neg")))
+        self.assertAlmostEqual(pos["c"][0] / 5167.2, 1.0, delta=1e-4)   # q > 0 drifts when A < 0
+        self.assertAlmostEqual(neg["c"][0] / 8484.4, 1.0, delta=1e-4)   # q < 0 does not
+
+    def asimov_fit(self, free):
+        import propagation_fit as pf
+        spec = self.cholis()
+        asimov, _, _ = self.values_at(spec, CHOLIS_TRUTH)
+        cfg = self.config(spec, free, CHOLIS_TRUTH, [asimov["bc"], asimov["c"]])
+        with mock.patch.dict(os.environ, {"G1_TOY_DECLARATION": "plain"}):
+            res = pf.run(cfg, self.work, registry("plain"), max_evaluations=400)
+        self.assertEqual(res["status"], "ok", res.get("reason"))
+        fit = res["fits"][0]
+        self.assertEqual(fit["convergence"]["status"], "converged")
+        return fit
+
+    def test_fit_with_the_drift_parameters_free(self):
+        """F5: phi0_gv and phi1_gv free on data with qA < 0 terms (positive nuclei, A < 0): converged at the truth,
+        both constrained. With phi1_gv and R0_mod_gv free the fit converges at the truth too, but these data (R from
+        about 2 GV up, R0 = 0.5 GV) constrain only a combination: the Fisher screen reports the degenerate direction,
+        since far above R0 the drift term depends on phi1 R0 / R."""
+        fit = self.asimov_fit(("phi0_gv", "phi1_gv"))
+        for p in fit["parameters"]:
+            self.assertTrue(p["constrained"], p)
+            self.assertLessEqual(abs(p["best_fit"] - CHOLIS_TRUTH[p["name"]]) / p["sigma_coordinate"], 0.01, p)
+        fit = self.asimov_fit(("phi1_gv", "R0_mod_gv"))
+        for p in fit["parameters"]:
+            self.assertAlmostEqual(p["best_fit"], CHOLIS_TRUTH[p["name"]], delta=1e-6 * CHOLIS_TRUTH[p["name"]])
+        self.assertTrue(fit["degenerate_directions"])
+        self.assertIn("R0_mod_gv", fit["degenerate_directions"][0]["combination"])
+
+    def test_unconstrained_parameters_are_refused(self):
+        """F2: with A > 0 and only positive nuclei no term drifts: phi1_gv and R0_mod_gv do not enter the prediction
+        and cannot be fitted; fixed, the configuration passes the model checks."""
+        import propagation_fit as pf
+        spec = self.cholis(heliosphere={PERIOD: dict(HELIO, polarity="pos")})
+        for free in (("delta", "phi1_gv"), ("delta", "R0_mod_gv")):
+            cfg = self.config(spec, free, CHOLIS_TRUTH, [[0.1] * 3, [1.0] * 3])
+            with mock.patch.dict(os.environ, {"G1_TOY_DECLARATION": "plain"}):
+                with self.assertRaises(pf.FitRefused) as ctx:
+                    pf.run(cfg, self.work, registry("plain"), max_evaluations=0)
+            self.assertEqual(ctx.exception.reason, "modulation-parameter-unconstrained", free)
+        cfg = self.config(spec, ("delta",), CHOLIS_TRUTH, [[0.1] * 3, [1.0] * 3])
+        with mock.patch.dict(os.environ, {"G1_TOY_DECLARATION": "plain"}):
+            with self.assertRaises(pf.FitRefused) as ctx:
+                pf.run(cfg, self.work, registry("plain"), max_evaluations=0)
+        self.assertEqual(ctx.exception.reason, "evaluation-budget")   # past the checks
+        per = {"by": "fit", "model": "cholis2016-per-period", "heliosphere": {PERIOD: {"polarity": "pos"}},
+               "rigidity_side": "toa"}
+        fs = pf._fit_side_modulation(per, self.datasets())
+        try:
+            self.assertEqual(fs.unconstrained, ["R0_mod_gv"])
+            self.assertEqual(fs.names(), {f"phi_{PERIOD}_gv", "R0_mod_gv"})   # no drift amplitude for the period
+            self.assertEqual(fs.bindings["bc"]["drift_gv"], 0.0)
+        finally:
+            fs.close()
+
+    def test_nodes_below_r0_are_counted(self):
+        """F4: R0 = 3 GV puts the lowest C nodes (about 2.2-3 GV) below R0; the count reaches the validity record."""
+        point = dict(CHOLIS_TRUTH, R0_mod_gv=3.0)
+        _, _, fs = self.values_at(self.cholis(), point)
+        counts = list(fs.below_r0.values())
+        self.assertTrue(any(n > 0 for n, _ in counts), counts)
+        rec = fs.validity([("SYNTHETIC", point)])["below_R0"]
+        self.assertGreater(rec["at_best_fit"][0]["nodes_below_R0"], 0)
+        self.assertEqual(rec["rigidity_side"], ["toa"])
+        _, _, fs = self.values_at(self.cholis(), CHOLIS_TRUTH)
+        self.assertEqual(fs.validity([("SYNTHETIC", CHOLIS_TRUTH)])["below_R0"]["at_best_fit"][0]["nodes_below_R0"], 0)
+
+    def test_corti_flags_the_nuclei(self):
+        """F3: energy-dependent-ff on B and C isotopes: every isotope is outside the validated species (protons)."""
+        spec = {"by": "fit", "model": "energy-dependent-ff"}
+        point = {"delta": 0.5, f"corti_phi_low_{PERIOD}_gv": 0.6, f"corti_phi_high_{PERIOD}_gv": 0.5}
+        _, _, fs = self.values_at(spec, point)
+        self.assertEqual(fs.validity()["outside_validated_species"]["isotopes"], ["10B", "11B", "12C"])
+
+
 class ChargeSignRequired(M1Base):
     """M1-6, negative fixtures."""
 
     def spec(self):
-        return {"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO}, "bounds": CHOLIS_BOUNDS}
+        return {"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO}, "bounds": CHOLIS_BOUNDS,
+                "rigidity_side": "toa"}
 
     def test_missing_charge_sign_is_refused(self):
         import propagation_fit as pf
@@ -290,11 +412,15 @@ class NamingGate(M1Base):
         ({"by": "fit"}, {"delta": 0.5, PHI: 0.7}),
         ({"by": "fit", "model": "energy-dependent-ff"},
          {"delta": 0.5, f"corti_phi_low_{PERIOD}_gv": 0.7, f"corti_phi_high_{PERIOD}_gv": 0.5}),
-        ({"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO}}, CHOLIS_TRUTH),
-        ({"by": "fit", "model": "cholis2016-per-period", "heliosphere": {PERIOD: {"polarity": "neg"}}},
+        ({"by": "fit", "model": "cholis2016", "heliosphere": {PERIOD: HELIO}, "rigidity_side": "toa"},
+         CHOLIS_TRUTH),
+        ({"by": "fit", "model": "cholis2016-per-period", "heliosphere": {PERIOD: {"polarity": "neg"}},
+          "rigidity_side": "lis"},
          {"delta": 0.5, PHI: 0.6, f"cholis_drift_{PERIOD}_pos_gv": 0.2, "R0_mod_gv": 0.5}),
-        ({"by": "fit", "model": "cholis2016-per-period", "heliosphere": {PERIOD: {"polarity": "pos"}}},
-         {"delta": 0.5, PHI: 0.6, f"cholis_drift_{PERIOD}_neg_gv": 0.2, "R0_mod_gv": 0.5}),
+        # SYNTHETIC negative-sign labels, so that the A > 0 period has a drifting term (review F2)
+        ({"by": "fit", "model": "cholis2016-per-period", "heliosphere": {PERIOD: {"polarity": "pos"}},
+          "rigidity_side": "toa"},
+         {"delta": 0.5, PHI: 0.6, f"cholis_drift_{PERIOD}_neg_gv": 0.2, "R0_mod_gv": 0.5}, (["neg", "neg"], "neg")),
     ]
 
     def gate(self, names):
@@ -321,8 +447,8 @@ class NamingGate(M1Base):
 
     def test_every_m1_name_passes_the_gate(self):
         names = set()
-        for spec, point in self.SPECS:
-            _, ev, _ = self.values_at(spec, point)
+        for spec, point, *signs in self.SPECS:
+            _, ev, _ = self.values_at(spec, point, datasets=self.datasets(signs=signs[0]) if signs else None)
             for pred, _ in ev.first_predictions.values():
                 names.update(pred["parameter_point"])
         names.add("helio_lag_days")   # the lag of the heliospheric inputs (canonical table; the inputs operation)
