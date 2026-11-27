@@ -10656,4 +10656,19 @@ None of them is in M1's `files` or the `common_files`. The proposed edit to the 
 - *F9: input checks.* |B| must lie within 0.5-50 nT. `helio_lag_days` must be a whole number of days. The phi_eff = 0 identity is now tested.
 - *F10: Kuhlen-Mertsch.* "Not implemented" is now stated in the reference, the contract, the docstring and the profile.
 - *M1-1 rerun:* largest deviation 2.9e-15, now covering both sides.
-- *Checks after rework:* the targeted tests, the profile tests, check_naming, check_wiring, layering and the contract check were running at hand-back. Their results are in `$CRFLUX_OUT/m1/checks/rw1/summary.txt`, with logs in the same folder. The relocated units rerun was not started.
+- *Checks after rework (rounds 1 and 2), on 1ccf2f179 unless stated; logs in `$CRFLUX_OUT/m1/checks/rw1/` and `rw2/`.*
+
+  | Check | Result |
+  |---|---|
+  | Targeted set (library, cli_contract, old recipes, th13, CLI inventory, one_owner, propagation_fit M1, G1, G3) | 0 |
+  | Profile tests, skill_scripts, layering, contract check, check_wiring | 0 |
+  | reference_inventory --check, after the inventory was regenerated | 0 (`rw1/refinv-after.log`) |
+  | check_naming | fail: two identifiers (`B_PLAUSIBLE_NT`, a test name), renamed in 0a9c83aa9; then pass (`rw1/naming-after.json`) |
+  | Relocated units run, on a fresh copy of 1ccf2f179 (git-listed files, path with spaces, `--part units --jobs 4 --module-timeout 3600`) | 10956 tests in 691 modules, all modules finished, 1 failure (`rw1/units-reloc.log`, `rw1/units-reloc/`) |
+
+  - *The failure.* `tests.core.test_constant_literals.test_no_unlisted_mass_literals` found a hard-coded proton mass, 0.93827208816 (the CODATA 2018 value), in `solar_modulation_models.py`.
+  - *The fix (0deb3c1b3).* The library now takes the mass from `core.constants.constant("proton_mass_energy", unit="GeV")`, which is CODATA 2022, 0.93827208943 GeV. `check_layering` allows the import (ok).
+  - *Effect of the fix.* The constant feeds only the 1e-3-relative species test behind the `outside-validated-species` note, so no modulated number changes.
+  - *Post-fix reruns, alone (`rw2/summary.txt`):* test_constant_literals, test_solar_modulation_models (which includes M1-1), check_layering, the propagation_fit M1, G1 and G3 suites, and check_naming. Their results are in `rw2/summary.txt` and the logs beside it.
+  - *Relocated copy.* Apart from the renames in 0a9c83aa9 and the constant source, the rw1 copy is HEAD's code, so no new relocated run was made.
+- *ALL-3, this round:* passed once every `rw2/summary.txt` entry reads 0. The relocated run's only failure was a real defect, now fixed; everything else passed. The first-round evidence (full run, check_ams_optional with only escalation 29, the r3 relocated units run) stands.
