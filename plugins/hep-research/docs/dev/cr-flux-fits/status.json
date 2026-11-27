@@ -10,20 +10,7 @@
   },
   "jobs_submitted": 1265,
   "core_hours": 222.3,
-  "reservations": [
-   {
-    "campaign": "t2-c90-closure-pilot",
-    "slurm_job": "8005838",
-    "jobs": 2,
-    "core_hours": 2
-   },
-   {
-    "campaign": "t2-family-data-pilot",
-    "slurm_job": "8005849",
-    "jobs": 2,
-    "core_hours": 2
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -1274,10 +1261,10 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T2": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {
     "worker": "ae8acb1b1ea0e613c",
     "dispatched_at": "2026-11-27T21:21:22Z",
@@ -1291,7 +1278,8 @@
        "submission_id": "s001",
        "slurm_job": "8005838"
       },
-      "advisory": "c90-predict ran just before the design commit, not after; 3 earlier smoke toys used seed 11, not the committed seed (to the worker for VALIDATION)"
+      "advisory": "c90-predict ran just before the design commit, not after; 3 earlier smoke toys used seed 11, not the committed seed (to the worker for VALIDATION)",
+      "outcome": "complete (c0000 done, 1 attempt, 4 s; worker asked to confirm 25 fitted toys)"
      },
      "T2-r1-t2-family-data-pilot": {
       "label": "APPR-T2-r1-t2-family-data-pilot",
@@ -1302,7 +1290,8 @@
        "submission_id": "s001",
        "slurm_job": "8005849"
       },
-      "advisory": "pilot is the whole one-item campaign: its result is final, any rerun is a separate resubmit request; status.json reservations were empty during approval (both pilots still fit)"
+      "advisory": "pilot is the whole one-item campaign: its result is final, any rerun is a separate resubmit request; status.json reservations were empty during approval (both pilots still fit)",
+      "outcome": "complete (c0000 done, 1 attempt, 46 s; final result of the one-item campaign)"
      }
     }
    },
@@ -1312,7 +1301,8 @@
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-27 prerequisites merged (T1 1551b3452, M1 0646c7801); dispatched (assignment $CRFLUX_OUT/t2/assignment.md)",
-    "2026-11-27 WAITING_JOBS at e3fe5e3fe (run worktree crflux-t2-run1 at 18c9d0b37): tool committed (gate, 3 polarity families, T2-5 count, C90 fit, hysteresis); epoch edges and switch date committed with sources (R9); pre-toy Fisher prediction for T2-4: per-bin pulls nearly independent (mean |corr| 0.029), KS pass probability 0.992; two pilots frozen (c90 closure, family data fit) to approvers"
+    "2026-11-27 WAITING_JOBS at e3fe5e3fe (run worktree crflux-t2-run1 at 18c9d0b37): tool committed (gate, 3 polarity families, T2-5 count, C90 fit, hysteresis); epoch edges and switch date committed with sources (R9); pre-toy Fisher prediction for T2-4: per-bin pulls nearly independent (mean |corr| 0.029), KS pass probability 0.992; two pilots frozen (c90 closure, family data fit) to approvers",
+    "2026-11-27 both pilots complete (8005838, 8005849); reservations released; T2 resumed (resumption 1)"
    ]
   },
   "R2": {
