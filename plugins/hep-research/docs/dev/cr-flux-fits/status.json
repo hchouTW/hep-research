@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 67,
+ "cycle": 68,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -814,7 +814,8 @@
      "agent_id": "a894f8e0ac0405281",
      "dispatched_at": "2026-11-27T18:32:37Z",
      "note": "parallel; independent brief; judges the non-blind linear-R entry (escalation 38)",
-     "verdict": "PASS, no blocking (review $CRFLUX_OUT/p1/review/p1-physics-review.md sha256 2da5f1a9...): linear-R K18 entry counts under conditions F1(a-d); new out-of-sample check 6119 points below sqrt(s)=10 GeV, linear 0.29%% max vs squared up to 1.8e4; column-bug diagnosis confirmed; should-fix F2-F6 (W17 post-hoc attribution, prediction conventions text, live uses Boudaud19, W17 nuisance double-count, pbar grid below XS table range)"
+     "verdict": "PASS, no blocking (review $CRFLUX_OUT/p1/review/p1-physics-review.md sha256 2da5f1a9...): linear-R K18 entry counts under conditions F1(a-d); new out-of-sample check 6119 points below sqrt(s)=10 GeV, linear 0.29%% max vs squared up to 1.8e4; column-bug diagnosis confirmed; should-fix F2-F6 (W17 post-hoc attribution, prediction conventions text, live uses Boudaud19, W17 nuisance double-count, pbar grid below XS table range)",
+     "recheck": "PASS 2026-11-27 at 65540809b: F1-F11 resolved (recheck file $CRFLUX_OUT/p1/review/p1-physics-review-recheck.md sha256 ba984342...); F6 adequate for P1, condition for P2 recorded as escalation 44"
     }
    },
    "branch": "worktree-crflux-p1",
@@ -1137,23 +1138,32 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a78621c9cf46581f0"
+    "worker": "a78621c9cf46581f0",
+    "approvers": {
+     "T1-r1-t1-closure-pilot": {
+      "label": "APPR-T1-r1-t1-closure-pilot",
+      "agent_id": "aff4bf325ada74e0d",
+      "dispatched_at": "2026-11-27T19:07:28Z"
+     }
+    }
    },
    "branch": "worktree-crflux-t1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-27 ready (G1, M1, H2, N1 merged); dispatched in parallel with M1 post-merge checks (assignment $CRFLUX_OUT/t1/assignment.md)"
+    "2026-11-27 ready (G1, M1, H2, N1 merged); dispatched in parallel with M1 post-merge checks (assignment $CRFLUX_OUT/t1/assignment.md)",
+    "2026-11-27 WAITING_JOBS (HEAD abddab9de): closure design committed f96206d5f before any toy (149 periods, 4 tau x 600 toys, start off truth, failed-toy rule relative to expected); T1-2/4/5/6 pass on unit tests; consent escalation 42 allowed (workflow.json fixed in dcfa9ef8d after a failed first edit); pilot to approver"
    ],
    "base": "0646c7801",
    "dispatched_at": "2026-11-27T18:29:38Z",
-   "throttle_share": 100
+   "throttle_share": 100,
+   "head": "abddab9de"
   },
   "R3": {
    "state": "unavailable",
