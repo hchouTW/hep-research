@@ -595,6 +595,20 @@ def bin_averages(set_id: str, edges, tables_dir: Path | None = None) -> dict:
 
 
 PREDICTION_EDGES = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0]
+PREDICTION_CREATED = "2026-11-27"  # conventions and provenance last rewritten (cr-flux-fits P1 rework 1, review F3)
+SET_CONVENTIONS = {
+    "winkler2017": "published set winkler2017 (models/xs-winkler2017.json, status published-tables): the ancillary "
+                   "tables of arXiv:1701.04866 (crpb:S03; Setup 1 of Heisig et al. 2020), dsigma/dT of all "
+                   "antiprotons (prompt, from antineutrons and from hyperons) for pp, pHe, Hep and HeHe, read in place "
+                   "with their sha256 checked and interpolated bilinearly in (ln T', ln T); the other published set is "
+                   "a model-alternative uncertainty object, never a Gaussian per bin [crpb:C05]",
+    "korsmeier2018-IIB": "published set korsmeier2018-IIB (models/xs-korsmeier2018-IIB.json, status "
+                         "published-parametrization): Param. II-B of arXiv:1802.03030 (crpb:S01) in closed form, the "
+                         "R exponent linear as tabulated in the Supplemental Material (crpb:S09) and coded in CRXS "
+                         "(crpb:S10, claim crpb:C20), with the nuclear factor and the Galaxy factor "
+                         "(2 + Delta_IS + 2 Delta_Lambda); the other published set is a model-alternative uncertainty "
+                         "object, never a Gaussian per bin [crpb:C05]",
+}
 
 
 def prediction(set_id: str, tables_dir: Path | None = None, alternative: str | None = None) -> dict:
@@ -612,7 +626,17 @@ def prediction(set_id: str, tables_dir: Path | None = None, alternative: str | N
     art["provenance"]["evidence_ids"] = sorted(set(art["provenance"]["evidence_ids"]) | set(xs["claims"]) | {xs["source"]})
     art["status"] = ["unvalidated"]
     art["inputs"] = []  # the toy theory-spec of the profile is not an input of a published-set prediction
+    from make_artifacts import CONTRACTS, PLUGIN_VERSION, PROFILE_ID, PROFILE_VERSION
+    art["contract_version"] = CONTRACTS
+    art["versions"] = {"plugin": PLUGIN_VERSION, "contracts": CONTRACTS, "profiles": {PROFILE_ID: PROFILE_VERSION}}
+    art["provenance"]["created"] = PREDICTION_CREATED
     ext = art["extension"]
+    ext["theory_spec_ref"] = SETS[set_id]  # the published set's specification, not the toy theory-spec
+    conv = ext["observable"]["conventions"]
+    conv["crpb:cross_sections"] = SET_CONVENTIONS[set_id]
+    conv["crpb:bin_average"] = ("a binned value is the total source term averaged linearly in T_pbar over the bin, "
+                                f"(1/Delta T) int q dT (Gauss-Legendre, {GAUSS_LEGENDRE_NODES} nodes per bin, no split; "
+                                "every bin lies above the production threshold)")
     ext["values"] = {"edges": res["edges"], "values": res["total"], "unit": "cm^-3 s^-1 GeV^-1"}
     ext["observable"]["process"] = ("secondary antiproton production (prompt, from antineutrons and from hyperons) by "
                                     f"cosmic-ray p and He on interstellar H and He, cross-section set {set_id}")

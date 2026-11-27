@@ -1,5 +1,5 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.28.0",
  "artifact_id": "crpb-prediction-source-term-korsmeier2018-iib",
  "artifact_type": "prediction",
  "objective": "Secondary antiproton source term with the published cross-section set korsmeier2018-IIB nominal (crpb:S01), for the published primary fluxes and gas densities of published inputs of Kappl and Winkler 2014 (crpb:S06, arXiv:1408.0299, section 'The Source Term'): interstellar power laws fitted to AMS-02 p and He and densities n_H = 0.9, n_He = 0.1 cm^-3",
@@ -13,15 +13,15 @@
   ]
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.70.0",
+  "contracts": "3.28.0",
   "profiles": {
    "theory:cr-secondary-antiprotons": "0.1.0"
   }
  },
  "provenance": {
   "producer_skill": "hep-theory",
-  "created": "2026-10-15",
+  "created": "2026-11-27",
   "evidence_ids": [
    "crpb:C01",
    "crpb:C02",
@@ -88,8 +88,8 @@
     "crpb:source_term": "q_ij(T) = 4 pi n_j int_{T_th}^{oo} dT_i phi_i(T_i) dsigma_ij/dT(T_i, T), summed over projectiles i in {p, He} and targets j in {H, He} (channels pp, pHe, Hep, HeHe; projectile first) [crpb:C01]",
     "crpb:ism": "interstellar gas of hydrogen and helium only, n_He / n_H = 0.1; heavier targets and projectiles neglected [crpb:C02, crpb:C03]",
     "crpb:antineutrons_hyperons": "total = prompt antiprotons x (2 + Delta_IS + 2 Delta_Lambda) with both included, booked as (1 + Delta_Lambda) for antiprotons plus (1 + Delta_IS + Delta_Lambda) for antineutrons; Delta_Lambda = c_Lambda (Lambda-bar / pbar); each part can be excluded and the choice is stated [crpb:C04, crpb:C05]",
-    "crpb:cross_sections": "input sets under models/ (xs-toy-*.json): an ILLUSTRATIVE toy x-scaling prompt pp cross section, constant ILLUSTRATIVE channel rescaling factors, Delta_IS and Lambda-bar/pbar; not a published parametrization; a choice between sets is a model-alternative uncertainty object, never a Gaussian per bin [crpb:C05]; the published pp closed forms in models/xs-dimauro2014-pp.json serve the external benchmark only [crpb:C08]",
-    "crpb:bin_average": "a binned value is the total source term averaged linearly in T_pbar over the bin, (1/Delta T) int q dT (Gauss-Legendre, 8 nodes per piece, split at T_th)"
+    "crpb:cross_sections": "published set korsmeier2018-IIB (models/xs-korsmeier2018-IIB.json, status published-parametrization): Param. II-B of arXiv:1802.03030 (crpb:S01) in closed form, the R exponent linear as tabulated in the Supplemental Material (crpb:S09) and coded in CRXS (crpb:S10, claim crpb:C20), with the nuclear factor and the Galaxy factor (2 + Delta_IS + 2 Delta_Lambda); the other published set is a model-alternative uncertainty object, never a Gaussian per bin [crpb:C05]",
+    "crpb:bin_average": "a binned value is the total source term averaged linearly in T_pbar over the bin, (1/Delta T) int q dT (Gauss-Legendre, 8 nodes per bin, no split; every bin lies above the production threshold)"
    },
    "validity_range": {
     "antiproton_kinetic_energy": [
@@ -98,7 +98,7 @@
     ]
    }
   },
-  "theory_spec_ref": "derivations/theory-spec.json",
+  "theory_spec_ref": "models/xs-korsmeier2018-IIB.json",
   "derivation_status": "analytic-derivation",
   "parameter_point": {
    "cross_section_set": "korsmeier2018-IIB",

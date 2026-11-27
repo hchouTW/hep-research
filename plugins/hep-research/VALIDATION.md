@@ -10627,6 +10627,13 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
   - (c) Any later change to the K18 model needs a new entry committed first.
   - (d) The C5 and C6 nuisances assume the authors' fit used the linear form. The table, CRXS and the C6/c10 coherence support that; the fit code is not public.
 - **F2, Winkler 2017 (also in the results record `winkler2017`, key `reviewer_note_F2`; claim crpb:C13 gains a limitation; the CHANGELOG wording is changed).** Under its committed rule, 329 of 349 points pass. Of the 20 misses, 8 are reached by the recorded c9/c10 rounding envelope and **12 lie beyond the committed bound**. The physics review attributes all 20 post hoc to the R-exponent reading: every miss lies inside the linear/squared envelope, and the squared reading is within 6.8% at each (`$CRFLUX_OUT/p1/review/reviewer-checks/w17_env.py`). I reran it on 2026-11-27 and got the same result: 349 points, 20 misses, 20 inside, 0.068. With that post-hoc attribution recorded, W17 counts. **Mirror finding:** Winkler (and KW14) print the linear exponent, but Winkler's pp table follows the squared one, which is the reverse of the K18 II-B case. Both sets are defined by their authors' tabulation, as P1 uses them.
+- **F3, conventions of the two source-term predictions.** `prediction()` used to inherit the toy prediction's text. It now writes:
+  - `crpb:cross_sections`: the set actually used, its model file and status;
+  - `theory_spec_ref`: the set's model file, not the toy `derivations/theory-spec.json`;
+  - `crpb:bin_average`: 8 Gauss-Legendre nodes per bin, with no split (the old text claimed a "split at T_th" that the code never made);
+  - current `versions` (plugin 0.70.0, contracts 3.28.0) and `provenance.created` 2026-11-27.
+
+  Both predictions were regenerated. Their `values`, `uncertainties` and `parameter_point` are identical to those before the change, compared in Python.
 
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
 
