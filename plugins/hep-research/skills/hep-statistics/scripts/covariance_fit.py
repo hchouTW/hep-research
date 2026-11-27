@@ -58,7 +58,9 @@ Input (fit, joint datasets with optional scale nuisances; S4): {"model", "model_
   p / scale; EDM is invariant). Output adds "fixed", "at_bound" and "parameter_covariance" (null for fixed and
   at-bound parameters); theta_errors are null for them. dof = points - model parameters not fixed. In this mode each
   dataset's covariance is judged (singular, near-singular, condition number) on its correlation matrix, so a table
-  whose values span many decades is not called singular for its units.
+  whose values span many decades is not called singular for its units. Fit results (chi2, parameters, errors) are
+  unchanged for inputs without the new keys; the reported condition number, near-singular flag and singular refusal
+  of this mode are computed on the correlation matrix for every input.
 Input (break-scan): {"y", "cov", "x", "smoothness": 0 (sharp), "break_range": [lo, hi], "grid_points": 40}: the profile
   chi2 over ln x_b, a toy-calibrated interval for the break (not Wilks: the break is not a regular parameter) and the
   toy-calibrated no-break test.

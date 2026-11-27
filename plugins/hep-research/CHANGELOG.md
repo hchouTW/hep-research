@@ -17,8 +17,10 @@ Software checks establish contract consistency only, not physical validity.
   and `scales`; `parameter_covariance` in the output; inputs with these keys go to the datasets mode; the covariance
   of each dataset is judged on its correlation matrix in this mode. Fixed: a plugin model was re-imported on every
   likelihood evaluation with a scale nuisance, and its abscissae were a module global that a scaled evaluation
-  overwrote for every dataset; the plugin is now loaded once per path and gets its abscissae explicitly. Inputs
-  without the new keys give the same numbers as before. A loaded plugin given by an absolute path is now found
+  overwrote for every dataset; the plugin is now loaded once per path and gets its abscissae explicitly. Fit
+  results (chi2, parameters, errors) are unchanged for inputs without the new keys; in the datasets mode the reported
+  condition number, the near-singular flag and the singular refusal are now computed on the correlation matrix for
+  every input. A loaded plugin given by an absolute path is now found
   without a file-system call: every likelihood evaluation stat-ed each component of its path (about 18 000 calls
   per fit), which on the shared file system under many jobs per node took most of the job's time.
 - crflux orchestrator (escalation 26, maintainer decision 2026-11-26): `docs/dev/**` is `export-ignore` in `.gitattributes`, except the
