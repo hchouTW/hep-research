@@ -1296,7 +1296,12 @@
      "T2-r2-t2-c90-closure-pilot2": {
       "label": "APPR-T2-r2-t2-c90-closure-pilot2",
       "agent_id": "a49463e3d959d4b35",
-      "dispatched_at": "2026-11-27T22:15:18Z"
+      "dispatched_at": "2026-11-27T22:15:18Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8005936"
+      }
      },
      "T2-r2-t2-c90-closure": {
       "label": "APPR-T2-r2-t2-c90-closure",
