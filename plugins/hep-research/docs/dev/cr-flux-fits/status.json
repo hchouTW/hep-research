@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 63,
+ "cycle": 64,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -807,7 +807,8 @@
     "verifier": {
      "agent_id": "aa7c1b3c1f1238db2",
      "dispatched_at": "2026-11-27T18:32:37Z",
-     "worktree": ".claude/worktrees/crflux-p1-verify"
+     "worktree": ".claude/worktrees/crflux-p1-verify",
+     "verdict": "REWORK at 9e3c72f4c: ALL-6 node names (hpa-wn05/28/29) in P1 VALIDATION; CHANGELOG still says conformance pending; all physics mechanics pass (5 benchmark entries reproduced byte-identical, commit order ok, P1-2 live test ok); ALL-3 only escalation 33 (P1-caused in a non-P1 file: fix at merge) and 29"
     },
     "physics_reviewer": {
      "agent_id": "a894f8e0ac0405281",
@@ -834,7 +835,8 @@
     "2026-11-27 dispatch 4 PARTIAL: the 1.8-2.9x factor was a column-index bug in P1s reader (crpb:C19); authors code CRXS (crpb:S10) = profile convention; header-column benchmark 502/562 within 5%, all >10 GeV within 0.15%, 25 points <10 GeV just outside the committed R envelope (P1-1 still FAILED); authors code uses linear R (crpb:C20), giving all 562 within 0.26% (diagnostic, known before any entry); escalation 38",
     "2026-11-27 dispatch 5 (maintainer exception, escalation 38): linear-R model and fourth benchmark entry, tolerance first, disclosure",
     "2026-11-27 dispatch 5 hand-back NEEDS_CONSENT: linear-R model (CRXS beef7269 line refs) and fourth entry, tolerance first (fb635beaa), 562/562 within 5%, max 0.26%, disclosure recorded (non-blind, for D14); earlier records byte-identical; K18/W17 now 0.94-1.08; ALL-3 blocked only by the withdrawn checks campaign (escalation 39) -> P1 resumed to run ALL-3 on the login node in the same dispatch",
-    "2026-11-27 dispatch 5 DONE at 9e3c72f4c: linear-R entry 562/562 within 5%% (non-blind, disclosed); ALL-3 failures environmental or escalations 29/33; verifier and physics reviewer dispatched in parallel. At merge: escalation 33 (test_crflux_job 10th live case) needs the one-line fix or integration fails it"
+    "2026-11-27 dispatch 5 DONE at 9e3c72f4c: linear-R entry 562/562 within 5%% (non-blind, disclosed); ALL-3 failures environmental or escalations 29/33; verifier and physics reviewer dispatched in parallel. At merge: escalation 33 (test_crflux_job 10th live case) needs the one-line fix or integration fails it",
+    "2026-11-27 verifier REWORK (text only); rework message held until the physics reviewer reports, to send one combined set; escalation 41 notice (44 node names in older VALIDATION sections)"
    ],
    "base": "2d32beb4f",
    "dispatched_at": "2026-11-27T13:49:12Z",
