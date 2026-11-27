@@ -452,11 +452,11 @@
   "tools": [
    {
     "name": "check_geant4_study.py",
-    "version": "2739b1bccf1387be"
+    "version": "7bfbf52dee00ab3e"
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "120d73457d1bd183"
+    "version": "ca15ef131a7df8dd"
    }
   ]
  },
