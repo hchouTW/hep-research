@@ -268,9 +268,17 @@ def _finite_literal(text):
     return value
 
 
+def _finite_int_literal(text):
+    value = int(text)
+    if abs(value) > sys.float_info.max:  # an integer literal no float can hold (1 followed by 400 zeros)
+        raise _NonFinite(f"integer {text[:20]}... is not a finite float (more than the float maximum)")
+    return value
+
+
 def strict_loads(text):
-    """json.loads refusing NaN, Infinity and number literals that overflow to inf (Python's json accepts them)."""
-    return json.loads(text, parse_constant=_refuse_constant, parse_float=_finite_literal)
+    """json.loads refusing NaN, Infinity and number literals that overflow to inf (Python's json accepts them), float
+    and integer alike."""
+    return json.loads(text, parse_constant=_refuse_constant, parse_float=_finite_literal, parse_int=_finite_int_literal)
 
 
 def strict_dumps(doc):
