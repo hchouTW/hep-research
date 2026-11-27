@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 54,
+ "cycle": 55,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -901,7 +901,7 @@
    "head": "caeccc71c"
   },
   "N1": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 1,
    "rework_rounds": 1,
    "resumptions": 2,
@@ -962,12 +962,13 @@
     "2026-11-27 closure summarized: N1-1 pass (|bias| 0.020 sigma, pulls ok), N1-2 FAIL (escalation 36, maintainer: merge with N1-2 failed), N1-3, N1-4 pass; worker resumed to finish ALL-3",
     "2026-11-27 DONE at 44322d864 (N1-1, N1-3, N1-4 pass; N1-2 failed, escalation 36 decision; ALL-3 pass except escalation 29); verifier and physics reviewer dispatched in parallel",
     "2026-11-27 physics review PASS, no blocking: F1 N1-2 interpretation wrong (anchor does break the degeneracy; 0.99 is residual correlation; criterion cannot pass in this design) - escalation-36 addendum corrected; F2 Voyager normalization per segment (for real-data fits); F3 single-nuclide approximation unlabeled in the tool; rework round 1 (text + label) sent while the verifier runs",
-    "2026-11-27 verifier PASS at 44322d864; after rework 1 the verifier and physics reviewer re-check the text/label changes"
+    "2026-11-27 verifier PASS at 44322d864; after rework 1 the verifier and physics reviewer re-check the text/label changes",
+    "2026-11-27 rework 1 DONE at a14e83a48 (single-nuclide label, kind_flag, N1-2 wording per reviewer, limits stated); verifier and physics reviewer re-check in parallel"
    ],
    "base": "f83eae3f6",
    "dispatched_at": "2026-11-27T00:19:13Z",
    "throttle_share": 50,
-   "head": "44322d864"
+   "head": "a14e83a48"
   },
   "E1": {
    "state": "merged",
