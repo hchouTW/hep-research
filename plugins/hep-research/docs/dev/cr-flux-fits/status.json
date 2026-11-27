@@ -1,16 +1,24 @@
 {
  "schema": "crflux-status/1",
- "cycle": 31,
+ "cycle": 38,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 1172,
+   "F1C+F1Cb": 1275,
    "P2+R2": 0
   },
-  "jobs_submitted": 1112,
-  "core_hours": 218.55,
-  "reservations": [],
+  "jobs_submitted": 1167,
+  "core_hours": 218.71,
+  "reservations": [
+   {
+    "campaign": "s2-BIG-rs-round2",
+    "wp": "F1C",
+    "jobs": 16,
+    "usine_runs": 212,
+    "core_hours": 8
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -377,10 +385,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 2,
    "rework_rounds": 0,
-   "resumptions": 5,
+   "resumptions": 6,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -479,12 +487,35 @@
        "submitted_at": "2026-11-26T16:41Z"
       },
       "outcome": "complete (all chunks done, attempt 1)"
+     },
+     "F1C-r8-s1-BIG-rs-round1": {
+      "label": "APPR-F1C-r8-s1-BIG-rs-round1",
+      "agent_id": "a493df6754be55a16",
+      "dispatched_at": "2026-11-27T01:09:27Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7987470",
+       "submitted_at": "2026-11-27T01:17Z"
+      },
+      "outcome": "complete (6/6 done, attempt 1, 73-144 s)"
+     },
+     "F1C-r9-s2-BIG-rs-round2": {
+      "label": "APPR-F1C-r9-s2-BIG-rs-round2",
+      "agent_id": "a38bb13a9e4c7574b",
+      "dispatched_at": "2026-11-27T02:16:31Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7988250",
+       "submitted_at": "2026-11-27T02:22Z"
+      }
      }
     }
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 1185,
+   "runs_used": 1275,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -504,12 +535,15 @@
     "2026-11-26 dispatch 2 return 1 WAITING_JOBS (HEAD 076afe6f2; integration eea752eb1 merged): F1C-R10 declares BIG-Vc0 (8 free, V_A held, start = BIG it.2 centre projected to V_c=0; sign test D1>=0 and one-sided g>=0 at the accepted point, no noise allowance) before any run; worker PREDICTS the sign test fails (step-1 V_c line gives g ~ -0.16 per km/s at V_c=0, noise ~1.4e-3); crflux_job.py thread cap (shared by all WPs) 1209877f9; usine 0.5.0 (esc. 25). Requests: r6 BIG-Vc0 jacobian+probes (11 runs) and r7 conformance 0.5.0 pilot (2) to parallel approvers",
     "2026-11-26 recorded base set to eea752eb1 (integration merged into the branch in 0e36875f6); workflow_check diff for later requests and ALL-5 uses it",
     "2026-11-27 r6 (7977662) and r7 (7977609) complete, 1 attempt each; F1C resumed (sign-test check at the start point first)",
-    "2026-11-27 r7 conformance 0.5.0 passed (4.1681e-5, recorded 6fff04da8; cosmic-ray-propagation.md 4.2e-5, escalation 22); r6 11/11 merged; start-point probes favour V_c>0 strongly; budget conflict (BIG cap) -> maintainer switched escalation 21 to option (b) now; BIG-Vc0 stopped before noise stage. Runs 1185/2600, BIG family 397/753"
+    "2026-11-27 r7 conformance 0.5.0 passed (4.1681e-5, recorded 6fff04da8; cosmic-ray-propagation.md 4.2e-5, escalation 22); r6 11/11 merged; start-point probes favour V_c>0 strongly; budget conflict (BIG cap) -> maintainer switched escalation 21 to option (b) now; BIG-Vc0 stopped before noise stage. Runs 1185/2600, BIG family 397/753",
+    "2026-11-27 dispatch 2 return 2 WAITING_JOBS (HEAD 746c9730e; integration de538d408 merged af1d3a553): F1C-R11 (option b, truncated V_c>=0 Sobol design, quadratic surface, R7 criteria, face rule = R10 sign test) committed 6263f535d before any run; round 1 (90 runs) to approver. Notice: declared worst case 397+345+18 Fisher = 760 > 753 BIG cap; worker told to show how the rule stays in the cap before round 2",
+    "2026-11-27 option (b) round 1 (7987470) complete, 90 runs; BIG family 487/753; F1C resumed to judge round 1",
+    "2026-11-27 round 1 not converged (interior min V_c 1.269; Mahalanobis 0.392 > 0.055; EDM 0.0769 > 1.37e-4); quadratic residual RMS 0.282 vs noise 2.7e-4 over the ±1σ cube (non-quadratic, as the rejected Newton trial); worker expects 3 rounds not to converge -> BLOCKED; rule unchanged; round 2 (106 runs) to approver; worst case 739/753"
    ],
-   "base": "eea752eb1",
+   "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "076afe6f2",
+   "head": "34a0b4df4",
    "report": "$CRFLUX_OUT/f1c/report.md"
   },
   "G2": {
@@ -853,9 +887,35 @@
    "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 2,
    "agents": {
-    "worker": "a744e4ab64aa861af"
+    "worker": "a744e4ab64aa861af",
+    "approvers": {
+     "N1-r1-n1-closure-pilot": {
+      "label": "APPR-N1-r1-n1-closure-pilot",
+      "agent_id": "af163dfbf8d0f13b2",
+      "dispatched_at": "2026-11-27T01:54:28Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7987841",
+       "submitted_at": "2026-11-27T02:00Z"
+      },
+      "outcome": "complete (c0000 done, 1 attempt, 13 s; sacct MaxRSS 0.88 MB and CPU 0 - worker asked to confirm the output holds 100 fitted toys before sizing)"
+     },
+     "N1-r2-n1-closure": {
+      "label": "APPR-N1-r2-n1-closure",
+      "agent_id": "a3e0c7b854403a71a",
+      "dispatched_at": "2026-11-27T02:03:13Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7988038",
+       "submitted_at": "2026-11-27T02:08Z"
+      },
+      "outcome": "complete (40/40 done, attempt 1, 7-22 s, 0.16 core-h)"
+     }
+    }
    },
    "branch": "worktree-crflux-n1",
    "merge_commit": null,
@@ -865,12 +925,16 @@
     "2026-11-26 prerequisites merged (G1, G3, H1) but capability net-data is partial (iopscience refuses this client for the Voyager tables of Cummings et al. 2016); waits per §0.6; escalation 30",
     "2026-11-27 escalation 30 answered (another source); ready",
     "2026-11-27 dispatched (assignment $CRFLUX_OUT/n1/assignment.md); Voyager source consent (escalation 30)",
-    "2026-11-27 NEEDS_CONSENT (escalation 34) after obtaining Voyager Tables 7-8 (journal host under D4); maintainer allowed the evidence-ledger and H1-test edits at once; worker resumed in dispatch 1"
+    "2026-11-27 NEEDS_CONSENT (escalation 34) after obtaining Voyager Tables 7-8 (journal host under D4); maintainer allowed the evidence-ledger and H1-test edits at once; worker resumed in dispatch 1",
+    "2026-11-27 WAITING_JOBS (HEAD c64d74931; integration 15bfc7836 merged): Voyager H/He records written (S81, C253-C254; segments layout for inter-telescope gaps), independent 12% cell check no difference; spline LIS in propagation_fit.py; pre-toy Fisher study predicts N1-2 fails (|corr(phi, knot)| 0.96-0.997 with anchor vs 0.46-0.88 without: Voyager reaches only <=2.6 GV, spline free 1.5-20 GV); closure pilot (100 toys, 0 external runs) to approver",
+    "2026-11-27 closure pilot complete (7987841, 13 s); N1 resumed to validate the output and freeze the full closure",
+    "2026-11-27 resumption 2 WAITING_JOBS: pilot output genuine (100/100 converged, pulls sane; driver process record user 9.24 s, sacct counts only the batch step); full closure (40 chunks, 4000 toys) to approver",
+    "2026-11-27 full closure (7988038) complete; N1 resumed (summarize N1-1..3, checks, done)"
    ],
-   "base": "481bdb8be",
+   "base": "15bfc7836",
    "dispatched_at": "2026-11-27T00:19:13Z",
    "throttle_share": 50,
-   "head": "876745575"
+   "head": "c64d74931"
   },
   "E1": {
    "state": "dispatched",
