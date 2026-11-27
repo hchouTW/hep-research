@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1172,
    "P2+R2": 0
   },
-  "jobs_submitted": 1118,
+  "jobs_submitted": 1119,
   "core_hours": 218.55,
   "reservations": [
    {
@@ -17,6 +17,12 @@
     "jobs": 12,
     "usine_runs": 180,
     "core_hours": 6
+   },
+   {
+    "campaign": "n1-closure-pilot",
+    "wp": "N1",
+    "jobs": 2,
+    "core_hours": 2
    }
   ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -880,7 +886,13 @@
      "N1-r1-n1-closure-pilot": {
       "label": "APPR-N1-r1-n1-closure-pilot",
       "agent_id": "af163dfbf8d0f13b2",
-      "dispatched_at": "2026-11-27T01:54:28Z"
+      "dispatched_at": "2026-11-27T01:54:28Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "7987841",
+       "submitted_at": "2026-11-27T02:00Z"
+      }
      }
     }
    },
