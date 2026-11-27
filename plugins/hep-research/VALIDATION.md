@@ -11245,3 +11245,27 @@ WP T1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
   - Placement: `edr2-al9_moderate_serial`, 1 CPU, 2000 MB, time limit 00:30:00 (pilot 68 s per chunk; the margin covers node contention), throttle 96, 2 attempts, limits 192 jobs and 96 core-hours.
   - Bundle 4a03403bff66272b4d0b55e7d82576db8c4c57cf468b0d6d1aa8c43603fc819a, config hash dfe149076c939b43a24f76606e61288bd244c142c84923be7d8a7110e70d8f34; verify-bundle reports identical.
   - Subset check: its c0000 has the same items (0–24) and seed as pilot 2 and must reproduce pilot 2 exactly (§0.13).
+
+**Closure result (T1-1, T1-3 closure; 2026-11-27).**
+
+- *Campaign.* T1-r3-t1-closure, Slurm 8004387. All 96 chunks finished at the first attempt (94–150 s each, 3.55 core-hours), none quarantined, 0 external-code runs. The engine merge reports complete, 96 of 96 chunks each exactly once, largest exit status 0 (`$CRFLUX_OUT/t1/t1-closure-merge.json`).
+- *Subset check (§0.13).* The full campaign's c0000 equals pilot 2's 25 toys exactly (`t1-subset-check.json`).
+- *Toy indices.* Every set holds toys 0–599, each exactly once.
+- *Failed toys.* f = 0 from pilot 2 (pilot 1 on the old code: f = 3), so a set is not judged above 38 failed toys. No set has a failed toy: 600 of 600 converged in each, with at most 10 outer iterations and 4 sweeps. Every set is judged. Summary: `$CRFLUX_OUT/t1/t1-closure-summary.json`, from `closure.py summarize`.
+
+| set (τ, d) | n converged | periods | period-averaged \|bias\| (σ) | signed mean (σ) | max \|bias_p\| (σ) | KS p of √n m_p | mean pull width |
+|---|---|---|---|---|---|---|---|
+| 675 | 600 | 149 | 0.057 | −0.057 | 0.079 | 1.2e-96 | 0.980 |
+| 135 | 600 | 149 | 0.065 | −0.065 | 0.105 | 3.4e-119 | 1.021 |
+| 27 | 600 | 149 | 0.016 | +0.014 | 0.086 | 1.9e-17 | 1.007 |
+| 0 | 600 | 149 | 0.028 | −0.025 | 0.075 | 5.5e-26 | 0.984 |
+
+- *T1-1: FAILED by the frozen criterion.* The bias part passes in all four sets (≤ 0.1σ, at least 500 toys, at least 100 periods). The KS part fails in all four (p ≪ 0.01). Neither the criterion nor the committed rule is changed.
+- *Attribution of the KS failure (the caveat committed before the toys).* The 149 mean pulls of a set are not independent. `t1-closure-correlation-diagnostic.json` gives, per set:
+  - The mean off-diagonal correlation of the per-toy φ pulls across periods is 0.91 (τ 675), 0.89 (135), 0.83 (27) and 0.79 (0). The cause is the shared free LIS knots, the shared nuisances and, for τ > 0, the time correlation.
+  - So √n m_p is one common offset per set plus a small spread. The offsets are −1.42, −1.71, +0.28 and −0.67, which is −1.5, −1.8, +0.3 and −0.75 in units of their own expected spread √ρ̄. The spreads are 0.27, 0.41, 0.39 and 0.48, against √(1 − ρ̄) = 0.29, 0.34, 0.41 and 0.46 for equicorrelated pulls.
+  - Each period's pull width is 0.98–1.02 and each |bias_p| is at most 0.105σ.
+  - The KS test against N(0, 1) assumes 149 independent draws. It therefore fails for a calibrated tool whose periods are this correlated. The common offset is consistent with an unbiased tool at the 1.8σ level or better.
+- *Supplementary check, not committed and not used for the verdict.* The mean-pull vector, whitened with the toy-estimated pull correlation (149 modes), gives KS p = 0.81, 0.54, 0.011 and 0.19. The whitening matrix is itself estimated from the same 600 toys.
+- *T1-3 (closure part).* Four τ alternatives were each generated and fitted, with the time-independent parts as 30 explicit eigenmode nuisances. Each converged in 600 of 600 toys.
+- *Escalation suggested: tolerance-miss.* T1-1's KS clause, as written, cannot be met by any design whose period estimates share a LIS and nuisances. Suggested CP1 question: a correlation-aware criterion, for example the KS of the whitened mean pulls, or the per-period pull widths with a test of the common offset against its own variance.
