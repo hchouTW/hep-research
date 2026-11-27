@@ -81,6 +81,14 @@ class PublishedSetTests(unittest.TestCase):
         res = load("benchmarks/published-xs-results.json")["winkler2017"]
         self.assertEqual((out["points"], out["passed"]), (res["points"], res["passed"]))
 
+    @unittest.skipUnless(os.environ.get("HEP_USINE_DATA"), "HEP_USINE_DATA not set")
+    def test_k18_usine_benchmark_reproduces_the_recorded_result(self):
+        import published_sets as ps
+        out = ps.benchmark_k18(Path(os.environ["HEP_USINE_DATA"]))
+        res = load("benchmarks/published-xs-results.json")["korsmeier2018-IIB"]
+        self.assertEqual((out["points"], out["passed"], out["rule_80_percent"]),
+                         (res["points"], res["passed"], res["rule_80_percent"]))
+
     @unittest.skipUnless(os.environ.get("HEP_WINKLER_TABLES_DIR"), "HEP_WINKLER_TABLES_DIR not set")
     def test_w17_table_sha256_is_checked(self):
         import tempfile
