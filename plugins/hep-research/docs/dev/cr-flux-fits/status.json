@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 46,
+ "cycle": 47,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -1031,7 +1031,8 @@
      "agent_id": "a55b0c4b45c6ac5a4",
      "dispatched_at": "2026-11-27T13:59:22Z",
      "worktree": ".claude/worktrees/crflux-e1-verify (read-only)",
-     "verdict": "PASS (R1 achieved, not R2: brief carried verifier notes; drop file $CRFLUX_OUT/e1/review/e1-physics-review.md sha256 007f8d3f...)"
+     "verdict": "PASS (R1 achieved, not R2: brief carried verifier notes; drop file $CRFLUX_OUT/e1/review/e1-physics-review.md sha256 007f8d3f...)",
+     "recheck": "PASS 2026-11-27 at 264240482: findings 1-5 and note 7 resolved; optional wording (\"likely come from\" for the polish-bounds clause) left for CP1"
     }
    },
    "branch": "worktree-crflux-e1",
