@@ -10670,7 +10670,10 @@ External-code runs used: 0.
 | primary: failed toys counted as exceeding (E1-R8) | 101 / 200 000 | 5.05e-4 | [4.11e-4, 6.14e-4] | 3.29 (3.23 at the upper end) |
 | failed toys excluded | 33 / 199 932 | 1.65e-4 | [1.14e-4, 2.32e-4] | 3.59 (3.50 at the upper end) |
 | asymptotic, 1-dof Chernoff (data fit, for comparison) | | 1.41e-4 | | 3.63 |
-| AMS's contour method: six-parameter region (E1-R6 (a)) | | | | Z6 = 2.05 |
+| 6D region, chi2_6 thresholds (reading (a) of E1-R6) | | | | Z6 = 2.05 |
+| 6D region, Delta chi2 = n^2 thresholds | | | | Z = sqrt(q) = 3.63 |
+
+  - *The contour method (rework 1, after the D14 physics review).* S02 (p. 041102-7, claim eplus:C05) states 6D regions at the n-sigma confidence levels but not the Delta chi2 threshold that defines an n-sigma 6D region. Both readings are therefore reported. Under the Delta chi2 = n^2 convention the contour number equals sqrt(q) = 3.63, numerically the 1-dof value. Reviewer's estimate, not a sourced fact: with AMS's own 1/E_s error (0.34 TeV^-1), only the n^2 reading comes near 4.07 sigma.
 
   - The primary reading is the pre-registered one. The gap between the two toy readings comes entirely from the 68 failed toys, whose q is unknown. Those failures are reported as they are, with no refit or rule change after the fact.
   - With failed toys excluded, the toy p-value is 1.17 times the Chernoff value, which matches the slightly heavy tail below.
@@ -10691,4 +10694,4 @@ External-code runs used: 0.
   - `--part ams-optional`: timed out at a 3600 s check limit; rerun with `HEP_MODULE_TIMEOUT=13800`, its only failure is the same base-identical G3 test (test_simcal_vmodel_infer passes there).
   - Logs: `$CRFLUX_OUT/e1/checks/` (final-all*, rerun-*, reloc-*).
 - *ALL-6.* Code, tests and VALIDATION/CHANGELOG text only. No run output, host or user name, and no file over 2 MiB. Run outputs stay in `$CRFLUX_OUT/e1/`.
-- *E1 acceptance.* E1-1 pass: 1/E_s = 0 is reachable and tested; the significance is reported by the contour method (Z6 = 2.05) and toy-calibrated on the boundary (Z = 3.29 primary, 3.59 with failed toys excluded). E1-2 pass (tests, unchanged). E1-3 pass (energy-scale nuisance with its profile, resumption 1).
+- *E1 acceptance.* E1-1 pass: 1/E_s = 0 is reachable and tested; the significance is reported under both readings of the contour method (2.05 with chi2_6 thresholds, 3.63 with Delta chi2 = n^2) and toy-calibrated on the boundary (Z = 3.29 pre-registered primary, 3.59 with failed toys excluded). E1-2 pass (tests, unchanged). E1-3 pass (energy-scale nuisance with its profile, resumption 1).
