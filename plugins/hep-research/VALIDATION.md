@@ -10595,3 +10595,9 @@ WP N1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *Where the correlation sits.* With the anchor, phi correlates at 0.98–0.99 with the proton knots at 1.8 and 5.4 GV and at 0.97 with the He knot at 5.4 GV. A common phi shift is absorbed by the free spline in 1.5–20 GV, which the Voyager data (H up to 0.88 GV, He up to 2.6 GV in rigidity) do not reach.
 - *Why the no-anchor set has the smaller correlation.* Its fixed convention is itself a constraint: its sigma(phi) is about 4 times smaller.
 - *Prediction.* On this design N1-2 is expected to fail both conditions; the toys measure it. The knot grid, phi series and truth were chosen before this study and are kept: no design was changed to pass a criterion.
+
+**Checks and campaign (2026-11-27).**
+
+- *Tests.* `tests.skills.hep_statistics.test_propagation_fit_n1`: 19 OK. Regression (`test_propagation_fit`, `_g1`, `_g3`, `tests.skills.test_cli_robustness`): 85 OK, 3 skipped.
+- *Static checks.* `run_all_checks.py --part static` failed only on naming: ten new names (`SPLINE_GL_NODES`, `*_from_ek`, `DS`, `pf`, `tmp`, `nc`). They were renamed in 4760b0536, and then `tools/check_naming.py` passes with no new finding and the baseline not grown. `check_layering` is ok, and `workflow_check.py` gaps, acceptance and diff (base 15bfc7836) are ok.
+- *Pilot.* `n1-closure-pilot` (one chunk: toys 0–99 of the 8-knot anchored set) is planned and frozen from run worktree `crflux-n1-run3` at 4760b0536, whose site file names no code. Partition `edr2-al9_short_serial`, D16 pilot defaults (01:00:00, 2000 MB, 1 CPU), 2 attempts; verify-bundle reports identical. It makes no external-code run. Run worktrees run1 (freeze refused because the command named a configuration folder outside the bundle; the chunk now builds its configuration in memory) and run2 (superseded by the naming fix) were never submitted.
