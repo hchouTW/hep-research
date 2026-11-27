@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 32,
+ "cycle": 33,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -870,12 +870,19 @@
    "head": "39b54cd11"
   },
   "N1": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {
-    "worker": "a744e4ab64aa861af"
+    "worker": "a744e4ab64aa861af",
+    "approvers": {
+     "N1-r1-n1-closure-pilot": {
+      "label": "APPR-N1-r1-n1-closure-pilot",
+      "agent_id": "af163dfbf8d0f13b2",
+      "dispatched_at": "2026-11-27T01:54:28Z"
+     }
+    }
    },
    "branch": "worktree-crflux-n1",
    "merge_commit": null,
@@ -885,12 +892,13 @@
     "2026-11-26 prerequisites merged (G1, G3, H1) but capability net-data is partial (iopscience refuses this client for the Voyager tables of Cummings et al. 2016); waits per §0.6; escalation 30",
     "2026-11-27 escalation 30 answered (another source); ready",
     "2026-11-27 dispatched (assignment $CRFLUX_OUT/n1/assignment.md); Voyager source consent (escalation 30)",
-    "2026-11-27 NEEDS_CONSENT (escalation 34) after obtaining Voyager Tables 7-8 (journal host under D4); maintainer allowed the evidence-ledger and H1-test edits at once; worker resumed in dispatch 1"
+    "2026-11-27 NEEDS_CONSENT (escalation 34) after obtaining Voyager Tables 7-8 (journal host under D4); maintainer allowed the evidence-ledger and H1-test edits at once; worker resumed in dispatch 1",
+    "2026-11-27 WAITING_JOBS (HEAD c64d74931; integration 15bfc7836 merged): Voyager H/He records written (S81, C253-C254; segments layout for inter-telescope gaps), independent 12% cell check no difference; spline LIS in propagation_fit.py; pre-toy Fisher study predicts N1-2 fails (|corr(phi, knot)| 0.96-0.997 with anchor vs 0.46-0.88 without: Voyager reaches only <=2.6 GV, spline free 1.5-20 GV); closure pilot (100 toys, 0 external runs) to approver"
    ],
-   "base": "481bdb8be",
+   "base": "15bfc7836",
    "dispatched_at": "2026-11-27T00:19:13Z",
    "throttle_share": 50,
-   "head": "876745575"
+   "head": "c64d74931"
   },
   "E1": {
    "state": "dispatched",
