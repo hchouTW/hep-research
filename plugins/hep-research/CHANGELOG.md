@@ -53,7 +53,11 @@ Software checks establish contract consistency only, not physical validity.
   (iterated verdict in whitened coordinates, `verdict_iterations`, `axis_check`), `optimizer.response_surface` and
   `optimizer.diagnosis` (line scans of the noise by scale); fits without these keys are unchanged.
   `tools/crflux_job.py` gains `provider-batch` and `conformance`. r3 F1 (VALIDATION.md CRFLUX-F1C): SLIM and
-  QUAINT-Vc0 converge with δ and K10 in the D9 windows; BIG does not (F1C blocked).
+  QUAINT-Vc0 converge with δ and K10 in the D9 windows; BIG does not (F1C blocked). Dispatch 2: the declared variant
+  BIG-Vc0 (V_c at its bound 0, `optimizer.hold`, boundary_kkt sign test; stopped before its noise stage), then option
+  (b), a step-4 design truncated to the provider domain (`optimizer.response_surface.truncate`); BIG still does not
+  converge within its run cap (F1C blocked). `tools/crflux_job.py` caps BLAS/OpenMP threads at the job's CPU count for
+  every job.
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the

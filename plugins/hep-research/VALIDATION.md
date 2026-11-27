@@ -10812,3 +10812,25 @@ not BIG-Vc0: V_c_kms is free in [0, max] as in BIG's configuration. F1C-R7 appli
     742 ≤ 753.
   Every request is checked against the pooled cap before it is frozen: if one would cross 753, it is not requested,
   and F1C stops there and ends BLOCKED (F1C-R8). The cap is never exceeded.
+
+**F1C-R11 results (campaigns s1-BIG-rs-round1, Slurm 7987470, and s2-BIG-rs-round2, Slurm 7988250; 90 + 106 runs,
+all ok; records `$CRFLUX_OUT/f1c/record/s1-BIG-round1-analysis.json`, `s2-BIG-round2-analysis.json`).** BIG's whole
+dispatch-1 pipeline was replayed at provider 0.5.0 from its kept runs, with no USINE run (J 10, noise 32, iteration 1
+128, trials 1.1 and 2.1 129 each), and it reaches step 4 at the same accepted point. Both designs kept 90 points
+inside the domain (round 1: V_c 0.107–7.07 km/s; the round-2 request reached V_c 0.044 km/s).
+
+| Round | Centre V_c (km/s) | Minimum | Mahalanobis (≤ 0.055) | EDM (≤ 1.37e-4; SE) | Quadratic residual RMS (−2 ln L) | Direct checks χ² (< q99) |
+|---|---|---|---|---|---|---|
+| 1 | 1.362 | interior, V_c 1.269 | 0.392 | 0.0769 (1.7e-5) | 0.282 | 2.88e7 over 16 kept (< 32.0) |
+| 2 | 1.269 | interior, V_c 1.736 | 0.325 | 0.0530 (1.7e-5) | 0.335 | not run |
+
+Not converged in either round. The surface's residuals (0.28–0.33) are about 1000 times σ_noise,16 = 2.7e-4: −2 ln
+L is not quadratic on the ±1 whitened-σ scale. Round 1's direct checks miss by the same amount (χ² 2.9e7 against
+32), and the regression minimum moves by about 0.3–0.4 Mahalanobis σ per round, in different directions in V_c. These
+are properties of −2 ln L, recorded for the physics reviewer; the rule is unchanged. **Round 3 is not requested.** It
+would be 107 runs (round 2's 17 direct checks, all inside, no face probes, and the 90-point round-3 design). BIG
+and BIG-Vc0 have used 593 of BIG's 753, and the request counted with both of its attempts (max_attempts 2) would
+reach 593 + 214 = 807 > 753. So F1C stops before the request (F1C-R8, the cap is never exceeded): **BIG not
+converged, F1C-4 fails, F1C ends BLOCKED** (`f1c_campaign.py outcome`, ledger `$CRFLUX_OUT/f1c/ledger.json`).
+USINE runs: 1381 of 2600 (step 1 194, conformance 4, BIG 582 and BIG-Vc0 11 = 593 of 753, SLIM 295, QUAINT-Vc0 295).
+SLIM and QUAINT-Vc0 keep their iteration-2 verdicts (converged, δ and K10 in the windows).
