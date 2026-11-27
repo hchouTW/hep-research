@@ -362,5 +362,46 @@
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
   "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "crpb:C19",
+  "claim": "The Param. II-B Supplemental Material table holds, after the columns T_proj/n and T_pbar (GeV), one column per (Z, A) of the cosmic-ray isotope and ISM target in the order of its header: (1,1) on p, (1,1) on He, (1,2) on p, (1,2) on He, (2,3) on p, (2,3) on He, (2,4) on p, (2,4) on He, then (6,12) ... (8,18); each value is CRXS dE_AA_pbar_LAB_incNbarAndHyperon(T_proj/n, T_pbar, A1, N1, A2, N2, 'KORSMEIER_II') times 1e-31 (mb to m^2), i.e. dsigma/dT_pbar of prompt antiprotons, angle-integrated in the LAB frame, times (2 + 2 Delta_Lambda + Delta_IS). The authors' example reads pp, pHe, Hep and HeHe as 0-based full-row columns 2, 3, 8 and 9.",
+  "support_kind": "direct_quote",
+  "source_ids": [
+   "crpb:S09",
+   "crpb:S10"
+  ],
+  "location": "crpb:S09 header (column labels); crpb:S10 write_kdd18_tab/write.py (list_Z1/A1/Z2/A2, the 1e-31 factor), test/KDD18/interpolate_Param_II_B.py (param_II_B[:,2], [:,3], [:,8], [:,9]), cpp/src/xs_pbar.cxx (dE_AA_pbar_LAB_incNbarAndHyperon)",
+  "limitations": "Read from the code, not run. The column order is the table's own; the defect of the earlier authors' entry (column indices counted after the two energy columns) is the profile's, not the table's.",
+  "claim_types": [
+   "published_result"
+  ],
+  "evidence_status": "public-fact",
+  "scope": {
+   "text": "cr-flux-fits P1-1, the Param. II-B benchmark against the authors' table, 2026-11-27"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-27"
+ },
+ {
+  "id": "crpb:C20",
+  "claim": "In the authors' code the Param. II parameter array Korsmeier_II_C1_to_C16 has C0 = 1, and R = (1 + C9 (10 - sqrt(s))^5) exp(C10 (10 - sqrt(s))^C0 (x_R - m_p/E*_max)^2) for sqrt(s) < 10 GeV: the exponent is linear in (10 - sqrt(s)), as in Winkler 2017, not squared as printed in eqn::param_Winkler_III; KORSMEIER_III is the same set with C0 = 2. The array holds C1-C6 = 5.01767e-2, 7.79045, 1.64809e-1, 0.038, 4.74370e-4, 3.70480 and D1, D2 = 0.828, 0.145.",
+  "support_kind": "direct_quote",
+  "source_ids": [
+   "crpb:S10"
+  ],
+  "location": "crpb:S10 cpp/src/xs_definitions.cxx: inv_pp_pbar_CM__Winkler, Korsmeier_II_C1_to_C16, Korsmeier_III_C1_to_C16, Korsmeier_II_D1_to_D2; cpp/src/xs_pbar.cxx: KORSMEIER_II branch of inv_AA_pbar_CM",
+  "limitations": "Bears on the open question of claim crpb:C15 (a possible misprint of eqn::param_Winkler_III). The first commit of the code (aeb3494e9b, 2018-09-11) already has the linear form, written as exp(C10*(10-sqrt(s))*pow(x_R-m_p/E_pbar_Max, 2)) with the same Korsmeier_II parameters; the C0 switch came later (commit diffs read 2026-11-27). The profile's model file keeps the printed reading; the benchmark's attribution envelope spans both readings.",
+  "claim_types": [
+   "published_result"
+  ],
+  "evidence_status": "public-fact",
+  "scope": {
+   "text": "cr-flux-fits P1-1, the Param. II-B benchmark against the authors' table, 2026-11-27"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-27"
  }
 ]

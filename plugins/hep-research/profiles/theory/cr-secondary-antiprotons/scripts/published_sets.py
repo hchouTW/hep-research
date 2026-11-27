@@ -11,7 +11,9 @@ was committed before it was run (benchmarks/published-xs-*.json):
   korsmeier2018-IIB  the closed form against USINE V3.5's independent tabulation of the same parametrization
                      (XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat, read in place, never copied), and, a
                      second entry, against the authors' own Supplemental Material table
-                     (supplementary__XS_table_Param_II_B.dat of PRD 97 103019, read from a local copy, never shipped)
+                     (supplementary__XS_table_Param_II_B.dat of PRD 97 103019, read from a local copy, never shipped);
+                     a third entry reads that table's columns by their header labels (crpb:C19), the second
+                     having read the (Z,A) = (1,2) and (6,12) columns (its record is kept as it stands)
 
 Kinematics (crpb:C06): projectile nucleon of kinetic energy T' per nucleon on a nucleon at rest; s = 2 m_p (E' + m_p);
 x_R = E*/E*_max with E*_max = (s - 8 m_p^2)/(2 sqrt(s)); x_F = 2 p*_L / sqrt(s);
@@ -23,7 +25,8 @@ Usage:
   python3 published_sets.py nuisances --set winkler2017|korsmeier2018-IIB
   python3 published_sets.py benchmark --set winkler2017 --tables DIR [--out R.json]
   python3 published_sets.py benchmark --set korsmeier2018-IIB --usine-data DIR [--out R.json]
-  python3 published_sets.py benchmark --set korsmeier2018-IIB --authors-table FILE [--out R.json]
+  python3 published_sets.py benchmark --set korsmeier2018-IIB --authors-table FILE [--authors-entry KEY]
+                                       [--out R.json]
   python3 published_sets.py source-term --set S [--tables DIR] --energies 1,10,100 [--out R.json]
 Exit codes: 0 ok (benchmark: the pass rule holds), 1 a benchmark fails its rule, 2 bad input or a file whose sha256
 differs, 3 numpy missing.
@@ -34,6 +37,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -47,10 +51,18 @@ SETS = {"winkler2017": "models/xs-winkler2017.json", "korsmeier2018-IIB": "model
 RESULTS = "benchmarks/published-xs-results.json"
 BENCHMARKS = {"winkler2017": "benchmarks/published-xs-winkler2017.json",
               "korsmeier2018-IIB": "benchmarks/published-xs-korsmeier2018-IIB.json",
-              "korsmeier2018-IIB-authors": "benchmarks/published-xs-korsmeier2018-IIB-authors.json"}
+              "korsmeier2018-IIB-authors": "benchmarks/published-xs-korsmeier2018-IIB-authors.json",
+              "korsmeier2018-IIB-authors-header-columns":
+                  "benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json"}
 CHANNELS = {"pp": ((1, 1), (1, 1)), "pHe": ((1, 1), (4, 2)), "Hep": ((4, 2), (1, 1)), "HeHe": ((4, 2), (4, 2))}
 USINE_TABLE = "XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat"
-AUTHORS_COLUMNS = {"pp": 2, "pHe": 3, "Hep": 8, "HeHe": 9}  # (Z,A)=(1,1) and (2,4) on ISM p, He; 0-based columns
+# Entry korsmeier2018-IIB-authors (8165298f5) only, kept so its record reproduces: these are the authors' full-row
+# column indices (crpb:C19), but read_k18_authors_table's 'values' starts after the two energy columns, so they select
+# (Z,A) = (1,2) on p, He for pp, pHe and (6,12) on p, He for Hep, HeHe. The later entry selects by header label.
+AUTHORS_COLUMNS = {"pp": 2, "pHe": 3, "Hep": 8, "HeHe": 9}
+AUTHORS_COLUMN_LABELS = {"pp": "Z= 1, A= 1 (ISM p )", "pHe": "Z= 1, A= 1 (ISM He)", "Hep": "Z= 2, A= 4 (ISM p )",
+                         "HeHe": "Z= 2, A= 4 (ISM He)"}
+AUTHORS_LABEL = re.compile(r"Z=\s*\d+,\s*A=\s*\d+\s*\(ISM (?:p |He)\)")
 M2_PER_MB = 1e-31
 N_U = 400  # nodes of the angular grid
 
@@ -353,8 +365,9 @@ def benchmark_k18(usine_data: Path) -> dict:
 
 
 def read_k18_authors_table(path: Path, sha: str | None = None) -> dict:
-    """The authors' Param. II-B table -> {'proj': nodes, 'frag': nodes, 'values': [nproj, nfrag, ncol] in m^2/GeV};
-    the antiproton energy runs fastest; sha, when given, must equal the file's sha256."""
+    """The authors' Param. II-B table -> {'proj': nodes, 'frag': nodes, 'values': [nproj, nfrag, ncol] in m^2/GeV,
+    'labels': the header's label of each 'values' column, or None without that header line}; the antiproton energy
+    runs fastest; sha, when given, must equal the file's sha256."""
     import numpy as np
     path = Path(path)
     if not path.is_file():
@@ -374,17 +387,46 @@ def read_k18_authors_table(path: Path, sha: str | None = None) -> dict:
     if not (np.allclose(rows[:, 0].reshape(len(proj), len(frag)), proj[:, None])
             and np.allclose(rows[:, 1].reshape(len(proj), len(frag)), frag[None, :])):
         raise SetError(f"{path.name}: rows are not ordered with the antiproton energy fastest")
-    return {"proj": proj, "frag": frag, "values": vals}
+    labels = None
+    for ln in text.splitlines():
+        if ln.startswith("#") and "T_{proj}" in ln and "T_{pbar}" in ln:
+            labels = [_authors_label(m) for m in AUTHORS_LABEL.findall(ln)]
+            if len(labels) != vals.shape[2]:
+                raise SetError(f"{path.name}: header labels {len(labels)} columns, the rows have {vals.shape[2]}")
+            break
+    return {"proj": proj, "frag": frag, "values": vals, "labels": labels}
 
 
-def benchmark_k18_authors(table_path: Path) -> dict:
-    """Closed form with the printed parameters against the authors' own table (the second K18 benchmark entry)."""
-    import numpy as np
-    key = "korsmeier2018-IIB-authors"
+def _authors_label(raw: str) -> str:
+    """A header label in the table's own spacing, e.g. 'Z= 1, A=12 (ISM p )'."""
+    z, a, ism = re.match(r"Z=\s*(\d+),\s*A=\s*(\d+)\s*\(ISM (p|He)", raw).groups()
+    return f"Z={int(z):2d}, A={int(a):2d} (ISM {ism:<2})"
+
+
+def authors_columns_by_label(tab: dict) -> dict:
+    """Index into tab['values'] of each channel's column, found by its header label (crpb:C19)."""
+    labels = tab.get("labels")
+    if not labels:
+        raise SetError("the table has no column-label header line ('#  T_{proj}/n [GeV]  T_{pbar} [GeV] ...')")
+    out = {}
+    for ch, lab in AUTHORS_COLUMN_LABELS.items():
+        if labels.count(lab) != 1:
+            raise SetError(f"header label {lab!r} for {ch} found {labels.count(lab)} times, expected once")
+        out[ch] = labels.index(lab)
+    return out
+
+
+def benchmark_k18_authors(table_path: Path, key: str = "korsmeier2018-IIB-authors") -> dict:
+    """Closed form with the printed parameters against the authors' own table: entry korsmeier2018-IIB-authors (the
+    second K18 entry, columns AUTHORS_COLUMNS as recorded) or korsmeier2018-IIB-authors-header-columns (the third,
+    columns by header label)."""
+    if key not in ("korsmeier2018-IIB-authors", "korsmeier2018-IIB-authors-header-columns"):
+        raise SetError(f"unknown authors-table benchmark entry {key!r}")
     xs, bench = load(SETS["korsmeier2018-IIB"]), load(BENCHMARKS[key])
     tab = read_k18_authors_table(table_path, bench["reference"]["sha256"])
+    columns = AUTHORS_COLUMNS if key == "korsmeier2018-IIB-authors" else authors_columns_by_label(tab)
     rows = []
-    for ch, col in AUTHORS_COLUMNS.items():
+    for ch, col in columns.items():
         arr = tab["values"][:, :, col]
         inv, inv_lin = invariant_k18(xs, ch), invariant_k18(xs, ch, {"R_linear": True})
         for i in range(0, len(tab["proj"]), 10):
@@ -407,7 +449,11 @@ def benchmark_k18_authors(table_path: Path) -> dict:
                     row["envelope_R_reading"] = [lo, hi]
                     row["table_inside_envelope"] = bool(lo <= 0.0 <= hi)
                 rows.append(row)
-    out = _verdict(key, bench, rows, {"table": bench["reference"]["file"], "table_sha256": bench["reference"]["sha256"]})
+    extra = {"table": bench["reference"]["file"], "table_sha256": bench["reference"]["sha256"]}
+    if key != "korsmeier2018-IIB-authors":
+        extra["columns"] = {ch: {"values_index": col, "file_column_1_based": col + 3, "label": tab["labels"][col]}
+                            for ch, col in columns.items()}
+    out = _verdict(key, bench, rows, extra)
     misses = out["misses"]
     unattributed = [r for r in misses if not r.get("table_inside_envelope", False)]
     out["misses_attributed_R_reading"] = len(misses) - len(unattributed)
@@ -574,6 +620,9 @@ def main(argv=None) -> int:
     ap.add_argument("--usine-data", type=Path, help="USINE's inputs folder (HEP_USINE_DATA)")
     ap.add_argument("--authors-table", type=Path,
                     help="local copy of supplementary__XS_table_Param_II_B.dat (PRD 97 103019 Supplemental Material)")
+    ap.add_argument("--authors-entry", default="korsmeier2018-IIB-authors-header-columns",
+                    choices=("korsmeier2018-IIB-authors", "korsmeier2018-IIB-authors-header-columns"),
+                    help="which authors'-table benchmark entry to run (default: the header-label one)")
     ap.add_argument("--energies", default="1,2,5,10,20,50,100,200,500")
     ap.add_argument("--out", type=Path)
     opts = ap.parse_args(argv)
@@ -591,7 +640,7 @@ def main(argv=None) -> int:
                     raise SetError("--tables is needed for the winkler2017 benchmark")
                 out = benchmark_w17(opts.tables)
             elif opts.authors_table:
-                out = benchmark_k18_authors(opts.authors_table)
+                out = benchmark_k18_authors(opts.authors_table, opts.authors_entry)
             else:
                 if not opts.usine_data:
                     raise SetError("--usine-data or --authors-table is needed for the korsmeier2018-IIB benchmark")

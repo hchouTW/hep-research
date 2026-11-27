@@ -65,6 +65,51 @@ class K18AuthorsBenchmarkTests(unittest.TestCase):
         self.assertNotAlmostEqual(float(a[0] / b[0]), 1.0, places=3)  # sqrt(s) = 6.3 GeV
         self.assertAlmostEqual(float(a[1] / b[1]), 1.0, places=12)  # sqrt(s) = 19.5 GeV
 
+    def test_header_columns_entry_keeps_the_committed_rule(self):
+        import published_sets as ps
+        new = load("benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json")
+        old = load("benchmarks/published-xs-korsmeier2018-IIB-authors.json")
+        for key in ("rule", "pass"):
+            self.assertEqual(new["tolerance"][key], old["tolerance"][key])
+        self.assertEqual(new["points"], old["points"])
+        self.assertEqual(new["reference"]["sha256"], old["reference"]["sha256"])
+        self.assertEqual(new["column_rule"]["channels"], ps.AUTHORS_COLUMN_LABELS)
+        self.assertIn("crpb:C19", new["column_rule"]["source"])
+
+    def test_header_labels_select_the_columns(self):
+        import published_sets as ps
+        isotopes = [(1, 1), (1, 2), (2, 3), (2, 4), (6, 12), (6, 13), (7, 14), (7, 15), (8, 16), (8, 17), (8, 18)]
+        labels = "".join(f"      Z={z:2d}, A={a:2d} (ISM {ism:<2})" for z, a in isotopes for ism in ("p", "He"))
+        head = HEADER + "#  T_{proj}/n [GeV]      T_{pbar} [GeV]" + labels + "\n"
+        rows = [[tp, t] + [k for k in range(22)] for tp in (10.0, 20.0) for t in (0.1, 1.0, 5.0)]
+        fh = tempfile.NamedTemporaryFile("w", suffix=".dat", delete=False, encoding="utf-8")
+        fh.write(head + "".join(" ".join(str(x) for x in r) + "\n" for r in rows))
+        fh.close()
+        path = Path(fh.name)
+        try:
+            tab = ps.read_k18_authors_table(path)
+            cols = ps.authors_columns_by_label(tab)
+            self.assertEqual(cols, {"pp": 0, "pHe": 1, "Hep": 6, "HeHe": 7})
+            self.assertEqual(tab["labels"][ps.AUTHORS_COLUMNS["pp"]], "Z= 1, A= 2 (ISM p )")  # the earlier entry's
+            self.assertEqual(tab["labels"][ps.AUTHORS_COLUMNS["Hep"]], "Z= 6, A=12 (ISM p )")  # column reading
+        finally:
+            path.unlink()
+        path = synthetic(rows)  # no label line
+        try:
+            with self.assertRaises(ps.SetError):
+                ps.authors_columns_by_label(ps.read_k18_authors_table(path))
+        finally:
+            path.unlink()
+
+    @unittest.skipUnless(os.environ.get("HEP_K18_AUTHORS_TABLE"), "HEP_K18_AUTHORS_TABLE not set")
+    def test_header_columns_benchmark_reproduces_the_recorded_result(self):
+        import published_sets as ps
+        key = "korsmeier2018-IIB-authors-header-columns"
+        out = ps.benchmark_k18_authors(Path(os.environ["HEP_K18_AUTHORS_TABLE"]), key)
+        res = load("benchmarks/published-xs-results.json")[key]
+        self.assertEqual((out["points"], out["passed"], out["counts_for_p1_1"]),
+                         (res["points"], res["passed"], res["counts_for_p1_1"]))
+
     @unittest.skipUnless(os.environ.get("HEP_K18_AUTHORS_TABLE"), "HEP_K18_AUTHORS_TABLE not set")
     def test_benchmark_reproduces_the_recorded_result(self):
         import published_sets as ps
