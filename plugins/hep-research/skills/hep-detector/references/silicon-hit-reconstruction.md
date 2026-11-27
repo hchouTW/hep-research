@@ -185,6 +185,8 @@ Across the rows:
 
 ## Tool hooks
 
+- **Tool**: `silicon_hits.py` (`reconstruct`, `build-feta`, `closure`, `lorentz-check`, `pull-check`; `export-acts`
+  writes 2D hits for `acts-tracking`); outputs `unvalidated`.
 - **Inputs**: per-channel signals after pedestal and common mode (ADC or electrons), noise, gain (ADC to
   electrons), saturation threshold (ADC) and bad, dead or noisy flags; channel positions and pitch (um), thickness
   (um), view orientation and readout regions; track angle per view (degrees) where known, field (T); `f(eta)` or charge
