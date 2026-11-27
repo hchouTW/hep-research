@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 72,
+ "cycle": 73,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1381,
    "P2+R2": 0
   },
-  "jobs_submitted": 1168,
+  "jobs_submitted": 1169,
   "core_hours": 218.71,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -1164,7 +1164,12 @@
      "T1-r2-t1-closure-pilot2": {
       "label": "APPR-T1-r2-t1-closure-pilot2",
       "agent_id": "a8c18eccf1ec303cf",
-      "dispatched_at": "2026-11-27T19:22:51Z"
+      "dispatched_at": "2026-11-27T19:22:51Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8004306"
+      }
      }
     }
    },
