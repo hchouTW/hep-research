@@ -11269,3 +11269,25 @@ WP T1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *Supplementary check, not committed and not used for the verdict.* The mean-pull vector, whitened with the toy-estimated pull correlation (149 modes), gives KS p = 0.81, 0.54, 0.011 and 0.19. The whitening matrix is itself estimated from the same 600 toys.
 - *T1-3 (closure part).* Four τ alternatives were each generated and fitted, with the time-independent parts as 30 explicit eigenmode nuisances. Each converged in 600 of 600 toys.
 - *Escalation suggested: tolerance-miss.* T1-1's KS clause, as written, cannot be met by any design whose period estimates share a LIS and nuisances. Suggested CP1 question: a correlation-aware criterion, for example the KS of the whitened mean pulls, or the per-period pull widths with a test of the common offset against its own variance.
+
+**Merge and final checks (ALL-3; 2026-11-27).**
+
+- *Merge.* Integration 88b67f836 (with P1 a19723f19 and the escalation-33 fix) was merged into the branch (e64241fda, never rebased). The base for `workflow_check.py diff` is now 88b67f836, and the diff there is ok.
+- *Full `run_all_checks` on 23715eaa5* (`$CRFLUX_OUT/t1/checks/full/`): 11036 unit tests, 5 failures, plus three failed checks. Every item was fixed or traced:
+  - `test_run_all_checks` (module-timeout test): passes when rerun alone (19 OK), so a login-node load effect.
+  - `test_reference_inventory`, `test_reference_soft_budget` and the `reference_inventory` check: the inventory was stale after T1's reference edit, and `time-series-inference.md` was 38 B over the 24 KB soft budget. Fixed by regenerating `docs/reference-inventory.{json,md}` and trimming T1's own paragraph (now 24547 B).
+  - `test_check_wiring` and the `wiring` check: the hep-statistics README said sixty-three scripts; it now says sixty-four.
+  - `test_routing_tables` (SKILL.md + core-stats-guide.md ≤ 25600 B): the escalation-42 line took the pair to 25698 B. Fixed by shortening T1's guide entry to its name and marker, and by dropping the second mention of `split_consistency.py` from the SKILL.md time-series row (it keeps its own Step-0 row). The pair is now 25597 B.
+  - `ams_optional`: only `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted`, escalation 29 (pre-existing on integration).
+- *Fixes committed in 09de76be1.* Rerun alone afterwards, each OK: test_run_all_checks, test_reference_inventory, test_reference_soft_budget, test_check_wiring, test_routing_tables, test_core_stats_guide, test_skill_scripts, test_routing_static, test_check_instruction_text and both T1 test modules (`checks/reruns/`). `check_wiring` and `reference_inventory --check` pass.
+- *`check_relocation` on 09de76be1* (`checks/reloc/`): 32 pass, 1 skip (codex-plugin-load), 1 fail, ams_optional, which is escalation 29 alone. The relocated unittest run passes in full.
+- *Other final checks.* `check_naming --base 0646c7801` pass (`checks/naming-final.json`); `check_layering` ok.
+- *ALL-3.* Passes, except the escalation-29 test, which fails identically on the integration base.
+
+**Final acceptance (dispatch 1).**
+
+- T1-1: failed by the frozen KS clause (bias clause passes in all four sets), attributed above.
+- T1-2 to T1-6: passed. The τ alternatives of T1-3 also closed in the toys.
+- ALL-1, ALL-2, ALL-4, ALL-5 and ALL-6: passed.
+- ALL-3: passed except escalation 29.
+- Compute: 0 external-code runs; about 3.6 core-hours of toys over pilots 1 and 2 and the full campaign.
