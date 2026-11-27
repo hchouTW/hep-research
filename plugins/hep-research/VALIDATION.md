@@ -10715,3 +10715,125 @@ External-code runs used: 0.
   - `workflow_check.py diff --base 2e3a18872` ok.
   - `check_naming.py` passes with no new findings.
   - The full checks were not rerun (text-only changes).
+
+## CRFLUX-N1 — 2026-11-27 (environment env-slurm)
+
+WP N1 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §N1, rule P16): shared LIS as a cubic spline in ln R and the Voyager 1 anchor.
+
+**Environment (ALL-1).** Login node of the D2 cluster (env-slurm, NSTCCore), Python 3.13 (the campaign interpreter), `TMPDIR` private. `git rev-parse --show-toplevel` = `<toplevel>/.claude/worktrees/crflux-n1`; branch `worktree-crflux-n1` (`git branch --show-current`); `git status --porcelain` empty at start (0 lines, 2026-11-27T00:20Z); base = integration HEAD 481bdb8be. D9 base exception: the WP branches from the integration HEAD, not from `main`; RC merges the latest `main`. Prerequisite merges G1 c60fce0e0, G3 5073436ed and H1 786959e41 are ancestors of HEAD (`git merge-base --is-ancestor`, exit 0 each). Line numbers: the assignment cites the §N1 card "about line 573"; on this base the card heading is at line 573 of the English plan and of the Traditional Chinese twin (both 974 lines); the card itself cites no repository line numbers. The two cards have the same four steps, fallback and acceptance ids. Gate F is closed (F1C unmerged), so N1 uses only the spline LIS (step 1, first form) and runs no provider-mode fit of data.
+
+**Run budget (D7, recorded before any campaign).** Derived external-code run count: 0 USINE and 0 DRAGON2 runs (ceiling 1000). The spline LIS with fit-side force-field modulation is closed form; the closure toys (N1-1, N1-2: two sets of n ≥ 1000) are bounded by core-hours only (§0.13), sized from their pilot, within the WP's throttle share of 50.
+
+**Citation check (hep-citations, 2026-11-27).** INSPIRE-HEP record 1742391 (API query `j Astrophys.J.,831,18`, read 00:20Z, metadata-only): A. C. Cummings, E. C. Stone, B. C. Heikkila, N. Lal et al., "Galactic Cosmic Rays in the Local Interstellar Medium: Voyager 1 Observations and Model Results", ApJ 831, 18 (2016), DOI 10.3847/0004-637X/831/1/18; erratum ApJ 992, 218 (2025), DOI 10.3847/1538-4357/ae0c98. INSPIRE lists no arXiv version, and two arXiv API title and author searches found none. The profile ledgers have no row for this paper.
+
+**Network reads (D4 and escalation 30, read-only, 2026-11-27 UTC; raw files under `$CRFLUX_OUT/n1/raw/`).**
+
+- 00:20Z https://inspirehep.net/api/literature?q=j%20Astrophys.J.%2C831%2C18 : 200 (record above).
+- 00:21Z https://export.arxiv.org/api/query (three searches: author Cummings with title "Local Interstellar Medium"; title "Voyager 1 Observations and Model Results"; Cummings, Voyager, interstellar): 200, no arXiv version of the paper (hits 1905.11990, 1712.02818, 2512.03385, 1202.2081 are other papers).
+- 00:21Z–00:24Z VizieR J/ApJ/831/18 (the ADS data link, DOI 10.26093/cds/vizier.18310018): vizier.cds.unistra.fr answers 404 "page unavailable", cdsarc.cds.unistra.fr does not resolve from this host; the CfA mirror https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J/ApJ/831/18&-meta.all answered 200: the catalogue holds only Tables 13–16 (GALPROP DR, PD1, PD2 and leaky-box model LISM intensities), not the observed spectra.
+- 00:23Z–00:24Z https://ui.adsabs.harvard.edu/link_gateway/2016ApJ...831...18C/{PUB_HTML,EPRINT_HTML,ESOURCE,DATA}: link lists only.
+- 00:25Z https://www.hepdata.net/search/?q=Voyager&format=json : 200, 0 records. https://voyager.gsfc.nasa.gov/ and /data.html : 200, the CRS team's rate, flux and spectra interfaces (not the paper's tables; not used).
+- 00:25Z https://lpsc.in2p3.fr/crdb/rest.php?num=H&energy_type=EKN&format=csv&combo_level=0 : 200 (secondary, cross-check only): 15 H points cite 2016ApJ...831...18C.
+- 00:26Z https://iopscience.iop.org/article/10.3847/1538-4357/ae0c98 (erratum) and https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18 (paper): both 200 on this date (the 403 of the ENV probe of 2026-11-22 no longer occurs). These are the D4 items themselves ("the Voyager 1 tables of Cummings et al. 2016 and its erratum").
+- 00:26Z https://iopscience.iop.org/0004-637X/831/1/18/suppdata/apjaa2409t{1..12}_ascii.txt?doi=10.3847/0004-637X/831/1/18 : 200 each. Table 7 "Voyager 1 Intensities of H for 2012/342-2015/181" (15 bins, 3.0–346.0 MeV; sha256 b6862e5892e64bad47cbd36110ee9cd4ad9037943cf28a5c373fcbadb8c61228) and Table 8 "Voyager 1 Intensities of He for 2012/342-2015/181" (16 bins, 3.0–661.4 MeV/nuc; sha256 de660cf56b353c81d8e2f16daf786c54cacc14d91594170fa5cd0c42a317e757).
+
+**Erratum (D4: whether the values used are affected).** The erratum lists nine items: the Section 5 date range (2105/181 → 2015/181), the Table 5 note's variance, two words in Sections 9 and 10, the Table 11 note's normalisation rigidity (40 GV, not 10 GV) with a new Figure 19, the Figure 16 caption, a typo in Appendix B.1, Eq. (12) of Appendix B.2 (40 GV) and a sentence of Appendix B.3. None concerns Tables 7 or 8, so the H and He values are not affected.
+
+**Stop (§0.9, 2026-11-27).** The tables are obtained, but the two Voyager record files cannot be written within N1's files: `profiles/experiments/ams-02/tests/test_datasets.py` requires every dataset record's `source_evidence_ids` in `evidence/sources.json` and its claims in `evidence/claims.json` (with `evidence/index.md` kept in sync), and a record with values must carry `ams02:transcription`, which `tests/test_h1_value_records.py` pins to ams02.space URLs, access date 2026-11-22, tier-1 sources and a count of 31. None of these files is N1's. N1 returns NEEDS_CONSENT; no record is written yet.
+
+**Resumption 1 (escalations 34 and 35, 2026-11-27).** The maintainer allowed the ledger files and `test_h1_value_records.py` (escalation 34), then the 8-line date and count patch in `test_evidence_ledger.py`, `test_docs_consistency.py` and `tests/core/test_evidence_query.py` (escalation 35, `$CRFLUX_OUT/n1/outside-files.patch`, applied unchanged in its own commit). Integration f8ade26e6 and 15bfc7836 were merged into the branch, never rebased, so the base for `workflow_check.py diff` is now 15bfc7836. Reading the tables from the journal host is accepted under D4. ENV's probe of 2026-11-22 got 403 (HEAD and GET) from iopscience; on 2026-11-27 the same host answered 200 for the article page, the erratum page and the twelve ASCII tables.
+
+**Voyager records (N1-4).** `datasets/voyager1-proton-lis-2016.json` (Table 7, element H, protons with deuterium, 15 bins, 3.0–346.0 MeV) and `datasets/voyager1-helium-lis-2016.json` (Table 8, element He, 3He with 4He, 16 bins, 3.0–661.4 MeV/nuc), with source row `ams02:S81` (tier 5, other-experiment, verification full-text, 2026-11-27), claims `ams02:C253` and `ams02:C254` (third_party_context, as PAMELA's), and `evidence/index.md` regenerated by `core/evidence/render_index.py --write`. The source label, claim, table URL, access date and file sha256 are in `ams02:transcription`. The numbers are written as read, with no rounding or unit change. Generator: `$CRFLUX_OUT/n1/tools/make_voyager_records.py` (run log outside the repo).
+
+- *Components.* "sig" (statistical combined with a 5% point-to-point systematic) is kept as one component, `statistical_and_point_to_point`; "sys" (the 5% absolute-intensity systematic, which the table note calls likely correlated across elements) is `absolute_intensity`. Both are correlation `unknown` in the records, and the missing per-source breakdown and scale width are in `unresolved_inputs`.
+- *Segment layout.* The tables' bins are not contiguous: H leaves 56.0–74.5 and 83.7–132.8 MeV uncovered, and He leaves 56.0–110.2 MeV/nuc, because the bins come from different telescopes. The contracts' binned payload (`contracts/schemas/common.json` `binned_data`) holds one contiguous edge list, and `values` and uncertainty `values` must be numbers ("expected number" from `contracts/validate.py` for a null). So it cannot carry an uncovered interval without inventing a value. Each record therefore holds the table as contiguous segments in `extension["ams02:segments"]` (H: 8, 1 and 6 bins; He: 8 and 8), each a valid binned payload, and has no top-level `data`.
+- *Restricted H1 assertions.* `test_one_payload_shape_per_record`, which requires exactly one of `data` and `ams02:periods`, is in `profiles/experiments/ams-02/tests/test_h1_value_records.py`. That file is on N1's list (escalation 34). The test now runs over the AMS records only (`AMS_VALUE_RECORDS`, records without `ams02:non_ams`), as do the ams02.space URL prefix, the 2026-11-22 access date, tier 1, the record count 31 and the rigidity-or-energy axis check. Every other H1 assertion is unchanged; the access-date checks keep their exact form and use the record's own date for a non-AMS record. For the two Voyager records, `test_segments_are_valid_contiguous_binned_payloads` in the new `test_n1_voyager_records.py` replaces the restricted shape test: no `data`, segments in table order with uncovered gaps between them, each passing `check_binned`, and the bin counts and ranges of the tables.
+- *Independent check (N1-4, as H1-4).* A second agent with its own reader, given no part of the generator, drew 30 of the 248 transcribed cells (12%; seed 20261127) and found 0 differences. It also matched both sha256 values and, as an extra, all 248 cells: `$CRFLUX_OUT/n1/check/independent-check.json`.
+- *Tests.* AMS profile tests (`python3 -m unittest discover -s tests -t tests` in the profile, 238 tests) OK; `tests.core.test_evidence_query` OK.
+
+**Spline LIS (card step 1; Gate F closed, so the first form only).** New subcommand `propagation_fit.py spline-lis`. No provider is involved, and the existing `fit` path is unchanged.
+
+- *LIS.* The LIS of each species s is a natural cubic spline of ln J_LIS (flux per GV) in ln R through the knots `lis_<s>_knot_<k>` (canonical N13 name, unit ln flux). It is never extrapolated: a needed rigidity outside the knots gives reason `lis-range`.
+- *Modulation.* A dataset with a period is modulated fit-side, in process, by the force field of `solar_modulation_force_field.py`: E' = E + Z phi on the nucleus' total kinetic energy, phase-space factor E(E+2m)/(E'(E'+2m)), and beta/beta' per GV. Agreement with that script's `force_field` is checked to 1e-10 relative. A dataset marked `unmodulated: true` (a Voyager record) is compared with the LIS itself.
+- *Bins.* Each bin average is the integral of J_R over the bin's rigidity interval divided by the width in the record's own axis (rigidity, kinetic energy, or kinetic energy per nucleon; MeV and GeV). It uses 8 Gauss-Legendre nodes in ln R, fixed when the dataset loads: no file access per evaluation, and a test makes `open` raise inside a fit. Agreement with adaptive quadrature is 2e-8.
+- *Covariance.* Each dataset's covariance is the sum of its components, and the configuration must give each component a correlation, `uncorrelated` or `fully-correlated`. A missing one stops the fit (exit 3); none is assumed.
+- *Fit and convergence.* `scipy.optimize.least_squares` on the whitened residuals. A fit is converged when least_squares succeeds, the EDM 0.5 g^T H^-1 g <= 1e-5 (EDM_TOL_BASE) with g = J^T r and H = J^T J, and no phi is on a bound. Parameter errors come from H^-1.
+- *Nuclide.* Each species uses one nuclide, Z and A from the configuration (closure: p as 1H, He as 4He). A fit of the Voyager element data (H with deuterium, He with 3He) would need the isotopic split; that is not done here, and N1 fits no observed data.
+
+**Closure design and rules (card steps 3 and 4; R9: committed here before any toy runs).** Driver `tests/adapters/fixtures/cr_propagation/n1/n1_closure.py`. It pins the BLAS and OpenMP pools to one thread before NumPy loads and reads each configuration once per chunk.
+
+- *Truth (synthetic).* ln J_LIS(R) = ln N_s - 2.8 ln R + 1.5 ln(R^2 / (R^2 + R0_s^2)) per GV at the knots, with (N, R0) = (1e4, 1 GV) for p (Z 1, A 1) and (1.5e3, 2 GV) for He (Z 2, A 4). The LIS is the spline through those knot values, so the model has no error. The phi series is p1–p4 = 0.45, 0.60, 0.75, 0.90 GV, with bounds [0.05, 2.0] GV.
+- *Data.* For each period, the bins of `proton-flux-2021-review.json` and `helium-flux-2021-review.json` within 1–100 GV. With the anchor, also the five Voyager segments, unmodulated. Every value is replaced by the truth prediction, and every component keeps its relative size.
+- *Correlations (stated assumptions of the closure, not data properties).* AMS: statistical, acceptance, unfolding and rigidity_scale all uncorrelated. Voyager: `statistical_and_point_to_point` uncorrelated, and `absolute_intensity` fully correlated within each segment. There is no correlation between datasets.
+- *Knot alternatives (N1-3).* 8 and 12 knots, log-spaced over 0.07–150 GV, for both species. 8 is the nominal.
+- *Toy sets.* Four sets of n = 1000: {8, 12} knots, each with the anchor (all knots free) and without it. Without the anchor, P16's fixed convention applies: the knots below the lowest LIS rigidity the AMS bins reach at the smallest true phi (p 1.56 GV, He 2.51 GV) are fixed at the truth: with 8 knots p knots 0-2 and He knots 0-3, with 12 knots p knots 0-4 and He knots 0-5. Toy i of a set uses seed `toy_seed(set seed, i)` (set seeds 2611271–2611274) and is fitted from the truth.
+- *Failed toys.* A non-converged toy is a failed toy, excluded from the estimates. A set with more than 2% failed toys fails (TOY_FAILURE_LIMIT).
+- *N1-1 (judged on the 8-knot anchored set; the 12-knot set reported).*
+  - Bias: bias_j = mean(x_j - t_j) / std(x_j) over the converged toys, and the parameter average of |bias_j| <= 0.1.
+  - Mean pulls: with pull = (x - t) / sigma_hat, the m values sqrt(n) mean(pull_j) are tested against N(0, 1) by Kolmogorov–Smirnov, p > 0.01.
+  - Pull widths: each parameter's pulls against N(0, 1) by Kolmogorov–Smirnov, p > 0.01 each.
+- *N1-2 (8 knots; 12 reported).* M = max |corr(phi_p, knot)| over the phi of each period and every free knot, from the correlation matrix of the converged toy estimates, with a 500-resample bootstrap spread (seed 2611275). Pass when M_anchor < 0.9 and M_noanchor - M_anchor >= 0.1.
+
+**Fisher design study before the toys (recorded because it predicts N1-2).** Correlations from the Fisher matrix at the truth, by central differences, with the design above. This is a design calculation, not a toy result.
+
+- *Knot count scan (5, 6, 7, 8, 10 and 12 knots).* With the anchor, max |corr(phi, knot)| = 0.977, 0.962, 0.992, 0.988, 0.995 and 0.997, with sigma(phi_p1) = 0.0075–0.022 GV. Without it (fixed convention), 0.802, 0.459, 0.801, 0.880, 0.880 and 0.863, with sigma(phi_p1) = 0.0016–0.0033 GV.
+- *phi series.* A wider series (0.3–1.2 GV) gives 0.990 with the anchor and 0.878 without; eight periods (0.4–1.1 GV) give 0.989 and 0.821.
+- *Where the correlation sits.* With the anchor, phi correlates at 0.98–0.99 with the proton knots at 1.8 and 5.4 GV and at 0.97 with the He knot at 5.4 GV. A common phi shift is absorbed by the free spline in 1.5–20 GV, which the Voyager data (H up to 0.88 GV, He up to 2.6 GV in rigidity) do not reach.
+- *Why the no-anchor set has the smaller correlation.* Its fixed convention is itself a constraint: its sigma(phi) is about 4 times smaller.
+- *Prediction.* On this design N1-2 is expected to fail both conditions; the toys measure it. The knot grid, phi series and truth were chosen before this study and are kept: no design was changed to pass a criterion.
+
+**Checks and campaign (2026-11-27).**
+
+- *Tests.* `tests.skills.hep_statistics.test_propagation_fit_n1`: 19 OK. Regression (`test_propagation_fit`, `_g1`, `_g3`, `tests.skills.test_cli_robustness`): 85 OK, 3 skipped.
+- *Static checks.* `run_all_checks.py --part static` failed only on naming: ten new names (`SPLINE_GL_NODES`, `*_from_ek`, `DS`, `pf`, `tmp`, `nc`). They were renamed in 4760b0536, and then `tools/check_naming.py` passes with no new finding and the baseline not grown. `check_layering` is ok, and `workflow_check.py` gaps, acceptance and diff (base 15bfc7836) are ok.
+- *Pilot.* `n1-closure-pilot` (one chunk: toys 0–99 of the 8-knot anchored set) is planned and frozen from run worktree `crflux-n1-run3` at 4760b0536, whose site file names no code. Partition `edr2-al9_short_serial`, D16 pilot defaults (01:00:00, 2000 MB, 1 CPU), 2 attempts; verify-bundle reports identical. It makes no external-code run. Run worktrees run1 (freeze refused because the command named a configuration folder outside the bundle; the chunk now builds its configuration in memory) and run2 (superseded by the naming fix) were never submitted.
+
+**Closure results (card steps 3 and 4; judged by the rules committed above, unchanged).**
+
+*Campaigns.* Both ran from run worktree `crflux-n1-run3` at 4760b0536.
+- Pilot `N1-r1-n1-closure-pilot`: Slurm 7987841, c0000, complete in one attempt, 10 s.
+- Full campaign `N1-r2-n1-closure`: Slurm 7988038, 40 chunks c0000–c0039, all complete on attempt 1 in 7–22 s each, 0.16 core-hours. No external-code run.
+- *§0.13 subset check.* The full campaign's c0000 and the pilot's c0000 have identical toy rows, all 100 (`$CRFLUX_OUT/n1/n1-subset-check.json`).
+- *Merge.* `batch_campaign.py merge` counts 40 of 40 chunks, but it cannot combine the four toy sets' result dictionaries ("chunk results have different keys": the no-anchor sets carry fixed knots). So the per-set merge is `n1_closure.py summarize`, which refuses a duplicate toy and finds each set's indices 0–999 exactly once. The summary is `$CRFLUX_OUT/n1/n1-closure-summary.json`.
+- *Convergence.* Every set has 1000 toys, all 1000 converged (failed fraction 0).
+
+| Set | Parameters | Mean of abs(bias) / sigma | Mean-pull KS p | Smallest per-parameter KS p | Pull widths | Max abs(corr(phi, knot)) +- bootstrap |
+|---|---|---|---|---|---|---|
+| 8 knots, anchor (nominal) | 20 | 0.020 | 0.089 | 0.140 | 0.975–1.044 | 0.989 +- 0.001 (phi_p1, lis_p_knot_3 at 1.87 GV) |
+| 8 knots, no anchor | 13 | 0.026 | 0.869 | 0.013 | 0.944–1.003 | 0.875 +- 0.007 (phi_p2, lis_p_knot_3) |
+| 12 knots, anchor | 28 | 0.034 | 0.045 | 0.027 | 0.937–1.057 | 0.997 +- 0.000 (phi_p1, lis_p_knot_5) |
+| 12 knots, no anchor | 17 | 0.025 | 0.072 | 0.027 | 0.948–1.034 | 0.871 +- 0.007 (phi_p2, lis_p_knot_5) |
+
+- **N1-1: pass.** On the nominal 8-knot anchored set, the mean of abs(bias) is 0.020 sigma (at most 0.1 required), the mean-pull KS p is 0.089 (above 0.01), and every per-parameter pull KS p is at least 0.140 (above 0.01). There are 1000 toys and no failures. The 12-knot anchored set, reported only, also passes every condition.
+- **N1-2: fail, a tolerance-miss.** With the anchor, M = 0.989 +- 0.001, which is not below 0.9. M_noanchor - M_anchor = 0.875 - 0.989 = -0.114, which is not at least +0.1. The 12-knot sets give 0.997 against 0.871. The criterion and its thresholds are unchanged.
+  - *Attribution* (the Fisher design study recorded before the toys, which the toys reproduce: predicted 0.988 and 0.880; wording corrected in rework 1 after the physics review, F1). The anchor removes the exact φ–LIS degeneracy: without it, with free knots, the Fisher matrix is singular. With it, φ is identified with σ(φ) ≈ 0.012 GV (8 knots). A residual |corr| ≈ 0.99 remains between φ and the knots inside the AMS-probed range (p 1.87 GV, He 5.6 GV), because the anchor reaches 0.88 GV for H and 2.6 GV for He and the free spline interpolates across the gap. N1-2, as a max-|corr| criterion, fails.
+  - The no-anchor set uses P16's fixed convention, which itself constrains phi, so its correlation is smaller (sigma(phi) about 4 times smaller in the design study).
+  - *N1-2 cannot pass in this design for any anchor quality (review note 4).* The fixed-convention reference sets the low-rigidity knots exactly at the truth, which amounts to an anchor of infinite precision. The reviewer's Fisher configuration with the anchor on top of the same fixed knots gives exactly 0.880, the no-anchor value. So "at least 0.1 lower than without it" cannot be met against this reference, and "below 0.9" is met only by an exact anchor. The criterion and its FAILED verdict stay unchanged (escalation 36); a constrained-LIS criterion is a CP1 question.
+  - This is not the card's allowed failure, which applies only when the Voyager data cannot be obtained; here they were obtained.
+- **N1-3: pass.** Family table: knot alternatives 8 (nominal) and 12, each with and without the anchor, as above.
+- *Scope of the closure (review note 6).* Every fit starts at the truth. The covariance is fixed at the truth, and there is no model error (the truth is a spline of the same family). All AMS components are taken as uncorrelated, and the four periods reuse one time-integrated relative-error set. Finding the global minimum was not tested. The σ(φ) and correlation values depend on this design and do not carry over to the AMS uncertainties of P22 and P23.
+- *Mean-pull test (review note 5).* The mean-pull KS test runs across parameters whose estimates are correlated at up to 0.99, so its values are not an iid sample and its p-value is not calibrated. It is reported as the committed rule. A future criterion would use z^T Σ_z^-1 z against χ²_m, with Σ_z the toy correlation of the pulls.
+
+**Rework 1 (physics review, 2026-11-27; review `$CRFLUX_OUT/n1/review/n1-physics-review.md`, sha256 009a6108…).**
+- *F1 (text).* The N1-2 attribution above is corrected; the CHANGELOG matches. The pre-toy design-study text is kept as written, because it was the pre-registered record; the corrected reading is the one in the results.
+- *F2 (recorded, not implemented).* The closure gives each Voyager segment its own fully correlated 5% `absolute_intensity`, and there is no correlation between datasets. That departs from the source note, which describes one calibration term likely correlated across elements. Its effect on N1 is small: the reviewer's Fisher study gives σ(φ) 0.0120 → 0.0123 GV with one normalization shared by every Voyager segment, H and He. Before any fit of observed data, `spline-lis` needs a component shared across datasets (a correlation group or an explicit normalization nuisance), fitted with one shared Voyager normalization and an H–He independent alternative.
+- *F3 (code, c3fcc4478).* I chose labelling over refusal. A dataset whose record species is an element (hydrogen, helium, ...) fitted with a single-nuclide LIS gives the result label `single-nuclide-approximation` and an `approximations` list naming each such dataset. This covers the Voyager H and He records and the AMS He flux T1 will use. Test: `test_element_datasets_carry_the_single_nuclide_label`.
+- *F7 (text).* The force field is re-implemented in process and checked against `solar_modulation_force_field.py` to 1e-10; docstring and CHANGELOG say so. **For T1:** M1's modulation switch "behind the same call" does not reach `spline-lis` automatically; `spline-lis` has to be switched to the M1 contract on its own.
+- *F8 (record, 64cfa5ca0).* The `statistical_and_point_to_point` component keeps the core kind `statistical`, the nearest available, and now carries `ams02:kind_flag`, which says it also holds the 5% point-to-point systematic. The values are unchanged and the ledger is regenerated identically.
+
+**ALL-3 (2026-11-27, loaded login node).**
+- *Full run.* `run_all_checks.py` on 25f8e0b3e: about 18 modules timed out at 600 s, ams_optional and naming timed out, and one timing assertion failed in `test_t04_evaluation_layout`. `check_relocation.py` reported the same timeouts and one failure in `test_executor_b2`.
+- *Reruns alone.* Every rerun passed:
+  - t04_evaluation_layout 55 OK; executor_b2 15 OK; tail_extrapolation 9 OK; bc_propagation_fit 14 OK; no_bytecode 1 OK; cr_propagation 131 OK.
+  - cli_input_fuzz 5 OK; cli_input_fuzz_simcal_a 3 OK; cli_input_fuzz_simcal_b 3 OK.
+  - `check_naming` exit 0.
+- *ams_optional, rerun alone.* Two failures:
+  - `tests.core.test_provider_g3 ... test_labels_in_use_are_admitted`, the known base failure of escalation 29 (not an N1 file).
+  - `test_propagation_fit_n1`, whose record-based tests needed the AMS profile. They now skip when the profile is absent; in a copy without it the module gives 19 run, OK, 14 skipped.
+- *After merging integration f83eae3f6.*
+  - N1, G1 and evidence-query units: 43 OK.
+  - AMS profile tests: 238 OK.
+  - `run_all_checks.py --part static`: 0 failures.
+  - `workflow_check.py diff --base f83eae3f6`: ok.
+- *Logs.* `$CRFLUX_OUT/n1/checks/` (`full.log`, `reloc/`, `reruns/`, `post-merge/`).
+- *Escalation 36 (maintainer, 2026-11-27).* N1-2 is recorded FAILED with its attributed cause (decisions.md addendum). The criterion is unchanged.

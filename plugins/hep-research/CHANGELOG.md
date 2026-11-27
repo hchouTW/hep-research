@@ -392,6 +392,17 @@ Software checks establish contract consistency only, not physical validity.
   that own its noble-liquid, water/scintillator, bolometer, rare-event and air-shower/IACT/neutrino-telescope rows,
   fills two "—" cells of Table 7 with links, and says that the forward-proton, beam-monitor and luminosity rows of
   Table 9 are stated for a collider only.
+- crflux n1: shared spline LIS and the Voyager 1 anchor (cr-flux-fits plan r15 §N1, P16). New subcommand
+  `propagation_fit.py spline-lis`. The LIS of each species is a natural cubic spline of ln J in ln R through the
+  knots `lis_<s>_knot_<k>`, never extrapolated. Datasets with a period are modulated fit-side by the force field,
+  re-implemented in process and checked against `solar_modulation_force_field.py` to 1e-10, and datasets marked
+  `unmodulated` are compared with the LIS itself. Every uncertainty component needs a stated correlation (exit 3
+  otherwise), and a `closure` block runs synthetic toys. An element dataset fitted with a single-nuclide LIS
+  carries the label `single-nuclide-approximation`. In the closure the Voyager anchor makes phi identifiable
+  (sigma(phi) about 0.012 GV), but a residual |corr| of about 0.99 remains with the knots inside the AMS range,
+  so N1-2 fails (escalation 36). New non-AMS records `voyager1-proton-lis-2016.json` and `voyager1-helium-lis-2016.json`
+  (Cummings et al. 2016, Tables 7 and 8, held as contiguous segments in `ams02:segments`), with ledger source S81,
+  claims C253 and C254 and their tests. The H1 value-record test keeps its AMS-only assertions for AMS records.
 
 ## 0.70.0 (2026-11-16)
 

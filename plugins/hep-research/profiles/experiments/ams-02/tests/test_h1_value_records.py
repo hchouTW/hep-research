@@ -27,6 +27,9 @@ def load(name):
 
 
 VALUE_RECORDS = {f.name: load(f.name) for f in sorted(DATASETS.glob("*.json")) if "ams02:transcription" in load(f.name)["extension"]}
+# H1's AMS-only assertions apply to AMS records; non-AMS value records (N1's Voyager 1 records, ams02:non_ams) are
+# tested in test_n1_voyager_records.py (escalation 34)
+AMS_VALUE_RECORDS = {k: v for k, v in VALUE_RECORDS.items() if not v["extension"].get("ams02:non_ams")}
 
 
 def payloads(ext):
@@ -38,7 +41,7 @@ def payloads(ext):
 
 class ProvenanceTests(unittest.TestCase):
     def test_value_records_exist(self):
-        self.assertEqual(len(VALUE_RECORDS), 31)
+        self.assertEqual(len(AMS_VALUE_RECORDS), 31)
 
     def test_every_value_has_a_claim_url_and_access_date(self):
         """H1-1: the record's transcription block names the claim, the table URL and the access date; the claim cites
@@ -46,22 +49,25 @@ class ProvenanceTests(unittest.TestCase):
         for name, doc in VALUE_RECORDS.items():
             ext = doc["extension"]
             t = ext["ams02:transcription"]
-            self.assertTrue(t["source_url"].startswith("https://ams02.space/sites/default/files/publication/"), name)
-            self.assertEqual(t["accessed"], ACCESSED, name)
+            ams = name in AMS_VALUE_RECORDS
+            if ams:
+                self.assertTrue(t["source_url"].startswith("https://ams02.space/sites/default/files/publication/"), name)
+                self.assertEqual(t["accessed"], ACCESSED, name)
             self.assertRegex(t["sha256"], r"^[0-9a-f]{64}$", name)
             c = CLAIMS[t["claim"]]
             self.assertEqual(c["source_ids"], ext["source_evidence_ids"], name)
             self.assertIn(t["source_url"], c["location"], name)
-            self.assertIn(f"accessed {ACCESSED}", c["location"], name)
+            self.assertIn(f"accessed {t['accessed']}", c["location"], name)
             self.assertIn(f"datasets/{name}", c["claim"], name)
             self.assertIn(t["sha256"], c["claim"], name)
-            self.assertEqual(c["last_reviewed"], ACCESSED, name)
+            self.assertEqual(c["last_reviewed"], ACCESSED if ams else t["accessed"], name)
             self.assertIn(t["claim"], doc["provenance"]["evidence_ids"], name)
 
     def test_claims_are_not_stronger_than_their_sources_and_tier_1(self):
         for name, doc in VALUE_RECORDS.items():
             src = SOURCES[doc["extension"]["source_evidence_ids"][0]]
-            self.assertEqual(src["tier"], 1, name)
+            if name in AMS_VALUE_RECORDS:
+                self.assertEqual(src["tier"], 1, name)
             self.assertEqual(src["verification_level"], "full-text", name)
 
     def test_status_labels(self):
@@ -81,7 +87,7 @@ class PayloadTests(unittest.TestCase):
                 self.assertEqual(b["unit"], ext["observable"]["unit"], (name, where))
 
     def test_one_payload_shape_per_record(self):
-        for name, doc in VALUE_RECORDS.items():
+        for name, doc in AMS_VALUE_RECORDS.items():
             ext = doc["extension"]
             self.assertNotEqual("data" in ext, "ams02:periods" in ext, name)
 
@@ -98,7 +104,8 @@ class PayloadTests(unittest.TestCase):
         for name, doc in VALUE_RECORDS.items():
             obs = doc["extension"]["observable"]
             self.assertEqual(obs["bin_semantics"], "bin-averaged", name)
-            self.assertIn(obs["variables"][0]["name"], ("rigidity", "energy"), name)
+            if name in AMS_VALUE_RECORDS:
+                self.assertIn(obs["variables"][0]["name"], ("rigidity", "energy"), name)
             self.assertIn("ams02:bin_semantics_evidence", obs, name)
             self.assertIn("ams02:representative_abscissa", doc["extension"], name)
 
