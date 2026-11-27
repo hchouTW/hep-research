@@ -10654,6 +10654,7 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
   - Projectiles heavier than He are left out of both sets' source terms. KDD18 gives CNO as a few percent each, and NeMgSi and Fe as more than 1%.
   - The KW14 primary power laws are stated "in the energy range T > 10 GeV" (arXiv:1408.0299, ams4.tex line 496, local copy read 2026-11-27), but the source-term predictions use them from 5.5 GeV/n, near KW14's threshold E_th = 6 m_p.
   - The K18 nuisances use Hessian errors where the paper samples with Δχ² = 4 (in the K18 model's `known_features`).
+- **F11, the source order for the linear exponent.** Claim crpb:C15 now cites the APS Supplemental table (crpb:S09) as the primary evidence for the linear exponent, using the reviewer's out-of-sample result, and CRXS (crpb:S10, crpb:C20) as corroboration. It used to say "the code is the evidence". The model file is not changed for this.
 
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
 
