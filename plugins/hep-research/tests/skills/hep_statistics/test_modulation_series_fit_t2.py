@@ -59,7 +59,7 @@ def ln_lis(r, norm):
 POLARITY = {"era_a_polarity": "neg", "era_b_polarity": "pos", "switch_date": "2013-07-01",
             "transition": {"start": "2012-11-01", "end": "2014-04-01"}, "periods": "common",
             "source": "test: S42 t_rev and Sun et al. 2015 reversal months",
-            "bounds": {"t_half_days": [-400.0, 400.0], "transition_days": [1.0, 2000.0], "ffsign_dphi": [-0.15, 1.0]}}
+            "bounds": {"t_half_days": [-400.0, 400.0], "transition_days": [27.0, 2000.0], "ffsign_dphi": [-0.15, 1.0]}}
 SHARED = {"segmented-transition": ["R0_mod_gv"], "two-era": ["R0_mod_gv"],
           "logistic": ["R0_mod_gv", "t_half_days", "transition_days"]}
 
@@ -102,7 +102,8 @@ class T2Case(unittest.TestCase):
                 "families": {"segmented-transition": {"shared": list(SHARED["segmented-transition"])},
                              "two-era": {"shared": list(SHARED["two-era"])},
                              "logistic": {"shared": list(SHARED["logistic"]),
-                                          "start": {"t_half_days": 30.0, "transition_days": 300.0}}}}
+                                          "start": {"t_half_days": 30.0, "transition_days": 300.0},
+                                          "start_scan": {"t_half_days": [-300.0, -100.0, 100.0, 300.0]}}}}
 
     def model(self, family, cfg=None):
         fc, _ = tool._family_config(cfg or self.families_cfg(), family)
@@ -276,7 +277,22 @@ class PolarityFamilies(T2Case):
         self.assertAlmostEqual(d["two-era_minus_logistic"], f["two-era"]["m2lnl"] - f["logistic"]["m2lnl"])
         self.assertGreater(d["two-era_minus_logistic"], 0)     # generated with a 400-day transition
         self.assertEqual(set(f["logistic"]["shared"]), {"t_half_days", "transition_days"})
-        self.assertEqual(out["start_equals_truth"]["logistic"], False)
+        self.assertEqual(out["start_equals_truth"]["logistic"], [False] * 4)
+        self.assertEqual(len(f["logistic"]["start_scan"]), 4)
+
+    def test_drift_on_its_bound_does_not_stall_the_profiling(self):
+        """Truth with no drift for the negative sign (era B, as expected for p-bar near solar minimum): the per-period
+        drift amplitudes sit at their bound 0, and the fits still reach a usable minimum."""
+        m, _ = self.model("two-era")
+        tr = self.truth(m)
+        for n in list(tr):
+            if n.startswith("cholis_drift_") and n.endswith("_neg_gv"):
+                tr[n] = 0.0
+        cfg = self.families_cfg()
+        cfg["toys"] = {"generate": "two-era", "truth": tr, "tau_corr_days": 0, "n": 1, "seed": 9}
+        row = tool.run_family_toys(cfg, self.dir)["toys"][0]
+        for fam in tool.FAMILIES:
+            self.assertIn(row["fits"][fam]["reason"], tool.USABLE_REASONS, (fam, row["fits"][fam]))
 
     def test_calibration_sides(self):
         observed = {"delta_chi2": [{"tau_corr_days": 27, "segmented-transition_minus_logistic": 5.0,
@@ -524,6 +540,18 @@ class Driver(unittest.TestCase):
             t2._write(doc, None)
         self.assertGreater(len(buf.getvalue()), 2000)
         self.assertEqual(json.loads(buf.getvalue()), doc)
+
+    def test_data_lis_start(self):
+        """The LIS start from a record: demodulating the record's mean flux and modulating it back at the same phi
+        returns the mean flux at the bin centres (no fit)."""
+        import t2_campaigns as t2
+        rec = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets" / "proton-flux-br-2025.json"
+        ks = t2.knots()
+        y = t2.data_lis_start(rec, 0.6, ks)
+        self.assertEqual(len(y), len(ks))
+        self.assertTrue(all(a > b for a, b in zip(y[1:], y[2:])))     # falling above the turnover
+        cfg = t2.families_config(PLUGIN)
+        self.assertEqual(cfg["start"]["lis_p_knot_3"], y[3])
 
     def test_c90_summarize_rules(self):
         if np is None:

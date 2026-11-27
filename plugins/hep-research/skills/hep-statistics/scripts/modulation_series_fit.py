@@ -940,6 +940,7 @@ class Fitter:
         x = self.get_v(V)
         step = np.zeros_like(x)
         step[free] = -cho_solve(fac, g[free])
+        step = self._reduced_step(x, step, g, H, free, lo, hi)
         for _ in range(10):
             Vn = self.set_v(V, self._project(x + step, lo, hi))
             musn = self.means(curves, Vn, glob, b)
@@ -947,6 +948,26 @@ class Fitter:
                 return Vn, musn
             step *= 0.5
         return V, mus
+
+    @staticmethod
+    def _reduced_step(x, step, g, H, free, lo, hi):
+        """Projected Newton (two-metric) correction: coordinates the full step would carry across a bound are put on
+        that bound, and the Newton step of the others is re-solved given their move, so a coordinate held at a bound
+        does not spoil the step of its neighbours. Returns the step unchanged when nothing is clipped (interior)."""
+        target = np.minimum(np.maximum(x + step, lo), hi)
+        clip = np.array([k for k in free if target[k] != x[k] + step[k]], dtype=int)
+        if clip.size == 0:
+            return step
+        rest = np.array([k for k in free if k not in set(clip.tolist())], dtype=int)
+        out = np.zeros_like(step)
+        out[clip] = target[clip] - x[clip]
+        if rest.size:
+            try:
+                rhs = g[rest] + H[np.ix_(rest, clip)] @ out[clip]
+                out[rest] = -np.linalg.solve(H[np.ix_(rest, rest)], rhs)
+            except np.linalg.LinAlgError:
+                return step
+        return out
 
     def _bcd_pass(self, curves, V, glob, b, mus, lo, hi):
         """One bounded Gauss-Newton step per period against the full C^-1 (coupled periods see each other)."""
@@ -986,10 +1007,15 @@ class Fitter:
             x = np.array([V[g, j] for j in js])
             lo_g = np.array([lo[col[(g, j)]] for j in js])
             hi_g = np.array([hi[col[(g, j)]] for j in js])
+            free_g = self._free(x, grad, lo_g, hi_g)      # a coordinate held at its bound stays out of the solve
+            if free_g.size == 0:
+                continue
+            step = np.zeros_like(x)
             try:
-                step = -np.linalg.solve(hess, grad)
+                step[free_g] = -np.linalg.solve(hess[np.ix_(free_g, free_g)], grad[free_g])
             except np.linalg.LinAlgError:
                 continue
+            step = self._reduced_step(x, step, grad, hess, free_g, lo_g, hi_g)
             for _ in range(5):
                 xn = self._project(x + step, lo_g, hi_g)
                 Vn = V.copy()
@@ -1086,10 +1112,15 @@ class Fitter:
             Jv = self.v_jacobian(curves, V, glob, b, mus) if m.v_index else None
             gu, Huu, Huv, gv, Hvv = self.full_system(Ju, Jv, mus, b)
             if m.v_index:
+                # variable projection over the free per-period coordinates only: one held at its bound does not
+                # respond to u (all of them when none is at a bound, the interior case)
+                vlo, vhi = m.v_bounds()
+                vf = self._free(self.get_v(V), gv, vlo, vhi)
+                coupling_free = Huv[:, vf]
                 try:
-                    fv = cho_factor(Hvv, lower=True)
-                    Hp = Huu - Huv @ cho_solve(fv, Huv.T)
-                    gp = gu - Huv @ cho_solve(fv, gv)
+                    fv = cho_factor(Hvv[np.ix_(vf, vf)], lower=True)
+                    Hp = Huu - coupling_free @ cho_solve(fv, coupling_free.T)
+                    gp = gu - coupling_free @ cho_solve(fv, gv[vf])
                 except np.linalg.LinAlgError:
                     raise SeriesNotConverged("singular-inner-hessian", "the per-period Hessian is not positive "
                                              "definite", iterations=it, chi2=2 * nll)
@@ -1125,7 +1156,8 @@ class Fitter:
                 curves_n = self.evaluate_lis(lis_n) if any(lis_n[n] != lis_p[n] for n in m.u_lis) else curves
                 V_guess = V
                 if m.v_index:
-                    dv = -cho_solve(fv, Huv.T @ (un - u_vec()))
+                    dv = np.zeros(len(m.v_index))
+                    dv[vf] = -cho_solve(fv, coupling_free.T @ (un - u_vec()))
                     lo, hi = m.v_bounds()
                     V_guess = self.set_v(V, self._project(self.get_v(V) + dv, lo, hi))
                 V_n, mus_n, sw = self.profile(curves_n, V_guess, glob_n, b_n)
@@ -1810,7 +1842,11 @@ def _family_config(cfg: dict, family: str) -> tuple[dict, dict]:
     fams = cfg.get("families")
     if not isinstance(fams, dict) or set(fams) != set(FAMILIES):
         raise pf_tool.FitInputError(f"families must give each of {list(FAMILIES)}: {{shared, start}}")
-    entry = pf_tool._keys(fams[family] or {}, ["shared", "start"], f"families.{family}")
+    entry = pf_tool._keys(fams[family] or {}, ["shared", "start", "start_scan"], f"families.{family}")
+    scan = entry.get("start_scan")
+    if scan is not None and (not isinstance(scan, dict) or len(scan) != 1
+                             or not all(isinstance(v, (int, float)) for v in next(iter(scan.values())) or [None])):
+        raise pf_tool.FitInputError(f"families.{family}.start_scan = {{one parameter: [start values]}}")
     out = {k: copy.deepcopy(v) for k, v in cfg.items() if k not in ("families", "toys")}
     mod = out.setdefault("modulation", {})
     pol = dict(mod.get("polarity") or {})
@@ -1827,6 +1863,25 @@ def _family_config(cfg: dict, family: str) -> tuple[dict, dict]:
     start.update(entry.get("start") or {})
     out["start"] = start
     return out, entry
+
+
+def family_starts(model, start: dict, entry: dict) -> list:
+    """The starts of one family's fit: its start, or one start per value of its committed start_scan (a
+    multi-start over a parameter whose -ln L has several minima, e.g. the logistic midpoint); the fit keeps the usable
+    one with the lowest -2 ln L."""
+    scan = entry.get("start_scan")
+    if not scan:
+        return [start]
+    (name, values), = scan.items()
+    if name not in model.all_names:
+        raise _tools()[0].FitInputError(f"start_scan names an unknown parameter {name}")
+    return [dict(start, **{name: float(v)}) for v in values]
+
+
+def _best(tries: list) -> tuple:
+    """(index, entry) of the usable try with the lowest -2 ln L, else (None, None)."""
+    ok = [(k, t) for k, t in enumerate(tries) if t.get("reason") in USABLE_REASONS and t.get("m2lnl") is not None]
+    return min(ok, key=lambda kt: kt[1]["m2lnl"]) if ok else (None, None)
 
 
 def family_deltas(chi2: dict) -> dict:
@@ -1854,17 +1909,31 @@ def run_families(cfg: dict, base: Path) -> dict:
         model = SeriesModel(fcfg, base)
         if len(set(model.taus)) < MIN_TAU_ALTERNATIVES:
             raise pf_tool.FitInputError(f"covariance.tau_corr_days needs at least {MIN_TAU_ALTERNATIVES} alternatives")
-        built[fam] = (model, _start(model, fcfg.get("start"), pf_tool))
+        _, entry = _family_config(cfg, fam)
+        built[fam] = (model, family_starts(model, _start(model, fcfg.get("start"), pf_tool), entry))
     for fam in FAMILIES:
-        model, start = built[fam]
+        model, starts = built[fam]
         head = _header(model)
         fits = []
         for tau in model.taus:
             covs = [s.covariance(tau) for s in model.series]
-            try:
-                f = fit_one(model, tau, [s.y_record for s in model.series], covs, start)
-            except (ValueError, np.linalg.LinAlgError, FloatingPointError) as exc:
-                f = {"tau_corr_days": tau, "status": "failed", "reason": "numerical-failure", "detail": str(exc)[:300]}
+            tries = []
+            for start in starts:
+                try:
+                    f = fit_one(model, tau, [s.y_record for s in model.series], covs, start)
+                except (ValueError, np.linalg.LinAlgError, FloatingPointError) as exc:
+                    f = {"tau_corr_days": tau, "status": "failed", "reason": "numerical-failure",
+                         "detail": str(exc)[:300]}
+                if f.get("chi2") is not None and f.get("nuisance_penalty") is not None:
+                    f["m2lnl"] = f["chi2"] + f["nuisance_penalty"]
+                tries.append(f)
+            k, f = _best(tries)
+            if f is None:
+                f = tries[0]
+            if len(starts) > 1:
+                f = dict(f, start_scan=[{"start": {n: st[n] for n in starts[0] if st[n] != starts[0][n]} or "first",
+                                         "reason": t.get("reason"), "m2lnl": t.get("m2lnl")}
+                                        for st, t in zip(starts, tries)], start_scan_used=k)
             fits.append(f)
             if f.get("reason") in USABLE_REASONS and f.get("chi2") is not None:
                 chi2.setdefault(tau, {})[fam] = f["chi2"] + f["nuisance_penalty"]
@@ -1901,7 +1970,8 @@ def run_family_toys(cfg: dict, base: Path) -> dict:
         fcfg, _ = _family_config(cfg, fam)
         fcfg["status"] = cfg.get("status")
         models[fam] = SeriesModel(fcfg, base)
-        starts[fam] = _start(models[fam], fcfg.get("start"), pf_tool)
+        _, entry = _family_config(cfg, fam)
+        starts[fam] = family_starts(models[fam], _start(models[fam], fcfg.get("start"), pf_tool), entry)
     gm = models[gen]
     truth = {n: pf_tool._num(v, f"toys.truth.{n}") for n, v in (toys.get("truth") or {}).items()}
     want = [n for n in gm.all_names if n not in gm.nuisance_names]
@@ -1928,21 +1998,29 @@ def run_family_toys(cfg: dict, base: Path) -> dict:
             ys.append((m_ + ch @ rng.standard_normal(m_.size)).reshape(mu.shape))
         row = {"index": i, "seed": tseed, "fits": {}}
         for fam in FAMILIES:
-            fitter = Fitter(models[fam], tau, ys, weights)
-            try:
-                res = fitter.fit(starts[fam])
-                b_fit = res["state"][3]
-                row["fits"][fam] = {"converged": res["converged"], "reason": res["reason"], "chi2": res["chi2"],
-                                    "m2lnl": res["chi2"] + float(b_fit @ b_fit), "at_bound": res["at_bound"],
-                                    "edm": res["edm"], "outer_iterations": res["outer_iterations"],
-                                    "shared": {n: float(res["x"][models[fam].names.index(n)])
-                                               for n in models[fam].u_glob}}
-            except SeriesNotConverged as exc:
-                row["fits"][fam] = {"converged": False, "reason": exc.reason, "chi2": exc.info.get("chi2")}
-            except pf_tool.FitRefused as exc:
-                row["fits"][fam] = {"converged": False, "reason": exc.reason}
-            except (ValueError, np.linalg.LinAlgError, FloatingPointError) as exc:
-                row["fits"][fam] = {"converged": False, "reason": "numerical-failure", "detail": str(exc)[:300]}
+            tries = []
+            for st in starts[fam]:
+                fitter = Fitter(models[fam], tau, ys, weights)
+                try:
+                    res = fitter.fit(st)
+                    b_fit = res["state"][3]
+                    tries.append({"converged": res["converged"], "reason": res["reason"], "chi2": res["chi2"],
+                                  "m2lnl": res["chi2"] + float(b_fit @ b_fit), "at_bound": res["at_bound"],
+                                  "edm": res["edm"], "outer_iterations": res["outer_iterations"],
+                                  "shared": {n: float(res["x"][models[fam].names.index(n)])
+                                             for n in models[fam].u_glob}})
+                except SeriesNotConverged as exc:
+                    tries.append({"converged": False, "reason": exc.reason, "chi2": exc.info.get("chi2")})
+                except pf_tool.FitRefused as exc:
+                    tries.append({"converged": False, "reason": exc.reason})
+                except (ValueError, np.linalg.LinAlgError, FloatingPointError) as exc:
+                    tries.append({"converged": False, "reason": "numerical-failure", "detail": str(exc)[:300]})
+            k, best = _best(tries)
+            row["fits"][fam] = best if best is not None else tries[0]
+            if len(tries) > 1:
+                row["fits"][fam] = dict(row["fits"][fam], start_scan_used=k,
+                                        start_scan=[{"reason": t.get("reason"), "m2lnl": t.get("m2lnl")}
+                                                    for t in tries])
         ok = all(row["fits"][f].get("reason", "failed") in USABLE_REASONS and "m2lnl" in row["fits"][f]
                  for f in FAMILIES)
         row["all_usable"] = ok
@@ -1951,7 +2029,7 @@ def run_family_toys(cfg: dict, base: Path) -> dict:
     return {"tool": "modulation_series_fit.py", "label": LABEL, "status": "ok", "command": "family-toys",
             "status_label": cfg.get("status"), "generate": gen, "tau_corr_days": tau, "n": n_toys, "first": first,
             "seed": seed, "truth": {n: truth[n] for n in want},
-            "start_equals_truth": {f: all(starts[f].get(n) == truth.get(n) for n in want if n in starts[f])
+            "start_equals_truth": {f: [all(st.get(n) == truth.get(n) for n in want if n in st) for st in starts[f]]
                                    for f in FAMILIES},
             "nuisance_generation": "b_true ~ N(0, 1) per toy; every fit's prior is centred at 0",
             "covariance_scaling": "C(tau) of each record scaled bin by bin to the generating prediction",

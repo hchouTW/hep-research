@@ -55,7 +55,7 @@ FAMILY_SOURCE = ("switch date: t_rev = 1 July 2013, the centre of the period wit
                  "period; A < 0 before and A > 0 after (S42 Fig. 3)")
 POLARITY = {"era_a_polarity": "neg", "era_b_polarity": "pos", "switch_date": "2013-07-01",
             "transition": {"start": "2012-11-01", "end": "2014-04-01"}, "source": FAMILY_SOURCE, "periods": "common",
-            "bounds": {"t_half_days": [-700.0, 700.0], "transition_days": [1.0, 2500.0], "ffsign_dphi": [-0.15, 1.0]}}
+            "bounds": {"t_half_days": [-700.0, 700.0], "transition_days": [27.0, 2500.0], "ffsign_dphi": [-0.15, 1.0]}}
 TAUS = (0.0, 27.0, 135.0, 675.0)      # H2's committed tau set
 KNOT_RANGE_GV = (1.0, 60.0)
 N_KNOTS = 8
@@ -64,8 +64,10 @@ R0_MOD_GV = 0.5                       # Cholis, Hooper and Linden 2016 best fit 
 PHI_CONVENTION = {"period": "br2426", "value_gv": 0.6}   # P16: fixes the common shift the two free LIS absorb
 FAMILY_N = 300                        # toys per (tau, generating family)
 FAMILY_SEED0 = 2611301                # seed of set k = FAMILY_SEED0 + k, set = (tau, family) in TAUS x FAMILIES order
-START = {"phi_gv": 0.6, "drift_gv": 0.3}            # every period (by tool parameter); never a truth
+START = {"phi_gv": 0.6, "drift_gv": 0.1}            # every period (by tool parameter); never a truth
+START_LIS_PHI_GV = 0.6                                 # the LIS knots start from each record demodulated at this phi
 LOGISTIC_START = {"t_half_days": 0.0, "transition_days": 400.0}
+LOGISTIC_START_SCAN = {"t_half_days": [-450.0, -150.0, 150.0, 450.0]}   # revision 2: several minima in t_half
 
 
 def _tool():
@@ -78,21 +80,42 @@ def knots():
     return [math.exp(lo + (hi - lo) * k / (N_KNOTS - 1)) for k in range(N_KNOTS)]
 
 
-def start_ln_flux(species: str, r: float) -> float:
-    """Start values of the LIS knots (not a truth): a power law with a low-rigidity turnover, the antiproton one
-    scaled by 2e-4 and flattened below 3 GV."""
-    base = math.log(1.0e4) - 2.8 * math.log(r) + 1.5 * math.log(r * r / (r * r + 1.0))
-    if species == "pbar":
-        return base + math.log(2.0e-4) + 1.5 * math.log(r * r / (r * r + 9.0)) + 0.4 * math.log(r)
-    return base
+def data_lis_start(record_path: Path, phi_gv: float, knots_gv: list, mass_gev: float = 0.938272075843718) -> list:
+    """Start values (not a truth) of the LIS knots of a z = 1 species from its own record: the flux averaged over
+    every period of the record, at the geometric bin centres, demodulated with the force field at phi_gv (J_LIS,R(R')
+    = J_TOA,R(R) E'(E' + 2m) / (E (E + 2m)) beta' / beta, E' = E + phi), then ln J_LIS interpolated linearly in ln R
+    at the knots and continued linearly beyond the outermost points. Read once, before any fit."""
+    rec = json.loads(Path(record_path).read_text(encoding="utf-8"))
+    ext = rec["extension"]
+    periods = ext[[k for k in ext if k == "periods" or k.endswith(":periods")][0]]
+    edges = periods[0]["data"]["edges"]
+    n = len(edges) - 1
+    mean = [sum(q["data"]["values"][i] for q in periods) / len(periods) for i in range(n)]
+    pts = []
+    for i in range(n):
+        r = math.sqrt(edges[i] * edges[i + 1])
+        e = math.sqrt(r * r + mass_gev ** 2) - mass_gev
+        e2 = e + phi_gv
+        r2 = math.sqrt(e2 * (e2 + 2 * mass_gev))
+        beta, beta2 = r / (e + mass_gev), r2 / (e2 + mass_gev)
+        jac = e2 * (e2 + 2 * mass_gev) / (e * (e + 2 * mass_gev))
+        pts.append((math.log(r2), math.log(mean[i] * jac * beta2 / beta)))
+    out = []
+    for k in knots_gv:
+        x = math.log(k)
+        j = 0 if x <= pts[0][0] else (len(pts) - 2 if x >= pts[-1][0] else
+                                      max(i for i in range(len(pts) - 1) if pts[i][0] <= x))
+        (x0, y0), (x1, y1) = pts[j], pts[j + 1]
+        out.append(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+    return out
 
 
 def families_config(root: Path) -> dict:
     ks = knots()
     start = dict(START)
-    for s in ("p", "pbar"):
-        for k, r in enumerate(ks):
-            start[f"lis_{s}_knot_{k}"] = start_ln_flux(s, r)
+    for s, rec in (("p", "proton-flux-br-2025.json"), ("pbar", "antiproton-flux-br-2025.json")):
+        for k, v in enumerate(data_lis_start(root / DATASET_DIR / rec, START_LIS_PHI_GV, ks)):
+            start[f"lis_{s}_knot_{k}"] = v
     shared = ["R0_mod_gv"]
     return {"status": "unvalidated",
             "lis": {"source": "spline", "species": {"p": {"z": 1, "a": 1, "knots_gv": ks},
@@ -110,7 +133,8 @@ def families_config(root: Path) -> dict:
             "start": start,
             "families": {"segmented-transition": {"shared": shared}, "two-era": {"shared": shared},
                          "logistic": {"shared": shared + ["t_half_days", "transition_days"],
-                                      "start": dict(LOGISTIC_START)}}}
+                                      "start": dict(LOGISTIC_START),
+                                      "start_scan": json.loads(json.dumps(LOGISTIC_START_SCAN))}}}
 
 
 def c90_config(root: Path, start: int, n: int) -> dict:
