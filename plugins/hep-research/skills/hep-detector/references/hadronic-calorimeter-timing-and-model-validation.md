@@ -70,19 +70,24 @@ response therefore depends on the electronics integration time (PDG RPP 2025 sec
 **Hadronic benchmarks in `geant4_benchmarks.py`** (`run`, `plan-controls`; [protocol](geant4-study-protocol.md) secs. 5, 9):
 
 - **`hadronic-response`** (setup-matched), the mean response to `pi+-` or protons. Inputs: the per-event CSV and run
-  record (effective-config tree) of a Geant4 run of a stated configuration; `sections`, each with its active deposit
-  columns and a MIP calibration (a muon run of the same target, its target hash equal to the run's, the most probable
-  deposit in one active layer by the A1.7 block-mode estimator); the per-block `estimator` the publication used
+  record (effective-config tree) of a Geant4 run of a stated configuration; `target_slabs`, each classified in
+  `absorber_volumes` or `active_volumes` (an unclassified slab is a configuration gap); `sections`, each with its
+  active deposit columns and a MIP calibration (a muon run of the same target, its target hash equal to the run's and
+  its summary tied to that run record by `run.run_record.sha256`, the most probable deposit in one active layer by
+  the A1.7 block-mode estimator); the per-block `estimator` the publication used
   (`mean`, or `gauss-2rms/1`, a Gaussian fitted within +-2 RMS of the mean; no default); a stated `systematic_relative`;
   a published fit of the same apparatus with its uncertainties, `linear/1` (`<E_vis>` in MIP `= u + v E`, one
   section) or `power-law/1` (`E_reco / E = 1 - a E^(m-1)`, `E_reco` summed over sections, each with its GeV per MIP
   and uncertainty), its `energy_scale` (`available-energy`: total energy for mesons, kinetic for baryons; or
-  `beam-momentum`), `range_GeV` and source with table and page; and a measured configuration hash computed from a
+  `beam-momentum`), `range_GeV` in the quantity the source states (`range_quantity`, default the `energy_scale`)
+  and source with table and page; and a measured configuration hash computed from a
   geometry built from the apparatus description. Outputs: the batch mean over event blocks, `reference_value` and
   `reference_se` (parameters propagated without their correlation), tolerance parts (published, systematic, EM scale,
   `k_sigma` times the MC and MIP-unit SE), verdict, scope (particle, energy, target hash) and
   `conventions_unchecked`: the cell threshold and event selection are recorded, not applied (the CSV holds section
-  sums), so check them against the run by hand. Outside the fit range: not applicable (exit 3).
+  sums), so check them against the run by hand. Outside the fit range: not applicable (exit 3). Inputs are strict
+  JSON with finite numbers (NaN, infinities, a negative `k_sigma` or GeV per MIP, a boolean thickness are refused,
+  exit 2) and `--out` is written atomically, so a failed write leaves no file.
 - **`longitudinal-profile`** (setup-matched): `t_max`, the batch mean of Gamma-plus-`Q0` fits to the per-layer mean
   deposits at fixed depths from the front. `published.depth_origin` must be `front-face` for evidence (unstated is a
   convention gap); `shower-start` is refused, as a start-referenced fit needs per-event start alignment (HC9), which no
@@ -97,7 +102,7 @@ response therefore depends on the electronics integration time (PDG RPP 2025 sec
   the nominal alone, the +-delta for an expected shift of 1.25 x the planned detection limit through the MIP sampling
   fraction `A / (A + (1 + delta) P)` (`A`, `P`: copies x density x thickness x Bethe minimum of `active_volumes` and
   `absorber_volumes` per layer; approximate, as hadron and MIP sampling differ); a control counts when its run record
-  shows the same change on every absorber volume and none on the active ones (to 1e-6), its verdict fails and its
+  shows the same change on every absorber volume and none on the active or unclassified ones (to 1e-6), its verdict fails and its
   expected shift is within 1.5 x the planned limit; only then is the benchmark evidence. For `longitudinal-profile`
   controls stay `shift-window/1` (record the expected shift by hand; caught and `|shift| <= 1.1 DL`, DL = tolerance +
   `|relative difference|` + t SE of the shift). State before the runs the largest DL that keeps the validation useful
@@ -111,9 +116,10 @@ response therefore depends on the electronics integration time (PDG RPP 2025 sec
   for its effect on the time structure); it is not a negative control. Controls run only for reference and
   setup-matched benchmarks.
 - Statuses: labels from the script's `STATUSES`; every output carries the sticky labels of its inputs (`synthetic`
-  for generated ones) in `status_label` and `status_labels`, `--status` adds a label and never upgrades a sticky one;
-  `validated-in-scope` only from `check_geant4_study.py label --upgrade` (protocol sec. 7), which reads the benchmark
-  and convergence files as given (keep them as the scripts wrote them): a setup-matched benchmark with
+  for generated ones) in `status_label` and `status_labels`, a failed run adds `failed`, `--status` adds a label and
+  never upgrades a sticky one, and with `synthetic`, `asimov` or `failed` no benchmark is `validation_evidence`;
+  `validated-in-scope` only from `check_geant4_study.py label --upgrade` (protocol sec. 7), which refuses (exit 2)
+  inputs carrying a sticky label other than `unvalidated` and reads the benchmark and convergence files as given (keep them as the scripts wrote them): a setup-matched benchmark with
   `validation_evidence` (a pass on an isolated target whose hash matches the measured one, which the script only
   compares, so a hash copied from the run proves nothing; every control caught), a passed convergence gate, the
   declared scope inside the benchmark's (its particle and energy copied from the config: check them against the
@@ -128,7 +134,7 @@ response therefore depends on the electronics integration time (PDG RPP 2025 sec
 CALICE Fe-AHCAL (38 layers, 21 mm steel and 5 mm scintillator; sec. 2.1, PDF p. 6): `power-law/1` on available
 energy, pi+ `m = 0.94 +- 0.04`, `a = 0.19 +- 0.03`, protons `m = 0.88 +- 0.04`, `a = 0.28 +- 0.05` (Table 2, PDF
 p. 15), `E_reco` the Gaussian mean within +-2 RMS (`gauss-2rms/1`) and 0.0236 +- 0.0002 GeV/MIP for the AHCAL (sec.
-3.2, PDF p. 12). CALICE W-AHCAL, pi+ 3-10 GeV/c (sec. 7, PDF p. 15): `linear/1` on available energy, `u = 3.95 +- 3.16` MIP,
+3.2, PDF p. 12). CALICE W-AHCAL, pi+ 3-10 GeV/c (sec. 7, PDF p. 15; `range_quantity` `beam-momentum`): `linear/1` on available energy, `u = 3.95 +- 3.16` MIP,
 `v = 25.56 +- 0.61` MIP/GeV (Table 4, PDF p. 26), hadron means from histogram statistics (`mean`; sec. 7, PDF p. 17),
 cells above 0.5 MIP (sec. 3, PDF p. 8).
 <!-- /example -->

@@ -321,7 +321,9 @@ below about 2 SE is not resolved), and hand it to hep-statistics as an envelope.
   convergence, variations, declared scope and gaps. Check it with `python3 <plugin root>/contracts/validate.py
   <record> --strict` and `python3 <plugin root>/contracts/dependencies.py <record> --root <project>`.
 - Phase 2 (contracts 3.1.0): `check_geant4_study.py label --upgrade` re-issues the study record as
-  `validated-in-scope` only when a scope is eligible and no gap remains. The run records then move from `inputs` to
+  `validated-in-scope` only when a scope is eligible and no gap remains; it refuses (exit 2, nothing written) when
+  the benchmarks, convergence, variations or results file or a run record carries a sticky label other than
+  `unvalidated` (their labels enter the record), or a reference record `failed`, `synthetic` or `asimov`. The run records then move from `inputs` to
   `extension.evidence_records` (path and sha256; `dependencies.py` checks the hash, exit status 0, no `failed`, and
   that output hashes are recorded (present and well formed, not compared with the output files), without inheriting
   their labels) and the record requires `core:evidence-records`. The contract
