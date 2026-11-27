@@ -122,6 +122,7 @@ OUTER_CAP = 50              # card T1: maximum outer iterations
 SWEEP_CAP = 20              # card T1: maximum block-coordinate sweeps per outer iteration
 MAX_TRIALS = 6              # Levenberg-Marquardt trial steps per outer iteration
 INNER_EDM_TOL = 1e-8        # inner (per-period) EDM tolerance of -ln L
+V_DIFF_STEP = 1e-5          # central-difference step of the per-period parameters (relative, at least 1e-5 GV)
 MIN_TAU_ALTERNATIVES = 3    # T1-3
 GAUSS_LEGENDRE_NODES = 8    # per bin, in ln R (as propagation_fit spline-lis)
 ACF_MAX_LAG = 10
@@ -771,24 +772,34 @@ class Fitter:
         return d
 
     # ---- per-period Jacobian (block sparse)
-    def v_jacobian(self, curves, V, glob, b, mus):
-        """d m / d V[g, j] for every active (g, j): per series, an array slot x periods x bins (rows of each period)."""
+    def _v_steps(self, V):
+        """Central-difference points per active (g, j): V - h and V + h clipped to the bounds (one-sided at a bound).
+        Central differences, not forward ones: a forward-difference Jacobian error O(h) times the large whitened
+        residual C^-1 r sets a floor on the inner EDM near 1e-8 (pilot T1-r1, toys 4, 16 and 23)."""
         m = self.m
         lo, hi = m.v_bounds()
-        out = []
-        steps = np.zeros(V.shape)
+        down, up = V.copy(), V.copy()
         for (g, j), a, z in zip(m.v_index, lo, hi):
-            h = 1e-6 * max(1.0, abs(V[g, j]))
-            steps[g, j] = h if V[g, j] + h <= z else -h
-        for s, sl, mu in zip(m.series, m.nu_slices(), mus):
+            h = V_DIFF_STEP * max(1.0, abs(V[g, j]))
+            down[g, j] = max(a, V[g, j] - h)
+            up[g, j] = min(z, V[g, j] + h)
+        return down, up
+
+    def v_jacobian(self, curves, V, glob, b, mus):
+        """d m / d V[g, j] for every active (g, j): per series, an array slot x periods x bins (rows of each period).
+        Each slot is differenced for every period at once: a period's parameters move only its own rows."""
+        m = self.m
+        down, up = self._v_steps(V)
+        out = []
+        for s, sl in zip(m.series, m.nu_slices()):
             fac = s.nuisance_factor(b[sl])
-            base = mu.reshape(s.n_periods, s.n_bins)
             per = []
             for j in range(V.shape[1]):
-                Vp = V.copy()
-                Vp[:, j] += steps[:, j]
+                v_below, v_above = V.copy(), V.copy()
+                v_below[:, j], v_above[:, j] = down[:, j], up[:, j]
+                width = (up[s.grid_index, j] - down[s.grid_index, j])[:, None]
                 with np.errstate(divide="ignore", invalid="ignore"):
-                    d = (m.base_mean(s, curves, Vp, glob) * fac - base) / steps[s.grid_index, j][:, None]
+                    d = (m.base_mean(s, curves, v_above, glob) - m.base_mean(s, curves, v_below, glob)) * fac / width
                 d[~m.v_active[s.grid_index, j]] = 0.0
                 per.append(np.nan_to_num(d))
             out.append(np.array(per))
@@ -910,14 +921,14 @@ class Fitter:
             for si, k, rows in parts:
                 s = m.series[si]
                 fac = s.nuisance_factor(b[slices[si]])[k]
-                cur = mus[si][rows]
                 d = []
                 for j in js:
-                    h = 1e-6 * max(1.0, abs(V[g, j]))
-                    h = h if V[g, j] + h <= hi[col[(g, j)]] else -h
-                    Vp = V.copy()
-                    Vp[g, j] += h
-                    d.append((m.base_mean(s, curves, Vp, glob, rows=[k])[0] * fac - cur) / h)
+                    h = V_DIFF_STEP * max(1.0, abs(V[g, j]))
+                    a, z = max(lo[col[(g, j)]], V[g, j] - h), min(hi[col[(g, j)]], V[g, j] + h)
+                    below, above = V.copy(), V.copy()
+                    below[g, j], above[g, j] = a, z
+                    d.append((m.base_mean(s, curves, above, glob, rows=[k])[0]
+                              - m.base_mean(s, curves, below, glob, rows=[k])[0]) * fac / (z - a))
                 d = np.array(d)                       # slots x bins
                 jac[si] = d
                 wrr = self.W[si][np.ix_(rows, rows)]
@@ -1093,7 +1104,7 @@ class Fitter:
     def _confirm(self, lis_p, glob, V, b, curves, mus, nll, ulo, uhi):
         """The global Newton step on (u, v): confirm, take it if it lowers -ln L, and the full covariance."""
         m = self.m
-        lo_v, hi_v = m.v_bounds()
+        v_below, v_above = m.v_bounds()
 
         def system(lis_p, glob, V, b, curves, mus):
             Ju = self.u_jacobian(lis_p, glob, V, b, curves, mus)
@@ -1108,8 +1119,8 @@ class Fitter:
                  for n in m.u_names]
             return np.concatenate([np.array(u, dtype=float), self.get_v(V)])
 
-        lo = np.concatenate([ulo, lo_v])
-        hi = np.concatenate([uhi, hi_v])
+        lo = np.concatenate([ulo, v_below])
+        hi = np.concatenate([uhi, v_above])
         g, H = system(lis_p, glob, V, b, curves, mus)
         x = vec(lis_p, glob, V, b)
         edm0, step = self.edm(g, H)
