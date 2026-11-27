@@ -2335,5 +2335,38 @@
     "notes": "A query result, not a paper: 22 published records since 2018 (newest PRL 136, 241002, 2026-06-17); 11 records of any type since 2025, the newer non-journal ones conference papers (ICRC2025, EPS-HEP2025) and an NIM A RICH paper",
     "verification_limitations": "Titles and publication info only; the conference papers were not read",
     "formal_status": "reference"
+  },
+  {
+    "id": "ams02:S81",
+    "title": "Galactic Cosmic Rays in the Local Interstellar Medium: Voyager 1 Observations and Model Results, ApJ 831, 18",
+    "authors": "A. C. Cummings, E. C. Stone, B. C. Heikkila, N. Lal, W. R. Webber et al.",
+    "year": 2016,
+    "year_text": "2016 (erratum ApJ 992, 218, 2025)",
+    "dois": [
+      "10.3847/0004-637X/831/1/18",
+      "10.3847/1538-4357/ae0c98"
+    ],
+    "url": "https://iopscience.iop.org/article/10.3847/0004-637X/831/1/18",
+    "locator_text": "10.3847/0004-637X/831/1/18; INSPIRE 1742391; erratum 10.3847/1538-4357/ae0c98",
+    "inspire_record_id": "1742391",
+    "arxiv_ids": [],
+    "tier": 5,
+    "tier_range": null,
+    "tier_text": "5 (other experiment; non-AMS data record for the N1 Voyager anchor only)",
+    "verification_level": "full-text",
+    "verification_note": "INSPIRE-HEP record read 2026-11-27 (query j \"Astrophys.J.,831,18\"); journal full text, Tables 7 and 8 (ASCII) and the erratum read 2026-11-27 on iopscience.iop.org",
+    "verification_date": "2026-11-27",
+    "publication_date": "2016",
+    "data_taking_period": {
+      "start": "2012-12-07",
+      "end": "2015-06-30",
+      "note": "2012/342-2015/181 (day of year) for H and He, Tables 7 and 8"
+    },
+    "supersedes": [],
+    "superseded_by": [],
+    "supersession_note": null,
+    "notes": "No arXiv version in INSPIRE or the arXiv API; VizieR J/ApJ/831/18 holds only the model Tables 13-16. The erratum corrects text, Table 5 and 11 notes, Fig. 19 and Eq. (12), not Tables 7 and 8",
+    "verification_limitations": "Read for the H and He spectra (Sections 1 and 3, Tables 2, 7, 8 and their notes) and the erratum; the model sections were not checked",
+    "formal_status": "other-experiment"
   }
 ]
