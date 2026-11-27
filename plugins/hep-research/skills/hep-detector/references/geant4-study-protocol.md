@@ -197,7 +197,8 @@ material dump; constants from `core/constants`.
 | `multiple-scattering` | sanity | Highland, RPP 2024 Eq. 34.16, through `multiple_scattering.py`; RPP gives no numerical accuracy |
 | `em-shower-shape` | sanity | t_max, RPP 2024 Eq. 34.36 (not applicable when the stack does not contain t_max) |
 | `shower-containment` | sanity | rear leakage against the gamma-function profile, RPP 2024 Eqs. 34.34-34.36 (a fit to EGS4 showers, 1-100 GeV; b = 0.5 by default): never validation; a reference for leakage needs published data (`published-data`) |
-| `longitudinal-profile` | setup-matched | the shower maximum t_max = (alpha - 1)/beta of a Gamma fit to per-layer mean deposits against the same fit to published test-beam data (config `published`: alpha, beta with uncertainties and source; their correlation is not used, which is conservative only for a non-negative correlation, the usual case for a Gamma fit; a negative one understates the t_max uncertainty); `systematic_relative` covers stated differences between the planar model and the measurement (readout window, beam spot, upstream material). First reference: a W/Si forward-calorimeter prototype test beam, JINST 19 (2024) P07006 (arXiv:2311.07413), Table 3 |
+| `longitudinal-profile` | setup-matched | the shower maximum t_max = (alpha - 1)/beta of a Gamma fit to per-layer mean deposits against the same fit to published test-beam data (config `published`: alpha, beta with uncertainties and source; their correlation is not used, which is conservative only for a non-negative correlation, the usual case for a Gamma fit; a negative one understates the t_max uncertainty); `systematic_relative` covers stated differences between the planar model and the measurement (readout window, beam spot, upstream material). `published.depth_origin` `front-face` (unstated: a convention gap; `shower-start` refused). First reference: a W/Si forward-calorimeter prototype test beam, JINST 19 (2024) P07006 (arXiv:2311.07413), Table 3 |
+| `hadronic-response` | setup-matched | the mean response to `pi+-` or protons (visible energy over each section's MIP unit, from a muon run of the same target; block `mean` or `gauss-2rms/1`, batch means) against a published fit of the same calorimeter: `linear/1` `<E_vis> = u + v E` or `power-law/1` `E_reco/E = 1 - a E^(m-1)`, E the available or beam energy, inside the fitted range; parameters without correlation, `systematic_relative` required ([timing and model validation](hadronic-calorimeter-timing-and-model-validation.md#tool-hooks)) |
 | `published-data` | interface | handed to hep-statistics |
 | `field-propagation` | verification | charged geantinos of an `element_sim` run against the analytic helix (`core/simulation/helix.py`); scope the field-configuration hash |
 | `material-definition` | verification | every material of the realized geometry from an independent source (density within 1e-3 of Geant4's resolved one) and a geantino scan reproducing the candidate's `layer_x_over_x0` within the declared tolerance; scope the geometry and realization-profile hashes |
@@ -242,10 +243,11 @@ shift = (control - nominal) / reference; it is caught when its benchmark verdict
 (`detection_limit_sign`). A single miss is recorded, never rerun with another seed; gross controls (multiple
 scattering off) do not count. A benchmark whose control is not caught is not evidence for its scope.
 
-New studies of the multiple-scattering reference, stopping power and thin-layer MPV declare
+New studies of the multiple-scattering reference, stopping power, thin-layer MPV and hadronic response declare
 `control_rule: "declared-size/1"` (decided 2026-10-25; the factors are provisional). Stopping power and MPV respond
 about linearly to an areal-density change (Bethe at the shifted mid-slab energy, the Landau-Vavilov Delta_p; checked
-against J14's recorded controls); use `plan-controls --benchmark NAME`. The injection must be visible in the control's
+against J14's recorded controls); the hadronic response falls with the absorber's areal density through the MIP
+sampling fraction (approximate); use `plan-controls --benchmark NAME`. The injection must be visible in the control's
 run record, so records without an effective config, such as J14's, cannot use the rule. The window above is narrow compared with the scatter of a measured shift, so a correctly
 sized control is refused often; the declared rule fixes the size before the runs instead. Run the nominal, then
 `geant4_benchmarks.py plan-controls --config C`: it prints the planned DL (from the nominal alone) and the +- areal-

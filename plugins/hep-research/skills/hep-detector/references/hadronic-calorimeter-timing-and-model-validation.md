@@ -29,7 +29,7 @@ response therefore depends on the electronics integration time (PDG RPP 2025 sec
 | Situation | Method | Preconditions | Failure modes | Environments |
 |---|---|---|---|---|
 | Time per cell or cluster | sample-centroid time (HC8), pulse-shape and slewing corrections, per-channel offsets, out-of-time windows; simulation smeared to the measured time resolution | known pulse shape spread over three or four samples (HC8); offsets from beam, cosmic or calibration data; a measured time resolution for the smearing | late neutron energy outside the window changes the response; overlapping pulses | COL, FXT |
-| Validating the hadronic model | compare data with at least two lists, or a list and another transport code such as FLUKA (its model assignment stated by hand), that differ in the model producing the observable: for response-type observables the inelastic model at the primary particle and energy (the variation rule of [Geant4 study protocol](geant4-study-protocol.md) sec. 6); for the time structure and late energy this page extends sec. 6, the model being the neutron transport below 20 MeV, which acts on the shower's secondaries (ParticleHP, data included, in the `_HP` lists and the Shielding family, protocol sec. 3, or a list's own slow-neutron treatment such as QBBC's, arXiv:1404.6454, sec. 5.1, PDF p. 12). State each list's model assignment at its Geant4 version. A pair standing for a model envelope must differ in that model at each energy the envelope covers, per particle family: for the inelastic model from `check_geant4_study.py variations` with `observable.domain` `hadronic`, run at each energy, never from `check_geant4_study.py confirm-models` (protocol sec. 5), which compares only the EM physics each run read back (`effective-em.json`), with no hadronic model and no energy, and serves EM differences only. A separate stated check, not a variation: the inelastic models each list uses over the energy range the shower's secondaries populate, since lists that share the primary's model can differ below it (the Binary cascade for nucleons below 1.5 GeV in QGSP_BIC against Bertini in FTFP_BERT, protocol secs. 3 and 6; QBBC against QGSP_BERT below 25 GeV, arXiv:1404.6454, sec. 5.1, PDF p. 12): a comparison says which ranges each pair varies, a tool row giving the same model shows only that the primary's model is shared, and an envelope from pairs that vary only part of the range covers only that part. `variations` states the inelastic model only when the study spec sets `observable.domain` to `hadronic`; the default `em` compares EM constructors, lists an EM-only pair such as FTFP_BERT against FTFP_BERT_EMZ as a change and gives QGSP_BIC and FTFP_BERT as the same model. With `hadronic`, the model comes from the run's probe (`--effective-config`: any list's inelastic model at the run's version, so a pair whose probed models differ is listed and an `_HP` variant against its base list is the same model) or, without a probe, from its table for QGSP_BIC and FTFP_BERT, their EM-suffix variants included, at Geant4 11.4.3 (any other list, an `_HP` variant included, or any primary other than p, n and pi+-, such as kaons, antiprotons, ions or pi0, as model unknown and not listed), so an assignment is stated by hand only without a probe. Rule `G4R-HP-NEUTRON` of protocol sec. 3 names the lists that carry ParticleHP but fires only for neutron observables (neutron flux, dose, capture or activation) with a primary below 20 MeV, never for a hadron time-structure study, so a clean `spec` report does not show the neutron transport was checked: state it by hand from the list's constructors at that version. With `hadronic` such a neutron-transport variation is never listed and not in the tool's `envelope_relative`; with the default `em`, QGSP_BIC_HP against QGSP_BIC is listed as an EM change, since QGSP_BIC_HP builds option 4. Check which rows the tool listed before adding one by hand, and add the neutron-transport variation once, from a pair with the same EM constructor (QGSP_BERT_HP against QGSP_BERT, or FTFP_BERT_HP against FTFP_BERT). Observables and their tool status (Tool hooks): the longitudinal profile from the front face (`longitudinal-profile`, setup-matched, with only an electromagnetic reference so far); response, resolution and radial width (published-data, interface only); the profile from the shower start (HC9 in the [main page](hadronic-calorimeter-reconstruction.md#relations)) and the time structure (no benchmark yet) | a model-independent observable and stated configuration; data not used in any tuning of the simulation | data or observables used to tune the simulation reused as validation; for response-type observables, lists that differ only in EM, elastic or cross-section data, and lists that share the inelastic model at the primary particle and energy, which protocol sec. 6 counts as no variation (for the time structure and late energy the low-energy neutron treatment, its data included, is the model producing the observable) | FXT only (COL: one list compared with data; SPC: list selection and a Geant4-against-FLUKA systematic; UGD: tuning data; none a validation point; GND, NUC: gap; coverage table) |
+| Validating the hadronic model | compare data with at least two lists, or a list and another transport code such as FLUKA (its model assignment stated by hand), that differ in the model producing the observable: for response-type observables the inelastic model at the primary particle and energy (the variation rule of [Geant4 study protocol](geant4-study-protocol.md) sec. 6); for the time structure and late energy this page extends sec. 6, the model being the neutron transport below 20 MeV, which acts on the shower's secondaries (ParticleHP, data included, in the `_HP` lists and the Shielding family, protocol sec. 3, or a list's own slow-neutron treatment such as QBBC's, arXiv:1404.6454, sec. 5.1, PDF p. 12). State each list's model assignment at its Geant4 version. A pair standing for a model envelope must differ in that model at each energy the envelope covers, per particle family: for the inelastic model from `check_geant4_study.py variations` with `observable.domain` `hadronic`, run at each energy, never from `check_geant4_study.py confirm-models` (protocol sec. 5), which compares only the EM physics each run read back (`effective-em.json`), with no hadronic model and no energy, and serves EM differences only. A separate stated check, not a variation: the inelastic models each list uses over the energy range the shower's secondaries populate, since lists that share the primary's model can differ below it (the Binary cascade for nucleons below 1.5 GeV in QGSP_BIC against Bertini in FTFP_BERT, protocol secs. 3 and 6; QBBC against QGSP_BERT below 25 GeV, arXiv:1404.6454, sec. 5.1, PDF p. 12): a comparison says which ranges each pair varies, a tool row giving the same model shows only that the primary's model is shared, and an envelope from pairs that vary only part of the range covers only that part. `variations` states the inelastic model only when the study spec sets `observable.domain` to `hadronic`; the default `em` compares EM constructors, lists an EM-only pair such as FTFP_BERT against FTFP_BERT_EMZ as a change and gives QGSP_BIC and FTFP_BERT as the same model. With `hadronic`, the model comes from the run's probe (`--effective-config`: any list's inelastic model at the run's version, so a pair whose probed models differ is listed and an `_HP` variant against its base list is the same model) or, without a probe, from its table for QGSP_BIC and FTFP_BERT, their EM-suffix variants included, at Geant4 11.4.3 (any other list, an `_HP` variant included, or any primary other than p, n and pi+-, such as kaons, antiprotons, ions or pi0, as model unknown and not listed), so an assignment is stated by hand only without a probe. Rule `G4R-HP-NEUTRON` of protocol sec. 3 names the lists that carry ParticleHP but fires only for neutron observables (neutron flux, dose, capture or activation) with a primary below 20 MeV, never for a hadron time-structure study, so a clean `spec` report does not show the neutron transport was checked: state it by hand from the list's constructors at that version. With `hadronic` such a neutron-transport variation is never listed and not in the tool's `envelope_relative`; with the default `em`, QGSP_BIC_HP against QGSP_BIC is listed as an EM change, since QGSP_BIC_HP builds option 4. Check which rows the tool listed before adding one by hand, and add the neutron-transport variation once, from a pair with the same EM constructor (QGSP_BERT_HP against QGSP_BERT, or FTFP_BERT_HP against FTFP_BERT). Observables and their tool status (Tool hooks): the longitudinal profile from the front face (`longitudinal-profile`) and the mean response (`hadronic-response`), both setup-matched; resolution and radial width (published-data, interface only); the profile from the shower start (HC9 in the [main page](hadronic-calorimeter-reconstruction.md#relations)) and the time structure (no benchmark yet) | a model-independent observable and stated configuration; data not used in any tuning of the simulation | data or observables used to tune the simulation reused as validation; for response-type observables, lists that differ only in EM, elastic or cross-section data, and lists that share the inelastic model at the primary particle and energy, which protocol sec. 6 counts as no variation (for the time structure and late energy the low-energy neutron treatment, its data included, is the model producing the observable) | FXT only (COL: one list compared with data; SPC: list selection and a Geant4-against-FLUKA systematic; UGD: tuning data; none a validation point; GND, NUC: gap; coverage table) |
 
 ## Distinctive but generalizable features (timing and model validation)
 
@@ -67,69 +67,71 @@ response therefore depends on the electronics integration time (PDG RPP 2025 sec
 
 ## Tool hooks
 
-**Hadronic benchmark in `geant4_benchmarks.py`** (planned):
+**Hadronic benchmarks in `geant4_benchmarks.py`** (`run`, `plan-controls`; [protocol](geant4-study-protocol.md) secs. 5, 9):
 
-- Inputs: per-layer mean deposits, per-event sums and per-hit deposits with transverse position (for the radius) from a
-  Geant4 run of a stated configuration, plus per-hit times only if the planned tool adds the time structure, which
-  stays outside it until then;
-  a published test-beam data set with its uncertainties and apparatus description, and a measured configuration hash
-  computed from a geometry built from that description.
-- Outputs: the longitudinal profile from the front face through the existing `longitudinal-profile` benchmark (`t_max`,
-  the batch mean of Gamma-function fits to the per-layer mean deposits of each block, at fixed depths from the front),
-  today the script's only `setup-matched` grade and evidence only against published data defined and fitted the same
-  way, which the script does not check (it checks only the published alpha, beta, their uncertainties and a source, and echoes version and validity unchecked):
-  record the published fit's depth origin, depth unit, fit function (Gamma plus Q0) and range with their source pages,
-  check them by hand against the run's fit, justify `systematic_relative` and any `tolerance.k_sigma` other than the default 3, and copy the published alpha and
-  beta uncertainties from the source page, none of which the script caps (the uncertainties enter without their
-  correlation), while a
-  profile from the shower start needs per-event start alignment (HC9) and the published parametrisation, which the
-  planned benchmark must add, recording the reference convention so that a start-referenced published fit is
-  refused, before it is setup-matched evidence;
-  mean response, resolution and mean shower radius as `published-data` comparisons (grade
-  `interface`, handed to hep-statistics, never validation evidence) unless the planned tool adds setup-matched
-  benchmarks for them.
-- Negative control: a Geant4 run with an absorber thickness or density change of declared size (`injected_relative`,
-  which the script checks in the control's run record only under `declared-size/1`, so until the planned benchmark
-  adds that rule, check by hand that the control run differs from the nominal only by the declared absorber
-  change), made in both directions (absorber raised and lowered): today a hadronic (longitudinal-profile) control
-  runs only under `shift-window/1`, as the script refuses `declared-size/1` outside multiple-scattering-reference,
-  stopping-power and thin-layer-mpv, so record its expected shift by hand before the runs (no tool reads it) and count
-  it when caught (its verdict fails) and at the claimed detection limit (|shift| <= 1.1 DL, DL =
-  tolerance + |relative difference| + t SE of the shift), the `declared-size/1` branch (an expected shift from
-  `plan-controls` within 1.5 x the planned limit) applying only once the planned benchmark adds its expected-shift
-  model and that rule, and as the DL grows with the tolerance (`systematic_relative` is uncapped), state before the
-  runs the largest DL that keeps the validation useful and treat a larger one as a gap, a control off the limit or not
-  caught being a gap that blocks the upgrade (the limit checked by hand), and controls in one direction only narrowing
-  the claim to that sign (`detection_limit_sign`, Geant4 study protocol section 5). A physics-list swap is a model
-  variation when the two lists differ in a model producing the observable: the inelastic model at the primary
-  particle and energy, or, as the one exception for the time structure and late energy, the neutron transport below
-  20 MeV, which acts on secondaries, any other difference only in the secondaries' inelastic models being a stated
-  check, not a variation, and a pair that differs in part of the range varying only that component (Methods row;
-  inelastic model for response-type observables: [Geant4 study protocol](geant4-study-protocol.md) sec. 6, which this
-  page follows there and extends for the time structure; neutron transport: protocol sec. 3 for which lists carry ParticleHP, not which carry a neutron-transport change (other
-  lists, such as QBBC, carry their own slow-neutron treatment: read the list's constructors at the version used),
-  arXiv:1404.6454 secs. 5.1 and 7 for its effect on
-  the time structure); it is not a negative control.
-  Controls run only for reference and setup-matched benchmarks.
-- Statuses: labels from the script's `STATUSES`; `validated-in-scope` only from
-  `check_geant4_study.py label --upgrade` (Geant4 study protocol section 7), never from
-  `geant4_benchmarks.py run --status`, which echoes the label it is given: the upgrade needs, in the benchmark and
-  convergence files that label reads as given (it neither reruns `geant4_benchmarks.py` nor checks the files'
-  provenance, and records their sha256 only with `--write`, so keep them as the scripts wrote them), a setup-matched
-  benchmark with `validation_evidence` (a pass on an isolated target whose hash matches the measured configuration
-  hash, every negative control caught, and the script only compares the two hashes, so a measured hash copied from
-  the run proves nothing) plus a passed convergence gate, the declared scope inside the
-  benchmark scope (whose particle and energy the script copies from the benchmark config, not from the run record,
-  so check them against the run's gun by hand), a variation table (the script checks only that one is given: check
-  by hand that at least one row is a change of the model producing the observable: listed by the tool for the
-  inelastic model at the primary energy only when the study spec sets `observable.domain` to `hadronic` (for any list
-  with the run's probe), stated by hand for another list or Geant4 version only without a probe and for a
-  neutron-transport change for the time structure, a difference only in the secondaries' other inelastic models being
-  the Methods row's stated check, recorded but not counting),
-  material inputs declared independent (`reference_origin`, a declaration the script does not verify, and only for the
-  materials the spec lists, an empty list passing: check by hand that every absorber of the run's target is listed)
-  and no remaining gap;
-  `failed` when its verdict fails or a control is not caught; otherwise `unvalidated`.
+- **`hadronic-response`** (setup-matched), the mean response to `pi+-` or protons. Inputs: the per-event CSV and run
+  record (effective-config tree) of a Geant4 run of a stated configuration; `sections`, each with its active deposit
+  columns and a MIP calibration (a muon run of the same target, its target hash equal to the run's, the most probable
+  deposit in one active layer by the A1.7 block-mode estimator); the per-block `estimator` the publication used
+  (`mean`, or `gauss-2rms/1`, a Gaussian fitted within +-2 RMS of the mean; no default); a stated `systematic_relative`;
+  a published fit of the same apparatus with its uncertainties, `linear/1` (`<E_vis>` in MIP `= u + v E`, one
+  section) or `power-law/1` (`E_reco / E = 1 - a E^(m-1)`, `E_reco` summed over sections, each with its GeV per MIP
+  and uncertainty), its `energy_scale` (`available-energy`: total energy for mesons, kinetic for baryons; or
+  `beam-momentum`), `range_GeV` and source with table and page; and a measured configuration hash computed from a
+  geometry built from the apparatus description. Outputs: the batch mean over event blocks, `reference_value` and
+  `reference_se` (parameters propagated without their correlation), tolerance parts (published, systematic, EM scale,
+  `k_sigma` times the MC and MIP-unit SE), verdict, scope (particle, energy, target hash) and
+  `conventions_unchecked`: the cell threshold and event selection are recorded, not applied (the CSV holds section
+  sums), so check them against the run by hand. Outside the fit range: not applicable (exit 3).
+- **`longitudinal-profile`** (setup-matched): `t_max`, the batch mean of Gamma-plus-`Q0` fits to the per-layer mean
+  deposits at fixed depths from the front. `published.depth_origin` must be `front-face` for evidence (unstated is a
+  convention gap); `shower-start` is refused, as a start-referenced fit needs per-event start alignment (HC9), which no
+  benchmark makes. Version, validity, depth unit, fit range and function are echoed or unchecked: check them by hand,
+  copy the alpha and beta uncertainties from the source page, and justify `systematic_relative` and any `k_sigma`
+  other than 3 (neither is capped).
+- Not benchmarked: resolution, mean shower radius, the profile from the shower start and the time structure (no
+  tabulated qualifying data set, or no per-hit times): `published-data` comparisons (interface, handed to
+  hep-statistics, never validation evidence).
+- Negative control: Geant4 runs with the absorber areal density changed by a declared +-delta, in both directions.
+  For `hadronic-response`, `control_rule` `declared-size/1`: `plan-controls --benchmark hadronic-response` gives, from
+  the nominal alone, the +-delta for an expected shift of 1.25 x the planned detection limit through the MIP sampling
+  fraction `A / (A + (1 + delta) P)` (`A`, `P`: copies x density x thickness x Bethe minimum of `active_volumes` and
+  `absorber_volumes` per layer; approximate, as hadron and MIP sampling differ); a control counts when its run record
+  shows the same change on every absorber volume and none on the active ones (to 1e-6), its verdict fails and its
+  expected shift is within 1.5 x the planned limit; only then is the benchmark evidence. For `longitudinal-profile`
+  controls stay `shift-window/1` (record the expected shift by hand; caught and `|shift| <= 1.1 DL`, DL = tolerance +
+  `|relative difference|` + t SE of the shift). State before the runs the largest DL that keeps the validation useful
+  and treat a larger one as a gap; controls in one direction narrow the claim to that sign (`detection_limit_sign`).
+  A physics-list swap is a model variation when the two lists differ in a model producing the observable: the
+  inelastic model at the primary particle and energy, or, as the one exception for the time structure and late
+  energy, the neutron transport below 20 MeV, which acts on secondaries, any other difference only in the
+  secondaries' inelastic models being a stated check, not a variation, and a pair that differs in part of the range
+  varying only that component (Methods row; protocol sec. 6; neutron transport: protocol sec. 3 for which lists carry
+  ParticleHP, other lists, such as QBBC, carrying their own slow-neutron treatment, arXiv:1404.6454 secs. 5.1 and 7
+  for its effect on the time structure); it is not a negative control. Controls run only for reference and
+  setup-matched benchmarks.
+- Statuses: labels from the script's `STATUSES`; every output carries the sticky labels of its inputs (`synthetic`
+  for generated ones) in `status_label` and `status_labels`, `--status` adds a label and never upgrades a sticky one;
+  `validated-in-scope` only from `check_geant4_study.py label --upgrade` (protocol sec. 7), which reads the benchmark
+  and convergence files as given (keep them as the scripts wrote them): a setup-matched benchmark with
+  `validation_evidence` (a pass on an isolated target whose hash matches the measured one, which the script only
+  compares, so a hash copied from the run proves nothing; every control caught), a passed convergence gate, the
+  declared scope inside the benchmark's (its particle and energy copied from the config: check them against the
+  run's gun), a variation table with at least one change of the model producing the observable (listed by
+  `variations` with `observable.domain` `hadronic` for the inelastic model at the primary energy; stated by hand
+  without a probe and for a neutron-transport change), material inputs declared independent for every absorber
+  (`reference_origin`, not verified) and no remaining gap; `failed` when a verdict fails or a control is not caught;
+  otherwise `unvalidated`. Tested on synthetic inputs only: no Geant4 run has yet been compared with a qualifying data
+  set (example below).
+
+<!-- example: hadronic-response inputs from the CALICE Fe-AHCAL and W-AHCAL (arXiv:1412.2653, arXiv:1311.3505) -->
+CALICE Fe-AHCAL (38 layers, 21 mm steel and 5 mm scintillator; sec. 2.1, PDF p. 6): `power-law/1` on available
+energy, pi+ `m = 0.94 +- 0.04`, `a = 0.19 +- 0.03`, protons `m = 0.88 +- 0.04`, `a = 0.28 +- 0.05` (Table 2, PDF
+p. 15), `E_reco` the Gaussian mean within +-2 RMS (`gauss-2rms/1`) and 0.0236 +- 0.0002 GeV/MIP for the AHCAL (sec.
+3.2, PDF p. 12). CALICE W-AHCAL, pi+ 3-10 GeV/c (sec. 7, PDF p. 15): `linear/1` on available energy, `u = 3.95 +- 3.16` MIP,
+`v = 25.56 +- 0.61` MIP/GeV (Table 4, PDF p. 26), hadron means from histogram statistics (`mean`; sec. 7, PDF p. 17),
+cells above 0.5 MIP (sec. 3, PDF p. 8).
+<!-- /example -->
 
 ## Environment coverage
 
