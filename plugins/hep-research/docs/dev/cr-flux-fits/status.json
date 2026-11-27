@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 39,
+ "cycle": 40,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -377,7 +377,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 7,
@@ -532,13 +532,15 @@
     "2026-11-27 dispatch 2 return 2 WAITING_JOBS (HEAD 746c9730e; integration de538d408 merged af1d3a553): F1C-R11 (option b, truncated V_c>=0 Sobol design, quadratic surface, R7 criteria, face rule = R10 sign test) committed 6263f535d before any run; round 1 (90 runs) to approver. Notice: declared worst case 397+345+18 Fisher = 760 > 753 BIG cap; worker told to show how the rule stays in the cap before round 2",
     "2026-11-27 option (b) round 1 (7987470) complete, 90 runs; BIG family 487/753; F1C resumed to judge round 1",
     "2026-11-27 round 1 not converged (interior min V_c 1.269; Mahalanobis 0.392 > 0.055; EDM 0.0769 > 1.37e-4); quadratic residual RMS 0.282 vs noise 2.7e-4 over the ±1σ cube (non-quadratic, as the rejected Newton trial); worker expects 3 rounds not to converge -> BLOCKED; rule unchanged; round 2 (106 runs) to approver; worst case 739/753",
-    "2026-11-27 round 2 (7988250) complete, 106 runs; BIG family 593/753; F1C resumed"
+    "2026-11-27 round 2 (7988250) complete, 106 runs; BIG family 593/753; F1C resumed",
+    "2026-11-27 BLOCKED (escalation 37); ALL-3 clean except escalation 29; runs 1381/2600, BIG family 593/753"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "34a0b4df4",
-   "report": "$CRFLUX_OUT/f1c/report.md"
+   "head": "3a37bb2f6",
+   "report": "$CRFLUX_OUT/f1c/report.md",
+   "reason": "F1C-R8: option (b) rounds 1-2 not converged for BIG; round 3 exceeds BIG cap with 2 attempts (escalation 37); D10 open until CP1"
   },
   "G2": {
    "state": "merged",
@@ -818,16 +820,17 @@
     "2026-11-26 ~15:00Z: main session ended 02:51Z with the worker stopped before its full checks (HEAD f55d837d3); redispatched from last commit (§0.10, dispatch 3 of 3)",
     "2026-11-26 escalation 24 answered (a): consent for KDD 2018 SM fetch sent to the running P1 worker",
     "2026-11-27 redispatch 3 PARTIAL at d67a2437c: P1-1 failed vs the authors Param. II-B table (1/563 within 5%); ALL-3 fails on packaging 5002/5000 (branch lacks the escalation-26 change) and on tests/tools/test_crflux_job.py (escalation 33, not a P1 file); would be blocked (escalation 31), but the maintainer answered at once: one extra dispatch (4) for a convention probe",
-    "2026-11-27 dispatch 4 (maintainer exception, escalation 31): convention probe of the KDD 2018 Param. II-B table; merge integration for escalation 26"
+    "2026-11-27 dispatch 4 (maintainer exception, escalation 31): convention probe of the KDD 2018 Param. II-B table; merge integration for escalation 26",
+    "2026-11-27 dispatch 4 PARTIAL: the 1.8-2.9x factor was a column-index bug in P1s reader (crpb:C19); authors code CRXS (crpb:S10) = profile convention; header-column benchmark 502/562 within 5%, all >10 GeV within 0.15%, 25 points <10 GeV just outside the committed R envelope (P1-1 still FAILED); authors code uses linear R (crpb:C20), giving all 562 within 0.26% (diagnostic, known before any entry); escalation 38"
    ],
    "base": "5073436ed",
    "dispatched_at": "2026-11-27T00:19:31Z",
    "throttle_share": 50,
-   "head": "d67a2437c",
+   "head": "1aa82551b",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -837,12 +840,13 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
+    "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)"
    ],
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "R1": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -852,7 +856,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
+    "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)"
    ],
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
@@ -870,12 +875,13 @@
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 ready (G1 merged); dispatched (assignment $CRFLUX_OUT/m1/assignment.md)",
-    "2026-11-27 NEEDS_CONSENT (escalation 32): all M1-1..7 pass; maintainer allowed the three inventory files at once; worker resumed in the same dispatch"
+    "2026-11-27 NEEDS_CONSENT (escalation 32): all M1-1..7 pass; maintainer allowed the three inventory files at once; worker resumed in the same dispatch",
+    "2026-11-27 PARTIAL (checks still running at forced hand-back); M1-1..7 pass; vmodel passes alone, ams_optional only escalation 29; worker resumed to rerun relocation failures and finish"
    ],
    "base": "c60fce0e0",
    "dispatched_at": "2026-11-26T18:13:38Z",
    "throttle_share": 0,
-   "head": "39b54cd11"
+   "head": "ed42c6493"
   },
   "N1": {
    "state": "dispatched",
@@ -923,15 +929,16 @@
     "2026-11-27 WAITING_JOBS (HEAD c64d74931; integration 15bfc7836 merged): Voyager H/He records written (S81, C253-C254; segments layout for inter-telescope gaps), independent 12% cell check no difference; spline LIS in propagation_fit.py; pre-toy Fisher study predicts N1-2 fails (|corr(phi, knot)| 0.96-0.997 with anchor vs 0.46-0.88 without: Voyager reaches only <=2.6 GV, spline free 1.5-20 GV); closure pilot (100 toys, 0 external runs) to approver",
     "2026-11-27 closure pilot complete (7987841, 13 s); N1 resumed to validate the output and freeze the full closure",
     "2026-11-27 resumption 2 WAITING_JOBS: pilot output genuine (100/100 converged, pulls sane; driver process record user 9.24 s, sacct counts only the batch step); full closure (40 chunks, 4000 toys) to approver",
-    "2026-11-27 full closure (7988038) complete; N1 resumed (summarize N1-1..3, checks, done)"
+    "2026-11-27 full closure (7988038) complete; N1 resumed (summarize N1-1..3, checks, done)",
+    "2026-11-27 closure summarized: N1-1 pass (|bias| 0.020 sigma, pulls ok), N1-2 FAIL (escalation 36, maintainer: merge with N1-2 failed), N1-3, N1-4 pass; worker resumed to finish ALL-3"
    ],
    "base": "15bfc7836",
    "dispatched_at": "2026-11-27T00:19:13Z",
    "throttle_share": 50,
-   "head": "c64d74931"
+   "head": "25f8e0b3e"
   },
   "E1": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 4,
@@ -1011,6 +1018,11 @@
       },
       "outcome": "complete (all chunks done, attempt 1)"
      }
+    },
+    "verifier": {
+     "agent_id": "a6d6a7bc88a620201",
+     "dispatched_at": "2026-11-27T13:48:01Z",
+     "worktree": ".claude/worktrees/crflux-e1-verify"
     }
    },
    "branch": "worktree-crflux-e1",
@@ -1027,16 +1039,17 @@
     "2026-11-26 resumption 2 WAITING_JOBS (HEAD 33901a363): timeout cause corrected - per-evaluation stat calls on CephFS in covariance_fit._plugin (~14e6 per chunk; kernel time scales with co-located chunks), not BLAS threads (pools already 1 under the cgroup affinity); fix d03d6812d, thread pin kept as precaution e7aac3ee1, tests 270bc9671; pilot3 (toys 0-399 repeat, E1-R9 identity) to approver; full set e1-toys-full3 after the pilot; ~170 of 1000 core-h used",
     "2026-11-26 pilot3 (7977040) complete: 5:45 wall, system CPU 0.19 s (was 30 s); E1 resumed (resumption 3) to check E1-R9 identity and freeze e1-toys-full3",
     "2026-11-26 resumption 3 WAITING_JOBS (HEAD 77d648080): E1-R9 pilot3 identity pass (max |dq| 0); e1-toys-full3 (499 chunks, toys 400-199999, 00:20:00, 1000 MB, limit 333 core-h) to approver",
-    "2026-11-27 e1-toys-full3 (7977293) complete: 499/499 done on attempt 1, 303-373 s each, 46.5 core-h; E1 resumed (resumption 4: summarize, Z, checks, done)"
+    "2026-11-27 e1-toys-full3 (7977293) complete: 499/499 done on attempt 1, 303-373 s each, 46.5 core-h; E1 resumed (resumption 4: summarize, Z, checks, done)",
+    "2026-11-27 DONE at 857bf818f: toy-calibrated Z 3.29 (101/200000, failed toys counted as exceeding; 3.59 excluding them; Chernoff 3.63; Z6 2.05); ~216 of 1000 core-h; verifier dispatched (physics review follows, D14)"
    ],
-   "base": "5073436ed",
+   "base": "2e3a18872",
    "dispatched_at": "2026-11-23",
    "throttle_share": 100,
-   "head": "77d648080",
+   "head": "857bf818f",
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1046,7 +1059,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
+    "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)"
    ],
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
@@ -1064,7 +1078,7 @@
    ]
   },
   "R3": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1074,12 +1088,13 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
+    "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)"
    ],
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "E2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1089,12 +1104,13 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
+    "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)"
    ],
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "P2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1104,7 +1120,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
+    "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)"
    ],
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
@@ -1122,7 +1139,7 @@
    ]
   },
   "R2": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1132,12 +1149,13 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
+    "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)"
    ],
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
   "R4": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1147,7 +1165,8 @@
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
-    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened"
+    "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
+    "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)"
    ],
    "reason": "prerequisite F1C blocked (directly or via P2); reopens if escalation 21 is answered"
   },
