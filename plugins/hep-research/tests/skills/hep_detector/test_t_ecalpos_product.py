@@ -1,0 +1,266 @@
+"""T-ECALPOS: calorimeter_cluster_shapes.py shapes --product, on calo-cluster-product/1 of the calo-cluster adapter.
+
+A product written by hand here (header, one event, end line; the format of
+adapters/calo-cluster/assets/calo_recipe/product.py) checks the conversion: MeV to GeV, cell units to mm with the stated
+cell width, members and sharing fractions carried, the product's own energy and cell-unit position carried apart from the
+recomputed ones, kind two-peak read as split. An incomplete product (no end line), an unknown format and a product without
+its cell width are refused (exit 2): the negative controls. When NumPy and SciPy import, one product is also made by the
+adapter's reconstruct CLI from a hand-written calo-cells/1 readout and read back, and one calo-cluster-product/3 from a
+labelled calo-cells/2 readout (label simulated-unvalidated) with the adapter's calo-cluster-configuration/2 (skipped with
+the reason otherwise). Labels (the Stage D input-label rule): a /3 header's `label` and a /2 configuration's `label` carry
+unvalidated (synthetic when the value says synthetic, toy or example), so --status observed is refused; the configuration
+is read for its labels even with --noise-mev; an unlabelled /1 product with --status observed gives observed (negative
+control). Expectations are computed here from the product text, never from the script's output.
+"""
+import importlib.util
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = ROOT / "skills" / "hep-detector" / "scripts" / "calorimeter_cluster_shapes.py"
+ASSETS = ROOT / "adapters" / "calo-cluster" / "assets"
+CELL_MM = 22.0
+HAVE_NUMERIC = all(importlib.util.find_spec(m) is not None for m in ("numpy", "scipy"))
+
+
+def run(args, timeout=300):
+    res = subprocess.run([sys.executable, "-B", str(SCRIPT), *args], capture_output=True, text=True, timeout=timeout)
+    return res.returncode, (json.loads(res.stdout) if res.stdout.strip() else None), res.stderr
+
+
+def row(channel, e, comp, sat=0):
+    return [channel, e, 0.0, e, 1.0, e, sat, comp]
+
+
+def hand_product(fmt="calo-cluster-product/1", end=True, label=None):
+    ny = 8
+    ch = lambda ix, iy: ix * ny + iy                          # noqa: E731  (the product's channel rule)
+    cells = [row(ch(2, 2), 400.0, 0), row(ch(2, 3), 60.0, 0), row(ch(3, 2), 40.0, 0),
+             row(ch(5, 5), 300.0, 1), row(ch(5, 6), 90.0, 1), row(ch(5, 7), 280.0, 1)]
+    objects = [
+        {"object": 0, "component": 0, "kind": "one-peak", "peak_channel": ch(2, 2), "energy": 500.0, "sigma_energy": 9.0,
+         "x": 2.6, "y": 2.7, "sigma_x": 0.1, "sigma_y": 0.1, "uncertainty_status": "ok", "saturated": False,
+         "energy_bound": "estimate", "members": [[ch(2, 2), 1.0], [ch(2, 3), 1.0], [ch(3, 2), 1.0]]},
+        {"object": 1, "component": 1, "kind": "two-peak", "peak_channel": ch(5, 5), "energy": 345.0, "sigma_energy": 9.0,
+         "x": 5.5, "y": 5.8, "sigma_x": 0.1, "sigma_y": 0.1, "uncertainty_status": "ok", "saturated": False,
+         "energy_bound": "estimate", "members": [[ch(5, 5), 1.0], [ch(5, 6), 0.5]]},
+        {"object": 2, "component": 1, "kind": "two-peak", "peak_channel": ch(5, 7), "energy": 325.0, "sigma_energy": 9.0,
+         "x": 5.5, "y": 7.3, "sigma_x": 0.1, "sigma_y": 0.1, "uncertainty_status": "ok", "saturated": False,
+         "energy_bound": "estimate", "members": [[ch(5, 6), 0.5], [ch(5, 7), 1.0]]}]
+    header = {"format": fmt, "recipe": "reco.calo.cell-cluster/1", "product_id": "hand-1",
+              "energy_kind": "clustered deposited energy", "energy_unit": "MeV", "position_unit": "cell",
+              "grid": {"nx": 8, "ny": ny}, "events": 1}
+    if label is not None:
+        header["label"] = label
+    event = {"event": 0, "cells": cells, "objects": objects, "components": [], "dead_channels": []}
+    lines = [json.dumps(header), json.dumps(event)]
+    if end:
+        lines.append(json.dumps({"end": fmt, "events": 1}))
+    return "\n".join(lines) + "\n", cells, objects, ny
+
+
+def expected(cells, objects, ny):
+    e = {r[0]: r[5] for r in cells}
+    out = []
+    for o in objects:
+        mem = o["members"]
+        dep = sum(e[c] * f for c, f in mem) / 1000.0
+        wx = sum(e[c] * f * ((c // ny) + 0.5) * CELL_MM for c, f in mem) / sum(e[c] * f for c, f in mem)
+        wy = sum(e[c] * f * ((c % ny) + 0.5) * CELL_MM for c, f in mem) / sum(e[c] * f for c, f in mem)
+        out.append((dep, wx, wy))
+    return out
+
+
+class Product(unittest.TestCase):
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        self.addCleanup(self.scratch.cleanup)
+
+    def path(self, name, text):
+        p = Path(self.scratch.name) / name
+        p.write_text(text, encoding="utf-8")
+        return str(p)
+
+    def shapes(self, product, *extra):
+        return run(["shapes", "--product", product, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster",
+                    "--status", "synthetic", *extra])
+
+    def test_hand_product_is_converted_and_carried(self):
+        text, cells, objects, ny = hand_product()
+        rc, out, err = self.shapes(self.path("p.jsonl", text), "--cell-size-mm", str(CELL_MM), "--noise-mev", "2.0")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out["input"]["format"], "calo-cluster-product/1")
+        self.assertEqual(out["energy_unit"], "GeV")
+        got = out["clusters"]
+        self.assertEqual(len(got), 3)
+        for cl, (dep, wx, wy), o in zip(got, expected(cells, objects, ny), objects):
+            self.assertAlmostEqual(cl["energy_deposited"], dep, places=12)
+            self.assertAlmostEqual(cl["position"]["linear"]["x"], wx, places=9)
+            self.assertAlmostEqual(cl["position"]["linear"]["y"], wy, places=9)
+            self.assertEqual(cl["sharing_fractions"], [[c, f] for c, f in o["members"]])
+            self.assertEqual(cl["product_energy_gev"], o["energy"] / 1000.0)
+            self.assertEqual(cl["product_position_cells"], [o["x"], o["y"]])
+            self.assertIsNone(cl["energy_corrected"])
+        self.assertNotIn("split", got[0]["statuses"])
+        self.assertIn("split", got[1]["statuses"])
+        self.assertIn("split", got[2]["statuses"])
+
+    def test_incomplete_or_unknown_product_is_refused(self):
+        text, *_ = hand_product(end=False)
+        rc, out, _ = self.shapes(self.path("noend.jsonl", text), "--cell-size-mm", "10", "--noise-mev", "2")
+        self.assertEqual(rc, 2)
+        self.assertIn("end line", out["error"])
+        text, *_ = hand_product(fmt="calo-cluster-product/9")
+        rc, out, _ = self.shapes(self.path("fmt.jsonl", text), "--cell-size-mm", "10", "--noise-mev", "2")
+        self.assertEqual(rc, 2)
+        text, *_ = hand_product()
+        rc, out, _ = self.shapes(self.path("nosize.jsonl", text), "--noise-mev", "2")
+        self.assertEqual(rc, 2)
+        self.assertIn("cell-size", out["error"])
+
+    def unlabelled(self, product, *extra, code=0):
+        rc, out, err = run(["shapes", "--product", product, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster",
+                            "--cell-size-mm", str(CELL_MM), *extra])
+        self.assertEqual(rc, code, f"{out} {err[-300:]}")
+        self.assertNotIn("Traceback", err)
+        return out
+
+    def test_product_3_header_label_is_carried(self):
+        for label, want in (("simulated-unvalidated", ["unvalidated"]), ("synthetic-toy", ["synthetic", "unvalidated"]),
+                            ("example", ["synthetic", "unvalidated"]), ("validated-in-scope", ["unvalidated"])):
+            with self.subTest(label=label):
+                text, *_ = hand_product(fmt="calo-cluster-product/3", label=label)
+                product = self.path("p3.jsonl", text)
+                out = self.unlabelled(product, "--noise-mev", "2")
+                self.assertEqual((out["status_label"], out["status_labels"]), (want[0], want))
+                self.assertEqual(out["not_observed"], "synthetic" in want)
+                if label != "validated-in-scope":               # a validated value is never adopted, never carried
+                    out = self.unlabelled(product, "--noise-mev", "2", "--status", "observed", code=2)
+                    self.assertEqual((out["status"], out["status_labels"]), ("rejected", want))
+        text, *_ = hand_product(fmt="calo-cluster-product/3", label=7)
+        out = self.unlabelled(self.path("p3bad.jsonl", text), "--noise-mev", "2", code=2)
+        self.assertEqual(out["status"], "rejected")
+
+    def test_unlabelled_product_accepts_observed(self):
+        # negative control: a /1 product and a /1 configuration carry no label
+        text, *_ = hand_product()
+        out = self.unlabelled(self.path("p1.jsonl", text), "--configuration", str(ASSETS / "t08-grid-1.configuration.json"),
+                              "--status", "observed")
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]), ("observed", ["observed"], False))
+
+    def test_configuration_label_read_with_noise_mev(self):
+        text, *_ = hand_product()
+        product = self.path("p1.jsonl", text)
+        conf = str(ASSETS / "zdcsim-prototype-v2.configuration.json")        # calo-cluster-configuration/2, labelled
+        out = self.unlabelled(product, "--noise-mev", "2", "--configuration", conf)
+        self.assertEqual((out["status_label"], out["status_labels"]), ("unvalidated", ["unvalidated"]))
+        out = self.unlabelled(product, "--noise-mev", "2", "--configuration", conf, "--status", "observed", code=2)
+        self.assertEqual((out["status"], out["status_labels"], out["not_observed"]), ("rejected", ["unvalidated"], False))
+        conf2 = self.path("conf.json", json.dumps({"format": "calo-cluster-configuration/2", "label": "synthetic",
+                                                   "noise_sigma_mev": None}))
+        out = self.unlabelled(product, "--noise-mev", "2", "--configuration", conf2, "--status", "unvalidated")
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]),
+                         ("synthetic", ["synthetic", "unvalidated"], True))
+
+    @unittest.skipUnless(HAVE_NUMERIC, "the calo-cluster adapter needs NumPy and SciPy, not importable here")
+    def test_adapter_product_3_label_is_carried(self):
+        sys.path.insert(0, str(ASSETS))
+        try:
+            from calo_recipe import cell_input
+            import numpy
+        finally:
+            sys.path.remove(str(ASSETS))
+        import hashlib
+        n, events = 6, 2
+        raw = numpy.zeros((events, n, n))
+        raw[0, 2, 2], raw[0, 2, 3], raw[0, 3, 2] = 300.0, 40.0, 30.0
+        raw[1, 3, 3], raw[1, 3, 4], raw[1, 4, 3] = 250.0, 35.0, 20.0
+        live, sat = numpy.ones(raw.shape, bool), numpy.zeros(raw.shape, bool)
+        h = hashlib.sha256(b"t-ecalpos hand-made").hexdigest()
+        provenance = {"producer": {"name": "hand-made", "source_sha256": h}, "configuration": [{"sha256": h}],
+                      "run": {"seed": 1, "events": events}, "input": {"sha256": h, "entries": events},
+                      "conversion": {"rule": "hand-made test readout"}}
+        d = Path(self.scratch.name)
+        (d / "cells.bin").write_bytes(cell_input.cells_bytes(raw, live, sat, raw_unit="MeV", label="simulated-unvalidated",
+                                                             provenance=provenance))
+        ped = cell_input.payload_bytes("pedestal", "subtract", 0.0, n * n, "MeV", "nominal", "hand-made test constant")
+        gain = cell_input.payload_bytes("gain", "multiply", 1.0, n * n, "MeV/MeV", "nominal", "hand-made test constant",
+                                        derived_against=[hashlib.sha256(ped).hexdigest()])
+        (d / "ped.json").write_bytes(ped)
+        (d / "gain.json").write_bytes(gain)
+        product = d / "product3.jsonl"
+        conf = str(ASSETS / "zdcsim-prototype-v2.configuration.json")
+        res = subprocess.run([sys.executable, "-B", str(ASSETS / "calo_cluster.py"), "reconstruct", "--cells", str(d / "cells.bin"),
+                              "--pedestal-payload", str(d / "ped.json"), "--gain-payload", str(d / "gain.json"),
+                              "--product", str(product), "--product-id", "t-ecalpos-3", "--configuration", conf],
+                             capture_output=True, text=True, timeout=300)
+        self.assertEqual(res.returncode, 0, res.stdout[-400:] + res.stderr[-400:])
+        header = json.loads(product.read_text(encoding="utf-8").splitlines()[0])
+        self.assertEqual((header["format"], header["label"]), ("calo-cluster-product/3", "simulated-unvalidated"))
+        self.assertNotIn("status", header)                     # the adapter writes no status key: only its label
+        out = self.unlabelled(str(product), "--noise-mev", "1")
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]), ("unvalidated", ["unvalidated"], False))
+        self.assertEqual(out["input"]["format"], "calo-cluster-product/3")
+        self.assertTrue(out["clusters"])
+        out = self.unlabelled(str(product), "--noise-mev", "1", "--status", "observed", code=2)
+        self.assertEqual((out["status"], out["status_label"], out["status_labels"]), ("rejected", "unvalidated", ["unvalidated"]))
+        out = self.unlabelled(str(product), "--noise-mev", "1", "--configuration", conf, "--status", "preliminary")
+        self.assertEqual(out["status_labels"], ["preliminary", "unvalidated"])
+
+    @unittest.skipUnless(HAVE_NUMERIC, "the calo-cluster adapter needs NumPy and SciPy, not importable here")
+    def test_adapter_product_round_trip(self):
+        sys.path.insert(0, str(ASSETS))
+        try:
+            from calo_recipe import cell_input
+            import numpy
+        finally:
+            sys.path.remove(str(ASSETS))
+        n = 40
+
+        def g(i, c, w=1.0):
+            return 0.5 * (math.erf((i + 1 - c) / (w * math.sqrt(2))) - math.erf((i - c) / (w * math.sqrt(2))))
+        raw = numpy.zeros((2, n, n))
+        for ev, showers in enumerate(([(2000.0, 12.3, 20.1)], [(2000.0, 18.4, 20.2), (1500.0, 21.9, 20.6)])):
+            for amp, cx, cy in showers:
+                for ix in range(n):
+                    for iy in range(n):
+                        raw[ev, ix, iy] += amp * g(ix, cx) * g(iy, cy)
+        live, sat = numpy.ones(raw.shape, bool), numpy.zeros(raw.shape, bool)
+        d = Path(self.scratch.name)
+        (d / "cells.bin").write_bytes(cell_input.cells_bytes(raw, live, sat))
+        ped = cell_input.payload_bytes("pedestal", "subtract", 0.0, n * n, "adc", "nominal", "hand-made test constant")
+        import hashlib
+        gain = cell_input.payload_bytes("gain", "multiply", 1.0, n * n, "MeV/adc", "nominal", "hand-made test constant",
+                                        derived_against=[hashlib.sha256(ped).hexdigest()])
+        (d / "ped.json").write_bytes(ped)
+        (d / "gain.json").write_bytes(gain)
+        product = d / "product.jsonl"
+        res = subprocess.run([sys.executable, "-B", str(ASSETS / "calo_cluster.py"), "reconstruct", "--cells", str(d / "cells.bin"),
+                              "--pedestal-payload", str(d / "ped.json"), "--gain-payload", str(d / "gain.json"),
+                              "--product", str(product), "--product-id", "t-ecalpos-1"], capture_output=True, text=True,
+                             timeout=300)
+        self.assertEqual(res.returncode, 0, res.stdout[-400:] + res.stderr[-400:])
+        lines = [json.loads(x) for x in product.read_text(encoding="utf-8").splitlines()]
+        header, events = lines[0], lines[1:-1]
+        objects = [(ev, o) for ev in events for o in ev["objects"]]
+        rc, out, err = self.shapes(str(product), "--cell-size-mm", str(CELL_MM), "--configuration",
+                                   str(ASSETS / "t08-grid-1.configuration.json"))
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out["input"]["format"], header["format"])
+        self.assertEqual(len(out["clusters"]), len(objects))
+        for cl, (ev, o) in zip(out["clusters"], objects):
+            e = {r[0]: r[5] for r in ev["cells"]}
+            self.assertAlmostEqual(cl["energy_deposited"], sum(e[c] * f for c, f in o["members"]) / 1000.0, places=12)
+            self.assertEqual(cl["product_kind"], o["kind"])
+            self.assertEqual("split" in cl["statuses"], o["kind"] == "two-peak" or cl["local_maxima"] > 1)
+        self.assertEqual([o["kind"] for _, o in objects], ["one-peak", "two-peak", "two-peak"])
+
+
+if __name__ == "__main__":
+    unittest.main()

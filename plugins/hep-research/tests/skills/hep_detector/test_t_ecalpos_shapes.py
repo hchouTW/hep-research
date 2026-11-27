@@ -1,0 +1,541 @@
+"""T-ECALPOS: calorimeter_cluster_shapes.py shapes, per-cluster variables and statuses on hand-made clusters.
+
+Expected values are computed here by a second plain-Python coding of the page's Relations
+(skills/hep-detector/references/calorimeter-cluster-reconstruction.md): the linear centroid (arXiv:hep-ex/0209055 sec. 8,
+eq. 2), log weights w_i = max(0, W0 + ln(E_i / E)) with each normalising energy (arXiv:physics/0505127 sec. 3.1, eqs. 2-3),
+sigma_uu over a fixed array in cell units (arXiv:2012.06888 sec. 7.1, eq. 7), the per-layer linear RMS in mm
+(arXiv:1711.10981 Methods, eq. 1) and pointing from two depths (arXiv:physics/0505127 sec. 3.2, eqs. 7-8). The oracle never
+imports the script and no expectation is copied from its output. Tolerances were fixed before the first run. Each status is
+driven by one input and checked absent without it; out-of-range is the negative control (never a corrected position).
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = ROOT / "skills" / "hep-detector" / "scripts" / "calorimeter_cluster_shapes.py"
+TOL = 1e-9
+
+
+def run(args, timeout=120):
+    res = subprocess.run([sys.executable, "-B", str(SCRIPT), *args], capture_output=True, text=True, timeout=timeout)
+    return res.returncode, (json.loads(res.stdout) if res.stdout.strip() else None), res.stderr
+
+
+def cell(ix, iy, e, layer=0, noise=0.01, size=10.0, z=None, frac=1.0, sat=False, x=None, y=None):
+    return {"id": f"{layer}-{ix}-{iy}", "layer": layer, "ix": ix, "iy": iy,
+            "x": ix * size if x is None else x, "y": iy * size if y is None else y,
+            "z": (100.0 * layer if z is None else z), "energy": e, "noise": noise, "fraction": frac, "saturated": sat}
+
+
+def doc(clusters, grid=None):
+    d = {"format": "calo-cluster-cells/1", "energy_unit": "GeV", "length_unit": "mm", "clusters": clusters}
+    if grid is not None:
+        d["grid"] = grid
+    return d
+
+
+# --- the oracle: a second coding of the Relations ----------------------------------------------------------------------
+
+def o_linear(cells, key):
+    w = [max(c["energy"] * c["fraction"], 0.0) for c in cells]
+    return sum(c[key] * wi for c, wi in zip(cells, w)) / sum(w)
+
+
+def o_log(cells, key, w0, norm):
+    w = []
+    for c in cells:
+        e = c["energy"] * c["fraction"]
+        w.append(max(0.0, w0 + math.log(e / norm)) if e > 0 else 0.0)
+    return sum(c[key] * wi for c, wi in zip(cells, w)) / sum(w)
+
+
+def o_sigma(cells, key, w0, norm):
+    w = [max(0.0, w0 + math.log(c["energy"] / norm)) if c["energy"] > 0 else 0.0 for c in cells]
+    mean = sum(c[key] * wi for c, wi in zip(cells, w)) / sum(w)
+    return math.sqrt(sum(wi * (c[key] - mean) ** 2 for c, wi in zip(cells, w)) / sum(w))
+
+
+def o_rms(cells, key):
+    m = o_linear(cells, key)
+    w = [c["energy"] for c in cells]
+    return math.sqrt(sum(wi * (c[key] - m) ** 2 for c, wi in zip(cells, w)) / sum(w))
+
+
+def shower(cx, cy, layer=0, amp=1.0, half=3, scale=0.35, noise=0.01):
+    """A hand-made shower: E = amp * exp(-(|dx| + |dy|) / scale) on a (2 half + 1)^2 array around (cx, cy)."""
+    return [cell(cx + a, cy + b, amp * math.exp(-(abs(a) + abs(b)) / scale), layer=layer, noise=noise)
+            for a in range(-half, half + 1) for b in range(-half, half + 1)]
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
+        self.addCleanup(self.scratch.cleanup)
+
+    def write(self, name, payload):
+        p = Path(self.scratch.name) / name
+        p.write_text(json.dumps(payload), encoding="utf-8")
+        return str(p)
+
+    def shapes(self, d, *extra, code=0):
+        path = self.write("c.json", d)
+        rc, out, err = run(["shapes", "--clusters", path, "--seed-threshold", "4", "--status", "synthetic", *extra])
+        self.assertEqual(rc, code, f"{out} {err[-300:]}")
+        return out
+
+    def close(self, a, b, tol=TOL):
+        self.assertLessEqual(abs(a - b), tol * max(1.0, abs(a), abs(b)), f"{a!r} != {b!r}")
+
+
+class Positions(Base):
+    def test_linear_and_log_with_each_normalising_energy(self):
+        # two layers; the shower is off-centre (asymmetric amplitudes) so weights matter
+        cells = shower(10, 10, layer=0) + shower(10, 10, layer=1, amp=2.0)
+        cells[0]["energy"] *= 3.0                         # break the symmetry of layer 0
+        cells[30]["energy"] *= 0.5
+        d = doc([{"id": "a", "cells": cells}])
+        lay0 = [c for c in cells if c["layer"] == 0]
+        lay1 = [c for c in cells if c["layer"] == 1]
+        total = sum(c["energy"] for c in cells)
+        for norm in ("cluster", "layer", "array"):
+            with self.subTest(norm=norm):
+                out = self.shapes(d, "--w0", "4.0", "--log-norm", norm, "--array-size", "3")
+                cl = out["clusters"][0]
+                self.assertEqual(out["log_weights"]["normalising_energy"], norm)
+                self.assertEqual(cl["position"]["depth_layer"], 1)        # the larger-energy layer by default
+                self.close(cl["position"]["linear"]["x"], o_linear(lay1, "x"))
+                self.close(cl["position"]["linear"]["y"], o_linear(lay1, "y"))
+                for layer, lc in ((0, lay0), (1, lay1)):
+                    if norm == "cluster":
+                        use, e = lc, total
+                    elif norm == "layer":
+                        use, e = lc, sum(c["energy"] for c in lc)
+                    else:
+                        seed = max(lc, key=lambda c: c["energy"])
+                        use = [c for c in lc if abs(c["ix"] - seed["ix"]) <= 1 and abs(c["iy"] - seed["iy"]) <= 1]
+                        e = sum(c["energy"] for c in use)
+                    got = cl["per_layer"][layer]["log"]
+                    self.close(got["x"], o_log(use, "x", 4.0, e))
+                    self.close(got["y"], o_log(use, "y", 4.0, e))
+
+    def test_log_cut_off_at_exp_minus_w0(self):
+        w0 = 3.0
+        a, b = math.exp(-w0) * 1.01, math.exp(-w0) * 0.99     # fractions of E just above and just below the cut-off
+        e_tot = 1.0 / (1.0 - a - b)
+        cells = [cell(5, 0, 1.0), cell(6, 0, a * e_tot), cell(4, 0, b * e_tot)]
+        base = self.shapes(doc([{"id": "c", "cells": cells}]), "--w0", str(w0), "--log-norm", "cluster")
+        x = base["clusters"][0]["position"]["log"]["x"]
+        w_above = math.log(1.01)
+        w_centre = w0 + math.log(1.0 / e_tot)
+        self.close(x, (50.0 * w_centre + 60.0 * w_above) / (w_centre + w_above))
+        # the cell below the cut-off has weight 0: moving it changes nothing; the one above moves the position
+        moved = [dict(c) for c in cells]
+        moved[2]["x"] = -500.0
+        self.close(self.shapes(doc([{"id": "c", "cells": moved}]), "--w0", str(w0), "--log-norm", "cluster")
+                   ["clusters"][0]["position"]["log"]["x"], x)
+        moved = [dict(c) for c in cells]
+        moved[1]["x"] = 500.0
+        self.assertGreater(self.shapes(doc([{"id": "c", "cells": moved}]), "--w0", str(w0), "--log-norm", "cluster")
+                           ["clusters"][0]["position"]["log"]["x"], x + 1.0)
+
+    def test_pointing_from_two_depths_on_an_exact_line(self):
+        z0, slope = -250.0, 0.4                               # R = slope * (z - z0): a line from (z0, R = 0)
+        pts = [(1000.0, 0), (1300.0, 1)]
+        cells = []
+        for z, layer in pts:
+            r = slope * (z - z0)
+            cells.append(cell(layer, 0, 5.0 + layer, layer=layer, x=r * 0.6, y=r * 0.8, z=z))
+        out = self.shapes(doc([{"id": "p", "cells": cells}]), "--w0", "4", "--log-norm", "layer")
+        p = out["clusters"][0]["pointing"]
+        self.close(p["z_vertex_mm"], z0, 1e-9)
+        d = [cells[1][k] - cells[0][k] for k in ("x", "y", "z")]
+        n = math.sqrt(sum(v * v for v in d))
+        for got, want in zip(p["direction"], d):
+            self.close(got, want / n)
+
+    def test_deposited_energy_kept_apart_from_corrected(self):
+        cells = [cell(0, 0, 2.0, frac=0.25), cell(1, 0, 1.0), cell(0, 1, 0.5, frac=0.5)]
+        out = self.shapes(doc([{"id": "d", "cells": cells}, {"id": "e", "cells": cells, "energy_corrected": 4.2}]),
+                          "--w0", "4", "--log-norm", "cluster")
+        a, b = out["clusters"]
+        self.close(a["energy_deposited"], 2.0 * 0.25 + 1.0 + 0.5 * 0.5)
+        self.assertIsNone(a["energy_corrected"])
+        self.close(b["energy_deposited"], a["energy_deposited"])
+        self.assertEqual(b["energy_corrected"], 4.2)
+        self.assertEqual(a["sharing_fractions"], [["0-0-0", 0.25], ["0-1-0", 1.0], ["0-0-1", 0.5]])
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["status_label"], "synthetic")
+
+
+class Moments(Base):
+    def test_lateral_moment_layer_spread_and_core_fractions(self):
+        cells = shower(20, 20, half=3)
+        cells[26]["energy"] *= 1.7                        # (a, b) = (0, 2): asymmetric in v
+        cells[17]["energy"] *= 0.6                        # (a, b) = (-1, 0): asymmetric in u
+        out = self.shapes(doc([{"id": "m", "cells": cells}]), "--w0", "4.7", "--log-norm", "cluster", "--array-size", "5")
+        cl = out["clusters"][0]
+        arr = [c for c in cells if abs(c["ix"] - 20) <= 2 and abs(c["iy"] - 20) <= 2]
+        e5 = sum(c["energy"] for c in arr)
+        self.close(cl["moments"]["sigma_uu"], o_sigma(arr, "ix", 4.7, e5))
+        self.close(cl["moments"]["sigma_vv"], o_sigma(arr, "iy", 4.7, e5))
+        self.assertEqual(cl["moments"]["unit"], "cell")
+        self.close(cl["per_layer"][0]["rms_mm"]["x"], o_rms(cells, "x"))
+        self.close(cl["per_layer"][0]["rms_mm"]["y"], o_rms(cells, "y"))
+        e_all = sum(c["energy"] for c in cells)
+        e3 = sum(c["energy"] for c in cells if abs(c["ix"] - 20) <= 1 and abs(c["iy"] - 20) <= 1)
+        seed = max(c["energy"] for c in cells)
+        self.close(cl["core_fractions"]["1x1"], seed / e_all)
+        self.close(cl["core_fractions"]["3x3"], e3 / e_all)
+        self.close(cl["core_fractions"]["5x5"], e5 / e_all)
+        # the cell-unit moment does not change with the cell size; the mm RMS scales with it
+        big = [dict(c, x=c["x"] * 2, y=c["y"] * 2) for c in cells]
+        cl2 = self.shapes(doc([{"id": "m", "cells": big}]), "--w0", "4.7", "--log-norm", "cluster")["clusters"][0]
+        self.close(cl2["moments"]["sigma_uu"], cl["moments"]["sigma_uu"])
+        self.close(cl2["per_layer"][0]["rms_mm"]["x"], 2 * cl["per_layer"][0]["rms_mm"]["x"])
+
+
+class Statuses(Base):
+    def flags(self, clusters, grid=None, *extra):
+        out = self.shapes(doc(clusters, grid), "--w0", "4", "--log-norm", "cluster", *extra)
+        return [c["statuses"] for c in out["clusters"]], out
+
+    def test_ok_without_any_cause(self):
+        s, out = self.flags([{"id": 1, "cells": shower(10, 10)}], {"0": {"nx": 40, "ny": 40}})
+        self.assertEqual(s, [["ok"]])
+        self.assertEqual(out["clusters"][0]["local_maxima"], 1)
+
+    def test_split_two_maxima(self):
+        two = shower(10, 10) + [dict(c) for c in shower(18, 10, amp=0.8)]
+        s, out = self.flags([{"id": 1, "cells": two}])
+        self.assertEqual(out["clusters"][0]["local_maxima"], 2)
+        self.assertIn("split", s[0])
+        # a second peak below the seed threshold (4 noise units) is not a maximum
+        weak = shower(10, 10) + [dict(c) for c in shower(18, 10, amp=0.03)]
+        s, _ = self.flags([{"id": 1, "cells": weak}])
+        self.assertNotIn("split", s[0])
+
+    def test_ambiguous_needs_both_track_and_conversion(self):
+        base = shower(10, 10)
+        s, _ = self.flags([{"id": 1, "cells": base, "associations": {"track": True, "conversion": True}},
+                           {"id": 2, "cells": base, "associations": {"track": True}},
+                           {"id": 3, "cells": base, "associations": {"conversion": True}}])
+        self.assertEqual([("ambiguous" in x) for x in s], [True, False, False])
+
+    def test_edge_at_border_and_crack(self):
+        grid = {"0": {"nx": 40, "ny": 40, "cracks_ix": [20]}}
+        s, _ = self.flags([{"id": "border", "cells": shower(0, 10)}, {"id": "crack", "cells": shower(19, 10)},
+                           {"id": "crack2", "cells": shower(20, 10)}, {"id": "inside", "cells": shower(10, 10)}], grid)
+        self.assertEqual([("edge" in x) for x in s], [True, True, True, False])
+        s, out = self.flags([{"id": "border", "cells": shower(0, 10)}])       # no grid: not evaluated
+        self.assertNotIn("edge", s[0])
+        self.assertFalse(out["clusters"][0]["edge_checked"])
+
+    def test_edge_on_a_one_dimensional_grid(self):
+        # a grid without ny (strip layer, 1D scan): only the x border counts; iy = 0 is not a border
+        def strip(cx):
+            return [cell(cx + a, 0, math.exp(-abs(a) / 0.35)) for a in range(-3, 4)]
+        s, out = self.flags([{"id": "middle", "cells": strip(20)}, {"id": "end", "cells": strip(0)}], {"0": {"nx": 40}})
+        self.assertEqual([("edge" in x) for x in s], [False, True])
+        self.assertTrue(out["clusters"][0]["edge_checked"])
+        s, _ = self.flags([{"id": "end-y", "cells": [cell(5, b, math.exp(-abs(b) / 0.35)) for b in range(0, 4)]}],
+                          {"0": {"nx": 1, "ny": 30}})
+        self.assertEqual(["edge" in x for x in s], [True])        # along y the border still counts
+
+    def test_example_document_runs_through_shapes(self):
+        path = Path(self.scratch.name) / "example.json"
+        rc, out, err = run(["example", "--out", str(path)])
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((out["status"], out["status_label"]), ("written", "synthetic"))
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), out["document"])
+        self.assertEqual(out["document"]["status"], "synthetic")
+        written = json.loads(path.read_text(encoding="utf-8"))              # the written file read back
+        self.assertEqual((written["status_label"], written["status_labels"], written["not_observed"]),
+                         ("synthetic", ["synthetic"], True))
+        rc, res, err = run(["shapes", "--clusters", str(path), "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"])
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((res["status_label"], res["status_labels"]), ("synthetic", ["synthetic"]))   # no --status given
+        cells = [dict(c, fraction=1.0) for c in out["document"]["clusters"][0]["cells"]]
+        self.assertAlmostEqual(res["clusters"][0]["position"]["linear"]["x"], o_linear(cells, "x"), places=9)
+        self.assertEqual(res["clusters"][0]["statuses"], ["ok"])
+
+    def test_saturated(self):
+        cells = shower(10, 10)
+        sat = [dict(c) for c in cells]
+        sat[24]["saturated"] = True
+        unshared = [dict(c) for c in cells]
+        unshared[0]["saturated"], unshared[0]["fraction"] = True, 0.0          # a saturated cell this cluster does not own
+        s, _ = self.flags([{"id": 1, "cells": sat}, {"id": 2, "cells": unshared}])
+        self.assertEqual([("saturated" in x) for x in s], [True, False])
+
+    def test_insufficient_cells(self):
+        s, out = self.flags([{"id": 1, "cells": [cell(3, 3, 1.0)]}, {"id": 2, "cells": [cell(3, 3, 1.0), cell(4, 3, 0.2)]}])
+        self.assertEqual([("insufficient-cells" in x) for x in s], [True, False])
+        self.assertIsNone(out["clusters"][0]["moments"])
+        self.assertIsNone(out["clusters"][0]["position"]["log"])
+
+    def test_out_of_range_never_gives_a_corrected_position(self):
+        table = {"format": "calo-scurve-table/1", "sample_id": "derive-1", "coordinate": "x", "cell_size_mm": 10.0,
+                 "cell_origin_mm": -5.0, "bins": 2, "entries": [
+                     {"energy": 10.0, "angle_deg": 0.0, "energy_range": [5.0, 15.0], "angle_range_deg": [-1.0, 1.0],
+                      "correction_mm": [0.3, -0.3]}]}
+        tpath = self.write("t.json", table)
+        cells = [cell(0, 0, 8.0, x=1.0), cell(1, 0, 2.0, x=11.0)]               # deposited 10 GeV
+        clusters = [{"id": "in", "cells": cells, "angle_deg": 0.0},
+                    {"id": "energy", "cells": cells, "angle_deg": 0.0, "energy_corrected": 30.0},
+                    {"id": "angle", "cells": cells, "angle_deg": 5.0},
+                    {"id": "no-angle", "cells": cells}]
+        s, out = self.flags(clusters, None, "--scurve", tpath)
+        self.assertEqual([("out-of-range" in x) for x in s], [False, True, True, True])
+        inside = out["clusters"][0]["position"]
+        xl = o_linear(cells, "x")                                               # 3.0 mm: in-cell u = 0.8, bin centres 0.25 and 0.75
+        self.close(xl, 3.0)
+        self.close(inside["corrected"]["x"], xl - 0.3)
+        for c in out["clusters"][1:]:
+            self.assertIsNone(c["position"]["corrected"])
+
+
+class StickyLabels(Base):
+    """The Stage D input-label rule (contracts/validate.py STICKY_STATUSES, core/status.py artifact_labels): an input's
+    sticky label survives into the output and every file written; --status adds and never removes; an upgrading --status
+    on a sticky input is refused (exit 2); run statuses in status carry artifact_labels(s, ())."""
+
+    def labelled_doc(self, status):
+        d = doc([{"id": 1, "cells": shower(5, 5)}])
+        if status is not None:
+            d["status"] = status
+        return d
+
+    def shapes_labels(self, status, *extra, code=0):
+        path = self.write("c.json", self.labelled_doc(status))
+        rc, out, err = run(["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster", *extra])
+        self.assertEqual(rc, code, f"{out} {err[-300:]}")
+        return out
+
+    def test_synthetic_input_without_status_stays_synthetic(self):
+        out = self.shapes_labels("synthetic")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("synthetic", ["synthetic"]))
+
+    def test_non_upgrading_status_keeps_synthetic(self):
+        out = self.shapes_labels("synthetic", "--status", "unvalidated")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("synthetic", ["synthetic", "unvalidated"]))
+        out = self.shapes_labels(["synthetic", "preliminary"], "--status", "projection")
+        self.assertEqual(out["status_label"], "synthetic")
+        self.assertEqual(set(out["status_labels"]), {"synthetic", "preliminary", "projection"})
+
+    def test_upgrading_status_on_a_sticky_input_is_refused(self):
+        for given in ("observed", "validated-in-scope"):
+            with self.subTest(given=given):
+                out = self.shapes_labels("synthetic", "--status", given, code=2)
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+                self.assertEqual(out["status_label"], "synthetic")
+        out = self.shapes_labels("synthetic", "--stat", "observed", code=2)     # an abbreviated --status counts as given
+        self.assertEqual(out["status"], "rejected")
+
+    def test_observed_input_label_is_not_adopted(self):
+        for status in ("observed", "validated-in-scope", "Observed"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status)
+                self.assertEqual((out["status_label"], out["status_labels"]), ("unvalidated", ["unvalidated"]))
+                self.assertFalse(out["not_observed"])
+
+    def test_declared_labels_are_split_into_tokens(self):
+        for status, want in (("synthetic, unvalidated", ["synthetic", "unvalidated"]), ("Synthetic", ["synthetic"]),
+                             ("SYNTHETIC preliminary", ["synthetic", "preliminary"]),
+                             (["Asimov", "unvalidated, user-supplied"], ["asimov", "unvalidated", "user-supplied"])):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status)
+                self.assertEqual(set(out["status_labels"]), set(want))
+                self.assertEqual(out["status_label"], want[0])
+        out = self.shapes_labels("synthetic, unvalidated", "--status", "observed", code=2)   # still an upgrade
+        self.assertEqual(out["status"], "rejected")
+
+    def test_unknown_label_token_is_rejected_not_dropped(self):
+        for status in ("Synthetic toy", "bogus", "synthetic, simulated", ["synthetic", 3], 7):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status, code=2)
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+        d = self.labelled_doc(None)
+        d["status_label"] = "ok"                     # status_label holds labels only: a run status there is refused
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), "--seed-threshold", "4", "--w0", "4",
+                            "--log-norm", "cluster"])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+
+    def test_run_status_in_status_is_skipped_not_a_label(self):
+        # an input's status may be the run status s of the tool that wrote it: it carries core.status.artifact_labels(s, ())
+        for status in ("ok", "written", "converged", "Passed", "pass"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status)
+                self.assertEqual((out["status_label"], out["status_labels"]), ("unvalidated", ["unvalidated"]))
+                out = self.shapes_labels(status, "--status", "observed")            # nothing sticky carried
+                self.assertEqual(out["status_label"], "observed")
+        out = self.shapes_labels("failed")                                         # failed is a run status and a label
+        self.assertEqual(out["status_labels"], ["failed"])
+        self.shapes_labels("failed", "--status", "observed", code=2)
+        out = self.shapes_labels("written, synthetic")
+        self.assertEqual(out["status_labels"], ["synthetic"])
+
+    def test_negative_run_status_carries_failed(self):
+        for status in ("fail", "invalid", "not-converged", "rerun-required"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status)
+                self.assertEqual((out["status_label"], out["status_labels"]), ("failed", ["failed"]))
+                out = self.shapes_labels(status, "--status", "observed", code=2)
+                self.assertEqual((out["status"], out["status_labels"]), ("rejected", ["failed"]))
+
+    def test_incomplete_run_status_carries_unvalidated(self):
+        out = self.shapes_labels("incomplete")
+        self.assertEqual(out["status_labels"], ["unvalidated"])
+        out = self.shapes_labels("incomplete", "--status", "observed", code=2)   # unvalidated is carried: no upgrade
+        self.assertEqual(out["status"], "rejected")
+
+    def test_no_artifact_run_status_is_rejected(self):
+        for status in ("rejected", "refused", "error", "missing-dependency", "not-run", "bogus"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status, code=2)
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+                self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]),
+                                 ("unvalidated", ["unvalidated"], False))
+
+    def test_sticky_label_only_in_status_labels(self):
+        d = self.labelled_doc(None)
+        d["status_labels"] = ["synthetic"]
+        path = self.write("c.json", d)
+        args = ["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"]
+        rc, out, err = run(args)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]), ("synthetic", ["synthetic"], True))
+        rc, out, err = run(args + ["--status", "observed"])
+        self.assertEqual((rc, out["status"], out["status_labels"], out["not_observed"]), (2, "rejected", ["synthetic"], True))
+        d = self.labelled_doc(None)
+        d["status_labels"] = "ok"                     # a run status is not a label
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), *args[3:]])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+
+    def test_key_names_case_insensitive_and_semicolons_split(self):
+        d = self.labelled_doc(None)
+        d["Status_Label"] = "Preliminary; asimov"
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), "--seed-threshold", "4", "--w0", "4",
+                            "--log-norm", "cluster"])
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((out["status_label"], out["status_labels"]), ("asimov", ["asimov", "preliminary"]))
+
+    def test_null_label_value_is_rejected(self):
+        out = self.shapes_labels(None)
+        self.assertEqual(out["status_label"], "unvalidated")
+        d = self.labelled_doc(None)
+        d["status_label"] = None
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), "--seed-threshold", "4", "--w0", "4",
+                            "--log-norm", "cluster"])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+
+    def test_projection_status_with_and_without_a_sticky_input(self):
+        out = self.shapes_labels(None, "--status", "projection")
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]), ("projection", ["projection"], False))
+        out = self.shapes_labels("synthetic", "--status", "projection")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("synthetic", ["synthetic", "projection"]))
+        out = self.shapes_labels("synthetic", "--status", "outside-validated-range")
+        self.assertEqual(out["status_labels"], ["synthetic", "outside-validated-range"])
+
+    def test_rejection_reports_the_labels_carried_so_far(self):
+        d = self.labelled_doc("synthetic")
+        d["energy_unit"] = "MeV"                      # invalid after the labels were read
+        rc, out, err = run(["shapes", "--clusters", self.write("c.json", d), "--seed-threshold", "4", "--w0", "4",
+                            "--log-norm", "cluster"])
+        self.assertEqual(rc, 2)
+        self.assertEqual((out["status"], out["status_label"], out["status_labels"], out["not_observed"]),
+                         ("rejected", "synthetic", ["synthetic"], True))
+        self.assertIn("error", out)
+        self.assertNotIn("Traceback", err)
+
+    def test_asimov_is_carried_and_marked_not_observed_like_synthetic(self):
+        for status in ("asimov", "synthetic"):
+            with self.subTest(status=status):
+                out = self.shapes_labels(status, "--status", "unvalidated")
+                self.assertEqual(out["status_label"], status)
+                self.assertEqual(out["status_labels"], [status, "unvalidated"])
+                self.assertTrue(out["not_observed"])
+                out = self.shapes_labels(status, "--status", "observed", code=2)
+                self.assertEqual(out["status_label"], status)
+        self.assertFalse(self.shapes_labels(None)["not_observed"])        # negative control: unlabelled input
+
+    def test_unlabelled_input_accepts_an_upgrading_status(self):
+        # negative control of the refusal: without a sticky input label, --status observed is used as given
+        out = self.shapes_labels(None, "--status", "observed")
+        self.assertEqual((out["status_label"], out["status_labels"]), ("observed", ["observed"]))
+        out = self.shapes_labels(None)
+        self.assertEqual(out["status_label"], "unvalidated")
+
+    def test_status_label_key_and_side_inputs_carry(self):
+        d = self.labelled_doc(None)
+        d["status_label"] = "asimov"
+        path = self.write("c.json", d)
+        table = {"format": "calo-scurve-table/1", "status": "synthetic", "sample_id": "derive-1", "coordinate": "x",
+                 "cell_size_mm": 10.0, "cell_origin_mm": -5.0, "bins": 2, "entries": []}
+        tpath = self.write("t.json", table)
+        rc, out, err = run(["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster",
+                            "--scurve", tpath])
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out["status_label"], "synthetic")
+        self.assertEqual(set(out["status_labels"]), {"asimov", "synthetic"})
+
+    def scan_doc(self, status):
+        events = [{"energy": 10.0, "impact_mm": u, "cells": [[0.0, 10.0 - u], [10.0, u]]} for u in (1.0, 2.0, 3.0, 6.0, 7.0, 8.0)]
+        d = {"format": "calo-position-scan/1", "sample_id": "scan-1", "coordinate": "x", "cell_size_mm": 10.0,
+             "cell_origin_mm": 0.0, "events": events}
+        if status is not None:
+            d["status"] = status
+        return d
+
+    def test_written_table_carries_the_scan_label(self):
+        spath = self.write("s.json", self.scan_doc("synthetic"))
+        tpath = Path(self.scratch.name) / "table.json"
+        args = ["derive-scurve", "--scan", spath, "--bins", "2", "--min-events-per-bin", "1", "--out", str(tpath)]
+        rc, out, err = run(args + ["--status", "unvalidated"])
+        self.assertEqual(rc, 0, err)
+        written = json.loads(tpath.read_text(encoding="utf-8"))
+        self.assertEqual((written["status"], written["status_labels"]), ("synthetic", ["synthetic", "unvalidated"]))
+        self.assertEqual(written["status_label"], "synthetic")
+        self.assertTrue(written["not_observed"])
+        self.assertEqual(out["status_label"], "synthetic")
+        tpath.unlink()
+        rc, out, err = run(args + ["--status", "observed"])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        self.assertFalse(tpath.exists())                                       # nothing written
+        spath = self.write("s.json", self.scan_doc(None))
+        rc, out, err = run(args + ["--status", "observed"])                     # negative control: unlabelled scan
+        self.assertEqual(rc, 0, err)
+        written = json.loads(tpath.read_text(encoding="utf-8"))
+        self.assertEqual((written["status"], written["status_labels"], written["not_observed"]), ("observed", ["observed"], False))
+        tpath.unlink()
+        spath = self.write("s.json", self.scan_doc(["asimov", "Preliminary, unvalidated"]))
+        rc, out, err = run(args)                                                # all carried labels reach the file written
+        self.assertEqual(rc, 0, err)
+        written = json.loads(tpath.read_text(encoding="utf-8"))
+        self.assertEqual((written["status"], written["status_labels"], written["not_observed"]),
+                         ("asimov", ["asimov", "preliminary", "unvalidated"], True))
+        tpath.unlink()
+        spath = self.write("s.json", self.scan_doc("synthetic toy"))
+        rc, out, err = run(args)                                                # unknown token: rejected, nothing written
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        self.assertFalse(tpath.exists())
+
+
+class Refusals(Base):
+    def test_invalid_inputs_exit_2(self):
+        good = doc([{"id": 1, "cells": shower(5, 5)}])
+        for bad, extra in ((dict(good, format="other/1"), []), (dict(good, energy_unit="MeV"), []),
+                           (doc([{"id": 1, "cells": []}]), []), (good, ["--array-size", "4"])):
+            with self.subTest(bad=bad.get("format"), extra=extra):
+                out = self.shapes(bad, "--w0", "4", "--log-norm", "cluster", *extra, code=2)
+                self.assertEqual(out["status"], "rejected")
+                self.assertEqual(out["error_kind"], "invalid-input")
+
+
+if __name__ == "__main__":
+    unittest.main()
