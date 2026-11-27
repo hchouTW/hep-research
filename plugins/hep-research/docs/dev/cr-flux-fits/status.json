@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 36,
+ "cycle": 37,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -384,7 +384,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 6,
@@ -498,6 +498,11 @@
        "submitted_at": "2026-11-27T01:17Z"
       },
       "outcome": "complete (6/6 done, attempt 1, 73-144 s)"
+     },
+     "F1C-r9-s2-BIG-rs-round2": {
+      "label": "APPR-F1C-r9-s2-BIG-rs-round2",
+      "agent_id": "a38bb13a9e4c7574b",
+      "dispatched_at": "2026-11-27T02:16:31Z"
      }
     }
    },
@@ -525,12 +530,13 @@
     "2026-11-27 r6 (7977662) and r7 (7977609) complete, 1 attempt each; F1C resumed (sign-test check at the start point first)",
     "2026-11-27 r7 conformance 0.5.0 passed (4.1681e-5, recorded 6fff04da8; cosmic-ray-propagation.md 4.2e-5, escalation 22); r6 11/11 merged; start-point probes favour V_c>0 strongly; budget conflict (BIG cap) -> maintainer switched escalation 21 to option (b) now; BIG-Vc0 stopped before noise stage. Runs 1185/2600, BIG family 397/753",
     "2026-11-27 dispatch 2 return 2 WAITING_JOBS (HEAD 746c9730e; integration de538d408 merged af1d3a553): F1C-R11 (option b, truncated V_c>=0 Sobol design, quadratic surface, R7 criteria, face rule = R10 sign test) committed 6263f535d before any run; round 1 (90 runs) to approver. Notice: declared worst case 397+345+18 Fisher = 760 > 753 BIG cap; worker told to show how the rule stays in the cap before round 2",
-    "2026-11-27 option (b) round 1 (7987470) complete, 90 runs; BIG family 487/753; F1C resumed to judge round 1"
+    "2026-11-27 option (b) round 1 (7987470) complete, 90 runs; BIG family 487/753; F1C resumed to judge round 1",
+    "2026-11-27 round 1 not converged (interior min V_c 1.269; Mahalanobis 0.392 > 0.055; EDM 0.0769 > 1.37e-4); quadratic residual RMS 0.282 vs noise 2.7e-4 over the ±1σ cube (non-quadratic, as the rejected Newton trial); worker expects 3 rounds not to converge -> BLOCKED; rule unchanged; round 2 (106 runs) to approver; worst case 739/753"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "746c9730e",
+   "head": "34a0b4df4",
    "report": "$CRFLUX_OUT/f1c/report.md"
   },
   "G2": {
