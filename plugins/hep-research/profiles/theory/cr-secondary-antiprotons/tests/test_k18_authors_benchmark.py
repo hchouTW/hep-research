@@ -114,6 +114,17 @@ class K18AuthorsBenchmarkTests(unittest.TestCase):
         finally:
             path.unlink()
 
+    def test_linear_r_entry_copies_the_committed_rule_and_discloses(self):
+        import published_sets as ps
+        linear_entry = load(ps.BENCHMARKS[ps.AUTHORS_LINEAR_R])
+        header_entry = load("benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json")
+        for key in ("reference", "column_rule", "points", "tolerance", "channels", "unit_conversion"):
+            self.assertEqual(linear_entry[key], header_entry[key], key)
+        self.assertIn("not blind", linear_entry["disclosure"])
+        self.assertIn("0.26%", linear_entry["disclosure"])
+        self.assertIn("physics reviewer", linear_entry["disclosure"])
+        self.assertIn(ps.AUTHORS_LINEAR_R, ps.AUTHORS_ENTRIES)
+
     @unittest.skipUnless(os.environ.get("HEP_K18_AUTHORS_TABLE"), "HEP_K18_AUTHORS_TABLE not set")
     def test_header_columns_benchmark_reproduces_the_recorded_result(self):
         import published_sets as ps

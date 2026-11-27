@@ -13,7 +13,9 @@ was committed before it was run (benchmarks/published-xs-*.json):
                      second entry, against the authors' own Supplemental Material table
                      (supplementary__XS_table_Param_II_B.dat of PRD 97 103019, read from a local copy, never shipped);
                      a third entry reads that table's columns by their header labels (crpb:C19), the second
-                     having read the (Z,A) = (1,2) and (6,12) columns (its record is kept as it stands)
+                     having read the (Z,A) = (1,2) and (6,12) columns (its record is kept as it stands);
+                     a fourth entry (korsmeier2018-IIB-authors-linear-R) runs the model as it ships, with the
+                     authors' linear R exponent (crpb:C20); the earlier three evaluate the printed exponent
 
 Kinematics (crpb:C06): projectile nucleon of kinetic energy T' per nucleon on a nucleon at rest; s = 2 m_p (E' + m_p);
 x_R = E*/E*_max with E*_max = (s - 8 m_p^2)/(2 sqrt(s)); x_F = 2 p*_L / sqrt(s);
@@ -54,7 +56,8 @@ BENCHMARKS = {"winkler2017": "benchmarks/published-xs-winkler2017.json",
               "korsmeier2018-IIB": "benchmarks/published-xs-korsmeier2018-IIB.json",
               "korsmeier2018-IIB-authors": "benchmarks/published-xs-korsmeier2018-IIB-authors.json",
               "korsmeier2018-IIB-authors-header-columns":
-                  "benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json"}
+                  "benchmarks/published-xs-korsmeier2018-IIB-authors-header-columns.json",
+              "korsmeier2018-IIB-authors-linear-R": "benchmarks/published-xs-korsmeier2018-IIB-authors-linear-R.json"}
 CHANNELS = {"pp": ((1, 1), (1, 1)), "pHe": ((1, 1), (4, 2)), "Hep": ((4, 2), (1, 1)), "HeHe": ((4, 2), (4, 2))}
 USINE_TABLE = "XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat"
 # Entry korsmeier2018-IIB-authors (8165298f5) only, kept so its record reproduces: these are the authors' full-row
@@ -66,7 +69,8 @@ AUTHORS_COLUMN_LABELS = {"pp": "Z= 1, A= 1 (ISM p )", "pHe": "Z= 1, A= 1 (ISM He
 # The entries committed before the model took the authors' linear R exponent (47fa022a8, 8165298f5, 454605612)
 # evaluate the printed reading, so their records reproduce unchanged.
 R_PRINTED = {"R_linear": False}
-AUTHORS_ENTRIES = ("korsmeier2018-IIB-authors", "korsmeier2018-IIB-authors-header-columns")
+AUTHORS_LINEAR_R = "korsmeier2018-IIB-authors-linear-R"
+AUTHORS_ENTRIES = ("korsmeier2018-IIB-authors", "korsmeier2018-IIB-authors-header-columns", AUTHORS_LINEAR_R)
 AUTHORS_LABEL = re.compile(r"Z=\s*\d+,\s*A=\s*\d+\s*\(ISM (?:p |He)\)")
 M2_PER_MB = 1e-31
 N_U = 400  # nodes of the angular grid
@@ -431,9 +435,10 @@ def authors_columns_by_label(tab: dict) -> dict:
 
 def benchmark_k18_authors(table_path: Path, key: str = "korsmeier2018-IIB-authors") -> dict:
     """Closed form with the printed parameters against the authors' own table: entry korsmeier2018-IIB-authors (the
-    second K18 entry, columns AUTHORS_COLUMNS as recorded) or korsmeier2018-IIB-authors-header-columns (the third,
-    columns by header label), both with the printed R exponent; the attribution envelope spans the printed and the
-    linear reading."""
+    second K18 entry, columns AUTHORS_COLUMNS as recorded), korsmeier2018-IIB-authors-header-columns (the third,
+    columns by header label; both with the printed R exponent) or korsmeier2018-IIB-authors-linear-R (the fourth,
+    columns by header label, the model file as it ships, i.e. the authors' linear R exponent, crpb:C20). The
+    attribution envelope spans the printed and the linear reading in every entry."""
     if key not in AUTHORS_ENTRIES:
         raise SetError(f"unknown authors-table benchmark entry {key!r}")
     xs, bench = load(SETS["korsmeier2018-IIB"]), load(BENCHMARKS[key])
@@ -442,7 +447,8 @@ def benchmark_k18_authors(table_path: Path, key: str = "korsmeier2018-IIB-author
     rows = []
     for ch, col in columns.items():
         arr = tab["values"][:, :, col]
-        inv, inv_lin = invariant_k18(xs, ch, R_PRINTED), invariant_k18(xs, ch, {"R_linear": True})
+        inv_printed, inv_lin = invariant_k18(xs, ch, R_PRINTED), invariant_k18(xs, ch, {"R_linear": True})
+        inv = invariant_k18(xs, ch) if key == AUTHORS_LINEAR_R else inv_printed
         for i in range(0, len(tab["proj"]), 10):
             e = float(tab["proj"][i])
             if not 10.0 <= e <= 1e5:
@@ -459,7 +465,8 @@ def benchmark_k18_authors(table_path: Path, key: str = "korsmeier2018-IIB-author
                        "computed": val, "rel_dev": val / ref - 1.0}
                 if rs < 10.0:
                     alt = float(dsigma_dt(inv_lin, [e], t)[0]) * M2_PER_MB
-                    lo, hi = sorted((val / ref - 1.0, alt / ref - 1.0))
+                    edge = val if key != AUTHORS_LINEAR_R else float(dsigma_dt(inv_printed, [e], t)[0]) * M2_PER_MB
+                    lo, hi = sorted((edge / ref - 1.0, alt / ref - 1.0))
                     row["envelope_R_reading"] = [lo, hi]
                     row["table_inside_envelope"] = bool(lo <= 0.0 <= hi)
                 rows.append(row)
