@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 49,
+ "cycle": 50,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -873,7 +873,8 @@
     "verifier": {
      "agent_id": "a4b92136e77920369",
      "dispatched_at": "2026-11-27T15:30:06Z",
-     "worktree": ".claude/worktrees/crflux-m1-verify"
+     "worktree": ".claude/worktrees/crflux-m1-verify",
+     "verdict": "PASS"
     },
     "physics_reviewer": {
      "agent_id": "a36ce0a3db24331a2",
@@ -889,7 +890,8 @@
     "2026-11-26 ready (G1 merged); dispatched (assignment $CRFLUX_OUT/m1/assignment.md)",
     "2026-11-27 NEEDS_CONSENT (escalation 32): all M1-1..7 pass; maintainer allowed the three inventory files at once; worker resumed in the same dispatch",
     "2026-11-27 PARTIAL (checks still running at forced hand-back); M1-1..7 pass; vmodel passes alone, ams_optional only escalation 29; worker resumed to rerun relocation failures and finish",
-    "2026-11-27 DONE at caeccc71c (M1-1..7, ALL-1..7; ALL-3: relocated units 10943 run 0 failures; vmodel alone OK; ams_optional only escalation 29); verifier and physics reviewer dispatched in parallel"
+    "2026-11-27 DONE at caeccc71c (M1-1..7, ALL-1..7; ALL-3: relocated units 10943 run 0 failures; vmodel alone OK; ams_optional only escalation 29); verifier and physics reviewer dispatched in parallel",
+    "2026-11-27 verifier PASS (M1-1 own check 1341 comparisons max rel dev 0; M1-5 base vs HEAD propagation_fit results identical; CONTRACTS_VERSION unchanged, CV-G3 note; ALL-3 environmental or escalation 29); ALL-7 checked by orchestrator: report.md contains every 0.8 field (Files changed, Acceptance, Checks, Run records, Campaigns, Decisions, Deviations, Escalate, Not done); verifier scripts kept in $CRFLUX_OUT/m1/verify/; waiting for the physics reviewer"
    ],
    "base": "c60fce0e0",
    "dispatched_at": "2026-11-26T18:13:38Z",
