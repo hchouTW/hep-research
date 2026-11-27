@@ -11408,3 +11408,31 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
   - Unchanged: everything else in the committed design (data, epochs, edges and switch date, model, other bounds, the φ convention, τ set, statistic, usable-fit rule, toy counts, seeds, p-value rules).
 - *Attempts.* This is the second fix of the family data fit, under the §0.7 cap of 3 attempts. The data fit is repeated as a new campaign from a run worktree at the fixed commit.
 - *Frozen (not submitted): `t2-family-data-pilot3`.* Run worktree `<toplevel>/.claude/worktrees/crflux-t2-run3` at 0809df8ec (same `crflux-site.json`; `workflow_check.py diff` ok). The same one-item data fit (manifest hash 66cb7c24…), now with revision 2: 3 families × 4 τ, the logistic from 4 starts, so 24 fits. Pilot defaults (`edr2-al9_short_serial`, 1 CPU, 2000 MB, 01:00:00), throttle 1, limits 2 jobs and 2 core-hours. Bundle a47179c842dd1f19088bc17ac96a4f120d6a88c82bbef9278e8297df2e9787dc, config hash cd598360ab54c34dae6579a441c4f4fdc590d5566a155c32f12646a216abab76; `verify-bundle` identical. The family-toy pilot and the 12 × 300 toys are frozen after it returns a usable fit for every family at a τ.
+
+**Disclosure of the start check (approver advisory).** The revision-2 start check (`$CRFLUX_OUT/t2/scratch/startcheck.py`, a prediction at the start point, no fit, run on the login node) compared the start prediction with the observed records.
+- Per bin, averaged over periods: protons 1.005–1.10, antiprotons 0.97–1.08.
+- Single periods and bins spread more widely: protons 0.63–2.22, antiprotons 0.63–1.77. The start uses one φ (0.6 GV) for every period, while the data vary over the solar cycle.
+- This check was a look at the observed data relative to a start point, made before any fit of the family campaign returned.
+
+**Family data fit, pilot 3: fits reached, comparison not interpretable (resumption 3, 2026-11-27).**
+- *Run.* T2-r3-t2-family-data-pilot3: Slurm 8006161, attempt 1, 3 min 29 s, MaxRSS 409 MB, exit 0. Output: `$CRFLUX_OUT/t2/t2-family-observed.json`.
+- *Fits.* 11 of 12 reached a confirmed minimum with parameters on bounds (status not-converged, reason at-bound, usable by the committed rule). The exception is two-era at τ 135 d: sweep cap, inner EDM 3.1e-6. In the logistic, 3 of 4 starts were usable at each τ, and each τ lost one start to the sweep cap.
+- *Goodness of fit: every family fails grossly.* −2 ln L for ndf 2763–2765:
+
+| family | τ = 0 | 27 | 135 | 675 d |
+|---|---|---|---|---|
+| segmented-transition | 151178 | 118889 | 113337 | 192706 |
+| two-era | 149473 | 117196 | — | 172908 |
+| logistic | 49089 | 40752 | 41553 | 67847 |
+
+- *Where the misfit sits (τ 27 d).*
+  - Protons: χ² per 11-bin period 273 on average (20–1933) for the logistic, 820 (59–3729) for two-era.
+  - Antiprotons: 15 and 14 per 11 bins.
+  - Nuisance pulls up to 14 (logistic) and 27 (two-era).
+  - At every τ, the logistic sits on both shared bounds: t_half_days = 700 and transition_days = 2500. Its drift term then acts on the positive sign in almost every period.
+- *Attribution.*
+  - The model is a force field per period with one Cholis drift-shape term on one sign and a shared 8-knot spline LIS. It does not describe the per-rotation proton spectra at their 0.1–0.4% errors. The antiprotons, at 4–16%, are described.
+  - The family Δχ² (`segmented-transition − logistic` ≈ 0.7–1.2 × 10⁵) therefore measures how much an extra rigidity-dependent term on the protons repairs that misfit. It does not measure a charge-sign or polarity effect.
+  - No family passes a comparison gate on these data (P25), so toy calibration of these Δχ² would meet the wording of T2-2 without content.
+  - This is a model-adequacy result, not a convergence defect. Attempt 3 of §0.7 is not used, and no further fix is made without a decision.
+- *Not done.* The family-toy campaigns are not frozen. The 12 × 300 toys at these generating points would cost about 3600 × 6 fits × 8.5 s ≈ 51 core-hours for p-values near 0 or 1. T2-3 is not run on these fits: every fit is not-converged (at-bound), and `hysteresis` refuses a fit whose status is not ok.
