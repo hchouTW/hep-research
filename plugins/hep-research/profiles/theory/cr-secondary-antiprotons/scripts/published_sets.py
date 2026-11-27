@@ -43,6 +43,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROFILE = HERE.parent
+sys.dont_write_bytecode = True  # no __pycache__ in the plugin from the sibling import below
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from published_benchmark import M_P_GEV as M_P  # noqa: E402  GeV, CODATA 2018, pinned there (crpb:C06)
