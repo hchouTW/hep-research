@@ -45,7 +45,7 @@
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 247552,
+   "bytes": 248244,
    "uncited": 0
   }
  },
@@ -3412,7 +3412,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "e3f794ab7 2026-10-26"
+   "last_commit": "81366de8c 2026-11-27"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -5496,8 +5496,8 @@
   {
    "path": "skills/hep-theory/references/solar-modulation-models.md",
    "owner": "hep-theory",
-   "bytes": 7687,
-   "lines": 84,
+   "bytes": 8379,
+   "lines": 88,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-measurement/scripts/solar_modulation_models.py",
@@ -5511,7 +5511,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "d1e29286b 2026-11-26"
+   "last_commit": "eb3e6eba8 2026-11-27"
   }
  ],
  "overlap_pairs": [
