@@ -55,9 +55,19 @@ A layer correlation can be declared only for charge --method weighted-mean (--co
 says "independence assumed".
 
 Input CSV: one row per particle, one column per layer (--layers a,b,c); lines starting with # are skipped.
-Output: JSON with status, status_label (--status, default unvalidated), inputs, defaults_used, warnings, the results
+Output: JSON with status, status_label, status_labels, not_observed, inputs, defaults_used, warnings, the results
 and "label": "[General method]". Exit codes: 0 ok; 1 failed (build-pdfs only); 2 invalid input or arguments
 (status rejected).
+Input labels (the Stage D input-label rule): every input file (events CSV, --response, --pdfs, --edges) gives labels
+from its JSON keys status_label, status_labels and status (an artifact label, or a run status mapped by
+core.status.artifact_labels; a run status that allows no artifact, an unknown token or a non-string value is
+rejected), or, in a CSV, from a status_label/status_labels/status column, a "# status_label: ..." or "# status: ..."
+comment, or a comment whose first word is SYNTHETIC or ASIMOV. Only the sticky labels (contracts.validate
+STICKY_STATUSES) are carried; an input's observed or validated-in-scope is never adopted. --status (default none:
+unvalidated when nothing is carried) is added to them; observed or validated-in-scope with a carried label is
+rejected (exit 2, nothing written). status_labels is ordered failed, synthetic, asimov, user-supplied, preliminary,
+unvalidated, then the --status value; status_label is its first entry; not_observed is true when synthetic or asimov
+is among them. The build-pdfs file carries the same three keys.
 Run: python3 <plugin root>/skills/hep-detector/scripts/multisample_pid.py charge events.csv --layers l1,l2,l3,l4 \\
          --response response.json --method truncated-mean --truncate-high 0.25 --no-path-correction --true-z-column z
 Standard library only.
@@ -83,6 +93,7 @@ import hashlib
 import json
 import math
 import random
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -90,7 +101,9 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.stats.tail_estimation import clopper_pearson  # noqa: E402
-from core.status import add_status_argument, exit_code  # noqa: E402
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402
+from core.status import (ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, add_status_argument,  # noqa: E402
+                         artifact_labels, exit_code)
 
 LABEL = "[General method]"
 CL = 0.6827
@@ -105,7 +118,7 @@ class InputError(ValueError):
 
 class JsonArgumentParser(argparse.ArgumentParser):
     def error(self, message):
-        print(json.dumps({"status": "rejected", "error": message}, indent=2))
+        print(json.dumps({"status": "rejected", **label_block([], None), "error": message}, indent=2))
         self.print_usage(sys.stderr)
         self.exit(exit_code("rejected"), f"{self.prog}: error: {message}\n")
 
@@ -141,6 +154,126 @@ def load_json(path, what):
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise InputError(f"cannot read {what} {path}: {exc}") from None
+
+
+# ---------------------------------------------------------------- input labels
+
+# status_labels order (the documented precedence): status_label is the first entry
+PRECEDENCE = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")
+LABEL_KEYS = ("status_label", "status_labels")
+COMMENT_KEY = re.compile(r"^\s*(status_labels?|status)\s*[:=]\s*(.*)$", re.I)
+
+
+class LabelError(InputError):
+    """An input label that cannot be read or would be upgraded (status rejected, exit 2)."""
+
+
+def _tokens(value, where):
+    values = value if isinstance(value, list) else [value]
+    out = []
+    for v in values:
+        if not isinstance(v, str):
+            raise LabelError(f"{where}: label value {v!r} is not a string")
+        out += [t for t in re.split(r"[,;\s]+", v.strip().lower()) if t]
+    return out
+
+
+def _carry(carried, tokens, where, run_status_allowed):
+    for t in tokens:
+        if t in ARTIFACT_LABELS:
+            found = [t]
+        elif run_status_allowed and t in RUN_STATUSES:
+            found = artifact_labels(t, ())
+            if found is None:
+                raise LabelError(f"{where}: run status {t!r} allows no artifact; the input cannot be used")
+        else:
+            raise LabelError(f"{where}: {t!r} is not an artifact status label"
+                             + (" or a run status" if run_status_allowed else ""))
+        for x in found:
+            if x in STICKY_STATUSES and x not in carried:
+                carried.append(x)
+
+
+def _carry_keyed(carried, key, value, where):
+    key = key.strip().lower()
+    if key in LABEL_KEYS:
+        _carry(carried, _tokens(value, f"{where} {key}"), f"{where} {key}", False)
+    elif key == "status":
+        _carry(carried, _tokens(value, f"{where} status"), f"{where} status", True)
+
+
+def json_labels(path, carried):
+    """Labels of a JSON input (its top-level status_label, status_labels, status). An unreadable file is left to the
+    subcommand, which rejects it with its own message."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if isinstance(doc, dict):
+        for k, v in doc.items():
+            if isinstance(k, str):
+                _carry_keyed(carried, k, v, str(path))
+
+
+def csv_labels(path, carried, used_columns):
+    """Labels of a CSV input: '# status_label: ...' / '# status: ...' comments, a comment whose first word is
+    SYNTHETIC or ASIMOV, and a status_label, status_labels or status column the run does not use otherwise."""
+    try:
+        with open(path, newline="", encoding="utf-8") as fh:
+            text = fh.read()
+    except (OSError, UnicodeDecodeError):
+        return
+    table_lines = []
+    for ln in text.splitlines(True):
+        if not ln.startswith("#"):
+            table_lines.append(ln)
+            continue
+        body = ln.lstrip("#").strip()
+        m = COMMENT_KEY.match(body)
+        if m:
+            _carry_keyed(carried, m.group(1), m.group(2), f"{path} comment")
+            continue
+        first = re.split(r"[\s:,;=]+", body, maxsplit=1)[0].upper() if body else ""
+        if first in ("SYNTHETIC", "ASIMOV"):
+            _carry(carried, [first.lower()], f"{path} header", False)
+    try:
+        reader = csv.DictReader(table_lines)
+        cols = [c for c in (reader.fieldnames or []) if isinstance(c, str) and c not in used_columns
+                and c.strip().lower() in LABEL_KEYS + ("status",)]
+        rows = list(reader) if cols else []
+    except csv.Error:  # left to the subcommand's reader
+        return
+    for row in rows:
+        for c in cols:
+            if isinstance(row.get(c), str) and row[c]:
+                _carry_keyed(carried, c, row[c], f"{path} column {c}")
+
+
+def resolve_labels(carried, status):
+    """status_labels: the carried sticky labels in PRECEDENCE order, then --status; unvalidated when both are empty."""
+    out = [x for x in PRECEDENCE if x in carried] + [x for x in carried if x not in PRECEDENCE]
+    if status is not None and status not in out:
+        out.append(status)
+    return out or [DEFAULT_LABEL]
+
+
+def label_block(carried, status):
+    labels = resolve_labels(carried, status)
+    return {"status_label": labels[0], "status_labels": labels,
+            "not_observed": any(x in NOT_OBSERVED_STATUSES for x in labels)}
+
+
+def collect_labels(args, carried):
+    """Read the labels of every input of the run into carried (in place, so a rejection reports what was found)."""
+    used = set(c for c in (getattr(args, "layers", "") or "").split(",") if c)
+    used |= {getattr(args, k, None) for k in ("label_column", "weight_column", "path_column", "true_z_column")}
+    csv_labels(args.events, carried, used)
+    for key in ("response", "pdfs", "edges"):
+        if getattr(args, key, None) is not None:
+            json_labels(getattr(args, key), carried)
+    if args.status in UPGRADED and carried:
+        raise LabelError(f"--status {args.status} would upgrade inputs labelled {resolve_labels(carried, None)}; "
+                         "an input's sticky label is carried, never replaced")
 
 
 # ---------------------------------------------------------------- response curve
@@ -719,7 +852,7 @@ def run_build_pdfs(args, warnings, defaults):
             result["correlations"] = "independence rejected by the n-layer test"
             raise RunFailed("the n-layer test rejects layer independence at the stated signal efficiency", result)
         result["correlations"] = "independence consistent with the n-layer test, to its stated precision"
-    payload = {"built_by": "multisample_pid.py build-pdfs", "status_label": args.status,
+    payload = {"built_by": "multisample_pid.py build-pdfs", **args.labels,
                "pdf_mode": result["pdf_mode"], "layers": pdf_layers}
     text = json.dumps(payload, indent=1, allow_nan=False) + "\n"
     out_path = Path(args.out)
@@ -730,6 +863,11 @@ def run_build_pdfs(args, warnings, defaults):
     result["pdf_file"] = str(out_path)
     result["pdf_sha256"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return result
+
+
+def rejected_labels(carried, status):
+    """Labels of a rejected run: what was carried so far, plus --status unless it is the refused upgrade."""
+    return label_block(carried, None if status in UPGRADED and carried else status)
 
 
 def main(argv=None):
@@ -776,30 +914,36 @@ def main(argv=None):
                     help="CL of the intervals whose overlap decides the test (default 0.9545)")
     bp.add_argument("--seed", type=int)
     for sp in (ch, lk, bp):
-        add_status_argument(sp)
+        add_status_argument(sp, default=None, help_text="artifact status label added to the labels carried from the "
+                            "inputs (default: none; unvalidated when nothing is carried)")
     args = parser.parse_args(argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
-    defaults = [k for k in ("--status", "--truncate-low", "--points", "--signal-value", "--min-entries") +
+    defaults = (["--status"] if args.status is None else []) + [k for k in (
+        "--truncate-low", "--points", "--signal-value", "--min-entries") +
                 (("--efficiency", "--verdict-cl") if getattr(args, "independence_check", False) else ()) if k in
                 {f"--{a.replace('_', '-')}" for a in vars(args)} and k not in given]
     warnings = []
     inputs = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items() if k != "status"}
+    carried = []
     try:
+        collect_labels(args, carried)
+        args.labels = label_block(carried, args.status)
         runner = {"charge": run_charge, "likelihood": run_likelihood, "build-pdfs": run_build_pdfs}[args.command]
         result = runner(args, warnings, defaults)
-        out = {"status": "ok", "status_label": args.status, "label": LABEL, "inputs": inputs,
+        out = {"status": "ok", **args.labels, "label": LABEL, "inputs": inputs,
                "defaults_used": defaults, "warnings": warnings, **result}
     except RunFailed as exc:
-        out = {"status": "failed", "status_label": args.status, "label": LABEL, "inputs": inputs,
+        out = {"status": "failed", **args.labels, "label": LABEL, "inputs": inputs,
                "defaults_used": defaults, "warnings": warnings, "error": str(exc), **exc.result}
     except InputError as exc:
-        out = {"status": "rejected", "status_label": args.status, "inputs": inputs, "error": str(exc)}
+        out = {"status": "rejected", **rejected_labels(carried, args.status), "inputs": inputs, "error": str(exc)}
     except (OverflowError, ZeroDivisionError, ValueError) as exc:
-        out = {"status": "rejected", "status_label": args.status, "inputs": inputs, "error": f"numerical range: {exc}"}
+        out = {"status": "rejected", **rejected_labels(carried, args.status), "inputs": inputs,
+               "error": f"numerical range: {exc}"}
     try:
         text = json.dumps(out, indent=2, allow_nan=False)
     except ValueError:
-        out = {"status": "rejected", "status_label": args.status, "error": "a result is not finite"}
+        out = {"status": "rejected", **rejected_labels(carried, args.status), "error": "a result is not finite"}
         text = json.dumps(out, indent=2)
     print(text)
     return exit_code(out["status"])

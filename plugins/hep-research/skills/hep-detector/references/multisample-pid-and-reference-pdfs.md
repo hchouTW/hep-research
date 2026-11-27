@@ -279,8 +279,10 @@ efficiency = mis-identification at every threshold. It passes whatever the looku
 (known per-bin log ratios give the known LLR) and a swap control (exchanging the PDFs flips every sign). For
 `build-pdfs`: fully correlated layers must fail `--independence-check`.
 
-**Statuses.** JSON `status` (`ok`; `failed`, exit 1, `build-pdfs` only; `rejected`, exit 2, for invalid input), `status_label` (`--status`, default
-`unvalidated`), `label: "[General method]"`, `defaults_used`, and `warnings`, which must be read.
+**Statuses.** JSON `status` (`ok`; `failed`, exit 1, `build-pdfs` only; `rejected`, exit 2, for invalid input),
+`status_label`, `status_labels` and `not_observed` (also in the written PDF file: the inputs' sticky labels plus
+`--status`, which cannot upgrade them; the docstring states the rule), `label: "[General method]"`, `defaults_used`,
+and `warnings`, which must be read.
 
 <!-- example: source citation -->
 Assigning samples to the track. In the ALICE TRD (arXiv:1709.02743v2, secs. 8-8.2), a TPC seed track is propagated to
