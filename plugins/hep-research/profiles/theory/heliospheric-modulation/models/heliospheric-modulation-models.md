@@ -25,10 +25,13 @@ What this profile computes, what it only documents, and what each statement rest
   - `cholis2016`: the charge-sign- and rigidity-dependent potential of Cholis et al. 2016, Eq. (12) [helmod:C09,
     C10].
   - `cholis2016-per-period`: the same dependence with free per-period amplitudes.
+  - Both Cholis models read R and beta at TOA or at the LIS (`rigidity_side`, required). The paper does not say which,
+    and the two differ by a factor of about 5 in flux at 1 GV for qA < 0, so they are model alternatives (P25).
+  - Kuhlen and Mertsch 2019: optional in M1, not implemented.
 - **Derivation**: `derivations/models-derivation-record.md`, with the equation numbers checked against the sources
   read on 2026-11-26, the units and the force-field limits.
 - **Limits**:
-  - Corti et al. fitted protons only.
+  - Corti et al. fitted protons only; other species carry the note `outside-validated-species`.
   - Cholis et al. state the form for R >~ R0, with about 20 % systematic uncertainty and less reliability near a
     polarity reversal [helmod:C10].
   - phi_eff of either model is still defined only for its LIS (P16).

@@ -19,7 +19,8 @@ the top-of-atmosphere (TOA) point; this script checks the effective potentials, 
    dimensionless ratios (nT / nT, rad / rad); at large R the drift term falls as phi1 g f R0 / R (beta -> 1), and below
    R0 it grows as (R0 / R)^3 / beta (the paper applies the form for R >~ R0 [helmod:C10]); beta = R Z / sqrt((R Z)^2 +
    m^2); the per-period form phi_gv + drift_gv H(-qA) shape equals Eq. (12) with phi_gv = phi0 g and drift_gv =
-   phi1 g f.
+   phi1 g f; d/dR of the drift shape is negative, so the LIS-side reading T_LIS = T + |Z| Phi(R(T_LIS)) (rigidity_side
+   lis) has exactly one root.
 Status: analytic derivation of the stated forms (not a formal proof; SymPy checks the algebra). The forms themselves
 are empirical parametrizations from their sources, not derived from the transport equation.
 
@@ -132,6 +133,9 @@ def derive() -> dict:
     checks["per_period_form_equals_eq_12"] = sp.simplify(
         per_period.subs({pg: phi0 * B / 4, dg: phi1 * (B / 4) * (alpha / (sp.pi / 2)) ** 4}) - phi) == 0
     checks["per_period_zero_drift_is_the_force_field"] = sp.simplify(per_period.subs(dg, 0) - pg) == 0
+    # rigidity_side lis (review F1): T_LIS = T + Z Phi(R(T_LIS)) has one root because Phi falls with R
+    slope = sp.simplify(sp.diff(drift_shape(R, R0, beta_of(R, Z, m)), R))
+    checks["cholis_drift_shape_falls_with_R_so_the_lis_reading_has_one_root"] = bool(slope.is_negative)
     checks.update(unit_checks())
     return {
         "label": f"theory:heliospheric-modulation modulation model library, M1 (SymPy {sp.__version__})",
@@ -139,7 +143,8 @@ def derive() -> dict:
         "assumptions": [
             "every model is the force field (derive.py) with phi replaced by phi_eff at the TOA point",
             "Corti 2016 Eq. (7): T the TOA kinetic energy of the nucleus (their Eq. (1)); T_L = 0.125 GeV, T_H = 4.65 GeV",
-            "Cholis 2016 Eq. (12): R and beta at TOA (a stated choice), beta = p / E of the nucleus, H(-qA) in {0, 1}",
+            "Cholis 2016 Eq. (12): R and beta at TOA or at the LIS (rigidity_side, model alternatives), beta = p / E of "
+            "the nucleus, H(-qA) in {0, 1}",
             "units: phi in GV, |Z| e phi in GeV (e = 1), |B| in nT, alpha in rad (tilt_deg / 90 = alpha / (pi/2))"],
         "results": {
             "corti_phi_transition": sp.sstr(f),
@@ -147,7 +152,8 @@ def derive() -> dict:
             "corti_fixed_gev": {"T_L": float(CORTI_T_LOW), "T_H": float(CORTI_T_HIGH)},
             "cholis_phi": sp.sstr(phi),
             "cholis_large_R_drift": sp.sstr(sp.simplify(lead / R)),
-            "per_period_phi": sp.sstr(per_period)},
+            "per_period_phi": sp.sstr(per_period),
+            "cholis_drift_shape_slope": sp.sstr(slope)},
         "checks": {k: bool(v) for k, v in checks.items()},
     }
 
