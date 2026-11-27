@@ -1,23 +1,16 @@
 {
  "schema": "crflux-status/1",
- "cycle": 35,
+ "cycle": 36,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 1172,
+   "F1C+F1Cb": 1275,
    "P2+R2": 0
   },
   "jobs_submitted": 1159,
   "core_hours": 218.55,
   "reservations": [
-   {
-    "campaign": "s1-BIG-rs-round1",
-    "wp": "F1C",
-    "jobs": 12,
-    "usine_runs": 180,
-    "core_hours": 6
-   },
    {
     "campaign": "n1-closure",
     "wp": "N1",
@@ -391,10 +384,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 2,
    "rework_rounds": 0,
-   "resumptions": 5,
+   "resumptions": 6,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -503,13 +496,14 @@
        "submission_id": "s001",
        "slurm_job": "7987470",
        "submitted_at": "2026-11-27T01:17Z"
-      }
+      },
+      "outcome": "complete (6/6 done, attempt 1, 73-144 s)"
      }
     }
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 1185,
+   "runs_used": 1275,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -530,7 +524,8 @@
     "2026-11-26 recorded base set to eea752eb1 (integration merged into the branch in 0e36875f6); workflow_check diff for later requests and ALL-5 uses it",
     "2026-11-27 r6 (7977662) and r7 (7977609) complete, 1 attempt each; F1C resumed (sign-test check at the start point first)",
     "2026-11-27 r7 conformance 0.5.0 passed (4.1681e-5, recorded 6fff04da8; cosmic-ray-propagation.md 4.2e-5, escalation 22); r6 11/11 merged; start-point probes favour V_c>0 strongly; budget conflict (BIG cap) -> maintainer switched escalation 21 to option (b) now; BIG-Vc0 stopped before noise stage. Runs 1185/2600, BIG family 397/753",
-    "2026-11-27 dispatch 2 return 2 WAITING_JOBS (HEAD 746c9730e; integration de538d408 merged af1d3a553): F1C-R11 (option b, truncated V_c>=0 Sobol design, quadratic surface, R7 criteria, face rule = R10 sign test) committed 6263f535d before any run; round 1 (90 runs) to approver. Notice: declared worst case 397+345+18 Fisher = 760 > 753 BIG cap; worker told to show how the rule stays in the cap before round 2"
+    "2026-11-27 dispatch 2 return 2 WAITING_JOBS (HEAD 746c9730e; integration de538d408 merged af1d3a553): F1C-R11 (option b, truncated V_c>=0 Sobol design, quadratic surface, R7 criteria, face rule = R10 sign test) committed 6263f535d before any run; round 1 (90 runs) to approver. Notice: declared worst case 397+345+18 Fisher = 760 > 753 BIG cap; worker told to show how the rule stays in the cap before round 2",
+    "2026-11-27 option (b) round 1 (7987470) complete, 90 runs; BIG family 487/753; F1C resumed to judge round 1"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
