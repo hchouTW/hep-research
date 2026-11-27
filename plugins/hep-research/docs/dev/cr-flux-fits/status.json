@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 77,
+ "cycle": 78,
  "updated": "2026-11-26",
  "mode": "B",
  "totals": {
@@ -748,7 +748,7 @@
    "report": "$CRFLUX_OUT/h2/report.md"
   },
   "P1": {
-   "state": "verifying",
+   "state": "merged",
    "dispatches": 5,
    "rework_rounds": 2,
    "resumptions": 3,
@@ -821,7 +821,7 @@
     }
    },
    "branch": "worktree-crflux-p1",
-   "merge_commit": null,
+   "merge_commit": "a19723f19",
    "runs_used": 18,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -845,11 +845,12 @@
     "2026-11-27 rework 1 DONE at 65540809b (V1-V3, F1-F6, F8-F11; F6 quantified offline ~0.5%% on 1-2 GV, extreme bound 6.6%%, no new live run; all five benchmark entries byte-identical; provider stays 0.5.0); verifier and physics reviewer re-check in parallel",
     "2026-11-27 verifier and physics re-checks PASS at 65540809b; merge into integration conflicted in propagation_fit.py (code, with E1/N1/M1 changes) - merge aborted, integration unchanged; per 0.5 sent back as rework round 2 (last) to merge integration into its branch",
     "2026-11-27 rework 2 DONE at e9cc2ca21: integration e56cbc664 merged in 875d98b7e (propagation_fit.py: N1 spline-lis block + P1 pbar_over_p block, disjoint, both kept); all suites pass, benchmarks byte-identical; verifier re-checks the merge (0.5)",
-    "2026-11-27 merged into integration a19723f19 (clean); escalation-33 fix 4663373c0 (test_crflux_job 37 OK); post-merge checks running"
+    "2026-11-27 merged into integration a19723f19 (clean); escalation-33 fix 4663373c0 (test_crflux_job 37 OK); post-merge checks running",
+    "2026-11-27 post-merge checks pass (impacted + test_crflux_job + test_cr_propagation + all propagation_fit suites, both pbar profile suites, static 32/32); P1 merged; worktrees removed (branch kept). P2 stays skipped (F1C blocked); escalation 44 and the per-set USINE tables are recorded for it"
    ],
    "base": "e56cbc664",
    "dispatched_at": "2026-11-27T13:49:12Z",
-   "throttle_share": 50,
+   "throttle_share": 0,
    "head": "e9cc2ca21",
    "report": "$CRFLUX_OUT/p1/report.md"
   },
