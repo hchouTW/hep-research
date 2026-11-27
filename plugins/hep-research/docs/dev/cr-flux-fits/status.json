@@ -1048,7 +1048,7 @@
     "2026-11-26 resumption 3 WAITING_JOBS (HEAD 77d648080): E1-R9 pilot3 identity pass (max |dq| 0); e1-toys-full3 (499 chunks, toys 400-199999, 00:20:00, 1000 MB, limit 333 core-h) to approver",
     "2026-11-27 e1-toys-full3 (7977293) complete: 499/499 done on attempt 1, 303-373 s each, 46.5 core-h; E1 resumed (resumption 4: summarize, Z, checks, done)",
     "2026-11-27 DONE at 857bf818f: toy-calibrated Z 3.29 (101/200000, failed toys counted as exceeding; 3.59 excluding them; Chernoff 3.63; Z6 2.05); ~216 of 1000 core-h; verifier dispatched (physics review follows, D14)",
-    "2026-11-27 verifier PASS (E1-1/2/3 and ALL-1..6; p-value and Z recomputed from 200000 raw toys: 101/200000, Z 3.288; q_obs 13.183; ALL-3 failures environmental or escalation 29; ALL-7 checked by orchestrator: report.md has the 8.0 sections); physics reviewer dispatched (D14)"
+    "2026-11-27 verifier PASS (E1-1/2/3 and ALL-1..6; p-value and Z recomputed from 200000 raw toys: 101/200000, Z 3.288; q_obs 13.183; ALL-3 failures environmental or escalation 29; ALL-7 (orchestrator, corrected): the final report.md section lacks the headed §0.8 fields Files changed, Run records, Campaigns, Decisions used and Not done (content largely in the hand-back); recorded as a should-fix note, the worker is closed, so the orchestrator will append the missing fields from the hand-back before merge); physics reviewer dispatched (D14)"
    ],
    "base": "2e3a18872",
    "dispatched_at": "2026-11-23",
