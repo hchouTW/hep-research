@@ -234,11 +234,11 @@ def read_csv(path, what, labels):
     """(fieldnames, rows) of a CSV file whose '#' lines are comments; labels from comment lines (status_label,
     status_labels or status keys with ':' or '=', or a first word SYNTHETIC or ASIMOV) and from status_label or
     status_labels columns (any case) are added to labels."""
-    data = []
+    csv_lines = []
     with Path(path).open(newline="") as fh:
         for line in fh:
             if not line.lstrip().startswith("#"):
-                data.append(line)
+                csv_lines.append(line)
                 continue
             body = line.strip().lstrip("#").strip()
             m = COMMENT_KEY.match(body)
@@ -248,7 +248,7 @@ def read_csv(path, what, labels):
                 first = body.split()[0].strip(":;,.-").upper()
                 if first in COMMENT_FIRST_WORD:
                     labels.add([COMMENT_FIRST_WORD[first]])
-    reader = csv.DictReader(data)
+    reader = csv.DictReader(csv_lines)
     rows = list(reader)
     names = reader.fieldnames
     for col in [c for c in names or [] if isinstance(c, str) and c.strip().lower() in LABEL_KEYS[1:]]:

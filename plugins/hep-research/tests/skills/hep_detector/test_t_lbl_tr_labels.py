@@ -53,9 +53,9 @@ def write_csv(path, rows, comments=()):
 
 class Case(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.dir = Path(self._tmp.name)
-        self.addCleanup(self._tmp.cleanup)
+        self._workdir = tempfile.TemporaryDirectory()
+        self.dir = Path(self._workdir.name)
+        self.addCleanup(self._workdir.cleanup)
 
     def files(self):
         return sorted(p.name for p in self.dir.iterdir())
@@ -69,12 +69,12 @@ class Case(unittest.TestCase):
         self.assertEqual(self.files(), before, "the tool writes no file")
         return code, out
 
-    def assertLabels(self, out, first, labels, not_observed):
+    def assert_labels(self, out, first, labels, not_observed):
         self.assertEqual(out["status_label"], first, out)
         self.assertEqual(out["status_labels"], labels, out)
         self.assertIs(out["not_observed"], not_observed, out)
 
-    def assertRejected(self, code, out):
+    def assert_rejected(self, code, out):
         self.assertEqual((code, out["status"]), (2, "rejected"), out)
         self.assertIn("error", out)
         self.assertIn("status_label", out)
@@ -85,48 +85,48 @@ class Rule(Case):
     def test_synthetic_input_gives_synthetic(self):
         code, out = self.score({"status_label": "synthetic"})
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "synthetic", ["synthetic", "unvalidated"], True)
+        self.assert_labels(out, "synthetic", ["synthetic", "unvalidated"], True)
         self.assertEqual(out["carried_labels"], ["synthetic"])
 
     def test_synthetic_input_with_status_unvalidated_keeps_synthetic(self):
         code, out = self.score({"status_label": "synthetic"}, "--status", "unvalidated")
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "synthetic", ["synthetic", "unvalidated"], True)
+        self.assert_labels(out, "synthetic", ["synthetic", "unvalidated"], True)
 
     def test_synthetic_input_with_status_observed_is_rejected(self):
         code, out = self.score({"status_label": "synthetic"}, "--status", "observed")
-        self.assertRejected(code, out)
+        self.assert_rejected(code, out)
         self.assertEqual(out["status_labels"], ["synthetic"])
         self.assertNotIn("observed", out["status_labels"])
 
     def test_abbreviated_status_counts_as_given(self):
         code, out = self.score({"status_label": "synthetic"}, "--stat", "validated-in-scope")
-        self.assertRejected(code, out)
+        self.assert_rejected(code, out)
 
     def test_observed_labelled_input_is_not_adopted(self):
         code, out = self.score({"status_label": "observed"})
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "unvalidated", ["unvalidated"], False)
+        self.assert_labels(out, "unvalidated", ["unvalidated"], False)
         self.assertEqual(out["carried_labels"], [])
 
     def test_unlabelled_input_with_status_observed_gives_observed(self):  # negative control
         code, out = self.score(None, "--status", "observed")
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "observed", ["observed"], False)
+        self.assert_labels(out, "observed", ["observed"], False)
 
     def test_status_ok_carries_nothing(self):
         code, out = self.score({"status": "ok"})
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "unvalidated", ["unvalidated"], False)
+        self.assert_labels(out, "unvalidated", ["unvalidated"], False)
 
     def test_status_fail_carries_failed(self):
         code, out = self.score({"status": "fail"})
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "failed", ["failed", "unvalidated"], False)
+        self.assert_labels(out, "failed", ["failed", "unvalidated"], False)
 
     def test_status_fail_with_status_observed_is_rejected(self):
         code, out = self.score({"status": "fail"}, "--status", "observed")
-        self.assertRejected(code, out)
+        self.assert_rejected(code, out)
         self.assertEqual(out["status_labels"], ["failed"])
 
     def test_status_incomplete_carries_unvalidated(self):
@@ -136,32 +136,32 @@ class Rule(Case):
         self.assertEqual(out["status_labels"], ["unvalidated", "projection"])
 
     def test_status_rejected_is_rejected(self):
-        self.assertRejected(*self.score({"status": "rejected"}))
+        self.assert_rejected(*self.score({"status": "rejected"}))
 
     def test_status_bogus_is_rejected(self):
-        self.assertRejected(*self.score({"status": "bogus"}))
+        self.assert_rejected(*self.score({"status": "bogus"}))
 
     def test_status_label_ok_is_rejected(self):
-        self.assertRejected(*self.score({"status_label": "ok"}))
+        self.assert_rejected(*self.score({"status_label": "ok"}))
 
     def test_non_string_label_is_rejected(self):
-        self.assertRejected(*self.score({"status_label": 5}))
+        self.assert_rejected(*self.score({"status_label": 5}))
 
     def test_two_label_input_carries_both(self):
         code, out = self.score({"status_labels": "synthetic; ASIMOV"})
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "synthetic", ["synthetic", "asimov", "unvalidated"], True)
+        self.assert_labels(out, "synthetic", ["synthetic", "asimov", "unvalidated"], True)
         self.assertEqual(out["carried_labels"], ["synthetic", "asimov"])
 
     def test_status_projection_without_sticky_input(self):
         code, out = self.score(None, "--status", "projection")
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "projection", ["projection"], False)
+        self.assert_labels(out, "projection", ["projection"], False)
 
     def test_status_projection_with_sticky_input(self):
         code, out = self.score({"status_label": "synthetic"}, "--status", "projection")
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "synthetic", ["synthetic", "projection"], True)
+        self.assert_labels(out, "synthetic", ["synthetic", "projection"], True)
 
     def test_every_artifact_label_as_status_runs(self):
         for label in ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "observed", "user-supplied",
@@ -173,7 +173,7 @@ class Rule(Case):
 
     def test_argument_error_carries_labels(self):
         code, out = run("score")
-        self.assertRejected(code, out)
+        self.assert_rejected(code, out)
         self.assertEqual(out["status_labels"], ["unvalidated"])
 
 
@@ -190,7 +190,7 @@ class CsvInputs(Case):
 
     def test_hits_comment_first_word_asimov_refuses_upgrade(self):
         code, out = self.score(None, "--status", "observed", comments=("# ASIMOV sample for the tests",))
-        self.assertRejected(code, out)
+        self.assert_rejected(code, out)
         self.assertEqual(out["status_labels"], ["asimov"])
 
     def test_hits_label_column(self):
@@ -201,7 +201,7 @@ class CsvInputs(Case):
 
     def test_hits_label_column_bad_token(self):
         rows = [dict(r, status_label="passed") for r in HIT_ROWS]
-        self.assertRejected(*self.score(None, rows=rows))
+        self.assert_rejected(*self.score(None, rows=rows))
 
     def test_efficiency_asimov_header_and_column_refuse_validated(self):
         vp = self.dir / "values.csv"
@@ -211,11 +211,11 @@ class CsvInputs(Case):
         args = ("efficiency", vp, "--signal-label", "e", "--background-label", "p", "--bins", "1,10",
                 "--signal-efficiency", 0.8)
         code, out = run(*args, "--status", "validated-in-scope")
-        self.assertRejected(code, out)
+        self.assert_rejected(code, out)
         self.assertEqual(out["status_labels"], ["asimov"])
         code, out = run(*args)
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "asimov", ["asimov", "unvalidated"], True)
+        self.assert_labels(out, "asimov", ["asimov", "unvalidated"], True)
         self.assertEqual(self.files(), ["values.csv"])
 
     def test_spectrum_attenuation_and_compare_tables(self):
@@ -247,16 +247,16 @@ class Checks(Case):
             with self.subTest(cmd=cmd):
                 code, out = run(cmd, hp, *common, *extra)
                 self.assertIn(code, (0, 1, 3), out)
-                self.assertLabels(out, "synthetic", ["synthetic", "unvalidated"], True)
+                self.assert_labels(out, "synthetic", ["synthetic", "unvalidated"], True)
                 code, out = run(cmd, hp, *common, *extra, "--status", "observed")
-                self.assertRejected(code, out)
+                self.assert_rejected(code, out)
         self.assertEqual(self.files(), ["hits.csv", "ref.json"])
 
     def test_window_has_no_input_file(self):
         code, out = run("window", "--l1-um", 15, "--l2-um", 200, "--omega1-ev", 20, "--formula-set", "analytic",
                         "--status", "observed")
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, "observed", ["observed"], False)
+        self.assert_labels(out, "observed", ["observed"], False)
 
 
 if __name__ == "__main__":
