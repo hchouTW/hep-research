@@ -38,10 +38,25 @@ def load_module():
 SH = load_module()
 
 
-def run(*args):
+def run(*args, cwd=None):
     p = subprocess.run([sys.executable, "-B", str(SCRIPT), *map(str, args)], capture_output=True, text=True,
-                       timeout=TIMEOUT)
+                       timeout=TIMEOUT, cwd=cwd)
     return p.returncode, (json.loads(p.stdout) if p.stdout.strip().startswith("{") else p.stdout + p.stderr)
+
+
+def run_raw(*args, cwd=None):
+    """(exit code, stdout parsed as strict JSON, stderr): a rejection must be strict JSON with no traceback."""
+    p = subprocess.run([sys.executable, "-B", str(SCRIPT), *map(str, args)], capture_output=True, text=True,
+                       timeout=TIMEOUT, cwd=cwd)
+    return p.returncode, json.loads(p.stdout, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c))), p.stderr
+
+
+LABEL_KEYS = ("status", "status_label", "status_labels", "carried_labels", "not_observed")
+
+
+def plain(path):
+    """A written template read back without its label keys (an unlabelled input)."""
+    return {k: v for k, v in json.loads(Path(path).read_text()).items() if k not in LABEL_KEYS}
 
 
 def strip_layout(**kw):
@@ -720,7 +735,9 @@ class ExportAndCli(unittest.TestCase):
             self.assertEqual((code, res["status_label"], res["status_labels"], res["defaults_used"]),
                              (0, "synthetic", ["synthetic", "unvalidated"], []), opt)
         code, res = run("reconstruct", ch, "--config", cfg, "--status", "preliminary")
-        self.assertEqual((res["status_label"], res["status_labels"]), ("synthetic", ["synthetic", "preliminary"]))
+        # the templates carry the example's labels synthetic and unvalidated (both sticky)
+        self.assertEqual((res["status_label"], res["status_labels"]),
+                         ("synthetic", ["synthetic", "preliminary", "unvalidated"]))
 
     def test_an_upgrading_status_on_a_sticky_input_is_rejected(self):
         ch, cfg = self.templates()
@@ -755,9 +772,8 @@ class ExportAndCli(unittest.TestCase):
     def test_a_non_sticky_input_label_is_not_adopted(self):
         # observed on an input is never adopted; negative control: an unlabelled input with --status observed
         ch, cfg = self.templates()
-        plain_cfg = json.loads(cfg.read_text())
-        plain_cfg.pop("status")
-        plain_ch = json.loads(ch.read_text())
+        plain_cfg = plain(cfg)
+        plain_ch = plain(ch)
         plain_ch["status"] = "observed"
         code, res = run("reconstruct", self.put("ch_obs.json", plain_ch), "--config", self.put("cfg_plain.json", plain_cfg))
         self.assertEqual((code, res["status_label"], res["status_labels"]), (0, "unvalidated", ["unvalidated"]))
@@ -793,10 +809,8 @@ class ExportAndCli(unittest.TestCase):
         self.assertEqual((code, res["status"]), (2, "rejected"))
         # a plain config whose f(eta) is the synthetic file named by path
         ch, cfg = self.templates()
-        plain_cfg = json.loads(cfg.read_text())
-        plain_cfg.pop("status")
-        plain_ch = json.loads(ch.read_text())
-        plain_ch.pop("status")
+        plain_cfg = plain(cfg)
+        plain_ch = plain(ch)
         chp = self.put("ch_plain.json", plain_ch)
         for name, feta in (("cfg_feta.json", "f.json"), ("cfg_feta3.json", "f3.json")):
             self.put(name, dict(plain_cfg, feta=feta))
@@ -812,10 +826,9 @@ class ExportAndCli(unittest.TestCase):
     def test_declared_labels_are_tokenised_and_all_are_written(self):
         # lead addendum: list or worded labels split into tokens (comma, space, any case); unknown token -> exit 2
         ch, cfg = self.templates()
-        plain_cfg = json.loads(cfg.read_text())
-        plain_cfg.pop("status")
+        plain_cfg = plain(cfg)
         cfgp = self.put("cfg_plain.json", plain_cfg)
-        plain_ch = json.loads(ch.read_text())
+        plain_ch = plain(ch)
         for i, label in enumerate(("synthetic, preliminary", "Synthetic Preliminary", ["SYNTHETIC", "preliminary"])):
             out = self.dir / f"h{i}.json"
             code, res = run("reconstruct", self.put(f"c{i}.json", dict(plain_ch, status=label)), "--config", cfgp,
@@ -839,10 +852,9 @@ class ExportAndCli(unittest.TestCase):
     def test_a_run_status_in_status_is_ignored_failed_is_carried(self):
         # lead clarification: status may hold a run status (ignored) or a label; failed is both and is carried
         ch, cfg = self.templates()
-        plain_cfg = json.loads(cfg.read_text())
-        plain_cfg.pop("status")
+        plain_cfg = plain(cfg)
         cfgp = self.put("cfg_plain.json", plain_cfg)
-        plain_ch = json.loads(ch.read_text())
+        plain_ch = plain(ch)
         for run_status in ("ok", "written", "Passed"):
             code, res = run("reconstruct", self.put("c.json", dict(plain_ch, status=run_status)), "--config", cfgp)
             self.assertEqual((code, res["status_labels"]), (0, ["unvalidated"]), run_status)
@@ -875,6 +887,231 @@ class ExportAndCli(unittest.TestCase):
                      ["pull-check", m, "--spec", m], ["export-acts", m, "--out", self.dir / "o", "--ambiguous", "keep"]):
             code, res = run(*args)
             self.assertEqual((code, res["status"]), (2, "rejected"), args)
+
+
+class InputLabelRule(unittest.TestCase):
+    """The Stage D input-label rule (bin/LABEL-RULE.md), one case per item of its rule 6, on unlabelled templates of
+    the built-in example (labels removed) with labels set per case. Every written file is read back."""
+
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.dir = Path(self.scratch.name)
+        code, _ = run("example", "--write-inputs", self.dir / "eg")
+        self.assertEqual(code, 0)
+        self.ch0 = plain(self.dir / "eg" / "channels.json")
+        cfg = plain(self.dir / "eg" / "config.json")
+        for c in cfg["uncertainty"]:  # one sigma for every hit, so the product can be exported as T07HITS1
+            c["sigma_um"] = 10.0
+        self.cfg = self.put("cfg.json", cfg)
+
+    def tearDown(self):
+        self.scratch.cleanup()
+
+    def put(self, name, record):
+        p = self.dir / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(record))
+        return p
+
+    def channels(self, **labels):
+        return self.put("ch-" + "-".join(f"{k}{v}" for k, v in sorted(labels.items())).replace(" ", "_")
+                        .replace("/", "_")[:80] + ".json", dict(self.ch0, **labels))
+
+    def reco(self, ch, *extra, out="h.json"):
+        out = self.dir / out
+        code, res = run("reconstruct", ch, "--config", self.cfg, "--out", out, *extra)
+        return code, res, (json.loads(out.read_text()) if out.exists() else None)
+
+    def assert_rejected(self, code, res, written):
+        self.assertEqual((code, res["status"]), (2, "rejected"), res)
+        for key in ("status_label", "status_labels", "carried_labels", "error"):
+            self.assertIn(key, res)
+        self.assertIsNone(written)
+
+    def test_synthetic_input_gives_synthetic(self):
+        code, res, w = self.reco(self.channels(status_label="synthetic"))
+        self.assertEqual((code, res["status_label"], res["carried_labels"]), (0, "synthetic", ["synthetic"]))
+        self.assertEqual((w["status_label"], w["status_labels"], w["not_observed"]),
+                         ("synthetic", ["synthetic", "unvalidated"], True))
+
+    def test_synthetic_input_with_status_unvalidated_keeps_synthetic(self):
+        code, res, w = self.reco(self.channels(status_label="synthetic"), "--status", "unvalidated")
+        self.assertEqual((code, res["status_label"], res["defaults_used"]), (0, "synthetic", []))
+        self.assertEqual(w["status_labels"], ["synthetic", "unvalidated"])
+
+    def test_synthetic_input_with_status_observed_is_rejected(self):
+        code, res, err = run_raw("reconstruct", self.channels(status_label="synthetic"), "--config", self.cfg,
+                                 "--out", self.dir / "h.json", "--status", "observed")
+        self.assert_rejected(code, res, None)
+        self.assertFalse((self.dir / "h.json").exists())
+        self.assertNotIn("Traceback", err)
+        self.assertEqual((res["status_label"], res["status_labels"], res["carried_labels"]),
+                         ("synthetic", ["synthetic"], ["synthetic"]))
+
+    def test_observed_labelled_input_is_not_adopted(self):
+        code, res, w = self.reco(self.channels(status_label="observed"))
+        self.assertEqual((code, res["status_label"], res["carried_labels"]), (0, "unvalidated", []))
+        self.assertEqual(w["status_labels"], ["unvalidated"])
+
+    def test_negative_control_unlabelled_input_with_status_observed_is_observed(self):
+        code, res, w = self.reco(self.put("ch.json", self.ch0), "--status", "observed")
+        self.assertEqual((code, res["status"], res["status_label"]), (0, "ok", "observed"))
+        self.assertEqual((w["status_label"], w["status_labels"], w["not_observed"]), ("observed", ["observed"], False))
+
+    def test_status_ok_carries_nothing(self):
+        code, res, w = self.reco(self.channels(status="ok"))
+        self.assertEqual((code, res["carried_labels"], w["status_labels"]), (0, [], ["unvalidated"]))
+
+    def test_status_fail_carries_failed(self):
+        code, res, w = self.reco(self.channels(status="fail"))
+        self.assertEqual((code, res["status_label"], w["status_labels"]), (0, "failed", ["failed", "unvalidated"]))
+
+    def test_status_fail_with_status_observed_is_rejected(self):
+        code, res, w = self.reco(self.channels(status="fail"), "--status", "observed")
+        self.assert_rejected(code, res, w)
+        self.assertEqual(res["carried_labels"], ["failed"])
+
+    def test_status_incomplete_carries_unvalidated(self):
+        code, res, w = self.reco(self.channels(status="incomplete"), "--status", "preliminary")
+        self.assertEqual((code, res["carried_labels"], w["status_labels"]), (0, ["unvalidated"],
+                                                                             ["preliminary", "unvalidated"]))
+
+    def test_status_rejected_is_refused(self):
+        for st in ("rejected", "refused", "not-run"):
+            code, res, w = self.reco(self.channels(status=st))
+            self.assert_rejected(code, res, w)
+            self.assertIn("no artifact", res["error"])
+
+    def test_status_bogus_is_refused(self):
+        code, res, w = self.reco(self.channels(status="bogus"))
+        self.assert_rejected(code, res, w)
+
+    def test_status_label_ok_is_refused(self):
+        code, res, w = self.reco(self.channels(status_label="ok"))
+        self.assert_rejected(code, res, w)
+
+    def test_non_string_and_null_values_are_refused(self):
+        for value in (None, 3, ["synthetic", None]):
+            code, res, w = self.reco(self.put("ch-bad.json", dict(self.ch0, status_labels=value)))
+            self.assert_rejected(code, res, w)
+
+    def test_tokens_split_at_semicolons_and_keys_in_any_case(self):
+        code, res, w = self.reco(self.channels(Status_Label="Synthetic;preliminary"))
+        self.assertEqual((code, w["status_labels"]), (0, ["synthetic", "preliminary", "unvalidated"]))
+
+    def test_a_two_label_input_writes_both_into_every_file(self):
+        two = self.channels(status_labels=["synthetic", "user-supplied"])
+        code, res, w = self.reco(two)
+        self.assertEqual((code, w["status_labels"]), (0, ["synthetic", "user-supplied", "unvalidated"]))
+        hits = self.put("hits.json", w)  # the written product read back feeds the export
+        out = self.dir / "x.t07"
+        code, res = run("export-acts", hits, "--out", out, "--ambiguous", "keep", "--drop-1d")
+        self.assertEqual((code, res["status"]), (0, "written"), res)
+        side = json.loads((self.dir / "x.t07.labels.json").read_text())
+        self.assertEqual((side["describes"], side["status_labels"], side["not_observed"]),
+                         ("x.t07", ["synthetic", "user-supplied", "unvalidated"], True))
+        b = dict(sample(2000, 0.6, 3, "wide-1"), status="synthetic user-supplied")
+        spec = dict(BUILD_SPEC, min_entries=100)
+        code, res = run("build-feta", self.put("b.json", b), "--spec", self.put("bs.json", spec),
+                        "--out", self.dir / "f.json")
+        self.assertEqual(code, 0, res)
+        self.assertEqual(json.loads((self.dir / "f.json").read_text())["status_labels"],
+                         ["synthetic", "user-supplied", "unvalidated"])
+
+    def test_status_projection_without_a_sticky_input(self):
+        for label in ("projection", "outside-validated-range"):
+            code, res, err = run_raw("reconstruct", self.put("ch.json", self.ch0), "--config", self.cfg,
+                                     "--status", label, "--out", self.dir / "h.json")
+            self.assertEqual((code, res["status_label"], res["status_labels"]), (0, label, [label]), err)
+            self.assertEqual(json.loads((self.dir / "h.json").read_text())["status_labels"], [label])
+        resid = {"entries": pull_entries(200, 2.0, 2.0, "s", "A") + pull_entries(200, 2.0, 2.0, "s", "B")}
+        code, res, err = run_raw("pull-check", self.put("r.json", resid), "--spec", self.put("ps.json", PSPEC),
+                                 "--status", "projection")
+        self.assertEqual((code, res["status_labels"]), (0, ["projection"]), err)
+
+    def test_status_projection_with_a_sticky_input_keeps_both(self):
+        code, res, w = self.reco(self.channels(status_label="synthetic"), "--status", "projection")
+        self.assertEqual((code, res["status_label"], w["status_labels"]), (0, "synthetic", ["synthetic", "projection"]))
+        hits = self.put("hits.json", w)
+        code, res = run("export-acts", hits, "--out", self.dir / "x.t07", "--ambiguous", "keep", "--drop-1d",
+                        "--status", "outside-validated-range")
+        self.assertEqual((code, res["status_labels"]), (0, ["synthetic", "outside-validated-range"]), res)
+        side = json.loads((self.dir / "x.t07.labels.json").read_text())
+        self.assertEqual(side["status_labels"], ["synthetic", "outside-validated-range"])
+
+    def test_closure_feta_tables_file_is_read_relative_and_carries_its_label(self):
+        built = build(sample(20000, 0.6, 3, "wide-1"))
+        self.put("tabs/inner.json", {"status_label": "synthetic", "tables": built["tables"]})
+        feta = self.put("tabs/f.json", {"tables": "inner.json"})  # relative to tabs/, not to the working directory
+        t = self.put("t.json", sample(20000, 0.25, 2, "narrow-2"))
+        cs = self.put("cs.json", CLOSURE_SPEC)
+        elsewhere = self.dir / "cwd"
+        elsewhere.mkdir()
+        code, res = run("closure", t, "--feta", feta, "--spec", cs, cwd=elsewhere)
+        self.assertEqual((code, res["check_status"], res["status_label"], res["carried_labels"]),
+                         (1, "failed", "synthetic", ["synthetic"]), res)
+        code, res = run("closure", t, "--feta", feta, "--spec", cs, "--status", "observed", cwd=elsewhere)
+        self.assertEqual((code, res["status"], res["carried_labels"]), (2, "rejected", ["synthetic"]))
+        # control: the same tables file unlabelled carries nothing
+        self.put("tabs/inner.json", {"tables": built["tables"]})
+        code, res = run("closure", t, "--feta", feta, "--spec", cs, "--status", "observed", cwd=elsewhere)
+        self.assertEqual((code, res["status_label"], res["carried_labels"]), (1, "observed", []))
+
+    def test_config_feta_file_is_read_relative_to_the_config(self):
+        built = build(sample(20000, 0.6, 3, "wide-1"))
+        self.put("conf/tables.json", {"status": "asimov", "tables": built["tables"]})
+        cfg = self.put("conf/cfg.json", dict(plain(self.cfg), feta="tables.json"))
+        elsewhere = self.dir / "cwd"
+        elsewhere.mkdir()
+        code, res = run("reconstruct", self.put("ch.json", self.ch0), "--config", cfg, cwd=elsewhere)
+        self.assertEqual((code, res["status_label"], res["not_observed"]), (0, "asimov", True), res)
+
+    def test_export_writes_a_labels_sidecar_and_nothing_on_rejection(self):
+        hits = self.put("hits.json", dict(two_event_product(), status_label="synthetic"))
+        out = self.dir / "x.t07"
+        code, res = run("export-acts", hits, "--out", out, "--ambiguous", "keep")
+        self.assertEqual((code, res["labels_sidecar"]), (0, str(self.dir / "x.t07.labels.json")))
+        side = json.loads((self.dir / "x.t07.labels.json").read_text())
+        self.assertEqual((side["format"], side["status_label"], side["status_labels"], side["not_observed"]),
+                         ("T07HITS1", "synthetic", ["synthetic", "unvalidated"], True))
+        out2 = self.dir / "y.t07"
+        code, res = run("export-acts", hits, "--out", out2, "--ambiguous", "keep", "--status", "observed")
+        self.assertEqual((code, res["status"]), (2, "rejected"))
+        self.assertFalse(out2.exists() or (self.dir / "y.t07.labels.json").exists())
+
+    def test_a_rejection_shows_what_was_carried(self):
+        ch = self.channels(status_label="preliminary")
+        bad = self.put("bad.json", dict(plain(self.cfg), status="synthetic", thresholds={}))
+        code, res, err = run_raw("reconstruct", ch, "--config", bad, "--out", self.dir / "h.json")
+        self.assertEqual((code, res["status"]), (2, "rejected"))
+        self.assertNotIn("Traceback", err)
+        self.assertEqual((res["carried_labels"], res["status_label"], res["not_observed"]),
+                         (["synthetic", "preliminary"], "synthetic", True))
+        self.assertFalse((self.dir / "h.json").exists())
+
+    def test_the_example_templates_carry_the_labels(self):
+        for name in ("channels.json", "config.json"):
+            t = json.loads((self.dir / "eg" / name).read_text())
+            self.assertEqual((t["status_label"], t["status_labels"], t["not_observed"]),
+                             ("synthetic", ["synthetic", "unvalidated"], True), name)
+
+    def test_the_non_finite_fallback_keeps_the_labels(self):
+        import contextlib
+        import io
+        resid = self.put("r.json", {"status_label": "asimov",
+                                    "entries": pull_entries(200, 2.0, 2.0, "s", "A")})
+        original = SH.pull_check
+        SH.pull_check = lambda doc, spec, defaults: {"check": "pull-width", "check_status": "passed",
+                                                     "classes": {}, "value": float("nan")}
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                code = SH.main(["pull-check", str(resid), "--spec", str(self.put("ps.json", PSPEC))])
+        finally:
+            SH.pull_check = original
+        res = json.loads(buf.getvalue())
+        self.assertEqual((code, res["status"], res["error"]), (2, "rejected", "a result is not finite"))
+        self.assertEqual((res["status_label"], res["carried_labels"], res["not_observed"]), ("asimov", ["asimov"], True))
 
 
 if __name__ == "__main__":
