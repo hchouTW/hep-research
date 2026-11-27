@@ -216,7 +216,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `validation-and-done.md` | hep-computing | 3.7 | yes | 7 | - | 9257d7b5d 2026-10-15 |
 | `calibration-and-alignment.md` | hep-detector | 23.2 | yes | 39 | hep-computing | 628afa7c2 2026-11-23 |
 | `calibration-residual-propagation.md` | hep-detector | 2.7 | no | 5 | - | 676356852 2026-11-19 |
-| `calorimeter-cluster-reconstruction.md` | hep-detector | 24.6 | no | 3 | - | 814a7c19c 2026-11-23 |
+| `calorimeter-cluster-reconstruction.md` | hep-detector | 24.7 | no | 5 | - | a1ce1dd23 2026-11-26 |
 | `calorimetry-ecal-hcal.md` | hep-detector | 18.9 | yes | 19 | - | 705960c07 2026-11-20 |
 | `charge-confusion.md` | hep-detector | 13.6 | yes | 7 | - | d4db6a954 2026-11-18 |
 | `cherenkov-imaging-variants-and-photosensors.md` | hep-detector | 15.2 | no | 14 | hep-citations | 41c7572e9 2026-11-23 |
@@ -256,8 +256,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.6 | no | 5 | - | 30516312b 2026-11-23 |
 | `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 22.2 | no | 3 | - | 0ceff6ed6 2026-11-21 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
-| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 17.7 | no | 6 | - | 9f1847f24 2026-11-20 |
-| `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 9 | - | 6e982c4a7 2026-11-20 |
+| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 18.0 | no | 8 | - | 01d781d0b 2026-11-26 |
+| `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 11 | - | 54230954c 2026-11-23 |
 | `multimessenger-analysis.md` | hep-detector | 6.9 | no | 2 | - | 9257d7b5d 2026-10-15 |
 | `multisample-pid-and-reference-pdfs.md` | hep-detector | 27.0 | no | 6 | - | 7e307a40b 2026-11-26 |
 | `muon-systems.md` | hep-detector | 24.6 | no | 14 | hep-citations | 4a584b67a 2026-11-21 |
@@ -292,7 +292,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `threshold-and-quantum-sensor-reconstruction.md` | hep-detector | 19.1 | no | 1 | - | 9359950e2 2026-11-12 |
 | `timestream-to-map-reconstruction.md` | hep-detector | 7.4 | no | 2 | - | 9359950e2 2026-11-12 |
 | `timing-detectors.md` | hep-detector | 24.9 | no | 15 | - | 5e311eea5 2026-11-23 |
-| `track-fit-extensions-and-material-mapping.md` | hep-detector | 25.8 | no | 3 | - | c4f27c00f 2026-11-23 |
+| `track-fit-extensions-and-material-mapping.md` | hep-detector | 26.0 | no | 5 | - | 01d781d0b 2026-11-26 |
 | `tracking-and-vertexing.md` | hep-detector | 23.3 | yes | 29 | hep-citations | 628afa7c2 2026-11-23 |
 | `transition-radiation-detectors.md` | hep-detector | 31.0 | no | 5 | - | c18be4841 2026-11-23 |
 | `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 17 | - | a1267715b 2026-10-25 |

@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 82,
-   "bytes": 1387646,
+   "bytes": 1388304,
    "uncited": 0
   },
   "hep-measurement": {
@@ -1933,16 +1933,18 @@
   {
    "path": "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 24604,
-   "lines": 238,
+   "bytes": 24714,
+   "lines": 239,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/calorimetry-ecal-hcal.md",
     "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
-    "skills/hep-detector/references/event-reconstruction.md"
+    "skills/hep-detector/references/event-reconstruction.md",
+    "skills/hep-detector/scripts/calorimeter_cluster_shapes.py",
+    "tests/skills/hep_detector/test_t_ecalpos_shapes.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "814a7c19c 2026-11-23"
+   "last_commit": "a1ce1dd23 2026-11-26"
   },
   {
    "path": "skills/hep-detector/references/calorimetry-ecal-hcal.md",
@@ -2765,8 +2767,8 @@
   {
    "path": "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
    "owner": "hep-detector",
-   "bytes": 17726,
-   "lines": 192,
+   "bytes": 18009,
+   "lines": 194,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
@@ -2774,15 +2776,17 @@
     "skills/hep-detector/references/in-situ-calibration-methods.md",
     "skills/hep-detector/references/neutrino-astronomy.md",
     "skills/hep-detector/references/silicon-hit-reconstruction.md",
-    "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md"
+    "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
+    "skills/hep-detector/scripts/alignment_solver.py",
+    "tests/skills/hep_detector/test_t_align_alignment_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9f1847f24 2026-11-20"
+   "last_commit": "01d781d0b 2026-11-26"
   },
   {
    "path": "skills/hep-detector/references/in-situ-calibration-methods.md",
    "owner": "hep-detector",
-   "bytes": 24572,
+   "bytes": 24575,
    "lines": 286,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -2794,10 +2798,12 @@
     "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
     "skills/hep-detector/references/timing-detectors.md",
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
-    "skills/hep-detector/references/transition-radiation-detectors.md"
+    "skills/hep-detector/references/transition-radiation-detectors.md",
+    "skills/hep-detector/scripts/calibration_solver.py",
+    "tests/skills/hep_detector/test_calibration_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "6e982c4a7 2026-11-20"
+   "last_commit": "54230954c 2026-11-23"
   },
   {
    "path": "skills/hep-detector/references/multimessenger-analysis.md",
@@ -3628,16 +3634,18 @@
   {
    "path": "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
    "owner": "hep-detector",
-   "bytes": 25760,
+   "bytes": 26022,
    "lines": 286,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
-    "skills/hep-detector/references/tracking-and-vertexing.md"
+    "skills/hep-detector/references/tracking-and-vertexing.md",
+    "skills/hep-detector/scripts/split_track_resolution.py",
+    "tests/skills/hep_detector/test_t_align_split_track_resolution.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "c4f27c00f 2026-11-23"
+   "last_commit": "01d781d0b 2026-11-26"
   },
   {
    "path": "skills/hep-detector/references/tracking-and-vertexing.md",
