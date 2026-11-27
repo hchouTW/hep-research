@@ -134,6 +134,13 @@ class K18AuthorsBenchmarkTests(unittest.TestCase):
         self.assertEqual((out["points"], out["passed"], out["counts_for_p1_1"]),
                          (res["points"], res["passed"], res["counts_for_p1_1"]))
 
+    def test_verdict_reads_the_committed_tolerance(self):
+        import published_sets as ps
+        for key, rel in ps.BENCHMARKS.items():
+            self.assertEqual(ps.committed_tolerance(load(rel)), 0.05, key)
+        with self.assertRaises(ps.SetError):
+            ps.committed_tolerance({"tolerance": {"rule": "within 5%"}})
+
     @unittest.skipUnless(os.environ.get("HEP_K18_AUTHORS_TABLE"), "HEP_K18_AUTHORS_TABLE not set")
     def test_linear_r_benchmark_reproduces_the_recorded_result(self):
         import published_sets as ps

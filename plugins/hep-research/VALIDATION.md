@@ -10647,6 +10647,7 @@ Runs used: 10 of 32. The live-pbar kind has used 8 of its 24. Attempt 2 adds at 
   - Only reacceleration (Va = 85 km/s; ratio of reacceleration to escape 0.64) moves p̄ up from there. The fraction reaching T ≥ 0.433 GeV (Δln p = 0.81) is estimated at 0.24.
   - **Estimate: about 0.5% on the 1–2 GV bin, of mixed sign** (missing destruction raises it, missing source and tertiary daughters lower it). Every other bin starts above 1.27 GeV and is further away. A deliberately extreme bound, which moves the whole enhanced 0.05–0.1 GeV population into the bin, is 6.6%. This is an order-of-magnitude estimate, not a measured run comparison.
   - At about 0.5% the effect is far below P1-2's 5% significance level and the p̄/p uncertainties at 1–2 GV, so I did not raise `PBAR_EKN_MIN_GEV`; provider 0.5.0 is unchanged. If P2 needs the effect bounded by measurement, the cheap check is one pair of live runs with the lower edge at 0.05 and at 0.1 GeV.
+- **F8, the tolerance in code.** `_verdict` now reads each entry's committed `tolerance.rule` (`committed_tolerance`, which refuses an entry without a rule of the committed form) instead of the constant 0.05, with a test. All five entries were rerun before and after the change, and their outputs are byte-identical. The before outputs also equal the original raw outputs (`$CRFLUX_OUT/p1/bench/w17.json`, `k18-run2.json`, `k18-authors-rerun-4.json`, `k18-authors-header-columns-4.json`, `k18-authors-linear-R-5.json`).
 
 ## CRFLUX-G1 — 2026-11-23 (environment env-slurm)
 

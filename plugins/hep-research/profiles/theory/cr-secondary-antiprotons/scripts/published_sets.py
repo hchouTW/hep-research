@@ -485,8 +485,20 @@ def benchmark_k18_authors(table_path: Path, key: str = "korsmeier2018-IIB-author
     return out
 
 
+TOLERANCE_RULE = re.compile(r"^\|computed / table - 1\| <= ([0-9.]+(?:[eE][-+]?\d+)?) at a point$")
+
+
+def committed_tolerance(bench: dict) -> float:
+    """The relative tolerance the benchmark entry committed (its tolerance.rule), so the code checks what was committed
+    first rather than a constant (physics review F8)."""
+    m = TOLERANCE_RULE.match(str((bench.get("tolerance") or {}).get("rule", "")))
+    if not m:
+        raise SetError("benchmark entry has no tolerance rule of the form '|computed / table - 1| <= X at a point'")
+    return float(m.group(1))
+
+
 def _verdict(set_id: str, bench: dict, rows: list, extra: dict) -> dict:
-    tol = 0.05
+    tol = committed_tolerance(bench)
     for r in rows:
         r["pass"] = bool(abs(r["rel_dev"]) <= tol)
     n_pass = int(sum(r["pass"] for r in rows))
