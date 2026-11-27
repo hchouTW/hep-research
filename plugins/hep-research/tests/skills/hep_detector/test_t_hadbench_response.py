@@ -153,7 +153,7 @@ class _Fixture(unittest.TestCase):
 
 # the linear/1 oracle at E = 6 GeV (arXiv:1311.3505 Table 4): 3.95 + 25.56 x 6 MIP, uncertainty without correlation
 REF_LINEAR = 3.95 + 25.56 * 6.0
-REF_LINEAR_SE = math.hypot(3.16, 6.0 * 0.61)
+REF_LINEAR_UNCERTAINTY = math.hypot(3.16, 6.0 * 0.61)
 
 
 class PublishedOracles(_Fixture):
@@ -163,9 +163,9 @@ class PublishedOracles(_Fixture):
         self.assertEqual((code, r["grade"], r["verdict"]), (0, "setup-matched", "pass"), out)
         self.assertAlmostEqual(r["energy_scale"]["value_GeV"], 6.0, delta=1e-6)
         self.assertAlmostEqual(r["reference_value"], REF_LINEAR, delta=1e-4)
-        self.assertAlmostEqual(r["reference_se"], REF_LINEAR_SE, delta=1e-4)
+        self.assertAlmostEqual(r["reference_se"], REF_LINEAR_UNCERTAINTY, delta=1e-4)
         parts = r["tolerance"]["parts"]
-        self.assertAlmostEqual(parts["published_uncertainty"], REF_LINEAR_SE / REF_LINEAR, delta=1e-6)
+        self.assertAlmostEqual(parts["published_uncertainty"], REF_LINEAR_UNCERTAINTY / REF_LINEAR, delta=1e-6)
         self.assertEqual(parts["systematic"], 0.01)
         self.assertAlmostEqual(r["mip_unit"][0]["mip_MeV"], MIP_MEV, delta=0.01)
         self.assertEqual(r["scope"]["target_geometry_sha256"], self.measured["target_geometry_sha256"])
@@ -375,7 +375,7 @@ class InputLabels(_Fixture):
         written = json.loads(out_file.read_text(encoding="utf-8")) if out_file.exists() else None
         return code, out, written
 
-    def assertLabels(self, out, written, labels):
+    def check_labels(self, out, written, labels):
         for doc in (out, written):
             self.assertEqual(doc["status_labels"], labels, doc.get("error"))
             self.assertEqual(doc["status_label"], labels[0])
@@ -384,15 +384,15 @@ class InputLabels(_Fixture):
     def test_synthetic_input(self):
         code, out, written = self.go(header=("# status_label: synthetic",))
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, written, ["synthetic"])
+        self.check_labels(out, written, ["synthetic"])
 
     def test_synthetic_header_word(self):
         code, out, written = self.go(header=("# SYNTHETIC events for the test",))
-        self.assertLabels(out, written, ["synthetic"])
+        self.check_labels(out, written, ["synthetic"])
 
     def test_synthetic_plus_unvalidated_keeps_synthetic(self):
         code, out, written = self.go("--status", "unvalidated", status=["synthetic"])
-        self.assertLabels(out, written, ["synthetic", "unvalidated"])
+        self.check_labels(out, written, ["synthetic", "unvalidated"])
 
     def test_synthetic_plus_observed_is_refused(self):
         code, out, written = self.go("--status", "observed", status=["synthetic"])
@@ -401,22 +401,22 @@ class InputLabels(_Fixture):
 
     def test_an_observed_input_label_is_not_adopted(self):
         code, out, written = self.go(status=["observed"])
-        self.assertLabels(out, written, ["unvalidated"])
+        self.check_labels(out, written, ["unvalidated"])
 
     def test_unlabelled_input_with_observed(self):
         """Negative control of the refusal: with no sticky input label an upgrading --status is kept."""
         code, out, written = self.go("--status", "observed")
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, written, ["observed"])
+        self.check_labels(out, written, ["observed"])
 
     def test_run_status_ok_carries_nothing(self):
         code, out, written = self.go(status="ok")
-        self.assertLabels(out, written, ["unvalidated"])
+        self.check_labels(out, written, ["unvalidated"])
         self.assertEqual(out["defaults_used"], ["status"])
 
     def test_run_status_fail_carries_failed(self):
         code, out, written = self.go(status="fail")
-        self.assertLabels(out, written, ["failed"])
+        self.check_labels(out, written, ["failed"])
         code, out, written = self.go("--status", "observed", status="fail")
         self.assertEqual((code, written), (2, None), out)
 
@@ -433,15 +433,15 @@ class InputLabels(_Fixture):
 
     def test_two_labels_are_both_written(self):
         code, out, written = self.go(status="synthetic; preliminary")
-        self.assertLabels(out, written, ["synthetic", "preliminary"])
+        self.check_labels(out, written, ["synthetic", "preliminary"])
 
     def test_projection_with_and_without_a_sticky_input(self):
         code, out, written = self.go("--stat", "projection")  # an abbreviation counts as given
         self.assertEqual(code, 0, out)
-        self.assertLabels(out, written, ["projection"])
+        self.check_labels(out, written, ["projection"])
         self.assertEqual(out["defaults_used"], [])
         code, out, written = self.go("--status", "projection", status=["synthetic"])
-        self.assertLabels(out, written, ["synthetic", "projection"])
+        self.check_labels(out, written, ["synthetic", "projection"])
 
 
 if __name__ == "__main__":
