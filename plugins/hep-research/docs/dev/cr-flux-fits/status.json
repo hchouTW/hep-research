@@ -8,13 +8,13 @@
    "F1C+F1Cb": 1610,
    "P2+R2": 0
   },
-  "jobs_submitted": 1493,
+  "jobs_submitted": 1572,
   "core_hours": 297.4,
   "reservations": [
    {
-    "campaign": "f1c/r15 (pilot + 3 conditional full)",
-    "jobs": 80,
-    "core_h": 40.5
+    "campaign": "f1c/r15 full (BIG jacobian 9, SLIM check 35, QUAINT-Vc0 check 35)",
+    "jobs": 79,
+    "core_h": 39.5
    }
   ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -595,17 +595,35 @@
      "F1C-r12-r15-BIG-jacobian-full": {
       "label": "APPR-F1C-r12-r15-BIG-jacobian-full",
       "agent_id": "a97325cc347b24336",
-      "dispatched_at": "2026-11-28T10:27:40Z"
+      "dispatched_at": "2026-11-28T10:27:40Z",
+      "verdict": "APPROVE (conditional on F1C-r12-r15-pilot)",
+      "conditions_checked": "8024598 COMPLETED 0:0 attempt 1, 32 s, MaxRSS 68 MB, raised numerics in the init file",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024652"
+      }
      },
      "F1C-r12-r15-SLIM-check-full": {
       "label": "APPR-F1C-r12-r15-SLIM-check-full",
       "agent_id": "a6c7ce6dc13a85f21",
-      "dispatched_at": "2026-11-28T10:27:40Z"
+      "dispatched_at": "2026-11-28T10:27:40Z",
+      "verdict": "APPROVE (conditional on F1C-r12-r15-pilot)",
+      "conditions_checked": "8024598 COMPLETED 0:0 attempt 1, 32 s, MaxRSS 68 MB, raised numerics in the init file",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024612"
+      }
      },
      "F1C-r12-r15-QUAINT-Vc0-check-full": {
       "label": "APPR-F1C-r12-r15-QUAINT-Vc0-check-full",
       "agent_id": "afae7b72dbaff643f",
-      "dispatched_at": "2026-11-28T10:27:40Z"
+      "dispatched_at": "2026-11-28T10:27:40Z",
+      "verdict": "APPROVE (conditional on F1C-r12-r15-pilot)",
+      "conditions_checked": "8024598 COMPLETED 0:0 attempt 1, 32 s, MaxRSS 68 MB, raised numerics in the init file",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024664"
+      }
      }
     },
     "worker_d3": {
@@ -668,7 +686,8 @@
    "throttle_share": 300,
    "head": "8aefc041f",
    "report": "$CRFLUX_OUT/f1c/report.md",
-   "reason": null
+   "reason": null,
+   "diff_base": "8c0b1c9d6"
   },
   "G2": {
    "state": "merged",
