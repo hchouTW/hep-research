@@ -12347,3 +12347,31 @@ evidence.
     converged, so trial 2.1, its last stencil, follows.
   - **QUAINT-Vc0**, after trial 1.1: −2 ln L 84.72640 → 84.62710, EDM 5.03e-2 → 3.49e-4 (threshold 1e-5). Not
     converged, so trial 2.1, its last stencil, follows.
+
+**F1C-R16 results (round 5: Slurm 8030029 BIG Fisher 18/18, 8030161 SLIM trial 2.1 99/99, 8030049 QUAINT-Vc0 trial
+2.1 99/99, all on attempt 1; records `$CRFLUX_OUT/f1c/record/r16-<family>-6/`).**
+
+| Family | Iterations (−2 ln L, EDM) | Threshold | Status | δ (window) | K10 kpc²/Myr (window) |
+|---|---|---|---|---|---|
+| BIG | 83.90088, 4.63e-2 → 83.80565, 2.89e-4 → 83.80529, **1.86e-7** | 1e-5 | **converged**, Fisher done | 0.5041 ± 0.0418 ([0.45, 0.52], in) | 0.2814 ([0.266, 0.338], in) |
+| SLIM | 90.57993, 2.17e-2 → 90.53692, 2.08e-4 → 90.53659, **6.53e-6** | 2.27e-5 | **converged**; Fisher (14) not run | 0.5152 ([0.49, 0.53], in) | 0.2893 ([0.258, 0.304], in) |
+| QUAINT-Vc0 | 84.72640, 5.03e-2 → 84.62710, 3.49e-4; trial 2.1 **rejected** (84.62724, +1.4e-4 = 12.5 σ_noise) | 1e-5 | **not converged** after 3 stencils | 0.4589 ([0.43, 0.50], in, not judged) | 0.3232 ([0.297, 0.367], in, not judged) |
+
+- **BIG** (`r16-BIG-6/result.json`):
+  - χ² = −2 ln L = 83.805 for 61 degrees of freedom (p = 0.028).
+  - D0 = 2.660e28 cm²/s (σ of ln D0: 0.270), δ = 0.5041 ± 0.0418, V_c = 2.02 ± 5.91 km/s (interior, so step 4 is not
+    called for), R_break = 3.62 ± 0.18 GV, delta_below = −0.20 ± 0.36, φ = 0.766 ± 0.098 GV, xs_norm = 1.137 ± 0.119,
+    xs_slope = 0.172 ± 0.064. V_A is held at 69.14 km/s.
+  - Its F1C-4 check passes.
+- **SLIM.** It converges at iteration 3 with δ and K10 in its windows.
+- **QUAINT-Vc0.** Trial 2.1 raised −2 ln L where the quadratic predicted a fall of about 7e-4. That is the same
+  non-quadratic behaviour BIG showed at default precision in dispatch 1. Its 3 stencils are used, so the verdict
+  rule calls for F1C-R7's step 4 (stage response-surface-1-design, 72 runs). F1C-R16 declared that SLIM and
+  QUAINT-Vc0 do not run step 4: "a family that needs it stops BLOCKED".
+- **Outcome.** F1C stops BLOCKED (F1C-R16, F1C-R8): **F1C-4 is met for BIG and SLIM and not for QUAINT-Vc0** at the
+  raised numerics.
+  - For a decision: one step-4 round for QUAINT-Vc0 (72 design + 15 checks) plus its final Fisher stage (14) would
+    take QUAINT-Vc0 to 746 of 753 runs. With SLIM's Fisher stage (14) the F1C + F1Cb total would be 2870, which
+    leaves 130 for F1Cb.
+  - SLIM's Fisher stage is frozen (`r16-SLIM-fisher`) but not requested.
+- **Runs.** F1C + F1Cb: 2755 of 3000. BIG: 1265 of 1400. SLIM: 645 of 753. QUAINT-Vc0: 645 of 753.
