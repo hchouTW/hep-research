@@ -493,8 +493,31 @@ class RunRecordLabels(UpgradeLabels):
                             "no status": {k: v for k, v in self.bench.items() if k != "status"}}.items():
             with self.subTest(name):
                 code, out, written = self.label(bench, "--upgrade")
-                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
-                self.assertIn("not ok", out["error"])
+                # R6-1: a refused upgrade, not a rejected input: exit 3, the record written unvalidated
+                self.assertEqual((code, out["status"], written), (3, "incomplete", True), out)
+                self.assertNotIn("error", out)
+                self.assertEqual(out["highest_usable_label"], "unvalidated", out)
+                self.assertNotIn("validated-in-scope", out["labels"])
+                self.assertTrue(any("not ok" in r for r in out["upgrade"]["refused"]), out["upgrade"])
+                rec = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+                self.assertNotIn("validated-in-scope", rec["status"])
+                self.assertFalse(rec["artifact_id"].endswith("-study-validated"), rec["artifact_id"])
+                self.assertTrue(rec["extension"]["study"]["upgrade_refused"])
+
+    def test_an_incomplete_benchmarks_file_with_gaps_keeps_its_refusal(self):
+        """R6-1 (J15 N6-CC500): an incomplete benchmarks file whose failed benchmarks already refuse the upgrade
+        gives exit 3 and the same refusal list as before (no extra reason), so evaluate_design.py f4 reports
+        upgrade-refused."""
+        bench = dict(self.bench, status="incomplete",
+                     benchmarks=[dict(b, verdict="fail") for b in self.bench["benchmarks"]])
+        code, out, written = self.label(bench, "--upgrade")
+        self.assertEqual((code, out["status"], written), (3, "incomplete", True), out)
+        self.assertNotIn("validated-in-scope", out["labels"])
+        self.assertFalse(any("not ok" in r for r in out["upgrade"]["refused"]), out["upgrade"])
+        code, out, written = self.label(bench)  # negative control: no --upgrade requested, exit 0
+        self.assertEqual((code, out["status"], out["upgrade"], written), (0, "ok", "not requested", True), out)
+        code, out, written = self.label(self.bench, "--upgrade")  # negative control: status ok upgrades, exit 0
+        self.assertEqual((code, out["labels"]), (0, ["validated-in-scope"]), out.get("upgrade"))
 
     def test_a_preliminary_reference_record_refuses_the_upgrade(self):
         def ref(status):
