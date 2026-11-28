@@ -11002,3 +11002,52 @@ parallelism change of 2026-11-28, recorded here before any run.
   - Pilots are frozen from run worktree crflux-f1c-run10 at 028682f9e:
     - the scan pilot, L_D0 at k = +1;
     - the precision pilot, x₀ at the B settings, shared by L_Vc and L_VA.
+
+**F1C-R13 results (2026-11-28; campaigns r13-scan-pilot Slurm 8023057, r13-precise-pilot 8023058, r13-scan 8023182
+(164/164) and r13-precise 8023346 (40/40), all completed on attempt 1; records `$CRFLUX_OUT/f1c/r13/`:
+`scan-values.json`, `line-<line>-<side>.json`, `r13-result.json`).** After the merges (r13-scan into `cache-0.5.0`,
+r13-precise only into `cache-r13-precise`), `scan` served all 21 points of every line from the caches. The 11 line
+analyses ran in parallel, one process each with threads pinned to 1. σ = σ_noise,16 = 2.741e-4.
+
+| Line (side) | Rough (quartic χ² > q99(16)) | Class | σ_line (−2 ln L) | R at k ≤ 3 / k ≤ 5 / k ≤ 10 | p_J | p_ρ |
+|---|---|---|---|---|---|---|
+| L_D0 (A) | no | at noise | 5.8e-10 | 0.0 / 0.0 / 0.0 | 0.016 | 0.27 |
+| L_delta (A) | no | at noise | 7.1e-10 | 0.0 / 0.0 / 0.0 | 0.40 | 0.70 |
+| L_Vc (A) | no | at noise | 6.3e-10 | 0.0 / 0.0 / 0.0 | 0.11 | 1e-4 |
+| L_Rbreak (A) | no | at noise | 3.2e-10 | 0.0 / 0.0 / 0.0 | 0.28 | 0.55 |
+| L_deltabelow (A) | no | at noise | 8.3e-9 | 0.0 / 0.0 / 0.0 | 0.13 | 1e-4 |
+| **L_phi (A)** | **yes** (R 5.7) | **correlated** | **1.6e-3** | 0.0 / 6.6 / 5.7 | 0.38 | 5e-5 |
+| L_xsnorm (A) | no | at noise | 3.0e-5 | 0.1 / 0.1 / 0.1 | 0.31 | 0.45 |
+| L_xsslope (A) | no | at noise | 1.8e-5 | 0.1 / 0.1 / 0.1 | 0.85 | 0.67 |
+| L_VA (A) | no | at noise | 8.4e-8 | 0.5 / 1.8 / 0.0 | 0.13 | 1e-4 |
+| L_Vc (B) | no | at noise | 5.9e-10 | 0.0 / 0.0 / 0.0 | 0.10 | 1e-4 |
+| L_VA (B) | no | at noise | 8.0e-8 | 0.5 / 1.8 / 0.0 | 0.12 | 1e-4 |
+
+(R values of 0.0 are below 0.05. On the L_VA lines the quadratic at k ≤ 5 misses the true quartic curvature, which is
+smooth. p_ρ is computed for every line, and the class uses it only for rough lines.)
+
+- **Roughness per coordinate.** Only L_phi is rough. Five lines that do not move phi or the 12C→11B channel
+  (L_D0 to L_deltabelow) are smooth to about 1e-9 in −2 ln L, five orders below σ_noise,16. L_xsnorm and
+  L_xsslope scatter at about 2–3e-5 (0.1σ), the size expected from the 7-digit modified production table, and they
+  move phi by less than 3e-4 GV. V_A, at default and raised precision, is smooth to 8e-8.
+- **Steps or scatter.** L_phi is **correlated**, not steps (p_J 0.38, p_ρ 5e-5). Its quartic residual is ±1.6e-3, with
+  a derivative break near k = −3 (phi ≈ 0.765 GV) and wiggles over 5–10 steps (0.005–0.01 GV). It is smooth within
+  ±0.03 σ (R 0.0 at k ≤ 3) and rough from ±0.05 σ (R 6.6). So BIG's "noise" is a deterministic, piecewise-smooth
+  structure in the modulation potential, at scales larger than F1C-R2's ±0.02/±0.04 stencil. F1C-R2's σ_noise,16
+  = 2.7e-4 is this structure seen at small steps along the phi coordinate, not white noise. This agrees with
+  F1C-R12's ~2.5e-3 scatter (every whitened direction with a phi component carries it) and with dispatch 1's
+  attribution of BIG's noise to phi_2011_2016_gv and 12C+H→11B.
+- **A/B verdict: not informative.** Neither fixed A/B line (L_Vc, L_VA) is rough at default precision, so the rule
+  cannot judge whether raised precision removes the roughness. The raised settings leave both lines smooth but move
+  −2 ln L at x₀ by +0.557, from 83.3438 to 83.9009 (mean A − B −0.557 on L_Vc, −0.561 on L_VA). They also change the
+  L_Vc slope at x₀ from −6.5e-4 to −0.14 per whitened σ and the L_VA slope from −0.024 to −0.0025 per km/s. The 20 →
+  80 per-decade grid is therefore not converged at the 0.1 level in −2 ln L or at the gradient level the verdict
+  uses. For the physics reviewer; nothing is changed.
+- **Observation for the physics reviewer.** V_A, held in K1 as exactly flat, has smooth curvature along its line:
+  −2 ln L about 1.05 per (km/s)², with gradient −0.024 per km/s at x₀. That is a conditional σ of about 1.4 km/s.
+  It is reported only; the hold is a frozen rule.
+- **Mapping in the rule.** A line is rough with correlated scatter, and the A/B cannot judge it, which F1C-R13 maps to
+  **(ii), a noise-at-scale criterion for CP1**. The worker's recommendation in the report adds the one test the fixed
+  A/B lines could not make: the raised precision on L_phi.
+- **Runs.** 206 of dispatch 4's 250 (pilots 2, scan 164, precise 40; every chunk on attempt 1). BIG has used 799 of
+  1100. F1C + F1Cb: 1587 of 2600. F1C ends BLOCKED (diagnosis complete); F1C-4 was not judged again.

@@ -60,6 +60,10 @@ Software checks establish contract consistency only, not physical validity.
   every job. Dispatch 3: rule F1C-R12 refits BIG's 633 existing runs with a ladder of surface models (global cubic,
   local quadratics on ±0.25 and ±0.1 whitened σ) judged against the 16-digit noise floor with a held-out check
   (`f1c_campaign.py pool` and `surface`); no rung passes, so no smaller-cube round is run (F1C blocked).
+  Dispatch 4 (diagnosis, F1C-R13): fine one-dimensional scans of BIG's −2 ln L and a precision A/B through an opt-in
+  `HEP_USINE_NUMERICS` override (`usine_provider.py`; `usine_translate.py` `write_digits`; `tools/crflux_job.py`
+  passes a request list's `numerics`; `f1c_campaign.py scan`, `lines`, `r13`). The roughness lies only along the
+  modulation potential (correlated, not steps); the other coordinates are smooth to about 1e-9.
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the
