@@ -11654,8 +11654,8 @@ window, frozen criterion or F1C-4 verdict changes.
    the phi roughness", "at the noise level", "reduce it to the noise level"). F1C-R14's R ≤ 2 test divides by the
    default-precision σ_noise,16 = 2.74e-4, and only against that floor is the raised L_phi "at noise". At the raised
    numerics BIG's own σ_noise is 1.24e-5 (F1C-R16). The raised L_phi quartic residuals (`r14/line-L_phi-B.json`)
-   still oscillate by about ±4.5e-4 (peak to peak 8.8e-4, about 23 times the raised σ_noise; period about 0.06
-   whitened σ, ρ₁ 0.53, p_ρ 1e-4). The raised σ_noise, measured from ±0.02 and ±0.04 conditional-σ steps, does not
+   still oscillate: RMS 2.86e-4 (about 23 times the raised σ_noise), ±4.5e-4 (about 36 times), peak to peak 8.8e-4
+   (about 71 times); period about 0.06 whitened σ, ρ₁ 0.53, p_ρ 1e-4. The raised σ_noise, measured from ±0.02 and ±0.04 conditional-σ steps, does not
    capture structure on the 0.03–0.1 σ scale of the verdict steps. Read "removed" above as "reduced 5.5-fold, to the
    default-precision noise floor"; the outcome (i) of F1C-R14 stands as decided.
 2. **QUAINT-Vc0: two separate causes** (F1C-R16 results, "the same non-quadratic behaviour", and F1C-R17 "What the

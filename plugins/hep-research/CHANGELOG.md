@@ -121,8 +121,8 @@ Software checks establish contract consistency only, not physical validity.
   0.6.0 with the F1C-R16 whitened-verdict pipeline; QUAINT-Vc0 does not converge under it, so no QUAINT-Vc0 provider
   fit is converged on F1C's authority.
   Rework 1 (F1C-R18a, wording only, no run): BIG is converged in its 8 judged coordinates with V_A held at 69.14
-  km/s; the raised numerics reduce BIG's phi structure 5.5-fold but leave about ±4.5e-4 in −2 ln L (about 23 times
-  the raised noise floor), which can defeat the stencil verdict, so later fits under the default are judged one by
+  km/s; the raised numerics reduce BIG's phi structure 5.5-fold but leave residuals in −2 ln L of RMS 2.86e-4
+  (about 23 times the raised noise floor), ±4.5e-4 (about 36 times) and 8.8e-4 peak to peak (about 71 times), which can defeat the stencil verdict, so later fits under the default are judged one by
   one; the +0.557 offset belongs to the combined numerics change (five settings and a shifted energy range), and 80
   points per decade is not shown to be converged; 20 per decade and 7 digits are the translator's defaults, not
   USINE's; USINE's source-normalisation warning at the raised numerics (1231 of 1252 runs, final error ≤ 5.6e-12) is
