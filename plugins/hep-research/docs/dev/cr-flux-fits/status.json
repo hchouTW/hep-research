@@ -5,15 +5,18 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 1607,
+   "F1C+F1Cb": 2841,
    "P2+R2": 0
   },
-  "jobs_submitted": 1491,
-  "core_hours": 297.4,
+  "jobs_submitted": 2724,
+  "core_hours": 317.3,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
-  "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)"
+  "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
+  "external_runs_cap_F1C+F1Cb": 3000,
+  "note_f1c_d4_d6": "F1C dispatches 4-6 Slurm CPU time 6.5 core-h (sacct CPUTimeRAW over 17 arrays through 8029063), added 2026-11-28",
+  "note_f1c_d6_d7": "F1C dispatch 6 rounds 3-5 (after 8029063, already in note_f1c_d4_d6) and dispatch 7: Slurm CPU time 13.4 core-h (sacct CPUTimeRAW over 10 arrays 8029201-8033137), added 2026-11-28; with note_f1c_d4_d6 this covers every F1C array of dispatches 4-7"
  },
  "work_packages": {
   "P0": {
@@ -379,9 +382,9 @@
   },
   "F1C": {
    "state": "dispatched",
-   "dispatches": 5,
+   "dispatches": 8,
    "rework_rounds": 0,
-   "resumptions": 10,
+   "resumptions": 18,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -563,6 +566,262 @@
       },
       "advisory": "merge only into cache-r13-precise",
       "outcome": "complete (20/20, attempt 1)"
+     },
+     "F1C-r11-conformance-0.6.0-pilot": {
+      "label": "APPR-F1C-r11-conformance-0.6.0-pilot",
+      "agent_id": "abf6ff1b8afe492c9",
+      "dispatched_at": "2026-11-28T10:14:48Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024494"
+      },
+      "outcome": "complete (c0000, 1 attempt, 50 s)"
+     },
+     "F1C-r12-r15-pilot": {
+      "label": "APPR-F1C-r12-r15-pilot",
+      "agent_id": "a3b5ccba3cc0da328",
+      "dispatched_at": "2026-11-28T10:27:40Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024598"
+      },
+      "outcome": "complete (c0000, 1 attempt, 32 s, MaxRSS 68 MB; init file NBins 307, EPS_ITERCONV 1e-9, EPS_INTEGR 1e-7)"
+     },
+     "F1C-r12-r15-BIG-jacobian-full": {
+      "label": "APPR-F1C-r12-r15-BIG-jacobian-full",
+      "agent_id": "a97325cc347b24336",
+      "dispatched_at": "2026-11-28T10:27:40Z",
+      "verdict": "APPROVE (conditional on F1C-r12-r15-pilot)",
+      "conditions_checked": "8024598 COMPLETED 0:0 attempt 1, 32 s, MaxRSS 68 MB, raised numerics in the init file",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024652"
+      },
+      "outcome": "complete (9/9, attempt 1)"
+     },
+     "F1C-r12-r15-SLIM-check-full": {
+      "label": "APPR-F1C-r12-r15-SLIM-check-full",
+      "agent_id": "a6c7ce6dc13a85f21",
+      "dispatched_at": "2026-11-28T10:27:40Z",
+      "verdict": "APPROVE (conditional on F1C-r12-r15-pilot)",
+      "conditions_checked": "8024598 COMPLETED 0:0 attempt 1, 32 s, MaxRSS 68 MB, raised numerics in the init file",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024612"
+      },
+      "outcome": "complete (35/35, attempt 1)"
+     },
+     "F1C-r12-r15-QUAINT-Vc0-check-full": {
+      "label": "APPR-F1C-r12-r15-QUAINT-Vc0-check-full",
+      "agent_id": "afae7b72dbaff643f",
+      "dispatched_at": "2026-11-28T10:27:40Z",
+      "verdict": "APPROVE (conditional on F1C-r12-r15-pilot)",
+      "conditions_checked": "8024598 COMPLETED 0:0 attempt 1, 32 s, MaxRSS 68 MB, raised numerics in the init file",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024664"
+      },
+      "outcome": "complete (35/35, attempt 1)"
+     },
+     "F1C-r12-r16-BIG-noise": {
+      "label": "APPR-F1C-r12-r16-BIG-noise",
+      "agent_id": "a3fb792cb491ec91d",
+      "dispatched_at": "2026-11-28T13:46:55Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8027935"
+      },
+      "outcome": "complete (32/32, attempt 1)"
+     },
+     "F1C-r12-r16-SLIM-jacobian": {
+      "label": "APPR-F1C-r12-r16-SLIM-jacobian",
+      "agent_id": "aacbce96dd95ee3d4",
+      "dispatched_at": "2026-11-28T13:46:55Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8027980"
+      },
+      "outcome": "complete (7/7, attempt 1)"
+     },
+     "F1C-r12-r16-QUAINT-Vc0-jacobian": {
+      "label": "APPR-F1C-r12-r16-QUAINT-Vc0-jacobian",
+      "agent_id": "abac4407d5379d502",
+      "dispatched_at": "2026-11-28T13:46:55Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8027969"
+      },
+      "outcome": "complete (7/7, attempt 1)"
+     },
+     "F1C-r12-r16-BIG-it1": {
+      "label": "APPR-F1C-r12-r16-BIG-it1",
+      "agent_id": "a92bd49e28eef518c",
+      "dispatched_at": "2026-11-28T13:54:49Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8028119"
+      },
+      "advisory": "new sigma_noise 1.24e-5 gives a = 0.0141, below the committed 0.1 floor; step stays 0.1 whitened sigma",
+      "outcome": "complete (128/128, attempt 1)"
+     },
+     "F1C-r12-r16-SLIM-noise": {
+      "label": "APPR-F1C-r12-r16-SLIM-noise",
+      "agent_id": "a8b68b934a4314974",
+      "dispatched_at": "2026-11-28T13:54:49Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8028248"
+      },
+      "outcome": "complete (12/12, attempt 1)"
+     },
+     "F1C-r12-r16-QUAINT-Vc0-noise": {
+      "label": "APPR-F1C-r12-r16-QUAINT-Vc0-noise",
+      "agent_id": "aa83492075ec8d87e",
+      "dispatched_at": "2026-11-28T13:54:49Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8028100"
+      },
+      "advisory": "approver's own submit dry run was blocked by the permission classifier and never ran (stated in its item-1 evidence); submitted by the orchestrator through submit-approved.sh (hash and plan-digest checks) under the maintainer's auto-submission instruction",
+      "outcome": "complete (12/12, attempt 1)"
+     },
+     "F1C-r12-r16-BIG-trial11": {
+      "label": "APPR-F1C-r12-r16-BIG-trial11",
+      "agent_id": "ad98ae7c33c110f09",
+      "dispatched_at": "2026-11-28T14:11:21Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029063"
+      },
+      "outcome": "complete (129/129, attempt 1)"
+     },
+     "F1C-r12-r16-SLIM-it1": {
+      "label": "APPR-F1C-r12-r16-SLIM-it1",
+      "agent_id": "a8bd577ee0800bb36",
+      "dispatched_at": "2026-11-28T14:11:21Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029301"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh; staggered after BIG-trial11 ended (share 300)",
+      "outcome": "complete (98/98, attempt 1)"
+     },
+     "F1C-r12-r16-QUAINT-Vc0-it1": {
+      "label": "APPR-F1C-r12-r16-QUAINT-Vc0-it1",
+      "agent_id": "a79f42a5626897b46",
+      "dispatched_at": "2026-11-28T14:11:21Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029201"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh; staggered after BIG-trial11 ended (share 300)",
+      "outcome": "complete (98/98, attempt 1)"
+     },
+     "F1C-r12-r16-BIG-trial21": {
+      "label": "APPR-F1C-r12-r16-BIG-trial21",
+      "agent_id": "aeb89644e5b9c2a24",
+      "dispatched_at": "2026-11-28T14:22:40Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029767"
+      },
+      "advisory": "submitted after both trial11 campaigns had fully ended (share 300)",
+      "outcome": "complete (129/129, attempt 1)"
+     },
+     "F1C-r12-r16-SLIM-trial11": {
+      "label": "APPR-F1C-r12-r16-SLIM-trial11",
+      "agent_id": "abb0394a0ee32792b",
+      "dispatched_at": "2026-11-28T14:22:40Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029648"
+      },
+      "outcome": "complete (99/99, attempt 1)",
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh"
+     },
+     "F1C-r12-r16-QUAINT-Vc0-trial11": {
+      "label": "APPR-F1C-r12-r16-QUAINT-Vc0-trial11",
+      "agent_id": "af7f4793ad00135ab",
+      "dispatched_at": "2026-11-28T14:22:40Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029527"
+      },
+      "outcome": "complete (99/99, attempt 1)",
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh"
+     },
+     "F1C-r12-r16-BIG-fisher": {
+      "label": "APPR-F1C-r12-r16-BIG-fisher",
+      "agent_id": "a8a84ceeeb2f81651",
+      "dispatched_at": "2026-11-28T14:40:13Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8030029"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh",
+      "outcome": "complete (18/18, attempt 1)"
+     },
+     "F1C-r12-r16-SLIM-trial21": {
+      "label": "APPR-F1C-r12-r16-SLIM-trial21",
+      "agent_id": "a5dc09ed5fcc47c78",
+      "dispatched_at": "2026-11-28T14:40:13Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8030161"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh",
+      "outcome": "complete (99/99, attempt 1)"
+     },
+     "F1C-r12-r16-QUAINT-Vc0-trial21": {
+      "label": "APPR-F1C-r12-r16-QUAINT-Vc0-trial21",
+      "agent_id": "a65a0fda5c9a362c0",
+      "dispatched_at": "2026-11-28T14:40:13Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8030049"
+      },
+      "outcome": "complete (99/99, attempt 1)"
+     },
+     "F1C-r12-r17-QUAINT-Vc0-rs1-design": {
+      "label": "APPR-F1C-r12-r17-QUAINT-Vc0-rs1-design",
+      "agent_id": "a00d8c17bd5d70990",
+      "dispatched_at": "2026-11-28T17:49:47Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8033137"
+      },
+      "advisory": "requests.json 'sources' label reads F1C-R16 (advisory, unread by code); no dry run attempted",
+      "outcome": "complete (72/72, attempt 1)"
+     },
+     "F1C-r12-r16-SLIM-fisher": {
+      "label": "APPR-F1C-r12-r16-SLIM-fisher",
+      "agent_id": "a6b3961b907450b2c",
+      "dispatched_at": "2026-11-28T17:49:47Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8033121"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier; checked from config, spec and manifest; submitted via submit-approved.sh",
+      "outcome": "complete (14/14, attempt 1)"
      }
     },
     "worker_d3": {
@@ -571,11 +830,15 @@
      "assignment": "$CRFLUX_OUT/f1c/assignment-d3.md",
      "report": "BLOCKED at 0aef17af3 (F1C-R12 rule 4942ceed4, tools d69c77673, results 0aef17af3); 0 runs; records $CRFLUX_OUT/f1c/r12/",
      "report_d4": "BLOCKED (diagnosis complete) at c5cc8f1f9; records $CRFLUX_OUT/f1c/r13/"
+    },
+    "worker_d5": {
+     "agent_id": "a09bac227313fd676",
+     "note": "same agent resumed for dispatches 3-5"
     }
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 1607,
+   "runs_used": 2841,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -611,14 +874,37 @@
     "2026-11-28 dispatch 4 BLOCKED (diagnosis complete) at c5cc8f1f9: roughness only along phi (correlated), other lines smooth; A/B lines smooth so A/B not informative; raised precision shifts -2lnL at x0 by +0.557 (default grid not converged); escalation 48",
     "2026-11-28 dispatch 4 return 4 WAITING_JOBS at d33baaa64: F1C-R14 committed 9877812e8 before any run; L_phi raised-precision request (20 runs) to approver",
     "2026-11-28 r14-phi-precise complete (8023544 20/20); F1C resumed for the F1C-R14 analysis",
-    "2026-11-28 dispatch 4 ended BLOCKED (diagnosis complete) at 2bbac8f71: F1C-R14 outcome (i), raised precision removes the phi roughness (R 0.96/1.04); 226 of 250 runs. Dispatch 5 by the maintainer: BIG pipeline at raised numerics (cap 1400), SLIM/QUAINT-Vc0 raised-precision check, F1C-4 judged at raised numerics; assignment $CRFLUX_OUT/f1c/assignment-d5.md"
+    "2026-11-28 dispatch 4 ended BLOCKED (diagnosis complete) at 2bbac8f71: F1C-R14 outcome (i), raised precision removes the phi roughness (R 0.96/1.04); 226 of 250 runs. Dispatch 5 by the maintainer: BIG pipeline at raised numerics (cap 1400), SLIM/QUAINT-Vc0 raised-precision check, F1C-4 judged at raised numerics; assignment $CRFLUX_OUT/f1c/assignment-d5.md",
+    "2026-11-28 dispatch 5 return 1 WAITING_JOBS at 9f8ec85a5: integration 8c0b1c9d6 merged (f1ce49359), provider usine 0.6.0 with numerics in the point hash, F1C-R15 committed before any run; conformance gate 0.6.0 (2 runs) to approver; next: provider pilot + BIG Jacobian + SLIM/QUAINT-Vc0 checks together",
+    "2026-11-28 conformance gate 0.6.0 complete (8024494, 50 s); F1C resumed to record it and freeze the next batch",
+    "2026-11-28 dispatch 5 return 2 WAITING_JOBS at 8aefc041f: conformance 0.6.0 passed and recorded (4.17e-5); pilot + 3 conditional full requests (BIG Jacobian 9, SLIM check 35, QUAINT-Vc0 check 35) to 4 parallel approvers",
+    "2026-11-28 r15 full requests complete (8024612 35/35, 8024652 9/9, 8024664 35/35); F1C resumed for the SLIM/QUAINT-Vc0 checks and BIG's noise floor",
+    "2026-11-28 dispatch 5 BLOCKED at 7925cf26b: SLIM and QUAINT-Vc0 fail F1C-R15(b) at the raised numerics (EDM ~1000x threshold; minima moved 0.2/0.3 sigma); escalation 49",
+    "2026-11-28 dispatch 6 by the maintainer (escalation 49): refit SLIM, QUAINT-Vc0, BIG at raised numerics in parallel; F1C+F1Cb total 3000; assignment $CRFLUX_OUT/f1c/assignment-d6.md",
+    "2026-11-28 dispatch 6 round 1 WAITING_JOBS at d90167487: F1C-R16 committed before any run (axis check off for all three; at most one BIG step-4 round); 3 requests (46 runs) to parallel approvers",
+    "2026-11-28 dispatch 6 round 1 complete (46/46); F1C resumed for round 2",
+    "2026-11-28 dispatch 6 round 2 WAITING_JOBS: BIG it1 stencil 128, SLIM noise 12, QUAINT-Vc0 noise 12 to parallel approvers",
+    "2026-11-28 dispatch 6 round 2 complete (152/152); F1C resumed for round 3",
+    "2026-11-28 dispatch 6 round 3 WAITING_JOBS: BIG iteration 1 not converged (EDM 4.63e-2 vs 1e-5; Hessian PD 0.81-1.38); BIG trial 1.1 (129), SLIM it1 (98), QUAINT-Vc0 it1 (98) to parallel approvers; submission staggered so concurrency stays <= 300",
+    "2026-11-28 dispatch 6 round 3 complete (325/325); F1C resumed for round 4",
+    "2026-11-28 dispatch 6 round 4 WAITING_JOBS: BIG trial 1.1 accepted (-2lnL -0.095), iteration 2 EDM 2.89e-4 (29x threshold); SLIM it1 EDM 2.17e-2, QUAINT-Vc0 it1 EDM 5.03e-2 (not converged); BIG trial21 129, SLIM trial11 99, QUAINT-Vc0 trial11 99 to parallel approvers; staggered (SLIM+QUAINT first, BIG after one ends)",
+    "2026-11-28 dispatch 6 round 4 complete (327/327); F1C resumed for round 5",
+    "2026-11-28 dispatch 6 round 5 WAITING_JOBS at a8470828c: BIG converged at iteration 3 (EDM 1.86e-7; delta 0.5041 in [0.45,0.52], K10 0.2814 in [0.266,0.338]: F1C-4 passes for BIG); SLIM it2 EDM 2.08e-4, QUAINT-Vc0 it2 EDM 3.49e-4 -> last stencils; BIG fisher 18 + 2 x trial21 99 to parallel approvers",
+    "2026-11-28 dispatch 6 round 5 complete (216/216); F1C resumed",
+    "2026-11-28 dispatch 6 BLOCKED at 18c7a0d4f: BIG converged (F1C-4 pass), SLIM converged (F1C-4 pass), QUAINT-Vc0 not converged (trial 2.1 rejected); escalation 50",
+    "2026-11-28 dispatch 7 by the maintainer (escalation 50): one QUAINT-Vc0 step-4 round + its Fisher, SLIM Fisher in parallel; F1C-R17 committed before any run",
+    "2026-11-28 dispatch 7 round 1 WAITING_JOBS at 8bcf3d8a9: F1C-R17 committed before any run (disclosed as after the F1C-R16 result); QUAINT-Vc0 step-4 design 72 + SLIM Fisher 14 to parallel approvers",
+    "2026-11-28 dispatch 7 round 1 complete (86/86); F1C resumed for the step-4 checks",
+    "2026-11-28 dispatch 7 BLOCKED at 628fd2f4e: QUAINT-Vc0 step-4 surface fails (Mahalanobis 0.136, EDM 9.25e-3); SLIM final result written; F1C-4: BIG pass, SLIM pass, QUAINT-Vc0 fail; escalation 51",
+    "2026-11-28 D10 answered at CP1 (escalation 51): Gate F on BIG+SLIM; dispatch 8 (beyond §0.7 by the maintainer, 0 runs): finalize for merge, F1C-4 failed for QUAINT-Vc0 recorded; assignment $CRFLUX_OUT/f1c/assignment-d8.md"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "2bbac8f71",
+   "head": "628fd2f4e",
    "report": "$CRFLUX_OUT/f1c/report.md",
-   "reason": null
+   "reason": "F1C-4 fails for QUAINT-Vc0 at the raised numerics (step-4 round failed, escalation 51); BIG and SLIM pass; 7 dispatches used; D10 open until CP1",
+   "diff_base": "8c0b1c9d6"
   },
   "G2": {
    "state": "merged",
@@ -933,7 +1219,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -946,9 +1232,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-28 returned to pending: D10 answered (Gate F on BIG+SLIM); runs after F1C merges"
    ],
-   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
+   "reason": null
   },
   "R1": {
    "state": "unavailable",
@@ -966,7 +1253,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
   },
   "M1": {
    "state": "merged",
@@ -1225,7 +1512,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
+   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
   },
   "T1": {
    "state": "merged",
@@ -1312,7 +1599,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
   },
   "E2": {
    "state": "skipped",
@@ -1330,7 +1617,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
+   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
   },
   "P2": {
    "state": "skipped",
@@ -1348,7 +1635,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
+   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
   },
   "T2": {
    "state": "merged",
@@ -1531,7 +1818,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
   },
   "R4": {
    "state": "unavailable",
@@ -1549,7 +1836,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
   },
   "V1": {
    "state": "skipped",
@@ -1565,41 +1852,27 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C not merged, escalation 47)"
+   "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C blocked, escalation 51)"
   },
   "RC": {
-   "state": "pending",
+   "state": "merged",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
    "branch": null,
-   "merge_commit": null,
+   "merge_commit": "56ff1ebea",
    "runs_used": 0,
    "notes": [
     "2026-11-28 RC paused: F1C reopened; origin/main cd4827533 merged at c60532864; interim RC checks at c60532864 in $CRFLUX_OUT/rc/ (naming pass; full run_all_checks 2 failures + timeouts, reruns alone pass so far; relocation 0 failures, 5 module timeouts); drafts $CRFLUX_OUT/rc/*.draft.md",
     "2026-11-28 RC resumed: every WP terminal again (F1C blocked, escalation 47)",
     "2026-11-28 RC waits for F1C dispatch 4 (diagnosis); report drafting continues",
     "2026-11-28 G3-5 spline-path check (escalation 20 item 1) run by the orchestrator at RC: pass, 18/18 refused, admitted all admitted; $CRFLUX_OUT/rc/g3-5-spline-path-check.json",
-    "2026-11-28 RC check attribution complete at c60532864: every failure rerun alone passes (test_hep_detector_audit 24 s, test_t04_evaluation_tasks 15 s, test_simcal_vmodel_infer 1847 s, test_cr_propagation 105 s, test_photon_likelihood_topology 300 s, test_simcal_scripts 293 s, test_simcal_emulator 203 s: login-node load); ams_optional's only failure is test_provider_g3 PeriodGrammar (escalation 29); logs $CRFLUX_OUT/rc/reruns/"
+    "2026-11-28 RC check attribution complete at c60532864: every failure rerun alone passes (test_hep_detector_audit 24 s, test_t04_evaluation_tasks 15 s, test_simcal_vmodel_infer 1847 s, test_cr_propagation 105 s, test_photon_likelihood_topology 300 s, test_simcal_scripts 293 s, test_simcal_emulator 203 s: login-node load); ams_optional's only failure is test_provider_g3 PeriodGrammar (escalation 29); logs $CRFLUX_OUT/rc/reruns/",
+    "2026-11-28 RC resumed: every WP terminal (F1C blocked, escalation 51); integration code unchanged since the RC checks at c60532864 (status files only)",
+    "2026-11-28 RC complete: campaign-report.md and pr-draft.md committed (56ff1ebea); static checks at 56ff1ebea 32/0 ($CRFLUX_OUT/rc/static-final/); maintainer notified for CP1 (D13)"
    ]
   }
  },
- "stopped": {
-  "at": "2026-11-23T12:00Z",
-  "by": "maintainer (\"stable stop this task and leave TODO\")",
-  "todo": "$CRFLUX_OUT/TODO-next-session.md",
-  "running_slurm": [
-   "7916744"
-  ],
-  "open_decisions": [],
-  "resumed": {
-   "at": "2026-11-26",
-   "by": "new main session (maintainer: \"continue\", \"auto continue\"; sub-agent limit 8)",
-   "second": {
-    "at": "2026-11-26T15:00Z",
-    "by": "new main session (maintainer: \"continue do cosmic ray flux fit task\")"
-   }
-  }
- }
+ "stopped": null
 }
