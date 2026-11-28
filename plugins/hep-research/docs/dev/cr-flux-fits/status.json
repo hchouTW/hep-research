@@ -9,17 +9,11 @@
    "P2+R2": 0
   },
   "jobs_submitted": 1265,
-  "core_hours": 222.3,
-  "reservations": [
-   {
-    "campaign": "t2-supplement-toys",
-    "slurm_job": "8009796",
-    "jobs": 720,
-    "core_hours": 720
-   }
-  ],
+  "core_hours": 297.4,
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
-  "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
+  "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
+  "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)"
  },
  "work_packages": {
   "P0": {
@@ -1271,7 +1265,7 @@
    "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 5,
+   "resumptions": 6,
    "agents": {
     "worker": "ae8acb1b1ea0e613c",
     "dispatched_at": "2026-11-27T21:21:22Z",
@@ -1381,7 +1375,8 @@
        "submission_id": "s001",
        "slurm_job": "8009796"
       },
-      "conditions_checked": "2026-11-28: pilot 8008557 COMPLETED 0:0 attempt 1, 13:43 <= 20 min, MaxRSS 300 MB <= 1600; 10/10 toys parse and usable, 887 generating-point values equal t2-supplement-data.json at tau 0 (max |diff| 0); verify-bundle identical, run worktree fa20bc18b, site sha256 8e42eb7b...; submitted c0000-c0359 without --pilot; projected ~84 core-h (13.7 min/chunk), stop-and-report line ~120"
+      "conditions_checked": "2026-11-28: pilot 8008557 COMPLETED 0:0 attempt 1, 13:43 <= 20 min, MaxRSS 300 MB <= 1600; 10/10 toys parse and usable, 887 generating-point values equal t2-supplement-data.json at tau 0 (max |diff| 0); verify-bundle identical, run worktree fa20bc18b, site sha256 8e42eb7b...; submitted c0000-c0359 without --pilot; projected ~84 core-h (13.7 min/chunk), stop-and-report line ~120",
+      "outcome": "complete (360/360 done, attempt 1, 8:19-18:14 per chunk, 74.5 core-h)"
      }
     }
    },
@@ -1401,7 +1396,8 @@
     "2026-11-28 escalation 46 answered (A and C); T2 resumed (resumption 4)",
     "2026-11-28 resumption 4 WAITING_JOBS at 10179c824: T2-2 recorded FAILED on observed data (escalation 46); design revision 3 (synthetic supplement) committed ecb07adda; T2-3 hysteresis refuses the bound observed fits; supplement data pilot to approver",
     "2026-11-28 supplement data pilot complete (8007088, 3:42); T2 resumed (resumption 5)",
-    "2026-11-28 resumption 5 WAITING_JOBS at 3f71938eb: stand-in fits usable (12/12, -2lnL 2734-2759 for ~2765 dof); toy chunks repeat the deterministic stand-in fit (fa20bc18b, bundle.path_outside); supplement toy pilot and full 12x300 (360 chunks, ~60 core-h) to approvers"
+    "2026-11-28 resumption 5 WAITING_JOBS at 3f71938eb: stand-in fits usable (12/12, -2lnL 2734-2759 for ~2765 dof); toy chunks repeat the deterministic stand-in fit (fa20bc18b, bundle.path_outside); supplement toy pilot and full 12x300 (360 chunks, ~60 core-h) to approvers",
+    "2026-11-28 supplement full toys complete (8009796, 360/360, 74.5 core-h); T2 resumed (resumption 7) for calibration, ALL-3 and done"
    ]
   },
   "R2": {
