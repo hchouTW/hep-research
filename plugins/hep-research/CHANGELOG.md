@@ -98,7 +98,8 @@ Software checks establish contract consistency only, not physical validity.
   (iterated verdict in whitened coordinates, `verdict_iterations`, `axis_check`), `optimizer.response_surface` and
   `optimizer.diagnosis` (line scans of the noise by scale); fits without these keys are unchanged.
   `tools/crflux_job.py` gains `provider-batch` and `conformance`. r3 F1 (VALIDATION.md CRFLUX-F1C): SLIM and
-  QUAINT-Vc0 converge with δ and K10 in the D9 windows; BIG does not (F1C blocked). Dispatch 2: the declared variant
+  QUAINT-Vc0 converge with δ and K10 in the D9 windows (default numerics; superseded at the raised numerics, see
+  dispatches 5 to 8); BIG does not (F1C blocked). Dispatch 2: the declared variant
   BIG-Vc0 (V_c at its bound 0, `optimizer.hold`, boundary_kkt sign test; stopped before its noise stage), then option
   (b), a step-4 design truncated to the provider domain (`optimizer.response_surface.truncate`); BIG still does not
   converge within its run cap (F1C blocked). `tools/crflux_job.py` caps BLAS/OpenMP threads at the job's CPU count for
@@ -119,6 +120,13 @@ Software checks establish contract consistency only, not physical validity.
   failed for QUAINT-Vc0, merged by that decision. The declared default treatment is the raised numerics on usine
   0.6.0 with the F1C-R16 whitened-verdict pipeline; QUAINT-Vc0 does not converge under it, so no QUAINT-Vc0 provider
   fit is converged on F1C's authority.
+  Rework 1 (F1C-R18a, wording only, no run): BIG is converged in its 8 judged coordinates with V_A held at 69.14
+  km/s; the raised numerics reduce BIG's phi structure 5.5-fold but leave about ±4.5e-4 in −2 ln L (about 23 times
+  the raised noise floor), which can defeat the stencil verdict, so later fits under the default are judged one by
+  one; the +0.557 offset belongs to the combined numerics change (five settings and a shifted energy range), and 80
+  points per decade is not shown to be converged; 20 per decade and 7 digits are the translator's defaults, not
+  USINE's; USINE's source-normalisation warning at the raised numerics (1231 of 1252 runs, final error ≤ 5.6e-12) is
+  disclosed as an open item, with conformance at the raised numerics for CP1.
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the

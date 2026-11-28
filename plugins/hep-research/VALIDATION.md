@@ -11645,6 +11645,94 @@ criterion, and rewrites no earlier record).**
   calls USINE's default grid the converged setting, so none was changed. (`cosmic-ray-propagation.md` still describes
   r3 F1 as a partial reproduction with no converged fit; that is conservative and was left for a later docs pass.)
 
+**F1C-R18a — corrections after the verifier and physics review of dispatch 8 (rework round 1, 2026-11-28;
+decisions.md addendum on integration 7a51d2b4b; `$CRFLUX_OUT/f1c/verify-d8.md` and `physics-review-d8.md`, both
+PASS). No USINE run, no job. This note corrects the text above where it is quoted. Every earlier rule and result is
+kept word for word as committed; where this note and an earlier line differ, this note governs.** No tolerance, D9
+window, frozen criterion or F1C-4 verdict changes.
+1. **The phi structure is reduced, not removed** (F1C-R14 "Verdict", "Size of the change" and its summary: "removes
+   the phi roughness", "at the noise level", "reduce it to the noise level"). F1C-R14's R ≤ 2 test divides by the
+   default-precision σ_noise,16 = 2.74e-4, and only against that floor is the raised L_phi "at noise". At the raised
+   numerics BIG's own σ_noise is 1.24e-5 (F1C-R16). The raised L_phi quartic residuals (`r14/line-L_phi-B.json`)
+   still oscillate by about ±4.5e-4 (peak to peak 8.8e-4, about 23 times the raised σ_noise; period about 0.06
+   whitened σ, ρ₁ 0.53, p_ρ 1e-4). The raised σ_noise, measured from ±0.02 and ±0.04 conditional-σ steps, does not
+   capture structure on the 0.03–0.1 σ scale of the verdict steps. Read "removed" above as "reduced 5.5-fold, to the
+   default-precision noise floor"; the outcome (i) of F1C-R14 stands as decided.
+2. **QUAINT-Vc0: two separate causes** (F1C-R16 results, "the same non-quadratic behaviour", and F1C-R17 "What the
+   numbers show").
+   - The rejected trial 2.1 (a Newton step of |u| ≈ 0.027 σ predicting a fall of 7.0e-4 in −2 ln L, against a rise of
+     1.4e-4) has the size of the residual phi structure of item 1 (a miss of 8.4e-4 against 8.8e-4 peak to peak), and
+     the step's largest gradient component lies along phi. The likely cause, not proven, is residual numerical
+     structure along the modulation potential, not smooth non-quadratic curvature.
+   - The F1C-R17 surface failure is a different, real property: −2 ln L is not quadratic over the ±1 whitened-σ cube
+     of the card's design (residual RMS 0.112). Its EDM standard error (1.9e-7) is computed from σ_noise and is
+     meaningless for a misspecified surface; it is not cited as support (the same holds for F1C-R11's SE).
+   - **The caveat on the declared default (F1C-R18) is extended:** the default leaves deterministic phi structure of a
+     few 1e-4 in −2 ln L, which can defeat the stencil verdict when the gradient lies along phi (QUAINT-Vc0 is the
+     observed case). Later fits under the default must still be judged one by one; the default gives no general
+     convergence guarantee, in addition to "no QUAINT-Vc0 provider fit is converged on F1C's authority".
+3. **BIG is converged in its 8 judged coordinates, with V_A_kms held at 69.14 km/s** (the K1 and F1C-R4 rule, declared
+   in F1C-R15 before any run; not a loosening). In F1C-R18's table read BIG's verdict as "met: converged at iteration
+   3 in the 8 judged coordinates, V_A held at 69.14 km/s".
+   - The reviewer's estimate (offline, from `r16-BIG-6` and `r13/line-L_VA-B.json`): V_A's conditional σ is 1.37 km/s,
+     its marginal σ 21.8 km/s (corr(δ, V_A) 0.41); the raised L_VA gradient transported to the accepted point gives
+     |g_VA| ≈ 1.3e-3 in −ln L, so a 9-parameter EDM would be about 4e-4, some 40 times the 1e-5 threshold. Freeing
+     V_A would shift δ by about ±5e-4 (0.012 σ) and K10 by about ±0.25 %, far inside the D9 windows.
+   - The reported σ's (δ ± 0.0418) are marginal over V_A (the 9 × 9 Fisher gives 0.0419), while the point is
+     conditional on the held V_A: conservative, but not the same thing. They are Gauss-Newton σ's, good to about ±25 %.
+   - F1C-R10's flatness argument ("smallest eigenvalue ratio 1.8e-8") depends on the units of the fit coordinates. At
+     the raised numerics V_A is weakly constrained, not exactly flat.
+   - BIG's V_c = 2.02 ± 5.91 km/s lies close to the bound V_c ≥ 0, so the symmetric σ is not a valid interval.
+4. **The precision A/B changed five settings and the energy range together** (F1C-R13 table, "same range"; F1C-R13
+   results, "The 20 → 80 per-decade grid is therefore not converged"). "Same range" is wrong: the translator
+   re-aligns the E_k/n range to the finer grid, from [0.2239, 1778] GeV/n (default run of x₀,
+   `campaigns/v2-whitened/usine-runs/pbf4df42ad2da7938`) to [0.2441, 1631] GeV/n (raised,
+   `campaigns/r15-pilot/usine-runs/pe4e3442b75dc5bcf`), so the lower edge, where the boundary condition is applied,
+   moved up by 0.0375 decade. The +0.557 shift of −2 ln L belongs to the combined numerics change (grid density, the
+   three EPS values, the written digits and the range), not to the grid alone. Only two levels were run, so 80 per
+   decade is not shown to be converged either; the remaining numerical error at 80 per decade is unknown (as a
+   guide, about 0.04 for an O(h²) and 0.19 for an O(h) error).
+5. **Labels of the defaults** (F1C-R18, "USINE's default numerics (20 per decade, 1e-6, 1e-4, 1e-10, 7 digits)"). Only
+   the three EPS values (1e-6, 1e-4, 1e-10) are USINE's defaults. The 20 points per decade and the 7 written digits
+   are the plugin translator's defaults (`usine_translate.py`); USINE's own `inputs/init.TEST.par` uses NBins 33 on
+   [0.05, 5000] GeV/n. Read that line as "the translator's default numerics".
+6. **Disclosure: USINE's source-normalisation warning at the raised numerics.** In 1231 of the 1252 raised-numerics
+   kept runs (campaigns r14 to r17), `usine.last_run.log` reports "NORMALISATION TO CR DATA: convergence not reached
+   after 20 attempts!" (USINE `src/TUModelBase.cc`, 20-attempt loop); 0 of 489 default-numerics runs (r13-scan,
+   v3-whitened) do (recounted for this note). The final normalisation error is at most 5.6e-12 (median 8.8e-13,
+   reviewer), so the effect on −2 ln L is negligible (about 1e-8). The declared EPS_NORMDATA 1e-12 sits at USINE's
+   attempt cap and the provider counts such a run as ok without a record. Neither the code nor the declared value is
+   changed in this round; this is an open item.
+7. **Minor wording.**
+   - F1C-R16, "Axis check off for all three … decides no criterion": read "decides no F1C-4 criterion; the outcome-rule
+     ordering of F1C-R6 (whether 'more digits' alone would be the default) was not evaluated at the raised numerics
+     and is superseded by D10".
+   - The CHANGELOG's dispatch-1 sentence "SLIM and QUAINT-Vc0 converge with δ and K10 in the D9 windows" is qualified
+     there as a default-numerics result superseded at the raised numerics.
+8. **The ledger** (`$CRFLUX_OUT/f1c/ledger.json`, cited in F1C-R18). Its top level still held dispatch-1/2 values at
+   default precision (BIG 798 runs, QUAINT-Vc0 "converged", SLIM 2 verdict iterations), and `f1c_campaign.py outcome`
+   on it gave dispatch-2 reasons. The file was copied unchanged to `ledger-dispatch2-top.json` (sha256 fbfdf637…8e05),
+   then its top level was set to the final values with a `superseded` note: runs diagnosis 194, step2 6 (the three
+   conformance gates), BIG 1254 + BIG-Vc0 11 = 1265, SLIM 659, QUAINT-Vc0 717, total 2841; BIG and SLIM converged (3
+   verdict iterations), QUAINT-Vc0 failed (3 stencils, 1 step-4 round, not retried); each family's old top-level
+   values are kept under `dispatch2_top`, and every nested record is unchanged. `outcome` now gives BLOCKED with the
+   final reasons only: total 2841 > 2600 and BIG 1265 > 753 (the card's caps, which `CAPS` in the code still holds;
+   the maintainer's raised caps 3000 and 1400 held, `caps_final`), and QUAINT-Vc0 unconverged. BLOCKED is F1C-4 as
+   written; the merge is by D10.
+9. **Open items (for CP1, not done in this round).**
+   - Conformance at the raised numerics. The 0.6.0 gate compares USINE's SolMod0DFF modulation with the plugin's
+     force-field tool at one point at the default numerics, within 1e-3 per node. It validates the reader and the
+     translation at default settings; it does not exercise NBins 307, the 17-digit ParVals and XS table, the tighter
+     EPS values or the moved range, and at 1e-3 it cannot see structure like the phi roughness (flux deviations of
+     about 1e-5). Rerunning it once with the raised numerics declared (2 USINE runs) goes to CP1 as a notice.
+   - The normalisation warning of item 6: parse and bound it in the provider, or declare EPS_NORMDATA 1e-11, before a
+     later WP relies on the default.
+   - The cap guard: `f1c_campaign.py` `CAPS` holds the card's caps; the raised caps were applied by hand (verifier
+     finding 2).
+   - From the review's note on escalation 49: the raised settings were validated on B/C only; antiproton and tertiary
+     channels depend more on the EPS values and the grid, and USINE's doc asks for NBins = 2^j + 1 for its
+     antinuclear doubling-step check, which 307 is not.
+
 ## CRFLUX-E1 — 2026-11-23 (environment env-slurm)
 
 WP E1 of cr-flux-fits (plan r15 §E1, P17, P19, P24; acceptance E1-1 to E1-3 and ALL-1 to ALL-7): the positron
