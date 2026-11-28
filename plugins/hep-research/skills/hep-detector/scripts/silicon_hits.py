@@ -65,7 +65,9 @@ nothing written). stdout, every rejection and every file written (reconstruct an
 user-supplied, unvalidated, then the --status value), status_labels (all), carried_labels (from the inputs) and
 not_observed (synthetic or asimov carried). export-acts writes the binary T07HITS1 file, which holds no label, and
 beside it the JSON sidecar <file>.labels.json with the same keys. The silicon-hits/1 'label' key is the method tag,
-not a status. example is synthetic. No qualifying channel-level benchmark exists, so results are unvalidated, or
+not a status. A run's files are written together or not at all: every destination is checked first, each file goes
+to a temporary file in its own folder, and all are moved into place (the T07 binary before its sidecar) only after
+every one is written; on any failure the run removes what it created and is rejected (exit 2). example is synthetic. No qualifying channel-level benchmark exists, so results are unvalidated, or
 synthetic in tests.
 Charge from many layers: multisample_pid.py. Run:
   python3 <plugin root>/skills/hep-detector/scripts/silicon_hits.py reconstruct channels.json --config config.json
@@ -93,6 +95,7 @@ import os
 import re
 import struct
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
@@ -1231,7 +1234,7 @@ def on_grid(x):
     return math.copysign(math.floor(abs(x) * T07_GRID + 0.5), x) / T07_GRID + 0.0
 
 
-def export_acts(doc, out_path, ambiguous, drop_1d, labels=None):
+def export_acts(doc, out_path, ambiguous, drop_1d, labels=None, outputs=None):
     if not isinstance(doc, dict) or doc.get("format") != "silicon-hits/1":
         raise InputError("hits: not a silicon-hits/1 product (silicon_hits.py reconstruct)")
     events, sig0, sig1, dropped = [], set(), set(), {"ambiguous": 0, "1D": 0}
@@ -1278,16 +1281,12 @@ def export_acts(doc, out_path, ambiguous, drop_1d, labels=None):
               "status_labels": [DEFAULT_LABEL], "not_observed": False}
     if labels is not None:
         labels.stamp(record)
-    try:
-        out.parent.mkdir(parents=True, exist_ok=True)
-        partial_path = out.with_name(out.name + ".partial")
-        side_partial = side.with_name(side.name + ".partial")
-        partial_path.write_bytes(b"".join(parts))
-        side_partial.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
-        os.replace(side_partial, side)
-        os.replace(partial_path, out)
-    except OSError as exc:
-        raise InputError(f"--out: cannot write {out_path}: {exc.strerror or exc}") from None
+    own = outputs is None
+    outputs = Outputs() if own else outputs
+    outputs.add(out, b"".join(parts), "--out")  # the binary is placed before its sidecar
+    outputs.add_json(side, record, "--out")
+    if own:
+        outputs.commit()
     return {"out": str(out), "labels_sidecar": str(side), "format": "T07HITS1", "role": T07_ROLE.decode(), "events": len(events),
             "hits": sum(len(r) for r in events), "sigma_loc0_mm": s0, "sigma_loc1_mm": s1, "dropped": dropped,
             "grid_mm": "2^-30", "order": "plane, loc0, loc1"}
@@ -1369,6 +1368,90 @@ def declared_labels(doc, what):
     return out
 
 
+class Outputs:
+    """The files of one run, written together or not at all (input-label rule item 5). add() only queues; commit()
+    checks every destination, writes each file to a temporary file in its own folder, then moves them into place in
+    the order queued. On any failure it removes the temporary files, restores or removes what it already placed,
+    removes the folders it created, and raises InputError (the run is rejected, exit 2)."""
+
+    def __init__(self):
+        self.items = []
+
+    def add(self, path, content, what):
+        self.items.append((Path(path), content, what))
+
+    def add_json(self, path, record, what):
+        try:
+            text = json.dumps(record, indent=1, allow_nan=False) + "\n"
+        except ValueError:
+            raise InputError("a result is not finite") from None
+        self.add(path, text.encode("utf-8"), what)
+
+    def commit(self):
+        seen = set()
+        for path, _, what in self.items:
+            key = os.path.normcase(os.path.abspath(str(path)))
+            if key in seen:
+                raise InputError(f"{what}: {path} is named twice; nothing was written")
+            seen.add(key)
+            if os.path.isdir(str(path)) or (os.path.lexists(str(path)) and not os.path.isfile(str(path))):
+                raise InputError(f"{what}: cannot write {path}: not a regular file; nothing was written")
+        umask = os.umask(0)
+        os.umask(umask)
+        made, staged_files, placed = [], [], []
+        current = None
+        try:
+            for path, content, what in self.items:
+                current = (path, what)
+                made.extend(make_parents(path.parent))
+                fd, staged = tempfile.mkstemp(prefix="." + path.name + ".", suffix=".tmp", dir=str(path.parent))
+                staged_files.append(staged)
+                with os.fdopen(fd, "wb") as fh:
+                    fh.write(content)
+                os.chmod(staged, 0o666 & ~umask)
+            for (path, _, what), staged in zip(self.items, staged_files):
+                current = (path, what)
+                old = path.read_bytes() if path.is_file() else None
+                os.replace(staged, str(path))
+                placed.append((path, old))
+        except OSError as exc:
+            for staged in staged_files:
+                try:
+                    os.unlink(staged)
+                except OSError:
+                    pass
+            for path, old in reversed(placed):
+                try:
+                    if old is None:
+                        path.unlink()
+                    else:
+                        path.write_bytes(old)
+                except OSError:
+                    pass
+            for d in reversed(made):
+                try:
+                    d.rmdir()
+                except OSError:
+                    pass
+            path, what = current
+            raise InputError(f"{what}: cannot write {path}: {exc.strerror or exc}; nothing was written") from None
+
+
+def make_parents(folder):
+    """Create folder and its missing parents; return the folders created, outermost first."""
+    missing = []
+    while not folder.exists():
+        missing.append(folder)
+        if folder.parent == folder:
+            break
+        folder = folder.parent
+    made = []
+    for d in reversed(missing):
+        d.mkdir()
+        made.append(d)
+    return made
+
+
 class Labels:
     """The sticky labels (contracts/validate.py STICKY_STATUSES) carried by every input the run reads, plus --status.
     --status is added, never replaces a carried label; an upgrading --status (UPGRADED) is refused once any sticky
@@ -1438,6 +1521,7 @@ def main(argv=None):
     warnings = []
     inputs = {k: v for k, v in vars(args).items() if k != "status"}
     head = lab.stamp({"label": LABEL, "inputs": inputs, "defaults_used": defaults})
+    outputs = Outputs()
     try:
         if args.command in ("reconstruct", "example"):
             seen = []
@@ -1457,14 +1541,14 @@ def main(argv=None):
             for d, what in seen:
                 lab.add(d, what)
             if example and args.write_inputs:  # templates of the input formats, with the run's labels
-                write_json(Path(args.write_inputs) / "channels.json", lab.stamp(dict(doc)))
-                write_json(Path(args.write_inputs) / "config.json", lab.stamp(dict(raw)))
+                outputs.add_json(Path(args.write_inputs) / "channels.json", lab.stamp(dict(doc)), "--write-inputs")
+                outputs.add_json(Path(args.write_inputs) / "config.json", lab.stamp(dict(raw)), "--write-inputs")
             events, counts = reconstruct(doc, cfg, warnings)
             out = {"format": "silicon-hits/1", "status": "ok", **head, "conventions": CONVENTIONS,
                    "thresholds": cfg["thresholds"], "estimator": cfg["estimator"], "config_sha256": csha,
                    "summary": counts, "events": events, "warnings": warnings}
             if args.out:
-                write_json(args.out, lab.stamp(out))
+                outputs.add_json(args.out, lab.stamp(out), "--out")
         elif args.command == "build-feta":
             doc, sha = load_json(args.sample, "sample")
             lab.add(doc, "sample")
@@ -1473,11 +1557,11 @@ def main(argv=None):
             res, warnings = build_feta(doc, sha, spec)
             out = {"status": "ok", **head, **res, "warnings": warnings}
             if args.out:
-                write_json(args.out, lab.stamp({"format": res["format"], "tables": res["tables"]}))
+                outputs.add_json(args.out, lab.stamp({"format": res["format"], "tables": res["tables"]}), "--out")
         elif args.command == "export-acts":
             doc, _ = load_json(args.hits, "hits")
             lab.add(doc, "hits")
-            res = export_acts(doc, args.out, args.ambiguous, args.drop_1d, lab)
+            res = export_acts(doc, args.out, args.ambiguous, args.drop_1d, lab, outputs)
             out = {"status": "written", **head, **res, "warnings": warnings}
         else:
             what = {"closure": "sample", "lorentz-check": "scan", "pull-check": "residuals"}[args.command]
@@ -1499,6 +1583,7 @@ def main(argv=None):
             else:
                 res = pull_check(doc, spec, defaults)
             out = {"status": RUN_STATUS[res["check_status"]], **head, **res, "warnings": warnings}
+        outputs.commit()  # every file of the run, or none
     except InputError as exc:
         out = {"status": "rejected", **head, "error": str(exc)}
     except (OverflowError, ZeroDivisionError) as exc:
@@ -1511,16 +1596,6 @@ def main(argv=None):
         text = json.dumps(out, indent=1)
     print(text)
     return exit_code(out["status"])
-
-
-def write_json(path, record):
-    try:
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(json.dumps(record, indent=1, allow_nan=False) + "\n", encoding="utf-8")
-    except OSError as exc:
-        raise InputError(f"--out: cannot write {path}: {exc.strerror or exc}") from None
-    except ValueError:
-        raise InputError("a result is not finite") from None
 
 
 if __name__ == "__main__":

@@ -1114,5 +1114,119 @@ class InputLabelRule(unittest.TestCase):
         self.assertEqual((res["status_label"], res["carried_labels"], res["not_observed"]), ("asimov", ["asimov"], True))
 
 
+class AllOrNothing(unittest.TestCase):
+    """LABEL-RULE item 5: a run whose filesystem refuses one write leaves no new file at all (no product, template,
+    sidecar, .partial or temporary file) and is rejected with strict JSON (exit 2, labels carried so far, no
+    traceback); a run whose writes succeed writes every file with its labels (read back)."""
+
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.dir = Path(self.scratch.name)
+
+    def tearDown(self):
+        for p in self.dir.rglob("*"):
+            if p.is_dir():
+                p.chmod(0o755)
+        self.scratch.cleanup()
+
+    def tree(self):
+        return sorted(str(p.relative_to(self.dir)) for p in self.dir.rglob("*"))
+
+    def assert_rejected_nothing_new(self, before, *args):
+        code, res, err = run_raw(*args)
+        self.assertEqual((code, res["status"]), (2, "rejected"), res)
+        self.assertNotIn("Traceback", err)
+        for key in ("status_label", "status_labels", "carried_labels", "not_observed", "error"):
+            self.assertIn(key, res)
+        self.assertEqual(self.tree(), before)
+        return res
+
+    def test_example_templates_are_not_left_when_out_is_unwritable(self):
+        (self.dir / "blocker").write_text("a regular file, so blocker/eg.json cannot be created")
+        before = self.tree()
+        res = self.assert_rejected_nothing_new(before, "example", "--write-inputs", self.dir / "eg",
+                                               "--out", self.dir / "blocker" / "eg.json")
+        self.assertEqual((res["status_label"], res["carried_labels"]), ("synthetic", ["synthetic"]))
+        self.assertIn("nothing was written", res["error"])
+
+    def test_example_templates_are_not_left_when_out_is_in_a_read_only_folder(self):
+        ro = self.dir / "ro"
+        ro.mkdir()
+        ro.chmod(0o555)
+        if os.access(str(ro), os.W_OK):  # e.g. running as root: the folder is not read-only for this user
+            self.skipTest("a read-only folder is writable for this user")
+        before = self.tree()
+        self.assert_rejected_nothing_new(before, "example", "--write-inputs", self.dir / "eg", "--out", ro / "eg.json")
+
+    def test_channels_template_is_not_left_when_config_json_is_a_directory(self):
+        (self.dir / "eg" / "config.json").mkdir(parents=True)
+        before = self.tree()
+        res = self.assert_rejected_nothing_new(before, "example", "--write-inputs", self.dir / "eg")
+        self.assertIn("config.json", res["error"])
+
+    def test_export_leaves_no_sidecar_or_partial_when_out_is_a_directory(self):
+        hits = self.dir / "hits.json"
+        hits.write_text(json.dumps(dict(two_event_product(), status_label="synthetic")))
+        (self.dir / "x.t07").mkdir()
+        before = self.tree()
+        res = self.assert_rejected_nothing_new(before, "export-acts", hits, "--out", self.dir / "x.t07",
+                                               "--ambiguous", "keep")
+        self.assertEqual(res["carried_labels"], ["synthetic"])
+        self.assertFalse((self.dir / "x.t07.labels.json").exists() or (self.dir / "x.t07.partial").exists())
+
+    def test_export_leaves_no_binary_when_the_sidecar_is_a_directory(self):
+        hits = self.dir / "hits.json"
+        hits.write_text(json.dumps(two_event_product()))
+        (self.dir / "x.t07.labels.json").mkdir()
+        before = self.tree()
+        self.assert_rejected_nothing_new(before, "export-acts", hits, "--out", self.dir / "x.t07", "--ambiguous", "keep")
+        self.assertFalse((self.dir / "x.t07").exists())
+
+    def test_a_failed_move_rolls_back_what_was_placed(self):
+        out = self.dir / "x.t07"
+        out.write_bytes(b"an older file, restored on failure")
+        calls = []
+        real = os.replace
+
+        def failing(src, dst):  # the binary is placed, then the sidecar move fails
+            calls.append(dst)
+            if len(calls) == 2:
+                raise PermissionError(13, "Permission denied")
+            return real(src, dst)
+
+        o = SH.Outputs()
+        o.add(out, b"new", "--out")
+        o.add_json(self.dir / "new" / "x.t07.labels.json", {"status_label": "synthetic"}, "--out")
+        before = self.tree()
+        SH.os.replace = failing
+        try:
+            with self.assertRaises(SH.InputError) as ctx:
+                o.commit()
+        finally:
+            SH.os.replace = real
+        self.assertEqual(len(calls), 2)
+        self.assertIn("nothing was written", str(ctx.exception))
+        self.assertEqual(self.tree(), before)
+        self.assertEqual(out.read_bytes(), b"an older file, restored on failure")
+
+    def test_a_successful_run_writes_every_file_with_its_labels(self):
+        code, res, _ = run_raw("example", "--write-inputs", self.dir / "a" / "eg", "--out", self.dir / "b" / "eg.json")
+        self.assertEqual((code, res["status"]), (0, "ok"), res)
+        for p in (self.dir / "a" / "eg" / "channels.json", self.dir / "a" / "eg" / "config.json",
+                  self.dir / "b" / "eg.json"):
+            w = json.loads(p.read_text())
+            self.assertEqual((w["status_label"], w["status_labels"], w["not_observed"]),
+                             ("synthetic", ["synthetic", "unvalidated"], True), p)
+        hits = self.dir / "hits.json"
+        hits.write_text(json.dumps(dict(two_event_product(), status_label="preliminary")))
+        code, res, _ = run_raw("export-acts", hits, "--out", self.dir / "t" / "x.t07", "--ambiguous", "keep")
+        self.assertEqual((code, res["status"]), (0, "written"), res)
+        self.assertEqual((self.dir / "t" / "x.t07").read_bytes()[:8], b"T07HITS1")
+        side = json.loads((self.dir / "t" / "x.t07.labels.json").read_text())
+        self.assertEqual((side["status_label"], side["status_labels"], side["not_observed"]),
+                         ("preliminary", ["preliminary", "unvalidated"], False))
+        self.assertEqual(sorted(p.name for p in (self.dir / "t").iterdir()), ["x.t07", "x.t07.labels.json"])
+
+
 if __name__ == "__main__":
     unittest.main()
