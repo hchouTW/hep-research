@@ -378,7 +378,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 5,
    "rework_rounds": 0,
    "resumptions": 10,
@@ -563,6 +563,11 @@
       },
       "advisory": "merge only into cache-r13-precise",
       "outcome": "complete (20/20, attempt 1)"
+     },
+     "F1C-r11-conformance-0.6.0-pilot": {
+      "label": "APPR-F1C-r11-conformance-0.6.0-pilot",
+      "agent_id": "abf6ff1b8afe492c9",
+      "dispatched_at": "2026-11-28T10:14:48Z"
      }
     },
     "worker_d3": {
@@ -571,6 +576,10 @@
      "assignment": "$CRFLUX_OUT/f1c/assignment-d3.md",
      "report": "BLOCKED at 0aef17af3 (F1C-R12 rule 4942ceed4, tools d69c77673, results 0aef17af3); 0 runs; records $CRFLUX_OUT/f1c/r12/",
      "report_d4": "BLOCKED (diagnosis complete) at c5cc8f1f9; records $CRFLUX_OUT/f1c/r13/"
+    },
+    "worker_d5": {
+     "agent_id": "a09bac227313fd676",
+     "note": "same agent resumed for dispatches 3-5"
     }
    },
    "branch": "worktree-crflux-f1c",
@@ -611,12 +620,13 @@
     "2026-11-28 dispatch 4 BLOCKED (diagnosis complete) at c5cc8f1f9: roughness only along phi (correlated), other lines smooth; A/B lines smooth so A/B not informative; raised precision shifts -2lnL at x0 by +0.557 (default grid not converged); escalation 48",
     "2026-11-28 dispatch 4 return 4 WAITING_JOBS at d33baaa64: F1C-R14 committed 9877812e8 before any run; L_phi raised-precision request (20 runs) to approver",
     "2026-11-28 r14-phi-precise complete (8023544 20/20); F1C resumed for the F1C-R14 analysis",
-    "2026-11-28 dispatch 4 ended BLOCKED (diagnosis complete) at 2bbac8f71: F1C-R14 outcome (i), raised precision removes the phi roughness (R 0.96/1.04); 226 of 250 runs. Dispatch 5 by the maintainer: BIG pipeline at raised numerics (cap 1400), SLIM/QUAINT-Vc0 raised-precision check, F1C-4 judged at raised numerics; assignment $CRFLUX_OUT/f1c/assignment-d5.md"
+    "2026-11-28 dispatch 4 ended BLOCKED (diagnosis complete) at 2bbac8f71: F1C-R14 outcome (i), raised precision removes the phi roughness (R 0.96/1.04); 226 of 250 runs. Dispatch 5 by the maintainer: BIG pipeline at raised numerics (cap 1400), SLIM/QUAINT-Vc0 raised-precision check, F1C-4 judged at raised numerics; assignment $CRFLUX_OUT/f1c/assignment-d5.md",
+    "2026-11-28 dispatch 5 return 1 WAITING_JOBS at 9f8ec85a5: integration 8c0b1c9d6 merged (f1ce49359), provider usine 0.6.0 with numerics in the point hash, F1C-R15 committed before any run; conformance gate 0.6.0 (2 runs) to approver; next: provider pilot + BIG Jacobian + SLIM/QUAINT-Vc0 checks together"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "2bbac8f71",
+   "head": "9f8ec85a5",
    "report": "$CRFLUX_OUT/f1c/report.md",
    "reason": null
   },
