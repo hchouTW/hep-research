@@ -10,14 +10,7 @@
   },
   "jobs_submitted": 1265,
   "core_hours": 222.3,
-  "reservations": [
-   {
-    "campaign": "t2-supplement-data-pilot",
-    "slurm_job": "8007088",
-    "jobs": 2,
-    "core_hours": 2
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -1268,10 +1261,10 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T2": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 4,
+   "resumptions": 5,
    "agents": {
     "worker": "ae8acb1b1ea0e613c",
     "dispatched_at": "2026-11-27T21:21:22Z",
@@ -1356,7 +1349,8 @@
        "submission_id": "s001",
        "slurm_job": "8007088"
       },
-      "advisory": "found decisions.md truncated by 68ac4fb3e (restored 465396c0c); return_parameters change is in ecb07adda, not 10179c824"
+      "advisory": "found decisions.md truncated by 68ac4fb3e (restored 465396c0c); return_parameters change is in ecb07adda, not 10179c824",
+      "outcome": "complete (c0000 done, 1 attempt, 3 min 42 s, MaxRSS 296 MB)"
      }
     }
    },
@@ -1374,7 +1368,8 @@
     "2026-11-27 family data pilot3 complete (8006161, 3:29); T2 resumed (resumption 3)",
     "2026-11-27 resumption 3 BLOCKED at 668b87258: family fits converge but fail goodness of fit on observed protons (escalation 46); no request pending; decision to maintainer",
     "2026-11-28 escalation 46 answered (A and C); T2 resumed (resumption 4)",
-    "2026-11-28 resumption 4 WAITING_JOBS at 10179c824: T2-2 recorded FAILED on observed data (escalation 46); design revision 3 (synthetic supplement) committed ecb07adda; T2-3 hysteresis refuses the bound observed fits; supplement data pilot to approver"
+    "2026-11-28 resumption 4 WAITING_JOBS at 10179c824: T2-2 recorded FAILED on observed data (escalation 46); design revision 3 (synthetic supplement) committed ecb07adda; T2-3 hysteresis refuses the bound observed fits; supplement data pilot to approver",
+    "2026-11-28 supplement data pilot complete (8007088, 3:42); T2 resumed (resumption 5)"
    ]
   },
   "R2": {
