@@ -5,19 +5,12 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 2841,
+   "F1C+F1Cb": 2843,
    "P2+R2": 0
   },
   "jobs_submitted": 2725,
   "core_hours": 317.3,
-  "reservations": [
-   {
-    "wp": "F1Cb",
-    "request": "F1Cb-r1-conformance-0.6.1-pilot",
-    "runs": 2,
-    "jobs": 1
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -1229,14 +1222,14 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 2,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {},
    "branch": "worktree-crflux-f1cb",
    "merge_commit": null,
-   "runs_used": 0,
+   "runs_used": 2,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1249,7 +1242,8 @@
     "2026-11-28 dispatch 1 BLOCKED at 0ad24e246 (0 runs, no commits): provider cannot take an AMS-02 normalisation file outside USINE inputs; F1Cb does not own the provider (escalation 52)",
     "2026-11-28 escalation 52 applied by the orchestrator (standing instruction): files widened, N on HEAO-3, physics review added; dispatch 2 (assignment $CRFLUX_OUT/f1cb/assignment-d2.md)",
     "2026-11-28 dispatch 2 WAITING_JOBS at 0d17b9bcf: provider usine 0.6.1 (run-dir normalisation rows; usine: form byte-identical, test F1CbNormalisationRows); F1Cb-R1 committed 28cc2d6d4 before any run (<= 55 of 60); request F1Cb-r1-conformance-0.6.1-pilot (2 runs) to approver",
-    "2026-11-28 F1Cb-r1-conformance-0.6.1-pilot APPROVE (all 8 items); submitted s001 Slurm 8035956 (2 runs)"
+    "2026-11-28 F1Cb-r1-conformance-0.6.1-pilot APPROVE (all 8 items); submitted s001 Slurm 8035956 (2 runs)",
+    "2026-11-28 conformance-0.6.1 complete (8035956 COMPLETED 0:0, 43 s, 492 MB, attempt 1); reservation released; F1Cb resumed"
    ],
    "reason": null,
    "base": "0ad24e246",
