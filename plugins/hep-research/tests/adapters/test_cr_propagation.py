@@ -3136,6 +3136,42 @@ class F1CBoundVariant(unittest.TestCase):
         self.assertEqual(c.outcome(led)["state"], "BLOCKED")      # superseded by a variant that is not there
 
 
+class F1CSurfaceLadder(unittest.TestCase):
+    """F1C-R12 (dispatch 3): the surface-model ladder passes a smooth surface and refuses one with a kink."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def _pool(self, kink):
+        import numpy as np
+        rng = np.random.default_rng(1)  # a draw whose noise chi^2 is near its mean (a 1% test fails 1% of draws)
+        U = np.vstack([rng.uniform(-1, 1, (300, 3)), rng.uniform(-0.25, 0.25, (200, 3)),
+                       rng.uniform(-0.1, 0.1, (200, 3))])
+        sigma = 2.7e-4
+        y = 83.0 + U @ np.array([0.1, -0.2, 0.05]) + 0.5 * np.sum(U ** 2, axis=1) + kink * np.abs(U[:, 0])
+        y = y + rng.normal(0, sigma, len(y))
+        pts = [{"hash": f"{rng.integers(16 ** 8):08x}", "u": u.tolist(), "m2lnl": float(v)} for u, v in zip(U, y)]
+        return {"points": pts, "sigma_noise_16": sigma, "judged": [0, 1, 2], "names": ["a", "V_c_kms", "b"],
+                "B": np.eye(3).tolist(), "x0": [0.0, 5.0, 0.0], "lo": [-10.0, 0.0, -10.0]}
+
+    def test_smooth_surface_passes_first_rung(self):
+        res = self.c.surface_rule(self._pool(0.0), [0.0, 0.0, 0.0])
+        self.assertEqual(res["status"], "passed")
+        self.assertEqual(res["model"], "M1")
+        m = res["rungs"][0]["minimum"]
+        self.assertTrue(m["positive_definite"])
+        self.assertAlmostEqual(m["u"][0], -0.1, places=2)
+
+    def test_kink_fails_every_rung(self):
+        res = self.c.surface_rule(self._pool(0.5), [0.0, 0.0, 0.0])
+        self.assertEqual(res["status"], "failed")
+        self.assertEqual([r["passed"] for r in res["rungs"]], [False, False, False])
+        self.assertGreater(res["rungs"][0]["chi2_held_out"], res["rungs"][0]["q99_held_out"])
+
+
 class F1CProviderBatch(unittest.TestCase):
     """F1C: tools/crflux_job.py provider-batch groups single-point requests and refuses an unapproved request list."""
 

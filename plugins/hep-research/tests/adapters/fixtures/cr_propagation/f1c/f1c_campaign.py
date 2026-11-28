@@ -18,6 +18,12 @@ HEP_USINE_BIN unset, so a point without a kept run fails instead of running). Ev
   reread   --requests FILE --runs DIR --cache C --registry R [--reading table|macro]
                                           the requests through core/provider with HEP_USINE_RUN_DIR=DIR (kept runs)
                                           and HEP_USINE_BIN unset (no USINE run is possible)
+  pool     --config C --cache C --registry R --out POOL.json
+                                          F1C-R12's pool: BIG's objective replayed to step 4 (record mode, no USINE)
+                                          and evaluated at every cached point it serves; u in F1C-R11's basis
+  surface  --pool POOL.json --round-minimum R1.json --out R12.json
+                                          F1C-R12's ladder (M1 global cubic, M2/M3 local quadratics), each fitted
+                                          and judged by its acceptance rule (exit 0 passed, 1 no rung passed)
   outcome  --ledger LEDGER.json           the F1C state of the ledger against the caps (DONE, CONTINUE, BLOCKED)
   variant-start --from ITERATIONS.json --iteration K --out START.json
                                           BIG-Vc0's start (F1C-R10): BIG's accepted point of verdict iteration K
@@ -431,6 +437,189 @@ def cmd_outcome(a) -> int:
     return 1 if res["state"] == "BLOCKED" else 0
 
 
+# F1C-R12 (VALIDATION.md CRFLUX-F1C, dispatch 3): BIG's surface model from the existing runs
+R12_QUANTILE = 0.99
+R12_HELD_OUT_PREFIXES = ("0", "1", "2")   # held out by input hash, not by value
+R12_MIN_EXTRA, R12_MIN_HELD_OUT = 20, 20
+R12_LADDER = (("M1", "cubic", "union", 1.0), ("M2", "quadratic", "box", 0.25), ("M3", "quadratic", "box", 0.1))
+R12_TOL = 1e-9
+
+
+def cmd_pool(a) -> int:
+    """Replay BIG to step 4 in-process with the step-4 method replaced by a probe that evaluates BIG's objective at
+    every cached point (record mode: a point the cache cannot serve is NaN, never run) and stops."""
+    import importlib.util
+    import numpy as np
+    cfg = json.loads(Path(a.config).read_text(encoding="utf-8"))
+    fam = cfg["families"][0]
+    names = list(fam["free"])
+    scales = [cfg["parameters"][n]["scale"] for n in names]
+    spec = importlib.util.spec_from_file_location("propagation_fit", FIT)
+    pf = importlib.util.module_from_spec(spec)
+    sys.modules["propagation_fit"] = pf
+    spec.loader.exec_module(pf)
+
+    class _Stop(Exception):
+        pass
+
+    def probe(nll, x0, B, judged, lo, hi, sigma, thr, rcfg, barrier):
+        x0, Binv = np.asarray(x0, dtype=float), np.linalg.inv(np.asarray(B, dtype=float))
+        rows, skipped = [], {"outside-domain": 0, "not-served": 0, "held-off-value": 0}
+        held = [i for i in range(len(x0)) if i not in judged]
+        for f in sorted(Path(a.cache).glob("*/*.json")):
+            pt = json.loads(f.read_text(encoding="utf-8"))["result"]["point"]
+            t = np.array([math.log(pt[n]) if s == "log" else float(pt[n]) for n, s in zip(names, scales)])
+            if not (np.all(t >= lo) and np.all(t <= hi)):
+                skipped["outside-domain"] += 1
+                continue
+            if any(abs(t[i] - x0[i]) > 1e-12 for i in held):
+                skipped["held-off-value"] += 1
+                continue
+            y = 2.0 * nll(t)
+            if not math.isfinite(y):
+                skipped["not-served"] += 1
+                continue
+            rows.append({"hash": f.parent.name, "t": t.tolist(), "u": (Binv @ (t[judged] - x0[judged])).tolist(),
+                         "m2lnl": y})
+        raise _Stop({"format": "f1c-r12-pool/1", "config": str(a.config), "cache": str(a.cache), "names": names,
+                     "judged": list(judged), "x0": x0.tolist(), "B": np.asarray(B).tolist(),
+                     "lo": [float(v) for v in lo], "hi": [float(v) for v in hi], "sigma_noise_16": float(sigma),
+                     "edm_threshold": float(thr), "skipped": skipped, "points": rows})
+
+    pf._response_surface_truncated = probe
+    env_bin = os.environ.pop("HEP_USINE_BIN", None)   # no USINE run is possible
+    try:
+        pf.run(cfg, Path(a.config).resolve().parent, a.registry, cache_dir=a.cache, max_evaluations=100000,
+               out_dir=None, cfg_ref=Path(a.config).name, record_missing=True)
+    except _Stop as stop:
+        doc = stop.args[0]
+        Path(a.out).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+        print(json.dumps({"status": "ok", "points": len(doc["points"]), "skipped": doc["skipped"]}))
+        return 0
+    finally:
+        if env_bin is not None:
+            os.environ["HEP_USINE_BIN"] = env_bin
+    print(json.dumps({"status": "failed", "reason": "the replay did not reach step 4"}))
+    return 1
+
+
+def r12_features(U, order: str):
+    """Rows of the full quadratic (1, u_i, u_i u_j, i <= j) or cubic (adds u_i u_j u_k, i <= j <= k) in u."""
+    import numpy as np
+    U = np.atleast_2d(np.asarray(U, dtype=float))
+    n = U.shape[1]
+    cols = [np.ones(len(U))] + [U[:, i] for i in range(n)]
+    cols += [U[:, i] * U[:, j] for i in range(n) for j in range(i, n)]
+    if order == "cubic":
+        cols += [U[:, i] * U[:, j] * U[:, k] for i in range(n) for j in range(i, n) for k in range(j, n)]
+    return np.column_stack(cols)
+
+
+def r12_model_minimum(beta, order: str, n: int, half: float, vc_row, vc_offset: float):
+    """F1C-R12 (d): the model's minimum over the box ||u||_inf <= half with V_c >= 0 (vc_row . u + vc_offset >= 0),
+    SLSQP from u = 0, and the model's Hessian there (central differences of the analytic gradient)."""
+    import numpy as np
+    from scipy import optimize
+
+    def f(u):
+        return float(r12_features(u, order)[0] @ beta)
+
+    def grad(u, h=1e-6):
+        e = np.eye(n)
+        return np.array([(f(u + h * e[i]) - f(u - h * e[i])) / (2 * h) for i in range(n)])
+    cons = [{"type": "ineq", "fun": lambda u: float(np.asarray(vc_row) @ u + vc_offset)}]
+    res = optimize.minimize(f, np.zeros(n), jac=grad, method="SLSQP", bounds=[(-half, half)] * n, constraints=cons,
+                            options={"maxiter": 500, "ftol": 1e-14})
+    u = np.asarray(res.x, dtype=float)
+    h = 1e-4
+    H = np.array([(grad(u + h * np.eye(n)[i]) - grad(u - h * np.eye(n)[i])) / (2 * h) for i in range(n)])
+    H = 0.5 * (H + H.T)
+    eig = np.linalg.eigvalsh(H)
+    on_edge = [i for i in range(n) if abs(abs(u[i]) - half) < 1e-6]
+    return {"u": u.tolist(), "m2lnl": f(u), "hessian_eigenvalues": eig.tolist(), "positive_definite":
+            bool(eig.min() > 0), "on_box_edge": on_edge, "on_vc_bound": bool(abs(np.asarray(vc_row) @ u + vc_offset)
+                                                                               < 1e-8), "optimizer": str(res.message)}
+
+
+def surface_rule(pool: dict, u_r1) -> dict:
+    """F1C-R12's ladder on a pool document (cmd_pool's format)."""
+    import numpy as np
+    from scipy.stats import chi2 as chi2d
+    pts = pool["points"]
+    U = np.array([p["u"] for p in pts], dtype=float)
+    y = np.array([p["m2lnl"] for p in pts], dtype=float)
+    held = np.array([p["hash"].startswith(R12_HELD_OUT_PREFIXES) for p in pts])
+    sigma = float(pool["sigma_noise_16"])
+    n = U.shape[1]
+    judged = pool["judged"]
+    vc = pool["names"].index("V_c_kms")
+    B = np.asarray(pool["B"], dtype=float)
+    vc_row, vc_offset = B[judged.index(vc), :], float(pool["x0"][vc] - pool["lo"][vc])
+    u_r1 = np.asarray(u_r1, dtype=float)
+    out = {"rule": "VALIDATION.md CRFLUX-F1C F1C-R12", "points": len(pts), "held_out": int(held.sum()),
+           "sigma_noise_16": sigma, "rungs": []}
+    for name, order, kind, half in R12_LADDER:
+        if kind == "union":
+            inside = (np.max(np.abs(U), axis=1) <= half + R12_TOL) | (np.max(np.abs(U - u_r1), axis=1) <= half + R12_TOL)
+        else:
+            inside = np.max(np.abs(U), axis=1) <= half + R12_TOL
+        tr, ho = inside & ~held, inside & held
+        Xt, Xh = r12_features(U[tr], order), r12_features(U[ho], order)
+        p = Xt.shape[1]
+        rank = int(np.linalg.matrix_rank(Xt)) if len(Xt) else 0
+        rec = {"model": name, "order": order, "support": kind, "half_width": half, "coefficients": p,
+               "n_train": int(tr.sum()), "n_held_out": int(ho.sum()), "rank": rank}
+        c_ok = rec["n_train"] >= p + R12_MIN_EXTRA and rec["n_held_out"] >= R12_MIN_HELD_OUT and rank == p
+        rec["c_counts_and_rank"] = bool(c_ok)
+        if rank == 0 or rec["n_train"] <= p:
+            rec.update(passed=False, reason="too few training points or rank deficient")
+            out["rungs"].append(rec)
+            continue
+        beta, *_ = np.linalg.lstsq(Xt, y[tr], rcond=None)
+        cov = sigma ** 2 * np.linalg.pinv(Xt.T @ Xt)
+        rt = y[tr] - Xt @ beta
+        rh = y[ho] - Xh @ beta
+        var_h = np.einsum("ij,jk,ik->i", Xh, cov, Xh)
+        chi_t = float(np.sum(rt ** 2) / sigma ** 2)
+        chi_h = float(np.sum(rh ** 2 / (sigma ** 2 + var_h)))
+        dof_t = rec["n_train"] - p
+        q_t = float(chi2d.ppf(R12_QUANTILE, dof_t)) if dof_t > 0 else float("nan")
+        q_h = float(chi2d.ppf(R12_QUANTILE, max(rec["n_held_out"], 1)))
+        rec.update(chi2_train=chi_t, dof_train=dof_t, q99_train=q_t, a_train=bool(dof_t > 0 and chi_t < q_t),
+                   chi2_held_out=chi_h, q99_held_out=q_h, b_held_out=bool(rec["n_held_out"] > 0 and chi_h < q_h),
+                   rms_train_m2lnl=float(np.sqrt(np.mean(rt ** 2))),
+                   rms_held_out_m2lnl=float(np.sqrt(np.mean(rh ** 2))) if len(rh) else None,
+                   max_abs_held_out_m2lnl=float(np.max(np.abs(rh))) if len(rh) else None)
+        mn = r12_model_minimum(beta, order, n, half, vc_row, vc_offset)
+        rec["minimum"] = mn
+        rec["d_positive_definite"] = mn["positive_definite"]
+        rec["passed"] = bool(rec["a_train"] and rec["b_held_out"] and c_ok and mn["positive_definite"])
+        rec["coefficients_values"] = beta.tolist()
+        out["rungs"].append(rec)
+    first = next((r for r in out["rungs"] if r["passed"]), None)
+    out["status"] = "passed" if first else "failed"
+    out["model"] = first["model"] if first else None
+    return out
+
+
+def cmd_surface(a) -> int:
+    pool = json.loads(Path(a.pool).read_text(encoding="utf-8"))
+    r1 = json.loads(Path(a.round_minimum).read_text(encoding="utf-8"))
+    import numpy as np
+    t_r1 = np.asarray(r1["rounds"][0]["minimum"], dtype=float)
+    J = pool["judged"]
+    u_r1 = np.linalg.solve(np.asarray(pool["B"], dtype=float), t_r1[J] - np.asarray(pool["x0"], dtype=float)[J])
+    res = surface_rule(pool, u_r1)
+    res["u_round1_minimum"] = u_r1.tolist()
+    Path(a.out).write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps({"status": res["status"], "model": res["model"],
+                      "rungs": [{k: r.get(k) for k in ("model", "n_train", "n_held_out", "rank", "chi2_train",
+                                                       "q99_train", "chi2_held_out", "q99_held_out",
+                                                       "rms_train_m2lnl", "rms_held_out_m2lnl", "passed")}
+                                for r in res["rungs"]]}, indent=1))
+    return 0 if res["status"] == "passed" else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -463,9 +652,16 @@ def main(argv=None) -> int:
     p.add_argument("--reading", default="table", choices=("table", "macro"))
     p = sub.add_parser("outcome")
     p.add_argument("--ledger", required=True)
+    p = sub.add_parser("pool")
+    for k in ("--config", "--cache", "--registry", "--out"):
+        p.add_argument(k, required=True)
+    p = sub.add_parser("surface")
+    for k in ("--pool", "--round-minimum", "--out"):
+        p.add_argument(k, required=True)
     a = ap.parse_args(argv)
     return {"configs": cmd_configs, "invoke": cmd_invoke, "collect": cmd_collect, "merge-cache": cmd_merge_cache,
-            "reread": cmd_reread, "outcome": cmd_outcome, "variant-start": cmd_variant_start, "kkt": cmd_kkt}[a.cmd](a)
+            "reread": cmd_reread, "outcome": cmd_outcome, "variant-start": cmd_variant_start, "kkt": cmd_kkt,
+            "pool": cmd_pool, "surface": cmd_surface}[a.cmd](a)
 
 
 if __name__ == "__main__":
