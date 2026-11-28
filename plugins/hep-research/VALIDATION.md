@@ -12251,3 +12251,8 @@ every frozen criterion are unchanged. The default-precision records stay as evid
   3. BIG's noise floor once its Jacobian is merged (its stencil uses the new Fisher matrix), then each verdict
      iteration as soon as its inputs exist.
 - **Total.** F1C + F1Cb: 1607 + 2 (conformance) + ≤ 581 (BIG) + 70 (SLIM, QUAINT-Vc0) ≤ 2260 ≤ 2600 − 300.
+- *Conformance at 0.6.0 (campaign conformance-0.6.0, Slurm 8024494, completed on attempt 1, 2 USINE runs): passed.*
+  The largest relative deviation is 4.1681e-5 over 390 nodes, against a tolerance of 1e-3. It equals the 0.5.0 value
+  digit for digit, as expected: the reference point carries no numerics, so it is the default configuration. The
+  result is recorded in `adapter.json` with provider_version 0.6.0. `cosmic-ray-propagation.md` keeps quoting 4.2e-5.
+  The 6 registry-dependent test classes now pass (58 tests, 1 skipped).
