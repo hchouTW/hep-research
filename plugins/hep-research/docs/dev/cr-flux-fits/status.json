@@ -1222,7 +1222,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1240,11 +1240,13 @@
     "2026-11-28 ready: F1C merged ef5c819e8, H1 merged",
     "2026-11-28 dispatch 1: worker dispatched (assignment $CRFLUX_OUT/f1cb/assignment.md; cap 60 of 159 remaining)",
     "2026-11-28 dispatch 1 BLOCKED at 0ad24e246 (0 runs, no commits): provider cannot take an AMS-02 normalisation file outside USINE inputs; F1Cb does not own the provider (escalation 52)",
-    "2026-11-28 escalation 52 applied by the orchestrator (standing instruction): files widened, N on HEAO-3, physics review added; dispatch 2 (assignment $CRFLUX_OUT/f1cb/assignment-d2.md)"
+    "2026-11-28 escalation 52 applied by the orchestrator (standing instruction): files widened, N on HEAO-3, physics review added; dispatch 2 (assignment $CRFLUX_OUT/f1cb/assignment-d2.md)",
+    "2026-11-28 dispatch 2 WAITING_JOBS at 0d17b9bcf: provider usine 0.6.1 (run-dir normalisation rows; usine: form byte-identical, test F1CbNormalisationRows); F1Cb-R1 committed 28cc2d6d4 before any run (<= 55 of 60); request F1Cb-r1-conformance-0.6.1-pilot (2 runs) to approver"
    ],
    "reason": null,
    "base": "0ad24e246",
-   "dispatched_at": "2026-11-28"
+   "dispatched_at": "2026-11-28",
+   "head": "0d17b9bcf"
   },
   "R1": {
    "state": "unavailable",
