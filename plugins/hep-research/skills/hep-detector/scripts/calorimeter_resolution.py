@@ -47,12 +47,25 @@ uncertainties, the tail fraction, p-values, minimizer and covariance status, the
 moments_undefined, shape_mismatch, floor_from_tails, floor_from_sideband, insufficient_entries, fit_failed; fit_failed
 reports no parameter), the floor record and the systematics (sourced fixed parameters, floor uncertainty, alternative
 models and fit ranges, the n grid). Needs the plugin's core package (the other modes are standard library only).
-Status: --status (default: the input file's "status", else unvalidated; one of the core artifact_statuses) is
-echoed as status; outputs are unvalidated unless the input says otherwise (the shipped example is synthetic).
+Status (--fit, --evaluate): --status (default: the --fit file's "status", else unvalidated; one of the core
+artifact_statuses) is echoed as status.
+Labels (--shape-fit; vocabularies imported from contracts/validate.py STICKY_STATUSES, NOT_OBSERVED_STATUSES,
+UPGRADED and core/status.py ARTIFACT_LABELS, RUN_STATUSES, artifact_labels): "status" is the run status (ok: the fit
+passes; failed: it does not; rejected). The input's sticky labels are carried from its "status", "status_label" and
+"status_labels" (keys case-insensitive; a string or list of strings, tokens split on commas, semicolons and whitespace;
+a run-status token s in "status" carries core.status.artifact_labels(s, ()): nothing for ok, failed for fail; a
+status that leaves no artifact (rejected, error, ...) or an unknown token is rejected) and from a "note" whose first
+word is SYNTHETIC or ASIMOV. --status (default none) is added to them, never replaces them; observed or
+validated-in-scope with a sticky label carried is rejected. The input's own non-sticky label is never adopted. A fit
+that does not pass adds failed. The output gives status_label (first of failed, synthetic, asimov, the other sticky
+labels, unvalidated last; else the first given), status_labels (all) and not_observed (synthetic or asimov carried);
+the shipped example is synthetic. --shape-fit writes no file, only stdout.
 Exit codes: 0 ok (--shape-fit: the fit passes); 1 the computation failed or the input file's content is invalid
-(JSON with ok false; --shape-fit: the full result whenever the fit does not pass); 2 invalid input: an argument, an
-input file that is missing or unreadable, or a --shape-fit specification outside what the tool accepts (a threshold
-beyond its limit, an unknown key or model; JSON with error_kind invalid-input on stdout, the reason on stderr).
+(JSON with ok false; --shape-fit: the full result whenever the fit does not pass, or input that is not JSON); 2 invalid
+input: an argument, an input file that is missing or unreadable, or a --shape-fit specification outside what the tool
+accepts (a threshold beyond its limit, an unknown key or model, a label rejected as above; JSON with error_kind
+invalid-input on stdout, for --shape-fit also status rejected, status_label, status_labels and not_observed; the reason
+on stderr).
 Run: python3 <plugin root>/skills/hep-detector/scripts/calorimeter_resolution.py --fit <plugin root>/skills/hep-detector/assets/calorimeter-response.example.json
      python3 <plugin root>/skills/hep-detector/scripts/calorimeter_resolution.py --evaluate --stochastic 0.10 --noise 0.20 --constant 0.007 --energy 100
      python3 <plugin root>/skills/hep-detector/scripts/calorimeter_resolution.py --shape-fit <plugin root>/skills/hep-detector/assets/resolution-shape.example.json
@@ -76,6 +89,7 @@ import bisect
 import json
 import math
 import random
+import re
 import sys
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
@@ -314,7 +328,7 @@ SLOPE_TEST = 'linear-slope-zero'
 MODE_ESTIMATOR = 'half-sample mode (weighted, recursive shortest half; bin centres for a histogram)'
 SPEC_KEYS = {'format', 'status', 'unit', 'sample', 'histogram', 'model', 'g_late', 'r_1', 'fixed', 'fixed_sources',
              'start', 'bounds', 'fit_range', 'alternatives', 'gof', 'minimizer', 'n_scan', 'n_grid', 'slope_test',
-             'thresholds', 'floor', 'bootstrap', 'note'}
+             'thresholds', 'floor', 'bootstrap', 'note', 'status_label', 'status_labels'}
 PASS_BLOCKERS = ('shape_mismatch', 'insufficient_entries', 'fit_failed', 'tail_unconstrained')
 PENALTY = 1e8
 
@@ -1827,7 +1841,105 @@ def _unreadable(path, exc):
     return 2
 
 
+class _LabelRejection(ValueError):
+    """An input label (or --status) the --shape-fit run rejects: exit 2, status rejected; .carried lists the sticky
+    labels found so far."""
+
+    def __init__(self, message, carried):
+        ValueError.__init__(self, message)
+        self.carried = list(carried)
+
+
+LABEL_KEYS = ('status', 'status_label', 'status_labels')
+
+
+def _label_vocabularies():
+    """The repository's label vocabularies, imported, never copied (bin rule: contracts/validate.py STICKY_STATUSES,
+    NOT_OBSERVED_STATUSES, UPGRADED; core/status.py ARTIFACT_LABELS, RUN_STATUSES, artifact_labels). The precedence
+    of status_label: failed, then the not-observed labels (synthetic, asimov), then the other sticky labels in
+    STICKY_STATUSES order with unvalidated last."""
+    from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED
+    from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, artifact_labels
+    first = ['failed'] + [x for x in NOT_OBSERVED_STATUSES if x != 'failed']
+    order = tuple(first + [x for x in STICKY_STATUSES if x not in first and x != DEFAULT_LABEL] + [DEFAULT_LABEL])
+    return {'sticky': tuple(STICKY_STATUSES), 'not_observed': tuple(NOT_OBSERVED_STATUSES), 'upgraded': set(UPGRADED),
+            'artifact': tuple(ARTIFACT_LABELS), 'run': dict(RUN_STATUSES), 'artifact_labels': artifact_labels,
+            'default': DEFAULT_LABEL, 'order': order}
+
+
+def _carried_labels(document, vocab):
+    """The sticky labels a --shape-fit input carries (input-label rule). Keys are case-insensitive; values are strings
+    or lists of strings, split into case-insensitive tokens on commas, semicolons and whitespace (any other value is
+    rejected). 'status_label' and 'status_labels': every token an artifact label. 'status': each token an artifact
+    label or a core run status s, which carries exactly core.status.artifact_labels(s, ()) (nothing for ok, failed for
+    fail, unvalidated for incomplete; a status that allows no artifact, such as rejected, rejects the input). A 'note'
+    whose first word is SYNTHETIC or ASIMOV carries that label. Non-sticky labels (observed, validated-in-scope,
+    projection, ...) are never carried. Raises _LabelRejection."""
+    found = []
+
+    def carried():
+        return [x for x in vocab['order'] if x in found]
+
+    for raw_key, value in document.items():
+        key = raw_key.lower()
+        if key == 'note' and isinstance(value, str):
+            words = re.split(r'[\s:;,.]+', value.strip(), maxsplit=1)
+            if words and words[0].lower() in vocab['not_observed']:
+                found.append(words[0].lower())
+            continue
+        if key not in LABEL_KEYS:
+            continue
+        items = [value] if isinstance(value, str) else value if isinstance(value, list) else None
+        if items is None or not all(isinstance(x, str) for x in items):
+            raise _LabelRejection(f'input {raw_key!r} must be a label string or a list of label strings', carried())
+        for token in (t for t in re.split(r'[,;\s]+', ' '.join(items).lower()) if t):
+            if token in vocab['artifact']:
+                labels = [token]
+            elif key == 'status' and token in vocab['run']:
+                labels = vocab['artifact_labels'](token, ())
+                if labels is None:
+                    raise _LabelRejection(f"input 'status' {token!r}: a run with this status leaves no artifact to "
+                                          'read', carried())
+            else:
+                known = f"known labels: {', '.join(vocab['artifact'])}"
+                if key == 'status':
+                    known += f"; run statuses: {', '.join(vocab['run'])}"
+                raise _LabelRejection(f'input {raw_key!r}: unknown token {token!r}; {known}', carried())
+            found.extend(x for x in labels if x in vocab['sticky'])
+    return carried()
+
+
+def _labels_record(labels, vocab):
+    """status_label (the first label in the tool's precedence, else the first given), status_labels, not_observed."""
+    labels = list(labels) or [vocab['default']]
+    first = next((x for x in vocab['order'] if x in labels), labels[0])
+    return {'status_label': first, 'status_labels': labels,
+            'not_observed': any(x in vocab['not_observed'] for x in labels)}
+
+
+def _resolve_labels(given, carried, vocab):
+    """The carried sticky labels plus --status, which is added and never replaces them (a non-sticky value such as
+    projection is kept); unvalidated when neither is given. An upgrading --status (observed, validated-in-scope) on
+    an input that carries a sticky label is rejected."""
+    if given in vocab['upgraded'] and carried:
+        raise _LabelRejection(f"--status {given} would hide the input's sticky label(s) {', '.join(carried)}; a run "
+                              "never upgrades an input's label", carried)
+    return list(carried) + ([given] if given is not None and given not in carried else [])
+
+
+def _rejected(message, labels, vocab):
+    """Strict-JSON rejection (exit 2, nothing written): run status rejected and the labels carried so far."""
+    out = {'status': 'rejected', 'ok': False, 'error_kind': 'invalid-input'}
+    out.update(_labels_record(labels, vocab))
+    out['error'] = message
+    print(json.dumps(out, indent=2))
+    print(f'calorimeter_resolution.py: error: {message}', file=sys.stderr)
+    return 2
+
+
 def _shape_fit_main(path, given_status):
+    """--shape-fit: the run status under 'status' (ok: the fit passes; failed: it does not, exit 1; rejected: exit 2)
+    and the input labels under status_label, status_labels and not_observed (input-label rule)."""
     try:
         with open(path, encoding='utf-8') as handle:
             payload = json.load(handle)
@@ -1836,22 +1948,30 @@ def _shape_fit_main(path, given_status):
     except ValueError as exc:
         return _fail(f'{path} is not valid JSON: {exc}')
     try:
-        status = _resolve_status(given_status, payload)
-        if not isinstance(payload, dict):
-            raise ShapeInputError('the --shape-fit input must be a JSON object')
-        result = shape_fit(payload)
-    except ShapeInputError as exc:
-        print(json.dumps({'status': 'failed', 'ok': False, 'error_kind': 'invalid-input', 'error': str(exc)}, indent=2))
-        print(f'calorimeter_resolution.py: error: {exc}', file=sys.stderr)
-        return 2
+        vocab = _label_vocabularies()
     except ImportError as exc:
         return _fail(f'--shape-fit needs the plugin core package: {exc}')
-    except (ValueError, TypeError, OverflowError, ZeroDivisionError) as exc:  # an input status outside the vocabulary
+    if not isinstance(payload, dict):
+        return _rejected('the --shape-fit input must be a JSON object', [], vocab)
+    try:
+        labels = _resolve_labels(given_status, _carried_labels(payload, vocab), vocab)
+    except _LabelRejection as exc:
+        return _rejected(str(exc), exc.carried, vocab)
+    spec = {k: v for k, v in payload.items() if k.lower() not in LABEL_KEYS}
+    try:
+        result = shape_fit(spec)
+    except ShapeInputError as exc:
+        return _rejected(str(exc), labels, vocab)
+    except ImportError as exc:
+        return _fail(f'--shape-fit needs the plugin core package: {exc}')
+    except (ValueError, TypeError, OverflowError, ZeroDivisionError) as exc:
         return _fail(str(exc))
+    run_status = 'ok' if result['passes'] else 'failed'
+    record = _labels_record(vocab['artifact_labels'](run_status, labels or [vocab['default']]), vocab)
     method = ('extended binned likelihood fit of a parametric line shape (resolution-shape-models.md, Tool hooks); '
               'saturated-model likelihood-ratio goodness of fit')
     try:
-        text = json.dumps({'status': status, 'method': method, **result}, indent=2, allow_nan=False)
+        text = json.dumps({'status': run_status, **record, 'method': method, **result}, indent=2, allow_nan=False)
     except ValueError:
         return _fail('result contains a non-finite number')
     print(text)
@@ -1879,8 +1999,9 @@ def main(argv=None):
                         dest='valid_range',
                         help='evaluate: energy range (GeV) the coefficients were fitted over')
     parser.add_argument('--status', choices=STATUSES, default=None,
-                        help="status label of the inputs, echoed as status (default: the input file's status, "
-                             'else unvalidated)')
+                        help="status label of the inputs; --fit, --evaluate: echoed as status (default: the --fit "
+                             "file's status, else unvalidated); --shape-fit: added to the input's carried labels, "
+                             'never replacing them (status_label, status_labels)')
     args = parser.parse_args(argv)
 
     status = args.status or 'unvalidated'
