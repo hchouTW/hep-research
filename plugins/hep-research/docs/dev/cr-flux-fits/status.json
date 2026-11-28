@@ -5,7 +5,7 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 1381,
+   "F1C+F1Cb": 1383,
    "P2+R2": 0
   },
   "jobs_submitted": 1267,
@@ -378,10 +378,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 4,
    "rework_rounds": 0,
-   "resumptions": 7,
+   "resumptions": 8,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -514,7 +514,8 @@
        "submission_id": "s001",
        "slurm_job": "8023057"
       },
-      "advisory": "status throttle share 300 vs the request's 400 (harmless at throttle 1)"
+      "advisory": "status throttle share 300 vs the request's 400 (harmless at throttle 1)",
+      "outcome": "complete (c0000, 1 attempt, 44 s)"
      },
      "F1C-r10-r13-precise-pilot": {
       "label": "APPR-F1C-r10-r13-precise-pilot",
@@ -525,7 +526,8 @@
        "submission_id": "s001",
        "slurm_job": "8023058"
       },
-      "advisory": "never merge the pilot cache into cache-0.5.0; status throttle share 300 vs the request's 400 (harmless at throttle 1)"
+      "advisory": "never merge the pilot cache into cache-0.5.0; status throttle share 300 vs the request's 400 (harmless at throttle 1)",
+      "outcome": "complete (c0000, 1 attempt, 38 s)"
      }
     },
     "worker_d3": {
@@ -566,7 +568,8 @@
     "2026-11-28 ~07:35Z reopened by the maintainer's answer to D10/escalation 37 (diagnose then smaller cube; BIG cap 753 -> 1100, F1C+F1Cb total 2600 unchanged): dispatch 3 of 3 (assignment $CRFLUX_OUT/f1c/assignment-d3.md)",
     "2026-11-28 dispatch 3 BLOCKED at 0aef17af3: F1C-R12 ladder (cubic, quadratic ±0.25, ±0.1) fails chi2 by 60-5000x; step 2 not reached; 0 runs; integration not merged (precondition of step 2 only); escalation 47",
     "2026-11-28 dispatch 4 (beyond §0.7 by the maintainer): diagnosis campaign of BIG's non-smoothness (1-D scans + precision A/B, <= 250 runs from BIG's cap); dependents stay ended; assignment $CRFLUX_OUT/f1c/assignment-d4.md",
-    "2026-11-28 dispatch 4 return 1 WAITING_JOBS at 20b7ac675: F1C-R13 committed 23a385a51 before any run; numerics override (no build) ca8966665; two 1-run pilots (scan, precise) to parallel approvers; 206 of 250 runs planned, max_attempts 1"
+    "2026-11-28 dispatch 4 return 1 WAITING_JOBS at 20b7ac675: F1C-R13 committed 23a385a51 before any run; numerics override (no build) ca8966665; two 1-run pilots (scan, precise) to parallel approvers; 206 of 250 runs planned, max_attempts 1",
+    "2026-11-28 both dispatch-4 pilots complete (8023057 44 s, 8023058 38 s); F1C resumed to freeze the full r13-scan and r13-precise campaigns"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
