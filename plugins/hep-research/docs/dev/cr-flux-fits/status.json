@@ -505,6 +505,11 @@
       },
       "outcome": "complete (8/8 done, attempt 1)"
      }
+    },
+    "worker_d3": {
+     "agent_id": "a09bac227313fd676",
+     "dispatched_at": "2026-11-28T07:38:28Z",
+     "assignment": "$CRFLUX_OUT/f1c/assignment-d3.md"
     }
    },
    "branch": "worktree-crflux-f1c",
