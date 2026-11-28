@@ -378,7 +378,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 5,
    "rework_rounds": 0,
    "resumptions": 11,
@@ -574,6 +574,26 @@
        "slurm_job": "8024494"
       },
       "outcome": "complete (c0000, 1 attempt, 50 s)"
+     },
+     "F1C-r12-r15-pilot": {
+      "label": "APPR-F1C-r12-r15-pilot",
+      "agent_id": "a3b5ccba3cc0da328",
+      "dispatched_at": "2026-11-28T10:27:40Z"
+     },
+     "F1C-r12-r15-BIG-jacobian-full": {
+      "label": "APPR-F1C-r12-r15-BIG-jacobian-full",
+      "agent_id": "a97325cc347b24336",
+      "dispatched_at": "2026-11-28T10:27:40Z"
+     },
+     "F1C-r12-r15-SLIM-check-full": {
+      "label": "APPR-F1C-r12-r15-SLIM-check-full",
+      "agent_id": "a6c7ce6dc13a85f21",
+      "dispatched_at": "2026-11-28T10:27:40Z"
+     },
+     "F1C-r12-r15-QUAINT-Vc0-check-full": {
+      "label": "APPR-F1C-r12-r15-QUAINT-Vc0-check-full",
+      "agent_id": "afae7b72dbaff643f",
+      "dispatched_at": "2026-11-28T10:27:40Z"
      }
     },
     "worker_d3": {
@@ -628,12 +648,13 @@
     "2026-11-28 r14-phi-precise complete (8023544 20/20); F1C resumed for the F1C-R14 analysis",
     "2026-11-28 dispatch 4 ended BLOCKED (diagnosis complete) at 2bbac8f71: F1C-R14 outcome (i), raised precision removes the phi roughness (R 0.96/1.04); 226 of 250 runs. Dispatch 5 by the maintainer: BIG pipeline at raised numerics (cap 1400), SLIM/QUAINT-Vc0 raised-precision check, F1C-4 judged at raised numerics; assignment $CRFLUX_OUT/f1c/assignment-d5.md",
     "2026-11-28 dispatch 5 return 1 WAITING_JOBS at 9f8ec85a5: integration 8c0b1c9d6 merged (f1ce49359), provider usine 0.6.0 with numerics in the point hash, F1C-R15 committed before any run; conformance gate 0.6.0 (2 runs) to approver; next: provider pilot + BIG Jacobian + SLIM/QUAINT-Vc0 checks together",
-    "2026-11-28 conformance gate 0.6.0 complete (8024494, 50 s); F1C resumed to record it and freeze the next batch"
+    "2026-11-28 conformance gate 0.6.0 complete (8024494, 50 s); F1C resumed to record it and freeze the next batch",
+    "2026-11-28 dispatch 5 return 2 WAITING_JOBS at 8aefc041f: conformance 0.6.0 passed and recorded (4.17e-5); pilot + 3 conditional full requests (BIG Jacobian 9, SLIM check 35, QUAINT-Vc0 check 35) to 4 parallel approvers"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "9f8ec85a5",
+   "head": "8aefc041f",
    "report": "$CRFLUX_OUT/f1c/report.md",
    "reason": null
   },
