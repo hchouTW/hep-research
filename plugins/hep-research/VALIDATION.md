@@ -12408,3 +12408,33 @@ and QUAINT-Vc0 do not run step 4. That sentence is replaced, for QUAINT-Vc0 only
   - F1C + F1Cb: 2755 + 103 (+ 2) + 14 ≤ 2874 of 3000.
 
   No tolerance, D9 window or frozen criterion is changed.
+- *Label note (F1C-R17 design campaign).* The `requests.json` of r17-QUAINT-Vc0-rs1-design carries the text "F1C-R16"
+  in its `sources.rule` field, written by the worker's freeze helper. No code reads it, the request belongs to F1C-R17,
+  and its sha256 (791eaf75…) is the approved one.
+
+**F1C-R17 results (Slurm 8033137, QUAINT-Vc0 design 72/72, and 8033121, SLIM Fisher 14/14, both on attempt 1;
+records `$CRFLUX_OUT/f1c/record/r17-QUAINT-Vc0-2/surface.json` and `r17-SLIM-final/result.json`).**
+- **SLIM's final result.** Converged (F1C-R16) with χ² = −2 ln L = 90.537 for 63 degrees of freedom (p = 0.013):
+  - D0 = 2.665e28 cm²/s (σ of ln D0: 0.087), δ = 0.5152 ± 0.0103, R_break = 4.39 ± 0.11 GV, delta_below = −0.43 ±
+    0.10, φ = 0.787 ± 0.098 GV, xs_norm = 1.188 ± 0.115, xs_slope = 0.092 ± 0.030;
+  - K10 = 0.2893 kpc²/Myr;
+  - F1C-4 passes.
+- **QUAINT-Vc0's step-4 round.** The quadratic surface was fitted to the 72 design points (all kept inside the
+  domain) and the centre, before any direct check.
+
+  | Quantity | Value | Criterion | Result |
+  |---|---|---|---|
+  | Regression | positive definite (whitened −ln L eigenvalues 0.73–1.32) | positive definite | pass |
+  | Minimum | interior | inside the domain | pass |
+  | Mahalanobis distance | **0.136** | ≤ 0.055 | fail |
+  | EDM | **9.25e-3** (SE 1.9e-7) | ≤ 1e-5 | fail |
+  | Quadratic residual RMS (−2 ln L) | 0.112 | — | about 10⁴ σ_noise,16 (1.12e-5) |
+
+  The round already fails two of its criteria, so the direct checks cannot change the outcome and are **not run**:
+  15 runs saved. Rounds is 1, so there is no second round.
+- **What the numbers show.** Even at the raised numerics, −2 ln L is not quadratic over the ±1 whitened-σ cube. The
+  surface's EDM (9e-3) disagrees with the stencil verdict's 3.5e-4 at the same centre, as BIG's did at default
+  precision in F1C-R11.
+- **Outcome (F1C-R17).** F1C stops **BLOCKED**, with F1C-4 failed for QUAINT-Vc0 at the raised numerics. BIG and SLIM
+  pass. At the stopped point QUAINT-Vc0 has δ 0.4589 and K10 0.3232, both inside the windows but not judged.
+- **Runs.** F1C + F1Cb: 2841 of 3000. QUAINT-Vc0: 717 of 753. SLIM: 659 of 753. BIG: 1265 of 1400.

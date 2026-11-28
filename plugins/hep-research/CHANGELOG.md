@@ -114,7 +114,7 @@ Software checks establish contract consistency only, not physical validity.
   conformance rerun at 0.6.0 (passed). At the raised numerics SLIM's and QUAINT-Vc0's accepted points are no longer
   converged (`f1c_campaign.py check`), so F1C stays blocked.
   Dispatch 6 (F1C-R16): refits at the raised numerics. BIG and SLIM converge with δ and K10 in the D9 windows;
-  QUAINT-Vc0 does not converge within its 3 stencils (F1C blocked).
+  QUAINT-Vc0 does not converge within its 3 stencils, nor in the one step-4 round of F1C-R17 (F1C blocked).
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the
