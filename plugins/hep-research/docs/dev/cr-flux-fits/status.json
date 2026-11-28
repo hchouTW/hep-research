@@ -379,7 +379,7 @@
   },
   "F1C": {
    "state": "dispatched",
-   "dispatches": 4,
+   "dispatches": 5,
    "rework_rounds": 0,
    "resumptions": 10,
    "agents": {
@@ -610,14 +610,15 @@
     "2026-11-28 08:37Z both full campaigns complete (8023182 164/164, 8023346 40/40, attempt 1); reservations released; F1C resumed for the analysis",
     "2026-11-28 dispatch 4 BLOCKED (diagnosis complete) at c5cc8f1f9: roughness only along phi (correlated), other lines smooth; A/B lines smooth so A/B not informative; raised precision shifts -2lnL at x0 by +0.557 (default grid not converged); escalation 48",
     "2026-11-28 dispatch 4 return 4 WAITING_JOBS at d33baaa64: F1C-R14 committed 9877812e8 before any run; L_phi raised-precision request (20 runs) to approver",
-    "2026-11-28 r14-phi-precise complete (8023544 20/20); F1C resumed for the F1C-R14 analysis"
+    "2026-11-28 r14-phi-precise complete (8023544 20/20); F1C resumed for the F1C-R14 analysis",
+    "2026-11-28 dispatch 4 ended BLOCKED (diagnosis complete) at 2bbac8f71: F1C-R14 outcome (i), raised precision removes the phi roughness (R 0.96/1.04); 226 of 250 runs. Dispatch 5 by the maintainer: BIG pipeline at raised numerics (cap 1400), SLIM/QUAINT-Vc0 raised-precision check, F1C-4 judged at raised numerics; assignment $CRFLUX_OUT/f1c/assignment-d5.md"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "d33baaa64",
+   "head": "2bbac8f71",
    "report": "$CRFLUX_OUT/f1c/report.md",
-   "reason": "dispatch 4 diagnosis complete (escalation 48): roughness only along phi, correlated; A/B not informative; D10 open"
+   "reason": null
   },
   "G2": {
    "state": "merged",
