@@ -38,7 +38,7 @@ def row(channel, e, comp, sat=0):
     return [channel, e, 0.0, e, 1.0, e, sat, comp]
 
 
-def hand_product(fmt="calo-cluster-product/1", end=True, label=None):
+def hand_product(fmt="calo-cluster-product/1", end=True, label=None, grid=None):
     ny = 8
     ch = lambda ix, iy: ix * ny + iy                          # noqa: E731  (the product's channel rule)
     cells = [row(ch(2, 2), 400.0, 0), row(ch(2, 3), 60.0, 0), row(ch(3, 2), 40.0, 0),
@@ -55,7 +55,7 @@ def hand_product(fmt="calo-cluster-product/1", end=True, label=None):
          "energy_bound": "estimate", "members": [[ch(5, 6), 0.5], [ch(5, 7), 1.0]]}]
     header = {"format": fmt, "recipe": "reco.calo.cell-cluster/1", "product_id": "hand-1",
               "energy_kind": "clustered deposited energy", "energy_unit": "MeV", "position_unit": "cell",
-              "grid": {"nx": 8, "ny": ny}, "events": 1}
+              "grid": {"nx": 8, "ny": ny} if grid is None else grid, "events": 1}
     if label is not None:
         header["label"] = label
     event = {"event": 0, "cells": cells, "objects": objects, "components": [], "dead_channels": []}
@@ -203,6 +203,42 @@ class Product(unittest.TestCase):
         out = self.unlabelled(product, "--noise-mev", "2", "--configuration", conf2, "--status", "unvalidated")
         self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]),
                          ("synthetic", ["synthetic", "unvalidated"], True))
+
+    def test_noise_that_underflows_in_the_gev_conversion_is_refused(self):
+        # F-ECALPOS item 1: a finite positive noise in MeV whose noise_mev / 1000 is 0.0 (subnormal) gave a
+        # ZeroDivisionError traceback at E / noise; now a labelled exit-2 rejection
+        text, *_ = hand_product(fmt="calo-cluster-product/3", label="simulated-unvalidated")
+        product = self.path("p3.jsonl", text)
+        for noise in ("1e-321", "5e-324"):
+            with self.subTest(noise_mev=noise):
+                out = self.unlabelled(product, "--noise-mev", noise, code=2)
+                self.assertEqual((out["status"], out["error_kind"], out["status_labels"]),
+                                 ("rejected", "invalid-input", ["unvalidated"]))
+                self.assertIn("noise", out["error"])
+        conf = self.path("conf.json", json.dumps({"format": "calo-cluster-configuration/2", "label": "synthetic",
+                                                  "noise_sigma_mev": 1e-322}))
+        out = self.unlabelled(product, "--configuration", conf, code=2)
+        self.assertEqual((out["status"], out["status_labels"]), ("rejected", ["synthetic", "unvalidated"]))
+        self.assertIn("noise", out["error"])
+        # negative controls: the smallest noise that stays positive in GeV runs, and so does the configuration's 2 MeV
+        out = self.unlabelled(product, "--noise-mev", "1e-300")
+        self.assertEqual(out["status_labels"], ["unvalidated"])
+        conf = self.path("conf2.json", json.dumps({"format": "calo-cluster-configuration/2", "label": "synthetic",
+                                                   "noise_sigma_mev": 2.0}))
+        out = self.unlabelled(product, "--configuration", conf)
+        self.assertEqual(out["status_labels"], ["synthetic", "unvalidated"])
+
+    def test_grid_without_cells_along_an_axis_is_refused(self):
+        # F-ECALPOS item 2: grid ny 0 gave a ZeroDivisionError traceback in divmod(channel, ny); nx 0 and ny 0 are refused
+        for grid in ({"nx": 8, "ny": 0}, {"nx": 0, "ny": 8}, {"nx": 8, "ny": -1}):
+            with self.subTest(grid=grid):
+                text, *_ = hand_product(fmt="calo-cluster-product/3", label="simulated-unvalidated", grid=grid)
+                out = self.unlabelled(self.path("g.jsonl", text), "--noise-mev", "2", code=2)
+                self.assertEqual((out["status"], out["status_labels"]), ("rejected", ["unvalidated"]))
+                self.assertIn("grid", out["error"])
+        text, *_ = hand_product(fmt="calo-cluster-product/3", label="simulated-unvalidated", grid={"nx": 1, "ny": 8})
+        out = self.unlabelled(self.path("g1.jsonl", text), "--noise-mev", "2")      # negative control: nx 1 runs
+        self.assertEqual(out["status_labels"], ["unvalidated"])
 
     @unittest.skipUnless(HAVE_NUMERIC, "the calo-cluster adapter needs NumPy and SciPy, not importable here")
     def test_adapter_product_3_label_is_carried(self):

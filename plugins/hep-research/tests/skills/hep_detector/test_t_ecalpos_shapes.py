@@ -804,5 +804,78 @@ class Refusals(Base):
                 self.assertEqual(out["error_kind"], "invalid-input")
 
 
+class ScurveTableFields(Base):
+    """F-ECALPOS item 3: read_scurve checks every number of an S-curve table (cell_origin_mm, bins an integer in
+    [1, 10000], each entry's energy_range, angle_range_deg and correction_mm finite numbers): a malformed table is a labelled
+    exit-2 rejection, never a TypeError traceback. The valid table is the negative control (it runs)."""
+
+    rejected = NonFinite.rejected
+
+    def table(self, **changes):
+        t = {"format": "calo-scurve-table/1", "sample_id": "derive-1", "coordinate": "x", "cell_size_mm": 10.0,
+             "cell_origin_mm": -5.0, "bins": 2, "entries": [
+                 {"energy": 10.0, "angle_deg": 0.0, "energy_range": [5.0, 15.0], "angle_range_deg": [-1.0, 1.0],
+                  "correction_mm": [0.3, -0.3]}]}
+        entry = changes.pop("entry", None)
+        if entry is not None:
+            t["entries"] = [dict(t["entries"][0], **entry)]
+        t.update(changes)
+        return self.write("t.json", t)
+
+    def run_with(self, tpath):
+        cells = [cell(0, 0, 8.0, x=1.0), cell(1, 0, 2.0, x=11.0)]
+        path = self.write("c.json", dict(doc([{"id": 1, "cells": cells, "angle_deg": 0.0}]), status="synthetic"))
+        return ["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster",
+                "--scurve", tpath]
+
+    def test_malformed_table_fields_are_refused_with_their_labels(self):
+        cases = {"origin string": {"cell_origin_mm": "abc"}, "origin null": {"cell_origin_mm": None},
+                 "bins 0": {"bins": 0, "entries": []}, "bins string": {"bins": "2"}, "bins float": {"bins": 2.0},
+                 "bins bool": {"bins": True}, "bins too many": {"bins": 10001},
+                 "entries not a list": {"entries": {"a": 1}}, "entry not an object": {"entries": [7]},
+                 "energy_range string": {"entry": {"energy_range": "5-15"}},
+                 "energy_range one value": {"entry": {"energy_range": [5.0]}},
+                 "energy_range string value": {"entry": {"energy_range": ["5", 15.0]}},
+                 "angle_range_deg null": {"entry": {"angle_range_deg": None}},
+                 "angle_range_deg bool": {"entry": {"angle_range_deg": [False, 1.0]}},
+                 "correction string": {"entry": {"correction_mm": ["a", -0.3]}},
+                 "correction null": {"entry": {"correction_mm": [None, -0.3]}},
+                 "correction not a list": {"entry": {"correction_mm": "0.3"}}}
+        for name, changes in cases.items():
+            with self.subTest(case=name):
+                out = self.rejected(self.run_with(self.table(**changes)), labels=("synthetic",))
+                self.assertIn("S-curve table", out["error"])
+        proc = run_raw(self.run_with(self.table()))                     # negative control: the valid table corrects
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        out = strict(proc.stdout)
+        self.assertIsNotNone(out["clusters"][0]["position"]["corrected"])
+        proc = run_raw(self.run_with(self.table(bins=1, entry={"correction_mm": [0.1]})))   # bins 1 is allowed
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+
+
+class WeightedMeanFinite(Base):
+    """F-ECALPOS item 5: weighted_mean refuses a sum of weights or a weighted sum that overflows where it is computed, so
+    the rejection names it (dropping its _finite checks would leave only the later, unnamed 'a result is not a finite
+    number'). Ordinary cells are the negative control."""
+
+    rejected = NonFinite.rejected
+
+    def closure(self, cells):
+        events = [{"energy": 10.0, "impact_mm": u, "cells": cells} for u in (1.0, 2.0, 6.0, 7.0)]
+        path = self.write("s.json", {"format": "calo-position-scan/1", "sample_id": "s", "status": "synthetic",
+                                     "cell_size_mm": 10.0, "cell_origin_mm": 0.0, "events": events})
+        return ["closure", "--scan", path, "--method", "linear", "--resolution-mm", "1", "--max-fraction", "0.2",
+                "--bins", "2", "--min-events-per-bin", "1"]
+
+    def test_overflowing_sums_are_named_where_they_are_computed(self):
+        out = self.rejected(self.closure([[0.0, 1e308], [10.0, 1e308]]), labels=("synthetic",))
+        self.assertIn("a sum of weights is not a finite number", out["error"])
+        out = self.rejected(self.closure([[1e300, 1e10], [1e300, 1e10]]), labels=("synthetic",))
+        self.assertIn("a weighted mean is not a finite number", out["error"])
+        proc = run_raw(self.closure([[0.0, 1.0], [10.0, 1.0]]))         # negative control: ordinary cells run
+        self.assertIn(proc.returncode, (0, 1), proc.stderr[-300:])
+        self.assertEqual(strict(proc.stdout)["status_labels"], ["synthetic"])
+
+
 if __name__ == "__main__":
     unittest.main()
