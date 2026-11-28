@@ -57,7 +57,7 @@ for p in (str(PLUGIN), str(PLUGIN / "adapters" / "cr-propagation" / "assets")):
 DATASETS = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets"
 RECORDS = {"C": ("carbon-flux-2023.json", 6, 12), "O": ("oxygen-flux-2023.json", 8, 16)}   # element: (file, Z, A)
 NORM_EKN_GEV = 10.6          # BIG's HEAO-3 point (F1C's sources.abundances HEAO@10.6)
-LW_INDEX = 2.7               # Lafferty-Wyatt representative rigidity for R^-2.7 (ams02:C79)
+LAFFERTY_WYATT_INDEX = 2.7               # Lafferty-Wyatt representative rigidity for R^-2.7 (ams02:C79)
 EXPERIMENT = "F1CbAMS02"     # the rows' experiment name: no other group's experiment is a substring of it
 BASELINE_PHI_GV = 0.7656634032706462   # F1C record/r16-BIG-6 phi_2011_2016_gv
 F1C_ABUNDANCES = ("data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,"
@@ -92,14 +92,14 @@ def element_row(element: str, phi_gv: float) -> dict:
     fname, z, a = RECORDS[element]
     doc = json.loads((DATASETS / fname).read_text(encoding="utf-8"))
     ext = doc["extension"]
-    data = ext["data"]
-    if data["unit"] != "m^-2 sr^-1 s^-1 GV^-1" or ext["observable"]["variables"][0]["name"] != "rigidity":
+    table = ext["data"]
+    if table["unit"] != "m^-2 sr^-1 s^-1 GV^-1" or ext["observable"]["variables"][0]["name"] != "rigidity":
         raise ValueError(f"{fname}: expected a flux per GV against rigidity")
-    edges, vals = data["edges"], data["values"]
-    stat = next(u["values"] for u in data["uncertainties"] if u["kind"] == "statistical")
+    edges, vals = table["edges"], table["values"]
+    stat = next(u["values"] for u in table["uncertainties"] if u["kind"] == "statistical")
     syst = ext["ams02:systematic_total"]["values"]
     r0 = norm_rigidity(z, a)
-    rt = [lafferty_wyatt(lo, hi, LW_INDEX) for lo, hi in zip(edges[:-1], edges[1:])]
+    rt = [lafferty_wyatt(lo, hi, LAFFERTY_WYATT_INDEX) for lo, hi in zip(edges[:-1], edges[1:])]
     k = next(i for i in range(len(rt) - 1) if rt[i] <= r0 < rt[i + 1])
     value = _loglog(r0, rt[k], rt[k + 1], vals[k], vals[k + 1])
     rel_stat = _loglog(r0, rt[k], rt[k + 1], stat[k] / vals[k], stat[k + 1] / vals[k + 1])
@@ -117,7 +117,7 @@ def element_row(element: str, phi_gv: float) -> dict:
             "derivation": {"record": f"profiles/experiments/ams-02/datasets/{fname}", "source_url": t["source_url"],
                            "source_sha256": t["sha256"], "bins": [[edges[k], edges[k + 1]], [edges[k + 1], edges[k + 2]]],
                            "bin_values": [vals[k], vals[k + 1]], "representative_rigidity_gv": [rt[k], rt[k + 1]],
-                           "lafferty_wyatt_index": LW_INDEX, "isotope": f"{a}{element}", "norm_ekn_gev": NORM_EKN_GEV,
+                           "lafferty_wyatt_index": LAFFERTY_WYATT_INDEX, "isotope": f"{a}{element}", "norm_ekn_gev": NORM_EKN_GEV,
                            "local_index": g_loc, "flux_with_local_index": value_loc,
                            "relative_effect_of_index_choice": value_loc / value - 1.0}}
 

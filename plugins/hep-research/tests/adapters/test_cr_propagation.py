@@ -3556,10 +3556,11 @@ class F1CbNormalisationRows(unittest.TestCase):
                 self.assertEqual(list(got["files_sha256"]), ["usine.init.par"])   # no norm_rows.dat
                 self.assertEqual(got["point_hash_0.6.0"], entry["point_hash_0.6.0"])
                 # the cache key at 0.6.1 differs from 0.6.0's only by the version field
-                obj = point_hash_object(entry["transport"], "usine", "0.6.1", entry["point"])
+                hash_object = point_hash_object(entry["transport"], "usine", "0.6.1", entry["point"])
                 self.assertNotEqual(point_hash(entry["transport"], "usine", "0.6.1", entry["point"]),
                                     entry["point_hash_0.6.0"])
-                self.assertEqual(canonical_sha256(dict(obj, provider_version="0.6.0")), entry["point_hash_0.6.0"])
+                self.assertEqual(canonical_sha256(dict(hash_object, provider_version="0.6.0")),
+                                 entry["point_hash_0.6.0"])
 
     def big(self):
         return self.identity["configs"]["usine-0.6.0-raised/BIG-whitened.json"]
