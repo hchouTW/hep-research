@@ -50,7 +50,7 @@ Input (cherenkov-ring-input/1):
 
 Model: per live pixel i, n_h,i = sum over the radiators of eff_i T_i N_gamma,h integral_pixel G(theta - theta_h;
 sigma) / (2 pi) dtheta dphi + b_i, N_gamma,h = Z^2 N_0 L sin^2 theta_h, theta_h from cos theta_h = 1 / (n beta_h), the
-Jacobian d(theta, phi)/d(x, y) by central differences at the pixel centre. Binary pixels: ln L_h = -N_h +
+Jacobian d(theta, phi)/d(x, y) by central differences over each sub-cell of the midpoint grid. Binary pixels: ln L_h = -N_h +
 sum_hit [n_h,i + ln(1 - exp(-n_h,i))], N_h = sum over all live pixels (arXiv:2008.06251 sec. 3, eqs. 2-5; the
 review's eq. 3 drops the n_h,i term of the hit sum, which with N_h over all pixels is hypothesis dependent: derived
 here, not copied). Per radiator the same likelihood with that radiator's signal alone is reported too.
@@ -667,7 +667,7 @@ def track_crossings(model, track, conditions, what):
 
 
 def pixel_table(model, cross, sigma):
-    """Per live pixel: sub-cell angles, Jacobian, transmission and area, for pixels within reach of the cone."""
+    """Per live pixel: sub-cell angles and Jacobians, transmission and area, for pixels within reach of the cone."""
     theta_max = math.acos(1.0 / cross["n"])
     reach = theta_max + 6 * sigma
     m = model.subdiv
@@ -685,27 +685,51 @@ def pixel_table(model, cross, sigma):
                model.angles_at(cross, x, y + h), model.angles_at(cross, x, y - h)]
         if any(p is None for p in pts):
             grad = float("inf")
-            jac = 0.0
         else:
-            dtx, dty = (pts[0][0] - pts[1][0]) / (2 * h), (pts[2][0] - pts[3][0]) / (2 * h)
-            dpx, dpy = wrap(pts[0][1] - pts[1][1]) / (2 * h), wrap(pts[2][1] - pts[3][1]) / (2 * h)
-            jac = abs(dtx * dpy - dty * dpx)
-            grad = math.hypot(dtx, dty)
+            grad = math.hypot((pts[0][0] - pts[1][0]) / (2 * h), (pts[2][0] - pts[3][0]) / (2 * h))
         extent = grad * size if math.isfinite(grad) else float("inf")
         if centre[0] - extent > reach:
             continue
-        subs = []
-        for i in range(m):
-            for j in range(m):
-                sx = x + (i + 0.5) / m * size - size / 2
-                sy = y + (j + 0.5) / m * size - size / 2
-                got = model.angles_at(cross, sx, sy)
-                if got is not None:
-                    subs.append(got[0])
+        subs = sub_cells(model, cross, x, y, size, m)
         trans = math.exp(-centre[2] * inv) if inv > 0 else 1.0
-        rows[px["id"]] = {"theta": centre[0], "phi": centre[1], "subs": subs, "jac": jac,
-                          "weight": px["eff"] * trans * jac * size * size / (m * m) / TWO_PI}
+        rows[px["id"]] = {"theta": centre[0], "phi": centre[1], "subs": subs,
+                          "weight": px["eff"] * trans * size * size / (m * m) / TWO_PI}
     return rows
+
+
+def sub_cells(model, cross, x, y, size, m):
+    """(theta, Jacobian d(theta, phi)/d(x, y)) at each midpoint of an m x m split of the pixel, the Jacobian by
+    central differences over that sub-cell (one-sided where a neighbour point is beyond reach); points never
+    reached are left out."""
+    step = size / (2 * m)
+    nodes = {}
+
+    def at(a, b):
+        if (a, b) not in nodes:
+            nodes[(a, b)] = model.angles_at(cross, x - size / 2 + a * step, y - size / 2 + b * step)
+        return nodes[(a, b)]
+
+    def slope(lo, mid, hi):
+        if lo is not None and hi is not None:
+            return (hi[0] - lo[0]) / (2 * step), wrap(hi[1] - lo[1]) / (2 * step)
+        if hi is not None:
+            return (hi[0] - mid[0]) / step, wrap(hi[1] - mid[1]) / step
+        if lo is not None:
+            return (mid[0] - lo[0]) / step, wrap(mid[1] - lo[1]) / step
+        return None
+
+    out = []
+    for i in range(m):
+        for j in range(m):
+            a, b = 2 * i + 1, 2 * j + 1
+            mid = at(a, b)
+            if mid is None:
+                continue
+            gx, gy = slope(at(a - 1, b), mid, at(a + 1, b)), slope(at(a, b - 1), mid, at(a, b + 1))
+            if gx is None or gy is None:
+                continue
+            out.append((mid[0], abs(gx[0] * gy[1] - gy[0] * gx[1])))
+    return out
 
 
 def hypothesis_angle(n, p, mass):
@@ -741,10 +765,10 @@ def signal_map(cross, theta_h, n_gamma):
         if not row["subs"] or row["weight"] == 0:
             continue
         acc = 0.0
-        for th in row["subs"]:
+        for th, jac in row["subs"]:
             d = th - theta_h
             if abs(d) < 8 * s:
-                acc += gauss(d, s)
+                acc += jac * gauss(d, s)
         if acc > 0:
             out[pid] = row["weight"] * n_gamma * acc
     return out

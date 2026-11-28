@@ -23,7 +23,8 @@ Expected outcomes (fixed before the first run):
   margins opened so that only the m_h/m_true control can fail the kaon bins; and an N_0 halved in the model with an
   N_0 control factor of 2, which brings Z^2 back to 1 so that the N_0 control passes;
 - the separation in measured widths and the expected fraction below the working-point cut, 1 - Phi((S^2/2 - cut) / S),
-  recomputed here from the inputs (median momentum of the bin, the drawn index, the measured width) to 1e-9;
+  recomputed here from the inputs (median momentum of the bin, the drawn index, the measured width) to 1e-9, at
+  cut 0 and at cut 1 with pairs near 3 widths (where the wrong sign of the cut would differ by more than 0.01);
 - the median reference error equals the median of beta (Delta p / p) / gamma^2 computed here, to 1e-12;
 - a Z = 2 nucleus sample (yield Z^2 N_0 L sin^2 theta_c in the generator) passes check-velocity, its Z^2 peak at 4;
 - a missing threshold (fixed before the run) and an N_0 factor whose Z^2 shift is within the peak margin are exit 2;
@@ -181,11 +182,27 @@ class Checks(unittest.TestCase):
 
 
     def test_separation_and_expected_misid_fraction_are_those_of_the_measured_width(self):
+        self.expected_fraction_case({}, "d_expect.json", expect_code=0)
+
+    def test_the_expected_misid_fraction_at_a_nonzero_cut_and_three_widths(self):
+        # S near 3 and cut = 1: 1 - Phi((S^2/2 - cut)/S) and the wrong-sign 1 - Phi((S^2/2 + cut)/S) differ by ~0.09
+        got = self.expected_fraction_case({"working_point_cut": 1.0, "measured_width_rad": 0.02,
+                                           "separation_threshold": 2.5}, "d_expect_cut.json")
+        near = [(sep, frac) for sep, frac in got if sep < 4.0]
+        self.assertTrue(near)
+        for sep, frac in near:
+            wrong = 1 - 0.5 * (1 + math.erf((sep * sep / 2 + 1.0) / sep / math.sqrt(2)))
+            self.assertGreater(abs(frac - wrong), 0.01)  # negative control: the sign of the cut is seen
+
+    def expected_fraction_case(self, overrides, name, expect_code=None):
         doc = copy.deepcopy(self.discrete)
         # the masses of this module given as hypothesis objects, so that the tool and the recomputation share them
         doc["hypotheses"] = [{"name": h, "mass_gev": MASS[h], "charge": 1} for h in doc["hypotheses"]]
-        code, out = self.run_check("check-discrete", doc, "d_expect.json")
-        self.assertEqual(code, 0, out.get("reason"))
+        doc["check_discrete"].update(overrides)
+        code, out = self.run_check("check-discrete", doc, name)
+        if expect_code is not None:
+            self.assertEqual(code, expect_code, out.get("reason"))
+        self.assertIn(code, (0, 1), out.get("error"))
         cfg = doc["check_discrete"]
         width, cut, n = cfg["measured_width_rad"], cfg["working_point_cut"], 1.05
         tracks = [t for ev in doc["events"] for t in ev["tracks"]]
@@ -194,7 +211,7 @@ class Checks(unittest.TestCase):
             c = math.sqrt(p * p + m * m) / (n * p)
             return math.acos(c) if c < 1 else 0.0
 
-        checked = 0
+        checked = []
         for b in out["bins"]:
             momenta = [t["momentum_gev"] for t in tracks if t["true_species"] == b["species"]
                        and b["bin"][0] <= t["momentum_gev"] < b["bin"][1]]
@@ -205,8 +222,9 @@ class Checks(unittest.TestCase):
                 want = 1 - 0.5 * (1 + math.erf((sep * sep / 2 - cut) / sep / math.sqrt(2)))
                 self.assertAlmostEqual(pair["separation_widths"], sep, delta=1e-9)
                 self.assertAlmostEqual(pair["expected_fraction_below_cut"], want, delta=1e-9)
-                checked += 1
-        self.assertGreater(checked, 3)
+                checked.append((sep, pair["expected_fraction_below_cut"]))
+        self.assertGreater(len(checked), 3)
+        return checked
 
     def test_a_discrete_control_engineered_to_pass_fails_its_bin(self):
         doc = copy.deepcopy(self.discrete)
@@ -388,7 +406,7 @@ class Checks(unittest.TestCase):
 
     def test_a_discrete_control_above_zero_but_within_the_median_margin_passes_and_fails_its_bin(self):
         doc = copy.deepcopy(self.discrete)
-        doc["radiators"][0]["tiles"][0]["index"] = 1.046  # drawn at 1.05: one control's median just above 0
+        doc["radiators"][0]["tiles"][0]["index"] = 1.0455  # drawn at 1.05: one control's median just above 0
         doc["check_discrete"]["misid_margin"] = 1.0  # the fraction test opened; median_margin stays 1.0
         code, out = self.run_check("check-discrete", doc, "d_ctrl_margin.json")
         self.assertEqual((code, out["check_status"]), (1, "failed"))
