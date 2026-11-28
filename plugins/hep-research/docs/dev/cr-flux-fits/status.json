@@ -5,16 +5,16 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 2212,
+   "F1C+F1Cb": 2410,
    "P2+R2": 0
   },
-  "jobs_submitted": 2095,
+  "jobs_submitted": 2422,
   "core_hours": 303.9,
   "reservations": [
    {
-    "campaign": "f1c/r16 round 4 (BIG trial21 129, SLIM trial11 99, QUAINT-Vc0 trial11 99; staggered for share 300)",
-    "jobs": 327,
-    "core_h": 163.5
+    "campaign": "f1c/r16 BIG trial21",
+    "jobs": 129,
+    "core_h": 64.5
    }
   ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -736,17 +736,37 @@
      "F1C-r12-r16-BIG-trial21": {
       "label": "APPR-F1C-r12-r16-BIG-trial21",
       "agent_id": "aeb89644e5b9c2a24",
-      "dispatched_at": "2026-11-28T14:22:40Z"
+      "dispatched_at": "2026-11-28T14:22:40Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029767"
+      },
+      "advisory": "submitted after both trial11 campaigns had fully ended (share 300)"
      },
      "F1C-r12-r16-SLIM-trial11": {
       "label": "APPR-F1C-r12-r16-SLIM-trial11",
       "agent_id": "abb0394a0ee32792b",
-      "dispatched_at": "2026-11-28T14:22:40Z"
+      "dispatched_at": "2026-11-28T14:22:40Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029648"
+      },
+      "outcome": "complete (99/99, attempt 1)",
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh"
      },
      "F1C-r12-r16-QUAINT-Vc0-trial11": {
       "label": "APPR-F1C-r12-r16-QUAINT-Vc0-trial11",
       "agent_id": "af7f4793ad00135ab",
-      "dispatched_at": "2026-11-28T14:22:40Z"
+      "dispatched_at": "2026-11-28T14:22:40Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029527"
+      },
+      "outcome": "complete (99/99, attempt 1)",
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh"
      }
     },
     "worker_d3": {
@@ -763,7 +783,7 @@
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 2212,
+   "runs_used": 2410,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
