@@ -430,6 +430,27 @@ Software checks establish contract consistency only, not physical validity.
   so N1-2 fails (escalation 36). New non-AMS records `voyager1-proton-lis-2016.json` and `voyager1-helium-lis-2016.json`
   (Cummings et al. 2016, Tables 7 and 8, held as contiguous segments in `ams02:segments`), with ledger source S81,
   claims C253 and C254 and their tests. The H1 value-record test keeps its AMS-only assertions for AMS records.
+- crflux t2: charge sign and polarity reversal (cr-flux-fits plan r15 §T2). `modulation_series_fit.py` gains
+  `modulation.polarity` for `cholis2016-per-period`: each period's polarity epoch from dates committed before the fit,
+  three families (segmented with a transition segment as the reference, where each sign has its own potential through
+  `ffsign_dphi_<period>_neg_gv`; two eras; a logistic transition with shared `t_half_days` and `transition_days`), the
+  charge-sign gate (`gate`; opposite charges share periods, axis, edges and exposure definition, T2-1), the parameter
+  count periods x signs plus the listed shared parameters with per-epoch sets refused (T2-5), `families` (Delta chi2
+  table at every tau) and `family-toys` (toys under one family, fitted by all three) with `calibrate_families`; the C90
+  ratio logistic fit (`c90-fit`, `c90-closure`, `c90-predict`: three stages, stage-3 errors propagated) and a
+  hysteresis diagnostic from a fit result only (`hysteresis`). Campaign driver
+  `examples/modulation-series-fit/t2_campaigns.py`; tests `tests/skills/hep_statistics/test_modulation_series_fit_t2.py`.
+  Also: the bounded per-period profiling of `modulation_series_fit.py` takes projected (reduced) Newton steps and its
+  outer variable projection uses only the free per-period parameters (a drift amplitude held at 0 no longer stalls
+  the fit; interior fits equal the old ones within convergence tolerance, not identically); families take a committed
+  `start_scan`; non-object inputs exit 2. The driver's synthetic supplement (`supplement-data-chunk`,
+  `supplement-toys-chunk`, `supplement-calibrate` with a generating-point and completeness gate) is labelled
+  SUPPLEMENTARY. Post-review fix round: `calibrate_families` enforces the committed failed-toy rule from the toy pilot
+  (`--pilot` required; a set above the threshold gets `calibrated: false`, null p-values and a `partial` status) and
+  gives each p its count, the bracket over the failed toys, the Monte Carlo error and "< 1/n" at zero; `hysteresis`
+  refuses a loop whose slot changes parameter between periods (`slot-changes-meaning`; polarity epochs) or segments it
+  (`--segment-by-epoch`); fits record `edm_free_subspace`. Limits carried with T2-2: no e+/e- family fit (the spline
+  LIS has no lepton species), and p/pbar, with pbar errors of 4-16%, has little sensitivity to charge sign.
 
 ## 0.70.0 (2026-11-16)
 
