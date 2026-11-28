@@ -10904,3 +10904,89 @@ tolerance; with the rule's 1e-9 tolerance the stencil points at exactly ±0.1 ar
 **Outcome (F1C-R12):** F1C stops BLOCKED with this evidence. No step-2 rule is written and no run is requested; D10
 returns to CP1. USINE runs: unchanged, 1381 of 2600; BIG 593 of 1100 (F1C-R12 used none). F1C-4 still fails for BIG;
 SLIM and QUAINT-Vc0 keep their iteration-2 verdicts.
+
+**Dispatch 4 (2026-11-28; decisions.md addendum "go with the diagnosis campaign", after escalation 47; beyond §0.7 by
+the maintainer's decision).** This is a diagnosis only: it does not rerun F1C-R11, does not judge F1C-4 again, and
+changes no tolerance, D9 window or frozen criterion. It may use at most 250 USINE runs, counting every attempt, from
+BIG's cap of 1100 (593 used); the F1C + F1Cb total stays 2600 (1381 used).
+
+**F1C-R13 — the source of BIG's non-smooth −2 ln L (written before any of its runs).** It includes the coordinator's
+parallelism change of 2026-11-28, recorded here before any run.
+- **Question.** F1C-R12 found that BIG's −2 ln L scatters by about 2.5e-3 around every smooth model at 0.03–0.25
+  whitened σ, about 10 × σ_noise,16 = 2.741e-4. Is that a deterministic numerical effect that raised USINE precision
+  removes, steps on some coordinates, or random scatter at a larger scale than F1C-R2 measured?
+- **Centre and coordinates.** x₀ (F1C-R12's centre) and F1C-R11's whitened basis, u = Lᵀ(t − x₀). B = (Lᵀ)⁻¹ is
+  upper triangular in the judged order (D0, delta, V_c, R_break, delta_below, phi, xs_norm, xs_slope), so line j moves
+  only the parameters 1…j. The lines are named after their last parameter: L_D0, L_delta, L_Vc, L_Rbreak,
+  L_deltabelow, L_phi, L_xsnorm, L_xsslope. So L_D0 to L_deltabelow do not move phi or the 12C+H→11B channel.
+- **Step 1, fine scans (default precision).** On each of the 8 lines, u = 0.01 k e_j for k = −10…10 (21 points
+  over ±0.1 σ). The centre is shared and cached. A point whose input hash is already in `cache-0.5.0` is reused, and
+  the count is reported.
+- **Step 2, precision A/B on fixed lines, chosen before any data** (the coordinator's change; the assignment allows
+  it). The lines are:
+  - **L_Vc**: the step-1 line, rerun at raised precision (its A side is step 1).
+  - **V_A**: V_A_kms is not in the whitened basis (it is held as exactly flat in K1). So the line is V_A = V_A(x₀) +
+    0.1 k km/s, k = −10…10 (±1 km/s, about ±3 Jacobian steps of 0.3 km/s), with the other 8 parameters at x₀. It is
+    run at default precision (A, 20 new points, in the step-1 campaign) and at raised precision (B).
+  - The two A/B lines are run together with the scans. They are judged only if step 1 shows roughness, as stated
+    below.
+- **Raised precision (the B side).** These are the numerical settings that apply to BIG's model, Model1DKisoVc with
+  USINE's own cross sections and one modified production channel. They are taken from USINE V3.5's own files:
+  `inputs/init.TEST.par` lines 26 and 283–285, `doc/syntax_base_energygrid.rst` line 16,
+  `doc/syntax_usinerun_calculation.rst` lines 41–43, `include/TUModelBase.h` lines 33–35, `src/TUModelBase.cc`
+  lines 228–255 and `src/TUModel1DKisoVc.cc` lines 210–217 and 294. Each is declared with its old and new value:
+
+  | Setting | Old | New | Where it acts |
+  |---|---|---|---|
+  | `Base@EnergyGrid@NBins` (the translator's nodes per decade) | 20/decade, NBins 79 | 80/decade, NBins 313 (same range, aligned on decades, 10 GeV/n kept as a node) | E_k/n grid of propagation, energy redistribution and the force field; USINE's doc asks for "a large enough NBins for accuracy" |
+  | `UsineRun@Calculation@EPS_ITERCONV` | 1e-6 | 1e-9 | iterative procedure (TUModelBase.h: e.g. tertiaries; IterateTertiariesN0) |
+  | `UsineRun@Calculation@EPS_INTEGR` | 1e-4 | 1e-7 | integrations (secondary production, TUModel1DKisoVc.cc 210–217) |
+  | `UsineRun@Calculation@EPS_NORMDATA` | 1e-10 | 1e-12 | source normalisation to data (TUModelBase.cc, at most 20 attempts); USINE's doc says that for nuclei the precision cannot be better than this |
+  | digits the translator writes (plugin side, not a USINE setting) | init values `.10g`; modified 12C→11B production table `%.6e` (7 digits) | 17 significant digits in both | parameter and cross-section values as USINE reads them |
+
+  USINE's rst lists the EPS_ITERCONV and EPS_INTEGR descriptions in swapped order relative to TUModelBase.h. The
+  header and the code are followed here. The B settings reach the provider only through the approved request list
+  (`requests.json` key `numerics`, which `tools/crflux_job.py provider-batch` passes as `HEP_USINE_NUMERICS`). As with
+  HEP_USINE_READ, they change the values without changing the cache key, so B results live only in a cache of their
+  own (`cache-r13-precise`), never in `cache-0.5.0`. No build and no patch: the shared prefix stays read-only.
+- **Analysis rule (fixed now).** Each line has y_k = −2 ln L (16-digit) at k = −10…10, in units of 0.01 σ (0.1 km/s
+  for V_A). σ = σ_noise,16 = 2.741e-4.
+  - **Smooth local fit and scatter at each scale.** Least squares in k:
+    - a quadratic on |k| ≤ 3 (7 points) and on |k| ≤ 5 (11 points);
+    - a quartic on |k| ≤ 10 (21 points; it decides).
+    At each scale the statistic is R = √(RSS/dof)/σ. A line is **rough** when the quartic's RSS/σ² exceeds the 99%
+    quantile of χ²(16).
+  - **Steps against scatter** (rough lines only; on the quartic residuals r_k). J = max|Δr| / (1.4826 · median|Δr|)
+    with Δr_k = r_{k+1} − r_k, and ρ₁ is the lag-1 autocorrelation of r. Their null distributions are white Gaussian
+    noise through the same fit (20000 draws, seed 41313; the statistics do not depend on σ), with one-sided upper
+    p-values. The class is:
+    - **steps/jumps** if p_J < 0.01;
+    - else **correlated** (structure at scales > 0.01 σ) if p_ρ < 0.01;
+    - else **white scatter** with σ_line = √(RSS/16).
+  - **A/B** (judged only if at least one step-1 line, or the V_A A line, is rough). **Raised precision removes the
+    roughness** if, on every A/B line whose A side is rough, the B side's √(RSS/16) ≤ 2σ. If neither A side is rough,
+    the A/B is reported as not informative. The mean A − B difference of each line is reported as well.
+  - **Recommendation** (the maintainer decides):
+    - roughness removed → (i) rerun F1C-R11 at the raised precision;
+    - white or correlated scatter not removed → (ii) a noise-at-scale criterion for CP1;
+    - steps not removed, or no consistent picture → (iii) Gate F on SLIM and QUAINT-Vc0 only, or Gate F closed.
+- **Campaigns and budget** (the coordinator's change for parallelism):
+  - **Pilots, frozen and returned together:** one scan pilot (1 run, L_D0 at k = +1) and one precision pilot (1 run,
+    x₀ at the B settings). Each is 1 chunk on `edr2-al9_short_serial` at 01:00:00, 2000 MB, 1 CPU.
+  - **Full campaigns, returned together in the next report, each conditional on its own pilot:** the scan with the
+    other step-1 points and the V_A A line, and the A/B with the other B points. One USINE run per chunk, throttle =
+    campaign size (both within the share of 400), `edr2-al9_moderate_serial`, time and memory from the pilots.
+  - **Attempts:** `max_attempts` 1 for every campaign. The scans alone need 8 × 20 = 160 new points, so two attempts
+    would count 320 > 250.
+  - **Planned runs:**
+    - step 1: ≤ 160 (fewer by the cache hits) + V_A A line 20;
+    - B: L_Vc 21 + V_A 21 − 1 shared centre = 41;
+    - total ≤ 221 ≤ 250, which leaves ≥ 29 for one re-request of failed chunks (counted again).
+- **Analysis on the login node.** One replay to step 4 (record mode, no USINE) evaluates every line from the caches.
+  The per-line analysis then runs in parallel, one process per line, threads pinned to 1.
+- **Code.**
+  - `f1c_campaign.py scan` writes the requests (record mode) and later the line values.
+  - `f1c_campaign.py lines` runs this rule on one line.
+  - `usine_provider.py` reads `HEP_USINE_NUMERICS`, and `usine_translate.py` takes `write_digits`. The defaults
+    render byte-identically.
+  - Records go to `$CRFLUX_OUT/f1c/r13/`.
