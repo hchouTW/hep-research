@@ -378,7 +378,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "blocked",
+   "state": "waiting-jobs",
    "dispatches": 4,
    "rework_rounds": 0,
    "resumptions": 9,
@@ -551,6 +551,11 @@
       },
       "advisory": "cache key omits numerics: results only into cache-r13-precise, never cache-0.5.0 (x0 has the same key there with different content)",
       "outcome": "complete (40/40, attempt 1)"
+     },
+     "F1C-r10-r14-phi-precise-full": {
+      "label": "APPR-F1C-r10-r14-phi-precise-full",
+      "agent_id": "a5325709d79fb9530",
+      "dispatched_at": "2026-11-28T08:43:38Z"
      }
     },
     "worker_d3": {
@@ -596,12 +601,13 @@
     "2026-11-28 both dispatch-4 pilots complete (8023057 44 s, 8023058 38 s); F1C resumed to freeze the full r13-scan and r13-precise campaigns",
     "2026-11-28 dispatch 4 return 2 WAITING_JOBS: full r13-scan (164) and r13-precise (40) frozen, to parallel approvers; precise pilot confirmed at raised settings; 206 of 250 runs",
     "2026-11-28 08:37Z both full campaigns complete (8023182 164/164, 8023346 40/40, attempt 1); reservations released; F1C resumed for the analysis",
-    "2026-11-28 dispatch 4 BLOCKED (diagnosis complete) at c5cc8f1f9: roughness only along phi (correlated), other lines smooth; A/B lines smooth so A/B not informative; raised precision shifts -2lnL at x0 by +0.557 (default grid not converged); escalation 48"
+    "2026-11-28 dispatch 4 BLOCKED (diagnosis complete) at c5cc8f1f9: roughness only along phi (correlated), other lines smooth; A/B lines smooth so A/B not informative; raised precision shifts -2lnL at x0 by +0.557 (default grid not converged); escalation 48",
+    "2026-11-28 dispatch 4 return 4 WAITING_JOBS at d33baaa64: F1C-R14 committed 9877812e8 before any run; L_phi raised-precision request (20 runs) to approver"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "c5cc8f1f9",
+   "head": "d33baaa64",
    "report": "$CRFLUX_OUT/f1c/report.md",
    "reason": "dispatch 4 diagnosis complete (escalation 48): roughness only along phi, correlated; A/B not informative; D10 open"
   },
