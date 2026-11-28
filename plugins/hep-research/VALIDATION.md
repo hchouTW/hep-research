@@ -10877,3 +10877,30 @@ no new USINE run).**
 - **If no rung passes:** F1C stops BLOCKED with this evidence, requests no run, and D10 returns to CP1.
 - **Code and records.** `f1c_campaign.py pool` (the pool, by the replay above) and `surface` (this rule), records
   `$CRFLUX_OUT/f1c/r12/`.
+
+**F1C-R12 results (2026-11-28; login node, threads pinned to 1, no USINE run; records `$CRFLUX_OUT/f1c/r12/pool.json`,
+`r12-result.json`, `r12-residual-summary.json`).** `f1c_campaign.py pool` served all 635 cached points from BIG's
+objective (0 not served, 0 outside the domain) and left out the 2 with V_A off its held value: 633 points, as the rule
+states. σ = 2.741e-4.
+
+| Rung | Support | p | N_T / N_H | Rank | χ²_T (q99) | χ²_H (q99) | RMS train / held out (−2 ln L) | Minimum PD | Passed |
+|---|---|---|---|---|---|---|---|---|---|
+| M1 cubic | S1, the two R11 cubes | 165 | 507 / 116 | 165 | 8.05e5 (405.8) | 8.72e5 (154.3) | 0.0109 / 0.467 | yes | no |
+| M2 quadratic | ‖u‖∞ ≤ 0.25 | 45 | 349 / 78 | 45 | 6.89e4 (364.3) | 1.57e4 (110.0) | 3.85e-3 / 4.18e-3 | yes | no |
+| M3 quadratic | ‖u‖∞ ≤ 0.1 | 45 | 201 / 38 | 45 | 1.61e4 (200.0) | 3.73e3 (61.2) | 2.45e-3 / 2.97e-3 | yes | no |
+
+**F1C-R12 fails: no rung describes the existing runs at the noise level.** (a) and (b) fail in every rung by a factor
+of 60 to 5000 in χ²; (c) and (d) hold everywhere. The residuals are not a few outliers: in M3, 70% of the points lie
+beyond 3σ (median |z| 5.6, 99th percentile 23), and the RMS is about 6–13σ at every distance from x₀, including the
+6 points within ‖u‖∞ ≤ 0.03 (13σ) and the 31 within 0.03–0.07 (6σ). Even on the verdict stencils' own scale,
+−2 ln L differs from any quadratic by about 10 × σ_noise,16; M1's held-out RMS (0.47) shows the cubic cannot carry
+the ±1σ cube either. For the physics reviewer: σ_noise,16 is measured from per-coordinate quadratic residuals at
+±0.02 and ±0.04 conditional σ (F1C-R2), while the pooled points need about 2.5e-3 of scatter (8D, scales ≤ 0.1
+whitened σ), which agrees with the rejected trial 2.1 (+1.24e-3 for a 0.012 whitened-σ step, F1C-R6a). So BIG's −2 ln
+L has structure, between the stencil scale and 0.1 whitened σ, that no smooth model in this ladder describes at
+σ_noise,16; a smaller cube placed from one of these models would have no validated model behind it. Correction of a
+count, the rule is unchanged: the positions tabulated before the rule gave 143 points within ‖u‖∞ ≤ 0.1 with no
+tolerance; with the rule's 1e-9 tolerance the stencil points at exactly ±0.1 are inside, so S3 has 239 points.
+**Outcome (F1C-R12):** F1C stops BLOCKED with this evidence. No step-2 rule is written and no run is requested; D10
+returns to CP1. USINE runs: unchanged, 1381 of 2600; BIG 593 of 1100 (F1C-R12 used none). F1C-4 still fails for BIG;
+SLIM and QUAINT-Vc0 keep their iteration-2 verdicts.

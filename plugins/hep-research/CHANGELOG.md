@@ -57,7 +57,9 @@ Software checks establish contract consistency only, not physical validity.
   BIG-Vc0 (V_c at its bound 0, `optimizer.hold`, boundary_kkt sign test; stopped before its noise stage), then option
   (b), a step-4 design truncated to the provider domain (`optimizer.response_surface.truncate`); BIG still does not
   converge within its run cap (F1C blocked). `tools/crflux_job.py` caps BLAS/OpenMP threads at the job's CPU count for
-  every job.
+  every job. Dispatch 3: rule F1C-R12 refits BIG's 633 existing runs with a ladder of surface models (global cubic,
+  local quadratics on ±0.25 and ±0.1 whitened σ) judged against the 16-digit noise floor with a held-out check
+  (`f1c_campaign.py pool` and `surface`); no rung passes, so no smaller-cube round is run (F1C blocked).
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the
