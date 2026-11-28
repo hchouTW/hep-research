@@ -4,15 +4,20 @@ in-situ-alignment-and-momentum-scale.md).
 Oracles: the test writes its own seeded generators and never imports the module under test. Expected values are the
 injected truth; the model is q/pT_reco = (q/pT_true)/(1 + s) + delta (arXiv:2007.07624 sec. 6.1 eq. 22 with a scale;
 arXiv:1206.4071 sec. 6.2.2 eq. 9 with delta = kappa). Tolerances were fixed before the first run: values within 2
-standard deviations of the injected truth; toy pulls of mean 0 +- 3/sqrt(N) and width 1 +- 0.25. Every subprocess
-call has a timeout. Inputs are labelled synthetic; outputs go to a temporary folder.
+standard deviations of the injected truth; toy pulls of mean 0 +- 3/sqrt(N) and width 1 +- 0.25 (resonance s and
+delta, and the cosmics kappa). Every subprocess call has a timeout. Inputs are labelled synthetic; outputs go to a
+temporary folder. Run time: 450 s for the module on the login host with TMPDIR on a shared filesystem (slow tier;
+167 s before this unit); the charge-ratio control (100k data muons, a 1M template) and the two pull tests take most.
 
 Negative controls: (1) resonance pairs with equal leg pT and an injected common sagitta, no constraint: the common
 sagitta is flagged unconstrained-mode (global-sagitta), no delta is returned and the scale is not flagged; the same
 input with a sagitta constraint is converged without the flag (the control discriminates). (2) cosmics with only a
 multiplicative scale: kappa compatible with zero, scale not measured. (3) a charge ratio of 1.3 in data against 1.0
 in the template: kappa compatible with zero with the per-sign normalisation, while a single common normalisation
-(emulated here) is biased by more than 3 sigma.
+(emulated here) is biased by more than 3 sigma. The samples (100k data muons against a 1M template, ten times the
+data) keep the template's own fluctuations, which are not in the reported error, small, so 3 sigma keeps its meaning.
+(4) cosmics with a charge sign below --n-min: low-counts naming that sign, kappa not fitted; the same data with a
+lower --n-min is fitted (the control discriminates).
 """
 import ast
 import bisect
@@ -20,6 +25,7 @@ import json
 import math
 import os
 import random
+import stat
 import subprocess
 import sys
 import tempfile
@@ -128,6 +134,12 @@ def grid(center, step=0.05, n=13):
 
 def param(payload, name):
     return next(p for p in payload["parameters"] if p["name"] == name)
+
+
+def leftover_temporaries(target):
+    """Names of the script's temporaries for target (tempfile.mkstemp prefix '.<name>.', suffix '.tmp_path')."""
+    target = Path(target)
+    return sorted(p.name for p in target.parent.glob(f".{target.name}.*.tmp_path"))
 
 
 class _TempDirCase(unittest.TestCase):
@@ -329,13 +341,45 @@ class CosmicsControls(_TempDirCase):
         self.assertIn("omitted", out["propagate"]["scale"])
 
     def test_negative_control_charge_ratio(self):
-        data_muons, tmpl = cosmic_rows(40000, 5, ratio=1.3), cosmic_rows(400000, 6, ratio=1.0)
+        data_muons, tmpl = cosmic_rows(100000, 5, ratio=1.3), cosmic_rows(1000000, 6, ratio=1.0)
         kgrid = grid(0.0, step=0.05, n=21)
         res, out = self.cosmics(data_muons, tmpl, kgrid)
         self.assertEqual(res.returncode, 0, res.stdout[-800:])
         self.assertLess(abs(out["kappa_per_tev"]), 2 * out["kappa_uncertainty_per_tev"])
         k_common, e_common = emulated_common_norm_kappa(data_muons, tmpl, kgrid)
         self.assertGreater(abs(k_common), 3 * e_common)  # the per-sign normalisation is what removes the bias
+
+    def test_negative_control_low_count_sign_left_unfitted(self):
+        rows = cosmic_rows(4000, 7, kappa=0.2)
+        few = [r for r in rows if r[0] < 0] + [r for r in rows if r[0] > 0][:30]  # 30 positive muons
+        res, out = self.cosmics(few, cosmic_rows(100000, 8), grid(0.2), "--n-min", "50")
+        self.assertEqual(res.returncode, 1, res.stdout[-800:])
+        self.assertEqual(out["status"], "not-converged")
+        self.assertIn("low-counts", out["flags"])
+        self.assertEqual(out["low_count_signs"], ["positive"])
+        self.assertIsNone(out["kappa_per_tev"])
+        self.assertIsNone(out["sagitta_constraint_argv"])
+        self.assertNotIn("scan", out)
+        self.assertIn("omitted", out["propagate"]["inverse_offset"])
+        # the same data with --n-min below 30 are fitted: the flag, not the data, stops the fit
+        res, out = self.cosmics(few, cosmic_rows(100000, 8), grid(0.2), "--n-min", "20")
+        self.assertNotIn("low-counts", out["flags"])
+        self.assertIn("scan", out)
+        self.assertIsNotNone(out["kappa_per_tev"], out.get("reasons"))
+
+    def test_kappa_uncertainty_coverage_over_toys(self):
+        # one large template (50 times a toy) shared by the toys; its fluctuations are not in the reported error
+        tmpl = muons_csv(self.work_dir / "tmpl-toys.csv", cosmic_rows(100000, 2))
+        pulls, n = [], 40
+        for k in range(n):
+            d = muons_csv(self.work_dir / "toy.csv", cosmic_rows(2000, 3000 + k, kappa=0.2))
+            res, out = run("cosmics", d, "--template", tmpl, "--edges", *EDGES, "--kappa-grid", *grid(0.2))
+            self.assertEqual(res.returncode, 0, res.stdout[-800:])
+            pulls.append((out["kappa_per_tev"] - 0.2) / out["kappa_uncertainty_per_tev"])
+        mean = sum(pulls) / n
+        width = math.sqrt(sum((x - mean) ** 2 for x in pulls) / (n - 1))
+        self.assertLess(abs(mean), 3 / math.sqrt(n), pulls)
+        self.assertLess(abs(width - 1.0), 0.25, pulls)
 
 
 class CliAndLabels(_TempDirCase):
@@ -356,7 +400,32 @@ class CliAndLabels(_TempDirCase):
         self.assertIn("status_labels", out)
         if written is not None:
             self.assertFalse(Path(written).exists())
-            self.assertEqual([p.name for p in Path(written).parent.glob(".*.tmp")], [])
+            self.assertEqual(leftover_temporaries(written), [])
+
+    def test_leftover_check_matches_the_script_temporary_name(self):
+        # negative control of the check itself: a planted file named like the script's temporary is found
+        target = self.work_dir / "o.json"
+        self.assertEqual(leftover_temporaries(target), [])
+        (self.work_dir / ".o.json.k3x9q1.tmp_path").write_text("x", encoding="utf-8")
+        self.assertEqual(leftover_temporaries(target), [".o.json.k3x9q1.tmp_path"])
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn('prefix=f".{target.name}."', text)
+        self.assertIn('suffix=".tmp_path"', text)
+
+    def test_written_files_respect_the_umask(self):
+        mask = os.umask(0o022)
+        os.umask(mask)
+        expect = 0o666 & ~mask
+        o = self.work_dir / "o.json"
+        res, out = self.fit(self.pairs(), out=o)
+        self.assertIn(res.returncode, (0, 1), res.stdout[-600:])
+        ex = self.work_dir / "ex.csv"
+        res, _ = run("example", "--out", ex, "--pairs", "20")
+        self.assertEqual(res.returncode, 0, res.stdout[-600:])
+        for path in (o, ex):
+            with self.subTest(path=path.name):
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), expect)
+                self.assertEqual(leftover_temporaries(path), [])
 
     def test_missing_file(self):
         res, out = self.fit(self.work_dir / "nope.csv")
