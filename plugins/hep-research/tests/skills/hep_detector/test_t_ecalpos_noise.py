@@ -177,6 +177,24 @@ class NoiseCheck(unittest.TestCase):
         other = sample("c", 3, 50, regions=REGIONS[:10])
         self.check(sample("a", 1, 50), other, code=2)                                    # different cells
 
+    def test_event_value_of_1e300_is_refused_with_its_labels(self):
+        # a finite reading whose squared deviation overflows in the RMS (rework 2, R/1): exit 2, strict JSON, no traceback
+        rt, ref = dict(sample("rt-big", 21, 50), status="synthetic"), sample("ref-big", 22, 50)
+        rt["events"][0][0] = 1e300
+        proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "noise-check", "--random-trigger", self.write(rt),
+                               "--reference", self.write(ref), "--seed-threshold", "3", "--growth-threshold", "2",
+                               "--boundary-threshold", "1", "--rms-tolerance", "0.5", "--min-expected", "1"],
+                              capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr[-300:])
+        self.assertNotIn("Traceback", proc.stderr)
+        out = json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+        self.assertEqual((out["status"], out["error_kind"], out["status_labels"]), ("rejected", "invalid-input", ["synthetic"]))
+        self.assertIn("not a finite number", out["error"])
+        rt["events"][0][0] = 0.0                                                         # negative control: it runs
+        out = self.check(rt, ref)
+        self.assertNotEqual(out["status"], "rejected")
+        self.assertEqual(out["status_labels"], ["synthetic"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -170,6 +170,19 @@ class Product(unittest.TestCase):
         out = self.unlabelled(product, "--noise-mev", "2", "--status", "observed")
         self.assertEqual(out["status_labels"], ["observed"])
 
+    def test_bad_later_line_rejection_carries_the_header_labels(self):
+        # rework 2, R/2: the header's labels are carried before a later line is parsed
+        text, *_ = hand_product(fmt="calo-cluster-product/3", label="synthetic-toy")
+        lines = text.splitlines()
+        for bad in ("{not json", '{"event": 0, "cells": [[1, NaN]]}'):
+            with self.subTest(bad=bad):
+                out = self.unlabelled(self.path("p3late.jsonl", "\n".join([lines[0], bad] + lines[2:]) + "\n"),
+                                      "--noise-mev", "2", code=2)
+                self.assertEqual((out["status"], out["status_labels"]), ("rejected", ["synthetic", "unvalidated"]))
+        out = self.unlabelled(self.path("p3badhead.jsonl", "\n".join(["{not json"] + lines[1:]) + "\n"), "--noise-mev", "2",
+                              code=2)
+        self.assertEqual(out["status_labels"], ["unvalidated"])        # negative control: a bad header carries nothing
+
     def test_unlabelled_product_accepts_observed(self):
         # negative control: a /1 product and a /1 configuration carry no label
         text, *_ = hand_product()
