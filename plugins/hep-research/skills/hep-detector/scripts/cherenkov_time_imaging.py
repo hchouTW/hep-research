@@ -59,8 +59,9 @@ Input (cherenkov-time-imaging-input/1):
       hit time ([t1 + lo, t2 + hi] for every trial offset, N_B scaled to its length), rounded to the bunch clock when a
       period is given, else unrounded. An event may override it. module_offsets_ns {MODULE: offset} and module_offsets_kind
       ("independent" | "fitted-disjoint-half").
-  events: [{"id", "tracks": [{"id", "module", "position_mm", "direction", "momentum_gev", "flight_path_mm",
-      "identified_as", "hits": [{"pixel", "time_ns", "amplitude"}], "peaks"}]}].
+  events: [{"id", "tracks": [{"id", "module", "position_mm", "direction", "momentum_gev", "covariance" (passed through
+      to the track's result, not used), "flight_path_mm", "identified_as", "hits": [{"pixel", "time_ns", "amplitude"}],
+      "peaks"}]}].
 
 Per-track statuses: out-of-acceptance (the track misses the bar), start-time-missing (no start time, or a fit with no
 identified track), no-photons (no hit in the window), ok; flag background-fallback. Per photon: the most likely path
@@ -76,7 +77,10 @@ check-time block (Tool hooks closure): pixel_groups {NAME: [pixel ids]} (groups 
   (t_ck + sum_j f_j t_TTS,j) give the residual. Per group the mean residual has the uniform background of eq. 14 in
   the same windows subtracted (using N_B; overlapping windows are counted once per window) and
   zero_bias_expectation_ns subtracted; it must lie within tolerance_ns + z s (s its statistical uncertainty,
-  reported). A group below min_count is below-count (listed, not tested). The negative control shifts the photon
+  reported). A group below min_count is below-count (listed, not tested). The hooks fix min_count so that the expected
+  s is at most a third of the tolerance: the tool reports its estimate (median convolved peak width / sqrt(min_count),
+  background and peak overlap ignored) and min_count_rule_met, and warns when it is not met; being an estimate, it does
+  not change the check status. The negative control shifts the photon
   times of the control group by control_k * tolerance_ns with the start time and offsets held; it is valid only when
   the shift times read_back_fraction exceeds the widened tolerance by at least 3 s and the shift stays below half the
   smallest peak spacing of the group, and must fail. check: failed if a group fails or the control passes; else
@@ -784,6 +788,8 @@ def reconstruct_event(model, event, what):
     for tr in tracks:
         res = {"id": tr.id, "module": tr.module, "flags": ["background-fallback"] if fallback else [],
                "N_B": n_b, "track_free_modules": n_free}
+        if "covariance" in tr.raw:
+            res["covariance"] = tr.raw["covariance"]
         if tr.segment is None:
             res["status"] = "out-of-acceptance"
             results.append(res)
@@ -1032,7 +1038,7 @@ def run_check_time(model, warnings):
     if s_exp is not None and s_exp > tol / 3:
         warnings.append("min_count gives an expected s above a third of the tolerance")
     return {"check_status": state, "reason": why, "bias_classes": classes, "pixel_share": share,
-            "expected_s_at_min_count_ns": s_exp,
+            "expected_s_at_min_count_ns": s_exp, "min_count_rule_met": None if s_exp is None else s_exp <= tol / 3,
             "fixed_in_advance": {"pixel_groups": groups, "assignment_half_window_widths": half, "tolerance_ns": tol,
                                  "z": z, "min_count": min_count, "control_group": ctrl, "control_k": k,
                                  "read_back_fraction": rbf, "zero_bias_expectation_ns": zero,
