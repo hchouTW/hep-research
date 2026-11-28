@@ -101,8 +101,9 @@ It takes |Z|, A and the mass from the caller and ships no particle constants; do
 - Polarity hypotheses are model families, never one model interpolated across a reversal: segmented with a
   transition segment (the reference), a logistic transition of the charge-sign-dependent term (its Delta t -> 0 limit
   is a step at a free date, not the reference, so the two are not nested), and two eras without a transition segment
-  (nested in the logistic at the Delta t = 0 boundary). Calibrate each Delta chi2 by toys generated under each family
-  in turn. The hep-statistics time-series fit tool does this (its `families` and `family-toys` commands, one
+  (the Delta t -> 0 limit of the logistic with t_half at the switch date; with a positive floor on Delta t the nesting
+  is approximate, and t_half is not identifiable in that limit, so calibrate by toys rather than by a Chernoff
+  mixture). Calibrate each Delta chi2 by toys generated under each family in turn. The hep-statistics time-series fit tool does this (its `families` and `family-toys` commands, one
   parameter per period and charge sign; `c90-fit` fits a positron-to-electron ratio with a logistic): see that skill's
   time-series guidance.
 - Reversal dates come from a source, not from memory. For solar cycle 25, Li et al. (arXiv:2606.15259, abstract read

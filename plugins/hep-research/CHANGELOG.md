@@ -442,9 +442,15 @@ Software checks establish contract consistency only, not physical validity.
   `examples/modulation-series-fit/t2_campaigns.py`; tests `tests/skills/hep_statistics/test_modulation_series_fit_t2.py`.
   Also: the bounded per-period profiling of `modulation_series_fit.py` takes projected (reduced) Newton steps and its
   outer variable projection uses only the free per-period parameters (a drift amplitude held at 0 no longer stalls
-  the fit; interior fits unchanged); families take a committed `start_scan`; non-object inputs exit 2. The driver's
-  synthetic supplement (`supplement-data-chunk`, `supplement-toys-chunk`, `supplement-calibrate` with a
-  generating-point and completeness gate) is labelled SUPPLEMENTARY.
+  the fit; interior fits equal the old ones within convergence tolerance, not identically); families take a committed
+  `start_scan`; non-object inputs exit 2. The driver's synthetic supplement (`supplement-data-chunk`,
+  `supplement-toys-chunk`, `supplement-calibrate` with a generating-point and completeness gate) is labelled
+  SUPPLEMENTARY. Post-review fix round: `calibrate_families` enforces the committed failed-toy rule from the toy pilot
+  (`--pilot` required; a set above the threshold gets `calibrated: false`, null p-values and a `partial` status) and
+  gives each p its count, the bracket over the failed toys, the Monte Carlo error and "< 1/n" at zero; `hysteresis`
+  refuses a loop whose slot changes parameter between periods (`slot-changes-meaning`; polarity epochs) or segments it
+  (`--segment-by-epoch`); fits record `edm_free_subspace`. Limits carried with T2-2: no e+/e- family fit (the spline
+  LIS has no lepton species), and p/pbar, with pbar errors of 4-16%, has little sensitivity to charge sign.
 
 ## 0.70.0 (2026-11-16)
 

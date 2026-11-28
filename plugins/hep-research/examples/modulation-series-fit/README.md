@@ -22,8 +22,12 @@ periods.
 
 `t2_campaigns.py` drives the T2 campaigns of the same tool. The C90 closure is SYNTHETIC (a logistic truth on the bins,
 rotations and errors of the AMS-02 positron-to-electron ratio table). The family comparison fits OBSERVED proton and
-antiproton per-rotation records with the three polarity families; its calibration toys are SYNTHETIC, generated at
-each family's fit to those data.
+antiproton per-rotation records with the three polarity families; its calibration toys would be SYNTHETIC, generated at
+each family's fit to those data. In the cr-flux-fits run the observed fits failed goodness of fit and were not
+toy-calibrated (escalation 46). The `supplement-*` commands run a SUPPLEMENTARY synthetic stand-in calibration instead:
+data generated from the reference family on the same grid, fitted and toy-calibrated the same way, never the verdict.
+Both calibrate commands need the toy pilot's output (`--pilot`): a set with more failed toys than the committed rule
+allows is not calibrated (`calibrated: false`, null p-values).
 
 ```bash
 python3 examples/modulation-series-fit/t2_campaigns.py c90-predict --out pred.json         # Fisher, no toy
@@ -31,7 +35,7 @@ python3 examples/modulation-series-fit/t2_campaigns.py c90-chunk --start 0 --sto
 python3 examples/modulation-series-fit/t2_campaigns.py c90-summarize --inputs c*.json --pilot pilot.json --out s.json
 python3 examples/modulation-series-fit/t2_campaigns.py families-chunk --start 0 --stop 1 --out observed.json
 python3 examples/modulation-series-fit/t2_campaigns.py family-toys-chunk --observed observed.json --start 0 --stop 10
-python3 examples/modulation-series-fit/t2_campaigns.py families-calibrate --observed observed.json --inputs t*.json
+python3 examples/modulation-series-fit/t2_campaigns.py families-calibrate --observed observed.json --inputs t*.json --pilot p.json
 ```
 
 Chunks and the data fit are batch jobs, never login-node runs. The epoch edges, switch date, truth, toy counts, seeds
