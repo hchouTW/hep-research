@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1689,
    "P2+R2": 0
   },
-  "jobs_submitted": 1572,
+  "jobs_submitted": 1618,
   "core_hours": 297.4,
   "reservations": [
    {
@@ -632,17 +632,32 @@
      "F1C-r12-r16-BIG-noise": {
       "label": "APPR-F1C-r12-r16-BIG-noise",
       "agent_id": "a3fb792cb491ec91d",
-      "dispatched_at": "2026-11-28T13:46:55Z"
+      "dispatched_at": "2026-11-28T13:46:55Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8027935"
+      }
      },
      "F1C-r12-r16-SLIM-jacobian": {
       "label": "APPR-F1C-r12-r16-SLIM-jacobian",
       "agent_id": "aacbce96dd95ee3d4",
-      "dispatched_at": "2026-11-28T13:46:55Z"
+      "dispatched_at": "2026-11-28T13:46:55Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8027980"
+      }
      },
      "F1C-r12-r16-QUAINT-Vc0-jacobian": {
       "label": "APPR-F1C-r12-r16-QUAINT-Vc0-jacobian",
       "agent_id": "abac4407d5379d502",
-      "dispatched_at": "2026-11-28T13:46:55Z"
+      "dispatched_at": "2026-11-28T13:46:55Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8027969"
+      }
      }
     },
     "worker_d3": {
