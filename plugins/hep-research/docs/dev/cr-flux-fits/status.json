@@ -381,9 +381,9 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 8,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 18,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
@@ -897,7 +897,8 @@
     "2026-11-28 dispatch 7 round 1 complete (86/86); F1C resumed for the step-4 checks",
     "2026-11-28 dispatch 7 BLOCKED at 628fd2f4e: QUAINT-Vc0 step-4 surface fails (Mahalanobis 0.136, EDM 9.25e-3); SLIM final result written; F1C-4: BIG pass, SLIM pass, QUAINT-Vc0 fail; escalation 51",
     "2026-11-28 D10 answered at CP1 (escalation 51): Gate F on BIG+SLIM; dispatch 8 (beyond §0.7 by the maintainer, 0 runs): finalize for merge, F1C-4 failed for QUAINT-Vc0 recorded; assignment $CRFLUX_OUT/f1c/assignment-d8.md",
-    "2026-11-28 dispatch 8 DONE at f25a18c9f (integration 6492ae79b merged c63594e94; F1C-R18 closing record; 0 runs); verifier and physics reviewer dispatched in parallel (worktrees crflux-f1c-verify, crflux-f1c-review)"
+    "2026-11-28 dispatch 8 DONE at f25a18c9f (integration 6492ae79b merged c63594e94; F1C-R18 closing record; 0 runs); verifier and physics reviewer dispatched in parallel (worktrees crflux-f1c-verify, crflux-f1c-review)",
+    "2026-11-28 verifier PASS (verify-d8.md), physics review PASS (physics-review-d8.md, 7 should-fix); rework round 1 (wording only, 0 runs) before merge: physics should-fix 1-6, CHANGELOG, stale ledger.json top level; item 7 (raised-numerics conformance, 2 runs) to CP1"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",

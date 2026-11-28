@@ -86,3 +86,9 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
   - (3) F1Cb runs after F1C merges. Its card is unchanged: up to 60 runs, out of the 159 left of the F1C+F1Cb total of 3000. F1C-7 is judged as written.
   - (4) Scope of the fix: only F1C and F1Cb run now. N2, P2, E2, V1 and R1–R4 stay ended as recorded, and they are reported for the maintainer at the reissued CP1, because the request covered "F1C+F1Cb" only. The RC report and PR draft are amended after F1Cb ends.
   - The escalation-49 notice on merged default-grid USINE results stays open.
+- 2026-11-28, orchestrator, under the standing instruction "auto continue with your recommendation" (escalation 48 addendum): F1C at f25a18c9f got verifier PASS (`$CRFLUX_OUT/f1c/verify-d8.md`) and physics-review PASS (`$CRFLUX_OUT/f1c/physics-review-d8.md`, R0 level).
+  - **Recommendation applied:** one wording-only rework round, rework round 1 with 0 runs, before the merge. The reviewer asked for its should-fix items 1–5 to be fixed before any later WP adopts the declared default, and F1Cb adopts it next. The round covers:
+    - the physics should-fix items 1–6 and the CHANGELOG line;
+    - the verifier's stale top level of `$CRFLUX_OUT/f1c/ledger.json`. A superseded note is added; no record is rewritten.
+  - **Not done in this round:** reviewer item 7, conformance at the raised numerics (2 USINE runs). It goes to CP1 as a notice, because it spends runs and the reviewer judged it not needed for this merge.
+  - The verifier and the reviewer recheck only the rework diff.
