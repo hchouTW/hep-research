@@ -523,7 +523,7 @@ class TimeOfFlight(Work):
 
 # --------------------------------------------------------------- check-time on supplied peak tables (closed form)
 TABLE_TUBE = {"fraction": 1.0, "offset_ps": 100.0, "width_ps": 40.0}
-TABLE_SIGMA_CK, TABLE_ELECTRONICS, TABLE_N, TABLE_NB = 0.03, 0.02, 2.0, 90.0
+TABLE_PATH_SIGMA, TABLE_ELECTRONICS, TABLE_N, TABLE_NB = 0.03, 0.02, 2.0, 90.0
 TABLE_CHECK = {"pixel_groups": {"left": ["0", "1", "2", "6", "7", "8"], "right": ["3", "4", "5", "9", "10", "11"]},
                "assignment_half_window_widths": 5.0, "tolerance_ns": 0.02, "z": 5.0, "min_count": 200,
                "control_group": {"module": "m0", "group": "left"}, "control_k": 4.0, "read_back_fraction": 0.9,
@@ -544,7 +544,7 @@ def table_doc(n_tracks, seed, bias=0.0, bias_pixels=()):
     doc["background"] = {"track_free_modules": [{"module": "m9", "hits_in_window": TABLE_NB}]}
     rng = random.Random(seed)
     pids = [str(i) for i in range(12)]
-    table = {"pi": {pid: [{"path": "direct", "t_ns": table_peak_time(pid), "sigma_ns": TABLE_SIGMA_CK,
+    table = {"pi": {pid: [{"path": "direct", "t_ns": table_peak_time(pid), "sigma_ns": TABLE_PATH_SIGMA,
                            "n_expected": TABLE_N}] for pid in pids}}
     events = []
     for k in range(n_tracks):
@@ -552,7 +552,7 @@ def table_doc(n_tracks, seed, bias=0.0, bias_pixels=()):
         for pid in pids:
             for _ in range(poisson(rng, TABLE_N)):
                 t = (table_peak_time(pid) + rng.gauss(TABLE_TUBE["offset_ps"] * 1e-3, TABLE_TUBE["width_ps"] * 1e-3)
-                     + rng.gauss(0.0, TABLE_SIGMA_CK) + rng.gauss(0.0, TABLE_ELECTRONICS))
+                     + rng.gauss(0.0, TABLE_PATH_SIGMA) + rng.gauss(0.0, TABLE_ELECTRONICS))
                 hits.append({"pixel": pid, "time_ns": t + (bias if pid in bias_pixels else 0.0)})
         for _ in range(poisson(rng, TABLE_NB)):
             hits.append({"pixel": rng.choice(pids), "time_ns": rng.uniform(0.0, 2.0)})
@@ -569,7 +569,7 @@ def table_group_expectation(doc, group):
     cfg = doc["check_time"]
     pixels = set(cfg["pixel_groups"][group])
     t1, t2 = doc["window_ns"]
-    width = math.sqrt(TABLE_SIGMA_CK ** 2 + (TABLE_TUBE["width_ps"] * 1e-3) ** 2 + TABLE_ELECTRONICS ** 2)
+    width = math.sqrt(TABLE_PATH_SIGMA ** 2 + (TABLE_TUBE["width_ps"] * 1e-3) ** 2 + TABLE_ELECTRONICS ** 2)
     half = cfg["assignment_half_window_widths"] * width
     eff = doc["pixels"]["efficiency"]
     unit_b = TABLE_NB * eff / (12 * eff) / (t2 - t1)
