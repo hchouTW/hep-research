@@ -441,14 +441,20 @@
    "optional": false,
    "critical": false,
    "files": [
-    "tests/adapters/fixtures/cr_propagation/f1cb/**"
+    "tests/adapters/fixtures/cr_propagation/f1cb/**",
+    "adapters/cr-propagation/adapter.json",
+    "adapters/cr-propagation/assets/usine_provider.py",
+    "adapters/cr-propagation/assets/usine_translate.py",
+    "tests/adapters/test_cr_propagation.py",
+    "tests/adapters/fixtures/cr_propagation/usine/**"
    ],
    "acceptance": [
     "F1C-7"
    ],
    "fallback": "none: escalated (`blocked`); V1 is then skipped, since it needs F1C-7",
    "physics_review": false,
-   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "files_source": "2026-11-28 widened by the orchestrator (escalation 52, decisions.md addendum): F1C merged, provider files needed for a run-directory normalisation data file"
   },
   {
    "id": "R1",

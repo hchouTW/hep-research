@@ -1223,7 +1223,7 @@
   },
   "F1Cb": {
    "state": "dispatched",
-   "dispatches": 1,
+   "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
@@ -1238,7 +1238,9 @@
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-28 returned to pending: D10 answered (Gate F on BIG+SLIM); runs after F1C merges",
     "2026-11-28 ready: F1C merged ef5c819e8, H1 merged",
-    "2026-11-28 dispatch 1: worker dispatched (assignment $CRFLUX_OUT/f1cb/assignment.md; cap 60 of 159 remaining)"
+    "2026-11-28 dispatch 1: worker dispatched (assignment $CRFLUX_OUT/f1cb/assignment.md; cap 60 of 159 remaining)",
+    "2026-11-28 dispatch 1 BLOCKED at 0ad24e246 (0 runs, no commits): provider cannot take an AMS-02 normalisation file outside USINE inputs; F1Cb does not own the provider (escalation 52)",
+    "2026-11-28 escalation 52 applied by the orchestrator (standing instruction): files widened, N on HEAO-3, physics review added; dispatch 2 (assignment $CRFLUX_OUT/f1cb/assignment-d2.md)"
    ],
    "reason": null,
    "base": "0ad24e246",
