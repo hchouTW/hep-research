@@ -11458,3 +11458,9 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
   - Size estimate from pilot 3 (24 fits in 203 s, about 8.5 s per fit): about 6 fits per toy, 51 s per toy, about 51 core-hours for 3600 toys. Throttle within the WP's share of 150. 0 external-code runs.
 - *Failed toys.* T1's rule, relative to the toy pilot: per set, μ = 300 (f + 1)/(10 + 2); a set above the 99.9% Poisson quantile is not calibrated and is reported. A toy counts only if all three family fits are usable.
 - *Use.* The result shows that the non-nested toy calibration and the nested pair work when a family describes the data. It is reported beside T2-2's failure and is never its verdict.
+- *Frozen (not submitted): `t2-supplement-data-pilot` (SUPPLEMENTARY).*
+  - Run worktree `<toplevel>/.claude/worktrees/crflux-t2-run4` at ecb07adda (same `crflux-site.json`; `workflow_check.py diff` ok).
+  - One item: the stand-in data at 4 τ, each fitted by the 3 families (24 fits). This pilot is the whole campaign.
+  - Pilot defaults (`edr2-al9_short_serial`, 1 CPU, 2000 MB, 01:00:00), throttle 1, limits 2 jobs and 2 core-hours.
+  - Bundle 1cfec25e59ad320cce5f1241fc032d91f948567fe6c5f50d8b30c71d6caa1fd7, config hash 75a70bbc19a8f860530c4833ec49dc261312776bbe3c6d3a1d54f1f1e3953331; `verify-bundle` identical.
+  - The supplement toy pilot and the full 12 × 300 toys need its stand-in fits as generating points, so they are frozen after it returns.
