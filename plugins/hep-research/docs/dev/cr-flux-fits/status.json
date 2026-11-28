@@ -10,7 +10,14 @@
   },
   "jobs_submitted": 1265,
   "core_hours": 222.3,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "t2-supplement-data-pilot",
+    "slurm_job": "8007088",
+    "jobs": 2,
+    "core_hours": 2
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -1343,7 +1350,13 @@
      "T2-r4-t2-supplement-data-pilot": {
       "label": "APPR-T2-r4-t2-supplement-data-pilot",
       "agent_id": "afc366b3be058b2e2",
-      "dispatched_at": "2026-11-28T00:20:30Z"
+      "dispatched_at": "2026-11-28T00:20:30Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8007088"
+      },
+      "advisory": "found decisions.md truncated by 68ac4fb3e (restored 465396c0c); return_parameters change is in ecb07adda, not 10179c824"
      }
     }
    },
