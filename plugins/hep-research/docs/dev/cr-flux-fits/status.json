@@ -8,7 +8,7 @@
    "F1C+F1Cb": 2539,
    "P2+R2": 0
   },
-  "jobs_submitted": 2422,
+  "jobs_submitted": 2638,
   "core_hours": 303.9,
   "reservations": [
    {
@@ -772,17 +772,34 @@
      "F1C-r12-r16-BIG-fisher": {
       "label": "APPR-F1C-r12-r16-BIG-fisher",
       "agent_id": "a8a84ceeeb2f81651",
-      "dispatched_at": "2026-11-28T14:40:13Z"
+      "dispatched_at": "2026-11-28T14:40:13Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8030029"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh"
      },
      "F1C-r12-r16-SLIM-trial21": {
       "label": "APPR-F1C-r12-r16-SLIM-trial21",
       "agent_id": "a5dc09ed5fcc47c78",
-      "dispatched_at": "2026-11-28T14:40:13Z"
+      "dispatched_at": "2026-11-28T14:40:13Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8030161"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh"
      },
      "F1C-r12-r16-QUAINT-Vc0-trial21": {
       "label": "APPR-F1C-r12-r16-QUAINT-Vc0-trial21",
       "agent_id": "a65a0fda5c9a362c0",
-      "dispatched_at": "2026-11-28T14:40:13Z"
+      "dispatched_at": "2026-11-28T14:40:13Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8030049"
+      }
      }
     },
     "worker_d3": {
