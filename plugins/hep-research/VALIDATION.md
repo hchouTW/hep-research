@@ -12162,3 +12162,92 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *Text.* Edits marked "(fix round, 2026-11-28)" above: the antiproton misfit and the error model; the C90 stage-1 departure; the Fisher comparison; the hysteresis window and the at-bound limit; T1's interior fits "within convergence tolerance"; "constrained local minimum"; the supplement's nested pair, precision and what it shows; the final T2-2 and T2-3 rows. Also the example README (no observed-data toys, escalation 46; `--pilot`), `cosmic-ray-propagation.md` (the nesting is approximate; calibrate by toys) and the CHANGELOG.
 - *Not done, by scope.* The free-subspace EDM of the existing fits: the outputs record only the full-space EDM, and computing it would need a re-evaluation at each fit point. The start-scan fix (the two-era point as a logistic start) and a per-bin stage-1 C90 option are left as future work. The 14-rotation window claim was deleted rather than sourced.
 - *Tests.* `test_modulation_series_fit_t2` 32 OK (new: `test_failed_toy_rule_withholds_p_values`, `test_a_loop_across_epochs_is_refused_or_segmented`, the free-subspace EDM in the bound fixture; `test_ks_pass_probability` moved out of the NEEDS_AMS class `C90Fit`, since it reads no record; `Hysteresis` had no NEEDS_AMS marker and still runs without the AMS profile). T1: `test_modulation_series_fit` 17 OK, `tests.examples.test_modulation_series_fit` 4 OK. Regressions: cli_robustness 10, skill_scripts 7, reference_inventory 2, reference_soft_budget 4, routing_tables 4, check_wiring 14, routing_static 8, check_instruction_text 3, core_stats_guide 13, hep-theory th3 3 and th13 9, reference_links 5, doc_consistency 10, one_owner_per_topic_x2 6: all OK, run one at a time on the login node (`$CRFLUX_OUT/t2/checks/d2/`). The reference inventory was regenerated (the hep-theory reference changed). No full run_all_checks: the full run on 79d8b06fb stands (assignment). Static: `run_all_checks.py --no-cli --part static` 30 pass, 2 skip (the host CLIs, `--no-cli`); `check_naming --base 0216dd3ba` pass, no new finding; `check_layering`, `check_wiring` and `reference_inventory --check` ok; `skill_scripts.py --check` up to date; `workflow_check.py diff --work-package T2 --base ac2b98954` ok.
+
+**Dispatch 5 (2026-11-28; decisions.md, the maintainer's answer to escalation 48, "BIG rerun + SLIM/QUAINT check";
+beyond §0.7 by that decision).**
+- **Merge.** Integration 8c0b1c9d6 was merged into the branch (f1ce49359, never a rebase); the new diff base is
+  8c0b1c9d6. Conflicts kept both sides: the VALIDATION sections, the P1 and F1C tests, and the propagation_fit CLI
+  (`spline-lis` beside `--record-missing`).
+- **Provider number.** P1's usine 0.5.0 is on integration, so F1C's provider becomes **0.6.0** (escalation 25). It
+  keeps P1's antiprotons and F1C's 16-digit macro reading.
+- **Numerics declared.** The run's numerical settings are now declared domain parameters of the point:
+  `numerics_points_per_decade`, `numerics_eps_iterconv`, `numerics_eps_integr`, `numerics_eps_normdata` and
+  `numerics_write_digits`.
+  - They enter the point hash, so they enter the cache key. A raised value can never be served for a default one, or
+    the reverse; the test is `F1CRoughnessDiagnosis.test_numerics_change_the_cache_key`.
+  - Absent, the translator's defaults apply, and default requests render as before.
+  - Dispatch 4's key-less overrides are refused: `HEP_USINE_NUMERICS` in the provider and a request list's `numerics`
+    in `tools/crflux_job.py`.
+- **No reuse of dispatch-4 raised runs.** Their keys were built without the numerics and cannot be rebuilt exactly,
+  so none is reused and every raised point is run again.
+- **Conformance.** The gate is rerun at 0.6.0 before any other 0.6.0 request, because the registry refuses a provider
+  whose recorded conformance names another version. Its reference point carries no numerics, so it is the default
+  configuration, unchanged.
+
+**F1C-R15 — F1C at the raised numerics (written before any of its runs).** The raised numerics are F1C-R13's, unchanged:
+numerics_points_per_decade 80 (NBins 307 at BIG's range), numerics_eps_iterconv 1e-9, numerics_eps_integr 1e-7,
+numerics_eps_normdata 1e-12 and numerics_write_digits 17. They are fixed in every configuration of this rule
+(`f1c_campaign.py configs-raised`, `$CRFLUX_OUT/f1c/configs/usine-0.6.0-raised/`). Every tolerance, the D9 windows and
+every frozen criterion are unchanged. The default-precision records stay as evidence and are not rewritten.
+- **(a) BIG at raised numerics.** The pipeline is F1C's from the start, with `propagation_fit.py` record mode as in
+  dispatch 1:
+  - start: F1C-R12's centre x₀ (V_c 1.3619 km/s);
+  - forward-difference Jacobian (F1C-R1);
+  - noise floor (F1C-R2: K1's stencil, budget 32);
+  - whitened verdict iterations (F1C-R4 to R6, at most 3 stencils, a rejected Newton trial counting as one, F1C-R6a);
+  - only if the verdict rule calls for it, F1C-R11's step 4 truncated to V_c ≥ 0.
+
+  Two settings are declared before any run:
+  - **V_A_kms is held by declaration** (`optimizer.hold`), as K1 and dispatch 1 held it, so the judged set stays 8. At
+    raised numerics the Jacobian could otherwise stop calling V_A exactly flat. F1C-R13 measured smooth V_A curvature
+    of about 1.05 per (km/s)², which the physics reviewer is to judge.
+  - **The axis check is not run** (`axis_check` false). It was recorded beside the verdict in dispatch 1 and decides
+    no criterion; its 128 runs are kept for step 4.
+
+  **Budget against BIG's cap of 1400** (819 used, 581 left), counting every attempt with max_attempts 1:
+
+  | Stage | Runs | Total |
+  |---|---|---|
+  | Jacobian (9 steps + the centre) | 10 | 10 |
+  | Noise floor | 32 | 42 |
+  | Iteration-1 stencil (2n² + 1 = 129, the centre cached) | 128 | 170 |
+  | Trial 1.1 with its stencil | 129 | 299 |
+  | Trial 2.1 with its stencil | 129 | 428 |
+  | Final Fisher stage | 18 | 446 |
+  | Step-4 round-1 design (only if called for) | 90 | 536 |
+  | Step-4 round-1 checks and probes | ≤ 19 | ≤ 555 |
+
+  A second step-4 round (109 runs) would cross 581, so it is never requested; F1C stops BLOCKED at the cap (F1C-R8).
+  F1C-4 for BIG is judged by the verdict that converges (or by F1C-R11's rule within the cap), with the windows
+  unchanged: δ [0.45, 0.52], K10 [0.266, 0.338].
+- **(b) SLIM and QUAINT-Vc0 at raised numerics (no refit).** The check is made at each family's accepted point (the
+  dispatch-1 iteration-2 point, `results/<family>-whitened/result.json`) with `f1c_campaign.py check`:
+  - the noise floor σ_new in F1C-R2's form (K1's stencil, budget 20, conditional σ from that result's Fisher matrix);
+  - the whitened central-difference gradient g of −ln L at step 0.1 along the 7 judged whitened axes (basis from the
+    same Fisher matrix), which also gives the Hessian diagonal;
+  - the centre.
+
+  That is 20 + 14 + 1 = 35 runs per family, from their own per-family caps (SLIM 295 of 753 used, QUAINT-Vc0 295 of
+  753).
+
+  **Pass rule:**
+  - EDM ≤ max(1e-5, σ_new/2), the F1C threshold with the new σ, where EDM is bounded by gᵀg/(2 λ_min) and λ_min is
+    the smallest eigenvalue of the family's dispatch-1 iteration-2 stencil Hessian (SLIM 0.963, QUAINT-Vc0 0.722). For
+    a positive-definite Hessian gᵀH⁻¹g ≤ |g|²/λ_min, so the bound is conservative.
+  - Every raised Hessian diagonal is positive.
+  - The step rule gives a = 0.1 at σ_new, that is 2√(σ_new/2 · 7) ≤ 0.1, or σ_new ≤ 7.1e-4. Otherwise the check is
+    not valid and counts as a failure.
+  - δ and K10 are those of the accepted point, which is not refitted, so they stay in the windows: SLIM δ [0.49,
+    0.53], K10 [0.258, 0.304]; QUAINT-Vc0 δ [0.43, 0.50], K10 [0.297, 0.367].
+
+  If either family fails, F1C stops BLOCKED after reporting, with no refit without a new decision.
+- **(c) F1C-4** is judged for BIG, SLIM and QUAINT-Vc0 at the raised numerics by (a) and (b).
+- **Campaigns** (§0.13, one run per chunk, max_attempts 1, `edr2-al9_moderate_serial` at 00:30:00 and 1000 MB from
+  dispatch 4's raised runs, throttle at campaign size within F1C's share of 300):
+  1. `conformance-0.6.0`: 1 chunk (the gate's two USINE runs), alone, because every 0.6.0 provider request needs its
+     recorded result.
+  2. Then one provider pilot at 0.6.0 (BIG's Jacobian centre), with three full requests conditional on it, returned
+     together: BIG's remaining Jacobian runs, SLIM's check and QUAINT-Vc0's check.
+  3. BIG's noise floor once its Jacobian is merged (its stencil uses the new Fisher matrix), then each verdict
+     iteration as soon as its inputs exist.
+- **Total.** F1C + F1Cb: 1607 + 2 (conformance) + ≤ 581 (BIG) + 70 (SLIM, QUAINT-Vc0) ≤ 2260 ≤ 2600 − 300.
