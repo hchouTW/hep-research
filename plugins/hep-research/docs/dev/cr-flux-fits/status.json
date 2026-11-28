@@ -1853,13 +1853,13 @@
    "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C blocked, escalation 51)"
   },
   "RC": {
-   "state": "pending",
+   "state": "merged",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
    "branch": null,
-   "merge_commit": null,
+   "merge_commit": "56ff1ebea",
    "runs_used": 0,
    "notes": [
     "2026-11-28 RC paused: F1C reopened; origin/main cd4827533 merged at c60532864; interim RC checks at c60532864 in $CRFLUX_OUT/rc/ (naming pass; full run_all_checks 2 failures + timeouts, reruns alone pass so far; relocation 0 failures, 5 module timeouts); drafts $CRFLUX_OUT/rc/*.draft.md",
@@ -1867,25 +1867,13 @@
     "2026-11-28 RC waits for F1C dispatch 4 (diagnosis); report drafting continues",
     "2026-11-28 G3-5 spline-path check (escalation 20 item 1) run by the orchestrator at RC: pass, 18/18 refused, admitted all admitted; $CRFLUX_OUT/rc/g3-5-spline-path-check.json",
     "2026-11-28 RC check attribution complete at c60532864: every failure rerun alone passes (test_hep_detector_audit 24 s, test_t04_evaluation_tasks 15 s, test_simcal_vmodel_infer 1847 s, test_cr_propagation 105 s, test_photon_likelihood_topology 300 s, test_simcal_scripts 293 s, test_simcal_emulator 203 s: login-node load); ams_optional's only failure is test_provider_g3 PeriodGrammar (escalation 29); logs $CRFLUX_OUT/rc/reruns/",
-    "2026-11-28 RC resumed: every WP terminal (F1C blocked, escalation 51); integration code unchanged since the RC checks at c60532864 (status files only)"
+    "2026-11-28 RC resumed: every WP terminal (F1C blocked, escalation 51); integration code unchanged since the RC checks at c60532864 (status files only)",
+    "2026-11-28 RC complete: campaign-report.md and pr-draft.md committed (56ff1ebea); static checks at 56ff1ebea 32/0 ($CRFLUX_OUT/rc/static-final/); maintainer notified for CP1 (D13)"
    ]
   }
  },
  "stopped": {
-  "at": "2026-11-23T12:00Z",
-  "by": "maintainer (\"stable stop this task and leave TODO\")",
-  "todo": "$CRFLUX_OUT/TODO-next-session.md",
-  "running_slurm": [
-   "7916744"
-  ],
-  "open_decisions": [],
-  "resumed": {
-   "at": "2026-11-26",
-   "by": "new main session (maintainer: \"continue\", \"auto continue\"; sub-agent limit 8)",
-   "second": {
-    "at": "2026-11-26T15:00Z",
-    "by": "new main session (maintainer: \"continue do cosmic ray flux fit task\")"
-   }
-  }
+  "at": "2026-11-28",
+  "reason": "RC complete; awaiting CP1 (maintainer review and merge into main)"
  }
 }
