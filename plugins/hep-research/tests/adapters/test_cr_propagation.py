@@ -3172,6 +3172,69 @@ class F1CSurfaceLadder(unittest.TestCase):
         self.assertGreater(res["rungs"][0]["chi2_held_out"], res["rungs"][0]["q99_held_out"])
 
 
+class F1CRoughnessDiagnosis(unittest.TestCase):
+    """F1C-R13 (dispatch 4): the line analysis separates noise, steps and white scatter; raised numerics are opt-in."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def _line(self, extra, seed=3):
+        import numpy as np
+        k = np.arange(-10, 11, dtype=float)
+        rng = np.random.default_rng(seed)
+        return 83.3 + 1e-3 * k + 5e-5 * k ** 2 + 2.7e-4 * rng.normal(size=21) + extra(k)
+
+    def test_classes(self):
+        import numpy as np
+        c, s = self.c, 2.7e-4
+        quiet = c.r13_line(self._line(lambda k: 0 * k), s, mc=2000)
+        self.assertFalse(quiet["rough"])
+        self.assertEqual(quiet["class"], "at-noise")
+        steps = c.r13_line(self._line(lambda k: 30 * s * (k >= 3)), s, mc=2000)
+        self.assertTrue(steps["rough"])
+        self.assertEqual(steps["class"], "steps")
+        white = c.r13_line(self._line(lambda k: 10 * s * np.random.default_rng(9).normal(size=21)), s, mc=2000)
+        self.assertTrue(white["rough"])
+        self.assertEqual(white["class"], "white-scatter")
+
+    def test_summary_maps_to_a_recommendation(self):
+        c, s = self.c, 2.7e-4
+        rough = {"rough": True, "class": "white-scatter", "sigma_line": 10 * s, "m2lnl": [1.0] * 21}
+        fine = {"rough": False, "class": "at-noise", "sigma_line": 1.2 * s, "m2lnl": [1.0] * 21}
+        res = {(ln, "A"): rough for ln in c.R13_LINES + ("L_VA",)}
+        res.update({("L_Vc", "B"): fine, ("L_VA", "B"): fine})
+        out = c.r13_summary(res, s)
+        self.assertEqual(out["ab_verdict"], "removed")
+        self.assertTrue(out["recommendation"].startswith("(i)"))
+        res.update({("L_Vc", "B"): rough, ("L_VA", "B"): rough})
+        self.assertTrue(c.r13_summary(res, s)["recommendation"].startswith("(ii)"))
+
+    def test_numerics_are_opt_in(self):
+        spec = usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0))
+        self.assertNotIn("write_digits", spec)
+        hi = usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0), points_per_decade=80,
+                                       write_digits=17)
+        self.assertEqual(hi["write_digits"], 17)
+        self.assertGreater(hi["energy_grid"]["n_points"], 3 * spec["energy_grid"]["n_points"])
+        with self.assertRaises(usine_translate.SpecError):
+            usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0), write_digits=30)
+        old = os.environ.pop("HEP_USINE_NUMERICS", None)
+        try:
+            self.assertEqual(usine_provider.numerics(), {})
+            os.environ["HEP_USINE_NUMERICS"] = json.dumps({"write_digits": 17})
+            self.assertEqual(usine_provider.numerics(), {"write_digits": 17})
+            os.environ["HEP_USINE_NUMERICS"] = json.dumps({"n_bessel": 9})
+            with self.assertRaises(ValueError):
+                usine_provider.numerics()
+        finally:
+            os.environ.pop("HEP_USINE_NUMERICS", None)
+            if old is not None:
+                os.environ["HEP_USINE_NUMERICS"] = old
+
+
 class F1CProviderBatch(unittest.TestCase):
     """F1C: tools/crflux_job.py provider-batch groups single-point requests and refuses an unapproved request list."""
 

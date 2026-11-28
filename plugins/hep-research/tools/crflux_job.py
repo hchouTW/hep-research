@@ -35,7 +35,8 @@ and the live-test switches, and runs what its words name:
       --write makes in the job: each item is one single-point cr-provider/1 request, and the items of one request
       shape are sent as one multi-point request. The provider cache is <campaign>/provider-cache/<A>-<B> (a retried
       chunk answers its finished points from it) and HEP_USINE_RUN_DIR is <campaign>/usine-runs, so every USINE run
-      folder is kept for the record and for a later reading of its outputs
+      folder is kept for the record and for a later reading of its outputs; a 'numerics' object in the request list
+      (F1C-R13) is passed to the provider as HEP_USINE_NUMERICS (raised numerical settings; the campaign's own cache)
   crflux_job.py conformance usine --out OUT
       (F1C) the modulation conformance gate tools/provider_registry.py --conformance usine at the declaration's own
       reference point, observables and tolerance; the per-node comparison is written beside the chunk's logs
@@ -1008,6 +1009,10 @@ def mode_provider_batch(args, site: dict) -> dict:
     runs.mkdir(exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
     env["HEP_USINE_RUN_DIR"] = str(runs)
+    if isinstance(doc, dict) and doc.get("numerics") is not None:   # F1C-R13: raised settings, part of the approved list
+        env["HEP_USINE_NUMERICS"] = json.dumps(doc["numerics"], sort_keys=True)
+    else:
+        env.pop("HEP_USINE_NUMERICS", None)
     registry = logs / "registry.json"
     reg = run_step([sys.executable, str(PLUGIN / "tools" / "provider_registry.py"), "--write", str(registry)], logs,
                    env, logs, "00-registry", timeout=600)
@@ -1044,6 +1049,7 @@ def mode_provider_batch(args, site: dict) -> dict:
                         "cache_hits": summary.get("cache_hits"), "wall_s": round(time.time() - t0, 1),
                         "response": str(rs)})
     return {"items": [start, stop], "n_items": stop - start, "n_ok": ok, "n_failed": failed, "usine_runs": sent,
+            **({"numerics": doc["numerics"]} if isinstance(doc, dict) and doc.get("numerics") is not None else {}),
             "cache_hits": hits, "status": "passed" if failed == 0 else "failed", "records": records,
             "cache_dir": str(cache), "run_dir": str(runs), "requests_sha256": args.requests_sha256,
             "host": socket.gethostname(), "modules_log": modlog[-500:], "usine_home": home_record(home)}

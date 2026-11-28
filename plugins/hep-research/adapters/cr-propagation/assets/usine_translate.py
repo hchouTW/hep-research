@@ -464,12 +464,14 @@ def thin_disc_alfven_speed(v_a_halo: float, l_kpc: float, h_kpc: float, w: float
 
 def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int = POINTS_PER_DECADE,
               grid: dict | None = None, phi_gv: float = 0.0, production_modifiers: list | None = None,
-              tolerances: dict | None = None) -> dict:
+              tolerances: dict | None = None, write_digits: int | None = None) -> dict:
     """The run spec of one USINE run (pure data, no path). Items USINE expresses only approximately, and defaults the
     transport block leaves to the translator, are listed in 'substitutes'; items it cannot express raise SpecError.
     grid ({'n_points', 'ekn_min_gev', 'ekn_max_gev'}) replaces the derived energy grid. phi_gv > 0 asks USINE for the
     force-field modulated isotope fluxes as well (solar_modulation); production_modifiers (USINE's own cross sections
-    only) rescale production channels as USINE's fit mode does (production_modifier)."""
+    only) rescale production channels as USINE's fit mode does (production_modifier). write_digits (F1C-R13, opt-in)
+    writes every number of the initialisation file and the modified production table with that many significant
+    digits instead of 10 and 7; without it the files render byte-identically."""
     if not isinstance(transport, dict):
         raise SpecError("transport must be an object")
     if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", name):
@@ -700,6 +702,13 @@ def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int 
         subs.append(f"free {transport['free']}: one run fixes every parameter; a fit varies the free ones")
     spec["solar_modulation"] = solar_modulation(phi_gv, subs)
     spec["usine_tolerances"] = usine_tolerances(tolerances, subs)
+    if write_digits is not None:   # F1C-R13: only a non-default run carries the key (earlier ones unchanged)
+        d = int(write_digits)
+        if not 7 <= d <= 17:
+            raise SpecError(f"write_digits {write_digits!r}: an integer in [7, 17]")
+        spec["write_digits"] = d
+        subs.append(f"numbers written with {d} significant digits (defaults: 10 in the initialisation file, 7 in the "
+                    "modified production table)")
     spec["production_modifiers"] = [production_modifier(m, spec) for m in (production_modifiers or [])]
     for mod in spec["production_modifiers"]:
         subs.append(f"production cross section {mod['channel']} of {spec['usine_inputs']['production']} times "
@@ -808,7 +817,8 @@ def modified_production_table(spec: dict, data_dir: Path) -> str:
             vals = [float(v) for v in row]
             bias = (ekn / mod["threshold_ekn_gev"]) ** mod["slope_le"] if ekn < mod["threshold_ekn_gev"] else 1.0
             vals[col] *= mod["norm"] * bias
-            out.append("\t".join(f"{v:.6e}" for v in vals))
+            ed = int(spec.get("write_digits") or 7) - 1
+            out.append("\t".join(f"{v:.{ed}e}" for v in vals))
         out.append("")
     return "\n".join(out) + "\n"
 
@@ -926,8 +936,8 @@ def _eps(x: float) -> str:
     return f"{mant if mant != '1' else '1.'}e{int(exp)}"
 
 
-def _fmt(x: float) -> str:
-    return f"{float(x):.10g}"
+def _fmt(x: float, digits: int = 10) -> str:
+    return f"{float(x):.{digits}g}"
 
 
 def _xs_table(title: str, rows: list[tuple[str, float]]) -> str:
@@ -944,6 +954,10 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
     """The files of the run directory (name -> text). data_dir and run_dir are written as given (absolute paths for
     a run; placeholders such as <TOOL_HOME>/inputs and <RUN_DIR> for a fixture)."""
     sp = spec["species"]
+    digits = int(spec.get("write_digits") or 10)
+
+    def _fmt(x):   # F1C-R13: write_digits, default 10 (byte-identical)
+        return f"{float(x):.{digits}g}"
     native = spec.get("mode") == "usine-inputs"
     m, g, p, grid = spec["model"], spec["geometry"], spec["transport_pars"], spec["energy_grid"]
     par_names = ["Va", "Vc", "K0", "delta", "eta_t", "R0", "w"] + sorted(k for k in p if k[:2] in ("Rl", "dl", "sl",

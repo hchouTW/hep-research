@@ -221,6 +221,22 @@ def reading() -> str:
     return value
 
 
+NUMERICS_KEYS = {"points_per_decade", "usine_tolerances", "write_digits"}
+
+
+def numerics() -> dict:
+    """F1C-R13 (VALIDATION.md CRFLUX-F1C), opt-in: raised numerical settings from HEP_USINE_NUMERICS (a JSON object
+    with points_per_decade, usine_tolerances, write_digits); {} when unset. Like HEP_USINE_READ it changes the values
+    without changing the cache key, so it is used only with a provider cache of its own."""
+    text = os.environ.get("HEP_USINE_NUMERICS", "").strip()
+    if not text:
+        return {}
+    doc = json.loads(text)
+    if not isinstance(doc, dict) or set(doc) - NUMERICS_KEYS:
+        raise ValueError(f"HEP_USINE_NUMERICS: an object with keys among {sorted(NUMERICS_KEYS)}")
+    return doc
+
+
 def point_spec(transport: dict, name: str, observables: list[dict], phi_gv: float = 0.0,
                modifiers: list | None = None) -> dict:
     """The translation of one point (no run)."""
@@ -228,7 +244,15 @@ def point_spec(transport: dict, name: str, observables: list[dict], phi_gv: floa
     lo, hi = ekn_range(observables, probe["species"])
     if phi_gv:   # the force field reads the LIS at E_k/n + |Z| phi / A (at most phi per nucleon): cover it
         hi += phi_gv
-    return translator.translate(transport, name, (lo, hi), phi_gv=phi_gv, production_modifiers=modifiers)
+    num = numerics()
+    kw = {}
+    if "points_per_decade" in num:
+        kw["points_per_decade"] = int(num["points_per_decade"])
+    if "usine_tolerances" in num:
+        kw["tolerances"] = dict(num["usine_tolerances"])
+    if "write_digits" in num:
+        kw["write_digits"] = int(num["write_digits"])
+    return translator.translate(transport, name, (lo, hi), phi_gv=phi_gv, production_modifiers=modifiers, **kw)
 
 
 def run_point(transport: dict, name: str, observables: list[dict], run_dir: Path, phi_gv: float = 0.0,

@@ -24,6 +24,12 @@ HEP_USINE_BIN unset, so a point without a kept run fails instead of running). Ev
   surface  --pool POOL.json --round-minimum R1.json --out R12.json
                                           F1C-R12's ladder (M1 global cubic, M2/M3 local quadratics), each fitted
                                           and judged by its acceptance rule (exit 0 passed, 1 no rung passed)
+  scan     --config C --cache C --precise-cache P --registry R --out-dir DIR
+                                          F1C-R13's lines (8 whitened lines, the V_A line; L_Vc and V_A also at the
+                                          raised precision from P): values from the caches, missing requests recorded
+  lines    --values DIR/scan-values.json --line NAME --side A|B --out FILE
+                                          F1C-R13's analysis of one line (one process per line)
+  r13      --dir DIR                      F1C-R13's summary over the per-line results (roughness, class, A/B)
   outcome  --ledger LEDGER.json           the F1C state of the ledger against the caps (DONE, CONTINUE, BLOCKED)
   variant-start --from ITERATIONS.json --iteration K --out START.json
                                           BIG-Vc0's start (F1C-R10): BIG's accepted point of verdict iteration K
@@ -620,6 +626,234 @@ def cmd_surface(a) -> int:
     return 0 if res["status"] == "passed" else 1
 
 
+# F1C-R13 (VALIDATION.md CRFLUX-F1C, dispatch 4): the diagnosis of BIG's roughness
+R13_K = tuple(range(-10, 11))
+R13_STEP_U, R13_STEP_VA = 0.01, 0.1   # whitened sigma per k; km/s per k on the V_A line
+R13_LINES = ("L_D0", "L_delta", "L_Vc", "L_Rbreak", "L_deltabelow", "L_phi", "L_xsnorm", "L_xsslope")
+R13_AB = ("L_Vc", "L_VA")
+R13_NUMERICS = {"points_per_decade": 80, "usine_tolerances": {"EPS_ITERCONV": 1e-9, "EPS_INTEGR": 1e-7,
+                                                              "EPS_NORMDATA": 1e-12}, "write_digits": 17}
+R13_MC, R13_SEED, R13_P = 20000, 41313, 0.01
+
+
+def _model_of(nll):
+    """The propagation_fit Model behind fit_family's nll closure (resid -> model)."""
+    stack, seen = [nll], set()
+    while stack:
+        f = stack.pop()
+        for cell in (getattr(f, "__closure__", None) or ()):
+            v = cell.cell_contents
+            if hasattr(v, "ev") and hasattr(v, "profiled"):
+                return v
+            if callable(v) and id(v) not in seen:
+                seen.add(id(v))
+                stack.append(v)
+    raise RuntimeError("the model behind the objective was not found")
+
+
+def r13_points(x0, B, judged, names):
+    """{line: [t_k for k in R13_K]} of F1C-R13 (natural fit coordinates)."""
+    import numpy as np
+    x0, B = np.asarray(x0, dtype=float), np.asarray(B, dtype=float)
+    out = {}
+    for j, line in enumerate(R13_LINES):
+        pts = []
+        for k in R13_K:
+            t = x0.copy()
+            t[judged] = x0[judged] + B[:, j] * (R13_STEP_U * k)
+            pts.append(t)
+        out[line] = pts
+    iva = names.index("V_A_kms")
+    pts = []
+    for k in R13_K:
+        t = x0.copy()
+        t[iva] = x0[iva] + R13_STEP_VA * k
+        pts.append(t)
+    out["L_VA"] = pts
+    return out
+
+
+def cmd_scan(a) -> int:
+    import importlib.util
+    import numpy as np
+    cfg = json.loads(Path(a.config).read_text(encoding="utf-8"))
+    names = list(cfg["families"][0]["free"])
+    spec = importlib.util.spec_from_file_location("propagation_fit", FIT)
+    pf = importlib.util.module_from_spec(spec)
+    sys.modules["propagation_fit"] = pf
+    spec.loader.exec_module(pf)
+    out_dir = Path(a.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    class _Stop(Exception):
+        pass
+
+    def probe(nll, x0, B, judged, lo, hi, sigma, thr, rcfg, barrier):
+        model = _model_of(nll)
+        ev = model.ev
+        lines = r13_points(x0, B, list(judged), names)
+        res = {"format": "f1c-r13-scan/1", "names": names, "judged": list(judged), "x0": list(map(float, x0)),
+               "B": np.asarray(B).tolist(), "sigma_noise_16": float(sigma), "k": list(R13_K),
+               "step_u": R13_STEP_U, "step_va": R13_STEP_VA, "numerics_B": R13_NUMERICS, "A": {}, "B_side": {}}
+        ev.missing.clear()
+        for line, pts in lines.items():
+            res["A"][line] = {"t": [p.tolist() for p in pts],
+                              "m2lnl": [(lambda y: y if math.isfinite(y) else None)(2.0 * nll(p)) for p in pts]}
+        miss_a = list(ev.missing.values())
+        ev.missing.clear()
+        ev.memo.clear()
+        ev.runner.cache_dir = Path(a.precise_cache)
+        Path(a.precise_cache).mkdir(parents=True, exist_ok=True)
+        for line in R13_AB:
+            pts = lines[line]
+            res["B_side"][line] = {"t": [p.tolist() for p in pts],
+                                   "m2lnl": [(lambda y: y if math.isfinite(y) else None)(2.0 * nll(p)) for p in pts]}
+        miss_b = list(ev.missing.values())
+        raise _Stop((res, miss_a, miss_b))
+
+    pf._response_surface_truncated = probe
+    env_bin = os.environ.pop("HEP_USINE_BIN", None)
+    os.environ.pop("HEP_USINE_NUMERICS", None)
+    try:
+        pf.run(cfg, Path(a.config).resolve().parent, a.registry, cache_dir=a.cache, max_evaluations=100000,
+               out_dir=None, cfg_ref=Path(a.config).name, record_missing=True)
+    except _Stop as stop:
+        res, miss_a, miss_b = stop.args[0]
+        (out_dir / "scan-values.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+        for tag, miss in (("A", miss_a), ("B", miss_b)):
+            (out_dir / f"missing-{tag}.json").write_text(json.dumps({"stage": f"f1c-r13-{tag}", "requests": miss},
+                                                                    indent=1) + "\n", encoding="utf-8")
+        cached = {line: sum(v is not None for v in d["m2lnl"]) for line, d in res["A"].items()}
+        cached_b = {line: sum(v is not None for v in d["m2lnl"]) for line, d in res["B_side"].items()}
+        print(json.dumps({"status": "ok", "missing_A": len(miss_a), "missing_B": len(miss_b),
+                          "cached_A_per_line": cached, "cached_B_per_line": cached_b}))
+        return 0
+    finally:
+        if env_bin is not None:
+            os.environ["HEP_USINE_BIN"] = env_bin
+    print(json.dumps({"status": "failed", "reason": "the replay did not reach step 4"}))
+    return 1
+
+
+def _poly_rss(k, y, degree):
+    import numpy as np
+    X = np.vander(np.asarray(k, dtype=float), degree + 1, increasing=True)
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    r = y - X @ beta
+    return float(r @ r), r
+
+
+def _r13_stats(r):
+    import numpy as np
+    d = np.diff(r)
+    med = float(np.median(np.abs(d)))
+    jump = float(np.max(np.abs(d)) / (1.4826 * med)) if med > 0 else float("inf")
+    rc = r - r.mean()
+    rho = float((rc[:-1] @ rc[1:]) / (rc @ rc)) if rc @ rc > 0 else 0.0
+    return jump, rho
+
+
+def r13_line(y, sigma: float, mc: int = R13_MC, seed: int = R13_SEED) -> dict:
+    """F1C-R13's analysis of one line of 21 values at k = -10..10."""
+    import numpy as np
+    from scipy.stats import chi2 as chi2d
+    k = np.array(R13_K, dtype=float)
+    y = np.asarray(y, dtype=float)
+    out = {"scales": {}}
+    for name, half, deg in (("k<=3", 3, 2), ("k<=5", 5, 2), ("k<=10", 10, 4)):
+        m = np.abs(k) <= half
+        rss, r = _poly_rss(k[m], y[m], deg)
+        dof = int(m.sum()) - (deg + 1)
+        out["scales"][name] = {"degree": deg, "points": int(m.sum()), "dof": dof, "R": math.sqrt(rss / dof) / sigma,
+                               "chi2": rss / sigma ** 2, "q99": float(chi2d.ppf(0.99, dof))}
+    rss, r = _poly_rss(k, y, 4)
+    top = out["scales"]["k<=10"]
+    out["rough"] = bool(top["chi2"] > top["q99"])
+    out["sigma_line"] = math.sqrt(rss / 16.0)
+    jump, rho = _r13_stats(r)
+    rng = np.random.default_rng(seed)
+    nj = nr = 0
+    for _ in range(mc):
+        _, rr = _poly_rss(k, rng.normal(size=len(k)), 4)
+        j0, r0 = _r13_stats(rr)
+        nj += j0 >= jump
+        nr += r0 >= rho
+    out.update(jump=jump, rho1=rho, p_jump=(nj + 1) / (mc + 1), p_rho=(nr + 1) / (mc + 1),
+               residuals=r.tolist())
+    if not out["rough"]:
+        out["class"] = "at-noise"
+    elif out["p_jump"] < R13_P:
+        out["class"] = "steps"
+    elif out["p_rho"] < R13_P:
+        out["class"] = "correlated"
+    else:
+        out["class"] = "white-scatter"
+    return out
+
+
+def cmd_lines(a) -> int:
+    doc = json.loads(Path(a.values).read_text(encoding="utf-8"))
+    side = doc["A"] if a.side == "A" else doc["B_side"]
+    vals = side[a.line]["m2lnl"]
+    if any(v is None for v in vals):
+        print(json.dumps({"status": "incomplete", "line": a.line, "side": a.side,
+                          "missing": sum(v is None for v in vals)}))
+        return 3
+    res = dict(r13_line(vals, float(doc["sigma_noise_16"])), line=a.line, side=a.side, m2lnl=vals)
+    Path(a.out).write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps({k: res[k] for k in ("line", "side", "rough", "class", "sigma_line", "p_jump", "p_rho")}))
+    return 0
+
+
+def r13_summary(results: dict, sigma: float) -> dict:
+    """results: {(line, side): r13_line output}. The A/B verdict of F1C-R13 and the recommendation it maps to."""
+    scan = {line: results[(line, "A")] for line in R13_LINES + ("L_VA",) if (line, "A") in results}
+    any_rough = any(r["rough"] for r in scan.values())
+    ab = {}
+    for line in R13_AB:
+        a_, b_ = results.get((line, "A")), results.get((line, "B"))
+        if a_ is None or b_ is None:
+            continue
+        mean_diff = sum(x - y for x, y in zip(a_["m2lnl"], b_["m2lnl"])) / len(a_["m2lnl"])
+        ab[line] = {"A_rough": a_["rough"], "A_sigma_line": a_["sigma_line"], "B_sigma_line": b_["sigma_line"],
+                    "B_within_2_sigma": bool(b_["sigma_line"] <= 2.0 * sigma), "mean_A_minus_B": mean_diff,
+                    "B_class": b_["class"]}
+    judged = [v for v in ab.values() if v["A_rough"]]
+    if not any_rough:
+        verdict = "not-judged (no line is rough)"
+    elif not judged:
+        verdict = "not-informative (neither A/B line is rough on its A side)"
+    else:
+        verdict = "removed" if all(v["B_within_2_sigma"] for v in judged) else "not-removed"
+    classes = {line: r["class"] for line, r in scan.items()}
+    if verdict == "removed":
+        rec = "(i) rerun F1C-R11 at the raised precision"
+    elif any(c == "steps" for c in classes.values()):
+        rec = "(iii) Gate F on SLIM and QUAINT-Vc0 only, or Gate F closed"
+    elif any_rough:
+        rec = "(ii) a noise-at-scale criterion for CP1"
+    else:
+        rec = "no roughness found on the lines: no rule for a recommendation (report to CP1)"
+    return {"rule": "VALIDATION.md CRFLUX-F1C F1C-R13", "any_rough": any_rough, "classes": classes,
+            "ab": ab, "ab_verdict": verdict, "recommendation": rec}
+
+
+def cmd_r13(a) -> int:
+    d = Path(a.dir)
+    results = {}
+    for f in sorted(d.glob("line-*.json")):
+        r = json.loads(f.read_text(encoding="utf-8"))
+        results[(r["line"], r["side"])] = r
+    sigma = json.loads((d / "scan-values.json").read_text(encoding="utf-8"))["sigma_noise_16"]
+    res = r13_summary(results, sigma)
+    res["lines"] = {f"{line}/{side}": {"rough": r["rough"], "class": r["class"], "sigma_line": r["sigma_line"],
+                                       "R": {s: v["R"] for s, v in r["scales"].items()}, "p_jump": r["p_jump"],
+                                       "p_rho": r["p_rho"]} for (line, side), r in sorted(results.items())}
+    (d / "r13-result.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps(res, indent=1))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -658,10 +892,20 @@ def main(argv=None) -> int:
     p = sub.add_parser("surface")
     for k in ("--pool", "--round-minimum", "--out"):
         p.add_argument(k, required=True)
+    p = sub.add_parser("scan")
+    for k in ("--config", "--cache", "--precise-cache", "--registry", "--out-dir"):
+        p.add_argument(k, required=True)
+    p = sub.add_parser("lines")
+    for k in ("--values", "--line", "--out"):
+        p.add_argument(k, required=True)
+    p.add_argument("--side", choices=("A", "B"), default="A")
+    p = sub.add_parser("r13")
+    p.add_argument("--dir", required=True)
     a = ap.parse_args(argv)
     return {"configs": cmd_configs, "invoke": cmd_invoke, "collect": cmd_collect, "merge-cache": cmd_merge_cache,
             "reread": cmd_reread, "outcome": cmd_outcome, "variant-start": cmd_variant_start, "kkt": cmd_kkt,
-            "pool": cmd_pool, "surface": cmd_surface}[a.cmd](a)
+            "pool": cmd_pool, "surface": cmd_surface,
+            "scan": cmd_scan, "lines": cmd_lines, "r13": cmd_r13}[a.cmd](a)
 
 
 if __name__ == "__main__":
