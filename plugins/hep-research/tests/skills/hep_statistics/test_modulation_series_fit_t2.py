@@ -553,6 +553,26 @@ class Driver(unittest.TestCase):
         cfg = t2.families_config(PLUGIN)
         self.assertEqual(cfg["start"]["lis_p_knot_3"], y[3])
 
+    def test_supplement_design(self):
+        """Design revision 3 (escalation 46, supplementary): the stated point gives every non-nuisance parameter of
+        the reference family, agrees with the fixed convention, and a missing stand-in fit is refused."""
+        import t2_campaigns as t2
+        cfg = t2.families_config(PLUGIN)
+        cfg["status"] = "synthetic"
+        fc, _ = tool._family_config(cfg, t2.SUPP_GENERATE)
+        m = tool.SeriesModel(fc, PLUGIN)
+        tr = t2.supplement_truth(m)
+        self.assertEqual(set(tr), {n for n in m.all_names if n not in m.nuisance_names})
+        self.assertEqual(tr["phi_br2426_gv"], m.fixed["phi_br2426_gv"])
+        self.assertEqual(tr["R0_mod_gv"], m.fixed["R0_mod_gv"])
+        lo, hi = m.v_bounds()
+        v = np.array([tr[n] for n in m.v_names])
+        self.assertTrue(np.all(v > lo) and np.all(v < hi))            # the stated point is inside every bound
+        self.assertIn("SUPPLEMENTARY", t2.SUPPLEMENT_LABEL)
+        supp = {"fits": [{"tau_corr_days": 0.0, "toy": {"fits": {"two-era": {"reason": "sweep-cap"}}}}]}
+        with self.assertRaises(SystemExit):
+            t2.supplement_point(supp, "two-era", 0.0)
+
     def test_c90_summarize_rules(self):
         if np is None:
             self.skipTest("NumPy missing")

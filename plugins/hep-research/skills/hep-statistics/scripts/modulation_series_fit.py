@@ -1957,7 +1957,9 @@ def run_family_toys(cfg: dict, base: Path) -> dict:
     starts from families.<family>.start (recorded, with whether it equals the generating truth)."""
     pf_tool = _tools()[0]
     from core.stats.toy_ensemble import toy_seed
-    toys = pf_tool._keys(cfg.get("toys") or {}, ["generate", "truth", "tau_corr_days", "n", "first", "seed"], "toys")
+    toys = pf_tool._keys(cfg.get("toys") or {}, ["generate", "truth", "tau_corr_days", "n", "first", "seed",
+                                                  "return_parameters"], "toys")
+    keep_x = toys.get("return_parameters") is True   # every fitted value (a stand-in data fit feeding later toys)
     gen = toys.get("generate")
     if gen not in FAMILIES:
         raise pf_tool.FitInputError(f"toys.generate must be one of {list(FAMILIES)}")
@@ -2009,6 +2011,9 @@ def run_family_toys(cfg: dict, base: Path) -> dict:
                                   "edm": res["edm"], "outer_iterations": res["outer_iterations"],
                                   "shared": {n: float(res["x"][models[fam].names.index(n)])
                                              for n in models[fam].u_glob}})
+                    if keep_x:
+                        tries[-1]["parameters"] = dict(models[fam].fixed, **{
+                            n: float(v) for n, v in zip(models[fam].names, res["x"])})
                 except SeriesNotConverged as exc:
                     tries.append({"converged": False, "reason": exc.reason, "chi2": exc.info.get("chi2")})
                 except pf_tool.FitRefused as exc:

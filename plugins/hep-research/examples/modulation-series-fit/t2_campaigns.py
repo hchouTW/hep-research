@@ -17,6 +17,9 @@ by the design committed in VALIDATION.md (CRFLUX-T2) before any toy or fit ran.
       fit to the data (RESULT, the families-chunk output), each fitted by all three families
   t2_campaigns.py families-calibrate --observed RESULT --inputs FILE... --out OUT
       the toy-calibrated p-values of the observed Delta chi2
+  t2_campaigns.py supplement-data-chunk | supplement-toys-chunk --observed SUPP | supplement-calibrate ...
+      design revision 3, SUPPLEMENTARY (escalation 46): the same comparison on a synthetic stand-in generated from
+      the reference family at a stated point on the same grid; never the T2-2 verdict
 
 Thread pools are pinned to one before NumPy loads, and nothing touches the file system inside a fit (escalation 28):
 records and the observed result are read once, before any fit.
@@ -287,6 +290,112 @@ def cmd_family_toys_chunk(args):
     _write(doc, args.out)
 
 
+# ---- design revision 3: the synthetic SUPPLEMENT to T2-2 (escalation 46 answer (A); never the T2-2 verdict)
+SUPPLEMENT_LABEL = "SUPPLEMENTARY (synthetic stand-in; not the T2-2 verdict, escalation 46)"
+SUPP_GENERATE = "segmented-transition"     # the reference family generates the stand-in data
+SUPP_DATA_SEED = 2611311                   # the stand-in realisation at each tau: toy index 0 of this seed
+SUPP_TOY_SEED0 = 2611321                   # family-toy set k (TAUS x FAMILIES order): seed SUPP_TOY_SEED0 + k
+SUPP_DRIFT_GV, SUPP_DPHI_GV = 0.3, 0.05    # stated point: every drift amplitude, every reversal-segment offset
+
+
+def supplement_phi(rotation: int) -> float:
+    """The stated phi_<p>_gv of the stand-in (GV): 0.6 at br2426 (the fixed convention), a solar-cycle term and a
+    short ripple."""
+    k = rotation - 2426
+    return 0.6 + 0.2 * math.sin(2 * math.pi * k / 148.0) + 0.03 * math.sin(2 * math.pi * k / 7.3)
+
+
+def supplement_truth(model) -> dict:
+    """The stated generating point of the reference family on the 139 common rotations: the LIS knots at their
+    data-derived start (from each record demodulated at START_LIS_PHI_GV), phi from supplement_phi, every drift
+    amplitude SUPP_DRIFT_GV, every reversal offset SUPP_DPHI_GV, R0_mod_gv fixed at R0_MOD_GV."""
+    start = families_config(PLUGIN)["start"]
+    out = {}
+    for n in model.all_names:
+        if n in model.nuisance_names:
+            continue
+        if n.startswith("lis_"):
+            out[n] = start[n]
+        elif n.startswith("phi_br"):
+            out[n] = supplement_phi(int(n[len("phi_br"):-len("_gv")]))
+        elif n.startswith("cholis_drift_"):
+            out[n] = SUPP_DRIFT_GV
+        elif n.startswith("ffsign_dphi_"):
+            out[n] = SUPP_DPHI_GV
+        elif n == "R0_mod_gv":
+            out[n] = R0_MOD_GV
+    return out
+
+
+def run_supplement_data(start: int, stop: int) -> dict:
+    """The stand-in data fit: at each tau, the reference family's prediction at the stated point with one
+    realisation of noise and nuisances (seed SUPP_DATA_SEED, index 0), fitted by all three families (every fitted
+    value kept for the family toys)."""
+    tool = _tool()
+    cfg = families_config(PLUGIN)
+    cfg["status"] = "synthetic"
+    fc, _ = tool._family_config(cfg, SUPP_GENERATE)
+    truth = supplement_truth(tool.SeriesModel(fc, PLUGIN))
+    rows = []
+    for tau in TAUS:
+        cfg["toys"] = {"generate": SUPP_GENERATE, "truth": truth, "tau_corr_days": tau, "n": 1, "first": 0,
+                       "seed": SUPP_DATA_SEED, "return_parameters": True}
+        doc = tool.run_family_toys(cfg, PLUGIN)
+        rows.append({"tau_corr_days": tau, "toy": doc["toys"][0], "start_equals_truth": doc["start_equals_truth"]})
+    return {"status": "ok", "label": SUPPLEMENT_LABEL, "status_label": "synthetic", "generate": SUPP_GENERATE,
+            "seed": SUPP_DATA_SEED, "truth": truth, "taus": list(TAUS), "fits": rows,
+            "delta_chi2": [dict({"tau_corr_days": r["tau_corr_days"]}, **(r["toy"]["delta_chi2"] or {}))
+                           for r in rows]}
+
+
+def supplement_point(supp: dict, fam: str, tau: float) -> dict:
+    row = next(r for r in supp["fits"] if r["tau_corr_days"] == tau)
+    f = row["toy"]["fits"][fam]
+    if "parameters" not in f:
+        raise SystemExit(f"no usable stand-in fit of {fam} at tau {tau}: {f.get('reason')}")
+    return {n: v for n, v in f["parameters"].items() if "_mode_" not in n}
+
+
+def run_supplement_toy_chunk(supp: dict, start: int, stop: int) -> dict:
+    tool = _tool()
+    sets = family_sets()
+    k0, k1 = start // FAMILY_N, (stop - 1) // FAMILY_N
+    if k0 != k1:
+        raise SystemExit("a chunk never spans two sets")
+    tau, fam = sets[k0]
+    cfg = families_config(PLUGIN)
+    cfg["status"] = "synthetic"
+    cfg["toys"] = {"generate": fam, "truth": supplement_point(supp, fam, tau), "tau_corr_days": tau,
+                   "n": stop - start, "first": start % FAMILY_N, "seed": SUPP_TOY_SEED0 + k0}
+    for f in tool.FAMILIES:          # every family starts from its own fit to the stand-in data (recorded)
+        cfg["families"][f]["start"] = supplement_point(supp, f, tau)
+    doc = tool.run_family_toys(cfg, PLUGIN)
+    doc["label"] = SUPPLEMENT_LABEL
+    return doc
+
+
+def cmd_supplement_data_chunk(args):
+    doc = run_supplement_data(args.start, args.stop)
+    doc.update(process=_proc(), chunk={"start": args.start, "stop": args.stop, "seed_arg": args.seed})
+    _write(doc, args.out)
+
+
+def cmd_supplement_toys_chunk(args):
+    supp = json.loads(Path(args.observed).read_text())
+    doc = run_supplement_toy_chunk(supp, args.start, args.stop)
+    doc.update(process=_proc(), chunk={"start": args.start, "stop": args.stop, "seed_arg": args.seed})
+    _write(doc, args.out)
+
+
+def cmd_supplement_calibrate(args):
+    tool = _tool()
+    supp = json.loads(Path(args.observed).read_text())
+    docs = [json.loads(Path(p).read_text()) for p in args.inputs]
+    out = tool.calibrate_families(supp, docs)
+    out["label"] = SUPPLEMENT_LABEL
+    _write(out, args.out)
+
+
 def cmd_families_calibrate(args):
     tool = _tool()
     observed = json.loads(Path(args.observed).read_text())
@@ -299,13 +408,14 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="command", required=True)
     p = sub.add_parser("c90-predict")
     p.add_argument("--out")
-    for name in ("c90-chunk", "families-chunk", "family-toys-chunk"):
+    for name in ("c90-chunk", "families-chunk", "family-toys-chunk", "supplement-data-chunk",
+                 "supplement-toys-chunk"):
         c = sub.add_parser(name)
         c.add_argument("--start", type=int, required=True)
         c.add_argument("--stop", type=int, required=True)
         c.add_argument("--seed", type=int, default=0, help="the manifest's chunk seed (recorded only)")
         c.add_argument("--out")
-        if name == "family-toys-chunk":
+        if name in ("family-toys-chunk", "supplement-toys-chunk"):
             c.add_argument("--observed", required=True)
     s = sub.add_parser("c90-summarize")
     s.add_argument("--inputs", nargs="+", required=True)
@@ -313,14 +423,17 @@ def main(argv=None):
     s.add_argument("--out")
     f = sub.add_parser("families-config")
     f.add_argument("--out")
-    k = sub.add_parser("families-calibrate")
-    k.add_argument("--observed", required=True)
-    k.add_argument("--inputs", nargs="+", required=True)
-    k.add_argument("--out")
+    for name in ("families-calibrate", "supplement-calibrate"):
+        k = sub.add_parser(name)
+        k.add_argument("--observed", required=True)
+        k.add_argument("--inputs", nargs="+", required=True)
+        k.add_argument("--out")
     args = ap.parse_args(argv)
     {"c90-predict": cmd_c90_predict, "c90-chunk": cmd_c90_chunk, "c90-summarize": cmd_c90_summarize,
      "families-config": cmd_families_config, "families-chunk": cmd_families_chunk,
-     "family-toys-chunk": cmd_family_toys_chunk, "families-calibrate": cmd_families_calibrate}[args.command](args)
+     "family-toys-chunk": cmd_family_toys_chunk, "families-calibrate": cmd_families_calibrate,
+     "supplement-data-chunk": cmd_supplement_data_chunk, "supplement-toys-chunk": cmd_supplement_toys_chunk,
+     "supplement-calibrate": cmd_supplement_calibrate}[args.command](args)
     return 0
 
 

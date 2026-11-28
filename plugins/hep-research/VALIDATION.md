@@ -11436,3 +11436,25 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
   - No family passes a comparison gate on these data (P25), so toy calibration of these Δχ² would meet the wording of T2-2 without content.
   - This is a model-adequacy result, not a convergence defect. Attempt 3 of §0.7 is not used, and no further fix is made without a decision.
 - *Not done.* The family-toy campaigns are not frozen. The 12 × 300 toys at these generating points would cost about 3600 × 6 fits × 8.5 s ≈ 51 core-hours for p-values near 0 or 1. T2-3 is not run on these fits: every fit is not-converged (at-bound), and `hysteresis` refuses a fit whose status is not ok.
+
+**Escalation 46 answered (maintainer, decisions.md addendum 2026-11-28, integration 68ac4fb3e): "Both A and C".**
+- *(C)* T2-2 is recorded FAILED on the observed p/p̄ data, with the attribution of the pilot-3 paragraph above. The frozen criterion is unchanged.
+- *(A)* In addition, a disclosed supplement (design revision 3, below). It never turns T2-2 into a pass; how it counts is a CP1 question.
+- *T2-3 on the fit output that exists.* `hysteresis --result t2-family-observed.json --family F --x phi_gv --y drift_gv --fit-index 1` (τ 27 d) for each of the three families exits 1 with reason not-converged (`$CRFLUX_OUT/t2/t2-hysteresis-<family>.json`). The diagnostic refuses fits whose status is not ok, and every observed-data fit ended with a parameter on a bound. So no hysteresis value exists for the observed data. T2-3 rests on the tool: it reads a fit result only and never refits (tests `Hysteresis`).
+
+**Design revision 3: the synthetic SUPPLEMENT to T2-2 (committed 2026-11-28 before any synthetic fit or toy).** This design was made after the observed-data misfit was seen: the pilot-3 −2 ln L, the per-series χ² and the logistic's bound values. No synthetic statistic had been seen. Every output carries the label "SUPPLEMENTARY (synthetic stand-in; not the T2-2 verdict, escalation 46)". Driver `t2_campaigns.py supplement-data-chunk`, `supplement-toys-chunk`, `supplement-calibrate`.
+- *Stand-in data (SYNTHETIC).* The model and grid are those of the observed comparison: the 139 common rotations of `proton-flux-br-2025` and `antiproton-flux-br-2025`, 11 bins each, H2's C(τ) of the records scaled bin by bin to the generating prediction, and the time-independent nuisances as eigenmodes with b_true ~ N(0, 1). One realisation per τ ∈ {0, 27, 135, 675} d is generated from the reference family (segmented-transition) at the stated point, seed 2611311, toy index 0.
+- *Stated point (inside every bound).*
+  - LIS knots: the data-derived start of revision 2 (each record's rotation-averaged flux demodulated at 0.6 GV).
+  - phi_<p>_gv = 0.6 + 0.2 sin(2π k/148) + 0.03 sin(2π k/7.3) GV, k = BR − 2426 (0.6 at br2426, equal to the fixed convention).
+  - Every cholis_drift_<p>_<s>_gv = 0.3 GV.
+  - Every ffsign_dphi_<p>_neg_gv = 0.05 GV.
+  - R0_mod_gv fixed at 0.5 GV.
+- *Stand-in fit.* The three families fit each realisation exactly as the observed comparison does: revision-2 starts (not the truth; recorded per start), the logistic's four t_half starts, the bounds, the usable-fit rule, −2 ln L and the Δ, N definitions. Every fitted value is kept. This is one campaign of one item (4 τ × 6 fits); its pilot is the whole campaign.
+- *Supplement toys.* As the committed family-toy design, at the stand-in fits instead of the observed ones. 300 toys per (τ, generating family), 12 sets, seeds 2611321 + k (k in the order τ × family). Each toy is generated at that family's stand-in fit and fitted by all three, each starting from its own stand-in fit (recorded; for the generating family this equals the truth). p-values follow the committed sides. The Chernoff mixture is reported as an approximate reference only (revision 2: the 27-d floor).
+  - Placement: 10 toys per chunk, 360 chunks.
+  - Pilot: the first chunk of set (τ 0, segmented-transition), toys 0–9.
+  - Its time limit comes from that pilot; the full campaign is a separate request, submitted only after the pilot completes.
+  - Size estimate from pilot 3 (24 fits in 203 s, about 8.5 s per fit): about 6 fits per toy, 51 s per toy, about 51 core-hours for 3600 toys. Throttle within the WP's share of 150. 0 external-code runs.
+- *Failed toys.* T1's rule, relative to the toy pilot: per set, μ = 300 (f + 1)/(10 + 2); a set above the 99.9% Poisson quantile is not calibrated and is reported. A toy counts only if all three family fits are usable.
+- *Use.* The result shows that the non-nested toy calibration and the nested pair work when a family describes the data. It is reported beside T2-2's failure and is never its verdict.
