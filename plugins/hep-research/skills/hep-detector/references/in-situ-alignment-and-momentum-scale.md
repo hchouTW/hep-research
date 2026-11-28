@@ -183,8 +183,8 @@ pairs and cosmic muons only; outputs `unvalidated`, its `example` `synthetic`). 
 way (relative: data minus simulation), and `(eta, phi)` regions; it fits `s` (common or per region) and `delta` per
 region from each pair's `ln m^2` residual, the linearised form of eq. 23 iterated in place of eqs. 24-25
 (arXiv:2007.07624, sec. 6.1.1, PDF pp. 28-29). The mass method sees only relative sagitta biases between regions
-(same section, PDF p. 29), so the mass fit gets no information on the common `delta`: only `--sagitta-constraint`
-(for example `kappa` from `cosmics`) fixes it. `cosmics` is the endpoint method: the template's `q/pT` shifted by
+(same section, PDF p. 29), so the tool takes no information on the common `delta` from the pairs (it projects that
+direction out of each pair's derivatives): only `--sagitta-constraint` (for example `kappa` from `cosmics`) fixes it. `cosmics` is the endpoint method: the template's `q/pT` shifted by
 each `kappa` of a grid of at least five values, normalised to the data separately for each charge sign,
 `chi2 = sum (d - s)^2 / s`, a parabola through the five grid points around the lowest `chi2`, the error from
 `delta chi2 = 1` (arXiv:1206.4071, sec. 6.2.2, PDF p. 39); it does not measure the scale. Modes follow the rule
@@ -195,7 +195,8 @@ the constraint the same input is `converged` with `delta` recovered; (2) cosmics
 `kappa` compatible with zero and the scale not measured; (3) a data charge ratio of 1.3 against a template of 1.0
 gives `kappa` compatible with zero, while one common normalisation is biased. Statuses: `converged` or
 `not-converged`, with the flags `unconstrained-mode`, `low-counts` (regions below `--n-min`, named and left
-unfitted), `minimum-at-grid-edge`, `no-lineshape-correction` (absolute mode without a peak offset from simulation:
+unfitted; in `cosmics` a charge sign below `--n-min`, named, and `kappa` not fitted, since the endpoint needs both
+signs), `minimum-at-grid-edge`, `no-lineshape-correction` (absolute mode without a peak offset from simulation:
 the fitted peak is not the pole mass, arXiv:1206.4071, sec. 6.1.1, footnote 2, PDF p. 30) and `extrapolated`
 (`--apply-range` beyond the anchors' `pT` range); `rejected` (unusable input) and `written` (`example`). The
 `propagate` block holds the `scale` and `inverse-offset` arguments of `propagate_scale_distortion.py` (`delta` in
