@@ -275,6 +275,13 @@ MISSING_FILE_ARGS = {
     "adapters/root-uproot/assets/coffea_dijet_processor.py": [M],
     "adapters/root-uproot/assets/root_to_parquet.py": ["--input", M, "--out", OUT],
     "adapters/unbinned-fit/assets/unbinned_fit.py": ["fit", "--data", M, "--config", M],
+    "skills/hep-detector/scripts/software_compensation.py": ["fit", "--cells", M, "--events", M, "--config", M],
+    "skills/hep-detector/scripts/transition_radiation.py": ["score", M, "--references", M],
+    "skills/hep-detector/scripts/alignment_solver.py": ["solve", "--input", M],
+    "skills/hep-detector/scripts/split_track_resolution.py": ["--input", M],
+    "skills/hep-detector/scripts/calibration_solver.py": [["scale", "--peaks", M, "--reference", "relative", "--chain-position", "x", "--period", "p", "--min-entries", "1", "--tolerance", "0.01", "--offset-threshold", "0.1", "--target-precision", "0.01"], ["timing", "--hits", M, "--ends", "1", "--reference", "absolute", "--period", "p", "--min-entries", "1", "--tolerance", "0.01", "--offset-threshold", "0.1", "--target-precision", "0.05", "--time-sigma", "0.05"]],
+    "skills/hep-detector/scripts/calorimeter_cluster_shapes.py": [["shapes", "--clusters", M, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"], ["shapes", "--product", M, "--cell-size-mm", "10", "--noise-mev", "1", "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"], ["derive-scurve", "--scan", M], ["closure", "--scan", M, "--method", "linear", "--resolution-mm", "1", "--max-fraction", "0.2"], ["noise-check", "--random-trigger", M, "--reference", M, "--seed-threshold", "4", "--growth-threshold", "2", "--boundary-threshold", "0", "--rms-tolerance", "0.1"]],
+    "skills/hep-detector/scripts/silicon_hits.py": ["reconstruct", M, "--config", M],
 }
 # the deprecated aliases of hep-research 0.70.0 (removed in 0.72.0) forward to their targets: the same arguments
 MISSING_FILE_ARGS.update({k.replace("/simcal_", "/calib_").replace("/g4sim_simcal_eval", "/g4sim_calib_eval"): v

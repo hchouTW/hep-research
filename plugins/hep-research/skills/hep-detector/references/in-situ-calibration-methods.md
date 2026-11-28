@@ -243,21 +243,21 @@ test-beam whole-chain equalization, astro-ph/0608641 sec. 4.2).
 
 ## Tool hooks
 
-No script implements these solvers yet. A tool takes per-channel peaks (or residual sums) with uncertainties and
-entries, the channel classes, the reference value, the chain position, the target precision per class, and the minimum
-entries per channel and the convergence criterion, both fixed before solving; it returns `c_k` with statistical
-uncertainties and the systematic floor (or the status `floor-not-estimated`), the per-class scale factor with its
-uncertainty (absolute reference only), the period, the iteration count and the unconstrained modes. Gains are
-dimensionless, mean one per class; offsets take the measured quantity's unit. **Negative controls,** before
-normalisation: (a) relative reference (a symmetry class, time differences): inject a per-channel pattern plus a
-different scale or shift per class; the tool recovers the pattern and reports each class mode as `unconstrained-mode`,
-not fitted; (b) absolute reference (a resonance mass, a known `x_ref`): an injected common scale is recovered in the
-returned scale factor, with pulls compatible with N(0, 1) over toys and an uncertainty below the declared target
-precision. Statuses form a set: `converged` or `not-converged`, plus `unconstrained-mode` (naming the mode),
-`insufficient-entries` (naming the channels below the minimum, left out of `c_k` and counted per class), and
-`floor-not-estimated` (precision deliverable not met); `converged` is not allowed alone while a mode is free, nor
-without the stopping check above (gradient norm, or largest offset per uncertainty). Stability across periods:
-`stability_monitor.py` ([calibration and alignment](calibration-and-alignment.md#monitoring-stability-over-time)).
+`calibration_solver.py` implements them (writes `timing-payload/1`, `condition-snapshot/1`). It takes per-channel peaks
+(or residual sums) with uncertainties and entries, the channel classes, the reference value, chain position, target
+precision per class, and the minimum entries per channel and the convergence criterion, both fixed before solving; it
+returns `c_k` with statistical uncertainties and the systematic floor (or `floor-not-estimated`), the per-class scale
+factor with its uncertainty (absolute reference only), the period, iteration count and unconstrained modes. Gains are
+dimensionless, mean one per class; offsets in the measured quantity's unit. **Negative controls,** before normalisation:
+(a) relative reference (a symmetry class, time differences): inject a per-channel pattern plus a different scale or
+shift per class; the tool recovers the pattern and reports each class mode as `unconstrained-mode`, not fitted; (b)
+absolute reference (a resonance mass, a known `x_ref`): an injected common scale is recovered in the scale factor, with
+pulls compatible with N(0, 1) over toys and an uncertainty below the target. Statuses form a set: `converged` or
+`not-converged`, plus `unconstrained-mode` (naming the mode), `insufficient-entries` (the channels below the minimum,
+left out of `c_k` and counted per class), and `floor-not-estimated` or `target-not-met` (precision deliverable not met);
+`converged` is not allowed alone while a mode is free, nor without the stopping check above (gradient norm, or largest
+offset per uncertainty). Stability over periods: `stability_monitor.py` ([calibration and
+alignment](calibration-and-alignment.md#monitoring-stability-over-time)).
 
 ## Environment coverage
 

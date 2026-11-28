@@ -214,8 +214,8 @@ RPP 2025 *Particle detectors at accelerators*, sec. 35.6.5); layers differ or co
 - **One PDF for all layers** where the response changes with depth; **correlated slices or layers summed** as
   independent.
 - **One LLR threshold across tracks with different numbers of layers**, unstated.
-- **PDF edges that cut the high-amplitude tail**: the tool skips such values with only a warning (Tool hooks). Close
-  the top with an overflow bin and treat any out-of-edge count as a failure.
+- **PDF edges that cut the high-amplitude tail**: `likelihood` skips such values with only a warning (`build-pdfs`
+  fails). Close the top with an overflow bin and treat any out-of-edge count as a failure.
 - **Binning or smoothing never varied.**
 - **PDFs kept after a gain recalibration** that changed the response.
 
@@ -231,7 +231,7 @@ RPP 2025 *Particle detectors at accelerators*, sec. 35.6.5); layers differ or co
 ## Tool hooks
 
 `multisample_pid.py` (standard library only) does two combinations, `charge` and `likelihood` (LLR not normalised
-by `n`), stating its choices except the four silent cases under Limits.
+by `n`), stating its choices except the four silent cases under Limits, and builds the PDFs (`build-pdfs`).
 
 **Input format.** Events CSV: one row per particle, one column per layer (`--layers a,b,c`); `#` lines are skipped;
 every named cell must be finite (empty or `nan` is rejected). No missing-layer marker: run each layer set
@@ -261,19 +261,28 @@ keys: give each `--layers` column its own entry for per-layer PDFs.
   mis-identification curve and Clopper-Pearson central 68.27 % intervals; `rejection` is null where no background
   passes (use the misid interval for a limit). A value outside the PDF edges contributes no term (skipped, counted in
   a warning, status still `ok`); an empty bin gets a floor of 1e-12 of the largest density.
+- **Reference PDFs from a control sample** (`build-pdfs`): a labelled control CSV (`--label-column` 0/1) and the
+  user's `--edges` give the `--pdfs` file, one entry per `--layers` column (`--pooled`: one layer-averaged PDF, a
+  stated simplification), with entries, `n_eff` and thin or empty bins per layer; `--weight-column` takes sWeights.
+  Status `failed` (exit 1, no file): a value outside the edges (held-out tracks included), or a negative summed bin. `--independence-check`
+  runs the `n`-layer test above on held-out tracks against layer-shuffled ones; non-overlapping intervals fail.
 - **Correlations.** Only `charge --method weighted-mean` takes one (`--correlation`); every other mode says
   "independence assumed".
 
 **Limits of the current tool** (requirements for a revision): one-dimensional PDFs per layer (binned PDFs need one run
 per bin); `likelihood` models no layer correlation (run the `n`-layer test); the four silent cases above
-(likelihood-mode range, PDF fallback, leakage denominators, zero-background rejection) should warn or count.
+(likelihood-mode range, PDF fallback in hand-written files, leakage denominators, zero-background rejection) should
+warn or count.
 
 **Negative control.** `likelihood` with identical signal and background PDFs gives LLR = 0 for every event and
 efficiency = mis-identification at every threshold. It passes whatever the lookup does; add a positive control
-(known per-bin log ratios give the known LLR) and a swap control (exchanging the PDFs flips every sign).
+(known per-bin log ratios give the known LLR) and a swap control (exchanging the PDFs flips every sign). For
+`build-pdfs`: fully correlated layers must fail `--independence-check`.
 
-**Statuses.** JSON `status` (`ok`, or `rejected`, exit 2, for invalid input), `status_label` (`--status`, default
-`unvalidated`), `label: "[General method]"`, `defaults_used`, and `warnings`, which must be read.
+**Statuses.** JSON `status` (`ok`; `failed`, exit 1, `build-pdfs` only; `rejected`, exit 2, for invalid input),
+`status_label`, `status_labels` and `not_observed` (also in the written PDF file: the inputs' sticky labels plus
+`--status`, which cannot upgrade them; the docstring states the rule), `label: "[General method]"`, `defaults_used`,
+and `warnings`, which must be read.
 
 <!-- example: source citation -->
 Assigning samples to the track. In the ALICE TRD (arXiv:1709.02743v2, secs. 8-8.2), a TPC seed track is propagated to

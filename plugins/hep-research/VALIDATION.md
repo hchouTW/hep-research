@@ -10177,3 +10177,19 @@ checks the label text against "0" and "1". The other F-XREF-1 issues are `docs:`
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_layers.py::LikelihoodLayersNamingNoColumn::test_negative_control_empty_sum_curve_is_not_reported` | behavioral (negative control, emulates pre-fix) | fail (assertion) | pass | no | E6 |
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_labels.py::LikelihoodLabelIsZeroOrOne::test_exhaustive_verdict_over_quarter_steps_from_minus_one_to_two` | exhaustive (labels k/4, k = -4..8, two spellings, 26 cases) | fail (assertion) | pass | no | E6 |
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_labels.py::LikelihoodLabelIsZeroOrOne::test_negative_control_truncated_label_is_not_counted_as_background` | behavioral (negative control, emulates pre-fix) | fail (assertion) | pass | no | E6 |
+
+## T-ECALPOS (2026-11-23, revised 2026-11-27, detector content Stage D, tool unit T-ECALPOS)
+
+New skill script `skills/hep-detector/scripts/calorimeter_cluster_shapes.py` implementing the Tool hooks of
+`calorimeter-cluster-reconstruction.md`. Oracles are second codings in the test files (the page's Relations, a closed-form
+exponential lateral profile integrated over cells, a Clopper-Pearson interval from summed binomial terms); none imports the
+script. Tolerances and the closure limit (resolution 1.0 mm, fraction 0.2) are in the module docstrings, fixed before the first
+run. All data are synthetic; outputs are labelled synthetic in the tests and unvalidated by default. The outcome columns are
+filled by the lead.
+
+| Test (file) | Oracle kind | Result | Skipped? | Environment |
+|---|---|---|---|---|
+| `tests/skills/hep_detector/test_t_ecalpos_shapes.py` (positions with each normalising energy, the exp(-W0) cut-off, moments, core fractions, pointing, every per-cluster status including edge on a 1D grid without ny, the example template run through shapes and reported synthetic without --status, the sticky-label rule: synthetic kept with and without a non-upgrading --status, upgrading --status refused with nothing written, observed input label not adopted, unlabelled input + --status observed as the negative control, declared labels split into tokens with unknown tokens refused, run statuses in status (ok, written, converged) skipped and failed carried, asimov carried and marked not observed like synthetic, every carried label in the S-curve table written, the Stage D input-label rule cases (run statuses fail/invalid carry failed, incomplete carries unvalidated, rejected/refused/bogus refused, a label held only in status_labels, case-insensitive keys, semicolon splitting, null refused, --status projection with and without a sticky input, labelled rejections, the example document read back), out-of-range negative control) | transcribed-formula | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_closure.py` (linear centroid fails on the steep scan: negative control; log weights and an independent S-curve pass; wide profile inconclusive; same-sample refusal) | transcribed-formula, behavioral (negative control) | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_noise.py` (stale sigma_noise fails; non-Gaussian tails fail the rate check; low expected count inconclusive; intervals against a summed-binomial oracle) | transcribed-formula, behavioral (negative control) | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_product.py` (hand-written calo-cluster-product/1 converted and carried; incomplete or unknown product refused; adapter-made product read back; a calo-cluster-product/3 header label and a calo-cluster-configuration/2 label carried as unvalidated, also with --noise-mev, on hand-written headers and on a /3 product made by the adapter from a labelled calo-cells/2 readout; an unlabelled /1 product with --status observed as the negative control) | behavioral | | | |

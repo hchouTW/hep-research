@@ -701,6 +701,70 @@
    "items": [
     "hep-review-v9"
    ]
+  },
+  {
+   "id": "multisample-pid-reference-pdfs",
+   "capability": "Per-layer reference PDFs for multi-sample particle identification from labelled control samples (coverage, weights, n-layer independence test)",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "D10"
+   ]
+  },
+  {
+   "id": "hadronic-software-compensation",
+   "capability": "Local software-compensation weights per density bin and energy range for a segmented hadronic calorimeter, with negative and positive controls and validation on an independent test split",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": []
+  },
+  {
+   "id": "transition-radiation",
+   "capability": "Transition radiation: radiator gamma window, TR yield and spectrum (interface, foil, regular stack with absorption) as an independent reference for a simulated XTR column, per-track TRD likelihood ratios and statuses, efficiency and rejection, closure test and electron/muon negative control",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "T-TR"
+   ]
+  },
+  {
+   "id": "detector-alignment",
+   "capability": "Track-based alignment: per-element corrections with local-parameter elimination, a tolerance-scaled eigenvalue spectrum, unconstrained-mode flags against declared weak modes, gauge and reference constraints, weak-mode injection tests; split-track resolution with the simulation correction for unequal halves",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": []
+  },
+  {
+   "id": "in-situ-calibration-solvers",
+   "capability": "In-situ calibration solvers for detector constants: per-channel scales and gains from fitted peaks or coupled E/p and diphoton entries (relation 2 iterated), TOF t0, walk and effective speed by linear least squares, with unconstrained class modes, insufficient entries, floor and target statuses; timing-payload/1 and condition-snapshot/1 writers",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": []
+  },
+  {
+   "id": "calorimeter-cluster-shapes",
+   "capability": "Calorimeter cluster positions (linear, log-weighted, S-curve corrected), shower-shape variables, pointing and per-cluster statuses, with the position closure test and the random-trigger noise check",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "T-ECALPOS"
+   ]
+  },
+  {
+   "id": "silicon-hit-reconstruction",
+   "capability": "Silicon strip and pixel clustering, hit positions and cluster charge, f(eta) closure, Lorentz-angle and pull checks, hits for acts-tracking",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "T-SIHIT"
+   ]
   }
  ]
 }
