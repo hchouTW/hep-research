@@ -24,7 +24,10 @@ failed; strict JSON (non-finite and nonsensical numbers refused, nothing written
 1 KiB file-size limit; every target slab classified, absorber changes compared with each other and actives unchanged
 in a control; the MIP summary tied to its run record; no upgrading label printed on a rejection.
 Session T-HADBENCH-5 adds: a non-finite CSV value, a NaN in a run record and a boolean energy refused; one MIP unit
-shared by two sections added linearly (fully correlated), distinct units in quadrature."""
+shared by two sections added linearly (fully correlated), distinct units in quadrature.
+Session T-LBL-HADBENCH-2 adds (H/3): one MIP summary file named by two paths is one unit (linear); a boolean or
+non-finite thickness_mm in a volume entry is refused without controls too; a control that changes an active volume
+names that reason in its gap, not an oversized declaration."""
 import hashlib
 import json
 import os
@@ -828,6 +831,75 @@ class SharedMipUnit(_Fixture):
         self.assertNotEqual(s1, s2)
         self.assertAlmostEqual(got, math.hypot(w1 * s1, w2 * s2), delta=1e-9)
         self.assertLess(got, 0.9 * (w1 * s1 + w2 * s2))  # not the linear sum
+    def test_one_file_under_two_paths_is_one_unit(self):
+        (self.d / "sub").mkdir()
+        got, (s1, s2), _ = self.part("sub/../mip.json")
+        self.assertEqual(s1, s2)
+        self.assertAlmostEqual(got, s1, delta=1e-12)  # linear, as for the same path
+        self.assertGreater(got, 1.2 * math.hypot(s1 / 2, s2 / 2))  # not the quadrature sum s / sqrt(2)
+
+
+class VolumeEntries(_Fixture):
+    """H/3: absorber_volumes and active_volumes entries are checked with or without negative controls: a boolean,
+    infinite or missing thickness_mm and a boolean copies are refused (exit 2, nothing written); the fixture's finite
+    entries run (negative control)."""
+
+    def test_bad_entries_without_controls(self):
+        csv = self.events("pi.csv", REF_LINEAR)
+        cases = {"absorber thickness true": {"absorber_volumes": [dict(ABSORBER[0], thickness_mm=True)]},
+                 "active thickness false": {"active_volumes": [dict(ACTIVE[0], thickness_mm=False)]},
+                 "absorber thickness inf": {"absorber_volumes": [dict(ABSORBER[0], thickness_mm=float("inf"))]},
+                 "no thickness": {"active_volumes": [{"volume": "Scint", "material": "Scint_study"}]},
+                 "copies true": {"absorber_volumes": [dict(ABSORBER[0], copies=True)]}}
+        for name, over in cases.items():
+            with self.subTest(name):
+                out_file = self.d / "never.json"
+                b = self.linear(csv, **over)
+                self.assertNotIn("negative_controls", b)
+                code, out = run("run", "--config", self.config([b]), "--out", out_file)
+                self.assertEqual((code, out["status"]), (2, "rejected"), out)
+                self.assertRegex(out["error"], "thickness_mm|not a finite number")  # Infinity: strict JSON first
+                self.assertFalse(out_file.exists())
+        code, out = run("run", "--config", self.config([self.linear(csv)]))
+        self.assertEqual(code, 0, out)
+
+
+class ControlGapReason(_Fixture):
+    """H/3: a control whose run changed an active volume is not counted, and the gap says so (not an oversized
+    declared size); a realized control gives no such gap (negative control)."""
+
+    plan = NegativeControls.plan
+    controlled = NegativeControls.controlled
+
+    def test_an_active_volume_change_is_named(self):
+        b = self.linear(self.events("pi.csv", REF_LINEAR), control_rule="declared-size/1")
+        plan = self.plan(b)
+        ncs = []
+        for c in plan["controls"]:
+            d = c["injected_relative"]
+            csv = self.events(f"ctl{c['sign']}.csv", REF_LINEAR * (1 + c["expected_shift_relative"]),
+                              seed=11 if c["sign"] == "+" else 12)
+            rr = self.write(f"ctl{c['sign']}.json", record(abs_density=7.874 * (1 + d), scint_density=1.06 * (1 + d)))
+            ncs.append({"csv": csv, "run_record": rr, "injected_relative": d, "injected": "SYNTHETIC"})
+        b["negative_controls"] = ncs
+        code, out = run("run", "--config", self.config([b]))
+        r = out["benchmarks"][0]
+        self.assertFalse(r["validation_evidence"])
+        for c in r["negative_control"]["controls"]:
+            self.assertIn("active volume(s) Scint", c.get("injection_not_realized", ""), c)
+        gap = next(g for g in out["gaps"] if g.startswith("hadronic-response"))
+        self.assertIn("not realized in its run", gap)
+        self.assertIn("active volume(s) Scint", gap)
+        self.assertNotIn("exceeds", gap)
+
+    def test_negative_control_a_realized_control_has_no_reason(self):
+        b, _ = self.controlled()
+        out = run("run", "--config", self.config([b]))[1]
+        r = out["benchmarks"][0]
+        self.assertTrue(r["validation_evidence"], r)
+        self.assertFalse(any("injection_not_realized" in c for c in r["negative_control"]["controls"]))
+        self.assertFalse(any("not realized" in g for g in out["gaps"]), out["gaps"])
+
 
 if __name__ == "__main__":
     unittest.main()
