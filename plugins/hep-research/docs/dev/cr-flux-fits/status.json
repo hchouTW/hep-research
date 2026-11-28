@@ -5,18 +5,12 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 2410,
+   "F1C+F1Cb": 2539,
    "P2+R2": 0
   },
   "jobs_submitted": 2422,
   "core_hours": 303.9,
-  "reservations": [
-   {
-    "campaign": "f1c/r16 BIG trial21",
-    "jobs": 129,
-    "core_h": 64.5
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -386,10 +380,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 6,
    "rework_rounds": 0,
-   "resumptions": 15,
+   "resumptions": 16,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -742,7 +736,8 @@
        "submission_id": "s001",
        "slurm_job": "8029767"
       },
-      "advisory": "submitted after both trial11 campaigns had fully ended (share 300)"
+      "advisory": "submitted after both trial11 campaigns had fully ended (share 300)",
+      "outcome": "complete (129/129, attempt 1)"
      },
      "F1C-r12-r16-SLIM-trial11": {
       "label": "APPR-F1C-r12-r16-SLIM-trial11",
@@ -783,7 +778,7 @@
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 2410,
+   "runs_used": 2539,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -832,7 +827,8 @@
     "2026-11-28 dispatch 6 round 2 complete (152/152); F1C resumed for round 3",
     "2026-11-28 dispatch 6 round 3 WAITING_JOBS: BIG iteration 1 not converged (EDM 4.63e-2 vs 1e-5; Hessian PD 0.81-1.38); BIG trial 1.1 (129), SLIM it1 (98), QUAINT-Vc0 it1 (98) to parallel approvers; submission staggered so concurrency stays <= 300",
     "2026-11-28 dispatch 6 round 3 complete (325/325); F1C resumed for round 4",
-    "2026-11-28 dispatch 6 round 4 WAITING_JOBS: BIG trial 1.1 accepted (-2lnL -0.095), iteration 2 EDM 2.89e-4 (29x threshold); SLIM it1 EDM 2.17e-2, QUAINT-Vc0 it1 EDM 5.03e-2 (not converged); BIG trial21 129, SLIM trial11 99, QUAINT-Vc0 trial11 99 to parallel approvers; staggered (SLIM+QUAINT first, BIG after one ends)"
+    "2026-11-28 dispatch 6 round 4 WAITING_JOBS: BIG trial 1.1 accepted (-2lnL -0.095), iteration 2 EDM 2.89e-4 (29x threshold); SLIM it1 EDM 2.17e-2, QUAINT-Vc0 it1 EDM 5.03e-2 (not converged); BIG trial21 129, SLIM trial11 99, QUAINT-Vc0 trial11 99 to parallel approvers; staggered (SLIM+QUAINT first, BIG after one ends)",
+    "2026-11-28 dispatch 6 round 4 complete (327/327); F1C resumed for round 5"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
