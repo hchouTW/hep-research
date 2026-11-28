@@ -913,6 +913,9 @@ def cmd_configs_raised(a) -> int:
             start = {p["name"]: p["best_fit"] for p in fit["fits"][0]["parameters"]}
         if fam != "BIG" and kind == "whitened":   # F1C-R16: the refit from the accepted point, no axis check
             cfg["optimizer"].update(axis_check=False)
+            if fam == "QUAINT-Vc0":   # F1C-R17 (escalation 50): one step-4 round, truncated to the domain (F1C-R11)
+                cfg["optimizer"]["response_surface"] = {"rounds": 1, "seed": 41070, "truncate": True,
+                                                        "boundary_step": KKT_STEP}
         elif fam != "BIG":
             cfg["optimizer"] = {"max_iterations": 60, "max_restarts": 0, "seed": 0, "polish_steps": 0,
                                 "search": "none", "noise": {"mode": "measure",

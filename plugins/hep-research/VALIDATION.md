@@ -12375,3 +12375,36 @@ evidence.
     leaves 130 for F1Cb.
   - SLIM's Fisher stage is frozen (`r16-SLIM-fisher`) but not requested.
 - **Runs.** F1C + F1Cb: 2755 of 3000. BIG: 1265 of 1400. SLIM: 645 of 753. QUAINT-Vc0: 645 of 753.
+
+**Dispatch 7 (2026-11-28; decisions.md, the maintainer's answer to escalation 50, "Allow one step-4 round"; beyond
+§0.7 by that decision).**
+
+**F1C-R17 — amendment of F1C-R16 for QUAINT-Vc0 (written before any of its runs, and disclosed as written after the
+F1C-R16 result was seen: QUAINT-Vc0 unconverged after 3 stencils, with trial 2.1 rejected).** F1C-R16 said that SLIM
+and QUAINT-Vc0 do not run step 4. That sentence is replaced, for QUAINT-Vc0 only, by:
+- **One step-4 round** at the raised numerics. It is F1C-R7's method with F1C-R11's truncation to the provider
+  domain, from the centre where the verdict stopped: the iteration-2 point, −2 ln L 84.62710, δ 0.4589.
+  - The basis is the whitened basis of that verdict.
+  - The design is 72 = (n+1)(n+2) scrambled-Sobol points (n = 7, seed 41070 + 1) kept in the domain, plus the
+    cached centre.
+  - Then 15 direct checks (the minimum and ±0.5 whitened σ along each axis), plus 2 face probes only if the minimum
+    lies on a bound (F1C-R11's sign test; boundary_step 0.5 in that parameter's units).
+- **Convergence criteria, unchanged from F1C-R7/R11.** The regression is positive definite, the Mahalanobis distance
+  is ≤ 0.055, and EDM ≤ the family's threshold (1e-5) with SE < half of it. The direct checks' χ² must be below the
+  99% quantile.
+  - If the round converges, the accepted point is its centre, then the final Fisher stage follows (14 runs).
+  - If it does not, there is no second round: it cannot fit the cap, and `rounds` is 1.
+  - The configuration is `optimizer.response_surface = {rounds 1, seed 41070, truncate true, boundary_step 0.5}`
+    (`f1c_campaign.py configs-raised`). Every other configuration is unchanged byte for byte.
+- **F1C-4.**
+  - QUAINT-Vc0 passes when the round converges and δ and K10 at the accepted point lie in [0.43, 0.50] and [0.297,
+    0.367].
+  - If not, F1C stops BLOCKED with F1C-4 failed for QUAINT-Vc0.
+  - BIG and SLIM keep their F1C-R16 verdicts. SLIM's final Fisher stage (14 runs, already frozen as r16-SLIM-fisher)
+    runs with this round.
+- **Budget.**
+  - QUAINT-Vc0: 645 + 72 + 15 (+ 2) + 14 = 746 (748) of 753.
+  - SLIM: 645 + 14 = 659 of 753.
+  - F1C + F1Cb: 2755 + 103 (+ 2) + 14 ≤ 2874 of 3000.
+
+  No tolerance, D9 window or frozen criterion is changed.
