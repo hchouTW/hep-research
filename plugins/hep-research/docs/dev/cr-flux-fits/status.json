@@ -381,8 +381,8 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "blocked",
-   "dispatches": 7,
+   "state": "dispatched",
+   "dispatches": 8,
    "rework_rounds": 0,
    "resumptions": 18,
    "agents": {
@@ -895,7 +895,8 @@
     "2026-11-28 dispatch 7 by the maintainer (escalation 50): one QUAINT-Vc0 step-4 round + its Fisher, SLIM Fisher in parallel; F1C-R17 committed before any run",
     "2026-11-28 dispatch 7 round 1 WAITING_JOBS at 8bcf3d8a9: F1C-R17 committed before any run (disclosed as after the F1C-R16 result); QUAINT-Vc0 step-4 design 72 + SLIM Fisher 14 to parallel approvers",
     "2026-11-28 dispatch 7 round 1 complete (86/86); F1C resumed for the step-4 checks",
-    "2026-11-28 dispatch 7 BLOCKED at 628fd2f4e: QUAINT-Vc0 step-4 surface fails (Mahalanobis 0.136, EDM 9.25e-3); SLIM final result written; F1C-4: BIG pass, SLIM pass, QUAINT-Vc0 fail; escalation 51"
+    "2026-11-28 dispatch 7 BLOCKED at 628fd2f4e: QUAINT-Vc0 step-4 surface fails (Mahalanobis 0.136, EDM 9.25e-3); SLIM final result written; F1C-4: BIG pass, SLIM pass, QUAINT-Vc0 fail; escalation 51",
+    "2026-11-28 D10 answered at CP1 (escalation 51): Gate F on BIG+SLIM; dispatch 8 (beyond §0.7 by the maintainer, 0 runs): finalize for merge, F1C-4 failed for QUAINT-Vc0 recorded; assignment $CRFLUX_OUT/f1c/assignment-d8.md"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
@@ -1218,7 +1219,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1231,9 +1232,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-28 returned to pending: D10 answered (Gate F on BIG+SLIM); runs after F1C merges"
    ],
-   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
+   "reason": null
   },
   "R1": {
    "state": "unavailable",
@@ -1872,8 +1874,5 @@
    ]
   }
  },
- "stopped": {
-  "at": "2026-11-28",
-  "reason": "RC complete; awaiting CP1 (maintainer review and merge into main)"
- }
+ "stopped": null
 }
