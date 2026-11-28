@@ -10,7 +10,14 @@
   },
   "jobs_submitted": 1265,
   "core_hours": 222.3,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "t2-supplement-toys-pilot",
+    "slurm_job": "8008557",
+    "jobs": 2,
+    "core_hours": 2
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released"
  },
@@ -1355,7 +1362,13 @@
      "T2-r5-t2-supplement-toys-pilot": {
       "label": "APPR-T2-r5-t2-supplement-toys-pilot",
       "agent_id": "a05bfcc9042120818",
-      "dispatched_at": "2026-11-28T00:37:09Z"
+      "dispatched_at": "2026-11-28T00:37:09Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8008557"
+      },
+      "advisory": "supplement-calibrate computes p-values first and only records generating_point_check, no tolerance, no refusal: fix before reporting supplement p-values"
      },
      "T2-r5-t2-supplement-toys": {
       "label": "APPR-T2-r5-t2-supplement-toys",
