@@ -9,13 +9,14 @@
    "P2+R2": 0
   },
   "jobs_submitted": 2724,
-  "core_hours": 303.9,
+  "core_hours": 317.3,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
   "external_runs_cap_F1C+F1Cb": 3000,
-  "note_f1c_d4_d6": "F1C dispatches 4-6 Slurm CPU time 6.5 core-h (sacct CPUTimeRAW over 17 arrays through 8029063), added 2026-11-28"
+  "note_f1c_d4_d6": "F1C dispatches 4-6 Slurm CPU time 6.5 core-h (sacct CPUTimeRAW over 17 arrays through 8029063), added 2026-11-28",
+  "note_f1c_d6_d7": "F1C dispatch 6 rounds 3-5 (after 8029063, already in note_f1c_d4_d6) and dispatch 7: Slurm CPU time 13.4 core-h (sacct CPUTimeRAW over 10 arrays 8029201-8033137), added 2026-11-28; with note_f1c_d4_d6 this covers every F1C array of dispatches 4-7"
  },
  "work_packages": {
   "P0": {
