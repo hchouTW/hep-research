@@ -548,7 +548,7 @@
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "3a37bb2f6",
+   "head": "0aef17af3",
    "report": "$CRFLUX_OUT/f1c/report.md",
    "reason": null
   },
@@ -880,7 +880,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; escalation 47)"
+   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
   },
   "R1": {
    "state": "unavailable",
@@ -898,7 +898,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C blocked (directly or via P2; escalation 47)"
+   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
   },
   "M1": {
    "state": "merged",
@@ -1157,7 +1157,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; escalation 47)"
+   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
   },
   "T1": {
    "state": "merged",
@@ -1244,7 +1244,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C blocked (directly or via P2; escalation 47)"
+   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
   },
   "E2": {
    "state": "skipped",
@@ -1262,7 +1262,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; escalation 47)"
+   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
   },
   "P2": {
    "state": "skipped",
@@ -1280,7 +1280,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; escalation 47)"
+   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
   },
   "T2": {
    "state": "merged",
@@ -1463,7 +1463,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C blocked (directly or via P2; escalation 47)"
+   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
   },
   "R4": {
    "state": "unavailable",
@@ -1481,7 +1481,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C blocked (directly or via P2; escalation 47)"
+   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
   },
   "V1": {
    "state": "skipped",
@@ -1497,7 +1497,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C blocked, escalation 47)"
+   "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C not merged, escalation 47)"
   },
   "RC": {
    "state": "pending",
@@ -1511,7 +1511,8 @@
    "notes": [
     "2026-11-28 RC paused: F1C reopened; origin/main cd4827533 merged at c60532864; interim RC checks at c60532864 in $CRFLUX_OUT/rc/ (naming pass; full run_all_checks 2 failures + timeouts, reruns alone pass so far; relocation 0 failures, 5 module timeouts); drafts $CRFLUX_OUT/rc/*.draft.md",
     "2026-11-28 RC resumed: every WP terminal again (F1C blocked, escalation 47)",
-    "2026-11-28 RC waits for F1C dispatch 4 (diagnosis); report drafting continues"
+    "2026-11-28 RC waits for F1C dispatch 4 (diagnosis); report drafting continues",
+    "2026-11-28 G3-5 spline-path check (escalation 20 item 1) run by the orchestrator at RC: pass, 18/18 refused, admitted all admitted; $CRFLUX_OUT/rc/g3-5-spline-path-check.json"
    ]
   }
  },
