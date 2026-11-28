@@ -42,8 +42,11 @@ Input (cherenkov-ring-input/1):
   window_sigmas (default 3), overlap_fraction (default 0.5), time_window_ns [t1, t2] (optional; hits outside are
   dropped), velocity {"background_fraction"} (optional), report_pixel_expectations (bool, default false).
   events: [{"id", "conditions", "hits": [{"pixel", "photoelectrons" (default 1), "time_ns"}], "tracks": [{"id",
-      "position_mm", "direction", "momentum_gev", "covariance" (passed through, not used), "direction_sigma_rad" (optional, added
-      in quadrature to the single-photon width), and for the checks "true_species" or "reference"}]}].
+      "position_mm", "direction", "momentum_gev", "covariance" (an object, echoed; its "direction_rad2", the
+      2 x 2 covariance of the direction's small angles about two perpendicular axes, gives the track direction width
+      sqrt((C_11 + C_22) / 2), the azimuth average, reported as track_direction_sigma_rad and added in quadrature to
+      the single-photon width: an approximation, the error being common to the track's photons), "direction_sigma_rad"
+      (optional, that width given directly; not together with direction_rad2), and for the checks "true_species" or "reference"}]}].
 
 Model: per live pixel i, n_h,i = sum over the radiators of eff_i T_i N_gamma,h integral_pixel G(theta - theta_h;
 sigma) / (2 pi) dtheta dphi + b_i, N_gamma,h = Z^2 N_0 L sin^2 theta_h, theta_h from cos theta_h = 1 / (n beta_h), the
@@ -238,6 +241,27 @@ def vec3(v, what):
     if not isinstance(v, list) or len(v) != 3:
         raise InputError(f"{what}: three numbers expected")
     return [num(x, f"{what}[{i}]") for i, x in enumerate(v)]
+
+
+def direction_variance(track, what):
+    """Azimuth-averaged variance of the per-photon angle from the track direction error: (C_11 + C_22) / 2 of the
+    2 x 2 covariance covariance.direction_rad2 of the direction's two small angles about axes perpendicular to the
+    track (any orthonormal pair: only the trace enters). 0 without it; the covariance itself is echoed."""
+    cov = track.get("covariance")
+    if cov is None:
+        return 0.0
+    if not isinstance(cov, dict):
+        raise InputError(f"{what}.covariance: an object ({{\"direction_rad2\": [[c11, c12], [c12, c22]], ...}})")
+    m = cov.get("direction_rad2")
+    if m is None:
+        return 0.0
+    w = f"{what}.covariance.direction_rad2"
+    if not isinstance(m, list) or len(m) != 2 or not all(isinstance(r, list) and len(r) == 2 for r in m):
+        raise InputError(f"{w}: a 2 x 2 matrix")
+    (a, b), (b2, c) = [[num(x, w) for x in r] for r in m]
+    if b != b2 or a < 0 or c < 0 or a * c < b * b:
+        raise InputError(f"{w}: not a symmetric positive semi-definite matrix")
+    return 0.5 * (a + c)
 
 
 def unit(v, what="direction"):
@@ -698,6 +722,11 @@ class TrackGeometry:
         self.what = what
         self.crossings = track_crossings(model, track, conditions, what)
         extra = num(track.get("direction_sigma_rad", 0.0), f"{what}.direction_sigma_rad", nonneg=True)
+        var = direction_variance(track, what)
+        if var > 0 and "direction_sigma_rad" in track:
+            raise InputError(f"{what}: direction_sigma_rad and covariance.direction_rad2 both given (counted twice)")
+        extra = math.sqrt(var) if var > 0 else extra
+        self.direction_sigma = extra
         for c in self.crossings:
             c["sigma"] = math.hypot(c["radiator"]["sigma"], extra)
             c["pixels"] = pixel_table(model, c, c["sigma"])
@@ -781,6 +810,7 @@ def reconstruct_track(model, geo, hits, momentum_scale=1.0, n0_scale=1.0):
     res = {"id": track.get("id"), "momentum_gev": p}
     if "covariance" in track:
         res["covariance"] = track["covariance"]
+    res["track_direction_sigma_rad"] = geo.direction_sigma
     if not geo.crossings:
         res.update(status="out-of-acceptance", radiators=[])
         return res

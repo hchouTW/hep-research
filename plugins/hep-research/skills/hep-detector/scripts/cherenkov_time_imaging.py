@@ -53,14 +53,17 @@ Input (cherenkov-time-imaging-input/1):
   background: {"track_free_modules": [{"module", "hits_in_window"}], "fallback_per_module"}: N_B is the mean count of
       the track-free modules of the event; without any, the fallback is used and the track carries the flag
       background-fallback; without either the input is rejected. An event may override it.
-  start_time: {"value_ns", "source", "uncertainty_ns", "kind": "independent" | "fitted-disjoint-half"} or {"fit":
+  start_time: {"value_ns", "source", "uncertainty_ns" (reported with the result, not used in the likelihood),
+      "kind": "independent" | "fitted-disjoint-half"} or {"fit":
       {"range_ns": [lo, hi], "step_ns", "bunch_period_ns", "bunch_phase_ns"}}: the common offset maximizing the summed
       ln L of the tracks identified outside this likelihood (identified_as), over the photons of one window fixed in
       hit time ([t1 + lo, t2 + hi] for every trial offset, N_B scaled to its length), rounded to the bunch clock when a
       period is given, else unrounded. An event may override it. module_offsets_ns {MODULE: offset} and module_offsets_kind
       ("independent" | "fitted-disjoint-half").
-  events: [{"id", "tracks": [{"id", "module", "position_mm", "direction", "momentum_gev", "covariance" (passed through
-      to the track's result, not used), "flight_path_mm", "identified_as", "hits": [{"pixel", "time_ns", "amplitude"}],
+  events: [{"id", "tracks": [{"id", "module", "position_mm", "direction", "momentum_gev", "covariance" (an object,
+      echoed; in angle imaging its "direction_rad2" widens photon_angle_sigma_rad in quadrature by sqrt((C_11 +
+      C_22) / 2) as in the ring tool, reported as track_direction_sigma_rad; in time imaging it is carried only, the
+      direction error not being propagated into the path times), "flight_path_mm", "identified_as", "hits": [{"pixel", "time_ns", "amplitude"}],
       "peaks"}]}].
 
 Per-track statuses: out-of-acceptance (the track misses the bar), start-time-missing (no start time, or a fit with no
@@ -123,7 +126,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cherenkov_ring_reconstruction import (CHECK_RUN_STATUS, InputError, JsonArgumentParser, Labels,  # noqa: E402
-                                           delta, dot, edges_of, finish, frame, gauss, median, num,
+                                           delta, direction_variance, dot, edges_of, finish, frame, gauss, median, num,
                                            parse_hypotheses, required, unit, vec3)
 from core import constants  # noqa: E402
 from core.status import ARTIFACT_LABELS  # noqa: E402
@@ -331,6 +334,7 @@ class Track:
         self.e1, self.e2 = frame(self.t)
         self.p = num(tr.get("momentum_gev"), f"{what}.momentum_gev", positive=True)
         self.flight = num(tr.get("flight_path_mm", 0.0), f"{what}.flight_path_mm", nonneg=True)
+        self.direction_var = direction_variance(tr, what)
         self.identified = tr.get("identified_as")
         if self.identified is not None and self.identified not in model.names:
             raise InputError(f"{what}.identified_as: not among the hypotheses")
@@ -661,6 +665,7 @@ def track_log_likelihood_angle(model, track, t0, n_b, window=None, only=None):
     off = model.offsets.get(track.module, 0.0)
     photons = [h for h in track.hits if a <= h["time"] - t0 - off <= b]
     seg_len = track.segment[1] - track.segment[0]
+    sig_theta = math.sqrt(model.sig_theta ** 2 + track.direction_var)
     out, n_h, chosen = {}, {}, {}
     for h in model.hyps:
         if only is not None and h["name"] != only:
@@ -675,7 +680,7 @@ def track_log_likelihood_angle(model, track, t0, n_b, window=None, only=None):
             cands = angle_candidates(model, track, ph, t0, beta)
             if th is not None and cands:
                 best = min(cands, key=lambda c: abs(c[0] - th))
-                sig = nh * gauss(best[0] - th, model.sig_theta)
+                sig = nh * gauss(best[0] - th, sig_theta)
             else:
                 best, sig = None, 0.0
             picks.append(best)
@@ -790,6 +795,8 @@ def reconstruct_event(model, event, what):
                "N_B": n_b, "track_free_modules": n_free}
         if "covariance" in tr.raw:
             res["covariance"] = tr.raw["covariance"]
+        if model.mode == "angle-imaging":
+            res["track_direction_sigma_rad"] = math.sqrt(tr.direction_var)
         if tr.segment is None:
             res["status"] = "out-of-acceptance"
             results.append(res)
