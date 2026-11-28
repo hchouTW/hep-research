@@ -778,14 +778,14 @@ class Overflow(Base):
     def test_written_file_mode_is_the_umask_default_or_the_replaced_files(self):
         mask = os.umask(0)
         os.umask(mask)
-        new = Path(self.scratch.name) / "new.json"
-        proc = run_raw(["example", "--out", str(new)])
+        fresh = Path(self.scratch.name) / "fresh.json"
+        proc = run_raw(["example", "--out", str(fresh)])
         self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
-        self.assertEqual(new.stat().st_mode & 0o777, 0o666 & ~mask)     # mkstemp alone gives 0600
-        os.chmod(str(new), 0o640)
-        proc = run_raw(["example", "--out", str(new)])
+        self.assertEqual(fresh.stat().st_mode & 0o777, 0o666 & ~mask)     # mkstemp alone gives 0600
+        os.chmod(str(fresh), 0o640)
+        proc = run_raw(["example", "--out", str(fresh)])
         self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
-        self.assertEqual(new.stat().st_mode & 0o777, 0o640)             # the replaced file's mode is kept
+        self.assertEqual(fresh.stat().st_mode & 0o777, 0o640)             # the replaced file's mode is kept
         table = Path(self.scratch.name) / "table.json"
         proc = run_raw(["derive-scurve", "--scan", self.scan_path(), "--bins", "2", "--min-events-per-bin", "1",
                         "--out", str(table)])
