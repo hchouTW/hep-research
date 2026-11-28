@@ -327,7 +327,14 @@ below about 2 SE is not resolved), and hand it to hep-statistics as an envelope.
   as a string or a list), or a reference record `failed`, `synthetic`, `asimov` or `preliminary`. A benchmarks
   file whose `status` is not `ok` refuses the upgrade (exit 3, incomplete; the record is written `unvalidated`
   with `upgrade_refused`). `--status` is added to the record's labels; `observed` or `validated-in-scope` is
-  refused unless the upgrade holds, and stdout's `status_label` and `status_labels` are the record's. The run records then move from `inputs` to
+  refused unless the upgrade holds, a sticky `--status` (`unvalidated`, `failed`, `synthetic`, ...) is refused
+  (exit 2, nothing written) when it holds, and stdout's `status_label` and `status_labels` are the record's.
+  `run` and `variations` carry the sticky labels of each run summary and of the files it names (the run record of
+  `run.run_record.ref`, the CSVs of `run.csv`, read when present with the recorded sha256, else listed in
+  `label_sources_not_read`) into stdout and `--out`, so `label` reads them from the convergence and variations
+  files; a file whose only label is `unvalidated` keeps no label fields. `evaluate_design.py f4 --label-spec` reads
+  label's stdout first: an exit 3 that wrote the record with a refused list is `upgrade-refused`, with the reasons
+  and gaps. The run records then move from `inputs` to
   `extension.evidence_records` (path and sha256; `dependencies.py` checks the hash, exit status 0, no `failed`, and
   that output hashes are recorded (present and well formed, not compared with the output files), without inheriting
   their labels) and the record requires `core:evidence-records`. The contract
