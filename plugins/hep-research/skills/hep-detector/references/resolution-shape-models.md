@@ -135,7 +135,7 @@ sec. 6.3, PDF pp. 48-49).
 
 ## Tool hooks
 
-A shape-fit tool (none yet; `build_response.py` fits no parametric shape) would take:
+The shape-fit tool is `calorimeter_resolution.py --shape-fit`. It takes:
 
 -  **Inputs**: a weighted sample or histogram of the residual or response, its unit, the model (`gauss`, `cb_low`,
   `cb_high`, `dscb`, `gaussexp`, `expgaussexp`, `gauss_plus_const`, and `gauss_late_tail_const` with its `g_late`),
