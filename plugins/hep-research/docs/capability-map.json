@@ -783,6 +783,16 @@
    "items": [
     "T-HADBENCH"
    ]
+  },
+  {
+   "id": "resolution-shape-fit",
+   "capability": "Parametric line-shape fits of a detector response or residual (Gaussian, Crystal Ball low or high, double-sided Crystal Ball, GaussExp, ExpGaussExp, Gaussian plus pedestal, core-plus-late-tail time PDF) with goodness of fit beyond each join, effective sigmas, floor provenance and the status set of resolution-shape-models.md",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "T-RESFIT"
+   ]
   }
  ]
 }

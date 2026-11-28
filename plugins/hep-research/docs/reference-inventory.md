@@ -256,7 +256,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | b8ffd405c 2026-11-28 |
 | `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 23.4 | no | 4 | - | 6bd2b1232 2026-11-27 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
-| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 20.8 | no | 10 | - | 98390a1f3 2026-11-27 |
+| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 21.0 | no | 10 | - | 45d6c72b2 2026-11-28 |
 | `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 11 | - | 54230954c 2026-11-23 |
 | `multimessenger-analysis.md` | hep-detector | 6.9 | no | 2 | - | 9257d7b5d 2026-10-15 |
 | `multisample-pid-and-reference-pdfs.md` | hep-detector | 27.2 | no | 6 | - | 5683f04eb 2026-11-27 |
@@ -273,7 +273,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `readout-digitization-and-overlay.md` | hep-detector | 9.6 | no | 4 | - | e2957da10 2026-10-25 |
 | `reconstruction-method-contract.md` | hep-detector | 11.2 | no | 1 | - | e49501f26 2026-11-19 |
 | `reconstruction-performance-and-truth-matching.md` | hep-detector | 11.6 | yes | 15 | hep-computing | 5e3b104ef 2026-10-29 |
-| `resolution-shape-models.md` | hep-detector | 24.6 | no | 7 | - | d39242977 2026-11-21 |
+| `resolution-shape-models.md` | hep-detector | 24.6 | no | 11 | - | de1d48ab3 2026-11-23 |
 | `response-and-forward-folding.md` | hep-detector | 15.9 | yes | 18 | hep-computing, hep-measurement, hep-statistics | e03c03967 2026-10-22 |
 | `sensor-and-gas-transport-tools.md` | hep-detector | 25.4 | no | 4 | hep-computing | f035491a0 2026-11-02 |
 | `signal-formation-and-readout.md` | hep-detector | 21.5 | no | 15 | hep-citations | 2c2cc05eb 2026-11-22 |

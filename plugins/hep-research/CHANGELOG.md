@@ -427,6 +427,14 @@ Software checks establish contract consistency only, not physical validity.
   filesystem refuses a write the run removes what it created and is rejected (exit 2, strict JSON with the labels
   carried so far); before, a refused `--out` or a directory in place of `config.json` or the T07 file left templates,
   a sidecar or a `.partial` file behind.
+- **hep-detector: `momentum_scale_fit.py` verifier items** (Stage D unit T-LBL-MUSCALE). `cosmics` now leaves a
+  charge sign below `--n-min` unfitted as the Tool hooks say (flag `low-counts` naming the sign, `kappa` not fitted,
+  status `not-converged`); `--out` and `example` files get mode 0666 minus the umask instead of `mkstemp`'s 0600; the
+  docstring and the Tool hooks say the tool takes no common-sagitta information from the pairs. Tests: the
+  charge-ratio control at 100k data muons against a 1M template, toy pulls of the `kappa` uncertainty, the
+  low-count-sign control, the umask check, and a temporary-file check that matches the script's `.tmp_path` names.
+  Outputs stay `unvalidated` (`synthetic` for the example).
+- **calorimeter_resolution.py --shape-fit** (unit T-RESFIT): parametric line-shape fits of a weighted sample or histogram of a residual or response, as the Tool hooks of `resolution-shape-models.md` specify: `gauss`, `cb_low`, `cb_high` (mirror image, never a negative alpha), `dscb`, `gaussexp`, `expgaussexp`, `gauss_plus_const` and `gauss_late_tail_const` (exponential or tabulated late tail, cubic join at `r_1 = sqrt(2 pi) sigma_g`); extended binned likelihood on bins fixed before the fit (at most half the central `sigma_68`), minimized by `core.stats.fit_diagnostics.newton_fit` (a caller's fixed value outside its parameter's bounds is refused with exit 2, and fixed parameters are never clipped), saturated-model likelihood-ratio tests over the range and beyond each join; parameters with uncertainties, correlations and bounds, the three effective sigmas and the FWHM with bootstrap uncertainties, the tail fraction, the floor record (control, sideband, random-hit rate) and the systematics (sourced fixed parameters, floor uncertainty, alternative models and fit ranges, the `n` grid of row 3); statuses `ok`, `tail_unconstrained`, `moments_undefined`, `shape_mismatch`, `floor_from_tails`, `floor_from_sideband`, `insufficient_entries`, `fit_failed` (no parameter reported). Outputs `unvalidated` unless the input says otherwise; a synthetic example input `assets/resolution-shape.example.json`. Tests `tests/skills/hep_detector/test_t_resfit_shape_fit.py` (printed definitions transcribed as oracles, negative and positive controls) and `test_t_resfit_shape_toys.py` (slow tier: 1000-toy positive and negative controls). `--fit` and `--evaluate` outputs unchanged; tool contract `calorimeter_resolution.json` gains `--shape-fit`.
 
 ## 0.70.0 (2026-11-16)
 
