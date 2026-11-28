@@ -8,8 +8,8 @@
    "F1C+F1Cb": 1887,
    "P2+R2": 0
   },
-  "jobs_submitted": 1770,
-  "core_hours": 297.4,
+  "jobs_submitted": 2095,
+  "core_hours": 303.9,
   "reservations": [
    {
     "campaign": "f1c/r16 round 3 (BIG trial11 129, SLIM it1 98, QUAINT-Vc0 it1 98; staggered for share 300)",
@@ -20,7 +20,8 @@
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
-  "external_runs_cap_F1C+F1Cb": 3000
+  "external_runs_cap_F1C+F1Cb": 3000,
+  "note_f1c_d4_d6": "F1C dispatches 4-6 Slurm CPU time 6.5 core-h (sacct CPUTimeRAW over 17 arrays through 8029063), added 2026-11-28"
  },
  "work_packages": {
   "P0": {
@@ -700,17 +701,35 @@
      "F1C-r12-r16-BIG-trial11": {
       "label": "APPR-F1C-r12-r16-BIG-trial11",
       "agent_id": "ad98ae7c33c110f09",
-      "dispatched_at": "2026-11-28T14:11:21Z"
+      "dispatched_at": "2026-11-28T14:11:21Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029063"
+      },
+      "outcome": "complete (129/129, attempt 1)"
      },
      "F1C-r12-r16-SLIM-it1": {
       "label": "APPR-F1C-r12-r16-SLIM-it1",
       "agent_id": "a8bd577ee0800bb36",
-      "dispatched_at": "2026-11-28T14:11:21Z"
+      "dispatched_at": "2026-11-28T14:11:21Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029301"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh; staggered after BIG-trial11 ended (share 300)"
      },
      "F1C-r12-r16-QUAINT-Vc0-it1": {
       "label": "APPR-F1C-r12-r16-QUAINT-Vc0-it1",
       "agent_id": "a79f42a5626897b46",
-      "dispatched_at": "2026-11-28T14:11:21Z"
+      "dispatched_at": "2026-11-28T14:11:21Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8029201"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier (stated in its verdict); submitted via submit-approved.sh; staggered after BIG-trial11 ended (share 300)"
      }
     },
     "worker_d3": {
