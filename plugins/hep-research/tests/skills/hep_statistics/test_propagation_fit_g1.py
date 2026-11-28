@@ -401,7 +401,9 @@ class UsineFitSideOffline(unittest.TestCase):
         src = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation" / "usine" / "outputs" / "d1-isotopic"
         fake.write_text(FAKE_USINE.format(python=sys.executable, src=str(src)))
         fake.chmod(0o755)
-        self._env = mock.patch.dict(os.environ, {"HEP_USINE_BIN": str(fake), "HEP_USINE_DATA": self._td.name})
+        # the stand-in replays tables only (no plot macros): the table reading of provider usine (F1C, HEP_USINE_READ)
+        self._env = mock.patch.dict(os.environ, {"HEP_USINE_BIN": str(fake), "HEP_USINE_DATA": self._td.name,
+                                                 "HEP_USINE_READ": "table"})
         self._env.start()
         os.environ.pop("HEP_USINE_RUN_DIR", None)
         reg = Path(self._td.name) / "registry.json"

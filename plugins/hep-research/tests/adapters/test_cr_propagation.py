@@ -20,6 +20,8 @@ asserts what is established (see the class docstrings), never a widened toleranc
 correction, not a tolerance change): DRAGON2's columns are per total kinetic energy, and the converter now multiplies
 each by its mass number A; C1 and C3 were recomputed on the same runs.
 """
+import contextlib
+import io
 import json
 import math
 import os
@@ -846,7 +848,8 @@ class Dragon2ProviderOffline(unittest.TestCase):
     def test_declaration_and_ranges(self):
         decl = dragon2_provider.declaration()
         self.assertEqual(decl["id"], "dragon2")
-        self.assertEqual(decl["version"], json.loads((ADAPTER / "adapter.json").read_text())["version"])
+        own = next(d for d in json.loads((ADAPTER / "adapter.json").read_text())["provider"] if d["id"] == "dragon2")
+        self.assertEqual(decl["version"], own["version"])   # the provider's own version (L2-2)
         self.assertEqual(set(decl["observables"]), set(dragon2_provider.OBSERVABLES))
         self.assertEqual(set(decl["domain"]), set(dragon2_provider.POINT_TARGETS))
         zr, er = dragon2_provider.run_ranges([{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 1000.0]]},
@@ -1226,11 +1229,12 @@ class UsineProviderOffline(unittest.TestCase):
         decl = usine_provider.declaration()
         self.assertEqual(decl["id"], "usine")
         adapter = json.loads((ADAPTER / "adapter.json").read_text())
-        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, the adapter keeps its own version)
+        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, 0.5.0 P1, 0.6.0 F1C; the adapter keeps its own)
         self.assertEqual(decl["version"], next(d for d in adapter["provider"] if d["id"] == "usine")
                          .get("version", adapter["version"]))
         self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES) | set(usine_reader.FLUXES))
-        read = set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
+        read = (set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
+                | set(usine_provider.NUMERICS_PARAMETERS))   # 0.6.0: declared numerical settings (F1C-R15)
         patterned = {n for n in decl["domain"] if usine_provider.PHI_NAME.fullmatch(n) or usine_provider.XS_NAME.fullmatch(n)}
         self.assertEqual(set(decl["domain"]), read | patterned)
         self.assertTrue(read <= set(decl["domain"]))
@@ -1265,7 +1269,9 @@ class UsineProviderOffline(unittest.TestCase):
             fake.parent.mkdir()
             fake.write_text(FAKE_USINE.format(python=sys.executable, src=str(USINE_FIX / "outputs" / "d1-isotopic")))
             fake.chmod(0o755)
-            env = dict(os.environ, HEP_USINE_BIN=str(fake), HEP_USINE_DATA=td, PYTHONDONTWRITEBYTECODE="1")
+            # the replayed folder holds the recorded tables only (no plot macros): the 6-digit reading (F1C)
+            env = dict(os.environ, HEP_USINE_BIN=str(fake), HEP_USINE_DATA=td, PYTHONDONTWRITEBYTECODE="1",
+                       HEP_USINE_READ="table")
             env.pop("HEP_USINE_RUN_DIR", None)
             proc, doc = self._call(USINE_REQUEST, env)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
@@ -1907,8 +1913,9 @@ class ProviderVersionMigration(unittest.TestCase):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
         self.assertEqual(adapter["version"], "0.3.0")
-        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: P1 (antiprotons)
-        self.assertEqual(versions, {"usine": "0.5.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
+        # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: P1 (antiprotons);
+        # 0.6.0: F1C's 16-digit macro reading and the declared numerical settings (escalation 25)
+        self.assertEqual(versions, {"usine": "0.6.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -2863,7 +2870,8 @@ class UsineIsotopicLisOffline(unittest.TestCase):
         fake.parent.mkdir()
         fake.write_text(FAKE_USINE.format(python=sys.executable, src=str(USINE_FIX / "outputs" / "d1-isotopic")))
         fake.chmod(0o755)
-        env = {"HEP_USINE_BIN": str(fake), "HEP_USINE_DATA": self._td.name}
+        # the stand-in replays d1-isotopic's tables only (no plot macros): the table reading (F1C, HEP_USINE_READ)
+        env = {"HEP_USINE_BIN": str(fake), "HEP_USINE_DATA": self._td.name, "HEP_USINE_READ": "table"}
         from unittest import mock
         self._env = mock.patch.dict(os.environ, env)
         self._env.start()
@@ -2902,6 +2910,482 @@ class UsineIsotopicLisOffline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+F1C = FIX / "f1c"
+
+
+class F1CMacroReading(unittest.TestCase):
+    """F1C step 2 (VALIDATION.md CRFLUX-F1C, rule F1C-R3): provider usine 0.5.0 reads the 16-digit values of USINE's
+    plot macros, each checked to round to the 6-digit table; a mismatch or a missing macro is an error."""
+    TABLE = "local_fluxes_11B_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+
+    def test_macro_values_round_to_the_table(self):
+        xs, ys = usine_reader.macro_values(F1C / "macro" / self.TABLE)
+        tx, ty, _ = usine_reader.read_table(F1C / "macro" / self.TABLE)
+        self.assertEqual(len(ys), len(ty))
+        self.assertEqual([f"{y:.5e}" for y in ys], [f"{y:.5e}" for y in ty])
+        self.assertTrue(any(abs(a - b) > 0 for a, b in zip(ys, ty)))     # more digits than the table
+        self.assertLess(max(abs(a / b - 1) for a, b in zip(ys, ty) if b), 5e-6)
+        read = usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc", 0.0, "macro")
+        self.assertEqual(read[1], ys)
+        self.assertEqual(usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc")[1], ty)
+
+    def test_mismatch_and_missing_macro_are_refused(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            for name in (self.TABLE, "local_fluxes_11B_Ekn.C"):
+                shutil.copy(F1C / "macro" / name, Path(scratch) / name)
+            macro = Path(scratch) / "local_fluxes_11B_Ekn.C"
+            text = macro.read_text(encoding="utf-8")
+            first = re.search(r"graph_y_vect\d+\{\s*([0-9.e+-]+)", text)
+            bumped = text.replace(first.group(1), repr(float(first.group(1)) * 1.001), 1)
+            macro.write_text(bumped, encoding="utf-8")
+            with self.assertRaises(usine_reader.ReadError):
+                usine_reader.macro_values(Path(scratch) / self.TABLE)
+            macro.unlink()
+            with self.assertRaises(usine_reader.ReadError):
+                usine_reader.read_isotope(Path(scratch), "11B", "Model2DKisoVc", 0.0, "macro")
+        with self.assertRaises(usine_reader.ReadError):
+            usine_reader.read_isotope(F1C / "macro", "11B", "Model2DKisoVc", 0.0, "digits")
+
+
+class F1CKeptRuns(unittest.TestCase):
+    """F1C: a kept run folder of the same translation is read again instead of running USINE (no HEP_USINE_BIN
+    needed); another translation, or an output whose sha256 changed, is not reused (and fails without USINE)."""
+    OBS = [{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 5.0], [5.0, 20.0]]}]
+
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.keep = Path(self.scratch.name)
+        self.saved = {k: os.environ.pop(k) for k in ("HEP_USINE_BIN", "HEP_USINE_RUN_DIR", "HEP_USINE_READ")
+                      if k in os.environ}
+
+    def tearDown(self):
+        for k in ("HEP_USINE_RUN_DIR", "HEP_USINE_READ"):
+            os.environ.pop(k, None)
+        os.environ.update(self.saved)
+        self.scratch.cleanup()
+
+    def kept(self, request, point, version):
+        from core.provider.hashing import point_hash
+        name = "p" + point_hash(request.get("transport"), "usine", version, point)[:16]
+        transport, notes = usine_provider.transport_for(request, point)
+        spec = usine_provider.point_spec(transport, name, self.OBS)
+        spec["substitutes"] = notes + spec["substitutes"]
+        run = self.keep / name
+        (run / "out").mkdir(parents=True)
+        hashes = {}
+        for f in sorted((FIX / "usine" / "outputs" / "d1-isotopic").iterdir()):
+            shutil.copy(f, run / "out" / f.name)
+            hashes[f"out/{f.name}"] = usine_translate.sha256(f)
+        (run / "translation.json").write_text(json.dumps(spec), encoding="utf-8")
+        rec = {"artifact_id": f"usine-run-{name}", "status": ["unvalidated"], "extension": {"output_hashes": hashes}}
+        (run / f"{name}.computational-run.json").write_text(json.dumps(rec), encoding="utf-8")
+        return run
+
+    def test_kept_run_is_read_again(self):
+        request = {"provider": "usine", "provider_version": "0.5.0", "observables": self.OBS, "transport": None}
+        os.environ.update(HEP_USINE_RUN_DIR=str(self.keep), HEP_USINE_READ="table")
+        for old in ("0.4.0", "0.3.0"):   # kept by 0.4.0, then by 0.3.0, whose reader alone differs
+            run = self.kept(request, {}, old)
+            out = usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+            self.assertEqual(out["computational_run_ref"], f"usine-run-{run.name}")
+            if old == "0.4.0":
+                shutil.rmtree(run)
+        pred = out["predictions"][0]
+        self.assertEqual(pred["parameter_point"]["usine_run"], run.name)
+        self.assertIn("6-digit tables", pred["observable"]["process"])
+        self.assertTrue(all(v > 0 for v in pred["values"]["values"]))
+        with self.assertRaises(RuntimeError):   # another point: no kept run, and no USINE to run
+            usine_provider.evaluate_point(request, {"delta": 0.45}, {"want": ["lis"]})
+        table = run / "out" / "local_fluxes_11B_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+        table.write_text(table.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        with self.assertRaises(RuntimeError):   # an output changed since its record: not reused
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        os.environ["HEP_USINE_READ"] = "digits"
+        with self.assertRaises(RuntimeError):
+            usine_provider.reading()
+
+    def test_leftover_of_an_interrupted_attempt_is_never_reused(self):
+        request = {"provider": "usine", "provider_version": "0.5.0", "observables": self.OBS, "transport": None}
+        os.environ.update(HEP_USINE_RUN_DIR=str(self.keep), HEP_USINE_READ="table")
+        run = self.kept(request, {}, "0.5.0")
+        (run / f"{run.name}.computational-run.json").unlink()   # interrupted before the record was written
+        stale = run / "out" / "stale-partial-output.out"
+        stale.write_text("partial\n", encoding="utf-8")
+        with self.assertRaises(RuntimeError):   # not reused; removed, then the run needs USINE (absent here)
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        self.assertFalse(run.exists())
+        run = self.kept(request, {}, "0.5.0")   # complete, but an output changed after its record
+        table = run / "out" / "local_fluxes_12C_Ekn_Model2DKisoVc_SolMod0DFF_phi0_00GV.out"
+        table.write_text(table.read_text(encoding="utf-8").replace("e", "E", 1), encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            usine_provider.evaluate_point(request, {}, {"want": ["lis"]})
+        self.assertFalse(run.exists())
+
+
+class F1COutcome(unittest.TestCase):
+    """F1C-6 (VALIDATION.md CRFLUX-F1C, rule F1C-R8): the caps and the forced failure that reaches BLOCKED."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def ledger(self, **fam):
+        base = {"status": "converged", "verdict_iterations": 2, "response_surface_rounds": 0, "cause": "neither",
+                "step2": "done", "in_windows": True}
+        fams = {f: dict(base, **fam.get(f, {})) for f in ("BIG", "SLIM", "QUAINT-Vc0")}
+        return {"runs": {"diagnosis": 194, "step2": 2, "families": {f: 300 for f in fams}}, "families": fams}
+
+    def test_done_continue_blocked(self):
+        self.assertEqual(self.c.CAPS, {"total": 2600, "diagnosis": 200, "per_family": 753, "verdict_iterations": 3,
+                                       "response_surface_rounds": 3})
+        self.assertEqual(self.c.outcome(self.ledger())["state"], "DONE")
+        self.assertEqual(self.c.outcome(self.ledger(BIG={"status": "running"}))["next"], {"BIG": "verdict"})
+        rs = self.c.outcome(self.ledger(SLIM={"status": "failed", "cause": "B", "response_surface_rounds": 1}))
+        self.assertEqual(rs["next"], {"SLIM": "response-surface"})
+
+    def test_forced_failure_reaches_blocked(self):
+        cases = [self.ledger(BIG={"status": "failed", "cause": "A"}),                       # A: no step 4
+                 self.ledger(BIG={"status": "failed", "cause": "neither"}),
+                 self.ledger(SLIM={"status": "failed", "cause": "C", "step2": "impossible"}),
+                 self.ledger(SLIM={"status": "failed", "cause": "B", "response_surface_rounds": 3}),
+                 self.ledger(QUAINT={"status": "converged"}, **{"QUAINT-Vc0": {"in_windows": False}}),
+                 self.ledger(BIG={"verdict_iterations": 4}),
+                 self.ledger(BIG={"status": "failed", "cause": "B", "response_surface": "impossible"})]
+        over = self.ledger()
+        over["runs"]["families"]["BIG"] = 754
+        cases.append(over)
+        over2 = self.ledger()
+        over2["runs"]["diagnosis"] = 201
+        cases.append(over2)
+        over3 = self.ledger()
+        over3["runs"]["families"] = {"BIG": 753, "SLIM": 753, "QUAINT-Vc0": 753}
+        over3["runs"]["step2"] = 400
+        cases.append(over3)
+        for led in cases:
+            res = self.c.outcome(led)
+            self.assertEqual(res["state"], "BLOCKED", led)
+            self.assertTrue(res["reasons"])
+        with tempfile.TemporaryDirectory() as scratch:   # the command line reports BLOCKED with exit 1
+            path = Path(scratch) / "ledger.json"
+            path.write_text(json.dumps(cases[0]), encoding="utf-8")
+            proc = subprocess.run([sys.executable, str(F1C / "f1c_campaign.py"), "outcome", "--ledger", str(path)],
+                                  capture_output=True, text=True, timeout=120)
+            self.assertEqual(proc.returncode, 1, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout)["state"], "BLOCKED")
+
+
+class F1CBoundVariant(unittest.TestCase):
+    """F1C-R10 (dispatch 2): the declared variant BIG-Vc0, its start, its boundary_kkt sign test and its ledger."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def test_kkt_sign_test(self):
+        c = self.c
+        q = lambda v, v0, s: ((v - v0) / s) ** 2 + 83.0  # noqa: E731  -2 ln L along V_c, minimum at v0
+        h = c.KKT_STEP
+        inside = c.kkt_judge([q(0.0, 1.36, 4.18), q(h, 1.36, 4.18), q(2 * h, 1.36, 4.18)], h, 2.74e-4)
+        self.assertFalse(inside["passed"])                      # the minimum lies inside V_c > 0: rejected
+        self.assertAlmostEqual(inside["gradient_m2lnl"], -2 * 1.36 / 4.18 ** 2, places=12)   # exact on a quadratic
+        self.assertAlmostEqual(inside["quadratic_minimum"], 1.36, places=9)
+        self.assertLess(inside["z_gradient"], -3)
+        below = c.kkt_judge([q(0.0, -1.0, 4.18), q(h, -1.0, 4.18), q(2 * h, -1.0, 4.18)], h, 2.74e-4)
+        self.assertTrue(below["passed"])                        # the minimum lies beyond the bound: V_c = 0 accepted
+        # D1 >= 0 alone (the r3 precedent) is not enough: a minimum at 0.2 km/s gives D1 > 0 but g < 0
+        near = c.kkt_judge([q(0.0, 0.2, 4.18), q(h, 0.2, 4.18), q(2 * h, 0.2, 4.18)], h, None)
+        self.assertGreater(near["D1"], 0.0)
+        self.assertFalse(near["passed"])
+        self.assertNotIn("z_gradient", near)
+
+    def test_probe_value(self):
+        c = self.c
+        refusal = {"status": "failed", "reason": "artifact-invalid",
+                   "detail": "statistical-result does not validate: $.extension.parameters_of_interest"}
+        with tempfile.TemporaryDirectory() as scratch:
+            sub = Path(scratch)
+            (sub / "result.json").write_text(json.dumps({"fits": [{"free": [], "chi2": 83.4}]}), encoding="utf-8")
+            (sub / "stdout.json").write_text(json.dumps(refusal), encoding="utf-8")
+            self.assertEqual(c.probe_value(sub, 1), 83.4)            # the expected refusal of a probe
+            (sub / "stdout.json").write_text(json.dumps({"status": "ok"}), encoding="utf-8")
+            self.assertEqual(c.probe_value(sub, 0), 83.4)
+            (sub / "stdout.json").write_text(json.dumps(dict(refusal, reason="out-of-domain")), encoding="utf-8")
+            with self.assertRaises(SystemExit):                       # any other failure stops
+                c.probe_value(sub, 1)
+            (sub / "stdout.json").write_text(json.dumps(refusal), encoding="utf-8")
+            (sub / "result.json").write_text(json.dumps({"fits": [{"free": ["delta"], "chi2": 83.4}]}),
+                                             encoding="utf-8")
+            with self.assertRaises(SystemExit):                       # a probe never has a free parameter
+                c.probe_value(sub, 1)
+
+    def test_start_is_the_projected_accepted_point(self):
+        c = self.c
+        names = ["D0_cm2_s", "delta", "V_A_kms", "V_c_kms", "R_break_gv", "delta_below", "phi_2011_2016_gv",
+                 "xs_norm_12C_H_11B", "xs_slope_12C_H_11B"]
+        pts = [[65.47, 0.5, 69.1, 1.5, 3.58, -0.21, 0.765, 1.13, 0.18], [65.48, 0.4986, 69.1, 1.36, 3.59, -0.213,
+                                                                          0.768, 1.133, 0.182]]
+        rec = {"iterations": [{"iteration": k + 1, "point": p, "m2lnl": 83.3 - k} for k, p in enumerate(pts)]}
+        with tempfile.TemporaryDirectory() as scratch:
+            src, out = Path(scratch) / "it.json", Path(scratch) / "start.json"
+            src.write_text(json.dumps(rec), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                c.main(["variant-start", "--from", str(src), "--iteration", "2", "--out", str(out)])
+            doc = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(doc["family"], "BIG-Vc0")
+        self.assertEqual(doc["point"]["V_c_kms"], 0.0)
+        self.assertEqual(doc["source"]["point"]["V_c_kms"], 1.36)
+        self.assertAlmostEqual(doc["point"]["D0_cm2_s"], math.exp(65.48), delta=1e-12 * math.exp(65.48))
+        for n, v in zip(names, pts[1]):
+            if n not in ("D0_cm2_s", "V_c_kms"):
+                self.assertEqual(doc["point"][n], v)
+
+    def test_variant_optimizer_and_ledger(self):
+        c = self.c
+        opt = c.variant_optimizer("BIG-Vc0", "whitened", Path("."))
+        self.assertEqual((opt["coordinates"], opt["hold"], opt["axis_check"], opt["noise"]["max_evaluations"]),
+                         ("whitened", ["V_A_kms"], False, 28))
+        self.assertNotIn("response_surface", opt)
+        # option (b) (F1C-R11): BIG's step 4 truncated to the domain; the other families keep F1C-R7's design
+        self.assertEqual(c.variant_optimizer("BIG", "whitened", Path("."))["response_surface"],
+                         {"rounds": 3, "seed": 41070, "truncate": True, "boundary_step": 0.5})
+        self.assertNotIn("truncate", c.variant_optimizer("SLIM", "whitened", Path("."))["response_surface"])
+        base = {"status": "converged", "verdict_iterations": 2, "response_surface_rounds": 0, "cause": "B",
+                "step2": "done", "in_windows": True}
+        led = {"runs": {"diagnosis": 194, "step2": 2, "families": {"BIG": 386, "SLIM": 295, "QUAINT-Vc0": 295,
+                                                                   "BIG-Vc0": 300}},
+               "families": {"BIG": dict(base, status="failed", verdict_iterations=3, superseded_by="BIG-Vc0"),
+                            "SLIM": dict(base), "QUAINT-Vc0": dict(base), "BIG-Vc0": dict(base, kkt="passed")}}
+        self.assertEqual(c.outcome(led)["state"], "DONE")
+        led["families"]["BIG-Vc0"]["kkt"] = "failed"
+        self.assertEqual(c.outcome(led)["state"], "BLOCKED")
+        led["families"]["BIG-Vc0"].pop("kkt")
+        self.assertEqual(c.outcome(led)["next"], {"BIG-Vc0": "kkt"})
+        led["families"]["BIG-Vc0"]["kkt"] = "passed"
+        led["runs"]["families"]["BIG-Vc0"] = 368                  # BIG and BIG-Vc0 share BIG's 753
+        res = c.outcome(led)
+        self.assertEqual(res["state"], "BLOCKED")
+        self.assertIn("BIG: 754 runs", res["reasons"][0])
+        led["runs"]["families"]["BIG-Vc0"] = 300
+        led["families"].pop("BIG-Vc0")
+        self.assertEqual(c.outcome(led)["state"], "BLOCKED")      # superseded by a variant that is not there
+
+
+class F1CSurfaceLadder(unittest.TestCase):
+    """F1C-R12 (dispatch 3): the surface-model ladder passes a smooth surface and refuses one with a kink."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def _pool(self, kink):
+        import numpy as np
+        rng = np.random.default_rng(1)  # a draw whose noise chi^2 is near its mean (a 1% test fails 1% of draws)
+        U = np.vstack([rng.uniform(-1, 1, (300, 3)), rng.uniform(-0.25, 0.25, (200, 3)),
+                       rng.uniform(-0.1, 0.1, (200, 3))])
+        sigma = 2.7e-4
+        y = 83.0 + U @ np.array([0.1, -0.2, 0.05]) + 0.5 * np.sum(U ** 2, axis=1) + kink * np.abs(U[:, 0])
+        y = y + rng.normal(0, sigma, len(y))
+        pts = [{"hash": f"{rng.integers(16 ** 8):08x}", "u": u.tolist(), "m2lnl": float(v)} for u, v in zip(U, y)]
+        return {"points": pts, "sigma_noise_16": sigma, "judged": [0, 1, 2], "names": ["a", "V_c_kms", "b"],
+                "B": np.eye(3).tolist(), "x0": [0.0, 5.0, 0.0], "lo": [-10.0, 0.0, -10.0]}
+
+    def test_smooth_surface_passes_first_rung(self):
+        res = self.c.surface_rule(self._pool(0.0), [0.0, 0.0, 0.0])
+        self.assertEqual(res["status"], "passed")
+        self.assertEqual(res["model"], "M1")
+        m = res["rungs"][0]["minimum"]
+        self.assertTrue(m["positive_definite"])
+        self.assertAlmostEqual(m["u"][0], -0.1, places=2)
+
+    def test_kink_fails_every_rung(self):
+        res = self.c.surface_rule(self._pool(0.5), [0.0, 0.0, 0.0])
+        self.assertEqual(res["status"], "failed")
+        self.assertEqual([r["passed"] for r in res["rungs"]], [False, False, False])
+        self.assertGreater(res["rungs"][0]["chi2_held_out"], res["rungs"][0]["q99_held_out"])
+
+
+class F1CRoughnessDiagnosis(unittest.TestCase):
+    """F1C-R13 (dispatch 4): the line analysis separates noise, steps and white scatter; raised numerics are opt-in."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(F1C))
+        import f1c_campaign
+        cls.c = f1c_campaign
+
+    def _line(self, extra, seed=3):
+        import numpy as np
+        k = np.arange(-10, 11, dtype=float)
+        rng = np.random.default_rng(seed)
+        return 83.3 + 1e-3 * k + 5e-5 * k ** 2 + 2.7e-4 * rng.normal(size=21) + extra(k)
+
+    def test_classes(self):
+        import numpy as np
+        c, s = self.c, 2.7e-4
+        quiet = c.r13_line(self._line(lambda k: 0 * k), s, mc=2000)
+        self.assertFalse(quiet["rough"])
+        self.assertEqual(quiet["class"], "at-noise")
+        steps = c.r13_line(self._line(lambda k: 30 * s * (k >= 3)), s, mc=2000)
+        self.assertTrue(steps["rough"])
+        self.assertEqual(steps["class"], "steps")
+        white = c.r13_line(self._line(lambda k: 10 * s * np.random.default_rng(9).normal(size=21)), s, mc=2000)
+        self.assertTrue(white["rough"])
+        self.assertEqual(white["class"], "white-scatter")
+
+    def test_summary_maps_to_a_recommendation(self):
+        c, s = self.c, 2.7e-4
+        rough = {"rough": True, "class": "white-scatter", "sigma_line": 10 * s, "m2lnl": [1.0] * 21}
+        fine = {"rough": False, "class": "at-noise", "sigma_line": 1.2 * s, "m2lnl": [1.0] * 21}
+        res = {(ln, "A"): rough for ln in c.R13_LINES + ("L_VA",)}
+        res.update({("L_Vc", "B"): fine, ("L_VA", "B"): fine})
+        out = c.r13_summary(res, s)
+        self.assertEqual(out["ab_verdict"], "removed")
+        self.assertTrue(out["recommendation"].startswith("(i)"))
+        res.update({("L_Vc", "B"): rough, ("L_VA", "B"): rough})
+        self.assertTrue(c.r13_summary(res, s)["recommendation"].startswith("(ii)"))
+
+    def test_r15_check_rule(self):
+        c = self.c
+        ok = c.check_rule(1e-6, [1e-3] * 7, 0.9, [1.0] * 7, 7)
+        self.assertTrue(ok["passed"])
+        self.assertAlmostEqual(ok["edm_bound"], 7e-6 / 1.8)
+        self.assertFalse(c.check_rule(1e-6, [1e-2] * 7, 0.9, [1.0] * 7, 7)["passed"])     # EDM above 1e-5
+        self.assertFalse(c.check_rule(1e-6, [1e-3] * 7, 0.9, [1.0] * 6 + [-1.0], 7)["passed"])
+        self.assertFalse(c.check_rule(1e-3, [1e-4] * 7, 0.9, [1.0] * 7, 7)["step_rule_ok"])  # a would exceed 0.1
+
+    def test_r14_verdict(self):
+        sc = lambda r5, r10: {"scales": {"k<=3": {"R": 0.1}, "k<=5": {"R": r5}, "k<=10": {"R": r10}},  # noqa: E731
+                              "class": "x", "sigma_line": 1.0}
+        self.assertTrue(self.c.r14_verdict(sc(6.6, 5.7), sc(1.9, 2.0))["removed"])
+        out = self.c.r14_verdict(sc(6.6, 5.7), sc(1.5, 2.1))
+        self.assertFalse(out["removed"])
+        self.assertTrue(out["outcome"].startswith("(ii)"))
+
+    def test_numerics_are_opt_in(self):
+        spec = usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0))
+        self.assertNotIn("write_digits", spec)
+        hi = usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0), points_per_decade=80,
+                                       write_digits=17)
+        self.assertEqual(hi["write_digits"], 17)
+        self.assertGreater(hi["energy_grid"]["n_points"], 3 * spec["energy_grid"]["n_points"])
+        with self.assertRaises(usine_translate.SpecError):
+            usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0), write_digits=30)
+        self.assertEqual(usine_provider.numerics({}), {})
+        raised = {"numerics_points_per_decade": 80, "numerics_eps_iterconv": 1e-9, "numerics_eps_integr": 1e-7,
+                  "numerics_eps_normdata": 1e-12, "numerics_write_digits": 17}
+        self.assertEqual(usine_provider.numerics(raised),
+                         {"points_per_decade": 80, "write_digits": 17,
+                          "tolerances": {"EPS_ITERCONV": 1e-9, "EPS_INTEGR": 1e-7, "EPS_NORMDATA": 1e-12}})
+        with self.assertRaises(usine_provider.PointError):
+            usine_provider.numerics({"numerics_points_per_decade": 80.5})
+        old = os.environ.pop("HEP_USINE_NUMERICS", None)
+        try:   # the dispatch-4 override has no cache key of its own: refused from 0.6.0 on
+            os.environ["HEP_USINE_NUMERICS"] = json.dumps({"write_digits": 17})
+            with self.assertRaises(usine_provider.PointError):
+                usine_provider.numerics({})
+        finally:
+            os.environ.pop("HEP_USINE_NUMERICS", None)
+            if old is not None:
+                os.environ["HEP_USINE_NUMERICS"] = old
+
+    def test_numerics_change_the_cache_key(self):
+        """F1C-R15: two requests that differ only in their numerical settings never share a cache entry."""
+        from core.provider.hashing import point_hash
+        decl = usine_provider.declaration()
+        self.assertEqual(decl["version"], "0.6.0")
+        for name in usine_provider.NUMERICS_PARAMETERS:
+            self.assertIn(name, decl["domain"])
+        base = {"D0_cm2_s": 3e28, "delta": 0.5, "L_kpc": 4.0}
+        raised = dict(base, numerics_points_per_decade=80, numerics_eps_iterconv=1e-9, numerics_eps_integr=1e-7,
+                      numerics_eps_normdata=1e-12, numerics_write_digits=17)
+        keys = {point_hash(None, "usine", "0.6.0", p) for p in (base, raised, dict(base, numerics_write_digits=17))}
+        self.assertEqual(len(keys), 3)
+        # core/provider's cache path is <cache>/<point_hash>/<shape>.json (runner._cache_path): the point hash is the key
+        entry = type("Entry", (), {"declaration": {"deterministic": True}})()
+        from core.provider.runner import ProviderRunner
+        runner = ProviderRunner.__new__(ProviderRunner)
+        runner.cache_dir, runner.allow_outside = Path("/nonexistent"), False
+        req = {"provider": "usine", "provider_version": "0.6.0", "observables": [], "want": ["lis"], "transport": None}
+        self.assertNotEqual(runner._cache_path(req, base, entry), runner._cache_path(req, raised, entry))
+        spec_d = usine_provider.point_spec(usine_provider.DEFAULT_TRANSPORT, "k", [{"id": "B/C", "axis": "rigidity",
+                                           "unit": "GV", "bins": [[2.0, 5.0]]}], 0.0, [], usine_provider.numerics(base))
+        spec_r = usine_provider.point_spec(usine_provider.DEFAULT_TRANSPORT, "k", [{"id": "B/C", "axis": "rigidity",
+                                           "unit": "GV", "bins": [[2.0, 5.0]]}], 0.0, [],
+                                           usine_provider.numerics(raised))
+        self.assertEqual(spec_r["energy_grid"]["points_per_decade"], 80)
+        self.assertEqual(spec_r["usine_tolerances"]["EPS_NORMDATA"], 1e-12)
+        self.assertNotIn("write_digits", spec_d)
+
+
+class F1CProviderBatch(unittest.TestCase):
+    """F1C: tools/crflux_job.py provider-batch groups single-point requests and refuses an unapproved request list."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import crflux_job
+        cls.j = crflux_job
+
+    def test_thread_caps(self):
+        """Escalation 28 (shared by every WP's jobs): BLAS/OpenMP pools get the job's CPU count, in the tools'
+        environment and in the job process itself before anything imports numpy; an explicit value is kept."""
+        from unittest import mock
+        j = self.j
+        self.assertEqual(set(j.thread_caps({}).values()), {"1"})
+        self.assertEqual(j.thread_caps({"SLURM_CPUS_PER_TASK": "4"})["OMP_NUM_THREADS"], "4")
+        self.assertEqual(j.thread_caps({"SLURM_CPUS_PER_TASK": "0"})["OPENBLAS_NUM_THREADS"], "1")
+        clean = {k: v for k, v in os.environ.items() if k not in j.THREAD_VARIABLES and k != "SLURM_CPUS_PER_TASK"}
+        with mock.patch.dict(os.environ, clean, clear=True):
+            env = j.base_environment()
+            self.assertEqual({k: env[k] for k in j.THREAD_VARIABLES}, dict.fromkeys(j.THREAD_VARIABLES, "1"))
+            os.environ[j.THREAD_VARIABLES[2]] = "2"
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                j.main(["no-such-mode"])
+            self.assertEqual(os.environ["OMP_NUM_THREADS"], "1")
+            self.assertEqual(os.environ[j.THREAD_VARIABLES[2]], "2")
+        proc = subprocess.run([sys.executable, "-c", "import os, sys; sys.path.insert(0, sys.argv[1]); "
+                               "import crflux_job; crflux_job.main(['--help'])", str(ROOT / "tools")],
+                              capture_output=True, text=True, timeout=120,
+                              env={k: v for k, v in clean.items()})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_groups_and_refusals(self):
+        a = {"provider": "usine", "transport": {"x": 1}, "points": [{"delta": 0.5}]}
+        b = dict(a, points=[{"delta": 0.6}])
+        c = dict(a, transport={"x": 2}, points=[{"delta": 0.5}])
+        groups = self.j.request_groups([a, b, c])
+        self.assertEqual([len(g["points"]) for g in groups], [2, 1])
+        with self.assertRaises(self.j.SiteError):
+            self.j.request_groups([dict(a, points=[{}, {}])])
+        from core.partition import engine   # a failed chunk that is not first stays visible in the merge
+        ok = self.j.mergeable_batch({"status": "passed", "n_items": 2, "n_ok": 2})
+        bad = self.j.mergeable_batch({"status": "failed", "n_items": 2, "n_ok": 1, "n_failed": 1})
+        merged = engine._combine_with_rules([ok, bad], {"records": "concat", "statuses": "concat", "status": "first"})
+        self.assertEqual((merged["n_failed"], merged["statuses"], merged["status"]), (1, ["passed", "failed"], "passed"))
+        with tempfile.TemporaryDirectory() as scratch:
+            camp = Path(scratch) / "camp"
+            out = camp / "outputs" / "c0000" / ".run-x" / "out.json"
+            out.parent.mkdir(parents=True)
+            with self.assertRaises(self.j.SiteError):     # no manifest: not a campaign folder
+                self.j.campaign_folder(out)
+            (camp / "manifest.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(self.j.campaign_folder(out), camp.resolve())
+            (camp / "requests.json").write_text(json.dumps({"items": [a, b]}), encoding="utf-8")
+
+            class Args:
+                start, stop, requests_sha256 = "0", "2", "0" * 64
+            Args.out = str(out)
+            with self.assertRaises(self.j.SiteError) as ctx:
+                self.j.mode_provider_batch(Args, {})
+            self.assertEqual(ctx.exception.code, 3)
 
 
 # ---------------------------------------------------------------- cr-flux-fits P1: antiprotons in the USINE provider
@@ -3016,7 +3500,7 @@ class UsinePbarOffline(unittest.TestCase):
 
     def test_declaration_serves_pbar_and_pbar_over_p(self):
         decl = usine_provider.declaration()
-        self.assertEqual(decl["version"], "0.5.0")
+        self.assertEqual(decl["version"], "0.6.0")   # P1's 0.5.0, renumbered by F1C (escalation 25)
         sem = decl["observable_semantics"]
         self.assertEqual(sem["pbar"]["quantity"], "flux")
         self.assertEqual(sem["pbar"]["species"][0]["charge_sign"], "neg")

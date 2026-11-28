@@ -89,6 +89,44 @@ Software checks establish contract consistency only, not physical validity.
   `phi_p1_gv`, ...). Tests in `tests/core/test_provider_g3.py`, `tests/contracts/test_g3_observables.py`,
   `tests/skills/hep_statistics/test_propagation_fit_g3.py`, `tests/tools/test_provider_registry_g3.py`,
   `profiles/theory/cr-secondary-ratio/tests/test_bin_integrals.py`; VALIDATION CRFLUX-G3.
+- crflux f1c: provider `usine` 0.5.0 (escalation 25; above G3's 0.4.0) reads the isotope fluxes from the ROOT plot macros USINE writes with each
+  `usine -l` run (16 significant digits), each value checked to round to the 6-digit table; `HEP_USINE_READ=table`
+  gives the earlier 6-digit reading; a kept run folder of the same translation is read again instead of rerun, and a leftover
+  of an interrupted attempt is removed before a rerun (conformance gate rerun at 0.4.0: passed). `propagation_fit.py`
+  gains opt-in campaign tooling for provider fits: `--record-missing` (no provider call; the uncached requests of a
+  stage are written for a batch campaign), `optimizer.search: "none"`, `optimizer.coordinates: "whitened"|"axis"`
+  (iterated verdict in whitened coordinates, `verdict_iterations`, `axis_check`), `optimizer.response_surface` and
+  `optimizer.diagnosis` (line scans of the noise by scale); fits without these keys are unchanged.
+  `tools/crflux_job.py` gains `provider-batch` and `conformance`. r3 F1 (VALIDATION.md CRFLUX-F1C): SLIM and
+  QUAINT-Vc0 converge with δ and K10 in the D9 windows (default numerics; superseded at the raised numerics, see
+  dispatches 5 to 8); BIG does not (F1C blocked). Dispatch 2: the declared variant
+  BIG-Vc0 (V_c at its bound 0, `optimizer.hold`, boundary_kkt sign test; stopped before its noise stage), then option
+  (b), a step-4 design truncated to the provider domain (`optimizer.response_surface.truncate`); BIG still does not
+  converge within its run cap (F1C blocked). `tools/crflux_job.py` caps BLAS/OpenMP threads at the job's CPU count for
+  every job. Dispatch 3: rule F1C-R12 refits BIG's 633 existing runs with a ladder of surface models (global cubic,
+  local quadratics on ±0.25 and ±0.1 whitened σ) judged against the 16-digit noise floor with a held-out check
+  (`f1c_campaign.py pool` and `surface`); no rung passes, so no smaller-cube round is run (F1C blocked).
+  Dispatch 4 (diagnosis, F1C-R13): fine one-dimensional scans of BIG's −2 ln L and a precision A/B through an opt-in
+  `HEP_USINE_NUMERICS` override (`usine_provider.py`; `usine_translate.py` `write_digits`; `tools/crflux_job.py`
+  passes a request list's `numerics`; `f1c_campaign.py scan`, `lines`, `r13`). The roughness lies only along the
+  modulation potential (correlated, not steps); the other coordinates are smooth to about 1e-9.
+  Dispatch 5: provider `usine` 0.6.0 (escalation 25) declares the run's numerical settings as `numerics_*` point
+  parameters, so they are part of the cache key (`HEP_USINE_NUMERICS` and request-list overrides are refused);
+  conformance rerun at 0.6.0 (passed). At the raised numerics SLIM's and QUAINT-Vc0's accepted points are no longer
+  converged (`f1c_campaign.py check`), so F1C stays blocked.
+  Dispatch 6 (F1C-R16): refits at the raised numerics. BIG and SLIM converge with δ and K10 in the D9 windows;
+  QUAINT-Vc0 does not converge within its 3 stencils, nor in the one step-4 round of F1C-R17 (F1C blocked).
+  Dispatch 8 (D10 at CP1, "Gate F on BIG+SLIM"; closing record F1C-R18, no run): F1C-4 is met for BIG and SLIM and
+  failed for QUAINT-Vc0, merged by that decision. The declared default treatment is the raised numerics on usine
+  0.6.0 with the F1C-R16 whitened-verdict pipeline; QUAINT-Vc0 does not converge under it, so no QUAINT-Vc0 provider
+  fit is converged on F1C's authority.
+  Rework 1 (F1C-R18a, wording only, no run): BIG is converged in its 8 judged coordinates with V_A held at 69.14
+  km/s; the raised numerics reduce BIG's phi structure 5.5-fold but leave residuals in −2 ln L of RMS 2.86e-4
+  (about 23 times the raised noise floor), ±4.5e-4 (about 36 times) and 8.8e-4 peak to peak (about 71 times), which can defeat the stencil verdict, so later fits under the default are judged one by
+  one; the +0.557 offset belongs to the combined numerics change (five settings and a shifted energy range), and 80
+  points per decade is not shown to be converged; 20 per decade and 7 digits are the translator's defaults, not
+  USINE's; USINE's source-normalisation warning at the raised numerics (1231 of 1252 runs, final error ≤ 5.6e-12) is
+  disclosed as an open item, with conformance at the raised numerics for CP1.
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the

@@ -11,6 +11,12 @@ whose first column is the top-of-atmosphere E_k/n; with phi > 0 the reader reads
 header's 'SolMod0DFF_phi<value>GV' equals the requested phi within USINE's printed precision (5e-4 GV), so every
 isotope is modulated with its own Z and A before any ratio is formed (r3 P4).
 
+Reading (F1C, VALIDATION.md CRFLUX-F1C): the tables print 6 significant digits (%.5le), which puts a noise of a
+few 1e-6 relative on every value. The same run also writes ROOT plot macros (local_fluxes_<NAME>_Ekn.C) whose model
+graphs hold the same points with 16 significant digits; read_isotope(..., reading="macro") reads those and checks
+that every node and value rounds to the table's printed characters (any mismatch is a ReadError, never a fallback).
+reading="table" (the default here) is the 6-digit reading of provider usine 0.4.0 and earlier.
+
 Values (r3 P2, P3): an element ratio X/Y in a bin is the bin integral of the summed numerator isotopes over the bin
 integral of the summed denominator isotopes, never the bin average of the ratio. On the axis ekn every isotope is
 integrated over the same E_k/n bin; on the axis rigidity each isotope is integrated over the E_k/n interval of the
@@ -126,7 +132,70 @@ def modulated_table(out_dir: Path, nuclide: str, model: str) -> Path:
     return hits[0]
 
 
-def read_isotope(out_dir: Path, nuclide: str, model: str, phi_gv: float = 0.0) -> tuple[list[float], list[float]]:
+READINGS = ("macro", "table")
+MACRO_VECTOR = re.compile(r"std::vector<Double_t>\s+(\w+)\s*\{([^}]*)\};", re.S)
+MACRO_GRAPH = re.compile(r"new TGraph\(\s*(\d+)\s*,\s*(\w+)\.data\(\)\s*,\s*(\w+)\.data\(\)\s*\);\s*"
+                         r"\w+->SetName\(\"([^\"]*)\"\)")
+
+
+def table_tokens(path: Path) -> list[tuple[str, str]]:
+    """The two printed columns of a USINE table, as the characters USINE wrote (%.5le)."""
+    rows = []
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            a, b = line.split()
+            rows.append((a, b))
+    return rows
+
+
+def macro_graphs(path: Path) -> dict[str, tuple[list[float], list[float]]]:
+    """name -> (x, y) of every TGraph of a ROOT plot macro written by USINE 'usine -l' (ROOT's SavePrimitive, which
+    prints the points with 16 significant digits)."""
+    text = Path(path).read_text(encoding="utf-8")
+    vectors = {m.group(1): [float(v) for v in m.group(2).replace("\n", " ").split(",") if v.strip()]
+               for m in MACRO_VECTOR.finditer(text)}
+    out = {}
+    for m in MACRO_GRAPH.finditer(text):
+        n, xs, ys = int(m.group(1)), vectors.get(m.group(2)), vectors.get(m.group(3))
+        if xs is None or ys is None or len(xs) != n or len(ys) != n:
+            raise ReadError(f"{Path(path).name}: graph {m.group(4)!r} has no readable {n}-point vectors")
+        out[m.group(4)] = (xs, ys)
+    return out
+
+
+def macro_values(table: Path) -> tuple[list[float], list[float]]:
+    """(E_k/n nodes, values) of a USINE table read from the plot macro of the same run (F1C, VALIDATION.md
+    CRFLUX-F1C): 'usine -l' with is_saveinfiles writes, beside local_fluxes_<NAME>_Ekn_<model>_<solmod>.out, the
+    macro local_fluxes_<NAME>_Ekn.C whose graph model_<NAME>_Ekn_<model>_<solmod>_ holds the same points (USINE's
+    TURunPropagation::PlotSpectra, the same TURunOutputs values the table prints) with 16 significant digits.
+    Every node and value, rounded to the table's %.5e, must reproduce the table's printed characters exactly
+    (consistency check at every read); otherwise ReadError, never a fallback to the table."""
+    table = Path(table)
+    stem = table.name[len("local_fluxes_"):-len(".out")]
+    quantity, axis = stem.split("_")[0], stem.split("_")[1]
+    macro = table.parent / f"local_fluxes_{quantity}_{axis}.C"
+    if not macro.is_file():
+        raise ReadError(f"{table.name}: no plot macro {macro.name} in the run's outputs (run with is_saveinfiles 1)")
+    graphs = macro_graphs(macro)
+    graph = graphs.get(f"model_{stem}_")
+    if graph is None:
+        raise ReadError(f"{macro.name}: no graph model_{stem}_ (graphs: {sorted(graphs)[:6]})")
+    rows = table_tokens(table)
+    xs, ys = graph
+    if len(rows) != len(xs):
+        raise ReadError(f"{macro.name}: {len(xs)} points, the table {table.name} has {len(rows)}")
+    for k, ((tx, ty), x, y) in enumerate(zip(rows, xs, ys)):
+        if f"{x:.5e}" != tx or f"{y:.5e}" != ty:
+            raise ReadError(f"{macro.name} point {k}: ({x!r}, {y!r}) does not round to the table's ({tx}, {ty})")
+    return list(xs), list(ys)
+
+
+def read_isotope(out_dir: Path, nuclide: str, model: str, phi_gv: float = 0.0,
+                 reading: str = "table") -> tuple[list[float], list[float]]:
+    """(E_k/n nodes, flux) of one isotope; reading 'table' the 6-digit table, 'macro' the same points with 16
+    significant digits from the run's plot macro, checked against the table (macro_values)."""
+    if reading not in READINGS:
+        raise ReadError(f"reading {reading!r}: one of {READINGS}")
     path = modulated_table(out_dir, nuclide, model) if phi_gv else Path(out_dir) / table_name(nuclide, model)
     xs, ys, meta = read_table(path, phi_gv)
     if not meta["columns"].startswith("Ekn [GeV/n]"):
@@ -135,6 +204,10 @@ def read_isotope(out_dir: Path, nuclide: str, model: str, phi_gv: float = 0.0) -
         raise ReadError(f"table of {nuclide} holds {meta['quantity']}")
     if FLUX_UNIT not in meta["columns"]:
         raise ReadError(f"{nuclide}: flux unit is not {FLUX_UNIT} ({meta['columns']!r}) (r3 P11)")
+    if reading == "macro":
+        xs, ys = macro_values(path)
+        if any(not math.isfinite(y) or y < 0 for y in ys):
+            raise ReadError(f"{nuclide}: negative or non-finite macro values")
     return xs, ys
 
 
@@ -259,9 +332,10 @@ def point_ratio(tables: dict, observable: str, x: float, axis: str) -> float:
     return sum(flux(s) for s in num) / sum(flux(s) for s in den)
 
 
-def read_run(out_dir: Path, model: str, species, phi_gv: float = 0.0) -> dict:
-    """nuclide -> (E_k/n nodes, flux) for every species of the run, modulated at phi_gv (0: unmodulated)."""
-    return {s: read_isotope(out_dir, s, model, phi_gv) for s in species}
+def read_run(out_dir: Path, model: str, species, phi_gv: float = 0.0, reading: str = "table") -> dict:
+    """nuclide -> (E_k/n nodes, flux) for every species of the run, modulated at phi_gv (0: unmodulated); reading as
+    read_isotope."""
+    return {s: read_isotope(out_dir, s, model, phi_gv, reading) for s in species}
 
 
 def prediction(observable: str, axis: str, edges: list[float], values: list[float], point: dict, run: dict) -> dict:

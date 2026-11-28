@@ -325,6 +325,15 @@ class FitIncomplete(RuntimeError):
         self.missing = missing
 
 
+class CacheIncomplete(RuntimeError):
+    """Record mode (--record-missing, F1C): a stage needs provider results that are not in the cache; the requests
+    are returned so that a batch campaign can evaluate them, and nothing was sent to the provider (exit 3)."""
+
+    def __init__(self, stage: str, requests: list):
+        super().__init__(f"stage {stage}: {len(requests)} provider point(s) not in the cache")
+        self.stage, self.requests = stage, requests
+
+
 # --------------------------------------------------------------------------- small helpers
 def _num(x, what) -> float:
     if not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(x):
@@ -436,8 +445,14 @@ class Evaluator:
     """Components per dataset at one transport point, through core/provider (memo plus the runner's disk cache)."""
 
     def __init__(self, runner, provider_id, version, datasets, fixed, max_evaluations, decomposable=True,
-                 transport=None, per_point=False, fit_side=None):
+                 transport=None, per_point=False, fit_side=None, record=False):
         self.runner, self.provider_id, self.version = runner, provider_id, version
+        # record mode (F1C): a point not in the runner's cache is never sent; its request is kept and NaN returned
+        self.record = bool(record)
+        self.missing: dict = {}
+        if self.record and decomposable:
+            raise FitInputError("--record-missing supports a provider that is not decomposable (one component per "
+                                "dataset); the components of an unevaluated point are unknown otherwise")
         self.datasets, self.fixed, self.max_evaluations = datasets, dict(fixed), int(max_evaluations)
         self.decomposable, self.transport = bool(decomposable), transport
         # fit-side isotopic modulation (G1): the provider is asked for its unmodulated isotopic LIS without any
@@ -486,6 +501,19 @@ class Evaluator:
             if raw_key in self.raw:   # fit-side: the same provider point at another modulation potential
                 res_all, preds = self.raw[raw_key]
             else:
+                if self.record:   # record mode (F1C): an uncached point is kept as a request, never sent
+                    req = self._request(g_pt, group)
+                    entry = self.runner.entries[self.provider_id]
+                    path = self.runner._cache_path(req, g_pt, entry)
+                    if path is None:
+                        raise FitInputError("--record-missing needs --cache-dir and a deterministic provider")
+                    if not path.is_file():
+                        self.missing.setdefault(str(path), req)
+                        if self.channels is None:
+                            self.channels = [TOTAL_COMPONENT]
+                        for ds in group:
+                            out[ds.name] = np.full((1, len(ds.y)), np.nan)
+                        continue
                 res_all, preds = self._evaluate(group, g_pt, pt)
                 if self.fit_side is not None:
                     self.raw[raw_key] = (res_all, preds)
@@ -500,13 +528,7 @@ class Evaluator:
         if self.points_sent >= self.max_evaluations:
             raise FitRefused("evaluation-budget", f"the run reached --max-evaluations {self.max_evaluations} "
                              "provider point evaluations (decision D7 budget); nothing more is evaluated")
-        want = (["lis", ISOTOPIC_LIS_WANT] if self.fit_side is not None else
-                ["lis", "components"] if self.decomposable else ["lis"])
-        req = {"protocol": "cr-provider/1", "provider": self.provider_id, "provider_version": self.version,
-               "points": [g_pt], "observables": [ds.observable_request() for ds in group], "want": want, "seed": None}
-        if self.transport is not None:
-            req["transport"] = self.transport
-        resp = self.runner.evaluate(req)
+        resp = self.runner.evaluate(self._request(g_pt, group))
         res_all = (resp.get("results") or [None])[0]
         if resp.get("status") != "ok" or not isinstance(res_all, dict) or res_all.get("status") != "ok":
             reason = (res_all or {}).get("reason") or resp.get("reason") or "provider-failed"
@@ -528,6 +550,21 @@ class Evaluator:
                              "computational_run_ref": evaluation.get("computational_run_ref"),
                              "labels": sorted(res_all.get("labels") or [])})
         return res_all, preds
+
+    def _request(self, g_pt: dict, group) -> dict:
+        want = (["lis", ISOTOPIC_LIS_WANT] if self.fit_side is not None else
+                ["lis", "components"] if self.decomposable else ["lis"])
+        req = {"protocol": "cr-provider/1", "provider": self.provider_id, "provider_version": self.version,
+               "points": [g_pt], "observables": [ds.observable_request() for ds in group], "want": want, "seed": None}
+        if self.transport is not None:
+            req["transport"] = self.transport
+        return req
+
+    def barrier(self, stage: str) -> None:
+        """Record mode: stop after a stage whose points are not all cached (CacheIncomplete with their requests).
+        The stages are those whose points do not depend on the values of the stage itself."""
+        if self.missing:
+            raise CacheIncomplete(stage, list(self.missing.values()))
 
     def _check_fit_side_result(self, group, res_all, preds) -> None:
         """Fit-side modulation needs the unmodulated isotopic LIS: a top-of-atmosphere prediction is refused
@@ -1489,6 +1526,592 @@ def _noise_steps(sigma_m2lnl, F, t, bounds, held, stated) -> dict:
     return {"step_factor": a, "variance_inflation_sum": V if math.isfinite(V) else None, "steps": steps}
 
 
+def _stencil_offsets(n, h):
+    """The points of the verdict's central differences in offset space, in a fixed order: centre, +-h_a e_a, and the
+    four corners (+-h_a, +-h_b) of every pair a < b (2 n^2 + 1 points; core/stats/fit_diagnostics._derivatives)."""
+    pts = [np.zeros(n)]
+    for a in range(n):
+        for s in (1.0, -1.0):
+            d = np.zeros(n)
+            d[a] = s * h[a]
+            pts.append(d)
+    for a in range(n):
+        for b in range(a + 1, n):
+            for sa, sb in ((1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)):
+                d = np.zeros(n)
+                d[a], d[b] = sa * h[a], sb * h[b]
+                pts.append(d)
+    return pts
+
+
+def _stencil_derivatives(vals, h):
+    """(gradient, Hessian) from the values at _stencil_offsets, with fit_diagnostics' formulas."""
+    n = len(h)
+    f0 = vals[0]
+    plus = [vals[1 + 2 * a] for a in range(n)]
+    minus = [vals[2 + 2 * a] for a in range(n)]
+    g = np.array([(plus[a] - minus[a]) / (2 * h[a]) for a in range(n)])
+    H = np.zeros((n, n))
+    k = 1 + 2 * n
+    for a in range(n):
+        H[a, a] = (plus[a] - 2 * f0 + minus[a]) / h[a] ** 2
+    for a in range(n):
+        for b in range(a + 1, n):
+            pp, pm, mp, mm = vals[k:k + 4]
+            k += 4
+            H[a, b] = H[b, a] = (pp - pm - mp + mm) / (4 * h[a] * h[b])
+    return g, H
+
+
+def _edm(g, H):
+    """(EDM = g^T H^-1 g / 2 or None, positive definite, Hessian eigenvalues)."""
+    if not (np.all(np.isfinite(g)) and np.all(np.isfinite(H))):
+        return None, False, None
+    eig = np.linalg.eigvalsh(H)
+    try:
+        np.linalg.cholesky(H)
+    except np.linalg.LinAlgError:
+        return None, False, eig
+    return float(0.5 * g @ np.linalg.solve(H, g)), True, eig
+
+
+def _campaign_verdict(nll, t_start, F, bounds, held, sigma_m2lnl, axis_steps, opt, barrier):
+    """Iterated convergence verdict for a provider fit run as batch campaigns (F1C, VALIDATION.md CRFLUX-F1C).
+
+    The verdict works in offsets d of the interior, non-held coordinates J: t_J = t_start_J + B d. coordinates
+    "whitened": B = (L^T)^-1 with F_JJ = L L^T (F = J^T J of the least-squares residuals with priors at the start
+    point), so u = L^T (t - t_start) has unit Fisher matrix and every coordinate has variance inflation 1; the steps are
+    h = a in every coordinate, a = clip(2 sqrt(sigma_f n_J), 0.1, 1) (K1's step rule with V = n_J). coordinates
+    "axis": B = 1 and the K1 noise-sized steps (h_i = a / sqrt(F_ii)), i.e. K1's verdict. Each iteration evaluates the
+    2 n_J^2 + 1 stencil points at the current point (a barrier: in record mode the campaign evaluates them), forms
+    the central-difference gradient and Hessian, and accepts when the Hessian is positive definite and
+    EDM = g^T H^-1 g / 2 <= max(1e-5, 0.5 sigma_m2lnl) (K1's threshold; EDM does not depend on the coordinates).
+    Otherwise one damped Newton step (fit_diagnostics.newton_fit's damping, lambda from 1e-3 up by 10, at most 12
+    trials) is tried, kept inside the box; a trial is accepted when -ln L falls, and the next iteration's stencil is
+    centred on it. In record mode a trial point is recorded together with its own stencil, so one campaign evaluates
+    both. At most optimizer.verdict_iterations (default 3) iterations; with optimizer.axis_check (whitened only) the
+    axis verdict (K1's, one stencil, no polish) is also evaluated at the accepted point and recorded beside.
+    optimizer.hold (a list of free parameter names) holds those coordinates for the verdict as well, beside the
+    exactly flat directions: they keep their start values and are not judged (F1C-R10, BIG-Vc0 with V_A held as in
+    K1)."""
+    t_start = np.asarray(t_start, dtype=float)
+    lo = np.array([b[0] for b in bounds])
+    hi = np.array([b[1] for b in bounds])
+    judged = _interior(list(t_start), bounds, held)
+    at_bound = [i for i in range(len(t_start)) if i not in held and i not in judged]
+    thr = max(EDM_TOL_BASE, NOISE_EDM_FACTOR * float(sigma_m2lnl))
+    coords = opt["coordinates"]
+    n = len(judged)
+    out = {"coordinates": coords, "judged": judged, "held": sorted(held), "at_bound": at_bound, "edm_threshold": thr,
+           "iterations": [], "trials": [], "kkt": []}
+    Fj = F[np.ix_(judged, judged)]
+    if coords == "whitened":
+        try:
+            L = np.linalg.cholesky(Fj)
+        except np.linalg.LinAlgError:
+            return dict(out, status="failed", reasons=["fisher_not_positive_definite"], edm=None, x=list(t_start))
+        B = np.linalg.inv(L.T)
+        lo_a, hi_a = NOISE_STEP_RANGE
+        a = float(f"{min(max(2.0 * math.sqrt(0.5 * float(sigma_m2lnl) * n), lo_a), hi_a):.3g}")
+        h = np.full(n, a)
+        out.update(step_factor=a, variance_inflation_sum=float(n), basis="(L^T)^-1, F_JJ = L L^T at the start point")
+    else:
+        B = np.eye(n)
+        h = np.array([axis_steps[i] for i in judged], dtype=float)
+        out.update(basis="identity (fit coordinates)")
+    out["steps"] = h.tolist()
+
+    def t_of(d, base=t_start, basis=B):
+        t = base.copy()
+        t[judged] = base[judged] + basis @ np.asarray(d, dtype=float)
+        return t
+
+    def stencil(center, hh, base=t_start, basis=B):
+        return [t_of(center + d, base, basis) for d in _stencil_offsets(n, hh)]
+
+    def d_of(t):
+        return np.linalg.solve(B, np.asarray(t, dtype=float)[judged] - t_start[judged])
+
+    iterations = opt.get("verdict_iterations", 3)
+    # F1C-R6a: every Newton trial is evaluated with its own stencil (one campaign), so a rejected trial spends a
+    # stencil too; at most `iterations` stencils (gradient and Hessian evaluations) per family, accepted or not
+    stencils_used = 1
+    d_c = np.zeros(n)
+    status, reasons, edm = "failed", ["not_judged"], None
+    for it in range(iterations):
+        pts = stencil(d_c, h)
+        vals = [nll(p) for p in pts]
+        barrier(f"verdict-iteration-{it + 1}")
+        g, H = _stencil_derivatives(vals, h)
+        edm, pd, eig = _edm(g, H)
+        ok = pd and edm is not None and edm <= thr
+        rec = {"iteration": it + 1, "point": t_of(d_c).tolist(), "m2lnl": 2 * vals[0], "edm": edm,
+               "hessian_positive_definite": pd, "hessian_eigenvalues": None if eig is None else eig.tolist(),
+               "gradient": g.tolist(), "evaluations": len(pts)}
+        out["iterations"].append(rec)
+        if ok:
+            status, reasons = "converged", []
+            break
+        reasons = (["hessian_not_positive_definite"] if not pd else ["gradient_not_small"])
+        if it == iterations - 1 or not (np.all(np.isfinite(g)) and np.all(np.isfinite(H))):
+            reasons.append("verdict_iteration_cap" if it == iterations - 1 else "invalid_values")
+            break
+        lam, moved = 1e-3, False
+        for trial in range(12):
+            if stencils_used >= iterations:
+                break
+            try:
+                step = np.linalg.solve(H + np.diag(lam * (1.0 + np.abs(np.diag(H)))), -g)
+            except np.linalg.LinAlgError:
+                lam *= 10.0
+                continue
+            t_z = np.clip(t_of(d_c + step), lo, hi)
+            d_z = d_of(t_z)
+            f_z = nll(t_z)
+            stencils_used += 1
+            if not np.isfinite(f_z):   # record mode: the trial and its own stencil go to one campaign
+                for p in stencil(d_z, h):
+                    nll(p)
+            barrier(f"newton-trial-{it + 1}.{trial + 1}")
+            out["trials"].append({"iteration": it + 1, "trial": trial + 1, "lambda": lam, "point": t_z.tolist(),
+                                  "m2lnl": 2 * f_z, "predicted_change_m2lnl": float(2 * (g @ step + 0.5 * step @ H @ step)),
+                                  "accepted": bool(f_z < vals[0])})
+            if f_z < vals[0]:
+                d_c, moved = d_z, True
+                break
+            lam *= 10.0
+        if not moved:
+            reasons.append("verdict_stencil_cap" if stencils_used >= iterations else "line_search_stalled")
+            break
+    x = t_of(d_c)
+    out["stencils_used"] = stencils_used
+    if status != "converged" and opt.get("response_surface") and coords == "whitened":   # F1C step 4
+        method = (_response_surface_truncated if opt["response_surface"].get("truncate") else _response_surface)
+        rs = method(nll, x, B, judged, lo, hi, float(sigma_m2lnl), thr, opt["response_surface"], barrier)
+        out["response_surface"] = rs
+        if rs["status"] == "converged":
+            status, reasons, x = "converged", [], np.asarray(rs["x"], dtype=float)
+            out["converged_by"] = "response-surface"
+        else:
+            reasons = reasons + [f"response_surface_{rs['reason']}"]
+    for i in at_bound:   # boundary_kkt at the accepted point, as _verdict does
+        from core.stats.fit_diagnostics import boundary_kkt
+        lower = x[i] <= lo[i] + 1e-9 * (hi[i] - lo[i])
+        if lower:
+            okk, dd = boundary_kkt(lambda z: nll(np.asarray(z, dtype=float)), list(x), i, lo[i])
+        else:
+            def flipped(z, i=i):
+                w = np.asarray(z, dtype=float).copy()
+                w[i] = -w[i]
+                return nll(w)
+            z = x.copy()
+            z[i] = -z[i]
+            okk, dd = boundary_kkt(flipped, list(z), i, -hi[i])
+        out["kkt"].append({"index": i, "bound": "lower" if lower else "upper", "ok": bool(okk), "derivative": _r(dd)})
+    barrier("boundary-kkt")
+    if any(not k["ok"] for k in out["kkt"]):
+        status = "failed"
+        reasons = reasons + [f"kkt_{k['bound']}_{k['index']}" for k in out["kkt"] if not k["ok"]]
+    if status == "converged" and coords == "whitened" and opt.get("axis_check") and "converged_by" not in out:
+        ha = np.array([axis_steps[i] for i in judged], dtype=float)
+        vals = [nll(p) for p in stencil(np.zeros(n), ha, base=x, basis=np.eye(n))]
+        barrier("axis-check")
+        g, H = _stencil_derivatives(vals, ha)
+        e2, pd2, eig2 = _edm(g, H)
+        out["axis_check"] = {"edm": e2, "hessian_positive_definite": pd2, "steps": ha.tolist(),
+                             "status": "converged" if (pd2 and e2 is not None and e2 <= thr) else "failed",
+                             "rule": "K1's axis-aligned verdict (noise-sized steps, same threshold) at the accepted "
+                                     "point, one stencil, no polish"}
+    out.update(status=status, reasons=reasons, edm=edm, x=x.tolist(),
+               evaluations=sum(r["evaluations"] for r in out["iterations"]) + len(out["trials"]))
+    return out
+
+
+RESPONSE_SURFACE_MAHALANOBIS_MAX = 0.055   # F1C-R7: the regression minimum within 0.055 Mahalanobis sigma of the judged point
+RESPONSE_SURFACE_CHECK_QUANTILE = 0.99     # F1C-R7: chi^2 of the direct checks below its 99% quantile
+RESPONSE_SURFACE_CHECK_OFFSET = 0.5        # F1C-R7: direct checks at the regression minimum and +-0.5 whitened sigma per axis
+
+
+def _quad_features(U):
+    """Rows (1, u_i, u_i u_j for i <= j) of a full quadratic in u."""
+    U = np.atleast_2d(np.asarray(U, dtype=float))
+    n = U.shape[1]
+    cols = [np.ones(len(U))] + [U[:, i] for i in range(n)]
+    cols += [U[:, i] * U[:, j] for i in range(n) for j in range(i, n)]
+    return np.column_stack(cols)
+
+
+def _quad_parts(beta, n):
+    """(b, A) of q(u) = c + b.u + u^T A u / 2 from the coefficients of _quad_features."""
+    b = np.asarray(beta[1:1 + n], dtype=float)
+    A = np.zeros((n, n))
+    k = 1 + n
+    for i in range(n):
+        for j in range(i, n):
+            if i == j:
+                A[i, i] = 2 * beta[k]
+            else:
+                A[i, j] = A[j, i] = beta[k]
+            k += 1
+    return b, A
+
+
+def _rs_edm(beta, n):
+    """EDM on -ln L of the regression of -2 ln L at u = 0: g = b/2, H = A/2, EDM = g^T H^-1 g / 2 = b^T A^-1 b / 4."""
+    b, A = _quad_parts(beta, n)
+    return float(b @ np.linalg.solve(A, b) / 4.0)
+
+
+def _response_surface(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier):
+    """F1C step 4 (VALIDATION.md CRFLUX-F1C, rule F1C-R7): quadratic regression of -2 ln L on 2 (n+1)(n+2)/2
+    scrambled Sobol points in the cube of +-1 whitened sigma around the judged point (u = 0, the same basis as the
+    whitened verdict), the centre included. Accepted when the regression is positive definite, its minimum lies within
+    0.055 Mahalanobis sigma (metric: the regression's -ln L Hessian) of the judged point, its EDM on -ln L is at most
+    the threshold with a standard error (white noise sigma_m2lnl per point) below half of it, and the 2n + 1 direct
+    evaluations at the minimum and +-0.5 whitened sigma along each axis agree: sum r^2 / (sigma_m2lnl^2 + prediction
+    variance) below the chi^2 99% quantile. Otherwise the next round is centred on the regression minimum; at most
+    cfg["rounds"] rounds. A design point outside the provider domain stops the method (reason design-outside-domain):
+    the fit's -ln L would be evaluated at the clipped point, not at the design point, so the regression would not
+    describe -2 ln L. In record mode the checks of a round and the design of the next go to one campaign."""
+    from scipy.stats import chi2 as chi2d
+    from scipy.stats import qmc
+    n = len(judged)
+    rounds, seed = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0))
+    n_design = (n + 1) * (n + 2)
+    out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr,
+           "mahalanobis_max": RESPONSE_SURFACE_MAHALANOBIS_MAX, "check_quantile": RESPONSE_SURFACE_CHECK_QUANTILE}
+    centre = np.asarray(x0, dtype=float)
+
+    def t_at(c, u):
+        t = c.copy()
+        t[judged] = c[judged] + B @ np.asarray(u, dtype=float)
+        return t
+
+    def design(r):
+        with warnings.catch_warnings():   # the card fixes the design size, not a power of 2
+            warnings.simplefilter("ignore", UserWarning)
+            return qmc.Sobol(n, scramble=True, seed=seed + r).random(n_design) * 2.0 - 1.0
+
+    def inside(t):
+        return bool(np.all(t >= lo) and np.all(t <= hi))
+
+    for r in range(1, rounds + 1):
+        U = design(r)
+        pts = [t_at(centre, u) for u in U]
+        outside = sum(not inside(p) for p in pts)
+        if outside:
+            return dict(out, status="failed", reason="design-outside-domain", x=centre.tolist(),
+                        outside_points=outside, round=r,
+                        detail=f"{outside} of {n_design} design points of round {r} leave the provider domain")
+        y = np.array([2 * nll(centre)] + [2 * nll(p) for p in pts])
+        barrier(f"response-surface-{r}-design")
+        X = _quad_features(np.vstack([np.zeros(n), U]))
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        cov = sigma_m2lnl ** 2 * np.linalg.pinv(X.T @ X)
+        b, A = _quad_parts(beta, n)
+        rec = {"round": r, "centre": centre.tolist(), "residual_rms_m2lnl": float(np.sqrt(np.mean((y - X @ beta) ** 2)))}
+        try:
+            np.linalg.cholesky(A)
+        except np.linalg.LinAlgError:
+            out["rounds"].append(dict(rec, status="failed", reason="regression-not-positive-definite"))
+            return dict(out, status="failed", reason="regression-not-positive-definite", x=centre.tolist())
+        u_min = -np.linalg.solve(A, b)
+        edm = _rs_edm(beta, n)
+        grad = np.zeros(len(beta))
+        for k in range(len(beta)):   # delta method for the standard error of the EDM
+            e = np.zeros(len(beta))
+            e[k] = 1e-6 * max(1.0, abs(beta[k]))
+            grad[k] = (_rs_edm(beta + e, n) - _rs_edm(beta - e, n)) / (2 * e[k])
+        se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
+        maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
+        checks_u = [u_min] + [u_min + sg * RESPONSE_SURFACE_CHECK_OFFSET * np.eye(n)[i] for i in range(n) for sg in (1.0, -1.0)]
+        checks = [t_at(centre, u) for u in checks_u]
+        if not all(inside(p) for p in checks):
+            out["rounds"].append(dict(rec, status="failed", reason="design-outside-domain"))
+            return dict(out, status="failed", reason="design-outside-domain", x=centre.tolist(),
+                        detail=f"a direct check of round {r} leaves the provider domain")
+        yc = np.array([2 * nll(p) for p in checks])
+        if r < rounds and not np.all(np.isfinite(yc)):   # record mode: the next design goes with these checks
+            nxt = t_at(centre, u_min)
+            for u in design(r + 1):
+                p = t_at(nxt, u)
+                if inside(p):
+                    nll(p)
+        barrier(f"response-surface-{r}-checks")
+        Xc = _quad_features(np.vstack(checks_u))
+        var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
+        chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
+        q99 = float(chi2d.ppf(RESPONSE_SURFACE_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RESPONSE_SURFACE_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        out["rounds"].append(dict(rec, status="converged" if ok else "failed", edm=edm, edm_se=se, mahalanobis=maha,
+                                  checks_chi2=chi2v, checks_q99=q99, minimum=t_at(centre, u_min).tolist()))
+        if ok:
+            return dict(out, status="converged", x=centre.tolist())
+        centre = t_at(centre, u_min)
+    return dict(out, status="failed", reason="round-cap", x=centre.tolist())
+
+
+RESPONSE_SURFACE_CANDIDATES = 4096   # F1C-R11: Sobol candidates drawn per round to fill the truncated design
+
+
+def _response_surface_truncated(nll, x0, B, judged, lo, hi, sigma_m2lnl, thr, cfg, barrier):
+    """F1C step 4 restricted to the provider domain (VALIDATION.md CRFLUX-F1C, rule F1C-R11; option (b) of
+    escalation 21). As _response_surface (F1C-R7), except: the design is truncated, not reflected: the scrambled Sobol
+    sequence (seed + round) in the cube of +-1 whitened sigma is taken in order and a point is kept only when it lies
+    in the provider domain, until (n+1)(n+2) points are kept (at most RESPONSE_SURFACE_CANDIDATES drawn, else the
+    method stops, design-cannot-fill); direct checks outside the domain are dropped and the chi^2 quantile counts the
+    checks kept. The surface minimum is taken over the domain: the unconstrained minimum when it lies inside
+    (interior, F1C-R7's criteria), else the minimum on the one domain face it crosses (boundary; a lower bound only,
+    else minimum-outside-domain). On the face the criteria are the same with the constrained minimum u* in place of
+    u_min (EDM = (q(0) - q(u*)) / 2 on -ln L, the expected decrease from the centre), and the face's coordinate is
+    judged by F1C-R10's sign test from direct probes at the face value + h and + 2h (h = cfg["boundary_step"]) with
+    every other value at u*: D1 >= 0 and g >= 0, no noise allowance. The next round is centred on the minimum (on the
+    face for a boundary minimum). In record mode the checks and probes of a round and the design of the next go to
+    one campaign."""
+    from scipy.stats import chi2 as chi2d
+    from scipy.stats import qmc
+    n = len(judged)
+    rounds, seed, h = int(cfg.get("rounds", 3)), int(cfg.get("seed", 0)), float(cfg["boundary_step"])
+    n_design = (n + 1) * (n + 2)
+    out = {"rounds": [], "design_points": n_design, "checks": 2 * n + 1, "threshold": thr, "truncated": True,
+           "boundary_step": h, "mahalanobis_max": RESPONSE_SURFACE_MAHALANOBIS_MAX,
+           "check_quantile": RESPONSE_SURFACE_CHECK_QUANTILE, "rule": "VALIDATION.md CRFLUX-F1C F1C-R11"}
+    centre = np.asarray(x0, dtype=float)
+
+    def t_at(c, u):
+        t = c.copy()
+        t[judged] = c[judged] + B @ np.asarray(u, dtype=float)
+        return t
+
+    def inside(t):
+        return bool(np.all(t >= lo) and np.all(t <= hi))
+
+    def design(c, r):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            cand = qmc.Sobol(n, scramble=True, seed=seed + r).random(RESPONSE_SURFACE_CANDIDATES) * 2.0 - 1.0
+        kept = [u for u in cand if inside(t_at(c, u))][:n_design]
+        return np.array(kept), len(cand)
+
+    def face_minimum(beta, c):
+        """(u, face) of the regression minimum over the domain: face None inside, else (coordinate, bound)."""
+        b, A = _quad_parts(beta, n)
+        u = -np.linalg.solve(A, b)
+        t = t_at(c, u)
+        if inside(t):
+            return u, None
+        crossed = [(i, "lower") for i in range(len(t)) if t[i] < lo[i]] + \
+                  [(i, "upper") for i in range(len(t)) if t[i] > hi[i]]
+        if len(crossed) != 1 or crossed[0][1] != "lower" or crossed[0][0] not in judged:
+            return u, ("outside", crossed)
+        i = crossed[0][0]
+        a = B[judged.index(i), :]
+        a_solved = np.linalg.solve(A, a)
+        u_star = u + a_solved * ((lo[i] - c[i]) - a @ u) / (a @ a_solved)
+        return u_star, (i, "lower")
+
+    def edm_of(beta, c):
+        b, A = _quad_parts(beta, n)
+        u, _ = face_minimum(beta, c)
+        return float(-(b @ u + 0.5 * u @ A @ u) / 2.0)
+
+    def on_face(t, face):
+        if face is not None and face[0] != "outside":
+            t = t.copy()
+            t[face[0]] = lo[face[0]]   # exactly on the bound
+        return t
+
+    U, drawn = design(centre, 1)
+    for r in range(1, rounds + 1):
+        if len(U) < n_design:
+            return dict(out, status="failed", reason="design-cannot-fill", x=centre.tolist(), round=r,
+                        detail=f"{len(U)} of {drawn} Sobol candidates of round {r} lie in the provider domain")
+        pts = [t_at(centre, u) for u in U]
+        y = np.array([2 * nll(centre)] + [2 * nll(p) for p in pts])
+        barrier(f"response-surface-{r}-design")
+        X = _quad_features(np.vstack([np.zeros(n), U]))
+        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        cov = sigma_m2lnl ** 2 * np.linalg.pinv(X.T @ X)
+        b, A = _quad_parts(beta, n)
+        rec = {"round": r, "centre": centre.tolist(), "design_kept": len(U), "candidates_drawn": drawn,
+               "residual_rms_m2lnl": float(np.sqrt(np.mean((y - X @ beta) ** 2)))}
+        try:
+            np.linalg.cholesky(A)
+        except np.linalg.LinAlgError:
+            out["rounds"].append(dict(rec, status="failed", reason="regression-not-positive-definite"))
+            return dict(out, status="failed", reason="regression-not-positive-definite", x=centre.tolist())
+        u_min, face = face_minimum(beta, centre)
+        if face is not None and face[0] == "outside":
+            out["rounds"].append(dict(rec, status="failed", reason="minimum-outside-domain", crossed=face[1]))
+            return dict(out, status="failed", reason="minimum-outside-domain", x=centre.tolist())
+        edm = edm_of(beta, centre)
+        grad = np.zeros(len(beta))
+        for k in range(len(beta)):   # delta method for the standard error of the EDM
+            e = np.zeros(len(beta))
+            e[k] = 1e-6 * max(1.0, abs(beta[k]))
+            grad[k] = (edm_of(beta + e, centre) - edm_of(beta - e, centre)) / (2 * e[k])
+        se = float(math.sqrt(max(grad @ cov @ grad, 0.0)))
+        maha = float(math.sqrt(max(u_min @ (A / 2.0) @ u_min, 0.0)))
+        t_min = on_face(t_at(centre, u_min), face)
+        checks_u = [u_min] + [u_min + sg * RESPONSE_SURFACE_CHECK_OFFSET * np.eye(n)[i] for i in range(n)
+                              for sg in (1.0, -1.0)]
+        kept_u = [u for k, u in enumerate(checks_u) if k == 0 or inside(t_at(centre, u))]
+        checks = [t_min] + [t_at(centre, u) for u in kept_u[1:]]
+        yc = np.array([2 * nll(p) for p in checks])
+        probes = []
+        if face is not None:   # F1C-R10's sign test on the face: the face value + h, + 2h, all else at u*
+            for k in (1, 2):
+                p = t_min.copy()
+                p[face[0]] = lo[face[0]] + k * h
+                probes.append(2 * nll(p))
+        nxt = t_min
+        if r < rounds:   # record mode: the next design goes with these checks
+            U_next, drawn_next = design(nxt, r + 1)
+            if not (np.all(np.isfinite(yc)) and np.all(np.isfinite(probes))):
+                for u in U_next:
+                    nll(t_at(nxt, u))
+        barrier(f"response-surface-{r}-checks")
+        Xc = _quad_features(np.vstack(kept_u))
+        var = np.einsum("ij,jk,ik->i", Xc, cov, Xc)
+        chi2v = float(np.sum((yc - Xc @ beta) ** 2 / (sigma_m2lnl ** 2 + var)))
+        q99 = float(chi2d.ppf(RESPONSE_SURFACE_CHECK_QUANTILE, len(checks)))
+        ok = maha <= RESPONSE_SURFACE_MAHALANOBIS_MAX and edm <= thr and se < 0.5 * thr and chi2v < q99
+        rr = dict(rec, edm=edm, edm_se=se, mahalanobis=maha, checks_kept=len(checks), checks_chi2=chi2v,
+                  checks_q99=q99, minimum=t_min.tolist(),
+                  minimum_on=("interior" if face is None else {"index": face[0], "bound": face[1]}))
+        if face is not None:
+            m0, m1, m2 = yc[0], probes[0], probes[1]
+            d1, g = float(m1 - m0), float((-3.0 * m0 + 4.0 * m1 - m2) / (2.0 * h))
+            sign = {"m2lnl": [float(m0), float(m1), float(m2)], "h": h, "D1": d1, "gradient_m2lnl": g,
+                    "passed": bool(d1 >= 0.0 and g >= 0.0), "se_D1": sigma_m2lnl * math.sqrt(2.0),
+                    "se_gradient": sigma_m2lnl * math.sqrt(26.0) / (2.0 * h)}
+            rr["sign_test"] = sign
+            ok = ok and sign["passed"]
+        out["rounds"].append(dict(rr, status="converged" if ok else "failed"))
+        if ok:
+            return dict(out, status="converged", x=centre.tolist(),
+                        **({"bound_index": face[0]} if face is not None else {}))
+        centre = nxt
+        if r < rounds:
+            U, drawn = U_next, drawn_next
+    return dict(out, status="failed", reason="round-cap", x=centre.tolist())
+
+
+DIAGNOSIS_SCALES = (0.25, 0.5, 1.0)   # F1C step 1: the line points beyond the white-noise stencil (conditional sigma)
+DIAGNOSIS_RATIO = 3.0                 # cause A: smooth RMS > 3 x white RMS; cause B: |g_cd - g_reg| > 3 x SE(g_cd)
+
+
+def _line_fit(cs, ys):
+    """Cubic least-squares fit of y(c) (y(0) = 0 included); (coefficients b0..b3, residuals)."""
+    X = np.vander(np.asarray(cs, dtype=float), 4, increasing=True)
+    coef = np.linalg.lstsq(X, np.asarray(ys, dtype=float), rcond=None)[0]
+    return coef, np.asarray(ys, dtype=float) - X @ coef
+
+
+def _diagnosis_record(model, family, names, scales, fixed, nll, t0, F, held, bounds, noise_cfg, dcfg):
+    """F1C step 1 (VALIDATION.md CRFLUX-F1C): -2 ln L along every judged coordinate and the two flattest
+    eigenvectors of F (judged block) at c = +-{0.04, 0.25, 0.5, 1} conditional sigma, a cubic in c fitted to each
+    line, the residual scatter split into the white part (+-0.04) and the smooth part (larger scales), and the
+    central-difference gradient at +-1 sigma compared with the cubic's slope at 0; K1's noise stencil measured at the
+    same point (optimizer.noise). The +-0.04 points of a coordinate line are K1's stencil points j = +-2 of that
+    coordinate. With diagnosis.plan_from (the result.json of an earlier diagnosis of the same family) its F, held
+    set and points are used, so the same runs can be judged with another reading of the provider's output."""
+    t0 = np.asarray(t0, dtype=float)
+    if dcfg.get("plan_from"):
+        doc = json.loads(Path(dcfg["plan_from"]).read_text(encoding="utf-8"))
+        plan = next(f["diagnosis"]["plan"] for f in doc["fits"] if f["family"] == family["name"])
+        if plan["names"] != names or not np.allclose(plan["t0"], t0, rtol=0, atol=0):
+            raise FitInputError("diagnosis.plan_from: another family, parameter list or start point")
+        F = np.asarray(plan["F"], dtype=float)
+        held = set(plan["held"])
+    judged_names = list(dcfg["judged"])
+    bad = [n for n in judged_names if n not in names]
+    if bad:
+        raise FitInputError(f"diagnosis.judged: {bad} are not free parameters of family {family['name']}")
+    idx = [names.index(n) for n in judged_names]
+    noise = _noise_floor(nll, t0, F, held, bounds, noise_cfg) if noise_cfg is not None else None
+    f0 = nll(t0)
+    lines = []
+    for i in (idx if dcfg.get("coordinate_lines", True) else []):   # F1C card: coordinate lines for BIG only
+        sig = 1.0 / math.sqrt(F[i, i])
+        s = float(f"{NOISE_STENCIL * sig:.3g}")
+        offs = [_offset(2 * s * sg, True) for sg in (-1, 1)] + [_offset(c * sig * sg, True)
+                                                               for c in DIAGNOSIS_SCALES for sg in (-1, 1)]
+        pts = []
+        for o in offs:
+            w = t0.copy()
+            w[i] = t0[i] + o
+            pts.append(w)
+        lines.append({"kind": "coordinate", "name": names[i], "conditional_sigma": sig,
+                      "c": [o / sig for o in offs], "points": pts})
+    Fj = F[np.ix_(idx, idx)]
+    w_eig, v_eig = np.linalg.eigh(Fj)
+    for k in range(min(2, len(idx))):
+        v, lam = v_eig[:, k], float(w_eig[k])
+        sig = 1.0 / math.sqrt(lam)
+        cs = [0.04 * sg for sg in (-1, 1)] + [c * sg for c in DIAGNOSIS_SCALES for sg in (-1, 1)]
+        pts = []
+        for c in cs:
+            w = t0.copy()
+            for j, i in enumerate(idx):
+                w[i] = t0[i] + _offset(c * sig * v[j], True)
+            pts.append(w)
+        lines.append({"kind": "eigenvector", "rank": k + 1, "eigenvalue": lam, "vector": v.tolist(),
+                      "conditional_sigma": sig, "c": cs, "points": pts})
+    for ln in lines:
+        ln["m2lnl"] = [2 * nll(p) for p in ln["points"]]
+    model.ev.barrier("diagnosis")
+    sigma_noise = None if noise is None else noise.get("sigma_m2lnl")
+    white, smooth = [], []
+    for ln in lines:
+        cs = [0.0] + ln["c"]
+        ys = [0.0] + [m - 2 * f0 for m in ln["m2lnl"]]
+        coef, res = _line_fit(cs, ys)
+        ln["delta_m2lnl"] = ys[1:]
+        ln["cubic"] = coef.tolist()
+        ln["residuals"] = res[1:].tolist()
+        ln["residual_white"] = [r for c, r in zip(cs[1:], res[1:]) if abs(c) < 0.1]
+        ln["residual_smooth"] = [r for c, r in zip(cs[1:], res[1:]) if abs(c) >= 0.1]
+        white += ln["residual_white"]
+        smooth += ln["residual_smooth"]
+        y_p = ys[1 + ln["c"].index(max(ln["c"]))]
+        y_m = ys[1 + ln["c"].index(min(ln["c"]))]
+        c_max = max(ln["c"])
+        ln["gradient_central_1sigma"] = (y_p - y_m) / (2 * c_max)
+        ln["gradient_regression"] = float(coef[1])
+        if sigma_noise:
+            # the difference g_cd - g_reg is a linear functional w of the 9 values; white noise sigma_noise per
+            # value gives it the standard error sigma_noise ||w|| (y(0) = 0 shifts every value equally, which the
+            # cubic's intercept absorbs and g_cd cancels)
+            X = np.vander(np.asarray(cs, dtype=float), 4, increasing=True)
+            w = -np.linalg.pinv(X)[1]
+            w[1 + ln["c"].index(max(ln["c"]))] += 1.0 / (2 * c_max)
+            w[1 + ln["c"].index(min(ln["c"]))] -= 1.0 / (2 * c_max)
+            se = sigma_noise * float(np.linalg.norm(w))
+            ln["gradient_se_noise"] = se
+            ln["gradient_se_central_only"] = sigma_noise / (math.sqrt(2) * c_max)
+            ln["gradient_z"] = abs(ln["gradient_central_1sigma"] - ln["gradient_regression"]) / se
+        ln["points"] = [p.tolist() for p in ln["points"]]
+    rms_w = math.sqrt(sum(r * r for r in white) / len(white)) if white else None
+    rms_s = math.sqrt(sum(r * r for r in smooth) / len(smooth)) if smooth else None
+    cause_a = bool(rms_w is not None and rms_s is not None and rms_s > DIAGNOSIS_RATIO * rms_w)
+    eig_z = [ln.get("gradient_z") for ln in lines if ln["kind"] == "eigenvector"]
+    cause_b = bool(eig_z and all(z is not None for z in eig_z) and max(eig_z) > DIAGNOSIS_RATIO)
+    cause = "C" if (cause_a and cause_b) else "A" if cause_a else "B" if cause_b else "neither"
+    plan = {"names": names, "t0": t0.tolist(), "F": F.tolist(), "held": sorted(held), "judged": judged_names}
+    diag = {"rule": "A: RMS of the cubic residuals at +-{0.25, 0.5, 1} sigma > 3 x RMS at +-0.04 sigma; B: along a "
+                    "flat eigenvector |g_cd(1 sigma) - g_regression| > 3 x its noise standard error sigma_noise ||w||; "
+                    "C: both",
+            "m2lnl_center": 2 * f0, "sigma_noise_m2lnl": sigma_noise, "rms_white_m2lnl": rms_w,
+            "rms_smooth_m2lnl": rms_s, "smooth_over_white": (rms_s / rms_w) if rms_w else None,
+            "eigenvector_gradient_z": eig_z, "cause_A": cause_a, "cause_B": cause_b, "cause": cause,
+            "lines": lines, "plan": plan, "evaluations": 1 + sum(len(ln["c"]) for ln in lines)}
+    return {"family": family["name"], "free": names, "fixed": fixed, "status": "not-judged", "reason": "diagnosis",
+            "restarts": 0, "attempts": [], "convergence": {"status": "not-judged", "reasons": ["diagnosis"]},
+            "chi2": 2 * f0, "best_fit_coordinates": t0.tolist(), "noise": noise, "diagnosis": diag,
+            "parameters": [], "nuisances": [], "degenerate_directions": [], "dof": None, "p_value": None}
+
+
 def _multipliers(model, nu):
     m = np.ones(len(model.channels))
     for c, j in model.mult_of_channel.items():
@@ -1528,6 +2151,14 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
             t_hat = t0
             jac = np.zeros((len(resid(t0)), 0))
             stop = "no free parameter"
+        elif opt.get("search") == "none":   # F1C: judge the start point; F from its forward-difference Jacobian
+            if steps is None or any(h is None for h in steps):
+                raise FitInputError("optimizer.search 'none' needs parameters.<name>.step for every free parameter "
+                                    "(the forward-difference Jacobian at the start point)")
+            t_hat = t0.copy()
+            jac = _difference_jacobian(resid, steps, lo, hi)(t0)
+            stop = "no search (optimizer.search none): the start point is judged"
+            model.ev.barrier("jacobian")
         else:
             res = optimize.least_squares(resid, t_start, jac=_difference_jacobian(resid, jac_steps, lo, hi),
                                          bounds=(lo, hi), method="trf", x_scale="jac",
@@ -1543,17 +2174,34 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
         if names:
             cond, eig, degenerate, keep = fisher_screen(F, names, span)
             held = _exactly_flat(F)
+            for n in opt.get("hold") or ():   # F1C-R10: coordinates held for the verdict by declaration
+                if n not in names:
+                    raise FitInputError(f"optimizer.hold: {n!r} is not a free parameter of family {family['name']!r}")
+                held.add(names.index(n))
+        if opt.get("diagnosis") is not None and names:   # F1C step 1: line scans, no verdict
+            return _diagnosis_record(model, family, names, scales, fixed, nll, t_hat, F, held, bounds, noise_cfg,
+                                     opt["diagnosis"])
         polish = opt.get("polish_steps", 0)
         v_steps, v_kw, sized = steps, {}, None
         if noise_cfg is not None and names:   # optimizer.noise (K1): noise floor, sized steps, threshold
             if noise is None or noise.get("sigma_m2lnl") is None:
                 noise = _noise_floor(nll, t_hat, F, held, bounds, noise_cfg)
+                model.ev.barrier("noise-floor")
             if noise.get("sigma_m2lnl") is not None:
                 sized = _noise_steps(noise["sigma_m2lnl"], F, t_hat, bounds, held, steps)
                 v_steps = jac_steps = sized["steps"]
                 v_kw = {"edm_tol": max(EDM_TOL_BASE, NOISE_EDM_FACTOR * noise["sigma_m2lnl"]), "grid": True}
-        verdict = _verdict(nll, t_hat, bounds, held, v_steps, polish, **v_kw) if names else {
-            "status": "converged", "reasons": [], "judged": [], "held": [], "at_bound": [], "kkt": []}
+        if opt.get("coordinates") and names:   # F1C: iterated verdict in whitened (or axis) coordinates
+            if sized is None:
+                raise FitInputError("optimizer.coordinates needs optimizer.noise with a measured or declared noise "
+                                    "floor (the steps and the threshold come from it)")
+            verdict = _campaign_verdict(nll, t_hat, F, bounds, held, noise["sigma_m2lnl"], sized["steps"], opt,
+                                        model.ev.barrier)
+            t_hat = np.asarray(verdict.pop("x"), dtype=float)
+            polish = 0
+        else:
+            verdict = _verdict(nll, t_hat, bounds, held, v_steps, polish, **v_kw) if names else {
+                "status": "converged", "reasons": [], "judged": [], "held": [], "at_bound": [], "kkt": []}
         if polish and "x" in verdict:   # optimizer.polish_steps (F1): the verdict judged the polished point
             moved = np.clip(np.asarray(verdict.pop("x"), dtype=float), lo, hi)
             if nll(moved) <= nll(t_hat):
@@ -1590,6 +2238,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     k = len(names)
     Ffull = (_fisher_full(model, names, scales, list(t_hat), fixed, nu, steps=(sized or {}).get("steps"))
              if (k or model.n_nu) else np.zeros((0, 0)))
+    model.ev.barrier("fisher")
     if k and model.has_priors():
         Ffull[:k, :k] += model.prior_fisher(names, scales, t_hat)
     cov_full, flat_mask = _pinv_kept(Ffull)
@@ -2665,7 +3314,9 @@ def statistical_result_artifact(result: dict, labels) -> dict:
 
 # --------------------------------------------------------------------------- driver
 def _opt_cfg(cfg) -> dict:
-    o = _keys(cfg.get("optimizer") or {}, {"max_iterations", "max_restarts", "seed", "polish_steps", "noise"},
+    o = _keys(cfg.get("optimizer") or {}, {"max_iterations", "max_restarts", "seed", "polish_steps", "noise", "search",
+                                           "coordinates", "verdict_iterations", "axis_check", "diagnosis", "response_surface",
+                                           "hold"},
               "optimizer")
     out = {"max_iterations": _int(o.get("max_iterations", 100), "optimizer.max_iterations", 1, 10000),
            "max_restarts": _int(o.get("max_restarts", MAX_RESTARTS), "optimizer.max_restarts", 0, MAX_RESTARTS),
@@ -2683,6 +3334,55 @@ def _opt_cfg(cfg) -> dict:
             out["noise"] = {"mode": "declared", "sigma_m2lnl": sig}
         else:
             raise FitInputError("optimizer.noise.mode must be 'measure' or 'declared'")
+    # F1C (VALIDATION.md CRFLUX-F1C): opt-in; without these keys the fit is unchanged
+    search = o.get("search", "least-squares")
+    if search not in ("least-squares", "none"):
+        raise FitInputError("optimizer.search must be 'least-squares' or 'none'")
+    if search == "none":
+        if out["max_restarts"] != 0:
+            raise FitInputError("optimizer.search 'none' needs optimizer.max_restarts 0 (no search is restarted)")
+        out["search"] = "none"
+    if o.get("coordinates") is not None:
+        if o["coordinates"] not in ("whitened", "axis"):
+            raise FitInputError("optimizer.coordinates must be 'whitened' or 'axis'")
+        if out["polish_steps"]:
+            raise FitInputError("optimizer.coordinates replaces polish_steps (its iterations polish); set polish_steps 0")
+        out["coordinates"] = o["coordinates"]
+        out["verdict_iterations"] = _int(o.get("verdict_iterations", 3), "optimizer.verdict_iterations", 1, 5)
+        ac = o.get("axis_check", False)
+        if not isinstance(ac, bool):
+            raise FitInputError("optimizer.axis_check must be true or false")
+        out["axis_check"] = ac
+        if o.get("response_surface") is not None:
+            rs = _keys(o["response_surface"], {"rounds", "seed", "truncate", "boundary_step"},
+                       "optimizer.response_surface")
+            if o["coordinates"] != "whitened":
+                raise FitInputError("optimizer.response_surface needs optimizer.coordinates 'whitened'")
+            out["response_surface"] = {"rounds": _int(rs.get("rounds", 3), "optimizer.response_surface.rounds", 1, 3),
+                                       "seed": _int(rs.get("seed", 0), "optimizer.response_surface.seed", 0, 2 ** 31)}
+            if rs.get("truncate") is not None:   # F1C-R11 (option b): the design truncated to the provider domain
+                if not isinstance(rs["truncate"], bool):
+                    raise FitInputError("optimizer.response_surface.truncate must be true or false")
+                step = _num(rs.get("boundary_step"), "optimizer.response_surface.boundary_step")
+                if rs["truncate"] and not step > 0:
+                    raise FitInputError("optimizer.response_surface.boundary_step must be > 0 (the boundary probes)")
+                out["response_surface"].update(truncate=rs["truncate"], boundary_step=step)
+            elif rs.get("boundary_step") is not None:
+                raise FitInputError("optimizer.response_surface.boundary_step needs truncate true")
+        if o.get("hold") is not None:   # F1C-R10: held for the verdict in addition to the exactly flat directions
+            if not isinstance(o["hold"], list) or not all(isinstance(x, str) for x in o["hold"]):
+                raise FitInputError("optimizer.hold must be a list of parameter names")
+            out["hold"] = list(o["hold"])
+    elif "verdict_iterations" in o or "axis_check" in o or "response_surface" in o or "hold" in o:
+        raise FitInputError("optimizer.verdict_iterations, axis_check and hold need optimizer.coordinates")
+    if o.get("diagnosis") is not None:
+        d = _keys(o["diagnosis"], {"judged", "plan_from", "coordinate_lines"}, "optimizer.diagnosis")
+        if search != "none" or not isinstance(d.get("judged"), list) or not d["judged"]:
+            raise FitInputError("optimizer.diagnosis needs optimizer.search 'none' and a non-empty judged list")
+        if not isinstance(d.get("coordinate_lines", True), bool):
+            raise FitInputError("optimizer.diagnosis.coordinate_lines must be true or false")
+        out["diagnosis"] = {"judged": [str(x) for x in d["judged"]], "plan_from": d.get("plan_from"),
+                            "coordinate_lines": d.get("coordinate_lines", True)}
     return out
 
 
@@ -2729,7 +3429,7 @@ def _family(fams, name, what):
 
 
 def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, allow_outside=False,
-        out_dir: Path | None = None, cfg_ref="config") -> dict:
+        out_dir: Path | None = None, cfg_ref="config", record_missing=False) -> dict:
     from core.provider.protocol import modulation_parameters, served_wants, uses_new_fields
     from core.provider.registry import RegistryError, load_registry, parse_registry
     from core.provider.runner import ProviderRunner
@@ -2792,7 +3492,8 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
     try:
         return _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref,
                                 entry, domain, datasets, periods, declared, provider_modulates, fit_side,
-                                fixed_global, transport, opt, rm_cfg, ProviderRunner, uses_new_fields)
+                                fixed_global, transport, opt, rm_cfg, ProviderRunner, uses_new_fields,
+                                record_missing=record_missing)
     finally:
         if fit_side is not None:
             fit_side.close()
@@ -3009,7 +3710,7 @@ def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, 
 
 def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref, entry, domain,
                      datasets, periods, declared, provider_modulates, fit_side, fixed_global, transport, opt, rm_cfg,
-                     ProviderRunner, uses_new_fields) -> dict:
+                     ProviderRunner, uses_new_fields, record_missing=False) -> dict:
     warnings = []
     labels = set()
     for ds in datasets:
@@ -3018,7 +3719,8 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
         decomposable = bool(entry.declaration.get("decomposable")) and fit_side is None
         ev = Evaluator(runner, entry.provider_id, entry.version, datasets, fixed_global, max_evaluations,
                        decomposable=decomposable, transport=transport,
-                       per_point=_per_point_requests(cfg, datasets, decomposable), fit_side=fit_side)
+                       per_point=_per_point_requests(cfg, datasets, decomposable), fit_side=fit_side,
+                       record=record_missing)
         model = Model(cfg, datasets, ev, domain)
         modulation = None
         if periods:
@@ -3095,16 +3797,18 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
                                  f"[{domain[n]['min']:.6g}, {domain[n]['max']:.6g}]; the fit starts only inside it")
         start_fixed = dict(f0.get("fixed") or {})
         ev.components({**start_fixed, **start_vals})
-        if fit_side is None:   # fit-side, each provider result was checked as it arrived (Evaluator)
+        start_missing = bool(ev.missing)   # record mode, start not cached: gate at a later, complete pass
+        if fit_side is None and not start_missing:   # fit-side: each provider result was checked as it arrived
             _refuse_double_modulation(datasets, ev.first_predictions, provider_modulates, entry.provider_id)
         model.bind_channels(ev.channels)
         point_keys = ev.point({**start_fixed, **start_vals})
         run_ids = cfg.get("run_record_keys") or []
         if not isinstance(run_ids, list) or not all(isinstance(k, str) for k in run_ids):
             raise FitInputError("run_record_keys must be a list of parameter_point keys")
-        gates = [_gate(ds, *ev.first_predictions[ds.name], cfg.get("gate_plan") or {}, entry, point_keys, run_ids,
-                       uses_new_fields(entry.declaration))
-                 for ds in datasets]
+        gates = [] if start_missing else [
+            _gate(ds, *ev.first_predictions[ds.name], cfg.get("gate_plan") or {}, entry, point_keys, run_ids,
+                  uses_new_fields(entry.declaration))
+            for ds in datasets]
         fits = []
         for fam in families:
             fits.append(fit_family(model, fam, opt, fixed_global))
@@ -3835,6 +4539,9 @@ def main(argv=None) -> int:
     f.add_argument("--max-evaluations", type=int, default=2000, help="cap on provider point evaluations (default 2000)")
     f.add_argument("--allow-outside-validated-range", action="store_true",
                    help="evaluate outside the provider domain; results labelled outside-validated-range")
+    f.add_argument("--record-missing", metavar="FILE",
+                   help="record mode (F1C): never call the provider; a stage that needs uncached points stops (exit 3, "
+                        "status incomplete-cache) and FILE receives their requests for a batch campaign")
     sp = sub.add_parser("spline-lis", help="shared spline LIS with fit-side force field, or its closure toys (N1)")
     sp.add_argument("--input", required=True, help="spline-lis configuration JSON (see the module docstring)")
     sp.add_argument("--out", help="write the result JSON to this file as well")
@@ -3853,7 +4560,14 @@ def main(argv=None) -> int:
     try:
         result = run(cfg, path.resolve().parent, args.provider_registry, cache_dir=args.cache_dir,
                      max_evaluations=args.max_evaluations, allow_outside=args.allow_outside_validated_range,
-                     out_dir=Path(args.out) if args.out else None, cfg_ref=path.name)
+                     out_dir=Path(args.out) if args.out else None, cfg_ref=path.name,
+                     record_missing=bool(args.record_missing))
+    except CacheIncomplete as exc:
+        Path(args.record_missing).write_text(json.dumps({"stage": exc.stage, "requests": exc.requests}, indent=1)
+                                             + "\n", encoding="utf-8")
+        print(json.dumps({"status": "incomplete-cache", "stage": exc.stage, "missing_points": len(exc.requests),
+                          "requests": args.record_missing, "label": LABEL}))
+        return 3
     except FitInputError as exc:
         print(json.dumps({"status": "rejected", "error": str(exc), "label": LABEL}))
         return 2

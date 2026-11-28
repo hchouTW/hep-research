@@ -59,6 +59,25 @@ pbar_over_p_fit_side, rules P17, P18). The isotopic_lis block then holds 1H-bar 
 numerical_tolerance NUMERICAL_TOLERANCE (0.005): a rounded-up bound on the largest relative change of B/C (2-1000 GV)
 and 10Be/9Be (0.05-10 GeV/n) bins between this grid and one with 80 nodes per decade and 200 Bessel terms (2.0e-3,
 with reacceleration; VALIDATION CRPROP-B1); not a physics uncertainty.
+Reading (provider 0.5.0, F1C; VALIDATION.md CRFLUX-F1C): the isotope fluxes are read from the run's ROOT plot
+macros with 16 significant digits (usine_to_prediction.macro_values, checked to round to the 6-digit tables at every
+node), so -2 ln L no longer carries the 6-digit rounding noise of 0.4.0 and earlier. HEP_USINE_READ=table selects the
+earlier reading (6-digit tables) for comparisons only; it changes the values without changing the cache key, so use it only
+with a provider cache of its own. Every prediction names its reading in observable.process.
+Numerical settings (provider 0.6.0, F1C dispatch 5; VALIDATION.md CRFLUX-F1C F1C-R15): a point may carry the declared
+parameters numerics_points_per_decade (energy-grid nodes per decade), numerics_eps_iterconv, numerics_eps_integr,
+numerics_eps_normdata (USINE's UsineRun@Calculation tolerances) and numerics_write_digits (significant digits of every
+number the translator writes); they are in the domain, so they enter the point hash and the cache key, and a raised
+value can never be served for a default one or the reverse. Absent, the translator's defaults (20 per decade, 1e-6,
+1e-4, 1e-10; 10 digits in the initialisation file, 7 in the modified production table). The dispatch-4 environment
+override HEP_USINE_NUMERICS is refused.
+Kept runs (HEP_USINE_RUN_DIR): a run folder already there for the point (this version's run name, or the name a
+version in REUSABLE_RUN_VERSIONS gave it, whose reader alone differs) is read again instead of running USINE when its
+translation.json equals the new translation and every output its computational-run record lists has that sha256;
+the prediction then names the kept run. Without HEP_USINE_BIN a point with no such run fails (R4). A folder of this
+version's run name that is not reusable (an attempt interrupted before its record was written, or an output that
+changed) is removed before the point is run again, so a rerun never mixes old and new outputs; the record is written
+last.
 Runs: each run directory (initialisation file, cross-section tables, outputs, computational-run record) is kept under
 HEP_USINE_RUN_DIR/<run name> when that folder is set, and its record id is the evaluation's computational_run_ref;
 otherwise the run lives in a temporary folder removed after reading and the reference is null. The run name is 'p'
@@ -75,6 +94,7 @@ import copy
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -93,6 +113,13 @@ import usine_to_prediction as reader  # noqa: E402
 import usine_translate as translator  # noqa: E402
 
 PROVIDER_ID = "usine"
+READING_DEFAULT = "macro"   # 0.5.0 (F1C): 16-digit plot-macro values; "table" is the 6-digit reading up to 0.4.0
+# versions whose run folders hold the same USINE run (only the reader changed): 0.3.0; 0.4.0 (G3's isotopic-lis reads
+# the same run, and F1C's campaigns of 2026-11-23 ran under that number with this reader)
+REUSABLE_RUN_VERSIONS = ("0.3.0", "0.4.0", "0.5.0")
+READING_NOTES = {"macro": "values read from USINE's ROOT plot macros with 16 significant digits, each checked to "
+                          "round to the 6-digit table",
+                 "table": "values read from USINE's 6-digit tables (HEP_USINE_READ=table)"}
 NUMERICAL_TOLERANCE = 0.005
 RUN_TIMEOUT_S = 3600.0
 POINT_TARGETS = {"D0_cm2_s": ("diffusion", "D0_cm2_s"), "delta": ("diffusion", "delta"), "eta": ("diffusion", "eta"),
@@ -185,7 +212,7 @@ def transport_for(request: dict, point: dict) -> tuple[dict, list[str]]:
             if len(lows) != 1:
                 raise PointError(f"{name}: the transport block has {len(lows)} low breaks, the point can set only one")
             lows[0][name] = float(value)
-        elif not (PHI_NAME.fullmatch(name) or XS_NAME.fullmatch(name)):
+        elif not (PHI_NAME.fullmatch(name) or XS_NAME.fullmatch(name) or name in NUMERICS_PARAMETERS):
             raise PointError(f"parameter {name!r} is not read by this provider")
     return transport, notes
 
@@ -203,8 +230,55 @@ def ekn_range(observables: list[dict], species) -> tuple[float, float]:
     return lo, hi
 
 
+def reading() -> str:
+    value = os.environ.get("HEP_USINE_READ") or READING_DEFAULT
+    if value not in reader.READINGS:
+        raise RuntimeError(f"HEP_USINE_READ={value!r}: one of {reader.READINGS}")
+    return value
+
+
+# F1C dispatch 5 (provider 0.6.0, VALIDATION.md CRFLUX-F1C F1C-R15): the run's numerical settings are declared point
+# parameters (in the domain, so part of the point hash and the cache key); absent, the translator's defaults
+NUMERICS_PARAMETERS = {"numerics_points_per_decade": ("points_per_decade", None),
+                       "numerics_eps_iterconv": ("usine_tolerances", "EPS_ITERCONV"),
+                       "numerics_eps_integr": ("usine_tolerances", "EPS_INTEGR"),
+                       "numerics_eps_normdata": ("usine_tolerances", "EPS_NORMDATA"),
+                       "numerics_write_digits": ("write_digits", None)}
+
+
+def numerics(point: dict) -> dict:
+    """The translator options of the point's numerics_* parameters ({} for none). The dispatch-4 environment override
+    HEP_USINE_NUMERICS (values without a cache key of their own) is refused from 0.6.0 on."""
+    if os.environ.get("HEP_USINE_NUMERICS", "").strip():
+        raise PointError("HEP_USINE_NUMERICS is not read from provider 0.6.0 on: give numerics_* point parameters, "
+                         "which are part of the cache key")
+    kw: dict = {}
+    for name, (option, key) in NUMERICS_PARAMETERS.items():
+        if name not in point:
+            continue
+        v = float(point[name])
+        if option == "usine_tolerances":
+            kw.setdefault("tolerances", {})[key] = v
+        else:
+            if v != int(v):
+                raise PointError(f"{name} = {point[name]!r}: an integer")
+            kw[option] = int(v)
+    return kw
+
+
+def point_spec(transport: dict, name: str, observables: list[dict], phi_gv: float = 0.0,
+               modifiers: list | None = None, numerics_kw: dict | None = None) -> dict:
+    """The translation of one point (no run)."""
+    probe = translator.translate(transport, name, (1.0, 10.0))
+    lo, hi = ekn_range(observables, probe["species"])
+    if phi_gv:   # the force field reads the LIS at E_k/n + |Z| phi / A (at most phi per nucleon): cover it
+        hi += phi_gv
+    return translator.translate(transport, name, (lo, hi), phi_gv=phi_gv, production_modifiers=modifiers,
+                                **(numerics_kw or {}))
+
+
 def run_point(transport: dict, name: str, observables: list[dict], run_dir: Path, phi_gv: float = 0.0,
-              modifiers: list | None = None) -> tuple[dict, dict, dict]:
+              modifiers: list | None = None, numerics_kw: dict | None = None) -> tuple[dict, dict, dict]:
     """Translate and run one point; (spec, run result, isotope tables, modulated at phi_gv). Raises on any failure
     (R4)."""
     binary, data_path = os.environ.get("HEP_USINE_BIN"), os.environ.get("HEP_USINE_DATA")
@@ -212,15 +286,35 @@ def run_point(transport: dict, name: str, observables: list[dict], run_dir: Path
         raise RuntimeError("USINE executable not found: set HEP_USINE_BIN (missing tool, R4)")
     if not (data_path and Path(data_path).is_dir()):
         raise RuntimeError("USINE inputs folder not found: set HEP_USINE_DATA (missing tool, R4)")
-    probe = translator.translate(transport, name, (1.0, 10.0))
-    lo, hi = ekn_range(observables, probe["species"])
-    if phi_gv:   # the force field reads the LIS at E_k/n + |Z| phi / A (at most phi per nucleon): cover it
-        hi += phi_gv
-    spec = translator.translate(transport, name, (lo, hi), phi_gv=phi_gv, production_modifiers=modifiers)
+    spec = point_spec(transport, name, observables, phi_gv, modifiers, numerics_kw)
     result = translator.run_usine(spec, run_dir, Path(binary), Path(data_path), RUN_TIMEOUT_S)
     if not result["ok"]:
         raise RuntimeError(f"USINE run failed (exit {result['exit_status']}): {result['log_tail'][-400:]}")
-    return spec, result, reader.read_run(Path(run_dir) / "out", spec["model"], spec["species"], phi_gv)
+    return spec, result, reader.read_run(Path(run_dir) / "out", spec["model"], spec["species"], phi_gv, reading())
+
+
+def _comparable(spec: dict) -> dict:
+    return {k: v for k, v in spec.items() if k != "name"}
+
+
+def kept_run(keep: Path, names: list[str], spec: dict, phi_gv: float):
+    """(run folder, computational-run record, tables) of a kept run of this translation, or None."""
+    for name in names:
+        run_dir = Path(keep) / name
+        try:
+            kept_spec = json.loads((run_dir / "translation.json").read_text(encoding="utf-8"))
+            rec = json.loads((run_dir / f"{name}.computational-run.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if _comparable(kept_spec) != _comparable(json.loads(json.dumps(spec))):
+            continue
+        hashes = (rec.get("extension") or {}).get("output_hashes") or {}
+        if "failed" in (rec.get("status") or []) or not hashes or any(
+                not (run_dir / rel).is_file() or translator.sha256(run_dir / rel) != h for rel, h in hashes.items()):
+            continue
+        tables = reader.read_run(run_dir / "out", kept_spec["model"], kept_spec["species"], phi_gv, reading())
+        return run_dir, rec, kept_spec, tables
+    return None
 
 
 def isotopic_lis(observables: list[dict], species, tables: dict) -> dict:
@@ -242,22 +336,40 @@ def isotopic_lis(observables: list[dict], species, tables: dict) -> dict:
 def evaluate_point(request: dict, point: dict, context: dict) -> dict:
     transport, notes = transport_for(request, point)
     phi_gv, modifiers = run_options(point)
+    num = numerics(point)
     name = "p" + point_hash(request.get("transport"), request["provider"], request["provider_version"], point)[:16]
     keep = os.environ.get("HEP_USINE_RUN_DIR")
+    how = reading()
     with tempfile.TemporaryDirectory(prefix="usine-provider-") as scratch:
-        run_dir = Path(keep) / name if keep else Path(scratch) / name
-        spec, result, tables = run_point(transport, name, request["observables"], run_dir, phi_gv, modifiers)
-        spec["substitutes"] = notes + spec["substitutes"]
-        rec = translator.record(spec, result, Path(os.environ["HEP_USINE_BIN"]))
+        found = None
         if keep:
-            (run_dir / f"{name}.computational-run.json").write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8")
-            (run_dir / "translation.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8")
+            spec = point_spec(transport, name, request["observables"], phi_gv, modifiers, num)
+            spec["substitutes"] = notes + spec["substitutes"]
+            names = [name] + ["p" + point_hash(request.get("transport"), request["provider"], v, point)[:16]
+                              for v in REUSABLE_RUN_VERSIONS if v != request["provider_version"]]
+            found = kept_run(Path(keep), names, spec, phi_gv)
+        if found is not None:
+            run_dir, rec, spec, tables = found
+        else:
+            run_dir = Path(keep) / name if keep else Path(scratch) / name
+            if keep and run_dir.exists():   # a leftover of an interrupted attempt: never mixed with a new run
+                shutil.rmtree(run_dir)
+            spec, result, tables = run_point(transport, name, request["observables"], run_dir, phi_gv, modifiers,
+                                             num)
+            spec["substitutes"] = notes + spec["substitutes"]
+            rec = translator.record(spec, result, Path(os.environ["HEP_USINE_BIN"]))
+            if keep:   # the record last: a folder without it is never reused
+                (run_dir / "translation.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8")
+                (run_dir / f"{name}.computational-run.json").write_text(json.dumps(rec, indent=1) + "\n",
+                                                                       encoding="utf-8")
         predictions = []
         for obs in request["observables"]:
             edges = [float(obs["bins"][0][0])] + [float(b) for _, b in obs["bins"]]
             values = (reader.flux_bin_averages(tables, obs["id"], edges, obs["axis"]) if obs["id"] in reader.FLUXES
                       else reader.ratio_of_bin_integrals(tables, obs["id"], edges, obs["axis"]))
-            predictions.append(reader.prediction(obs["id"], obs["axis"], edges, values, point, spec))
+            pred = reader.prediction(obs["id"], obs["axis"], edges, values, point, spec)
+            pred["observable"]["process"] += f"; {READING_NOTES[how]}"
+            predictions.append(pred)
     labels = ["unvalidated"] if spec.get("mode") == "usine-inputs" else ["synthetic", "unvalidated"]
     out = {"labels": labels, "numerical_tolerance": NUMERICAL_TOLERANCE,
            "computational_run_ref": rec["artifact_id"] if keep else None}
@@ -276,9 +388,11 @@ def isotope_tables(request: dict, point: dict) -> dict:
     E_k/n), without one the local interstellar fluxes. The run lives in a temporary folder."""
     transport, notes = transport_for(request, point)
     phi_gv, modifiers = run_options(point)
+    num = numerics(point)
     name = "c" + point_hash(request.get("transport"), request["provider"], request["provider_version"], point)[:16]
     with tempfile.TemporaryDirectory(prefix="usine-conformance-") as scratch:
-        spec, _, tables = run_point(transport, name, request["observables"], Path(scratch) / name, phi_gv, modifiers)
+        spec, _, tables = run_point(transport, name, request["observables"], Path(scratch) / name, phi_gv, modifiers,
+                                    num)
     isotopes = isotopic_lis(request["observables"], spec["species"], tables)["isotopes"]
     return {"phi_gv": phi_gv, "isotopes": isotopes, "substitutes": notes + list(spec["substitutes"])}
 
