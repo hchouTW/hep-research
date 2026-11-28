@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1381,
    "P2+R2": 0
   },
-  "jobs_submitted": 1265,
+  "jobs_submitted": 1267,
   "core_hours": 297.4,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -508,12 +508,24 @@
      "F1C-r10-r13-scan-pilot": {
       "label": "APPR-F1C-r10-r13-scan-pilot",
       "agent_id": "a858c90660ca25d03",
-      "dispatched_at": "2026-11-28T08:22:51Z"
+      "dispatched_at": "2026-11-28T08:22:51Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8023057"
+      },
+      "advisory": "status throttle share 300 vs the request's 400 (harmless at throttle 1)"
      },
      "F1C-r10-r13-precise-pilot": {
       "label": "APPR-F1C-r10-r13-precise-pilot",
       "agent_id": "a057e20e25db26d00",
-      "dispatched_at": "2026-11-28T08:22:51Z"
+      "dispatched_at": "2026-11-28T08:22:51Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8023058"
+      },
+      "advisory": "never merge the pilot cache into cache-0.5.0; status throttle share 300 vs the request's 400 (harmless at throttle 1)"
      }
     },
     "worker_d3": {
