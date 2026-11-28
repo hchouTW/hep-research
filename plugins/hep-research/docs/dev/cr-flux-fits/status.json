@@ -12,10 +12,10 @@
   "core_hours": 222.3,
   "reservations": [
    {
-    "campaign": "t2-supplement-toys-pilot",
-    "slurm_job": "8008557",
-    "jobs": 2,
-    "core_hours": 2
+    "campaign": "t2-supplement-toys",
+    "slurm_job": "8009796",
+    "jobs": 720,
+    "core_hours": 720
    }
   ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -1368,14 +1368,20 @@
        "submission_id": "s001",
        "slurm_job": "8008557"
       },
-      "advisory": "supplement-calibrate computes p-values first and only records generating_point_check, no tolerance, no refusal: fix before reporting supplement p-values"
+      "advisory": "supplement-calibrate computes p-values first and only records generating_point_check, no tolerance, no refusal: fix before reporting supplement p-values",
+      "outcome": "complete (c0000 done, 1 attempt, 13 min 43 s, MaxRSS 300 MB; 10/10 toys usable)"
      },
      "T2-r5-t2-supplement-toys": {
       "label": "APPR-T2-r5-t2-supplement-toys",
       "agent_id": "a6c2fee32d7c79021",
       "dispatched_at": "2026-11-28T00:37:09Z",
       "verdict": "APPROVE (conditional: pilot exit 0 first attempt; wall <= 20 min, MaxRSS <= 1600 MB; 10 toys parse, generating points match t2-supplement-data.json at tau 0 within 1e-8; bundle, config hash, run worktree fa20bc18b, site file unchanged; chunks c0000-c0359 without --pilot; 720 jobs / 720 core-h reserved, throttle <= 150)",
-      "advisory": "expected ~60 core-h, within escalation 46; stop and report if spend passes ~120 core-h; supplement-calibrate records but does not enforce the generating-point check"
+      "advisory": "expected ~60 core-h, within escalation 46; stop and report if spend passes ~120 core-h; supplement-calibrate records but does not enforce the generating-point check",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8009796"
+      },
+      "conditions_checked": "2026-11-28: pilot 8008557 COMPLETED 0:0 attempt 1, 13:43 <= 20 min, MaxRSS 300 MB <= 1600; 10/10 toys parse and usable, 887 generating-point values equal t2-supplement-data.json at tau 0 (max |diff| 0); verify-bundle identical, run worktree fa20bc18b, site sha256 8e42eb7b...; submitted c0000-c0359 without --pilot; projected ~84 core-h (13.7 min/chunk), stop-and-report line ~120"
      }
     }
    },
