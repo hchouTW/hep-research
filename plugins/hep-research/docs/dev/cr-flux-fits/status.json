@@ -8,7 +8,7 @@
    "F1C+F1Cb": 2755,
    "P2+R2": 0
   },
-  "jobs_submitted": 2638,
+  "jobs_submitted": 2724,
   "core_hours": 303.9,
   "reservations": [
    {
@@ -807,12 +807,24 @@
      "F1C-r12-r17-QUAINT-Vc0-rs1-design": {
       "label": "APPR-F1C-r12-r17-QUAINT-Vc0-rs1-design",
       "agent_id": "a00d8c17bd5d70990",
-      "dispatched_at": "2026-11-28T17:49:47Z"
+      "dispatched_at": "2026-11-28T17:49:47Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8033137"
+      },
+      "advisory": "requests.json 'sources' label reads F1C-R16 (advisory, unread by code); no dry run attempted"
      },
      "F1C-r12-r16-SLIM-fisher": {
       "label": "APPR-F1C-r12-r16-SLIM-fisher",
       "agent_id": "a6b3961b907450b2c",
-      "dispatched_at": "2026-11-28T17:49:47Z"
+      "dispatched_at": "2026-11-28T17:49:47Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8033121"
+      },
+      "advisory": "approver's own submit dry run blocked by the permission classifier; checked from config, spec and manifest; submitted via submit-approved.sh"
      }
     },
     "worker_d3": {
