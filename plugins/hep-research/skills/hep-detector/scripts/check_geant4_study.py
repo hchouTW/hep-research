@@ -22,9 +22,16 @@ Subcommands:
               t_(1-0.05/m) se > tol; otherwise incomplete, exit 3; core/stats/decisions.py). This is the only place a
               too-coarse cut is caught. Each observable is estimated by core/simulation/estimates.py (mean,
               proportion, mode or quantile per the study spec's observables; exact intervals at low counts).
+              Labels: each summary's sticky labels, and those of the files it names (run.run_record.ref, the run
+              record, and run.csv[].name, its CSVs; read when present with the recorded sha256, else listed in
+              stdout's label_sources_not_read), plus --status, go to stdout and to --out (status_label,
+              status_labels, not_observed for synthetic or asimov); an output whose only label is unvalidated keeps
+              no label fields in its file (label reads it as unvalidated). An upgrading --status is refused (exit 2)
+              when a sticky label is carried.
   variations  a variation table: each variation's model assignment for the particle and energy (EM constructor and
               fluctuation model for EM observables; the hadronic model in use for hadronic ones); a variation that
               keeps the model is excluded, never listed as a systematic; the spread is a model envelope, not a sigma.
+              Labels of the nominal and variation summaries as for run.
   label       the highest usable label (phase 1: `unvalidated`, plus every propagating label of the inputs), the gaps,
               and the scopes that phase 2 could upgrade (contracts CV-B2: a tracking-resolution or charge-confusion
               study qualifies only through every condition of its qualification path, contracts.validate.
@@ -45,7 +52,8 @@ Subcommands:
               carries failed, synthetic, asimov or preliminary. A benchmarks file whose status is not ok refuses
               the upgrade (exit 3, incomplete; the record is written unvalidated, with upgrade_refused). --status
               (default none) is added to the record's labels; observed or validated-in-scope is refused unless the
-              upgrade holds. stdout's status_label (first by failed, synthetic, asimov, preliminary, user-supplied,
+              upgrade holds, and a sticky --status (unvalidated, failed, synthetic, ...) is refused (exit 2, nothing
+              written) when it holds. stdout's status_label (first by failed, synthetic, asimov, preliminary, user-supplied,
               unvalidated) and status_labels are the record's; a rejection prints the labels carried so far.
 Usage (paths relative to the current folder):
   check_geant4_study.py spec --spec STUDY.json [--rules RULES.json] [--effective-config EFFECTIVE_CONFIG.json]
@@ -56,7 +64,8 @@ Usage (paths relative to the current folder):
 Output JSON: status, status_label, inputs, defaults_used and the subcommand's result.
 Exit codes: 0 ok (label: the record was written or evaluated); 1 a negative verdict (missing required fields, an
 error rule, a record that disagrees with the spec, a resolved convergence failure); 2 bad input; 3 incomplete (a
-missing scan value, an unresolved difference, a missed se or statistical target).
+missing scan value, an unresolved difference, a missed se or statistical target; label --upgrade on a benchmarks
+file whose status is not ok: the upgrade refused, the record still written unvalidated with upgrade_refused).
 Standard library only.
 """
 from __future__ import annotations
@@ -93,7 +102,7 @@ from contracts import trace  # noqa: E402
 from contracts.schema import validate as schema_validate  # noqa: E402
 from contracts.validate import (geant4_tree_thickness_mm, qualification_missing, qualification_reference,  # noqa: E402
                                 qualified_uncertainty, scope_outside)
-from contracts.validate import STICKY_STATUSES, UPGRADED  # noqa: E402  (the input-label rule's own lists)
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402  (the label rule's lists)
 from core.simulation import estimates as E  # noqa: E402
 from core.simulation.summary import SUMMARY_VERSION  # noqa: E402
 from core.stats import batch_means as M, decisions as D  # noqa: E402
@@ -225,6 +234,69 @@ def declared_status(rec: dict) -> list:
     v = rec.get("status")
     vals = [v] if isinstance(v, str) else (v if isinstance(v, list) else [])
     return [t.lower() for x in vals if isinstance(x, str) for t in re.split(r"[,;\s]+", x) if t]
+
+
+def _named_path(ref: str, folder: Path) -> Path:
+    """A path written inside an input: '<plugin root>/...' (adapters/geant4 g4common.tilde) under this plugin, '~'
+    expanded, else relative to the folder of the file that names it."""
+    if ref.startswith("<plugin root>"):
+        return PLUGIN / ref[len("<plugin root>"):].lstrip("/\\")
+    p = Path(ref).expanduser()
+    return p if p.is_absolute() else folder / p
+
+
+def _csv_labels(path: Path) -> list:
+    """The sticky labels of a CSV (or .csv.gz) by geant4_benchmarks' reader: '# status_label: ...' or '# status:
+    ...' comments, a header comment whose first word is SYNTHETIC or ASIMOV, a label column."""
+    saved = list(B._CARRIED)
+    del B._CARRIED[:]
+    try:
+        B._note_file(path)
+        return list(B._CARRIED)
+    finally:
+        B._CARRIED[:] = saved
+
+
+def summary_labels(path: str) -> tuple[list, list]:
+    """(the sticky labels, the named files not read) of a run summary: its own label fields, and those of the files
+    it names (run.run_record.ref, the run record, and run.csv[].name, the CSVs it was built from, resolved relative to
+    the summary; a legacy summary keeps them at its top level). A named file is read when it exists and its sha256
+    equals the recorded one; otherwise it is listed as not read (a summary from another machine)."""
+    doc = load_json(path)
+    where = f"--summary {path}"
+    found = list(input_labels(doc, where))
+    run = doc.get("run") if isinstance(doc.get("run"), dict) else doc
+    rr = run.get("run_record") if isinstance(run.get("run_record"), dict) else {}
+    csvs = run.get("csv")
+    named = ([("run_record", rr["ref"], rr.get("sha256"))] if isinstance(rr.get("ref"), str) else []) + [
+        ("csv", c["name"], c.get("sha256")) for c in ([csvs] if isinstance(csvs, dict) else csvs or [])
+        if isinstance(c, dict) and isinstance(c.get("name"), str)]
+    unread = []
+    for kind, ref, sha in named:
+        p = _named_path(ref, Path(path).parent)
+        if not p.is_file() or (isinstance(sha, str) and sha256_file(p) != sha):
+            unread.append({"summary": path, kind: ref, "reason": "not found" if not p.is_file() else "sha256 differs"})
+            continue
+        got = input_labels(load_json(p), f"{where} {kind} {ref}") if kind == "run_record" else _csv_labels(p)
+        found += [x for x in got if x not in found]
+    for a in found:
+        if a not in _CARRIED:
+            _CARRIED.append(a)
+    return found, unread
+
+
+def carried_fields(carried: list, given: str | None) -> tuple[dict, bool]:
+    """(status_label, status_labels and not_observed of a run or variations output, whether its file carries them):
+    the summaries' sticky labels plus --status (added; an upgrading --status is refused when a sticky label is
+    carried). The file carries them unless the only label is unvalidated, the default of every Geant4 output (label
+    reads a file without label fields as unvalidated), so unlabelled inputs leave the written file as before."""
+    if given in UPGRADED and carried:
+        raise StudyError(f"--status {given} would upgrade inputs labelled {', '.join(carried)}: refused")
+    labels = list(dict.fromkeys(carried + ([given] if given else []))) or ["unvalidated"]
+    fields = stdout_labels(labels)
+    if any(x in NOT_OBSERVED_STATUSES for x in labels):
+        fields["not_observed"] = True
+    return fields, labels != ["unvalidated"]
 
 
 def stdout_labels(labels: list) -> dict:
@@ -611,13 +683,17 @@ def stat_target(study: dict, nominal: dict | None) -> dict:
 
 def cmd_run(args) -> tuple[str, dict]:
     study = load_study(Path(args.spec))
-    sums = []
+    sums, carried, unread = [], [], []
     for item in args.summary:
         role, _, path = item.rpartition("=")
         s = load_summary(path, study)
         s["role"] = role or s.get("evidence_role") or "scan"
         s["path"] = path
         sums.append(s)
+        got, missed = summary_labels(path)
+        carried += [x for x in got if x not in carried]
+        unread += missed
+    fields, in_file = carried_fields(carried, args.status)
     nominal = next((s for s in sums if s["role"] == "nominal"), None)
     problems = check_records(study, sums)
     stat = stat_target(study, nominal)
@@ -626,8 +702,11 @@ def cmd_run(args) -> tuple[str, dict]:
            "summaries": [{"role": s["role"], "path": s["path"], "sha256": sha256_file(Path(s["path"])),
                           "run_record": s["run_record"], "legacy": s["legacy"],
                           "observables": s["observables"]} for s in sums]}
+    if in_file:
+        doc.update(fields)
     if args.out:
         write_json(args.out, doc)
+    doc.update(fields, **({"label_sources_not_read": unread} if unread else {}))
     if problems or conv["gate"] == "fail":
         return "failed", doc
     if conv["gate"] == "incomplete" or stat["verdict"] == "target-missed":
@@ -692,6 +771,12 @@ def cmd_variations(args) -> tuple[str, dict]:
     domain = get(study, "observable.domain") or "em"
     obs = get(study, "variation_plan.observable") or get(study, "statistical_target.observable")
     nominal = load_summary(args.nominal, study)
+    carried, unread = summary_labels(args.nominal)
+    for item in args.variation:
+        got, missed = summary_labels(item.partition("=")[2])
+        carried += [x for x in got if x not in carried]
+        unread += missed
+    fields, in_file = carried_fields(carried, args.status)
     configs = {}
     for item in args.effective_config or []:
         name, _, path = item.partition("=")
@@ -732,8 +817,11 @@ def cmd_variations(args) -> tuple[str, dict]:
            "note": "model envelope (max - min over the listed variations and the nominal), not a standard deviation; "
                    "it includes each run's MC statistical spread (see se_of_relative_difference: a difference below "
                    "about 2 SE is not resolved); hand it to hep-statistics as a model envelope"}
+    if in_file:
+        doc.update(fields)
     if args.out:
         write_json(args.out, doc)
+    doc.update(fields, **({"label_sources_not_read": unread} if unread else {}))
     return "ok", doc
 
 
@@ -1012,6 +1100,9 @@ def cmd_label(args) -> tuple[str, dict]:
         labels = ["validated-in-scope"] + [s for r in ref_labels[len(evidence):] for s in r if s != "unvalidated"]
         labels = list(dict.fromkeys(labels))
     given = args.status  # rule 3: --status is added to the carried labels, never replacing them
+    if upgrade and given in STICKY_STATUSES:  # a validated-in-scope record cannot also carry a sticky --status
+        raise StudyError(f"--status {given} is a sticky label: --upgrade would re-issue the record as "
+                         "validated-in-scope, which a sticky label contradicts (refused, nothing written)")
     if given and given not in labels:
         sticky = [x for x in labels if x in STICKY_STATUSES]
         if given in UPGRADED and (sticky or not upgrade):

@@ -62,7 +62,8 @@ only validation evidence; `sanity` benchmarks are plausibility checks; `interfac
                     for mesons, kinetic for baryons) or beam-momentum, in GeV; range_GeV (outside: not applicable);
                     source, version, validity}; tolerance = published uncertainty (parameters without correlation) +
                     systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit;
-                    sections sharing one MIP unit add its SE linearly, distinct units in quadrature). A non-finite
+                    sections sharing one MIP unit, the same summary file by content and observable, under any path,
+                    add its SE linearly, distinct units in quadrature). A non-finite
                     CSV value, a NaN in a run record or a boolean energy_MeV is refused (exit 2). estimator has no
                     default; cell_threshold_mip and event_selection are recorded unchecked. Response only:
                     resolution, radius, the profile from the shower start and the time structure have no benchmark
@@ -143,9 +144,11 @@ fixes each control's size before the runs: its expected shift follows from injec
 own reference (Lynch and Dahl's theta0; Bethe at the shifted mid-slab energy; Landau-Vavilov Delta_p; for
 hadronic-response the MIP sampling fraction A / (A + (1 + d) P), A and P the active and absorber copies x density x
 thickness x Bethe minimum per layer from absorber_volumes and active_volumes [{volume, material, thickness_mm,
-copies}], approximate), the injection checked in the control's run record (hadronic-response: the same change on every
-absorber volume, active volumes unchanged, and only such controls at the limit count as evidence), the control counts
-when caught and the
+copies}], approximate; every declared entry needs a finite, non-boolean thickness_mm and an integer copies, with or
+without controls), the injection checked in the control's run record (hadronic-response: the same change on every
+absorber volume, active and unclassified volumes unchanged, and only such controls at the limit count as evidence; a
+control whose run does not show its injection is not counted and names why in injection_not_realized, which the gap
+repeats), the control counts when caught and the
 expected shift is at most 1.5 x the planned detection limit (from the nominal run alone), and the benchmark claims the
 largest detection limit a caught control demonstrated, max(DL, |shift|). plan-controls prints the planned limit and
 the +- injections for an expected shift of 1.25 x it (both factors provisional).
@@ -1198,6 +1201,7 @@ def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dic
     sections of gev_per_mip x E_vis [MIP] (E in GeV, available energy or beam momentum as the fit used). E_vis of a
     section is the sum of its active deposit columns over its MIP unit. Reference uncertainty propagated from the
     published parameters without their correlation."""
+    check_volumes(b)
     pub = b.get("published") or {}
     form, scale, est_name = pub.get("form"), pub.get("energy_scale"), b.get("estimator")
     if form not in HADRONIC_FORMS:
@@ -1290,11 +1294,11 @@ def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dic
         ref, ref_se = 1 - pa * p, math.hypot(p * spa, pa * p * math.log(e_gev) * spm)
         part = [statistics.fmean(g[0] * x[i] for x in evis) for i, g in enumerate(gev)]
         share = [x / math.fsum(part) for x in part]
-        # sections that share one MIP unit (the same summary and observable) share its error: their shares add
-        # linearly (fully correlated); distinct MIP units add in quadrature
+        # sections that share one MIP unit (the same summary file, by content, and observable; one file named by two
+        # paths is one unit) share its error: their shares add linearly (fully correlated); distinct units in quadrature
         unit: dict = {}
         for w, m in zip(share, mips):
-            key = (m["summary"], m["observable"])
+            key = (file_sha256(cfg_dir / m["summary"]), m["observable"])
             unit[key] = (unit.get(key, (0.0, m))[0] + w, m)
         rel_mip = math.sqrt(math.fsum((w * m["se_MeV"] / m["mip_MeV"]) ** 2 for w, m in unit.values()))
         em = math.sqrt(math.fsum((w * g[1] / g[0]) ** 2 for w, g in zip(share, gev)))
@@ -1329,6 +1333,25 @@ def s_min_mev_cm2_g(mat: dict) -> float:
         else:
             lo = a
     return f((lo + hi) / 2)
+
+
+def check_volumes(b: dict) -> None:
+    """hadronic-response: every declared absorber_volumes or active_volumes entry is {volume, material,
+    thickness_mm[, copies]} with a finite thickness_mm in (0, 1e4] mm (not a boolean) and an integer copies >= 1,
+    checked with or without controls (a missing list is a classification gap, not an error)."""
+    for key in ("absorber_volumes", "active_volumes"):
+        vols = b.get(key)
+        if vols is None:
+            continue
+        if not isinstance(vols, list) or not all(isinstance(v, dict) for v in vols):
+            raise BenchmarkError(f"hadronic-response: {key} must list {{volume, material, thickness_mm[, copies]}}")
+        for v in vols:
+            t, n = v.get("thickness_mm"), v.get("copies", 1)
+            if not isinstance(v.get("volume"), str) or not isinstance(t, (int, float)) or isinstance(t, bool) \
+                    or not math.isfinite(t) or not 0 < t <= 1e4 or not isinstance(n, int) or isinstance(n, bool) \
+                    or n < 1:
+                raise BenchmarkError(f"hadronic-response: {key} entry {v.get('volume')}: a volume name, a finite "
+                                     "thickness_mm in (0, 1e4] (not a boolean) and an integer copies >= 1 are required")
 
 
 def _sampling_terms(b: dict, study: dict) -> tuple[float, float]:
@@ -1386,9 +1409,17 @@ def _lv_areal(cfg_dir: Path, rr, name: str) -> tuple[float, float] | None:
 
 
 def _absorber_injection(b: dict, nc: dict, cfg_dir: Path) -> float | None:
-    """The absorber areal-density change a hadronic-response control's run realized: the same relative change (to
-    1e-6) on every absorber volume of its effective-config tree against the nominal's, every active volume unchanged;
-    None otherwise. A nominal whose tree disagrees with a declared thickness is refused (the model would be wrong)."""
+    """The absorber areal-density change a hadronic-response control's run realized (absorber_injection without the
+    reason)."""
+    return absorber_injection(b, nc, cfg_dir)[0]
+
+
+def absorber_injection(b: dict, nc: dict, cfg_dir: Path) -> tuple[float | None, str | None]:
+    """(the absorber areal-density change a hadronic-response control's run realized, why none is counted): the same
+    relative change (to 1e-6) on every absorber volume of its effective-config tree against the nominal's, every
+    active and unclassified target volume unchanged; else (None, the reason: a missing record, tree or volume, an
+    active or unclassified volume changed, or absorbers changed by different amounts). A nominal whose tree disagrees
+    with a declared thickness is refused (the model would be wrong)."""
     changes = []
     declared = {v.get("volume") for key in ("absorber_volumes", "active_volumes") for v in b.get(key) or []}
     rest = [{"volume": s} for s in b.get("target_slabs") or [] if s not in declared]  # unclassified: must not change
@@ -1398,18 +1429,25 @@ def _absorber_injection(b: dict, nc: dict, cfg_dir: Path) -> float | None:
             a, c = _lv_areal(cfg_dir, b.get("run_record"), v.get("volume")), _lv_areal(cfg_dir, nc.get("run_record"),
                                                                                       v.get("volume"))
             if a is None or c is None or a[0] == 0.0:
-                return None
+                return None, (f"volume {v.get('volume')} is missing from the nominal's or the control's run record "
+                              "(effective-config tree)")
             if key != "unclassified" and abs(a[1] - float(v.get("thickness_mm", 0))) > 1e-6 * a[1]:
                 raise BenchmarkError(f"hadronic-response: {key} {v.get('volume')}: declared thickness_mm "
                                      f"{v.get('thickness_mm')} differs from the nominal run's {a[1]:.9g} mm")
-            changes.append((key, c[0] / a[0] - 1))
-    if any(abs(x) > 1e-6 for k, x in changes if k == "unclassified"):
-        return None
-    absb = [x for k, x in changes if k == "absorber_volumes"]
-    if not absb or any(abs(x - absb[0]) > 1e-6 * max(1.0, abs(absb[0])) for x in absb) or any(
-            abs(x) > 1e-6 for k, x in changes if k == "active_volumes"):
-        return None
-    return absb[0]
+            changes.append((key, v.get("volume"), c[0] / a[0] - 1))
+    active = [f"{n} ({x:+.4g})" for k, n, x in changes if k == "active_volumes" and abs(x) > 1e-6]
+    if active:
+        return None, f"active volume(s) {', '.join(active)} changed in the control's run (only absorbers may change)"
+    loose = [f"{n} ({x:+.4g})" for k, n, x in changes if k == "unclassified" and abs(x) > 1e-6]
+    if loose:
+        return None, f"unclassified target volume(s) {', '.join(loose)} changed in the control's run"
+    absb = [x for k, _, x in changes if k == "absorber_volumes"]
+    if not absb:
+        return None, "no absorber volume is declared"
+    if any(abs(x - absb[0]) > 1e-6 * max(1.0, abs(absb[0])) for x in absb):
+        return None, ("the absorber volumes changed by different amounts ("
+                      + ", ".join(f"{n} {x:+.4g}" for k, n, x in changes if k == "absorber_volumes") + ")")
+    return absb[0], None
 
 
 def classification_gap(b: dict) -> str | None:
@@ -1882,6 +1920,7 @@ def bench_ms_reference(b: dict, study: dict, cfg_dir: Path, crossings: str | Non
     per block of events and as batch means, against Lynch and Dahl's F = 98 % formula with the slab material's
     independent Z, A and density from the study spec; tolerance = the formula's published accuracy (declared with its
     source) + k SE; scope particle, material, thickness in X0, rigidity."""
+    check_inputs(1.0, b.get("thickness_mm"))  # a finite thickness_mm in (0, 1e4], not a boolean
     spec = _load_json(cfg_dir / b["element_spec"])
     index = {e["name"]: i for i, e in enumerate(spec["elements"])}
     rows = read_dump(cfg_dir / (crossings or b["crossings"]))
@@ -2205,12 +2244,20 @@ def controls(b: dict, res: dict, study: dict, cfg_dir: Path) -> dict:
                     "relative_difference": nres.get("relative_difference"), "verdict_on_control": nres["verdict"],
                     "summary": nc.get("summary"), "csv": nc.get("csv"), "run_record": nc.get("run_record")})
         if rule == "declared-size/1":  # the injection must be in the control's run (effective config), as for the MS
-            injected = (_absorber_injection if b["benchmark"] == "hadronic-response" else _areal_density_change)(
-                b, nc, cfg_dir)
-            ok = injected is not None and isinstance(nc.get("injected_relative"), (int, float)) and \
-                abs(injected - nc["injected_relative"]) <= 1e-6 * max(1.0, abs(injected))
+            if b["benchmark"] == "hadronic-response":
+                injected, why = absorber_injection(b, nc, cfg_dir)
+            else:
+                injected = _areal_density_change(b, nc, cfg_dir)
+                why = None if injected is not None else "the slab is missing from a run record (effective-config tree)"
+            declared = nc.get("injected_relative")
+            if not isinstance(declared, (int, float)) or isinstance(declared, bool):
+                why = why or "injected_relative is not declared"
+            elif injected is not None and abs(injected - declared) > 1e-6 * max(1.0, abs(injected)):
+                why = f"the run's change {injected:+.6g} differs from injected_relative {declared:+.6g}"
             out[-1].update(injection_in_run=injected,
-                           expected_shift_relative=expected_shift(b, study, nc["injected_relative"]) if ok else None)
+                           expected_shift_relative=expected_shift(b, study, declared) if why is None else None)
+            if why is not None:
+                out[-1]["injection_not_realized"] = why
     if not out:
         planned = detection_limit(tol, rel, math.sqrt(2) * se_n, 2 * dof_n)["value"] if se_n and dof_n else None
         return {"status": "missing", "planned_detection_limit_relative": planned,
@@ -2305,6 +2352,11 @@ def cmd_run(args) -> tuple[str, dict]:
                             "power at the claimed detection limit")
             elif r.get("configuration_gap"):
                 gaps.append(f"{r['benchmark']}: {r['configuration_gap']}")
+            elif not nc.get("at_claimed_detection_limit") and nc.get("control_rule") == "declared-size/1" and any(
+                    c.get("injection_not_realized") for c in nc.get("controls", [])):
+                why = "; ".join(c["injection_not_realized"] for c in nc["controls"] if c.get("injection_not_realized"))
+                gaps.append(f"{r['benchmark']}: a negative control's declared size is not realized in its run, so it "
+                            f"is not counted: {why} (declared-size/1)")
             elif not nc.get("at_claimed_detection_limit") and nc.get("control_rule") == "declared-size/1":
                 big = ", ".join("undeclared" if c.get("expected_shift_relative") is None
                                 else f"{c['expected_shift_relative']:+.4g}"
