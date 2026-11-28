@@ -5,18 +5,12 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 1587,
+   "F1C+F1Cb": 1607,
    "P2+R2": 0
   },
   "jobs_submitted": 1491,
   "core_hours": 297.4,
-  "reservations": [
-   {
-    "campaign": "f1c/r14-phi-precise",
-    "jobs": 20,
-    "core_h": 10
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)"
@@ -384,10 +378,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 4,
    "rework_rounds": 0,
-   "resumptions": 9,
+   "resumptions": 10,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -567,7 +561,8 @@
        "submission_id": "s001",
        "slurm_job": "8023544"
       },
-      "advisory": "merge only into cache-r13-precise"
+      "advisory": "merge only into cache-r13-precise",
+      "outcome": "complete (20/20, attempt 1)"
      }
     },
     "worker_d3": {
@@ -580,7 +575,7 @@
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 1587,
+   "runs_used": 1607,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -614,7 +609,8 @@
     "2026-11-28 dispatch 4 return 2 WAITING_JOBS: full r13-scan (164) and r13-precise (40) frozen, to parallel approvers; precise pilot confirmed at raised settings; 206 of 250 runs",
     "2026-11-28 08:37Z both full campaigns complete (8023182 164/164, 8023346 40/40, attempt 1); reservations released; F1C resumed for the analysis",
     "2026-11-28 dispatch 4 BLOCKED (diagnosis complete) at c5cc8f1f9: roughness only along phi (correlated), other lines smooth; A/B lines smooth so A/B not informative; raised precision shifts -2lnL at x0 by +0.557 (default grid not converged); escalation 48",
-    "2026-11-28 dispatch 4 return 4 WAITING_JOBS at d33baaa64: F1C-R14 committed 9877812e8 before any run; L_phi raised-precision request (20 runs) to approver"
+    "2026-11-28 dispatch 4 return 4 WAITING_JOBS at d33baaa64: F1C-R14 committed 9877812e8 before any run; L_phi raised-precision request (20 runs) to approver",
+    "2026-11-28 r14-phi-precise complete (8023544 20/20); F1C resumed for the F1C-R14 analysis"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
