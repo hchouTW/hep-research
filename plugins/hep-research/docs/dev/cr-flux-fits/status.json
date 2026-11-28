@@ -8,7 +8,7 @@
    "F1C+F1Cb": 1735,
    "P2+R2": 0
   },
-  "jobs_submitted": 1618,
+  "jobs_submitted": 1770,
   "core_hours": 297.4,
   "reservations": [
    {
@@ -665,17 +665,34 @@
      "F1C-r12-r16-BIG-it1": {
       "label": "APPR-F1C-r12-r16-BIG-it1",
       "agent_id": "a92bd49e28eef518c",
-      "dispatched_at": "2026-11-28T13:54:49Z"
+      "dispatched_at": "2026-11-28T13:54:49Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8028119"
+      },
+      "advisory": "new sigma_noise 1.24e-5 gives a = 0.0141, below the committed 0.1 floor; step stays 0.1 whitened sigma"
      },
      "F1C-r12-r16-SLIM-noise": {
       "label": "APPR-F1C-r12-r16-SLIM-noise",
       "agent_id": "a8b68b934a4314974",
-      "dispatched_at": "2026-11-28T13:54:49Z"
+      "dispatched_at": "2026-11-28T13:54:49Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8028248"
+      }
      },
      "F1C-r12-r16-QUAINT-Vc0-noise": {
       "label": "APPR-F1C-r12-r16-QUAINT-Vc0-noise",
       "agent_id": "aa83492075ec8d87e",
-      "dispatched_at": "2026-11-28T13:54:49Z"
+      "dispatched_at": "2026-11-28T13:54:49Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8028100"
+      },
+      "advisory": "approver's own submit dry run was blocked by the permission classifier and never ran (stated in its item-1 evidence); submitted by the orchestrator through submit-approved.sh (hash and plan-digest checks) under the maintainer's auto-submission instruction"
      }
     },
     "worker_d3": {
