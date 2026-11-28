@@ -11576,6 +11576,75 @@ records `$CRFLUX_OUT/f1c/record/r17-QUAINT-Vc0-2/surface.json` and `r17-SLIM-fin
   pass. At the stopped point QUAINT-Vc0 has δ 0.4589 and K10 0.3232, both inside the windows but not judged.
 - **Runs.** F1C + F1Cb: 2841 of 3000. QUAINT-Vc0: 717 of 753. SLIM: 659 of 753. BIG: 1265 of 1400.
 
+**Dispatch 8 (2026-11-28; decisions.md, the maintainer's D10 answer at CP1 for escalation 51, "Gate F on BIG+SLIM";
+beyond §0.7 by that decision). No USINE run, no job.** Integration 6492ae79b was merged into the branch (c63594e94,
+never a rebase; it changed only the orchestrator's campaign files, so there were no conflicts). The new diff base is
+6492ae79b. The F1C-R15 to F1C-R17 text, which had been appended at the end of this file under CRFLUX-T2's heading, was
+moved unchanged into this section (799ca2245).
+
+**F1C-R18 — closing record (written after every result above; it changes no tolerance, D9 window or frozen
+criterion, and rewrites no earlier record).**
+- **F1C-4 per family at the raised numerics** (F1C-R13 numerics, provider usine 0.6.0, F1C-R16 pipeline):
+
+  | Family | Verdict | δ (window) | K10 kpc²/Myr (window) | χ² / dof | Record |
+  |---|---|---|---|---|---|
+  | BIG | **met**: converged at iteration 3, EDM 1.86e-7 ≤ 1e-5 | 0.5041 ± 0.0418 ([0.45, 0.52]) | 0.2814 ([0.266, 0.338]) | 83.805 / 61 | `$CRFLUX_OUT/f1c/record/r16-BIG-6/result.json` |
+  | SLIM | **met**: converged at iteration 3, EDM 6.53e-6 ≤ 2.27e-5 | 0.5152 ± 0.0103 ([0.49, 0.53]) | 0.2893 ([0.258, 0.304]) | 90.537 / 63 | `$CRFLUX_OUT/f1c/record/r17-SLIM-final/result.json` |
+  | QUAINT-Vc0 | **failed**, not retried: 3 stencils used (EDM 3.49e-4 > 1e-5), then the F1C-R17 step-4 round fails (Mahalanobis 0.136 > 0.055, EDM 9.25e-3 > 1e-5) | 0.4589 (not judged) | 0.3232 (not judged) | — | `$CRFLUX_OUT/f1c/record/r17-QUAINT-Vc0-2/surface.json` |
+
+  F1C-4 as written ("BIG, SLIM and QUAINT-Vc0 converge") is not met. By D10 (maintainer, CP1) F1C is merged with
+  F1C-4 met for BIG and SLIM and **failed for QUAINT-Vc0**. The 36 QUAINT-Vc0 runs left of its cap stay unused.
+- **The declared default treatment** (outcome rule of §F1C, as the D10 decision amends it). The rule names "the first
+  treatment under which all three families converge"; no treatment met that. By D10 the declared default is:
+  - the F1C-R13 numerics (numerics_points_per_decade 80, numerics_eps_iterconv 1e-9, numerics_eps_integr 1e-7,
+    numerics_eps_normdata 1e-12, numerics_write_digits 17) on provider usine 0.6.0, with the numerics declared point
+    parameters and so part of the cache key (`F1CRoughnessDiagnosis.test_numerics_change_the_cache_key`);
+  - and the F1C-R16 whitened-verdict pipeline (Jacobian, noise floor, whitened stencils and damped Newton trials, at
+    most 3 stencils, final Fisher stage; configurations `$CRFLUX_OUT/f1c/configs/usine-0.6.0-raised/`).
+  - BIG and SLIM converge under it; **QUAINT-Vc0 does not.** No later WP may present a QUAINT-Vc0 provider fit as
+    converged on F1C's authority.
+  - USINE's default numerics (20 per decade, 1e-6, 1e-4, 1e-10, 7 digits) are not the converged setting for these
+    fits: at BIG's x₀ they shift −2 ln L by +0.557 (F1C-R13), and SLIM's and QUAINT-Vc0's default-precision minima
+    are no longer converged at the raised numerics (F1C-R15 (b)).
+- **The default-precision records stay as evidence, unchanged:** step 1–2 and step 5 results (dispatch 1, records
+  `$CRFLUX_OUT/f1c/results/<family>-{diagnosis,diagnosis-table,whitened}/` and `record/v1-…v3-<family>/`), BIG-Vc0
+  (F1C-R10, `record/w1*-BIG-Vc0*`), F1C-R11 rounds 1–2 (`record/s1-BIG`, `s2-BIG`, `s{1,2}-BIG-round*-analysis.json`),
+  F1C-R12 (`$CRFLUX_OUT/f1c/r12/`), F1C-R13/R14 (`$CRFLUX_OUT/f1c/r13/`, `r14/`; the B side in `cache-r13-precise`),
+  the ledger `$CRFLUX_OUT/f1c/ledger.json` (dispatch-1 copy `ledger-dispatch1.json`), and the caches `cache-0.4.0`,
+  `cache-0.4.0-table`, `cache-0.5.0`. The raised-numerics evaluations are in `cache-0.6.0`.
+- **F1C-1 to F1C-6.**
+
+  | Entry | Result | Evidence |
+  |---|---|---|
+  | F1C-1 | met: cause B for BIG, SLIM and QUAINT-Vc0, with the white and smooth parts and the gradient comparison, in 194 of 200 diagnosis runs | this section, "Step 1 and step 2 results" (table and the F1C-1 line); `results/<family>-diagnosis{,-table}/` |
+  | F1C-2 | met: no USINE option for more digits; the 16-digit plot macros round to the 6-digit tables at 194 of 194 points (≥ 20 required); σ_noise,16 2.74e-4 / 2.58e-5 / 5.07e-7, ratios to K1 12.6 / 186 / 13500 | same paragraph and table; test `F1CMacroReading` |
+  | F1C-3 | met: on the synthetic quadratic-plus-cubic with noise the axis verdict fails and the whitened verdict passes; fits without the options are unchanged | F1C-R4 text; `F1CCampaignVerdict.test_f1c3_axis_verdict_fails_whitened_verdict_passes`; the existing `test_propagation_fit*` modules pass unchanged (checks below) |
+  | F1C-4 | met for BIG and SLIM, **failed for QUAINT-Vc0**, merged by D10 | table above; F1C-R16 and F1C-R17 results |
+  | F1C-5 | met: `workflow_check.py acceptance` exit 0, frozen sha256 0f368a3f…3381 unchanged (103 entries, none added); r3's `docs/dev/cr-propagation/acceptance.json` byte-identical to origin/main 3eda9d2a8 (sha256 f950d0f2…8a91) | checks below |
+  | F1C-6 | met with the caps as the maintainer raised them (below); a forced-failure test reaches BLOCKED | `F1COutcome.test_forced_failure_reaches_blocked` (passes) |
+
+- **F1C-6, caps.** Every cap above the card's was raised by the maintainer in a decisions.md addendum before it was
+  crossed, and each dispatch beyond §0.7 was granted the same way:
+  - F1C + F1Cb total: 2600 → **3000** (addendum answering escalation 49, "Refit all 3, total 3000"). Used **2841**.
+  - BIG's per-family cap: 753 → **1100** (addendum of 2026-11-28 ~07:35Z, D10 / escalation 37, "Diagnose, then
+    smaller cube") → **1400** (addendum answering escalation 48, "BIG rerun + SLIM/QUAINT check"). Used **1265**
+    (BIG-Vc0's 11 included).
+  - SLIM and QUAINT-Vc0: 753 each, unchanged. Used **659** and **717**.
+  - Diagnosis: 194 of 200 (step 1); the dispatch-4 diagnosis cap of 250 (addendum "go with the diagnosis campaign"):
+    226 used.
+  - Step-4 rounds: at most 3 per sequence. BIG's F1C-R11 sequence used 2 (round 3 not requested); F1C-R12 declared
+    none; QUAINT-Vc0's F1C-R17 sequence used 1 of its declared 1. BIG at the raised numerics needed no step 4.
+  - Dispatches beyond §0.7 (limit 3): dispatch 4 ("go with the diagnosis campaign"), 5 (escalation 48), 6
+    (escalation 49), 7 (escalation 50) and 8 (D10 at CP1, escalation 51).
+  - The forced-failure test is `tests/adapters/test_cr_propagation.py::F1COutcome::test_forced_failure_reaches_blocked`
+    (`f1c_campaign.py outcome`: ten forced ledgers, including a family over its cap, the diagnosis over 200 and the
+    total over 2600, each give BLOCKED with reasons; the command line exits 1). It asserts the card's caps (2600, 753,
+    200, 3 rounds), which the maintainer's raises did not change in the code.
+- **User-facing text.** `skills/hep-statistics` (SKILL.md, README.md, references), `adapters/cr-propagation/adapter.json`
+  and `skills/hep-theory/references/cosmic-ray-propagation.md` were searched: none claims three-family convergence or
+  calls USINE's default grid the converged setting, so none was changed. (`cosmic-ray-propagation.md` still describes
+  r3 F1 as a partial reproduction with no converged fit; that is conservative and was left for a later docs pass.)
+
 ## CRFLUX-E1 — 2026-11-23 (environment env-slurm)
 
 WP E1 of cr-flux-fits (plan r15 §E1, P17, P19, P24; acceptance E1-1 to E1-3 and ALL-1 to ALL-7): the positron
