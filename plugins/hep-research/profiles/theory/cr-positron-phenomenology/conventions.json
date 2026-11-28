@@ -1,0 +1,16 @@
+{
+ "unit_system": "natural-HEP with c = 1 and e = 1: energies in GeV; fluxes in m^-2 sr^-1 s^-1 GeV^-1 (the unit of the published tables); C_d and C_s carry the flux unit, since E1, E2 and Ehat are in GeV",
+ "hbar_c_one": true,
+ "metric_signature": "not-applicable (no relativistic amplitude is computed)",
+ "coupling_normalization": "not-applicable",
+ "renormalization_scheme": "not-applicable",
+ "scales": "not-applicable (no renormalization or factorization scale); E1 = 7.0 GeV and E2 = 60.0 GeV are fixed pivot energies",
+ "energy_variable": "energy E of the positron in GeV (total energy; for a positron at E >= 0.5 GeV total and kinetic energy differ by the electron mass, 0.511 MeV, which the tables do not distinguish), at the top of the atmosphere",
+ "frame": "detector location (top of the atmosphere, low Earth orbit)",
+ "angle_definition": "not-applicable (isotropic, angle-integrated flux)",
+ "spin_treatment": "not-applicable",
+ "mass_approximation": "electron mass neglected against E (E >= 0.5 GeV)",
+ "eplus:parametrization": "Phi(E) = (E^2 / Ehat^2) [C_d (Ehat / E1)^gamma_d + C_s (Ehat / E2)^gamma_s exp(-Ehat inv_E_s_per_gev)], Ehat = E + ehat_shift_gev, E1 = 7.0 GeV, E2 = 60.0 GeV [eplus:C01]; parameters in the order C_d, gamma_d, C_s, gamma_s, ehat_shift_gev, inv_E_s_per_gev",
+ "eplus:bin_average": "a binned value is the flux averaged linearly in E over the bin, (1 / (E_hi - E_lo)) int Phi dE, by 16-node Gauss-Legendre quadrature in ln E per bin; a representative abscissa (E~ of the tables) never enters a fit",
+ "eplus:energy_shift": "ehat_shift_gev is part of the parametrization (top of the atmosphere by construction): never a modulation parameter of core/provider or propagation_fit.py, and never applied on top of another modulation"
+}

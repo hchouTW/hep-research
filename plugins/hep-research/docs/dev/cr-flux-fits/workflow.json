@@ -544,7 +544,15 @@
     "tests/skills/hep_statistics/**",
     "profiles/experiments/ams-02/datasets/voyager1-proton-lis-2016.json",
     "profiles/experiments/ams-02/datasets/voyager1-helium-lis-2016.json",
-    "tests/adapters/fixtures/cr_propagation/n1/**"
+    "tests/adapters/fixtures/cr_propagation/n1/**",
+    "profiles/experiments/ams-02/evidence/sources.json",
+    "profiles/experiments/ams-02/evidence/claims.json",
+    "profiles/experiments/ams-02/evidence/index.md",
+    "profiles/experiments/ams-02/tests/test_h1_value_records.py",
+    "profiles/experiments/ams-02/tests/test_n1_voyager_records.py",
+    "profiles/experiments/ams-02/tests/test_evidence_ledger.py",
+    "profiles/experiments/ams-02/tests/test_docs_consistency.py",
+    "tests/core/test_evidence_query.py"
    ],
    "acceptance": [
     "N1-1",
@@ -656,7 +664,9 @@
     "tests/skills/hep_statistics/test_modulation_series_fit.py",
     "examples/modulation-series-fit/**",
     "tests/examples/test_modulation_series_fit.py",
-    "skills/hep-statistics/references/time-series-inference.md"
+    "skills/hep-statistics/references/time-series-inference.md",
+    "tools/skill_scripts.json",
+    "skills/hep-statistics/references/core-stats-guide.md"
    ],
    "acceptance": [
     "T1-1",

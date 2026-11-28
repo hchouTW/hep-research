@@ -1,0 +1,104 @@
+[
+ {
+  "id": "eplus:C01",
+  "claim": "Diffuse-plus-source parametrization of the positron flux: Phi(E) = (E^2 / Ehat^2) [C_d (Ehat / E1)^gamma_d + C_s (Ehat / E2)^gamma_s exp(-Ehat / E_s)] with Ehat = E + phi (force-field solar modulation with an effective potential phi), E1 = 7.0 GeV and E2 = 60.0 GeV chosen to minimize parameter correlations, fitted over 0.5-1000 GeV with six free parameters.",
+  "claim_types": [
+   "analysis_method"
+  ],
+  "support_kind": "primary",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "eplus:S01",
+   "eplus:S02"
+  ],
+  "location": "S01 Section 2, Eq. 5 (restated in the experiment ledger as ams02:C97)",
+  "scope": {
+   "text": "positron flux parametrization"
+  },
+  "limitations": "restated from ams02:C97 (review); the same form is the PRL 122 fit (ams02:C35)",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "eplus:C02",
+  "claim": "Energy-scale uncertainty of the positron flux: 4% at 0.5 GeV, 2% at 2-300 GeV and 2.5% at 1 TeV, treated as an uncertainty of the bin boundaries; the total systematic error of the table is the quadratic sum of four other sources (templates, charge confusion, efficiency corrections, migration).",
+  "claim_types": [
+   "analysis_method",
+   "performance_number"
+  ],
+  "support_kind": "primary",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "eplus:S02"
+  ],
+  "location": "S02 Data analysis (restated in the experiment ledger as ams02:C25)",
+  "scope": {
+   "text": "positron flux systematics"
+  },
+  "limitations": "the energy dependence between the three stated values is not given; this profile interpolates linearly in ln E (an assumption, stated wherever it is used)",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "eplus:C03",
+  "claim": "Published fit of the parametrization over 0.5-1000 GeV, as restated in the review S01: C_d = (6.51 +- 0.14) x 10^-2, gamma_d = -4.07 +- 0.06, C_s = (6.80 +- 0.15) x 10^-5, gamma_s = -2.58 +- 0.05, phi = 1.10 +- 0.03 GeV. The cutoff parameter, the fit quality and the cutoff significance are claim eplus:C05 (S02).",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "primary",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "eplus:S01"
+  ],
+  "location": "S01 Section 2, Eq. 5 and Figs. 39-45 (experiment ledger ams02:C97)",
+  "scope": {
+   "text": "positron source-term fit"
+  },
+  "limitations": "the C_d and C_s units are the flux unit m^-2 sr^-1 s^-1 GeV^-1 (the parametrization reproduces the table's values in that unit); S02's main text gives only 1/E_s and chi2 and lists all fit parameters in its Table SII of the Supplemental Material, which was not opened, so these five values are attributed to S01 only",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-27"
+ },
+ {
+  "id": "eplus:C04",
+  "claim": "The time-integrated positron flux table of S02 (data 19 May 2011 to 12 November 2017) has 74 energy bins from 0.5 to 1000 GeV, with statistical and four systematic uncertainty columns; the review's table carries identical numbers.",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "primary",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "eplus:S02"
+  ],
+  "location": "official data table of S02 (experiment ledger ams02:C216, ams02:C24)",
+  "scope": {
+   "text": "positron flux table"
+  },
+  "limitations": "bin edges only are used in this profile (benchmarks/start-point-bins.json)",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-23"
+ },
+ {
+  "id": "eplus:C05",
+  "claim": "Published cutoff of the source term and its significance: 1/E_s = 1.23 +- 0.34 TeV^-1 (E_s = 810 +310 -180 GeV), chi2/d.o.f. = 50/68 (S02 p. 041102-6); the cutoff significance was obtained by varying all six fit parameters to find the regions in six-dimensional parameter space corresponding to confidence levels from 1 to 5 sigma, and the point where 1/E_s reaches 0 corresponds to 4.07 sigma (S02 p. 041102-7; the abstract says more than 4 sigma). A correlated 1% normalization error is subtracted in quadrature from the total systematic error for all fits of S02 (p. 041102-4).",
+  "claim_types": [
+   "published_result"
+  ],
+  "support_kind": "primary",
+  "evidence_status": "public-fact",
+  "source_ids": [
+   "eplus:S02"
+  ],
+  "location": "S02 pp. 041102-4, 041102-6 and 041102-7 (page numbers as read by the cr-flux-fits E1 physics review, 2026-11-27; experiment ledger ams02:C35, ams02:C95)",
+  "scope": {
+   "text": "positron source-term cutoff and its significance"
+  },
+  "limitations": "6D regions at n-sigma confidence levels are stated; the Delta chi2 threshold that defines an n-sigma 6D region is not stated, so how 4.07 sigma follows from the regions is open (chi2_6 quantiles or Delta chi2 = n^2); both readings are computed where used",
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-27"
+ }
+]

@@ -5,6 +5,51 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux t1: time-series fit tool (cr-flux-fits plan r15 §T1). New `skills/hep-statistics/scripts/modulation_series_fit.py`
+  (`fit`, `closure`): per-period modulation parameters of one M1 model (force field, energy-dependent force field,
+  Cholis 2016 forms) on one shared LIS over a period grid that is the union of the series' rotations (each species
+  masked on its missing rotations); outer Levenberg-Marquardt over the LIS and shared parameters with the per-period
+  parameters profiled by block-coordinate sweeps (caps 50 and 20; a capped fit is `not-converged`), then a global
+  Newton step and the full covariance; H2 covariance per `tau` (at least three alternatives), time-independent
+  systematics as explicit eigenmode nuisances; period series with adjacent-difference uncertainties and residual
+  autocorrelation. LIS from the N1 spline; provider mode is implemented and refused unless a Gate F declaration
+  (`crflux-gate-f/1`) gives F1C's default noise treatment and the run uses it. Synthetic closure driver
+  `examples/modulation-series-fit/closure.py`; tests `tests/skills/hep_statistics/test_modulation_series_fit.py`,
+  `tests/examples/test_modulation_series_fit.py`.
+- crflux e1: positron phenomenological fit (cr-flux-fits plan r15 §E1). New profile
+  `theory:cr-positron-phenomenology` 0.1.0 (`profiles/theory/cr-positron-phenomenology/`): the diffuse-plus-source
+  parametrization of the positron flux at the top of the atmosphere (`C_d`, `gamma_d`, `C_s`, `gamma_s`,
+  `ehat_shift_gev`, `inv_E_s_per_gev`; E1 = 7 GeV, E2 = 60 GeV), its bin averages (Gauss-Legendre in ln E) as the
+  plugin `predict(theta, edges)` of `covariance_fit.py`, a theory-spec and the start-point prediction for the
+  comparison gate; it is not yet listed in `profiles/registry.json` (outside E1's files). `covariance_fit.py` datasets
+  mode: a dataset may give `bins` for a plugin that returns bin averages; `scale_nuisance` takes `shape` (an
+  energy-dependent scale that moves the bin edges) and `center`; top-level `fixed`, `bounds` (L-BFGS-B, then a BFGS
+  polish with parameters on a bound held there and a Karush-Kuhn-Tucker check; output `at_bound`, no error for them)
+  and `scales`; `parameter_covariance` in the output; inputs with these keys go to the datasets mode; the covariance
+  of each dataset is judged on its correlation matrix in this mode. Fixed: a plugin model was re-imported on every
+  likelihood evaluation with a scale nuisance, and its abscissae were a module global that a scaled evaluation
+  overwrote for every dataset; the plugin is now loaded once per path and gets its abscissae explicitly. Fit
+  results (chi2, parameters, errors) are unchanged for inputs without the new keys; in the datasets mode the reported
+  condition number, the near-singular flag and the singular refusal are now computed on the correlation matrix for
+  every input. A loaded plugin given by an absolute path is now found
+  without a file-system call: every likelihood evaluation stat-ed each component of its path (about 18 000 calls
+  per fit), which on the shared file system under many jobs per node took most of the job's time.
+- crflux m1: solar modulation model library (cr-flux-fits plan r15 §M1, P17, P18). New
+  `skills/hep-measurement/scripts/solar_modulation_models.py` with tool contract
+  `contracts/tool_contracts/solar_modulation_models.json` (operations `modulate`, `inputs`, `models`; shares the
+  unreleased contracts minor CV-G3). Models: `force-field` (the force-field script's `force_field()`, called, not
+  rewritten), `energy-dependent-ff` (Corti et al. 2016, Eq. 7, T_L = 0.125 GeV and T_H = 4.65 GeV fixed),
+  `cholis2016` (Cholis, Hooper and Linden 2016, Eq. 12; charge dependent: `charge_sign`, `polarity`, |B| in nT, tilt
+  in degrees) and `cholis2016-per-period` (the same rigidity and charge dependence with free per-period amplitudes);
+  each declares `charge_dependent` and reduces to the force field. `inputs` averages the tilt and field series per
+  Bartels rotation through `bartels_rotation.py average` with the lag `helio_lag_days`. `propagation_fit.py`'s
+  fit-side modulation now calls this contract (force-field results unchanged, checked against the G1 call); new
+  `modulation.model` and `modulation.heliosphere`, parameter names `corti_phi_low_<period>_gv`,
+  `corti_phi_high_<period>_gv`, `phi0_gv`, `phi1_gv`, `R0_mod_gv`, `cholis_drift_<period>_<s>_gv`; a charge-dependent
+  model refuses a dataset without `charge_sign` (`charge-sign-missing`). Profile `theory:heliospheric-modulation`
+  gains `scripts/derive_models.py` and `derivations/models-derivation-record.md` (SymPy limits and units; sources
+  helmod:S03 re-read and S04 added, 2026-11-26). VALIDATION CRFLUX-M1.
+- crflux p1: p̄ source term and propagation (cr-flux-fits plan r15 §P1; provider `usine` 0.5.0, conformance passed: Slurm 7916306, max relative deviation 4.277e-5 over 390 nodes). Profile `theory:cr-secondary-antiprotons` gains two published cross-section sets (`scripts/published_sets.py`): Winkler 2017 (ancillary tables read in place, sha256 checked; Setup 1 of Heisig et al. 2020) and Korsmeier, Donato and Di Mauro 2018 Param. II-B (closed form), their parameter uncertainties as nuisances, benchmarks with tolerances committed first (Winkler: 329/349 within 5%; 12 of 20 misses beyond the committed bound, attributed post hoc by the physics review to the R-exponent reading; Korsmeier fails against USINE's tabulation, against the authors' Supplemental Material table with columns misread, and, a third entry with the columns read by header label as the authors' CRXS code shows, by 25 points just outside the committed R-reading envelope below sqrt(s) = 10 GeV; these three records stand unchanged) and a source-term prediction with each set nominal. Since dispatch 5 (maintainer decision of 2026-11-27, escalation 38) the Param. II-B model takes the authors' linear R exponent from CRXS (`pp.R_exponent = 1`, not fitted), which lowers its source term below sqrt(s) = 10 GeV (prediction bins 1-20 GeV by factors 0.49-0.83, to 0.94-1.08 of Winkler's); a fourth entry with that model, its rule copied unchanged and committed first, passes (562 of 562 points within 5%, largest deviation 0.26%) but is not blind, so the physics reviewer decides whether it counts. The USINE provider serves secondary antiprotons (species.antiprotons: USINE's antinucleus module, tertiaries and ionization/Coulomb losses on) as observables `pbar` and `pbar/p`; `propagation_fit.py` gains `pbar_over_p_fit_side`, a top-of-atmosphere p̄/p from the separately modulated terms, each with the potential of its own charge sign.
 - crflux orchestrator (escalation 26, maintainer decision 2026-11-26): `docs/dev/**` is `export-ignore` in `.gitattributes`, except the
   five developer pages that shipped skill references and the README link to, so the upload zip drops from 4,991 to about 4,418 entries
   (limit 5,000) and later work packages can add files; the README's size statement is updated (about 3,700 files, 88.3 MB).
@@ -121,6 +166,7 @@ Software checks establish contract consistency only, not physical validity.
   Cholesky). The helium priors at scale 1 and 2 fail in full form and are superseded, with their fingerprint entries
   kept and marked, by six `@nuisances-eigenmodes` members built with the committed truncation (modes with eigenvalue
   >= 1e-6 x the largest; `series --nuisance-basis eigenmodes`).
+- **hep-detector bibliography split files.** `detector-principles-bibliography-calibration.md`, `detector-principles-bibliography-particle-identification.md` and `detector-principles-bibliography-radiation.md` hold the sources of the new Stage C reference pages in the format of the annotated bibliography (25 KB already), with apparatus sources inside example blocks; the main bibliography lists them, and `event-reconstruction.md` and `detector-design-principles.md` link them.
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
   SFA-2026-044 to SFA-2026-047; issues CHK-AT-08-01 to -04). Template mode finds the Barlow-Beeston maximum through the
@@ -394,6 +440,86 @@ Software checks establish contract consistency only, not physical validity.
   that own its noble-liquid, water/scintillator, bolometer, rare-event and air-shower/IACT/neutrino-telescope rows,
   fills two "—" cells of Table 7 with links, and says that the forward-proton, beam-monitor and luminosity rows of
   Table 9 are stated for a collider only.
+- crflux n1: shared spline LIS and the Voyager 1 anchor (cr-flux-fits plan r15 §N1, P16). New subcommand
+  `propagation_fit.py spline-lis`. The LIS of each species is a natural cubic spline of ln J in ln R through the
+  knots `lis_<s>_knot_<k>`, never extrapolated. Datasets with a period are modulated fit-side by the force field,
+  re-implemented in process and checked against `solar_modulation_force_field.py` to 1e-10, and datasets marked
+  `unmodulated` are compared with the LIS itself. Every uncertainty component needs a stated correlation (exit 3
+  otherwise), and a `closure` block runs synthetic toys. An element dataset fitted with a single-nuclide LIS
+  carries the label `single-nuclide-approximation`. In the closure the Voyager anchor makes phi identifiable
+  (sigma(phi) about 0.012 GV), but a residual |corr| of about 0.99 remains with the knots inside the AMS range,
+  so N1-2 fails (escalation 36). New non-AMS records `voyager1-proton-lis-2016.json` and `voyager1-helium-lis-2016.json`
+  (Cummings et al. 2016, Tables 7 and 8, held as contiguous segments in `ams02:segments`), with ledger source S81,
+  claims C253 and C254 and their tests. The H1 value-record test keeps its AMS-only assertions for AMS records.
+- crflux t2: charge sign and polarity reversal (cr-flux-fits plan r15 §T2). `modulation_series_fit.py` gains
+  `modulation.polarity` for `cholis2016-per-period`: each period's polarity epoch from dates committed before the fit,
+  three families (segmented with a transition segment as the reference, where each sign has its own potential through
+  `ffsign_dphi_<period>_neg_gv`; two eras; a logistic transition with shared `t_half_days` and `transition_days`), the
+  charge-sign gate (`gate`; opposite charges share periods, axis, edges and exposure definition, T2-1), the parameter
+  count periods x signs plus the listed shared parameters with per-epoch sets refused (T2-5), `families` (Delta chi2
+  table at every tau) and `family-toys` (toys under one family, fitted by all three) with `calibrate_families`; the C90
+  ratio logistic fit (`c90-fit`, `c90-closure`, `c90-predict`: three stages, stage-3 errors propagated) and a
+  hysteresis diagnostic from a fit result only (`hysteresis`). Campaign driver
+  `examples/modulation-series-fit/t2_campaigns.py`; tests `tests/skills/hep_statistics/test_modulation_series_fit_t2.py`.
+  Also: the bounded per-period profiling of `modulation_series_fit.py` takes projected (reduced) Newton steps and its
+  outer variable projection uses only the free per-period parameters (a drift amplitude held at 0 no longer stalls
+  the fit; interior fits equal the old ones within convergence tolerance, not identically); families take a committed
+  `start_scan`; non-object inputs exit 2. The driver's synthetic supplement (`supplement-data-chunk`,
+  `supplement-toys-chunk`, `supplement-calibrate` with a generating-point and completeness gate) is labelled
+  SUPPLEMENTARY. Post-review fix round: `calibrate_families` enforces the committed failed-toy rule from the toy pilot
+  (`--pilot` required; a set above the threshold gets `calibrated: false`, null p-values and a `partial` status) and
+  gives each p its count, the bracket over the failed toys, the Monte Carlo error and "< 1/n" at zero; `hysteresis`
+  refuses a loop whose slot changes parameter between periods (`slot-changes-meaning`; polarity epochs) or segments it
+  (`--segment-by-epoch`); fits record `edm_free_subspace`. Limits carried with T2-2: no e+/e- family fit (the spline
+  LIS has no lepton species), and p/pbar, with pbar errors of 4-16%, has little sensitivity to charge sign.
+- **hep-detector: in-situ calibration methods** (Stage C unit A1). New `in-situ-calibration-methods.md` states how
+  detector constants are solved from data: unknowns, reference sample and residual; per-channel iteration, global
+  least squares with Millepede-type reduction and iterative minimisation; unconstrained modes and their external
+  constraints; convergence, bias and per-channel precision; and the methods for electromagnetic and hadronic
+  calorimeters, time-of-flight bars, gas gain and RICH optics, with their reference samples (a second RICH sample
+  is a stated gap) and an environment coverage table. New `in-situ-alignment-and-momentum-scale.md` covers track
+  and chamber alignment (Millepede-II with General Broken Lines, gradient descent with step halving, optical,
+  acoustic and photogrammetric positioning) and the momentum scale from resonances, cosmic muons or range versus
+  curvature. Both link `calibration-and-alignment.md` instead of repeating it; simulator parameter fitting is simcal
+  (hep-statistics). Named apparatus and numbers stay in example blocks.
+- **hep-detector: multisample PID and reference PDFs** (documentation only). A new reference,
+  `multisample-pid-and-reference-pdfs.md`, linked from `event-reconstruction.md`, takes over "Combining many samples"
+  from `particle-identification.md` (which keeps a summary and a link under the same heading) and adds how per-layer
+  reference PDFs are measured on control samples selected without the variable (decay, conversion and tag-and-probe
+  samples at colliders, charge- and velocity-selected flight data in space, tagged test beams and their transfer to
+  the instrument), their binning and smoothing, layer correlations and the n-layer independence test, a variable
+  number of layers, control-sample contamination, and the input format and limits of `multisample_pid.py`. Every
+  method is cited at the sections read, with named instruments and their numbers in example blocks.
+- **hep-detector: calorimeter cluster reconstruction reference.** New `calorimeter-cluster-reconstruction.md`, linked from `event-reconstruction.md`: seeded clustering on cell noise significance, graph clustering for non-projective calorimeters, splitting at local maxima with shared-cell weights, superclustering in a field, logarithmic-weight and S-curve position, depth and direction, shower shapes for electron, photon, neutral-pion and hadron separation, converted photons, cluster energy corrections, preshower, dual readout and imaging calorimeters, each with source locators, a decision table, tool hooks with a closure test and a negative control, and a technique-by-environment coverage table; named apparatus and their numbers sit in example blocks. The "Shower position, direction and shape" section of `calorimetry-ecal-hcal.md` becomes a summary with a link, and drops its inline citation of an unread source. Its sources are in the new split file `detector-principles-bibliography-calorimetry.md`.
+- **New hep-detector reference, resolution shape models** (`skills/hep-detector/references/resolution-shape-models.md`,
+  linked from event-reconstruction). Single- and double-sided Crystal Ball with their closed forms and sign
+  convention, the moments that do not exist for small `n` and the large-`n` limit behind the `alpha`-`n`
+  correlation (fix `n` or use an exponential tail), Gaussian plus pedestal with the floor fixed, or constrained
+  no more loosely than the scaled control's uncertainty, from a signal-free control scaled to the fit sample (or, for a floor flat by
+  construction, from a sideband chosen before the fit beyond the signal tail, flagged separately), core-plus-tail
+  time PDFs, hadronic and partially contained response (the tail side follows the mechanism, and a response matrix,
+  validated in data, replaces the shape when the fit fails in an energy bin), and the three effective-sigma conventions; with a
+  decision table, a rule for transferring a simulated shape to data, tool hooks with inputs, a default
+  goodness-of-fit statistic on bins fixed before the fit, also tested beyond each join at a combined size, thresholds with stated defaults and limits, status rules
+  that name every status blocking each gate and fixed-seed controls with stated sample sizes and rates, and an
+  environment coverage table. The "Resolution models and widths" section of
+  performance-metrics-and-residual-diagnostics.md now summarizes these and links to the new page.
+- **hep-detector: hadronic calorimeter reconstruction references.** New `hadronic-calorimeter-reconstruction.md` and its companion `hadronic-calorimeter-timing-and-model-validation.md`, both linked from `event-reconstruction.md`. The first covers dual-readout and software-compensation relations with their validity (weights on the hadronic-section hits, the weight set chosen by the uncorrected energy), the hadronic calibration chain (EM scale, MIP and muon equalization, test-beam response and its transfer, isolated-track `E/p`, response-matrix unfolding for shallow calorimeters), leakage, dead material and punch-through, and high-granularity hadronic calorimeters, with a tool hook for a software-compensation weight fit. The companion covers shower timing and the observables that validate hadronic physics lists, with a tool hook for a hadronic `geant4_benchmarks.py` benchmark that follows the script's grades, negative-control rules and validation conditions. Each page has a method decision table, an environment coverage table (collider, test beam, space, underground; gaps marked) and a citation list with DOIs and arXiv ids; named apparatus and their numbers sit in example blocks, and every number is located in a cited source.
+- **hep-detector: gaseous tracker distortions reference.** `gaseous-tracker-distortions.md` covers space charge in gas TPCs (ion backflow and rate scaling, density fluctuations, data-driven residual maps from external trackers, laser grids with spline maps) and, separately, in liquid-argon TPCs (primary-ion space charge from the cosmic flux and the validity bound of its first-order scaling, liquid flow, cosmic-muon face and bulk calibration, laser coverage and interpolated regions, the field map for recombination), static field and E x B distortions, the reference sources for drift velocity, t0 and maps (UV lasers, photoelectron patterns, electrode-crossing tracks, the drift-time edge), and drift-chamber time-to-distance calibration, with a decision table, tool hooks with negative controls and an environment coverage table (COL, FXT, UGD; SPC, GND and NUC recorded as gaps). The drift-chamber diagnostics paragraph of `gaseous-and-specialized-tracking-technologies.md` moved into it, leaving a summary and a link.
+- **hep-detector: silicon hit reconstruction reference.** New `silicon-hit-reconstruction.md`, linked from `event-reconstruction.md`: strip and pixel clustering with noise-unit thresholds and splitting, one- and two-view strip hits, centre of gravity and the eta correction, head-tail and end-pixel estimators chosen by the width expected from the track angle, charge templates, the Lorentz shift and its measurement from the cluster-size minimum with a field-off control, cluster size and resolution versus incidence angle (including floating-strip sensors), hit uncertainties with a pull check in data, and the nuclear charge from the cluster charge (path length, impact position, saturation, multi-layer truncated mean), each with source locators, a decision table, tool hooks with a per-bin closure test and an environment coverage table (collider, test beam, space). `tracking-and-vertexing.md`, `gaseous-and-specialized-tracking-technologies.md`, `signal-formation-and-readout.md` and `space-based-direct-detection.md` keep summaries and link to it.
+- **hep-detector: timing detectors extended, and a new event time and timing association reference.** `timing-detectors.md` adds a relations table (silicon time-resolution terms, Ramo current and the gain-over-thickness scaling of the gain-induced slew rate, an MRPC time budget, light and time resolution versus nuclear charge, neutron time of flight from a pulsed source with its energy-resolution propagation), the timing simulation chain from deposit to the data's own calibration, LGAD and MRPC design and calibration detail, photostatistics versus charge, neutral-particle time of flight, a methods table, a tool hook for a time-resolution budget with per-channel, per-group and common terms, an environment coverage table and worked examples; its association paragraph and its clock-distribution sentence become summaries plus links. New `event-time-and-timing-association.md`, linked from `event-reconstruction.md`, covers event-time estimators and their self-use bias with and without a bunch clock, bunch or beam-bucket assignment for bunched or pulsed beams, track-to-hit and hit-to-event association, up- versus down-going discrimination and the synchronisation of separated stations or modules, with a tool hook for an association and mismatch-rate check.
+- **hep-detector muon systems, extended, and non-collider muon detection, new.** `muon-systems.md` now covers inside-out and outside-in matching with a `q/p` compatibility cut and trigger matching per level, chamber alignment and momentum scale, energy loss in iron and other absorbers (mean versus most probable loss, range, calorimeter-measured loss) and the muon part of charge-sign quality (significance and fit-agreement cuts, field reversal, split cosmic halves, resonance same-sign pairs), with relations, a methods table, tool hooks for a field-reversal charge-ratio tool (a cancellation check on statistical errors for bias errors on equal-live-time subsets or else the full sample, a recommended live-time uncertainty input whose absence or unsourced zero is recorded as a status, a live-time-limited status that marks the drift test inconclusive and keeps the half-difference as the bias systematic, a separate one-sided charge-confusion systematic with its own status when the simulated bias or its source is missing, and five negative controls with stated inputs, both drift directions and expected status sets) and an environment coverage table whose legend defines every kind of cell. The new `non-collider-muon-detection.md` covers muon vetoes and their efficiency measurement (direct, mutual and defining-layer references, and a k-of-n extrapolation whose bias from correlated layer inefficiencies can have either sign, with an independence check in its tool hooks that is two-sided, switches to a named one-sided test when a layer or the direct count has no failures (each with its own status, and no `ok` after it), corrects the difference for a reference impurity that counts as measured only when it comes from a stated control-sample count whose uncertainty it respects and agrees with the observed all-fail fraction, bounds an unmeasured impurity by that fraction alone, withholds `ok` when the impurity alone would be significant, and is calibrated by a binomial acceptance test with an analytic or 1,000-replica bootstrap standard error), cosmogenic tagging, muon counting in air-shower arrays and multi-muon events, muons and albedo in orbit, and cosmic muons as calibration samples, linking the environment references. Both are linked from `event-reconstruction.md`; their sources are in the new split file `detector-principles-bibliography-muon-systems.md`.
+- **hep-detector: new reference `radiation-and-aging-effects.md`.** Radiation damage and ageing per sensor (silicon
+  bulk and surface damage, LGAD gain layers, SiPMs, crystal scintillators, plastic scintillator and WLS fibres,
+  MCP-PMTs, gaseous detectors), the radiation field per environment (collider, low Earth orbit, neutrino detectors),
+  and how a damage history becomes time-dependent conditions and damaged-sensor simulation, sourced from PDG RPP 2025,
+  eleven primary papers and the SPENVIS trapped-radiation help page, with locators; named instruments and their numbers are in example blocks. The scattered
+  radiation-damage sentences in tracking-and-vertexing, timing-detectors, gaseous-and-specialized-tracking-technologies,
+  cherenkov-imaging-variants-and-photosensors and calibration-and-alignment now link to it.
+- **hep-detector: transition radiation detectors reference.** New `transition-radiation-detectors.md` and its bibliography split file `detector-principles-bibliography-transition-radiation.md`, both linked from `event-reconstruction.md`: TR emission at an interface (plasma energy, spectral hardening, formation length), multi-foil and irregular radiators with threshold and saturation Lorentz factors, self-absorption and xenon conversion with build-up over thin layers, the drift-time profile of the signal, clusters, tracklets and hits on track, estimators (total charge, cluster counting and high-threshold fraction, layer likelihoods, neural networks), response simulation and calibration, and reporting rejection at a stated efficiency versus momentum or gamma, each with source locators, a decision table, tool hooks with gamma-binned references, a per-bin closure test and a same-gamma negative control, and a technique-by-environment coverage table. Hadron separation (fixed target only), the Lorentz factor of nuclei (balloon and space only) and silicon TR detection (test-beam R&D) are stated as single-environment techniques. Named apparatus and their numbers sit in example blocks. The TRD section of `particle-identification.md` becomes a summary with a link, keeping its heading and anchor.
+- **hep-detector: Cherenkov ring and DIRC/TOP reconstruction** (Stage C unit B2; coverage gaps CHK-AU-06-02, CHK-AU-06-05, CHK-AU-06-06, CHK-AU-14-05). New `cherenkov-ring-reconstruction.md`, linked from `event-reconstruction.md`: per-pixel and binary-pixel likelihood under mass hypotheses, the velocity-maximizing form for nuclei, the average-angle likelihood, proximity and mirror focusing with inverse ray tracing, several radiators, ring finding with and without a track, the global event likelihood as a high-multiplicity condition, the background model and charge from the yield. New `dirc-and-time-of-propagation-reconstruction.md`, also linked from the hub: transport by total internal reflection, the extended (pixel, time) likelihood with per-path peaks and transit-time spread, track-free background and the start time as a parameter. Both have environment coverage tables. `cherenkov-imaging-variants-and-photosensors.md` links them in place of its DIRC and RICH reconstruction text and now states differential counters as beam-line only, photosensor magnetic-field and immersion effects, and night-sky background for sky-viewing cameras; `signal-formation-and-readout.md` gains a paragraph on coherent radio (Askaryan) emission.
+- hep-detector: new reference `track-fit-extensions-and-material-mapping.md` on the Gaussian-sum filter, the deterministic annealing filter, the broken-lines global fit, propagation in non-uniform fields including permanent-magnet spectrometers (field maps, their alignment and scale), the material model of the fit and its measurement in data or test beam, and track resolution measured in data (split tracks, two-turn tracks, split vertices, unbiased residuals, beam-test decomposition), for collider, fixed-target and space instruments; `tracking-and-vertexing.md` keeps summaries with links and gains second-environment sources for combinatorial Kalman and Hough track finding, `performance-metrics-and-residual-diagnostics.md` links the new resolution section, and `neutrino-astronomy.md` gains optical-module position and orientation calibration, linked from `calibration-and-alignment.md`.
+- **hep-detector number-scan repairs.** Performance numbers given for no named apparatus now sit in example blocks with their apparatus and locators, or are stated qualitatively, in `transition-radiation-detectors.md`, `radiation-and-aging-effects.md`, `cherenkov-imaging-variants-and-photosensors.md` and `timing-detectors.md` (a derived per-counter time resolution is marked with its arithmetic); locators added in `track-fit-extensions-and-material-mapping.md` and `calorimeter-cluster-reconstruction.md`, and an arithmetic slip corrected in `non-collider-muon-detection.md` (issues SCAN-c1-01, SCAN-c2-01, SCAN-c10-01, SCAN-c14-01, SCAN-c15-01, SCAN-c7-01, SCAN-c12-01).
 
 ## 0.70.0 (2026-11-16)
 

@@ -1,0 +1,17 @@
+{
+ "label": "External benchmark of the Winkler 2017 set (crpb:S03; models/xs-winkler2017.json): the paper's printed pp formulas (analytic_pp) against its own published pp table (ancillary file pp_cross.dat), dsigma/dT of all antiprotons (prompt, antineutron and hyperon decay) in pp. Tolerance and point set committed before the comparison was run (R9, cr-flux-fits P1-4).",
+ "illustrative": false,
+ "set": "models/xs-winkler2017.json",
+ "reference": "the published table pp_cross.dat (sha256 in the set file)",
+ "computed": "scripts/published_sets.py: f = f0 (2 + Delta_IS + 2 Delta_Lambda) from analytic_pp, turned into dsigma/dT by the angular integral dsigma/dE = 2 pi p int E d3sigma/dp3 dcos(theta) (the kinematics of scripts/published_benchmark.py)",
+ "points": {
+  "projectile_rows": "every 5th row of the table's projectile grid (0.2 dex) with 7 <= T' <= 1e5 GeV",
+  "antiproton_nodes": "every 10th node of the table's antiproton grid (0.2 dex)",
+  "kept": "entries with table value >= 1e-3 times the largest table value of the same projectile row"
+ },
+ "tolerance": {
+  "rule": "|computed / table - 1| <= 0.05 at a point",
+  "pass": "the set counts for P1-1 when at least 80% of the points pass and every miss is attributed with a bound (P1-4)",
+  "justification": "the printed parameters carry two to three significant figures: c5 = 0.047 (rounding up to 1.1%), c7 = 0.168 GeV (+-0.0005 GeV moves exp(-(m_T - m_p)/c7) by up to 1.8% at m_T - m_p = 1 GeV), c4 = 0.9 and c16 = 0.51 (below 1%); Delta_IS is taken from a second paper's quotation; the quadrature is below 0.1%. Their sum is below 4%; 5% is the bound committed. c9 = 1e-3 has one significant figure, so points with sqrt(s) <= 10 GeV may miss; such misses are attributed to that rounding with the bound |d ln f / d c9| x 0.5e-3"
+ }
+}

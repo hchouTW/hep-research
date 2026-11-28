@@ -1,0 +1,54 @@
+{
+ "label": "PUBLISHED antiproton production cross sections of M. W. Winkler, Cosmic ray antiprotons at high energies, JCAP 02 (2017) 048, arXiv:1701.04866 (crpb:S03): the tabulated dsigma/dT of the channels pp, pHe, Hep and HeHe in the paper's ancillary files, antiprotons from prompt production, antineutron decay and hyperon decay included (f = f0_pbar (2 + Delta_IS + 2 Delta_Lambda), LaTeX label eq:contributions; nuclear channels through eq:decomposition and Kappl and Winkler 2014). The cross-section set of Setup 1 of Heisig, Korsmeier and Winkler 2020 (crpb:S07). The tables are read in place from a local copy whose sha256 must equal the values below; they are not shipped with the plugin.",
+ "illustrative": false,
+ "status": "published-tables",
+ "id": "winkler2017",
+ "source": "crpb:S03",
+ "claims": ["crpb:C12", "crpb:C13", "crpb:C14", "crpb:C18"],
+ "access_date": "2026-11-23",
+ "kind": "table",
+ "channels": ["pp", "pHe", "Hep", "HeHe"],
+ "channels_cover": "all P21 channels with p and He projectiles and targets; antineutrons and hyperons inside each table; heavier projectiles not included (the paper: 'the contribution from heavier nuclei is negligible', section 'Implications for the Antiproton Flux')",
+ "tables": {
+  "url": "https://arxiv.org/e-print/1701.04866 (anc/)",
+  "format": "three columns: T' (GeV, kinetic energy per nucleon of the projectile), T (GeV, antiproton kinetic energy), dsigma/dT (mb/GeV); '#' header lines",
+  "files": {
+   "pp": {"name": "pp_cross.dat", "sha256": "e5a6e43b68ea7692b3e890cd67d22c79ae058f56b8ec3cd435d557d8825f7679"},
+   "pHe": {"name": "pHe_cross.dat", "sha256": "1956e1eebf97d23ba32680dc6fb2d096a9148bca4aa2eb39c913c1181874cec5"},
+   "Hep": {"name": "Hep_cross.dat", "sha256": "33742e6b19394a31b270cc3a3b832dc4a6bd2a45bb73dd24dc5011a34212ed5e"},
+   "HeHe": {"name": "HeHe_cross.dat", "sha256": "f3ec0ec0d426366c1c422dff7ea3394699d6a50bc7c00034c76f7a30a582bcb8"}
+  },
+  "grid": "132 projectile energies 5.495-9.55e5 GeV/n (25 per decade), 251 antiproton energies 0.01-1000 GeV (50 per decade)",
+  "interpolation": "bilinear in (ln T', ln T) of ln dsigma/dT, zero outside the table or where a corner is zero"
+ },
+ "flux_cross_section_covariance": {
+  "files": {
+   "relative_uncertainty": {"name": "relative_uncertainty_AMS02.dat", "sha256": "4f4556630744e7b3930103af203d27b5c3b5b92f695bebdda0d804cacf425040"},
+   "correlation": {"name": "correlationmatrix_AMS02.dat", "sha256": "a7dc4841c96e47253028f92e0abc3976e88d5b087debbc663f7485ffa1372353"}
+  },
+  "meaning": "sigma_i^cross / Phi_pbar,i and the correlation rho_ij^cross of the cross-section uncertainty of the top-of-atmosphere pbar flux in the 57 rigidity bins of AMS-02 PRL 117, 091103 (section 'Cross Section Uncertainties', the covariance and eq:correlation); the paper states that the relative deviations and the correlation are nearly independent of the propagation parameters"
+ },
+ "analytic_pp": {
+  "use": "benchmark only (benchmarks/published-xs-winkler2017.json): the paper's printed pp formulas against its own pp table",
+  "invariant_prompt": "f0 = R sigma_in c5 (1 - x_R)^c6 [1 + X (m_T - m_p)]^(-1/(X c7)) (LaTeX label eq:tsallis), X = c8 ln^2(sqrt(s) / (4 m_p)) (eq:X)",
+  "R": "[1 + c9 (10 - sqrt(s)/GeV)^5] exp[c10 (10 - sqrt(s)/GeV) (x_R - x_R,min)^2] for sqrt(s) <= 10 GeV, else 1 (eq:lowcorrection), x_R,min = m_p / E*_max",
+  "sigma_in": "c11 + c12 ln(sqrt(s)/GeV) + c13 ln^2(sqrt(s)/GeV) (eq:inelasticpar)",
+  "Delta_Lambda": "0.81 (c1 + c2 / (1 + (c3/s)^c4)) (eq:convert, eq:lambdapara)",
+  "Delta_IS": "c14 / (1 + (s/c15)^c16) (eq:isofit); the paper does not print c14-c16: the values are those Korsmeier, Donato and Di Mauro 2018 quote as Winkler's (crpb:S01, LaTeX label eqn::isospin, 'We adopt these results')",
+  "total": "f = f0 (2 + Delta_IS + 2 Delta_Lambda) (eq:contributions)",
+  "c": {"c1": 0.31, "c2": 0.30, "c3_gev2": 21316.0, "c4": 0.9, "c5_mb_gev2_per_mb": 0.047, "c6": 7.76, "c7_gev": 0.168,
+        "c8_per_gev": 0.038, "c9": 1.0e-3, "c10": 0.7, "c11_mb": 30.9, "c12_mb": -1.74, "c13_mb": 0.71,
+        "c14": 0.114, "c15_gev2": 20736.0, "c16": 0.51},
+  "units": "c5 in GeV^-2 multiplying sigma_in in mb (f in mb GeV^-2); c3 = (146 GeV)^2, c15 = (144 GeV)^2"
+ },
+ "nuisances": [
+  {"name": "xs_pbar_w17_norm", "kind": "normalization", "central": 1.0, "sigma": 0.06, "meaning": "6% systematic uncertainty of the overall normalization of the NA49 data the prompt cross section is fitted to (after eq:scalingcross)"},
+  {"name": "xs_pbar_w17_c8", "kind": "parameter", "central": 0.038, "sigma": 0.00057, "unit": "GeV^-1", "meaning": "c8 of X, eq:X"},
+  {"name": "xs_pbar_w17_c9", "kind": "parameter", "central": 1.0e-3, "sigma": 0.4e-3, "meaning": "c9 of R, eq:lowcorrection"},
+  {"name": "xs_pbar_w17_c10", "kind": "parameter", "central": 0.7, "sigma": 0.04, "meaning": "c10 of R, eq:lowcorrection"},
+  {"name": "xs_pbar_w17_hyperon_br", "kind": "parameter", "central": 0.81, "sigma": 0.04, "meaning": "the factor of Delta_Lambda = (0.81 +- 0.04) Lambda-bar/pbar, eq:convert"},
+  {"name": "xs_pbar_w17_flux_mode_<k>", "kind": "covariance-eigenmode", "central": 0.0, "sigma": 1.0, "meaning": "for a fit on the 57 AMS-02 2016 rigidity bins: the k-th eigenmode of Sigma^cross_ij = s_i s_j rho_ij Phi_i Phi_j (the published relative uncertainty and correlation), entering as Phi_i (1 + sum_k sqrt(lambda_k) v_ik theta_k), theta_k standard normal; the paper's own prescription is the covariance itself (section 'Cross Section Uncertainties'), which is equivalent at linear order"}
+ ],
+ "approximations": ["the nuclear tables (pHe, Hep, HeHe) are read like pp, with T' per nucleon, but are not benchmarked; their ratios to pp at T' = 955 GeV/n (pHe 4.0-3.3, Hep 3.2-3.9, HeHe 9.60, constant in T) support the per-nucleon reading (physics review F10, 2026-11-27; a test of the axis convention is not written)"],
+ "nuisance_note": "the paper samples 16 parameters c1-c16 from their likelihood but prints uncertainties only for c8, c9, c10, the hyperon factor and the 6% normalization; the full parameter covariance is not published, so the flux-level covariance of the ancillary files is the complete published form of this set's uncertainty (hep-theory prescription: published parameter uncertainties as Gaussian nuisances, a published covariance as eigenmode nuisances; never an independent Gaussian per bin). The parameter nuisances (xs_pbar_w17_norm, _c8, _c9, _c10, _hyperon_br) and the 57 flux eigenmodes (xs_pbar_w17_flux_mode_<k>) are alternatives, never used together (rule R8; physics review F5, 2026-11-27): the flux eigenmodes are the set's uncertainty for fits on the 57 AMS-02 bins; the parameter nuisances have no implementation on the table set (published_sets.source_term ignores theta for winkler2017) and are listed for reference only, so no prediction of this set carries them"
+}

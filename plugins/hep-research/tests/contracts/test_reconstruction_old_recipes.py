@@ -20,6 +20,9 @@ from core.stats.validate_response import validate_response  # noqa: E402
 RECORDED = Path(__file__).with_name("old_recipe_results.json")
 # tool contracts of the reconstruction development bindings, added after the record (T07 stage 1, T08 stage 1, T09 stage 1, T10's destriper)
 RECONSTRUCTION_CONTRACTS = frozenset({"acts_tracking.json", "calo_cluster.json", "photon_likelihood.json", "destriper.json"})
+# tool contracts added after the record by other work, not old items either (cr-flux-fits M1: the modulation model library)
+LATER_CONTRACTS = frozenset({"solar_modulation_models.json"})
+NOT_OLD = RECONSTRUCTION_CONTRACTS | LATER_CONTRACTS
 RESPONSE_GLOBS = ("contracts/fixtures/artifacts/valid/response*.json", "examples/*/output/artifacts/response*.json")
 
 
@@ -35,10 +38,10 @@ def recipe_results() -> dict:
 
 
 def tool_contract_results(old_only: bool = True) -> dict:
-    """The old tool contracts: every file of contracts/tool_contracts/ but RECONSTRUCTION_CONTRACTS (all of them with old_only False)."""
+    """The old tool contracts: every file of contracts/tool_contracts/ but NOT_OLD (all of them with old_only False)."""
     return {p.name: tool_contract.check(load(p), help_check=False)
             for p in sorted((ROOT / "contracts/tool_contracts").glob("*.json"))
-            if not (old_only and p.name in RECONSTRUCTION_CONTRACTS)}
+            if not (old_only and p.name in NOT_OLD)}
 
 
 def response_results() -> dict:
@@ -81,8 +84,8 @@ class OldItemsKeepTheirResult(unittest.TestCase):
 
     def test_every_tool_contract_is_old_or_a_reconstruction_binding(self):
         present = {p.name for p in (ROOT / "contracts/tool_contracts").glob("*.json")}
-        self.assertEqual(present, set(load(RECORDED)["tool_contracts"]) | RECONSTRUCTION_CONTRACTS)
-        self.assertFalse(RECONSTRUCTION_CONTRACTS & set(load(RECORDED)["tool_contracts"]))
+        self.assertEqual(present, set(load(RECORDED)["tool_contracts"]) | NOT_OLD)
+        self.assertFalse(NOT_OLD & set(load(RECORDED)["tool_contracts"]))
 
     def test_results_hold_no_host_path(self):
         for results in (recipe_results(), tool_contract_results(old_only=False), response_results()):

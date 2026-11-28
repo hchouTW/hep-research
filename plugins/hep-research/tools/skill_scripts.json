@@ -849,6 +849,13 @@
    ]
   },
   {
+   "path": "skills/hep-measurement/scripts/solar_modulation_models.py",
+   "depth": 3,
+   "skills": [
+    "hep-measurement"
+   ]
+  },
+  {
    "path": "skills/hep-measurement/scripts/spectrum_transform.py",
    "depth": 3,
    "skills": [
@@ -1142,6 +1149,13 @@
    "depth": 3,
    "skills": [
     "hep-measurement",
+    "hep-statistics"
+   ]
+  },
+  {
+   "path": "skills/hep-statistics/scripts/modulation_series_fit.py",
+   "depth": 3,
+   "skills": [
     "hep-statistics"
    ]
   },
@@ -1798,7 +1812,7 @@
   {
    "skill": "hep-detector",
    "name": "solar_modulation_force_field.py",
-   "source": "skills/hep-detector/references/space-based-direct-detection.md:124",
+   "source": "skills/hep-detector/references/space-based-direct-detection.md:126",
    "matches": []
   },
   {
@@ -2049,7 +2063,7 @@
   }
  ],
  "counts": {
-  "scripts": 217,
+  "scripts": 219,
   "unresolved": 70,
   "named_without_main": 28
  }

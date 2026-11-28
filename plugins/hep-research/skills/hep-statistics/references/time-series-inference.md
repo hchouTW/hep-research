@@ -10,7 +10,8 @@ and are not repeated here. General fitting, covariance and combination rules are
 [combinations](combinations.md).
 
 Status: **documented** (guidance; `periodicity_scan.py` runs a periodogram search against simpler nulls, see
-[Test](#periodicity-in-a-binned-series), and `time_structure.py` finds change points and lags; no shipped tool fits
+[Test](#periodicity-in-a-binned-series), and `time_structure.py` finds change points and lags; `modulation_series_fit.py` fits per-period modulation
+parameters jointly, see [Joint fits](#joint-fits-of-several-periods); no shipped tool fits
 the red-noise null with `C` below). The time-bin covariance
 construction below is **demonstrated-on-synthetic-data** by `tests/skills/hep_statistics/test_time_series_covariance.py`
 (synthetic series only; it shows the recipe is internally consistent, not that any experiment's systematics are
@@ -214,6 +215,15 @@ together rather than one at a time:
   covariance of `(phi_1 .. phi_P, theta)`: differences `phi_p - phi_q` are usually much better constrained than each
   `phi_p`. Report that correlation matrix, and the profile in any parameter that is strongly correlated with `theta`
   or with a nuisance.
+- **Modulation series.** `<plugin root>/skills/hep-statistics/scripts/modulation_series_fit.py fit` fits per-period
+  modulation parameters (a hep-measurement library model) on one shared LIS for several species and
+  periods: an outer loop over the LIS and the shared parameters (at most 50 iterations, LIS calls independent of
+  the number of periods), per-period profiling by block-coordinate sweeps (at most
+  20), then one global Newton step for the full covariance; C from `build_covariance.py series` at each `tau` of a
+  list of at least three, the time-independent parts as explicit nuisances. It reports the period series with the
+  uncertainty of adjacent-period differences beside the single-period one, and residual autocorrelation. A capped
+  loop gives `not-converged`. A provider LIS needs an open Gate F declaration. Charge-sign families, an e+/e- ratio
+  logistic fit, hysteresis: its `--help`. Closures: `<plugin root>/examples/modulation-series-fit/` (synthetic).
 - **Tool.** `<plugin root>/skills/hep-statistics/scripts/covariance_fit.py fit` with a plug-in model
   (`{"plugin": {"path", "function", "n_params"}}`, `n_params` = the shared parameters plus `P`; `x` can be a running
   bin index that the function maps to period and rigidity; the plug-in file runs with your permissions, so only with
