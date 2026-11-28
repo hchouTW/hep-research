@@ -628,7 +628,7 @@ def cmd_surface(a) -> int:
 
 # F1C-R13 (VALIDATION.md CRFLUX-F1C, dispatch 4): the diagnosis of BIG's roughness
 R13_K = tuple(range(-10, 11))
-R13_STEP_U, R13_STEP_VA = 0.01, 0.1   # whitened sigma per k; km/s per k on the V_A line
+R13_STEP_U, R13_STEP_ALFVEN_SPEED = 0.01, 0.1   # whitened sigma per k; km/s per k on the V_A line
 R13_LINES = ("L_D0", "L_delta", "L_Vc", "L_Rbreak", "L_deltabelow", "L_phi", "L_xsnorm", "L_xsslope")
 R13_AB = ("L_Vc", "L_VA")
 R13_NUMERICS = {"points_per_decade": 80, "usine_tolerances": {"EPS_ITERCONV": 1e-9, "EPS_INTEGR": 1e-7,
@@ -667,7 +667,7 @@ def r13_points(x0, B, judged, names):
     pts = []
     for k in R13_K:
         t = x0.copy()
-        t[iva] = x0[iva] + R13_STEP_VA * k
+        t[iva] = x0[iva] + R13_STEP_ALFVEN_SPEED * k
         pts.append(t)
     out["L_VA"] = pts
     return out
@@ -694,7 +694,7 @@ def cmd_scan(a) -> int:
         lines = r13_points(x0, B, list(judged), names)
         res = {"format": "f1c-r13-scan/1", "names": names, "judged": list(judged), "x0": list(map(float, x0)),
                "B": np.asarray(B).tolist(), "sigma_noise_16": float(sigma), "k": list(R13_K),
-               "step_u": R13_STEP_U, "step_va": R13_STEP_VA, "numerics_B": R13_NUMERICS, "A": {}, "B_side": {}}
+               "step_u": R13_STEP_U, "step_va": R13_STEP_ALFVEN_SPEED, "numerics_B": R13_NUMERICS, "A": {}, "B_side": {}}
         ev.missing.clear()
         for line, pts in lines.items():
             res["A"][line] = {"t": [p.tolist() for p in pts],
