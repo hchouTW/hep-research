@@ -1,7 +1,7 @@
 {
  "schema": "crflux-status/1",
  "cycle": 78,
- "updated": "2026-11-28T04:11:14Z",
+ "updated": "2026-11-28",
  "mode": "B",
  "totals": {
   "external_runs": {
@@ -1262,7 +1262,7 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T2": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 6,
@@ -1394,7 +1394,8 @@
     "worker_d2": {
      "agent_id": "a1abdcaed56e1eafc",
      "dispatched_at": "2026-11-28T04:11:14Z",
-     "assignment": "$CRFLUX_OUT/t2/assignment-d2.md"
+     "assignment": "$CRFLUX_OUT/t2/assignment-d2.md",
+     "report": "PARTIAL (unchanged verdicts) at dde693977: all items done except the free-subspace EDM of existing fits (needs re-evaluation); calibration json regenerated (status partial, tau=135 ref/two-era sets uncalibrated, calibrated p-values unchanged); 0 jobs"
     }
    },
    "branch": "worktree-crflux-t2",
@@ -1416,7 +1417,8 @@
     "2026-11-28 resumption 5 WAITING_JOBS at 3f71938eb: stand-in fits usable (12/12, -2lnL 2734-2759 for ~2765 dof); toy chunks repeat the deterministic stand-in fit (fa20bc18b, bundle.path_outside); supplement toy pilot and full 12x300 (360 chunks, ~60 core-h) to approvers",
     "2026-11-28 supplement full toys complete (8009796, 360/360, 74.5 core-h); T2 resumed (resumption 7) for calibration, ALL-3 and done",
     "2026-11-28 ~03:50Z worker report PARTIAL at 5b80d06b2 ('crflux(t2): done'; integration ac2b98954 merged in at 79d8b06fb): T2-2 FAILED on observed p/pbar (force-field proton misfit, escalation 46), supplement calibrated 10/12 sets (two tau=135 d sets over the failed-toy threshold 42: 43, 46), supplementary only; T2-1/T2-4/T2-5 pass, T2-3 tool side only (all observed fits refused, parameters on bounds); ALL-3 exceptions: escalation 29 and t04 timing test (load); per escalation-46 decision (C) T2 goes to verifying instead of blocked; verifier and physics reviewer dispatched in parallel",
-    "2026-11-28 verifier PASS and physics review PASS (10 should-fix); dispatch 2 (post-review fix round, decisions.md 2026-11-28, precedent E1): wording and disclosures, failed-toy rule enforced in code, cross-epoch hysteresis refusal; no jobs; verifier and reviewer recheck the fix diff before the merge"
+    "2026-11-28 verifier PASS and physics review PASS (10 should-fix); dispatch 2 (post-review fix round, decisions.md 2026-11-28, precedent E1): wording and disclosures, failed-toy rule enforced in code, cross-epoch hysteresis refusal; no jobs; verifier and reviewer recheck the fix diff before the merge",
+    "2026-11-28 dispatch 2 report at dde693977 (5be6575fe, de9b2fa5b): fix items done, 0 jobs; verifier and physics reviewer resumed to recheck the diff 5b80d06b2..dde693977 (worktrees moved to dde693977)"
    ]
   },
   "R2": {
