@@ -11534,3 +11534,28 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *`test_skill_scripts` (1).* The new hep-theory reference line named the script by path, so `tools/skill_scripts.json`, which is not T2's file, would list hep-theory. The line now refers to the hep-statistics tool and its time-series guidance without a path. The script no longer imports hep-theory's `bartels_rotation.py`: it computes rotation dates with the same convention (epoch 1832-02-08, 27 days), and a test checks them against that script. `skill_scripts.py --check` reports up to date.
 - *ams_optional.* `tests_hep_statistics`: four T2 tests read AMS-02 records and now skip when the AMS profile is absent. `tests_core`: `test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` is escalation 29, which fails identically on the integration base.
 - *Reruns.* The 8 affected modules (83 tests) pass (`checks/reruns.log`). The reference inventory was regenerated.
+
+**Merge and final checks (ALL-3; 2026-11-28).**
+- *Merge.* Integration ac2b98954 (status commits only since 0216dd3ba) was merged into the branch (79d8b06fb, never rebased). The merge changed only campaign files under `docs/dev/cr-flux-fits/`. `workflow_check.py diff --base ac2b98954` ok.
+- *Full `run_all_checks` on 79d8b06fb* (`$CRFLUX_OUT/t2/checks/final/`): 11066 unit tests, 1 failure, plus the ams_optional check.
+  - The failure is `tests.adapters.test_t04_evaluation_tasks...test_a_script_past_the_deadline_is_stopped_and_incomplete`, a 1-second deadline test of another adapter. It passes when its module is rerun alone (42 OK, `checks/rerun-t04.log`): a login-node load effect.
+  - ams_optional: only `tests_core`, escalation 29, which fails identically on the integration base. `tests_hep_statistics` now passes.
+  - The first full run (222e0c504) and its fixes are recorded above.
+- *`check_relocation` on 79d8b06fb* (`checks/reloc/`): 31 pass, 1 skip (codex-plugin-load), 2 fail. They are the same two: the t04 deadline test under load and escalation 29. The relocated copy has spaces in its path and lies outside the repository; no symlink and no file names the source path.
+- *Other final checks.* `check_naming --base 0216dd3ba` pass, no new finding (`checks/naming-final.json`). `check_layering` ok. `check_wiring` ok. `skill_scripts.py --check` up to date. `reference_inventory --check` pass. `workflow_check.py acceptance` and `gaps` ok.
+- *ALL-3.* Passes, except escalation 29 (identical on the base) and one timing test that passes when rerun alone.
+
+**Final acceptance (T2).**
+
+| entry | result |
+|---|---|
+| T2-1 | passed: the charge-sign gate refuses pairs that differ in periods, axis, edges or exposure definition; p/p̄ (139 common rotations) and e⁺/e⁻ (144) pass; recorded in every family fit (tests ChargeSignGate) |
+| T2-2 | FAILED on the observed p/p̄ data by the frozen criterion. The comparison ran with edges and switch date committed before the fit, but every family fails goodness of fit (protons χ² 273–820 per 11-bin period), so its Δχ² measures the proton force-field misfit, not a charge-sign effect, and was not toy-calibrated (escalation 46 (C), maintainer). SUPPLEMENTARY, not the verdict (46 (A)): on the synthetic stand-in, the toy calibration under each family in turn and the nested pair ran with the gate passed; 10 of 12 sets calibrated, the two τ 135 d sets above the failed-toy threshold |
+| T2-3 | passed on the tool side: the diagnostic reads only a fit result and never refits (tests Hysteresis). On the observed fits that exist it refuses all three (at-bound, not-converged): no hysteresis value exists for the observed data |
+| T2-4 | passed: 600 of 600 converged, |bias of Δt| 0.075σ ≤ 0.1σ, KS p 0.109 > 0.01 over 78 per-bin mean pulls |
+| T2-5 | passed: periods × signs + listed shared (279 / 279 / 281 on the data); per-epoch sets refused, also when declared shared (tests ParameterCount) |
+| ALL-1, ALL-2, ALL-4, ALL-5, ALL-6 | passed |
+| ALL-3 | passed except escalation 29 (identical on the base) and a load-sensitive timing test that passes alone |
+| ALL-7 | the report follows §0.8 |
+
+- *Compute.* 0 external-code runs. Slurm jobs 8005838, 8005849, 8005936, 8005944, 8005956, 8006161, 8007088, 8008557, 8009796. About 75 core-hours, almost all in the supplement toys (74.5).

@@ -440,6 +440,11 @@ Software checks establish contract consistency only, not physical validity.
   ratio logistic fit (`c90-fit`, `c90-closure`, `c90-predict`: three stages, stage-3 errors propagated) and a
   hysteresis diagnostic from a fit result only (`hysteresis`). Campaign driver
   `examples/modulation-series-fit/t2_campaigns.py`; tests `tests/skills/hep_statistics/test_modulation_series_fit_t2.py`.
+  Also: the bounded per-period profiling of `modulation_series_fit.py` takes projected (reduced) Newton steps and its
+  outer variable projection uses only the free per-period parameters (a drift amplitude held at 0 no longer stalls
+  the fit; interior fits unchanged); families take a committed `start_scan`; non-object inputs exit 2. The driver's
+  synthetic supplement (`supplement-data-chunk`, `supplement-toys-chunk`, `supplement-calibrate` with a
+  generating-point and completeness gate) is labelled SUPPLEMENTARY.
 
 ## 0.70.0 (2026-11-16)
 
