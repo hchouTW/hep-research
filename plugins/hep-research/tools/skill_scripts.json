@@ -656,6 +656,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/momentum_scale_fit.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/multiple_scattering.py",
    "depth": 3,
    "skills": [
@@ -2098,7 +2105,7 @@
   }
  ],
  "counts": {
-  "scripts": 224,
+  "scripts": 225,
   "unresolved": 70,
   "named_without_main": 28
  }
