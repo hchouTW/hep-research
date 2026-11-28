@@ -11075,3 +11075,27 @@ D9 window or frozen criterion.
 - **Campaign.** One full request, r14-phi-precise: 20 chunks of 1 run, the same kind, code and run worktree as
   r13-precise (run10 at 028682f9e, `numerics` in the approved request list), on `edr2-al9_moderate_serial` at
   00:30:00, 1000 MB, 1 CPU, max_attempts 1, throttle 20. Dispatch 4 then totals 226 of 250.
+
+**F1C-R14 results (2026-11-28; campaign r14-phi-precise, Slurm 8023544, 20/20 on attempt 1, merged only into
+`cache-r13-precise`; records `$CRFLUX_OUT/f1c/r14/`: `scan-values.json`, `line-L_phi-A.json` (F1C-R13's),
+`line-L_phi-B.json`, `r14-result.json`).** `scan --b-lines L_phi` served all 21 raised-precision points from the
+cache.
+
+| L_phi | R at k ≤ 3 | R at k ≤ 5 | R at k ≤ 10 | quartic χ² (q99 32.0) | σ_line | class | p_J | p_ρ |
+|---|---|---|---|---|---|---|---|---|
+| default precision (A, F1C-R13) | 0.03 | 6.64 | 5.75 | 528 | 1.58e-3 | correlated | 0.38 | 5e-5 |
+| raised precision (B) | 0.09 | **0.96** | **1.04** | 17.5 | 2.86e-4 | at noise | 0.061 | 1e-4 |
+
+- **Verdict: raised precision removes the phi roughness.** R ≤ 2 at both k ≤ 5 and k ≤ 10, so the fixed mapping
+  gives **(i), rerun F1C-R11 at the raised settings**.
+- **Size of the change.** σ_line falls by a factor of 5.5, to about σ_noise,16. The remaining residual (±4e-4, still
+  ordered, p_ρ 1e-4) is at the noise level and is not rough by the rule.
+- **Offset.** The raised settings move L_phi by a mean of +0.547 in −2 ln L (A − B −0.547), as on L_Vc and L_VA in
+  F1C-R13.
+- **Diagnosis complete (F1C-R13 and F1C-R14).**
+  - What caused it: with the default 20 points per decade, BIG's −2 ln L has piecewise-smooth, correlated structure
+    of about 1.6e-3 along the modulation potential phi, which is a numerical effect of the energy grid and tolerances.
+  - The raised settings (80 per decade, tighter EPS, 17 digits) reduce it to the noise level.
+  - The other coordinates were already smooth.
+- **Runs.** Dispatch 4: 226 of 250. BIG: 819 of 1100. F1C + F1Cb: 1607 of 2600. F1C ends BLOCKED (diagnosis
+  complete); F1C-4 was not judged again, and no criterion changed.
