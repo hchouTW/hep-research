@@ -287,7 +287,8 @@ class NegativeAndPositiveControls(unittest.TestCase):
         self.assertEqual(proc.returncode, 1, proc.stderr)
         out = json.loads(proc.stdout)
         self.assertIs(out["ok"], False)
-        self.assertEqual(out["status"], "unvalidated")
+        self.assertEqual(out["status"], "failed")  # the run status; the labels follow the input-label rule
+        self.assertEqual(out["status_labels"], ["unvalidated", "failed"])
         self.assertIn("tail_unconstrained", out["statuses"])
 
     def test_cb_positive_control_ok(self):
@@ -504,6 +505,7 @@ class InputsSettingsAndCli(unittest.TestCase):
             proc = run_cli("--shape-fit", path)
         self.assertEqual(proc.returncode, 2)
         self.assertEqual(json.loads(proc.stdout)["error_kind"], "invalid-input")
+        self.assertEqual(json.loads(proc.stdout)["status"], "rejected")
 
     def test_non_default_values_reported(self):
         r = cr.shape_fit(spec(self.cb, "cb_low", fixed={"n": 5.0}, thresholds={"gof_p_min": 0.1, "k_tail": 2.0},
@@ -557,7 +559,8 @@ class InputsSettingsAndCli(unittest.TestCase):
         proc = run_cli("--shape-fit", ASSET)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = json.loads(proc.stdout)
-        self.assertEqual(out["status"], "synthetic")
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["status_label"], "synthetic")
         self.assertEqual(out["statuses"], ["ok"])
         self.assertIn("n_scan", out["systematics"])
         with tempfile.TemporaryDirectory() as scratch:
@@ -587,6 +590,198 @@ class InputsSettingsAndCli(unittest.TestCase):
                 proc = subprocess.run([sys.executable, "-B", str(SCRIPT), *argv], capture_output=True, text=True,
                                       timeout=TIMEOUT, cwd=str(ROOT))
                 self.assertEqual(hashlib.sha256(proc.stdout.encode()).hexdigest(), digest)
+
+
+# ---------------------------------------------------------------- the input-label rule (bin/LABEL-RULE.md items 1-6)
+def _strict(text):
+    """Strict JSON: NaN and Infinity are refused."""
+    def bad(token):
+        raise ValueError(f"non-strict JSON constant {token}")
+    return json.loads(text, parse_constant=bad)
+
+
+class InputLabelRule(unittest.TestCase):
+    """--shape-fit labels: sticky labels (failed, unvalidated, preliminary, synthetic, asimov, user-supplied) carried
+    from the input's status / status_label / status_labels and a SYNTHETIC: or ASIMOV: note prefix; --status added,
+    never replacing; an upgrading --status (observed, validated-in-scope) on a sticky input refused (exit 2); the
+    input's own non-sticky label never adopted; run-status tokens through core.status.artifact_labels; rejections as
+    strict JSON with status rejected and the labels so far. The expected labels are the rule's, written here; the
+    negative control is the unlabelled input with --status observed, which must not be refused. Seed 21 (a pure
+    Gaussian fitted with gauss, which passes)."""
+
+    @classmethod
+    def setUpClass(cls):
+        rng = random.Random(21)
+        cls.base = {"unit": "GeV", "sample": {"values": [round(rng.gauss(0.0, 1.0), 6) for _ in range(2000)]},
+                    "model": "gauss", "bootstrap": {"replicas": 0}}
+
+    def run_spec(self, extra, *args, drop=()):
+        """Run --shape-fit in an empty working directory; returns (exit, stdout JSON, files left in the directory)."""
+        doc = dict(self.base, **extra)
+        for key in drop:
+            doc.pop(key, None)
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "in" / "spec.json"
+            path.parent.mkdir()
+            path.write_text(json.dumps(doc))
+            work = Path(scratch) / "work"
+            work.mkdir()
+            proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "--shape-fit", str(path), *args],
+                                  capture_output=True, text=True, timeout=TIMEOUT, cwd=str(work))
+            written = sorted(p.name for p in work.iterdir()) + sorted(p.name for p in path.parent.iterdir()
+                                                                       if p.name != "spec.json")
+        self.assertNotIn("Traceback", proc.stderr)
+        return proc.returncode, _strict(proc.stdout), written
+
+    def assert_labels(self, out, labels, first):
+        self.assertEqual(out["status_labels"], labels)
+        self.assertEqual(out["status_label"], first)
+        self.assertIs(out["not_observed"], bool({"synthetic", "asimov"} & set(labels)))
+
+    def assert_rejected(self, code, out, written, labels):
+        self.assertEqual(code, 2)
+        self.assertEqual(out["status"], "rejected")
+        self.assertIs(out["ok"], False)
+        self.assertTrue(out["error"])
+        self.assertEqual(out["status_labels"], labels)
+        self.assertEqual(written, [])
+
+    def test_shipped_synthetic_example_stays_synthetic(self):
+        proc = run_cli("--shape-fit", ASSET)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = _strict(proc.stdout)
+        self.assertEqual(out["status"], "ok")
+        self.assert_labels(out, ["synthetic"], "synthetic")
+
+    def test_synthetic_input_is_synthetic(self):
+        code, out, written = self.run_spec({"status": "synthetic"})
+        self.assertEqual((code, out["status"], written), (0, "ok", []))
+        self.assert_labels(out, ["synthetic"], "synthetic")
+
+    def test_status_unvalidated_keeps_synthetic(self):
+        code, out, _ = self.run_spec({"status": "synthetic"}, "--status", "unvalidated")
+        self.assertEqual(code, 0)
+        self.assert_labels(out, ["synthetic", "unvalidated"], "synthetic")
+
+    def test_upgrading_status_on_synthetic_input_rejected(self):
+        for value in ("observed", "validated-in-scope"):
+            for flag in ("--status", "--stat"):  # an abbreviation counts as given
+                with self.subTest(value=value, flag=flag):
+                    code, out, written = self.run_spec({"status": "synthetic"}, flag, value)
+                    self.assert_rejected(code, out, written, ["synthetic"])
+                    self.assertNotIn(value, out["status_labels"])
+        proc = run_cli("--shape-fit", ASSET, "--status", "observed")  # the audit's reproduction (R/1)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(_strict(proc.stdout)["status_labels"], ["synthetic"])
+
+    def test_synthetic_note_prefix_is_carried(self):
+        for note, label in (("SYNTHETIC: toy draws", "synthetic"), ("ASIMOV dataset", "asimov")):
+            with self.subTest(note=note):
+                code, out, _ = self.run_spec({"note": note})
+                self.assertEqual(code, 0)
+                self.assert_labels(out, [label], label)
+                code, out, written = self.run_spec({"note": note}, "--status", "observed")
+                self.assert_rejected(code, out, written, [label])
+        code, out, _ = self.run_spec({"note": "a note about synthetic data"})  # not the first word
+        self.assert_labels(out, ["unvalidated"], "unvalidated")
+
+    def test_observed_labelled_input_not_adopted(self):
+        for value in ("observed", "validated-in-scope", "projection"):
+            with self.subTest(value=value):
+                code, out, _ = self.run_spec({"status": value})
+                self.assertEqual(code, 0)
+                self.assert_labels(out, ["unvalidated"], "unvalidated")
+                code, out, _ = self.run_spec({"status_label": value})
+                self.assert_labels(out, ["unvalidated"], "unvalidated")
+
+    def test_negative_control_unlabelled_input_with_status_observed(self):
+        code, out, written = self.run_spec({}, "--status", "observed")
+        self.assertEqual((code, out["status"], written), (0, "ok", []))
+        self.assert_labels(out, ["observed"], "observed")
+        code, out, _ = self.run_spec({})
+        self.assert_labels(out, ["unvalidated"], "unvalidated")
+
+    def test_run_status_ok_carries_nothing(self):
+        for value in ("ok", "passed", "converged"):
+            with self.subTest(value=value):
+                code, out, _ = self.run_spec({"status": value})
+                self.assertEqual(code, 0)
+                self.assert_labels(out, ["unvalidated"], "unvalidated")
+                code, out, _ = self.run_spec({"status": value}, "--status", "observed")
+                self.assertEqual(code, 0)
+                self.assert_labels(out, ["observed"], "observed")
+
+    def test_run_status_fail_carries_failed(self):
+        for value in ("fail", "failed", "not-converged"):
+            with self.subTest(value=value):
+                code, out, _ = self.run_spec({"status": value})
+                self.assertEqual(code, 0)  # the run itself passes; the input's failure is carried
+                self.assert_labels(out, ["failed"], "failed")
+                code, out, written = self.run_spec({"status": value}, "--status", "observed")
+                self.assert_rejected(code, out, written, ["failed"])
+        code, out, _ = self.run_spec({"status": "incomplete"})
+        self.assert_labels(out, ["unvalidated"], "unvalidated")
+
+    def test_run_status_without_artifact_rejected(self):
+        for value in ("rejected", "error", "refused", "not-run", "missing-dependency"):
+            with self.subTest(value=value):
+                code, out, written = self.run_spec({"status": value})
+                self.assert_rejected(code, out, written, ["unvalidated"])
+
+    def test_unknown_status_rejected(self):
+        code, out, written = self.run_spec({"status": "bogus"})
+        self.assert_rejected(code, out, written, ["unvalidated"])
+        code, out, written = self.run_spec({"status": "synthetic, bogus"})  # the labels found so far
+        self.assert_rejected(code, out, written, ["synthetic"])
+
+    def test_status_label_ok_rejected(self):
+        for key in ("status_label", "status_labels"):
+            with self.subTest(key=key):
+                code, out, written = self.run_spec({key: "ok"})
+                self.assert_rejected(code, out, written, ["unvalidated"])
+
+    def test_non_string_label_rejected(self):
+        for extra in ({"status": 1}, {"status_label": None}, {"status_labels": ["synthetic", 2]}):
+            with self.subTest(extra=extra):
+                code, out, written = self.run_spec(extra)
+                self.assertEqual((code, out["status"], written), (2, "rejected", []))
+
+    def test_two_label_input_carries_both(self):
+        for extra in ({"status": "synthetic, asimov"}, {"status": ["asimov", "synthetic"]},
+                      {"status_labels": "Synthetic;ASIMOV"}, {"Status_Label": "asimov", "STATUS": "synthetic"},
+                      {"status_label": "preliminary", "status_labels": ["synthetic", "asimov"]}):
+            with self.subTest(extra=extra):
+                code, out, _ = self.run_spec(extra)
+                self.assertEqual(code, 0)
+                self.assertIn("synthetic", out["status_labels"])
+                self.assertIn("asimov", out["status_labels"])
+                self.assertEqual(out["status_label"], "synthetic")
+                self.assertIs(out["not_observed"], True)
+
+    def test_status_projection_with_and_without_sticky_input(self):
+        code, out, _ = self.run_spec({"status": "synthetic"}, "--status", "projection")
+        self.assertEqual(code, 0)
+        self.assert_labels(out, ["synthetic", "projection"], "synthetic")
+        code, out, _ = self.run_spec({}, "--status", "projection")
+        self.assertEqual(code, 0)
+        self.assert_labels(out, ["projection"], "projection")
+        for value in ("failed", "preliminary", "asimov", "user-supplied", "outside-validated-range"):
+            with self.subTest(value=value):
+                code, out, _ = self.run_spec({"status": "synthetic"}, "--status", value)
+                self.assertEqual(code, 0)
+                self.assertEqual(out["status_labels"], ["synthetic", value])
+
+    def test_failed_fit_adds_failed_and_keeps_the_input_label(self):
+        code, out, written = self.run_spec({"status": "synthetic", "model": "cb_low"})
+        self.assertEqual((code, out["status"], written), (1, "failed", []))
+        self.assert_labels(out, ["synthetic", "failed"], "failed")
+
+    def test_specification_rejection_reports_the_labels(self):
+        code, out, written = self.run_spec({"status": "synthetic", "typo": 1})
+        self.assert_rejected(code, out, written, ["synthetic"])
+        code, out, written = self.run_spec({"status": "synthetic", "thresholds": {"n_max": 60}}, "--status",
+                                           "projection")
+        self.assert_rejected(code, out, written, ["synthetic", "projection"])
 
 
 if __name__ == "__main__":
