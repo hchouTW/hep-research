@@ -1377,8 +1377,8 @@ class Outputs:
     def __init__(self):
         self.items = []
 
-    def add(self, path, data, what):
-        self.items.append((Path(path), data, what))
+    def add(self, path, content, what):
+        self.items.append((Path(path), content, what))
 
     def add_json(self, path, record, what):
         try:
@@ -1401,13 +1401,13 @@ class Outputs:
         made, staged_files, placed = [], [], []
         current = None
         try:
-            for path, data, what in self.items:
+            for path, content, what in self.items:
                 current = (path, what)
                 made.extend(make_parents(path.parent))
                 fd, staged = tempfile.mkstemp(prefix="." + path.name + ".", suffix=".tmp", dir=str(path.parent))
                 staged_files.append(staged)
                 with os.fdopen(fd, "wb") as fh:
-                    fh.write(data)
+                    fh.write(content)
                 os.chmod(staged, 0o666 & ~umask)
             for (path, _, what), staged in zip(self.items, staged_files):
                 current = (path, what)
