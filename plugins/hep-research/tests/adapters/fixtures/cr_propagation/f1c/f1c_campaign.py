@@ -30,6 +30,7 @@ HEP_USINE_BIN unset, so a point without a kept run fails instead of running). Ev
   lines    --values DIR/scan-values.json --line NAME --side A|B --out FILE
                                           F1C-R13's analysis of one line (one process per line)
   r13      --dir DIR                      F1C-R13's summary over the per-line results (roughness, class, A/B)
+  r14      --dir DIR                      F1C-R14's verdict on L_phi at raised precision (scan --b-lines L_phi)
   outcome  --ledger LEDGER.json           the F1C state of the ledger against the caps (DONE, CONTINUE, BLOCKED)
   variant-start --from ITERATIONS.json --iteration K --out START.json
                                           BIG-Vc0's start (F1C-R10): BIG's accepted point of verdict iteration K
@@ -704,7 +705,7 @@ def cmd_scan(a) -> int:
         ev.memo.clear()
         ev.runner.cache_dir = Path(a.precise_cache)
         Path(a.precise_cache).mkdir(parents=True, exist_ok=True)
-        for line in R13_AB:
+        for line in (a.b_lines.split(",") if a.b_lines else R13_AB):   # F1C-R14: --b-lines L_phi
             pts = lines[line]
             res["B_side"][line] = {"t": [p.tolist() for p in pts],
                                    "m2lnl": [(lambda y: y if math.isfinite(y) else None)(2.0 * nll(p)) for p in pts]}
@@ -838,6 +839,26 @@ def r13_summary(results: dict, sigma: float) -> dict:
             "ab": ab, "ab_verdict": verdict, "recommendation": rec}
 
 
+def r14_verdict(a_res: dict, b_res: dict) -> dict:
+    """F1C-R14: raised precision removes the phi roughness when L_phi (B) has R <= 2 at k <= 5 and k <= 10."""
+    rb = {s: b_res["scales"][s]["R"] for s in ("k<=3", "k<=5", "k<=10")}
+    ra = {s: a_res["scales"][s]["R"] for s in ("k<=3", "k<=5", "k<=10")}
+    removed = bool(rb["k<=5"] <= 2.0 and rb["k<=10"] <= 2.0)
+    return {"rule": "VALIDATION.md CRFLUX-F1C F1C-R14", "R_A": ra, "R_B": rb, "class_A": a_res["class"],
+            "class_B": b_res["class"], "sigma_line_A": a_res["sigma_line"], "sigma_line_B": b_res["sigma_line"],
+            "removed": removed, "outcome": ("(i) rerun F1C-R11 at the raised settings" if removed else
+                                            "(ii) a noise-at-scale criterion for CP1")}
+
+
+def cmd_r14(a) -> int:
+    d = Path(a.dir)
+    res = r14_verdict(json.loads((d / "line-L_phi-A.json").read_text(encoding="utf-8")),
+                      json.loads((d / "line-L_phi-B.json").read_text(encoding="utf-8")))
+    (d / "r14-result.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps(res, indent=1))
+    return 0
+
+
 def cmd_r13(a) -> int:
     d = Path(a.dir)
     results = {}
@@ -895,17 +916,21 @@ def main(argv=None) -> int:
     p = sub.add_parser("scan")
     for k in ("--config", "--cache", "--precise-cache", "--registry", "--out-dir"):
         p.add_argument(k, required=True)
+    p.add_argument("--b-lines", default=None, help="comma list of lines at raised precision (default L_Vc,L_VA)")
     p = sub.add_parser("lines")
     for k in ("--values", "--line", "--out"):
         p.add_argument(k, required=True)
     p.add_argument("--side", choices=("A", "B"), default="A")
     p = sub.add_parser("r13")
     p.add_argument("--dir", required=True)
+    p = sub.add_parser("r14")
+    p.add_argument("--dir", required=True)
     a = ap.parse_args(argv)
     return {"configs": cmd_configs, "invoke": cmd_invoke, "collect": cmd_collect, "merge-cache": cmd_merge_cache,
             "reread": cmd_reread, "outcome": cmd_outcome, "variant-start": cmd_variant_start, "kkt": cmd_kkt,
             "pool": cmd_pool, "surface": cmd_surface,
-            "scan": cmd_scan, "lines": cmd_lines, "r13": cmd_r13}[a.cmd](a)
+            "scan": cmd_scan, "lines": cmd_lines, "r13": cmd_r13,
+            "r14": cmd_r14}[a.cmd](a)
 
 
 if __name__ == "__main__":

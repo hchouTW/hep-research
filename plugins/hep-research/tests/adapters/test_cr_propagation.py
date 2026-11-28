@@ -3212,6 +3212,14 @@ class F1CRoughnessDiagnosis(unittest.TestCase):
         res.update({("L_Vc", "B"): rough, ("L_VA", "B"): rough})
         self.assertTrue(c.r13_summary(res, s)["recommendation"].startswith("(ii)"))
 
+    def test_r14_verdict(self):
+        sc = lambda r5, r10: {"scales": {"k<=3": {"R": 0.1}, "k<=5": {"R": r5}, "k<=10": {"R": r10}},  # noqa: E731
+                              "class": "x", "sigma_line": 1.0}
+        self.assertTrue(self.c.r14_verdict(sc(6.6, 5.7), sc(1.9, 2.0))["removed"])
+        out = self.c.r14_verdict(sc(6.6, 5.7), sc(1.5, 2.1))
+        self.assertFalse(out["removed"])
+        self.assertTrue(out["outcome"].startswith("(ii)"))
+
     def test_numerics_are_opt_in(self):
         spec = usine_translate.translate(usine_provider.DEFAULT_TRANSPORT, "r13", (1.0, 10.0))
         self.assertNotIn("write_digits", spec)
