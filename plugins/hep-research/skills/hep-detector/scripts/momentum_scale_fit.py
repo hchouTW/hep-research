@@ -29,10 +29,11 @@ Subcommands:
       Relative mode: the reference sample (simulation, same columns) is fitted with the same model and the same
       target (its own estimator mass); the reported parameters are data minus reference, covariance the sum. The
       reference's common sagitta is zero by definition (its geometry is the reference).
-      Common sagitta: the mass fit is given no information on the uniform direction (every delta_r equal): with
-      legs of equal true pT the common bias cancels in the mass, and any regression on reconstructed leg-pT
-      asymmetries measures it only through resolution (errors in variables). The source states the method is only
-      sensitive to relative sagitta biases (arXiv:2007.07624 sec. 6.1.1, PDF p. 29). The uniform direction comes
+      Common sagitta: the tool takes no common-sagitta information from the pairs: it projects the uniform
+      direction (every delta_r equal) out of each pair's derivatives. With legs of equal true pT the common bias
+      cancels in the mass, and any regression on reconstructed leg-pT asymmetries would measure it only through
+      resolution (errors in variables). The source states the method is only sensitive to relative sagitta biases
+      (arXiv:2007.07624 sec. 6.1.1, PDF p. 29). The uniform direction comes
       only from --sagitta-constraint (a Gaussian term on the mean of delta_r over the fitted regions, in 1/TeV, for
       example the kappa of the cosmics subcommand); without it the mode is flagged unconstrained-mode, named
       global-sagitta, and every delta_r is reported relative to it.
@@ -52,13 +53,15 @@ Subcommands:
       two neighbours on each side (five points) and its minimum is kappa, with the error from delta chi2 = 1. The
       lowest chi2 on the first or last grid point, or a parabola without a minimum inside the grid, gives
       minimum-at-grid-edge and not-converged. The endpoint is blind to a multiplicative scale: scale is reported as
-      not measured.
+      not measured. Low counts: a charge sign with fewer than --n-min data muons inside the edges (default 50) is
+      flagged low-counts and named, and it is left unfitted; the endpoint needs both signs, so kappa is not fitted
+      (not-converged, no scan).
   example --out FILE [--seed S] [--pairs N]
       write a seeded SYNTHETIC resonance-pair CSV (Z-like pairs with equal leg pT, injected s and two eta regions
       with opposite delta; truth in its comment lines); status written.
 
 Statuses (a set: "status" plus "flags", together in "status_set"): converged or not-converged, with the flags
-unconstrained-mode (naming the mode), low-counts (naming the regions), minimum-at-grid-edge,
+unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -418,7 +421,7 @@ def fit_pairs(pairs, cfg, target_m2, constraint, uniform):
             for slope, dmap in zip(slopes, dl):
                 for j, v in dmap:
                     row[j] += slope * v
-            proj = sum(row[i] * u[i] for i in range(P))  # no mass information on the uniform sagitta direction
+            proj = sum(row[i] * u[i] for i in range(P))  # the tool takes no common-sagitta information from pairs
             row = [row[i] - proj * u[i] for i in range(P)]
             w = pr["w"]
             sw += w
@@ -779,13 +782,21 @@ def run_cosmics(args, found):
                            "normalisation": "separately for q/pT < 0 and q/pT > 0 (arXiv:1206.4071 sec. 6.2.2)",
                            "fit_points": 5},
               "data_counts": counts}
+    unfitted = {"kappa_per_tev": None, "kappa_uncertainty_per_tev": None, "sagitta_constraint_argv": None,
+                "scale": {"measured": False, "value": None, "note": "not measured by the endpoint method"},
+                "propagate": propagate_block(None, None)}
+    unfitted["propagate"]["scale"] = {"omitted": "not measured by the endpoint method"}
     low = [k for k, v in counts.items() if v < args.n_min]
     if low:
         flags.append("low-counts")
         report["low_count_signs"] = low
+        reasons.append(f"charge sign(s) {', '.join(low)} with fewer than --n-min {args.n_min} data muons inside the "
+                       "edges: left unfitted; the endpoint needs both signs, so kappa is not fitted")
+        report.update(unfitted, status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
+        return report
     if nd_neg <= 0 or nd_pos <= 0:
         reasons.append("the data have no entries on one side of q/pT = 0 inside the edges")
-        report.update(status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
+        report.update(unfitted, status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
         return report
     sw_t = sum(w for _, w, _ in tmpl)
     sw_d = sum(w for _, w, _ in muons)
@@ -798,7 +809,7 @@ def run_cosmics(args, found):
         ns_neg, ns_pos = sum(hs[:zero]), sum(hs[zero:])
         if ns_neg <= 0 or ns_pos <= 0:
             reasons.append(f"kappa {kappa:g}: the shifted template is empty on one side of q/pT = 0")
-            report.update(status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
+            report.update(unfitted, status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
             return report
         c, skipped = 0.0, 0
         for b in range(len(hs)):
@@ -906,12 +917,21 @@ def example_rows(seed, n):
 # ---------------------------------------------------------------- CLI
 
 
+def _umask():
+    mask = os.umask(0o022)
+    os.umask(mask)
+    return mask
+
+
 def write_atomic(path, text):
-    """Write text to path through a temporary file in the same folder and os.replace (nothing left on failure)."""
+    """Write text to path through a temporary file .<name>.<random>.tmp_path in the same folder and os.replace
+    (nothing left on failure). The file gets mode 0666 minus the umask (0644 under the usual 022), as open() would
+    give; mkstemp's own 0600 is replaced before the rename."""
     target = Path(path)
     fd, tmp_path = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp_path", dir=str(target.parent or Path(".")))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            os.chmod(tmp_path, 0o666 & ~_umask())
             fh.write(text)
         os.replace(tmp_path, str(target))
     except BaseException:
