@@ -36,7 +36,10 @@ ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py"
 EXAMPLE = ROOT / "skills/hep-detector/assets/ring-reconstruction.example.json"
 TIMEOUT = 120
-MASS = {"e": 0.00051099895, "mu": 0.1056583755, "pi": 0.13957039, "K": 0.493677, "p": 0.93827208816}
+MASS = {"e": 0.00051099895, "mu": 0.1056583755, "pi": 0.13957039, "K": 0.493677, "p": 0.93827208816,
+        "Z2": 3.7273794118}
+CHARGE = {"Z2": 2}  # a helium-4-like nucleus, given to the tool as a {name, mass_gev, charge} hypothesis
+Z2_HYPOTHESIS = {"name": "Z2", "mass_gev": MASS["Z2"], "charge": 2}
 
 
 def run(args, folder=None, doc=None, name="input.json"):
@@ -189,7 +192,8 @@ def generate(doc, tracks, seed, sigma_gen=0.006, background=None):
         hits = {}
         if n * beta > 1:
             th0 = math.acos(1 / (n * beta))
-            for _ in range(poisson(rng, rad["photons_per_mm"] * thick / t[2] * math.sin(th0) ** 2)):
+            yield_z1 = rad["photons_per_mm"] * thick / t[2] * math.sin(th0) ** 2
+            for _ in range(poisson(rng, CHARGE.get(sp, 1) ** 2 * yield_z1)):
                 depth = rng.random() * thick
                 e = [x + t[0] / t[2] * depth, y + t[1] / t[2] * depth, z0 + depth]
                 u = photon(t, e1, e2, rng.gauss(th0, sigma_gen), rng.random() * 2 * math.pi)
@@ -461,6 +465,276 @@ class Cli(Work):
         del doc["status_label"]
         code, out = run(["reconstruct"], self.dir, doc)
         self.assertEqual((code, out["status_label"]), (0, "unvalidated"))
+
+
+
+class YieldsAndConditions(Work):
+    """Z^2 in the yield, pixel efficiency in the expectation and in eps_tot, per-tile transmission, the index slope."""
+
+    def straight(self, p=10.0):
+        return {"id": 0, "position_mm": [0, 0, 0], "direction": [0, 0, 1], "momentum_gev": p}
+
+    def fine(self, hyps, efficiency=1.0, n=1.03, n0=8.0):
+        return proximity_input(index=n, thickness=10.0, z_det=100.0, grid=(100, 100, 1.5, 1.5), background=0.0,
+                               hyps=hyps, n0=n0, efficiency=efficiency)
+
+    def test_the_yield_scales_with_z_squared_and_the_pixel_efficiency(self):
+        n, thick, n0 = 1.03, 10.0, 8.0
+        for hyp, z, p, eff in ((Z2_HYPOTHESIS, 2, 40.0, 1.0), (Z2_HYPOTHESIS, 2, 40.0, 0.6), ("pi", 1, 10.0, 0.6)):
+            name = hyp if isinstance(hyp, str) else hyp["name"]
+            with self.subTest(hypothesis=name, efficiency=eff):
+                doc = self.fine([hyp], efficiency=eff)
+                doc["reference_hypothesis"] = name
+                doc["events"] = [{"id": 0, "hits": [], "tracks": [self.straight(p)]}]
+                code, out = run(["reconstruct"], self.dir, doc)
+                self.assertEqual(code, 0, out.get("error"))
+                theta = math.acos(1 / (n * p / math.sqrt(p * p + MASS[name] ** 2)))
+                want = z * z * eff * n0 * thick * math.sin(theta) ** 2
+                got = out["events"][0]["tracks"][0]["expected"][name]["signal"]
+                self.assertAlmostEqual(got / want, 1.0, delta=2e-2)
+
+    def test_eps_tot_carries_the_pixel_efficiency(self):
+        # eps_tot = detected fraction in +-3 sigma of theta_c: efficiency x (Phi(3) - Phi(-3)) on a fine grid
+        for eff, efficiency_map in ((0.6, None), (1.0, 0.45)):
+            with self.subTest(efficiency=eff, efficiency_map=efficiency_map):
+                doc = self.fine(("pi",), efficiency=eff, n0=60.0)
+                if efficiency_map is not None:
+                    doc["pixels"]["efficiency_map"] = {str(i): efficiency_map for i in range(100 * 100)}
+                doc["events"] = generate(doc, [("pi", 10.0, 0.0, 0.0, 0.0, 0.0)], seed=17, sigma_gen=0.012)
+                code, out = run(["reconstruct"], self.dir, doc)
+                self.assertEqual(code, 0, out.get("error"))
+                block = out["events"][0]["tracks"][0]["radiators"][0]
+                want = (efficiency_map if efficiency_map is not None else eff) * (2 * 0.5 * (1 + math.erf(3 / math.sqrt(2))) - 1)
+                self.assertAlmostEqual(block["eps_tot"] / want, 1.0, delta=3e-2)
+
+    def test_transmission_lengths_are_per_tile_with_the_radiator_as_fallback(self):
+        n, p, thick, n0 = 1.03, 10.0, 10.0, 8.0
+        theta = math.acos(1 / (n * p / math.sqrt(p * p + MASS["pi"] ** 2)))
+        h = (thick / 2) / math.cos(theta)  # path from the mean emission point to the exit face
+        cases = (("tile absorption replaces the radiator's", {"absorption_length_mm": 1000.0},
+                  {"absorption_length_mm": 30.0}, 1 / 30.0),
+                 ("radiator value as fallback", {"absorption_length_mm": 30.0}, {}, 1 / 30.0),
+                 ("tile scattering added to the radiator absorption", {"absorption_length_mm": 30.0},
+                  {"scattering_length_mm": 50.0}, 1 / 30.0 + 1 / 50.0))
+        for label, radiator_keys, tile_keys, inverse in cases:
+            with self.subTest(label):
+                doc = self.fine(("pi",))
+                doc["radiators"][0].update(radiator_keys)
+                doc["radiators"][0]["tiles"][0].update(tile_keys)
+                doc["events"] = [{"id": 0, "hits": [], "tracks": [self.straight(p)]}]
+                code, out = run(["reconstruct"], self.dir, doc)
+                self.assertEqual(code, 0, out.get("error"))
+                want = n0 * thick * math.sin(theta) ** 2 * math.exp(-h * inverse)
+                got = out["events"][0]["tracks"][0]["expected"]["pi"]["signal"]
+                self.assertAlmostEqual(got / want, 1.0, delta=2e-2)
+
+    def test_the_index_follows_its_condition_slope(self):
+        doc = proximity_input(hyps=("pi",))
+        doc["radiators"][0]["tiles"][0]["index"] = {"value": 1.05, "slope": {"temperature_c": -2e-4},
+                                                      "reference": {"temperature_c": 20.0}}
+        doc["conditions"] = {"temperature_c": 30.0}
+        doc["events"] = [{"id": "top", "hits": [], "tracks": [self.straight(5.0)]},
+                         {"id": "own", "conditions": {"temperature_c": 5.0}, "hits": [], "tracks": [self.straight(5.0)]}]
+        code, out = run(["reconstruct"], self.dir, doc)
+        self.assertEqual(code, 0, out.get("error"))
+        beta = 5.0 / math.sqrt(25.0 + MASS["pi"] ** 2)
+        for ev, temperature in zip(out["events"], (30.0, 5.0)):
+            block = ev["tracks"][0]["radiators"][0]
+            n = 1.05 - 2e-4 * (temperature - 20.0)
+            self.assertAlmostEqual(block["index"], n, delta=1e-12)
+            self.assertAlmostEqual(block["hypothesis_angles_rad"]["pi"], math.acos(1 / (n * beta)), delta=1e-12)
+        doc["conditions"] = {}
+        code, out = run(["reconstruct"], self.dir, doc, name="nocond.json")
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+
+
+class MirrorAlignment(Work):
+    def rotate(self, v, ax, ay):
+        rx = [[1, 0, 0], [0, math.cos(ax), -math.sin(ax)], [0, math.sin(ax), math.cos(ax)]]
+        ry = [[math.cos(ay), 0, math.sin(ay)], [0, 1, 0], [-math.sin(ay), 0, math.cos(ay)]]
+        m = [[sum(ry[i][k] * rx[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+        return [sum(m[i][j] * v[j] for j in range(3)) for i in range(3)]
+
+    def test_a_tilted_and_shifted_mirror_moves_its_centre_and_the_angles_follow(self):
+        centre, radius = [20.0, -10.0, 100.0], 2000.0
+        tilt, offset = (0.004, -0.003), [1.5, -2.0, 0.5]
+        vertex = [centre[0], centre[1], centre[2] + radius]
+        arm = self.rotate([centre[i] - vertex[i] for i in range(3)], *tilt)
+        aligned = [vertex[i] + arm[i] + offset[i] for i in range(3)]
+        doc = proximity_input(index=1.0014, thickness=1600.0, grid=(1, 1, 1.0, 1.0))
+        doc["radiators"][0]["z_entry_mm"] = 200.0
+        doc["radiators"][0]["tiles"][0]["x_range_mm"] = [-500, 500]
+        doc["radiators"][0]["tiles"][0]["y_range_mm"] = [-500, 500]
+        points = [(50.0, 0.0), (0.0, -40.0), (-35.0, 35.0), (60.0, 25.0)]
+        doc["pixels"] = {"list": [{"id": str(i), "x_mm": x, "y_mm": y, "size_mm": 2.0} for i, (x, y) in enumerate(points)],
+                         "subdivisions": 1}
+        doc["optics"] = {"kind": "spherical-mirror", "centre_mm": centre, "radius_mm": radius, "detection_plane_z_mm": 1100.0,
+                         "alignment": {"tilt_rad": list(tilt), "offset_mm": offset}}
+        track = {"id": 0, "position_mm": [5.0, 3.0, 0.0], "direction": [0.01, -0.02, 1.0], "momentum_gev": 20.0}
+        doc["events"] = [{"id": 0, "hits": [{"pixel": str(i)} for i in range(len(points))], "tracks": [track]}]
+        code, out = run(["reconstruct"], self.dir, doc)
+        self.assertEqual(code, 0, out.get("error"))
+        for got, want in zip(out["aligned_mirror_centre_mm"], aligned):
+            self.assertAlmostEqual(got, want, delta=1e-9)
+        t = norm(track["direction"])
+        lam = 1000.0 / t[2]
+        e = [5.0 + lam * t[0], 3.0 + lam * t[1], 1000.0]
+        moved = 0
+        for row in out["events"][0]["tracks"][0]["radiators"][0]["hits"]:
+            x, y = points[int(row["pixel"])]
+            angles = []
+            for c in (aligned, centre):
+                s = reflect_point(e, [x, y, 1100.0], c, radius)
+                u = norm([s[i] - e[i] for i in range(3)])
+                angles.append(math.acos(sum(u[i] * t[i] for i in range(3))))
+            self.assertAlmostEqual(row["theta_rad"], angles[0], delta=1e-7)
+            moved += abs(angles[0] - angles[1]) > 1e-4
+        self.assertGreaterEqual(moved, 3)  # the alignment matters at this size
+
+
+class PassThrough(Work):
+    def test_the_track_covariance_is_passed_through(self):
+        doc = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        cov = [[1e-4, 0.0], [0.0, 2e-4]]
+        doc["events"][0]["tracks"][0]["covariance"] = cov
+        code, out = run(["reconstruct"], self.dir, doc)
+        self.assertEqual(code, 0, out.get("error"))
+        self.assertEqual(out["events"][0]["tracks"][0]["covariance"], cov)
+
+
+# ------------------------------------------------------------------------------------ input-label rule (item 6)
+def strict_json(text):
+    def bad(token):
+        raise ValueError(f"non-standard JSON constant {token}")
+    return json.loads(text, parse_constant=bad)
+
+
+class LabelRuleCases:
+    """bin/LABEL-RULE.md item 6, each a separate case; every written --out file is read back. A subclass sets SCRIPT
+    and base_doc() (an input without label keys, which the tool reconstructs with exit 0)."""
+
+    SCRIPT = None
+
+    def base_doc(self):
+        raise NotImplementedError
+
+    def label_run(self, labels=None, status=None):
+        folder = Path(self.scratch.name)
+        doc = self.base_doc()
+        doc.update(labels or {})
+        name = f"labels_{self._testMethodName}"
+        path, out = folder / f"{name}.json", folder / f"{name}.out.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        argv = [sys.executable, "-B", str(self.SCRIPT), "reconstruct", "--input", str(path), "--out", str(out)]
+        if status is not None:
+            argv += ["--status", status]
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=TIMEOUT, check=False)
+        stdout = strict_json(done.stdout)
+        written = strict_json(out.read_text(encoding="utf-8")) if out.exists() else None
+        if written is not None:
+            for key in ("status", "status_label", "status_labels", "carried_labels", "not_observed"):
+                self.assertEqual(written[key], stdout[key], key)
+        return done.returncode, stdout, written
+
+    def assert_refused(self, labels=None, status=None):
+        code, out, written = self.label_run(labels, status)
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("error", out)
+        self.assertIn("status_labels", out)
+        self.assertIsNone(written)
+        return out
+
+    def test_label_synthetic_input_is_carried(self):
+        code, out, written = self.label_run({"status_label": "synthetic"})
+        self.assertEqual(code, 0)
+        self.assertEqual((written["status_label"], written["not_observed"]), ("synthetic", True))
+        self.assertIn("synthetic", written["status_labels"])
+
+    def test_label_status_unvalidated_keeps_synthetic(self):
+        code, out, written = self.label_run({"status_label": "synthetic"}, "unvalidated")
+        self.assertEqual(code, 0)
+        self.assertEqual(written["status_label"], "synthetic")
+        self.assertEqual(set(written["status_labels"]), {"synthetic", "unvalidated"})
+
+    def test_label_status_observed_on_a_synthetic_input_is_refused(self):
+        out = self.assert_refused({"status_label": "synthetic"}, "observed")
+        self.assertIn("synthetic", out["status_labels"])
+
+    def test_label_an_observed_input_label_is_not_adopted(self):
+        code, out, written = self.label_run({"status_label": "observed"})
+        self.assertEqual(code, 0)
+        self.assertNotIn("observed", written["status_labels"])
+        self.assertEqual((written["status_label"], written["carried_labels"]), ("unvalidated", []))
+
+    def test_label_negative_control_observed_status_on_an_unlabelled_input(self):
+        code, out, written = self.label_run(None, "observed")
+        self.assertEqual(code, 0)
+        self.assertEqual((written["status_label"], written["status_labels"], written["not_observed"]),
+                         ("observed", ["observed"], False))
+
+    def test_label_status_ok_carries_nothing(self):
+        code, out, written = self.label_run({"status": "ok"})
+        self.assertEqual(code, 0)
+        self.assertEqual((written["carried_labels"], written["status_label"]), ([], "unvalidated"))
+
+    def test_label_status_fail_carries_failed(self):
+        code, out, written = self.label_run({"status": "fail"})
+        self.assertEqual(code, 0)
+        self.assertEqual(written["status_label"], "failed")
+        self.assertIn("failed", written["carried_labels"])
+
+    def test_label_status_fail_with_status_observed_is_refused(self):
+        out = self.assert_refused({"status": "fail"}, "observed")
+        self.assertIn("failed", out["status_labels"])
+
+    def test_label_status_rejected_is_refused(self):
+        self.assert_refused({"status": "rejected"})
+
+    def test_label_unknown_status_is_refused(self):
+        self.assert_refused({"status": "bogus"})
+
+    def test_label_status_label_ok_is_refused(self):
+        self.assert_refused({"status_label": "ok"})
+
+    def test_label_a_non_string_label_is_refused(self):
+        self.assert_refused({"status_label": 5})
+
+    def test_label_two_labels_are_carried_into_the_file(self):
+        code, out, written = self.label_run({"status_labels": ["synthetic", "failed"]})
+        self.assertEqual(code, 0)
+        self.assertTrue({"synthetic", "failed"} <= set(written["status_labels"]))
+        self.assertEqual(set(written["carried_labels"]), {"synthetic", "failed"})
+        self.assertTrue(written["not_observed"])
+
+    def test_label_projection_with_a_sticky_input(self):
+        code, out, written = self.label_run({"status_label": "synthetic"}, "projection")
+        self.assertEqual(code, 0)
+        self.assertTrue({"synthetic", "projection"} <= set(written["status_labels"]))
+        self.assertEqual(written["status_label"], "synthetic")
+
+    def test_label_projection_without_a_sticky_input(self):
+        code, out, written = self.label_run(None, "projection")
+        self.assertEqual(code, 0)
+        self.assertIn("projection", written["status_labels"])
+        self.assertEqual(written["carried_labels"], [])
+
+
+class RingLabels(LabelRuleCases, unittest.TestCase):
+    SCRIPT = SCRIPT
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scratch = tempfile.TemporaryDirectory()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.scratch.cleanup()
+
+    def base_doc(self):
+        doc = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        for key in ("status", "status_label", "status_labels"):
+            doc.pop(key, None)
+        return doc
 
 
 if __name__ == "__main__":

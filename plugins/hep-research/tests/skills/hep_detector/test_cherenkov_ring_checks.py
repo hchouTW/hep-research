@@ -12,6 +12,13 @@ Expected outcomes (fixed before the first run):
 - a correct velocity sample passes check-velocity, with the momentum and N_0 controls failing as required where
   they apply;
 - negative control: momenta mis-scaled by 5 % fail;
+- a control engineered to pass makes its bin failed: a model index of 1.04 for a sample drawn at 1.05, with the pair
+  margins opened so that only the m_h/m_true control can fail the kaon bins; and an N_0 halved in the model with an
+  N_0 control factor of 2, which brings Z^2 back to 1 so that the N_0 control passes;
+- the separation in measured widths and the expected fraction below the working-point cut, 1 - Phi((S^2/2 - cut) / S),
+  recomputed here from the inputs (median momentum of the bin, the drawn index, the measured width) to 1e-9;
+- the median reference error equals the median of beta (Delta p / p) / gamma^2 computed here, to 1e-12;
+- a Z = 2 nucleus sample (yield Z^2 N_0 L sin^2 theta_c in the generator) passes check-velocity, its Z^2 peak at 4;
 - a missing threshold (fixed before the run) and an N_0 factor whose Z^2 shift is within the peak margin are exit 2.
 All inputs are SYNTHETIC; outputs carry status_label synthetic.
 """
@@ -24,7 +31,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.skills.hep_detector.test_cherenkov_ring_reconstruction import generate, proximity_input
+import math
+import statistics
+
+from tests.skills.hep_detector.test_cherenkov_ring_reconstruction import MASS, generate, proximity_input
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py"
@@ -56,18 +66,20 @@ def discrete_sample():
     return doc
 
 
-def velocity_sample():
+def velocity_sample(species="p", low=4.0, step=4.0, seed=8):
     doc = base(("pi", "K", "p"))
     doc["reference_hypothesis"] = "p"
-    rng = random.Random(8)
-    tracks = [("p", 4.0 + 4.0 * (k % 2) + 4.0 * rng.random(), rng.uniform(-3, 3), rng.uniform(-3, 3), 0.0, 0.0)
+    rng = random.Random(seed)
+    tracks = [(species, low + step * (k % 2) + step * rng.random(), rng.uniform(-3, 3), rng.uniform(-3, 3), 0.0, 0.0)
               for k in range(60)]
-    doc["events"] = generate(doc, tracks, seed=8)
+    doc["events"] = generate(doc, tracks, seed=seed)
     for ev in doc["events"]:
         for t in ev["tracks"]:
             del t["true_species"]
-            t["reference"] = {"mass_gev": 0.93827208816, "charge": 1, "momentum_relative_error": 0.005}
-    doc["check_velocity"] = dict(VELOCITY)
+            t["reference"] = {"mass_gev": MASS[species], "charge": 2 if species == "Z2" else 1,
+                              "momentum_relative_error": 0.005}
+    doc["check_velocity"] = dict(VELOCITY, momentum_edges_gev=[low, low + step, low + 2 * step],
+                                 momentum_range_in_use_gev=[low, low + 2 * step])
     return doc
 
 
@@ -146,6 +158,87 @@ class Checks(unittest.TestCase):
         doc["check_velocity"]["n0_scale_factor"] = 0.9
         code, out = self.run_check("check-velocity", doc, "v_n0.json")
         self.assertEqual((code, out["status"]), (2, "rejected"))
+
+
+    def test_separation_and_expected_misid_fraction_are_those_of_the_measured_width(self):
+        doc = copy.deepcopy(self.discrete)
+        # the masses of this module given as hypothesis objects, so that the tool and the recomputation share them
+        doc["hypotheses"] = [{"name": h, "mass_gev": MASS[h], "charge": 1} for h in doc["hypotheses"]]
+        code, out = self.run_check("check-discrete", doc, "d_expect.json")
+        self.assertEqual(code, 0, out.get("reason"))
+        cfg = doc["check_discrete"]
+        width, cut, n = cfg["measured_width_rad"], cfg["working_point_cut"], 1.05
+        tracks = [t for ev in doc["events"] for t in ev["tracks"]]
+
+        def angle(p, m):
+            c = math.sqrt(p * p + m * m) / (n * p)
+            return math.acos(c) if c < 1 else 0.0
+
+        checked = 0
+        for b in out["bins"]:
+            momenta = [t["momentum_gev"] for t in tracks if t["true_species"] == b["species"]
+                       and b["bin"][0] <= t["momentum_gev"] < b["bin"][1]]
+            self.assertEqual(b["tracks"], len(momenta))
+            p_med = statistics.median(momenta)
+            for pair in b["tested_pairs"]:
+                sep = abs(angle(p_med, MASS[b["species"]]) - angle(p_med, MASS[pair["hypothesis"]])) / width
+                want = 1 - 0.5 * (1 + math.erf((sep * sep / 2 - cut) / sep / math.sqrt(2)))
+                self.assertAlmostEqual(pair["separation_widths"], sep, delta=1e-9)
+                self.assertAlmostEqual(pair["expected_fraction_below_cut"], want, delta=1e-9)
+                checked += 1
+        self.assertGreater(checked, 3)
+
+    def test_a_discrete_control_engineered_to_pass_fails_its_bin(self):
+        doc = copy.deepcopy(self.discrete)
+        doc["radiators"][0]["tiles"][0]["index"] = 1.04  # drawn at 1.05: the scaled-momentum rerun now prefers the true species
+        doc["check_discrete"].update(median_margin=-1e9, misid_margin=1.0)  # no pair can fail: only a control can
+        code, out = self.run_check("check-discrete", doc, "d_ctrl_pass.json")
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        passing = [(b["species"], c) for b in out["bins"] for c in b["controls"] if not c["control_failed_as_required"]]
+        self.assertTrue(passing)
+        self.assertTrue(all(c["median_delta_ln_likelihood"] > 0 for _, c in passing))
+        for b in out["bins"]:
+            self.assertTrue(all(pair["passed"] for pair in b.get("tested_pairs", [])))
+            if any(not c["control_failed_as_required"] for c in b.get("controls", [])):
+                self.assertEqual(b["bin_status"], "failed")
+                self.assertIn("passed", b["reason"])
+
+    def test_the_reference_error_is_momentum_error_over_gamma_squared(self):
+        code, out = self.run_check("check-velocity", self.velocity, "v_ref.json")
+        self.assertEqual(code, 0, out.get("reason"))
+        tracks = [t for ev in self.velocity["events"] for t in ev["tracks"]]
+        m = MASS["p"]
+        for b in out["bins"]:
+            errors = []
+            for t in tracks:
+                p = t["momentum_gev"]
+                if b["bin"][0] <= p < b["bin"][1]:
+                    beta = p / math.sqrt(p * p + m * m)
+                    errors.append(beta * t["reference"]["momentum_relative_error"] * (1 - beta * beta))
+            self.assertEqual(b["tracks"], len(errors))
+            self.assertAlmostEqual(b["median_reference_error"], statistics.median(errors), delta=1e-12)
+
+    def test_an_n0_control_engineered_to_pass_fails_its_bin(self):
+        doc = copy.deepcopy(self.velocity)
+        doc["radiators"][0]["photons_per_mm"] /= 2  # Z^2 near 2 ...
+        doc["check_velocity"]["n0_scale_factor"] = 2.0  # ... and back near 1 under the control
+        code, out = self.run_check("check-velocity", doc, "v_n0_pass.json")
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        for b in out["bins"]:
+            n0 = next(c for c in b["controls"] if c["control"] == "N0")
+            self.assertFalse(n0["control_failed_as_required"])
+            self.assertLess(abs(n0["z2_median"] - 1.0), doc["check_velocity"]["z2_peak_margin"])
+            self.assertIn("N0 control passed", b["reason"])
+
+    def test_a_charge_two_sample_passes_check_velocity(self):
+        doc = velocity_sample("Z2", low=20.0, step=10.0, seed=9)
+        code, out = self.run_check("check-velocity", doc, "v_z2.json")
+        self.assertEqual((code, out["check_status"]), (0, "passed"), out.get("reason"))
+        for b in out["bins"]:
+            self.assertEqual(b["expected_z2"], 4.0)
+            self.assertLess(abs(b["z2_median"] - 4.0), doc["check_velocity"]["z2_peak_margin"])
+            n0 = next(c for c in b["controls"] if c["control"] == "N0")
+            self.assertTrue(n0["control_failed_as_required"])
 
 
 if __name__ == "__main__":

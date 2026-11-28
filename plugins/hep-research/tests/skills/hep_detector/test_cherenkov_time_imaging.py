@@ -17,17 +17,29 @@ import the tool):
   2 ns bunch period;
 - DIRC: N_h = Z^2 N_0 L sin^2 theta_h times the detection fraction (L the segment in the bar), to 1e-12; the true
   species has the larger ln L on at least 9 of 10 tracks per species;
+- time of flight: a flight path of 300 mm shifts every computed path peak by 300 mm / (beta c), to 1e-9 ns;
 - statuses: no-photons, start-time-missing (no start time; a fit with no identified track), out-of-acceptance, flag
   background-fallback; no background source is exit 2;
 - check-time: closure passes on an unbiased sample (zero-bias expectation from an independent simulated sample);
   negative controls: a planted 0.15 ns group bias fails; a k below the read-back condition is inconclusive (never
   passed); a control engineered to pass (an overstated read-back fraction) makes the check failed; groups covering
   less than the pixel share are inconclusive; below-count groups are listed; the bias classes follow the start-time
-  and module-offset sources; a fitted start time is exit 2.
+  and module-offset sources; a fitted start time is exit 2;
+- check-time on supplied peak tables (one Gaussian peak per pixel, a tube with one component offset by 100 ps,
+  uniform background of a size comparable to the signal in the assignment windows): the group mean, s and expected
+  background equal their recomputation here from the photons, the TTS-weighted mean t_ck + sum_j f_j t_TTS,j and
+  eq. 14 (to 1e-9); with zero_bias_expectation_ns 0 (an independent value: the window is symmetric about the mean of a
+  Gaussian peak) an unbiased sample passes; a planted 0.05 ns group bias is read back as 0.05 ns within 0.012 ns
+  despite the background (0.025 ns without its subtraction) and fails; a 0.03 ns bias, above the 0.02 ns tolerance
+  but within tolerance + z s, passes;
+- the track covariance is passed through to the result;
+- input-label rule (bin/LABEL-RULE.md item 6): the cases of test_cherenkov_ring_reconstruction.LabelRuleCases on a
+  small peak-table input, every --out file read back.
 All inputs are SYNTHETIC; outputs carry status_label synthetic.
 """
 import copy
 import json
+import statistics
 import math
 import random
 import subprocess
@@ -35,6 +47,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests.skills.hep_detector.test_cherenkov_ring_reconstruction import LabelRuleCases
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "skills/hep-detector/scripts/cherenkov_time_imaging.py"
@@ -482,6 +496,163 @@ class CheckTime(Work):
     def test_a_fitted_start_time_is_rejected(self):
         code, out = self.check("ct_fit.json", lambda d: d.update(start_time={"fit": {"range_ns": [0, 1], "step_ns": 0.1}}))
         self.assertEqual((code, out["status"]), (2, "rejected"))
+
+
+class TimeOfFlight(Work):
+    def test_the_flight_path_shifts_every_peak(self):
+        tables = []
+        for flight in (0.0, 300.0):
+            doc = top_input()
+            doc["hypotheses"], doc["reference_hypothesis"] = ["pi"], "pi"
+            doc["report_peaks"] = True
+            doc["events"] = [{"id": 0, "tracks": [{"id": 0, **copy.deepcopy(TRACK), "flight_path_mm": flight, "hits": []}]}]
+            code, out = run(self.scratch.name, "reconstruct", doc, f"tof_{flight:g}.json")
+            self.assertEqual(code, 0, out.get("error"))
+            tables.append(out["events"][0]["tracks"][0]["peaks"]["pi"])
+        p = TRACK["momentum_gev"]
+        shift = 300.0 / (p / math.sqrt(p * p + MASS["pi"] ** 2) * C)
+        paired = 0
+        for pid, items in tables[0].items():
+            later = {pk["path"]: pk for pk in tables[1][pid]}
+            for pk in items:
+                if pk["path"] in later:
+                    self.assertAlmostEqual(later[pk["path"]]["t_ns"] - pk["t_ns"], shift, delta=1e-9)
+                    paired += 1
+        self.assertGreater(paired, 10)
+
+
+# --------------------------------------------------------------- check-time on supplied peak tables (closed form)
+TABLE_TUBE = {"fraction": 1.0, "offset_ps": 100.0, "width_ps": 40.0}
+TABLE_SIGMA_CK, TABLE_ELECTRONICS, TABLE_N, TABLE_NB = 0.03, 0.02, 2.0, 90.0
+TABLE_CHECK = {"pixel_groups": {"left": ["0", "1", "2", "6", "7", "8"], "right": ["3", "4", "5", "9", "10", "11"]},
+               "assignment_half_window_widths": 5.0, "tolerance_ns": 0.02, "z": 5.0, "min_count": 200,
+               "control_group": {"module": "m0", "group": "left"}, "control_k": 4.0, "read_back_fraction": 0.9,
+               "zero_bias_expectation_ns": 0.0, "pixel_share_min": 0.5}
+
+
+def table_peak_time(pid):
+    return 0.8 + 0.05 * int(pid)
+
+
+def table_doc(n_tracks, seed, bias=0.0, bias_pixels=()):
+    """Events of identified pions with a supplied peak table (one peak per pixel) and uniform background."""
+    doc = top_input()
+    doc["hypotheses"], doc["reference_hypothesis"] = ["pi"], "pi"
+    doc["window_ns"] = [0.0, 2.0]
+    doc["tubes"] = {"T": {"components": [dict(TABLE_TUBE)]}}
+    doc["electronics"] = {"sigma_ps": TABLE_ELECTRONICS * 1e3}
+    doc["background"] = {"track_free_modules": [{"module": "m9", "hits_in_window": TABLE_NB}]}
+    rng = random.Random(seed)
+    pids = [str(i) for i in range(12)]
+    table = {"pi": {pid: [{"path": "direct", "t_ns": table_peak_time(pid), "sigma_ns": TABLE_SIGMA_CK,
+                           "n_expected": TABLE_N}] for pid in pids}}
+    events = []
+    for k in range(n_tracks):
+        hits = []
+        for pid in pids:
+            for _ in range(poisson(rng, TABLE_N)):
+                t = (table_peak_time(pid) + rng.gauss(TABLE_TUBE["offset_ps"] * 1e-3, TABLE_TUBE["width_ps"] * 1e-3)
+                     + rng.gauss(0.0, TABLE_SIGMA_CK) + rng.gauss(0.0, TABLE_ELECTRONICS))
+                hits.append({"pixel": pid, "time_ns": t + (bias if pid in bias_pixels else 0.0)})
+        for _ in range(poisson(rng, TABLE_NB)):
+            hits.append({"pixel": rng.choice(pids), "time_ns": rng.uniform(0.0, 2.0)})
+        events.append({"id": k, "tracks": [{"id": 0, **copy.deepcopy(TRACK), "identified_as": "pi", "peaks": table,
+                                            "hits": hits}]})
+    doc["events"] = events
+    doc["check_time"] = copy.deepcopy(TABLE_CHECK)
+    return doc
+
+
+def table_group_expectation(doc, group):
+    """Group mean, s and expected background recomputed from the photons: residual t - (t_ck + sum_j f_j t_TTS,j)
+    within the half-window of the convolved peak width, eq. 14 background in the same windows."""
+    cfg = doc["check_time"]
+    pixels = set(cfg["pixel_groups"][group])
+    t1, t2 = doc["window_ns"]
+    width = math.sqrt(TABLE_SIGMA_CK ** 2 + (TABLE_TUBE["width_ps"] * 1e-3) ** 2 + TABLE_ELECTRONICS ** 2)
+    half = cfg["assignment_half_window_widths"] * width
+    eff = doc["pixels"]["efficiency"]
+    unit_b = TABLE_NB * eff / (12 * eff) / (t2 - t1)
+    residuals, b, rb = [], 0.0, 0.0
+    for ev in doc["events"]:
+        for h in ev["tracks"][0]["hits"]:
+            mean = table_peak_time(h["pixel"]) + TABLE_TUBE["offset_ps"] * 1e-3
+            if h["pixel"] in pixels and t1 <= h["time_ns"] <= t2 and abs(h["time_ns"] - mean) <= half:
+                residuals.append(h["time_ns"] - mean)
+        for pid in pixels:
+            mean = table_peak_time(pid) + TABLE_TUBE["offset_ps"] * 1e-3
+            lo, hi = max(t1, mean - half), min(t2, mean + half)
+            b += unit_b * (hi - lo)
+            rb += unit_b * (hi - lo) * (0.5 * (lo + hi) - mean)
+    n = len(residuals)
+    return {"photons": n, "expected_background": b, "mean": (sum(residuals) - rb) / (n - b),
+            "s": statistics.stdev(residuals) * math.sqrt(n) / (n - b), "signal_only_mean": sum(residuals) / n}
+
+
+class TableCheckTime(Work):
+    def groups(self, doc, name):
+        code, out = run(self.scratch.name, "check-time", doc, name)
+        self.assertIn(code, (0, 1, 3), out.get("error"))
+        return out, {g["group"]: g for g in out["groups"]}
+
+    def test_the_group_statistics_are_the_closed_form_and_an_unbiased_sample_passes(self):
+        doc = table_doc(150, seed=61)
+        out, groups = self.groups(doc, "tct_zero.json")
+        self.assertEqual(out["check_status"], "passed", out.get("reason"))
+        for name, g in groups.items():
+            want = table_group_expectation(doc, name)
+            self.assertEqual(g["photons"], want["photons"])
+            for key in ("expected_background", "mean", "s"):
+                self.assertAlmostEqual(g[key], want[key], delta=1e-9 * max(1.0, abs(want[key])), msg=key)
+            self.assertGreater(g["expected_background"], 0.5 * g["photons"] - g["expected_background"])
+            self.assertEqual(g["group_status"], "passed")
+            self.assertLess(abs(g["mean"]), doc["check_time"]["tolerance_ns"])
+
+    def test_a_planted_bias_is_read_back_through_the_background_and_fails(self):
+        right = TABLE_CHECK["pixel_groups"]["right"]
+        doc = table_doc(150, seed=62, bias=0.05, bias_pixels=right)
+        out, groups = self.groups(doc, "tct_bias.json")
+        self.assertEqual(out["check_status"], "failed")
+        g = groups["right"]
+        self.assertAlmostEqual(g["mean"], 0.05, delta=0.012)
+        self.assertAlmostEqual(g["mean"], table_group_expectation(doc, "right")["mean"], delta=1e-9)
+        self.assertLess(table_group_expectation(doc, "right")["signal_only_mean"], 0.035)  # what no subtraction gives
+        self.assertEqual((g["group_status"], groups["left"]["group_status"]), ("failed", "passed"))
+
+    def test_a_bias_within_the_widened_tolerance_passes(self):
+        right = TABLE_CHECK["pixel_groups"]["right"]
+        doc = table_doc(150, seed=63, bias=0.03, bias_pixels=right)
+        out, groups = self.groups(doc, "tct_widened.json")
+        g = groups["right"]
+        tol, z = TABLE_CHECK["tolerance_ns"], TABLE_CHECK["z"]
+        self.assertAlmostEqual(g["widened_tolerance_ns"], tol + z * g["s"], delta=1e-12)
+        self.assertGreater(abs(g["bias_ns"]), tol)  # outside the bare tolerance ...
+        self.assertGreater(z * g["s"], 0.5 * tol)  # ... z s comparable to it ...
+        self.assertEqual(g["group_status"], "passed")  # ... inside the widened one
+
+
+class Covariance(Work):
+    def test_the_track_covariance_is_passed_through(self):
+        doc = TimeLabels.small_doc()
+        cov = [[1e-2, 0.0, 0.0], [0.0, 1e-2, 0.0], [0.0, 0.0, 4e-6]]
+        doc["events"][0]["tracks"][0]["covariance"] = cov
+        code, out = run(self.scratch.name, "reconstruct", doc, "cov.json")
+        self.assertEqual(code, 0, out.get("error"))
+        self.assertEqual(out["events"][0]["tracks"][0]["covariance"], cov)
+
+
+class TimeLabels(LabelRuleCases, Work):
+    SCRIPT = SCRIPT
+
+    @staticmethod
+    def small_doc():
+        doc = table_doc(1, seed=71)
+        del doc["check_time"]
+        doc.pop("status_label", None)
+        return doc
+
+    def base_doc(self):
+        return self.small_doc()
 
 
 if __name__ == "__main__":
