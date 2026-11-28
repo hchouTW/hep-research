@@ -296,6 +296,7 @@ SUPP_GENERATE = "segmented-transition"     # the reference family generates the 
 SUPP_DATA_SEED = 2611311                   # the stand-in realisation at each tau: toy index 0 of this seed
 SUPP_TOY_SEED0 = 2611321                   # family-toy set k (TAUS x FAMILIES order): seed SUPP_TOY_SEED0 + k
 SUPP_DRIFT_GV, SUPP_DPHI_GV = 0.3, 0.05    # stated point: every drift amplitude, every reversal-segment offset
+GENERATING_POINT_TOL = 1e-8                # |recomputed - stand-in| allowed per value before any p-value
 
 
 def supplement_phi(rotation: int) -> float:
@@ -404,14 +405,48 @@ def supplement_consistency(supp: dict, docs: list) -> dict:
     return {"max_abs_difference": worst, "chunks": len(docs)}
 
 
+def supplement_gate(supp: dict, docs: list, n_per_set: int = FAMILY_N) -> dict:
+    """Checks run before any p-value: every chunk's recomputed generating points equal the stand-in campaign's
+    within GENERATING_POINT_TOL, and every (tau, family) set has toys 0..n_per_set-1 exactly once. Returns
+    {status: ok | refused, problems}."""
+    problems = []
+    for d in docs:
+        pts = d.get("generating_points")
+        if not pts:
+            problems.append(f"chunk {d.get('chunk')}: no generating points recorded")
+            continue
+        worst = supplement_consistency(supp, [d])["max_abs_difference"]
+        if not worst <= GENERATING_POINT_TOL:
+            problems.append(f"chunk {d.get('chunk')} (tau {d.get('tau_corr_days')}, {d.get('generate')}): "
+                            f"generating points differ from the stand-in fits by {worst:.3g} > {GENERATING_POINT_TOL}")
+    seen = {}
+    for d in docs:
+        for t in d.get("toys") or []:
+            seen.setdefault((d.get("tau_corr_days"), d.get("generate")), []).append(t["index"])
+    for tau, fam in family_sets():
+        idx = seen.get((tau, fam), [])
+        if sorted(idx) != list(range(n_per_set)):
+            missing = len(set(range(n_per_set)) - set(idx))
+            problems.append(f"set (tau {tau}, {fam}): {len(idx)} toys, {missing} missing, "
+                            f"{len(idx) - len(set(idx))} duplicated")
+    return {"status": "ok" if not problems else "refused", "tolerance": GENERATING_POINT_TOL, "problems": problems,
+            "chunks": len(docs)}
+
+
 def cmd_supplement_calibrate(args):
     tool = _tool()
     supp = json.loads(Path(args.observed).read_text())
     docs = [json.loads(Path(p).read_text()) for p in args.inputs]
+    gate = supplement_gate(supp, docs)
+    if gate["status"] != "ok":                 # no p-value from inconsistent or incomplete toys
+        _write({"status": "refused", "reason": "supplement-gate", "gate": gate, "label": SUPPLEMENT_LABEL}, args.out)
+        return 1
     out = tool.calibrate_families(supp, docs)
-    out["generating_point_check"] = supplement_consistency(supp, docs)
+    out["generating_point_check"] = dict(supplement_consistency(supp, docs), tolerance=GENERATING_POINT_TOL)
+    out["gate"] = gate
     out["label"] = SUPPLEMENT_LABEL
     _write(out, args.out)
+    return 0
 
 
 def cmd_families_calibrate(args):
@@ -449,12 +484,12 @@ def main(argv=None):
         k.add_argument("--inputs", nargs="+", required=True)
         k.add_argument("--out")
     args = ap.parse_args(argv)
-    {"c90-predict": cmd_c90_predict, "c90-chunk": cmd_c90_chunk, "c90-summarize": cmd_c90_summarize,
+    rc = {"c90-predict": cmd_c90_predict, "c90-chunk": cmd_c90_chunk, "c90-summarize": cmd_c90_summarize,
      "families-config": cmd_families_config, "families-chunk": cmd_families_chunk,
      "family-toys-chunk": cmd_family_toys_chunk, "families-calibrate": cmd_families_calibrate,
      "supplement-data-chunk": cmd_supplement_data_chunk, "supplement-toys-chunk": cmd_supplement_toys_chunk,
      "supplement-calibrate": cmd_supplement_calibrate}[args.command](args)
-    return 0
+    return 1 if args.command == "supplement-calibrate" and rc == 1 else 0
 
 
 if __name__ == "__main__":

@@ -11492,3 +11492,12 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
     - Bundle 126d48e40b40d6a511ed0a95d18095a8337021cc004669b4f8d043a1c5ff58ec, config hash 13c1bf453a5abbbb70c261508af10de260bf30370aff847deecb5acd6db07631.
     - Expected per chunk: about 66 fits at about 9 s, so about 10 minutes, about 60 core-hours in all.
     - The full campaign is submitted only after the pilot completes. Its time limit stands only if the pilot's wall time is at most 20 minutes (a 3× margin); otherwise it is frozen again with a time limit from the pilot.
+
+**Supplement toys: pilot, full submission and the calibration gate (resumption 6, 2026-11-28).**
+- *Pilot.* T2-r5-t2-supplement-toys-pilot: Slurm 8008557, attempt 1, 13 min 43 s, MaxRSS 300 MB. 10 of 10 toys usable. All 887 generating-point values equal those of `t2-supplement-data.json` at τ 0 (largest |difference| 0, orchestrator check).
+- *Full campaign.* The full T2-r5-t2-supplement-toys was submitted by the orchestrator (Slurm 8009796; the 20-minute condition held). Its outcome is pending.
+- *Calibration gate (approver finding, fixed before any p-value was computed).*
+  - Before, `supplement-calibrate` computed the p-values and only recorded the largest difference of the generating points.
+  - Now `supplement_gate` runs first. It requires every chunk's recomputed generating points to equal the stand-in fits within GENERATING_POINT_TOL = 1e-8, per value. It also requires every (τ, family) set to hold toys 0–299 exactly once.
+  - Otherwise the command refuses with exit 1, reason supplement-gate and the problems listed, and computes no p-value.
+  - Test: `Driver.test_supplement_gate_refuses_before_any_p_value`. It is login-node code; the running bundle is unchanged, since calibration is not a job.

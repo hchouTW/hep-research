@@ -579,6 +579,47 @@ class Driver(unittest.TestCase):
         self.assertLess(check["max_abs_difference"], 1e-11)
         self.assertEqual(t2.supplement_point(ok, "two-era", 0.0), {"phi_br2426_gv": 0.6})   # nuisances dropped
 
+    def test_supplement_gate_refuses_before_any_p_value(self):
+        """supplement-calibrate checks the recomputed generating points (tolerance 1e-8) and the toy indices of
+        every set before any p-value; a mismatch or a missing set is refused with exit 1 and no p-value."""
+        import t2_campaigns as t2
+        sets = t2.family_sets()
+        supp = {"delta_chi2": [{"tau_corr_days": tau, "segmented-transition_minus_logistic": 1.0,
+                                "segmented-transition_minus_two-era": 1.0, "two-era_minus_logistic": 1.0}
+                               for tau in t2.TAUS],
+                "fits": [{"tau_corr_days": tau, "toy": {"fits": {f: {"reason": None, "parameters": {"a": 1.0}}
+                                                                 for f in tool.FAMILIES}}} for tau in t2.TAUS]}
+
+        def doc(tau, fam, shift=0.0, n=3):
+            return {"tau_corr_days": tau, "generate": fam, "chunk": {"start": 0},
+                    "generating_points": {f: {"a": 1.0 + shift} for f in tool.FAMILIES},
+                    "toys": [{"index": i, "all_usable": True, "delta_chi2": {
+                        "segmented-transition_minus_logistic": 0.5, "segmented-transition_minus_two-era": 0.5,
+                        "two-era_minus_logistic": 0.5}} for i in range(n)]}
+        good = [doc(tau, fam) for tau, fam in sets]
+        self.assertEqual(t2.supplement_gate(supp, good, n_per_set=3)["status"], "ok")
+        bad = [doc(*sets[0], shift=1e-6)] + good[1:]
+        g = t2.supplement_gate(supp, bad, n_per_set=3)
+        self.assertEqual(g["status"], "refused")
+        self.assertIn("generating points differ", g["problems"][0])
+        g = t2.supplement_gate(supp, good[1:], n_per_set=3)
+        self.assertEqual(g["status"], "refused")
+        self.assertIn("missing", g["problems"][0])
+        with tempfile.TemporaryDirectory() as d:
+            sp = Path(d) / "supp.json"
+            sp.write_text(json.dumps(supp))
+            paths = []
+            for k, x in enumerate(bad):
+                q = Path(d) / f"c{k}.json"
+                q.write_text(json.dumps(x))
+                paths.append(str(q))
+            proc = subprocess.run([sys.executable, str(DRIVER), "supplement-calibrate", "--observed", str(sp),
+                                   "--inputs", *paths], capture_output=True, text=True, timeout=300)
+            self.assertEqual(proc.returncode, 1, proc.stderr[-400:])
+            out = json.loads(proc.stdout)
+            self.assertEqual(out["reason"], "supplement-gate")
+            self.assertNotIn("calibration", out)
+
     def test_c90_summarize_rules(self):
         if np is None:
             self.skipTest("NumPy missing")
