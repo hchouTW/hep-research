@@ -26,7 +26,20 @@ Expected outcomes (fixed before the first run):
   recomputed here from the inputs (median momentum of the bin, the drawn index, the measured width) to 1e-9;
 - the median reference error equals the median of beta (Delta p / p) / gamma^2 computed here, to 1e-12;
 - a Z = 2 nucleus sample (yield Z^2 N_0 L sin^2 theta_c in the generator) passes check-velocity, its Z^2 peak at 4;
-- a missing threshold (fixed before the run) and an N_0 factor whose Z^2 shift is within the peak margin are exit 2.
+- a missing threshold (fixed before the run) and an N_0 factor whose Z^2 shift is within the peak margin are exit 2;
+- a pair whose median passes median_margin but whose fraction below the working-point cut (a cut just below its
+  median) exceeds the expected fraction plus misid_margin fails its bin;
+- the control_min_widths gate: pairs whose scaled and unscaled predictions (recomputed here) differ by at most
+  control_min_widths measured widths are listed, not rerun; the others are rerun;
+- a discrete control whose median Delta ln L lies in (0, median_margin] passes (the rule is <= 0) and fails its bin;
+- a failed bin together with an inconclusive (below min_tracks) bin makes the check failed (worst bin decides);
+- with an independent velocity reference whose error is 1.5 times the RICH error, the bin pull mean and width equal
+  their recomputation here with the combined error hypot(sigma_RICH, sigma_ref), to 1e-9, and pass (normalised by
+  the RICH error alone the width would fail);
+- negative control: a z2_width_max below the sample's Z^2 width (1.4826 MAD, recomputed here) fails on the Z^2 width
+  alone;
+- the momentum-control gate: factors giving the first bin a beta shift of 1.2 and 1.8 spreads (control_min_spreads
+  1.5) are listed and applied respectively.
 All inputs are SYNTHETIC; outputs carry status_label synthetic.
 """
 import copy
@@ -309,6 +322,198 @@ class Checks(unittest.TestCase):
             self.assertGreater(abs(b["pull_width"] - 1.0), VELOCITY["pull_width_margin"])
             self.assertLessEqual(abs(b["pull_mean"]), VELOCITY["pull_mean_margin"])
             self.assertEqual((b["bin_status"], b["reason"]), ("failed", "pull width"))
+
+
+    def test_a_pair_passing_the_median_margin_fails_on_its_misidentification_fraction(self):
+        code, out = self.run_check("check-discrete", self.discrete, "d_misid_ref.json")
+        self.assertEqual(code, 0, out.get("reason"))
+        weakest = min(p["median_delta_ln_likelihood"] for b in out["bins"] for p in b["tested_pairs"])
+        doc = copy.deepcopy(self.discrete)
+        # fixed before this run: a cut just below the weakest pair's median, so that about half its tracks fall below
+        # the cut while its median stays above median_margin; its separation (tens of widths) expects almost none
+        cut = weakest - 0.01
+        doc["check_discrete"]["working_point_cut"] = cut
+        code, out = self.run_check("check-discrete", doc, "d_misid.json")
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        rows = [(b, p) for b in out["bins"] for p in b["tested_pairs"] if p["median_delta_ln_likelihood"] == weakest]
+        self.assertEqual(len(rows), 1)
+        b, p = rows[0]
+        sep = p["separation_widths"]
+        expected = 1 - 0.5 * (1 + math.erf((sep * sep / 2 - cut) / sep / math.sqrt(2)))
+        self.assertAlmostEqual(p["expected_fraction_below_cut"], expected, delta=1e-9)
+        self.assertGreater(p["median_delta_ln_likelihood"], DISCRETE["median_margin"])  # the median passes ...
+        self.assertGreater(p["fraction_below_cut"], 0.3)
+        self.assertGreater(p["fraction_below_cut"], expected + DISCRETE["misid_margin"])  # ... the fraction does not
+        self.assertFalse(p["passed"])
+        self.assertEqual(b["bin_status"], "failed")
+        self.assertIn(f"pair {b['species']}-{p['hypothesis']}", b["reason"])
+
+    def test_discrete_controls_within_control_min_widths_are_listed_and_the_others_applied(self):
+        doc = copy.deepcopy(self.discrete)
+        doc["hypotheses"] = [{"name": h, "mass_gev": MASS[h], "charge": 1} for h in doc["hypotheses"]]
+        code, out = self.run_check("check-discrete", doc, "d_gate.json")
+        self.assertEqual(code, 0, out.get("reason"))
+        cfg, n = doc["check_discrete"], 1.05
+        tracks = [t for ev in doc["events"] for t in ev["tracks"]]
+
+        def angle(p, m):
+            c = math.sqrt(p * p + m * m) / (n * p)
+            return math.acos(c) if c < 1 else None
+
+        within = applied = 0
+        for b in out["bins"]:
+            p_med = statistics.median(t["momentum_gev"] for t in tracks if t["true_species"] == b["species"]
+                                      and b["bin"][0] <= t["momentum_gev"] < b["bin"][1])
+            ctrl = [c["hypothesis"] for c in b["controls"]]
+            listed = {c["hypothesis"]: c["reason"] for c in b["controls_not_applicable"]}
+            m_true = MASS[b["species"]]
+            for pair in b["tested_pairs"]:
+                h = pair["hypothesis"]
+                th_true, th_scaled = angle(p_med, m_true), angle(p_med * MASS[h] / m_true, m_true)
+                if th_true is None or th_scaled is None:
+                    self.assertNotIn(h, ctrl)
+                    continue
+                shift = abs(th_scaled - th_true) / cfg["measured_width_rad"]
+                if shift <= cfg["control_min_widths"]:
+                    self.assertNotIn(h, ctrl)
+                    self.assertEqual(listed[h], "scaled and unscaled predictions within control_min_widths")
+                    if shift > 0.25:
+                        within += 1
+                else:
+                    self.assertIn(h, ctrl)
+                    self.assertNotIn(h, listed)
+                    applied += 1
+        self.assertGreaterEqual(within, 2)  # pairs that would radiate and be rerun without the gate
+        self.assertGreaterEqual(applied, 2)
+
+    def test_a_discrete_control_above_zero_but_within_the_median_margin_passes_and_fails_its_bin(self):
+        doc = copy.deepcopy(self.discrete)
+        doc["radiators"][0]["tiles"][0]["index"] = 1.046  # drawn at 1.05: one control's median just above 0
+        doc["check_discrete"]["misid_margin"] = 1.0  # the fraction test opened; median_margin stays 1.0
+        code, out = self.run_check("check-discrete", doc, "d_ctrl_margin.json")
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        rows = [(b, c) for b in out["bins"] for c in b["controls"]
+                if 0 < c["median_delta_ln_likelihood"] <= DISCRETE["median_margin"]]
+        self.assertTrue(rows)
+        for b, c in rows:
+            self.assertFalse(c["control_failed_as_required"])  # the rule is <= 0, not <= median_margin
+            self.assertEqual(b["bin_status"], "failed")
+            self.assertEqual(b["reason"], f"control {c['hypothesis']} passed")  # every pair of the bin passes
+            self.assertTrue(all(p["passed"] for p in b["tested_pairs"]))
+
+    def test_a_failed_bin_with_an_inconclusive_bin_makes_the_check_failed(self):
+        doc = copy.deepcopy(self.discrete)
+        doc["radiators"][0]["tiles"][0]["index"] = 1.04  # the kaon bins fail (their controls pass)
+        doc["check_discrete"].update(median_margin=-1e9, misid_margin=1.0)
+        kept, dropped = [], 0
+        for ev in doc["events"]:
+            t = ev["tracks"][0]
+            if t["true_species"] == "pi" and 2.0 <= t["momentum_gev"] < 3.0 and dropped < 10:
+                dropped += 1  # 15 -> 5 pions in [2, 3): below min_tracks, inconclusive
+                continue
+            kept.append(ev)
+        doc["events"] = kept
+        code, out = self.run_check("check-discrete", doc, "d_worst.json")
+        states = {(b["species"], b["bin"][0]): b["bin_status"] for b in out["bins"]}
+        self.assertEqual(states[("pi", 2.0)], "inconclusive")
+        self.assertIn("failed", states.values())
+        self.assertEqual((code, out["check_status"], out["reason"]), (1, "failed", "a bin failed"))
+
+    def reconstruct(self, doc, name):
+        path = Path(self.scratch.name) / name
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        done = subprocess.run([sys.executable, "-B", str(SCRIPT), "reconstruct", "--input", str(path)],
+                              capture_output=True, text=True, timeout=TIMEOUT, check=False)
+        self.assertEqual(done.returncode, 0, done.stdout[-500:])
+        out = json.loads(done.stdout)
+        return [(t, r["radiators"][0]) for ev, oev in zip(doc["events"], out["events"])
+                for t, r in zip(ev["tracks"], oev["tracks"])]
+
+    def test_the_pull_uses_the_combined_rich_and_reference_error(self):
+        doc = copy.deepcopy(self.velocity)
+        rows = self.reconstruct(doc, "v_rec.json")
+        s_ref = 1.5 * statistics.median(blk["beta_sigma"] for _, blk in rows)  # comparable to the RICH error
+        rng, m = random.Random(17), MASS["p"]
+        for t, _ in rows:
+            p = t["momentum_gev"]
+            # an independent velocity measurement, drawn here about the true beta with its stated error
+            t["reference"] = {"beta": p / math.hypot(p, m) + rng.gauss(0.0, s_ref), "beta_sigma": s_ref, "charge": 1}
+        doc["check_velocity"]["reference_error_fraction"] = 2.0  # fixed before the run: the pull width is tested
+        code, out = self.run_check("check-velocity", doc, "v_combined.json")
+        self.assertEqual((code, out["check_status"]), (0, "passed"), out.get("reason"))
+        for b in out["bins"]:
+            pulls = [(blk["beta"] - t["reference"]["beta"]) / math.hypot(blk["beta_sigma"], s_ref)
+                     for t, blk in rows if b["bin"][0] <= t["momentum_gev"] < b["bin"][1]]
+            rich_only = [(blk["beta"] - t["reference"]["beta"]) / blk["beta_sigma"]
+                         for t, blk in rows if b["bin"][0] <= t["momentum_gev"] < b["bin"][1]]
+            self.assertEqual(b["tracks"], len(pulls))
+            self.assertTrue(b["pull_width_tested"])
+            self.assertAlmostEqual(b["pull_mean"], statistics.fmean(pulls), delta=1e-9)
+            self.assertAlmostEqual(b["pull_width"], statistics.stdev(pulls), delta=1e-9)
+            self.assertLessEqual(abs(b["pull_width"] - 1.0), VELOCITY["pull_width_margin"])
+            self.assertGreater(abs(statistics.stdev(rich_only) - 1.0), VELOCITY["pull_width_margin"])
+            self.assertEqual(b["controls_not_applicable"][0]["reason"], "reference beta from an independent detector")
+
+    def test_negative_control_a_z2_width_above_its_maximum_fails(self):
+        rows = self.reconstruct(self.velocity, "v_rec_z2.json")
+        doc = copy.deepcopy(self.velocity)
+        zw = 0.2  # fixed before the run, below the Z^2 width of this sample
+        doc["check_velocity"]["z2_width_max"] = zw
+        code, out = self.run_check("check-velocity", doc, "v_z2w.json")
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        for b in out["bins"]:
+            z2 = [blk["z_squared"] for t, blk in rows if b["bin"][0] <= t["momentum_gev"] < b["bin"][1]]
+            med = statistics.median(z2)
+            width = 1.4826 * statistics.median(abs(x - med) for x in z2)
+            self.assertAlmostEqual(b["z2_width"], width, delta=1e-12)
+            self.assertGreater(width, zw)
+            self.assertLessEqual(abs(b["z2_median"] - 1.0), VELOCITY["z2_peak_margin"])  # the peak itself passes
+            self.assertEqual((b["bin_status"], b["reason"]), ("failed", "Z^2 width"))
+
+    def test_the_momentum_control_gate_is_control_min_spreads_spreads(self):
+        code, out = self.run_check("check-velocity", self.velocity, "v_gate_ref.json")
+        self.assertEqual(code, 0, out.get("reason"))
+        first = out["bins"][0]
+        spread, k, m = first["beta_spread"], VELOCITY["control_min_spreads"], MASS["p"]
+        tracks = [t for ev in self.velocity["events"] for t in ev["tracks"]]
+        p_med = {tuple(b["bin"]): statistics.median(t["momentum_gev"] for t in tracks
+                                                    if b["bin"][0] <= t["momentum_gev"] < b["bin"][1])
+                 for b in out["bins"]}
+
+        def shift(f, p):
+            return abs(f * p / math.hypot(f * p, m) - p / math.hypot(p, m))
+
+        def factor(target):  # the factor below 1 giving the first bin a beta shift of target (bisection)
+            lo, hi = 0.5, 1.0
+            for _ in range(200):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if shift(mid, p_med[tuple(first["bin"])]) > target else (lo, mid)
+            return (lo + hi) / 2
+
+        for mult, applied in ((1.2, False), (1.8, True)):  # between 1 and k spreads: listed; above k: applied
+            with self.subTest(spreads=mult):
+                f = factor(mult * spread)
+                doc = copy.deepcopy(self.velocity)
+                doc["check_velocity"]["momentum_scale_factor"] = f
+                code, out = self.run_check("check-velocity", doc, f"v_gate_{mult}.json")
+                self.assertIn(code, (0, 1))
+                for b in out["bins"]:
+                    s = shift(f, p_med[tuple(b["bin"])])
+                    names = [c["control"] for c in b["controls"]]
+                    if s > k * b["beta_spread"]:
+                        self.assertIn("momentum", names)
+                    else:
+                        self.assertNotIn("momentum", names)
+                        listed = next(c for c in b["controls_not_applicable"] if c["control"] == "momentum")
+                        self.assertAlmostEqual(listed["beta_shift"], s, delta=1e-12)
+                b0 = out["bins"][0]
+                self.assertAlmostEqual(b0["beta_spread"], spread, delta=1e-15)
+                self.assertEqual("momentum" in [c["control"] for c in b0["controls"]], applied)
+                if applied:
+                    c = next(c for c in b0["controls"] if c["control"] == "momentum")
+                    self.assertTrue(c["control_failed_as_required"])
+                else:
+                    self.assertEqual(b0["bin_status"], "passed")
 
 
 if __name__ == "__main__":

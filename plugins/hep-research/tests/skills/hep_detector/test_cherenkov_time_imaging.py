@@ -14,12 +14,15 @@ import the tool):
   without it;
 - per-photon most likely path: the argmax of N_ck sum_j f_j G recomputed here;
 - start-time fit: a planted common offset of 4.05 ns is recovered to 0.03 ns unrounded, and rounds to 4.0 ns with a
-  2 ns bunch period;
+  2 ns bunch period; a planted 5.2 ns offset rounds to the nearest bunch, 6.0 ns (not the floor, 4.0 ns);
 - DIRC: N_h = Z^2 N_0 L sin^2 theta_h times the detection fraction (L the segment in the bar), to 1e-12; the true
   species has the larger ln L on at least 9 of 10 tracks per species;
 - time of flight: a flight path of 300 mm shifts every computed path peak by 300 mm / (beta c), to 1e-9 ns;
 - statuses: no-photons, start-time-missing (no start time; a fit with no identified track), out-of-acceptance, flag
-  background-fallback; no background source is exit 2;
+  background-fallback; no background source is exit 2; with track-free modules N_B is their mean and the flag is
+  absent (also when a fallback is given), an event overriding with a fallback only carries it;
+- far-end mirror: a mirror_reflectivity of 0.6 scales the expected count of every mirror path by 0.6 and leaves
+  the direct paths and all path times unchanged (1e-12 relative);
 - check-time: closure passes on an unbiased sample (zero-bias expectation from an independent simulated sample);
   negative controls: a planted 0.15 ns group bias fails; a k below the read-back condition is inconclusive (never
   passed); a control engineered to pass (an overstated read-back fraction) makes the check failed; groups covering
@@ -328,8 +331,36 @@ class StartTime(Work):
                 self.assertEqual(start["rounded"], bool(period))
                 self.assertAlmostEqual(start["start_time_ns"], want, delta=tol)
 
+    def test_a_fitted_offset_above_half_a_bunch_period_rounds_to_the_nearest_bunch(self):
+        doc = top_input()
+        # 5.2 ns with a 2 ns period: the nearest bunch is 6.0 ns (2.6 periods rounds to 3), the floor would be 4.0 ns
+        doc["start_time"] = {"fit": {"range_ns": [3.0, 7.0], "step_ns": 0.05, "bunch_period_ns": 2.0}}
+        events = sample(doc, 6, seed=22, offset=5.2)
+        doc["events"] = [{"id": 0, "tracks": [dict(e["tracks"][0], id=i) for i, e in enumerate(events)]}]
+        code, out = run(self.scratch.name, "reconstruct", doc, "fit_round.json")
+        self.assertEqual(code, 0, out.get("error"))
+        start = out["events"][0]["start_time"]
+        self.assertTrue(start["rounded"])
+        self.assertAlmostEqual(start["fitted_offset_ns"], 5.2, delta=0.05)
+        self.assertEqual(start["start_time_ns"], 6.0)
+
 
 class Statuses(Work):
+    def test_track_free_modules_give_n_b_without_the_fallback_flag(self):
+        doc = top_input(n_free=0)
+        doc["background"] = {"track_free_modules": [{"module": "m8", "hits_in_window": 1},
+                                                    {"module": "m9", "hits_in_window": 4}],
+                             "fallback_per_module": 0.5}  # a fallback given, but not needed
+        good = sample(doc, 1, seed=32)[0]["tracks"][0]
+        doc["events"] = [{"id": "free", "tracks": [good]},
+                         {"id": "fallback", "background": {"fallback_per_module": 0.5}, "tracks": [good]}]
+        code, out = run(self.scratch.name, "reconstruct", doc, "free.json")
+        self.assertEqual(code, 0, out.get("error"))
+        free, fallback = (ev["tracks"][0] for ev in out["events"])
+        self.assertEqual((free["flags"], free["track_free_modules"], free["N_B"]), ([], 2, 2.5))
+        self.assertEqual((fallback["flags"], fallback["track_free_modules"], fallback["N_B"]),
+                         (["background-fallback"], 0, 0.5))
+
     def test_track_statuses_and_flags(self):
         doc = top_input(n_free=0)
         doc["background"]["fallback_per_module"] = 0.5
@@ -528,6 +559,33 @@ class TimeOfFlight(Work):
                     self.assertAlmostEqual(later[pk["path"]]["t_ns"] - pk["t_ns"], shift, delta=1e-9)
                     paired += 1
         self.assertGreater(paired, 10)
+
+    def test_the_far_end_mirror_reflectivity_scales_only_the_mirror_paths(self):
+        tables = []
+        for reflectivity in (1.0, 0.6):
+            doc = top_input()
+            doc["hypotheses"], doc["reference_hypothesis"] = ["pi"], "pi"
+            doc["bar"].update(far_end="mirror", mirror_reflectivity=reflectivity)
+            doc["report_peaks"] = True
+            doc["events"] = [{"id": 0, "tracks": [{"id": 0, **copy.deepcopy(TRACK), "hits": []}]}]
+            code, out = run(self.scratch.name, "reconstruct", doc, f"mirror_{reflectivity:g}.json")
+            self.assertEqual(code, 0, out.get("error"))
+            tables.append(out["events"][0]["tracks"][0]["peaks"]["pi"])
+        direct = mirror = 0
+        for pid, items in tables[0].items():
+            dimmed = {pk["path"]: pk for pk in tables[1][pid]}
+            self.assertEqual(sorted(dimmed), sorted(pk["path"] for pk in items))
+            for pk in items:
+                ratio = 0.6 if pk["path"].startswith("mirror") else 1.0  # one reflection on the far-end mirror
+                self.assertAlmostEqual(dimmed[pk["path"]]["n_expected"], ratio * pk["n_expected"],
+                                       delta=1e-12 * pk["n_expected"])
+                self.assertEqual(dimmed[pk["path"]]["t_ns"], pk["t_ns"])
+                if ratio < 1:
+                    mirror += 1
+                else:
+                    direct += 1
+        self.assertGreater(mirror, 5)
+        self.assertGreater(direct, 5)
 
 
 # --------------------------------------------------------------- check-time on supplied peak tables (closed form)
