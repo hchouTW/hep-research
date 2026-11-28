@@ -5,7 +5,7 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 1609,
+   "F1C+F1Cb": 1610,
    "P2+R2": 0
   },
   "jobs_submitted": 1493,
@@ -589,7 +589,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "8024598"
-      }
+      },
+      "outcome": "complete (c0000, 1 attempt, 32 s, MaxRSS 68 MB; init file NBins 307, EPS_ITERCONV 1e-9, EPS_INTEGR 1e-7)"
      },
      "F1C-r12-r15-BIG-jacobian-full": {
       "label": "APPR-F1C-r12-r15-BIG-jacobian-full",
@@ -621,7 +622,7 @@
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 1609,
+   "runs_used": 1610,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
