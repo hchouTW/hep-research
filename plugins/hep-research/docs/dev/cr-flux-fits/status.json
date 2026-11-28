@@ -5,7 +5,7 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 1607,
+   "F1C+F1Cb": 1609,
    "P2+R2": 0
   },
   "jobs_submitted": 1492,
@@ -378,10 +378,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 5,
    "rework_rounds": 0,
-   "resumptions": 10,
+   "resumptions": 11,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -572,7 +572,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "8024494"
-      }
+      },
+      "outcome": "complete (c0000, 1 attempt, 50 s)"
      }
     },
     "worker_d3": {
@@ -589,7 +590,7 @@
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 1607,
+   "runs_used": 1609,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -626,7 +627,8 @@
     "2026-11-28 dispatch 4 return 4 WAITING_JOBS at d33baaa64: F1C-R14 committed 9877812e8 before any run; L_phi raised-precision request (20 runs) to approver",
     "2026-11-28 r14-phi-precise complete (8023544 20/20); F1C resumed for the F1C-R14 analysis",
     "2026-11-28 dispatch 4 ended BLOCKED (diagnosis complete) at 2bbac8f71: F1C-R14 outcome (i), raised precision removes the phi roughness (R 0.96/1.04); 226 of 250 runs. Dispatch 5 by the maintainer: BIG pipeline at raised numerics (cap 1400), SLIM/QUAINT-Vc0 raised-precision check, F1C-4 judged at raised numerics; assignment $CRFLUX_OUT/f1c/assignment-d5.md",
-    "2026-11-28 dispatch 5 return 1 WAITING_JOBS at 9f8ec85a5: integration 8c0b1c9d6 merged (f1ce49359), provider usine 0.6.0 with numerics in the point hash, F1C-R15 committed before any run; conformance gate 0.6.0 (2 runs) to approver; next: provider pilot + BIG Jacobian + SLIM/QUAINT-Vc0 checks together"
+    "2026-11-28 dispatch 5 return 1 WAITING_JOBS at 9f8ec85a5: integration 8c0b1c9d6 merged (f1ce49359), provider usine 0.6.0 with numerics in the point hash, F1C-R15 committed before any run; conformance gate 0.6.0 (2 runs) to approver; next: provider pilot + BIG Jacobian + SLIM/QUAINT-Vc0 checks together",
+    "2026-11-28 conformance gate 0.6.0 complete (8024494, 50 s); F1C resumed to record it and freeze the next batch"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
