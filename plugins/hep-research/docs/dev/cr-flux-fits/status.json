@@ -380,7 +380,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 6,
    "rework_rounds": 0,
    "resumptions": 17,
@@ -865,14 +865,15 @@
     "2026-11-28 dispatch 6 round 4 WAITING_JOBS: BIG trial 1.1 accepted (-2lnL -0.095), iteration 2 EDM 2.89e-4 (29x threshold); SLIM it1 EDM 2.17e-2, QUAINT-Vc0 it1 EDM 5.03e-2 (not converged); BIG trial21 129, SLIM trial11 99, QUAINT-Vc0 trial11 99 to parallel approvers; staggered (SLIM+QUAINT first, BIG after one ends)",
     "2026-11-28 dispatch 6 round 4 complete (327/327); F1C resumed for round 5",
     "2026-11-28 dispatch 6 round 5 WAITING_JOBS at a8470828c: BIG converged at iteration 3 (EDM 1.86e-7; delta 0.5041 in [0.45,0.52], K10 0.2814 in [0.266,0.338]: F1C-4 passes for BIG); SLIM it2 EDM 2.08e-4, QUAINT-Vc0 it2 EDM 3.49e-4 -> last stencils; BIG fisher 18 + 2 x trial21 99 to parallel approvers",
-    "2026-11-28 dispatch 6 round 5 complete (216/216); F1C resumed"
+    "2026-11-28 dispatch 6 round 5 complete (216/216); F1C resumed",
+    "2026-11-28 dispatch 6 BLOCKED at 18c7a0d4f: BIG converged (F1C-4 pass), SLIM converged (F1C-4 pass), QUAINT-Vc0 not converged (trial 2.1 rejected); escalation 50"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "a8470828c",
+   "head": "18c7a0d4f",
    "report": "$CRFLUX_OUT/f1c/report.md",
-   "reason": null,
+   "reason": "F1C-R16: QUAINT-Vc0 not converged in 3 stencils, no step 4 allowed (escalation 50); BIG and SLIM pass F1C-4 at the raised numerics",
    "diff_base": "8c0b1c9d6"
   },
   "G2": {
