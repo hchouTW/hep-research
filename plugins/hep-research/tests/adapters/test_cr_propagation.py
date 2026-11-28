@@ -1229,11 +1229,12 @@ class UsineProviderOffline(unittest.TestCase):
         decl = usine_provider.declaration()
         self.assertEqual(decl["id"], "usine")
         adapter = json.loads((ADAPTER / "adapter.json").read_text())
-        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, 0.5.0 since F1C; the adapter keeps its own)
+        # the usine entry's own version (L2-2; 0.4.0 since cr-flux-fits G3, 0.5.0 P1, 0.6.0 F1C; the adapter keeps its own)
         self.assertEqual(decl["version"], next(d for d in adapter["provider"] if d["id"] == "usine")
                          .get("version", adapter["version"]))
         self.assertEqual(set(decl["observables"]), set(usine_reader.OBSERVABLES) | set(usine_reader.FLUXES))
-        read = set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
+        read = (set(usine_provider.POINT_TARGETS) | set(usine_provider.LOW_BREAK_TARGETS)
+                | set(usine_provider.NUMERICS_PARAMETERS))   # 0.6.0: declared numerical settings (F1C-R15)
         patterned = {n for n in decl["domain"] if usine_provider.PHI_NAME.fullmatch(n) or usine_provider.XS_NAME.fullmatch(n)}
         self.assertEqual(set(decl["domain"]), read | patterned)
         self.assertTrue(read <= set(decl["domain"]))
@@ -3251,6 +3252,15 @@ class F1CRoughnessDiagnosis(unittest.TestCase):
         res.update({("L_Vc", "B"): rough, ("L_VA", "B"): rough})
         self.assertTrue(c.r13_summary(res, s)["recommendation"].startswith("(ii)"))
 
+    def test_r15_check_rule(self):
+        c = self.c
+        ok = c.check_rule(1e-6, [1e-3] * 7, 0.9, [1.0] * 7, 7)
+        self.assertTrue(ok["passed"])
+        self.assertAlmostEqual(ok["edm_bound"], 7e-6 / 1.8)
+        self.assertFalse(c.check_rule(1e-6, [1e-2] * 7, 0.9, [1.0] * 7, 7)["passed"])     # EDM above 1e-5
+        self.assertFalse(c.check_rule(1e-6, [1e-3] * 7, 0.9, [1.0] * 6 + [-1.0], 7)["passed"])
+        self.assertFalse(c.check_rule(1e-3, [1e-4] * 7, 0.9, [1.0] * 7, 7)["step_rule_ok"])  # a would exceed 0.1
+
     def test_r14_verdict(self):
         sc = lambda r5, r10: {"scales": {"k<=3": {"R": 0.1}, "k<=5": {"R": r5}, "k<=10": {"R": r10}},  # noqa: E731
                               "class": "x", "sigma_line": 1.0}
@@ -3490,7 +3500,7 @@ class UsinePbarOffline(unittest.TestCase):
 
     def test_declaration_serves_pbar_and_pbar_over_p(self):
         decl = usine_provider.declaration()
-        self.assertEqual(decl["version"], "0.5.0")
+        self.assertEqual(decl["version"], "0.6.0")   # P1's 0.5.0, renumbered by F1C (escalation 25)
         sem = decl["observable_semantics"]
         self.assertEqual(sem["pbar"]["quantity"], "flux")
         self.assertEqual(sem["pbar"]["species"][0]["charge_sign"], "neg")

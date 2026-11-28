@@ -31,6 +31,12 @@ HEP_USINE_BIN unset, so a point without a kept run fails instead of running). Ev
                                           F1C-R13's analysis of one line (one process per line)
   r13      --dir DIR                      F1C-R13's summary over the per-line results (roughness, class, A/B)
   r14      --dir DIR                      F1C-R14's verdict on L_phi at raised precision (scan --b-lines L_phi)
+  configs-raised --work W                 F1C-R15 (dispatch 5, provider usine 0.6.0): BIG-whitened (start = F1C-R12's centre,
+                                          V_A_kms held, no axis check) and SLIM-check, QUAINT-Vc0-check (start = the
+                                          accepted points) with the raised numerics_* settings in 'fixed'
+  check    --config C --cache C --registry R --result RESULT.json --verdict V.json --out-dir DIR
+                                          F1C-R15 (b): noise floor and whitened central-difference gradient at the
+                                          accepted point (requests in record mode; then the pass rule)
   outcome  --ledger LEDGER.json           the F1C state of the ledger against the caps (DONE, CONTINUE, BLOCKED)
   variant-start --from ITERATIONS.json --iteration K --out START.json
                                           BIG-Vc0's start (F1C-R10): BIG's accepted point of verdict iteration K
@@ -104,7 +110,8 @@ def provider_conditions(run, family: str, cfg: dict) -> dict:
     obs = [{"id": "B/C", "axis": "rigidity", "unit": "GV",
             "bins": [[a, b] for a, b in zip(cfg["datasets"][0]["measurement"]["extension"]["data"]["edges"][:-1],
                                             cfg["datasets"][0]["measurement"]["extension"]["data"]["edges"][1:])]}]
-    spec = usine_provider.point_spec(transport, "conditions", obs, phi, mods)
+    num = usine_provider.numerics(point) if hasattr(usine_provider, "numerics") else {}   # 0.6.0: numerics_* (F1C-R15)
+    spec = usine_provider.point_spec(transport, "conditions", obs, phi, mods, *([num] if num else []))
     return {"transport_substitutes": notes + list(spec["substitutes"])}
 
 
@@ -875,6 +882,131 @@ def cmd_r13(a) -> int:
     return 0
 
 
+# F1C-R15 (VALIDATION.md CRFLUX-F1C, dispatch 5): raised numerics as declared point parameters of usine 0.6.0
+RAISED_NUMERICS = {"numerics_points_per_decade": 80, "numerics_eps_iterconv": 1e-9, "numerics_eps_integr": 1e-7,
+                   "numerics_eps_normdata": 1e-12, "numerics_write_digits": 17}
+CHECK_STEP = 0.1   # whitened step of the SLIM / QUAINT-Vc0 gradient (the dispatch-1 verdicts' a = 0.1)
+
+
+def cmd_configs_raised(a) -> int:
+    import math as _m
+    work = Path(a.work)
+    src, dst = work / "configs" / "usine-0.5.0", work / "configs" / "usine-0.6.0-raised"
+    dst.mkdir(parents=True, exist_ok=True)
+    import usine_provider
+    version = usine_provider.declaration()["version"]
+    pool = json.loads((work / "r12" / "pool.json").read_text(encoding="utf-8"))
+    written = []
+    for fam, kind in (("BIG", "whitened"), ("SLIM", "check"), ("QUAINT-Vc0", "check")):
+        cfg = json.loads((src / f"{fam}-whitened.json").read_text(encoding="utf-8"))
+        cfg["provider"]["version"] = version
+        cfg["fixed"].update(RAISED_NUMERICS)
+        if fam == "BIG":
+            start = {n: (_m.exp(v) if cfg["parameters"][n]["scale"] == "log" else v)
+                     for n, v in zip(pool["names"], pool["x0"])}
+            cfg["optimizer"].update(axis_check=False, hold=["V_A_kms"])
+        else:
+            fit = json.loads((work / "results" / f"{fam}-whitened" / "result.json").read_text(encoding="utf-8"))
+            start = {p["name"]: p["best_fit"] for p in fit["fits"][0]["parameters"]}
+            cfg["optimizer"] = {"max_iterations": 60, "max_restarts": 0, "seed": 0, "polish_steps": 0,
+                                "search": "none", "noise": {"mode": "measure",
+                                                            "max_evaluations": NOISE_BUDGET[fam]}}
+        for n, v in start.items():
+            cfg["parameters"][n]["start"] = float(v)
+        cfg["gate_plan"]["measurement_conditions"] = provider_conditions(None, fam, cfg)
+        path = dst / f"{fam}-{kind}.json"
+        path.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
+        written.append(str(path))
+    print(json.dumps({"status": "ok", "provider_version": version, "configs": written}, indent=1))
+    return 0
+
+
+def check_rule(sigma_new: float, g, lam_min: float, hdiag, n: int) -> dict:
+    """F1C-R15 (b): EDM bound g^T g / (2 lambda_min) on -ln L (lambda_min the dispatch-1 stencil Hessian's smallest
+    eigenvalue in whitened coordinates), threshold max(1e-5, sigma_new / 2); valid when the verdict step rule gives
+    a = 0.1 at sigma_new (2 sqrt(sigma_new / 2 * n) <= 0.1) and every raised Hessian diagonal is positive."""
+    import numpy as np
+    g = np.asarray(g, dtype=float)
+    thr = max(1e-5, 0.5 * sigma_new)
+    edm_bound = float(g @ g / (2.0 * lam_min))
+    edm_diag = float(np.sum(g ** 2 / (2.0 * np.asarray(hdiag, dtype=float)))) if all(h > 0 for h in hdiag) else None
+    step_ok = 2.0 * math.sqrt(0.5 * sigma_new * n) <= CHECK_STEP
+    passed = bool(step_ok and all(h > 0 for h in hdiag) and edm_bound <= thr)
+    return {"sigma_m2lnl": sigma_new, "edm_threshold": thr, "edm_bound": edm_bound, "edm_diagonal": edm_diag,
+            "lambda_min_dispatch1": lam_min, "hessian_diagonal": list(map(float, hdiag)), "step_rule_ok": step_ok,
+            "passed": passed}
+
+
+def cmd_check(a) -> int:
+    import importlib.util
+    import numpy as np
+    spec = importlib.util.spec_from_file_location("propagation_fit", FIT)
+    pf = importlib.util.module_from_spec(spec)
+    sys.modules["propagation_fit"] = pf
+    spec.loader.exec_module(pf)
+    cfg = json.loads(Path(a.config).read_text(encoding="utf-8"))
+    fit = json.loads(Path(a.result).read_text(encoding="utf-8"))["fits"][0]
+    verdict = json.loads(Path(a.verdict).read_text(encoding="utf-8"))
+    out_dir = Path(a.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    class _Stop(Exception):
+        pass
+
+    def jac_probe(fun, steps, lo, hi):
+        def jac(t):
+            raise _Stop((fun, np.asarray(t, dtype=float), np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)))
+        return jac
+
+    pf._difference_jacobian = jac_probe
+    env_bin = os.environ.pop("HEP_USINE_BIN", None)
+    try:
+        pf.run(cfg, Path(a.config).resolve().parent, a.registry, cache_dir=a.cache, max_evaluations=100000,
+               out_dir=None, cfg_ref=Path(a.config).name, record_missing=True)
+        print(json.dumps({"status": "failed", "reason": "the fit did not reach its Jacobian"}))
+        return 1
+    except _Stop as stop:
+        resid, t0, lo, hi = stop.args[0]
+    finally:
+        if env_bin is not None:
+            os.environ["HEP_USINE_BIN"] = env_bin
+    model = _model_of(resid)
+
+    def nll(t):
+        r = resid(np.clip(np.asarray(t, dtype=float), lo, hi))
+        return 0.5 * float(r @ r)
+    F = np.asarray(fit["fisher"]["matrix"], dtype=float)
+    held = set(fit["convergence"].get("held") or [])
+    judged = [i for i in range(len(t0)) if i not in held]
+    bounds = list(zip(lo, hi))
+    noise = pf._noise_floor(nll, t0, F, held, bounds, {"mode": "measure", "max_evaluations": a.noise_budget})
+    L = np.linalg.cholesky(F[np.ix_(judged, judged)])
+    B = np.linalg.inv(L.T)
+    f0 = nll(t0)
+    fp, fm = [], []
+    for j in range(len(judged)):
+        for sgn, store in ((1.0, fp), (-1.0, fm)):
+            t = t0.copy()
+            t[judged] = t0[judged] + B[:, j] * (sgn * CHECK_STEP)
+            store.append(nll(t))
+    missing = list(model.ev.missing.values())
+    (out_dir / "missing.json").write_text(json.dumps({"stage": "f1c-r15-check", "requests": missing}, indent=1) + "\n",
+                                          encoding="utf-8")
+    if missing:
+        print(json.dumps({"status": "incomplete-cache", "missing_points": len(missing)}))
+        return 3
+    g = (np.array(fp) - np.array(fm)) / (2 * CHECK_STEP)            # on -ln L, per whitened unit
+    hdiag = (np.array(fp) + np.array(fm) - 2 * f0) / CHECK_STEP ** 2
+    lam = min(verdict["iterations"][-1]["hessian_eigenvalues"])
+    res = dict(check_rule(float(noise["sigma_m2lnl"]), g, lam, hdiag, len(judged)), family=fit["family"],
+               point=t0.tolist(), m2lnl=2 * f0, gradient=g.tolist(), noise=noise,
+               rule="VALIDATION.md CRFLUX-F1C F1C-R15 (b)")
+    (out_dir / "check.json").write_text(json.dumps(res, indent=1, default=float) + "\n", encoding="utf-8")
+    print(json.dumps({k: res[k] for k in ("family", "m2lnl", "sigma_m2lnl", "edm_threshold", "edm_bound",
+                                          "edm_diagonal", "step_rule_ok", "passed")}, indent=1))
+    return 0 if res["passed"] else 1
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -923,6 +1055,12 @@ def main(argv=None) -> int:
     p.add_argument("--side", choices=("A", "B"), default="A")
     p = sub.add_parser("r13")
     p.add_argument("--dir", required=True)
+    p = sub.add_parser("configs-raised")
+    p.add_argument("--work", required=True)
+    p = sub.add_parser("check")
+    for k in ("--config", "--cache", "--registry", "--result", "--verdict", "--out-dir"):
+        p.add_argument(k, required=True)
+    p.add_argument("--noise-budget", type=int, default=20)
     p = sub.add_parser("r14")
     p.add_argument("--dir", required=True)
     a = ap.parse_args(argv)
@@ -930,7 +1068,7 @@ def main(argv=None) -> int:
             "reread": cmd_reread, "outcome": cmd_outcome, "variant-start": cmd_variant_start, "kkt": cmd_kkt,
             "pool": cmd_pool, "surface": cmd_surface,
             "scan": cmd_scan, "lines": cmd_lines, "r13": cmd_r13,
-            "r14": cmd_r14}[a.cmd](a)
+            "r14": cmd_r14, "configs-raised": cmd_configs_raised, "check": cmd_check}[a.cmd](a)
 
 
 if __name__ == "__main__":
