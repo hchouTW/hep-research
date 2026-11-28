@@ -148,6 +148,27 @@ class NoiseCheck(unittest.TestCase):
                 self.assertAlmostEqual(row["gaussian_rate"]["value"], 2 * (1 - 0.5 * (1 + math.erf(t / math.sqrt(2)))), places=12)
                 self.assertIn("Gaussian", row["gaussian_rate"]["label"])
 
+    def test_non_finite_options_are_refused(self):
+        rt, ref = self.write(sample("rt-nf", 11, 50)), self.write(sample("ref-nf", 12, 50))
+        base = {"--seed-threshold": "3", "--growth-threshold": "2", "--boundary-threshold": "1", "--rms-tolerance": "0.5",
+                "--cl": "0.95", "--min-expected": "1"}
+        for option, bad in (("--seed-threshold", "1e309"), ("--seed-threshold", "inf"), ("--rms-tolerance", "nan"),
+                            ("--min-expected", "nan"), ("--cl", "nan"), ("--boundary-threshold", "-inf")):
+            with self.subTest(option=option, value=bad):
+                args = dict(base, **{option: bad})
+                proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "noise-check", "--random-trigger", rt,
+                                       "--reference", ref, *[f"{k}={v}" for k, v in args.items()]],
+                                      capture_output=True, text=True, timeout=300)
+                self.assertEqual(proc.returncode, 2, proc.stderr[-300:])
+                self.assertNotIn("Traceback", proc.stderr)
+                out = json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+                self.assertIn("not a finite number", out["error"])
+        proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "noise-check", "--random-trigger", rt, "--reference", ref,
+                               *[x for kv in base.items() for x in kv]], capture_output=True, text=True, timeout=300)
+        self.assertNotEqual(proc.returncode, 2, proc.stdout[-300:])           # negative control: finite values run
+        json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+
     def test_refusals(self):
         rt = sample("same", 1, 50)
         out = self.check(rt, dict(sample("same", 2, 50)), code=2)
@@ -155,6 +176,24 @@ class NoiseCheck(unittest.TestCase):
         self.check(sample("a", 1, 50), sample("b", 2, 50), s=2.0, n=3.0, code=2)        # S > N violated
         other = sample("c", 3, 50, regions=REGIONS[:10])
         self.check(sample("a", 1, 50), other, code=2)                                    # different cells
+
+    def test_event_value_of_1e300_is_refused_with_its_labels(self):
+        # a finite reading whose squared deviation overflows in the RMS (rework 2, R/1): exit 2, strict JSON, no traceback
+        rt, ref = dict(sample("rt-big", 21, 50), status="synthetic"), sample("ref-big", 22, 50)
+        rt["events"][0][0] = 1e300
+        proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "noise-check", "--random-trigger", self.write(rt),
+                               "--reference", self.write(ref), "--seed-threshold", "3", "--growth-threshold", "2",
+                               "--boundary-threshold", "1", "--rms-tolerance", "0.5", "--min-expected", "1"],
+                              capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr[-300:])
+        self.assertNotIn("Traceback", proc.stderr)
+        out = json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+        self.assertEqual((out["status"], out["error_kind"], out["status_labels"]), ("rejected", "invalid-input", ["synthetic"]))
+        self.assertIn("not a finite number", out["error"])
+        rt["events"][0][0] = 0.0                                                         # negative control: it runs
+        out = self.check(rt, ref)
+        self.assertNotEqual(out["status"], "rejected")
+        self.assertEqual(out["status_labels"], ["synthetic"])
 
 
 if __name__ == "__main__":
