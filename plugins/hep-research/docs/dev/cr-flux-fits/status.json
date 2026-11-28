@@ -1,7 +1,7 @@
 {
  "schema": "crflux-status/1",
  "cycle": 78,
- "updated": "2026-11-28T03:57Z",
+ "updated": "2026-11-28",
  "mode": "B",
  "totals": {
   "external_runs": {
@@ -1387,7 +1387,8 @@
     "physics_reviewer": {
      "agent_id": "a61217229a8003f54",
      "dispatched_at": "2026-11-28T03:56:06Z",
-     "worktree": ".claude/worktrees/crflux-t2-review (read-only)"
+     "worktree": ".claude/worktrees/crflux-t2-review (read-only)",
+     "verdict": "PASS at 5b80d06b2, no blocking; 10 should-fix (antiproton chi2 'described' overclaim and error-model share; nested-pair p calibrates optimizer local minima; failed-toy brackets; supplement 'works as designed'; uncalibrated tau=135 sets unflagged in calibration json; C90 stage-1 joint dt vs per-bin; Fisher-check attribution; hysteresis drift_gv slot meaning + unsourced 14-rotation claim; README toys claim; nesting wording in cosmic-ray-propagation.md), 6 notes; drop file $CRFLUX_OUT/t2/review/t2-physics-review.md sha256 f0e04189...; tier R2 target, no hep-review store records"
     }
    },
    "branch": "worktree-crflux-t2",
