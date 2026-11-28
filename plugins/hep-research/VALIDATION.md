@@ -12332,3 +12332,18 @@ evidence.
 - **Campaigns.** The same kind and code as the completed r15 pilot (run12 at 8aefc041f, provider-batch on usine
   0.6.0), so there is no new pilot. One run per chunk, `edr2-al9_moderate_serial`, 00:30:00, 1000 MB, throttle at
   campaign size within F1C's share of 300, max_attempts 1.
+- *F1C-R16 progress (2026-11-28, rounds 1–4: Slurm 8027935, 8027969, 8027980, 8028119, 8028248, 8028100, 8029063,
+  8029201, 8029301, 8029527, 8029648, 8029767; every chunk on attempt 1).*
+  - The new noise floors are σ_noise = 1.24e-5 (BIG), 4.55e-5 (SLIM) and 1.12e-5 (QUAINT-Vc0), so the EDM thresholds
+    are 1e-5, 2.27e-5 and 1e-5.
+  - **BIG converged at iteration 3:**
+    - −2 ln L 83.90088 → 83.80565 after trial 1.1, then 83.80529 after trial 2.1;
+    - EDM 4.63e-2, then 2.89e-4, then **1.86e-7**, with the Hessian positive definite (whitened eigenvalues 0.82–1.55);
+    - at the accepted point δ = 0.5041 (window [0.45, 0.52]) and K10 = K0 10^δ = 0.2814 kpc²/Myr ([0.266,
+      0.338]), both inside;
+    - V_c = 2.015 km/s, interior, so step 4 is not called for;
+    - the final Fisher stage (18 runs) follows.
+  - **SLIM**, after trial 1.1: −2 ln L 90.57993 → 90.53692, EDM 2.17e-2 → 2.08e-4 (threshold 2.27e-5). Not
+    converged, so trial 2.1, its last stencil, follows.
+  - **QUAINT-Vc0**, after trial 1.1: −2 ln L 84.72640 → 84.62710, EDM 5.03e-2 → 3.49e-4 (threshold 1e-5). Not
+    converged, so trial 2.1, its last stencil, follows.
