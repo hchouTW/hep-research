@@ -21,10 +21,15 @@ ASSETS = PLUGIN / "skills" / "hep-detector" / "assets"
 J14 = PLUGIN / "examples" / "geant4-thin-silicon"
 
 
+def _refuse_constant(c):
+    raise ValueError(f"non-strict JSON constant {c}")
+
+
 def run(*args, cwd=None):
+    """The script's exit code and its stdout, parsed as strict JSON (NaN or Infinity fail the test)."""
     p = subprocess.run([sys.executable, "-B", str(SCRIPT), *map(str, args)], capture_output=True, text=True,
                        timeout=600, cwd=cwd)
-    return p.returncode, json.loads(p.stdout)
+    return p.returncode, json.loads(p.stdout, parse_constant=_refuse_constant)
 
 
 def contract(tool, *args, cwd=None):
@@ -249,6 +254,81 @@ class RunGate(_Tmp):
         text = " ".join(out["record_problems"])
         for word in ("gun", "data paths", "content hash", "spec hash"):
             self.assertIn(word, text)
+
+
+
+class RunSummaryLabels(_Tmp):
+    """T-LBL-HADBENCH (H/2, input-label rule item 1): run and variations carry the sticky labels of each summary and
+    of the files it names (its run record through run_record.ref, its CSV through csv.name, both resolved next to the
+    summary and read only with the recorded sha256) into stdout and the --out file; label then reads them from the
+    convergence file. Unlabelled summaries leave the file without label fields (negative control)."""
+
+    def scan(self, change=None):
+        """The converged three-point scan; change(doc) edits the nominal summary."""
+        paths = [self.summary("n", 0.01, 0.1050, 0.0001), self.summary("a", 0.03, 0.1052, 0.0001),
+                 self.summary("b", 0.1, 0.1056, 0.0001)]
+        if change:
+            doc = json.loads(paths[0].read_text(encoding="utf-8"))
+            change(doc)
+            paths[0].write_text(json.dumps(doc), encoding="utf-8")
+        return [a for path in paths for a in ("--summary", f"scan={path}")]
+
+    def go(self, change=None, *extra):
+        out_file = self.d / "conv.json"
+        if out_file.exists():
+            out_file.unlink()
+        code, out = run("run", "--spec", self.study(), *self.scan(change), "--out", out_file, *extra)
+        written = json.loads(out_file.read_text(encoding="utf-8")) if out_file.exists() else None
+        return code, out, written
+
+    def test_negative_control_unlabelled_summaries(self):
+        code, out, written = self.go()
+        self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "unvalidated", ["unvalidated"]), out)
+        self.assertFalse({"status_label", "status_labels", "not_observed"} & set(written))
+        self.assertEqual(len(out["label_sources_not_read"]), 3)  # the CSVs are not next to the summaries
+
+    def test_a_synthetic_summary(self):
+        code, out, written = self.go(lambda d: d.update(status_label="synthetic"))
+        self.assertEqual((code, out["status_label"]), (0, "synthetic"), out)
+        self.assertEqual((written["status_label"], written["status_labels"], written["not_observed"]),
+                         ("synthetic", ["synthetic"], True))
+
+    def test_a_labelled_run_record_reached_through_the_summary(self):
+        rec = self.write("run-n.json", {"artifact_type": "computational-run", "status": ["unvalidated", "failed"]})
+        sha = hashlib.sha256(rec.read_bytes()).hexdigest()
+        code, out, written = self.go(lambda d: d["run_record"].update(ref="run-n.json", sha256=sha))
+        self.assertEqual(written["status_labels"], ["unvalidated", "failed"], out)
+        self.assertEqual(out["status_label"], "failed")
+        code, out, written = self.go(lambda d: d["run_record"].update(ref="run-n.json", sha256="1" * 64))
+        self.assertNotIn("status_labels", written)  # another file under that name: not read, listed
+        self.assertTrue(any(u.get("run_record") == "run-n.json" and u["reason"] == "sha256 differs"
+                            for u in out["label_sources_not_read"]), out)
+
+    def test_a_synthetic_csv_reached_through_the_summary(self):
+        csv = self.d / "n.csv"
+        csv.write_text("# SYNTHETIC events for the test\nevent,edep\n0,0.1\n", encoding="utf-8")
+        sha = hashlib.sha256(csv.read_bytes()).hexdigest()
+        code, out, written = self.go(lambda d: d["csv"].update(sha256=sha))
+        self.assertEqual((written["status_label"], written["not_observed"]), ("synthetic", True), out)
+
+    def test_an_upgrading_status_with_a_sticky_summary_is_refused(self):
+        code, out, written = self.go(lambda d: d.update(status="failed"), "--status", "observed")
+        self.assertEqual((code, out["status"], written), (2, "rejected", None), out)
+        self.assertNotIn("observed", out["status_labels"])
+        code, out, written = self.go(None, "--status", "observed")  # negative control: nothing sticky carried
+        self.assertEqual((code, written["status_label"]), (0, "observed"), out)
+
+    def test_variations_carry_the_labels(self):
+        sp = self.study()
+        nominal = self.summary("n", 0.01, 0.105, 0.0003)
+        other = self.summary("opt0", 0.01, 0.106, 0.0003, em_constructor="G4EmStandardPhysics", mpv=0.085)
+        doc = json.loads(other.read_text(encoding="utf-8"))
+        doc["status"] = "Synthetic"
+        other.write_text(json.dumps(doc), encoding="utf-8")
+        code, out = run("variations", "--spec", sp, "--nominal", nominal, "--variation", f"opt0={other}", "--out",
+                        self.d / "var.json")
+        written = json.loads((self.d / "var.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, out["status_label"], written["status_labels"]), (0, "synthetic", ["synthetic"]), out)
 
 
 class Variations(_Tmp):
@@ -487,6 +567,22 @@ class RunRecordLabels(UpgradeLabels):
         code, out, written = self.label(self.bench, "--upgrade", "--status", "validated-in-scope")
         self.assertEqual((code, out["labels"], out["status_label"]), (0, ["validated-in-scope"], "validated-in-scope"),
                          out)  # negative control: an upgrade that holds may be confirmed by --status
+
+    def test_a_sticky_status_with_a_holding_upgrade_is_refused(self):
+        """H/1 (input-label rule item 3): the upgrade conditions hold, but --status adds a sticky label: refused,
+        exit 2, strict JSON, nothing written. Negative controls: a non-sticky --status is kept on the upgraded record,
+        and a sticky --status without --upgrade is added to the unvalidated record."""
+        for given in ("synthetic", "unvalidated", "failed", "preliminary"):
+            with self.subTest(given):
+                code, out, written = self.label(self.bench, "--upgrade", "--status", given)
+                self.assertEqual((code, out["status"], written), (2, "rejected", False), out)
+                self.assertIn("sticky", out["error"])
+                self.assertNotIn("validated-in-scope", out["status_labels"])
+        code, out, written = self.label(self.bench, "--upgrade", "--status", "projection")
+        self.assertEqual((code, out["labels"], written), (0, ["validated-in-scope", "projection"], True), out)
+        code, out, written = self.label(self.bench, "--status", "synthetic")
+        record = json.loads((self.root / "out.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, written, record["status"]), (0, True, ["unvalidated", "synthetic"]), out)
 
     def test_upgrade_needs_a_benchmarks_status_of_ok(self):
         for name, bench in {"incomplete": dict(self.bench, status="incomplete"),
