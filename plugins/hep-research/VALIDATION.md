@@ -10834,3 +10834,46 @@ reach 593 + 214 = 807 > 753. So F1C stops before the request (F1C-R8, the cap is
 converged, F1C-4 fails, F1C ends BLOCKED** (`f1c_campaign.py outcome`, ledger `$CRFLUX_OUT/f1c/ledger.json`).
 USINE runs: 1381 of 2600 (step 1 194, conformance 4, BIG 582 and BIG-Vc0 11 = 593 of 753, SLIM 295, QUAINT-Vc0 295).
 SLIM and QUAINT-Vc0 keep their iteration-2 verdicts (converged, δ and K10 in the windows).
+
+**Dispatch 3 (2026-11-28; decisions.md addendum of 2026-11-28 ~07:35Z, D10 / escalation 37 answered "Diagnose, then
+smaller cube").** BIG's per-family cap is raised from 753 to 1100 USINE runs (593 used, 507 left); the F1C + F1Cb
+total stays 2600 (1381 used). No tolerance, D9 window or frozen criterion changes, and the F1C-R11 record of rounds 1–2
+not converging stays as evidence.
+
+**F1C-R12 — step 1 of dispatch 3: a surface model for BIG's existing runs (written before any model below is fitted;
+no new USINE run).**
+- **Pool.** Every entry of `$CRFLUX_OUT/f1c/cache-0.5.0` (provider `usine` 0.5.0, 16-digit macro reading) whose
+  point BIG's own objective serves from the cache, i.e. whose provider request is identical (same input hash) under
+  BIG's configuration `configs/usine-0.5.0/BIG-whitened.json` (same data, covariance, priors, transport, fixed values).
+  The objective is the one BIG's replay reaches at step 4 (`propagation_fit.py` record mode, all hits, no USINE). All
+  635 entries qualify: BIG's Jacobian, noise, step-1 lines, verdict stencils and trials, F1C-R11's rounds 1–2 designs
+  and round-1 checks, and BIG-Vc0's records (BIG with V_c = 0: the same request at the same point, so the same
+  model). The 2 points with V_A_kms off its held value (the Jacobian's V_A steps) are not in BIG's 8 judged
+  coordinates and are left out: **633 points**. Pooled because each value is the same function of the same point;
+  no value is rescaled or dropped for its size.
+- **Coordinates.** F1C-R11's: u = Lᵀ(t − x₀) over BIG's 8 judged coordinates, F_JJ = LLᵀ at the K1 point, x₀ = BIG's
+  accepted iteration-2 point (F1C-R11's round-1 centre, −2 ln L 83.343846, V_c 1.3619 km/s). Before this rule was
+  written only the positions were tabulated (no value was read or fitted): points within ‖u‖∞ ≤ 0.1, 0.25, 0.5, 1
+  of x₀ number 143, 427, 436, 590; F1C-R11's round-1 minimum is at ‖u‖ = 0.37 and round 2's 0.38 beyond it.
+- **Models (a ladder, fixed order; every rung is fitted and reported).**
+  - **M1, global cubic:** the full cubic in u (1, u_i, u_i u_j, u_i u_j u_k with i ≤ j ≤ k: 165 coefficients) on
+    the support S1 = the union of F1C-R11's two round cubes (‖u‖∞ ≤ 1 or ‖u − u_r1‖∞ ≤ 1, u_r1 round 1's minimum).
+  - **M2, local quadratic:** the full quadratic in u (45 coefficients, `_quad_features`) on S2 = ‖u‖∞ ≤ 0.25.
+  - **M3, local quadratic:** the same on S3 = ‖u‖∞ ≤ 0.1 (the verdict stencils' step a = 0.1).
+- **Fit procedure.** Ordinary least squares of −2 ln L (16-digit) on the model's features at the training points of
+  its support, white noise σ = σ_noise,16 = 2.741e-4 per value (F1C-R2, BIG; not inflated); coefficient covariance
+  σ²(XᵀX)⁻¹. Inclusion in a support uses a tolerance of 1e-9 in u.
+- **Held-out check.** A point is held out when its input hash (cache folder name) starts with 0, 1 or 2 (about 3/16
+  of the points, chosen by the hash and not by the value); held-out points are never fitted.
+- **Acceptance rule (per rung; all must hold).**
+  - (a) Training: χ²_T = Σ_T (y − ŷ)²/σ² < the 99% quantile of χ²(N_T − p).
+  - (b) Held out: χ²_H = Σ_H (y − ŷ)²/(σ² + xᵀ Cov x) < the 99% quantile of χ²(N_H).
+  - (c) N_T ≥ p + 20, N_H ≥ 20, and the training design has full rank p (numpy `matrix_rank`, default tolerance).
+  - (d) The model's minimum over its support box (S1: ‖u‖∞ ≤ 1; S2, S3 as above) intersected with V_c ≥ 0 (SLSQP
+    from u = 0) has a positive-definite Hessian of the model there.
+  - **F1C-R12 passes** when at least one rung meets (a)–(d). The first passing rung in the order M1, M2, M3 is the
+    model, and its support and minimum are what step 2's rule (F1C-R13, written before any of its runs) may use. No
+    rung, no threshold and no σ is changed after the fit.
+- **If no rung passes:** F1C stops BLOCKED with this evidence, requests no run, and D10 returns to CP1.
+- **Code and records.** `f1c_campaign.py pool` (the pool, by the replay above) and `surface` (this rule), records
+  `$CRFLUX_OUT/f1c/r12/`.
