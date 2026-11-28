@@ -5,18 +5,12 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 1735,
+   "F1C+F1Cb": 1887,
    "P2+R2": 0
   },
   "jobs_submitted": 1770,
   "core_hours": 297.4,
-  "reservations": [
-   {
-    "campaign": "f1c/r16 round 2 (BIG it1 128, SLIM noise 12, QUAINT-Vc0 noise 12)",
-    "jobs": 152,
-    "core_h": 76
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -385,10 +379,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 6,
    "rework_rounds": 0,
-   "resumptions": 13,
+   "resumptions": 14,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -671,7 +665,8 @@
        "submission_id": "s001",
        "slurm_job": "8028119"
       },
-      "advisory": "new sigma_noise 1.24e-5 gives a = 0.0141, below the committed 0.1 floor; step stays 0.1 whitened sigma"
+      "advisory": "new sigma_noise 1.24e-5 gives a = 0.0141, below the committed 0.1 floor; step stays 0.1 whitened sigma",
+      "outcome": "complete (128/128, attempt 1)"
      },
      "F1C-r12-r16-SLIM-noise": {
       "label": "APPR-F1C-r12-r16-SLIM-noise",
@@ -681,7 +676,8 @@
       "submission": {
        "submission_id": "s001",
        "slurm_job": "8028248"
-      }
+      },
+      "outcome": "complete (12/12, attempt 1)"
      },
      "F1C-r12-r16-QUAINT-Vc0-noise": {
       "label": "APPR-F1C-r12-r16-QUAINT-Vc0-noise",
@@ -692,7 +688,8 @@
        "submission_id": "s001",
        "slurm_job": "8028100"
       },
-      "advisory": "approver's own submit dry run was blocked by the permission classifier and never ran (stated in its item-1 evidence); submitted by the orchestrator through submit-approved.sh (hash and plan-digest checks) under the maintainer's auto-submission instruction"
+      "advisory": "approver's own submit dry run was blocked by the permission classifier and never ran (stated in its item-1 evidence); submitted by the orchestrator through submit-approved.sh (hash and plan-digest checks) under the maintainer's auto-submission instruction",
+      "outcome": "complete (12/12, attempt 1)"
      }
     },
     "worker_d3": {
@@ -709,7 +706,7 @@
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 1735,
+   "runs_used": 1887,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -754,7 +751,8 @@
     "2026-11-28 dispatch 6 by the maintainer (escalation 49): refit SLIM, QUAINT-Vc0, BIG at raised numerics in parallel; F1C+F1Cb total 3000; assignment $CRFLUX_OUT/f1c/assignment-d6.md",
     "2026-11-28 dispatch 6 round 1 WAITING_JOBS at d90167487: F1C-R16 committed before any run (axis check off for all three; at most one BIG step-4 round); 3 requests (46 runs) to parallel approvers",
     "2026-11-28 dispatch 6 round 1 complete (46/46); F1C resumed for round 2",
-    "2026-11-28 dispatch 6 round 2 WAITING_JOBS: BIG it1 stencil 128, SLIM noise 12, QUAINT-Vc0 noise 12 to parallel approvers"
+    "2026-11-28 dispatch 6 round 2 WAITING_JOBS: BIG it1 stencil 128, SLIM noise 12, QUAINT-Vc0 noise 12 to parallel approvers",
+    "2026-11-28 dispatch 6 round 2 complete (152/152); F1C resumed for round 3"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
