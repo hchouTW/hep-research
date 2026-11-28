@@ -11051,3 +11051,27 @@ smooth. p_ρ is computed for every line, and the class uses it only for rough li
   A/B lines could not make: the raised precision on L_phi.
 - **Runs.** 206 of dispatch 4's 250 (pilots 2, scan 164, precise 40; every chunk on attempt 1). BIG has used 799 of
   1100. F1C + F1Cb: 1587 of 2600. F1C ends BLOCKED (diagnosis complete); F1C-4 was not judged again.
+
+**F1C-R14 — the precision A/B on L_phi (escalation 48, the worker's F1C-R13 recommendation applied under the standing
+instruction; written before any of its runs).** It runs only within dispatch 4's 250 runs and changes no tolerance,
+D9 window or frozen criterion.
+- **Line.** L_phi of F1C-R13, the same 21 points (k = −10…10, 0.01 whitened σ per step around x₀), at F1C-R13's raised
+  settings, unchanged:
+  - 80 per decade (NBins 307);
+  - EPS_ITERCONV 1e-9, EPS_INTEGR 1e-7, EPS_NORMDATA 1e-12;
+  - 17 written digits.
+  The centre (x₀ at raised precision) is reused from `cache-r13-precise`, so there are **20 new runs**. Results go only
+  into `cache-r13-precise`.
+- **Analysis.** As F1C-R13:
+  - quadratics on k ≤ 3 and k ≤ 5, the quartic on k ≤ 10 deciding roughness (χ² > q99 of χ²(16));
+  - J and ρ₁ against the white-noise null (20000 draws, seed 41313);
+  - R = √(RSS/dof)/σ_noise,16 at each scale.
+- **Comparison.** Against this dispatch's default-precision L_phi (F1C-R13: σ_line 1.6e-3, R 6.6 at k ≤ 5 and 5.7 at
+  k ≤ 10, correlated).
+- **Verdict.** **Raised precision removes the phi roughness** when the raised-precision L_phi has R ≤ 2 at both k ≤ 5
+  (±0.05 σ) and k ≤ 10 (±0.1 σ). Otherwise it is not removed.
+- **Mapping, fixed now.** Removed → (i), rerun F1C-R11 at the raised settings. Not removed → (ii), a noise-at-scale
+  criterion for CP1.
+- **Campaign.** One full request, r14-phi-precise: 20 chunks of 1 run, the same kind, code and run worktree as
+  r13-precise (run10 at 028682f9e, `numerics` in the approved request list), on `edr2-al9_moderate_serial` at
+  00:30:00, 1000 MB, 1 CPU, max_attempts 1, throttle 20. Dispatch 4 then totals 226 of 250.
