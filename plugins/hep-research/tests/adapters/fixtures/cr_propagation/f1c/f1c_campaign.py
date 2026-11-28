@@ -33,7 +33,9 @@ HEP_USINE_BIN unset, so a point without a kept run fails instead of running). Ev
   r14      --dir DIR                      F1C-R14's verdict on L_phi at raised precision (scan --b-lines L_phi)
   configs-raised --work W                 F1C-R15 (dispatch 5, provider usine 0.6.0): BIG-whitened (start = F1C-R12's centre,
                                           V_A_kms held, no axis check) and SLIM-check, QUAINT-Vc0-check (start = the
-                                          accepted points) with the raised numerics_* settings in 'fixed'
+                                          accepted points) with the raised numerics_* settings in 'fixed'; F1C-R16
+                                          (dispatch 6): SLIM-whitened, QUAINT-Vc0-whitened refits from the accepted
+                                          points, no axis check
   check    --config C --cache C --registry R --result RESULT.json --verdict V.json --out-dir DIR
                                           F1C-R15 (b): noise floor and whitened central-difference gradient at the
                                           accepted point (requests in record mode; then the pass rule)
@@ -897,7 +899,8 @@ def cmd_configs_raised(a) -> int:
     version = usine_provider.declaration()["version"]
     pool = json.loads((work / "r12" / "pool.json").read_text(encoding="utf-8"))
     written = []
-    for fam, kind in (("BIG", "whitened"), ("SLIM", "check"), ("QUAINT-Vc0", "check")):
+    for fam, kind in (("BIG", "whitened"), ("SLIM", "check"), ("QUAINT-Vc0", "check"), ("SLIM", "whitened"),
+                      ("QUAINT-Vc0", "whitened")):
         cfg = json.loads((src / f"{fam}-whitened.json").read_text(encoding="utf-8"))
         cfg["provider"]["version"] = version
         cfg["fixed"].update(RAISED_NUMERICS)
@@ -908,6 +911,9 @@ def cmd_configs_raised(a) -> int:
         else:
             fit = json.loads((work / "results" / f"{fam}-whitened" / "result.json").read_text(encoding="utf-8"))
             start = {p["name"]: p["best_fit"] for p in fit["fits"][0]["parameters"]}
+        if fam != "BIG" and kind == "whitened":   # F1C-R16: the refit from the accepted point, no axis check
+            cfg["optimizer"].update(axis_check=False)
+        elif fam != "BIG":
             cfg["optimizer"] = {"max_iterations": 60, "max_restarts": 0, "seed": 0, "polish_steps": 0,
                                 "search": "none", "noise": {"mode": "measure",
                                                             "max_evaluations": NOISE_BUDGET[fam]}}

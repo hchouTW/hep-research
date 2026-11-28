@@ -12278,3 +12278,57 @@ points.
   decision, so BIG's raised pipeline is not continued (its Jacobian is cached), and F1C-4 is not met at the raised
   numerics for SLIM or QUAINT-Vc0. The dispatch-1 records stay as evidence.
 - **Runs.** F1C + F1Cb: 1689 of 2600. BIG: 829 of 1400. SLIM: 330 of 753. QUAINT-Vc0: 330 of 753.
+
+**Dispatch 6 (2026-11-28; decisions.md, the maintainer's answer to escalation 49, "Refit all 3, total 3000"; beyond
+§0.7 by that decision).** Integration has not changed F1C's files since 8c0b1c9d6 (checked at d3347ef1a), so there
+is no merge and the diff base stays 8c0b1c9d6.
+
+**F1C-R16 — refit of BIG, SLIM and QUAINT-Vc0 at the raised numerics (written before any of its runs).** The raised
+numerics are F1C-R13's: numerics_points_per_decade 80, numerics_eps_iterconv 1e-9, numerics_eps_integr 1e-7,
+numerics_eps_normdata 1e-12 and numerics_write_digits 17, in every configuration's `fixed`, on provider usine 0.6.0.
+The pipeline is F1C's, unchanged: forward-difference Jacobian (F1C-R1), noise floor (F1C-R2), whitened stencils and
+damped Newton trials (F1C-R4 to R6, at most 3 stencils, a rejected trial counting as one, F1C-R6a), and the final
+Fisher stage. No tolerance, D9 window or frozen criterion is changed, and every default-precision record stays as
+evidence.
+- **Starting points.**
+  - SLIM and QUAINT-Vc0: their accepted dispatch-1 points (`results/<family>-whitened/result.json`), noise budget 20.
+  - BIG: F1C-R12's centre x₀, noise budget 32, V_A held by declaration (F1C-R15).
+  - The configurations are `configs/usine-0.6.0-raised/<family>-whitened.json` (`f1c_campaign.py configs-raised`).
+- **Axis check off for all three.** It is recorded beside the verdict and decides no criterion. Leaving it out keeps
+  about 196 runs (98 per family for SLIM and QUAINT-Vc0) for F1Cb's reserve.
+- **Step 4.**
+  - BIG: F1C-R11's step 4 truncated to V_c ≥ 0, only if the verdict calls for it, and only as far as the cap allows.
+  - SLIM and QUAINT-Vc0: F1C-R7's step 4 only if called for and affordable. It is not: 72 design + 15 check runs
+    would cross their caps after 3 stencils, so a family that needs it stops BLOCKED.
+- **Reuse.** Every evaluation already in `cache-0.6.0` is served when its key matches exactly. That covers BIG's 10
+  Jacobian runs, and the centres of SLIM and QUAINT-Vc0 from the F1C-R15 checks. A check point is reused only where
+  a pipeline point is exactly the same; noise points match only if the new Fisher matrix gives the same 3-digit
+  spacing. Recording shows the first stages need BIG noise 32, SLIM Jacobian 7 and QUAINT-Vc0 Jacobian 7.
+- **Budget**, counting every attempt with max_attempts 1:
+
+  | Family (cap, used) | Jacobian | Noise | Iteration-1 stencil | Trial 1.1 + stencil | Trial 2.1 + stencil | Fisher | Worst case | Total at end |
+  |---|---|---|---|---|---|---|---|---|
+  | SLIM (753, 330) | 7 | ≤ 20 | 98 | 99 | 99 | 14 | ≤ 337 | ≤ 667 |
+  | QUAINT-Vc0 (753, 330) | 7 | ≤ 20 | 98 | 99 | 99 | 14 | ≤ 337 | ≤ 667 |
+  | BIG (1400, 829) | cached | 32 | 128 | 129 | 129 | 18 | ≤ 436 | ≤ 1265 |
+
+  - BIG's step 4, if called for: round 1 is 90 design + ≤ 19 checks and probes, so ≤ 1374. A second round would cross
+    1400, so it is never requested.
+  - F1C + F1Cb: 1689 + 1110 = 2799 at worst without step 4, and 2908 with BIG's round 1. If the two smaller
+    families converge at iteration 2, as in dispatch 1, the expected total is about 1689 + 238 + 238 + 307 = 2472.
+- **Stopping rule.**
+  - A request that would take a family past its cap, or the total past 3000, is not requested, and F1C stops BLOCKED
+    (F1C-R8).
+  - Each report gives the remainder left for F1Cb.
+  - Dependent stages are frozen as soon as their inputs exist, and the three families' independent stages go into
+    one report.
+- **F1C-4 at the raised numerics.** A family passes when its verdict converges within the caps and δ and K10 = K0
+  10^δ (kpc²/Myr) at the accepted point lie in its D9 window:
+  - BIG: δ [0.45, 0.52], K10 [0.266, 0.338];
+  - SLIM: δ [0.49, 0.53], K10 [0.258, 0.304];
+  - QUAINT-Vc0: δ [0.43, 0.50], K10 [0.297, 0.367].
+
+  F1C-4 needs all three.
+- **Campaigns.** The same kind and code as the completed r15 pilot (run12 at 8aefc041f, provider-batch on usine
+  0.6.0), so there is no new pilot. One run per chunk, `edr2-al9_moderate_serial`, 00:30:00, 1000 MB, throttle at
+  campaign size within F1C's share of 300, max_attempts 1.
