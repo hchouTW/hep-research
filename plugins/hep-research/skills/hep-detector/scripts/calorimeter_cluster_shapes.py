@@ -64,7 +64,8 @@ contributes labels from its "status_label" and "status_labels" (every token an a
 artifact_labels(s, ()): nothing for ok, passed, written or converged, failed for fail or invalid, unvalidated for
 incomplete; a run status after which no artifact may exist, such as rejected or refused, and a token in neither vocabulary
 give exit 2). The `label` of a calo-cluster-product/3 header or a calo-cluster-configuration/2 (simulated-unvalidated)
-gives unvalidated (and synthetic when it says synthetic, toy or example); the configuration is read for its labels even with
+gives unvalidated (and synthetic when it says synthetic, toy or example), and so does the product header's
+provenance.producer.label (user-supplied, sticky, is carried as such); the configuration is read for its labels even with
 --noise-mev. Key names are case-insensitive; values are a string or a list of strings, split at commas, semicolons and
 whitespace, case-insensitive; any other value gives exit 2. The sticky labels among them (failed, unvalidated,
 preliminary, synthetic, asimov, user-supplied) are carried into stdout and into every file written (the S-curve table, the
@@ -75,6 +76,12 @@ asimov is among them. --status (default none; any artifact label) adds a label a
 input label (observed, validated-in-scope, projection, ...) is never adopted. Without carried labels and --status the label
 is unvalidated. A rejection prints status rejected with the labels carried so far (status_label, status_labels,
 not_observed) and the error.
+
+Numbers: every float option must be finite (NaN, inf and 1e309 are refused at parsing, exit 2, before any read or write),
+and so must every number in an input JSON (NaN, Infinity, overflowing literals: exit 2). Output is strict JSON; a result
+or an intermediate (a sum, a squared deviation, a ratio) that is not finite is invalid input (exit 2, nothing written),
+never a traceback. Files (--out) are serialised first, then written to a temporary file in the
+same folder and moved into place, so a failed run leaves no file at --out.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
 (status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
@@ -102,8 +109,11 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 import argparse
 import json
 import math
+import os
 import re
+import stat
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__
@@ -123,6 +133,9 @@ LEAD_ORDER = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "
 DECLARED_KEYS = ("status", "status_label", "status_labels")
 _TOKEN_SPLIT = re.compile(r"[,;\s]+")
 _SYNTHETIC_WORDS = re.compile(r"synthetic|toy|example")
+# the messages of an overflow or a NaN conversion (newer Pythons word some math errors "expected a positive input")
+_NUMERIC_ERROR = re.compile(r"math domain error|math range error|cannot convert float|out of range"
+                            r"|expected a (?:positive|nonnegative|finite)")
 _CARRIED = []  # (input, sticky label) pairs met by this run; reset in main()
 
 
@@ -233,6 +246,87 @@ class InputError(ValueError):
     """Invalid input: reported as JSON with exit 2."""
 
 
+def finite_float(text):
+    """argparse type: a finite float. NaN, inf and literals that overflow to inf (1e309) are refused at parsing, before any
+    input is read or any file written (exit 2, JSON)."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}")
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f"not a finite number: {text!r}")
+    return value
+
+
+class _NonFinite(ValueError):
+    """A NaN, Infinity or overflowing number literal in an input JSON."""
+
+
+def _refuse_constant(name):
+    raise _NonFinite(f"non-finite number {name} refused")
+
+
+def _finite_literal(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise _NonFinite(f"number {text} is not finite")
+    return value
+
+
+def _finite_int_literal(text):
+    value = int(text)
+    if abs(value) > sys.float_info.max:  # an integer literal no float can hold (1 followed by 400 zeros)
+        raise _NonFinite(f"integer {text[:20]}... is not a finite float (more than the float maximum)")
+    return value
+
+
+def strict_loads(text):
+    """json.loads refusing NaN, Infinity and number literals that overflow to inf (Python's json accepts them), float
+    and integer alike."""
+    return json.loads(text, parse_constant=_refuse_constant, parse_float=_finite_literal, parse_int=_finite_int_literal)
+
+
+def strict_dumps(doc):
+    """Strict JSON text of doc; a non-finite number in it is invalid input (an option or input value out of range)."""
+    try:
+        return json.dumps(doc, indent=1, allow_nan=False)
+    except ValueError:
+        raise InputError("a result is not a finite number (an option or input value outside the range this tool can "
+                         "represent): nothing written")
+
+
+def _file_mode(target):
+    """The mode a written file gets: the replaced file's, else the umask default of a new file (mkstemp gives 0600)."""
+    try:
+        return stat.S_IMODE(os.stat(str(target)).st_mode)
+    except OSError:
+        mask = os.umask(0)
+        os.umask(mask)
+        return 0o666 & ~mask
+
+
+def write_atomic(path, doc):
+    """Serialise doc strictly first, then write it to a temporary file in the same folder and os.replace it onto path:
+    a failed run leaves no partial or new file at path. The file keeps the replaced file's mode (else the umask default)."""
+    text = strict_dumps(doc) + "\n"
+    target = Path(path)
+    mode = _file_mode(target)
+    try:
+        fd, staging = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".staging")
+    except OSError as exc:
+        raise InputError(f"{path}: cannot be written ({exc.strerror or exc})")
+    try:
+        os.chmod(staging, mode)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(staging, str(target))
+    except OSError as exc:
+        raise InputError(f"{path}: cannot be written ({exc.strerror or exc})")
+    finally:
+        if os.path.exists(staging):
+            os.unlink(staging)
+
+
 class JsonArgumentParser(argparse.ArgumentParser):
     """argparse that also prints the reason as JSON on stdout: exit 2 = invalid input. Subparsers inherit it."""
 
@@ -254,6 +348,15 @@ def _num(value, where, positive=False, allow_none=False):
     return float(value)
 
 
+def _finite(value, where):
+    """An intermediate of the computation (a sum, a squared deviation, a ratio): one that overflows to inf or becomes NaN
+    on finite inputs is invalid input (exit 2, nothing written), never a traceback."""
+    if value is not None and not math.isfinite(value):
+        raise InputError(f"{where} is not a finite number (input values too large for this tool to represent): "
+                         "nothing written")
+    return value
+
+
 def _int(value, where):
     if isinstance(value, bool) or not isinstance(value, int):
         raise InputError(f"{where}: not an integer")
@@ -266,7 +369,9 @@ def _load_json(path, what, format_label=False):
     except OSError as exc:
         raise InputError(f"{what} {path}: cannot be read ({exc.strerror or exc})")
     try:
-        doc = json.loads(text)
+        doc = strict_loads(text)
+    except _NonFinite as exc:
+        raise InputError(f"{what} {path}: {exc}")
     except ValueError as exc:
         raise InputError(f"{what} {path}: not JSON ({exc})")
     carry_labels(doc, what, format_label)
@@ -280,17 +385,30 @@ def _format(doc, expected, what):
 
 
 def weighted_mean(values, weights):
-    total = sum(weights)
+    total = _finite(sum(weights), "a sum of weights")
     if total <= 0:
         return None
-    return sum(v * w for v, w in zip(values, weights)) / total
+    return _finite(sum(v * w for v, w in zip(values, weights)) / total, "a weighted mean")
+
+
+def _log_weight(e, norm, w0):
+    ratio = e / norm
+    if ratio <= 0:  # E_i / E below the smallest float: ln is far below -W0, the weight is 0
+        return 0.0
+    return _finite(max(0.0, w0 + math.log(ratio)), "a log weight")
 
 
 def log_weights(energies, norm, w0):
     """w_i = max(0, W0 + ln(E_i / E)); 0 for E_i <= 0 (arXiv:physics/0505127 eqs. 2-3)."""
     if norm is None or norm <= 0:
         return [0.0 for _ in energies]
-    return [max(0.0, w0 + math.log(e / norm)) if e > 0 else 0.0 for e in energies]
+    _finite(norm, "the log-weight normalising energy")
+    return [_log_weight(e, norm, w0) if e > 0 else 0.0 for e in energies]
+
+
+def _sq(d):
+    """d squared by multiplication (float ** raises OverflowError); an overflow is caught by the finite checks."""
+    return d * d
 
 
 def linear_weights(energies):
@@ -363,14 +481,25 @@ def read_product(path, cell_size_mm, noise_mev):
         lines = Path(path).read_text(encoding="utf-8").splitlines()
     except OSError as exc:
         raise InputError(f"product {path}: cannot be read ({exc.strerror or exc})")
-    try:
-        docs = [json.loads(line) for line in lines if line.strip()]
-    except ValueError as exc:
-        raise InputError(f"product {path}: a line is not JSON ({exc})")
+    lines = [line for line in lines if line.strip()]
+    docs = []
+    for n, line in enumerate(lines):
+        try:
+            docs.append(strict_loads(line))
+        except _NonFinite as exc:
+            raise InputError(f"product {path}: {exc}")
+        except ValueError as exc:
+            raise InputError(f"product {path}: a line is not JSON ({exc})")
+        if n == 0 and isinstance(docs[0], dict):  # the header's labels are carried before any later line is parsed
+            header = docs[0]
+            carry_labels(header, "product", format_label=True)
+            producer = header.get("provenance", {}).get("producer") if isinstance(header.get("provenance"), dict) else None
+            if isinstance(producer, dict):  # e.g. the user-supplied of a fixture tool's provenance.producer.label
+                carry_labels({k: v for k, v in producer.items() if isinstance(k, str) and k.lower() == "label"},
+                             "product.provenance.producer", format_label=True)
     if not docs or not isinstance(docs[0], dict):
         raise InputError("product: empty")
     header = docs[0]
-    carry_labels(header, "product", format_label=True)
     if header.get("format") not in PRODUCT_FORMATS:
         raise InputError(f"product: format {header.get('format')!r} is not one of {PRODUCT_FORMATS}")
     if header.get("energy_unit") != "MeV" or header.get("position_unit") != "cell":
@@ -428,7 +557,7 @@ def read_scurve(doc):
 
 
 def in_cell(x, origin, size):
-    u = (x - origin) / size
+    u = _finite((x - origin) / size, "an in-cell position")
     return u - math.floor(u)
 
 
@@ -471,8 +600,9 @@ def cluster_shapes(cl, grid, opts, table):
     e_of = {id(c): c["energy"] * c["fraction"] for c in cells}
     layers = sorted({c["layer"] for c in cells})
     by_layer = {k: [c for c in cells if c["layer"] == k] for k in layers}
-    layer_energy = {k: sum(e_of[id(c)] for c in by_layer[k]) for k in layers}
-    deposited = sum(e_of.values())
+    layer_energy = {k: _finite(sum(e_of[id(c)] for c in by_layer[k]), f"cluster {cl['id']}: the energy of layer {k}")
+                    for k in layers}
+    deposited = _finite(sum(e_of.values()), f"cluster {cl['id']}: the deposited energy")
     flags = []
     positive = [c for c in cells if e_of[id(c)] > 0]
     insufficient = len(positive) < opts.min_cells
@@ -509,8 +639,8 @@ def cluster_shapes(cl, grid, opts, table):
         lw_lin = linear_weights(en)
         rms = None
         if lin is not None and not insufficient:
-            rms = {"x": math.sqrt(weighted_mean([(c["x"] - lin["x"]) ** 2 for c in lc], lw_lin)),
-                   "y": math.sqrt(weighted_mean([(c["y"] - lin["y"]) ** 2 for c in lc], lw_lin))}
+            rms = {"x": math.sqrt(weighted_mean([_sq(c["x"] - lin["x"]) for c in lc], lw_lin)),
+                   "y": math.sqrt(weighted_mean([_sq(c["y"] - lin["y"]) for c in lc], lw_lin))}
         maxima = 0
         index = {(c["ix"], c["iy"]): e_of[id(c)] for c in lc}
         for c in lc:
@@ -553,8 +683,8 @@ def cluster_shapes(cl, grid, opts, table):
         if sum(mw) > 0:
             ubar = weighted_mean([c["ix"] for c in array_cells], mw)
             vbar = weighted_mean([c["iy"] for c in array_cells], mw)
-            moments = {"sigma_uu": math.sqrt(weighted_mean([(c["ix"] - ubar) ** 2 for c in array_cells], mw)),
-                       "sigma_vv": math.sqrt(weighted_mean([(c["iy"] - vbar) ** 2 for c in array_cells], mw)),
+            moments = {"sigma_uu": math.sqrt(weighted_mean([_sq(c["ix"] - ubar) for c in array_cells], mw)),
+                       "sigma_vv": math.sqrt(weighted_mean([_sq(c["iy"] - vbar) for c in array_cells], mw)),
                        "array": f"{opts.array_size}x{opts.array_size}", "layer": depth, "unit": "cell"}
     e_layer = layer_energy[depth]
     core = None
@@ -585,8 +715,9 @@ def cluster_shapes(cl, grid, opts, table):
     if len(reached) >= 2:
         b1, b2 = log_positions[reached[0]], log_positions[reached[-1]]
         d = [b2["x"] - b1["x"], b2["y"] - b1["y"], b2["z"] - b1["z"]]
-        length = math.sqrt(sum(v * v for v in d))
-        r1, r2 = math.hypot(b1["x"], b1["y"]), math.hypot(b2["x"], b2["y"])
+        length = _finite(math.sqrt(sum(_sq(v) for v in d)), f"cluster {cl['id']}: the pointing length")
+        r1 = _finite(math.hypot(b1["x"], b1["y"]), f"cluster {cl['id']}: R of the first barycentre")
+        r2 = _finite(math.hypot(b2["x"], b2["y"]), f"cluster {cl['id']}: R of the last barycentre")
         pointing = {"layers": [reached[0], reached[-1]], "barycentres": [b1, b2],
                     "direction": [v / length for v in d] if length > 0 else None,
                     "z_vertex_mm": (b1["z"] * r2 - b2["z"] * r1) / (r2 - r1) if r2 != r1 else None}
@@ -675,6 +806,8 @@ def cmd_derive(a):
     scan = read_scan(_load_json(a.scan, "scan"))
     if a.bins < 2 or a.min_events_per_bin < 1:
         raise InputError("--bins must be at least 2 and --min-events-per-bin at least 1")
+    if a.energy_tolerance < 0 or a.angle_tolerance_deg < 0:
+        raise InputError("--energy-tolerance and --angle-tolerance-deg must be non-negative")
     entries, short = [], []
     for (energy, angle), evs in groups_of(scan["events"]):
         sums, counts = [0.0] * a.bins, [0] * a.bins
@@ -700,10 +833,12 @@ def cmd_derive(a):
              "cell_size_mm": scan["size"], "cell_origin_mm": scan["origin"], "bins": a.bins,
              "binned_in": "measured in-cell position of the linear centroid", "correction": "impact minus linear centroid, mm",
              "domain": "each entry applies inside its energy_range and angle_range_deg only", "entries": entries}
+    result = labelled({"status": "written" if a.out else "ok", "status_label": None, "subcommand": "derive-scurve", "ok": True,
+                       "out": a.out, "table": table}, a.status)
+    strict_dumps(result)  # the printed result serialises before the table is written
     if a.out:
-        Path(a.out).write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8")
-    return 0, labelled({"status": "written" if a.out else "ok", "status_label": None, "subcommand": "derive-scurve", "ok": True,
-                        "out": a.out, "table": table}, a.status)
+        write_atomic(a.out, table)
+    return 0, result
 
 
 def max_mean_residual(evs, positions, scan, bins, min_events):
@@ -834,9 +969,9 @@ def cmd_noise(a):
         ratios = []
         for j in idx:
             vals = [ev[j] for ev in rt["events"]]
-            mean = sum(vals) / len(vals)
-            rms = math.sqrt(sum((v - mean) ** 2 for v in vals) / len(vals))
-            ratios.append(rms / rt["sigmas"][j])
+            mean = _finite(sum(vals) / len(vals), f"random-trigger: the mean of cell {rt['ids'][j]!r}")
+            var = _finite(sum(_sq(v - mean) for v in vals) / len(vals), f"random-trigger: the variance of cell {rt['ids'][j]!r}")
+            ratios.append(_finite(math.sqrt(var) / rt["sigmas"][j], f"random-trigger: RMS / sigma_noise of cell {rt['ids'][j]!r}"))
         worst = max(abs(r - 1.0) for r in ratios)
         rms_status = "passed" if worst <= a.rms_tolerance else "failed"
         rates = []
@@ -894,7 +1029,7 @@ def cmd_example(a):
     doc = {"format": CLUSTERS_FORMAT, "status": "synthetic", **label_fields(["synthetic"]), "energy_unit": "GeV", "length_unit": "mm",
            "grid": {"0": {"nx": 11, "ny": 11}}, "clusters": [{"id": "example-1", "cells": cells}]}
     if a.out:
-        Path(a.out).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+        write_atomic(a.out, doc)
     return 0, {"status": "written" if a.out else "ok", **label_fields(["synthetic"]), "subcommand": "example",
                "out": a.out, "document": doc}
 
@@ -912,15 +1047,15 @@ def parser():
     src = sh.add_mutually_exclusive_group(required=True)
     src.add_argument("--clusters", help="calo-cluster-cells/1 JSON (GeV, mm)")
     src.add_argument("--product", help="calo-cluster-product/1, /2 or /3 of the calo-cluster adapter")
-    sh.add_argument("--cell-size-mm", type=float, help="with --product: the cell width in mm")
-    sh.add_argument("--noise-mev", type=float, help="with --product: the per-cell noise in MeV")
+    sh.add_argument("--cell-size-mm", type=finite_float, help="with --product: the cell width in mm")
+    sh.add_argument("--noise-mev", type=finite_float, help="with --product: the per-cell noise in MeV")
     sh.add_argument("--configuration", help="the adapter configuration: with --product its noise_sigma_mev unless --noise-mev; always read for its labels")
-    sh.add_argument("--seed-threshold", type=float, required=True, help="S in noise units, for local maxima")
-    sh.add_argument("--w0", type=float, required=True, help="W0 of the log weights (tuned for this geometry and layer)")
+    sh.add_argument("--seed-threshold", type=finite_float, required=True, help="S in noise units, for local maxima")
+    sh.add_argument("--w0", type=finite_float, required=True, help="W0 of the log weights (tuned for this geometry and layer)")
     sh.add_argument("--log-norm", choices=("cluster", "layer", "array"), required=True,
                     help="the log-weight normalising energy")
     sh.add_argument("--array-size", type=int, default=5, help="fixed NxN array for moments, core and --log-norm array (5)")
-    sh.add_argument("--moment-w0", type=float, help="W0 for sigma_uu (default --w0)")
+    sh.add_argument("--moment-w0", type=finite_float, help="W0 for sigma_uu (default --w0)")
     sh.add_argument("--depth-layer", type=int, help="layer the position is quoted at (default the largest-energy layer)")
     sh.add_argument("--min-cells", type=int, default=2, help="fewer cells with E > 0 is insufficient-cells (2)")
     sh.add_argument("--edge-cells", type=int, default=1, help="seed closer than this to a border or crack is edge (1)")
@@ -930,30 +1065,30 @@ def parser():
     dv.add_argument("--scan", required=True, help="calo-position-scan/1")
     dv.add_argument("--bins", type=int, default=20, help="bins of the measured in-cell position (20)")
     dv.add_argument("--min-events-per-bin", type=int, default=10)
-    dv.add_argument("--energy-tolerance", type=float, default=0.1, help="relative half-width of an entry's energy domain")
-    dv.add_argument("--angle-tolerance-deg", type=float, default=0.5, help="half-width of an entry's angle domain")
+    dv.add_argument("--energy-tolerance", type=finite_float, default=0.1, help="relative half-width of an entry's energy domain")
+    dv.add_argument("--angle-tolerance-deg", type=finite_float, default=0.5, help="half-width of an entry's angle domain")
     dv.add_argument("--out", help="write the table here")
     dv.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     cl = sub.add_parser("closure", help="closure test with the linear centroid as the negative control")
     cl.add_argument("--scan", required=True, help="calo-position-scan/1, independent of the tuning")
     cl.add_argument("--method", choices=("linear", "log", "scurve"), required=True)
-    cl.add_argument("--w0", type=float)
+    cl.add_argument("--w0", type=finite_float)
     cl.add_argument("--w0-sample", help="sample_id of the sample W0 was tuned on (must differ from the scan's)")
     cl.add_argument("--scurve", help="calo-scurve-table/1 derived on another scan")
-    cl.add_argument("--resolution-mm", type=float, required=True, help="resolution fixed in advance")
-    cl.add_argument("--max-fraction", type=float, required=True, help="largest |mean residual| allowed, as a fraction of it")
+    cl.add_argument("--resolution-mm", type=finite_float, required=True, help="resolution fixed in advance")
+    cl.add_argument("--max-fraction", type=finite_float, required=True, help="largest |mean residual| allowed, as a fraction of it")
     cl.add_argument("--bins", type=int, default=10, help="bins of the true in-cell position (10)")
     cl.add_argument("--min-events-per-bin", type=int, default=10)
     cl.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     nc = sub.add_parser("noise-check", help="random-trigger RMS and threshold rates against a disjoint sample")
     nc.add_argument("--random-trigger", required=True, help="calo-random-trigger/1 at the run conditions")
     nc.add_argument("--reference", required=True, help="calo-random-trigger/1, a disjoint sample")
-    nc.add_argument("--seed-threshold", type=float, required=True, help="S (noise units)")
-    nc.add_argument("--growth-threshold", type=float, required=True, help="N (noise units)")
-    nc.add_argument("--boundary-threshold", type=float, required=True, help="P (noise units)")
-    nc.add_argument("--rms-tolerance", type=float, required=True, help="relative tolerance of RMS / sigma_noise - 1")
-    nc.add_argument("--cl", type=float, default=0.95, help="confidence level of the binomial interval (0.95)")
-    nc.add_argument("--min-expected", type=float, default=10.0, help="minimum expected count for a rate check (10)")
+    nc.add_argument("--seed-threshold", type=finite_float, required=True, help="S (noise units)")
+    nc.add_argument("--growth-threshold", type=finite_float, required=True, help="N (noise units)")
+    nc.add_argument("--boundary-threshold", type=finite_float, required=True, help="P (noise units)")
+    nc.add_argument("--rms-tolerance", type=finite_float, required=True, help="relative tolerance of RMS / sigma_noise - 1")
+    nc.add_argument("--cl", type=finite_float, default=0.95, help="confidence level of the binomial interval (0.95)")
+    nc.add_argument("--min-expected", type=finite_float, default=10.0, help="minimum expected count for a rate check (10)")
     nc.add_argument("--gaussian-reference", action="store_true", help="also report 2 [1 - Phi(T)], labelled")
     nc.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     ex = sub.add_parser("example", help="print (or --out) a synthetic calo-cluster-cells/1 document, a template")
@@ -968,10 +1103,17 @@ def main(argv=None):
     handlers = {"shapes": cmd_shapes, "derive-scurve": cmd_derive, "closure": cmd_closure, "noise-check": cmd_noise, "example": cmd_example}
     try:
         code, out = handlers[a.cmd](a)
+        text = strict_dumps(out)
     except InputError as exc:
         print(json.dumps(rejection(str(exc)), indent=2))
         return EXIT_INVALID
-    print(json.dumps(out, indent=1, allow_nan=False))
+    except (OverflowError, ValueError) as exc:  # backstop: an overflow or NaN not caught where it was computed
+        if not isinstance(exc, OverflowError) and not _NUMERIC_ERROR.search(str(exc)):
+            raise
+        print(json.dumps(rejection(f"a computed value is not a finite number (input values too large for this tool to represent: "
+                                   f"{exc}): nothing written"), indent=2))
+        return EXIT_INVALID
+    print(text)
     return code
 
 

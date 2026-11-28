@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 82,
-   "bytes": 1388860,
+   "bytes": 1391636,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2767,8 +2767,8 @@
   {
    "path": "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
    "owner": "hep-detector",
-   "bytes": 18009,
-   "lines": 194,
+   "bytes": 20785,
+   "lines": 221,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
@@ -2778,10 +2778,12 @@
     "skills/hep-detector/references/silicon-hit-reconstruction.md",
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md",
     "skills/hep-detector/scripts/alignment_solver.py",
+    "skills/hep-detector/scripts/momentum_scale_fit.py",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py",
     "tests/skills/hep_detector/test_t_align_alignment_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "01d781d0b 2026-11-26"
+   "last_commit": "98390a1f3 2026-11-27"
   },
   {
    "path": "skills/hep-detector/references/in-situ-calibration-methods.md",

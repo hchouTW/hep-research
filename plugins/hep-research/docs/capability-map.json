@@ -765,6 +765,14 @@
    "items": [
     "T-SIHIT"
    ]
+  },
+  {
+   "id": "momentum-scale-fit",
+   "capability": "Muon momentum-scale fit: scale and per-region sagitta biases from dimuon resonance pairs (absolute or relative to simulation), the common sagitta only from a declared constraint, the cosmics endpoint curvature offset with per-sign normalisation; tolerance-scaled unconstrained-mode flags, low-counts, minimum-at-grid-edge, no-lineshape-correction and extrapolated statuses; arguments for propagate_scale_distortion.py",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": []
   }
  ]
 }

@@ -174,6 +174,33 @@ input), `written` (`example`), `missing-dependency` (no numpy). A scale or
 curvature-offset residual goes to `propagate_scale_distortion.py` ([calibration residual
 propagation](calibration-residual-propagation.md)).
 
+`scripts/momentum_scale_fit.py` implements the momentum-scale hooks (standard library only; tested on synthetic
+pairs and cosmic muons only; outputs `unvalidated`, its `example` `synthetic`). Convention:
+`q/pT_reco = (q/pT_true)/(1 + s) + delta`, `pT` in GeV, the scale `s` dimensionless, the sagitta bias `delta` in
+1/TeV (c/TeV); to first order eq. 22 of arXiv:2007.07624 (sec. 6.1, PDF p. 27) with a scale, and
+`q/pT -> q/pT + kappa` of arXiv:1206.4071 (sec. 6.2.2, eq. 9, PDF p. 39). `resonance` takes opposite-charge pairs
+(`q`, `pT`, `eta`, `phi` per leg), a reference mass with its source (absolute) or a simulated sample fitted the same
+way (relative: data minus simulation), and `(eta, phi)` regions; it fits `s` (common or per region) and `delta` per
+region from each pair's `ln m^2` residual, the linearised form of eq. 23 iterated in place of eqs. 24-25
+(arXiv:2007.07624, sec. 6.1.1, PDF pp. 28-29). The mass method sees only relative sagitta biases between regions
+(same section, PDF p. 29), so the mass fit gets no information on the common `delta`: only `--sagitta-constraint`
+(for example `kappa` from `cosmics`) fixes it. `cosmics` is the endpoint method: the template's `q/pT` shifted by
+each `kappa` of a grid of at least five values, normalised to the data separately for each charge sign,
+`chi2 = sum (d - s)^2 / s`, a parabola through the five grid points around the lowest `chi2`, the error from
+`delta chi2 = 1` (arXiv:1206.4071, sec. 6.2.2, PDF p. 39); it does not measure the scale. Modes follow the rule
+above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the run. **Negative
+controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
+`unconstrained-mode` naming `global-sagitta` and no `delta` value, and a flag on the scale fails the control; with
+the constraint the same input is `converged` with `delta` recovered; (2) cosmics with only a scale injected give
+`kappa` compatible with zero and the scale not measured; (3) a data charge ratio of 1.3 against a template of 1.0
+gives `kappa` compatible with zero, while one common normalisation is biased. Statuses: `converged` or
+`not-converged`, with the flags `unconstrained-mode`, `low-counts` (regions below `--n-min`, named and left
+unfitted), `minimum-at-grid-edge`, `no-lineshape-correction` (absolute mode without a peak offset from simulation:
+the fitted peak is not the pole mass, arXiv:1206.4071, sec. 6.1.1, footnote 2, PDF p. 30) and `extrapolated`
+(`--apply-range` beyond the anchors' `pT` range); `rejected` (unusable input) and `written` (`example`). The
+`propagate` block holds the `scale` and `inverse-offset` arguments of `propagate_scale_distortion.py` (`delta` in
+1/GeV there).
+
 ## Environment coverage
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
@@ -188,6 +215,6 @@ propagation](calibration-residual-propagation.md)).
 Full entries are in the hep-detector [bibliography](detector-principles-bibliography.md) and its split files (section
 "In-situ calibration and alignment"). Page numbers are PDF page indices of the version read (printed folios can
 differ). Sources: arXiv:1403.2286v2, arXiv:1201.4320v1, arXiv:2011.12730v2, arXiv:1712.02739v2, arXiv:0904.2226v1,
-arXiv:hep-ex/0208021v1 (preprint), arXiv:0911.4022v2, arXiv:1206.4071v2, arXiv:1603.05598v2, arXiv:0805.3170v2; PDG
+arXiv:hep-ex/0208021v1 (preprint), arXiv:0911.4022v2, arXiv:1206.4071v2, arXiv:1603.05598v2, arXiv:0805.3170v2, arXiv:2007.07624v2; PDG
 RPP 2025, Particle detectors for non-accelerator physics (rev. October 2025,
 <https://pdg.lbl.gov/2025/reviews/rpp2025-rev-particle-detectors-non-accel.pdf>; PDF pages equal its folios).

@@ -526,6 +526,273 @@ class StickyLabels(Base):
         self.assertFalse(tpath.exists())
 
 
+def strict(text):
+    """Strict JSON: NaN and Infinity are refused (json.loads alone accepts them)."""
+    def refuse(name):
+        raise ValueError(f"non-strict JSON constant {name}")
+    return json.loads(text, parse_constant=refuse)
+
+
+def run_raw(args, timeout=120):
+    return subprocess.run([sys.executable, "-B", str(SCRIPT), *args], capture_output=True, text=True, timeout=timeout)
+
+
+class NonFinite(Base):
+    """Non-finite numbers (T-LABELS): every float option refuses NaN, inf and 1e309 with exit 2 and strict JSON before
+    anything is read or written; NaN, Infinity and overflowing literals in an input JSON are refused; a finite option whose
+    result overflows is refused, never a traceback; a failed derive-scurve leaves no --out file and no temporary file."""
+
+    def rejected(self, args, labels=("unvalidated",)):
+        proc = run_raw(args)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr[-300:])
+        self.assertNotIn("Traceback", proc.stderr)
+        out = strict(proc.stdout)
+        self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+        self.assertEqual(out["status_labels"], list(labels))
+        return out
+
+    def test_shapes_float_options_refuse_non_finite_values(self):
+        path = self.write("c.json", doc([{"id": 1, "cells": shower(5, 5)}]))
+        base = {"--seed-threshold": "4", "--w0": "4", "--cell-size-mm": "10", "--moment-w0": "4"}
+        for option in base:
+            for bad in ("nan", "inf", "-inf", "1e309"):
+                with self.subTest(option=option, value=bad):
+                    args = dict(base, **{option: bad})
+                    out = self.rejected(["shapes", "--clusters", path, "--log-norm", "cluster"]
+                                        + [f"{k}={v}" for k, v in args.items()])           # --w0=-inf: not an option
+                    self.assertIn("not a finite number", out["error"])
+        proc = run_raw(["shapes", "--clusters", path, "--log-norm", "cluster"] + [x for kv in base.items() for x in kv])
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])      # negative control: the same run with finite values
+        strict(proc.stdout)
+
+    def test_non_finite_numbers_in_an_input_are_refused(self):
+        good = json.dumps(doc([{"id": 1, "cells": shower(5, 5)}]))
+        energy = '"energy": %r' % shower(5, 5)[0]["energy"]
+        self.assertIn(energy, good)
+        for literal in ("NaN", "Infinity", "-Infinity", "1e400"):
+            with self.subTest(literal=literal):
+                p = Path(self.scratch.name) / "bad.json"
+                p.write_text(good.replace(energy, '"energy": ' + literal, 1), encoding="utf-8")
+                out = self.rejected(["shapes", "--clusters", str(p), "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"])
+                self.assertIn("finite", out["error"])
+
+    def test_finite_option_with_an_overflowing_result_is_refused_with_its_labels(self):
+        d = dict(doc([{"id": 1, "cells": shower(5, 5)}]), status="synthetic")
+        path = self.write("c.json", d)
+        out = self.rejected(["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "1e308", "--log-norm", "cluster"],
+                            labels=("synthetic",))
+        self.assertIn("not a finite number", out["error"])
+
+    def scan_path(self):
+        events = [{"energy": 10.0, "impact_mm": u, "cells": [[0.0, 10.0 - u], [10.0, u]]} for u in (1.0, 2.0, 3.0, 6.0, 7.0, 8.0)]
+        return self.write("s.json", {"format": "calo-position-scan/1", "sample_id": "scan-1", "coordinate": "x",
+                                     "cell_size_mm": 10.0, "cell_origin_mm": 0.0, "events": events})
+
+    def test_failed_derive_scurve_leaves_no_out_file(self):
+        spath = self.scan_path()
+        folder = Path(self.scratch.name) / "tables"
+        folder.mkdir()
+        tpath = folder / "table.json"
+        base = ["derive-scurve", "--scan", spath, "--bins", "2", "--min-events-per-bin", "1", "--out", str(tpath)]
+        for option, bad in (("--energy-tolerance", "nan"), ("--energy-tolerance", "inf"), ("--angle-tolerance-deg", "inf"),
+                            ("--angle-tolerance-deg", "nan"), ("--energy-tolerance", "-0.1")):
+            with self.subTest(option=option, value=bad):
+                self.rejected(base + [f"{option}={bad}"])
+                self.assertEqual(list(folder.iterdir()), [])             # no table, no temporary file
+        proc = run_raw(base + ["--min-events-per-bin", "5"])            # too few events per bin: failed, nothing written
+        self.assertEqual(proc.returncode, 1, proc.stderr[-300:])
+        self.assertEqual(strict(proc.stdout)["status"], "failed")
+        self.assertEqual(list(folder.iterdir()), [])
+        proc = run_raw(base + ["--energy-tolerance", "0.2", "--angle-tolerance-deg", "1"])   # negative control: written
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(strict(proc.stdout)["status"], "written")
+        self.assertEqual([p.name for p in folder.iterdir()], ["table.json"])
+        self.assertEqual(strict(tpath.read_text(encoding="utf-8"))["entries"][0]["energy_range"], [8.0, 12.0])
+
+    def test_existing_out_file_is_kept_when_the_run_is_refused(self):
+        spath = self.write("s.json", dict(strict(Path(self.scan_path()).read_text(encoding="utf-8")), status="synthetic"))
+        tpath = Path(self.scratch.name) / "kept.json"
+        tpath.write_text("old\n", encoding="utf-8")
+        self.rejected(["derive-scurve", "--scan", spath, "--bins", "2", "--min-events-per-bin", "1", "--out", str(tpath),
+                       "--status", "observed"], labels=("synthetic",))
+        self.assertEqual(tpath.read_text(encoding="utf-8"), "old\n")
+
+
+    def test_integer_literal_above_the_float_maximum_is_refused(self):
+        huge = "1" + "0" * 400                                           # an integer literal no float can hold
+        good = json.dumps(doc([{"id": 1, "cells": shower(5, 5)}]))
+        energy = '"energy": %r' % shower(5, 5)[0]["energy"]
+        shapes = ["shapes", "--clusters", None, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"]
+        p = Path(self.scratch.name) / "bad.json"
+        for literal in (huge, "-" + huge):
+            with self.subTest(where="shapes cell energy", literal=literal[:3]):
+                p.write_text(good.replace(energy, '"energy": ' + literal, 1), encoding="utf-8")
+                out = self.rejected([str(p) if a is None else a for a in shapes])
+                self.assertIn("more than the float maximum", out["error"])
+        p.write_text(good.replace(energy, '"energy": 1', 1), encoding="utf-8")   # negative control: a plain integer runs
+        proc = run_raw([str(p) if a is None else a for a in shapes])
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        strict(proc.stdout)
+        folder = Path(self.scratch.name) / "tables"
+        folder.mkdir()
+        tpath = folder / "table.json"
+
+        def scan(energy, value):
+            events = [{"energy": 10, "impact_mm": u, "cells": [[0.0, 10.0 - u], [10.0, u]]} for u in (1.0, 2.0, 3.0, 6.0, 7.0, 8.0)]
+            text = json.dumps({"format": "calo-position-scan/1", "sample_id": "scan-1", "coordinate": "x", "cell_size_mm": 10.0,
+                               "cell_origin_mm": 0.0, "events": events})
+            text = text.replace('"energy": 10', '"energy": ' + energy, 1).replace("[10.0, 1.0]", "[10.0, %s]" % value, 1)
+            sp = Path(self.scratch.name) / "scan.json"
+            sp.write_text(text, encoding="utf-8")
+            return ["derive-scurve", "--scan", str(sp), "--bins", "2", "--min-events-per-bin", "1", "--out", str(tpath)]
+
+        for where, args in (("scan energy", scan(huge, "1.0")), ("scan cell value", scan("10", huge))):
+            with self.subTest(where=where):
+                out = self.rejected(args)
+                self.assertIn("more than the float maximum", out["error"])
+                self.assertEqual(list(folder.iterdir()), [])             # nothing written, no staging file
+        proc = run_raw(scan("10", "1"))                                  # negative control: integers in range are written
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(strict(proc.stdout)["status"], "written")
+        self.assertEqual([q.name for q in folder.iterdir()], ["table.json"])
+
+    def test_write_failing_after_staging_leaves_no_staging_file(self):
+        spath = self.scan_path()
+        folder = Path(self.scratch.name) / "w"
+        folder.mkdir()
+        target = folder / "existing-dir"                                 # --out names an existing directory
+        target.mkdir()
+        for args in (["derive-scurve", "--scan", spath, "--bins", "2", "--min-events-per-bin", "1", "--out", str(target)],
+                     ["example", "--out", str(target)]):
+            with self.subTest(subcommand=args[0]):
+                out = self.rejected(args)                               # no input label carried: unvalidated
+                self.assertIn("cannot be written", out["error"])
+                self.assertEqual([q.name for q in folder.iterdir()], ["existing-dir"])   # no staging file left
+                self.assertTrue(target.is_dir())
+                self.assertEqual(list(target.iterdir()), [])
+        # An existing --out file and os.replace failing after the staging file is written: the old file is unchanged.
+        old = folder / "old.json"
+        old.write_text("old\n", encoding="utf-8")
+        code = ("import os, runpy, sys\n"
+                "def refuse(src, dst):\n"
+                "    assert os.path.getsize(src) > 0\n"
+                "    raise PermissionError(13, 'Permission denied')\n"
+                "os.replace = refuse\n"
+                "sys.argv = [sys.argv[1]] + sys.argv[2:]\n"
+                "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+        for args in (["derive-scurve", "--scan", spath, "--bins", "2", "--min-events-per-bin", "1", "--out", str(old)],
+                     ["example", "--out", str(old)]):
+            with self.subTest(subcommand=args[0], case="replace fails"):
+                proc = subprocess.run([sys.executable, "-B", "-c", code, str(SCRIPT), *args], capture_output=True, text=True,
+                                      timeout=120)
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr[-300:])
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertIn("cannot be written", strict(proc.stdout)["error"])
+                self.assertEqual(old.read_text(encoding="utf-8"), "old\n")
+                self.assertEqual(sorted(q.name for q in folder.iterdir()), ["existing-dir", "old.json"])
+        proc = run_raw(["example", "--out", str(old)])                   # negative control: the write succeeds
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(strict(old.read_text(encoding="utf-8"))["status"], "synthetic")
+        self.assertEqual(sorted(q.name for q in folder.iterdir()), ["existing-dir", "old.json"])
+
+
+class Overflow(Base):
+    """Finite inputs whose intermediates overflow (rework 2, R/1): a labelled rejection (exit 2, strict JSON, the labels
+    carried so far, nothing written), never a traceback; the same documents with ordinary values run (negative controls).
+    A written file gets the umask default or the replaced file's mode (R/2)."""
+
+    rejected = NonFinite.rejected
+    scan_path = NonFinite.scan_path
+
+    def test_shapes_cells_of_1e308_are_refused_with_their_labels(self):
+        two = lambda e: [cell(0, 0, e), cell(1, 0, e)]                  # noqa: E731
+        args = ["--seed-threshold", "4", "--w0", "4"]
+        for norm in ("cluster", "layer", "array"):
+            with self.subTest(log_norm=norm):
+                path = self.write("big.json", dict(doc([{"id": 1, "cells": two(1e308)}]), status="synthetic"))
+                out = self.rejected(["shapes", "--clusters", path, "--log-norm", norm] + args, labels=("synthetic",))
+                self.assertIn("not a finite number", out["error"])
+                path = self.write("ok.json", dict(doc([{"id": 1, "cells": two(1.0)}]), status="synthetic"))
+                proc = run_raw(["shapes", "--clusters", path, "--log-norm", norm] + args)   # negative control
+                self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+                self.assertEqual(strict(proc.stdout)["status_labels"], ["synthetic"])
+        # positions of 1e200 mm: the squared deviation of the layer RMS overflows (float ** would raise OverflowError)
+        far = [cell(0, 0, 1.0, x=-1e200), cell(1, 0, 1.0, x=1e200)]
+        out = self.rejected(["shapes", "--clusters", self.write("far.json", doc([{"id": 1, "cells": far}])),
+                             "--log-norm", "cluster"] + args)
+        self.assertIn("not a finite number", out["error"])
+
+    def big_scan(self, value, status=None):
+        """Two cells of `value` GeV per event; value None gives the ordinary profile [10 - u, u] (both bins filled)."""
+        events = [{"energy": 10.0, "impact_mm": u,
+                   "cells": [[0.0, 10.0 - u], [10.0, u]] if value is None else [[0.0, value], [10.0, value]]}
+                  for u in (1.0, 2.0, 6.0, 7.0)]
+        d = {"format": "calo-position-scan/1", "sample_id": "scan-big", "coordinate": "x", "cell_size_mm": 10.0,
+             "cell_origin_mm": 0.0, "events": events}
+        if status:
+            d["status"] = status
+        return self.write("scan-big.json", d)
+
+    def test_derive_scurve_on_cells_of_1e308_is_refused_and_writes_nothing(self):
+        folder = Path(self.scratch.name) / "tables"
+        folder.mkdir()
+        tpath = folder / "table.json"
+        base = ["derive-scurve", "--bins", "2", "--min-events-per-bin", "1", "--out", str(tpath)]
+        out = self.rejected(base + ["--scan", self.big_scan(1e308, "synthetic")], labels=("synthetic",))
+        self.assertIn("not a finite number", out["error"])
+        self.assertEqual(list(folder.iterdir()), [])                     # no table, no staging file
+        proc = run_raw(base + ["--scan", self.big_scan(None, "synthetic")])  # negative control: written
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual([q.name for q in folder.iterdir()], ["table.json"])
+
+    def test_backstop_turns_overflow_and_nan_conversion_into_a_rejection(self):
+        # a numeric error not caught where it was computed (a patched handler): rejected; any other ValueError is a bug
+        code = ("import runpy, sys\n"
+                "kind = sys.argv.pop(1)\n"
+                "g = runpy.run_path(sys.argv[1], run_name='calorimeter_cluster_shapes')\n"
+                "def boom(a):\n"
+                "    g['carry_labels']({'status': 'synthetic'}, 'patched')\n"
+                "    if kind == 'overflow':\n"
+                "        raise OverflowError(34, 'Numerical result out of range')\n"
+                "    if kind == 'nan':\n"
+                "        int(float('nan'))\n"
+                "    if kind == 'domain':\n"
+                "        __import__('math').log(0.0)\n"
+                "    raise ValueError('an unrelated bug')\n"
+                "g['main'].__globals__['cmd_example'] = boom\n"
+                "sys.exit(g['main'](sys.argv[2:]))\n")
+        for kind in ("overflow", "nan", "domain"):
+            with self.subTest(kind=kind):
+                proc = subprocess.run([sys.executable, "-B", "-c", code, kind, str(SCRIPT), "example"], capture_output=True,
+                                      text=True, timeout=120)
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr[-300:])
+                self.assertNotIn("Traceback", proc.stderr)
+                out = strict(proc.stdout)
+                self.assertEqual((out["status"], out["status_labels"]), ("rejected", ["synthetic"]))
+                self.assertIn("not a finite number", out["error"])
+        proc = subprocess.run([sys.executable, "-B", "-c", code, "other", str(SCRIPT), "example"], capture_output=True,
+                              text=True, timeout=120)
+        self.assertEqual(proc.returncode, 1)                             # negative control: an unrelated error is not hidden
+        self.assertIn("an unrelated bug", proc.stderr)
+
+    def test_written_file_mode_is_the_umask_default_or_the_replaced_files(self):
+        mask = os.umask(0)
+        os.umask(mask)
+        fresh = Path(self.scratch.name) / "fresh.json"
+        proc = run_raw(["example", "--out", str(fresh)])
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(fresh.stat().st_mode & 0o777, 0o666 & ~mask)     # mkstemp alone gives 0600
+        os.chmod(str(fresh), 0o640)
+        proc = run_raw(["example", "--out", str(fresh)])
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(fresh.stat().st_mode & 0o777, 0o640)             # the replaced file's mode is kept
+        table = Path(self.scratch.name) / "table.json"
+        proc = run_raw(["derive-scurve", "--scan", self.scan_path(), "--bins", "2", "--min-events-per-bin", "1",
+                        "--out", str(table)])
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(table.stat().st_mode & 0o777, 0o666 & ~mask)
+
+
 class Refusals(Base):
     def test_invalid_inputs_exit_2(self):
         good = doc([{"id": 1, "cells": shower(5, 5)}])

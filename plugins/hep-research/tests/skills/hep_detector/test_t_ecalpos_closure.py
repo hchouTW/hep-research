@@ -199,6 +199,43 @@ class Closure(unittest.TestCase):
         self.assertIn("derivation sample", out["error"])
         rc, out = self.closure("b", "--method", "log", "--w0", "4", code=2)          # no tuning sample named
 
+    def test_non_finite_resolution_is_refused_before_the_scan_is_read(self):
+        for bad in ("nan", "inf", "1e309"):
+            for option in ("--resolution-mm", "--max-fraction"):
+                with self.subTest(option=option, value=bad):
+                    args = {"--resolution-mm": "1", "--max-fraction": "0.2", option: bad}
+                    proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "closure", "--scan", self.paths["b"],
+                                           "--method", "linear", *[x for kv in args.items() for x in kv]],
+                                          capture_output=True, text=True, timeout=300)
+                    self.assertEqual(proc.returncode, 2, proc.stderr[-300:])
+                    self.assertNotIn("Traceback", proc.stderr)
+                    out = json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+                    self.assertEqual(out["status"], "rejected")
+                    self.assertIn("not a finite number", out["error"])
+                    self.assertEqual(out["status_labels"], ["unvalidated"])   # nothing read yet: no label carried
+        rc, out = self.closure("b", "--method", "linear", code=1)              # negative control: finite values run
+
+    def test_log_closure_on_cells_of_1e308_is_refused_with_its_labels(self):
+        # finite cells whose sum overflows (rework 2, R/1): exit 2, strict JSON, the scan's label, no traceback
+        def big(value):
+            events = [{"energy": 10.0, "impact_mm": u, "cells": [[0.0, value], [10.0, value]]} for u in (1.0, 2.0, 6.0, 7.0)]
+            p = Path(self.scratch.name) / "big.json"
+            p.write_text(json.dumps({"format": "calo-position-scan/1", "sample_id": "scan-big", "coordinate": "x",
+                                     "status": "synthetic", "cell_size_mm": 10.0, "cell_origin_mm": 0.0, "events": events}),
+                         encoding="utf-8")
+            return [sys.executable, "-B", str(SCRIPT), "closure", "--scan", str(p), "--method", "log", "--w0", "4",
+                    "--w0-sample", "tune-steep", "--resolution-mm", "1", "--max-fraction", "0.2", "--bins", "2",
+                    "--min-events-per-bin", "1"]
+        proc = subprocess.run(big(1e308), capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr[-300:])
+        self.assertNotIn("Traceback", proc.stderr)
+        out = json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+        self.assertEqual((out["status"], out["error_kind"], out["status_labels"]), ("rejected", "invalid-input", ["synthetic"]))
+        self.assertIn("not a finite number", out["error"])
+        proc = subprocess.run(big(1.0), capture_output=True, text=True, timeout=300)   # negative control: it runs
+        self.assertIn(proc.returncode, (0, 1), proc.stderr[-300:])
+        self.assertEqual(json.loads(proc.stdout)["status_labels"], ["synthetic"])
+
     def test_derive_refuses_sparse_bins(self):
         sparse = Path(self.scratch.name) / "sparse.json"
         sparse.write_text(json.dumps(scan("sparse", 17, 2.0, 3, n=30)), encoding="utf-8")
