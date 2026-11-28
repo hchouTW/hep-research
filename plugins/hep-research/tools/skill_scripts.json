@@ -600,6 +600,20 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/cherenkov_time_imaging.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/design_estimates.py",
    "depth": 3,
    "skills": [
@@ -2105,7 +2119,7 @@
   }
  ],
  "counts": {
-  "scripts": 225,
+  "scripts": 227,
   "unresolved": 70,
   "named_without_main": 28
  }

@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 82,
-   "bytes": 1395162,
+   "bytes": 1395798,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2024,17 +2024,20 @@
   {
    "path": "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 25386,
-   "lines": 226,
+   "bytes": 25686,
+   "lines": 229,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
     "skills/hep-detector/references/detector-principles-bibliography-particle-identification.md",
     "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
-    "skills/hep-detector/references/event-reconstruction.md"
+    "skills/hep-detector/references/event-reconstruction.md",
+    "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py",
+    "tests/skills/hep_detector/test_cherenkov_ring_checks.py",
+    "tests/skills/hep_detector/test_cherenkov_ring_reconstruction.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0cd4a47a6 2026-11-22"
+   "last_commit": "0096dcb0c 2026-11-28"
   },
   {
    "path": "skills/hep-detector/references/core-detector-equations.md",
@@ -2400,17 +2403,19 @@
   {
    "path": "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 14583,
-   "lines": 153,
+   "bytes": 14919,
+   "lines": 156,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
     "skills/hep-detector/references/detector-principles-bibliography-particle-identification.md",
-    "skills/hep-detector/references/event-reconstruction.md"
+    "skills/hep-detector/references/event-reconstruction.md",
+    "skills/hep-detector/scripts/cherenkov_time_imaging.py",
+    "tests/skills/hep_detector/test_cherenkov_time_imaging.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0cd4a47a6 2026-11-22"
+   "last_commit": "0096dcb0c 2026-11-28"
   },
   {
    "path": "skills/hep-detector/references/dis-kinematic-reconstruction.md",

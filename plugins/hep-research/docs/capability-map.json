@@ -793,6 +793,16 @@
    "items": [
     "T-RESFIT"
    ]
+  },
+  {
+   "id": "cherenkov-imaging-reconstruction",
+   "capability": "Cherenkov imaging reconstruction: per-photon theta_c by inverse ray tracing (proximity focusing with Snell refraction, one spherical mirror with its measured alignment), per-tile index and transmission, the track direction covariance in the per-photon width, per-pixel binary Poisson likelihood per mass hypothesis, the velocity likelihood, Z^2 from the yield, per-track statuses, the discrete and velocity/charge closure checks with their momentum- and N_0-scaled negative controls; DIRC angle imaging and time-of-propagation extended likelihood (path peaks of a rectangular bar by unfolding or a supplied table, per-tube multi-Gaussian transit-time spread, track-free background, start-time offset fit) with the per-pixel-group time-residual check; the ring-imaging-cherenkov g4kit",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "T-RING"
+   ]
   }
  ]
 }

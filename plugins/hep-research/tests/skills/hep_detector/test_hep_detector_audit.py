@@ -744,6 +744,8 @@ F04_CASES = {
     'calorimeter_cluster_shapes.py': ['example'],
     'silicon_hits.py': ['example', '--out', OUTDIR / 'silicon-hits-example.json'],
     'momentum_scale_fit.py': ['example', '--out', OUTDIR / 'momentum-scale-example.csv'],
+    'cherenkov_ring_reconstruction.py': ['reconstruct', '--input', ASSETS / 'ring-reconstruction.example.json'],
+    'cherenkov_time_imaging.py': ['reconstruct', '--input', ASSETS / 'time-imaging.example.json'],
 }
 
 

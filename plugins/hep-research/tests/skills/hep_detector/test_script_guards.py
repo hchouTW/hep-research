@@ -520,6 +520,10 @@ class EdgeCaseCliTests(_TempFiles, unittest.TestCase):
             ('calorimeter_cluster_shapes.py', 'noise-check', '--random-trigger', self.write('ecal_rt.json', '{"format": "calo-random-trigger/1", "sample_id": "rt-1", "energy_unit": "GeV", "cells": [{"id": "c0", "sigma_noise": 0.01}], "events": [[0.01], [-0.01], [0.005]]}'), '--reference', self.write('ecal_ref.json', '{"format": "calo-random-trigger/1", "sample_id": "ref-1", "energy_unit": "GeV", "cells": [{"id": "c0", "sigma_noise": 0.01}], "events": [[0.01], [-0.01], [0.005]]}'), '--seed-threshold', '1e309', '--growth-threshold', '2', '--boundary-threshold', '0', '--rms-tolerance', '0.1'),
             ('momentum_scale_fit.py', 'resonance', self.write('msf_big.csv', 'q1,pt1,eta1,phi1,q2,pt2,eta2,phi2\n1,1e308,0,0,-1,1e308,0,3\n1,1e308,1,0,-1,1e308,0,3\n1,5e307,0,1,-1,1e308,0,3\n'), '--reference-mass', '91.1876', '--mass-source', 'x', '--scale-tolerance', '1e-4', '--sagitta-tolerance', '0.05', '--threshold-fraction', '1e-4', '--n-min', '1'),
             ('momentum_scale_fit.py', 'cosmics', self.write('msf_tiny.csv', 'q,pt\n1,1e-308\n-1,5e-324\n'), '--template', self.write('msf_tiny_t.csv', 'q,pt\n1,1e-308\n-1,5e-324\n'), '--edges', '-2', '-1', '0', '1', '2', '--kappa-grid', '1', '2', '3', '4', '5'),
+            ('cherenkov_ring_reconstruction.py', 'check-discrete', '--input', ASSETS / 'ring-reconstruction.example.json'),
+            ('cherenkov_ring_reconstruction.py', 'reconstruct', '--input', self.write('ring_nan.json', '{"format": "cherenkov-ring-input/1", "hypotheses": ["pi"], "radiators": [{"z_entry_mm": NaN}], "events": []}')),
+            ('cherenkov_time_imaging.py', 'check-time', '--input', ASSETS / 'time-imaging.example.json'),
+            ('cherenkov_time_imaging.py', 'reconstruct', '--input', self.write('ti_bad.json', '{"format": "cherenkov-time-imaging-input/1", "mode": "time-imaging", "hypotheses": ["pi"], "bar": {"length_mm": 1e308, "width_mm": 1e-308, "thickness_mm": 1, "index": 1.5, "photons_per_mm": 1}, "window_ns": [0, 1], "events": []}')),
         ]
 
     def test_all_scripts_emit_strict_json_and_no_traceback(self):

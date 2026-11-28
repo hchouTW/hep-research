@@ -283,6 +283,8 @@ MISSING_FILE_ARGS = {
     "skills/hep-detector/scripts/calorimeter_cluster_shapes.py": [["shapes", "--clusters", M, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"], ["shapes", "--product", M, "--cell-size-mm", "10", "--noise-mev", "1", "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"], ["derive-scurve", "--scan", M], ["closure", "--scan", M, "--method", "linear", "--resolution-mm", "1", "--max-fraction", "0.2"], ["noise-check", "--random-trigger", M, "--reference", M, "--seed-threshold", "4", "--growth-threshold", "2", "--boundary-threshold", "0", "--rms-tolerance", "0.1"]],
     "skills/hep-detector/scripts/silicon_hits.py": ["reconstruct", M, "--config", M],
     "skills/hep-detector/scripts/momentum_scale_fit.py": [["resonance", M, "--reference-mass", "91.1876", "--mass-source", "x", "--scale-tolerance", "1e-4", "--sagitta-tolerance", "0.05", "--threshold-fraction", "1e-4"], ["cosmics", M, "--template", M, "--edges", "-2", "-1", "0", "1", "2", "--kappa-grid", "-0.2", "-0.1", "0", "0.1", "0.2"]],
+    "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py": ["reconstruct", "--input", M, "--out", OUT],
+    "skills/hep-detector/scripts/cherenkov_time_imaging.py": ["reconstruct", "--input", M, "--out", OUT],
 }
 # the deprecated aliases of hep-research 0.70.0 (removed in 0.72.0) forward to their targets: the same arguments
 MISSING_FILE_ARGS.update({k.replace("/simcal_", "/calib_").replace("/g4sim_simcal_eval", "/g4sim_calib_eval"): v
