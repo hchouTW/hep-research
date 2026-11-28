@@ -79,7 +79,8 @@ not_observed) and the error.
 
 Numbers: every float option must be finite (NaN, inf and 1e309 are refused at parsing, exit 2, before any read or write),
 and so must every number in an input JSON (NaN, Infinity, overflowing literals: exit 2). Output is strict JSON; a result
-that is not finite is invalid input (exit 2). Files (--out) are serialised first, then written to a temporary file in the
+or an intermediate (a sum, a squared deviation, a ratio) that is not finite is invalid input (exit 2, nothing written),
+never a traceback. Files (--out) are serialised first, then written to a temporary file in the
 same folder and moved into place, so a failed run leaves no file at --out.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
@@ -110,6 +111,7 @@ import json
 import math
 import os
 import re
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -131,6 +133,9 @@ LEAD_ORDER = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "
 DECLARED_KEYS = ("status", "status_label", "status_labels")
 _TOKEN_SPLIT = re.compile(r"[,;\s]+")
 _SYNTHETIC_WORDS = re.compile(r"synthetic|toy|example")
+# the messages of an overflow or a NaN conversion (newer Pythons word some math errors "expected a positive input")
+_NUMERIC_ERROR = re.compile(r"math domain error|math range error|cannot convert float|out of range"
+                            r"|expected a (?:positive|nonnegative|finite)")
 _CARRIED = []  # (input, sticky label) pairs met by this run; reset in main()
 
 
@@ -290,16 +295,28 @@ def strict_dumps(doc):
                          "represent): nothing written")
 
 
+def _file_mode(target):
+    """The mode a written file gets: the replaced file's, else the umask default of a new file (mkstemp gives 0600)."""
+    try:
+        return stat.S_IMODE(os.stat(str(target)).st_mode)
+    except OSError:
+        mask = os.umask(0)
+        os.umask(mask)
+        return 0o666 & ~mask
+
+
 def write_atomic(path, doc):
     """Serialise doc strictly first, then write it to a temporary file in the same folder and os.replace it onto path:
-    a failed run leaves no partial or new file at path."""
+    a failed run leaves no partial or new file at path. The file keeps the replaced file's mode (else the umask default)."""
     text = strict_dumps(doc) + "\n"
     target = Path(path)
+    mode = _file_mode(target)
     try:
         fd, staging = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".staging")
     except OSError as exc:
         raise InputError(f"{path}: cannot be written ({exc.strerror or exc})")
     try:
+        os.chmod(staging, mode)
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
         os.replace(staging, str(target))
@@ -331,6 +348,15 @@ def _num(value, where, positive=False, allow_none=False):
     return float(value)
 
 
+def _finite(value, where):
+    """An intermediate of the computation (a sum, a squared deviation, a ratio): one that overflows to inf or becomes NaN
+    on finite inputs is invalid input (exit 2, nothing written), never a traceback."""
+    if value is not None and not math.isfinite(value):
+        raise InputError(f"{where} is not a finite number (input values too large for this tool to represent): "
+                         "nothing written")
+    return value
+
+
 def _int(value, where):
     if isinstance(value, bool) or not isinstance(value, int):
         raise InputError(f"{where}: not an integer")
@@ -359,17 +385,30 @@ def _format(doc, expected, what):
 
 
 def weighted_mean(values, weights):
-    total = sum(weights)
+    total = _finite(sum(weights), "a sum of weights")
     if total <= 0:
         return None
-    return sum(v * w for v, w in zip(values, weights)) / total
+    return _finite(sum(v * w for v, w in zip(values, weights)) / total, "a weighted mean")
+
+
+def _log_weight(e, norm, w0):
+    ratio = e / norm
+    if ratio <= 0:  # E_i / E below the smallest float: ln is far below -W0, the weight is 0
+        return 0.0
+    return _finite(max(0.0, w0 + math.log(ratio)), "a log weight")
 
 
 def log_weights(energies, norm, w0):
     """w_i = max(0, W0 + ln(E_i / E)); 0 for E_i <= 0 (arXiv:physics/0505127 eqs. 2-3)."""
     if norm is None or norm <= 0:
         return [0.0 for _ in energies]
-    return [max(0.0, w0 + math.log(e / norm)) if e > 0 else 0.0 for e in energies]
+    _finite(norm, "the log-weight normalising energy")
+    return [_log_weight(e, norm, w0) if e > 0 else 0.0 for e in energies]
+
+
+def _sq(d):
+    """d squared by multiplication (float ** raises OverflowError); an overflow is caught by the finite checks."""
+    return d * d
 
 
 def linear_weights(energies):
@@ -442,20 +481,25 @@ def read_product(path, cell_size_mm, noise_mev):
         lines = Path(path).read_text(encoding="utf-8").splitlines()
     except OSError as exc:
         raise InputError(f"product {path}: cannot be read ({exc.strerror or exc})")
-    try:
-        docs = [strict_loads(line) for line in lines if line.strip()]
-    except _NonFinite as exc:
-        raise InputError(f"product {path}: {exc}")
-    except ValueError as exc:
-        raise InputError(f"product {path}: a line is not JSON ({exc})")
+    lines = [line for line in lines if line.strip()]
+    docs = []
+    for n, line in enumerate(lines):
+        try:
+            docs.append(strict_loads(line))
+        except _NonFinite as exc:
+            raise InputError(f"product {path}: {exc}")
+        except ValueError as exc:
+            raise InputError(f"product {path}: a line is not JSON ({exc})")
+        if n == 0 and isinstance(docs[0], dict):  # the header's labels are carried before any later line is parsed
+            header = docs[0]
+            carry_labels(header, "product", format_label=True)
+            producer = header.get("provenance", {}).get("producer") if isinstance(header.get("provenance"), dict) else None
+            if isinstance(producer, dict):  # e.g. the user-supplied of a fixture tool's provenance.producer.label
+                carry_labels({k: v for k, v in producer.items() if isinstance(k, str) and k.lower() == "label"},
+                             "product.provenance.producer", format_label=True)
     if not docs or not isinstance(docs[0], dict):
         raise InputError("product: empty")
     header = docs[0]
-    carry_labels(header, "product", format_label=True)
-    producer = header.get("provenance", {}).get("producer") if isinstance(header.get("provenance"), dict) else None
-    if isinstance(producer, dict):  # e.g. the user-supplied of a fixture tool's provenance.producer.label
-        carry_labels({k: v for k, v in producer.items() if isinstance(k, str) and k.lower() == "label"},
-                     "product.provenance.producer", format_label=True)
     if header.get("format") not in PRODUCT_FORMATS:
         raise InputError(f"product: format {header.get('format')!r} is not one of {PRODUCT_FORMATS}")
     if header.get("energy_unit") != "MeV" or header.get("position_unit") != "cell":
@@ -513,7 +557,7 @@ def read_scurve(doc):
 
 
 def in_cell(x, origin, size):
-    u = (x - origin) / size
+    u = _finite((x - origin) / size, "an in-cell position")
     return u - math.floor(u)
 
 
@@ -556,8 +600,9 @@ def cluster_shapes(cl, grid, opts, table):
     e_of = {id(c): c["energy"] * c["fraction"] for c in cells}
     layers = sorted({c["layer"] for c in cells})
     by_layer = {k: [c for c in cells if c["layer"] == k] for k in layers}
-    layer_energy = {k: sum(e_of[id(c)] for c in by_layer[k]) for k in layers}
-    deposited = sum(e_of.values())
+    layer_energy = {k: _finite(sum(e_of[id(c)] for c in by_layer[k]), f"cluster {cl['id']}: the energy of layer {k}")
+                    for k in layers}
+    deposited = _finite(sum(e_of.values()), f"cluster {cl['id']}: the deposited energy")
     flags = []
     positive = [c for c in cells if e_of[id(c)] > 0]
     insufficient = len(positive) < opts.min_cells
@@ -594,8 +639,8 @@ def cluster_shapes(cl, grid, opts, table):
         lw_lin = linear_weights(en)
         rms = None
         if lin is not None and not insufficient:
-            rms = {"x": math.sqrt(weighted_mean([(c["x"] - lin["x"]) ** 2 for c in lc], lw_lin)),
-                   "y": math.sqrt(weighted_mean([(c["y"] - lin["y"]) ** 2 for c in lc], lw_lin))}
+            rms = {"x": math.sqrt(weighted_mean([_sq(c["x"] - lin["x"]) for c in lc], lw_lin)),
+                   "y": math.sqrt(weighted_mean([_sq(c["y"] - lin["y"]) for c in lc], lw_lin))}
         maxima = 0
         index = {(c["ix"], c["iy"]): e_of[id(c)] for c in lc}
         for c in lc:
@@ -638,8 +683,8 @@ def cluster_shapes(cl, grid, opts, table):
         if sum(mw) > 0:
             ubar = weighted_mean([c["ix"] for c in array_cells], mw)
             vbar = weighted_mean([c["iy"] for c in array_cells], mw)
-            moments = {"sigma_uu": math.sqrt(weighted_mean([(c["ix"] - ubar) ** 2 for c in array_cells], mw)),
-                       "sigma_vv": math.sqrt(weighted_mean([(c["iy"] - vbar) ** 2 for c in array_cells], mw)),
+            moments = {"sigma_uu": math.sqrt(weighted_mean([_sq(c["ix"] - ubar) for c in array_cells], mw)),
+                       "sigma_vv": math.sqrt(weighted_mean([_sq(c["iy"] - vbar) for c in array_cells], mw)),
                        "array": f"{opts.array_size}x{opts.array_size}", "layer": depth, "unit": "cell"}
     e_layer = layer_energy[depth]
     core = None
@@ -670,8 +715,9 @@ def cluster_shapes(cl, grid, opts, table):
     if len(reached) >= 2:
         b1, b2 = log_positions[reached[0]], log_positions[reached[-1]]
         d = [b2["x"] - b1["x"], b2["y"] - b1["y"], b2["z"] - b1["z"]]
-        length = math.sqrt(sum(v * v for v in d))
-        r1, r2 = math.hypot(b1["x"], b1["y"]), math.hypot(b2["x"], b2["y"])
+        length = _finite(math.sqrt(sum(_sq(v) for v in d)), f"cluster {cl['id']}: the pointing length")
+        r1 = _finite(math.hypot(b1["x"], b1["y"]), f"cluster {cl['id']}: R of the first barycentre")
+        r2 = _finite(math.hypot(b2["x"], b2["y"]), f"cluster {cl['id']}: R of the last barycentre")
         pointing = {"layers": [reached[0], reached[-1]], "barycentres": [b1, b2],
                     "direction": [v / length for v in d] if length > 0 else None,
                     "z_vertex_mm": (b1["z"] * r2 - b2["z"] * r1) / (r2 - r1) if r2 != r1 else None}
@@ -923,9 +969,9 @@ def cmd_noise(a):
         ratios = []
         for j in idx:
             vals = [ev[j] for ev in rt["events"]]
-            mean = sum(vals) / len(vals)
-            rms = math.sqrt(sum((v - mean) ** 2 for v in vals) / len(vals))
-            ratios.append(rms / rt["sigmas"][j])
+            mean = _finite(sum(vals) / len(vals), f"random-trigger: the mean of cell {rt['ids'][j]!r}")
+            var = _finite(sum(_sq(v - mean) for v in vals) / len(vals), f"random-trigger: the variance of cell {rt['ids'][j]!r}")
+            ratios.append(_finite(math.sqrt(var) / rt["sigmas"][j], f"random-trigger: RMS / sigma_noise of cell {rt['ids'][j]!r}"))
         worst = max(abs(r - 1.0) for r in ratios)
         rms_status = "passed" if worst <= a.rms_tolerance else "failed"
         rates = []
@@ -1060,6 +1106,12 @@ def main(argv=None):
         text = strict_dumps(out)
     except InputError as exc:
         print(json.dumps(rejection(str(exc)), indent=2))
+        return EXIT_INVALID
+    except (OverflowError, ValueError) as exc:  # backstop: an overflow or NaN not caught where it was computed
+        if not isinstance(exc, OverflowError) and not _NUMERIC_ERROR.search(str(exc)):
+            raise
+        print(json.dumps(rejection(f"a computed value is not a finite number (input values too large for this tool to represent: "
+                                   f"{exc}): nothing written"), indent=2))
         return EXIT_INVALID
     print(text)
     return code
