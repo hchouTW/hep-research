@@ -236,9 +236,74 @@ class Product(unittest.TestCase):
                 out = self.unlabelled(self.path("g.jsonl", text), "--noise-mev", "2", code=2)
                 self.assertEqual((out["status"], out["status_labels"]), ("rejected", ["unvalidated"]))
                 self.assertIn("grid", out["error"])
-        text, *_ = hand_product(fmt="calo-cluster-product/3", label="simulated-unvalidated", grid={"nx": 1, "ny": 8})
-        out = self.unlabelled(self.path("g1.jsonl", text), "--noise-mev", "2")      # negative control: nx 1 runs
+        text, *_ = hand_product(fmt="calo-cluster-product/3", label="simulated-unvalidated", grid={"nx": 6, "ny": 8})
+        # negative control: the smallest grid that holds the product's channels (up to 5 * 8 + 7 = 47) runs
+        out = self.unlabelled(self.path("g1.jsonl", text), "--noise-mev", "2")
         self.assertEqual(out["status_labels"], ["unvalidated"])
+
+    def test_malformed_event_structure_is_refused_with_its_labels(self):
+        # F-ECALPOS session 2: malformed but finite structures gave AttributeError, TypeError or ValueError tracebacks in
+        # read_product, and a float or negative channel was accepted (truncated, or a cell outside the grid)
+        text, *_ = hand_product(fmt="calo-cluster-product/3", label="simulated-unvalidated")
+        lines = text.splitlines()
+        header, event = json.loads(lines[0]), json.loads(lines[1])
+
+        def with_event(change):
+            ev = json.loads(json.dumps(event))
+            change(ev)
+            return "\n".join([lines[0], json.dumps(ev), lines[2]]) + "\n"
+
+        def with_grid(grid):
+            h = dict(header, grid=grid)
+            return "\n".join([json.dumps(h)] + lines[1:]) + "\n"
+
+        def member(value):
+            return lambda ev: ev["objects"][0].__setitem__("members", [value] + ev["objects"][0]["members"][1:])
+
+        def row_channel(value):
+            return lambda ev: ev["cells"][0].__setitem__(0, value)
+
+        def channel(value):                     # the same channel in the cell row and in the member that names it
+            def change(ev):
+                ev["cells"][0][0] = value
+                member([value, 1.0])(ev)
+            return change
+
+        cases = {"grid list": with_grid([1, 2]), "grid string": with_grid("x"), "grid number": with_grid(7),
+                 "grid missing": "\n".join([json.dumps({k: v for k, v in header.items() if k != "grid"})] + lines[1:]) + "\n",
+                 "channel string": with_event(channel("abc")),
+                 "channel null": with_event(channel(None)),
+                 "channel list": with_event(channel([0])),
+                 "channel float": with_event(channel(18.5)),
+                 "channel bool": with_event(channel(True)),
+                 "channel negative": with_event(channel(-1)),
+                 "channel past the grid": with_event(channel(64)),
+                 "member one value": with_event(member([18])), "member three values": with_event(member([18, 1.0, 2])),
+                 "member scalar": with_event(member(0)),
+                 "members not a list": with_event(lambda ev: ev["objects"][0].__setitem__("members", 5)),
+                 "objects number": with_event(lambda ev: ev.__setitem__("objects", 7)),
+                 "objects dict": with_event(lambda ev: ev.__setitem__("objects", {"a": ev["objects"][0]})),
+                 "object number": with_event(lambda ev: ev["objects"].__setitem__(0, 7)),
+                 "cells number": with_event(lambda ev: ev.__setitem__("cells", 7)),
+                 "row channel list": with_event(row_channel([18])),
+                 "row channel float": with_event(row_channel(0.5)),
+                 "row channel negative": with_event(row_channel(-3)),
+                 "row channel past the grid": with_event(row_channel(64))}
+        for name, product in cases.items():
+            with self.subTest(case=name):
+                out = self.unlabelled(self.path("bad.jsonl", product), "--noise-mev", "2", code=2)
+                self.assertEqual((out["status"], out["error_kind"], out["status_labels"]),
+                                 ("rejected", "invalid-input", ["unvalidated"]))
+                self.assertIn("product", out["error"])
+        # negative controls: the same product runs; so does the last channel of the grid (nx ny - 1 = 63) as a member
+        out = self.unlabelled(self.path("ok.jsonl", text), "--noise-mev", "2")
+        self.assertEqual(len(out["clusters"]), 3)
+
+        def last(ev):
+            ev["cells"].append(row(63, 10.0, 0))
+            ev["objects"][0]["members"].append([63, 1.0])
+        out = self.unlabelled(self.path("last.jsonl", with_event(last)), "--noise-mev", "2")
+        self.assertIn([63, 1.0], out["clusters"][0]["sharing_fractions"])
 
     @unittest.skipUnless(HAVE_NUMERIC, "the calo-cluster adapter needs NumPy and SciPy, not importable here")
     def test_adapter_product_3_label_is_carried(self):

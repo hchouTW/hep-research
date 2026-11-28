@@ -82,7 +82,9 @@ and so must every number in an input JSON (NaN, Infinity, overflowing literals: 
 or an intermediate (a sum, a squared deviation, a ratio) that is not finite is invalid input (exit 2, nothing written),
 never a traceback. --bins (closure, derive-scurve) and an S-curve table's bins are at most MAX_BINS (10000): a larger
 value is refused as an option too large (exit 2). A per-cell noise that is not positive after the MeV to GeV conversion
-(--noise-mev or noise_sigma_mev below about 5e-321 MeV) and a product grid with nx or ny below 1 are refused (exit 2).
+(--noise-mev or noise_sigma_mev below about 2.5e-321 MeV) and a grid with nx or ny below 1 are refused (exit 2); so is a
+product whose grid is not an object, whose cells, objects or members are not lists, whose objects are not objects, whose
+members are not [channel, fraction] pairs, or whose channels are not integers in [0, nx ny).
 Files (--out) are serialised first, then written to a temporary file in the
 same folder and moved into place, so a failed run leaves no file at --out.
 
@@ -479,7 +481,10 @@ def _grid(grid):
             raise InputError(f"grid: key {key!r} is not a layer index")
         if not isinstance(g, dict):
             raise InputError(f"grid[{key}]: not an object")
-        out[layer] = {"nx": _int(g.get("nx"), f"grid[{key}].nx"), "ny": _int(g.get("ny", 1), f"grid[{key}].ny"),
+        nx, ny = _int(g.get("nx"), f"grid[{key}].nx"), _int(g.get("ny", 1), f"grid[{key}].ny")
+        if nx < 1 or ny < 1:
+            raise InputError(f"grid[{key}]: nx and ny must be at least 1 (got nx {nx}, ny {ny})")
+        out[layer] = {"nx": nx, "ny": ny,
                       "cracks_ix": [_int(v, f"grid[{key}].cracks_ix") for v in g.get("cracks_ix", [])],
                       "cracks_iy": [_int(v, f"grid[{key}].cracks_iy") for v in g.get("cracks_iy", [])]}
     return out
@@ -520,7 +525,9 @@ def read_product(path, cell_size_mm, noise_mev):
     events = docs[1:-1]
     if end["events"] != len(events) or header.get("events") != len(events):
         raise InputError("product: the event count differs from the header or the end line")
-    grid = header.get("grid") or {}
+    grid = header.get("grid")
+    if not isinstance(grid, dict):
+        raise InputError("product.grid: not an object with nx and ny")
     nx, ny = _int(grid.get("nx"), "product.grid.nx"), _int(grid.get("ny"), "product.grid.ny")
     if nx < 1 or ny < 1:
         raise InputError(f"product.grid: nx and ny must be at least 1 (got nx {nx}, ny {ny})")
@@ -533,17 +540,23 @@ def read_product(path, cell_size_mm, noise_mev):
         if not isinstance(ev, dict) or ev.get("event") != i:
             raise InputError(f"product: event {i} missing or out of order")
         rows = {}
-        for row in ev.get("cells", []):
+        for row in _list(ev.get("cells", []), f"product: event {i}: cells"):
             if not isinstance(row, list) or len(row) != 8:
                 raise InputError(f"product: event {i}: a cell row does not hold the eight cell fields")
-            rows[row[0]] = row
-        for record in ev.get("objects", []):
+            rows[_channel(row[0], nx * ny, f"product: event {i}: a cell row")] = row
+        for record in _list(ev.get("objects", []), f"product: event {i}: objects"):
+            if not isinstance(record, dict):
+                raise InputError(f"product: event {i}: an object is not a JSON object")
             cells = []
-            for channel, fraction in record.get("members", []):
+            for member in _list(record.get("members", []), f"product: event {i} object {record.get('object')}: members"):
+                if not isinstance(member, list) or len(member) != 2:
+                    raise InputError(f"product: event {i} object {record.get('object')}: a member is not [channel, fraction]")
+                channel, fraction = member
+                channel = _channel(channel, nx * ny, f"product: event {i} object {record.get('object')}: a member")
                 if channel not in rows:
                     raise InputError(f"product: event {i} object {record.get('object')}: member {channel} has no cell row")
                 row = rows[channel]
-                ix, iy = divmod(int(channel), ny)
+                ix, iy = divmod(channel, ny)
                 cells.append({"id": channel, "layer": 0, "ix": ix, "iy": iy, "x": (ix + 0.5) * cell_size_mm,
                               "y": (iy + 0.5) * cell_size_mm, "z": 0.0, "energy": _num(row[5], "product cell energy") / 1000.0,
                               "noise": noise_gev, "saturated": row[6] == 1, "fraction": _num(fraction, "fraction")})
@@ -556,6 +569,19 @@ def read_product(path, cell_size_mm, noise_mev):
                                          "product_position_cells": [record.get("x"), record.get("y")],
                                          "product_uncertainty_status": record.get("uncertainty_status")}})
     return clusters, {0: {"nx": nx, "ny": ny, "cracks_ix": [], "cracks_iy": []}}, header
+
+
+def _list(value, where):
+    if not isinstance(value, list):
+        raise InputError(f"{where}: not a list")
+    return value
+
+
+def _channel(value, size, where):
+    """A product channel: an integer (not a bool or float) in [0, nx ny)."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < size:
+        raise InputError(f"{where}: channel {value!r} is not an integer in [0, {size}) (nx ny of the grid)")
+    return value
 
 
 def read_scurve(doc):

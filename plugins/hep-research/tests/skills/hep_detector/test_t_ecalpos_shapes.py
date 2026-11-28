@@ -832,6 +832,8 @@ class ScurveTableFields(Base):
         cases = {"origin string": {"cell_origin_mm": "abc"}, "origin null": {"cell_origin_mm": None},
                  "bins 0": {"bins": 0, "entries": []}, "bins string": {"bins": "2"}, "bins float": {"bins": 2.0},
                  "bins bool": {"bins": True}, "bins too many": {"bins": 10001},
+                 "bins too many with a correction per bin": {"bins": 10001, "entry": {"correction_mm": [0.0] * 10001}},
+                 "entries null": {"entries": None},
                  "entries not a list": {"entries": {"a": 1}}, "entry not an object": {"entries": [7]},
                  "energy_range string": {"entry": {"energy_range": "5-15"}},
                  "energy_range one value": {"entry": {"energy_range": [5.0]}},
@@ -851,6 +853,28 @@ class ScurveTableFields(Base):
         self.assertIsNotNone(out["clusters"][0]["position"]["corrected"])
         proc = run_raw(self.run_with(self.table(bins=1, entry={"correction_mm": [0.1]})))   # bins 1 is allowed
         self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        proc = run_raw(self.run_with(self.table(bins=10000, entry={"correction_mm": [0.0] * 10000})))   # the maximum
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+
+
+class GridFields(Base):
+    """F-ECALPOS session 2: the --clusters grid refuses nx or ny below 1 (labelled exit 2), as the product grid does; a
+    1x1 grid is the negative control."""
+
+    rejected = NonFinite.rejected
+
+    def test_grid_without_cells_along_an_axis_is_refused(self):
+        cells = shower(5, 5, half=1)
+        args = ["--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"]
+        for grid in ({"nx": 0, "ny": 11}, {"nx": 11, "ny": 0}, {"nx": -2}, {"nx": 11, "ny": -1}):
+            with self.subTest(grid=grid):
+                path = self.write("g.json", dict(doc([{"id": 1, "cells": cells}], grid={"0": grid}), status="synthetic"))
+                out = self.rejected(["shapes", "--clusters", path] + args, labels=("synthetic",))
+                self.assertIn("grid", out["error"])
+        path = self.write("g1.json", dict(doc([{"id": 1, "cells": cells}], grid={"0": {"nx": 1}}), status="synthetic"))
+        proc = run_raw(["shapes", "--clusters", path] + args)          # negative control: nx 1 (ny default 1) runs
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(strict(proc.stdout)["status_labels"], ["synthetic"])
 
 
 class WeightedMeanFinite(Base):
