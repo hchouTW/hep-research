@@ -10,7 +10,13 @@
   },
   "jobs_submitted": 2638,
   "core_hours": 303.9,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "f1c/r17 QUAINT-Vc0 rs1 design 72 + r16 SLIM fisher 14",
+    "jobs": 86,
+    "core_h": 43
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -380,7 +386,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 7,
    "rework_rounds": 0,
    "resumptions": 17,
@@ -797,6 +803,16 @@
        "slurm_job": "8030049"
       },
       "outcome": "complete (99/99, attempt 1)"
+     },
+     "F1C-r12-r17-QUAINT-Vc0-rs1-design": {
+      "label": "APPR-F1C-r12-r17-QUAINT-Vc0-rs1-design",
+      "agent_id": "a00d8c17bd5d70990",
+      "dispatched_at": "2026-11-28T17:49:47Z"
+     },
+     "F1C-r12-r16-SLIM-fisher": {
+      "label": "APPR-F1C-r12-r16-SLIM-fisher",
+      "agent_id": "a6b3961b907450b2c",
+      "dispatched_at": "2026-11-28T17:49:47Z"
      }
     },
     "worker_d3": {
@@ -867,12 +883,13 @@
     "2026-11-28 dispatch 6 round 5 WAITING_JOBS at a8470828c: BIG converged at iteration 3 (EDM 1.86e-7; delta 0.5041 in [0.45,0.52], K10 0.2814 in [0.266,0.338]: F1C-4 passes for BIG); SLIM it2 EDM 2.08e-4, QUAINT-Vc0 it2 EDM 3.49e-4 -> last stencils; BIG fisher 18 + 2 x trial21 99 to parallel approvers",
     "2026-11-28 dispatch 6 round 5 complete (216/216); F1C resumed",
     "2026-11-28 dispatch 6 BLOCKED at 18c7a0d4f: BIG converged (F1C-4 pass), SLIM converged (F1C-4 pass), QUAINT-Vc0 not converged (trial 2.1 rejected); escalation 50",
-    "2026-11-28 dispatch 7 by the maintainer (escalation 50): one QUAINT-Vc0 step-4 round + its Fisher, SLIM Fisher in parallel; F1C-R17 committed before any run"
+    "2026-11-28 dispatch 7 by the maintainer (escalation 50): one QUAINT-Vc0 step-4 round + its Fisher, SLIM Fisher in parallel; F1C-R17 committed before any run",
+    "2026-11-28 dispatch 7 round 1 WAITING_JOBS at 8bcf3d8a9: F1C-R17 committed before any run (disclosed as after the F1C-R16 result); QUAINT-Vc0 step-4 design 72 + SLIM Fisher 14 to parallel approvers"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "18c7a0d4f",
+   "head": "8bcf3d8a9",
    "report": "$CRFLUX_OUT/f1c/report.md",
    "reason": null,
    "diff_base": "8c0b1c9d6"
