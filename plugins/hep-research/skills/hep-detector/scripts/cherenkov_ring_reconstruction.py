@@ -19,7 +19,8 @@ Input (cherenkov-ring-input/1):
       sin^2 theta_c for Z = 1 in the detected band, before transmission and detection), "single_photon_sigma_rad",
       "emission_fraction" (depth of the mean emission point as a fraction of the thickness, default 0.5, reported),
       "absorption_length_mm", "scattering_length_mm" (optional; transmission exp(-d / Lambda) from the mean emission
-      point, 1/Lambda the sum of both inverses), "tiles": [{"id", "x_range_mm", "y_range_mm", "index"}]}].
+      point, 1/Lambda the sum of both inverses), "tiles": [{"id", "x_range_mm", "y_range_mm", "index",
+      "absorption_length_mm", "scattering_length_mm"}]}] (a tile's own lengths replace the radiator's, key by key).
       A tile index is a number; or {"value", "slope": {VAR: dn/dVAR}, "reference": {VAR: v0}} with the event's (or the
       top-level) "conditions" {VAR: v} (temperature, pressure or a monitoring value); or a table {"wavelength_nm",
       "value", "weight"} whose weighted mean is used (weights default equal). The track position at the mean emission
@@ -27,9 +28,12 @@ Input (cherenkov-ring-input/1):
   optics: {"kind": "proximity", "detection_plane_z_mm", "gap_index" (default 1)}: inverse ray tracing from the mean
       emission point through the radiator exit face (Snell) and the expansion gap; photons beyond total internal
       reflection never reach the plane. Or {"kind": "spherical-mirror", "centre_mm": [x, y, z], "radius_mm",
-      "detection_plane_z_mm"}: the reflection point S solves a d sin(alpha - 2 beta_S) + R (a sin beta_S -
+      "detection_plane_z_mm", "alignment"}: the reflection point S solves a d sin(alpha - 2 beta_S) + R (a sin beta_S -
       d sin(alpha - beta_S)) = 0 by Newton-Raphson from alpha/2 (arXiv:physics/0104033 sec. 4.2, eqs. 3-9); theta_c is
-      the angle between the track and ES. Emission point and hits must lie inside the sphere.
+      the angle between the track and ES. Emission point and hits must lie inside the sphere. alignment (optional,
+      the measured misalignment): {"tilt_rad": [a_x, a_y], "axis": [x, y, z] (centre to vertex, default [0, 0, 1]),
+      "offset_mm": [dx, dy, dz]}: the sphere is rotated about its vertex V = centre + radius * axis by a_x about x,
+      then a_y about y, and shifted by offset; the aligned centre is reported (aligned_mirror_centre_mm).
   pixels: {"grid": {"nx", "ny", "pitch_mm", "size_mm", "x0_mm", "y0_mm"} (pixel id = iy * nx + ix, centre
       x0 + ix pitch, y0 + iy pitch) or "list": [{"id", "x_mm", "y_mm", "size_mm"}]; "efficiency" (default 1),
       "efficiency_map" {id: eff}, "dead": [ids] (dead pixels are excluded from the likelihood, never counted as unhit),
@@ -38,7 +42,7 @@ Input (cherenkov-ring-input/1):
   window_sigmas (default 3), overlap_fraction (default 0.5), time_window_ns [t1, t2] (optional; hits outside are
   dropped), velocity {"background_fraction"} (optional), report_pixel_expectations (bool, default false).
   events: [{"id", "conditions", "hits": [{"pixel", "photoelectrons" (default 1), "time_ns"}], "tracks": [{"id",
-      "position_mm", "direction", "momentum_gev", "covariance" (passed through), "direction_sigma_rad" (optional, added
+      "position_mm", "direction", "momentum_gev", "covariance" (passed through, not used), "direction_sigma_rad" (optional, added
       in quadrature to the single-photon width), and for the checks "true_species" or "reference"}]}].
 
 Model: per live pixel i, n_h,i = sum over the radiators of eff_i T_i N_gamma,h integral_pixel G(theta - theta_h;
@@ -348,6 +352,44 @@ def tile_index(tile, conditions, what):
     return n
 
 
+TRANSMISSION_KEYS = ("absorption_length_mm", "scattering_length_mm")
+
+
+def inverse_length(radiator, tile, what):
+    """1 / Lambda = sum of the inverse absorption and scattering lengths; a tile's own value replaces the radiator's."""
+    inv = 0.0
+    for key in TRANSMISSION_KEYS:
+        v = tile.get(key, radiator.get(key))
+        if v is not None:
+            inv += 1.0 / num(v, f"{what}.{key}", positive=True)
+    return inv
+
+
+def rotate_xy(v, ax, ay):
+    """v rotated by ax about x, then by ay about y (right-handed)."""
+    x, y, z = v
+    y, z = y * math.cos(ax) - z * math.sin(ax), y * math.sin(ax) + z * math.cos(ax)
+    x, z = x * math.cos(ay) + z * math.sin(ay), -x * math.sin(ay) + z * math.cos(ay)
+    return [x, y, z]
+
+
+def aligned_centre(centre, radius, alignment):
+    """The curvature centre after the measured tilt about the vertex and offset."""
+    if alignment is None:
+        return centre
+    if not isinstance(alignment, dict):
+        raise InputError("optics.alignment: an object")
+    tilt = alignment.get("tilt_rad", [0.0, 0.0])
+    if not isinstance(tilt, list) or len(tilt) != 2:
+        raise InputError("optics.alignment.tilt_rad: two numbers")
+    ax, ay = (num(x, "optics.alignment.tilt_rad") for x in tilt)
+    axis = unit(vec3(alignment.get("axis", [0.0, 0.0, 1.0]), "optics.alignment.axis"), "optics.alignment.axis")
+    off = vec3(alignment.get("offset_mm", [0.0, 0.0, 0.0]), "optics.alignment.offset_mm")
+    vertex = [centre[i] + radius * axis[i] for i in range(3)]
+    arm = rotate_xy([centre[i] - vertex[i] for i in range(3)], ax, ay)
+    return [vertex[i] + arm[i] + off[i] for i in range(3)]
+
+
 class Model:
     def __init__(self, doc):
         if not isinstance(doc, dict):
@@ -394,11 +436,7 @@ class Model:
                    "emission_fraction": num(r.get("emission_fraction", 0.5), f"{w}.emission_fraction", nonneg=True)}
             if rad["emission_fraction"] > 1:
                 raise InputError(f"{w}.emission_fraction must be in [0, 1]")
-            inv = 0.0
-            for key in ("absorption_length_mm", "scattering_length_mm"):
-                if r.get(key) is not None:
-                    inv += 1.0 / num(r[key], f"{w}.{key}", positive=True)
-            rad["inv_length"] = inv
+            rad["inv_length"] = inverse_length(r, {}, w)
             tiles = r.get("tiles")
             if not isinstance(tiles, list) or not tiles:
                 raise InputError(f"{w}.tiles: a non-empty list")
@@ -408,7 +446,8 @@ class Model:
                 if not isinstance(t, dict):
                     raise InputError(f"{tw}: an object")
                 xr, yr = edges_of(t.get("x_range_mm"), f"{tw}.x_range_mm"), edges_of(t.get("y_range_mm"), f"{tw}.y_range_mm")
-                rad["tiles"].append({"id": str(t.get("id", j)), "x": xr[:2], "y": yr[:2], "raw": t, "what": tw})
+                rad["tiles"].append({"id": str(t.get("id", j)), "x": xr[:2], "y": yr[:2], "raw": t, "what": tw,
+                                     "inv_length": inverse_length(r, t, f"{w} / {tw}")})
             out.append(rad)
         return out
 
@@ -424,8 +463,10 @@ class Model:
                     raise InputError("optics: the detection plane must lie downstream of every radiator")
             return {"kind": kind, "z_det": z_det, "gap_index": gap}
         if kind == "spherical-mirror":
-            return {"kind": kind, "z_det": z_det, "centre": vec3(o.get("centre_mm"), "optics.centre_mm"),
-                    "radius": num(o.get("radius_mm"), "optics.radius_mm", positive=True)}
+            centre = vec3(o.get("centre_mm"), "optics.centre_mm")
+            radius = num(o.get("radius_mm"), "optics.radius_mm", positive=True)
+            return {"kind": kind, "z_det": z_det, "nominal_centre": centre, "radius": radius,
+                    "centre": aligned_centre(centre, radius, o.get("alignment"))}
         raise InputError("optics.kind: 'proximity' or 'spherical-mirror'")
 
     def _pixels(self, p):
@@ -596,8 +637,8 @@ def track_crossings(model, track, conditions, what):
         if tile is None:
             continue
         n = tile_index(tile["raw"], conditions, tile["what"])
-        out.append({"radiator": r, "tile": tile["id"], "n": n, "emission": e, "z_exit": r["z_entry"] + r["thickness"],
-                    "path": r["thickness"] / t[2], "t": t, "e1": e1, "e2": e2})
+        out.append({"radiator": r, "tile": tile["id"], "n": n, "inv_length": tile["inv_length"], "emission": e,
+                    "z_exit": r["z_entry"] + r["thickness"], "path": r["thickness"] / t[2], "t": t, "e1": e1, "e2": e2})
     return out
 
 
@@ -606,7 +647,7 @@ def pixel_table(model, cross, sigma):
     theta_max = math.acos(1.0 / cross["n"])
     reach = theta_max + 6 * sigma
     m = model.subdiv
-    inv = cross["radiator"]["inv_length"]
+    inv = cross["inv_length"]
     rows = {}
     for px in model.pixels:
         if not px["live"]:
@@ -945,7 +986,10 @@ def run_reconstruct(model, warnings):
     for key, v in sample.counters.items():
         if v:
             warnings.append(f"{v} hit(s) {key.replace('_', ' ')}: not used")
-    return {"events": events, "track_status_counts": counts, "hit_counters": sample.counters}
+    out = {"events": events, "track_status_counts": counts, "hit_counters": sample.counters}
+    if model.optics["kind"] == "spherical-mirror":
+        out["aligned_mirror_centre_mm"] = model.optics["centre"]
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ check helpers
