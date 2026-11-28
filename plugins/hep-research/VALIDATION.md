@@ -12595,3 +12595,118 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *Text.* Edits marked "(fix round, 2026-11-28)" above: the antiproton misfit and the error model; the C90 stage-1 departure; the Fisher comparison; the hysteresis window and the at-bound limit; T1's interior fits "within convergence tolerance"; "constrained local minimum"; the supplement's nested pair, precision and what it shows; the final T2-2 and T2-3 rows. Also the example README (no observed-data toys, escalation 46; `--pilot`), `cosmic-ray-propagation.md` (the nesting is approximate; calibrate by toys) and the CHANGELOG.
 - *Not done, by scope.* The free-subspace EDM of the existing fits: the outputs record only the full-space EDM, and computing it would need a re-evaluation at each fit point. The start-scan fix (the two-era point as a logistic start) and a per-bin stage-1 C90 option are left as future work. The 14-rotation window claim was deleted rather than sourced.
 - *Tests.* `test_modulation_series_fit_t2` 32 OK (new: `test_failed_toy_rule_withholds_p_values`, `test_a_loop_across_epochs_is_refused_or_segmented`, the free-subspace EDM in the bound fixture; `test_ks_pass_probability` moved out of the NEEDS_AMS class `C90Fit`, since it reads no record; `Hysteresis` had no NEEDS_AMS marker and still runs without the AMS profile). T1: `test_modulation_series_fit` 17 OK, `tests.examples.test_modulation_series_fit` 4 OK. Regressions: cli_robustness 10, skill_scripts 7, reference_inventory 2, reference_soft_budget 4, routing_tables 4, check_wiring 14, routing_static 8, check_instruction_text 3, core_stats_guide 13, hep-theory th3 3 and th13 9, reference_links 5, doc_consistency 10, one_owner_per_topic_x2 6: all OK, run one at a time on the login node (`$CRFLUX_OUT/t2/checks/d2/`). The reference inventory was regenerated (the hep-theory reference changed). No full run_all_checks: the full run on 79d8b06fb stands (assignment). Static: `run_all_checks.py --no-cli --part static` 30 pass, 2 skip (the host CLIs, `--no-cli`); `check_naming --base 0216dd3ba` pass, no new finding; `check_layering`, `check_wiring` and `reference_inventory --check` ok; `skill_scripts.py --check` up to date; `workflow_check.py diff --work-package T2 --base ac2b98954` ok.
+
+## CRFLUX-F1CB — 2026-11-28 (environment env-slurm)
+
+Work package F1Cb, "χ² gap with AMS C/O normalisation" (plan r15 card §F1C step 6, criterion F1C-7; attribution only,
+not part of D9). Environment env-slurm (NSTCCore login node, mode B; compute only as approved Slurm campaigns). D9 base
+exception: the branch `worktree-crflux-f1cb` starts at integration 0ad24e246 and merged integration 005320e9a
+(fast-forward, never rebased); diff base 005320e9a.
+
+**Dispatch 1 (BLOCKED, escalation 52).** No USINE run. The merged provider usine 0.6.0 accepted a normalisation data
+file only as `usine:<file>` under USINE's read-only inputs folder, and no USINE V3.5 data file holds AMS-02 C, N or O
+fluxes. Decision (decisions.md addendum on 005320e9a): F1Cb's files widened to the USINE translator and provider,
+adapter.json, `test_cr_propagation.py` and `fixtures/cr_propagation/usine/**`; C and O on AMS-02, N on HEAO-3;
+physics reviewer added.
+
+**Provider change (usine 0.6.1).** `usine_translate.py`, `sources.abundances` `data-normalised ...` gains two optional
+forms. The commits are 70f3e8109 (identity fixture, written before the change) and eafef6738.
+- A rigidity group `<elements>:<experiment>@<R>GV`, written as USINE's `kR` NormList query.
+- A trailing `rows:<row>;...`. Each row is `element|experiment|R or EKN|E mean|E low|E high|flux|stat|syst|phi GV|start|stop`. The translator writes the rows into `<run>/norm_rows.dat` in USINE's 16-column crdata format (`src/TUDataEntry.cc` SetEntry) and loads that file as a second `Base @ CRData @ fCRData` entry (the parameter is multi-valued; `src/TUDataSet.cc` SetClass loads every value).
+- Refusals:
+  - an element of a rows group without exactly one row on the group's axis;
+  - a row that no group uses;
+  - a malformed row or date;
+  - another group's experiment that is a substring of a rows experiment (USINE selects experiments by substring, `src/TUDataSet.cc` IndexDataClosestMatch).
+- Old form unchanged: a text without either form translates byte for byte as before. Test `F1CbNormalisationRows.test_usine_form_translates_as_at_f1c_merge` checks this against `tests/adapters/fixtures/cr_propagation/f1cb/translator-identity.json`. That fixture was recorded with the merged translator for 9 merged F1C configurations: usine-0.5.0 BIG, SLIM, QUAINT-Vc0 and BIG-Vc0 whitened, and usine-0.6.0-raised BIG, SLIM and QUAINT-Vc0 whitened plus SLIM and QUAINT-Vc0 check. For each it checks:
+  - the same translation sha256;
+  - the same rendered-file sha256s, with `usine.init.par` the only file;
+  - a cache key at 0.6.1 that differs from 0.6.0's only in the version field.
+- New form: further tests cover its rendering, the row derivation and six refusals.
+- `test_cr_propagation`: 166 tests, 4 failures, all of them "conformance result provider_version '0.6.0' differs from the provider version '0.6.1'". contracts 3.16.0 (CORE_VERSION 1.4.0) refuses a declaration whose conformance result names another version, so `usine` is refused until the gate is rerun at 0.6.1. The same message causes the failures of `test_provider_registry` (5), `test_provider_registry_g3` (1) and `test_provider_g3` (1). F1C had the same interim state between its bump commits and "record the usine 0.x conformance result". `test_crflux_job` (37) and `test_provider` (44) pass.
+
+**F1Cb-R1 — the rule of F1Cb (committed before any F1Cb run).**
+
+(a) **Normalisation, derived from H1's records** (`tests/adapters/fixtures/cr_propagation/f1cb/f1cb_campaign.py rows`; no network read by F1Cb).
+- *Sources.* `profiles/experiments/ams-02/datasets/carbon-flux-2023.json` and `oxygen-flux-2023.json`: AMS-02, PRL 130, 211002 (2023), Supplemental Tables VII and VIII; source CSV sha256 8c042327…4b81 (C) and 6ba51524…5f70 (O); period 2011-05-19 to 2021-05-06; bin-averaged flux in m⁻² sr⁻¹ s⁻¹ GV⁻¹ against rigidity.
+- *Normalisation point.* The same as BIG's HEAO-3 point, E_k/n = 10.6 GeV/n (F1C's `HEAO@10.6`).
+  - It is converted to rigidity with the shared kinematics module (`core/kinematics/relativistic.py`, plan rule P19) for each element's dominant isotope: 12C and 16O, with the nuclear mass from `core/constants` (AME2020 × m_u c² − Z m_e c²). This gives R0 = 22.98715 GV for C and 22.98660 GV for O.
+  - USINE compares the element's model flux, on its rigidity grid and force-field modulated with the row's phi, with the row at the row's own rigidity (`src/TUModelBase.cc` CalculateScaleFactor). The flux therefore needs no unit conversion: an AMS flux per GV is an `R` row.
+- *Flux at R0.* A log-log interpolation between the two bins whose representative rigidities bracket R0: [21.1, 22.8] and [22.8, 24.7] GV. Each bin's representative rigidity is the Lafferty–Wyatt point for R^−2.7 (ams02:C79), giving 21.930 and 23.727 GV.
+  - C: 0.01939 and 0.01585, so 1.718798e-2 m⁻² sr⁻¹ s⁻¹ GV⁻¹.
+  - O: 0.01975 and 0.01611, so 1.748593e-2.
+  - Using the two bins' own local index instead of 2.7 changes these by 9.4e-5 (C) and 7.6e-5 (O), relative.
+  - Statistical and total systematic errors are interpolated the same way; USINE does not use them to normalise.
+  - For orientation only: at the same point the rows are 1.063 (C) and 1.066 (O) times the HEAO-3 values, converted per GeV/n with the module's flux Jacobian. Each value is at its own row phi.
+- *phi of the rows.* 0.7656634 GV, F1C's final BIG `phi_2011_2016_gv` (r16-BIG-6), held fixed. The ledger has no force-field value for 2011–2021; the effect of this choice is measured in (d) S2.
+- *Other elements.* H and He stay on PAMELA at 20 GeV/n; N and F to Fe stay on HEAO-3 at 10.6 GeV/n.
+- *Limit of the attribution.* N stays on HEAO-3 by decision (escalation 52): the only AMS-02 N record, `nitrogen-flux-2021-review.json`, has an unknown period. Moving C and O by about +6 % relative to HEAO therefore also lowers the source N/C and N/O, and the heavier primaries relative to C and O, by about 6 %. That change is part of the attributed Δ. A full AMS-02 C/N/O normalisation is not measured.
+
+(b) **Arms and the like-for-like baseline.**
+- Both arms use F1C's `usine-0.6.0-raised/BIG-whitened` configuration (`f1cb_campaign.py configs`), with:
+  - provider usine 0.6.1;
+  - the F1C-R13 raised numerics as fixed point parameters (80 per decade, EPS_ITERCONV 1e-9, EPS_INTEGR 1e-7, EPS_NORMDATA 1e-12, 17 digits; in the cache key);
+  - the same B/C dataset, model covariance and priors;
+  - the same objective (propagation_fit.py's, through record mode as in F1C's `check`).
+- The baseline arm keeps the HEAO-3 text. The AMS arm differs only in `sources.abundances`.
+- **V_A_kms is held at 69.13808760138936 km/s in both arms** and is never stepped (F1C-R15 and F1C-R18a item 3).
+- Start t0 = F1C's final BIG point, `$CRFLUX_OUT/f1c/record/r16-BIG-6/accepted.json`: −2 ln L 83.8052860265765 (priors included), δ 0.5040717, δ_below −0.2046545, K10 0.2814.
+- The baseline is re-evaluated at t0 in the same campaign as the AMS arm's first stencil (S2). The default-numerics value 83.344 is never used.
+
+(c) **Coordinates.**
+- Judged coordinates: the 8 of r16-BIG-6, all but V_A, in fit coordinates (ln D0, the rest linear).
+- F = `fits[0].fisher.matrix` of r16-BIG-6, its judged block F_JJ = L Lᵀ, and B = (Lᵀ)⁻¹, so t = t0 + B u with the Gauss–Newton Hessian of −ln L at t0 equal to I in u.
+- Stencil step a = 0.1 in u, the step of F1C's verdicts.
+- Noise: σ_noise = 1.24e-5 in −2 ln L, F1C-R16's measured BIG floor at the raised numerics. That gives σ_f = 6.2e-6 in −ln L and σ_g = σ_f / (√2 a) = 4.4e-5 per gradient component.
+
+(d) **Procedure.** Every point is one provider-batch request; values come back from the merged cache through the same objective.
+- **S0, conformance gate at 0.6.1** (2 USINE runs, kind `conformance`). It is required because core/provider refuses a declaration whose result names 0.6.0 (contracts 3.16.0). The result is recorded in adapter.json and committed before any fit request is frozen.
+- **S1, pilot** (1 run): the AMS arm at t0.
+  - *Pass:* the run is ok, and its `usine.last_run.log` lists C and O selected from `F1CBAMS02` at their row rigidities, N from `HEAO3-C2` at 10.6 GeV/n, and H and He from PAMELA as in F1C.
+  - *Otherwise* stop and report (§0.9).
+  - Its time and memory set the full requests' resources.
+- **S2** (18 runs, one campaign):
+  - the baseline at t0 (1);
+  - the AMS stencil t0 ± a B_j, j = 1..8 (16);
+  - the AMS arm at t0 with the rows' phi raised by 0.1 GV, the phi sensitivity (1).
+  - *Baseline check:* it must reproduce 83.8052860265765 within 2 σ_noise = 2.5e-5. The translation is byte-identical and USINE is deterministic, so a miss means the arms are not like for like: stop and report.
+  - From S2: g_j = (f₊ − f₋)/(2a) and h_j = (f₊ + f₋ − 2 f₀)/a², with f = −ln L = (−2 ln L)/2.
+- **Newton step**, with the Gauss–Newton Hessian I: u₁ = −g.
+  - If t₁ or any of its stencil points would leave the provider domain (V_c ≥ 0 is the near bound: 2.02 ± 5.9 km/s), the step is scaled by the largest factor in (0, 1] that keeps them inside, and this is recorded.
+  - If a bound would become active, the procedure ends at the last point, and Δ is reported as an upper bound without a KKT judgement.
+- **S3** (17 runs): −2 ln L at t₁ and its stencil, giving g₁, h₁ and EDM₁ = ½ g₁ᵀg₁.
+- **Convergence of the AMS arm**, judged on its own, never on F1C's authority (F1C-R18 and F1C-R18a items 1–2). Converged at t_k if EDM_k ≤ 1e-5, which is F1C's threshold max(1e-5, σ_f), and m(t_k) ≤ m(t_{k−1}) + 2.5e-5.
+- **S4**, only if S3 is not converged (17 runs): t₂ = t₁ − g₁ with the same clipping, −2 ln L at t₂ and its stencil, and EDM₂. There is no further step.
+
+(e) **Results reported.**
+- **The gap.** Let k* be the evaluated AMS point with the lowest −2 ln L. Then Δ(−2 ln L) = m_AMS(t_k*) − m_base(t0), with m_base from S2.
+  - The quadratic estimate of the AMS minimum adds c = −g_k*ᵀ g_k* (in −2 ln L). Its Hessian-mismatch interval is c / λ for λ between the smallest and largest stencil diagonal h at t_k*.
+  - Uncertainty: noise √2 σ_noise = 1.8e-5. A systematic ±8.8e-4 covers the residual phi structure of the raised numerics (F1C-R18a item 1, peak to peak). A |Δ| below that is reported as "below the residual phi structure".
+- **δ_below.** Δδ_below = δ_below of the predicted minimum, t_k* − B g_k*, minus −0.204654543935783 (the same with Δδ for δ).
+  - Noise uncertainty: σ_g (Σ_j B_{δ_below, j}²)^½.
+  - The Hessian-mismatch interval is reported separately.
+- **phi sensitivity.** [m(t0, phi_rows + 0.1) − m_AMS(t0)] / 0.1 GV.
+- **Normalisation error** (F1C-R18a item 9).
+  - For every run of each arm, ε is read from the last `[norm] for Nth attempt: … Max(Delta q)/q= ε` line of `usine.last_run.log`, and the run is flagged "warned" if the log holds "NORMALISATION TO CR DATA: convergence not reached".
+  - Reported per arm: the maximum ε and the number of warned runs.
+  - Its effect on −2 ln L is bounded by 2·(2ε)·√(Σ(d_i/σ_i)²)·√m + (2ε)² Σ(d_i/σ_i)². B/C moves by at most 2ε; d_i and σ_i are the record's B/C values and diagonal errors, an approximation.
+  - It is negligible if the bound is below σ_noise and below 1e-3 |Δ|.
+- **Not judged.** Nothing here is judged against the D9 windows.
+
+(f) **Budget** (D7; every attempt counts; max_attempts 1). The card cap is 60, and the F1C+F1Cb total has 159 left of 3000.
+
+| Stage | Runs |
+|---|---|
+| S0, conformance | 2 |
+| S1, pilot | 1 |
+| S2 | 18 |
+| S3 | 17 |
+| S4, conditional | 17 |
+| **Total, at most** | **55** |
+
+- The remaining 5 runs may cover at most 5 resubmitted failed chunks (timeouts or node failures, `resubmit` requests); nothing else.
+- Campaigns:
+  - fit stages: F1C's r15 kind `provider-batch` (`tools/crflux_job.py provider-batch`, one run per chunk); edr2-al9_moderate_serial, 1 CPU, 1000 MB, 00:30:00, unless the pilot asks for more; throttle equal to the chunk count, at most F1Cb's share of 300;
+  - pilot: D16 defaults (edr2-al9_short_serial, 1 CPU, 2000 MB, 01:00:00);
+  - conformance: F1C's `conformance` kind as at 0.6.0 (one chunk, edr2-al9_short_serial, 2000 MB, 01:00:00).
+- The pilot is new because the provider code changed. The campaign kind and its command template are F1C's.

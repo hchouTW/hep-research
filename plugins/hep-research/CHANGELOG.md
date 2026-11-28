@@ -5,6 +5,15 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
+  `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
+  normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a
+  second USINE CRData file, so an element can be normalised to data USINE's shipped files do not hold (here AMS-02 C
+  and O from H1's records, at BIG's HEAO-3 point 10.6 GeV/n converted to 22.99 GV; N stays on HEAO-3). A text without
+  them translates byte-identically for every merged F1C configuration (`F1CbNormalisationRows`); only the version, so
+  the cache key, changes. The modulation conformance gate must be rerun at 0.6.1 before the registry accepts `usine`
+  (contracts 3.16.0). Rule F1Cb-R1 (VALIDATION.md CRFLUX-F1CB) fixes the attribution procedure and its 55-run budget.
+
 - crflux t1: time-series fit tool (cr-flux-fits plan r15 §T1). New `skills/hep-statistics/scripts/modulation_series_fit.py`
   (`fit`, `closure`): per-period modulation parameters of one M1 model (force field, energy-dependent force field,
   Cholis 2016 forms) on one shared LIS over a period grid that is the union of the series' rotations (each species
