@@ -8,9 +8,20 @@
    "F1C+F1Cb": 1383,
    "P2+R2": 0
   },
-  "jobs_submitted": 1267,
+  "jobs_submitted": 1471,
   "core_hours": 297.4,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "f1c/r13-scan",
+    "jobs": 164,
+    "core_h": 82
+   },
+   {
+    "campaign": "f1c/r13-precise",
+    "jobs": 40,
+    "core_h": 20
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)"
@@ -532,12 +543,23 @@
      "F1C-r10-r13-scan-full": {
       "label": "APPR-F1C-r10-r13-scan-full",
       "agent_id": "a527c60d759af54ee",
-      "dispatched_at": "2026-11-28T08:31:24Z"
+      "dispatched_at": "2026-11-28T08:31:24Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8023182"
+      }
      },
      "F1C-r10-r13-precise-full": {
       "label": "APPR-F1C-r10-r13-precise-full",
       "agent_id": "add298eb318dce053",
-      "dispatched_at": "2026-11-28T08:31:24Z"
+      "dispatched_at": "2026-11-28T08:31:24Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8023346"
+      },
+      "advisory": "cache key omits numerics: results only into cache-r13-precise, never cache-0.5.0 (x0 has the same key there with different content)"
      }
     },
     "worker_d3": {
