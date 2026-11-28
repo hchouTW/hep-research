@@ -1,0 +1,374 @@
+{
+ "format": "cherenkov-time-imaging-input/1",
+ "status_label": "synthetic",
+ "$comment": "SYNTHETIC example for cherenkov_time_imaging.py reconstruct (time imaging): a fictional 400 x 60 x 20 mm bar (n = 1.47, group index 1.52), 6 x 2 pixels on the readout face, a two-Gaussian transit-time spread, start time from a trigger counter; event 0 a 2 GeV/c pion, event 1 a 2 GeV/c kaon and a track that misses the bar (out-of-acceptance). Photon times drawn by an independent seeded ray trace with reflections folded; no measured numbers.",
+ "mode": "time-imaging",
+ "hypotheses": [
+  "pi",
+  "K",
+  "p"
+ ],
+ "reference_hypothesis": "pi",
+ "bar": {
+  "length_mm": 400.0,
+  "width_mm": 60.0,
+  "thickness_mm": 20.0,
+  "index": 1.47,
+  "group_index": 1.52,
+  "photons_per_mm": 25.0,
+  "far_end": "absorber"
+ },
+ "window_ns": [
+  0.0,
+  12.0
+ ],
+ "pixels": {
+  "grid": {
+   "ny": 6,
+   "nz": 2,
+   "pitch_y_mm": 10.0,
+   "pitch_z_mm": 10.0,
+   "size_y_mm": 10.0,
+   "size_z_mm": 10.0,
+   "y0_mm": -25.0,
+   "z0_mm": -5.0
+  },
+  "efficiency": 0.3,
+  "tube": "T"
+ },
+ "tubes": {
+  "T": {
+   "components": [
+    {
+     "fraction": 0.8,
+     "offset_ps": 0.0,
+     "width_ps": 40.0
+    },
+    {
+     "fraction": 0.2,
+     "offset_ps": 150.0,
+     "width_ps": 120.0
+    }
+   ]
+  }
+ },
+ "electronics": {
+  "sigma_ps": 20.0
+ },
+ "background": {
+  "track_free_modules": [
+   {
+    "module": "m9",
+    "hits_in_window": 1
+   }
+  ]
+ },
+ "start_time": {
+  "value_ns": 0.0,
+  "source": "trigger counter",
+  "uncertainty_ns": 0.02,
+  "kind": "independent"
+ },
+ "events": [
+  {
+   "id": 0,
+   "tracks": [
+    {
+     "id": 0,
+     "module": "m0",
+     "position_mm": [
+      200.0,
+      5.0,
+      -10.0
+     ],
+     "direction": [
+      0.2,
+      0.1,
+      1.0
+     ],
+     "momentum_gev": 2.0,
+     "hits": [
+      {
+       "pixel": "1",
+       "time_ns": 1.209
+      },
+      {
+       "pixel": "11",
+       "time_ns": 1.6308
+      },
+      {
+       "pixel": "11",
+       "time_ns": 5.535
+      },
+      {
+       "pixel": "4",
+       "time_ns": 1.1539
+      },
+      {
+       "pixel": "7",
+       "time_ns": 1.6596
+      },
+      {
+       "pixel": "1",
+       "time_ns": 2.2247
+      },
+      {
+       "pixel": "5",
+       "time_ns": 2.845
+      },
+      {
+       "pixel": "9",
+       "time_ns": 3.0987
+      },
+      {
+       "pixel": "10",
+       "time_ns": 1.7512
+      },
+      {
+       "pixel": "6",
+       "time_ns": 1.228
+      },
+      {
+       "pixel": "5",
+       "time_ns": 1.4053
+      },
+      {
+       "pixel": "8",
+       "time_ns": 1.2553
+      },
+      {
+       "pixel": "2",
+       "time_ns": 2.4726
+      },
+      {
+       "pixel": "3",
+       "time_ns": 2.1159
+      },
+      {
+       "pixel": "9",
+       "time_ns": 1.4481
+      },
+      {
+       "pixel": "3",
+       "time_ns": 5.6145
+      },
+      {
+       "pixel": "10",
+       "time_ns": 1.4955
+      },
+      {
+       "pixel": "4",
+       "time_ns": 1.5416
+      },
+      {
+       "pixel": "9",
+       "time_ns": 1.5362
+      },
+      {
+       "pixel": "11",
+       "time_ns": 2.0653
+      },
+      {
+       "pixel": "6",
+       "time_ns": 1.2182
+      },
+      {
+       "pixel": "6",
+       "time_ns": 1.2952
+      },
+      {
+       "pixel": "1",
+       "time_ns": 1.7989
+      },
+      {
+       "pixel": "9",
+       "time_ns": 2.1398
+      },
+      {
+       "pixel": "5",
+       "time_ns": 1.2563
+      },
+      {
+       "pixel": "4",
+       "time_ns": 1.5213
+      },
+      {
+       "pixel": "9",
+       "time_ns": 1.224
+      },
+      {
+       "pixel": "3",
+       "time_ns": 1.3704
+      },
+      {
+       "pixel": "9",
+       "time_ns": 1.4719
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "tracks": [
+    {
+     "id": 0,
+     "module": "m0",
+     "position_mm": [
+      200.0,
+      5.0,
+      -10.0
+     ],
+     "direction": [
+      0.2,
+      0.1,
+      1.0
+     ],
+     "momentum_gev": 2.0,
+     "hits": [
+      {
+       "pixel": "9",
+       "time_ns": 1.2275
+      },
+      {
+       "pixel": "0",
+       "time_ns": 2.1551
+      },
+      {
+       "pixel": "2",
+       "time_ns": 1.6634
+      },
+      {
+       "pixel": "1",
+       "time_ns": 3.7198
+      },
+      {
+       "pixel": "7",
+       "time_ns": 1.2672
+      },
+      {
+       "pixel": "11",
+       "time_ns": 2.6468
+      },
+      {
+       "pixel": "9",
+       "time_ns": 1.4706
+      },
+      {
+       "pixel": "7",
+       "time_ns": 1.6236
+      },
+      {
+       "pixel": "10",
+       "time_ns": 2.188
+      },
+      {
+       "pixel": "4",
+       "time_ns": 1.4587
+      },
+      {
+       "pixel": "2",
+       "time_ns": 1.5228
+      },
+      {
+       "pixel": "2",
+       "time_ns": 1.5744
+      },
+      {
+       "pixel": "6",
+       "time_ns": 2.3404
+      },
+      {
+       "pixel": "1",
+       "time_ns": 3.1562
+      },
+      {
+       "pixel": "1",
+       "time_ns": 2.5967
+      },
+      {
+       "pixel": "10",
+       "time_ns": 2.9741
+      },
+      {
+       "pixel": "5",
+       "time_ns": 1.8101
+      },
+      {
+       "pixel": "11",
+       "time_ns": 1.4823
+      },
+      {
+       "pixel": "3",
+       "time_ns": 1.351
+      },
+      {
+       "pixel": "3",
+       "time_ns": 1.4702
+      },
+      {
+       "pixel": "1",
+       "time_ns": 2.4547
+      },
+      {
+       "pixel": "2",
+       "time_ns": 1.6829
+      },
+      {
+       "pixel": "8",
+       "time_ns": 1.2271
+      },
+      {
+       "pixel": "1",
+       "time_ns": 1.2051
+      },
+      {
+       "pixel": "6",
+       "time_ns": 2.477
+      },
+      {
+       "pixel": "10",
+       "time_ns": 1.3005
+      },
+      {
+       "pixel": "9",
+       "time_ns": 1.2624
+      },
+      {
+       "pixel": "6",
+       "time_ns": 2.5725
+      },
+      {
+       "pixel": "4",
+       "time_ns": 2.9312
+      },
+      {
+       "pixel": "3",
+       "time_ns": 2.3033
+      },
+      {
+       "pixel": "8",
+       "time_ns": 2.2654
+      }
+     ]
+    },
+    {
+     "id": 1,
+     "module": "m0",
+     "position_mm": [
+      500.0,
+      0.0,
+      -10.0
+     ],
+     "direction": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "momentum_gev": 2.0,
+     "hits": []
+    }
+   ]
+  }
+ ]
+}
