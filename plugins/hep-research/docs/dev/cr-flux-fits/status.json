@@ -378,7 +378,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 5,
    "rework_rounds": 0,
    "resumptions": 12,
@@ -677,14 +677,15 @@
     "2026-11-28 dispatch 5 return 1 WAITING_JOBS at 9f8ec85a5: integration 8c0b1c9d6 merged (f1ce49359), provider usine 0.6.0 with numerics in the point hash, F1C-R15 committed before any run; conformance gate 0.6.0 (2 runs) to approver; next: provider pilot + BIG Jacobian + SLIM/QUAINT-Vc0 checks together",
     "2026-11-28 conformance gate 0.6.0 complete (8024494, 50 s); F1C resumed to record it and freeze the next batch",
     "2026-11-28 dispatch 5 return 2 WAITING_JOBS at 8aefc041f: conformance 0.6.0 passed and recorded (4.17e-5); pilot + 3 conditional full requests (BIG Jacobian 9, SLIM check 35, QUAINT-Vc0 check 35) to 4 parallel approvers",
-    "2026-11-28 r15 full requests complete (8024612 35/35, 8024652 9/9, 8024664 35/35); F1C resumed for the SLIM/QUAINT-Vc0 checks and BIG's noise floor"
+    "2026-11-28 r15 full requests complete (8024612 35/35, 8024652 9/9, 8024664 35/35); F1C resumed for the SLIM/QUAINT-Vc0 checks and BIG's noise floor",
+    "2026-11-28 dispatch 5 BLOCKED at 7925cf26b: SLIM and QUAINT-Vc0 fail F1C-R15(b) at the raised numerics (EDM ~1000x threshold; minima moved 0.2/0.3 sigma); escalation 49"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "8aefc041f",
+   "head": "7925cf26b",
    "report": "$CRFLUX_OUT/f1c/report.md",
-   "reason": null,
+   "reason": "F1C-R15(b): SLIM and QUAINT-Vc0 not converged at the raised numerics (escalation 49); BIG raised pipeline stopped after its Jacobian; D10 open",
    "diff_base": "8c0b1c9d6"
   },
   "G2": {
