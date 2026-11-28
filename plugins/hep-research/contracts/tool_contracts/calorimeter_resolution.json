@@ -114,7 +114,7 @@
      "kind": "parameter",
      "unit": "n/a",
      "required": false,
-     "constraint": "one of the core artifact_statuses; echoed as status (default: the --fit file's status, else unvalidated)",
+     "constraint": "one of the core artifact_statuses; --fit, --evaluate: echoed as status (default: the --fit file's status, else unvalidated); --shape-fit: added to the labels carried from the input (status, status_label, status_labels, a SYNTHETIC or ASIMOV note prefix), never replacing them, and an upgrading value (observed, validated-in-scope) with a sticky label carried is rejected; status is then the run status (ok, failed, rejected) and the labels are reported as status_label, status_labels and not_observed",
      "default": "unvalidated"
     }
    ],
@@ -134,12 +134,12 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "the fit input's content is invalid, or a squared coefficient fitted negative (all roots null, ok false, the reason in warnings), or the result is not representable; --shape-fit: the fit does not pass (the full result with its status set, ok false), or the input is not valid JSON"
+     "meaning": "the fit input's content is invalid, or a squared coefficient fitted negative (all roots null, ok false, the reason in warnings), or the result is not representable; --shape-fit: the fit does not pass (the full result with its status set, ok false, status failed and failed added to status_labels), or the input is not valid JSON"
     },
     {
      "exit_code": 2,
      "status": "invalid-input",
-     "meaning": "an argument is missing, malformed or out of range, or the fit input file is missing or unreadable; stdout carries {\"status\": \"failed\", \"ok\": false, \"error_kind\": \"invalid-input\", \"error\": ...} and stderr the usage and one error line; --shape-fit: a specification outside what the tool accepts (a threshold beyond its limit, an unknown key or model, a histogram coarser than half the central sigma_68)"
+     "meaning": "an argument is missing, malformed or out of range, or the fit input file is missing or unreadable; stdout carries {\"status\": \"failed\", \"ok\": false, \"error_kind\": \"invalid-input\", \"error\": ...} and stderr the usage and one error line; --shape-fit: a specification outside what the tool accepts (a threshold beyond its limit, an unknown key or model, a histogram coarser than half the central sigma_68) or a label the input-label rule rejects (an unknown label or run status, a run status that leaves no artifact, a non-string label, an upgrading --status on a sticky input); stdout then also carries status rejected, status_label, status_labels and not_observed"
     }
    ],
    "required_capabilities": [],
