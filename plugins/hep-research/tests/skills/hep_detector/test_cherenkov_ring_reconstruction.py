@@ -13,6 +13,9 @@ import the tool):
   P(no hit) = exp(-n) of the reported expectations, to 1e-9 relative; a dead pixel is excluded, not counted unhit
   (its removal changes ln L by exactly its unhit term); a hit on a dead pixel changes nothing;
 - Delta ln L = ln L_h - ln L_ref for every h and reference;
+- track covariance: its direction_rad2 part widens the per-photon width to hypot(sigma, sqrt((C_11 + C_22) / 2))
+  (that value computed here, and checked against a numerical azimuth average), the same likelihood as that width
+  given as direction_sigma_rad; a non-symmetric, non-PSD or non-object covariance, or both given, is exit 2;
 - yield: on a fine grid with unit efficiency the expected signal sums to N_0 L sin^2 theta_h (PDG RPP 2025
   eqs. 35.6-35.8 with z = 1), to 2e-2; with an absorption length, times exp(-h / (Lambda cos alpha)), to 2e-2;
 - velocity fit: the maximum agrees with a dense scan (step 1e-6 rad) of the mixture written here, to 2e-6 rad;
@@ -23,6 +26,7 @@ import the tool):
 All inputs are SYNTHETIC and outputs carry status_label synthetic (input label) or unvalidated: no qualifying RICH
 dataset exists in the benchmarks.
 """
+import copy
 import json
 import math
 import random
@@ -592,14 +596,51 @@ class MirrorAlignment(Work):
         self.assertGreaterEqual(moved, 3)  # the alignment matters at this size
 
 
-class PassThrough(Work):
-    def test_the_track_covariance_is_passed_through(self):
+class Covariance(Work):
+    """The direction part of the track covariance widens the per-photon width by sqrt((C_11 + C_22) / 2)."""
+
+    def example_with(self, **track_keys):
         doc = json.loads(EXAMPLE.read_text(encoding="utf-8"))
-        cov = [[1e-4, 0.0], [0.0, 2e-4]]
-        doc["events"][0]["tracks"][0]["covariance"] = cov
-        code, out = run(["reconstruct"], self.dir, doc)
-        self.assertEqual(code, 0, out.get("error"))
-        self.assertEqual(out["events"][0]["tracks"][0]["covariance"], cov)
+        doc["events"] = doc["events"][:1]
+        doc["events"][0]["tracks"] = doc["events"][0]["tracks"][:1]
+        doc["events"][0]["tracks"][0].update(copy.deepcopy(track_keys))
+        return doc
+
+    def test_the_direction_covariance_widens_the_per_photon_width(self):
+        c11, c12, c22 = 1.2e-4, 3.0e-5, 0.6e-4
+        cov = {"direction_rad2": [[c11, c12], [c12, c22]], "momentum_gev2": 4e-4}
+        want_track = math.sqrt((c11 + c22) / 2)  # the azimuth average of (cos phi, sin phi) C (cos phi, sin phi)^T
+        phis = [2 * math.pi * k / 3600 for k in range(3600)]
+        average = sum(c11 * math.cos(f) ** 2 + 2 * c12 * math.sin(f) * math.cos(f) + c22 * math.sin(f) ** 2
+                      for f in phis) / len(phis)
+        self.assertAlmostEqual(average, want_track ** 2, delta=1e-15)
+        outs = {}
+        for name, keys in (("plain", {}), ("cov", {"covariance": cov}), ("sigma", {"direction_sigma_rad": want_track})):
+            code, out = run(["reconstruct"], self.dir, self.example_with(**keys), name=f"{name}.json")
+            self.assertEqual(code, 0, out.get("error"))
+            outs[name] = out["events"][0]["tracks"][0]
+        doc = self.example_with()
+        photon = doc["radiators"][0]["single_photon_sigma_rad"]
+        track = outs["cov"]
+        self.assertEqual(track["covariance"], cov)  # echoed
+        self.assertAlmostEqual(track["track_direction_sigma_rad"], want_track, delta=1e-15)
+        self.assertEqual(outs["plain"]["track_direction_sigma_rad"], 0.0)
+        for block in track["radiators"]:
+            self.assertAlmostEqual(block["single_photon_sigma_rad"], math.hypot(photon, want_track), delta=1e-15)
+        self.assertEqual(track["ln_likelihood"], outs["sigma"]["ln_likelihood"])  # the same width either way
+        self.assertTrue(any(abs(track["ln_likelihood"][h] - outs["plain"]["ln_likelihood"][h]) > 1e-6
+                            for h in track["ln_likelihood"]))  # and it enters the likelihood
+
+    def test_negative_control_a_bad_or_doubled_direction_error_is_rejected(self):
+        for name, keys in (("npsd", {"covariance": {"direction_rad2": [[1e-4, 2e-4], [2e-4, 1e-4]]}}),
+                           ("asym", {"covariance": {"direction_rad2": [[1e-4, 1e-5], [0.0, 1e-4]]}}),
+                           ("list", {"covariance": [[1e-4, 0.0], [0.0, 1e-4]]}),
+                           ("both", {"covariance": {"direction_rad2": [[1e-4, 0.0], [0.0, 1e-4]]},
+                                     "direction_sigma_rad": 0.01})):
+            with self.subTest(name):
+                code, out = run(["reconstruct"], self.dir, self.example_with(**keys), name=f"bad_{name}.json")
+                self.assertEqual((code, out["status"]), (2, "rejected"))
+                self.assertIn("events[0].tracks[0]", out["error"])
 
 
 # ------------------------------------------------------------------------------------ input-label rule (item 6)

@@ -12,6 +12,13 @@ Expected outcomes (fixed before the first run):
 - a correct velocity sample passes check-velocity, with the momentum and N_0 controls failing as required where
   they apply;
 - negative control: momenta mis-scaled by 5 % fail;
+- negative control: RICH errors doubled in the model (pull width near 1/2, reference error below the stated
+  fraction) fail on the pull width alone;
+- a pair whose median Delta ln L is above 0 but below median_margin (set just above the weakest pair of the passing
+  run), with the fraction test passing, fails its bin;
+- a momentum control engineered to pass (reference error far above the RICH error, factor 0.8) fails its bin; a
+  factor of 0.99, whose beta shift (recomputed here from the bin's median momentum) is within control_min_spreads
+  spreads, is listed, not applied;
 - a control engineered to pass makes its bin failed: a model index of 1.04 for a sample drawn at 1.05, with the pair
   margins opened so that only the m_h/m_true control can fail the kaon bins; and an N_0 halved in the model with an
   N_0 control factor of 2, which brings Z^2 back to 1 so that the N_0 control passes;
@@ -239,6 +246,69 @@ class Checks(unittest.TestCase):
             self.assertLess(abs(b["z2_median"] - 4.0), doc["check_velocity"]["z2_peak_margin"])
             n0 = next(c for c in b["controls"] if c["control"] == "N0")
             self.assertTrue(n0["control_failed_as_required"])
+
+    def test_a_pair_above_zero_but_below_the_median_margin_fails(self):
+        code, out = self.run_check("check-discrete", self.discrete, "d_margin_ref.json")
+        self.assertEqual(code, 0, out.get("reason"))
+        pairs = [(b["species"], p) for b in out["bins"] for p in b["tested_pairs"]]
+        weakest = min(p["median_delta_ln_likelihood"] for _, p in pairs)
+        doc = copy.deepcopy(self.discrete)
+        doc["check_discrete"]["median_margin"] = weakest + 1.0  # fixed before this run: just above the weakest pair
+        code, out = self.run_check("check-discrete", doc, "d_margin.json")
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        below = [(b, p) for b in out["bins"] for p in b["tested_pairs"] if not p["passed"]]
+        self.assertTrue(below)
+        for b, p in below:
+            self.assertGreater(p["median_delta_ln_likelihood"], 0.0)  # Delta ln L > 0 ...
+            self.assertLess(p["median_delta_ln_likelihood"], weakest + 1.0)  # ... but below the margin
+            self.assertLessEqual(p["fraction_below_cut"], p["expected_fraction_below_cut"] + DISCRETE["misid_margin"])
+            self.assertEqual(b["bin_status"], "failed")
+            self.assertIn(f"pair {b['species']}-{p['hypothesis']}", b["reason"])
+
+    def test_a_momentum_control_engineered_to_pass_fails_its_bin(self):
+        doc = copy.deepcopy(self.velocity)
+        for ev in doc["events"]:
+            for t in ev["tracks"]:
+                # a reference error far above the RICH error: the pulls of the scaled momenta stay small although the
+                # beta shift exceeds control_min_spreads spreads of the measured beta about the reference
+                t["reference"]["momentum_relative_error"] = 5.0
+        doc["check_velocity"]["momentum_scale_factor"] = 0.8
+        code, out = self.run_check("check-velocity", doc, "v_p_pass.json")
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        passing = [b for b in out["bins"] for c in b["controls"]
+                   if c["control"] == "momentum" and not c["control_failed_as_required"]]
+        self.assertTrue(passing)
+        for b in passing:
+            c = next(c for c in b["controls"] if c["control"] == "momentum")
+            self.assertLessEqual(abs(c["pull_mean"]), VELOCITY["pull_mean_margin"])
+            self.assertEqual((b["bin_status"], b["reason"]), ("failed", "momentum control passed"))
+
+    def test_a_momentum_control_below_the_spread_gate_is_listed_not_applied(self):
+        doc = copy.deepcopy(self.velocity)
+        doc["check_velocity"]["momentum_scale_factor"] = 0.99
+        code, out = self.run_check("check-velocity", doc, "v_p_listed.json")
+        self.assertEqual((code, out["check_status"]), (0, "passed"), out.get("reason"))
+        tracks = [t for ev in doc["events"] for t in ev["tracks"]]
+        m = MASS["p"]
+        for b in out["bins"]:
+            self.assertNotIn("momentum", [c["control"] for c in b["controls"]])
+            listed = next(c for c in b["controls_not_applicable"] if c["control"] == "momentum")
+            p_med = statistics.median(t["momentum_gev"] for t in tracks if b["bin"][0] <= t["momentum_gev"] < b["bin"][1])
+            shift = abs(0.99 * p_med / math.hypot(0.99 * p_med, m) - p_med / math.hypot(p_med, m))
+            self.assertAlmostEqual(listed["beta_shift"], shift, delta=1e-12)
+            self.assertLessEqual(shift, VELOCITY["control_min_spreads"] * b["beta_spread"])
+
+    def test_negative_control_a_wrong_pull_width_fails(self):
+        doc = copy.deepcopy(self.velocity)
+        doc["radiators"][0]["single_photon_sigma_rad"] *= 2  # RICH errors doubled: pull width near 1/2
+        code, out = self.run_check("check-velocity", doc, "v_width.json")
+        self.assertEqual((code, out["check_status"]), (1, "failed"))
+        for b in out["bins"]:
+            self.assertTrue(b["pull_width_tested"])
+            self.assertLess(b["median_reference_error"], VELOCITY["reference_error_fraction"] * b["median_rich_error"])
+            self.assertGreater(abs(b["pull_width"] - 1.0), VELOCITY["pull_width_margin"])
+            self.assertLessEqual(abs(b["pull_mean"]), VELOCITY["pull_mean_margin"])
+            self.assertEqual((b["bin_status"], b["reason"]), ("failed", "pull width"))
 
 
 if __name__ == "__main__":
