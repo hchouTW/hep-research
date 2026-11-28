@@ -10990,3 +10990,15 @@ parallelism change of 2026-11-28, recorded here before any run.
   - `usine_provider.py` reads `HEP_USINE_NUMERICS`, and `usine_translate.py` takes `write_digits`. The defaults
     render byte-identically.
   - Records go to `$CRFLUX_OUT/f1c/r13/`.
+- *F1C-R13 requests and a count correction (2026-11-28, before any of its runs; the rule is unchanged).*
+  - `f1c_campaign.py scan` read every line from the caches:
+    - Step 1 needs 145 new points: on every line, the centre and both ±0.1 σ ends are already in `cache-0.5.0` (the
+      verdict stencils), except L_Vc, which has one end.
+    - The V_A A line needs 20 more, so the default-precision total is 165.
+    - The B side needs 41.
+    - Planned total: 206 ≤ 250, which leaves 44 for a re-request.
+  - Rendering the raised settings for the precision pilot's point gives `NBins` 307, not the 313 written above: the
+    point's derived range at 80 per decade has 307 nodes. The EPS values and the 17 digits render as declared.
+  - Pilots are frozen from run worktree crflux-f1c-run10 at 028682f9e:
+    - the scan pilot, L_D0 at k = +1;
+    - the precision pilot, x₀ at the B settings, shared by L_Vc and L_VA.
