@@ -1398,26 +1398,26 @@ class Outputs:
                 raise InputError(f"{what}: cannot write {path}: not a regular file; nothing was written")
         umask = os.umask(0)
         os.umask(umask)
-        made, temps, placed = [], [], []
+        made, staged_files, placed = [], [], []
         current = None
         try:
             for path, data, what in self.items:
                 current = (path, what)
                 made.extend(make_parents(path.parent))
-                fd, tmp = tempfile.mkstemp(prefix="." + path.name + ".", suffix=".tmp", dir=str(path.parent))
-                temps.append(tmp)
+                fd, staged = tempfile.mkstemp(prefix="." + path.name + ".", suffix=".tmp", dir=str(path.parent))
+                staged_files.append(staged)
                 with os.fdopen(fd, "wb") as fh:
                     fh.write(data)
-                os.chmod(tmp, 0o666 & ~umask)
-            for (path, _, what), tmp in zip(self.items, temps):
+                os.chmod(staged, 0o666 & ~umask)
+            for (path, _, what), staged in zip(self.items, staged_files):
                 current = (path, what)
                 old = path.read_bytes() if path.is_file() else None
-                os.replace(tmp, str(path))
+                os.replace(staged, str(path))
                 placed.append((path, old))
         except OSError as exc:
-            for tmp in temps:
+            for staged in staged_files:
                 try:
-                    os.unlink(tmp)
+                    os.unlink(staged)
                 except OSError:
                     pass
             for path, old in reversed(placed):
