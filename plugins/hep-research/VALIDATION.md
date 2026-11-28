@@ -11300,6 +11300,282 @@ cache.
 - **Runs.** Dispatch 4: 226 of 250. BIG: 819 of 1100. F1C + F1Cb: 1607 of 2600. F1C ends BLOCKED (diagnosis
   complete); F1C-4 was not judged again, and no criterion changed.
 
+**Dispatch 5 (2026-11-28; decisions.md, the maintainer's answer to escalation 48, "BIG rerun + SLIM/QUAINT check";
+beyond §0.7 by that decision).**
+- **Merge.** Integration 8c0b1c9d6 was merged into the branch (f1ce49359, never a rebase); the new diff base is
+  8c0b1c9d6. Conflicts kept both sides: the VALIDATION sections, the P1 and F1C tests, and the propagation_fit CLI
+  (`spline-lis` beside `--record-missing`).
+- **Provider number.** P1's usine 0.5.0 is on integration, so F1C's provider becomes **0.6.0** (escalation 25). It
+  keeps P1's antiprotons and F1C's 16-digit macro reading.
+- **Numerics declared.** The run's numerical settings are now declared domain parameters of the point:
+  `numerics_points_per_decade`, `numerics_eps_iterconv`, `numerics_eps_integr`, `numerics_eps_normdata` and
+  `numerics_write_digits`.
+  - They enter the point hash, so they enter the cache key. A raised value can never be served for a default one, or
+    the reverse; the test is `F1CRoughnessDiagnosis.test_numerics_change_the_cache_key`.
+  - Absent, the translator's defaults apply, and default requests render as before.
+  - Dispatch 4's key-less overrides are refused: `HEP_USINE_NUMERICS` in the provider and a request list's `numerics`
+    in `tools/crflux_job.py`.
+- **No reuse of dispatch-4 raised runs.** Their keys were built without the numerics and cannot be rebuilt exactly,
+  so none is reused and every raised point is run again.
+- **Conformance.** The gate is rerun at 0.6.0 before any other 0.6.0 request, because the registry refuses a provider
+  whose recorded conformance names another version. Its reference point carries no numerics, so it is the default
+  configuration, unchanged.
+
+**F1C-R15 — F1C at the raised numerics (written before any of its runs).** The raised numerics are F1C-R13's, unchanged:
+numerics_points_per_decade 80 (NBins 307 at BIG's range), numerics_eps_iterconv 1e-9, numerics_eps_integr 1e-7,
+numerics_eps_normdata 1e-12 and numerics_write_digits 17. They are fixed in every configuration of this rule
+(`f1c_campaign.py configs-raised`, `$CRFLUX_OUT/f1c/configs/usine-0.6.0-raised/`). Every tolerance, the D9 windows and
+every frozen criterion are unchanged. The default-precision records stay as evidence and are not rewritten.
+- **(a) BIG at raised numerics.** The pipeline is F1C's from the start, with `propagation_fit.py` record mode as in
+  dispatch 1:
+  - start: F1C-R12's centre x₀ (V_c 1.3619 km/s);
+  - forward-difference Jacobian (F1C-R1);
+  - noise floor (F1C-R2: K1's stencil, budget 32);
+  - whitened verdict iterations (F1C-R4 to R6, at most 3 stencils, a rejected Newton trial counting as one, F1C-R6a);
+  - only if the verdict rule calls for it, F1C-R11's step 4 truncated to V_c ≥ 0.
+
+  Two settings are declared before any run:
+  - **V_A_kms is held by declaration** (`optimizer.hold`), as K1 and dispatch 1 held it, so the judged set stays 8. At
+    raised numerics the Jacobian could otherwise stop calling V_A exactly flat. F1C-R13 measured smooth V_A curvature
+    of about 1.05 per (km/s)², which the physics reviewer is to judge.
+  - **The axis check is not run** (`axis_check` false). It was recorded beside the verdict in dispatch 1 and decides
+    no criterion; its 128 runs are kept for step 4.
+
+  **Budget against BIG's cap of 1400** (819 used, 581 left), counting every attempt with max_attempts 1:
+
+  | Stage | Runs | Total |
+  |---|---|---|
+  | Jacobian (9 steps + the centre) | 10 | 10 |
+  | Noise floor | 32 | 42 |
+  | Iteration-1 stencil (2n² + 1 = 129, the centre cached) | 128 | 170 |
+  | Trial 1.1 with its stencil | 129 | 299 |
+  | Trial 2.1 with its stencil | 129 | 428 |
+  | Final Fisher stage | 18 | 446 |
+  | Step-4 round-1 design (only if called for) | 90 | 536 |
+  | Step-4 round-1 checks and probes | ≤ 19 | ≤ 555 |
+
+  A second step-4 round (109 runs) would cross 581, so it is never requested; F1C stops BLOCKED at the cap (F1C-R8).
+  F1C-4 for BIG is judged by the verdict that converges (or by F1C-R11's rule within the cap), with the windows
+  unchanged: δ [0.45, 0.52], K10 [0.266, 0.338].
+- **(b) SLIM and QUAINT-Vc0 at raised numerics (no refit).** The check is made at each family's accepted point (the
+  dispatch-1 iteration-2 point, `results/<family>-whitened/result.json`) with `f1c_campaign.py check`:
+  - the noise floor σ_new in F1C-R2's form (K1's stencil, budget 20, conditional σ from that result's Fisher matrix);
+  - the whitened central-difference gradient g of −ln L at step 0.1 along the 7 judged whitened axes (basis from the
+    same Fisher matrix), which also gives the Hessian diagonal;
+  - the centre.
+
+  That is 20 + 14 + 1 = 35 runs per family, from their own per-family caps (SLIM 295 of 753 used, QUAINT-Vc0 295 of
+  753).
+
+  **Pass rule:**
+  - EDM ≤ max(1e-5, σ_new/2), the F1C threshold with the new σ, where EDM is bounded by gᵀg/(2 λ_min) and λ_min is
+    the smallest eigenvalue of the family's dispatch-1 iteration-2 stencil Hessian (SLIM 0.963, QUAINT-Vc0 0.722). For
+    a positive-definite Hessian gᵀH⁻¹g ≤ |g|²/λ_min, so the bound is conservative.
+  - Every raised Hessian diagonal is positive.
+  - The step rule gives a = 0.1 at σ_new, that is 2√(σ_new/2 · 7) ≤ 0.1, or σ_new ≤ 7.1e-4. Otherwise the check is
+    not valid and counts as a failure.
+  - δ and K10 are those of the accepted point, which is not refitted, so they stay in the windows: SLIM δ [0.49,
+    0.53], K10 [0.258, 0.304]; QUAINT-Vc0 δ [0.43, 0.50], K10 [0.297, 0.367].
+
+  If either family fails, F1C stops BLOCKED after reporting, with no refit without a new decision.
+- **(c) F1C-4** is judged for BIG, SLIM and QUAINT-Vc0 at the raised numerics by (a) and (b).
+- **Campaigns** (§0.13, one run per chunk, max_attempts 1, `edr2-al9_moderate_serial` at 00:30:00 and 1000 MB from
+  dispatch 4's raised runs, throttle at campaign size within F1C's share of 300):
+  1. `conformance-0.6.0`: 1 chunk (the gate's two USINE runs), alone, because every 0.6.0 provider request needs its
+     recorded result.
+  2. Then one provider pilot at 0.6.0 (BIG's Jacobian centre), with three full requests conditional on it, returned
+     together: BIG's remaining Jacobian runs, SLIM's check and QUAINT-Vc0's check.
+  3. BIG's noise floor once its Jacobian is merged (its stencil uses the new Fisher matrix), then each verdict
+     iteration as soon as its inputs exist.
+- **Total.** F1C + F1Cb: 1607 + 2 (conformance) + ≤ 581 (BIG) + 70 (SLIM, QUAINT-Vc0) ≤ 2260 ≤ 2600 − 300.
+- *Conformance at 0.6.0 (campaign conformance-0.6.0, Slurm 8024494, completed on attempt 1, 2 USINE runs): passed.*
+  The largest relative deviation is 4.1681e-5 over 390 nodes, against a tolerance of 1e-3. It equals the 0.5.0 value
+  digit for digit, as expected: the reference point carries no numerics, so it is the default configuration. The
+  result is recorded in `adapter.json` with provider_version 0.6.0. `cosmic-ray-propagation.md` keeps quoting 4.2e-5.
+  The 6 registry-dependent test classes now pass (58 tests, 1 skipped).
+
+**F1C-R15 (b) results (campaigns r15-pilot Slurm 8024598, r15-SLIM-check 8024612 (35/35), r15-BIG-jacobian 8024652 (9/9)
+and r15-QUAINT-Vc0-check 8024664 (35/35), all completed on attempt 1, merged into `cache-0.6.0`; records
+`$CRFLUX_OUT/f1c/record/r15-<family>-check/check.json`).** Both families **fail** the pass rule at their accepted
+points.
+
+| Family | −2 ln L at the accepted point, default → raised | σ_new (−2 ln L) | EDM threshold | EDM bound gᵀg/(2λ_min) | EDM with the raised diagonal | Raised Hessian diagonal | Step rule a = 0.1 | Passed |
+|---|---|---|---|---|---|---|---|---|
+| SLIM | 90.3040 → 90.5799 (+0.276) | 4.7e-5 | 2.34e-5 | 0.0242 | 0.0216 | 1.00–1.13 | yes | **no** |
+| QUAINT-Vc0 | 84.0227 → 84.7264 (+0.704) | 1.2e-5 | 1e-5 | 0.0759 | 0.0490 | 1.01–1.31 | yes | **no** |
+
+- **What the numbers show.** The whitened gradients of −ln L are 0.01–0.13 (SLIM) and 0.03–0.19 (QUAINT-Vc0) per
+  whitened σ, a thousand times their thresholds, and the Hessian diagonals are close to 1. So at the raised numerics
+  both minima lie about 0.2 σ (SLIM) and 0.3 σ (QUAINT-Vc0) from the dispatch-1 points. A diagonal Newton step
+  predicts falls in −2 ln L of 0.043 and 0.098. It moves δ by −0.0005 (SLIM) and +0.0001 (QUAINT-Vc0), far inside
+  the D9 windows, but the windows are judged only at a converged point.
+- **The new noise floor.** It is set by the phi coordinate: its stencil rms is 1.0e-4 for SLIM and 2.7e-5 for
+  QUAINT-Vc0, against at most 9e-7 on every other coordinate.
+- **Outcome (F1C-R15).** F1C stops BLOCKED after this report. SLIM and QUAINT-Vc0 are not refitted without a new
+  decision, so BIG's raised pipeline is not continued (its Jacobian is cached), and F1C-4 is not met at the raised
+  numerics for SLIM or QUAINT-Vc0. The dispatch-1 records stay as evidence.
+- **Runs.** F1C + F1Cb: 1689 of 2600. BIG: 829 of 1400. SLIM: 330 of 753. QUAINT-Vc0: 330 of 753.
+
+**Dispatch 6 (2026-11-28; decisions.md, the maintainer's answer to escalation 49, "Refit all 3, total 3000"; beyond
+§0.7 by that decision).** Integration has not changed F1C's files since 8c0b1c9d6 (checked at d3347ef1a), so there
+is no merge and the diff base stays 8c0b1c9d6.
+
+**F1C-R16 — refit of BIG, SLIM and QUAINT-Vc0 at the raised numerics (written before any of its runs).** The raised
+numerics are F1C-R13's: numerics_points_per_decade 80, numerics_eps_iterconv 1e-9, numerics_eps_integr 1e-7,
+numerics_eps_normdata 1e-12 and numerics_write_digits 17, in every configuration's `fixed`, on provider usine 0.6.0.
+The pipeline is F1C's, unchanged: forward-difference Jacobian (F1C-R1), noise floor (F1C-R2), whitened stencils and
+damped Newton trials (F1C-R4 to R6, at most 3 stencils, a rejected trial counting as one, F1C-R6a), and the final
+Fisher stage. No tolerance, D9 window or frozen criterion is changed, and every default-precision record stays as
+evidence.
+- **Starting points.**
+  - SLIM and QUAINT-Vc0: their accepted dispatch-1 points (`results/<family>-whitened/result.json`), noise budget 20.
+  - BIG: F1C-R12's centre x₀, noise budget 32, V_A held by declaration (F1C-R15).
+  - The configurations are `configs/usine-0.6.0-raised/<family>-whitened.json` (`f1c_campaign.py configs-raised`).
+- **Axis check off for all three.** It is recorded beside the verdict and decides no criterion. Leaving it out keeps
+  about 196 runs (98 per family for SLIM and QUAINT-Vc0) for F1Cb's reserve.
+- **Step 4.**
+  - BIG: F1C-R11's step 4 truncated to V_c ≥ 0, only if the verdict calls for it, and only as far as the cap allows.
+  - SLIM and QUAINT-Vc0: F1C-R7's step 4 only if called for and affordable. It is not: 72 design + 15 check runs
+    would cross their caps after 3 stencils, so a family that needs it stops BLOCKED.
+- **Reuse.** Every evaluation already in `cache-0.6.0` is served when its key matches exactly. That covers BIG's 10
+  Jacobian runs, and the centres of SLIM and QUAINT-Vc0 from the F1C-R15 checks. A check point is reused only where
+  a pipeline point is exactly the same; noise points match only if the new Fisher matrix gives the same 3-digit
+  spacing. Recording shows the first stages need BIG noise 32, SLIM Jacobian 7 and QUAINT-Vc0 Jacobian 7.
+- **Budget**, counting every attempt with max_attempts 1:
+
+  | Family (cap, used) | Jacobian | Noise | Iteration-1 stencil | Trial 1.1 + stencil | Trial 2.1 + stencil | Fisher | Worst case | Total at end |
+  |---|---|---|---|---|---|---|---|---|
+  | SLIM (753, 330) | 7 | ≤ 20 | 98 | 99 | 99 | 14 | ≤ 337 | ≤ 667 |
+  | QUAINT-Vc0 (753, 330) | 7 | ≤ 20 | 98 | 99 | 99 | 14 | ≤ 337 | ≤ 667 |
+  | BIG (1400, 829) | cached | 32 | 128 | 129 | 129 | 18 | ≤ 436 | ≤ 1265 |
+
+  - BIG's step 4, if called for: round 1 is 90 design + ≤ 19 checks and probes, so ≤ 1374. A second round would cross
+    1400, so it is never requested.
+  - F1C + F1Cb: 1689 + 1110 = 2799 at worst without step 4, and 2908 with BIG's round 1. If the two smaller
+    families converge at iteration 2, as in dispatch 1, the expected total is about 1689 + 238 + 238 + 307 = 2472.
+- **Stopping rule.**
+  - A request that would take a family past its cap, or the total past 3000, is not requested, and F1C stops BLOCKED
+    (F1C-R8).
+  - Each report gives the remainder left for F1Cb.
+  - Dependent stages are frozen as soon as their inputs exist, and the three families' independent stages go into
+    one report.
+- **F1C-4 at the raised numerics.** A family passes when its verdict converges within the caps and δ and K10 = K0
+  10^δ (kpc²/Myr) at the accepted point lie in its D9 window:
+  - BIG: δ [0.45, 0.52], K10 [0.266, 0.338];
+  - SLIM: δ [0.49, 0.53], K10 [0.258, 0.304];
+  - QUAINT-Vc0: δ [0.43, 0.50], K10 [0.297, 0.367].
+
+  F1C-4 needs all three.
+- **Campaigns.** The same kind and code as the completed r15 pilot (run12 at 8aefc041f, provider-batch on usine
+  0.6.0), so there is no new pilot. One run per chunk, `edr2-al9_moderate_serial`, 00:30:00, 1000 MB, throttle at
+  campaign size within F1C's share of 300, max_attempts 1.
+- *F1C-R16 progress (2026-11-28, rounds 1–4: Slurm 8027935, 8027969, 8027980, 8028119, 8028248, 8028100, 8029063,
+  8029201, 8029301, 8029527, 8029648, 8029767; every chunk on attempt 1).*
+  - The new noise floors are σ_noise = 1.24e-5 (BIG), 4.55e-5 (SLIM) and 1.12e-5 (QUAINT-Vc0), so the EDM thresholds
+    are 1e-5, 2.27e-5 and 1e-5.
+  - **BIG converged at iteration 3:**
+    - −2 ln L 83.90088 → 83.80565 after trial 1.1, then 83.80529 after trial 2.1;
+    - EDM 4.63e-2, then 2.89e-4, then **1.86e-7**, with the Hessian positive definite (whitened eigenvalues 0.82–1.55);
+    - at the accepted point δ = 0.5041 (window [0.45, 0.52]) and K10 = K0 10^δ = 0.2814 kpc²/Myr ([0.266,
+      0.338]), both inside;
+    - V_c = 2.015 km/s, interior, so step 4 is not called for;
+    - the final Fisher stage (18 runs) follows.
+  - **SLIM**, after trial 1.1: −2 ln L 90.57993 → 90.53692, EDM 2.17e-2 → 2.08e-4 (threshold 2.27e-5). Not
+    converged, so trial 2.1, its last stencil, follows.
+  - **QUAINT-Vc0**, after trial 1.1: −2 ln L 84.72640 → 84.62710, EDM 5.03e-2 → 3.49e-4 (threshold 1e-5). Not
+    converged, so trial 2.1, its last stencil, follows.
+
+**F1C-R16 results (round 5: Slurm 8030029 BIG Fisher 18/18, 8030161 SLIM trial 2.1 99/99, 8030049 QUAINT-Vc0 trial
+2.1 99/99, all on attempt 1; records `$CRFLUX_OUT/f1c/record/r16-<family>-6/`).**
+
+| Family | Iterations (−2 ln L, EDM) | Threshold | Status | δ (window) | K10 kpc²/Myr (window) |
+|---|---|---|---|---|---|
+| BIG | 83.90088, 4.63e-2 → 83.80565, 2.89e-4 → 83.80529, **1.86e-7** | 1e-5 | **converged**, Fisher done | 0.5041 ± 0.0418 ([0.45, 0.52], in) | 0.2814 ([0.266, 0.338], in) |
+| SLIM | 90.57993, 2.17e-2 → 90.53692, 2.08e-4 → 90.53659, **6.53e-6** | 2.27e-5 | **converged**; Fisher (14) not run | 0.5152 ([0.49, 0.53], in) | 0.2893 ([0.258, 0.304], in) |
+| QUAINT-Vc0 | 84.72640, 5.03e-2 → 84.62710, 3.49e-4; trial 2.1 **rejected** (84.62724, +1.4e-4 = 12.5 σ_noise) | 1e-5 | **not converged** after 3 stencils | 0.4589 ([0.43, 0.50], in, not judged) | 0.3232 ([0.297, 0.367], in, not judged) |
+
+- **BIG** (`r16-BIG-6/result.json`):
+  - χ² = −2 ln L = 83.805 for 61 degrees of freedom (p = 0.028).
+  - D0 = 2.660e28 cm²/s (σ of ln D0: 0.270), δ = 0.5041 ± 0.0418, V_c = 2.02 ± 5.91 km/s (interior, so step 4 is not
+    called for), R_break = 3.62 ± 0.18 GV, delta_below = −0.20 ± 0.36, φ = 0.766 ± 0.098 GV, xs_norm = 1.137 ± 0.119,
+    xs_slope = 0.172 ± 0.064. V_A is held at 69.14 km/s.
+  - Its F1C-4 check passes.
+- **SLIM.** It converges at iteration 3 with δ and K10 in its windows.
+- **QUAINT-Vc0.** Trial 2.1 raised −2 ln L where the quadratic predicted a fall of about 7e-4. That is the same
+  non-quadratic behaviour BIG showed at default precision in dispatch 1. Its 3 stencils are used, so the verdict
+  rule calls for F1C-R7's step 4 (stage response-surface-1-design, 72 runs). F1C-R16 declared that SLIM and
+  QUAINT-Vc0 do not run step 4: "a family that needs it stops BLOCKED".
+- **Outcome.** F1C stops BLOCKED (F1C-R16, F1C-R8): **F1C-4 is met for BIG and SLIM and not for QUAINT-Vc0** at the
+  raised numerics.
+  - For a decision: one step-4 round for QUAINT-Vc0 (72 design + 15 checks) plus its final Fisher stage (14) would
+    take QUAINT-Vc0 to 746 of 753 runs. With SLIM's Fisher stage (14) the F1C + F1Cb total would be 2870, which
+    leaves 130 for F1Cb.
+  - SLIM's Fisher stage is frozen (`r16-SLIM-fisher`) but not requested.
+- **Runs.** F1C + F1Cb: 2755 of 3000. BIG: 1265 of 1400. SLIM: 645 of 753. QUAINT-Vc0: 645 of 753.
+
+**Dispatch 7 (2026-11-28; decisions.md, the maintainer's answer to escalation 50, "Allow one step-4 round"; beyond
+§0.7 by that decision).**
+
+**F1C-R17 — amendment of F1C-R16 for QUAINT-Vc0 (written before any of its runs, and disclosed as written after the
+F1C-R16 result was seen: QUAINT-Vc0 unconverged after 3 stencils, with trial 2.1 rejected).** F1C-R16 said that SLIM
+and QUAINT-Vc0 do not run step 4. That sentence is replaced, for QUAINT-Vc0 only, by:
+- **One step-4 round** at the raised numerics. It is F1C-R7's method with F1C-R11's truncation to the provider
+  domain, from the centre where the verdict stopped: the iteration-2 point, −2 ln L 84.62710, δ 0.4589.
+  - The basis is the whitened basis of that verdict.
+  - The design is 72 = (n+1)(n+2) scrambled-Sobol points (n = 7, seed 41070 + 1) kept in the domain, plus the
+    cached centre.
+  - Then 15 direct checks (the minimum and ±0.5 whitened σ along each axis), plus 2 face probes only if the minimum
+    lies on a bound (F1C-R11's sign test; boundary_step 0.5 in that parameter's units).
+- **Convergence criteria, unchanged from F1C-R7/R11.** The regression is positive definite, the Mahalanobis distance
+  is ≤ 0.055, and EDM ≤ the family's threshold (1e-5) with SE < half of it. The direct checks' χ² must be below the
+  99% quantile.
+  - If the round converges, the accepted point is its centre, then the final Fisher stage follows (14 runs).
+  - If it does not, there is no second round: it cannot fit the cap, and `rounds` is 1.
+  - The configuration is `optimizer.response_surface = {rounds 1, seed 41070, truncate true, boundary_step 0.5}`
+    (`f1c_campaign.py configs-raised`). Every other configuration is unchanged byte for byte.
+- **F1C-4.**
+  - QUAINT-Vc0 passes when the round converges and δ and K10 at the accepted point lie in [0.43, 0.50] and [0.297,
+    0.367].
+  - If not, F1C stops BLOCKED with F1C-4 failed for QUAINT-Vc0.
+  - BIG and SLIM keep their F1C-R16 verdicts. SLIM's final Fisher stage (14 runs, already frozen as r16-SLIM-fisher)
+    runs with this round.
+- **Budget.**
+  - QUAINT-Vc0: 645 + 72 + 15 (+ 2) + 14 = 746 (748) of 753.
+  - SLIM: 645 + 14 = 659 of 753.
+  - F1C + F1Cb: 2755 + 103 (+ 2) + 14 ≤ 2874 of 3000.
+
+  No tolerance, D9 window or frozen criterion is changed.
+- *Label note (F1C-R17 design campaign).* The `requests.json` of r17-QUAINT-Vc0-rs1-design carries the text "F1C-R16"
+  in its `sources.rule` field, written by the worker's freeze helper. No code reads it, the request belongs to F1C-R17,
+  and its sha256 (791eaf75…) is the approved one.
+
+**F1C-R17 results (Slurm 8033137, QUAINT-Vc0 design 72/72, and 8033121, SLIM Fisher 14/14, both on attempt 1;
+records `$CRFLUX_OUT/f1c/record/r17-QUAINT-Vc0-2/surface.json` and `r17-SLIM-final/result.json`).**
+- **SLIM's final result.** Converged (F1C-R16) with χ² = −2 ln L = 90.537 for 63 degrees of freedom (p = 0.013):
+  - D0 = 2.665e28 cm²/s (σ of ln D0: 0.087), δ = 0.5152 ± 0.0103, R_break = 4.39 ± 0.11 GV, delta_below = −0.43 ±
+    0.10, φ = 0.787 ± 0.098 GV, xs_norm = 1.188 ± 0.115, xs_slope = 0.092 ± 0.030;
+  - K10 = 0.2893 kpc²/Myr;
+  - F1C-4 passes.
+- **QUAINT-Vc0's step-4 round.** The quadratic surface was fitted to the 72 design points (all kept inside the
+  domain) and the centre, before any direct check.
+
+  | Quantity | Value | Criterion | Result |
+  |---|---|---|---|
+  | Regression | positive definite (whitened −ln L eigenvalues 0.73–1.32) | positive definite | pass |
+  | Minimum | interior | inside the domain | pass |
+  | Mahalanobis distance | **0.136** | ≤ 0.055 | fail |
+  | EDM | **9.25e-3** (SE 1.9e-7) | ≤ 1e-5 | fail |
+  | Quadratic residual RMS (−2 ln L) | 0.112 | — | about 10⁴ σ_noise,16 (1.12e-5) |
+
+  The round already fails two of its criteria, so the direct checks cannot change the outcome and are **not run**:
+  15 runs saved. Rounds is 1, so there is no second round.
+- **What the numbers show.** Even at the raised numerics, −2 ln L is not quadratic over the ±1 whitened-σ cube. The
+  surface's EDM (9e-3) disagrees with the stencil verdict's 3.5e-4 at the same centre, as BIG's did at default
+  precision in F1C-R11.
+- **Outcome (F1C-R17).** F1C stops **BLOCKED**, with F1C-4 failed for QUAINT-Vc0 at the raised numerics. BIG and SLIM
+  pass. At the stopped point QUAINT-Vc0 has δ 0.4589 and K10 0.3232, both inside the windows but not judged.
+- **Runs.** F1C + F1Cb: 2841 of 3000. QUAINT-Vc0: 717 of 753. SLIM: 659 of 753. BIG: 1265 of 1400.
+
 ## CRFLUX-E1 — 2026-11-23 (environment env-slurm)
 
 WP E1 of cr-flux-fits (plan r15 §E1, P17, P19, P24; acceptance E1-1 to E1-3 and ALL-1 to ALL-7): the positron
@@ -12162,279 +12438,3 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *Text.* Edits marked "(fix round, 2026-11-28)" above: the antiproton misfit and the error model; the C90 stage-1 departure; the Fisher comparison; the hysteresis window and the at-bound limit; T1's interior fits "within convergence tolerance"; "constrained local minimum"; the supplement's nested pair, precision and what it shows; the final T2-2 and T2-3 rows. Also the example README (no observed-data toys, escalation 46; `--pilot`), `cosmic-ray-propagation.md` (the nesting is approximate; calibrate by toys) and the CHANGELOG.
 - *Not done, by scope.* The free-subspace EDM of the existing fits: the outputs record only the full-space EDM, and computing it would need a re-evaluation at each fit point. The start-scan fix (the two-era point as a logistic start) and a per-bin stage-1 C90 option are left as future work. The 14-rotation window claim was deleted rather than sourced.
 - *Tests.* `test_modulation_series_fit_t2` 32 OK (new: `test_failed_toy_rule_withholds_p_values`, `test_a_loop_across_epochs_is_refused_or_segmented`, the free-subspace EDM in the bound fixture; `test_ks_pass_probability` moved out of the NEEDS_AMS class `C90Fit`, since it reads no record; `Hysteresis` had no NEEDS_AMS marker and still runs without the AMS profile). T1: `test_modulation_series_fit` 17 OK, `tests.examples.test_modulation_series_fit` 4 OK. Regressions: cli_robustness 10, skill_scripts 7, reference_inventory 2, reference_soft_budget 4, routing_tables 4, check_wiring 14, routing_static 8, check_instruction_text 3, core_stats_guide 13, hep-theory th3 3 and th13 9, reference_links 5, doc_consistency 10, one_owner_per_topic_x2 6: all OK, run one at a time on the login node (`$CRFLUX_OUT/t2/checks/d2/`). The reference inventory was regenerated (the hep-theory reference changed). No full run_all_checks: the full run on 79d8b06fb stands (assignment). Static: `run_all_checks.py --no-cli --part static` 30 pass, 2 skip (the host CLIs, `--no-cli`); `check_naming --base 0216dd3ba` pass, no new finding; `check_layering`, `check_wiring` and `reference_inventory --check` ok; `skill_scripts.py --check` up to date; `workflow_check.py diff --work-package T2 --base ac2b98954` ok.
-
-**Dispatch 5 (2026-11-28; decisions.md, the maintainer's answer to escalation 48, "BIG rerun + SLIM/QUAINT check";
-beyond §0.7 by that decision).**
-- **Merge.** Integration 8c0b1c9d6 was merged into the branch (f1ce49359, never a rebase); the new diff base is
-  8c0b1c9d6. Conflicts kept both sides: the VALIDATION sections, the P1 and F1C tests, and the propagation_fit CLI
-  (`spline-lis` beside `--record-missing`).
-- **Provider number.** P1's usine 0.5.0 is on integration, so F1C's provider becomes **0.6.0** (escalation 25). It
-  keeps P1's antiprotons and F1C's 16-digit macro reading.
-- **Numerics declared.** The run's numerical settings are now declared domain parameters of the point:
-  `numerics_points_per_decade`, `numerics_eps_iterconv`, `numerics_eps_integr`, `numerics_eps_normdata` and
-  `numerics_write_digits`.
-  - They enter the point hash, so they enter the cache key. A raised value can never be served for a default one, or
-    the reverse; the test is `F1CRoughnessDiagnosis.test_numerics_change_the_cache_key`.
-  - Absent, the translator's defaults apply, and default requests render as before.
-  - Dispatch 4's key-less overrides are refused: `HEP_USINE_NUMERICS` in the provider and a request list's `numerics`
-    in `tools/crflux_job.py`.
-- **No reuse of dispatch-4 raised runs.** Their keys were built without the numerics and cannot be rebuilt exactly,
-  so none is reused and every raised point is run again.
-- **Conformance.** The gate is rerun at 0.6.0 before any other 0.6.0 request, because the registry refuses a provider
-  whose recorded conformance names another version. Its reference point carries no numerics, so it is the default
-  configuration, unchanged.
-
-**F1C-R15 — F1C at the raised numerics (written before any of its runs).** The raised numerics are F1C-R13's, unchanged:
-numerics_points_per_decade 80 (NBins 307 at BIG's range), numerics_eps_iterconv 1e-9, numerics_eps_integr 1e-7,
-numerics_eps_normdata 1e-12 and numerics_write_digits 17. They are fixed in every configuration of this rule
-(`f1c_campaign.py configs-raised`, `$CRFLUX_OUT/f1c/configs/usine-0.6.0-raised/`). Every tolerance, the D9 windows and
-every frozen criterion are unchanged. The default-precision records stay as evidence and are not rewritten.
-- **(a) BIG at raised numerics.** The pipeline is F1C's from the start, with `propagation_fit.py` record mode as in
-  dispatch 1:
-  - start: F1C-R12's centre x₀ (V_c 1.3619 km/s);
-  - forward-difference Jacobian (F1C-R1);
-  - noise floor (F1C-R2: K1's stencil, budget 32);
-  - whitened verdict iterations (F1C-R4 to R6, at most 3 stencils, a rejected Newton trial counting as one, F1C-R6a);
-  - only if the verdict rule calls for it, F1C-R11's step 4 truncated to V_c ≥ 0.
-
-  Two settings are declared before any run:
-  - **V_A_kms is held by declaration** (`optimizer.hold`), as K1 and dispatch 1 held it, so the judged set stays 8. At
-    raised numerics the Jacobian could otherwise stop calling V_A exactly flat. F1C-R13 measured smooth V_A curvature
-    of about 1.05 per (km/s)², which the physics reviewer is to judge.
-  - **The axis check is not run** (`axis_check` false). It was recorded beside the verdict in dispatch 1 and decides
-    no criterion; its 128 runs are kept for step 4.
-
-  **Budget against BIG's cap of 1400** (819 used, 581 left), counting every attempt with max_attempts 1:
-
-  | Stage | Runs | Total |
-  |---|---|---|
-  | Jacobian (9 steps + the centre) | 10 | 10 |
-  | Noise floor | 32 | 42 |
-  | Iteration-1 stencil (2n² + 1 = 129, the centre cached) | 128 | 170 |
-  | Trial 1.1 with its stencil | 129 | 299 |
-  | Trial 2.1 with its stencil | 129 | 428 |
-  | Final Fisher stage | 18 | 446 |
-  | Step-4 round-1 design (only if called for) | 90 | 536 |
-  | Step-4 round-1 checks and probes | ≤ 19 | ≤ 555 |
-
-  A second step-4 round (109 runs) would cross 581, so it is never requested; F1C stops BLOCKED at the cap (F1C-R8).
-  F1C-4 for BIG is judged by the verdict that converges (or by F1C-R11's rule within the cap), with the windows
-  unchanged: δ [0.45, 0.52], K10 [0.266, 0.338].
-- **(b) SLIM and QUAINT-Vc0 at raised numerics (no refit).** The check is made at each family's accepted point (the
-  dispatch-1 iteration-2 point, `results/<family>-whitened/result.json`) with `f1c_campaign.py check`:
-  - the noise floor σ_new in F1C-R2's form (K1's stencil, budget 20, conditional σ from that result's Fisher matrix);
-  - the whitened central-difference gradient g of −ln L at step 0.1 along the 7 judged whitened axes (basis from the
-    same Fisher matrix), which also gives the Hessian diagonal;
-  - the centre.
-
-  That is 20 + 14 + 1 = 35 runs per family, from their own per-family caps (SLIM 295 of 753 used, QUAINT-Vc0 295 of
-  753).
-
-  **Pass rule:**
-  - EDM ≤ max(1e-5, σ_new/2), the F1C threshold with the new σ, where EDM is bounded by gᵀg/(2 λ_min) and λ_min is
-    the smallest eigenvalue of the family's dispatch-1 iteration-2 stencil Hessian (SLIM 0.963, QUAINT-Vc0 0.722). For
-    a positive-definite Hessian gᵀH⁻¹g ≤ |g|²/λ_min, so the bound is conservative.
-  - Every raised Hessian diagonal is positive.
-  - The step rule gives a = 0.1 at σ_new, that is 2√(σ_new/2 · 7) ≤ 0.1, or σ_new ≤ 7.1e-4. Otherwise the check is
-    not valid and counts as a failure.
-  - δ and K10 are those of the accepted point, which is not refitted, so they stay in the windows: SLIM δ [0.49,
-    0.53], K10 [0.258, 0.304]; QUAINT-Vc0 δ [0.43, 0.50], K10 [0.297, 0.367].
-
-  If either family fails, F1C stops BLOCKED after reporting, with no refit without a new decision.
-- **(c) F1C-4** is judged for BIG, SLIM and QUAINT-Vc0 at the raised numerics by (a) and (b).
-- **Campaigns** (§0.13, one run per chunk, max_attempts 1, `edr2-al9_moderate_serial` at 00:30:00 and 1000 MB from
-  dispatch 4's raised runs, throttle at campaign size within F1C's share of 300):
-  1. `conformance-0.6.0`: 1 chunk (the gate's two USINE runs), alone, because every 0.6.0 provider request needs its
-     recorded result.
-  2. Then one provider pilot at 0.6.0 (BIG's Jacobian centre), with three full requests conditional on it, returned
-     together: BIG's remaining Jacobian runs, SLIM's check and QUAINT-Vc0's check.
-  3. BIG's noise floor once its Jacobian is merged (its stencil uses the new Fisher matrix), then each verdict
-     iteration as soon as its inputs exist.
-- **Total.** F1C + F1Cb: 1607 + 2 (conformance) + ≤ 581 (BIG) + 70 (SLIM, QUAINT-Vc0) ≤ 2260 ≤ 2600 − 300.
-- *Conformance at 0.6.0 (campaign conformance-0.6.0, Slurm 8024494, completed on attempt 1, 2 USINE runs): passed.*
-  The largest relative deviation is 4.1681e-5 over 390 nodes, against a tolerance of 1e-3. It equals the 0.5.0 value
-  digit for digit, as expected: the reference point carries no numerics, so it is the default configuration. The
-  result is recorded in `adapter.json` with provider_version 0.6.0. `cosmic-ray-propagation.md` keeps quoting 4.2e-5.
-  The 6 registry-dependent test classes now pass (58 tests, 1 skipped).
-
-**F1C-R15 (b) results (campaigns r15-pilot Slurm 8024598, r15-SLIM-check 8024612 (35/35), r15-BIG-jacobian 8024652 (9/9)
-and r15-QUAINT-Vc0-check 8024664 (35/35), all completed on attempt 1, merged into `cache-0.6.0`; records
-`$CRFLUX_OUT/f1c/record/r15-<family>-check/check.json`).** Both families **fail** the pass rule at their accepted
-points.
-
-| Family | −2 ln L at the accepted point, default → raised | σ_new (−2 ln L) | EDM threshold | EDM bound gᵀg/(2λ_min) | EDM with the raised diagonal | Raised Hessian diagonal | Step rule a = 0.1 | Passed |
-|---|---|---|---|---|---|---|---|---|
-| SLIM | 90.3040 → 90.5799 (+0.276) | 4.7e-5 | 2.34e-5 | 0.0242 | 0.0216 | 1.00–1.13 | yes | **no** |
-| QUAINT-Vc0 | 84.0227 → 84.7264 (+0.704) | 1.2e-5 | 1e-5 | 0.0759 | 0.0490 | 1.01–1.31 | yes | **no** |
-
-- **What the numbers show.** The whitened gradients of −ln L are 0.01–0.13 (SLIM) and 0.03–0.19 (QUAINT-Vc0) per
-  whitened σ, a thousand times their thresholds, and the Hessian diagonals are close to 1. So at the raised numerics
-  both minima lie about 0.2 σ (SLIM) and 0.3 σ (QUAINT-Vc0) from the dispatch-1 points. A diagonal Newton step
-  predicts falls in −2 ln L of 0.043 and 0.098. It moves δ by −0.0005 (SLIM) and +0.0001 (QUAINT-Vc0), far inside
-  the D9 windows, but the windows are judged only at a converged point.
-- **The new noise floor.** It is set by the phi coordinate: its stencil rms is 1.0e-4 for SLIM and 2.7e-5 for
-  QUAINT-Vc0, against at most 9e-7 on every other coordinate.
-- **Outcome (F1C-R15).** F1C stops BLOCKED after this report. SLIM and QUAINT-Vc0 are not refitted without a new
-  decision, so BIG's raised pipeline is not continued (its Jacobian is cached), and F1C-4 is not met at the raised
-  numerics for SLIM or QUAINT-Vc0. The dispatch-1 records stay as evidence.
-- **Runs.** F1C + F1Cb: 1689 of 2600. BIG: 829 of 1400. SLIM: 330 of 753. QUAINT-Vc0: 330 of 753.
-
-**Dispatch 6 (2026-11-28; decisions.md, the maintainer's answer to escalation 49, "Refit all 3, total 3000"; beyond
-§0.7 by that decision).** Integration has not changed F1C's files since 8c0b1c9d6 (checked at d3347ef1a), so there
-is no merge and the diff base stays 8c0b1c9d6.
-
-**F1C-R16 — refit of BIG, SLIM and QUAINT-Vc0 at the raised numerics (written before any of its runs).** The raised
-numerics are F1C-R13's: numerics_points_per_decade 80, numerics_eps_iterconv 1e-9, numerics_eps_integr 1e-7,
-numerics_eps_normdata 1e-12 and numerics_write_digits 17, in every configuration's `fixed`, on provider usine 0.6.0.
-The pipeline is F1C's, unchanged: forward-difference Jacobian (F1C-R1), noise floor (F1C-R2), whitened stencils and
-damped Newton trials (F1C-R4 to R6, at most 3 stencils, a rejected trial counting as one, F1C-R6a), and the final
-Fisher stage. No tolerance, D9 window or frozen criterion is changed, and every default-precision record stays as
-evidence.
-- **Starting points.**
-  - SLIM and QUAINT-Vc0: their accepted dispatch-1 points (`results/<family>-whitened/result.json`), noise budget 20.
-  - BIG: F1C-R12's centre x₀, noise budget 32, V_A held by declaration (F1C-R15).
-  - The configurations are `configs/usine-0.6.0-raised/<family>-whitened.json` (`f1c_campaign.py configs-raised`).
-- **Axis check off for all three.** It is recorded beside the verdict and decides no criterion. Leaving it out keeps
-  about 196 runs (98 per family for SLIM and QUAINT-Vc0) for F1Cb's reserve.
-- **Step 4.**
-  - BIG: F1C-R11's step 4 truncated to V_c ≥ 0, only if the verdict calls for it, and only as far as the cap allows.
-  - SLIM and QUAINT-Vc0: F1C-R7's step 4 only if called for and affordable. It is not: 72 design + 15 check runs
-    would cross their caps after 3 stencils, so a family that needs it stops BLOCKED.
-- **Reuse.** Every evaluation already in `cache-0.6.0` is served when its key matches exactly. That covers BIG's 10
-  Jacobian runs, and the centres of SLIM and QUAINT-Vc0 from the F1C-R15 checks. A check point is reused only where
-  a pipeline point is exactly the same; noise points match only if the new Fisher matrix gives the same 3-digit
-  spacing. Recording shows the first stages need BIG noise 32, SLIM Jacobian 7 and QUAINT-Vc0 Jacobian 7.
-- **Budget**, counting every attempt with max_attempts 1:
-
-  | Family (cap, used) | Jacobian | Noise | Iteration-1 stencil | Trial 1.1 + stencil | Trial 2.1 + stencil | Fisher | Worst case | Total at end |
-  |---|---|---|---|---|---|---|---|---|
-  | SLIM (753, 330) | 7 | ≤ 20 | 98 | 99 | 99 | 14 | ≤ 337 | ≤ 667 |
-  | QUAINT-Vc0 (753, 330) | 7 | ≤ 20 | 98 | 99 | 99 | 14 | ≤ 337 | ≤ 667 |
-  | BIG (1400, 829) | cached | 32 | 128 | 129 | 129 | 18 | ≤ 436 | ≤ 1265 |
-
-  - BIG's step 4, if called for: round 1 is 90 design + ≤ 19 checks and probes, so ≤ 1374. A second round would cross
-    1400, so it is never requested.
-  - F1C + F1Cb: 1689 + 1110 = 2799 at worst without step 4, and 2908 with BIG's round 1. If the two smaller
-    families converge at iteration 2, as in dispatch 1, the expected total is about 1689 + 238 + 238 + 307 = 2472.
-- **Stopping rule.**
-  - A request that would take a family past its cap, or the total past 3000, is not requested, and F1C stops BLOCKED
-    (F1C-R8).
-  - Each report gives the remainder left for F1Cb.
-  - Dependent stages are frozen as soon as their inputs exist, and the three families' independent stages go into
-    one report.
-- **F1C-4 at the raised numerics.** A family passes when its verdict converges within the caps and δ and K10 = K0
-  10^δ (kpc²/Myr) at the accepted point lie in its D9 window:
-  - BIG: δ [0.45, 0.52], K10 [0.266, 0.338];
-  - SLIM: δ [0.49, 0.53], K10 [0.258, 0.304];
-  - QUAINT-Vc0: δ [0.43, 0.50], K10 [0.297, 0.367].
-
-  F1C-4 needs all three.
-- **Campaigns.** The same kind and code as the completed r15 pilot (run12 at 8aefc041f, provider-batch on usine
-  0.6.0), so there is no new pilot. One run per chunk, `edr2-al9_moderate_serial`, 00:30:00, 1000 MB, throttle at
-  campaign size within F1C's share of 300, max_attempts 1.
-- *F1C-R16 progress (2026-11-28, rounds 1–4: Slurm 8027935, 8027969, 8027980, 8028119, 8028248, 8028100, 8029063,
-  8029201, 8029301, 8029527, 8029648, 8029767; every chunk on attempt 1).*
-  - The new noise floors are σ_noise = 1.24e-5 (BIG), 4.55e-5 (SLIM) and 1.12e-5 (QUAINT-Vc0), so the EDM thresholds
-    are 1e-5, 2.27e-5 and 1e-5.
-  - **BIG converged at iteration 3:**
-    - −2 ln L 83.90088 → 83.80565 after trial 1.1, then 83.80529 after trial 2.1;
-    - EDM 4.63e-2, then 2.89e-4, then **1.86e-7**, with the Hessian positive definite (whitened eigenvalues 0.82–1.55);
-    - at the accepted point δ = 0.5041 (window [0.45, 0.52]) and K10 = K0 10^δ = 0.2814 kpc²/Myr ([0.266,
-      0.338]), both inside;
-    - V_c = 2.015 km/s, interior, so step 4 is not called for;
-    - the final Fisher stage (18 runs) follows.
-  - **SLIM**, after trial 1.1: −2 ln L 90.57993 → 90.53692, EDM 2.17e-2 → 2.08e-4 (threshold 2.27e-5). Not
-    converged, so trial 2.1, its last stencil, follows.
-  - **QUAINT-Vc0**, after trial 1.1: −2 ln L 84.72640 → 84.62710, EDM 5.03e-2 → 3.49e-4 (threshold 1e-5). Not
-    converged, so trial 2.1, its last stencil, follows.
-
-**F1C-R16 results (round 5: Slurm 8030029 BIG Fisher 18/18, 8030161 SLIM trial 2.1 99/99, 8030049 QUAINT-Vc0 trial
-2.1 99/99, all on attempt 1; records `$CRFLUX_OUT/f1c/record/r16-<family>-6/`).**
-
-| Family | Iterations (−2 ln L, EDM) | Threshold | Status | δ (window) | K10 kpc²/Myr (window) |
-|---|---|---|---|---|---|
-| BIG | 83.90088, 4.63e-2 → 83.80565, 2.89e-4 → 83.80529, **1.86e-7** | 1e-5 | **converged**, Fisher done | 0.5041 ± 0.0418 ([0.45, 0.52], in) | 0.2814 ([0.266, 0.338], in) |
-| SLIM | 90.57993, 2.17e-2 → 90.53692, 2.08e-4 → 90.53659, **6.53e-6** | 2.27e-5 | **converged**; Fisher (14) not run | 0.5152 ([0.49, 0.53], in) | 0.2893 ([0.258, 0.304], in) |
-| QUAINT-Vc0 | 84.72640, 5.03e-2 → 84.62710, 3.49e-4; trial 2.1 **rejected** (84.62724, +1.4e-4 = 12.5 σ_noise) | 1e-5 | **not converged** after 3 stencils | 0.4589 ([0.43, 0.50], in, not judged) | 0.3232 ([0.297, 0.367], in, not judged) |
-
-- **BIG** (`r16-BIG-6/result.json`):
-  - χ² = −2 ln L = 83.805 for 61 degrees of freedom (p = 0.028).
-  - D0 = 2.660e28 cm²/s (σ of ln D0: 0.270), δ = 0.5041 ± 0.0418, V_c = 2.02 ± 5.91 km/s (interior, so step 4 is not
-    called for), R_break = 3.62 ± 0.18 GV, delta_below = −0.20 ± 0.36, φ = 0.766 ± 0.098 GV, xs_norm = 1.137 ± 0.119,
-    xs_slope = 0.172 ± 0.064. V_A is held at 69.14 km/s.
-  - Its F1C-4 check passes.
-- **SLIM.** It converges at iteration 3 with δ and K10 in its windows.
-- **QUAINT-Vc0.** Trial 2.1 raised −2 ln L where the quadratic predicted a fall of about 7e-4. That is the same
-  non-quadratic behaviour BIG showed at default precision in dispatch 1. Its 3 stencils are used, so the verdict
-  rule calls for F1C-R7's step 4 (stage response-surface-1-design, 72 runs). F1C-R16 declared that SLIM and
-  QUAINT-Vc0 do not run step 4: "a family that needs it stops BLOCKED".
-- **Outcome.** F1C stops BLOCKED (F1C-R16, F1C-R8): **F1C-4 is met for BIG and SLIM and not for QUAINT-Vc0** at the
-  raised numerics.
-  - For a decision: one step-4 round for QUAINT-Vc0 (72 design + 15 checks) plus its final Fisher stage (14) would
-    take QUAINT-Vc0 to 746 of 753 runs. With SLIM's Fisher stage (14) the F1C + F1Cb total would be 2870, which
-    leaves 130 for F1Cb.
-  - SLIM's Fisher stage is frozen (`r16-SLIM-fisher`) but not requested.
-- **Runs.** F1C + F1Cb: 2755 of 3000. BIG: 1265 of 1400. SLIM: 645 of 753. QUAINT-Vc0: 645 of 753.
-
-**Dispatch 7 (2026-11-28; decisions.md, the maintainer's answer to escalation 50, "Allow one step-4 round"; beyond
-§0.7 by that decision).**
-
-**F1C-R17 — amendment of F1C-R16 for QUAINT-Vc0 (written before any of its runs, and disclosed as written after the
-F1C-R16 result was seen: QUAINT-Vc0 unconverged after 3 stencils, with trial 2.1 rejected).** F1C-R16 said that SLIM
-and QUAINT-Vc0 do not run step 4. That sentence is replaced, for QUAINT-Vc0 only, by:
-- **One step-4 round** at the raised numerics. It is F1C-R7's method with F1C-R11's truncation to the provider
-  domain, from the centre where the verdict stopped: the iteration-2 point, −2 ln L 84.62710, δ 0.4589.
-  - The basis is the whitened basis of that verdict.
-  - The design is 72 = (n+1)(n+2) scrambled-Sobol points (n = 7, seed 41070 + 1) kept in the domain, plus the
-    cached centre.
-  - Then 15 direct checks (the minimum and ±0.5 whitened σ along each axis), plus 2 face probes only if the minimum
-    lies on a bound (F1C-R11's sign test; boundary_step 0.5 in that parameter's units).
-- **Convergence criteria, unchanged from F1C-R7/R11.** The regression is positive definite, the Mahalanobis distance
-  is ≤ 0.055, and EDM ≤ the family's threshold (1e-5) with SE < half of it. The direct checks' χ² must be below the
-  99% quantile.
-  - If the round converges, the accepted point is its centre, then the final Fisher stage follows (14 runs).
-  - If it does not, there is no second round: it cannot fit the cap, and `rounds` is 1.
-  - The configuration is `optimizer.response_surface = {rounds 1, seed 41070, truncate true, boundary_step 0.5}`
-    (`f1c_campaign.py configs-raised`). Every other configuration is unchanged byte for byte.
-- **F1C-4.**
-  - QUAINT-Vc0 passes when the round converges and δ and K10 at the accepted point lie in [0.43, 0.50] and [0.297,
-    0.367].
-  - If not, F1C stops BLOCKED with F1C-4 failed for QUAINT-Vc0.
-  - BIG and SLIM keep their F1C-R16 verdicts. SLIM's final Fisher stage (14 runs, already frozen as r16-SLIM-fisher)
-    runs with this round.
-- **Budget.**
-  - QUAINT-Vc0: 645 + 72 + 15 (+ 2) + 14 = 746 (748) of 753.
-  - SLIM: 645 + 14 = 659 of 753.
-  - F1C + F1Cb: 2755 + 103 (+ 2) + 14 ≤ 2874 of 3000.
-
-  No tolerance, D9 window or frozen criterion is changed.
-- *Label note (F1C-R17 design campaign).* The `requests.json` of r17-QUAINT-Vc0-rs1-design carries the text "F1C-R16"
-  in its `sources.rule` field, written by the worker's freeze helper. No code reads it, the request belongs to F1C-R17,
-  and its sha256 (791eaf75…) is the approved one.
-
-**F1C-R17 results (Slurm 8033137, QUAINT-Vc0 design 72/72, and 8033121, SLIM Fisher 14/14, both on attempt 1;
-records `$CRFLUX_OUT/f1c/record/r17-QUAINT-Vc0-2/surface.json` and `r17-SLIM-final/result.json`).**
-- **SLIM's final result.** Converged (F1C-R16) with χ² = −2 ln L = 90.537 for 63 degrees of freedom (p = 0.013):
-  - D0 = 2.665e28 cm²/s (σ of ln D0: 0.087), δ = 0.5152 ± 0.0103, R_break = 4.39 ± 0.11 GV, delta_below = −0.43 ±
-    0.10, φ = 0.787 ± 0.098 GV, xs_norm = 1.188 ± 0.115, xs_slope = 0.092 ± 0.030;
-  - K10 = 0.2893 kpc²/Myr;
-  - F1C-4 passes.
-- **QUAINT-Vc0's step-4 round.** The quadratic surface was fitted to the 72 design points (all kept inside the
-  domain) and the centre, before any direct check.
-
-  | Quantity | Value | Criterion | Result |
-  |---|---|---|---|
-  | Regression | positive definite (whitened −ln L eigenvalues 0.73–1.32) | positive definite | pass |
-  | Minimum | interior | inside the domain | pass |
-  | Mahalanobis distance | **0.136** | ≤ 0.055 | fail |
-  | EDM | **9.25e-3** (SE 1.9e-7) | ≤ 1e-5 | fail |
-  | Quadratic residual RMS (−2 ln L) | 0.112 | — | about 10⁴ σ_noise,16 (1.12e-5) |
-
-  The round already fails two of its criteria, so the direct checks cannot change the outcome and are **not run**:
-  15 runs saved. Rounds is 1, so there is no second round.
-- **What the numbers show.** Even at the raised numerics, −2 ln L is not quadratic over the ±1 whitened-σ cube. The
-  surface's EDM (9e-3) disagrees with the stencil verdict's 3.5e-4 at the same centre, as BIG's did at default
-  precision in F1C-R11.
-- **Outcome (F1C-R17).** F1C stops **BLOCKED**, with F1C-4 failed for QUAINT-Vc0 at the raised numerics. BIG and SLIM
-  pass. At the stopped point QUAINT-Vc0 has δ 0.4589 and K10 0.3232, both inside the windows but not judged.
-- **Runs.** F1C + F1Cb: 2841 of 3000. QUAINT-Vc0: 717 of 753. SLIM: 659 of 753. BIG: 1265 of 1400.
