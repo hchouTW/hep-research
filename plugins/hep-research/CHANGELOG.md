@@ -109,6 +109,10 @@ Software checks establish contract consistency only, not physical validity.
   `HEP_USINE_NUMERICS` override (`usine_provider.py`; `usine_translate.py` `write_digits`; `tools/crflux_job.py`
   passes a request list's `numerics`; `f1c_campaign.py scan`, `lines`, `r13`). The roughness lies only along the
   modulation potential (correlated, not steps); the other coordinates are smooth to about 1e-9.
+  Dispatch 5: provider `usine` 0.6.0 (escalation 25) declares the run's numerical settings as `numerics_*` point
+  parameters, so they are part of the cache key (`HEP_USINE_NUMERICS` and request-list overrides are refused);
+  conformance rerun at 0.6.0 (passed). At the raised numerics SLIM's and QUAINT-Vc0's accepted points are no longer
+  converged (`f1c_campaign.py check`), so F1C stays blocked.
 - crflux env: `tools/crflux_job.py` (new) is the job entry for USINE and DRAGON2 runs on Slurm (plan §0.4): it
   checks the run worktree's site file and binary hashes, loads the site modules with an explicit MODULEPATH, gives each
   job a private TMPDIR in its chunk output folder and each USINE chunk its own USINE home (inputs linked from the

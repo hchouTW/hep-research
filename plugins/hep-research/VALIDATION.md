@@ -12256,3 +12256,25 @@ every frozen criterion are unchanged. The default-precision records stay as evid
   digit for digit, as expected: the reference point carries no numerics, so it is the default configuration. The
   result is recorded in `adapter.json` with provider_version 0.6.0. `cosmic-ray-propagation.md` keeps quoting 4.2e-5.
   The 6 registry-dependent test classes now pass (58 tests, 1 skipped).
+
+**F1C-R15 (b) results (campaigns r15-pilot Slurm 8024598, r15-SLIM-check 8024612 (35/35), r15-BIG-jacobian 8024652 (9/9)
+and r15-QUAINT-Vc0-check 8024664 (35/35), all completed on attempt 1, merged into `cache-0.6.0`; records
+`$CRFLUX_OUT/f1c/record/r15-<family>-check/check.json`).** Both families **fail** the pass rule at their accepted
+points.
+
+| Family | −2 ln L at the accepted point, default → raised | σ_new (−2 ln L) | EDM threshold | EDM bound gᵀg/(2λ_min) | EDM with the raised diagonal | Raised Hessian diagonal | Step rule a = 0.1 | Passed |
+|---|---|---|---|---|---|---|---|---|
+| SLIM | 90.3040 → 90.5799 (+0.276) | 4.7e-5 | 2.34e-5 | 0.0242 | 0.0216 | 1.00–1.13 | yes | **no** |
+| QUAINT-Vc0 | 84.0227 → 84.7264 (+0.704) | 1.2e-5 | 1e-5 | 0.0759 | 0.0490 | 1.01–1.31 | yes | **no** |
+
+- **What the numbers show.** The whitened gradients of −ln L are 0.01–0.13 (SLIM) and 0.03–0.19 (QUAINT-Vc0) per
+  whitened σ, a thousand times their thresholds, and the Hessian diagonals are close to 1. So at the raised numerics
+  both minima lie about 0.2 σ (SLIM) and 0.3 σ (QUAINT-Vc0) from the dispatch-1 points. A diagonal Newton step
+  predicts falls in −2 ln L of 0.043 and 0.098. It moves δ by −0.0005 (SLIM) and +0.0001 (QUAINT-Vc0), far inside
+  the D9 windows, but the windows are judged only at a converged point.
+- **The new noise floor.** It is set by the phi coordinate: its stencil rms is 1.0e-4 for SLIM and 2.7e-5 for
+  QUAINT-Vc0, against at most 9e-7 on every other coordinate.
+- **Outcome (F1C-R15).** F1C stops BLOCKED after this report. SLIM and QUAINT-Vc0 are not refitted without a new
+  decision, so BIG's raised pipeline is not continued (its Jacobian is cached), and F1C-4 is not met at the raised
+  numerics for SLIM or QUAINT-Vc0. The dispatch-1 records stay as evidence.
+- **Runs.** F1C + F1Cb: 1689 of 2600. BIG: 829 of 1400. SLIM: 330 of 753. QUAINT-Vc0: 330 of 753.
