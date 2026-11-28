@@ -1914,8 +1914,9 @@ class ProviderVersionMigration(unittest.TestCase):
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
         self.assertEqual(adapter["version"], "0.3.0")
         # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: P1 (antiprotons);
-        # 0.6.0: F1C's 16-digit macro reading and the declared numerical settings (escalation 25)
-        self.assertEqual(versions, {"usine": "0.6.0", "dragon2": "0.3.0", "emulator": "1.0.0"})
+        # 0.6.0: F1C's 16-digit macro reading and the declared numerical settings (escalation 25); 0.6.1: F1Cb's
+        # normalisation rows (escalation 52)
+        self.assertEqual(versions, {"usine": "0.6.1", "dragon2": "0.3.0", "emulator": "1.0.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -3300,7 +3301,7 @@ class F1CRoughnessDiagnosis(unittest.TestCase):
         """F1C-R15: two requests that differ only in their numerical settings never share a cache entry."""
         from core.provider.hashing import point_hash
         decl = usine_provider.declaration()
-        self.assertEqual(decl["version"], "0.6.0")
+        self.assertEqual(decl["version"], "0.6.1")   # F1C's 0.6.0, renumbered by F1Cb (escalation 52)
         for name in usine_provider.NUMERICS_PARAMETERS:
             self.assertIn(name, decl["domain"])
         base = {"D0_cm2_s": 3e28, "delta": 0.5, "L_kpc": 4.0}
@@ -3500,7 +3501,7 @@ class UsinePbarOffline(unittest.TestCase):
 
     def test_declaration_serves_pbar_and_pbar_over_p(self):
         decl = usine_provider.declaration()
-        self.assertEqual(decl["version"], "0.6.0")   # P1's 0.5.0, renumbered by F1C (escalation 25)
+        self.assertEqual(decl["version"], "0.6.1")   # P1's 0.5.0, renumbered by F1C (escalation 25) and F1Cb (52)
         sem = decl["observable_semantics"]
         self.assertEqual(sem["pbar"]["quantity"], "flux")
         self.assertEqual(sem["pbar"]["species"][0]["charge_sign"], "neg")
@@ -3512,3 +3513,114 @@ class UsinePbarOffline(unittest.TestCase):
         process_text = usine_reader.prediction("pbar", "ekn", [1.0, 2.0], [1.0], {}, spec)["observable"]["process"]
         self.assertIn(usine_translate.PBAR_FILES["pbar_production"], process_text)
         self.assertIn("not a set of theory:cr-secondary-antiprotons", process_text)
+
+
+F1CB_FIX = FIX / "f1cb"
+
+
+def load_f1cb_campaign():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("f1cb_campaign", F1CB_FIX / "f1cb_campaign.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class F1CbNormalisationRows(unittest.TestCase):
+    """cr-flux-fits F1Cb (provider usine 0.6.1, escalation 52): the 'usine:' form of sources.abundances translates as
+    at F1C's merge for every merged F1C configuration (fixture f1cb/translator-identity.json, recorded with the merged
+    translator before the change), and the new rigidity groups and 'rows:' write a second CRData file. Offline."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.fc = load_f1cb_campaign()
+        cls.identity = json.loads((F1CB_FIX / "translator-identity.json").read_text(encoding="utf-8"))
+
+    @staticmethod
+    def cfg(entry, abundances=None):
+        transport = json.loads(json.dumps(entry["transport"]))
+        if abundances is not None:
+            transport["sources"]["abundances"] = abundances
+        return {"transport": transport, "fixed": entry["point"], "parameters": {},
+                "datasets": [{"measurement": {"extension": {"data": {"edges": entry["edges"]}}}}]}
+
+    def test_usine_form_translates_as_at_f1c_merge(self):
+        from core.provider.hashing import point_hash, point_hash_object
+        from core.canonical.encoding import canonical_sha256
+        self.assertEqual(len(self.identity["configs"]), 9)
+        for name, entry in self.identity["configs"].items():
+            with self.subTest(config=name):
+                got = self.fc.identity_entry(self.cfg(entry))
+                self.assertEqual(got["spec_sha256"], entry["spec_sha256"])
+                self.assertEqual(got["files_sha256"], entry["files_sha256"])
+                self.assertEqual(list(got["files_sha256"]), ["usine.init.par"])   # no norm_rows.dat
+                self.assertEqual(got["point_hash_0.6.0"], entry["point_hash_0.6.0"])
+                # the cache key at 0.6.1 differs from 0.6.0's only by the version field
+                obj = point_hash_object(entry["transport"], "usine", "0.6.1", entry["point"])
+                self.assertNotEqual(point_hash(entry["transport"], "usine", "0.6.1", entry["point"]),
+                                    entry["point_hash_0.6.0"])
+                self.assertEqual(canonical_sha256(dict(obj, provider_version="0.6.0")), entry["point_hash_0.6.0"])
+
+    def big(self):
+        return self.identity["configs"]["usine-0.6.0-raised/BIG-whitened.json"]
+
+    def spec_of(self, abundances):
+        entry = self.big()
+        cfg = self.cfg(entry, abundances)
+        transport, _ = usine_provider.transport_for({"transport": cfg["transport"]}, entry["point"])
+        phi, mods = usine_provider.run_options(entry["point"])
+        obs = [{"id": "B/C", "axis": "rigidity", "unit": "GV",
+                "bins": [[a, b] for a, b in zip(entry["edges"][:-1], entry["edges"][1:])]}]
+        return usine_provider.point_spec(transport, "x", obs, phi, mods, usine_provider.numerics(entry["point"]))
+
+    def test_rows_form_writes_a_second_crdata_file(self):
+        text, rows = self.fc.amsco_abundances()
+        spec = self.spec_of(text)
+        files = usine_translate.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")
+        self.assertEqual(sorted(files), [usine_translate.NORM_ROWS_FILE, "usine.init.par"])
+        crdata = [ln for ln in files["usine.init.par"].splitlines() if "@ CRData @" in ln]
+        self.assertEqual(crdata[:2], ["Base @ CRData @ fCRData @ M=1 @ <TOOL_HOME>/inputs/crdata_crdb20170523.dat",
+                                      "Base @ CRData @ fCRData @ M=1 @ <RUN_DIR>/norm_rows.dat"])
+        norm = crdata[2].split(" @ ")[-1].split(";")
+        self.assertEqual(norm[0], "H,He:PAMELA|20|kEkn")
+        self.assertTrue(norm[1].startswith("C:F1CbAMS02|22.98") and norm[1].endswith("|kR"), norm[1])
+        self.assertTrue(norm[2].startswith("O:F1CbAMS02|22.98") and norm[2].endswith("|kR"), norm[2])
+        self.assertTrue(norm[3].startswith("N,F,Ne,") and norm[3].endswith(":HEAO|10.6|kEkn"), norm[3])
+        lines = [ln.split() for ln in files[usine_translate.NORM_ROWS_FILE].splitlines() if not ln.startswith("#")]
+        self.assertEqual(len(lines), 2)
+        for cols, row in zip(lines, rows):
+            self.assertEqual(len(cols), 16)   # USINE's crdata format (src/TUDataEntry.cc SetEntry)
+            self.assertEqual(cols[:3], [row["element"], "F1CbAMS02", "R"])
+            self.assertEqual(float(cols[3]), row["rigidity_gv"])
+            self.assertEqual(float(cols[6]), row["flux"])
+            self.assertAlmostEqual(float(cols[12]), 1000.0 * row["phi_gv"], places=9)   # phi in MV
+            self.assertEqual(cols[14], "2011/05/19-000000:2021/05/06-000000")
+        self.assertTrue(any("normalisation rows C:F1CbAMS02, O:F1CbAMS02" in s for s in spec["substitutes"]))
+
+    def test_rows_are_derived_from_h1_records_at_the_heao_point(self):
+        _, rows = self.fc.amsco_abundances()
+        for row in rows:
+            d = row["derivation"]
+            self.assertEqual(d["norm_ekn_gev"], 10.6)
+            # 10.6 GeV/n is 22.99 GV for A/Z = 2 (shared kinematics); the bracketing bins hold R0
+            self.assertTrue(22.98 < row["rigidity_gv"] < 22.99, row["rigidity_gv"])
+            lo, hi = d["representative_rigidity_gv"]
+            self.assertTrue(lo <= row["rigidity_gv"] < hi)
+            self.assertTrue(min(d["bin_values"]) < row["flux"] < max(d["bin_values"]))
+            self.assertLess(abs(d["relative_effect_of_index_choice"]), 1e-3)
+
+    def test_bad_rows_are_refused(self):
+        text, _ = self.fc.amsco_abundances()
+        head, rows = text.split(" rows:")
+        c_row, o_row = rows.split(";")
+        bad = {
+            "missing O row": f"{head} rows:{c_row}",
+            "short row": f"{head} rows:{c_row};O|F1CbAMS02|R|23",
+            "axis mismatch": f"{head} rows:{c_row};{o_row.replace('|R|', '|EKN|', 1)}",
+            "unused row": f"{head} rows:{c_row};{o_row};Ne|F1CbAMS02|R|23|21|25|1e-3|0|0|0.7|2011/05/19|2021/05/06",
+            "substring experiment": text.replace("F1CbAMS02", "HEAOx"),
+            "bad date": f"{head} rows:{c_row};{o_row.replace('2021/05/06', '2021-05-06')}",
+        }
+        for label, abund in bad.items():
+            with self.subTest(label), self.assertRaises(usine_translate.SpecError):
+                self.spec_of(abund)

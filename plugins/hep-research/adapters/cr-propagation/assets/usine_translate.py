@@ -75,7 +75,15 @@ Transport block (contracts ext_theory_spec.transport, r3 5.4, canonical names) t
       from solar-system abundances with the FIP bias, kSSISOTFRAC, kSSISOTABUND, kFIPBIAS); network elements in no
       group are pure secondaries, and a trailing 'pure:<isotope>,...' (e.g. 'pure:13C,15N,17O,18O', as in the
       initialisation files of Génolini et al. 2019 shipped with USINE) makes isotopes of normalised elements pure
-      secondaries too (work package F1).
+      secondaries too (work package F1). cr-flux-fits F1Cb (provider usine 0.6.1): a group may give a rigidity,
+      '<elements>:<experiment>@<R>GV' (USINE's kR query), and a trailing 'rows:<row>[;<row>...]' adds normalisation
+      data points written by this translator into <run>/norm_rows.dat in USINE's crdata format and loaded as a second
+      CRData file, each row '<element>|<experiment>|R|EKN|<E mean>|<E low>|<E high>|<flux>|<stat error>|<syst error>|
+      <phi in GV>|<yyyy/mm/dd start>|<yyyy/mm/dd stop>' (flux per GV on an R row, per GeV/n on an EKN row; USINE
+      compares the element's model flux, force-field modulated with the row's phi, with the row at its own E mean).
+      Every element of a group whose experiment names rows has exactly one row on the group's axis, and no other
+      group's experiment is a substring of a rows experiment (USINE matches experiments by substring). A text without
+      a rigidity group or rows translates as before, byte for byte.
   Any other set is refused (SpecError), never replaced.
 - production modifiers (work package F1; USINE's own files only; run option, not a transport field): a channel
   '<A><el>+<H|He>-><A><el>' with norm, slope_le and threshold_ekn_gev is multiplied by norm and, below the threshold,
@@ -424,18 +432,68 @@ def _gas(gas: dict, subs: list[str]) -> dict:
                     "'n_HI = <x> cm^-3, n_HII = <y> cm^-3, n_H2 = <z> cm^-3'")
 
 
-def _abundances(text: str, elements: list[str]) -> tuple[str, list[tuple[list[str], str, float]], list[str]]:
-    """'data-normalised usine:<file>.dat C,N,O:HEAO@10.6;H,He:PAMELA@20 [pure:13C,15N]' -> (file, [(elements,
-    experiment, E_k/n)], [pure-secondary isotopes]). The optional 'pure:' list names isotopes of normalised elements
-    that get no source (USINE PureSecondaries, e.g. 13C as in Génolini et al. 2019's initialisation files)."""
-    m = re.fullmatch(r"data-normalised\s+(usine:\S+)\s+(\S+)(?:\s+pure:(\S+))?", (text or "").strip())
+NUMBER = r"[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?"
+NORM_ROWS_FILE = "norm_rows.dat"
+ROW_DATE = re.compile(r"\d{4}/\d{2}/\d{2}")
+
+
+def _norm_rows(text: str, groups: list) -> list[dict]:
+    """F1Cb: the 'rows:' normalisation data points, checked against the groups that name their experiment."""
+    rows, by_exp = [], {}
+    for item in text.split(";"):
+        f = item.split("|")
+        if len(f) != 12:
+            raise SpecError(f"sources.abundances row {item!r}: expected 12 '|'-separated fields '<element>|"
+                            "<experiment>|R|EKN|<E mean>|<E low>|<E high>|<flux>|<stat>|<syst>|<phi GV>|<start>|<stop>'")
+        el, exp, axis = f[0], f[1], f[2].upper()
+        if not re.fullmatch(r"[A-Z][a-z]?", el) or not re.fullmatch(r"[A-Za-z0-9_-]+", exp) or axis not in ("R", "EKN"):
+            raise SpecError(f"sources.abundances row {item!r}: element, experiment [A-Za-z0-9_-] and axis R or EKN")
+        try:
+            nums = [float(x) for x in f[3:10]]
+        except ValueError:
+            raise SpecError(f"sources.abundances row {item!r}: fields 4-10 are numbers") from None
+        emean, elow, ehigh, flux, stat, syst, phi = nums
+        if not (all(math.isfinite(x) for x in nums) and 0 < elow <= emean <= ehigh and flux > 0 and stat >= 0
+                and syst >= 0 and phi >= 0):
+            raise SpecError(f"sources.abundances row {item!r}: need 0 < E low <= E mean <= E high, flux > 0, "
+                            "errors >= 0, phi >= 0")
+        if not (ROW_DATE.fullmatch(f[10]) and ROW_DATE.fullmatch(f[11])):
+            raise SpecError(f"sources.abundances row {item!r}: dates as yyyy/mm/dd")
+        if (el, exp) in by_exp:
+            raise SpecError(f"sources.abundances rows: two rows for {el} of {exp}")
+        by_exp[(el, exp)] = axis
+        rows.append({"element": el, "experiment": exp, "axis": axis, "e_mean": emean, "e_low": elow, "e_high": ehigh,
+                     "flux": flux, "err_stat": stat, "err_syst": syst, "phi_gv": phi, "start": f[10], "stop": f[11]})
+    row_exps = {r["experiment"] for r in rows}
+    for names, exp, _, axis in groups:
+        if exp in row_exps:
+            for e in names:
+                if by_exp.get((e, exp)) != ("R" if axis == "R" else "EKN"):
+                    raise SpecError(f"sources.abundances: {e}:{exp} needs exactly one row on the group's axis")
+        elif any(exp.upper() in r.upper() for r in row_exps):
+            raise SpecError(f"sources.abundances: experiment {exp!r} is a substring of a rows experiment (USINE "
+                            "matches experiments by substring)")
+    used = {(e, exp) for names, exp, _, _ in groups for e in names}
+    unused = sorted(k for k in by_exp if k not in used)
+    if unused:
+        raise SpecError(f"sources.abundances rows {unused}: no group normalises that element to that experiment")
+    return rows
+
+
+def _abundances(text: str, elements: list[str]) -> tuple[str, list[tuple[list[str], str, float, str]], list[str],
+                                                         list[dict]]:
+    """'data-normalised usine:<file>.dat C,N,O:HEAO@10.6;H,He:PAMELA@20 [pure:13C,15N] [rows:...]' -> (file,
+    [(elements, experiment, value, axis 'Ekn' or 'R')], [pure-secondary isotopes], [rows]). The optional 'pure:' list
+    names isotopes of normalised elements that get no source (USINE PureSecondaries, e.g. 13C as in Génolini et al.
+    2019's initialisation files); a group value '<R>GV' is a rigidity and 'rows:' adds data points (F1Cb)."""
+    m = re.fullmatch(r"data-normalised\s+(usine:\S+)\s+(\S+)(?:\s+pure:(\S+))?(?:\s+rows:(\S+))?", (text or "").strip())
     if not m:
         raise SpecError(f"sources.abundances {text!r}: with USINE's own cross sections give "
                         "'data-normalised usine:<data file>.dat <elements>:<experiment>@<E_k/n in GeV/n>[;...] "
                         "[pure:<isotope>,...]'")
     groups, seen = [], set()
     for item in m.group(2).split(";"):
-        g = re.fullmatch(r"([A-Z][a-z]?(?:,[A-Z][a-z]?)*):([A-Za-z0-9_-]+)@([0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?)", item)
+        g = re.fullmatch(r"([A-Z][a-z]?(?:,[A-Z][a-z]?)*):([A-Za-z0-9_-]+)@(" + NUMBER + r")(GV)?", item)
         if not g:
             raise SpecError(f"sources.abundances group {item!r}: expected '<elements>:<experiment>@<E_k/n>'")
         names = g.group(1).split(",")
@@ -444,7 +502,7 @@ def _abundances(text: str, elements: list[str]) -> tuple[str, list[tuple[list[st
             raise SpecError(f"sources.abundances: {bad} not in the network {elements[0]}-{elements[-1]} or "
                             "listed twice")
         seen.update(names)
-        groups.append((names, g.group(2), float(g.group(3))))
+        groups.append((names, g.group(2), float(g.group(3)), "R" if g.group(4) else "Ekn"))
     pure_isotopes = []
     for iso in (m.group(3) or "").split(",") if m.group(3) else []:
         z, a = _nuclide(iso, "sources.abundances pure")
@@ -452,7 +510,8 @@ def _abundances(text: str, elements: list[str]) -> tuple[str, list[tuple[list[st
             raise SpecError(f"sources.abundances pure {iso!r}: its element is not normalised to data (an element in no "
                             "group is already a pure secondary)")
         pure_isotopes.append(f"{a}{SYMBOLS[z - 1]}")
-    return usine_file(m.group(1), "sources.abundances"), groups, pure_isotopes
+    rows = _norm_rows(m.group(4), groups) if m.group(4) else []
+    return usine_file(m.group(1), "sources.abundances"), groups, pure_isotopes, rows
 
 
 def explicit_grid(grid: dict) -> dict:
@@ -963,7 +1022,7 @@ def _usine_inputs(transport, xs_block, prod_name, inel_name, species_block, src,
     if "isotopic" not in species_block:
         subs.append("species.isotopic not given: USINE's network is isotopic")
     elements = list(SYMBOLS[:z_top])
-    data_file, groups, pure_isotopes = _abundances(str(src.get("abundances", "")), elements)
+    data_file, groups, pure_isotopes, rows = _abundances(str(src.get("abundances", "")), elements)
     normed = {e for g in groups for e in g[0]}
     pure = [e for e in elements if e not in normed] + pure_isotopes
     n_h = dens["HI"] + dens["HII"] + 2.0 * dens["H2"]
@@ -976,7 +1035,8 @@ def _usine_inputs(transport, xs_block, prod_name, inel_name, species_block, src,
                 "place from HEP_USINE_DATA (GPL-2.0, never copied)")
     late = [f"source abundances: solar-system isotopic fractions and abundances with the FIP bias (USINE kSSISOTFRAC, "
             f"kSSISOTABUND, kFIPBIAS, {SOLAR_FILE}), then each element normalised to data of USINE's {data_file}: "
-            + "; ".join(f"{','.join(n)} to {exp} at {e:g} GeV/n" for n, exp, e in groups)
+            + "; ".join(f"{','.join(n)} to {exp} at {e:g} " + ("GeV/n" if ax == "Ekn" else "GV (rigidity)")
+                       for n, exp, e, ax in groups)
             + f"; pure secondaries {','.join(pure) or 'none'}"
             + (f" (isotopes {','.join(pure_isotopes)} of normalised elements without a source)" if pure_isotopes
                else ""),
@@ -995,10 +1055,16 @@ def _usine_inputs(transport, xs_block, prod_name, inel_name, species_block, src,
             "antinuclei_parents": pbar["parents"] if pbar else "-", "tertiaries": ANTIPROTON if pbar else "-",
             "antiprotons": bool(pbar), "approximations": pbar["approximations"] if pbar else [],
             "pure_secondaries": pure, "usine_inputs": inputs,
-            "norm_groups": [{"elements": n, "experiment": exp, "ekn_gev": e} for n, exp, e in groups],
+            "norm_groups": [{"elements": n, "experiment": exp, ("ekn_gev" if ax == "Ekn" else "rigidity_gv"): e}
+                            for n, exp, e, ax in groups],
             "cross_section_set": f"usine:{prod_file} + usine:{inel_file}",
             "beta_unstable": "chart" if transport.get("decay", {}).get("enabled") else [],
             "_late_notes": late}
+    if rows:   # F1Cb: only with rows, so a text without them translates as before
+        out["norm_rows"] = rows
+        late[0] += (f"; normalisation rows {', '.join(r['element'] + ':' + r['experiment'] for r in rows)} written "
+                    f"to <run>/{NORM_ROWS_FILE} (USINE crdata format, a second CRData file; each row's E mean, "
+                    "flux and phi as given)")
     return out
 
 
@@ -1059,6 +1125,20 @@ def _xs_table(title: str, rows: list[tuple[str, float]]) -> str:
     return "\n".join(lines)
 
 
+def norm_rows_table(rows: list[dict]) -> str:
+    """F1Cb: the normalisation rows in USINE's crdata format (16 columns; src/TUDataEntry.cc SetEntry): quantity,
+    experiment, axis, E mean, E low, E high, value, stat-, stat+, syst-, syst+, reference, phi in MV, distance in AU,
+    datimes, upper limit. Numbers with 17 significant digits."""
+    out = ["# normalisation rows written by usine_translate.py from sources.abundances 'rows:' (cr-flux-fits F1Cb); "
+           "USINE crdata format, columns as in USINE's crdata_*.dat headers"]
+    for r in rows:
+        e = [r["e_mean"], r["e_low"], r["e_high"], r["flux"], -r["err_stat"], r["err_stat"], -r["err_syst"],
+             r["err_syst"]]
+        out.append(f"{r['element']}   {r['experiment']}   {r['axis']}   " + "   ".join(f"{x:.16e}" for x in e)
+                   + f"   none   {1000.0 * r['phi_gv']:.16e}   1   {r['start']}-000000:{r['stop']}-000000   0")
+    return "\n".join(out) + "\n"
+
+
 def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
     """The files of the run directory (name -> text). data_dir and run_dir are written as given (absolute paths for
     a run; placeholders such as <TOOL_HOME>/inputs and <RUN_DIR> for a fixture)."""
@@ -1075,10 +1155,13 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
     src = spec["source"]
     if native:
         ui = spec["usine_inputs"]
-        norm_lines = [f"Base @ CRData @ fCRData @ M=1 @ {data_dir}/{ui['norm_data']}",
-                      "Base @ CRData @ NormList @ M=0 @ " + ";".join(
-                          f"{','.join(n['elements'])}:{n['experiment']}|{_fmt(n['ekn_gev'])}|kEkn"
-                          for n in spec["norm_groups"])]
+        norm_lines = [f"Base @ CRData @ fCRData @ M=1 @ {data_dir}/{ui['norm_data']}"]
+        if spec.get("norm_rows"):   # F1Cb: the rows as a second CRData file of the run directory
+            norm_lines.append(f"Base @ CRData @ fCRData @ M=1 @ {run_dir}/{NORM_ROWS_FILE}")
+        norm_lines.append("Base @ CRData @ NormList @ M=0 @ " + ";".join(
+            f"{','.join(n['elements'])}:{n['experiment']}|"
+            + (f"{_fmt(n['ekn_gev'])}|kEkn" if "ekn_gev" in n else f"{_fmt(n['rigidity_gv'])}|kR")
+            for n in spec["norm_groups"]))
         crs, parents_line = spec["network_range"], spec.get("antinuclei_parents", "-")
         pure = ",".join(spec["pure_secondaries"]) or "-"
         xs_lines = [f"Base @ XSections @ fProd @ M=1 @ {data_dir}/{ui['production']}",
@@ -1182,7 +1265,10 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
               "UsineRun @ Models @ SolarModulation @ M=1 @ SolMod0DFF"]
     lines += [f"UsineRun @ OnOff @ {k} @ M=0 @ {'true' if v else 'false'}" for k, v in spec["switches"].items()]
     if native:
-        return {"usine.init.par": "\n".join(lines) + "\n"}
+        files = {"usine.init.par": "\n".join(lines) + "\n"}
+        if spec.get("norm_rows"):
+            files[NORM_ROWS_FILE] = norm_rows_table(spec["norm_rows"])
+        return files
     # every pair with a parent at least as heavy in mass number (USINE orders 10B before 10Be by mass and needs each
     # reaction from a heavier list member filled)
     prod_rows = [(f"{p} -> {c}", spec["production_mb"].get(f"{p}->{c}", 0.0)) for p in sp for c in sp
