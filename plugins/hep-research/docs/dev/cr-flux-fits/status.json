@@ -5,18 +5,12 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 2755,
+   "F1C+F1Cb": 2841,
    "P2+R2": 0
   },
   "jobs_submitted": 2724,
   "core_hours": 303.9,
-  "reservations": [
-   {
-    "campaign": "f1c/r17 QUAINT-Vc0 rs1 design 72 + r16 SLIM fisher 14",
-    "jobs": 86,
-    "core_h": 43
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -386,10 +380,10 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 7,
    "rework_rounds": 0,
-   "resumptions": 17,
+   "resumptions": 18,
    "agents": {
     "worker": "aecf7a7f5d9bf3bef",
     "approvers": {
@@ -813,7 +807,8 @@
        "submission_id": "s001",
        "slurm_job": "8033137"
       },
-      "advisory": "requests.json 'sources' label reads F1C-R16 (advisory, unread by code); no dry run attempted"
+      "advisory": "requests.json 'sources' label reads F1C-R16 (advisory, unread by code); no dry run attempted",
+      "outcome": "complete (72/72, attempt 1)"
      },
      "F1C-r12-r16-SLIM-fisher": {
       "label": "APPR-F1C-r12-r16-SLIM-fisher",
@@ -824,7 +819,8 @@
        "submission_id": "s001",
        "slurm_job": "8033121"
       },
-      "advisory": "approver's own submit dry run blocked by the permission classifier; checked from config, spec and manifest; submitted via submit-approved.sh"
+      "advisory": "approver's own submit dry run blocked by the permission classifier; checked from config, spec and manifest; submitted via submit-approved.sh",
+      "outcome": "complete (14/14, attempt 1)"
      }
     },
     "worker_d3": {
@@ -841,7 +837,7 @@
    },
    "branch": "worktree-crflux-f1c",
    "merge_commit": null,
-   "runs_used": 2755,
+   "runs_used": 2841,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-23 WAITING_JOBS: double precision from USINE ROOT macros (no patch; provider usine 0.4.0); 2 pilot requests (26 diagnosis + 2 conformance runs) to parallel approvers",
@@ -896,7 +892,8 @@
     "2026-11-28 dispatch 6 round 5 complete (216/216); F1C resumed",
     "2026-11-28 dispatch 6 BLOCKED at 18c7a0d4f: BIG converged (F1C-4 pass), SLIM converged (F1C-4 pass), QUAINT-Vc0 not converged (trial 2.1 rejected); escalation 50",
     "2026-11-28 dispatch 7 by the maintainer (escalation 50): one QUAINT-Vc0 step-4 round + its Fisher, SLIM Fisher in parallel; F1C-R17 committed before any run",
-    "2026-11-28 dispatch 7 round 1 WAITING_JOBS at 8bcf3d8a9: F1C-R17 committed before any run (disclosed as after the F1C-R16 result); QUAINT-Vc0 step-4 design 72 + SLIM Fisher 14 to parallel approvers"
+    "2026-11-28 dispatch 7 round 1 WAITING_JOBS at 8bcf3d8a9: F1C-R17 committed before any run (disclosed as after the F1C-R16 result); QUAINT-Vc0 step-4 design 72 + SLIM Fisher 14 to parallel approvers",
+    "2026-11-28 dispatch 7 round 1 complete (86/86); F1C resumed for the step-4 checks"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
