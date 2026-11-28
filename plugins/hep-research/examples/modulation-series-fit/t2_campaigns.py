@@ -15,8 +15,9 @@ by the design committed in VALIDATION.md (CRFLUX-T2) before any toy or fit ran.
   t2_campaigns.py family-toys-chunk --observed RESULT --start A --stop B --seed S [--out OUT]
       family-calibration toys [A, B) of the item list (tau x generating family x toy), generated at each family's
       fit to the data (RESULT, the families-chunk output), each fitted by all three families
-  t2_campaigns.py families-calibrate --observed RESULT --inputs FILE... --out OUT
-      the toy-calibrated p-values of the observed Delta chi2
+  t2_campaigns.py families-calibrate --observed RESULT --inputs FILE... --pilot PILOT --out OUT
+      the toy-calibrated p-values of the observed Delta chi2; a set above the failed-toy threshold of the pilot's
+      rule is not calibrated (calibrated false, p null)
   t2_campaigns.py supplement-data-chunk | supplement-toys-chunk [--observed SUPP] | supplement-calibrate ...
       design revision 3, SUPPLEMENTARY (escalation 46): the same comparison on a synthetic stand-in generated from
       the reference family at a stated point on the same grid; never the T2-2 verdict
@@ -441,7 +442,7 @@ def cmd_supplement_calibrate(args):
     if gate["status"] != "ok":                 # no p-value from inconsistent or incomplete toys
         _write({"status": "refused", "reason": "supplement-gate", "gate": gate, "label": SUPPLEMENT_LABEL}, args.out)
         return 1
-    out = tool.calibrate_families(supp, docs)
+    out = tool.calibrate_families(supp, docs, tool.failed_toy_pilot(json.loads(Path(args.pilot).read_text())))
     out["generating_point_check"] = dict(supplement_consistency(supp, docs), tolerance=GENERATING_POINT_TOL)
     out["gate"] = gate
     out["label"] = SUPPLEMENT_LABEL
@@ -453,7 +454,8 @@ def cmd_families_calibrate(args):
     tool = _tool()
     observed = json.loads(Path(args.observed).read_text())
     docs = [json.loads(Path(p).read_text()) for p in args.inputs]
-    _write(tool.calibrate_families(observed, docs), args.out)
+    _write(tool.calibrate_families(observed, docs, tool.failed_toy_pilot(json.loads(Path(args.pilot).read_text()))),
+           args.out)
 
 
 def main(argv=None):
@@ -482,6 +484,7 @@ def main(argv=None):
         k = sub.add_parser(name)
         k.add_argument("--observed", required=True)
         k.add_argument("--inputs", nargs="+", required=True)
+        k.add_argument("--pilot", required=True, help="the toy pilot's output: sets the committed failed-toy rule")
         k.add_argument("--out")
     args = ap.parse_args(argv)
     rc = {"c90-predict": cmd_c90_predict, "c90-chunk": cmd_c90_chunk, "c90-summarize": cmd_c90_summarize,

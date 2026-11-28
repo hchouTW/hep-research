@@ -299,6 +299,9 @@ class PolarityFamilies(T2Case):
         row = tool.run_family_toys(cfg, self.dir)["toys"][0]
         for fam in tool.FAMILIES:
             self.assertIn(row["fits"][fam]["reason"], tool.USABLE_REASONS, (fam, row["fits"][fam]))
+            if row["fits"][fam]["reason"] == "at-bound":     # a constrained minimum: the free-coordinate EDM
+                self.assertIn("edm_free_subspace", row["fits"][fam])
+                self.assertLessEqual(row["fits"][fam]["edm_free_subspace"], row["fits"][fam]["edm"] + 1e-12)
 
     def test_calibration_sides(self):
         observed = {"delta_chi2": [{"tau_corr_days": 27, "segmented-transition_minus_logistic": 5.0,
@@ -319,6 +322,54 @@ class PolarityFamilies(T2Case):
         nest = cal["two-era"]["p_values"]["two-era_minus_logistic"]
         self.assertAlmostEqual(nest["p"], 3 / 5)    # |v| >= 2: 3, 2.5, 6
         self.assertIn("chernoff_reference_p", nest)
+        self.assertIsNone(cal["two-era"]["calibrated"])             # no rule given: not judged
+
+    def test_failed_toy_rule_withholds_p_values(self):
+        """The committed failed-toy rule (T1's, relative to the pilot): mu = n (f + 1) / (n_pilot + 2); a set with
+        more failures than the 99.9% Poisson quantile of mu is not calibrated, with null p-values and a partial
+        status; a set at the threshold keeps its p-values unchanged, with the bracket and "< 1/n" beside them."""
+        from scipy import stats
+        observed = {"delta_chi2": [{"tau_corr_days": 27, "segmented-transition_minus_logistic": 5.0,
+                                    "segmented-transition_minus_two-era": 100.0, "two-era_minus_logistic": 2.0}]}
+        rule = tool.failed_toy_pilot({"toys": [{"all_usable": True}] * 10})
+        self.assertEqual(rule, {"pilot_failures": 0, "pilot_toys": 10})
+        thr = int(stats.poisson.ppf(0.999, 300 / 12))
+        self.assertEqual(thr, 42)                                     # the supplement's committed threshold
+
+        def doc(gen, n_failed):
+            vals = [float(v) for v in np.linspace(-10, 10, 300 - n_failed)]
+            toys = [{"all_usable": True, "delta_chi2": {"segmented-transition_minus_logistic": v,
+                                                        "segmented-transition_minus_two-era": v,
+                                                        "two-era_minus_logistic": v}} for v in vals]
+            toys += [{"all_usable": False, "delta_chi2": {}}] * n_failed
+            return {"tau_corr_days": 27, "generate": gen, "toys": toys}
+        docs = [doc("segmented-transition", thr), doc("logistic", thr + 1), doc("two-era", 0)]
+        out = tool.calibrate_families(observed, docs, rule)
+        free = tool.calibrate_families(observed, docs)                # the same p-values without the rule
+        self.assertEqual(out["status"], "partial")
+        self.assertEqual(out["uncalibrated_sets"], [{"tau_corr_days": 27, "generate": "logistic",
+                                                     "failures": thr + 1, "threshold": thr}])
+        cal = out["calibration"][0]["calibration"]
+        ref, alt, nest = cal["segmented-transition"], cal["logistic"], cal["two-era"]
+        self.assertEqual(ref["failed_toy_rule"]["mu"], 25.0)
+        self.assertTrue(ref["calibrated"] and ref["failed_toy_rule"]["judged"])
+        self.assertFalse(alt["calibrated"] or alt["failed_toy_rule"]["judged"])
+        self.assertIsNone(alt["p_values"]["segmented-transition_minus_logistic"]["p"])
+        p = ref["p_values"]["segmented-transition_minus_logistic"]
+        p0 = free["calibration"][0]["calibration"]["segmented-transition"]["p_values"][
+            "segmented-transition_minus_logistic"]
+        self.assertEqual(p["p"], p0["p"])
+        self.assertAlmostEqual(p["p"], p["k"] / p["n_usable"])
+        self.assertEqual(p["bracket"], [p["k"] / 300, (p["k"] + thr) / 300])
+        self.assertAlmostEqual(p["mc_error"], math.sqrt(p["p"] * (1 - p["p"]) / p["n_usable"]))
+        zero = ref["p_values"]["segmented-transition_minus_two-era"]    # D_obs = 100 above every toy: k = 0
+        n_ok = 300 - thr
+        self.assertEqual((zero["k"], zero["p_text"]), (0, f"< 1/{n_ok} (0 of {n_ok})"))
+        self.assertEqual(zero["bracket"], [0.0, thr / 300])
+        self.assertIsNone(zero["mc_error"])
+        self.assertAlmostEqual(zero["upper_limit_95"], 1 - 0.05 ** (1 / n_ok))
+        self.assertTrue(nest["calibrated"])
+        self.assertEqual(tool.calibrate_families(observed, [docs[0], docs[2]], rule)["status"], "ok")
 
 
 class ParameterCount(T2Case):
@@ -464,7 +515,12 @@ class C90Fit(unittest.TestCase):
         with self.assertRaises(pf_tool.FitInputError):
             tool.run_c90_closure(dict(cfg, status="observed"), PLUGIN)
 
+class KsPassProbability(unittest.TestCase):
+    """No AMS-02 record needed (outside the C90Fit class and its NEEDS_AMS marker)."""
+
     def test_ks_pass_probability(self):
+        if np is None:
+            self.skipTest("NumPy missing")
         r = tool.ks_pass_probability(np.eye(20), 300, 1)
         self.assertGreater(r["pass_probability"], 0.95)
         common = np.full((20, 20), 0.9) + 0.1 * np.eye(20)
@@ -472,16 +528,19 @@ class C90Fit(unittest.TestCase):
 
 
 class Hysteresis(unittest.TestCase):
-    def result(self, cov=True):
+    """Synthetic fit results only: no AMS-02 record, so no NEEDS_AMS marker."""
+
+    def result(self, cov=True, y_names=None):
         n = 60
         names, rows = [], []
         for k in range(n):
             lab = f"br{2426 + k}"
             a = 2 * math.pi * k / n
+            yn = (y_names or (lambda k, lab: f"cholis_drift_{lab}_pos_gv"))(k, lab)
             rows.append({"period": lab, "parameters": {
                 "phi_gv": {"name": f"phi_{lab}_gv", "value": 1.0 + 0.5 * math.cos(a)},
-                "drift_gv": {"name": f"cholis_drift_{lab}_pos_gv", "value": 0.5 * math.sin(a)}}})
-            names += [f"phi_{lab}_gv", f"cholis_drift_{lab}_pos_gv"]
+                "drift_gv": {"name": yn, "value": 0.5 * math.sin(a)}}})
+            names += [f"phi_{lab}_gv", yn]
         m = (np.eye(len(names)) * 1e-6).tolist() if cov else None
         return {"status_label": "synthetic", "fits": [{"status": "ok", "tau_corr_days": 0,
                                                        "covariance": {"names": names, "matrix": m},
@@ -502,6 +561,44 @@ class Hysteresis(unittest.TestCase):
         bad["fits"][0]["status"] = "not-converged"
         with self.assertRaises(pf_tool.FitRefused):
             tool.run_hysteresis(bad, "phi_gv", "drift_gv", 1, 0, 50, 1)
+
+    def test_a_loop_across_epochs_is_refused_or_segmented(self):
+        """In a polarity-family fit the drift_gv slot is the positive-sign drift in era A, the negative-sign offset
+        ffsign_dphi in the transition segment and the negative-sign drift in era B: one loop over all periods mixes
+        three quantities and is refused; segmenting gives one loop per run, a run too short for the window is
+        skipped."""
+        if np is None:
+            self.skipTest("NumPy missing")
+
+        def epochs(k, lab):
+            return (f"cholis_drift_{lab}_pos_gv" if k < 20 else f"ffsign_dphi_{lab}_neg_gv" if k < 30
+                    else f"cholis_drift_{lab}_neg_gv")
+        res = self.result(y_names=epochs)
+        with self.assertRaises(pf_tool.FitRefused) as cm:
+            tool.run_hysteresis(res, "phi_gv", "drift_gv", 3, 0, 20, 1)
+        self.assertEqual(cm.exception.reason, "slot-changes-meaning")
+        self.assertIn("ffsign_dphi_<p>_neg_gv", cm.exception.detail)
+        seg = tool.run_hysteresis(res, "phi_gv", "drift_gv", 5, 0, 20, 1, segment=True)
+        got = [(s["y_kind"], s["first"], s["last"], s["periods"]) for s in seg["segments"]]
+        self.assertEqual(got, [("cholis_drift_<p>_pos_gv", "br2426", "br2445", 20),
+                               ("ffsign_dphi_<p>_neg_gv", "br2446", "br2455", 10),
+                               ("cholis_drift_<p>_neg_gv", "br2456", "br2485", 30)])
+        self.assertIn("diagnostic", seg["segments"][0])
+        self.assertIn("skipped", seg["segments"][1])                   # 10 periods < 2 x 5 + 2
+        sub = {"fits": [dict(res["fits"][0], period_series=res["fits"][0]["period_series"][30:])]}
+        self.assertEqual(seg["segments"][2]["diagnostic"]["loop_area"],
+                         tool.run_hysteresis(sub, "phi_gv", "drift_gv", 5, 0, 20, 1)["loop_area"])
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "result.json"
+            p.write_text(json.dumps(res))
+            base = [sys.executable, str(SCRIPT), "hysteresis", "--result", str(p), "--x", "phi_gv", "--y",
+                    "drift_gv", "--window", "5", "--draws", "5"]
+            proc = subprocess.run(base, capture_output=True, text=True, timeout=300)
+            self.assertEqual(proc.returncode, 1, proc.stderr[-500:])
+            self.assertEqual(json.loads(proc.stdout)["reason"], "slot-changes-meaning")
+            proc = subprocess.run(base + ["--segment-by-epoch"], capture_output=True, text=True, timeout=300)
+            self.assertEqual(proc.returncode, 0, proc.stderr[-500:])
+            self.assertEqual(len(json.loads(proc.stdout)["segments"]), 3)
 
     def test_command_line(self):
         if np is None:
@@ -623,8 +720,11 @@ class Driver(unittest.TestCase):
                 q = Path(d) / f"c{k}.json"
                 q.write_text(json.dumps(x))
                 paths.append(str(q))
+            pp = Path(d) / "pilot.json"
+            pp.write_text(json.dumps({"toys": [{"all_usable": True}] * 10}))
             proc = subprocess.run([sys.executable, str(DRIVER), "supplement-calibrate", "--observed", str(sp),
-                                   "--inputs", *paths], capture_output=True, text=True, timeout=300)
+                                   "--inputs", *paths, "--pilot", str(pp)], capture_output=True, text=True,
+                                  timeout=300)
             self.assertEqual(proc.returncode, 1, proc.stderr[-400:])
             out = json.loads(proc.stdout)
             self.assertEqual(out["reason"], "supplement-gate")

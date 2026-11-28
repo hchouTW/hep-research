@@ -93,7 +93,8 @@ t; above, Delta t fixed and t_half = tau (E/GeV)^rho, C90 Eq. 18, from the low b
 hysteresis: a loop diagnostic from a fit result only (T2-3).
 
 Subcommands: fit --input CFG [--out DIR]; closure --input CFG [--out FILE]; gate, families, family-toys, c90-fit,
-c90-closure, c90-predict --input CFG [--out FILE]; hysteresis --result RESULT --x SLOT --y SLOT [--family F].
+c90-closure, c90-predict --input CFG [--out FILE]; hysteresis --result RESULT --x SLOT --y SLOT [--family F]
+[--segment-by-epoch].
 Exit codes: 0 ok; 1 not-converged or refused (gate-f-closed, noise-treatment-not-default, lis-range, ...); 2 bad
 input or NumPy/SciPy missing (as the other marked hep-statistics scripts); 3 incomplete input. Output: one JSON object with a status key.
 Run: python3 <plugin root>/skills/hep-statistics/scripts/modulation_series_fit.py fit --input series.json --out DIR
@@ -1229,8 +1230,12 @@ class Fitter:
         ok = pd and edm1 <= m.edm_tol and not at_bound
         reason = None if ok else ("hessian-not-positive-definite" if not pd else
                                   "at-bound" if at_bound else "global-newton-not-confirmed")
+        held = set(at_bound)       # the EDM over the coordinates not on a bound (a constrained minimum's check)
+        free = np.array([n not in held for n in m.names], dtype=bool)
+        edm_free = self.edm(g[free], H[np.ix_(free, free)])[0] if free.any() else 0.0
         return {"converged": ok, "reason": reason, "x": x, "cov": cov, "chi2": 2 * nll - float(b @ b),
-                "nll": nll, "edm": edm1, "edm_before_global_step": edm0, "global_step_taken": took,
+                "nll": nll, "edm": edm1, "edm_free_subspace": edm_free, "edm_before_global_step": edm0,
+                "global_step_taken": took,
                 "global_step_sigma": None if step is None or cov is None else
                 float(np.max(np.abs(step) / np.sqrt(np.clip(np.diag(cov), 1e-300, None)))),
                 "at_bound": at_bound, "state": (lis_p, glob, V, b, curves, mus)}
@@ -1323,7 +1328,8 @@ def _summary(model: SeriesModel, fitter: Fitter, res: dict, tau: float) -> dict:
     ndf = sum(s.n_periods * s.n_bins for s in model.series) - len(names) + len(model.u_nu)
     return {"tau_corr_days": tau, "status": "ok" if res["converged"] else "not-converged", "reason": res["reason"],
             "chi2": res["chi2"], "ndf": ndf, "nuisance_penalty": float(b @ b), "edm": res["edm"],
-            "edm_before_global_step": res["edm_before_global_step"], "global_step_taken": res["global_step_taken"],
+            "edm_free_subspace": res["edm_free_subspace"], "edm_before_global_step": res["edm_before_global_step"],
+            "global_step_taken": res["global_step_taken"],
             "global_step_sigma": res["global_step_sigma"], "at_bound": res["at_bound"],
             "parameters": [{"name": n, "value": float(v), "sigma": None if sig is None else float(sig[k])}
                            for k, (n, v) in enumerate(zip(names, x))],
@@ -2013,7 +2019,8 @@ def run_family_toys(cfg: dict, base: Path) -> dict:
                     b_fit = res["state"][3]
                     tries.append({"converged": res["converged"], "reason": res["reason"], "chi2": res["chi2"],
                                   "m2lnl": res["chi2"] + float(b_fit @ b_fit), "at_bound": res["at_bound"],
-                                  "edm": res["edm"], "outer_iterations": res["outer_iterations"],
+                                  "edm": res["edm"], "edm_free_subspace": res["edm_free_subspace"],
+                                  "outer_iterations": res["outer_iterations"],
                                   "shared": {n: float(res["x"][models[fam].names.index(n)])
                                              for n in models[fam].u_glob}})
                     if keep_x:
@@ -2046,12 +2053,30 @@ def run_family_toys(cfg: dict, base: Path) -> dict:
             "toys": rows}
 
 
-def calibrate_families(observed: dict, toy_docs: list) -> dict:
+def failed_toy_pilot(pilot: dict) -> dict:
+    """The failed-toy rule's input from a family-toys pilot output: a toy fails unless all its family fits are
+    usable (all_usable)."""
+    toys = pilot.get("toys") or []
+    if not toys:
+        raise _tools()[0].FitInputError("the failed-toy pilot has no toys")
+    return {"pilot_failures": sum(1 for t in toys if not t.get("all_usable")), "pilot_toys": len(toys)}
+
+
+def calibrate_families(observed: dict, toy_docs: list, failed_toy_rule: dict | None = None) -> dict:
     """Toy-calibrated p-values of the observed Delta chi2 (families result) from family-toys outputs. For
     D = chi2(reference) - chi2(alt): under the reference, p = P(D_toy >= D_obs); under the alternative,
     p = P(D_toy <= D_obs). Nested pair N = chi2(two-era) - chi2(logistic): under two-era, p = P(N_toy >= N_obs), with
-    the asymptotic Chernoff reference (1/2 chi2_1 + 1/2 chi2_2: Delta t on its boundary, t_half free) beside it only."""
+    the Chernoff value (1/2 chi2_1 + 1/2 chi2_2) beside it as a reference only: with a positive floor on Delta t the
+    pair is only approximately nested and t_half is not identifiable at Delta t -> 0, so the mixture does not apply.
+    The p-values use the usable toys only; beside each: k of n_usable, the conservative bracket [k/n, (k + f)/n] over
+    all n toys with the f failed ones counted in neither or in the tail, the binomial Monte Carlo error, and "< 1/n"
+    with the 95% upper limit when k = 0.
+    failed_toy_rule {pilot_failures f, pilot_toys n_p} (failed_toy_pilot): T1's rule relative to the pilot, per set
+    of n toys mu = n (f + 1) / (n_p + 2); a set with more failures than the 99.9% Poisson quantile of mu is not
+    calibrated (calibrated false, every p null) and the result's status is partial. Without a rule, calibrated is
+    null (not judged)."""
     out = []
+    uncalibrated = []
     for row in observed.get("delta_chi2", []):
         tau = row["tau_corr_days"]
         res = {"tau_corr_days": tau, "observed": {k: row.get(k) for k in row if k.endswith(("logistic", "two-era"))},
@@ -2068,6 +2093,20 @@ def calibrate_families(observed: dict, toy_docs: list) -> dict:
                 for k, v in t["delta_chi2"].items():
                     c["deltas"].setdefault(k, []).append(v)
         for gen, c in res["calibration"].items():
+            if failed_toy_rule is None:
+                c["failed_toy_rule"], c["calibrated"] = None, None
+            else:
+                f, n_p = int(failed_toy_rule["pilot_failures"]), int(failed_toy_rule["pilot_toys"])
+                mu = c["n_toys"] * (f + 1) / (n_p + 2)
+                thr = int(stats.poisson.ppf(0.999, mu))
+                c["failed_toy_rule"] = {"rule": "T1: mu = n (f + 1) / (n_pilot + 2); judged when failures <= the "
+                                                "99.9% Poisson quantile of mu", "pilot_failures": f,
+                                        "pilot_toys": n_p, "n_toys": c["n_toys"], "mu": mu, "threshold": thr,
+                                        "failures": c["n_failed"], "judged": c["n_failed"] <= thr}
+                c["calibrated"] = c["n_failed"] <= thr
+                if not c["calibrated"]:
+                    uncalibrated.append({"tau_corr_days": tau, "generate": gen, "failures": c["n_failed"],
+                                         "threshold": thr})
             c["p_values"] = {}
             for k, vals in c["deltas"].items():
                 obs = res["observed"].get(k)
@@ -2075,20 +2114,37 @@ def calibrate_families(observed: dict, toy_docs: list) -> dict:
                     continue
                 v = np.asarray(vals)
                 if k == "two-era_minus_logistic":
-                    if gen == "two-era":
-                        c["p_values"][k] = {"p": float(np.mean(v >= obs)), "side": "upper (null two-era)",
-                                            "chernoff_reference_p": float(0.5 * stats.chi2.sf(max(obs, 0), 1)
-                                                                          + 0.5 * stats.chi2.sf(max(obs, 0), 2))}
+                    if gen != "two-era":
+                        continue
+                    tail, side = v >= obs, "upper (null two-era)"
+                else:
+                    alt = k.split("_minus_")[1]
+                    if gen == REFERENCE_FAMILY:
+                        tail, side = v >= obs, "upper (null reference)"
+                    elif gen == alt:
+                        tail, side = v <= obs, f"lower (null {alt})"
+                    else:
+                        continue
+                if c["calibrated"] is False:
+                    c["p_values"][k] = {"p": None, "side": side, "reason": "not calibrated: failed-toy rule"}
                     continue
-                alt = k.split("_minus_")[1]
-                if gen == REFERENCE_FAMILY:
-                    c["p_values"][k] = {"p": float(np.mean(v >= obs)), "side": "upper (null reference)"}
-                elif gen == alt:
-                    c["p_values"][k] = {"p": float(np.mean(v <= obs)), "side": f"lower (null {alt})"}
+                kk, nu, n = int(np.sum(tail)), int(v.size), c["n_toys"]
+                p = kk / nu
+                ent = {"p": float(np.mean(tail)), "side": side, "k": kk, "n_usable": nu,
+                       "p_text": f"< 1/{nu} (0 of {nu})" if kk == 0 else f"{p:.3f}",
+                       "bracket": [kk / n, (kk + c["n_failed"]) / n],
+                       "mc_error": float(math.sqrt(p * (1 - p) / nu)) if kk else None}
+                if kk == 0:     # no binomial error at k = 0: the 95% upper limit instead (about 3/n)
+                    ent["upper_limit_95"] = float(1.0 - 0.05 ** (1.0 / nu))
+                if k == "two-era_minus_logistic":
+                    ent["chernoff_reference_p"] = float(0.5 * stats.chi2.sf(max(obs, 0), 1)
+                                                        + 0.5 * stats.chi2.sf(max(obs, 0), 2))
+                c["p_values"][k] = ent
             c["deltas"] = {k: {"n": len(v), "mean": float(np.mean(v)), "sd": float(np.std(v, ddof=1)) if len(v) > 1
                                else None} for k, v in c["deltas"].items()}
         out.append(res)
-    return {"status": "ok", "calibration": out}
+    return {"status": "partial" if uncalibrated else "ok", "calibration": out, "uncalibrated_sets": uncalibrated,
+            "failed_toy_rule": failed_toy_rule}
 
 
 # ----------------------------------------------------------------------- T2 step 2b: the C90 ratio logistic fit
@@ -2518,13 +2574,25 @@ def run_c90_predict(cfg: dict, base: Path) -> dict:
 
 
 # ----------------------------------------------------------------------- T2 step 3: hysteresis from T1 output
-def run_hysteresis(result: dict, x_slot: str, y_slot: str, window: int, fit_index: int, draws: int, seed: int) -> dict:
+def slot_kind(name: str, period: str) -> str:
+    """What a tool slot's parameter is, without its period: cholis_drift_br2426_pos_gv -> cholis_drift_<p>_pos_gv."""
+    return name.replace(f"_{period}_", "_<p>_")
+
+
+def run_hysteresis(result: dict, x_slot: str, y_slot: str, window: int, fit_index: int, draws: int, seed: int,
+                   segment: bool = False) -> dict:
     """Hysteresis diagnostic from a modulation_series_fit fit result only (T2-3): two per-period series of the same
     fit (tool parameters x_slot and y_slot, e.g. phi_gv and drift_gv), their centred moving averages over `window`
     grid periods, the signed area of the loop the averaged curve traces, closed by the chord from its last point to
     its first (shoelace), and the largest separation in y
     between two periods with equal averaged x on different branches (before and after the extremum of x). The
-    uncertainties come from draws of the per-period values from the fit's full covariance. No refit."""
+    uncertainties come from draws of the per-period values from the fit's full covariance. No refit.
+    A loop needs each series to be one quantity. In a polarity-family fit a slot changes meaning across epochs (the
+    drift_gv slot is the positive-sign drift in era A, the negative-sign force-field offset ffsign_dphi in the
+    transition segment, the negative-sign drift in era B), so a series whose parameter kind (its name without the
+    period) changes between periods is refused (slot-changes-meaning); segment=True instead gives one diagnostic per
+    contiguous run of periods with the same kinds (too short a run is listed as skipped). A fit with a parameter on a
+    bound is refused (not-converged): Gaussian covariance draws are not valid there."""
     pf_tool = _tools()[0]
     fits = result.get("fits") or []
     if not fits or fit_index >= len(fits):
@@ -2535,6 +2603,37 @@ def run_hysteresis(result: dict, x_slot: str, y_slot: str, window: int, fit_inde
     names = fit["covariance"]["names"]
     cov = fit["covariance"]["matrix"]
     rows = [r for r in fit["period_series"] if x_slot in r["parameters"] and y_slot in r["parameters"]]
+    kinds = [(slot_kind(r["parameters"][x_slot]["name"], r["period"]),
+              slot_kind(r["parameters"][y_slot]["name"], r["period"])) for r in rows]
+    if len(set(kinds)) > 1:
+        runs = []
+        for r, k in zip(rows, kinds):
+            if runs and runs[-1]["kinds"] == k:
+                runs[-1]["rows"].append(r)
+            else:
+                runs.append({"kinds": k, "rows": [r]})
+        desc = [f"{g['kinds'][0]} / {g['kinds'][1]}: {g['rows'][0]['period']}-{g['rows'][-1]['period']}"
+                for g in runs]
+        if not segment:
+            raise pf_tool.FitRefused("slot-changes-meaning", f"the {x_slot} / {y_slot} series change parameter "
+                                     "between periods (" + "; ".join(desc) + "): a loop across them mixes different "
+                                     "quantities; pass segment (--segment-by-epoch) for one loop per run")
+        segs = []
+        for g in runs:
+            sub = dict(fit, period_series=g["rows"])
+            ent = {"x_kind": g["kinds"][0], "y_kind": g["kinds"][1], "first": g["rows"][0]["period"],
+                   "last": g["rows"][-1]["period"], "periods": len(g["rows"])}
+            try:
+                ent["diagnostic"] = run_hysteresis({"fits": [sub], "status_label": result.get("status_label")},
+                                                   x_slot, y_slot, window, 0, draws, seed)
+            except pf_tool.FitInputError as exc:
+                ent["skipped"] = str(exc)
+            segs.append(ent)
+        return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "hysteresis", "status": "ok",
+                "input": "a modulation_series_fit fit result only (no refit, T2-3)",
+                "status_label": result.get("status_label"), "tau_corr_days": fit.get("tau_corr_days"),
+                "x": x_slot, "y": y_slot, "segmented": "one loop per run of periods with the same parameter kinds",
+                "segments": segs}
     if len(rows) < 2 * window + 2:
         raise pf_tool.FitInputError(f"too few periods with both {x_slot} and {y_slot} for a {window}-period window")
     xn = [r["parameters"][x_slot]["name"] for r in rows]
@@ -2577,8 +2676,9 @@ def run_hysteresis(result: dict, x_slot: str, y_slot: str, window: int, fit_inde
             "input": "a modulation_series_fit fit result only (no refit, T2-3)",
             "status_label": result.get("status_label"), "tau_corr_days": fit.get("tau_corr_days"),
             "x": x_slot, "y": y_slot, "periods": len(rows), "window_periods": window,
-            "window_note": "a moving average over grid periods (one published analysis used 14 rotations for its "
-                           "flux hysteresis plots, a choice of that analysis, not a rule)",
+            "window_note": "a moving average over consecutive periods of the series, not over time: a missing "
+                           "rotation is skipped, so a window spanning a gap covers more than `window` rotations; "
+                           "the default 14 is a convention, not a sourced rule",
             "loop_area": area, "loop_area_sigma": sig_area, "branch_turn_period": rows[j + window // 2]["period"],
             "max_branch_separation_y": sep, "max_branch_separation_sigma": sig_sep,
             "uncertainty": f"{draws} draws from the fit's full covariance (seed {seed})" if sig_area is not None
@@ -2626,6 +2726,8 @@ def main(argv=None) -> int:
     h.add_argument("--window", type=int, default=14, help="moving-average window in grid periods (default 14)")
     h.add_argument("--draws", type=int, default=2000)
     h.add_argument("--seed", type=int, default=2611273)
+    h.add_argument("--segment-by-epoch", action="store_true",
+                   help="when a slot changes parameter between periods (polarity families): one loop per run")
     h.add_argument("--out")
     args = ap.parse_args(argv)
     if np is None:
@@ -2652,7 +2754,8 @@ def main(argv=None) -> int:
                 doc = dict((cfg.get("families") or {}).get(args.family) or {}, status_label=cfg.get("status_label"))
             if args.window < 1 or args.draws < 2:
                 raise pf_tool.FitInputError("--window >= 1 and --draws >= 2")
-            result = run_hysteresis(doc, args.x, args.y, args.window, args.fit_index, args.draws, args.seed)
+            result = run_hysteresis(doc, args.x, args.y, args.window, args.fit_index, args.draws, args.seed,
+                                    args.segment_by_epoch)
         else:
             result = runners[args.command](cfg, base)
     except pf_tool.FitInputError as exc:
