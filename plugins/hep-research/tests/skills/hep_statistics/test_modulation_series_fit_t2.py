@@ -25,7 +25,9 @@ except ImportError:  # pragma: no cover
     np = None
 
 LENGTHS = str(PLUGIN / "skills" / "hep-statistics" / "assets" / "crflux-covariance" / "lengths.json")
-S42 = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets" / "positron-to-electron-ratio-br-2018.json"
+AMS_DATA = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets"
+S42 = AMS_DATA / "positron-to-electron-ratio-br-2018.json"
+NEEDS_AMS = unittest.skipUnless(AMS_DATA.is_dir(), "the AMS-02 dataset records are absent (no-AMS run)")
 EDGES = [1.0, 1.5, 2.2, 3.3, 5.0, 8.0, 13.0]
 KNOTS = [0.3, 0.8, 2.0, 5.0, 12.0, 30.0]
 FIRST, N_PER = 2440, 30          # rotations 2440-2469: 2012-02 to 2014-06, across the transition segment
@@ -182,7 +184,11 @@ class ChargeSignGate(T2Case):
 class PolarityFamilies(T2Case):
     def test_epochs_follow_the_committed_dates(self):
         import datetime as dt
-        br = tool._bartels()
+        sys.path.insert(0, str(PLUGIN / "skills" / "hep-theory" / "scripts"))
+        import bartels_rotation as br
+        for n in (1, 2426, 2463, 2575):                 # the tool's rotation dates equal hep-theory's script
+            self.assertEqual(tool.rotation_bounds(n), br.bounds(n))
+        self.assertEqual(str(tool.rotation_bounds(2426)[0]), "2011-05-15")
         for fam in tool.FAMILIES:
             m, _ = self.model(fam)
             for lab in m.grid:
@@ -391,6 +397,7 @@ class ParameterCount(T2Case):
             self.model("two-era", cfg)
 
 
+@NEEDS_AMS
 class C90Fit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -510,6 +517,7 @@ class Hysteresis(unittest.TestCase):
 
 
 class Driver(unittest.TestCase):
+    @NEEDS_AMS
     def test_committed_design(self):
         if np is None:
             self.skipTest("NumPy missing")
@@ -541,6 +549,7 @@ class Driver(unittest.TestCase):
         self.assertGreater(len(buf.getvalue()), 2000)
         self.assertEqual(json.loads(buf.getvalue()), doc)
 
+    @NEEDS_AMS
     def test_data_lis_start(self):
         """The LIS start from a record: demodulating the record's mean flux and modulating it back at the same phi
         returns the mean flux at the bin centres (no fit)."""
@@ -553,6 +562,7 @@ class Driver(unittest.TestCase):
         cfg = t2.families_config(PLUGIN)
         self.assertEqual(cfg["start"]["lis_p_knot_3"], y[3])
 
+    @NEEDS_AMS
     def test_supplement_design(self):
         """Design revision 3 (escalation 46, supplementary): the stated point gives every non-nuisance parameter of
         the reference family, agrees with the fixed convention, and a missing stand-in fit is refused."""

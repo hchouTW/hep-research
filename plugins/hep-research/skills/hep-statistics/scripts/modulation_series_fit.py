@@ -1507,15 +1507,20 @@ POLARITY_KEYS = {"family", "era_a_polarity", "era_b_polarity", "transition", "sw
                  "bounds", "periods"}
 
 
-def _bartels():
-    sys.path.insert(0, str(PLUGIN / "skills" / "hep-theory" / "scripts"))
-    import bartels_rotation as br
-    return br
+BARTELS_EPOCH = (1832, 2, 8)   # rotation 1 starts 1832-02-08; 27-day rotations, as hep-theory's bartels_rotation.py
+BARTELS_DAYS = 27              # (WDC Kp/Ap format; rotation 2426 starts 2011-05-15; checked against it in the tests)
+
+
+def rotation_bounds(rotation: int):
+    """(start, end exclusive) dates of Bartels rotation n."""
+    import datetime as dt
+    start = dt.date(*BARTELS_EPOCH) + dt.timedelta(days=BARTELS_DAYS * (int(rotation) - 1))
+    return start, start + dt.timedelta(days=BARTELS_DAYS)
 
 
 def rotation_mid_days(rotation: int, origin) -> float:
     """Midpoint of a Bartels rotation in days after the date `origin` (rotation n covers 27 UT days)."""
-    start, end = _bartels().bounds(int(rotation))
+    start, end = rotation_bounds(rotation)
     return (start - origin).days + 0.5 * (end - start).days
 
 
@@ -2632,6 +2637,9 @@ def main(argv=None) -> int:
         cfg = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
+        return 2
+    if args.command not in ("fit", "closure") and not isinstance(cfg, dict):
+        print(json.dumps({"status": "rejected", "error": f"{path}: the input must be a JSON object", "label": LABEL}))
         return 2
     base = path.resolve().parent
     runners = {"fit": run_fit, "closure": run_closure, "gate": run_gate, "families": run_families,

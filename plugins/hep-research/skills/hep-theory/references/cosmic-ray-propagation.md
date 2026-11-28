@@ -102,8 +102,9 @@ It takes |Z|, A and the mass from the caller and ships no particle constants; do
   transition segment (the reference), a logistic transition of the charge-sign-dependent term (its Delta t -> 0 limit
   is a step at a free date, not the reference, so the two are not nested), and two eras without a transition segment
   (nested in the logistic at the Delta t = 0 boundary). Calibrate each Delta chi2 by toys generated under each family
-  in turn. `<plugin root>/skills/hep-statistics/scripts/modulation_series_fit.py families` and `family-toys` do this
-  with one parameter per period and charge sign; `c90-fit` fits a positron-to-electron ratio with a logistic.
+  in turn. The hep-statistics time-series fit tool does this (its `families` and `family-toys` commands, one
+  parameter per period and charge sign; `c90-fit` fits a positron-to-electron ratio with a logistic): see that skill's
+  time-series guidance.
 - Reversal dates come from a source, not from memory. For solar cycle 25, Li et al. (arXiv:2606.15259, abstract read
   2026-10-17) find from Hinode vector magnetograms that the northern polar field changed from positive to negative and
   the southern from negative to positive, and that the polarity reversals of the northern and southern polar caps
