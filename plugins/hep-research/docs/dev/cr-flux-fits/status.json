@@ -1,7 +1,7 @@
 {
  "schema": "crflux-status/1",
  "cycle": 78,
- "updated": "2026-11-28T07:40Z",
+ "updated": "2026-11-28",
  "mode": "B",
  "totals": {
   "external_runs": {
@@ -378,7 +378,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 3,
    "rework_rounds": 0,
    "resumptions": 7,
@@ -509,7 +509,8 @@
     "worker_d3": {
      "agent_id": "a09bac227313fd676",
      "dispatched_at": "2026-11-28T07:38:28Z",
-     "assignment": "$CRFLUX_OUT/f1c/assignment-d3.md"
+     "assignment": "$CRFLUX_OUT/f1c/assignment-d3.md",
+     "report": "BLOCKED at 0aef17af3 (F1C-R12 rule 4942ceed4, tools d69c77673, results 0aef17af3); 0 runs; records $CRFLUX_OUT/f1c/r12/"
     }
    },
    "branch": "worktree-crflux-f1c",
@@ -540,14 +541,15 @@
     "2026-11-27 round 1 not converged (interior min V_c 1.269; Mahalanobis 0.392 > 0.055; EDM 0.0769 > 1.37e-4); quadratic residual RMS 0.282 vs noise 2.7e-4 over the ±1σ cube (non-quadratic, as the rejected Newton trial); worker expects 3 rounds not to converge -> BLOCKED; rule unchanged; round 2 (106 runs) to approver; worst case 739/753",
     "2026-11-27 round 2 (7988250) complete, 106 runs; BIG family 593/753; F1C resumed",
     "2026-11-27 BLOCKED (escalation 37); ALL-3 clean except escalation 29; runs 1381/2600, BIG family 593/753",
-    "2026-11-28 ~07:35Z reopened by the maintainer's answer to D10/escalation 37 (diagnose then smaller cube; BIG cap 753 -> 1100, F1C+F1Cb total 2600 unchanged): dispatch 3 of 3 (assignment $CRFLUX_OUT/f1c/assignment-d3.md)"
+    "2026-11-28 ~07:35Z reopened by the maintainer's answer to D10/escalation 37 (diagnose then smaller cube; BIG cap 753 -> 1100, F1C+F1Cb total 2600 unchanged): dispatch 3 of 3 (assignment $CRFLUX_OUT/f1c/assignment-d3.md)",
+    "2026-11-28 dispatch 3 BLOCKED at 0aef17af3: F1C-R12 ladder (cubic, quadratic ±0.25, ±0.1) fails chi2 by 60-5000x; step 2 not reached; 0 runs; integration not merged (precondition of step 2 only); escalation 47"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
    "head": "3a37bb2f6",
    "report": "$CRFLUX_OUT/f1c/report.md",
-   "reason": null
+   "reason": "F1C-R12 (dispatch 3 step 1) failed: no surface model fits BIG's runs at the noise level (escalation 47); dispatch 3 of 3 used; D10 open until CP1"
   },
   "G2": {
    "state": "merged",
@@ -862,7 +864,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -874,12 +876,13 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; escalation 47)"
   },
   "R1": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -891,9 +894,10 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 47)"
   },
   "M1": {
    "state": "merged",
@@ -1137,7 +1141,7 @@
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1149,9 +1153,10 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; escalation 47)"
   },
   "T1": {
    "state": "merged",
@@ -1223,7 +1228,7 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1235,12 +1240,13 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 47)"
   },
   "E2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1252,12 +1258,13 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; escalation 47)"
   },
   "P2": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1269,9 +1276,10 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; escalation 47)"
   },
   "T2": {
    "state": "merged",
@@ -1439,7 +1447,7 @@
    "head": "3e691b491"
   },
   "R2": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1451,12 +1459,13 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 47)"
   },
   "R4": {
-   "state": "pending",
+   "state": "unavailable",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1468,12 +1477,13 @@
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 47)"
   },
   "V1": {
-   "state": "pending",
+   "state": "skipped",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1483,9 +1493,10 @@
    "runs_used": 0,
    "notes": [
     "2026-11-27 skipped per card fallback: no R track merged with a pass (R1-R4 unavailable), F1Cb skipped; reported at CP1",
-    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)"
+    "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
+    "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": null
+   "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C blocked, escalation 47)"
   },
   "RC": {
    "state": "pending",
@@ -1497,7 +1508,8 @@
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
-    "2026-11-28 RC paused: F1C reopened; origin/main cd4827533 merged at c60532864; interim RC checks at c60532864 in $CRFLUX_OUT/rc/ (naming pass; full run_all_checks 2 failures + timeouts, reruns alone pass so far; relocation 0 failures, 5 module timeouts); drafts $CRFLUX_OUT/rc/*.draft.md"
+    "2026-11-28 RC paused: F1C reopened; origin/main cd4827533 merged at c60532864; interim RC checks at c60532864 in $CRFLUX_OUT/rc/ (naming pass; full run_all_checks 2 failures + timeouts, reruns alone pass so far; relocation 0 failures, 5 module timeouts); drafts $CRFLUX_OUT/rc/*.draft.md",
+    "2026-11-28 RC resumed: every WP terminal again (F1C blocked, escalation 47)"
    ]
   }
  },
