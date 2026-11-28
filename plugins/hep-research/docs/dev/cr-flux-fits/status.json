@@ -380,7 +380,7 @@
    "report": "$CRFLUX_OUT/env/report.md"
   },
   "F1C": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 7,
    "rework_rounds": 0,
    "resumptions": 18,
@@ -893,14 +893,15 @@
     "2026-11-28 dispatch 6 BLOCKED at 18c7a0d4f: BIG converged (F1C-4 pass), SLIM converged (F1C-4 pass), QUAINT-Vc0 not converged (trial 2.1 rejected); escalation 50",
     "2026-11-28 dispatch 7 by the maintainer (escalation 50): one QUAINT-Vc0 step-4 round + its Fisher, SLIM Fisher in parallel; F1C-R17 committed before any run",
     "2026-11-28 dispatch 7 round 1 WAITING_JOBS at 8bcf3d8a9: F1C-R17 committed before any run (disclosed as after the F1C-R16 result); QUAINT-Vc0 step-4 design 72 + SLIM Fisher 14 to parallel approvers",
-    "2026-11-28 dispatch 7 round 1 complete (86/86); F1C resumed for the step-4 checks"
+    "2026-11-28 dispatch 7 round 1 complete (86/86); F1C resumed for the step-4 checks",
+    "2026-11-28 dispatch 7 BLOCKED at 628fd2f4e: QUAINT-Vc0 step-4 surface fails (Mahalanobis 0.136, EDM 9.25e-3); SLIM final result written; F1C-4: BIG pass, SLIM pass, QUAINT-Vc0 fail; escalation 51"
    ],
    "base": "de538d408",
    "dispatched_at": "2026-11-26T15:20Z",
    "throttle_share": 300,
-   "head": "8bcf3d8a9",
+   "head": "628fd2f4e",
    "report": "$CRFLUX_OUT/f1c/report.md",
-   "reason": null,
+   "reason": "F1C-4 fails for QUAINT-Vc0 at the raised numerics (step-4 round failed, escalation 51); BIG and SLIM pass; 7 dispatches used; D10 open until CP1",
    "diff_base": "8c0b1c9d6"
   },
   "G2": {
@@ -1231,7 +1232,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
+   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
   },
   "R1": {
    "state": "unavailable",
@@ -1249,7 +1250,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
   },
   "M1": {
    "state": "merged",
@@ -1508,7 +1509,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
+   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
   },
   "T1": {
    "state": "merged",
@@ -1595,7 +1596,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
   },
   "E2": {
    "state": "skipped",
@@ -1613,7 +1614,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
+   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
   },
   "P2": {
    "state": "skipped",
@@ -1631,7 +1632,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (blocked at escalation 47; dispatch 4 is a diagnosis only, so these stay ended by the maintainer's decision; propagation §0.6)"
+   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
   },
   "T2": {
    "state": "merged",
@@ -1814,7 +1815,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
   },
   "R4": {
    "state": "unavailable",
@@ -1832,7 +1833,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "prerequisite F1C not merged (directly or via P2; escalation 47; dispatch 4 diagnosis only, stays ended by the maintainer's decision)"
+   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
   },
   "V1": {
    "state": "skipped",
@@ -1848,7 +1849,7 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)"
    ],
-   "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C not merged, escalation 47)"
+   "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C blocked, escalation 51)"
   },
   "RC": {
    "state": "pending",
@@ -1864,7 +1865,8 @@
     "2026-11-28 RC resumed: every WP terminal again (F1C blocked, escalation 47)",
     "2026-11-28 RC waits for F1C dispatch 4 (diagnosis); report drafting continues",
     "2026-11-28 G3-5 spline-path check (escalation 20 item 1) run by the orchestrator at RC: pass, 18/18 refused, admitted all admitted; $CRFLUX_OUT/rc/g3-5-spline-path-check.json",
-    "2026-11-28 RC check attribution complete at c60532864: every failure rerun alone passes (test_hep_detector_audit 24 s, test_t04_evaluation_tasks 15 s, test_simcal_vmodel_infer 1847 s, test_cr_propagation 105 s, test_photon_likelihood_topology 300 s, test_simcal_scripts 293 s, test_simcal_emulator 203 s: login-node load); ams_optional's only failure is test_provider_g3 PeriodGrammar (escalation 29); logs $CRFLUX_OUT/rc/reruns/"
+    "2026-11-28 RC check attribution complete at c60532864: every failure rerun alone passes (test_hep_detector_audit 24 s, test_t04_evaluation_tasks 15 s, test_simcal_vmodel_infer 1847 s, test_cr_propagation 105 s, test_photon_likelihood_topology 300 s, test_simcal_scripts 293 s, test_simcal_emulator 203 s: login-node load); ams_optional's only failure is test_provider_g3 PeriodGrammar (escalation 29); logs $CRFLUX_OUT/rc/reruns/",
+    "2026-11-28 RC resumed: every WP terminal (F1C blocked, escalation 51); integration code unchanged since the RC checks at c60532864 (status files only)"
    ]
   }
  },
