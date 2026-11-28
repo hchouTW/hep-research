@@ -11,7 +11,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-authoring | 49 | 359 | 0 |
 | hep-citations | 11 | 84 | 0 |
 | hep-computing | 41 | 405 | 0 |
-| hep-detector | 82 | 1394 | 0 |
+| hep-detector | 82 | 1395 | 0 |
 | hep-measurement | 12 | 125 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
@@ -251,10 +251,10 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `gamma-ray-imaging-and-polarimetry-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | 81c8d4f67 2026-11-13 |
 | `gaseous-and-specialized-tracking-technologies.md` | hep-detector | 24.3 | no | 13 | hep-citations | 4ed1d3c3e 2026-11-22 |
 | `gaseous-tracker-distortions.md` | hep-detector | 24.6 | no | 2 | - | adbf01c8e 2026-11-21 |
-| `geant4-study-protocol.md` | hep-detector | 50.4 | no | 16 | hep-citations | 94e178e22 2026-11-28 |
+| `geant4-study-protocol.md` | hep-detector | 51.1 | no | 16 | hep-citations | e9b58b830 2026-11-28 |
 | `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | da7df3d16 2026-11-12 |
 | `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | b8ffd405c 2026-11-28 |
-| `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 23.4 | no | 4 | - | 6bd2b1232 2026-11-27 |
+| `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 23.8 | no | 4 | - | e9b58b830 2026-11-28 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
 | `in-situ-alignment-and-momentum-scale.md` | hep-detector | 21.0 | no | 10 | - | 45d6c72b2 2026-11-28 |
 | `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 11 | - | 54230954c 2026-11-23 |
