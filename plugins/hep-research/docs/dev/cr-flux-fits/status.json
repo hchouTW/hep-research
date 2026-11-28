@@ -8,9 +8,15 @@
    "F1C+F1Cb": 1609,
    "P2+R2": 0
   },
-  "jobs_submitted": 1492,
+  "jobs_submitted": 1493,
   "core_hours": 297.4,
-  "reservations": [],
+  "reservations": [
+   {
+    "campaign": "f1c/r15 (pilot + 3 conditional full)",
+    "jobs": 80,
+    "core_h": 40.5
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)"
@@ -578,7 +584,12 @@
      "F1C-r12-r15-pilot": {
       "label": "APPR-F1C-r12-r15-pilot",
       "agent_id": "a3b5ccba3cc0da328",
-      "dispatched_at": "2026-11-28T10:27:40Z"
+      "dispatched_at": "2026-11-28T10:27:40Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "submission_id": "s001",
+       "slurm_job": "8024598"
+      }
      },
      "F1C-r12-r15-BIG-jacobian-full": {
       "label": "APPR-F1C-r12-r15-BIG-jacobian-full",
