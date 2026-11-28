@@ -42,7 +42,8 @@ Subcommands:
               same reader (keys and tokens in any case, a string or a list, split on commas, semicolons and spaces);
               --upgrade is refused (exit 2, nothing written) when one of them or a run record carries a sticky label
               other than unvalidated (failed, synthetic, asimov, preliminary, user-supplied), a reference record
-              carries failed, synthetic, asimov or preliminary, or the benchmarks file's status is not ok. --status
+              carries failed, synthetic, asimov or preliminary. A benchmarks file whose status is not ok refuses
+              the upgrade (exit 3, incomplete; the record is written unvalidated, with upgrade_refused). --status
               (default none) is added to the record's labels; observed or validated-in-scope is refused unless the
               upgrade holds. stdout's status_label (first by failed, synthetic, asimov, preliminary, user-supplied,
               unvalidated) and status_labels are the record's; a rejection prints the labels carried so far.
@@ -980,6 +981,7 @@ def cmd_label(args) -> tuple[str, dict]:
     labels = list(dict.fromkeys(labels))
     _CARRIED[:] = labels
     upgrade, refused = False, []
+    bench_ok = bench.get("status") == "ok"  # not ok with --upgrade: the upgrade is refused, exit 3 (incomplete)
     n_ref = len(args.reference_record or [])
     if args.upgrade:
         evid = carried + [s for r in ref_labels[:len(ref_labels) - n_ref] for s in r]
@@ -990,10 +992,6 @@ def cmd_label(args) -> tuple[str, dict]:
             raise StudyError(f"--upgrade refused: the inputs carry the sticky label(s) {', '.join(block)} (a "
                              "synthetic, asimov, failed, preliminary or user-supplied input, or a failed, synthetic, "
                              "asimov or preliminary reference record, is never re-issued validated-in-scope)")
-        if bench.get("status") != "ok":
-            raise StudyError(f"--upgrade refused: the benchmarks file's status is {bench.get('status')!r}, not ok "
-                             "(only a complete benchmark run, every reference benchmark passed or not applicable "
-                             "listed as a gap, is upgraded)")
         if not eligible and qmissing is not None:
             refused.append(f"the {declared['observable_kind']} qualification path does not hold (B2.8: every "
                            "condition passed and matched by its own scope keys, and a passed convergence gate)")
@@ -1005,6 +1003,10 @@ def cmd_label(args) -> tuple[str, dict]:
         evidence = run_refs[:len(run_refs) - n_ref] if n_ref else run_refs
         if not evidence:
             refused.append("no run record to reference as evidence")
+        if not bench_ok and not refused:  # a hand-edited incomplete file without gaps is still not upgraded
+            refused.append(f"the benchmarks file's status is {bench.get('status')!r}, not ok (only a complete "
+                           "benchmark run, every reference benchmark passed or not applicable listed as a gap, is "
+                           "upgraded)")
         upgrade = not refused
     if upgrade:  # phase 2 (contracts 3.1.0): the run records become evidence records, their labels not inherited
         labels = ["validated-in-scope"] + [s for r in ref_labels[len(evidence):] for s in r if s != "unvalidated"]
@@ -1115,7 +1117,7 @@ def cmd_label(args) -> tuple[str, dict]:
                                                               "(validated-in-scope: phase 2, contracts 3.1.0)")
         write_json(out, record)
         doc["record"] = str(out)
-    return "ok", doc
+    return ("incomplete" if args.upgrade and not bench_ok else "ok"), doc
 
 
 def nominal_identity(paths: list) -> dict:
