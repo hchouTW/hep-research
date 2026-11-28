@@ -397,6 +397,36 @@ Software checks establish contract consistency only, not physical validity.
   `propagate_scale_distortion.py`, the Stage D input-label rule and atomic writes; tested on synthetic pairs and
   cosmic muons only (negative controls: free common sagitta, scale-only cosmics, charge ratio 1.3 against 1.0).
   Named in the Tool hooks of `in-situ-alignment-and-momentum-scale.md`.
+- **hep-detector: `geant4_benchmarks.py` hadronic benchmark and input labels** (Stage D, T-HADBENCH). New setup-matched
+  benchmark `hadronic-response` (contracts table entry and study-spec observable kind `hadronic-response`): the batch
+  mean over event blocks of the per-block mean or `gauss-2rms/1` (Gaussian within +-2 RMS) response of a sampling
+  calorimeter to pi+- or protons, the visible energy over each section's MIP unit (A1.7 block modes of a muon run of
+  the same target, its target hash checked), against a published `linear/1` (`<E_vis> = u + v E`) or `power-law/1`
+  (`E_reco/E = 1 - a E^(m-1)`) fit on available energy or beam momentum, inside the fitted range (else not
+  applicable); tolerance from the published parameters (no correlation), a required `systematic_relative`, the EM
+  scale and the MC and MIP-unit SE. `declared-size/1` now covers it: `plan-controls` sizes absorber areal-density
+  controls through the MIP sampling fraction, and a control counts only when every absorber volume of its run record
+  carries the change. `longitudinal-profile` records `published.depth_origin` (`shower-start` refused, unstated a
+  convention gap). Every output now carries the sticky labels of its inputs (`status_labels`, `not_observed`), and
+  `--status` (default none) adds a label and never upgrades a sticky one. A failed run's outputs carry `failed`, and with `synthetic`,
+  `asimov` or `failed` among the labels no benchmark is validation evidence; `check_geant4_study.py label` carries the
+  sticky labels of its JSON inputs into the record and `--upgrade` refuses (exit 2) inputs with a sticky label other
+  than `unvalidated`. Every target slab of a hadronic-response control is classified absorber or active, the MIP
+  summary is tied to its run record, the fit range is compared in the source's quantity (`range_quantity`), inputs
+  and outputs are strict JSON (non-finite numbers refused, in CSV cells and run records too; a boolean energy refused)
+  and `--out` is written atomically; sections that share one MIP unit add its SE linearly. `check_geant4_study.py
+  label` reads run and reference records through the same label reader (string or list, any case), prints the
+  record's `status_label` and `status_labels`, adds `--status` to the record (an upgrading value refused unless the
+  upgrade holds), refuses `--upgrade` on a `preliminary` reference record (exit 2), and on a benchmarks file whose status
+  is not `ok` refuses the upgrade with exit 3 (incomplete, the record written `unvalidated` with
+  `upgrade_refused`), as before. Demonstrated on synthetic data only.
+- **silicon_hits.py, all-or-nothing writes** (T-LBL-SIHIT, input-label rule item 5). A run's files (the `--out`
+  product, the `example --write-inputs` templates, the `export-acts` T07HITS1 file and its `.labels.json` sidecar)
+  are now written together or not at all: every destination is checked first, each file goes to a temporary file in
+  its own folder, and all are moved into place (binary before sidecar) only after every one is written. When the
+  filesystem refuses a write the run removes what it created and is rejected (exit 2, strict JSON with the labels
+  carried so far); before, a refused `--out` or a directory in place of `config.json` or the T07 file left templates,
+  a sidecar or a `.partial` file behind.
 
 ## 0.70.0 (2026-11-16)
 

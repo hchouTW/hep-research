@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 82,
-   "bytes": 1391636,
+   "bytes": 1393892,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2640,8 +2640,8 @@
   {
    "path": "skills/hep-detector/references/geant4-study-protocol.md",
    "owner": "hep-detector",
-   "bytes": 48934,
-   "lines": 477,
+   "bytes": 50403,
+   "lines": 485,
    "linked_from_skill_md": false,
    "cited_by": [
     "examples/design-minimal-spectrometer/README.md",
@@ -2664,7 +2664,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "43ee063e0 2026-11-19"
+   "last_commit": "94e178e22 2026-11-28"
   },
   {
    "path": "skills/hep-detector/references/ground-based-detection-arrays.md",
@@ -2701,8 +2701,8 @@
   {
    "path": "skills/hep-detector/references/hadronic-calorimeter-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 24711,
-   "lines": 207,
+   "bytes": 24350,
+   "lines": 204,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
@@ -2712,21 +2712,22 @@
     "tests/skills/hep_detector/test_software_compensation.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "3174d9cbe 2026-11-27"
+   "last_commit": "b8ffd405c 2026-11-28"
   },
   {
    "path": "skills/hep-detector/references/hadronic-calorimeter-timing-and-model-validation.md",
    "owner": "hep-detector",
-   "bytes": 22203,
-   "lines": 190,
+   "bytes": 23351,
+   "lines": 198,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
     "skills/hep-detector/references/event-reconstruction.md",
+    "skills/hep-detector/references/geant4-study-protocol.md",
     "skills/hep-detector/references/hadronic-calorimeter-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0ceff6ed6 2026-11-21"
+   "last_commit": "6bd2b1232 2026-11-27"
   },
   {
    "path": "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",

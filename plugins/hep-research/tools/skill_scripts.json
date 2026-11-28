@@ -1830,7 +1830,7 @@
   {
    "skill": "hep-detector",
    "name": "check_citations.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:468",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:476",
    "matches": []
   },
   {
@@ -1848,7 +1848,7 @@
   {
    "skill": "hep-detector",
    "name": "local_partition.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:402",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:410",
    "matches": []
   },
   {

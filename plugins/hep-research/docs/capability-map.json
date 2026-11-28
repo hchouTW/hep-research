@@ -773,6 +773,16 @@
    "state": "tool",
    "v1": true,
    "items": []
+  },
+  {
+   "id": "geant4-hadronic-benchmark",
+   "capability": "Setup-matched Geant4 hadronic benchmark: mean calorimeter response to pions or protons in MIP units against a published linear or power-law fit of the same calorimeter, with absorber areal-density negative controls of declared size, and the longitudinal-profile depth origin",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "T-HADBENCH"
+   ]
   }
  ]
 }
