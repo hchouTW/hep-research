@@ -11464,3 +11464,25 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
   - Pilot defaults (`edr2-al9_short_serial`, 1 CPU, 2000 MB, 01:00:00), throttle 1, limits 2 jobs and 2 core-hours.
   - Bundle 1cfec25e59ad320cce5f1241fc032d91f948567fe6c5f50d8b30c71d6caa1fd7, config hash 75a70bbc19a8f860530c4833ec49dc261312776bbe3c6d3a1d54f1f1e3953331; `verify-bundle` identical.
   - The supplement toy pilot and the full 12 × 300 toys need its stand-in fits as generating points, so they are frozen after it returns.
+
+**Supplement stand-in data fit (SUPPLEMENTARY; resumption 5, 2026-11-28).**
+- *Run.* T2-r4-t2-supplement-data-pilot: Slurm 8007088, attempt 1, 3 min 42 s, MaxRSS 296 MB, exit 0. Output: `$CRFLUX_OUT/t2/t2-supplement-data.json`, label SUPPLEMENTARY.
+- *Fits.* Every family fit at every τ is usable: 12 of 12 at-bound. The bounded parameters are the per-period drift amplitudes of the noisy antiproton side, 12–24 per fit. In the logistic, 15 of 16 starts were usable; one start at τ 0 and two at τ 675 stopped at the outer cap.
+- *Goodness of fit.* −2 ln L is 2733.7–2758.5 for ndf about 2765: every family describes the stand-in.
+- *Logistic shared parameters (no bound).* t_half −214, −116, −127 and −154 d; Δt 162, 97, 109 and 114 d at τ 0, 27, 135 and 675.
+- *Δ on the stand-in* (values recorded; the calibration is the toys'):
+
+| τ (d) | Δ(ref − logistic) | Δ(ref − two-era) | N(two-era − logistic) |
+|---|---|---|---|
+| 0 | −22.3 | −24.8 | 2.4 |
+| 27 | −15.0 | −16.7 | 1.7 |
+| 135 | −5.8 | −7.8 | 2.0 |
+| 675 | −10.9 | −12.9 | 2.0 |
+
+- *Generating points.* All 12 (τ × family) points are complete: every non-nuisance parameter is present.
+- *A bundle constraint and its fix (2026-11-28).*
+  - The bundle refuses a command that names a file outside the worker root (`bundle.path_outside`), so the toy chunks cannot read the stand-in output. Committing a run output is excluded (ALL-6).
+  - Fix: `supplement-toys-chunk` without `--observed` first repeats the stand-in data fit of its own τ (deterministic: the same seed 2611311, the same code path and starts; about 6 fits, roughly 1 minute per chunk) and generates at those fits.
+  - Each chunk records its generating points. `supplement-calibrate` checks them against the stand-in campaign's (`generating_point_check`, largest absolute difference) before using any p-value.
+  - Nothing else in revision 3 changed. The read-only copy `$CRFLUX_OUT/t2/campaigns/inputs/t2-supplement-data.json` (sha256 df684194…) was made for the refused freeze and is unused.
+- *Attribution correction (approver).* The `toys.return_parameters` change is in commit ecb07adda (the revision-3 commit), not 10179c824, which only recorded the frozen pilot.

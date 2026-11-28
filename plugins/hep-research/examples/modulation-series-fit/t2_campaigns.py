@@ -17,7 +17,7 @@ by the design committed in VALIDATION.md (CRFLUX-T2) before any toy or fit ran.
       fit to the data (RESULT, the families-chunk output), each fitted by all three families
   t2_campaigns.py families-calibrate --observed RESULT --inputs FILE... --out OUT
       the toy-calibrated p-values of the observed Delta chi2
-  t2_campaigns.py supplement-data-chunk | supplement-toys-chunk --observed SUPP | supplement-calibrate ...
+  t2_campaigns.py supplement-data-chunk | supplement-toys-chunk [--observed SUPP] | supplement-calibrate ...
       design revision 3, SUPPLEMENTARY (escalation 46): the same comparison on a synthetic stand-in generated from
       the reference family at a stated point on the same grid; never the T2-2 verdict
 
@@ -327,7 +327,7 @@ def supplement_truth(model) -> dict:
     return out
 
 
-def run_supplement_data(start: int, stop: int) -> dict:
+def run_supplement_data(start: int, stop: int, taus=TAUS) -> dict:
     """The stand-in data fit: at each tau, the reference family's prediction at the stated point with one
     realisation of noise and nuisances (seed SUPP_DATA_SEED, index 0), fitted by all three families (every fitted
     value kept for the family toys)."""
@@ -337,13 +337,13 @@ def run_supplement_data(start: int, stop: int) -> dict:
     fc, _ = tool._family_config(cfg, SUPP_GENERATE)
     truth = supplement_truth(tool.SeriesModel(fc, PLUGIN))
     rows = []
-    for tau in TAUS:
+    for tau in taus:
         cfg["toys"] = {"generate": SUPP_GENERATE, "truth": truth, "tau_corr_days": tau, "n": 1, "first": 0,
                        "seed": SUPP_DATA_SEED, "return_parameters": True}
         doc = tool.run_family_toys(cfg, PLUGIN)
         rows.append({"tau_corr_days": tau, "toy": doc["toys"][0], "start_equals_truth": doc["start_equals_truth"]})
     return {"status": "ok", "label": SUPPLEMENT_LABEL, "status_label": "synthetic", "generate": SUPP_GENERATE,
-            "seed": SUPP_DATA_SEED, "truth": truth, "taus": list(TAUS), "fits": rows,
+            "seed": SUPP_DATA_SEED, "truth": truth, "taus": list(taus), "fits": rows,
             "delta_chi2": [dict({"tau_corr_days": r["tau_corr_days"]}, **(r["toy"]["delta_chi2"] or {}))
                            for r in rows]}
 
@@ -356,13 +356,18 @@ def supplement_point(supp: dict, fam: str, tau: float) -> dict:
     return {n: v for n, v in f["parameters"].items() if "_mode_" not in n}
 
 
-def run_supplement_toy_chunk(supp: dict, start: int, stop: int) -> dict:
+def run_supplement_toy_chunk(supp: dict | None, start: int, stop: int) -> dict:
+    """Supplement toys [start, stop) of the item list. Without supp, the chunk first repeats the stand-in data fit of
+    its tau (deterministic: the same seed and code as supplement-data-chunk) and generates at those fits; the
+    generating points are recorded so that supplement-calibrate checks them against the stand-in campaign."""
     tool = _tool()
     sets = family_sets()
     k0, k1 = start // FAMILY_N, (stop - 1) // FAMILY_N
     if k0 != k1:
         raise SystemExit("a chunk never spans two sets")
     tau, fam = sets[k0]
+    if supp is None:
+        supp = run_supplement_data(0, 1, taus=(tau,))
     cfg = families_config(PLUGIN)
     cfg["status"] = "synthetic"
     cfg["toys"] = {"generate": fam, "truth": supplement_point(supp, fam, tau), "tau_corr_days": tau,
@@ -371,6 +376,7 @@ def run_supplement_toy_chunk(supp: dict, start: int, stop: int) -> dict:
         cfg["families"][f]["start"] = supplement_point(supp, f, tau)
     doc = tool.run_family_toys(cfg, PLUGIN)
     doc["label"] = SUPPLEMENT_LABEL
+    doc["generating_points"] = {f: supplement_point(supp, f, tau) for f in tool.FAMILIES}
     return doc
 
 
@@ -381,10 +387,21 @@ def cmd_supplement_data_chunk(args):
 
 
 def cmd_supplement_toys_chunk(args):
-    supp = json.loads(Path(args.observed).read_text())
+    supp = json.loads(Path(args.observed).read_text()) if args.observed else None
     doc = run_supplement_toy_chunk(supp, args.start, args.stop)
     doc.update(process=_proc(), chunk={"start": args.start, "stop": args.stop, "seed_arg": args.seed})
     _write(doc, args.out)
+
+
+def supplement_consistency(supp: dict, docs: list) -> dict:
+    """Largest absolute difference between the generating points a toy chunk recomputed and the stand-in
+    campaign's fits (they must agree: the same seed and code)."""
+    worst = 0.0
+    for d in docs:
+        for f, pts in (d.get("generating_points") or {}).items():
+            ref = supplement_point(supp, f, d["tau_corr_days"])
+            worst = max([worst] + [abs(pts[n] - ref[n]) for n in ref])
+    return {"max_abs_difference": worst, "chunks": len(docs)}
 
 
 def cmd_supplement_calibrate(args):
@@ -392,6 +409,7 @@ def cmd_supplement_calibrate(args):
     supp = json.loads(Path(args.observed).read_text())
     docs = [json.loads(Path(p).read_text()) for p in args.inputs]
     out = tool.calibrate_families(supp, docs)
+    out["generating_point_check"] = supplement_consistency(supp, docs)
     out["label"] = SUPPLEMENT_LABEL
     _write(out, args.out)
 
@@ -415,8 +433,10 @@ def main(argv=None):
         c.add_argument("--stop", type=int, required=True)
         c.add_argument("--seed", type=int, default=0, help="the manifest's chunk seed (recorded only)")
         c.add_argument("--out")
-        if name in ("family-toys-chunk", "supplement-toys-chunk"):
+        if name == "family-toys-chunk":
             c.add_argument("--observed", required=True)
+        if name == "supplement-toys-chunk":
+            c.add_argument("--observed", help="the stand-in data fit (default: repeat it for the chunk's tau)")
     s = sub.add_parser("c90-summarize")
     s.add_argument("--inputs", nargs="+", required=True)
     s.add_argument("--pilot")

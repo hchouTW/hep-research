@@ -572,6 +572,12 @@ class Driver(unittest.TestCase):
         supp = {"fits": [{"tau_corr_days": 0.0, "toy": {"fits": {"two-era": {"reason": "sweep-cap"}}}}]}
         with self.assertRaises(SystemExit):
             t2.supplement_point(supp, "two-era", 0.0)
+        ok = {"fits": [{"tau_corr_days": 0.0, "toy": {"fits": {"two-era": {"reason": None, "parameters": {
+            "phi_br2426_gv": 0.6, "x_mode_0": 0.1}}}}}]}
+        doc = {"tau_corr_days": 0.0, "generating_points": {"two-era": {"phi_br2426_gv": 0.6 + 1e-12}}}
+        check = t2.supplement_consistency(ok, [doc])
+        self.assertLess(check["max_abs_difference"], 1e-11)
+        self.assertEqual(t2.supplement_point(ok, "two-era", 0.0), {"phi_br2426_gv": 0.6})   # nuisances dropped
 
     def test_c90_summarize_rules(self):
         if np is None:
