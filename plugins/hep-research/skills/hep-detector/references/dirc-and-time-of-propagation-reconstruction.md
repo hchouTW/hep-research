@@ -101,6 +101,8 @@ background rate and the start-time source are parameters. Source IDs as in the r
 
 ## Tool hooks
 
+- **Tool**: `cherenkov_time_imaging.py` (`reconstruct` in modes `angle-imaging` and `time-imaging`, path peaks of a
+  rectangular bar or a supplied peak table; `check-time`); outputs `unvalidated` or `synthetic`.
 - **Inputs**: tracks at the bar (position, direction, momentum, covariance); hypotheses; bar and optics geometry;
   pixel map with efficiency; per-tube transit-time spread (fractions, offsets, widths in ps); hits (pixel, time in
   ns, amplitude); start time with its source and uncertainty; window `[t_1, t_2]`.

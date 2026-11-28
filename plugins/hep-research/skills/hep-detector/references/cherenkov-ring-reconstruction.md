@@ -160,6 +160,8 @@ its Askaryan paragraph, air-shower radio in
 
 ## Tool hooks
 
+- **Tool**: `cherenkov_ring_reconstruction.py` (`reconstruct`, `check-discrete`, `check-velocity`; proximity and
+  one-mirror optics); kit `ring-imaging-cherenkov` of `g4kit.py` (proximity only); outputs `unvalidated` or `synthetic`.
 - **Inputs**: tracks at the radiator (position, direction, momentum, covariance); hypotheses (masses, `Z`);
   radiators (`n(lambda)` per tile with its temperature, pressure or monitoring dependence, thickness, transmission
   per tile as absorption and scattering lengths, emission-point model); optics (mirror centres, radii, alignment,
