@@ -1,7 +1,7 @@
 {
  "schema": "crflux-status/1",
  "cycle": 78,
- "updated": "2026-11-28",
+ "updated": "2026-11-28T04:11:14Z",
  "mode": "B",
  "totals": {
   "external_runs": {
@@ -1262,8 +1262,8 @@
    "reason": "prerequisite F1C blocked (Gate F closed; propagation §0.6; reopens if escalation 21 is answered)"
   },
   "T2": {
-   "state": "verifying",
-   "dispatches": 1,
+   "state": "dispatched",
+   "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 6,
    "agents": {
@@ -1382,13 +1382,19 @@
     "verifier": {
      "agent_id": "af26cfe39244978d0",
      "dispatched_at": "2026-11-28T03:56:06Z",
-     "worktree": ".claude/worktrees/crflux-t2-verify"
+     "worktree": ".claude/worktrees/crflux-t2-verify",
+     "verdict": "PASS at 5b80d06b2 (T2-2 observed fail confirmed and attributed to protons by recomputation; supplement p-values recomputed, match; T2-1/3/4/5 pass; findings: failed-toy rule not enforced in code, T1 interior fits equal within 0.005 sigma not identical, '< 1/n', NEEDS_AMS marker); scripts in $CRFLUX_OUT/t2/verify/"
     },
     "physics_reviewer": {
      "agent_id": "a61217229a8003f54",
      "dispatched_at": "2026-11-28T03:56:06Z",
      "worktree": ".claude/worktrees/crflux-t2-review (read-only)",
      "verdict": "PASS at 5b80d06b2, no blocking; 10 should-fix (antiproton chi2 'described' overclaim and error-model share; nested-pair p calibrates optimizer local minima; failed-toy brackets; supplement 'works as designed'; uncalibrated tau=135 sets unflagged in calibration json; C90 stage-1 joint dt vs per-bin; Fisher-check attribution; hysteresis drift_gv slot meaning + unsourced 14-rotation claim; README toys claim; nesting wording in cosmic-ray-propagation.md), 6 notes; drop file $CRFLUX_OUT/t2/review/t2-physics-review.md sha256 f0e04189...; tier R2 target, no hep-review store records"
+    },
+    "worker_d2": {
+     "agent_id": "a1abdcaed56e1eafc",
+     "dispatched_at": "2026-11-28T04:11:14Z",
+     "assignment": "$CRFLUX_OUT/t2/assignment-d2.md"
     }
    },
    "branch": "worktree-crflux-t2",
@@ -1409,7 +1415,8 @@
     "2026-11-28 supplement data pilot complete (8007088, 3:42); T2 resumed (resumption 5)",
     "2026-11-28 resumption 5 WAITING_JOBS at 3f71938eb: stand-in fits usable (12/12, -2lnL 2734-2759 for ~2765 dof); toy chunks repeat the deterministic stand-in fit (fa20bc18b, bundle.path_outside); supplement toy pilot and full 12x300 (360 chunks, ~60 core-h) to approvers",
     "2026-11-28 supplement full toys complete (8009796, 360/360, 74.5 core-h); T2 resumed (resumption 7) for calibration, ALL-3 and done",
-    "2026-11-28 ~03:50Z worker report PARTIAL at 5b80d06b2 ('crflux(t2): done'; integration ac2b98954 merged in at 79d8b06fb): T2-2 FAILED on observed p/pbar (force-field proton misfit, escalation 46), supplement calibrated 10/12 sets (two tau=135 d sets over the failed-toy threshold 42: 43, 46), supplementary only; T2-1/T2-4/T2-5 pass, T2-3 tool side only (all observed fits refused, parameters on bounds); ALL-3 exceptions: escalation 29 and t04 timing test (load); per escalation-46 decision (C) T2 goes to verifying instead of blocked; verifier and physics reviewer dispatched in parallel"
+    "2026-11-28 ~03:50Z worker report PARTIAL at 5b80d06b2 ('crflux(t2): done'; integration ac2b98954 merged in at 79d8b06fb): T2-2 FAILED on observed p/pbar (force-field proton misfit, escalation 46), supplement calibrated 10/12 sets (two tau=135 d sets over the failed-toy threshold 42: 43, 46), supplementary only; T2-1/T2-4/T2-5 pass, T2-3 tool side only (all observed fits refused, parameters on bounds); ALL-3 exceptions: escalation 29 and t04 timing test (load); per escalation-46 decision (C) T2 goes to verifying instead of blocked; verifier and physics reviewer dispatched in parallel",
+    "2026-11-28 verifier PASS and physics review PASS (10 should-fix); dispatch 2 (post-review fix round, decisions.md 2026-11-28, precedent E1): wording and disclosures, failed-toy rule enforced in code, cross-epoch hysteresis refusal; no jobs; verifier and reviewer recheck the fix diff before the merge"
    ]
   },
   "R2": {
