@@ -243,6 +243,8 @@ CONTRACTS_VERSION = "3.28.0"
 # The same minor (T15a) adds candidate_index.json (candidate-index/1) and selection_policy.json (selection-policy/1), read through contracts/sidecar_reader.py, again no artifact type,
 # and an optional formal block in selection-record/1, written by contracts/candidate_selection.py. A record without that block keeps its meaning.
 # judge_candidates now ranks a conflict above an unsatisfied item at every level, by the user's T14 ruling, and reads a fact only inside its own product.
+# The same minor (detector content, T-RING) adds rules/design_geometry/ring-imaging-cherenkov.json, the mapping of the ring-imaging-cherenkov kit (as 3.25.0 added kits);
+# no schema, rule, vocabulary term or capability changes: every artifact keeps its outcome.
 # 3.27.0 (minor; g4sim S9) adds alignment_overlay.json (alignment-overlay/1: shifts and small rotations of IR placements, applied by
 # core/geometry/alignment.py after expansion) and condition_snapshot.json (condition-snapshot/1: IOV-indexed conditions of a readout's cells, for
 # the response layer, core/simulation/conditions.py), and the optional `alignment` field of geometry_ir.json's physical part (the IR's minor change:
