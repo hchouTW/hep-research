@@ -12710,3 +12710,16 @@ forms. The commits are 70f3e8109 (identity fixture, written before the change) a
   - pilot: D16 defaults (edr2-al9_short_serial, 1 CPU, 2000 MB, 01:00:00);
   - conformance: F1C's `conformance` kind as at 0.6.0 (one chunk, edr2-al9_short_serial, 2000 MB, 01:00:00).
 - The pilot is new because the provider code changed. The campaign kind and its command template are F1C's.
+
+**Dispatch 3 (2026-11-29): S0 done; tooling for S1–S4.**
+- *S0, conformance gate at 0.6.1.* Request F1Cb-r1-conformance-0.6.1-pilot ran as Slurm 8035956_0 on edr2-al9_short_serial: COMPLETED, 43 s, MaxRSS 492.5 MB, 2 USINE runs. Result: passed, largest relative deviation 4.1681e-5 over 390 nodes (tolerance 1e-3), the same as at 0.6.0.
+  - The result was recorded in adapter.json (49d20eaa8).
+  - The tests that failed only because the result named 0.6.0 now pass: `test_cr_propagation` (166 OK, 14 skipped), `test_provider_registry` (11), `test_provider_registry_g3` (3), `test_provider_g3` (19), and the cr-secondary-ratio profile tests (75).
+- *Tooling.* `f1cb_campaign.py` gains `stage`, `analyse`, `normlog` and `merge-cache`; these implement F1Cb-R1 (d)–(e) as committed.
+  - `stage` evaluates each stage's points through propagation_fit.py's own objective in record mode. It obtains the residual function at the configuration start, as F1C's `check` does, and checks that the start equals r16-BIG-6's best-fit coordinates.
+  - `configs` also writes BIG-amsco-phi, the S2 sensitivity arm. For the two AMS configurations it regenerates `gate_plan.measurement_conditions` from the provider's own substitutes.
+  - Test `F1CbAnalysis` checks the analysis arithmetic on a synthetic quadratic: the Newton point, the gap, Δδ_below, the phi sensitivity and the clipping.
+- *Requests recorded at provider 0.6.1.*
+  - S1: 1 point, the AMS arm at t0.
+  - S2: 18 points (baseline at t0, 16 AMS stencil points, the AMS arm at t0 with phi + 0.1 GV). S2 leaves out S1's point (`--exclude`).
+- Runs: F1Cb 2 of 60 used; the F1C+F1Cb total is 2843 of 3000.

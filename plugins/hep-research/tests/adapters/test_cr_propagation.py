@@ -3625,3 +3625,51 @@ class F1CbNormalisationRows(unittest.TestCase):
         for label, abund in bad.items():
             with self.subTest(label), self.assertRaises(usine_translate.SpecError):
                 self.spec_of(abund)
+
+
+class F1CbAnalysis(unittest.TestCase):
+    """F1Cb-R1 (d)/(e) arithmetic of f1cb_campaign.py analyse on a synthetic quadratic: -2 ln L = m0 + |u - u*|^2 in
+    the whitened coordinates (Hessian I), so one Gauss-Newton step reaches u* and the predicted gap is exact."""
+
+    def test_newton_step_and_gap_on_a_quadratic(self):
+        import numpy as np
+        fc = load_f1cb_campaign()
+        names = ["ln_D0", "delta", "V_A_kms", "delta_below"]
+        judged = [0, 1, 3]
+        B = np.diag([0.2, 0.05, 0.3])
+        t0 = np.array([65.0, 0.5, 69.0, -0.2])
+        u_star = np.array([0.4, -0.3, 0.2])
+        m_star = fc.BASELINE_CHI2 + 0.5
+
+        def m(t):
+            u = np.linalg.solve(B, t[judged] - t0[judged])
+            return m_star + float((u - u_star) @ (u - u_star))
+        pts = [("centre", t0.copy())]
+        for j in range(3):
+            for sgn, tag in ((1.0, "+"), (-1.0, "-")):
+                t = t0.copy()
+                t[judged] = t0[judged] + sgn * fc.STEP_U * B[:, j]
+                pts.append((f"u{j}{tag}", t))
+        st = {"stage": "S2", "names": names, "judged": judged, "B": B.tolist(), "t0": t0.tolist(),
+              "lo": [0.0, 0.0, 0.0, -2.0], "hi": [100.0, 1.0, 100.0, 2.0], "centre": t0.tolist(),
+              "values": {"amsco": [{"tag": k, "t": t.tolist(), "m2lnl": m(t)} for k, t in pts],
+                         "baseline": [{"tag": "centre", "m2lnl": fc.BASELINE_CHI2}],
+                         "amsco-phi": [{"tag": "centre", "m2lnl": m(t0) + 0.01}]}}
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "stages" / "S2").mkdir(parents=True)
+            (Path(td) / "stages" / "S2" / "values.json").write_text(json.dumps(st), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(fc.main(["analyse", "--work", td, "--stage", "S2"]), 0)
+            an = json.loads((Path(td) / "stages" / "S2" / "analysis.json").read_text(encoding="utf-8"))
+        self.assertTrue(an["baseline"]["passed"])
+        self.assertAlmostEqual(an["phi_sensitivity_per_gv"], 0.1, places=9)
+        self.assertAlmostEqual(an["delta_m2lnl_estimate"], 0.5, places=9)
+        expect = t0.copy()
+        expect[judged] = t0[judged] + B @ u_star
+        assert_close_tree(self, an["newton_point"], expect.tolist(), "newton_point", rel=1e-9)
+        self.assertAlmostEqual(an["delta_delta_below"], float(expect[3] - fc.DELTA_BELOW_BASELINE), places=9)
+        self.assertEqual(an["clip_factor"], 1.0)
+        self.assertEqual(an["next"], "S3")
+        # a bound inside the step clips it
+        s = fc.clip_factor(t0, expect - t0, B, judged, [0.0, 0.49, 0.0, -2.0], [100.0, 1.0, 100.0, 2.0])
+        self.assertLess(s, 1.0)
