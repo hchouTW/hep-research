@@ -1,0 +1,214 @@
+{
+ "format": "cherenkov-ring-input/1",
+ "status_label": "synthetic",
+ "$comment": "SYNTHETIC example for cherenkov_ring_reconstruction.py reconstruct: a proximity-focusing counter (20 mm radiator tile, n = 1.05, 150 mm gap, 16 x 16 pixels); event 0 a 3 GeV/c pion, event 1 a 3 GeV/c kaon and a track outside the tile (out-of-acceptance). Hits drawn by an independent seeded forward ray trace with uniform emission depth; fictional apparatus, no measured numbers.",
+ "hypotheses": [
+  "e",
+  "mu",
+  "pi",
+  "K",
+  "p"
+ ],
+ "reference_hypothesis": "pi",
+ "radiators": [
+  {
+   "name": "aerogel",
+   "z_entry_mm": 0.0,
+   "thickness_mm": 20.0,
+   "photons_per_mm": 12.0,
+   "single_photon_sigma_rad": 0.018,
+   "tiles": [
+    {
+     "id": "t0",
+     "x_range_mm": [
+      -100,
+      100
+     ],
+     "y_range_mm": [
+      -100,
+      100
+     ],
+     "index": 1.05
+    }
+   ]
+  }
+ ],
+ "optics": {
+  "kind": "proximity",
+  "detection_plane_z_mm": 160.0,
+  "gap_index": 1.0
+ },
+ "pixels": {
+  "grid": {
+   "nx": 16,
+   "ny": 16,
+   "pitch_mm": 8.0,
+   "size_mm": 7.0,
+   "x0_mm": -60.0,
+   "y0_mm": -60.0
+  },
+  "efficiency": 0.8,
+  "background_per_pixel": 0.002,
+  "subdivisions": "auto"
+ },
+ "window_sigmas": 3.0,
+ "overlap_fraction": 0.5,
+ "events": [
+  {
+   "id": 0,
+   "hits": [
+    {
+     "pixel": "114",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "130",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "143",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "146",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "173",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "196",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "214",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "218",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "220",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "27",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "60",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "61",
+     "photoelectrons": 2
+    },
+    {
+     "pixel": "77",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "82",
+     "photoelectrons": 1
+    }
+   ],
+   "tracks": [
+    {
+     "id": 0,
+     "position_mm": [
+      0,
+      0,
+      0.0
+     ],
+     "direction": [
+      0.03,
+      -0.02,
+      1.0
+     ],
+     "momentum_gev": 3.0
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "hits": [
+    {
+     "pixel": "130",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "131",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "147",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "188",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "197",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "215",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "40",
+     "photoelectrons": 2
+    },
+    {
+     "pixel": "53",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "58",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "68",
+     "photoelectrons": 1
+    },
+    {
+     "pixel": "83",
+     "photoelectrons": 1
+    }
+   ],
+   "tracks": [
+    {
+     "id": 0,
+     "position_mm": [
+      4,
+      -3,
+      0.0
+     ],
+     "direction": [
+      0.0,
+      0.02,
+      1.0
+     ],
+     "momentum_gev": 3.0
+    },
+    {
+     "id": 1,
+     "position_mm": [
+      150.0,
+      0.0,
+      0.0
+     ],
+     "direction": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "momentum_gev": 2.0
+    }
+   ]
+  }
+ ]
+}

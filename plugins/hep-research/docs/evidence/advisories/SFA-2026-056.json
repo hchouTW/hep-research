@@ -2,7 +2,7 @@
   "format": "hep-research-scifix-advisory/2",
   "id": "SFA-2026-056",
   "published": "2026-11-19T03:41:49Z",
-  "modified": "2026-11-19T03:41:49Z",
+  "modified": "2026-11-29T12:00:00Z",
   "severity": "S2",
   "ledger": [
     "MULTISAMPLE-LLR-NO-LAYERS"
@@ -19,6 +19,9 @@
           "events": [
             {
               "introduced": "0.14.0"
+            },
+            {
+              "fixed": "0.71.0"
             }
           ]
         }

@@ -122,5 +122,9 @@
  ],
  "note": "reference inputs come from the study spec; the Geant4 material dump is never read",
  "status": "failed",
- "status_label": "unvalidated"
+ "status_label": "failed",
+ "status_labels": [
+  "failed",
+  "unvalidated"
+ ]
 }

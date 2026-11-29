@@ -1,0 +1,20 @@
+{
+  "description": "Example config of software_compensation.py (synthetic toy; no detector's constants). Densities in GeV/cm^3, energies in GeV, volumes in cm^3.",
+  "e_over_pi": 1.0,
+  "volume_definition": "cell",
+  "density_edges_gev_per_cm3": [0.0, 0.01, 0.02, 0.04, 0.08, 0.16],
+  "energy_ranges_gev": [[5.0, 15.0], [15.0, 30.0], [30.0, 60.0], [60.0, 120.0]],
+  "split_train": ["train"],
+  "split_test": ["test"],
+  "input_kind": "synthetic",
+  "reference_kind": "beam",
+  "reference_description": "generated beam energy",
+  "claimed_e_over_h": 1.15,
+  "claimed_e_over_h_basis": "illustrative claimed value for the toy; replace with the detector's measured or claimed e/h",
+  "min_cells_per_bin": 10,
+  "min_pivot_ratio": 1e-08,
+  "control": {"flat_alpha": 0.01, "detection_p": 0.00135, "no_gain_z": 3.0, "seed": 1},
+  "generator": {"energies_gev": [10.0, 20.0, 40.0, 80.0], "events_per_energy": 300, "test_fraction": 0.5,
+                "ecal_track_gev": 0.3, "event_stochastic": 0.15, "cell_volume_cm3": 10.0,
+                "cell_fluctuation": 0.1, "seed": 7}
+}

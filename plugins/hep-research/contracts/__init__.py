@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.28.0"
+CONTRACTS_VERSION = "3.29.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -233,6 +233,8 @@ CONTRACTS_VERSION = "3.28.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
+# 3.29.0 (minor; detector content T-RING) adds rules/design_geometry/ring-imaging-cherenkov.json, the mapping of the
+# ring-imaging-cherenkov kit (as 3.25.0 added kits); no schema, rule, vocabulary term or capability changes: every 3.28 artifact keeps its outcome.
 # 3.28.0 (minor; detector reconstruction T06) adds eight schemas read by contracts/reconstruction.py and contracts/conditions.py, through contracts/sidecar_reader.py:
 # reconstruction_common.json, reconstruction_port.json (reconstruction-port/1), reconstruction_product.json (reconstruction-product/1),
 # reconstruction_recipe.json (reconstruction-recipe/1), conditions_payload.json (conditions-payload/1), binding_evidence.json (binding-evidence/1),

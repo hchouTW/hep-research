@@ -10177,3 +10177,50 @@ checks the label text against "0" and "1". The other F-XREF-1 issues are `docs:`
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_layers.py::LikelihoodLayersNamingNoColumn::test_negative_control_empty_sum_curve_is_not_reported` | behavioral (negative control, emulates pre-fix) | fail (assertion) | pass | no | E6 |
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_labels.py::LikelihoodLabelIsZeroOrOne::test_exhaustive_verdict_over_quarter_steps_from_minus_one_to_two` | exhaustive (labels k/4, k = -4..8, two spellings, 26 cases) | fail (assertion) | pass | no | E6 |
 | `tests/skills/hep_detector/test_f_xref_1_likelihood_labels.py::LikelihoodLabelIsZeroOrOne::test_negative_control_truncated_label_is_not_counted_as_background` | behavioral (negative control, emulates pre-fix) | fail (assertion) | pass | no | E6 |
+
+## T-ECALPOS (2026-11-23, revised 2026-11-27, detector content Stage D, tool unit T-ECALPOS)
+
+New skill script `skills/hep-detector/scripts/calorimeter_cluster_shapes.py` implementing the Tool hooks of
+`calorimeter-cluster-reconstruction.md`. Oracles are second codings in the test files (the page's Relations, a closed-form
+exponential lateral profile integrated over cells, a Clopper-Pearson interval from summed binomial terms); none imports the
+script. Tolerances and the closure limit (resolution 1.0 mm, fraction 0.2) are in the module docstrings, fixed before the first
+run. All data are synthetic; outputs are labelled synthetic in the tests and unvalidated by default. The outcome columns are
+filled by the lead.
+
+| Test (file) | Oracle kind | Result | Skipped? | Environment |
+|---|---|---|---|---|
+| `tests/skills/hep_detector/test_t_ecalpos_shapes.py` (positions with each normalising energy, the exp(-W0) cut-off, moments, core fractions, pointing, every per-cluster status including edge on a 1D grid without ny, the example template run through shapes and reported synthetic without --status, the sticky-label rule: synthetic kept with and without a non-upgrading --status, upgrading --status refused with nothing written, observed input label not adopted, unlabelled input + --status observed as the negative control, declared labels split into tokens with unknown tokens refused, run statuses in status (ok, written, converged) skipped and failed carried, asimov carried and marked not observed like synthetic, every carried label in the S-curve table written, the Stage D input-label rule cases (run statuses fail/invalid carry failed, incomplete carries unvalidated, rejected/refused/bogus refused, a label held only in status_labels, case-insensitive keys, semicolon splitting, null refused, --status projection with and without a sticky input, labelled rejections, the example document read back), out-of-range negative control) | transcribed-formula | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_closure.py` (linear centroid fails on the steep scan: negative control; log weights and an independent S-curve pass; wide profile inconclusive; same-sample refusal) | transcribed-formula, behavioral (negative control) | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_noise.py` (stale sigma_noise fails; non-Gaussian tails fail the rate check; low expected count inconclusive; intervals against a summed-binomial oracle) | transcribed-formula, behavioral (negative control) | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_product.py` (hand-written calo-cluster-product/1 converted and carried; incomplete or unknown product refused; adapter-made product read back; a calo-cluster-product/3 header label and a calo-cluster-configuration/2 label carried as unvalidated, also with --noise-mev, on hand-written headers and on a /3 product made by the adapter from a labelled calo-cells/2 readout; an unlabelled /1 product with --status observed as the negative control) | behavioral | | | |
+
+## 0.71.0 release check (2026-11-29, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `cb53f2a3` on `release/0.71.0` (after the contracts commit `c2d1a68e`), based on main `869f93c3`
+(PR #428 merged). Minor release:
+- the hep-detector content program: Stage B fixes from the Stage A audit (PR #420), Stage C reference pages (PR #426),
+  Stage D tools (PR #427) and the follow-up on Cherenkov ring accuracy and ECAL cluster input checks (PR #428);
+- contracts 3.28.0 -> 3.29.0 (the design-geometry mapping of the new `ring-imaging-cherenkov` kit; no schema, rule,
+  vocabulary term or capability changes, every 3.28 artifact keeps its outcome).
+
+What changed on the release branch:
+- contracts 3.29.0 in `contracts/__init__.py`, the contract fixtures, the three skill templates, `contracts/vocab/core.json`,
+  the six theory `make_artifacts.py` constants and the two tests that assert the version;
+- version 0.71.0 in the same 14 files as 0.70.0; `CORE_VERSION` 1.16.0 and adapter versions unchanged;
+- a CHANGELOG `0.71.0` section, made from the former `Unreleased` entries; the 19 unreleased sci-fix ledger entries name
+  release 0.71.0, and advisories SFA-2026-041 to SFA-2026-057 carry their `fixed` 0.71.0 event.
+
+No regeneration: committed outputs keep the versions that wrote them, and the release changes no committed result.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #428 at `555f43f8` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8044947 at `cb53f2a3`, hpa-wn34 (AMD EPYC 9645, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6228 tracked files, full history): `run_all_checks.py --jobs 12` | 34 pass, 0 fail; units 11,501 run, 0 failures, 0 errors, 572 skipped, 706 modules, none unfinished (843 s) |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 0 fail, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.71.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).

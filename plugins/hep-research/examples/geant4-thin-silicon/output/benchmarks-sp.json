@@ -118,5 +118,8 @@
  "gaps": [],
  "note": "reference inputs come from the study spec; the Geant4 material dump is never read",
  "status": "ok",
- "status_label": "unvalidated"
+ "status_label": "unvalidated",
+ "status_labels": [
+  "unvalidated"
+ ]
 }
