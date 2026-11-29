@@ -2,7 +2,7 @@
   "format": "hep-research-scifix-advisory/2",
   "id": "SFA-2026-049",
   "published": "2026-11-17T14:40:00Z",
-  "modified": "2026-11-17T14:40:00Z",
+  "modified": "2026-11-29T12:00:00Z",
   "severity": "S1",
   "ledger": [
     "G4BENCH-HIGHLAND-KINEMATICS"
@@ -19,6 +19,9 @@
           "events": [
             {
               "introduced": "0.19.0"
+            },
+            {
+              "fixed": "0.71.0"
             }
           ]
         }

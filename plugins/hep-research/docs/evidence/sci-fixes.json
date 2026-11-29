@@ -6275,7 +6275,8 @@
    "id": "CHARGECONF-TEMPLATE-MAXIMUM",
    "title": "charge_confusion_rate.py template mode returns the Barlow-Beeston maximum, not a point where the minimizer stopped at the wrong-sign boundary",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -6522,7 +6523,8 @@
    "id": "CHARGECONF-TEMPLATE-STATUS",
    "title": "charge_confusion_rate.py template status and warnings follow one per-bin rule; covariance-warning and boundary bins are warned",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -6609,7 +6611,8 @@
    "id": "CHARGECONF-TEMPLATE-IDENTIFICATION",
    "title": "charge_confusion_rate.py fails a template bin whose rate is not identified and passes no rate for it in sign_rates",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -6721,7 +6724,8 @@
    "id": "CHARGECONF-CONTROL-MC-SIGN",
    "title": "charge_confusion_rate.py control mode refuses an MC sample that is not of the data sample's one true sign",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -6798,7 +6802,8 @@
    "id": "G4BENCH-TRUNC98",
    "title": "The multiple-scattering sanity benchmark divides the RMS of the central 98 % by the truncated Gaussian's RMS 0.9346, not 0.8673",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -6922,7 +6927,8 @@
    "id": "G4BENCH-HIGHLAND-KINEMATICS",
    "title": "The multiple-scattering sanity benchmark evaluates Highland at its particle and energy, not at multiple_scattering.py's 100 GV default",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -7047,7 +7053,8 @@
    "id": "G4BENCH-HELIX-SIGN",
    "title": "The g4sim field-propagation benchmark's helix bends to the other side in a negative field instead of running backwards",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -7143,7 +7150,8 @@
    "id": "G4BENCH-HEAVY-ONLY",
    "title": "stopping-power, thin-layer-mpv, thin-layer-width and the reference command refuse electrons and positrons (heavy-particle references)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -7227,7 +7235,8 @@
    "id": "CHK-AT-12-01",
    "title": "g4kit.py uses a geometric default given in the design geometry file instead of dropping it",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -7347,7 +7356,8 @@
    "id": "DC-CHERENKOV-NONFINITE-YIELD",
    "title": "cherenkov_angle.py refuses a non-finite expected photon number and reports a zero per-track resolution as a failure, instead of a ZeroDivisionError traceback",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S4",
    "oracle_kinds": [
@@ -7427,7 +7437,8 @@
    "id": "DC-TOF-TIME-RESOLUTION-TAIL-SENSITIVE",
    "title": "The tof kit's F4 time resolution is optimistic unless every tail source is simulated (tof.json time-resolution tail_sensitive true)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -7519,7 +7530,8 @@
    "id": "MULTISAMPLE-TOYS-TABLE-EDGE",
    "title": "multisample_pid.py charge --toys counts and reports toy events left out by the response table",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -7645,7 +7657,8 @@
    "id": "MULTISAMPLE-LIKELIHOOD-ZRANGE-EDGE",
    "title": "multisample_pid.py charge --method likelihood counts maxima at the edge of --z-range instead of returning the edge",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -7779,7 +7792,8 @@
    "id": "MULTISAMPLE-NONPOSITIVE-RESPONSE",
    "title": "multisample_pid.py charge --method likelihood rejects a response that is not positive anywhere in --z-range",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S4",
    "oracle_kinds": [
@@ -7837,7 +7851,8 @@
    "id": "CHK-AT-02-01",
    "title": "tracker_resolution.py momentum keeps each point resolution with its own layer position when it sorts the positions",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -7943,7 +7958,8 @@
    "id": "CHARGECONF-CONTROL-INTERVAL-CL",
    "title": "charge_confusion_rate.py control mode keeps interval_68 and sign_rates rate_error at 68.27% whatever --cl is; the interval at --cl is 'interval' with interval_cl",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -8089,7 +8105,8 @@
    "id": "SURVIVAL-FEEDDOWN-SAME-SPECIES",
    "title": "survival_feeddown.py refuses (exit 2, status rejected) a fragmentation fraction from a species into itself, which it reported with status ok as feed-down events and a subtract_background step (CHK-AU-02-06)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -8202,7 +8219,8 @@
    "id": "MULTISAMPLE-LLR-NO-LAYERS",
    "title": "multisample_pid.py likelihood refuses a --layers list that names no column (exit 2, status rejected), as charge does",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -8300,7 +8318,8 @@
    "id": "MULTISAMPLE-LLR-LABEL-01",
    "title": "multisample_pid.py likelihood refuses a --label-column value other than 0 or 1 (exit 2) instead of truncating it with int()",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.71.0"
    },
    "severity": "S2",
    "oracle_kinds": [
