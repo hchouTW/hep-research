@@ -12845,3 +12845,78 @@ Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs
    - The translator's substring guard refuses another group's experiment inside a rows experiment. It does not check the rows experiment against the experiment names in USINE's shipped data file; "AMS02", for example, would match shipped AMS02 entries. F1Cb's "F1CbAMS02" matches nothing, and the 52 logs confirm it (physics review 8, verifier L2).
    - The conformance gate at 0.6.1 tests the force-field modulation at its reference point only. It does not cover the rows path.
 8. **No claim is made** that BIG's χ² gap to the paper is, or is not, due to the C/O normalisation.
+
+## CRFLUX-R1 — 2026-11-29 (environment env-slurm)
+
+WP R1 of cr-flux-fits (plan r15 §R, track R1; acceptance R-1 to R-4 and ALL-1 to ALL-7): reproduction of the
+review's smooth-break fit of the proton flux over 45 GV-1.8 TV (ams02:C78) from H1's transcription of the review's
+proton table (`profiles/experiments/ams-02/datasets/proton-flux-2021-review.json`, ams02:C217). Repo-only (D7, the
+2026-11-29 addendum): no external code runs. Python 3.13 (the campaign's py313 environment).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-r1` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-r1` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-11-29T11:09Z), base = integration a9f30bd71. Prerequisite merges H1 786959e41 and F1C ef5c819e8 are ancestors
+of HEAD (`git merge-base --is-ancestor`, both true; also F1Cb 0d8194d0c). D9 base exception: the branch starts at the
+integration HEAD, not `main`. Line numbers: the §R card cites no repository line numbers; the assignment's "§R about
+line 705" was rechecked (the heading is at line 705 of the English plan on this base). The English and Traditional
+Chinese R1 rows (target row and the three tolerance rows, lines 718 and 731-733 in both) agree.
+
+**Literature numbers (hep-citations).** Every number R1 uses comes from the experiment profile's public ledger, read
+at full text (ams02:S01, Phys. Rept. 894, 1; read level `full-text`), not re-opened: the functional form, fit range
+and published values (ams02:C78; its numbers were checked against the rendered page p. 44 on 2026-09-21 per the
+ledger note), the (fit)/(sys)/(sol) split (ams02:C79), and the table (ams02:C217, table-5.csv, SHA-256 0def879f...).
+The plan's R1 target row agrees with ams02:C78 digit for digit. No network read was made (D4 not used).
+
+**Run budget (D7, derived before any fit).** R1 runs no external code (no USINE or DRAGON2 invocation): 0
+external-code runs against the 1000 ceiling. Gate F (approval item 8) applies to campaigns that fit through an
+external-code provider; R1 has none. The fit is a closed-form least-squares fit of 31 points (seconds of CPU), run
+in the worktree as the repo-only designation implies; no Slurm campaign is needed for it.
+
+**Tolerance rows (copied unchanged from plan §R, R9).**
+
+| Track | Quantity | Pass window | Reason |
+|---|---|---|---|
+| R1 | γ, Δγ, s, R0 (C78; published values in the R1 target row) | central values within 0.3 σ(fit); fit errors within a factor 0.8–1.25 of the published (fit) errors | same table, same function; the (fit) errors use statistics plus uncorrelated systematics (C79), so H1 must separate the uncorrelated part |
+| R1 | χ² | 25 for 26 dof, within ±2 | same data and error model |
+| R1 | fallback when H1 cannot separate the uncorrelated systematics | central values within 0.5 σ(fit), with the assumed split recorded; counts as a partial reproduction (no V1 credit) | the error model is then assumed, not reproduced |
+
+Target (plan §R R1 row, ams02:C78): γ = −2.853 (+0.002/−0.003)(fit) ± 0.003(sys) ± 0.007(sol), Δγ = 0.22
+(+0.03/−0.02)(fit), s = 0.09 (+0.03/−0.02)(fit), R0 = 331 (+51/−37)(fit) (+111/−96)(sys) ± 2(sol) GV, χ²/dof = 25/26.
+
+**Rule R1-R1 (committed before any fit, R9).**
+
+1. *Data.* The 31 bins of `proton-flux-2021-review.json` with lower edge ≥ 45 GV (45.1-48.5 GV to 1130-1800 GV);
+   31 points minus 5 free parameters = 26 dof, as C78. Status `observed` carried through.
+2. *Model: the review's own form, fitted directly (no conversion).* Φ(R) = C (R/45 GV)^γ [1 + (R/R0)^(Δγ/s)]^s with
+   the five free parameters C, γ, Δγ, s, R0 in the review's convention, so the fitted s is the review's s. The
+   mapping to `core/stats/broken_power_law.py` (exponent 1/s_core, positive indices, normalization at the break with
+   1/2) is recorded beside the result for reference only (s_core = s/Δγ). Predictions are bin averages
+   (1/ΔR) ∫ Φ dR over each bin (P19), Gauss-Legendre in ln R with 32 nodes per bin; the result is accepted only if
+   64 nodes change χ² by less than 1e-6.
+3. *Error model (C79, H1's reading).* (fit) errors are statistical plus uncorrelated systematic errors. H1's record
+   (`ams02:r1_uncorrelated_part`) identifies the uncorrelated systematic part by elimination as the `acceptance`
+   column ([I]: the table does not label it; unfolding and rigidity_scale are the correlated (sys) sources of C79).
+   R1 states and uses this reading: a diagonal covariance σ_i² = stat_i² + acceptance_i², labelled
+   `model-supplied` (C79 statement plus H1's reading; no correlations, none being part of (fit) by C79). The
+   correlated (sys) and the (sol) errors are not reproduced (not compared quantities).
+4. *Fit and convergence (the Gate F rule for a deterministic closed-form likelihood).* `covariance_fit.py fit
+   --allow-plugin` (datasets mode, binned plugin `tests/adapters/fixtures/cr_propagation/r1/review_smooth_break.py`).
+   K1's acceptance is EDM ≤ max(1e-5, σ_f) on −ln L; σ_f is measured here as the RMS of −ln L over 20 repeated
+   evaluations at points displaced by 1e-9 relative from the minimum minus their quadratic prediction (the
+   closed form has no tabulation noise, so σ_f is roundoff and the threshold is 1e-5). The verdict is computed in
+   whitened coordinates u = Lᵀ(t − t̂) (L the Cholesky factor of the Hessian of −ln L at the fitted point; EDM is
+   invariant), and needs a positive-definite Hessian. covariance_fit's own verdict (EDM ≤ 2e-5 on −2 ln L, the same
+   1e-5 on −ln L) must also pass. An unconverged fit is not compared (R-3).
+5. *Fit errors.* Profile-likelihood intervals at Δχ² = 1 for each of γ, Δγ, s, R0 (the other four parameters
+   refitted at each scan point with `fixed`), the crossing located by root finding on the profiled χ² to 1e-4 in
+   Δχ². Each side is compared with the published side as printed (no rounding allowance; the fitted value is not
+   rounded). For the 0.3 σ(fit) central-value window, σ is the published (fit) error on the side toward the
+   deviation (§R).
+6. *Verdict.* R-1 passes only if, for all four parameters, both the central-value window and the error factor
+   window (both sides) pass, and χ² lies in 23-27. The fallback row (0.5 σ) is evaluated and reported as well; it
+   decides only if the primary rows are judged inapplicable because the uncorrelated split is an inference, and then
+   gives a partial reproduction.
+7. *Attribution studies (no windows; R-4 and partial-reproduction attribution).* (a) the representative abscissa
+   R̃ of C79 (flux ∝ R^-2.7) instead of bin averages; (b) error model with statistical errors only; (c) error model
+   with statistical plus total systematic errors, diagonal; (d) normalization C compared with the printed 0.447
+   (not a compared quantity; the ledger advises against quoting its error).
