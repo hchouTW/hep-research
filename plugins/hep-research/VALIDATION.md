@@ -13091,3 +13091,8 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
   boundary-calibrated significance (3.94σ) lies slightly below the asymptotic and contour values (4.00σ).
 - *Not committed.* The toy summary and the merge records stay in `$CRFLUX_OUT/r3/` (ALL-6). The numbers above are
   their record.
+- *ALL-3 (2026-11-29, not completed).* A full `run_all_checks.py --module-timeout 1800 --jobs 6` started at
+  0f78c3bef at 12:43Z. The login-node load average was 110-160. At the maintainer's campaign-wide stop request, the
+  run was stopped after 1 h 39 min, before it finished and with no result written. `check_relocation.py` was never
+  started. ALL-3 is therefore open. The per-commit checks that did run: `check_naming` pass, `check_layering` ok, and
+  `workflow_check.py` diff, acceptance and gaps ok.
