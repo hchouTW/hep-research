@@ -252,7 +252,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `geant4-study-protocol.md` | hep-detector | 51.1 | no | 16 | hep-citations | e9b58b830 2026-11-28 |
 | `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | da7df3d16 2026-11-12 |
 | `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | b8ffd405c 2026-11-28 |
-| `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 23.8 | no | 4 | - | e9b58b830 2026-11-28 |
+| `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 24.0 | no | 4 | - | 7c5100e18 2026-11-29 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
 | `in-situ-alignment-and-momentum-scale.md` | hep-detector | 21.0 | no | 10 | - | 45d6c72b2 2026-11-28 |
 | `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 11 | - | 54230954c 2026-11-23 |
@@ -377,7 +377,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 3 | - | 83ae4f6b3 2026-10-13 |
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
 | `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | d03e18b4d 2026-11-29 |
-| `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 9 | - | d03e18b4d 2026-11-29 |
+| `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 9 | - | 47ada7c88 2026-11-29 |
 | `cosmic-ray-propagation.md` | hep-theory | 21.1 | yes | 23 | hep-detector | 930ba0b2d 2026-10-23 |
 | `dark-matter-phenomenology.md` | hep-theory | 5.1 | yes | 7 | - | 98460703e 2026-10-17 |
 | `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | 10db758c8 2026-11-12 |
