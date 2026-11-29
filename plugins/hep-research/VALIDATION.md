@@ -12959,3 +12959,45 @@ Reported with no window:
   - (1) The per-bin form on the same data.
   - (2) Both forms on the statistical-only variant of the record: a derived copy with the `systematic_total` component removed, in `$CRFLUX_OUT/r4/`.
   - The window comparison is reported for each, labelled attribution.
+
+**Observed fits (dispatch 3, 2026-11-29; login node, about 1 s each; status `observed`).** Configurations `$CRFLUX_OUT/r4/observed/cfg-*.json` and results `fit-*.json`. The judgement script is `$CRFLUX_OUT/r4/summarize_observed.py`, and its output is `r4-observed-summary.json` (sha256 5c3f0440…dc37). The verdict fit `fit-joint-full.json` has sha256 085442fa…9eb8.
+
+*Verdict: the joint form on the record's errors (stat ⊕ syst).* It converged:
+- stage 1 succeeded, EDM 1.1e-14, Hessian positive definite, no parameter on a bound;
+- stage 2 EDM 1.4e-17, Hessian positive definite;
+- stage 3 converged in all 18 bins, the largest EDM 5e-27.
+
+| Row (frozen) | Result | Window | Verdict |
+|---|---|---|---|
+| Δt common to all energies | 836.4 d | 830 ± 15 d | pass (+0.21σ) |
+| its error | 30.5 d, ratio 1.018 | 0.7–1.4 × 30 d | pass |
+| ρ | −0.3343 ± 0.0420 | −0.33 ± 0.04 | pass (−0.11σ) |
+| τ_C90 | 581.7 ± 18.6 d | 580 ± 19 d | pass (+0.09σ) |
+| bins with χ² outside the central 95% | 2 of 32: bins 21 (11.04–11.80 GeV, 50.4 for 77 dof) and 24 (13.41–14.25 GeV, 51.8 for 77 dof), both low | ≤ 5 | pass |
+| summed χ² | 2571.6 for 2449 dof | [2272.49, 2633.03] | pass |
+
+All rows of the R4 tolerance table pass, so R-1 is met on the escalation-55 basis. The stage-2 fit of Eq. (18) has χ² 17.4 for 12 dof. Stage 1's transition amplitude is C = 1.03 at 1.01–1.22 GeV, falling to 0.19 at 5.0–5.49 GeV, which is qualitatively C90's description: C is close to 1 at 1 GeV and decreases.
+
+*Attribution (no verdict).*
+
+| Fit | Δt (d) | σ(Δt) | τ (d) | ρ | Σχ² / ndf | Note |
+|---|---|---|---|---|---|---|
+| joint, stat ⊕ syst (verdict) | 836.35 | 30.54 | 581.70 ± 18.63 | −0.3343 ± 0.0420 | 2571.6 / 2449 | |
+| per-bin, stat ⊕ syst | 828.43 | 30.47 | 581.39 ± 19.61 | −0.3314 ± 0.0439 | 2566.8 / 2436 | constant-fit χ² 5.38 / 13, p = 0.966 (Δt_i consistent with energy independence) |
+| joint, stat only | 836.83 | 29.68 | 581.70 ± 18.21 | −0.3339 ± 0.0411 | 2638.1 / 2449 | Σχ² above the 99% interval; 3 bins outside |
+| per-bin, stat only | 829.04 | 29.60 | 581.27 ± 19.14 | −0.3307 ± 0.0429 | 2633.0 / 2436 | |
+
+- *Estimator (the R-4 departure).* Joint − per-bin on the observed data is +7.9 d in Δt, +0.3 d in τ, −0.003 in ρ and +0.08 d in σ(Δt).
+  - In the 100-toy closure on the C90 truth, per-bin − joint had mean −11.7 d, SD 5.3 d. So the observed +7.9 d (joint − per-bin) is the expected size of the per-bin estimator's downward pull, 0.7 SD from its toy mean. The per-bin bias was −0.745σ (about −16 d); the joint bias −0.075σ (T2-4).
+  - Both forms are inside every Δt, ρ and τ window. The departure changes Δt by 0.26σ(published) and does not change any verdict.
+- *Error model.* Removing the systematic component moves Δt by +0.5 d, τ by 0.0 d and ρ by +0.0004, and lowers σ(Δt) by 0.9 d. Only the χ² changes materially: the summed χ² rises by 66.5 and leaves its 99% interval.
+  - The record's stat ⊕ syst errors, uncorrelated, therefore describe the data at C90's χ²/dof ≈ 1. Statistical errors alone do not.
+  - The C90 text read does not state its error model. This is a stated assumption.
+- *Departures listed for R-4.*
+  1. Joint Δt instead of the per-bin constant (above; escalation 55).
+  2. Stat ⊕ syst per point, uncorrelated, because no correlations are published (P23). The effect is above.
+  3. The 20.04–21.13 GeV bin, which straddles 21 GeV, is excluded (C248: C90 does not say). Its effect was not measured, because the range is fixed in the tool.
+  4. E in Eq. (18) is each bin's geometric centre (T2's convention). C90 does not state its convention.
+  5. A rotation's time is its midpoint (T2's convention).
+- *R-2.* The data carry `observed` (and `unvalidated`, as H1 labels every transcription). No covariance is used: there is none `model-supplied` or third-party, and the uncorrelated errors are a scoped assumption. The stat-only copy is a derived attribution input, not committed.
+- *R-3.* The verdict fit and the three attribution fits all converged under the committed rule.
