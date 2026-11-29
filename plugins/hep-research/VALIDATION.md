@@ -13059,3 +13059,35 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
   The toy-calibrated significance (the added result) waits for r3-toys-full.
 - *r3-toys-full bundle.* 46cd69d3b532 (config hash 1c1a14dc657c, manifest 1c5c89cac943), chunks c0000-c0248;
   verify-bundle reports it identical.
+
+**Resumption 2 (2026-11-29): the full toy campaign and the toy-calibrated significance (R3-R8).**
+- *Campaign.* r3-toys-full ran as Slurm 8045260 from `crflux-r3-run2` at 1f884d07a on edr2-al9_moderate_serial (two
+  nodes). All 249 chunks completed on their first attempt.
+  - `batch_campaign.py merge` reports 249 of 249 chunks merged with no problems: 498 000 toys, indices 2000-499999.
+    The rules were `first` for the per-chunk strings and seeds (host, log and work folders, modules log, USINE home,
+    words, tool, generator, process, status) and `concat` for `output.toys` and `output.range`.
+  - Per chunk: elapsed 144-194 s, MaxRSS at most 106 MB.
+  - Every chunk's `process` record shows affinity 1 and one thread. User time 140-159 s (median 151), system time at
+    most 1.9 s.
+  - Core-hours 11.46 (orchestrator's sacct sum). R3 total: about 11.5 of the 600-core-hour bound. External-code
+    runs: 0.
+- *Toy set.* `r3_campaign.py summarize` ran over r3-toys-pilot (toys 0-1999) and r3-toys-full (toys 2000-499999)
+  only; r3-toys-check was not used. N = 500 000, indices contiguous, one generating point
+  (`$CRFLUX_OUT/r3/summary-full.json`). Failed toys: 0, so the primary reading (failed toys counted as exceeding) and
+  the reading with failed toys excluded are identical.
+- *Toy-calibrated significance of 1/E_s = 0 under the R3 error model (the added result, no window), q_obs = 16.03:*
+
+| Reading | k / N | p | Clopper-Pearson 95% | Z (one-sided) |
+|---|---|---|---|---|
+| toys (R3-R8) | 20 / 500 000 | 4.0e-5 | [2.44e-5, 6.18e-5] | 3.94 (3.84 at the upper end) |
+| asymptotic, 1-dof Chernoff (data fit) | | 3.1e-5 | | 4.00 |
+| AMS contour method, Δχ² = n² (compared, R3-R5) | | | | 4.00 (published 4.07) |
+| 6D region, χ²₆ thresholds (recorded) | | | | 2.47 |
+
+- *Chernoff check (no window).* The fraction of toys with q = 0 is 0.497 (Chernoff 0.5). KS of the positive q against
+  χ²₁ gives a statistic of 0.0050 and p = 5.8e-6: with about 250 000 positive values even a small departure is
+  resolved. Tail fractions, toy against Chernoff: 0.162 / 0.159 at q ≥ 1, 0.0511 / 0.0499 at q ≥ 2.71, 0.0232 /
+  0.0228 at q ≥ 4, 0.00137 / 0.00135 at q ≥ 9, and 4.2e-5 / 3.2e-5 at q ≥ 16. The toy tail is 2-30% heavier, so the
+  boundary-calibrated significance (3.94σ) lies slightly below the asymptotic and contour values (4.00σ).
+- *Not committed.* The toy summary and the merge records stay in `$CRFLUX_OUT/r3/` (ALL-6). The numbers above are
+  their record.
