@@ -12920,3 +12920,23 @@ Target (plan §R R1 row, ams02:C78): γ = −2.853 (+0.002/−0.003)(fit) ± 0.0
    R̃ of C79 (flux ∝ R^-2.7) instead of bin averages; (b) error model with statistical errors only; (c) error model
    with statistical plus total systematic errors, diagonal; (d) normalization C compared with the printed 0.447
    (not a compared quantity; the ledger advises against quoting its error).
+
+**Fit of record (rule R1-R1, 1-7), result before any further study.** Run 2026-11-29T11:12Z, `r1_fit.py --out
+$CRFLUX_OUT/r1/fits` (2 min CPU on the login node). Converged (whitened EDM 2.0e-11 on −ln L, σ_f 8.1e-13, threshold
+1e-5; covariance_fit EDM 1.9e-10 on −2 ln L; Hessian positive definite; 64 nodes change χ² by 1.6e-13). χ² = 6.08 for
+26 dof; γ = −2.8200, Δγ = 0.226, s = 0.116, R0 = 472 GV, C = 0.4216. γ misses by 16.5 σ(fit), every fit error is
+2.8-15 times the published one, and χ² misses 25 ± 2. The primary rows and the fallback row fail. Two causes are
+visible before any study: the χ² of 6 for 26 dof says the stat ⊕ acceptance errors are about twice the review's
+(fit) errors, and C = 0.4216 against the printed 0.447 with γ flatter by 0.033 is the pattern of a force-field
+demodulation that the review's (sol) error implies (C79: "(sol) is the uncertainty due to the variation of the solar
+potential [77]"; for PRL 114, ams02:C184 states the variation φ = 0.50 to 0.62 GV) but Eq. 12 does not show.
+
+**Rule R1-R1 (8), committed after the fit of record and before these studies (attribution only, no pass).**
+
+(a) *Solar modulation.* Eq. 12 as the LIS, modulated by the force field in the convention of
+`skills/hep-measurement/scripts/solar_modulation_force_field.py` (E_LIS = E_TOA + φ, Z = 1, proton mass 0.938272 GeV,
+Φ_TOA(R) = (p²/p_LIS²)(β_TOA/β_LIS) Φ_LIS(R_LIS)), bin averages, the fit-of-record error model, φ fixed in turn at
+0, 0.3, 0.4, 0.5, 0.55, 0.6, 0.62, 0.7, 0.8 and 1.0 GV (the review gives no central φ; 0.50-0.62 GV is C184's range for
+PRL 114, not the review's). Reported per φ: C, γ, Δγ, s, R0, χ². (b) *Error split.* The uncorrelated part taken as
+f × acceptance, with f the value that gives χ² = 25 at φ = 0, 0.50 and 0.62 GV; reported with the profile errors at
+that f. Neither study is a reproduction: φ and f are not published, and choosing them to match is an assumption.
