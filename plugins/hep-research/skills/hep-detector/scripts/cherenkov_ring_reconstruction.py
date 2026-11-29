@@ -39,10 +39,11 @@ Input (cherenkov-ring-input/1):
       "efficiency_map" {id: eff}, "dead": [ids] (dead pixels are excluded from the likelihood, never counted as unhit),
       "background_per_pixel" (expected random hits per pixel and event in the window) and "background_map" {id: b},
       "subdivisions" (the pixel is integrated on an m x m midpoint grid; default "auto": per pixel the smallest m,
-      3 to 16, whose sub-cell spans at most 0.25 sigma in theta (pixels capped at 16 keep a larger sub-cell); an
-      integer 1 to 8 fixes m, and a warning is given when a sub-cell then spans half a sigma or more. The midpoint
-      error in Delta ln L falls as 1/m^2 and depends on the event: it grows with the number of hits in a
-      hypothesis's tail; at m = 3 it ranged from 0.02 to 2.4 on synthetic events, at "auto" it stayed below 0.1)}.
+      3 to 16, whose sub-cell spans at most 0.25 sigma in theta; an integer 1 to 8 fixes m. A warning is given when
+      a sub-cell spans half a sigma or more: with a fixed m, or with "auto" at its cap of 16 (small sigma on coarse
+      pixels). The midpoint error in Delta ln L falls as 1/m^2, depends on the event and grows with the number of
+      hits in a hypothesis's tail: on synthetic events it was 0.02 to 2.4 at m = 3, and at "auto" (uncapped) about
+      0.3 % of |Delta ln L| or less, up to 0.19 on a Delta ln L of -56 with 33 tail hits)}.
   window_sigmas (default 3), overlap_fraction (default 0.5), time_window_ns [t1, t2] (optional; hits outside are
   dropped), velocity {"background_fraction"} (optional), report_pixel_expectations (bool, default false; also
   reports per radiator the subdivision m used per pixel, pixel_subdivisions).
@@ -703,8 +704,8 @@ def pixel_table(model, cross, sigma):
                 min(AUTO_SUBDIV[1], max(AUTO_SUBDIV[0], math.ceil(extent / (AUTO_SPAN * sigma))))
         else:
             m = model.subdiv
-            if math.isfinite(extent) and extent / m >= COARSE_SPAN * sigma:
-                model.coarse_pixels += 1
+        if math.isfinite(extent) and extent / m >= COARSE_SPAN * sigma:  # fixed m, or "auto" at its cap
+            model.coarse_pixels += 1
         subs = sub_cells(model, cross, x, y, size, m)
         trans = math.exp(-centre[2] * inv) if inv > 0 else 1.0
         rows[px["id"]] = {"theta": centre[0], "phi": centre[1], "subs": subs, "m": m,
@@ -1452,9 +1453,10 @@ def main(argv=None):
         model = Model(doc)
         result = RUNNERS[args.command](model, warnings)
         if model.coarse_pixels:
+            hint = (f"auto reached its cap m = {AUTO_SUBDIV[1]}" if model.subdiv == "auto" else "use \"auto\"")
             warnings.append(f"pixels.subdivisions {model.subdiv}: a sub-cell spans half a sigma or more in theta on "
                             f"{model.coarse_pixels} pixel table row(s); the midpoint error in Delta ln L falls as "
-                            "1/m^2 (use \"auto\")")
+                            f"1/m^2 ({hint})")
         check = result.get("check_status")
         status = CHECK_RUN_STATUS[check] if check else "ok"
         out = labels.stamp({"status": status, "label": LABEL, "command": args.command, "input": str(args.input),

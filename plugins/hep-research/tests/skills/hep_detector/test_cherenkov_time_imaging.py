@@ -55,9 +55,10 @@ import the tool):
   2 ps, sigma within 3 % (10 % below 0.05 photons), over more than 20 peaks per species whose pixel image is cut by
   the reach or total-internal-reflection boundary, and no path of 0.02 photons or more missing (the earlier fixed 3 x 3 / 6 x 6 grid was 3-6 % off there and missed two);
 - total yield on a 1200 x 45 x 17 mm bar with a steep track going to negative y (photons failing total internal
-  reflection with a negative direction cosine): the tool's expected photons in the window equal the forward
-  quadrature's within 2 %, no tool peak of 0.02 photons or more is absent from the quadrature and none of its
-  peaks of 0.03 or more is missing;
+  reflection with a negative direction cosine), starting below the bar (segment from s_in > 0), without and with a
+  3000 mm attenuation length: the tool's expected photons in the window equal the forward quadrature's within 2 %,
+  no tool peak of 0.02 photons or more is absent from the quadrature, none of its peaks of 0.03 or more is
+  missing, and path times of peaks of 0.05 photons or more agree to 2 ps;
 - surface reflectivity r = 0.9: every path's n_expected scales by r^(|ky| + |kz|), times and widths unchanged
   (1e-12 relative), more than 20 paths with two or more reflections;
 - module offsets: hits shifted by 0.7 ns with module_offsets_ns 0.7 give the unshifted ln L per hypothesis (1e-9
@@ -611,7 +612,8 @@ def forward_peaks(doc, track, species, n_s=200, n_phi=20000):
     """{(pixel, ky, kz): (n, mean, rms)} of direct paths by a forward midpoint quadrature written here: emission
     uniform along the segment in the bar and in azimuth on the cone, the straight unfolded ray to x = L (absorber:
     u_x <= 0 lost), dropped when a face it meets does not totally internally reflect, folded into the pixel; weight
-    eff N_0 sin^2 theta ds dphi / (2 pi); time s / (beta c) + l n_g / c from the bar entry."""
+    eff N_0 sin^2 theta ds dphi / (2 pi), times exp(-l / attenuation_length_mm) when the bar has one; time
+    s / (beta c) + l n_g / c from the bar entry."""
     radiator_bar = doc["bar"]
     length, width, thick = radiator_bar["length_mm"], radiator_bar["width_mm"], radiator_bar["thickness_mm"]
     n, ng, n0 = radiator_bar["index"], radiator_bar["group_index"], radiator_bar["photons_per_mm"]
@@ -625,6 +627,7 @@ def forward_peaks(doc, track, species, n_s=200, n_phi=20000):
     s_in, s_out = (-thick / 2 - pos[2]) / t[2], (thick / 2 - pos[2]) / t[2]  # through both faces of the thickness
     trap = math.sqrt(1 - 1 / n ** 2)
     w0 = doc["pixels"]["efficiency"] * n0 * st * st * (s_out - s_in) / (n_s * n_phi)
+    att = radiator_bar.get("attenuation_length_mm")
     ring = []
     for j in range(n_phi):
         ph = (j + 0.5) / n_phi * 2 * math.pi
@@ -647,18 +650,19 @@ def forward_peaks(doc, track, species, n_s=200, n_phi=20000):
             if not (0 <= iy < g["ny"] and 0 <= iz < g["nz"]):
                 continue
             tt = t_emit + lam * ng / C
+            w = w0 * math.exp(-lam / att) if att else w0
             a = acc.setdefault((str(iz * g["ny"] + iy), ky, kz), [0.0, 0.0, 0.0])
-            a[0] += w0
-            a[1] += w0 * tt
-            a[2] += w0 * tt * tt
+            a[0] += w
+            a[1] += w * tt
+            a[2] += w * tt * tt
     return {k: (w, s1 / w, math.sqrt(max(0.0, s2 / w - (s1 / w) ** 2))) for k, (w, s1, s2) in acc.items()}
 
 
 class PixelIntegration(Work):
-    def peaks(self, name, hyps=("pi",), **bar):
+    def peaks(self, name, hyps=("pi",), **bar_fields):
         doc = top_input()
         doc["hypotheses"], doc["reference_hypothesis"] = list(hyps), hyps[0]
-        doc["bar"].update(bar)
+        doc["bar"].update(bar_fields)
         doc["report_peaks"] = True
         doc["events"] = [{"id": 0, "tracks": [{"id": 0, **copy.deepcopy(TRACK), "hits": []}]}]
         code, out = run(self.scratch.name, "reconstruct", doc, name)
@@ -691,17 +695,26 @@ class PixelIntegration(Work):
 
     def test_total_yield_and_no_spurious_peaks_where_photons_fail_reflection_going_down(self):
         # a long thin bar and a steep track with a negative y direction: some photons meet a face with a negative
-        # direction cosine beyond the critical angle; they must be lost (|u_k|, not u_k, against cos_trap)
+        # direction cosine beyond the critical angle; they must be lost (|u_k|, not u_k, against cos_trap). The track
+        # starts 11.5 mm below the bar, so its segment starts at s_in > 0 (emission times count from the bar entry);
+        # the attenuation length run checks exp(-l / L_att) (a 22-32 % effect here)
+        for attenuation in (None, 3000.0):
+            with self.subTest(attenuation=attenuation):
+                self.long_bar_case(attenuation)
+
+    def long_bar_case(self, attenuation):
         doc = top_input()
         doc["hypotheses"], doc["reference_hypothesis"] = ["pi"], "pi"
         doc["bar"].update(length_mm=1200.0, width_mm=45.0, thickness_mm=17.0)
+        if attenuation:
+            doc["bar"]["attenuation_length_mm"] = attenuation
         doc["window_ns"] = [0.0, 30.0]
         doc["pixels"]["grid"] = {"ny": 8, "nz": 2, "pitch_y_mm": 5.625, "pitch_z_mm": 8.5, "size_y_mm": 5.625,
                                  "size_z_mm": 8.5, "y0_mm": -19.6875, "z0_mm": -4.25}
         track = {"module": "m0", "position_mm": [700.0, 8.0, -20.0], "direction": [0.15, -0.3, 1.0], "momentum_gev": 1.5}
         doc["report_peaks"] = True
         doc["events"] = [{"id": 0, "tracks": [{"id": 0, **copy.deepcopy(track), "hits": []}]}]
-        code, out = run(self.scratch.name, "reconstruct", doc, "long_bar.json")
+        code, out = run(self.scratch.name, "reconstruct", doc, f"long_bar_{attenuation}.json")
         self.assertEqual(code, 0, out.get("error"))
         peaks = out["events"][0]["tracks"][0]["peaks"]["pi"]
         t2 = doc["window_ns"][1]
@@ -716,6 +729,13 @@ class PixelIntegration(Work):
         missing = [(k, v[0]) for k, v in mine.items() if v[0] >= 0.03
                    and (k[0], f"direct ky={k[1]} kz={k[2]}") not in tool]
         self.assertEqual(missing, [])
+        timed = 0
+        for (pid, ky, kz), (n, mean, _) in mine.items():
+            pk = tool.get((pid, f"direct ky={ky} kz={kz}"))
+            if n >= 0.05 and pk is not None:
+                self.assertAlmostEqual(pk["t_ns"], mean, delta=0.002, msg=(pid, ky, kz))
+                timed += 1
+        self.assertGreater(timed, 20)
 
     def test_the_surface_reflectivity_scales_each_path_by_r_to_its_reflections(self):
         _, plain = self.peaks("refl_1.json")
