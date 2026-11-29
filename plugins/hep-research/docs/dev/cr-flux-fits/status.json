@@ -8,9 +8,16 @@
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 2781,
+  "jobs_submitted": 3030,
   "core_hours": 317.75,
-  "reservations": [],
+  "reservations": [
+   {
+    "wp": "R3",
+    "request": "r3-toys-full-s1",
+    "core_hours": 125,
+    "jobs": 498
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -1645,7 +1652,8 @@
     "approvers": {
      "r3-data-pilot-s1": "a383b226ee9f3706a",
      "r3-toys-pilot-s1": "a459b5e5c7f1ba05f",
-     "r3-toys-check-s1": "a655dd56efce6d6ca"
+     "r3-toys-check-s1": "a655dd56efce6d6ca",
+     "r3-toys-full-s1": "a5ac35365faaf5478"
     }
    },
    "branch": "worktree-crflux-r3",
@@ -1663,7 +1671,8 @@
     "2026-11-29 dispatch 1 WAITING_JOBS at d5e8bc0df: core-hour bound 600 committed first; 3 pilots (r3-data-pilot-s1, r3-toys-pilot-s1, r3-toys-check-s1) from run worktree crflux-r3-run2 at 1f884d07a to parallel approvers",
     "2026-11-29 three pilots APPROVE; submitted 8045117 (data), 8045118 (toys), 8045119 (toys-check; orchestrator dry run checked)",
     "2026-11-29 pilots complete: 8045117 (21 s), 8045118 (144 s), 8045119 (6 s), all COMPLETED 0:0 attempt 1; reservation released (0.05 core-h); R3 resumed",
-    "2026-11-29 resumption 1 WAITING_JOBS at 8c13e74b3: observed-table fit passes all 8 R3 rows (Z contour 4.003 vs 4.07); R3-R9 subset check pass; r3-toys-full-s1 (249 chunks, toys 2000-499999) to approver"
+    "2026-11-29 resumption 1 WAITING_JOBS at 8c13e74b3: observed-table fit passes all 8 R3 rows (Z contour 4.003 vs 4.07); R3-R9 subset check pass; r3-toys-full-s1 (249 chunks, toys 2000-499999) to approver",
+    "2026-11-29 r3-toys-full-s1 APPROVE; submitted s001 Slurm 8045260 (249 chunks)"
    ],
    "reason": null,
    "base": "a9f30bd71",
