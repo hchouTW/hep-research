@@ -1295,11 +1295,12 @@
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r1/assignment.md; throttle share 50)",
     "2026-11-29 dispatch 1 PARTIAL at 39b3c3af5 (R-1 fail, attributed: error model and solar modulation; card fallback partial, no V1 credit); verifier and physics reviewer dispatched",
     "2026-11-29 physics review REWORK (3 blocking: review states phi 0.50-0.62 GV in ref [77]; \"no diagonal split\" refuted; remainder largely closes with a stat-like uncorrelated shape); waiting for the verifier",
-    "2026-11-29 verifier REWORK ($CRFLUX_OUT/r1/verify.md: F1 subprocess.run without timeout breaks test_subprocess_timeouts; F2-F5 low); physics REWORK ($CRFLUX_OUT/r1/physics-review.md: 3 blocking); rework round 1 (no new fit of record)"
+    "2026-11-29 verifier REWORK ($CRFLUX_OUT/r1/verify.md: F1 subprocess.run without timeout breaks test_subprocess_timeouts; F2-F5 low); physics REWORK ($CRFLUX_OUT/r1/physics-review.md: 3 blocking); rework round 1 (no new fit of record)",
+    "stopped 2026-11-29 (maintainer stable stop) in rework round 1: timeout fixed (fit byte-identical), R1-R1 (9) and shape-study script committed, [77] quote confirmed; study not run, text corrections open; resume.json"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "39b3c3af5"
+   "head": "7a21465df"
   },
   "M1": {
    "state": "merged",
@@ -1561,11 +1562,12 @@
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/n2/assignment.md; throttle share 200)",
     "2026-11-29 dispatch 1 BLOCKED at c19008c3c (0 runs): escalation 54 (budget 1822/2654 > 1000; N2-5 spectrum_variable rule-conflict)",
-    "2026-11-29 escalation 54 answered by the maintainer: N2 cap 2700; fix the old configs (files widened); dispatch 2"
+    "2026-11-29 escalation 54 answered by the maintainer: N2 cap 2700; fix the old configs (files widened); dispatch 2",
+    "stopped 2026-11-29 (maintainer stable stop): providers usine 0.7.0 / dragon2 0.4.0 and N2-5 done offline; 0/2700 runs; 4 bundles frozen, not requested; next the 0.7.0 conformance gate; resume.json"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "c19008c3c"
+   "head": "5d85a88b7"
   },
   "T1": {
    "state": "merged",
@@ -1667,11 +1669,12 @@
     "2026-11-29 pilots complete: 8045117 (21 s), 8045118 (144 s), 8045119 (6 s), all COMPLETED 0:0 attempt 1; reservation released (0.05 core-h); R3 resumed",
     "2026-11-29 resumption 1 WAITING_JOBS at 8c13e74b3: observed-table fit passes all 8 R3 rows (Z contour 4.003 vs 4.07); R3-R9 subset check pass; r3-toys-full-s1 (249 chunks, toys 2000-499999) to approver",
     "2026-11-29 r3-toys-full-s1 APPROVE; submitted s001 Slurm 8045260 (249 chunks)",
-    "2026-11-29 r3-toys-full complete (8045260 249/249 COMPLETED 0:0 attempt 1; 11.46 core-h); reservation released; R3 resumed for the summary and ALL-3"
+    "2026-11-29 r3-toys-full complete (8045260 249/249 COMPLETED 0:0 attempt 1; 11.46 core-h); reservation released; R3 resumed for the summary and ALL-3",
+    "stopped 2026-11-29 (maintainer stable stop): science complete, all 8 R3 rows pass (Z contour 4.003; toy Z 3.94, 500k toys); ALL-3 (full run_all_checks, check_relocation) open; resume.json"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "8c13e74b3"
+   "head": "f8d94d4ce"
   },
   "E2": {
    "state": "dispatched",
@@ -1698,7 +1701,8 @@
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/e2/assignment.md; throttle share 100)",
     "2026-11-29 dispatch 1 WAITING_JOBS at 8e0530d94: provider dragon2-leptons 0.1.0 (adapter 0.4.0); budget 377 derived (0 used); E2-2 passed; e2l-pilot-s1 (1 DRAGON2 run) to approver; escalation 56 applied (doc widened; step 4 out of reach, 300 reserved runs released)",
     "2026-11-29 e2l-pilot-s1 APPROVE; submitted s001 Slurm 8046826 (1 DRAGON2 run); tool mode has no DRAGON2 prefix guard, so the orchestrator fingerprints the prefix before and after",
-    "2026-11-29 e2l-pilot complete (8046826 COMPLETED 0:0, 30 s, 142 MB, attempt 1); DRAGON2 prefix and data fingerprints unchanged (before/after files in $CRFLUX_OUT/e2/); E2 resumed"
+    "2026-11-29 e2l-pilot complete (8046826 COMPLETED 0:0, 30 s, 142 MB, attempt 1); DRAGON2 prefix and data fingerprints unchanged (before/after files in $CRFLUX_OUT/e2/); E2 resumed",
+    "stopped 2026-11-29 (maintainer stable stop) after pilot 8046826 (1/77 runs); integration 28ba5f77e merged (ca1d9528c); worker was finishing its step at stop time, see e2/report.md and the branch; resume.json"
    ],
    "reason": null,
    "base": "a9f30bd71",
@@ -1929,11 +1933,12 @@
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
     "2026-11-29 dispatch 1 BLOCKED (0 changes): T2 tool has no per-bin C90 stage 1; modulation_series_fit.py outside R4 files (escalation 53)",
     "2026-11-29 escalation 53 applied (standing instruction): files widened to modulation_series_fit.py and test_modulation_series_fit_t2.py; dispatch 2",
-    "2026-11-29 dispatch 2 BLOCKED at 1a3711a35: per-bin C90 closure fails (escalation 55); maintainer: judge on the joint form; dispatch 3"
+    "2026-11-29 dispatch 2 BLOCKED at 1a3711a35: per-bin C90 closure fails (escalation 55); maintainer: judge on the joint form; dispatch 3",
+    "stopped 2026-11-29 (maintainer stable stop): science complete, every R4 row passes on the joint form (Δt 836.4 d); ALL-3 full run_all_checks and check_relocation open; resume.json"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "1a3711a35"
+   "head": "f624485ea"
   },
   "V1": {
    "state": "pending",
@@ -1976,5 +1981,8 @@
    ]
   }
  },
- "stopped": null
+ "stopped": {
+  "at": "2026-11-29",
+  "reason": "maintainer stable stop (\"stable and safe finish current all works\", \"stop task and leave TODO\"); resume from $CRFLUX_OUT/TODO-next-session.md (§0.10)"
+ }
 }
