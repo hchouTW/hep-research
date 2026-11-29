@@ -64,7 +64,8 @@
      "species_group": "all primaries",
      "gamma": 2.268922,
      "eta": -1.0,
-     "breaks": []
+     "breaks": [],
+     "spectrum_variable": "kinetic_energy_per_nucleon"
     }
    ],
    "abundances": "data-normalised usine:crdata_crdb20170523.dat H,He:PAMELA@20;C,N,O,F,Ne,Na,Mg,Al,Si:HEAO@10.6"

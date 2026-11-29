@@ -15,8 +15,12 @@ DRAGON2 injects a rigidity power law per unit momentum (per nucleon momentum, so
 found DRAGON2's C and O spectra 1.75 times USINE's (per E_k/n) at 0.2 GeV/n relative to 10 GeV/n, about 1/beta, and
 equal within 0.6% over 0.05-1000 GeV/n once USINE has eta_s = -1. So 'rigidity' with eta 0 is translated; the
 per-energy variables need a factor beta^1 that source.param cannot carry, and an eta other than 0 a factor
-beta^eta: both refused (on B/C up to 3% at 2-3 GV, D3's injection-convention step 1.000-1.031). Not stated: rigidity,
-recorded as a default.
+beta^eta: both refused (on B/C up to 3% at 2-3 GV, D3's injection-convention step 1.000-1.031). Not stated: refused
+(cr-flux-fits N2 step 0, provider dragon2 0.4.0; it was recorded as the default rigidity before), never defaulted.
+
+gas.model (cr-flux-fits N2 step 0): DRAGON2 runs its own gas model (dragon2_run.py), but a density term written in
+the transport ('n_H = 1', 'n_HI = ...') must carry its unit cm^-3; a term without it is refused, the check of the
+USINE translator (usine_translate._gas), so no unitless term is dropped silently.
 
 sources.abundances: DRAGON2 takes the source abundances of BaseModel_DRAGONxsec.source.param (its examples folder,
 next to HEP_DRAGON2_DATA). DRAGON2_OWN_ABUNDANCES names them and is translated (kept, recorded). Any other text is
@@ -32,6 +36,7 @@ made with exactly these sources (their recorded XML and source.param are unchang
 from __future__ import annotations
 
 import copy
+import re
 import sys
 from pathlib import Path
 
@@ -58,6 +63,9 @@ def source_notes(transport: dict) -> list[str]:
     if not isinstance(inj, list) or any(not isinstance(i, dict) or set(i) - INJECTION_KEYS for i in inj):
         raise SpecError(f"sources.injection: a list of objects with keys among {sorted(INJECTION_KEYS)}")
     notes = []
+    if any("spectrum_variable" not in i for i in inj):
+        raise SpecError("sources.injection: every item must state spectrum_variable ('rigidity' for DRAGON2 "
+                        "cd588707); an unstated injection variable is refused, never defaulted")
     variables = {i.get("spectrum_variable") for i in inj}
     if len(variables) > 1:
         raise SpecError(f"sources.injection: one spectrum_variable for every item, got {sorted(map(str, variables))}")
@@ -97,6 +105,18 @@ def source_notes(transport: dict) -> list[str]:
     return notes
 
 
+GAS_TERM_ANY_UNIT = re.compile(r"n_(HII|HI|H2|H)\s*=\s*([-+0-9.eE]+)\s*([^\s,;)]*)")
+
+
+def gas_problems(transport: dict) -> None:
+    """Refuse a density term of gas.model without its unit cm^-3 (N2 step 0)."""
+    text = str((transport.get("gas") or {}).get("model", ""))
+    bad = [m.group(0) for m in GAS_TERM_ANY_UNIT.finditer(text) if m.group(3) not in ("cm^-3", "cm-3")]
+    if bad:
+        raise SpecError(f"gas.model {text!r}: density term(s) {bad} without the unit cm^-3; give every density as "
+                        "'n_<X> = <number> cm^-3' (a term without its unit is refused, never read)")
+
+
 def with_dragon2_sources(transport: dict) -> dict:
     """A copy of transport with DRAGON2's own source choices stated: every injection item's spectrum_variable
     'rigidity' (eta removed when 0) and sources.abundances DRAGON2_OWN_ABUNDANCES."""
@@ -117,6 +137,7 @@ def spec_from_transport(transport: dict, name: str, channels_mb: dict, **options
     """dragon2_run.spec_from_transport with the source items checked first and recorded (keyword options as there)."""
     if not isinstance(transport, dict):
         raise SpecError("transport must be an object")
+    gas_problems(transport)
     notes = source_notes(transport)
     spec = dragon2_run.spec_from_transport(transport, name, channels_mb, **options)
     spec["substitutes"] = spec["substitutes"] + notes

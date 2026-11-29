@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux n2: providers `usine` 0.7.0 and `dragon2` 0.4.0 (cr-flux-fits N2, escalation 54). Step 0: both translators
+  refuse an injection item without `spectrum_variable` (never defaulted), DRAGON2 also refuses a gas density term
+  without cm^-3, and every USINE run record carries its source abundances. The old fixtures state
+  `kinetic_energy_per_nucleon`, so the same USINE inputs are rendered. USINE serves the primary fluxes p, He, C and
+  O, injection slopes per element and one injection break (`gamma_inj`, `gamma_inj_<X>`, `R_break_inj_gv`,
+  `delta_gamma_inj`), and source abundances relative to the one element normalised to data (`abund_<X>`). DRAGON2
+  serves C and O and the want item `isotopic-lis`. The usine declaration waits for its 0.7.0 conformance gate.
 - crflux n2: dispatch 1 records N2's D7 run budget in VALIDATION.md CRFLUX-N2: expected 1822 and worst case 2654
   USINE plus DRAGON2 runs for the joint primary plus secondary fit under the Gate F rule. Both exceed the 1000
   ceiling, so this is escalated as `budget` and no campaign is frozen. Also recorded: the two rigidity-scale widths

@@ -36,6 +36,15 @@ HEP_DRAGON2_RUN_DIR/<run name> when that folder is set, and its record id is the
 otherwise the run lives in a temporary folder removed after reading and the reference is null. The run name is
 'p' plus the first 16 hex digits of the point hash, so equal requests give equal responses.
 
+Provider 0.4.0 (cr-flux-fits N2): the primary fluxes C and O (FLUXES: the bin average of every isotope column of the
+element times A, per GeV/n on the axis ekn and per GV on the axis rigidity; unmodulated); the run's network then
+starts at the lightest isotope of every requested observable, as for the ratios. p and He are not served: the run
+network starts at Be for the ratios, and DRAGON2's proton columns are not read by this provider. The want item
+isotopic-lis (G1, N2-6): the unmodulated per-isotope LIS of the same run, every isotope of each requested
+observable as {charge, mass_number, ekn, flux} with flux = A times DRAGON2's column (per E/n, P11), built by
+isotopic_lis from the same columns the predictions integrate, so summing it into elements reproduces the
+predictions (checked by the adapter tests).
+
 Usage:
   python3 dragon2_provider.py --request REQUEST.json --response RESPONSE.json [--allow-outside-validated-range]
   python3 dragon2_provider.py --serve [--allow-outside-validated-range]
@@ -80,6 +89,10 @@ OBSERVABLES = {
     "B/C": (["NUC_5010", "NUC_5011"], ["NUC_6012", "NUC_6013", "NUC_6014"], ["boron", "carbon"]),
     "10Be/9Be": (["NUC_4010"], ["NUC_4009"], ["beryllium-10", "beryllium-9"]),
 }
+# cr-flux-fits N2: primary fluxes, observable -> (isotope columns, species name)
+FLUXES = {"C": (["NUC_6012", "NUC_6013", "NUC_6014"], "carbon"), "O": (["NUC_8016", "NUC_8017", "NUC_8018"], "oxygen")}
+FLUX_AXIS_UNIT = {"ekn": "m^-2 s^-1 sr^-1 (GeV/n)^-1", "rigidity": "m^-2 s^-1 sr^-1 GV^-1"}
+SYMBOL = {4: "Be", 5: "B", 6: "C", 7: "N", 8: "O"}
 VARIABLE = {"ekn": ("kinetic_energy_per_nucleon", "GeV/n"), "rigidity": ("rigidity", "GV")}
 POINT_TARGETS = {"D0_cm2_s": ("diffusion", "D0_cm2_s"), "delta": ("diffusion", "delta"),
                  "L_kpc": ("geometry", "L_kpc"), "V_c_kms": ("convection", "V_c_kms"),
@@ -132,7 +145,7 @@ def run_ranges(observables: list[dict]) -> tuple[tuple[int, int], tuple[float, f
     """(Zmin, Zmax) and (Ekmin, Ekmax in GeV/n) that cover every requested bin of every isotope involved."""
     z_min, e_lo, e_hi = NETWORK_TOP_Z, float("inf"), 0.0
     for obs in observables:
-        num, den, _ = OBSERVABLES[obs["id"]]
+        num, den = terms(obs["id"])
         edges = [float(obs["bins"][0][0])] + [float(hi) for _, hi in obs["bins"]]
         for col in num + den:
             z, a = reader.charge_and_mass(col)
@@ -140,6 +153,48 @@ def run_ranges(observables: list[dict]) -> tuple[tuple[int, int], tuple[float, f
             lims = edges if obs["axis"] == "ekn" else [reader.ekn_from_rigidity(r, z, a) for r in edges]
             e_lo, e_hi = min(e_lo, lims[0]), max(e_hi, lims[-1])
     return (z_min, NETWORK_TOP_Z), (max(0.01, 0.8 * e_lo), 1.25 * e_hi)
+
+
+def terms(observable: str) -> tuple[list[str], list[str]]:
+    """(numerator columns, denominator columns) of a ratio, or (isotope columns, []) of a flux."""
+    if observable in FLUXES:
+        return list(FLUXES[observable][0]), []
+    num, den, _ = OBSERVABLES[observable]
+    return list(num), list(den)
+
+
+def nuclide(column: str) -> str:
+    """'NUC_6012' -> '12C' (the isotope names of the isotopic_lis block, as the USINE provider writes them)."""
+    z, a = reader.charge_and_mass(column)
+    return f"{a}{SYMBOL[z]}"
+
+
+def isotopic_lis(observables: list[dict], energies: list[float], cols: dict) -> dict:
+    """The isotopic_lis block (cr-provider/1, G3; N2-6) of one run: every isotope column of each requested observable
+    with its charge, mass number, E/n nodes (GeV/n) and flux per E/n (A times the column, P11), and each observable's
+    terms in request order. Columns that are not in the output fail the point (no table is invented)."""
+    isotopes, out_terms = {}, []
+    for obs in observables:
+        num, den = terms(obs["id"])
+        out_terms.append({"id": obs["id"], "numerator": [nuclide(c) for c in num],
+                          "denominator": [nuclide(c) for c in den]})
+        for c in num + den:
+            if c not in cols:
+                raise RuntimeError(f"column {c} not in the DRAGON2 output")
+            z, a = reader.charge_and_mass(c)
+            isotopes[nuclide(c)] = {"charge": z, "mass_number": a, "ekn": [float(e) for e in energies],
+                                    "flux": [float(a * x) for x in cols[c]]}
+    return {"variable": "kinetic_energy_per_nucleon", "unit": "GeV/n",
+            "flux_unit": "m^-2 s^-1 sr^-1 (GeV/n)^-1 (DRAGON2's column times A)", "isotopes": isotopes,
+            "observables": out_terms}
+
+
+def flux_bin_averages(energies: list[float], cols: dict, observable: str, edges: list[float],
+                      axis: str) -> list[float]:
+    """The bin average of a primary flux: the summed isotope integrals (columns times A) over each bin of the axis,
+    divided by the bin width (per GeV/n, or per GV on the axis rigidity; r3 P2)."""
+    ints = reader.isotope_bin_integrals(energies, cols, list(FLUXES[observable][0]), edges, axis)
+    return [v / (hi - lo) for v, lo, hi in zip(ints, edges, edges[1:])]
 
 
 def run_dragon2(spec: dict, run_dir: Path) -> tuple[Path, dict | None]:
@@ -171,6 +226,8 @@ def run_dragon2(spec: dict, run_dir: Path) -> tuple[Path, dict | None]:
 
 
 def prediction(obs: dict, edges: list[float], values: list[float], point: dict, spec: dict) -> dict:
+    if obs["id"] in FLUXES:
+        return flux_prediction(obs, edges, values, point, spec)
     var_name, unit = VARIABLE[obs["axis"]]
     num, den, species = OBSERVABLES[obs["id"]]
     return {
@@ -207,6 +264,26 @@ def prediction(obs: dict, edges: list[float], values: list[float], point: dict, 
     }
 
 
+def flux_prediction(obs: dict, edges: list[float], values: list[float], point: dict, spec: dict) -> dict:
+    """The prediction of a primary flux (N2): the ratio's form with quantity flux and the flux unit of the axis."""
+    pred = prediction({"id": "B/C", "axis": obs["axis"]}, edges, values, point, spec)
+    var_name, unit = VARIABLE[obs["axis"]]
+    cols, name = FLUXES[obs["id"]]
+    o = pred["observable"]
+    o.update({"quantity": "flux", "species": [{"name": name, "charge_sign": "pos"}],
+              "process": f"unmodulated local interstellar {obs['id']} flux from a DRAGON2 run: bin average of "
+                         f"{'+'.join(cols)} (columns times A), summed at equal "
+                         + ("rigidity" if obs["axis"] == "rigidity" else "E/n"),
+              "unit": FLUX_AXIS_UNIT[obs["axis"]],
+              "normalization": {"kind": "exposure", "value": "not-applicable",
+                                "convention": "absolute flux of the run, with DRAGON2's own source abundances "
+                                              "(BaseModel_DRAGONxsec.source.param)"}})
+    o["conventions"]["energy_variable"] = (f"{var_name} in {unit}: the bin integral of the flux divided by the bin "
+                                           "width (r3 P2), each isotope mapped with its own Z and A (P3)")
+    pred["values"] = {"edges": edges, "values": values, "unit": FLUX_AXIS_UNIT[obs["axis"]]}
+    return pred
+
+
 def evaluate_point(request: dict, point: dict, context: dict) -> dict:
     transport = transport_for(request, point)
     z_range, ekn_range = run_ranges(request["observables"])
@@ -224,14 +301,18 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
         energies, cols = reader.read_output(txt)
         predictions = []
         for obs in request["observables"]:
-            num, den, _ = OBSERVABLES[obs["id"]]
+            num, den = terms(obs["id"])
             edges = [float(obs["bins"][0][0])] + [float(hi) for _, hi in obs["bins"]]
-            values = reader.ratio_of_bin_integrals(energies, cols, num, den, edges, obs["axis"])
+            values = (flux_bin_averages(energies, cols, obs["id"], edges, obs["axis"]) if obs["id"] in FLUXES
+                      else reader.ratio_of_bin_integrals(energies, cols, num, den, edges, obs["axis"]))
             predictions.append(prediction(obs, edges, values, point, spec))
+        iso_block = isotopic_lis(request["observables"], energies, cols) if "isotopic-lis" in context["want"] else None
     out = {"labels": ["synthetic", "unvalidated"], "numerical_tolerance": NUMERICAL_TOLERANCE,
            "computational_run_ref": rec["artifact_id"] if keep else None}
     if "lis" in context["want"]:
         out["predictions"] = predictions
+    if iso_block is not None:
+        out["isotopic_lis"] = iso_block
     return out
 
 

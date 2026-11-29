@@ -75,6 +75,21 @@ Normalisation rows (provider 0.6.1, cr-flux-fits F1Cb): sources.abundances may a
 normalisation rows that the translator writes into the run directory (usine_translate.py, sources.abundances 'rows:'),
 so an element can be normalised to data that USINE's shipped files do not hold; the rows are part of the transport
 text, so of the cache key. A transport without them translates byte-identically to 0.6.0; only the version differs.
+Primary providers (provider 0.7.0, cr-flux-fits N2):
+- Step 0 (r3 known issue 2): a transport whose injection items do not all state spectrum_variable is refused
+  (provider-error), never defaulted; the run record carries the run's source abundances (extension
+  source_abundances: the text, the normalisation groups, the pure secondaries and, with abundances as parameters,
+  the reference element, each abund_<X> and the per-isotope source values written).
+- Step 1: the flux observables p (1H), He, C and O, the bin-averaged flux of every isotope of the element
+  (usine_to_prediction FLUXES; lis, or top-of-atmosphere with the declared force field, per isotope); the isotopes
+  they need are tabulated beside the reader's set.
+- Step 2: injection slopes per element (an injection item with species_group 'H' or 'He', ...) and one injection
+  break {R_break_gv, delta_gamma, s} shared by every item; a point sets them with gamma_inj (the slope of every
+  primary without an item of its own), gamma_inj_<X> (the item of element X), R_break_inj_gv and delta_gamma_inj (the
+  transport's break; its s stays). A point naming an item or a break the transport does not have fails.
+- Step 3: abund_<X>, the source abundance of element X relative to the reference element, the one element the
+  transport normalises to data (usine_translate.py _apply_abundances); the transport may fix others with
+  'abund:<X>=<value>,...' in sources.abundances, and the point's values win.
 Kept runs (HEP_USINE_RUN_DIR): a run folder already there for the point (this version's run name, or the name a
 version in REUSABLE_RUN_VERSIONS gave it, whose reader alone differs) is read again instead of running USINE when its
 translation.json equals the new translation and every output its computational-run record lists has that sha256;
@@ -164,6 +179,9 @@ LOW_BREAK_TARGETS = ("R_break_gv", "delta_below")
 PHI_NAME = re.compile(r"phi_([A-Za-z0-9]+(?:_[A-Za-z0-9]+)*)_gv")
 XS_NAME = re.compile(r"xs_(norm|slope|threshold)_(\d+[A-Z][a-z]?)_(H|He)_(\d+[A-Z][a-z]?)(_gev)?")
 XS_KEYS = {"norm": "norm", "slope": "slope_le", "threshold": "threshold_ekn_gev"}
+ABUND_NAME = re.compile(r"abund_([A-Z][a-z]?)")
+GAMMA_INJ_NAME = re.compile(r"gamma_inj(?:_([A-Z][a-z]?))?")
+INJ_BREAK_TARGETS = {"R_break_inj_gv": "R_break_gv", "delta_gamma_inj": "delta_gamma"}
 
 
 class PointError(ValueError):
@@ -216,9 +234,38 @@ def transport_for(request: dict, point: dict) -> tuple[dict, list[str]]:
             if len(lows) != 1:
                 raise PointError(f"{name}: the transport block has {len(lows)} low breaks, the point can set only one")
             lows[0][name] = float(value)
-        elif not (PHI_NAME.fullmatch(name) or XS_NAME.fullmatch(name) or name in NUMERICS_PARAMETERS):
+        elif GAMMA_INJ_NAME.fullmatch(name):
+            group = GAMMA_INJ_NAME.fullmatch(name).group(1)
+            inj = (transport.get("sources") or {}).get("injection") or []
+            items = [i for i in inj if isinstance(i, dict) and ((i.get("species_group") == group) if group else
+                                                                 i.get("species_group") not in
+                                                                 translator.SYMBOLS)]
+            if len(items) != 1:
+                raise PointError(f"{name}: the transport has {len(items)} injection items "
+                                 + (f"for species_group {group!r}" if group else "without an element species_group"))
+            items[0]["gamma"] = float(value)
+        elif name in INJ_BREAK_TARGETS:
+            inj = (transport.get("sources") or {}).get("injection") or []
+            brks = [b for i in inj if isinstance(i, dict) for b in (i.get("breaks") or [])]
+            if not inj or len(brks) != len(inj):
+                raise PointError(f"{name}: every injection item of the transport must carry the injection break")
+            for b in brks:
+                b[INJ_BREAK_TARGETS[name]] = float(value)
+        elif not (PHI_NAME.fullmatch(name) or XS_NAME.fullmatch(name) or name in NUMERICS_PARAMETERS
+                  or ABUND_NAME.fullmatch(name)):
             raise PointError(f"parameter {name!r} is not read by this provider")
     return transport, notes
+
+
+def point_abundances(point: dict) -> dict:
+    """{element: value} of the point's abund_<X> parameters (N2 step 3)."""
+    return {ABUND_NAME.fullmatch(n).group(1): float(v) for n, v in point.items() if ABUND_NAME.fullmatch(n)}
+
+
+def flux_isotopes(observables: list[dict]) -> list[str]:
+    """The isotopes the requested primary fluxes need beside the reader's tabulated set (N2 step 1)."""
+    return sorted({iso for obs in observables if obs["id"] in reader.PRIMARY_FLUXES
+                   for iso in reader.FLUXES[obs["id"]][0]})
 
 
 def ekn_range(observables: list[dict], species) -> tuple[float, float]:
@@ -271,18 +318,22 @@ def numerics(point: dict) -> dict:
 
 
 def point_spec(transport: dict, name: str, observables: list[dict], phi_gv: float = 0.0,
-               modifiers: list | None = None, numerics_kw: dict | None = None) -> dict:
+               modifiers: list | None = None, numerics_kw: dict | None = None, abundances: dict | None = None) -> dict:
     """The translation of one point (no run)."""
-    probe = translator.translate(transport, name, (1.0, 10.0))
+    extra = {"extra_species": flux_isotopes(observables)} if flux_isotopes(observables) else {}
+    if abundances:
+        extra["abundances"] = abundances
+    probe = translator.translate(transport, name, (1.0, 10.0), **extra)
     lo, hi = ekn_range(observables, probe["species"])
     if phi_gv:   # the force field reads the LIS at E_k/n + |Z| phi / A (at most phi per nucleon): cover it
         hi += phi_gv
     return translator.translate(transport, name, (lo, hi), phi_gv=phi_gv, production_modifiers=modifiers,
-                                **(numerics_kw or {}))
+                                **(numerics_kw or {}), **extra)
 
 
 def run_point(transport: dict, name: str, observables: list[dict], run_dir: Path, phi_gv: float = 0.0,
-              modifiers: list | None = None, numerics_kw: dict | None = None) -> tuple[dict, dict, dict]:
+              modifiers: list | None = None, numerics_kw: dict | None = None,
+              abundances: dict | None = None) -> tuple[dict, dict, dict]:
     """Translate and run one point; (spec, run result, isotope tables, modulated at phi_gv). Raises on any failure
     (R4)."""
     binary, data_path = os.environ.get("HEP_USINE_BIN"), os.environ.get("HEP_USINE_DATA")
@@ -290,7 +341,7 @@ def run_point(transport: dict, name: str, observables: list[dict], run_dir: Path
         raise RuntimeError("USINE executable not found: set HEP_USINE_BIN (missing tool, R4)")
     if not (data_path and Path(data_path).is_dir()):
         raise RuntimeError("USINE inputs folder not found: set HEP_USINE_DATA (missing tool, R4)")
-    spec = point_spec(transport, name, observables, phi_gv, modifiers, numerics_kw)
+    spec = point_spec(transport, name, observables, phi_gv, modifiers, numerics_kw, abundances)
     result = translator.run_usine(spec, run_dir, Path(binary), Path(data_path), RUN_TIMEOUT_S)
     if not result["ok"]:
         raise RuntimeError(f"USINE run failed (exit {result['exit_status']}): {result['log_tail'][-400:]}")
@@ -298,7 +349,7 @@ def run_point(transport: dict, name: str, observables: list[dict], run_dir: Path
 
 
 def _comparable(spec: dict) -> dict:
-    return {k: v for k, v in spec.items() if k != "name"}
+    return {k: v for k, v in spec.items() if k not in ("name", "source_q")}   # source_q: filled at prepare (N2)
 
 
 def kept_run(keep: Path, names: list[str], spec: dict, phi_gv: float):
@@ -341,13 +392,14 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
     transport, notes = transport_for(request, point)
     phi_gv, modifiers = run_options(point)
     num = numerics(point)
+    abund = point_abundances(point)
     name = "p" + point_hash(request.get("transport"), request["provider"], request["provider_version"], point)[:16]
     keep = os.environ.get("HEP_USINE_RUN_DIR")
     how = reading()
     with tempfile.TemporaryDirectory(prefix="usine-provider-") as scratch:
         found = None
         if keep:
-            spec = point_spec(transport, name, request["observables"], phi_gv, modifiers, num)
+            spec = point_spec(transport, name, request["observables"], phi_gv, modifiers, num, abund)
             spec["substitutes"] = notes + spec["substitutes"]
             names = [name] + ["p" + point_hash(request.get("transport"), request["provider"], v, point)[:16]
                               for v in REUSABLE_RUN_VERSIONS if v != request["provider_version"]]
@@ -359,7 +411,7 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
             if keep and run_dir.exists():   # a leftover of an interrupted attempt: never mixed with a new run
                 shutil.rmtree(run_dir)
             spec, result, tables = run_point(transport, name, request["observables"], run_dir, phi_gv, modifiers,
-                                             num)
+                                             num, abund)
             spec["substitutes"] = notes + spec["substitutes"]
             rec = translator.record(spec, result, Path(os.environ["HEP_USINE_BIN"]))
             if keep:   # the record last: a folder without it is never reused
@@ -393,10 +445,11 @@ def isotope_tables(request: dict, point: dict) -> dict:
     transport, notes = transport_for(request, point)
     phi_gv, modifiers = run_options(point)
     num = numerics(point)
+    abund = point_abundances(point)
     name = "c" + point_hash(request.get("transport"), request["provider"], request["provider_version"], point)[:16]
     with tempfile.TemporaryDirectory(prefix="usine-conformance-") as scratch:
         spec, _, tables = run_point(transport, name, request["observables"], Path(scratch) / name, phi_gv, modifiers,
-                                    num)
+                                    num, abund)
     isotopes = isotopic_lis(request["observables"], spec["species"], tables)["isotopes"]
     return {"phi_gv": phi_gv, "isotopes": isotopes, "substitutes": notes + list(spec["substitutes"])}
 

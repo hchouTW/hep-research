@@ -12934,3 +12934,81 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   files are widened to those fixtures, and each one states `kinetic_energy_per_nucleon`, which translates to the same
   initialisation file. Option (b): only the new provider version refuses, and transports recorded earlier keep their
   recorded default.
+
+**Dispatch 2 (escalation 54 answered: N2 cap 2700 runs; N2-5 by fixing the old configurations).**
+- Integration 02cc70fe2 merged into the branch (merge 5cf913e8b, no rebase). It is the diff base from here on.
+- **Provider versions.** usine 0.6.1 → 0.7.0 and dragon2 0.3.0 → 0.4.0, one bump each, covering steps 0–3. The adapter
+  keeps 0.3.0. adapter.json's usine conformance result still names 0.6.1, so core/provider refuses the usine
+  declaration until the 0.7.0 gate result is recorded. This is F1C's and F1Cb's interim state at their bumps.
+- **Step 0 (N2-5).**
+  - Both translators now refuse an injection item without `spectrum_variable`. They never default it.
+  - DRAGON2 now refuses a gas density term without cm⁻³. USINE already refused it.
+  - Every USINE computational-run record carries `extension.source_abundances`: the text, the normalisation groups
+    and the pure secondaries. With abundance parameters it also carries the reference element, each `abund_<X>` and
+    the per-isotope source values written.
+  - A DRAGON2 point naming `abund_<X>` is refused, since the domain does not declare it (unknown-parameter). DRAGON2's
+    own abundances stay recorded as before.
+- **Fixtures (escalation 54).** Each injection item of `b3/specs/*.json` (7), `c2u/usine-family-study.json`,
+  `c2uf/usine-emulator-family-study.json`, `c2uf/usine-two-dataset-family-study.json`, `f1cb/translator-identity.json`
+  and `usine/specs/b1-slab-all-items.json`, `b1x-init-test.json` now states `kinetic_energy_per_nucleon`. Nothing
+  else changed.
+  - The USINE initialisation files stay byte-identical: F1Cb's identity test passes for all 9 configurations.
+  - The 0.7.0 spec equals the recorded 0.6.1 spec exactly (sha256) once the stated field is removed and the former
+    default note is restored. The point hash of the implicit form equals the recorded `point_hash_0.6.0`. The
+    implicit form is now refused.
+  - The family-study records' input hashes are checked on the implicit form, the form they were hashed with.
+- **Fixtures left unchanged, with the reason.** `e2/emulator-model.json` and `c2uf/emulator-model.json` are hashed
+  ml-artifact models. Their `model_hash` sits in `e2/emulator.ml-artifact.json` (outside N2's files) and
+  `c2uf/emulator.ml-artifact.json`, and the emulator never runs the translator. Editing them would break the hash
+  without changing any USINE input. The test that renders the model's transport states the field first and checks
+  that the same inputs result. F1C's run configurations under `$CRFLUX_OUT/f1c/configs/` are records and are not
+  rewritten. Configurations run at usine 0.7.0 must state the field.
+- **Step 1.**
+  - USINE serves the bin-averaged fluxes p (1H only, as in pbar/p), He, C and O, summing every isotope of the element
+    on the axis. They are served at lis, or at top-of-atmosphere with the declared per-isotope force field. The
+    isotopes these fluxes need are tabulated beside the reader's set.
+  - DRAGON2 serves C and O (unmodulated) and the want item `isotopic-lis`.
+  - DRAGON2 does not serve p and He. Its run network starts at the lightest observed isotope (Be for the ratios), and
+    its proton columns are not read. This is a deviation from "(and DRAGON2) p, He, C, O": N2's fits run on USINE, and
+    E2 owns DRAGON2's further development.
+- **Step 2.** Injection slopes per element (items with `species_group` "H", "He", …) and one injection break
+  `{R_break_gv, delta_gamma, s}` shared by every item.
+  - The source spectrum is multiplied by (1 + (Rig/R_b)^(Δγ/s))^s. The slope is γ below the break and γ − Δγ above it.
+  - The break is written as the template BPLINJ of the initialisation file. USINE's templates are FORMULA
+    definitions (inputs/init.TEST.par lines 238–240).
+  - The per-element slopes use USINE's `alpha[PERZ:...]` (init.TEST.par line 215).
+  - Point parameters: `gamma_inj`, `gamma_inj_<X>`, `R_break_inj_gv` and `delta_gamma_inj`. One item without an
+    element group and no break renders exactly as before.
+- **Step 3 (abundances as parameters).** `abund_<X>` = Q_X / Q_R, the source abundance of element X (the sum over its
+  isotopes) relative to the reference element R.
+  - Only with USINE's own inputs, and only when exactly one normalisation group of one element (R) is given.
+  - USINE V3.5's NormList scales every source by R's factor at its first attempt and only R's isotopes afterwards
+    (src/TUModelBase.cc lines 1428–1520). The fluxes are linear in the sources, so Q_X / Q_R is kept to EPS_NORMDATA.
+  - Per-isotope values are written into `q[PERCR:...]` with `SpectAbundInit -`. Each element without `abund_<X>` gets
+    USINE's own kSSISOTABUND × kFIPBIAS value: the FIP bias formula of src/TUAtomProperties.cc lines 98–108 and the
+    data of inputs/solarsystem_abundances2003.dat and atomic_properties.dat, read in place. The isotopes of X share Q_X
+    in their solar-system proportions.
+  - The transport may fix further elements with `abund:<X>=<v>,...`. The point's values win.
+- **Offline tests** (`tests.adapters.test_cr_propagation`, new classes N2StepZero, N2PrimaryProviders and
+  N2Dragon2IsotopicLis: 9 tests, all pass):
+  - the step-0 refusals for both translators (N2-5 negative);
+  - abundances in the run record, and the exact ratios Σq_X / Σq_O = abund_X, computed on synthetic stand-in tables
+    (N2-5 positive);
+  - the abundance refusals, and the rendering of the per-element slopes and the break;
+  - the point parameters, the primary flux reader and the declaration;
+  - DRAGON2's isotopic_lis from the recorded D1_isotopic run summed into B/C, C and O. It equals the element outputs
+    within 1e-6 on both axes and passes the protocol's block checks (N2-6, offline part).
+- **Live criteria, committed before any run (R9).**
+  - `LiveUsineB1X.test_n2_abundances_injection_and_primary_fluxes` runs four USINE runs of B1X's transport, with O
+    the one element normalised (HEAO-3 at 10.6 GeV/n). Criteria:
+    - every run is ok;
+    - O is unchanged under abund_C 1 → 2 within 1e-6 at every node;
+    - C(abund_C = 2) / C(1) at the highest node lies in [1.9, 2.0];
+    - with the break, O(break) / O(none) is above 1.5 at the highest node and within 2% of 1 at 1 GeV/n;
+    - with gamma_H 2.4, the 1H ratio falls by more than 20% from 10 to 1000 GeV/n, and He is unchanged within 1e-6;
+    - the run record carries abund_C.
+  - `LiveDragon2.test_n2_isotopic_lis_sums_to_the_element_outputs`: one run through the entrypoint with lis and
+    isotopic-lis; the core response checks pass, and the sums equal the predictions within 1e-6 (N2-6).
+  - `Dragon2ProviderConformance`'s request now also asks for the C and O fluxes and isotopic-lis, so PRV-1 and PRV-2
+    cover the new outputs (N2-6).
+  - The USINE PRV-1/PRV-2 of the primary fluxes (N2-1) needs the 0.7.0 declaration and so follows the gate.
