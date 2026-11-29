@@ -10,14 +10,7 @@
   },
   "jobs_submitted": 3031,
   "core_hours": 329.21,
-  "reservations": [
-   {
-    "wp": "E2",
-    "request": "e2l-pilot-s1",
-    "runs": 1,
-    "jobs": 1
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -1681,10 +1674,10 @@
    "head": "8c13e74b3"
   },
   "E2": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {
     "worker": "ac278707165221a14",
     "approvers": {
@@ -1693,7 +1686,7 @@
    },
    "branch": "worktree-crflux-e2",
    "merge_commit": null,
-   "runs_used": 0,
+   "runs_used": 1,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1704,7 +1697,8 @@
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/e2/assignment.md; throttle share 100)",
     "2026-11-29 dispatch 1 WAITING_JOBS at 8e0530d94: provider dragon2-leptons 0.1.0 (adapter 0.4.0); budget 377 derived (0 used); E2-2 passed; e2l-pilot-s1 (1 DRAGON2 run) to approver; escalation 56 applied (doc widened; step 4 out of reach, 300 reserved runs released)",
-    "2026-11-29 e2l-pilot-s1 APPROVE; submitted s001 Slurm 8046826 (1 DRAGON2 run); tool mode has no DRAGON2 prefix guard, so the orchestrator fingerprints the prefix before and after"
+    "2026-11-29 e2l-pilot-s1 APPROVE; submitted s001 Slurm 8046826 (1 DRAGON2 run); tool mode has no DRAGON2 prefix guard, so the orchestrator fingerprints the prefix before and after",
+    "2026-11-29 e2l-pilot complete (8046826 COMPLETED 0:0, 30 s, 142 MB, attempt 1); DRAGON2 prefix and data fingerprints unchanged (before/after files in $CRFLUX_OUT/e2/); E2 resumed"
    ],
    "reason": null,
    "base": "a9f30bd71",
