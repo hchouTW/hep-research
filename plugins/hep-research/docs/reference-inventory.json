@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 82,
-   "bytes": 1395798,
+   "bytes": 1395826,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2024,7 +2024,7 @@
   {
    "path": "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 25686,
+   "bytes": 25683,
    "lines": 229,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -2037,7 +2037,7 @@
     "tests/skills/hep_detector/test_cherenkov_ring_reconstruction.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0096dcb0c 2026-11-28"
+   "last_commit": "794218e39 2026-11-29"
   },
   {
    "path": "skills/hep-detector/references/core-detector-equations.md",
@@ -2403,8 +2403,8 @@
   {
    "path": "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
    "owner": "hep-detector",
-   "bytes": 14919,
-   "lines": 156,
+   "bytes": 14950,
+   "lines": 157,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-imaging-variants-and-photosensors.md",
@@ -2415,7 +2415,7 @@
     "tests/skills/hep_detector/test_cherenkov_time_imaging.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0096dcb0c 2026-11-28"
+   "last_commit": "afde86a72 2026-11-28"
   },
   {
    "path": "skills/hep-detector/references/dis-kinematic-reconstruction.md",
