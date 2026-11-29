@@ -218,8 +218,8 @@ def cmd_configs(a) -> int:
             cfg["transport"]["sources"]["abundances"] = amsco_abundances()[0]
         elif arm == "amsco-phi":
             cfg["transport"]["sources"]["abundances"] = amsco_abundances(BASELINE_PHI_GV + PHI_SENSITIVITY_GV)[0]
-        if arm != "baseline":
-            cfg["gate_plan"]["measurement_conditions"] = provider_conditions(cfg)
+        # every arm: the gate compares these with the start point's prediction (F1C's were for F1C's own start)
+        cfg["gate_plan"]["measurement_conditions"] = provider_conditions(cfg)
         path = dst / f"BIG-{arm}.json"
         path.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
         written[arm] = str(path)

@@ -12723,3 +12723,21 @@ forms. The commits are 70f3e8109 (identity fixture, written before the change) a
   - S1: 1 point, the AMS arm at t0.
   - S2: 18 points (baseline at t0, 16 AMS stencil points, the AMS arm at t0 with phi + 0.1 GV). S2 leaves out S1's point (`--exclude`).
 - Runs: F1Cb 2 of 60 used; the F1C+F1Cb total is 2843 of 3000.
+
+**Dispatch 4 (2026-11-29): S1 and S2 results; S3 frozen.**
+- *S1.* Slurm 8036160_0: 23 s, 131 MB, 1 run.
+- *S2.* Slurm 8036178: 18 chunks, 13–17 s each, 18 runs.
+- *Normalisation selections.* All 19 USINE logs (S1 and S2) were checked. Every one of the 18 AMS-arm runs selects C and O from F1CBAMS02 at 22.99 GV (row phi 0.766 GV) and N and F–Fe from HEAO3-C2 at 10.6 GeV/n (phi 0.742 GV). The baseline run selects C, N and O from HEAO3.
+- *Configuration fix, before any S2 value was read.* `configs` now rebuilds `gate_plan.measurement_conditions` for the baseline arm as well. The F1C copy described F1C's own start point, and the comparison gate refused it at t0 ("prediction computed at a different parameter point"). The fix is bookkeeping only: no point, physics input or run changed.
+- *Baseline check (F1Cb-R1 (d) S2): passed.* −2 ln L at t0 at provider 0.6.1 is 83.8052860265765, exactly F1C's value (difference 0.0, tolerance 2.5e-5).
+- *AMS arm at t0.*
+  - −2 ln L = 84.28849, so Δ = +0.48320 at the baseline point.
+  - Whitened gradient on −ln L: g = (0.670, −0.116, 0.039, 0.058, −0.020, −0.040, −0.092, −0.088), giving EDM 0.243. Not converged.
+  - Stencil diagonals 0.96–1.79.
+  - The quadratic estimate of the AMS minimum is Δ ≈ −0.003, with interval [−0.022, +0.211] for λ in [0.96, 1.79].
+  - Predicted Δδ_below = +1.5e-4: noise 6.3e-6, interval [0.8e-4, 1.5e-4]. Predicted Δδ = −4.2e-3.
+  - phi sensitivity: d(−2 ln L)/dφ_rows = +8.81 per GV at t0.
+  - The Newton step is unclipped (factor 1.0), so the next stage is S3.
+  - These are intermediate numbers, not the F1C-7 record.
+- *S3.* 17 requests recorded (`f1cb_campaign.py stage --stage S3`): the Newton point t₁ and its stencil.
+- Runs: F1Cb 21 of 60; the F1C+F1Cb total is 2862 of 3000.
