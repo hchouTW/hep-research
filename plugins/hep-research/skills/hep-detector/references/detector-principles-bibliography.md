@@ -67,7 +67,7 @@ Split files (same format; apparatus sources inside example blocks): [in-situ cal
   variant: E. Cerron Zeballos et al., "A new type of resistive plate chamber: the
   multigap RPC", Nucl. Instrum. Methods A374 (1996) 132-135,
   DOI 10.1016/0168-9002(96)00158-1.
-- <!-- example: apparatus source -->CMS Collaboration (S. Chatrchyan et al.), "Description and performance of track and primary-vertex reconstruction with the CMS tracker", JINST 9 (2014) P10009, DOI 10.1088/1748-0221/9/10/P10009 (arXiv:1405.6569v2). Read 2026-11-17 to 2026-11-21, secs. 3.1-3.2, 4.1: pixel and strip hit reconstruction, end-pixel estimator, templates.<!-- /example -->
+- <!-- example: apparatus source -->CMS Collaboration (S. Chatrchyan et al.), "Description and performance of track and primary-vertex reconstruction with the CMS tracker", JINST 9 (2014) P10009, DOI 10.1088/1748-0221/9/10/P10009 (arXiv:1405.6569v2). Read 2026-11-17 to 2026-11-21, secs. 3.1-3.2, 4.1: pixel and strip hit reconstruction, end-pixel estimator, templates. Read 2026-11-17 and 2026-11-22 for [track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md), secs. 2, 4.3, 4.5.1 and 6.1-6.1.2, pp. 6, 21-26 and 50-51: material imaged by nuclear-interaction and conversion vertices, propagation in the measured field, Gaussian-sum filter electron tracks, adaptive primary-vertex fit and its weighted degrees of freedom, split-vertex resolution and vertex efficiency.<!-- /example -->
 - <!-- example: apparatus source -->ATLAS Collaboration (G. Aad et al.), "A neural network clustering algorithm for the ATLAS silicon pixel detector", JINST 9 (2014) P09009, DOI 10.1088/1748-0221/9/09/P09009 (arXiv:1406.7690v1). Read 2026-11-17 to 2026-11-21, abstract, secs. 1, 2, 4.1: pixel clustering and splitting.<!-- /example -->
 - <!-- example: apparatus source -->R. Leboucher et al. (Belle II SVD Collaboration), "Measurement of the cluster position resolution of the Belle II Silicon Vertex Detector", Nucl. Instrum. Methods A 1033 (2022) 166746, DOI 10.1016/j.nima.2022.166746 (arXiv:2209.03006v1). Read 2026-11-17 to 2026-11-21, secs. 1-3, Tables 1-3: strip resolution versus incidence angle.<!-- /example -->
 - <!-- example: apparatus source -->K. Adamczyk et al. (Belle II SVD Collaboration), "The design, construction, operation and performance of the Belle II silicon vertex detector", JINST 17 (2022) P11042, DOI 10.1088/1748-0221/17/11/P11042 (arXiv:2201.09824v2). Read 2026-11-17 to 2026-11-21, sec. 8.2.2 with table 23: cluster position by size, uncertainty scale factors.<!-- /example -->
@@ -75,7 +75,7 @@ Split files (same format; apparatus sources inside example blocks): [in-situ cal
 - <!-- example: apparatus source -->M. Aleppo (for the ATLAS Pixel Collaboration), "A measurement of Lorentz angle of radiation-hard pixel sensors", Nucl. Instrum. Methods A 465 (2000) 108-111, DOI 10.1016/S0168-9002(01)00364-3 (arXiv:physics/0012050v1). Read 2026-11-17 to 2026-11-21, secs. 1-3, Table 1: Lorentz angle from the cluster-size minimum.<!-- /example -->
 - <!-- example: apparatus source -->R. Qiao et al. (DAMPE), "Charge reconstruction study of the DAMPE Silicon-Tungsten Tracker with ion beams", Nucl. Instrum. Methods A, DOI 10.1016/j.nima.2018.01.007 (arXiv:1705.09791v1). Read 2026-11-17 to 2026-11-21, secs. 3.2.3-3.4: cluster charge with ions, electronics saturation.<!-- /example -->
 - <!-- example: apparatus source -->R. Qiao et al. (DAMPE), "A new charge reconstruction algorithm for the DAMPE silicon microstrip detector", arXiv:1712.08011v1 (2017), no journal reference. Read 2026-11-17 to 2026-11-21, secs. 2-4: charge versus impact position and angle, charge-sharing model, ion test beam.<!-- /example -->
-- <!-- example: apparatus source -->A. Tykhonov et al. (DAMPE Collaboration), "Internal alignment and position resolution of the silicon tracker of DAMPE determined with orbit data", Nucl. Instrum. Methods A 893 (2018) 43-56, DOI 10.1016/j.nima.2018.02.105 (arXiv:1712.02739v2). Read 2026-11-17 to 2026-11-21, secs. 4.1, 6.1-6.2: flight clustering, splitting, path-corrected cluster charge, resolution.<!-- /example -->
+- <!-- example: apparatus source -->A. Tykhonov et al. (DAMPE Collaboration), "Internal alignment and position resolution of the silicon tracker of DAMPE determined with orbit data", Nucl. Instrum. Methods A 893 (2018) 43-56, DOI 10.1016/j.nima.2018.02.105 (arXiv:1712.02739v2). Read 2026-11-17 to 2026-11-21, secs. 4.1, 6.1-6.2: flight clustering, splitting, path-corrected cluster charge, resolution. Read 2026-11-17 and 2026-11-22 for [track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md), secs. 4.2, 6-6.1 and 8, pp. 5, 9-10 and 23: track finding, unbiased residuals of high-energy tracks, effective resolution including projection errors.<!-- /example -->
 - <!-- example: apparatus source -->D. Miao et al., "A telescope system for charge and position measurement of high energy nuclei", Nucl. Instrum. Methods A, DOI 10.1016/j.nima.2026.171778 (arXiv:2603.25080v1). Read 2026-11-17 to 2026-11-21, secs. 2-6: eta versus Z, BDT charge, truncated mean.<!-- /example -->
 - <!-- example: apparatus source -->D. Miao et al., "Beam test characterization of silicon microstrip detector flight-model ladders for the AMS-02 upgrade", arXiv:2603.25085v1 (2026), no journal reference. Read 2026-11-17 to 2026-11-21, secs. 2-4.3: cluster size and resolution versus angle.<!-- /example -->
 
@@ -103,10 +103,10 @@ criteria as above.
 - S. Vinogradov, "Analytical models of probability distribution and excess noise factor of
   solid state photomultiplier signals with crosstalk", Nucl. Instrum. Methods A695 (2012)
   247-251, DOI 10.1016/j.nima.2011.11.086. Borel branching model of SiPM optical crosstalk.
-- C. Adams et al. (MicroBooNE), "Ionization electron signal processing in single phase
+- <!-- example: apparatus source -->C. Adams et al. (MicroBooNE), "Ionization electron signal processing in single phase
   LArTPCs. Part I. Algorithm description and quantitative evaluation with MicroBooNE
   simulation", JINST 13 (2018) P07006, DOI 10.1088/1748-0221/13/07/P07006. Deconvolution
-  of induction and collection signals in a LAr TPC.
+  of induction and collection signals in a LAr TPC. <!-- /example -->
 - M. Moll, "Displacement damage in silicon detectors for high energy physics", IEEE Trans.
   Nucl. Sci. 65 (2018) 1561-1582, DOI 10.1109/TNS.2018.2819506. Leakage current, depletion
   voltage and trapping after irradiation.
@@ -266,13 +266,20 @@ here, not a re-reading of the work, and no performance number is taken from them
 
 <!-- example: source citations (experiments named as the source of a general method) -->
 - W. Adam, R. Frühwirth, A. Strandlie and T. Todorov, "Reconstruction of electrons with the Gaussian-sum filter in the
-  CMS tracker at the LHC", J. Phys. G 31 (2005) N9-N20, DOI 10.1088/0954-3899/31/9/N01. Gaussian-sum filter.
+  CMS tracker at the LHC", J. Phys. G 31 (2005) N9-N20, DOI 10.1088/0954-3899/31/9/N01. Gaussian-sum filter. Read
+  2026-11-17 and 2026-11-22 as the CHEP03 proceedings (arXiv:physics/0306087v1, eConf C0303241), not the journal
+  version, secs. 1-5, pp. 1-5: state as a Gaussian mixture, Bethe-Heitler mixture approximation, component reduction,
+  mean versus mode, error quality ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
 - W. Waltenberger, R. Frühwirth and P. Vanlaer, "Adaptive vertex fitting", J. Phys. G 34 (2007) N343-N356,
-  DOI 10.1088/0954-3899/34/12/N01. Adaptive (annealed) vertex fit.
+  DOI 10.1088/0954-3899/34/12/N01. Adaptive (annealed) vertex fit. Read 2026-11-17 and 2026-11-22 as CMS NOTE
+  2007/008 from INSPIRE (record 753449; the journal version is paywalled), abstract and sec. 2, eqs. 4-9, pp. 1-3:
+  annealed track weights, temperature and cut-off ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
 - C. Kleinwort, "General broken lines as advanced track fitting method", Nucl. Instrum. Methods A673 (2012) 107-110,
   DOI 10.1016/j.nima.2012.01.024. Broken-lines global fit.
 - X. Ai et al., "A Common Tracking Software Project", Comput. Softw. Big Sci. 6 (2022) 8,
-  DOI 10.1007/s41781-021-00078-8. Combinatorial Kalman filter track finding in a shared implementation.
+  DOI 10.1007/s41781-021-00078-8. Combinatorial Kalman filter track finding in a shared implementation. Read
+  2026-11-17 and 2026-11-22 (arXiv:2106.13593v1), secs. 3.6.2, 3.7, 3.9 and 4.1, pp. 11-16: surface and volume
+  material, Runge-Kutta-Nystroem propagation, Kalman filter, mapped versus full material along tracks ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
 - T. C. Awes, F. E. Obenshain, F. Plasil, S. Saini et al., "A simple method of shower localization and identification
   in laterally segmented calorimeters", Nucl. Instrum. Methods A311 (1992) 130-138,
   DOI 10.1016/0168-9002(92)90858-2. Logarithmic position weighting.

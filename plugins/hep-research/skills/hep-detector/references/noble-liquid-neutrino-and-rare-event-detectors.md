@@ -29,12 +29,12 @@ combined resolution: Aprile and Doke, Rev. Mod. Phys. 82 (2010) 2053, arXiv:0910
 
 **Reconstruction.**
 - **Pulse finding** in the waveform (`S1`, `S2`, multiple scatters, single-electron
-  tails); pairing `S1`-`S2` in the presence of pileup. In XENON1T (Aprile et al., Phys. Rev.
+  tails); pairing `S1`-`S2` in the presence of pileup. <!-- example: named apparatus -->In XENON1T (UGD; Aprile et al., Phys. Rev.
   D 100 (2019) 052014, arXiv:1906.04717v2, secs. III, VI.C-D) the largest `S2` and the `S1` with the most
   sensors before it form the interaction; the pairing is tested by the `S2` width against
   the diffusion expected at that drift time, and by the `S1` hit pattern and top-array
   fraction against the position; a second `S1` within one maximum drift time that also fits,
-  or a second large `S2`, removes the event.
+  or a second large `S2`, removes the event.<!-- /example -->
 - **3D position**: `xy` from the light pattern (dual phase) or charge pattern; `z` from
   the `S1`-`S2` drift time (`z = v_d Delta t`). In single-phase detectors the
   wire/pad readout and the charge-arrival time give 3D once the interaction time `t0`
