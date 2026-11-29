@@ -1900,13 +1900,13 @@
    "reason": "card fallback: no R track merged with a pass (R1-R4 not reopened under the scope of the D10 answer); F1C-7 is now recorded (F1Cb merged 0d8194d0c); reopening is a CP1 decision"
   },
   "RC": {
-   "state": "dispatched",
+   "state": "merged",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
    "branch": null,
-   "merge_commit": "56ff1ebea",
+   "merge_commit": "f2cd90621",
    "runs_used": 0,
    "notes": [
     "2026-11-28 RC paused: F1C reopened; origin/main cd4827533 merged at c60532864; interim RC checks at c60532864 in $CRFLUX_OUT/rc/ (naming pass; full run_all_checks 2 failures + timeouts, reruns alone pass so far; relocation 0 failures, 5 module timeouts); drafts $CRFLUX_OUT/rc/*.draft.md",
@@ -1916,9 +1916,13 @@
     "2026-11-28 RC check attribution complete at c60532864: every failure rerun alone passes (test_hep_detector_audit 24 s, test_t04_evaluation_tasks 15 s, test_simcal_vmodel_infer 1847 s, test_cr_propagation 105 s, test_photon_likelihood_topology 300 s, test_simcal_scripts 293 s, test_simcal_emulator 203 s: login-node load); ams_optional's only failure is test_provider_g3 PeriodGrammar (escalation 29); logs $CRFLUX_OUT/rc/reruns/",
     "2026-11-28 RC resumed: every WP terminal (F1C blocked, escalation 51); integration code unchanged since the RC checks at c60532864 (status files only)",
     "2026-11-28 RC complete: campaign-report.md and pr-draft.md committed (56ff1ebea); static checks at 56ff1ebea 32/0 ($CRFLUX_OUT/rc/static-final/); maintainer notified for CP1 (D13)",
-    "2026-11-29 RC reopened: F1C (ef5c819e8) and F1Cb (0d8194d0c) merged after RC 56ff1ebea; §0.11 steps rerun"
+    "2026-11-29 RC reopened: F1C (ef5c819e8) and F1Cb (0d8194d0c) merged after RC 56ff1ebea; §0.11 steps rerun",
+    "2026-11-29 rc2 complete at a9fda48a3: origin/main unchanged; naming pass; dag/acceptance ok; run_all_checks 32/2 (unittest 11104, 1 load failure; ams_optional esc 29 + 2 load failures), check_relocation 32/1/1 (relocated unittest 0 failures; ams_optional esc 29 only); failures pass alone ($CRFLUX_OUT/rc2/reruns); report and PR draft updated (d92cbd4ae, f2cd90621); final static 32/0 ($CRFLUX_OUT/rc2/static-final)"
    ]
   }
  },
- "stopped": null
+ "stopped": {
+  "at": "2026-11-29",
+  "reason": "RC complete (rc2, after the F1C and F1Cb merges); awaiting CP1 (maintainer review and merge into main)"
+ }
 }
