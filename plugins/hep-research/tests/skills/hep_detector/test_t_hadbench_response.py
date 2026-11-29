@@ -27,7 +27,9 @@ Session T-HADBENCH-5 adds: a non-finite CSV value, a NaN in a run record and a b
 shared by two sections added linearly (fully correlated), distinct units in quadrature.
 Session T-LBL-HADBENCH-2 adds (H/3): one MIP summary file named by two paths is one unit (linear); a boolean or
 non-finite thickness_mm in a volume entry is refused without controls too; a control that changes an active volume
-names that reason in its gap, not an oversized declaration."""
+names that reason in its gap, not an oversized declaration.
+Session G-LBL-MINOR adds: the thickness guard of bench_ms_reference (a boolean, non-finite, non-positive, too large,
+non-numeric or missing thickness_mm refused; 0.3, 1 and 1e4 mm evaluated)."""
 import hashlib
 import json
 import os
@@ -899,6 +901,57 @@ class ControlGapReason(_Fixture):
         self.assertTrue(r["validation_evidence"], r)
         self.assertFalse(any("injection_not_realized" in c for c in r["negative_control"]["controls"]))
         self.assertFalse(any("not realized" in g for g in out["gaps"]), out["gaps"])
+
+
+class MsReferenceThicknessGuard(unittest.TestCase):
+    """G-LBL-MINOR item 1: bench_ms_reference refuses a thickness_mm that is not a finite number in (0, 1e4] mm, or is
+    a boolean (BenchmarkError, which the CLI reports as invalid input), before any input is read; the rule is
+    check_inputs' stated range, written out here. A missing thickness_mm is refused too (KeyError, exit 2 at the
+    CLI). Negative control: the same SYNTHETIC slab dump with 0.3 mm, and with the edge value 1e4 mm, is evaluated
+    (the guard does not refuse a valid thickness)."""
+
+    STUDY = {"materials": [{"name": "G4_Si", "z": 14, "a_g_mole": 28.0855, "density_g_cm3": 2.329,
+                            "radiation_length_mm": 93.7, "reference_source": "test", "reference_origin": "independent"}]}
+
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.dir = Path(self.scratch.name)
+        (self.dir / "spec.json").write_text(json.dumps({"elements": [{"name": "Slab"}, {"name": "Plane"}]}))
+        rng = random.Random(11)
+        rows = ["event_id,track_id,plane_id,dx,dy,dz"]  # SYNTHETIC exit angles of about 1 mrad
+        rows += [f"{e},1,1,1.0,{rng.gauss(0, 1e-3)!r},{rng.gauss(0, 1e-3)!r}" for e in range(400)]
+        (self.dir / "crossings.csv").write_text("\n".join(rows) + "\n")
+
+    def tearDown(self):
+        self.scratch.cleanup()
+
+    def bench(self, **kw):
+        b = {"element_spec": "spec.json", "crossings": "crossings.csv", "measuring_plane": "Plane",
+             "material": "G4_Si", "particle": "proton", "momentum_MeV": 1000.0, "thickness_mm": 0.3,
+             "tolerance": {"reference_accuracy_relative": 0.02, "k_sigma": 3.0}}
+        b.update(kw)
+        return b
+
+    def test_invalid_thickness_is_refused(self):
+        for bad in (True, False, 0, 0.0, -0.3, float("nan"), float("inf"), -float("inf"), 1e4 * (1 + 1e-12), 1e5,
+                    "0.3", [0.3]):
+            with self.subTest(thickness_mm=bad):
+                with self.assertRaises(G.BenchmarkError) as ctx:
+                    G.bench_ms_reference(self.bench(thickness_mm=bad), self.STUDY, self.dir)
+                self.assertIn("thickness_mm must be in (0, 1e4] mm", str(ctx.exception))
+
+    def test_missing_thickness_is_refused(self):
+        b = self.bench()
+        del b["thickness_mm"]
+        with self.assertRaises(KeyError):
+            G.bench_ms_reference(b, self.STUDY, self.dir)
+
+    def test_negative_control_valid_thickness_is_evaluated(self):
+        for good in (0.3, 1, 1e4):
+            with self.subTest(thickness_mm=good):
+                res = G.bench_ms_reference(self.bench(thickness_mm=good), self.STUDY, self.dir)
+                self.assertIn(res["verdict"], ("pass", "fail"))
+                self.assertAlmostEqual(res["scope"]["thickness_x0"], good / 93.7)
 
 
 if __name__ == "__main__":

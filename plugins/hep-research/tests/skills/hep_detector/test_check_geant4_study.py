@@ -330,6 +330,21 @@ class RunSummaryLabels(_Tmp):
         written = json.loads((self.d / "var.json").read_text(encoding="utf-8"))
         self.assertEqual((code, out["status_label"], written["status_labels"]), (0, "synthetic", ["synthetic"]), out)
 
+    def test_negative_control_unlabelled_variations(self):
+        """The documented exception (G-LBL-MINOR item 1; hadronic page, Tool hooks, Statuses): with unlabelled
+        summaries the variations file has no label fields, while stdout still says unvalidated. geant4_benchmarks.py
+        writes its fields always, also when unvalidated is the only label; both read as unvalidated. The scripts'
+        docstrings are left unchanged: the E2-recorded examples pin both scripts' SHA-256 as their tool version."""
+        sp = self.study()
+        nominal = self.summary("n", 0.01, 0.105, 0.0003)
+        other = self.summary("opt0", 0.01, 0.106, 0.0003, em_constructor="G4EmStandardPhysics", mpv=0.085)
+        code, out = run("variations", "--spec", sp, "--nominal", nominal, "--variation", f"opt0={other}", "--out",
+                        self.d / "var.json")
+        written = json.loads((self.d / "var.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, out["status_label"], out["status_labels"]), (0, "unvalidated", ["unvalidated"]), out)
+        self.assertFalse({"status_label", "status_labels", "not_observed"} & set(written))
+        self.assertIn("variations", written)
+
 
 class Variations(_Tmp):
     def test_same_model_is_excluded_and_a_new_model_listed(self):

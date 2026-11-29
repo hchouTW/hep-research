@@ -5,7 +5,7 @@
  "operations": [
   {
    "operation_id": "resolution",
-   "summary": "Fit (sigma_E/E)^2 = a^2/E + b^2/E^2 + c^2 to (E, sigma_E/E[, uncertainty]) points by exact linear least squares (weighted by the input uncertainties, else by a constant relative uncertainty), or evaluate given a, b, c; reports the per-term breakdown, the dominant term and the crossover energies; or (--shape-fit) fit a parametric line shape (gauss, cb_low, cb_high, dscb, gaussexp, expgaussexp, gauss_plus_const, gauss_late_tail_const) to a weighted sample or histogram with the statuses of resolution-shape-models.md (Tool hooks)",
+   "summary": "Fit (sigma_E/E)^2 = a^2/E + b^2/E^2 + c^2 to (E, sigma_E/E[, uncertainty]) points by exact linear least squares (weighted by the input uncertainties, else by a constant relative uncertainty), or evaluate given a, b, c; reports the per-term breakdown, the dominant term and the crossover energies; or (--shape-fit) fit a parametric line shape (gauss, cb_low, cb_high, dscb, gaussexp, expgaussexp, gauss_plus_const, gauss_late_tail_const) to a weighted sample or histogram with the statuses of resolution-shape-models.md (Tool hooks). Outputs: status and method in every mode; status is the echoed artifact label for --fit and --evaluate, and the run status (ok, failed, rejected) for --shape-fit, whose labels are the further outputs status_label (label), status_labels (labels) and not_observed (true with synthetic or asimov), with ok",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
