@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1402649,
+   "bytes": 1402868,
    "uncited": 0
   },
   "hep-measurement": {
@@ -45,7 +45,7 @@
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 243917,
+   "bytes": 243868,
    "uncited": 0
   }
  },
@@ -2730,8 +2730,8 @@
   {
    "path": "skills/hep-detector/references/hadronic-calorimeter-timing-and-model-validation.md",
    "owner": "hep-detector",
-   "bytes": 23758,
-   "lines": 200,
+   "bytes": 23977,
+   "lines": 202,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
@@ -2740,7 +2740,7 @@
     "skills/hep-detector/references/hadronic-calorimeter-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e9b58b830 2026-11-28"
+   "last_commit": "7c5100e18 2026-11-29"
   },
   {
    "path": "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",
@@ -5540,7 +5540,7 @@
   {
    "path": "skills/hep-theory/references/cosmic-ray-phenomenology.md",
    "owner": "hep-theory",
-   "bytes": 24624,
+   "bytes": 24575,
    "lines": 291,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5555,7 +5555,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d03e18b4d 2026-11-29"
+   "last_commit": "47ada7c88 2026-11-29"
   },
   {
    "path": "skills/hep-theory/references/cosmic-ray-propagation.md",
