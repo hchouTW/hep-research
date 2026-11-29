@@ -5,19 +5,12 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 2844,
+   "F1C+F1Cb": 2862,
    "P2+R2": 0
   },
   "jobs_submitted": 2744,
   "core_hours": 317.3,
-  "reservations": [
-   {
-    "wp": "F1Cb",
-    "request": "F1Cb-r2-s2-full",
-    "runs": 18,
-    "jobs": 18
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -1229,10 +1222,10 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 2,
    "rework_rounds": 0,
-   "resumptions": 1,
+   "resumptions": 2,
    "agents": {
     "worker": "af2778807c00e0374",
     "approvers": {
@@ -1243,7 +1236,7 @@
    },
    "branch": "worktree-crflux-f1cb",
    "merge_commit": null,
-   "runs_used": 3,
+   "runs_used": 21,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1261,7 +1254,8 @@
     "2026-11-29 dispatch 2 return 2 WAITING_JOBS at 6148da727: S0 passed (4.1681e-5/390, recorded 49d20eaa8), tests green; F1Cb-r2-s1-pilot (1) + F1Cb-r2-s2-full (18, conditional on pilot log showing C,O from AMS rows and N from HEAO3) to parallel approvers",
     "2026-11-29 F1Cb-r2-s1-pilot APPROVE; submitted s001 Slurm 8036160 (1 run); S2 approver still judging",
     "2026-11-29 F1Cb-r2-s2-full APPROVE (conditional: S1 ok/exit 0/prefix_unchanged; last_run.log C,O F1CbAMS02, N HEAO3@10.6, H,He PAMELA; within 00:30:00 and 1000 MB); base corrected to 005320e9a (dispatch-2 merge)",
-    "2026-11-29 S1 pilot complete (8036160 0:0, 23 s, 131 MB; C,O F1CbAMS02, N HEAO3@10.6, H,He PAMELA): S2 condition met; F1Cb-r2-s2-full submitted s001 Slurm 8036178 (18 runs)"
+    "2026-11-29 S1 pilot complete (8036160 0:0, 23 s, 131 MB; C,O F1CbAMS02, N HEAO3@10.6, H,He PAMELA): S2 condition met; F1Cb-r2-s2-full submitted s001 Slurm 8036178 (18 runs)",
+    "2026-11-29 S2 complete (8036178 18/18 COMPLETED 0:0 attempt 1, 13-17 s); reservation released; F1Cb resumed for the S2 analysis"
    ],
    "reason": null,
    "base": "005320e9a",
