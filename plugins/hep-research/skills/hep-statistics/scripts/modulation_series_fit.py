@@ -90,6 +90,8 @@ data at every tau and gives Delta chi2 = -2 ln L(reference) - -2 ln L(alternativ
 family-toys generates toys under one family and fits all three (toy calibration, non-nested). c90-fit, c90-closure,
 c90-predict: the C90 logistic fit of a per-rotation ratio record (R0, C, t_half per bin below 6 GeV with a common Delta
 t; above, Delta t fixed and t_half = tau (E/GeV)^rho, C90 Eq. 18, from the low bins; stage-3 errors propagated).
+Their configuration key "stage1": "per-bin" fits each low bin with its own Delta t instead and takes Delta t as the
+weighted constant of those (S42's own form; its chi2 tests energy independence); absent or "joint" keeps T2's form.
 hysteresis: a loop diagnostic from a fit result only (T2-3).
 
 Subcommands: fit --input CFG [--out DIR]; closure --input CFG [--out FILE]; gate, families, family-toys, c90-fit,
