@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **contracts: the `survival` definition names the charge-changing case** (documentation fix CONTRACTS-SURVIVAL-CHARGE-CHANGING, doc; follows F-XREF-3-CORRECTION-CHAIN-CHARGE-CHANGING, issue CHK-AU-02-07). `contracts/vocab/effects.json` (effect `survival`) and `contracts/vocab/core.json` (`response_corrections`) now say a species crosses "without an inelastic (for a charge-tagged selection, charge-changing) interaction", as `correction-chain.md`, `nuclear-interactions-in-detector-material.md` and hep-theory's `nuclear-cross-sections.md` already do. Definition text only: contracts 3.29.0 and catalog 1.1.0 are unchanged, and no validator reads the text.
+
 ## 0.71.0 (2026-11-29)
 
 Minor release (PRs #420, #426, #427, #428); contracts 3.29.0 (from 3.28.0: the design-geometry mapping
