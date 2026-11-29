@@ -22,7 +22,7 @@ over a range set by photon statistics (few photoelectrons) rather than a step; t
 efficiency near threshold is `1 - exp(-N_pe(p))` (Poisson; approximate for a smooth
 `N_pe`). Systematics: pressure/temperature/index stability (`n` shifts move the
 threshold), mirror/window aging, noise (dark counts) versus low `N_pe`, and the
-photodetector's excess noise, which lowers the effective `N_pe` (PDG RPP 2025, sec. 35.5).
+photodetector's excess noise, which lowers the effective `N_pe` (PDG RPP 2026, sec. 35.5).
 The rejection of the below-threshold species is set by the light it produces anyway, not
 by `1 - exp(-N_pe)` alone: delta rays and scintillation in the radiator, decay to an
 above-threshold particle, Cherenkov light in the radiator wrapping, interactions in
@@ -33,12 +33,12 @@ arXiv:hep-ex/9805001, p. 10).
 an optical system so that only a narrow velocity band gives light; excellent for a
 particular momentum, with the acceptance and alignment of the angular selection
 dominating the systematic. They exist in one environment, high-momentum beam lines (FXT), with very limited
-acceptance (pdg_2025_particle-detectors-at-accelerators sec. 35.5, p. 22); no source found one elsewhere.
+acceptance (pdg_2026_particle-detectors-at-accelerators sec. 35.5, p. 21); no source found one elsewhere.
 <!-- example: named apparatus -->NA62 (FXT) identifies the kaons of its beam with a differential Cherenkov
 counter, KTAG (arXiv:1809.04026 sec. 1, p. 2).<!-- /example -->
 
 **DIRC (detection of internally reflected Cherenkov light).** Light trapped by total internal reflection in a
-solid radiator bar is imaged after transport in position and, from the long paths, in time (PDG RPP 2025,
+solid radiator bar is imaged after transport in position and, from the long paths, in time (PDG RPP 2026,
 sec. 35.5; arXiv:hep-ex/0010068, p. 3); **time-of-propagation (TOP)** detectors emphasize timing for the imaging
 itself. Multiple photon paths per pixel, chromatic correction by timing, the start time and the
 timing-position likelihood per hypothesis are in
@@ -86,7 +86,7 @@ and ice (large volumes, optics dominated by absorption/scattering, e.g.
 - **Data sample**: at accelerators, decays with kinematic PID (`D^* -> D pi`,
   `K_s -> pi pi`, `Lambda -> p pi`, `phi -> K K`), and `mu` from `Z`/`J/psi`. In a large
   water-Cherenkov volume (UGD): cosmic-ray muons, muon-decay (Michel) electrons and `pi^0`
-  produced in the detector (PDG RPP 2025, sec. 36.3.1.2; arXiv:1307.0162, sec. 1;
+  produced in the detector (PDG RPP 2026, sec. 36.3.1.2; arXiv:1307.0162, sec. 1;
   [noble liquid neutrino and rare event detectors](noble-liquid-neutrino-and-rare-event-detectors.md#water-cherenkov-and-liquid-scintillator-detectors)).
   In an imaging air-Cherenkov camera (GND): muon rings, which calibrate the telescope
   response (sec. 36.2.2; [imaging atmospheric cherenkov](imaging-atmospheric-cherenkov.md)).
@@ -144,10 +144,10 @@ time series* (gain versus temperature/dose) rather than a single constant.
 
 **Magnetic fields and immersion.** PMT gain changes with orientation even in the geomagnetic field; a
 high-permeability shield is often needed, while fine-mesh PMTs work in strong fields aligned with the tube
-axis (pdg_2025_particle-detectors-at-accelerators sec. 35.2.1.1, p. 5). Large immersed arrays (UGD) wrap each tube
+axis (pdg_2026_particle-detectors-at-accelerators sec. 35.2.1.1, p. 5). Large immersed arrays (UGD) wrap each tube
 or compensate the field with coils around the volume, measure the residual field at the sensor positions, pot the
 tubes against water or oil and may need covers against an implosion chain reaction
-(pdg_2025_particle-detectors-for-non-accelerator-physics sec. 36.3.1, p. 12; arXiv:1307.0162 sec. 2.3.2, p. 5).
+(pdg_2026_particle-detectors-for-non-accelerator-physics sec. 36.3.1, pp. 11-12; arXiv:1307.0162 sec. 2.3.2, p. 5).
 In a spectrometer field (COL) the sensor type is chosen for it (arXiv:2008.06251 sec. 2.2.2, p. 4). Both enter
 the per-pixel efficiency of the ring likelihood.
 <!-- example: named apparatus and their numbers -->
@@ -160,7 +160,7 @@ efficiency (arXiv:1307.0162 sec. 2.3.2, pp. 5-6). Belle II ARICH (COL): hybrid a
 **Night-sky background** reaches only sensors that look at the sky (GND, imaging air-Cherenkov cameras; enclosed
 detectors are dark): SiPMs tolerate moonlight but their red sensitivity raises the night-sky rate unless filtered,
 and the exposure per image is kept to a few ns against pile-up
-(pdg_2025_particle-detectors-for-non-accelerator-physics sec. 36.2.2, p. 8;
+(pdg_2026_particle-detectors-for-non-accelerator-physics sec. 36.2.2, p. 8;
 [imaging atmospheric Cherenkov](imaging-atmospheric-cherenkov.md)). Even with blue-sensitive PMTs behind large
 mirrors the night-sky rate per pixel stays high (same page). In a hit model it is a per-pixel background
 rate.
