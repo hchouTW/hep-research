@@ -22,9 +22,14 @@ import the tool):
   written here of the forward map r(theta) times the exact arc fraction of each circle inside the pixel, to 1 % of the
   largest pixel signal, and Delta ln L(K - pi), Delta ln L(p - pi) agree to 0.1 (a Jacobian taken only at the pixel
   centre misses by 0.3); negative control: the quadrature at an index off by 0.002 is outside that tolerance;
-- default subdivision ("auto", per pixel m with a sub-cell of at most 0.4 sigma): Delta ln L(K - pi) and (p - pi)
-  agree with that quadrature to 0.1 on a wide ring (sigma 18 mrad, 7 mm pixels) and a narrow one (8 mrad, 9 mm);
-  negative control: a fixed m = 3 on the narrow ring misses by more than 0.1 and the output warns about it;
+- default subdivision ("auto", per pixel m with a sub-cell of at most 0.25 sigma): Delta ln L(K - pi) and (p - pi)
+  agree with that quadrature to 0.1 on a wide ring (sigma 18 mrad, 7 mm pixels), a narrow one (8 mrad, 9 mm) and
+  an event with 17 hits, many in the kaon ring's tail (Delta ln L(K) ~ -32); negative controls: a fixed m = 3
+  misses by more than 0.1 (and the output warns about it); the m used per pixel equals min(16, max(3,
+  ceil(span / (sigma / 4)))) recomputed here from the forward map, with pixels at the cap of 16 and between;
+  invalid subdivisions (0, 9, 2.5, "fine", true, -1, null) are exit 2 with a JSON error; the coarse-subdivision
+  warning is given at m = 3 on the wide ring (sub-cells 0.6-0.8 sigma) and not at m = 8, is given by "auto" at its
+  cap of 16 on a 3 mrad ring, and not on the shipped example;
 - velocity fit: the maximum agrees with a dense scan (step 1e-6 rad) of the mixture written here, to 2e-6 rad;
 - Z^2 equals (N_pe - B) / (N_0 L sin^2 theta_c eps_tot) of the reported terms, to 1e-12;
 - statuses ok, below-threshold, no-ring, overlap and out-of-acceptance on constructed tracks;
@@ -500,6 +505,100 @@ class Likelihood(Work):
                     self.assertAlmostEqual(trk["delta_ln_likelihood"][h], want[h], delta=0.1)
                 self.assertFalse(any("subdivisions" in w for w in out["warnings"]))
 
+    def test_the_default_meets_the_quadrature_on_an_event_with_many_tail_hits(self):
+        # 17 hits drawn from the pion ring of the wide geometry, many in the kaon ring's tail (Delta ln L(K) ~ -32)
+        tail = ["60", "66", "93", "97", "98", "110", "141", "162", "196", "204", "215", "218", "219", "229", "232",
+                "233", "234"]
+        self.GEOMETRIES = dict(self.GEOMETRIES, tail=self.GEOMETRIES["wide"][:9] + (tail,))
+        out, want = self.geometry_run("tail")
+        trk = out["events"][0]["tracks"][0]
+        self.assertLess(want["K"], -25)
+        for h in ("K", "p"):
+            self.assertAlmostEqual(trk["delta_ln_likelihood"][h], want[h], delta=0.1)
+        out3, _ = self.geometry_run("tail", subdivisions=3)  # negative control: m = 3 misses by more than 0.1
+        self.assertGreater(max(abs(out3["events"][0]["tracks"][0]["delta_ln_likelihood"][h] - want[h])
+                               for h in ("K", "p")), 0.1)
+
+    def test_auto_takes_the_ceiling_of_the_span_over_a_quarter_sigma_capped_at_16(self):
+        # the rule recomputed here from the forward map r(theta): m = min(16, max(3, ceil(|dtheta/dr| size / (sigma/4))))
+        for n, thick, z_det, sigma, grid in ((1.05, 20.0, 160.0, 0.018, (16, 16, 8.0, 7.0)),
+                                             (1.03, 20.0, 180.0, 0.003, (16, 16, 8.0, 7.5))):
+            with self.subTest(sigma=sigma):
+                doc = proximity_input(index=n, thickness=thick, z_det=z_det, grid=grid, background=0.001,
+                                      hyps=("pi", "K"), sigma=sigma)
+                del doc["pixels"]["subdivisions"]
+                doc["report_pixel_expectations"] = True
+                doc["events"] = [{"id": 0, "hits": [], "tracks": [{"id": 0, "position_mm": [0, 0, 0],
+                                                                  "direction": [0, 0, 1], "momentum_gev": 5.0}]}]
+                code, out = run(["reconstruct"], self.dir, doc, name=f"auto_m_{sigma:g}.json")
+                self.assertEqual(code, 0, out.get("error"))
+                used = out["events"][0]["tracks"][0]["radiators"][0]["pixel_subdivisions"]
+                h1, h2, g = thick / 2, z_det - thick, doc["pixels"]["grid"]
+
+                def radius(th):
+                    s2 = n * math.sin(th)
+                    return h1 * math.tan(th) + h2 * s2 / math.sqrt(1 - s2 * s2)
+
+                checked, capped, inner = 0, 0, 0
+                for pid, m in used.items():
+                    iy, ix = divmod(int(pid), g["nx"])
+                    r = math.hypot(g["x0_mm"] + ix * g["pitch_mm"], g["y0_mm"] + iy * g["pitch_mm"])
+                    lo, hi = 0.0, math.asin(1 / n) - 1e-9
+                    for _ in range(80):
+                        mid = 0.5 * (lo + hi)
+                        lo, hi = (mid, hi) if radius(mid) < r else (lo, mid)
+                    th = 0.5 * (lo + hi)
+                    ratio = g["size_mm"] / ((radius(th + 1e-7) - radius(th - 1e-7)) / 2e-7) / (0.25 * sigma)
+                    if abs(ratio - round(ratio)) < 0.05:
+                        continue  # too close to an integer for a recomputation by another difference scheme
+                    self.assertEqual(m, min(16, max(3, math.ceil(ratio))), (pid, ratio))
+                    checked += 1
+                    capped += m == 16
+                    inner += 3 < m < 16
+                self.assertGreater(checked, 100)
+                self.assertGreater(capped if sigma < 0.01 else inner, 50)
+
+    def test_the_coarse_subdivision_warning_threshold_is_half_a_sigma(self):
+        # wide ring (sigma 18 mrad, 7 mm pixels): a sub-cell spans about 0.6-0.8 sigma at m = 3, below 0.4 at m = 8;
+        # spans recomputed here from the forward map, as in the test of the auto rule
+        n, thick, z_det, sigma, size = 1.05, 20.0, 160.0, 0.018, 7.0
+        h1, h2 = thick / 2, z_det - thick
+
+        def radius(th):
+            s2 = n * math.sin(th)
+            return h1 * math.tan(th) + h2 * s2 / math.sqrt(1 - s2 * s2)
+
+        th_pi = math.acos(1 / (n * 3.0 / math.hypot(3.0, MASS["pi"])))
+        span = size / ((radius(th_pi + 1e-7) - radius(th_pi - 1e-7)) / 2e-7) / sigma  # at the pion ring
+        self.assertTrue(0.5 < span / 3 < 1.0 and span / 8 < 0.5, span)  # the band that a threshold of 1 would miss
+        for m, warned in ((3, True), (8, False)):
+            with self.subTest(m=m):
+                out, _ = self.geometry_run("wide", subdivisions=m)
+                self.assertEqual(any(f"pixels.subdivisions {m}:" in w for w in out["warnings"]), warned)
+
+    def test_auto_at_its_cap_warns_when_a_sub_cell_still_spans_half_a_sigma(self):
+        # sigma 3 mrad on 7.5 mm pixels: m = 16 leaves sub-cells of about 0.9 sigma
+        doc = proximity_input(index=1.03, thickness=20.0, z_det=180.0, grid=(16, 16, 8.0, 7.5), background=0.001,
+                              hyps=("pi", "K"), sigma=0.003)
+        del doc["pixels"]["subdivisions"]
+        doc["events"] = [{"id": 0, "hits": [], "tracks": [{"id": 0, "position_mm": [0, 0, 0], "direction": [0, 0, 1],
+                                                          "momentum_gev": 5.0}]}]
+        code, out = run(["reconstruct"], self.dir, doc, name="auto_cap.json")
+        self.assertEqual(code, 0, out.get("error"))
+        self.assertTrue(any("pixels.subdivisions auto:" in w and "cap m = 16" in w for w in out["warnings"]),
+                        out["warnings"])
+
+    def test_invalid_subdivisions_are_rejected(self):
+        for bad in (0, 9, 2.5, "fine", True, -1, None):
+            with self.subTest(subdivisions=bad):
+                doc = proximity_input()
+                doc["pixels"]["subdivisions"] = bad
+                doc["events"] = [{"id": 0, "hits": [], "tracks": [{"id": 0, "position_mm": [0, 0, 0],
+                                                                  "direction": [0, 0, 1], "momentum_gev": 5.0}]}]
+                code, out = run(["reconstruct"], self.dir, doc, name="bad_subdivisions.json")
+                self.assertEqual((code, out["status"]), (2, "rejected"))
+                self.assertIn("pixels.subdivisions", out["error"])
+
     def test_negative_control_a_coarse_fixed_subdivision_misses_and_is_warned_about(self):
         out, want = self.geometry_run("narrow", subdivisions=3)
         trk = out["events"][0]["tracks"][0]
@@ -573,6 +672,7 @@ class Cli(Work):
         self.assertEqual(out["status_label"], "synthetic")
         self.assertTrue(out["not_observed"])
         self.assertEqual(out["track_status_counts"].get("out-of-acceptance"), 1)
+        self.assertEqual(out["warnings"], [])  # "auto" on the example: no coarse-subdivision warning
 
     def test_invalid_inputs_are_rejected(self):
         code, out = run(["reconstruct", "--input", Path(self.dir) / "missing.json"])

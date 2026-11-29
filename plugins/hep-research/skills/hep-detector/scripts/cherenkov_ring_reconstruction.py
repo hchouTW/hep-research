@@ -39,11 +39,14 @@ Input (cherenkov-ring-input/1):
       "efficiency_map" {id: eff}, "dead": [ids] (dead pixels are excluded from the likelihood, never counted as unhit),
       "background_per_pixel" (expected random hits per pixel and event in the window) and "background_map" {id: b},
       "subdivisions" (the pixel is integrated on an m x m midpoint grid; default "auto": per pixel the smallest m,
-      3 to 16, whose sub-cell spans at most 0.4 sigma in theta; an integer 1 to 8 fixes m, and a warning is given
-      when a sub-cell then spans half a sigma or more: the midpoint error in Delta ln L falls as 1/m^2 and reaches
-      ~0.2 at a sub-cell of 0.8 sigma)}.
+      3 to 16, whose sub-cell spans at most 0.25 sigma in theta; an integer 1 to 8 fixes m. A warning is given when
+      a sub-cell spans half a sigma or more: with a fixed m, or with "auto" at its cap of 16 (small sigma on coarse
+      pixels). The midpoint error in Delta ln L falls as 1/m^2, depends on the event and grows with the number of
+      hits in a hypothesis's tail: on synthetic events it was 0.02 to 2.4 at m = 3, and at "auto" (uncapped) about
+      0.3 % of |Delta ln L| or less, up to 0.19 on a Delta ln L of -56 with 33 tail hits)}.
   window_sigmas (default 3), overlap_fraction (default 0.5), time_window_ns [t1, t2] (optional; hits outside are
-  dropped), velocity {"background_fraction"} (optional), report_pixel_expectations (bool, default false).
+  dropped), velocity {"background_fraction"} (optional), report_pixel_expectations (bool, default false; also
+  reports per radiator the subdivision m used per pixel, pixel_subdivisions).
   events: [{"id", "conditions", "hits": [{"pixel", "photoelectrons" (default 1), "time_ns"}], "tracks": [{"id",
       "position_mm", "direction", "momentum_gev", "covariance" (an object, echoed; its "direction_rad2", the
       2 x 2 covariance of the direction's small angles about two perpendicular axes, gives the track direction width
@@ -140,7 +143,7 @@ TWO_PI = 2.0 * math.pi
 SQRT_TWO_PI = math.sqrt(TWO_PI)
 NORMAL = statistics.NormalDist()
 AUTO_SUBDIV = (3, 16)  # range of the automatic per-pixel subdivision m
-AUTO_SPAN = 0.4  # its sub-cell spans at most this many sigma in theta
+AUTO_SPAN = 0.25  # its sub-cell spans at most this many sigma in theta
 COARSE_SPAN = 0.5  # a fixed subdivision whose sub-cell spans this many sigma or more is warned about
 CHECK_RUN_STATUS = {"passed": "passed", "failed": "failed", "inconclusive": "incomplete"}
 SEVERITY = {"failed": 0, "inconclusive": 1, "passed": 2}
@@ -701,11 +704,11 @@ def pixel_table(model, cross, sigma):
                 min(AUTO_SUBDIV[1], max(AUTO_SUBDIV[0], math.ceil(extent / (AUTO_SPAN * sigma))))
         else:
             m = model.subdiv
-            if math.isfinite(extent) and extent / m >= COARSE_SPAN * sigma:
-                model.coarse_pixels += 1
+        if math.isfinite(extent) and extent / m >= COARSE_SPAN * sigma:  # fixed m, or "auto" at its cap
+            model.coarse_pixels += 1
         subs = sub_cells(model, cross, x, y, size, m)
         trans = math.exp(-centre[2] * inv) if inv > 0 else 1.0
-        rows[px["id"]] = {"theta": centre[0], "phi": centre[1], "subs": subs,
+        rows[px["id"]] = {"theta": centre[0], "phi": centre[1], "subs": subs, "m": m,
                           "weight": px["eff"] * trans * size * size / (m * m) / TWO_PI}
     return rows
 
@@ -911,6 +914,8 @@ def reconstruct_track(model, geo, hits, momentum_scale=1.0, n0_scale=1.0):
                  "delta_ln_likelihood": delta(lnl, model.ref),
                  "expected_signal": exp_sig, "expected_background_in_window": exp_bkg,
                  "observed_in_window": observed, "hits": hit_rows}
+        if model.report_pixels:
+            block["pixel_subdivisions"] = {pid: row["m"] for pid, row in c["pixels"].items()}
         if fit is None:
             block.update(theta_c_rad=None, theta_c_sigma_rad=None, beta=None, beta_sigma=None, z_squared=None,
                          eps_tot=None, background_estimate=None, observed_photoelectrons=0.0)
@@ -1448,9 +1453,10 @@ def main(argv=None):
         model = Model(doc)
         result = RUNNERS[args.command](model, warnings)
         if model.coarse_pixels:
+            hint = (f"auto reached its cap m = {AUTO_SUBDIV[1]}" if model.subdiv == "auto" else "use \"auto\"")
             warnings.append(f"pixels.subdivisions {model.subdiv}: a sub-cell spans half a sigma or more in theta on "
                             f"{model.coarse_pixels} pixel table row(s); the midpoint error in Delta ln L falls as "
-                            "1/m^2 (use \"auto\")")
+                            f"1/m^2 ({hint})")
         check = result.get("check_status")
         status = CHECK_RUN_STATUS[check] if check else "ok"
         out = labels.stamp({"status": status, "label": LABEL, "command": args.command, "input": str(args.input),
