@@ -39,7 +39,7 @@ steady state; a 2D point source is a ring), any other DM channel or a decaying D
 break, V_A in a thin-disc zone. These stay in the family table as refused templates (E2-2).
 
 Grid (recorded in the spec): DRAGON2's example lepton grid, Rmax 12 kpc, DimR 41, DimZ 2L/0.1 kpc + 1, observer
-(8.3, 0, 0) kpc, Ekfactor 1.2, E_k from EK_MIN_GEV to max(1.25 x the highest bin edge, 1.25 x dm_mass_gev, 2000 GeV);
+(8.3, 0, 0) kpc, Ekfactor 1.2, E_k from LOWEST_KINETIC_ENERGY_GEV to max(1.25 x the highest bin edge, 1.25 x dm_mass_gev, 2000 GeV);
 the numerical tolerance NUMERICAL_TOLERANCE is a placeholder until the resolution study of VALIDATION CRFLUX-E2 is
 run (labelled unvalidated meanwhile). Values: bin integrals in total energy E = E_k + m_e (r3 P2): DRAGON2's columns
 are fluxes per GeV of kinetic energy, so dN/dE = dN/dE_k and each bin [E1, E2] is integrated over [E1 - m_e, E2 - m_e]
@@ -85,8 +85,8 @@ PROVIDER_ID = "dragon2-leptons"
 NUMERICAL_TOLERANCE = 0.05
 RUN_TIMEOUT_S = 6 * 3600.0
 ELECTRON_MASS_GEV = constant("electron_mass_energy", unit="GeV").value
-EK_MIN_GEV = 0.1
-EK_MAX_FLOOR_GEV = 2000.0
+LOWEST_KINETIC_ENERGY_GEV = 0.1
+KINETIC_ENERGY_CAP_FLOOR_GEV = 2000.0
 DZ_KPC = 0.1
 E_REF_EXTRA_GEV = 60.0
 C_S_REF = 1.0e-5
@@ -165,7 +165,7 @@ def lepton_spec(transport: dict, point: dict, name: str, ek_max_gev: float) -> d
     spec = {"name": name,
             "grid": {"Rmax_kpc": float(geo.get("radius_kpc", 12.0)), "DimR": 41, "L_kpc": big_l,
                      "DimZ": int(round(2 * big_l / DZ_KPC)) + 1, "observer_kpc": [8.3, 0.0, 0.0],
-                     "Ekmin_GeV": EK_MIN_GEV, "Ekmax_GeV": float(ek_max_gev), "Ekfactor": 1.2, "Zmin": 1, "Zmax": 2},
+                     "Ekmin_GeV": LOWEST_KINETIC_ENERGY_GEV, "Ekmax_GeV": float(ek_max_gev), "Ekfactor": 1.2, "Zmin": 1, "Zmax": 2},
             "diffusion": {"D0_1e28": float(dif["D0_cm2_s"]) / 1e28, "DiffRefRig_GV": float(dif.get("R0_gv", 4.0)),
                           "delta": float(dif["delta"]), "etaT": float(dif.get("eta", 1.0))},
             "reacceleration": float((transport.get("reacceleration") or {}).get("V_A_kms", 0.0)),
@@ -289,13 +289,13 @@ def prepare(spec: dict, run_dir: Path, data_dir: Path, source_param: Path) -> di
     """Write the run folder (XML, source.param, data links); return the input hashes."""
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "output").mkdir(exist_ok=True)
-    data = run_dir / "data"
-    data.mkdir(exist_ok=True)
+    links = run_dir / "data"
+    links.mkdir(exist_ok=True)
     name = spec["name"]
     (run_dir / f"{name}.xml").write_text(render_xml(spec), encoding="utf-8")
     shutil.copyfile(source_param, run_dir / f"{name}.source.param")
     for f in sorted(data_dir.iterdir()):
-        link = data / f.name
+        link = links / f.name
         if not (link.is_symlink() or link.exists()):
             link.symlink_to(f.resolve())
     return {p: dragon2_run.sha256(run_dir / p) for p in (f"{name}.xml", f"{name}.source.param")}
@@ -421,7 +421,7 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
     transport = transport_for(request, point)
     shape = run_key(request, point)
     top = max(float(hi) for obs in request["observables"] for _, hi in obs["bins"])
-    ek_max = max(1.25 * top, 1.25 * float(shape.get("dm_mass_gev", 0.0)), EK_MAX_FLOOR_GEV)
+    ek_max = max(1.25 * top, 1.25 * float(shape.get("dm_mass_gev", 0.0)), KINETIC_ENERGY_CAP_FLOOR_GEV)
     name = "l" + point_hash(request.get("transport"), request["provider"], request["provider_version"],
                             dict(shape, ek_max_gev=ek_max))[:16]
     spec = lepton_spec(transport, shape, name, ek_max)

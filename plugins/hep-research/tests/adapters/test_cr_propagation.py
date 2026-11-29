@@ -3784,18 +3784,18 @@ class Dragon2LeptonsOffline(unittest.TestCase):
             fake.parent.mkdir()
             fake.write_text(LEPTON_FAKE_DRAGON2.format(python=sys.executable))
             fake.chmod(0o755)
-            data = Path(td) / "dragon" / "data"
-            data.mkdir(parents=True)
-            (data / "README").write_text("synthetic")
-            (data.parent / "examples").mkdir()
-            (data.parent / "examples" / "BaseModel_DRAGONxsec.source.param").write_text("synthetic")
+            dragon_data = Path(td) / "dragon" / "data"
+            dragon_data.mkdir(parents=True)
+            (dragon_data / "README").write_text("synthetic")
+            (dragon_data.parent / "examples").mkdir()
+            (dragon_data.parent / "examples" / "BaseModel_DRAGONxsec.source.param").write_text("synthetic")
             runs = Path(td) / "runs"
             double = dict(LEPTON_POINT, C_s=4.0e-6, sigma_v_cm3_s=2.0e-25)
             off = dict(LEPTON_POINT, C_s=0.0, sigma_v_cm3_s=0.0)
             req, resp = Path(td) / "req.json", Path(td) / "resp.json"
             request = lepton_request([LEPTON_POINT, double, off])
             req.write_text(json.dumps(request))
-            env = dict(os.environ, HEP_DRAGON2_BIN=str(fake), HEP_DRAGON2_DATA=str(data), PYTHONDONTWRITEBYTECODE="1")
+            env = dict(os.environ, HEP_DRAGON2_BIN=str(fake), HEP_DRAGON2_DATA=str(dragon_data), PYTHONDONTWRITEBYTECODE="1")
             proc = subprocess.run([sys.executable, str(ADAPTER / "assets" / "dragon2_leptons.py"), "--request",
                                    str(req), "--response", str(resp), "--run-dir", str(runs)],
                                   capture_output=True, text=True, timeout=300, env=env)
