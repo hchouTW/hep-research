@@ -62,7 +62,7 @@ Record as `column` or `event_file` (moments forbid reweighting and rerun, §6.1)
 | single photoelectron | mid-chain injection | `pde` → `sensor` | refused (`binding.injection_single_pe`) |
 
 A reference on the 3/4a edge constrains only nodes downstream of it (§3.4), so it cannot track the transparency loss in
-`collection`: radiation-induced absorption shortens the attenuation length and so the light output (PDG RPP 2025
+`collection`: radiation-induced absorption shortens the attenuation length and so the light output (PDG RPP 2026
 sec. 35.4, p. 18).
 
 <!-- example: source citation -->

@@ -100,7 +100,7 @@ were simulated: a Gaussian smear of the true time has no walk, tail or rate effe
   two-end time difference gives the position along the bar.
 - **LGAD / ultra-fast silicon**: internal gain of order 10-50 with a thin sensor gives
   a steep, low-jitter pulse; time resolution is limited by Landau fluctuations in
-  the thin depletion region and by the electronics (PDG RPP 2025 eq. 35.25, the terms of
+  the thin depletion region and by the electronics (PDG RPP 2026 eq. 35.25, p. 73, the terms of
   T1 with an irreducible arrival-time term from non-uniform charge deposition; the best minimum-ionizing timing is reached with thin,
   relatively high-gain LGADs, better per track possible with several layers, sec. 35.8.4, p. 73); **radiation damage** lowers the
   gain-layer doping, so gain and time resolution degrade with fluence and the bias must rise up to the single-event limit ([radiation and ageing effects](radiation-and-aging-effects.md)); fill factor at
@@ -268,10 +268,10 @@ Neutral-particle examples: [event time](event-time-and-timing-association.md#wor
 
 ## Citations
 
-Source IDs: `arxiv_<id>`, `inspire_<recid>`; pages are PDF page indices of the version named; all read 2026-11-21.
+Source IDs: `arxiv_<id>`, `inspire_<recid>`; pages are PDF page indices of the version named; all read 2026-11-21 (PDG: the 2026 edition, read 2026-11-29).
 
-- S. Navas et al. (Particle Data Group), "Particle detectors at accelerators" (eq. 35.25), in Review of Particle
-  Physics, Phys. Rev. D 110 (2024) 030001 and 2025 update, DOI 10.1103/PhysRevD.110.030001.
+- F. Takahashi et al. (Particle Data Group), "Particle detectors at accelerators" (sec. 35.8.4, eq. 35.25, p. 73), in
+  Review of Particle Physics, Int. J. Mod. Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115, <https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-accel.pdf>.
 - H. F.-W. Sadrozinski, A. Seiden and N. Cartiglia, "4D tracking with ultra-fast silicon detectors", Rep. Prog. Phys. 81
   (2018) 026101, arXiv:1704.08666v4.
 

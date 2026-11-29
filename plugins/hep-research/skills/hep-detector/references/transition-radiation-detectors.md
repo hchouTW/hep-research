@@ -14,7 +14,7 @@ training networks is hep-ml's ([space ML](../../hep-ml/references/space-and-astr
 
 Environment codes: COL collider; FXT fixed-target and test beam; SPC space and balloon; UGD underground, neutrino
 and rare-event; GND ground-based arrays; NUC nuclear and low-energy. Radiator, gas, layers, field, rate and track
-source are parameters throughout. Source IDs: `arxiv_<id>` (`/` as `_`), `pdg_2025_<review>` (PDG RPP 2025; `<review>` the title slug: `passage-of-particles-through-matter` for the PDG passage
+source are parameters throughout. Source IDs: `arxiv_<id>` (`/` as `_`), `pdg_2026_<review>` (PDG RPP 2026; `<review>` the title slug: `passage-of-particles-through-matter` for the PDG passage
 review, `particle-detectors-at-accelerators` for the PDG detectors review);
 entries in [the TR bibliography](detector-principles-bibliography-transition-radiation.md); pages are PDF pages.
 
@@ -26,7 +26,7 @@ Emission, hardening, formation length, emission angle, foil stacks, threshold, s
 - **Layer likelihood** (exact as a definition; assumes independent layers; arXiv:1111.4188 sec. 3.2, eqs. 12-13, p. 8):
   `L_e = P_e / (P_e + P_pi)`, `P_k = prod_i P(E_i | k)`, with `P(E_i|k)` the
   measured per-layer spectra of identified particles.
-- **Rejection versus length** (approximate, empirical; PDG detectors review p. 47 and Fig. 35.18, p. 48, sec. 35.6.5):
+- **Rejection versus length** (approximate, empirical; PDG detectors review p. 47 and Fig. 35.18, p. 47, sec. 35.6.5):
   at a fixed electron efficiency, the pion rejection grows exponentially with the overall detector length, with
   scatter from beam energy, use of the space and analysis (the fitted form and its range: example below).
 - **Onset curve** (approximate, a fit form; arXiv:1709.02743 sec. 11, eq. 2, p. 48): the TR part of the most
@@ -38,8 +38,8 @@ Emission, hardening, formation length, emission angle, foil stacks, threshold, s
 |---|---|---|---|---|
 | Drift chamber with time sampling | Slice the signal in drift time; TR arrives at the radiator-side entrance (long drift) | Calibrated drift velocity and `t0`; ion-tail cancellation | Slices treated as independent | COL (arXiv:1709.02743 secs. 2.1, 11.2); FXT (arXiv:physics/0402131 secs. 3-4) |
 | Hits on a track | Pad clusters per time bin into tracklets on a propagated seed; straw hits on a track; an extrapolated or stand-alone track in space | External tracker or enough TRD layers | Hits of a secondary or neighbour; wrong path length | COL (arXiv:1709.02743 secs. 8-8.2; arXiv:1109.5925 sec. 2); SPC (extrapolated or stand-alone: arXiv:1706.10182 sec. 2); FXT (arXiv:astro-ph/0608641 sec. 4.2.5) |
-| Thick gas, full charge | Total charge or truncated mean | Many layers | Landau tail of the background | FXT (PDG detectors review sec. 35.6.5, p. 47; arXiv:1111.4188 sec. 3.2) |
-| Thin gas | Cluster counting: hits above an optimal threshold (PDG detectors review sec. 35.6.5, p. 47; values of named detectors in the examples below); high-threshold fraction | Threshold stable in energy | Threshold drift with gain | COL (arXiv:1109.5925 secs. 2, 4); FXT (arXiv:astro-ph/0608641 sec. 5.1) |
+| Thick gas, full charge | Total charge or truncated mean | Many layers | Landau tail of the background | FXT (PDG detectors review sec. 35.6.5, p. 46; arXiv:1111.4188 sec. 3.2) |
+| Thin gas | Cluster counting: hits above an optimal threshold (PDG detectors review sec. 35.6.5, p. 46; values of named detectors in the examples below); high-threshold fraction | Threshold stable in energy | Threshold drift with gain | COL (arXiv:1109.5925 secs. 2, 4); FXT (arXiv:astro-ph/0608641 sec. 5.1) |
 | Best separation | Layer likelihood (charge; charge and largest-cluster position; per-slice charges), neural network | References from clean samples | Correlations ignored; bins that must be non-empty cost efficiency | COL (arXiv:1709.02743 sec. 11.2); FXT (arXiv:astro-ph/0608641 sec. 5; arXiv:physics/0402131 sec. 4, pp. 3-4, charge and position); SPC (arXiv:1706.10182 sec. 3) |
 | TR plus `dE/dx` in one estimator | One likelihood per species from TR hits and a `dE/dx` measure | One reference set for both | Multiplying them as independent | COL only (arXiv:1109.5925 sec. 1); SPC correlates a separate `dE/dx` array with the TRD signal instead (arXiv:1108.4838 sec. 3.3, pp. 7-8) |
 | Simulation of the response | PAI ionization in thin gas, tuned TR generator, delta-electron escape, empirical non-linearity | Flight or beam data per species | Tails wrong without delta escape; one non-linearity for point-like conversions and spread ionization | FXT (arXiv:1111.4188 sec. 4.3.1; arXiv:astro-ph/0608641 sec. 4.3); SPC (arXiv:1706.10182 sec. 2) |
@@ -98,7 +98,7 @@ Rules that hold across the rows:
   efficiency (sec. 5.1, p. 6).
 - TRDs of PDG detectors review Fig. 35.18 (among them NA34/HELIOS, R806, UA2, ZEUS, D0, NOMAD, ATLAS, ALICE, AMS,
   PAMELA): at 90% electron efficiency, with data of 1-40 GeV rescaled to 10 GeV when possible, the pion rejection
-  grows as `5 x 10^(L/38)` for overall length `L = 20-100 cm` (sec. 35.6.5, p. 47; Fig. 35.18, p. 48).
+  grows as `5 x 10^(L/38)` for overall length `L = 20-100 cm` (sec. 35.6.5 and Fig. 35.18, p. 47).
 <!-- /example -->
 
 ## Distinctive but generalizable features (TRDs)
@@ -185,7 +185,7 @@ Rows for emission, radiators, absorption, architectures and the single-environme
 |---|---|---|---|---|---|---|
 | Time profile | arxiv_1709.02743 | arxiv_physics_0402131 | gap | gap | gap | gap |
 | Clusters, tracklets, hits on track | arxiv_1709.02743, arxiv_1109.5925 | arxiv_astro-ph_0608641 | arxiv_1706.10182 | gap | gap | gap |
-| Estimators | arxiv_1709.02743, arxiv_1109.5925 | arxiv_astro-ph_0608641, arxiv_1111.4188, arxiv_physics_0402131, pdg_2025_particle-detectors-at-accelerators | arxiv_1706.10182 | gap | gap | gap |
+| Estimators | arxiv_1709.02743, arxiv_1109.5925 | arxiv_astro-ph_0608641, arxiv_1111.4188, arxiv_physics_0402131, pdg_2026_particle-detectors-at-accelerators | arxiv_1706.10182 | gap | gap | gap |
 | Ionization under TR, simulation | gap | arxiv_1111.4188, arxiv_astro-ph_0608641 | arxiv_1706.10182 | gap | gap | gap |
 | Response calibration | arxiv_1709.02743 | [gas gain](in-situ-calibration-methods.md#gas-gain-equalization) | arxiv_1706.10182, arxiv_1111.4188 | gap | gap | gap |
 | Reporting rejection versus `gamma` | arxiv_1709.02743 (Fig. 43) | arxiv_astro-ph_0608641 (Figs. 15, 20) | gap: arxiv_1706.10182 gives no efficiency | gap | gap | gap |
@@ -210,5 +210,5 @@ row whose beam no source read states is filed in no cell (example below), as is 
 
 ## Citations
 
-Each source was read in its arXiv e-print (PDG: the 2025 review PDFs) on 2026-11-21/22, except arXiv:2201.07901, read
+Each source was read in its arXiv e-print on 2026-11-21/22 (PDG: the 2026 review PDFs, read 2026-11-29), except arXiv:2201.07901, read
 in its abstract only; cells that link another reference rest on that reference's sources.

@@ -4,12 +4,13 @@ A split file of the annotated [bibliography](detector-principles-bibliography.md
 
 ## Muon systems
 
-- **Particle Data Group reviews**, DOI 10.1103/PhysRevD.110.030001 (2025 web update): full entry in the
+- **Particle Data Group reviews**, Int. J. Mod. Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115 (2026 edition, read 2026-11-29): full entry in the
   [main bibliography](detector-principles-bibliography.md#general-and-cross-cutting). *Passage of particles through
-  matter*: muon energy loss, critical
-  energy and mean range (sec. 34.6, eqs. 34.39-34.40). *Particle detectors at accelerators*: RPC applications (sec. 35.6.6.1),
-  sagitta in a solenoid (sec. 35.11, eq. 35.57) and momentum measurement in a uniform field (sec. 35.12).
-  *Particle detectors for non-accelerator physics*: muon rings of Cherenkov
+  matter* (<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-passage-particles-matter.pdf>): muon energy loss, critical
+  energy and mean range (sec. 34.6, eqs. 34.39-34.40, p. 30). *Particle detectors at accelerators*
+  (<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-accel.pdf>): RPC applications (sec. 35.6.6.1),
+  sagitta in a solenoid (sec. 35.11, eq. 35.57, p. 107) and momentum measurement in a uniform field (sec. 35.12).
+  *Particle detectors for non-accelerator physics* (<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-non-accel.pdf>): muon rings of Cherenkov
   telescopes (sec. 36.2.2), muon vetoes of underground detectors (sec. 36.3.1), cosmogenic backgrounds and their
   mitigation (sec. 36.6.5).
 
