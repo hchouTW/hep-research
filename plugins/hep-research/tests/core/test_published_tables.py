@@ -3,9 +3,10 @@ its source, and the tolerance is the printed precision of the table unless state
 
 - Feldman and Cousins, Phys. Rev. D 57 (1998) 3873, arXiv:physics/9711021: Table IV (90% CL) and Table VI (95% CL),
   n0 = 0..10, b = 0..5 (fixtures/fc1998_tables.json). Slow tier (about 6 minutes); within 0.01 as the order asks.
-- Particle Data Group, Review of Particle Physics 2024, Statistics review, Table 40.3 (one-sided Poisson limits with no
-  background, which are the ends of Garwood central intervals at 80% and 90% CL) and Table 40.4 (unified intervals
-  with no background) (fixtures/pdg2024_poisson_tables.json).
+- Particle Data Group, Review of Particle Physics 2026, Statistics review, Table 40.2, p. 31 (one-sided Poisson limits
+  with no background, which are the ends of Garwood central intervals at 80% and 90% CL) and Table 40.3, p. 33
+  (unified intervals with no background) (fixtures/pdg2024_poisson_tables.json, transcribed from the 2024 edition,
+  where they are Tables 40.3 and 40.4, hence the fixture keys and test names; every value is the same in 2026).
 - Li and Ma, ApJ 272 (1983) 317, eq. 17. The paper prints no table of values (its results are figures), so eq. 17 is
   checked against an independent transcription of the printed formula and its exact limits, not against numbers.
 Run from the plugin root with `python3 -m unittest discover -s tests -t .`; HEP_SLOW_TESTS=1 adds the slow tier.
@@ -52,7 +53,8 @@ class PdgPoissonLimitTests(unittest.TestCase):
                     self.assertAlmostEqual(lower, float(text), delta=printed_tolerance(text), msg=(n, central_cl))
 
     def test_pdg_unified_intervals_match_the_fc_fixture(self):
-        """Two transcriptions of the same published numbers (PDG 40.4 is the b = 0 column of FC IV and VI)."""
+        """Two transcriptions of the same published numbers (PDG Table 40.3 of 2026, 40.4 of 2024, is the b = 0
+        column of FC IV and VI)."""
         by_cl = {t["cl"]: t for t in FC}
         for n, mu1_90, mu2_90, mu1_95, mu2_95 in PDG["table_40_4"]["rows"]:
             for cl, lo, hi in ((0.90, mu1_90, mu2_90), (0.95, mu1_95, mu2_95)):
