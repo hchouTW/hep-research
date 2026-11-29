@@ -3,6 +3,7 @@ G1-G6 qualification tests with capability declarations refused at admission unle
 STATE-01 receipt fields). All inputs are SYNTHETIC."""
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -183,6 +184,51 @@ class CheckBinding(Base):
         code, _, res = self.runit(self.step(args=[self.check_d, self.crit_d, target_d, "CR"],
                                             target_artifact_digest=target_d))
         self.assertEqual((code, res["bound"], res["result"]), (0, True, "fail"))
+
+
+# The G2 positive control before the start-up fix: the child slept 0.3 s after its own interpreter start, which a loaded host
+# can stretch past the runner's 1 s grace period (the step then failed and G2, hence M2, was not qualified).
+G2_QUICK_STEP_BEFORE = ("import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(0.3)'], "
+                        "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); open('o.txt', 'w').write('x')")
+# Injected start-up delay: a sitecustomize that makes only the positive control's child (a `-c` interpreter whose code
+# sleeps 0.3 s and starts no subprocess) start 1.5 s late, longer than the runner's 1 s grace period.
+SLOW_CHILD_SITE = """import os, time
+if os.environ.get("G2_SLOW_CHILD_START") and os.path.exists("/proc/self/cmdline"):
+    with open("/proc/self/cmdline", "rb") as f:
+        cmd = f.read()
+    if b"time.sleep(0.3)" in cmd and b"subprocess" not in cmd:
+        time.sleep(float(os.environ["G2_SLOW_CHILD_START"]))
+"""
+
+
+@needs("proc_fs")
+class G2PositiveControl(Base):
+    """The G2 positive control holds when the child's interpreter starts late (a loaded host), reproduced
+    deterministically by a start-up delay injected into that child only."""
+
+    def run_quick(self, code: str, delay: str):
+        site = self.root / "site"
+        site.mkdir(exist_ok=True)
+        (site / "sitecustomize.py").write_text(SLOW_CHILD_SITE, encoding="utf-8")
+        wf = self.write_workflow([{"id": "s", "argv": ["{python}", "-c", code], "outputs": ["o.txt"]}])
+        env = dict(os.environ, PYTHONPATH=str(site), G2_SLOW_CHILD_START=delay)
+        p = subprocess.run([sys.executable, "-B", str(RUNNER), str(wf), "--work", str(self.work), "--created",
+                            "2026-01-01"], capture_output=True, text=True, timeout=300, env=env)
+        rec = json.loads((self.work / "runs" / "s.computational-run.json").read_text(encoding="utf-8"))["extension"]
+        return p.returncode, rec
+
+    def test_the_old_control_fails_when_the_child_starts_late(self):
+        code, ext = self.run_quick(G2_QUICK_STEP_BEFORE, "1.5")      # negative control: emulates the pre-fix probe
+        self.assertEqual(code, 1, ext)
+        self.assertEqual(len(ext["leftover_processes"]), 1, ext)              # the late child, stopped
+
+    def test_the_control_passes_when_the_child_starts_late(self):
+        if str(SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS))
+        import executor_capabilities as caps
+        code, ext = self.run_quick(caps.G2_QUICK_STEP, "1.5")
+        self.assertEqual(code, 0, ext)
+        self.assertEqual((ext["termination"], ext["leftover_processes"]), ("confirmed", []))
 
 
 class Capabilities(unittest.TestCase):

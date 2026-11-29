@@ -129,6 +129,15 @@ def qualify_g1(root: Path) -> dict:
     return {"status": "pass" if all(c["passed"] for c in cases) else "fail", "cases": cases}
 
 
+# G2 positive control, a child that ends just after the step: the child reports that it has started and ends 0.3 s
+# after the step's main process exits (its stdin closes), so a slow interpreter start on a loaded host does not count
+# against the runner's LEFTOVER_GRACE_S (test_executor_b2.G2PositiveControl).
+G2_QUICK_STEP = ("import subprocess, sys; c = subprocess.Popen([sys.executable, '-c', 'import sys, time; "
+                 "sys.stdout.write(\"r\"); sys.stdout.flush(); sys.stdin.read(); time.sleep(0.3)'], "
+                 "stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL); c.stdout.read(1); "
+                 "open('o.txt', 'w').write('x')")
+
+
 def qualify_g2(root: Path) -> dict:
     if not hostcaps.process_groups():
         return {"status": "unsupported", "reason": "termination is observed only on POSIX hosts (DEC-04)"}
@@ -159,9 +168,7 @@ def qualify_g2(root: Path) -> dict:
     n_code, n_out, n_work = _run(root, _step(nest, [], timeout_s=120), "nested")
     n_rec = n_work / "runs" / "s.computational-run.json"
     n_ext = json.loads(n_rec.read_text(encoding="utf-8"))["extension"] if n_rec.is_file() else {}
-    quick = ("import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(0.3)'], "
-             "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); open('o.txt', 'w').write('x')")
-    q_code, q_out, _ = _run(root, _step(quick, ["o.txt"]), "quick")
+    q_code, q_out, _ = _run(root, _step(G2_QUICK_STEP, ["o.txt"]), "quick")
     time.sleep(3)  # a late write of the stopped children would have landed by now
     cases = [{"case": "a run record is written on a timeout", "passed": rec.is_file(), "detail": out.get("status")},
              {"case": "termination confirmed and end status timeout",
