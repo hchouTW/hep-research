@@ -12991,3 +12991,71 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
   26d2aeb4fd42 (config hash 9387efc4d31d), r3-toys-pilot c703d3e2ca7f (496d536f133f), r3-toys-check dc110ec2788e
   (f7e0d7eff44b); chunk c0000 each. A first run worktree `crflux-r3-run1` (at 8acb1685b, before the naming fix) was
   removed with its unfrozen plans and never used.
+
+**Resumption 1 (2026-11-29): the pilots, the reproduction on the observed table, and the R3-R9 check.**
+- *Pilots.* All three ran from `crflux-r3-run2` at 1f884d07a on one edr2 node (edr2-al9_short_serial). Each
+  completed on its first attempt with exit 0. `batch_campaign.py merge` reports each complete. For the two toy
+  campaigns the rule is `first` for `output.chunk_seed` and `output.toy_seed` (one chunk each), as E1 did.
+
+| Request | Slurm | Chunk | Elapsed | max RSS |
+|---|---|---|---|---|
+| r3-data-pilot | 8045117 | c0000, the reproduction | 21 s | 101 MB |
+| r3-toys-pilot | 8045118 | c0000, toys 0-1999 | 144 s | 100 MB |
+| r3-toys-check | 8045119 | c0000, toys 0-49 | 6 s | under 1 MB |
+
+  External-code runs: 0. Core-hours used: about 0.05 of R3's 600. Every chunk's `process` record shows affinity 1,
+  one thread, all thread variables 1, and system time 0.1 s. Toy pilot: user 138.8 s against a driver wall time of
+  139.1 s.
+- *Comparison gate (R3-R3).* The start point is `comparable` with the record through the one declared level
+  identification.
+- *Convergence (R3-R4, R-3).* Both primary fits converged: free EDM 3.6e-11 with no parameter at a bound, null EDM
+  4.2e-11. The second minimizer reaches the free and null χ² within 1.1e-13 and 4.3e-14.
+- *The reproduction (observed data, record status observed + unvalidated; covariance: the paper's stated treatment,
+  R3-R2).* All eight rows pass:
+
+| Quantity | R3 fit | Published (§R) | Deviation | Window | Result |
+|---|---|---|---|---|---|
+| C_d | (6.488 ± 0.112) × 10⁻² | (6.51 ± 0.14) × 10⁻² | −0.158 σ | 0.2 σ | pass |
+| γ_d | −4.0724 ± 0.0598 | −4.07 ± 0.06 | −0.039 σ | 0.2 σ | pass |
+| C_s | (6.798 ± 0.130) × 10⁻⁵ | (6.80 ± 0.15) × 10⁻⁵ | −0.012 σ | 0.2 σ | pass |
+| γ_s | −2.5799 ± 0.0517 | −2.58 ± 0.05 | +0.003 σ | 0.2 σ | pass |
+| φ (`ehat_shift_gev`) | 1.0945 ± 0.0297 GeV | 1.10 ± 0.03 GeV | −0.183 σ | 0.2 σ | pass |
+| 1/E_s | 1.218 ± 0.344 TeV⁻¹ | 1.23 ± 0.34 TeV⁻¹ | −0.036 σ | 0.2 σ | pass |
+| χ² | 50.50 for 68 dof | 50 for 68 dof | +0.50 | ±2 | pass |
+| Z, contour method (√q) | 4.003 | 4.07 | −0.067 | ±0.15 | pass |
+
+  - q = χ²_null − χ²_free = 66.533 − 50.505 = 16.03. Recorded readings with no window: χ²₆ thresholds give
+    Z6 = 2.47; the asymptotic boundary (Chernoff) value is p = 3.1e-5, Z = 4.00.
+  - Profile Δχ² of 1/E_s (TeV⁻¹): 0: 16.03, 0.2: 10.73, 0.4: 6.64, 0.6: 3.64, 0.8: 1.60, 1.0: 0.42, 1.2: 0.00,
+    1.4: 0.27, 1.6: 1.15, 1.8: 2.58, 2.0: 4.50, 2.4: 9.62, 2.8: 16.18.
+  - The Δχ² = n² intervals are 1σ [0.886, 1.572], 2σ [0.572, 1.952], 3σ [0.278, 2.357] and 4σ [0.001, 2.790]
+    TeV⁻¹. They agree with the Fig. 4 insert reading of R3-R5 (about 0.92-1.58, 0.60-1.97, 0.30-2.37, 0.0-2.8). This
+    is a consistency check of the reading, made after the fact, not part of the rule.
+  - The fit errors match the published ones (1/E_s 0.344 against 0.34, γ_d 0.060 against 0.06, γ_s 0.052 against
+    0.05, φ 0.030 against 0.03, C_s 0.130 against 0.15). C_d is the exception (0.112 against 0.14). There is no error
+    window for R3.
+- *Attribution variants (R3-R6; no window), shift from the primary fit in published σ:*
+  - A1, the 1% kept: χ² 35.21, q 16.85, √q 4.11. γ_d +0.64, γ_s +0.56, φ −0.61, 1/E_s +0.40. The 1% subtraction
+    is what brings χ² to 50: without it χ² is 35 against the published 50.
+  - A2, the model at E~: χ² 50.22, √q 4.08. Shifts at most 0.18 σ (C_d).
+  - A4, E1's energy-scale nuisance: χ² 50.34, √q 4.02, s = −0.0049 ± 0.0119 (pull −0.24). C_d shifts +0.53 σ, the
+    others at most 0.28 σ.
+  - A3, E1's H2-covariance fit (CRFLUX-E1): χ² 72.87, q 13.18. Set against the R3 numbers, this places E1's gap to
+    the published fit in the error model alone, as E1 concluded.
+- *R3-R9 check, kind r3-toys: pass.* Toys 0-49 of r3-toys-check equal toys 0-49 of r3-toys-pilot: 50 common toys,
+  max |dq| = 0 (tolerance 1e-9), the same statuses and the same generating point (`$CRFLUX_OUT/r3/r3-r9-check.json`).
+  The check toys are never counted in the p-value.
+- *Toy pilot (2000 toys, R3-R8).* No toy failed. The fraction with q = 0 is 0.504 (Chernoff 0.5). KS of the positive q
+  against χ²₁ gives p = 0.28. Tail fractions are 0.0495 at q ≥ 2.71 (Chernoff 0.0499) and 0.0225 at q ≥ 4 (0.0228).
+  No toy reaches q_obs = 16.03 (max 10.6).
+- *Full toy campaign (frozen, not submitted).* r3-toys-full from `crflux-r3-run2` at 1f884d07a, the same code as the
+  pilot, on edr2-al9_moderate_serial. Toys 2000-499999 in 249 chunks of 2000 (`--offset 2000`, toy seed 2611290);
+  the chunk size is the pilot's, so the campaign kind is unchanged. Resources from the pilot: 1 CPU, 1000 MB (10× the
+  100 MB RSS) and 00:15:00 (6.25× the 144 s elapsed). The wide margin covers co-location. Throttle 100, 2 attempts.
+  Limits: 498 jobs and 125 core-hours (249 × 2 × 15 min), within R3's 600-core-hour bound. Expected use is about
+  10 core-hours (0.07 s per toy). With the asymptotic p = 3.1e-5, about 16 of the 500 000 toys are expected to reach
+  q_obs.
+- *R3 status so far.* R-1: every row of the R3 tolerance table passes. R-3: both fits converged under R3-R4.
+  The toy-calibrated significance (the added result) waits for r3-toys-full.
+- *r3-toys-full bundle.* 46cd69d3b532 (config hash 1c1a14dc657c, manifest 1c5c89cac943), chunks c0000-c0248;
+  verify-bundle reports it identical.
