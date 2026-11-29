@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux r3: reproduction target R3 (cr-flux-fits plan r15 §R): the AMS positron diffuse-plus-source fit of PRL 122,
+  041102 refitted on its own table (`positron-flux-2019-v2`, data to 12 November 2017) with E1's model and
+  `covariance_fit.py`, under the paper's stated error treatment (statistical and total systematic errors in
+  quadrature, the correlated 1% normalization error subtracted). New campaign driver
+  `tests/adapters/fixtures/cr_propagation/r3/r3_campaign.py` (data reproduction with the §R tolerance table and
+  attribution variants, null toys with a Hessian-free minimizer, summary, subset check, synthetic selftest). No shipped
+  code changes. Rules, tolerances and results: `VALIDATION.md` CRFLUX-R3.
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a
