@@ -222,7 +222,8 @@ def main(argv=None):
     inp.write_text(json.dumps(doc, indent=1))
     cmd = [sys.executable, str(root / "skills/hep-statistics/scripts/covariance_fit.py"), "fit", "--input", str(inp),
            "--allow-plugin"]
-    proc = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600,
+                          env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
     (out / "fit-of-record.json").write_text(proc.stdout)
     best = json.loads(proc.stdout)
     if proc.returncode != 0 or best.get("status") not in (None, "ok") or best.get("at_bound"):
