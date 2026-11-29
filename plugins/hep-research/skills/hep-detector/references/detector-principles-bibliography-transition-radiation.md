@@ -1,6 +1,6 @@
 # References: transition radiation detectors
 
-A split file of the annotated [bibliography](detector-principles-bibliography.md), in the same citation format: the sources of `transition-radiation-detectors.md`. Entries that name an experiment or apparatus sit inside example blocks.
+A split file of the annotated [bibliography](detector-principles-bibliography.md), in the same citation format: the sources of `transition-radiation-detectors.md` and `transition-radiation-physics-and-design.md`. Entries that name an experiment or apparatus sit inside example blocks.
 
 ## Transition radiation detectors
 
