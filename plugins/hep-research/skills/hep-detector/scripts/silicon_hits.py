@@ -67,8 +67,10 @@ not_observed (synthetic or asimov carried). export-acts writes the binary T07HIT
 beside it the JSON sidecar <file>.labels.json with the same keys. The silicon-hits/1 'label' key is the method tag,
 not a status. A run's files are written together or not at all: every destination is checked first, each file goes
 to a temporary file in its own folder, and all are moved into place (the T07 binary before its sidecar) only after
-every one is written; on any failure the run removes what it created and is rejected (exit 2). example is synthetic. No qualifying channel-level benchmark exists, so results are unvalidated, or
-synthetic in tests.
+every one is written; on any failure the run removes what it created and is rejected (exit 2). A destination that is
+a symbolic link to a file is replaced by the new file (the link's target is not written through), and an older file
+restored after a failure gets its content back, not its permissions or inode. example is synthetic. No qualifying
+channel-level benchmark exists, so results are unvalidated, or synthetic in tests.
 Charge from many layers: multisample_pid.py. Run:
   python3 <plugin root>/skills/hep-detector/scripts/silicon_hits.py reconstruct channels.json --config config.json
 Standard library only.
@@ -1372,7 +1374,11 @@ class Outputs:
     """The files of one run, written together or not at all (input-label rule item 5). add() only queues; commit()
     checks every destination, writes each file to a temporary file in its own folder, then moves them into place in
     the order queued. On any failure it removes the temporary files, restores or removes what it already placed,
-    removes the folders it created, and raises InputError (the run is rejected, exit 2)."""
+    removes the folders it created, and raises InputError (the run is rejected, exit 2). os.replace moves each file
+    into place: a destination that is a symbolic link to a file is replaced by the new regular file (the link's
+    target is left unchanged, not written through), and every placed file has a new inode with the umask's
+    permissions. A restored older file gets its bytes back (written into the placed file), not its permissions,
+    owner or inode."""
 
     def __init__(self):
         self.items = []

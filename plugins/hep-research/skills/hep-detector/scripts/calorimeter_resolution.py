@@ -60,6 +60,10 @@ validated-in-scope with a sticky label carried is rejected. The input's own non-
 that does not pass adds failed. The output gives status_label (first of failed, synthetic, asimov, the other sticky
 labels, unvalidated last; else the first given), status_labels (all) and not_observed (synthetic or asimov carried);
 the shipped example is synthetic. --shape-fit writes no file, only stdout.
+Outputs named by the contract (contracts/tool_contracts/calorimeter_resolution.json): status and method in every mode;
+status is the echoed artifact label for --fit and --evaluate, and the run status (ok, failed, rejected) for
+--shape-fit, whose labels are the further outputs status_label, status_labels and not_observed (with ok); --fit and
+--evaluate write no status_label, status_labels or not_observed.
 Exit codes: 0 ok (--shape-fit: the fit passes); 1 the computation failed or the input file's content is invalid
 (JSON with ok false; --shape-fit: the full result whenever the fit does not pass, or input that is not JSON); 2 invalid
 input: an argument, an input file that is missing or unreadable, or a --shape-fit specification outside what the tool

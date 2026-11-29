@@ -163,7 +163,9 @@ an unknown token, is rejected, exit 2), and CSV comments '# status_label: ...' o
 --status (default none) is added, never replacing them, and observed or validated-in-scope is refused (exit 2, nothing
 written) when a sticky label is carried. stdout and the --out file carry status_label (first of failed, synthetic,
 asimov, preliminary, user-supplied, unvalidated, then --status; unvalidated when none), status_labels and
-not_observed (true with synthetic or asimov); a failed run adds failed and an incomplete one unvalidated
+not_observed (true with synthetic or asimov), always, so the --out file says unvalidated even when that is its only
+label (unlike check_geant4_study.py's convergence and variations files, which then have no label fields; both read as
+unvalidated, and the recorded example outputs keep their form); a failed run adds failed and an incomplete one unvalidated
 (core.status.artifact_labels), and an upgrading --status is dropped next to either. With synthetic, asimov or failed
 among the labels no benchmark is validation_evidence (validation_evidence_blocked_by names them). Inputs and outputs
 are strict JSON: NaN or an infinite number in an input file, a non-finite or nonsensical number in a config field

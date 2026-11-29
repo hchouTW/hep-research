@@ -26,7 +26,8 @@ Subcommands:
               record, and run.csv[].name, its CSVs; read when present with the recorded sha256, else listed in
               stdout's label_sources_not_read), plus --status, go to stdout and to --out (status_label,
               status_labels, not_observed for synthetic or asimov); an output whose only label is unvalidated keeps
-              no label fields in its file (label reads it as unvalidated). An upgrading --status is refused (exit 2)
+              no label fields in its file (label reads it as unvalidated; the recorded example outputs keep this
+              form, while geant4_benchmarks.py always writes its fields). An upgrading --status is refused (exit 2)
               when a sticky label is carried.
   variations  a variation table: each variation's model assignment for the particle and energy (EM constructor and
               fluctuation model for EM observables; the hadronic model in use for hadronic ones); a variation that

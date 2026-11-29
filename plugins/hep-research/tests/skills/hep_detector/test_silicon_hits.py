@@ -1209,6 +1209,56 @@ class AllOrNothing(unittest.TestCase):
         self.assertEqual(self.tree(), before)
         self.assertEqual(out.read_bytes(), b"an older file, restored on failure")
 
+    def record_moves(self, call):
+        """The destinations os.replace is called with while call() runs (the real moves still happen)."""
+        moves, real = [], os.replace
+
+        def recording(src, dst):
+            moves.append(Path(dst))
+            return real(src, dst)
+
+        SH.os.replace = recording
+        try:
+            call()
+        finally:
+            SH.os.replace = real
+        return moves
+
+    def test_export_places_the_binary_before_its_sidecar(self):
+        """T07 write order (G-LBL-MINOR item 3): export_acts moves the T07HITS1 binary into place first and its
+        <file>.labels.json sidecar second, so a run that fails between the two moves never leaves a sidecar that
+        describes a binary that is not there. Negative control: a queue built sidecar-first is recorded in that
+        order, so the recorder reads the real order and does not just echo the expected one."""
+        out = self.dir / "x.t07"
+        side = self.dir / "x.t07.labels.json"
+        moves = self.record_moves(lambda: SH.export_acts(two_event_product(), out, "keep", False))
+        self.assertEqual(moves, [out, side])
+        self.assertEqual(out.read_bytes()[:8], b"T07HITS1")
+        self.assertEqual(json.loads(side.read_text())["describes"], "x.t07")
+
+        o = SH.Outputs()
+        o.add_json(self.dir / "c.labels.json", {"status_label": "synthetic"}, "--out")
+        o.add(self.dir / "c.t07", b"T07HITS1", "--out")
+        self.assertEqual(self.record_moves(o.commit), [self.dir / "c.labels.json", self.dir / "c.t07"])
+
+    def test_a_destination_symlink_is_replaced_not_written_through(self):
+        """The documented behaviour of Outputs.commit: --out naming a symbolic link to a file replaces the link by a
+        regular file; the link's target keeps its old content."""
+        target = self.dir / "target.t07"
+        target.write_bytes(b"the link's target, left unchanged")
+        out = self.dir / "x.t07"
+        try:
+            out.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("symbolic links cannot be created here")
+        hits = self.dir / "hits.json"
+        hits.write_text(json.dumps(two_event_product()))
+        code, res, _ = run_raw("export-acts", hits, "--out", out, "--ambiguous", "keep")
+        self.assertEqual((code, res["status"]), (0, "written"), res)
+        self.assertFalse(out.is_symlink())
+        self.assertEqual(out.read_bytes()[:8], b"T07HITS1")
+        self.assertEqual(target.read_bytes(), b"the link's target, left unchanged")
+
     def test_a_successful_run_writes_every_file_with_its_labels(self):
         code, res, _ = run_raw("example", "--write-inputs", self.dir / "a" / "eg", "--out", self.dir / "b" / "eg.json")
         self.assertEqual((code, res["status"]), (0, "ok"), res)

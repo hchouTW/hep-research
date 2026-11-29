@@ -5,9 +5,11 @@ Oracles: the test writes its own seeded generators and never imports the module 
 injected truth; the model is q/pT_reco = (q/pT_true)/(1 + s) + delta (arXiv:2007.07624 sec. 6.1 eq. 22 with a scale;
 arXiv:1206.4071 sec. 6.2.2 eq. 9 with delta = kappa). Tolerances were fixed before the first run: values within 2
 standard deviations of the injected truth; toy pulls of mean 0 +- 3/sqrt(N) and width 1 +- 0.25 (resonance s and
-delta, and the cosmics kappa). Every subprocess call has a timeout. Inputs are labelled synthetic; outputs go to a
-temporary folder. Run time: 450 s for the module on the login host with TMPDIR on a shared filesystem (slow tier;
-167 s before this unit); the charge-ratio control (100k data muons, a 1M template) and the two pull tests take most.
+delta), and width 1 +- 0.15 for the cosmics kappa (G-LBL-MINOR: 240 toys against an exact Asimov template instead of
+40 against a 100k-muon one, in about the same time). Every subprocess call has a timeout. Inputs are labelled
+synthetic; outputs go to a temporary folder. Run time: 450 s for the module on the login host with TMPDIR on a
+shared filesystem (slow tier; 167 s before this unit); the charge-ratio control (100k data muons, a 1M template) and
+the two pull tests take most.
 
 Negative controls: (1) resonance pairs with equal leg pT and an injected common sagitta, no constraint: the common
 sagitta is flagged unconstrained-mode (global-sagitta), no delta is returned and the scale is not flagged; the same
@@ -30,6 +32,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[3]
@@ -126,6 +129,30 @@ def muons_csv(path, rows, labels=("synthetic",)):
 
 
 EDGES = [round(-5 + 0.25 * k, 2) for k in range(41)]
+
+
+def asimov_cosmic_template(total=100000.0, sigma=0.2, c_max=5.0, gamma=2.7, x_max=6.0, h=0.002):
+    """The exact (Asimov) template of cosmic_rows(kappa=0, s=0, ratio=1): weighted muons on a q/pT grid of spacing h
+    (1/TeV) over [-x_max, x_max], each weight total x the probability of its grid cell. |q/pT_true| = c has
+    P(c < y) = (y / c_max)^(gamma - 1) (pT = pt_min (1 - u)^(-1/(gamma - 1)), c_max = 1000 / pt_min), each charge 1/2,
+    folded with the Gaussian curvature smearing (midpoint rule on the same grid, truncated at 6 sigma). The weight sum
+    is total (100000, 50 times a toy), so no template fluctuation is shared by the toys."""
+    n_c, n_x, off, span = round(c_max / h), round(2 * x_max / h), round(x_max / h), round(6 * sigma / h)
+    a = gamma - 1.0
+    kern = [math.exp(-0.5 * (d * h / sigma) ** 2) * h / (sigma * math.sqrt(2 * math.pi))
+            for d in range(-span, span + 1)]
+    prob = [0.0] * n_x
+    for j in range(n_c):  # c in [j h, (j + 1) h], centred like the x grid: x_i = -x_max + (i + 0.5) h
+        half = 0.5 * (((j + 1) * h / c_max) ** a - (j * h / c_max) ** a)
+        for centre in (off + j, off - j - 1):  # q = +1 and q = -1
+            for i in range(max(0, centre - span), min(n_x - 1, centre + span) + 1):
+                prob[i] += half * kern[i - centre + span]
+    rows = []
+    for i, p in enumerate(prob):
+        x = -x_max + (i + 0.5) * h
+        if p > 0:
+            rows.append((1 if x > 0 else -1, 1000.0 / abs(x), total * p))
+    return rows
 
 
 def grid(center, step=0.05, n=13):
@@ -368,18 +395,41 @@ class CosmicsControls(_TempDirCase):
         self.assertIsNotNone(out["kappa_per_tev"], out.get("reasons"))
 
     def test_kappa_uncertainty_coverage_over_toys(self):
-        # one large template (50 times a toy) shared by the toys; its fluctuations are not in the reported error
-        tmpl = muons_csv(self.work_dir / "tmpl-toys.csv", cosmic_rows(100000, 2))
-        pulls, n = [], 40
-        for k in range(n):
-            d = muons_csv(self.work_dir / "toy.csv", cosmic_rows(2000, 3000 + k, kappa=0.2))
-            res, out = run("cosmics", d, "--template", tmpl, "--edges", *EDGES, "--kappa-grid", *grid(0.2))
+        """240 toys against one exact (Asimov) template, so the pull width is known to about 1/sqrt(2 x 239) = 0.046
+        and its tolerance is 0.15 (fixed before the first run; the 40-toy version against a 100k-muon template
+        allowed 0.25 and caught a mis-scaled error only from about 1.35x). The kappa grid step is 0.01 per TeV, below
+        the fitted uncertainty (about 0.028): with the 0.05 step of the other cosmics tests the five-point parabola
+        moves kappa by about -0.3 sigma on average (240 toys, an independent replica of the chi2 scan), which the
+        mean check would see. Negative control: the same pulls with the reported errors scaled by 1.3 or 1/1.3 fail
+        the width tolerance."""
+        tmpl = self.work_dir / "tmpl-asimov.csv"
+        lines = ["# status_labels: synthetic", "q,pt,weight"]
+        lines += [f"{q},{pt!r},{w!r}" for q, pt, w in asimov_cosmic_template()]
+        tmpl.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        n = 240
+
+        def toy(k):
+            d = muons_csv(self.work_dir / f"toy{k}.csv", cosmic_rows(2000, 3000 + k, kappa=0.2))
+            return run("cosmics", d, "--template", tmpl, "--edges", *EDGES, "--kappa-grid", *grid(0.2, step=0.01, n=25))
+
+        with ThreadPoolExecutor(max_workers=4) as pool:  # four subprocesses at a time: the wait is mostly start-up
+            results = list(pool.map(toy, range(n)))
+        pulls = []
+        for res, out in results:
             self.assertEqual(res.returncode, 0, res.stdout[-800:])
+            self.assertEqual(out["warnings"], [])  # the template weight is 50 times the data's
             pulls.append((out["kappa_per_tev"] - 0.2) / out["kappa_uncertainty_per_tev"])
-        mean = sum(pulls) / n
-        width = math.sqrt(sum((x - mean) ** 2 for x in pulls) / (n - 1))
+
+        def mean_width(xs):
+            m = sum(xs) / n
+            return m, math.sqrt(sum((x - m) ** 2 for x in xs) / (n - 1))
+
+        mean, width = mean_width(pulls)
         self.assertLess(abs(mean), 3 / math.sqrt(n), pulls)
-        self.assertLess(abs(width - 1.0), 0.25, pulls)
+        self.assertLess(abs(width - 1.0), 0.15, (mean, width))
+        for factor in (1.3, 1 / 1.3):  # a reported error mis-scaled by this factor divides every pull by it
+            _, w = mean_width([x / factor for x in pulls])
+            self.assertGreater(abs(w - 1.0), 0.15, (factor, w))
 
 
 class CliAndLabels(_TempDirCase):
