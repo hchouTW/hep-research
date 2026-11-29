@@ -1275,12 +1275,12 @@
    "head": "a418d6a73"
   },
   "R1": {
-   "state": "ready",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
-   "branch": null,
+   "branch": "worktree-crflux-r1",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
@@ -1290,9 +1290,11 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
-    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r1/assignment.md; throttle share 50)"
    ],
-   "reason": null
+   "reason": null,
+   "base": "a9f30bd71"
   },
   "M1": {
    "state": "merged",
@@ -1536,12 +1538,12 @@
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
-   "state": "ready",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
-   "branch": null,
+   "branch": "worktree-crflux-n2",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
@@ -1551,9 +1553,11 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
-    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/n2/assignment.md; throttle share 200)"
    ],
-   "reason": null
+   "reason": null,
+   "base": "a9f30bd71"
   },
   "T1": {
    "state": "merged",
@@ -1625,12 +1629,12 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "ready",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
-   "branch": null,
+   "branch": "worktree-crflux-r3",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
@@ -1640,17 +1644,19 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
-    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r3/assignment.md; throttle share 100)"
    ],
-   "reason": null
+   "reason": null,
+   "base": "a9f30bd71"
   },
   "E2": {
-   "state": "ready",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
-   "branch": null,
+   "branch": "worktree-crflux-e2",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
@@ -1660,9 +1666,11 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
-    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/e2/assignment.md; throttle share 100)"
    ],
-   "reason": null
+   "reason": null,
+   "base": "a9f30bd71"
   },
   "P2": {
    "state": "pending",
@@ -1870,12 +1878,12 @@
    "reason": null
   },
   "R4": {
-   "state": "ready",
-   "dispatches": 0,
+   "state": "dispatched",
+   "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
-   "branch": null,
+   "branch": "worktree-crflux-r4",
    "merge_commit": null,
    "runs_used": 0,
    "notes": [
@@ -1885,9 +1893,12 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
-    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
+    "2026-11-29 dispatch 1 BLOCKED (0 changes): T2 tool has no per-bin C90 stage 1; modulation_series_fit.py outside R4 files (escalation 53)",
+    "2026-11-29 escalation 53 applied (standing instruction): files widened to modulation_series_fit.py and test_modulation_series_fit_t2.py; dispatch 2"
    ],
-   "reason": null
+   "reason": null,
+   "base": "a9f30bd71"
   },
   "V1": {
    "state": "pending",
