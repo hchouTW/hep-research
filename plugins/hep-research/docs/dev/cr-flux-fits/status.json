@@ -1222,9 +1222,9 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 2,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 4,
    "agents": {
     "worker": "af2778807c00e0374",
@@ -1264,7 +1264,8 @@
     "2026-11-29 dispatch 2 return 5 WAITING_JOBS at 7ba071bf2: S3 at t1 Delta +0.02182, EDM 0.0108 (not converged); F1Cb-r4-s4 (17 runs, last stage allowed, F1Cb to 55/60) to approver",
     "2026-11-29 F1Cb-r4-s4 APPROVE (advisory: F1Cb-R1 (e) records Delta at the best evaluated point k* plus the quadratic estimate if S4 does not converge; no \"upper bound\" label in the rule); submitted s001 Slurm 8036356 (17 runs)",
     "2026-11-29 S4 complete (8036356 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S4 analysis and the F1C-7 record",
-    "2026-11-29 dispatch 2 DONE at 3a1d9fd26: F1C-7 record (k*=t2: Delta(-2lnL) +2.017e-3, Delta delta_below +2.03e-3; AMS arm EDM 7.9e-4 not converged at the rule step cap); 55/60 runs; verifier + physics reviewer dispatched in parallel"
+    "2026-11-29 dispatch 2 DONE at 3a1d9fd26: F1C-7 record (k*=t2: Delta(-2lnL) +2.017e-3, Delta delta_below +2.03e-3; AMS arm EDM 7.9e-4 not converged at the rule step cap); 55/60 runs; verifier + physics reviewer dispatched in parallel",
+    "2026-11-29 verifier PASS ($CRFLUX_OUT/f1cb/verify.md; F1C-7 met under reading (A), 2 medium interpretation findings); physics review REWORK ($CRFLUX_OUT/f1cb/physics-review.md: [blocking] attribution mechanism, [blocking] Delta delta_below uncertainty under non-convergence); rework round 1, wording only, 0 runs"
    ],
    "reason": null,
    "base": "005320e9a",
