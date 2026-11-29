@@ -12771,8 +12771,8 @@ forms. The commits are 70f3e8109 (identity fixture, written before the change) a
 | AMS-02 C and O arm at k* | 83.8073034321801 |
 | **Δ(−2 ln L) at k*** | **+2.017e-3** ± 1.8e-5 (noise, √2 σ_noise) ± 8.8e-4 (systematic, F1C-R18a item 1 residual phi structure) |
 | Quadratic estimate of the AMS minimum | Δ ≈ +4.4e-4, interval [+3.8e-4, +7.7e-4] (correction −1.57e-3, λ in [0.96, 1.26]) |
-| **Δδ_below** (δ_below of t_k* − B g_k* = −0.2026239, minus −0.2046545) | **+2.03e-3** ± 6.3e-6 (noise); Hessian interval [+1.50e-3, +2.13e-3] |
-| Δδ (δ of the predicted minimum 0.5034838, minus 0.5040717) | −5.9e-4 ± 1.7e-6 (noise) |
+| Δδ_below (δ_below of t_k* − B g_k* = −0.2026239, minus −0.2046545) | +2.03e-3; gradient-noise part 6.3e-6 and Hessian interval [+1.50e-3, +2.13e-3] only; non-convergence uncertainty a few 1e-3 and sign not established (rework 1 below) |
+| Δδ (δ of the predicted minimum 0.5034838, minus 0.5040717) | −5.9e-4; gradient-noise part 1.7e-6 only; sign not established (rework 1 below) |
 | EDM at k* | **7.9e-4, above the 1e-5 threshold: the AMS arm did not converge under F1Cb-R1 (d)** |
 | phi sensitivity of the rows (S2, at t0) | d(−2 ln L)/dφ_rows = +8.81 per GV |
 | Normalisation error, AMS arm | 52 runs, all 52 warned ("convergence not reached after 20 attempts"); maximum final ε = 1.67e-12 |
@@ -12797,6 +12797,51 @@ Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs
 - `run_all_checks --part static`: run in dispatch 2. Its only failures then were the pending-conformance profile test, which now passes, and naming, which is fixed.
 - A full `run_all_checks` was not run on the login node (brief, ALL-3 addendum).
 
-**F1C-7: passed as a record.** The change of −2 ln L and δ_below with the AMS-02 normalisation is recorded above, within 55 of the 60 runs, after F1C and H1 merged. Two limits come with it:
+**F1C-7 record written per F1Cb-R1 (e), as interpreted by escalation 52 (C and O on AMS-02, N on HEAO-3); AMS arm not converged at the rule's step cap** (rework 1; the verdict is the verifier's and the maintainer's). Within 55 of the 60 runs, after F1C and H1 merged. Two limits come with it:
 - the AMS arm did not converge (EDM 7.9e-4 at k*);
 - the normalisation covers C and O only, with N on HEAO-3 (escalation 52).
+
+**F1C-7 record — rework 1 (2026-11-29; `$CRFLUX_OUT/f1cb/physics-review.md` REWORK, `verify.md` PASS with findings F1, F2, L1, L2).** Wording and numbers only, with no USINE run and no job. F1Cb-R1's text (28cc2d6d4) is unchanged. Where this block and the record above differ, this block governs.
+
+1. **What is measured.**
+   - The record measures BIG's sensitivity to a *mixed* source normalisation: C and O on AMS-02 (2011–2021), and N and every element with Z ≥ 9 on HEAO-3 (1979–80). It does not measure an AMS-02 C/N/O normalisation.
+   - B/C is the outcome of a linear transport system, so a common rescaling of all primaries leaves it unchanged. The only route by which this change reaches B/C is the relative shift of the C and O sources against N and Z ≥ 9. That shift is the whole of the attributed change, not "part of" Δ.
+   - Source factors from USINE's logs (`usine.last_run.log`, final "is scaled by"):
+
+     | Run | 12C | 16O | 14N |
+     |---|---|---|---|
+     | Baseline, `campaigns/s2-full/usine-runs/p2c3042c40313e782` | 7.707039e-13 | 7.913154e-13 | 1.209621e-12 |
+     | AMS arm at t0, `campaigns/s1-pilot/usine-runs/pcff17a1b7643c61c` | 8.229550e-13 | 8.478148e-13 | 1.209621e-12 |
+
+     The changes are 12C +6.78 %, 16O +7.14 % and 14N unchanged. Source N/C therefore falls by 6.3 % and N/O by 6.7 %, and Z ≥ 9 falls by the same amounts relative to C and O. This replaces the "about 6 %" of the record, which compared the rows with HEAO-3 fluxes at different φ.
+   - A true AMS-02 C/N/O normalisation would move N/(C,O) by AMS's own N/O, of either sign, so this record is not its estimate.
+2. **Uncertainty from non-convergence.**
+   - The record's ±6.3e-6 (Δδ_below) and ±1.7e-6 (Δδ) are the gradient-noise part only.
+   - The arm did not converge (EDM 7.9e-4 at k*). The predicted values moved from stage to stage:
+
+     | Stage | Predicted Δδ_below | Predicted Δδ |
+     |---|---|---|
+     | S2 | +1.5e-4 | −4.2e-3 |
+     | S3 | −5.0e-4 | +3.4e-4 |
+     | S4 | +2.03e-3 | −5.9e-4 |
+
+   - The last step moved Δδ_below by 2.5e-3. A worst-case bound at S4 is |B_{δ_below,·}| |g| = 0.1447 × 0.0397 = 5.7e-3.
+   - The signs of Δδ_below and Δδ are not established.
+   - The Hessian intervals only rescale the stencil diagonal (λ in [0.96, 1.26]) and do not cover this term. For δ_below, the S3 interval [−6.2e-4, −3.9e-4] and the S4 interval [+1.50e-3, +2.13e-3] do not even overlap.
+   - What holds: |Δδ_below| ≲ 6e-3 against BIG's Fisher σ(δ_below) = 0.145, and |Δδ| ≲ 4e-3 against σ(δ) = 0.038. Both are small fractions of a σ.
+3. **Δ(−2 ln L).**
+   - At the unconverged k*, the AMS arm's minimum is at most m_AMS(t₂), up to noise. So +2.0e-3 bounds the gap between the two minima from above. This follows from the definition of a minimum; it is not a new label.
+   - The quadratic estimate, +4.4e-4, lies below the ±8.8e-4 phi-structure systematic. F1Cb-R1 (e) (28cc2d6d4) states for this case, word for word: `A |Δ| below that is reported as "below the residual phi structure".` The estimate is therefore below the residual phi structure.
+   - The interval [+3.8e-4, +7.7e-4] is narrower than the record supports: S3's estimate for t₂, +3.0e-4, missed the measured +2.0e-3 by 1.7e-3.
+   - Result: Δ ≤ +2.0e-3 at k*, and |Δ| ≲ 3e-3 after refit, sign not resolved.
+4. **The held φ of the rows.**
+   - With φ_rows raised by 0.1 GV (run `campaigns/s2-full/usine-runs/pf2d0dc7fdf0a526a`), the C and O source factors rise by a further 1.99 % and 1.98 % (8.393524e-13 and 8.646096e-13). So ±0.1 GV moves the lever arm by about ±2 % of the roughly 7 % shift being attributed, about ±30 %.
+   - The 2011–2021 period includes the 2019–20 solar minimum, so its mean force-field φ may be lower than the 2011–2016 value, which would make the shift smaller. This is qualitative and not checked against a sourced φ.
+   - Correction to the record: "a ±0.1 GV choice would move −2 ln L by about ±0.9 at fixed parameters. That is larger than Δ itself" compares a fixed-parameter shift with an after-refit Δ. In the same arm, refitting reduced 0.483 at fixed parameters to 0.002, so after a refit the effect is expected to be much smaller than 0.9. It is not measured.
+   - Δ and Δδ_below are conditional on φ_rows = 0.7656634 GV.
+5. **Data status.** H1's C and O records (`carbon-flux-2023.json`, `oxygen-flux-2023.json`) carry the status `observed, unvalidated`, with the open item that "bin-averaged" is inferred. The record inherits that status.
+6. **Grid error.** The remaining grid error at 80 points per decade (F1C-R18a item 4) is unknown. Its cancellation between the two arms is expected but not shown. The ±8.8e-4 systematic covers only roughness along φ.
+7. **Open items, recorded here and not fixed in this round.**
+   - The translator's substring guard refuses another group's experiment inside a rows experiment. It does not check the rows experiment against the experiment names in USINE's shipped data file; "AMS02", for example, would match shipped AMS02 entries. F1Cb's "F1CbAMS02" matches nothing, and the 52 logs confirm it (physics review 8, verifier L2).
+   - The conformance gate at 0.6.1 tests the force-field modulation at its reference point only. It does not cover the rows path.
+8. **No claim is made** that BIG's χ² gap to the paper is, or is not, due to the C/O normalisation.

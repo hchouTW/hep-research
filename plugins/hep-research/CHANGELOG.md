@@ -13,9 +13,13 @@ Software checks establish contract consistency only, not physical validity.
   them translates byte-identically for every merged F1C configuration (`F1CbNormalisationRows`); only the version, so
   the cache key, changes. The modulation conformance gate must be rerun at 0.6.1 before the registry accepts `usine`
   (contracts 3.16.0). Rule F1Cb-R1 (VALIDATION.md CRFLUX-F1CB) fixes the attribution procedure and its 55-run budget.
-  Conformance passed at 0.6.1 (4.17e-5 over 390 nodes). F1C-7 record (55 USINE runs): with C and O normalised to
-  AMS-02, BIG's -2 ln L at the best evaluated point is 83.8073 against the baseline's 83.8053 (Delta +2.0e-3, quadratic
-  estimate +4.4e-4), delta_below changes by +2.0e-3; the AMS arm did not reach the 1e-5 EDM threshold (7.9e-4).
+  Conformance passed at 0.6.1 (4.17e-5 over 390 nodes). F1C-7 record (55 USINE runs, rework 1): BIG's sensitivity
+  to a mixed source normalisation, C and O on AMS-02 (2011-2021, source factors 12C +6.78 %, 16O +7.14 %) with N and
+  Z >= 9 on HEAO-3 (1979-80), not an AMS-02 C/N/O normalisation. -2 ln L at the best evaluated point is 83.8073
+  against the baseline's 83.8053, so Delta <= +2.0e-3; the quadratic estimate +4.4e-4 is below the residual phi
+  structure (8.8e-4), and |Delta| is about 3e-3 or less after refit, sign not resolved. The AMS arm did not converge
+  (EDM 7.9e-4 at the rule's step cap): |Delta delta_below| is about 6e-3 or less (Fisher sigma 0.145) and |Delta delta|
+  about 4e-3 or less (sigma 0.038), signs not established. Conditional on the rows' phi 0.766 GV.
 
 - crflux t1: time-series fit tool (cr-flux-fits plan r15 §T1). New `skills/hep-statistics/scripts/modulation_series_fit.py`
   (`fit`, `closure`): per-period modulation parameters of one M1 model (force field, energy-dependent force field,
