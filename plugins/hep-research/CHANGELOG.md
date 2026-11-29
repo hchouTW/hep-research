@@ -5,6 +5,14 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux e2: new cr-provider/1 provider `dragon2-leptons` 0.1.0 in `adapters/cr-propagation` (adapter 0.4.0;
+  cr-flux-fits plan r15 §E2). `assets/dragon2_leptons.py` runs DRAGON2 cd588707 with lepton propagation and energy
+  losses always on (ionization, Coulomb, bremsstrahlung, synchrotron, inverse Compton with DRAGON2's Klein-Nishina
+  kernel; a transport without synchrotron and inverse-compton is refused, P20) and reads local interstellar e+ and
+  e- fluxes and the positron fraction on the energy axis as bin integrals; secondary e+- from DRAGON2's p and He;
+  extra-source templates as model families (pulsar population through DRAGON2's extra component, dark-matter
+  annihilation into e+ e-; a single pulsar at a distance and age is refused), family table
+  `tests/adapters/fixtures/cr_propagation/e2l/family-table.json`. Labels synthetic and unvalidated.
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a
