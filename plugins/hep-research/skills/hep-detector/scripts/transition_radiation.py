@@ -10,8 +10,8 @@ Subcommands:
 - window: gamma_thr, gamma_sat and omega_max of a regular radiator (--l1-um foil thickness, --l2-um spacing,
   --omega1-ev foil plasma energy) with --formula-set analytic (gamma_thr = l1 omega1 / c, gamma_sat =
   0.6 omega1 sqrt(l1 l2) / c, omega_max = l1 omega1^2 / (2 pi c)) or practical (3e3 omega1 l1, 3e3 omega1 sqrt(l1 l2),
-  0.65 l1 omega1^2; omega1 in eV, lengths in mm, omega_max in keV), one set for both thresholds (PDG RPP 2025
-  detectors review sec. 35.6.5, p. 45). The two sets differ: only gamma_sat agrees. With --hypothesis NAME=MASS_GEV
+  0.65 l1 omega1^2; omega1 in eV, lengths in mm, omega_max in keV), one set for both thresholds (PDG RPP 2026
+  detectors review sec. 35.6.5, pp. 44-45). The two sets differ: only gamma_sat agrees. With --hypothesis NAME=MASS_GEV
   (repeatable) and --momentum P (GeV/c) or --rigidity R (GV) with --charge Z: gamma = sqrt(1 + (p/m)^2), p = |Z| R,
   and the status per hypothesis: below-onset (gamma < gamma_thr), TR-saturated (gamma > gamma_sat) or rising; a
   measured onset curve (--onset-range LO HI --onset-rise G1 --onset-plateau G2) governs inside its gamma range.
@@ -29,8 +29,8 @@ Subcommands:
                --no-absorption stated explicitly. Irregular radiators (fibre, foam) enter only as an equivalent
                regular radiator (sec. 2.3): say so in the record.
   Media: --foil-plasma-ev, or --foil-density (g/cm3) with --foil-z-over-a (hbar omega_p = 28.81 eV
-  sqrt(rho <Z/A>), PDG passage review eq. 34.46); the same for the gap (--gap-plasma-ev 0 is vacuum). Attenuation
-  tables are CSV with energy_keV and either mu_over_rho_cm2_g (needs the density) or absorption_length_cm;
+  sqrt(rho <Z/A>), PDG RPP 2026 passage review eq. 34.46, p. 35); the same for the gap (--gap-plasma-ev 0 is
+  vacuum). Attenuation tables are CSV with energy_keV and either mu_over_rho_cm2_g (needs the density) or absorption_length_cm;
   log-log interpolation, no extrapolation. --detector-attenuation with --detector-thickness-cm (and
   --detector-density for mu_over_rho) adds the detected fraction 1 - exp(-t/lambda) and the detected totals.
   Validity: gamma >> 1, xi^2 = (omega_p/omega)^2 << 1, small angles; a window reaching below the foil plasma energy
@@ -398,7 +398,7 @@ def run_window(args, warnings, defaults):
            "ratio_gamma_sat_over_gamma_thr": vals["gamma_sat"] / vals["gamma_thr"],
            "other_formula_set": {"formula_set": "practical" if args.formula_set == "analytic" else "analytic",
                                  **other, "note": "reported for comparison only; use one set for both"},
-           "source": "PDG RPP 2025 detectors review sec. 35.6.5, p. 45 (estimates)"}
+           "source": "PDG RPP 2026 detectors review sec. 35.6.5, pp. 44-45 (estimates)"}
     onset = None
     if args.onset_range is not None or args.onset_rise is not None or args.onset_plateau is not None:
         if args.onset_range is None or args.onset_rise is None or args.onset_plateau is None:

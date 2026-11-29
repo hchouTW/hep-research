@@ -104,7 +104,7 @@ CHARGES = {'He3': 2, 'He4': 2}
 # Bethe-Bloch is not evaluated below this beta*gamma (provisional limit; see docstring).
 BETHE_MIN_BETA_GAMMA = 0.1
 # Below this mass (between m_e and m_mu) the projectile is taken as an electron or positron, for which the
-# heavy-particle Bethe formula does not apply (PDG RPP 2024, rev. March 2025, sec. 34.4.1).
+# heavy-particle Bethe formula does not apply (PDG RPP 2026, Passage of particles through matter, sec. 34.4.1, p. 17).
 ELECTRON_LIKE_MAX_GEV = 0.01
 # Plausible input ranges; outside them the output warns that the unit is probably wrong.
 TIME_RESOLUTION_RANGE_PS = (1.0, 1.0e4)
@@ -123,7 +123,7 @@ ELECTRON_MASS_MEV = constants.constant('electron_mass_energy').value  # CODATA 2
 BETHE_K = 0.307075
 
 # (Z/A, mean excitation energy I in eV) for a few common detector materials, from the PDG Atomic and Nuclear
-# Properties tables (water: "water (liquid)", I = 79.7 eV, read 2026-10-14).
+# Properties tables (water: "water (liquid)", I = 79.7 eV; 2026 directory, read 2026-11-29).
 MATERIALS = {
     'silicon': (0.49848, 173.0),
     'argon': (0.45059, 188.0),

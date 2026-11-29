@@ -10,7 +10,7 @@ simcal (simulator parameter calibration) is hep-statistics'
 | Node | Abstract node | Content (§3.1) | g4sim object |
 |---|---|---|---|
 | `source` | 0 | muons of known momentum | `simulation-request/1` source |
-| `absorber` | 1 | absorber traversal (multiple scattering; ionization and radiative energy loss with its fluctuations, PDG RPP 2025 sec. 34.6), gas ionisation | `g4sim_run` |
+| `absorber` | 1 | absorber traversal (multiple scattering; ionization and radiative energy loss with its fluctuations, PDG RPP 2026 sec. 34.6), gas ionisation | `g4sim_run` |
 | `gas` | 2 | primary electron clusters | response stage `ionisation` (*Inferred* mapping: a total carrier count only, of mean E/W, `response.ionisation_quanta`; no cluster positions or sizes, so primary-cluster statistics near the wire are not modelled) |
 | `drift` | 3 | drift, diffusion | `drift_table` stage (hashed table of drift velocity versus field; diffusion is not in the table and has no g4sim kernel) |
 | `avalanche` | 4b | avalanche gain | `sensor` stage gain (*Inferred* mapping) |
@@ -31,7 +31,7 @@ stage 4; on g4sim only the 3→4 and 4→5 hand-offs exist.
 | HV (as φ) | 4b | gain factor per IOV | `condition-snapshot/1` `gain_factor` row (D87; φ) |
 | threshold | 5 | level | `electronics` stage `threshold` (or a snapshot row per cell and IOV) |
 | cluster size | sharing / 3 | table | hashed table: no Table 2 row |
-| multiple scattering in the absorber | physics process / 1 (§12); the parameter is geometry and material | absorber thickness and material (θ₀ depends on x/X₀, PDG RPP 2025 eq. 34.16); run card cuts | detector-spec `params`, run card cuts (geometry row) |
+| multiple scattering in the absorber | physics process / 1 (§12); the parameter is geometry and material | absorber thickness and material (θ₀ depends on x/X₀, PDG RPP 2026 eq. 34.16, p. 16); run card cuts | detector-spec `params`, run card cuts (geometry row) |
 | energy loss in the absorber | physics process / 1 | absorber thickness and material; physics list or EM option | detector-spec `params` (geometry row); physics list or EM option as a discrete model M (Table 2) |
 | t₀ | time / 5 (§12); bound at `segment` (6–7), because the g4sim electronics stage has no time offset | offset | reconstruction (rerun) |
 

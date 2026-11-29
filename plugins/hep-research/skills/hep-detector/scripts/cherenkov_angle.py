@@ -310,7 +310,7 @@ def main(argv=None):
                 if rec.get('relative_beta_resolution') is not None and rec['relative_beta_resolution'] > 0.1]
     # CHK-AT-01-04: gamma^2 dbeta/beta is the first-order propagation of m = p sqrt(1/beta^2 - 1); once it exceeds
     # 0.1 the beta error is no longer small against 1 - beta, m is nonlinear (undefined for beta >= 1) within the error, and the
-    # value is not a Gaussian resolution (PDG RPP 2025, Probability, sec. 39.2.1).
+    # value is not a Gaussian resolution (PDG RPP 2026, Probability, sec. 39.2.1, p. 4).
     warnings += [f'species {label}: relative mass resolution {rec["relative_mass_resolution"]:.3g} exceeds 0.1; the '
                  'first-order propagation dm/m = gamma^2 dbeta/beta is not reliable there: the beta error is not small '
                  'against 1 - beta, so the mass is not Gaussian'

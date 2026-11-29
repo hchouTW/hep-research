@@ -37,7 +37,7 @@ conversion relation and g4sim has no hand-off before stage 3, so it is not decla
 | material thickness | geometry / 1 | length | detector-spec `params` (geometry row) |
 
 In a gas tracker the drift coordinate is undetermined without t₀ and the r–t relation. The t₀ source is a parameter
-of the instance: an external fast interaction trigger (PDG RPP 2025 sec. 35.6.4) or, in a noble-liquid TPC,
+of the instance: an external fast interaction trigger (PDG RPP 2026 sec. 35.6.4, pp. 40-41) or, in a noble-liquid TPC,
 scintillation light, a beam spill or an external trigger
 ([noble-liquid detectors](../noble-liquid-neutrino-and-rare-event-detectors.md), 3D position).
 

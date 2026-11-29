@@ -22,7 +22,7 @@ Every in-situ calibration has three parts:
   ionization loss over a known path length (arXiv:0904.2226, sec. 5.2, pp. 20-21), a symmetry of the flux, a source
   line, a beam of known energy (test beam, coded FXT: pions of known energy give a hadron-to-electron scale factor,
   taken constant over energy; arXiv:1207.4210, sec. 2.3, p. 8), a track momentum. Where no test beam exists
-  the atmosphere or the sky supplies it (GND: muon rings; PDG RPP 2025, Particle detectors for non-accelerator
+  the atmosphere or the sky supplies it (GND: muon rings; PDG RPP 2026, Particle detectors for non-accelerator
   physics, sec. 36.2.2, p. 9).
 - **Residual.** Measured minus expected response as a function of `c_k`, summed over the sample.
 
@@ -147,7 +147,7 @@ Constants per channel: `t0`, walk, effective light speed, attenuation length.
   arXiv:2004.10339v1, sec. 3.1.5, Eq. 4, p. 11). In SPC the two-end light asymmetry is calibrated with cosmic
   muons on the ground and cosmic nuclei in orbit, against the track position (arXiv:0904.2226, sec. 5.3, pp. 24-25).
 - **Large volumes** (UGD neutrino telescopes): synchronisation signals and LED or laser flashers at known times
-  (PDG RPP 2025, sec. 36.3.2, p. 20); the timing-reference chain:
+  (PDG RPP 2026, sec. 36.3.2, p. 20); the timing-reference chain:
   [timing detectors](timing-detectors.md#calibration-and-diagnostics).
 
 ### Gas gain equalization
@@ -263,13 +263,13 @@ alignment](calibration-and-alignment.md#monitoring-stability-over-time)).
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
 |---|---|---|---|---|---|---|
-| general formulation | arxiv_1306.2016 | arxiv_1207.4210 (test beam) | arxiv_0904.2226 | arxiv_0805.3170 | pdg_2025_particle-detectors-for-non-accelerator-physics | gap |
+| general formulation | arxiv_1306.2016 | arxiv_1207.4210 (test beam) | arxiv_0904.2226 | arxiv_0805.3170 | pdg_2026_particle-detectors-for-non-accelerator-physics | gap |
 | solvers | arxiv_hep-ex_0208021, arxiv_1403.2286 | arxiv_2011.12730 (test beam) | arxiv_1712.02739, arxiv_0904.2226 | gap | gap | gap |
 | unconstrained modes | arxiv_hep-ex_0208021, arxiv_2007.07624, arxiv_0911.4022, arxiv_1306.2016 | arxiv_2011.12730 (test beam; gauge fixing only) | arxiv_0904.2226 (gauge fixing only) | gap | gap | gap |
 | convergence, bias, precision | arxiv_hep-ex_0208021, arxiv_1306.2016 | arxiv_astro-ph_0608641 (test beam; per-channel precision only) | arxiv_0904.2226, arxiv_1712.02739 | gap | gap | gap |
 | ECAL | arxiv_1306.2016 | gap | arxiv_1901.00734, arxiv_0904.2226 | gap | gap (no source read); IACT optical throughput (muon rings): [imaging atmospheric Cherenkov](imaging-atmospheric-cherenkov.md) | gap |
 | HCAL | arxiv_1203.1302, arxiv_1806.02129 | arxiv_1207.4210 (test beam) | gap | arxiv_0805.3170 | gap (no source read) | gap |
-| TOF and timing | gap (accelerator clock, unsourced in [timing detectors](timing-detectors.md#calibration-and-diagnostics)) | arxiv_2004.10339 | arxiv_0904.2226 | arxiv_1307.0162, pdg_2025_particle-detectors-for-non-accelerator-physics | [timing detectors](timing-detectors.md#calibration-and-diagnostics) (hybrid synchronisation) | gap |
+| TOF and timing | gap (accelerator clock, unsourced in [timing detectors](timing-detectors.md#calibration-and-diagnostics)) | arxiv_2004.10339 | arxiv_0904.2226 | arxiv_1307.0162, pdg_2026_particle-detectors-for-non-accelerator-physics | [timing detectors](timing-detectors.md#calibration-and-diagnostics) (hybrid synchronisation) | gap |
 | gas gain | arxiv_1709.02743, arxiv_nucl-ex_0101013 | gap (test beam only: arxiv_astro-ph_0608641, whole-chain equalization) | gap | gap | gap (gas chambers exist; no source read) | gap |
 | RICH | arxiv_1211.6759 | arxiv_1809.04026 | gap | gap | gap (no source read) | gap |
 | alignment, momentum scale | [in-situ alignment and momentum scale](in-situ-alignment-and-momentum-scale.md) | same | same | same | same | gap |
@@ -281,5 +281,5 @@ Cells marked (test beam) rest on beam tests, coded FXT; they do not show in-situ
 Full entries for the sources cited inline are in the hep-detector [bibliography](detector-principles-bibliography.md)
 and its split files (section "In-situ calibration and alignment"). Page numbers are PDF page indices of the version
 read: arXiv v2, except v1 for arXiv:0904.2226, hep-ex/0208021, astro-ph/0608641, 1901.00734, 1203.1302, 2004.10339
-and 1809.04026; for PDG RPP 2025, Particle detectors for non-accelerator physics (rev. October 2025), the PDF pages
+and 1809.04026; for PDG RPP 2026, Particle detectors for non-accelerator physics (rev. March 2026), the PDF pages
 equal its folios.

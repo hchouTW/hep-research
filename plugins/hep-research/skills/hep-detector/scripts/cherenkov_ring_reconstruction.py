@@ -65,7 +65,7 @@ here, not copied). Per radiator the same likelihood with that radiator's signal 
 Velocity: L(theta) = prod_i [(1 - b) G(theta_i - theta; sigma) + b / D]^(n_i) over the hits in [0, theta_max + 5
 sigma] (D that width; the residual is the per-hit angle, not a distance on the plane), maximized on a grid of sigma/5
 and refined by golden section; sigma(theta_c) from the curvature; beta = 1 / (n cos theta_c), sigma(beta) = beta tan
-theta_c sigma(theta_c) (arXiv:hep-ex/0210044 sec. 2, eqs. 2-3; PDG 2025 eq. 35.12). b defaults to the expected
+theta_c sigma(theta_c) (arXiv:hep-ex/0210044 sec. 2, eqs. 2-3; PDG 2026 eq. 35.12). b defaults to the expected
 background in that range over the observed photoelectrons (reported). Charge: Z^2 = N_pe / (N_0 L sin^2 theta_c
 eps_tot), N_pe the photoelectrons within window_sigmas of theta_c minus the expected background there, eps_tot the
 detected fraction (transmission, visible ring on live pixels, efficiency) in the same window (arXiv:0709.2154 eq. 3;
