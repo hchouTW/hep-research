@@ -50,6 +50,7 @@ provider never modulates.
 Usage:
   python3 dragon2_leptons.py --request REQUEST.json --response RESPONSE.json [--run-dir DIR]
                              [--allow-outside-validated-range]
+  python3 dragon2_leptons.py --request REQUEST.json --work DIR   (DIR/response.json and DIR/runs; batch jobs)
   python3 dragon2_leptons.py --serve [--run-dir DIR]
 --run-dir (or HEP_DRAGON2_RUN_DIR) keeps every run folder (XML, source.param, output, computational-run record).
 Exit codes: 0 ok, 1 refused or every point failed, 3 some points failed, 2 unreadable request or unwritable response.
@@ -448,6 +449,14 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
 
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if "--work" in argv:   # a batch job's work folder: the response and the run folders go inside it
+        i = argv.index("--work")
+        if i + 1 >= len(argv) or "--response" in argv or "--run-dir" in argv:
+            print(json.dumps({"status": "rejected", "error": "--work needs a folder, and replaces --response and "
+                                                             "--run-dir"}))
+            return 2
+        work = Path(argv[i + 1])
+        argv[i:i + 2] = ["--response", str(work / "response.json"), "--run-dir", str(work / "runs")]
     if "--run-dir" in argv:
         i = argv.index("--run-dir")
         if i + 1 >= len(argv):
@@ -457,7 +466,6 @@ def main(argv=None) -> int:
         Path(argv[i + 1]).mkdir(parents=True, exist_ok=True)
         del argv[i:i + 2]
     return provider_main(declaration(), evaluate_point, argv, description=__doc__.splitlines()[0])
-
 
 if __name__ == "__main__":
     sys.exit(main())
