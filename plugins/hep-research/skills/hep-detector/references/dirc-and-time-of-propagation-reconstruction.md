@@ -129,8 +129,9 @@ background rate and the start-time source are parameters. Source IDs as in the r
   at least `3 s` while the shift stays below half the smallest peak spacing of the group, which must fail. A group
   below a count fixed in advance is `below-count`: listed, neither in the closure nor the control group;
   a group above it is `failed` if its closure fails, else `passed`;
-  the check is `failed` if any group fails or the control passes, else `inconclusive` if no control group or `k`
-  exists or the groups above the count cover less than a share of the pixels fixed in advance, else `passed`, and
+  the check is `failed` if any group fails or the control passes, else `inconclusive` if the count misses that rule,
+  no control group or `k` exists, or the groups above the count cover less than a share of the pixels fixed in
+  advance, else `passed`, and
   `inconclusive` is not a pass.
 - **Statuses**: per track `ok`, `no-photons`, `start-time-missing`, `out-of-acceptance`, flag `background-fallback`;
   per pixel group `passed`, `failed` or `below-count`, and per check `passed`, `failed` or `inconclusive`, with the

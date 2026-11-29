@@ -23,7 +23,8 @@ import the tool):
   absent (also when a fallback is given), an event overriding with a fallback only carries it;
 - far-end mirror: a mirror_reflectivity of 0.6 scales the expected count of every mirror path by 0.6 and leaves
   the direct paths and all path times unchanged (1e-12 relative);
-- check-time: closure passes on an unbiased sample (zero-bias expectation from an independent simulated sample);
+- check-time: closure passes on an unbiased sample (zero-bias expectation from an independent simulated sample;
+  min_count 1200 meets the rule for the 0.09 ns peaks and 0.008 ns tolerance);
   negative controls: a planted 0.15 ns group bias fails; a k below the read-back condition is inconclusive (never
   passed); a control engineered to pass (an overstated read-back fraction) makes the check failed; groups covering
   less than the pixel share are inconclusive; below-count groups are listed; the bias classes follow the start-time
@@ -46,7 +47,27 @@ import the tool):
   widened in quadrature by sqrt((C_11 + C_22) / 2) (computed here); in time imaging it changes nothing; a
   non-PSD one is exit 2;
 - input-label rule (bin/LABEL-RULE.md item 6): the cases of test_cherenkov_ring_reconstruction.LabelRuleCases on a
-  small peak-table input, every --out file read back.
+  small peak-table input, every --out file read back; the tool's own CLI: unvalidated by default, the shipped
+  example synthetic, and check-time carrying a sticky label with projection, refusing observed (nothing written),
+  and taking observed on an unlabelled input (negative control);
+- pixel integration: path peaks (n_expected, t_ns, sigma_ns) of pi, K and p against a forward (s, phi) midpoint
+  quadrature written here (4e6 points each), for every direct path of at least 0.02 photons: n within 3 %, t within
+  2 ps, sigma within 3 % (10 % below 0.05 photons), over more than 20 peaks per species whose pixel image is cut by
+  the reach or total-internal-reflection boundary, and no path of 0.02 photons or more missing (the earlier fixed 3 x 3 / 6 x 6 grid was 3-6 % off there and missed two);
+- total yield on a 1200 x 45 x 17 mm bar with a steep track going to negative y (photons failing total internal
+  reflection with a negative direction cosine), starting below the bar (segment from s_in > 0), without and with a
+  3000 mm attenuation length: the tool's expected photons in the window equal the forward quadrature's within 2 %,
+  no tool peak of 0.02 photons or more is absent from the quadrature, none of its peaks of 0.03 or more is
+  missing, and path times of peaks of 0.05 photons or more agree to 2 ps;
+- surface reflectivity r = 0.9: every path's n_expected scales by r^(|ky| + |kz|), times and widths unchanged
+  (1e-12 relative), more than 20 paths with two or more reflections;
+- module offsets: hits shifted by 0.7 ns with module_offsets_ns 0.7 give the unshifted ln L per hypothesis (1e-9
+  relative) and the true species (K) on at least 5 of 6 tracks; negative control: the shift without the offset
+  moves ln L(K) by more than 1;
+- check-time read-back fraction 0.5: a shift of 1.5 (widened tolerance + 3 s) reads back below it (inconclusive), one
+  of 2.5 times it is applied;
+- min_count rule: at ceil((3 w / tol)^2) the rule is met and the check passes; two below it the check is
+  inconclusive with every group passed; a planted bias still fails;
 All inputs are SYNTHETIC; outputs carry status_label synthetic.
 """
 import copy
@@ -462,7 +483,7 @@ class AngleImaging(Work):
 
 
 CHECK = {"pixel_groups": {"left": ["0", "1", "2", "6", "7", "8"], "right": ["3", "4", "5", "9", "10", "11"]},
-         "assignment_half_window_widths": 3.0, "tolerance_ns": 0.008, "z": 2.0, "min_count": 200,
+         "assignment_half_window_widths": 3.0, "tolerance_ns": 0.008, "z": 2.0, "min_count": 1200,
          "control_group": {"module": "m0", "group": "left"}, "control_k": 4.5, "read_back_fraction": 0.5,
          "zero_bias_expectation_ns": 0.0, "pixel_share_min": 0.5}
 BIAS = {pid: 0.15 for pid in ("3", "4", "5", "9", "10", "11")}
@@ -519,7 +540,6 @@ class CheckTime(Work):
         def edit(d):
             d["check_time"]["pixel_groups"] = {"left": ["0", "1", "2", "6", "7", "8"], "right": ["3", "4", "5", "9", "10"], "one": ["11"]}
             d["check_time"]["pixel_share_min"] = 0.99
-            d["check_time"]["min_count"] = 400
             d["check_time"]["zero_bias_expectation_ns"] = dict(self.zero, one=0.0)
         code, out = self.check("ct_share.json", edit)
         self.assertEqual((code, out["check_status"]), (3, "inconclusive"), out.get("reason"))
@@ -586,6 +606,176 @@ class TimeOfFlight(Work):
                     direct += 1
         self.assertGreater(mirror, 5)
         self.assertGreater(direct, 5)
+
+
+def forward_peaks(doc, track, species, n_s=200, n_phi=20000):
+    """{(pixel, ky, kz): (n, mean, rms)} of direct paths by a forward midpoint quadrature written here: emission
+    uniform along the segment in the bar and in azimuth on the cone, the straight unfolded ray to x = L (absorber:
+    u_x <= 0 lost), dropped when a face it meets does not totally internally reflect, folded into the pixel; weight
+    eff N_0 sin^2 theta ds dphi / (2 pi), times exp(-l / attenuation_length_mm) when the bar has one; time
+    s / (beta c) + l n_g / c from the bar entry."""
+    radiator_bar = doc["bar"]
+    length, width, thick = radiator_bar["length_mm"], radiator_bar["width_mm"], radiator_bar["thickness_mm"]
+    n, ng, n0 = radiator_bar["index"], radiator_bar["group_index"], radiator_bar["photons_per_mm"]
+    g = doc["pixels"]["grid"]
+    beta = track["momentum_gev"] / math.hypot(track["momentum_gev"], MASS[species])
+    theta = math.acos(1 / (n * beta))
+    st, ct = math.sin(theta), math.cos(theta)
+    t = norm(track["direction"])
+    e1, e2 = basis(t)
+    pos = track["position_mm"]
+    s_in, s_out = (-thick / 2 - pos[2]) / t[2], (thick / 2 - pos[2]) / t[2]  # through both faces of the thickness
+    trap = math.sqrt(1 - 1 / n ** 2)
+    w0 = doc["pixels"]["efficiency"] * n0 * st * st * (s_out - s_in) / (n_s * n_phi)
+    att = radiator_bar.get("attenuation_length_mm")
+    ring = []
+    for j in range(n_phi):
+        ph = (j + 0.5) / n_phi * 2 * math.pi
+        u = [ct * t[i] + st * (math.cos(ph) * e1[i] + math.sin(ph) * e2[i]) for i in range(3)]
+        if u[0] > 0:
+            ring.append(u)
+    acc = {}
+    for i in range(n_s):
+        s = s_in + (i + 0.5) / n_s * (s_out - s_in)
+        pt = [pos[k] + s * t[k] for k in range(3)]
+        t_emit = (s - s_in) / (beta * C)
+        for u in ring:
+            lam = (length - pt[0]) / u[0]
+            y, z = pt[1] + lam * u[1], pt[2] + lam * u[2]
+            ky, kz = math.floor((y + width / 2) / width), math.floor((z + thick / 2) / thick)
+            if (ky != 0 and abs(u[1]) >= trap) or (kz != 0 and abs(u[2]) >= trap):
+                continue
+            yl, zl = fold(y, width / 2)[0], fold(z, thick / 2)[0]
+            iy, iz = math.floor((yl - g["y0_mm"]) / g["pitch_y_mm"] + 0.5), math.floor((zl - g["z0_mm"]) / g["pitch_z_mm"] + 0.5)
+            if not (0 <= iy < g["ny"] and 0 <= iz < g["nz"]):
+                continue
+            tt = t_emit + lam * ng / C
+            w = w0 * math.exp(-lam / att) if att else w0
+            a = acc.setdefault((str(iz * g["ny"] + iy), ky, kz), [0.0, 0.0, 0.0])
+            a[0] += w
+            a[1] += w * tt
+            a[2] += w * tt * tt
+    return {k: (w, s1 / w, math.sqrt(max(0.0, s2 / w - (s1 / w) ** 2))) for k, (w, s1, s2) in acc.items()}
+
+
+class PixelIntegration(Work):
+    def peaks(self, name, hyps=("pi",), **bar_fields):
+        doc = top_input()
+        doc["hypotheses"], doc["reference_hypothesis"] = list(hyps), hyps[0]
+        doc["bar"].update(bar_fields)
+        doc["report_peaks"] = True
+        doc["events"] = [{"id": 0, "tracks": [{"id": 0, **copy.deepcopy(TRACK), "hits": []}]}]
+        code, out = run(self.scratch.name, "reconstruct", doc, name)
+        self.assertEqual(code, 0, out.get("error"))
+        peaks = out["events"][0]["tracks"][0]["peaks"]
+        return doc, peaks[hyps[0]] if len(hyps) == 1 else peaks
+
+    def test_path_peaks_match_a_forward_quadrature_where_the_image_is_cut(self):
+        doc, tables = self.peaks("quad.json", hyps=("pi", "K", "p"))
+        for species in ("pi", "K", "p"):
+            peaks = tables[species]
+            mine = forward_peaks(doc, TRACK, species)
+            compared = cut = small = 0
+            for (pid, ky, kz), (n, mean, rms) in mine.items():
+                if mean > doc["window_ns"][1] or n < 0.02:
+                    continue
+                tool = next((pk for pk in peaks.get(pid, []) if pk["path"] == f"direct ky={ky} kz={kz}"), None)
+                with self.subTest(species=species, pixel=pid, ky=ky, kz=kz, n=round(n, 4)):
+                    self.assertIsNotNone(tool)  # no peak of 0.02 photons or more is missed
+                    self.assertAlmostEqual(tool["n_expected"] / n, 1.0, delta=0.03)
+                    self.assertAlmostEqual(tool["t_ns"], mean, delta=0.002)
+                    # sigma: 3 % from 0.05 photons, 10 % for the small (mostly clipped) peaks below
+                    self.assertAlmostEqual(tool["sigma_ns"] / rms, 1.0, delta=0.03 if n >= 0.05 else 0.10)
+                compared += 1
+                small += n < 0.05
+                cut += tool is not None and tool["pixel_fraction_reached"] < 0.999
+            self.assertGreater(compared, 100, species)
+            self.assertGreater(small, 10, species)
+            self.assertGreater(cut, 20, species)  # many cut by the reach or the total-internal-reflection boundary
+
+    def test_total_yield_and_no_spurious_peaks_where_photons_fail_reflection_going_down(self):
+        # a long thin bar and a steep track with a negative y direction: some photons meet a face with a negative
+        # direction cosine beyond the critical angle; they must be lost (|u_k|, not u_k, against cos_trap). The track
+        # starts 11.5 mm below the bar, so its segment starts at s_in > 0 (emission times count from the bar entry);
+        # the attenuation length run checks exp(-l / L_att) (a 22-32 % effect here)
+        for attenuation in (None, 3000.0):
+            with self.subTest(attenuation=attenuation):
+                self.long_bar_case(attenuation)
+
+    def long_bar_case(self, attenuation):
+        doc = top_input()
+        doc["hypotheses"], doc["reference_hypothesis"] = ["pi"], "pi"
+        doc["bar"].update(length_mm=1200.0, width_mm=45.0, thickness_mm=17.0)
+        if attenuation:
+            doc["bar"]["attenuation_length_mm"] = attenuation
+        doc["window_ns"] = [0.0, 30.0]
+        doc["pixels"]["grid"] = {"ny": 8, "nz": 2, "pitch_y_mm": 5.625, "pitch_z_mm": 8.5, "size_y_mm": 5.625,
+                                 "size_z_mm": 8.5, "y0_mm": -19.6875, "z0_mm": -4.25}
+        track = {"module": "m0", "position_mm": [700.0, 8.0, -20.0], "direction": [0.15, -0.3, 1.0], "momentum_gev": 1.5}
+        doc["report_peaks"] = True
+        doc["events"] = [{"id": 0, "tracks": [{"id": 0, **copy.deepcopy(track), "hits": []}]}]
+        code, out = run(self.scratch.name, "reconstruct", doc, f"long_bar_{attenuation}.json")
+        self.assertEqual(code, 0, out.get("error"))
+        peaks = out["events"][0]["tracks"][0]["peaks"]["pi"]
+        t2 = doc["window_ns"][1]
+        mine = {k: v for k, v in forward_peaks(doc, track, "pi").items() if v[1] <= t2}
+        tool = {(pid, pk["path"]): pk for pid, items in peaks.items() for pk in items if pk["t_ns"] <= t2}
+        total_mine = sum(v[0] for v in mine.values())
+        total_tool = sum(pk["n_expected"] for pk in tool.values())
+        self.assertAlmostEqual(total_tool / total_mine, 1.0, delta=0.02)
+        known = {(pid, f"direct ky={ky} kz={kz}") for pid, ky, kz in mine}
+        spurious = [(k, pk["n_expected"]) for k, pk in tool.items() if k not in known and pk["n_expected"] >= 0.02]
+        self.assertEqual(spurious, [])
+        missing = [(k, v[0]) for k, v in mine.items() if v[0] >= 0.03
+                   and (k[0], f"direct ky={k[1]} kz={k[2]}") not in tool]
+        self.assertEqual(missing, [])
+        timed = 0
+        for (pid, ky, kz), (n, mean, _) in mine.items():
+            pk = tool.get((pid, f"direct ky={ky} kz={kz}"))
+            if n >= 0.05 and pk is not None:
+                self.assertAlmostEqual(pk["t_ns"], mean, delta=0.002, msg=(pid, ky, kz))
+                timed += 1
+        self.assertGreater(timed, 20)
+
+    def test_the_surface_reflectivity_scales_each_path_by_r_to_its_reflections(self):
+        _, plain = self.peaks("refl_1.json")
+        _, dimmed = self.peaks("refl_09.json", surface_reflectivity=0.9)
+        reflected = 0
+        for pid, items in plain.items():
+            other = {pk["path"]: pk for pk in dimmed[pid]}
+            self.assertEqual(sorted(other), sorted(pk["path"] for pk in items))
+            for pk in items:
+                ky, kz = (int(part.split("=")[1]) for part in pk["path"].split()[1:])
+                ratio = 0.9 ** (abs(ky) + abs(kz))
+                self.assertAlmostEqual(other[pk["path"]]["n_expected"], ratio * pk["n_expected"],
+                                       delta=1e-12 * pk["n_expected"])
+                self.assertEqual((other[pk["path"]]["t_ns"], other[pk["path"]]["sigma_ns"]), (pk["t_ns"], pk["sigma_ns"]))
+                reflected += ratio < 0.85
+        self.assertGreater(reflected, 20)  # negative control: paths with two or more reflections are dimmed
+
+
+class ModuleOffsets(Work):
+    def test_a_given_module_offset_absorbs_the_same_shift_of_the_hits(self):
+        base = top_input()
+        events = sample(base, 6, seed=81, species="K")
+        out = {}
+        for name, shift, offsets in (("plain", 0.0, None), ("given", 0.7, {"m0": 0.7}), ("missing", 0.7, None)):
+            doc = top_input()
+            doc["events"] = copy.deepcopy(events)
+            for ev in doc["events"]:
+                for h in ev["tracks"][0]["hits"]:
+                    h["time_ns"] += shift
+            if offsets is not None:
+                doc["module_offsets_ns"] = offsets
+            code, res = run(self.scratch.name, "reconstruct", doc, f"offset_{name}.json")
+            self.assertEqual(code, 0, res.get("error"))
+            out[name] = [ev["tracks"][0] for ev in res["events"]]
+        for plain, given, missing in zip(out["plain"], out["given"], out["missing"]):
+            for h in ("pi", "K", "p"):
+                self.assertAlmostEqual(given["ln_likelihood"][h], plain["ln_likelihood"][h],
+                                       delta=1e-9 * abs(plain["ln_likelihood"][h]))
+            self.assertNotAlmostEqual(missing["ln_likelihood"]["K"], plain["ln_likelihood"]["K"], delta=1.0)
+        self.assertGreaterEqual(sum(tr["best_hypothesis"] == "K" for tr in out["given"]), 5)
 
 
 # --------------------------------------------------------------- check-time on supplied peak tables (closed form)
@@ -748,6 +938,39 @@ class TableCheckTime(Work):
                                  (True, spacing_ok))
                 self.assertTrue(all(g["group_status"] == "passed" for g in groups.values()))
 
+    def test_the_read_back_fraction_decides_whether_the_control_is_valid(self):
+        doc = table_doc(150, seed=61)
+        out, _ = self.groups(doc, "tct_rbf_ref.json")
+        cfg = doc["check_time"]
+        base = next(g for g in out["groups"] if g["group"] == cfg["control_group"]["group"])
+        need = cfg["tolerance_ns"] + cfg["z"] * base["s"] + 3 * base["s"]  # widened tolerance + 3 s
+        cfg["read_back_fraction"] = 0.5
+        for factor, valid in ((1.5, False), (2.5, True)):  # shift = factor * need: read back 0.75 and 1.25 need
+            with self.subTest(factor=factor):
+                cfg["control_k"] = factor * need / cfg["tolerance_ns"]
+                out, _ = self.groups(doc, f"tct_rbf_{factor:g}.json")
+                self.assertEqual(out["control"]["read_back_condition"], valid)
+                self.assertEqual(out["check_status"], "passed" if valid else "inconclusive", out.get("reason"))
+                self.assertEqual("control_failed_as_required" in out["control"], valid)
+
+    def test_a_min_count_below_the_rule_is_inconclusive_never_passed(self):
+        doc = table_doc(150, seed=61)
+        width = math.sqrt(TABLE_PATH_SIGMA ** 2 + (TABLE_TUBE["width_ps"] * 1e-3) ** 2 + TABLE_ELECTRONICS ** 2)
+        tol = TABLE_CHECK["tolerance_ns"]
+        rule = math.ceil((3 * width / tol) ** 2)  # the smallest count whose expected s is at most tol / 3
+        for count, state, met in ((rule, "passed", True), (rule - 2, "inconclusive", False)):
+            with self.subTest(min_count=count):
+                doc["check_time"]["min_count"] = count
+                out, groups = self.groups(doc, f"tct_rule_{count}.json")
+                self.assertAlmostEqual(out["expected_s_at_min_count_ns"], width / math.sqrt(count), delta=1e-12)
+                self.assertEqual((out["min_count_rule_met"], out["check_status"]), (met, state), out.get("reason"))
+                self.assertTrue(all(g["group_status"] == "passed" for g in groups.values()))
+        right = TABLE_CHECK["pixel_groups"]["right"]
+        doc = table_doc(150, seed=62, bias=0.05, bias_pixels=right)
+        doc["check_time"]["min_count"] = rule - 2
+        out, _ = self.groups(doc, "tct_rule_bias.json")
+        self.assertEqual(out["check_status"], "failed")  # a failed group still fails the check
+
 
 class Amplitude(Work):
     def test_the_electronics_width_scales_as_reference_over_amplitude(self):
@@ -838,6 +1061,60 @@ class TimeLabels(LabelRuleCases, Work):
 
     def base_doc(self):
         return self.small_doc()
+
+
+class TimeCliLabels(Work):
+    """The time tool's own CLI: the default label, the shipped example, and check-time (stdout and --out read back)."""
+
+    def cli(self, command, doc, name, status=None):
+        folder = Path(self.scratch.name)
+        path, out = folder / f"{name}.json", folder / f"{name}.out.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        argv = [sys.executable, "-B", str(SCRIPT), command, "--input", str(path), "--out", str(out)]
+        if status is not None:
+            argv += ["--status", status]
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=TIMEOUT, check=False)
+        stdout = json.loads(done.stdout)
+        written = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+        if written is not None:
+            for key in ("status_label", "status_labels", "not_observed"):
+                self.assertEqual(written[key], stdout[key], key)
+        return done.returncode, stdout, written
+
+    def test_the_default_label_is_unvalidated(self):
+        doc = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        for key in ("status", "status_label", "status_labels"):
+            doc.pop(key, None)
+        code, out, written = self.cli("reconstruct", doc, "cli_default")
+        self.assertEqual((code, written["status_label"], written["not_observed"]), (0, "unvalidated", False))
+
+    def test_the_shipped_example_is_synthetic_in_the_written_file(self):
+        doc = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        code, out, written = self.cli("reconstruct", doc, "cli_example")
+        self.assertEqual((code, written["status_label"], written["not_observed"]), (0, "synthetic", True))
+
+    def check_doc(self):
+        doc = table_doc(40, seed=91)
+        doc["check_time"]["min_count"] = 20
+        doc["check_time"]["tolerance_ns"] = 0.05  # the rule: 0.054 / sqrt(20) <= 0.05 / 3
+        return doc
+
+    def test_check_time_carries_a_sticky_label_and_refuses_observed(self):
+        code, out, written = self.cli("check-time", self.check_doc(), "cli_check", status="projection")
+        self.assertIn(code, (0, 1, 3))
+        self.assertEqual(written["status_label"], "synthetic")
+        self.assertTrue({"synthetic", "projection"} <= set(written["status_labels"]))
+        code, out, written = self.cli("check-time", self.check_doc(), "cli_check_obs", status="observed")
+        self.assertEqual((code, out["status"], written), (2, "rejected", None))
+        self.assertIn("synthetic", out["status_labels"])
+
+    def test_negative_control_check_time_on_an_unlabelled_input_takes_observed(self):
+        doc = self.check_doc()
+        doc.pop("status_label")
+        code, out, written = self.cli("check-time", doc, "cli_check_unl", status="observed")
+        self.assertIn(code, (0, 1, 3))
+        self.assertEqual((written["status_label"], written["status_labels"], written["not_observed"]),
+                         ("observed", ["observed"], False))
 
 
 if __name__ == "__main__":

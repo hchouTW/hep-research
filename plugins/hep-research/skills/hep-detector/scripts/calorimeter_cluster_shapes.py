@@ -80,8 +80,15 @@ not_observed) and the error.
 Numbers: every float option must be finite (NaN, inf and 1e309 are refused at parsing, exit 2, before any read or write),
 and so must every number in an input JSON (NaN, Infinity, overflowing literals: exit 2). Output is strict JSON; a result
 or an intermediate (a sum, a squared deviation, a ratio) that is not finite is invalid input (exit 2, nothing written),
-never a traceback. Files (--out) are serialised first, then written to a temporary file in the
-same folder and moved into place, so a failed run leaves no file at --out.
+never a traceback. --bins (closure, derive-scurve) and an S-curve table's bins are at most MAX_BINS (10000): a larger
+value is refused as an option too large (exit 2). A per-cell noise that is not positive after the MeV to GeV conversion
+(--noise-mev or noise_sigma_mev below about 2.5e-321 MeV) and a grid with nx or ny below 1 are refused (exit 2); so is a
+product whose grid is not an object, whose cells, objects or members are not lists, whose objects are not objects, whose
+members are not [channel, fraction] pairs with a fraction in [0, 1], whose channels are not integers in [0, nx ny), or
+whose event ids are not the integers 0, 1, ...; and a grid whose cracks_ix or cracks_iy is not a list of integers in
+[0, nx] or [0, ny]. Duplicate cell rows or members in a product are not checked: the last row of a channel is used, and
+each member counts. Files (--out) are serialised first, then written to a temporary file in the same folder and moved into
+place, so a failed run leaves no file at --out.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
 (status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
@@ -129,6 +136,7 @@ NOISE_FORMAT = "calo-random-trigger/1"
 PRODUCT_FORMATS = ("calo-cluster-product/1", "calo-cluster-product/2", "calo-cluster-product/3")
 CLUSTER_FLAGS = ("split", "ambiguous", "edge", "saturated", "insufficient-cells", "out-of-range")
 EXIT_FAILED, EXIT_INVALID = 1, 2
+MAX_BINS = 10000  # the stated maximum of --bins (closure, derive-scurve) and of an S-curve table's bins
 LEAD_ORDER = ("failed", "synthetic", "asimov", "user-supplied", "preliminary", "unvalidated")  # status_label precedence
 DECLARED_KEYS = ("status", "status_label", "status_labels")
 _TOKEN_SPLIT = re.compile(r"[,;\s]+")
@@ -357,6 +365,12 @@ def _finite(value, where):
     return value
 
 
+def _bins_bound(bins):
+    """--bins above the stated maximum MAX_BINS is an option too large (exit 2), never a MemoryError."""
+    if bins > MAX_BINS:
+        raise InputError(f"--bins {bins}: option too large (at most {MAX_BINS})")
+
+
 def _int(value, where):
     if isinstance(value, bool) or not isinstance(value, int):
         raise InputError(f"{where}: not an integer")
@@ -469,9 +483,22 @@ def _grid(grid):
             raise InputError(f"grid: key {key!r} is not a layer index")
         if not isinstance(g, dict):
             raise InputError(f"grid[{key}]: not an object")
-        out[layer] = {"nx": _int(g.get("nx"), f"grid[{key}].nx"), "ny": _int(g.get("ny", 1), f"grid[{key}].ny"),
-                      "cracks_ix": [_int(v, f"grid[{key}].cracks_ix") for v in g.get("cracks_ix", [])],
-                      "cracks_iy": [_int(v, f"grid[{key}].cracks_iy") for v in g.get("cracks_iy", [])]}
+        nx, ny = _int(g.get("nx"), f"grid[{key}].nx"), _int(g.get("ny", 1), f"grid[{key}].ny")
+        if nx < 1 or ny < 1:
+            raise InputError(f"grid[{key}]: nx and ny must be at least 1 (got nx {nx}, ny {ny})")
+        out[layer] = {"nx": nx, "ny": ny, "cracks_ix": _cracks(g, "cracks_ix", nx, f"grid[{key}]"),
+                      "cracks_iy": _cracks(g, "cracks_iy", ny, f"grid[{key}]")}
+    return out
+
+
+def _cracks(g, name, n, where):
+    """A crack list: integers k in [0, n] (a crack at k lies between indices k-1 and k)."""
+    out = []
+    for v in _list(g.get(name, []), f"{where}.{name}"):
+        k = _int(v, f"{where}.{name}")
+        if not 0 <= k <= n:
+            raise InputError(f"{where}.{name}: crack {k} is outside [0, {n}]")
+        out.append(k)
     return out
 
 
@@ -510,27 +537,42 @@ def read_product(path, cell_size_mm, noise_mev):
     events = docs[1:-1]
     if end["events"] != len(events) or header.get("events") != len(events):
         raise InputError("product: the event count differs from the header or the end line")
-    grid = header.get("grid") or {}
+    grid = header.get("grid")
+    if not isinstance(grid, dict):
+        raise InputError("product.grid: not an object with nx and ny")
     nx, ny = _int(grid.get("nx"), "product.grid.nx"), _int(grid.get("ny"), "product.grid.ny")
+    if nx < 1 or ny < 1:
+        raise InputError(f"product.grid: nx and ny must be at least 1 (got nx {nx}, ny {ny})")
+    noise_gev = noise_mev / 1000.0
+    if not noise_gev > 0:
+        raise InputError(f"noise {noise_mev!r} MeV is zero after the conversion to GeV (below the smallest float): "
+                         "the noise must be positive")
     clusters = []
     for i, ev in enumerate(events):
-        if not isinstance(ev, dict) or ev.get("event") != i:
+        if not isinstance(ev, dict) or isinstance(ev.get("event"), bool) or not isinstance(ev.get("event"), int) \
+                or ev.get("event") != i:
             raise InputError(f"product: event {i} missing or out of order")
         rows = {}
-        for row in ev.get("cells", []):
+        for row in _list(ev.get("cells", []), f"product: event {i}: cells"):
             if not isinstance(row, list) or len(row) != 8:
                 raise InputError(f"product: event {i}: a cell row does not hold the eight cell fields")
-            rows[row[0]] = row
-        for record in ev.get("objects", []):
+            rows[_channel(row[0], nx * ny, f"product: event {i}: a cell row")] = row
+        for record in _list(ev.get("objects", []), f"product: event {i}: objects"):
+            if not isinstance(record, dict):
+                raise InputError(f"product: event {i}: an object is not a JSON object")
             cells = []
-            for channel, fraction in record.get("members", []):
+            for member in _list(record.get("members", []), f"product: event {i} object {record.get('object')}: members"):
+                if not isinstance(member, list) or len(member) != 2:
+                    raise InputError(f"product: event {i} object {record.get('object')}: a member is not [channel, fraction]")
+                channel, fraction = member
+                channel = _channel(channel, nx * ny, f"product: event {i} object {record.get('object')}: a member")
                 if channel not in rows:
                     raise InputError(f"product: event {i} object {record.get('object')}: member {channel} has no cell row")
                 row = rows[channel]
-                ix, iy = divmod(int(channel), ny)
+                ix, iy = divmod(channel, ny)
                 cells.append({"id": channel, "layer": 0, "ix": ix, "iy": iy, "x": (ix + 0.5) * cell_size_mm,
                               "y": (iy + 0.5) * cell_size_mm, "z": 0.0, "energy": _num(row[5], "product cell energy") / 1000.0,
-                              "noise": noise_mev / 1000.0, "saturated": row[6] == 1, "fraction": _num(fraction, "fraction")})
+                              "noise": noise_gev, "saturated": row[6] == 1, "fraction": _fraction(fraction, f"product: event {i} member {channel}")})
             if not cells:
                 raise InputError(f"product: event {i} object {record.get('object')}: no members")
             clusters.append({"id": f"event-{i}-object-{record.get('object')}", "cells": cells, "energy_corrected": None,
@@ -542,6 +584,26 @@ def read_product(path, cell_size_mm, noise_mev):
     return clusters, {0: {"nx": nx, "ny": ny, "cracks_ix": [], "cracks_iy": []}}, header
 
 
+def _fraction(value, where):
+    fraction = _num(value, f"{where}: fraction")
+    if not 0.0 <= fraction <= 1.0:
+        raise InputError(f"{where}: fraction {fraction!r} outside [0, 1]")
+    return fraction
+
+
+def _list(value, where):
+    if not isinstance(value, list):
+        raise InputError(f"{where}: not a list")
+    return value
+
+
+def _channel(value, size, where):
+    """A product channel: an integer (not a bool or float) in [0, nx ny)."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < size:
+        raise InputError(f"{where}: channel {value!r} is not an integer in [0, {size}) (nx ny of the grid)")
+    return value
+
+
 def read_scurve(doc):
     _format(doc, SCURVE_FORMAT, "S-curve table")
     for key in ("sample_id", "coordinate", "cell_size_mm", "cell_origin_mm", "bins", "entries"):
@@ -550,9 +612,27 @@ def read_scurve(doc):
     if doc["coordinate"] not in ("x", "y"):
         raise InputError("S-curve table: coordinate must be x or y")
     _num(doc["cell_size_mm"], "S-curve table.cell_size_mm", positive=True)
-    for e in doc["entries"]:
-        if len(e.get("correction_mm", [])) != doc["bins"]:
+    _num(doc["cell_origin_mm"], "S-curve table.cell_origin_mm")
+    bins = _int(doc["bins"], "S-curve table.bins")
+    if not 1 <= bins <= MAX_BINS:
+        raise InputError(f"S-curve table.bins: {bins} is outside [1, {MAX_BINS}]")
+    if not isinstance(doc["entries"], list):
+        raise InputError("S-curve table.entries: not a list")
+    for j, e in enumerate(doc["entries"]):
+        where = f"S-curve table.entries[{j}]"
+        if not isinstance(e, dict):
+            raise InputError(f"{where}: not an object")
+        for key in ("energy_range", "angle_range_deg"):
+            pair = e.get(key)
+            if not isinstance(pair, list) or len(pair) != 2:
+                raise InputError(f"{where}.{key}: needs [low, high]")
+            for v in pair:
+                _num(v, f"{where}.{key}")
+        corr = e.get("correction_mm")
+        if not isinstance(corr, list) or len(corr) != bins:
             raise InputError("S-curve table: an entry does not hold one correction per bin")
+        for v in corr:
+            _num(v, f"{where}.correction_mm")
     return doc
 
 
@@ -806,6 +886,7 @@ def cmd_derive(a):
     scan = read_scan(_load_json(a.scan, "scan"))
     if a.bins < 2 or a.min_events_per_bin < 1:
         raise InputError("--bins must be at least 2 and --min-events-per-bin at least 1")
+    _bins_bound(a.bins)
     if a.energy_tolerance < 0 or a.angle_tolerance_deg < 0:
         raise InputError("--energy-tolerance and --angle-tolerance-deg must be non-negative")
     entries, short = [], []
@@ -857,6 +938,7 @@ def cmd_closure(a):
         raise InputError("--resolution-mm and --max-fraction must be positive")
     if a.bins < 1 or a.min_events_per_bin < 1:
         raise InputError("--bins and --min-events-per-bin must be at least 1")
+    _bins_bound(a.bins)
     scan = read_scan(_load_json(a.scan, "scan"))
     table = None
     if a.method == "log":
@@ -1063,7 +1145,7 @@ def parser():
     sh.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     dv = sub.add_parser("derive-scurve", help="S-curve table from a scan with independent impact points")
     dv.add_argument("--scan", required=True, help="calo-position-scan/1")
-    dv.add_argument("--bins", type=int, default=20, help="bins of the measured in-cell position (20)")
+    dv.add_argument("--bins", type=int, default=20, help="bins of the measured in-cell position (20; at most 10000)")
     dv.add_argument("--min-events-per-bin", type=int, default=10)
     dv.add_argument("--energy-tolerance", type=finite_float, default=0.1, help="relative half-width of an entry's energy domain")
     dv.add_argument("--angle-tolerance-deg", type=finite_float, default=0.5, help="half-width of an entry's angle domain")
@@ -1077,7 +1159,7 @@ def parser():
     cl.add_argument("--scurve", help="calo-scurve-table/1 derived on another scan")
     cl.add_argument("--resolution-mm", type=finite_float, required=True, help="resolution fixed in advance")
     cl.add_argument("--max-fraction", type=finite_float, required=True, help="largest |mean residual| allowed, as a fraction of it")
-    cl.add_argument("--bins", type=int, default=10, help="bins of the true in-cell position (10)")
+    cl.add_argument("--bins", type=int, default=10, help="bins of the true in-cell position (10; at most 10000)")
     cl.add_argument("--min-events-per-bin", type=int, default=10)
     cl.add_argument("--status", choices=ARTIFACT_LABELS, default=None, help=STATUS_HELP)
     nc = sub.add_parser("noise-check", help="random-trigger RMS and threshold rates against a disjoint sample")

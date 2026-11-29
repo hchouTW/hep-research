@@ -804,5 +804,113 @@ class Refusals(Base):
                 self.assertEqual(out["error_kind"], "invalid-input")
 
 
+class ScurveTableFields(Base):
+    """F-ECALPOS item 3: read_scurve checks every number of an S-curve table (cell_origin_mm, bins an integer in
+    [1, 10000], each entry's energy_range, angle_range_deg and correction_mm finite numbers): a malformed table is a labelled
+    exit-2 rejection, never a TypeError traceback. The valid table is the negative control (it runs)."""
+
+    rejected = NonFinite.rejected
+
+    def table(self, **changes):
+        t = {"format": "calo-scurve-table/1", "sample_id": "derive-1", "coordinate": "x", "cell_size_mm": 10.0,
+             "cell_origin_mm": -5.0, "bins": 2, "entries": [
+                 {"energy": 10.0, "angle_deg": 0.0, "energy_range": [5.0, 15.0], "angle_range_deg": [-1.0, 1.0],
+                  "correction_mm": [0.3, -0.3]}]}
+        entry = changes.pop("entry", None)
+        if entry is not None:
+            t["entries"] = [dict(t["entries"][0], **entry)]
+        t.update(changes)
+        return self.write("t.json", t)
+
+    def run_with(self, tpath):
+        cells = [cell(0, 0, 8.0, x=1.0), cell(1, 0, 2.0, x=11.0)]
+        path = self.write("c.json", dict(doc([{"id": 1, "cells": cells, "angle_deg": 0.0}]), status="synthetic"))
+        return ["shapes", "--clusters", path, "--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster",
+                "--scurve", tpath]
+
+    def test_malformed_table_fields_are_refused_with_their_labels(self):
+        cases = {"origin string": {"cell_origin_mm": "abc"}, "origin null": {"cell_origin_mm": None},
+                 "bins 0": {"bins": 0, "entries": []}, "bins string": {"bins": "2"}, "bins float": {"bins": 2.0},
+                 "bins bool": {"bins": True}, "bins too many": {"bins": 10001},
+                 "bins too many with a correction per bin": {"bins": 10001, "entry": {"correction_mm": [0.0] * 10001}},
+                 "entries null": {"entries": None},
+                 "entries not a list": {"entries": {"a": 1}}, "entry not an object": {"entries": [7]},
+                 "energy_range string": {"entry": {"energy_range": "5-15"}},
+                 "energy_range one value": {"entry": {"energy_range": [5.0]}},
+                 "energy_range string value": {"entry": {"energy_range": ["5", 15.0]}},
+                 "angle_range_deg null": {"entry": {"angle_range_deg": None}},
+                 "angle_range_deg bool": {"entry": {"angle_range_deg": [False, 1.0]}},
+                 "correction string": {"entry": {"correction_mm": ["a", -0.3]}},
+                 "correction null": {"entry": {"correction_mm": [None, -0.3]}},
+                 "correction not a list": {"entry": {"correction_mm": "0.3"}}}
+        for name, changes in cases.items():
+            with self.subTest(case=name):
+                out = self.rejected(self.run_with(self.table(**changes)), labels=("synthetic",))
+                self.assertIn("S-curve table", out["error"])
+        proc = run_raw(self.run_with(self.table()))                     # negative control: the valid table corrects
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        out = strict(proc.stdout)
+        self.assertIsNotNone(out["clusters"][0]["position"]["corrected"])
+        proc = run_raw(self.run_with(self.table(bins=1, entry={"correction_mm": [0.1]})))   # bins 1 is allowed
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        proc = run_raw(self.run_with(self.table(bins=10000, entry={"correction_mm": [0.0] * 10000})))   # the maximum
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+
+
+class GridFields(Base):
+    """F-ECALPOS session 2: the --clusters grid refuses nx or ny below 1 (labelled exit 2), as the product grid does; a
+    1x1 grid is the negative control."""
+
+    rejected = NonFinite.rejected
+
+    def test_grid_without_cells_along_an_axis_is_refused(self):
+        cells = shower(5, 5, half=1)
+        args = ["--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"]
+        for grid in ({"nx": 0, "ny": 11}, {"nx": 11, "ny": 0}, {"nx": -2}, {"nx": 11, "ny": -1},
+                     # session 3: a crack list that is not a list of integers in [0, n] gave a TypeError traceback
+                     {"nx": 11, "cracks_ix": 5}, {"nx": 11, "cracks_ix": None}, {"nx": 11, "ny": 11, "cracks_iy": 1.5},
+                     {"nx": 11, "cracks_ix": [2.5]}, {"nx": 11, "cracks_ix": [True]}, {"nx": 11, "cracks_ix": [12]},
+                     {"nx": 11, "ny": 11, "cracks_iy": [-1]}, {"nx": 11, "cracks_ix": {"a": 3}}):
+            with self.subTest(grid=grid):
+                path = self.write("g.json", dict(doc([{"id": 1, "cells": cells}], grid={"0": grid}), status="synthetic"))
+                out = self.rejected(["shapes", "--clusters", path] + args, labels=("synthetic",))
+                self.assertIn("grid", out["error"])
+        path = self.write("g1.json", dict(doc([{"id": 1, "cells": cells}], grid={"0": {"nx": 1}}), status="synthetic"))
+        proc = run_raw(["shapes", "--clusters", path] + args)          # negative control: nx 1 (ny default 1) runs
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertEqual(strict(proc.stdout)["status_labels"], ["synthetic"])
+        # negative control: cracks at the bounds 0 and n (and inside) run
+        path = self.write("g2.json", dict(doc([{"id": 1, "cells": cells}],
+                                              grid={"0": {"nx": 11, "ny": 11, "cracks_ix": [0, 5, 11], "cracks_iy": [11]}}),
+                                          status="synthetic"))
+        proc = run_raw(["shapes", "--clusters", path] + args)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertTrue(strict(proc.stdout)["clusters"][0]["edge_checked"])
+
+
+class WeightedMeanFinite(Base):
+    """F-ECALPOS item 5: weighted_mean refuses a sum of weights or a weighted sum that overflows where it is computed, so
+    the rejection names it (dropping its _finite checks would leave only the later, unnamed 'a result is not a finite
+    number'). Ordinary cells are the negative control."""
+
+    rejected = NonFinite.rejected
+
+    def closure(self, cells):
+        events = [{"energy": 10.0, "impact_mm": u, "cells": cells} for u in (1.0, 2.0, 6.0, 7.0)]
+        path = self.write("s.json", {"format": "calo-position-scan/1", "sample_id": "s", "status": "synthetic",
+                                     "cell_size_mm": 10.0, "cell_origin_mm": 0.0, "events": events})
+        return ["closure", "--scan", path, "--method", "linear", "--resolution-mm", "1", "--max-fraction", "0.2",
+                "--bins", "2", "--min-events-per-bin", "1"]
+
+    def test_overflowing_sums_are_named_where_they_are_computed(self):
+        out = self.rejected(self.closure([[0.0, 1e308], [10.0, 1e308]]), labels=("synthetic",))
+        self.assertIn("a sum of weights is not a finite number", out["error"])
+        out = self.rejected(self.closure([[1e300, 1e10], [1e300, 1e10]]), labels=("synthetic",))
+        self.assertIn("a weighted mean is not a finite number", out["error"])
+        proc = run_raw(self.closure([[0.0, 1.0], [10.0, 1.0]]))         # negative control: ordinary cells run
+        self.assertIn(proc.returncode, (0, 1), proc.stderr[-300:])
+        self.assertEqual(strict(proc.stdout)["status_labels"], ["synthetic"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -33,11 +33,14 @@ Input (cherenkov-time-imaging-input/1):
       y_k = k W + (-1)^k y, z_k = k T + (-1)^k z (and x = -L via the far-end mirror); the emission point on the track
       segment inside the bar is the root of angle(Q - P(s), track) = theta_h (monotonic in s); t_ck = t_flight +
       s / (beta c) + l n_g / c; the expected count N_ck = eff_c Z^2 N_0 sin^2 theta_h / (2 pi |d(Y, Z)/d(s, phi)|)
-      integrated over the pixel on a 3 x 3 midpoint grid, 6 x 6 where the path reaches only part of the pixel (points
-      not reached, or reached without total internal reflection, count zero), times the reflectivities and the
-      attenuation; t_ck and sigma_ck the density-weighted mean and standard deviation of the path time over the
-      pixel (the midpoint-grid variance scaled by m^2 / (m^2 - 1) to the uniform pixel's), sigma_ck combined in
-      quadrature with peak_width_floor_ns. A track may instead carry "peaks": {HYP: {PIXEL: [{"t_ns", "sigma_ns", "n_expected", "path"}]}}
+      integrated over the pixel on a 3 x 3 midpoint grid whose cells are split 2 x 2, up to twice, while the edge of
+      the region reached by a trapped path may cross them (its first-order signed distance from the angle margins at
+      the segment ends and the total-internal-reflection margins, each over its gradient on the plane); a last cell
+      still crossed counts the part on the reached side of that straight edge (parts not reached, or reached without
+      total internal reflection, count zero), times the reflectivities and the attenuation; t_ck and sigma_ck the density-weighted
+      mean and standard deviation of the path time over the pixel (between the cells, plus within each cell that of
+      the least-squares time gradient, which on a full uniform grid is the m^2 / (m^2 - 1) scaling of the midpoint
+      variance), sigma_ck combined in quadrature with peak_width_floor_ns. A track may instead carry "peaks": {HYP: {PIXEL: [{"t_ns", "sigma_ns", "n_expected", "path"}]}}
       (a supplied per-pixel peak table, times from the event start).
       Likelihood (arXiv:2504.19090 sec. 8.2, eqs. 12-14): ln L_h = sum_i ln[(N_h S_h(c_i, t_i) + N_B B(c_i, t_i)) /
       (N_h + N_B)] + ln P_mu(N), S_h = (1 / N_h) sum_k N_ck sum_j f_j G(t - t_ck - t_TTS,j; sigma_ck (+) sigma_TTS,j
@@ -82,14 +85,15 @@ check-time block (Tool hooks closure): pixel_groups {NAME: [pixel ids]} (groups 
   zero_bias_expectation_ns subtracted; it must lie within tolerance_ns + z s (s its statistical uncertainty,
   reported). A group below min_count is below-count (listed, not tested). The hooks fix min_count so that the expected
   s is at most a third of the tolerance: the tool reports its estimate (median convolved peak width / sqrt(min_count),
-  background and peak overlap ignored) and min_count_rule_met, and warns when it is not met; being an estimate, it does
-  not change the check status. The negative control shifts the photon
+  background and peak overlap ignored) and min_count_rule_met; when it is not met the check is inconclusive (unless
+  it failed). The negative control shifts the photon
   times of the control group by control_k * tolerance_ns with the start time and offsets held; it is valid only when
   the shift times read_back_fraction exceeds the widened tolerance by at least 3 s and the shift stays below half the
   smallest peak spacing of the group, and must fail. check: failed if a group fails or the control passes; else
-  inconclusive if no valid control group or k exists or the groups above the count cover less than pixel_share_min
-  of the pixels; else passed. inconclusive is not a pass. bias_classes lists what the check can see: common (only
-  with an independent start time), module (only with independent module offsets), group.
+  inconclusive if min_count does not meet that rule, no valid control group or k exists, or the groups above the
+  count cover less than pixel_share_min of the pixels; else passed. inconclusive is not a pass. bias_classes lists
+  what the check can see: common (only with an independent start time), module (only with independent module
+  offsets), group.
 
 Labels as in the ring tool: sticky labels of the input are carried, --status is added. No output has been compared
 with a qualifying DIRC or TOP dataset: results are unvalidated, or synthetic on synthetic inputs (the shipped
@@ -138,8 +142,8 @@ TWO_PI = 2.0 * math.pi
 NORMAL = statistics.NormalDist()
 SCAN_POINTS = 17
 MAX_IMAGES = 2000  # images per direction; beyond it the input is rejected (a peak table is the way)
-SUBCELLS = 3  # each pixel is integrated on a 3 x 3 midpoint grid,
-FINE_SUBCELLS = 6  # or on 6 x 6 where a path reaches only part of it
+SUBCELLS = 3  # each pixel image starts as a 3 x 3 grid of midpoint cells;
+MAX_SPLITS = 2  # a cell that the edge of the reached, trapped region may cross is split 2 x 2, up to twice
 CONVENTIONS = {"length": "mm", "momentum": "GeV/c", "angle": "rad", "time": "ns (transit-time spreads in ps)",
                "log": "natural", "delta_ln_likelihood": "ln L_h - ln L_ref",
                "bar_frame": "x along the bar to the readout face at length_mm; y width, z thickness, centred",
@@ -360,25 +364,44 @@ class Track:
 
 
 # --------------------------------------------------------------------------------------------- time-imaging peaks
-def solve_path(track, q, theta):
-    """The emission parameter s on the track segment with angle(q - P(s), t) = theta, or None (monotonic in s)."""
+def solve_path(track, q, theta, ends=None):
+    """The emission parameter s on the track segment with angle(q - P(s), t) = theta, or None (monotonic in s); ends
+    optionally gives the angle minus theta at both segment ends."""
     s_in, s_out = track.segment
+    px, py, pz = track.p0
+    tx, ty, tz = track.t
+    qx, qy, qz = q
 
     def f(s):
-        v = [q[i] - track.p0[i] - s * track.t[i] for i in range(3)]
-        n = math.sqrt(dot(v, v))
-        return math.acos(max(-1.0, min(1.0, dot(v, track.t) / n))) - theta
+        vx, vy, vz = qx - px - s * tx, qy - py - s * ty, qz - pz - s * tz
+        c = (vx * tx + vy * ty + vz * tz) / math.sqrt(vx * vx + vy * vy + vz * vz)
+        return math.acos(max(-1.0, min(1.0, c))) - theta
 
-    fa, fb = f(s_in), f(s_out)
+    fa, fb = ends if ends is not None else (f(s_in), f(s_out))
     if fa > 0 or fb < 0:
         return None
     a, b = s_in, s_out
-    while b - a > 1e-9 * (1.0 + abs(s_out - s_in)):
-        m = 0.5 * (a + b)
-        if f(m) < 0:
-            a = m
+    tol = 1e-9 * (1.0 + abs(s_out - s_in))
+    side = 0
+    for _ in range(200):  # regula falsi, Illinois variant, on the bracket [a, b]
+        if b - a <= tol:
+            break
+        m = (a * fb - b * fa) / (fb - fa) if fb > fa else 0.5 * (a + b)
+        if not a < m < b:
+            m = 0.5 * (a + b)
+        fm = f(m)
+        if abs(fm) < 1e-14:
+            return m
+        if fm < 0:
+            a, fa = m, fm
+            if side < 0:
+                fb *= 0.5
+            side = -1
         else:
-            b = m
+            b, fb = m, fm
+            if side > 0:
+                fa *= 0.5
+            side = 1
     return 0.5 * (a + b)
 
 
@@ -408,9 +431,11 @@ def image_rows(model, track, theta, qx, yk):
     return zs
 
 
-def path_time_and_density(model, track, theta, q, beta, zsq):
-    """(t, l, u, density per mm^2 on the unfolded plane) of the path to q, or None."""
-    s = solve_path(track, q, theta)
+def path_time_and_density(model, track, theta, q, beta, zsq, ends=None):
+    """(t, l, u, density per mm^2 on the unfolded plane) of the path to q, or None. The density is N_0 Z^2 sin^2
+    theta / (2 pi) over the Jacobian of (s, phi) -> (Y, Z) on the plane x = q_x, from the ray P(s) + lambda u(phi):
+    dY/ds = t_y - t_x u_y / u_x, dY/dphi = lambda (u'_y - u'_x u_y / u_x), likewise for Z."""
+    s = solve_path(track, q, theta, ends)
     if s is None:
         return None
     pnt = track.point(s)
@@ -418,24 +443,14 @@ def path_time_and_density(model, track, theta, q, beta, zsq):
     length = math.sqrt(dot(v, v))
     u = [x / length for x in v]
     tt = track.emit_time(s, beta) + length * model.radiator_bar["ng"] / C_MM_NS
-    phi = math.atan2(dot(u, track.e2), dot(u, track.e1))
-    st, ct = math.sin(theta), math.cos(theta)
-
-    def plane(si, ph):
-        pp = track.point(si)
-        w = [ct * track.t[i] + st * (math.cos(ph) * track.e1[i] + math.sin(ph) * track.e2[i]) for i in range(3)]
-        if abs(w[0]) < 1e-15:
-            return None
-        lam = (q[0] - pp[0]) / w[0]
-        return pp[1] + lam * w[1], pp[2] + lam * w[2]
-
-    ds = max(1e-6, 1e-4 * (track.segment[1] - track.segment[0]))
-    dp = 1e-5
-    pts = [plane(s + ds, phi), plane(s - ds, phi), plane(s, phi + dp), plane(s, phi - dp)]
-    if any(x is None for x in pts):
+    if abs(u[0]) < 1e-15:
         return None
-    ys, zs_ = (pts[0][0] - pts[1][0]) / (2 * ds), (pts[0][1] - pts[1][1]) / (2 * ds)
-    yp, zp = (pts[2][0] - pts[3][0]) / (2 * dp), (pts[2][1] - pts[3][1]) / (2 * dp)
+    st = math.sin(theta)
+    t, e1, e2 = track.t, track.e1, track.e2
+    cp, sp = dot(u, e1), dot(u, e2)  # st cos(phi), st sin(phi)
+    du = [cp * e2[i] - sp * e1[i] for i in range(3)]  # d u / d phi
+    ys, zs_ = t[1] - t[0] * u[1] / u[0], t[2] - t[0] * u[2] / u[0]
+    yp, zp = length * (du[1] - du[0] * u[1] / u[0]), length * (du[2] - du[0] * u[2] / u[0])
     jac = abs(ys * zp - yp * zs_)
     if jac <= 0:
         return None
@@ -443,22 +458,151 @@ def path_time_and_density(model, track, theta, q, beta, zsq):
     return tt, length, u, dens
 
 
-def pixel_points(model, track, theta, beta, zsq, px, qx, yk, zk, sgn_y, sgn_z, ky, kz, grid):
-    """(time, density) at the midpoints of a grid x grid split of the pixel's image, where a trapped path exists."""
+def reach_margin(track, q, s, theta, sign):
+    """(signed distance on the plane x = q_x, inward normal y, z) of q from the edge where the cone from P(s)
+    reaches it, sign +1 at the segment start (inside while the angle to q is below theta), -1 at its end; first
+    order: the angle's gradient with respect to q is -(t - cos(a) v / |v|) / (|v| sin a)."""
+    tx, ty, tz = track.t
+    vx, vy, vz = q[0] - track.p0[0] - s * tx, q[1] - track.p0[1] - s * ty, q[2] - track.p0[2] - s * tz
+    n = math.sqrt(vx * vx + vy * vy + vz * vz)
+    c = max(-1.0, min(1.0, (vx * tx + vy * ty + vz * tz) / n))
+    gy, gz = sign * (ty - c * vy / n), sign * (tz - c * vz / n)  # times |v| sin a: the gradient of the margin
+    g = math.hypot(gy, gz)
+    margin = sign * (theta - math.acos(c))
+    if g < 1e-12:
+        return (float("inf") if margin >= 0 else -float("inf")), 0.0, 1.0
+    return margin * n * math.sqrt(max(0.0, 1.0 - c * c)) / g, gy / g, gz / g
+
+
+def path_sample(model, track, theta, beta, zsq, q, ky, kz):
+    """(time, density, signed edge distance in mm, inward normal y, z) at q on the unfolded plane; time and density
+    None where no path reaches q (a path that is not trapped has a negative distance). The edge distance is the
+    first-order distance of q from the nearest edge of the region reached by a trapped path (negative outside): the
+    angle margins at the two segment ends and the total-internal-reflection margins of the faces met, each over its
+    gradient on the plane."""
     radiator_bar = model.radiator_bar
-    pts = []
-    for i in range(grid):
-        for j in range(grid):
-            dy = ((i + 0.5) / grid - 0.5) * px["sy"]
-            dz = ((j + 0.5) / grid - 0.5) * px["sz"]
-            got = path_time_and_density(model, track, theta, [qx, yk + sgn_y * dy, zk + sgn_z * dz], beta, zsq)
-            if got is None:
-                continue
-            tt, length, u, dens = got
-            if (ky != 0 and abs(u[1]) >= radiator_bar["cos_trap"]) or (kz != 0 and abs(u[2]) >= radiator_bar["cos_trap"]):
-                continue  # not totally internally reflected at a face it meets
-            pts.append((tt, dens * math.exp(-length * radiator_bar["inv_att"])))
+    s_in, s_out = track.segment
+    edges = [reach_margin(track, q, s_in, theta, 1.0), reach_margin(track, q, s_out, theta, -1.0)]
+    worst = min(edges)
+    if worst[0] < 0:
+        return (None, None) + worst
+    got = path_time_and_density(model, track, theta, q, beta, zsq)
+    if got is None:
+        return None, None, 0.0, 1.0, 0.0
+    tt, length, u, dens = got
+    t = track.t
+    w = [t[i] - dot(u, t) * u[i] for i in range(3)]
+    s2 = math.sin(theta) ** 2
+    for k, image in ((1, ky), (2, kz)):
+        if image == 0:
+            continue
+        sg = 1.0 if u[k] >= 0 else -1.0
+        grad = [-sg * ((1.0 if j == k else 0.0) - u[k] * u[j] - w[k] * w[j] / s2) / length for j in (1, 2)]
+        g = math.hypot(grad[0], grad[1])
+        margin = radiator_bar["cos_trap"] - abs(u[k])
+        edges.append((margin / g, grad[0] / g, grad[1] / g) if g > 1e-15 else
+                     ((float("inf") if margin >= 0 else -float("inf")), 1.0, 0.0))
+    worst = min(edges)  # negative where a face it meets does not reflect it totally
+    return (tt, dens * math.exp(-length * radiator_bar["inv_att"])) + worst
+
+
+def clip_fraction(a, b, d, ny, nz):
+    """(fraction, centroid y, z) of the part of the rectangle [-a, a] x [-b, b] where ny y + nz z + d >= 0."""
+    poly = [(-a, -b), (a, -b), (a, b), (-a, b)]
+    out = []
+    for i, p in enumerate(poly):
+        q = poly[(i + 1) % 4]
+        fp, fq = ny * p[0] + nz * p[1] + d, ny * q[0] + nz * q[1] + d
+        if fp >= 0:
+            out.append(p)
+        if (fp >= 0) != (fq >= 0):
+            r = fp / (fp - fq)
+            out.append((p[0] + r * (q[0] - p[0]), p[1] + r * (q[1] - p[1])))
+    if len(out) < 3:
+        return 0.0, 0.0, 0.0
+    area = cy = cz = 0.0
+    for i, p in enumerate(out):
+        q = out[(i + 1) % len(out)]
+        cross = p[0] * q[1] - q[0] * p[1]
+        area += cross
+        cy += (p[0] + q[0]) * cross
+        cz += (p[1] + q[1]) * cross
+    if abs(area) < 1e-300:
+        return 0.0, 0.0, 0.0
+    return abs(area) / 2 / (4 * a * b), cy / (3 * area), cz / (3 * area)
+
+
+def pixel_points(model, track, theta, beta, zsq, px, qx, yk, zk, sgn_y, sgn_z, ky, kz):
+    """(time, density, area fraction, dy, dz, cy, cz) of the cells of the pixel's image where a trapped path exists
+    (time and density at the offset (dy, dz) from the pixel centre, cy, cz the centroid of the part counted from
+    there, all in mm across the pixel): a
+    SUBCELLS x SUBCELLS midpoint grid whose cells are split 2 x 2, up to MAX_SPLITS times, while the edge of the
+    reached region may cross them (so that a part reached between the midpoints is found); a last cell still crossed
+    counts the part on the reached side of the straight edge through it, with its own time and density or, where no
+    path reaches its midpoint, those of the nearest reached cell."""
+    pts, partial = [], []
+    diag = math.hypot(px["sy"], px["sz"])
+    h0 = 0.5 / SUBCELLS
+    stack = [((i + 0.5) / SUBCELLS - 0.5, (j + 0.5) / SUBCELLS - 0.5, h0, 0)
+             for i in range(SUBCELLS) for j in range(SUBCELLS)]
+    while stack:
+        fy, fz, h, depth = stack.pop()
+        dy, dz = fy * px["sy"], fz * px["sz"]
+        tt, dens, edge, ny, nz = path_sample(model, track, theta, beta, zsq,
+                                             [qx, yk + sgn_y * dy, zk + sgn_z * dz], ky, kz)
+        if depth < MAX_SPLITS and abs(edge) < h * diag:
+            stack.extend((fy + a * h / 2, fz + b * h / 2, h / 2, depth + 1) for a in (-1, 1) for b in (-1, 1))
+            continue
+        hy, hz = h * px["sy"], h * px["sz"]
+        frac, cy, cz = (1.0 if edge >= 0 else 0.0), 0.0, 0.0
+        if abs(edge) < hy * abs(ny) + hz * abs(nz):  # the edge crosses this last cell
+            frac, cy, cz = clip_fraction(hy, hz, edge, sgn_y * ny, sgn_z * nz)
+        if frac <= 0:
+            continue
+        if tt is not None:
+            pts.append((tt, dens, 4 * h * h * frac, dy, dz, cy, cz))
+        else:
+            partial.append((4 * h * h * frac, dy + cy, dz + cz))
+    if pts:
+        for area, y, z in partial:
+            near = min(pts, key=lambda p: (p[3] - y) ** 2 + (p[4] - z) ** 2)
+            pts.append((near[0], near[1], area, near[3], near[4], y - near[3], z - near[4]))
     return pts
+
+
+def path_moments(pts, px):
+    """(weight, mean, variance) of the path time over the pixel, density weighted. A time gradient is fitted to the
+    sampled cells by weighted least squares; each cell's time is moved by it from its sample to the centroid of the
+    part counted, and the variance is that between the cells plus, within each cell, that of the gradient across it:
+    for a full uniform m x m grid the midpoint-grid variance scaled by m^2 / (m^2 - 1)."""
+    weight = sum(w * a for _, w, a, _, _, _, _ in pts)
+    gy = gz = 0.0
+    if len(pts) >= 3:
+        my = sum(w * a * y for _, w, a, y, _, _, _ in pts) / weight
+        mz = sum(w * a * z for _, w, a, _, z, _, _ in pts) / weight
+        mt = sum(w * a * t for t, w, a, _, _, _, _ in pts) / weight
+        syy = sum(w * a * (y - my) ** 2 for _, w, a, y, _, _, _ in pts)
+        szz = sum(w * a * (z - mz) ** 2 for _, w, a, _, z, _, _ in pts)
+        syz = sum(w * a * (y - my) * (z - mz) for _, w, a, y, z, _, _ in pts)
+        sty = sum(w * a * (t - mt) * (y - my) for t, w, a, y, _, _, _ in pts)
+        stz = sum(w * a * (t - mt) * (z - mz) for t, w, a, _, z, _, _ in pts)
+        det = syy * szz - syz * syz
+        if syy + szz <= 1e-9 * weight * (px["sy"] ** 2 + px["sz"] ** 2):
+            pass  # one sampled point: no gradient
+        elif det > 1e-6 * (syy + szz) ** 2:
+            gy, gz = (sty * szz - stz * syz) / det, (stz * syy - sty * syz) / det
+        elif syy + szz > 0:  # cells along one line: the gradient along it only
+            ang = 0.5 * math.atan2(2 * syz, syy - szz)
+            dy, dz = math.cos(ang), math.sin(ang)
+            spread = dy * dy * syy + 2 * dy * dz * syz + dz * dz * szz
+            if spread > 0:
+                g = (dy * sty + dz * stz) / spread
+                gy, gz = g * dy, g * dz
+    times = [(t + gy * cy + gz * cz, w * a) for t, w, a, _, _, cy, cz in pts]
+    mean = sum(t * wa for t, wa in times) / weight
+    between = sum(wa * (t - mean) ** 2 for t, wa in times) / weight
+    within = sum(w * a * a * (gy * gy * px["sy"] ** 2 + gz * gz * px["sz"] ** 2) for _, w, a, _, _, _, _ in pts) / 12 / weight
+    return weight, mean, between + within
 
 
 def computed_peaks(model, track, hyp):
@@ -491,26 +635,20 @@ def computed_peaks(model, track, hyp):
                     if not lo <= zk <= hi:
                         continue
                     sgn_y, sgn_z = (-1) ** (ky % 2), (-1) ** (kz % 2)
-                    grid = SUBCELLS
-                    pts = pixel_points(model, track, theta, beta, zsq, px, qx, yk, zk, sgn_y, sgn_z, ky, kz, grid)
-                    if 0 < len(pts) < grid * grid:  # the pixel is partly reached: integrate it more finely
-                        grid = FINE_SUBCELLS
-                        pts = pixel_points(model, track, theta, beta, zsq, px, qx, yk, zk, sgn_y, sgn_z, ky, kz, grid)
+                    pts = pixel_points(model, track, theta, beta, zsq, px, qx, yk, zk, sgn_y, sgn_z, ky, kz)
                     if not pts:
                         continue
-                    weight = sum(w for _, w in pts)
-                    mean = sum(t * w for t, w in pts) / weight
+                    weight, mean, var = path_moments(pts, px)
                     if mean > model.t2 + 1.0 or mean < model.t1 - 50.0:
                         continue
-                    var = sum(w * (t - mean) ** 2 for t, w in pts) / weight * grid ** 2 / (grid ** 2 - 1.0)
                     refl = radiator_bar["surface_refl"] ** (abs(ky) + abs(kz)) * (radiator_bar["mirror_refl"] if label == "mirror" else 1.0)
-                    n_exp = px["eff"] * weight * px["sy"] * px["sz"] / grid ** 2 * refl
+                    n_exp = px["eff"] * weight * px["sy"] * px["sz"] * refl
                     sig = math.sqrt(var + model.floor ** 2)
                     if sig <= 0:
                         sig = 1e-4
                     out[pid].append({"path": f"{label} ky={ky} kz={kz}", "t_ns": mean, "sigma_ns": sig,
                                      "n_expected": n_exp, "reflections": abs(ky) + abs(kz) + (1 if label == "mirror" else 0),
-                                     "pixel_fraction_reached": len(pts) / grid ** 2})
+                                     "pixel_fraction_reached": sum(p[2] for p in pts)})
     return out, theta
 
 
@@ -1026,9 +1164,13 @@ def run_check_time(model, warnings):
     all_pixels = len(model.pixels) * max(1, len(modules))
     covered = sum(len(groups[g]) for _, g in above)
     share = covered / all_pixels
+    widths = [r["median_peak_width_ns"] for r in rows if r.get("median_peak_width_ns") is not None]
+    s_exp = median(widths) / math.sqrt(min_count) if widths else None
     if failed or (valid and not control.get("control_failed_as_required", True)):
         state = "failed"
         why = "a group failed its closure" if failed else "the negative control passed"
+    elif s_exp is not None and s_exp > tol / 3:
+        state, why = "inconclusive", "min_count gives an expected s above a third of the tolerance"
     elif not valid:
         state, why = "inconclusive", control["reason"]
     elif share < share_min:
@@ -1040,10 +1182,6 @@ def run_check_time(model, warnings):
         classes.insert(0, "module")
     if start_kinds == {"independent"}:
         classes.insert(0, "common")
-    widths = [r["median_peak_width_ns"] for r in rows if r.get("median_peak_width_ns") is not None]
-    s_exp = median(widths) / math.sqrt(min_count) if widths else None
-    if s_exp is not None and s_exp > tol / 3:
-        warnings.append("min_count gives an expected s above a third of the tolerance")
     return {"check_status": state, "reason": why, "bias_classes": classes, "pixel_share": share,
             "expected_s_at_min_count_ns": s_exp, "min_count_rule_met": None if s_exp is None else s_exp <= tol / 3,
             "fixed_in_advance": {"pixel_groups": groups, "assignment_half_window_widths": half, "tolerance_ns": tol,

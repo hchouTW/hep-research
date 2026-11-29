@@ -236,6 +236,31 @@ class Closure(unittest.TestCase):
         self.assertIn(proc.returncode, (0, 1), proc.stderr[-300:])
         self.assertEqual(json.loads(proc.stdout)["status_labels"], ["synthetic"])
 
+    def test_bins_above_the_stated_maximum_are_refused(self):
+        # F-ECALPOS item 4: --bins 10^12 gave a MemoryError traceback and 10^22 the misleading 'not a finite number'
+        for bins in ("10001", "1000000000000", "10000000000000000000000"):
+            with self.subTest(bins=bins):
+                proc = subprocess.run([sys.executable, "-B", str(SCRIPT), "closure", "--scan", self.paths["b"],
+                                       "--method", "linear", "--resolution-mm", "1", "--max-fraction", "0.2",
+                                       "--bins", bins], capture_output=True, text=True, timeout=300)
+                self.assertEqual(proc.returncode, 2, proc.stderr[-300:])
+                self.assertNotIn("Traceback", proc.stderr)
+                out = json.loads(proc.stdout, parse_constant=lambda c: self.fail(f"non-strict JSON {c}"))
+                self.assertEqual((out["status"], out["error_kind"]), ("rejected", "invalid-input"))
+                self.assertIn("option too large", out["error"])
+                self.assertNotIn("not a finite number", out["error"])
+                out_table = Path(self.scratch.name) / "never-bins.json"
+                rc, out, err = run(["derive-scurve", "--scan", self.paths["b"], "--bins", bins, "--out", str(out_table)])
+                self.assertEqual(rc, 2, err[-300:])
+                self.assertNotIn("Traceback", err)
+                self.assertIn("option too large", out["error"])
+                self.assertFalse(out_table.exists())
+        # negative control: the stated maximum itself runs (too few events per bin: inconclusive, not refused)
+        rc, out, err = run(["closure", "--scan", self.paths["b"], "--method", "linear", "--resolution-mm", "1",
+                            "--max-fraction", "0.2", "--bins", "10000", "--min-events-per-bin", "1"])
+        self.assertIn(rc, (0, 1), err[-300:])
+        self.assertEqual(out["bins"], 10000)
+
     def test_derive_refuses_sparse_bins(self):
         sparse = Path(self.scratch.name) / "sparse.json"
         sparse.write_text(json.dumps(scan("sparse", 17, 2.0, 3, n=30)), encoding="utf-8")
