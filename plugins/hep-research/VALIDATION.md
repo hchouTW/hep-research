@@ -12917,3 +12917,15 @@ memory set the resources of the later campaigns (§0.13); a timeout is a `resubm
 (counted against the budget above). E2-1 is judged from the code (refusal of a transport without synchrotron and
 inverse-compton, `eloss_flag` 1 in every XML; tests `Dragon2LeptonsOffline`) and from this run's log; no losses-off
 run is made (the provider cannot make one, by design).
+
+**Checks at dispatch 1 (login node).** `run_all_checks.py` (full, at 1df2b84b7, `--out
+$CRFLUX_OUT/e2/checks/full-1df2b84b7`): 32 pass, 2 fail. (1) unittest, 2 failures from E2: the CLI robustness
+inventory (fixed in b30e95373: `dragon2_leptons.py` listed in `MISSING_FILE_ARGS`), and
+`CrPropagationToolCoverageTests` for provider `dragon2-leptons`, which needs the provider named in the "Tool coverage"
+section of `skills/hep-theory/references/cosmic-ray-propagation.md`, a file outside E2's `files` and `common_files`
+(escalated as `rule-conflict`, not edited). (2) ams_optional `tests_core`: `test_provider_g3.test_labels_in_use_are_admitted`
+fails in the no-AMS copy because that copy has no AMS-02 dataset records to read Bartels labels from; E2 touches
+neither the test nor the records nor core/provider, so the failure does not come from E2's diff (a base rerun of the
+ams-optional part on the login node timed out at 1200 s and is not evidence either way). `check_naming.py` pass,
+`check_wiring.py` pass, `check_layering.py` ok, `workflow_check.py` diff, acceptance and gaps (base a9f30bd71) ok.
+`check_relocation.py` timed out on the login node (3000 s); to be run as a checks campaign at the next dispatch.
