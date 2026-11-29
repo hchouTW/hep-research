@@ -12904,3 +12904,16 @@ because core/provider refuses a point with two modulation parameters; (b) canoni
 injection and normalisation, which the plan's table does not have (ALL-4). Also open: P20's model alternatives for
 the local magnetic field have no field in the theory-spec transport block (contracts, G3/M1), so the provider fixes
 DRAGON2's Pshirkov field (B0disk 2e-6, B0halo 4e-6, B0turb 7.5e-6 G, DRAGON2's example values).
+
+**Rule E2-R1 (pilot `e2l-pilot`, committed before it runs).** One chunk, `crflux_job.py tool
+assets/dragon2_leptons.py --request tests/adapters/fixtures/cr_propagation/e2l/pilot-request.json --work CRFLUX_WORK`
+from the run worktree `crflux-e2-run2` at 1df2b84b7 (descends from F1C ef5c819e8; no likelihood is minimised, so
+approval item 8 does not apply), partition edr2-al9_short_serial, D16's pilot defaults (1 CPU, 2000 MB, 01:00:00),
+max_attempts 1: one DRAGON2 run (base transport, gamma_s -2.2, inv_E_s_per_gev 1e-3, dm_mass_gev 500; 12 bins
+0.5-1000 GeV). It passes when DRAGON2 exits 0, its log reports `ELOSS? 1` and builds the bremsstrahlung, synchrotron
+and inverse-Compton losses for the leptons, the response is ok with no `check_semantics` problem, and the columns
+Sec_e+, Sec_e-, Pri_e-, Extra_e+, DM_e+ and DM_e- are present and positive in the fitted range. Its wall time and peak
+memory set the resources of the later campaigns (§0.13); a timeout is a `resubmit` request with a raised time limit
+(counted against the budget above). E2-1 is judged from the code (refusal of a transport without synchrotron and
+inverse-compton, `eloss_flag` 1 in every XML; tests `Dragon2LeptonsOffline`) and from this run's log; no losses-off
+run is made (the provider cannot make one, by design).
