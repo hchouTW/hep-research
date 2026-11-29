@@ -1222,7 +1222,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 1,
@@ -1243,12 +1243,13 @@
     "2026-11-28 escalation 52 applied by the orchestrator (standing instruction): files widened, N on HEAO-3, physics review added; dispatch 2 (assignment $CRFLUX_OUT/f1cb/assignment-d2.md)",
     "2026-11-28 dispatch 2 WAITING_JOBS at 0d17b9bcf: provider usine 0.6.1 (run-dir normalisation rows; usine: form byte-identical, test F1CbNormalisationRows); F1Cb-R1 committed 28cc2d6d4 before any run (<= 55 of 60); request F1Cb-r1-conformance-0.6.1-pilot (2 runs) to approver",
     "2026-11-28 F1Cb-r1-conformance-0.6.1-pilot APPROVE (all 8 items); submitted s001 Slurm 8035956 (2 runs)",
-    "2026-11-28 conformance-0.6.1 complete (8035956 COMPLETED 0:0, 43 s, 492 MB, attempt 1); reservation released; F1Cb resumed"
+    "2026-11-28 conformance-0.6.1 complete (8035956 COMPLETED 0:0, 43 s, 492 MB, attempt 1); reservation released; F1Cb resumed",
+    "2026-11-29 dispatch 2 return 2 WAITING_JOBS at 6148da727: S0 passed (4.1681e-5/390, recorded 49d20eaa8), tests green; F1Cb-r2-s1-pilot (1) + F1Cb-r2-s2-full (18, conditional on pilot log showing C,O from AMS rows and N from HEAO3) to parallel approvers"
    ],
    "reason": null,
    "base": "0ad24e246",
    "dispatched_at": "2026-11-28",
-   "head": "0d17b9bcf"
+   "head": "6148da727"
   },
   "R1": {
    "state": "unavailable",
