@@ -14,7 +14,7 @@ Every rule below was committed to VALIDATION.md (CRFLUX-R3, rules R3-R*) before 
                                 toys A+K..B+K-1 under the null (1/E_s = 0) of the R3 error model (R3-R8): each chunk
                                 refits the null to the data (deterministic), draws y ~ N(mu_null, diag sigma^2) from
                                 numpy.random.default_rng([T, toy index]) and computes q with the toy minimizer
-  summarize --data PATH --toys PATH [PATH ...] --out OUT
+  summarize --data-result PATH --toys PATH [PATH ...] --out OUT
                                 the merged toys and the data result: toy p-value, Chernoff check, report
   check  --a PATH --b PATH [--out OUT]
                                 the §0.13 subset check of kind r3-toys: the toys present in both chunk results agree
@@ -174,9 +174,9 @@ class Chi2:
         lo, hi = np.log(bins[:, 0]), np.log(bins[:, 1])
         half = 0.5 * (hi - lo)
         self.e = np.exp(0.5 * (hi + lo)[:, None] + half[:, None] * t[None, :])
-        self.wt = (half[:, None] * w[None, :] * self.e) / (bins[:, 1] - bins[:, 0])[:, None]
+        self.weights = (half[:, None] * w[None, :] * self.e) / (bins[:, 1] - bins[:, 0])[:, None]
         self.inv_sig = 1.0 / sig
-        self.sc = np.asarray(PSCALES[:6])
+        self.param_scales = np.asarray(PSCALES[:6])
 
     def mean(self, th):
         c_d, g_d, c_s, g_s, shift, inv_es = th
@@ -184,7 +184,7 @@ class Chi2:
         if np.any(eh <= 0):
             return None
         f = (self.e / eh) ** 2 * (c_d * (eh / pm.E1_GEV) ** g_d + c_s * (eh / pm.E2_GEV) ** g_s * np.exp(-eh * inv_es))
-        return np.sum(self.wt * f, axis=1)
+        return np.sum(self.weights * f, axis=1)
 
     def chi2(self, th, y):
         m = self.mean(th)
@@ -198,7 +198,7 @@ class Chi2:
         null fixes 1/E_s = 0. Returns (chi2, theta)."""
         best = (math.inf, None)
         idx = [0, 1, 2, 3, 4] if null else [0, 1, 2, 3, 4, 5]
-        bnds = [(None, None)] * 4 + [(SHIFT_BOUND[0] / self.sc[4], None)] + ([] if null else [(0.0, None)])
+        bnds = [(None, None)] * 4 + [(SHIFT_BOUND[0] / self.param_scales[4], None)] + ([] if null else [(0.0, None)])
         for s0 in starts:
             base = np.asarray(s0, dtype=float).copy()
             if null:
@@ -206,15 +206,15 @@ class Chi2:
 
             def fun(u):
                 th = base.copy()
-                th[idx] = u * self.sc[idx]
+                th[idx] = u * self.param_scales[idx]
                 return self.chi2(th, y)
-            u = base[idx] / self.sc[idx]
+            u = base[idx] / self.param_scales[idx]
             for _ in range(2):
                 res = optimize.minimize(fun, u, method="L-BFGS-B", bounds=bnds,
                                         options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 20000})
                 u = res.x
             th = base.copy()
-            th[idx] = u * self.sc[idx]
+            th[idx] = u * self.param_scales[idx]
             v = self.chi2(th, y)
             if v < best[0]:
                 best = (v, th)
@@ -473,11 +473,11 @@ def find_data(path: Path) -> dict | None:
 
 
 def cmd_summarize(data_path: Path, toys_paths, out: Path) -> int:
-    data = find_data(data_path)
-    if data is None or data.get("status") != "ok":
+    data_result = find_data(data_path)
+    if data_result is None or data_result.get("status") != "ok":
         print(json.dumps({"status": "rejected", "error": "no converged R3 data result"}))
         return 2
-    q_obs = data["significance"]["q"]
+    q_obs = data_result["significance"]["q"]
     toys, generator = load_toys(toys_paths)
     if not toys:
         print(json.dumps({"status": "rejected", "error": "no toy records found"}))
@@ -506,10 +506,10 @@ def cmd_summarize(data_path: Path, toys_paths, out: Path) -> int:
                               "tail_fractions": {str(v): {"toy": float(np.mean(ok >= v)),
                                                           "chernoff": float(0.5 * stats.chi2.sf(v, 1))}
                                                  for v in (1.0, 2.71, 4.0, 9.0, 16.0)}},
-           "data": {"tolerance": data["tolerance"], "significance": data["significance"],
-                    "profile_interval_inv_E_s": data.get("profile_interval_inv_E_s"),
+           "data": {"tolerance": data_result["tolerance"], "significance": data_result["significance"],
+                    "profile_interval_inv_E_s": data_result.get("profile_interval_inv_E_s"),
                     "variants": {n: {kk: v.get(kk) for kk in ("q", "z_contour_n2", "shift_from_primary_sigma")}
-                                 | {"chi2": v["free"].get("chi2")} for n, v in data["variants"].items()}}}
+                                 | {"chi2": v["free"].get("chi2")} for n, v in data_result["variants"].items()}}}
     out.write_text(json.dumps(res, indent=1))
     print(json.dumps({"status": "ok", "out": str(out)}))
     return 0
@@ -591,7 +591,7 @@ def main(argv=None) -> int:
     t.add_argument("--offset", type=int, default=0)
     t.add_argument("--out")
     s = sub.add_parser("summarize")
-    s.add_argument("--data", required=True)
+    s.add_argument("--data-result", required=True)
     s.add_argument("--toys", required=True, nargs="+")
     s.add_argument("--out", required=True)
     c = sub.add_parser("check")
@@ -603,7 +603,7 @@ def main(argv=None) -> int:
     if a.cmd == "selftest":
         return cmd_selftest()
     if a.cmd == "summarize":
-        return cmd_summarize(Path(a.data), a.toys, Path(a.out))
+        return cmd_summarize(Path(a.data_result), a.toys, Path(a.out))
     if a.cmd == "check":
         return cmd_check(Path(a.a), Path(a.b), Path(a.out) if a.out else None)
     out = Path(a.out) if a.out else None
