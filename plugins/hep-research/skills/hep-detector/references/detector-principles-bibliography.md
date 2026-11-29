@@ -21,14 +21,15 @@ Split files (same format; apparatus sources inside example blocks): [in-situ cal
 
 ## General and cross-cutting
 
-- **Particle Data Group reviews**: S. Navas et al. (Particle Data Group), Phys. Rev. D 110 (2024) 030001, DOI 10.1103/PhysRevD.110.030001, and
-  later web updates (the 2025 URLs below; check <https://pdg.lbl.gov/> for a newer edition before citing). The
-  2024 *Passage of particles through matter* (revised March 2025) and *Particle detectors at accelerators* were
-  read 2026-10-14 for the hep-detector audit corrections:
-  *Passage of particles through matter* (<https://pdg.lbl.gov/2025/reviews/rpp2025-rev-passage-particles-matter.pdf>),
-  *Particle detectors at accelerators* (<https://pdg.lbl.gov/2025/reviews/rpp2025-rev-particle-detectors-accel.pdf>),
-  *Particle detectors for non-accelerator physics* (<https://pdg.lbl.gov/2025/reviews/rpp2025-rev-particle-detectors-non-accel.pdf>),
-  *Statistics* (<https://pdg.lbl.gov/2025/reviews/rpp2025-rev-statistics.pdf>). Standard
+- **Particle Data Group reviews**: F. Takahashi et al. (Particle Data Group), Review of Particle Physics, Int. J. Mod.
+  Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115 (the 2026 edition; check <https://pdg.lbl.gov/> for a
+  newer edition before citing). Its chapters were read 2026-11-29:
+  *Passage of particles through matter* (<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-passage-particles-matter.pdf>),
+  *Particle detectors at accelerators* (<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-accel.pdf>),
+  *Particle detectors for non-accelerator physics* (<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-non-accel.pdf>),
+  *Statistics* (<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-statistics.pdf>). Locators marked RPP 2024 or 2025
+  refer to the printed edition, S. Navas et al. (Particle Data Group), Phys. Rev. D 110 (2024) 030001, DOI
+  10.1103/PhysRevD.110.030001, and its 2025 web updates (read 2026-10-14 for the hep-detector audit corrections). Standard
   reference for Bethe-Bloch, Highland, radiation and interaction lengths, Cherenkov and
   transition radiation, detector resolution parameterizations, and statistical
   terminology ([core detector equations](core-detector-equations.md), [signal formation and readout](signal-formation-and-readout.md), [tracking and vertexing](tracking-and-vertexing.md), [particle identification](particle-identification.md), [cherenkov imaging variants and photosensors](cherenkov-imaging-variants-and-photosensors.md), [calorimetry ecal hcal](calorimetry-ecal-hcal.md), [performance metrics and residual diagnostics](performance-metrics-and-residual-diagnostics.md)). Particle masses and properties for PID

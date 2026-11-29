@@ -17,7 +17,7 @@ absorbers) and measures momentum independently at a large lever arm, often in it
 
 ## Relations
 
-- **Mean muon energy loss** (approximate; PDG RPP 2025, passage of particles through matter, sec. 34.6, eq. 34.39,
+- **Mean muon energy loss** (approximate; PDG RPP 2026, passage of particles through matter, sec. 34.6, eq. 34.39,
   p. 30): `<-dE/dx> = a(E) + b(E) E`, with `a` the ionization loss and `b` the sum of pair production,
   bremsstrahlung and photonuclear terms; the muon critical energy `E_muc` solves `E_muc = a(E_muc)/b(E_muc)`
   (radiative equals ionization loss; p. 30-31). Valid for the mean only: the loss is not continuous at high energy.
@@ -57,8 +57,8 @@ absorbers) and measures momentum independently at a large lever arm, often in it
   `s ≈ 0.3 z B L^2/(8 p_perp)` (approximate, uniform field; `s` and `L`
   in m, `B` in T, `p_perp` in GeV/c, `z` the charge number; `p_perp` the momentum component
   perpendicular to `B` and `L` the path length in
-  the field projected on the bending plane: PDG RPP 2025, eq. 35.57, p. 108, eqs. 35.66 and
-  35.68 (`L'`), p. 112; momentum error `∝ p^2 sigma_s`).
+  the field projected on the bending plane: PDG RPP 2026, eq. 35.57, p. 107, eq. 35.66, p. 111, and
+  eq. 35.68 (`L'`), p. 112; momentum error `∝ p^2 sigma_s`).
 - **Efficiency**: geometric gaps (cracks, supports), chamber, matching and reconstruction losses, quoted
   **per type and versus the detector's coordinates and momentum**; binning and reference sample are parameters. At a collider (COL): versus `pT` (Fig. 11) and `eta` (Fig. 12), with a
   tag-and-probe on tracker-track probes from `J/psi` (low `pT`) and `Z -> mu mu` (arXiv:1206.4071, sec. 5.1, PDF pp. 20-23;
@@ -92,7 +92,7 @@ the field-scale check (arXiv:0805.3170, sec. 2.4.1, p. 18).
 ## Energy loss in iron and other absorbers
 
 Fit and extrapolation through absorbers ([Relations](#relations)) follow
-from three facts (PDG RPP 2025, sec. 34.6, p. 31): the distribution is skewed, so the **most probable loss is far below the mean**; the
+from three facts (PDG RPP 2026, sec. 34.6, p. 31): the distribution is skewed, so the **most probable loss is far below the mean**; the
 radiative tail comes mostly from bremsstrahlung, with photonuclear interactions in the hardest losses; and hard
 losses can exceed the detector resolution, so the lost energy must be reconstructed, not only modelled. The
 standalone muon-system track is corrected back to the vertex with the absorber loss; a combined fit treats the loss
@@ -100,9 +100,9 @@ as a measurement with its own error. The loss is parametrized from the geometry,
 measured in the calorimeter, or both combined (COL; arXiv:1603.05598, sec. 3.2,
 p. 5).
 
-<!-- example: source citation (simulated case in PDG RPP 2025 and one apparatus) -->
+<!-- example: source citation (simulated case in PDG RPP 2026 and one apparatus) -->
 A 1 TeV/c muon crossing 3 m of iron (simulation): most probable loss 8 GeV, full width at half maximum 9 GeV/c,
-mean loss 23 GeV (PDG RPP 2025, sec. 34.6, text p. 31, Fig. 34.25 on p. 32). A collider muon reconstruction (ATLAS) combining
+mean loss 23 GeV (PDG RPP 2026, sec. 34.6, text p. 31, Fig. 34.25 on p. 32). A collider muon reconstruction (ATLAS) combining
 the parametrized and calorimeter-measured loss reaches a precision of about 30 MeV on the mean loss for 50 GeV
 muons (arXiv:1603.05598, sec. 3.2, p. 5).
 <!-- /example -->
@@ -164,7 +164,7 @@ at least eight strip layers and one pixel hit (sec. 6.2.1, PDF p. 36).
 - **Cosmic rays and beam halo** (COL): out-of-time or off-vertex muons; suppress with timing, impact parameter
   and back-to-back topology. Outside a collider the same muons
   are a background to veto or remove by an up-going selection (neutrino telescopes,
-  PDG RPP 2025, sec. 36.3.2), a source of cosmogenic backgrounds (UGD; sec. 36.6.5, pp. 54-55), or calibrate a surface array
+  PDG RPP 2026, sec. 36.3.2), a source of cosmogenic backgrounds (UGD; sec. 36.6.5, pp. 54-55), or calibrate a surface array
   ([ground-based detection arrays](ground-based-detection-arrays.md#surface-array-event-reconstruction)).
 - **Mis-identified hadron**: a real pion with a wrong identity, not a fake track ([performance metrics and residual diagnostics](performance-metrics-and-residual-diagnostics.md)).
 
@@ -252,7 +252,7 @@ A field-reversal charge-ratio tool (not yet in the plugin):
 
 ## Environment coverage
 
-Cells give an apparatus source ID, `gap` (no source found), `n/a:` with the reason the technique does not apply, `same` (as the cell to the left) or a link to the reference that covers it, a parenthesis limiting a cell to the case it names. PDG RPP 2025 (passage of particles through matter) gives the energy-loss physics for every environment. GND means arrays; ground-level magnetic spectrometers have no code and are a gap.
+Cells give an apparatus source ID, `gap` (no source found), `n/a:` with the reason the technique does not apply, `same` (as the cell to the left) or a link to the reference that covers it, a parenthesis limiting a cell to the case it names. PDG RPP 2026 (passage of particles through matter) gives the energy-loss physics for every environment. GND means arrays; ground-level magnetic spectrometers have no code and are a gap.
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
 |---|---|---|---|---|---|---|

@@ -32,7 +32,7 @@ Reconstruction proceeds roughly as: raw readout -> calibrated digits -> hits ->
 clusters, track or image candidates -> fitted objects (tracks, showers, vertices, shower
 axes) -> identified particles -> event-level quantities. At a collider the composite stage
 adds jets and missing transverse momentum; a LArTPC goes from signal processing to pattern
-recognition to calorimetry and PID (PDG RPP 2025 sec. 35.7.6, p. 61); an imaging Cherenkov
+recognition to calorimetry and PID (PDG RPP 2026 sec. 35.7.6, pp. 60-61); an imaging Cherenkov
 telescope parametrizes images by ellipses and intersects their axes (sec. 36.2.2, p. 8;
 [imaging atmospheric cherenkov](imaging-atmospheric-cherenkov.md)).
 
@@ -165,7 +165,7 @@ suppresses out-of-time contributions - cosmic-ray tracks and, at a collider, pil
 adjacent bunch crossings and cavern background. Timing association is an efficiency-versus-
 purity trade like any other, with the added subtlety that a timing window is only as
 good as the time calibration, the start-time source (an accelerator clock, the scintillation
-light of the interaction in a LArTPC, PDG RPP 2025 sec. 35.7.4, pp. 59-60, or the instrument's
+light of the interaction in a LArTPC, PDG RPP 2026 sec. 35.7.4, pp. 59-60, or the instrument's
 own timing layers) and the assumed time of flight to the measurement point - which depends on
 the assumed velocity, and therefore on the species hypothesis, and on the assumed direction.
 In a space instrument albedo (upward-going) particles are separated by the sign of the
@@ -186,7 +186,7 @@ association, and an event-by-event estimate of the pileup energy density used to
 correct object energies. Elsewhere: in slow cryogenic and germanium detectors two pulses
 merge within the resolving time and are rejected by pulse-shape tests
 ([noble liquid neutrino and rare event detectors](noble-liquid-neutrino-and-rare-event-detectors.md#pileup-and-position-in-cryogenic-and-germanium-detectors);
-low-temperature calorimeters keep a low rate per device, PDG RPP 2025 sec. 36.5.3, p. 46); in a
+low-temperature calorimeters keep a low rate per device, PDG RPP 2026 sec. 36.5.3, p. 46); in a
 surface LArTPC cosmic tracks share the drift window
 ([single-phase LArTPCs](noble-liquid-neutrino-and-rare-event-detectors.md#imaging-reconstruction-in-single-phase-lartpcs));
 in surface arrays random muons enter station traces

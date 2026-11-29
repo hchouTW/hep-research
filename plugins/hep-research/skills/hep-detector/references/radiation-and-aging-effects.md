@@ -7,7 +7,7 @@ GND and NUC are gaps. Electronics damage (SEU, circuit TID):
 ## Relations
 
 Fluence `Phi_eq` is the particle fluence weighted by the hardness factor `kappa` (non-ionizing energy loss, NIEL, relative to 1 MeV neutrons), in
-`n_eq/cm^2`; total ionizing dose (TID) is in Gy, for any particle type (definitions; PDG RPP 2025,
+`n_eq/cm^2`; total ionizing dose (TID) is in Gy, for any particle type (definitions; PDG RPP 2026,
 sec. 35.8.5, p. 74). Give both, with the particle spectrum they came from: NIEL scaling
 holds well for leakage current and is "moderately violated" for other effects (same page).
 
@@ -15,9 +15,9 @@ holds well for leakage current and is "moderately violated" for other effects (s
 |---|---|
 | `Delta I_L = alpha_80 Phi_eq V`, `alpha_80 ≈ 4e-17 A/cm` at 20 °C after 80 min at 60 °C (not the `alpha_I` below) | approximate (NIEL hypothesis); `V` depleted volume; gain in the device multiplies it. PDG sec. 35.8.5, p. 74 |
 | `I_L(T) ∝ T^2 exp(-E_a/(2kT))`, `E_a ≈ 1.2 eV` | approximate; about 7-fold from room temperature to 0 °C (PDG; the relation gives 6.6 from 20 °C). PDG eq. (35.26), p. 74 |
-| `N_id = N_id,0 exp(-c Phi_eq)` (initial dopant removal) | approximate; `c` depends on `N_id,0`, particle type and impurities (Fig. 35.32). PDG sec. 35.8.5, p. 76 |
+| `N_id = N_id,0 exp(-c Phi_eq)` (initial dopant removal) | approximate; `c` depends on `N_id,0`, particle type and impurities (Fig. 35.32). PDG sec. 35.8.5, p. 75 |
 | induced current times `exp(-t/tau_eff,e/h)`; `1/tau_eff ∝ Phi_eq` | approximate; linear up to about `1e15 n_eq/cm^2`, where `tau_eff` is of order 1 ns, then saturating. PDG p. 77 |
-| bias limit from single-event effects at average fields near 12 V/um | approximate; sets the lifetime in highly energetic particle fields. PDG pp. 77-78 |
+| bias limit from single-event effects at average fields near 12 V/um | approximate; sets the lifetime in highly energetic particle fields. PDG p. 77 |
 | `I_leak = sum_i V_i Phi_eq,i [alpha_I exp(-sum_{j>=i} t_j/tau(T_j)) + alpha_0* - beta ln(sum_{j>=i} Theta(T_j) t_j / t_0)]` | approximate (phenomenological); per interval `i` with fluence `Phi_eq,i` (collider: `(Phi/L_int) L_int,i`), duration, temperature and depleted volume `V_i`; `alpha_I` is the short-term amplitude; `1/tau = 1.2e13/s exp(-1.11 eV/kT)`, `Theta = exp(-(1.30 eV/k)(1/T - 1/T_ref))`, `T_ref` = 20 °C; `t_0` = 1 min; ln for the source's base-less `log` (it reproduces `alpha_80`); 20 °C scaling with `E_eff = 1.12 eV`, not the 1.2 eV above; gives the current at full depletion (an uncertainty on `Phi/L_int` for the bias used; example below); `beta` at 21 °C; no stated range; fit to one window (Fig. 2): beyond its fluence or −15 to +20 °C (operation, sec. 4.2.1, p. 16), e.g. 60 °C below, `extrapolated`. arXiv:1905.03739, sec. 3.1, eqs. (1)-(2), pp. 5-6, notes 5-6 |
 | `L/L_0 ≈ exp(-D/D_c)` for plastic scintillator | approximate; `D_c` of tens of kGy at dose rates from a few `1e-3` to 10 Gy/h, larger damage at lower rate. PDG sec. 35.3.2, p. 12 |
 | `S(t)/S_0 = (R(t)/R_0)^alpha` (scintillation vs monitoring light) | approximate; `alpha` per crystal producer from an irradiated beam test, loss-independent only for small losses (no threshold given): a loss beyond the beam test's or an in-situ exponent outside its measured spread (larger transparency and VPT loss) is `extrapolated`. arXiv:1306.2016, sec. 4.1, eq. (3), pp. 10-11, and sec. 4.1.1, pp. 12-13 |
@@ -44,7 +44,7 @@ A/cm` with `alpha_0* = 7.07e-17 A/cm` and `beta = (3.29 ± 0.18)e-18 A/cm` (sec.
 in-orbit damage (abstract; sec. 1, p. 3).
 <!-- /example -->
 
-**LGAD.** The highly doped gain layer loses acceptors with fluence, so gain drops sharply (PDG p. 77); raising
+**LGAD.** The highly doped gain layer loses acceptors with fluence, so gain drops sharply (PDG p. 76); raising
 the bias recovers part of it, until the single-event limit above. Mitigations: deeper gain layers (stronger recovery with
 bias) and carbon in the gain layer (fewer interstitials that remove boron) (arXiv:2004.05260,
 secs. 1-2, pp. 1-2). This is a **single-environment** technique (COL): acceptor removal is measured at
@@ -253,5 +253,5 @@ Cells credit the target detector's environment and mark lab, irradiation or beam
 ## Citations
 
 PDG: [the bibliography](detector-principles-bibliography.md), "General and cross-cutting"; the rest:
-`detector-principles-bibliography-radiation.md`, "Radiation damage and ageing". Read dates: in the bibliography fragment (2026-11-19 to 2026-11-21), PDG 2025 edition kept as the one read (2026-11-19/20, copy cached 2026-11-16, main bibliography: 2026-10-14), 2026 edition listed on pdg.lbl.gov 2026-11-22, not read, so the PDG locators refer to the 2025 PDFs and were not compared with 2026;
+`detector-principles-bibliography-radiation.md`, "Radiation damage and ageing". Read dates: in the bibliography fragment (2026-11-19 to 2026-11-21); PDG: the 2026 edition, read 2026-11-29, which replaced the 2025 edition read 2026-11-19/20 (main bibliography: 2026-10-14), so the PDG locators refer to the 2026 PDFs;
 locators count PDF pages (PDG: the printed pages).
