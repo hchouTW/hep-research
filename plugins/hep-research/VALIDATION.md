@@ -12754,3 +12754,49 @@ forms. The commits are 70f3e8109 (identity fixture, written before the change) a
 - *Predictions at the next point.* Δδ_below = −5.0e-4 (noise 6.3e-6, interval [−6.2e-4, −3.9e-4]); Δδ = +3.4e-4.
 - *Next.* The step is unclipped, so S4 follows, by F1Cb-R1 (d): t₂ = t₁ − g₁ and its stencil, 17 requests. There is no step after S4.
 - *Runs.* F1Cb 38 of 60; the F1C+F1Cb total is 2879 of 3000.
+
+**Dispatch 6 (2026-11-29): S4 result and the F1C-7 record.**
+- *S4 run.* Slurm 8036356: 17 chunks, 17 runs. F1Cb has used 55 of 60 runs (S0 2, S1 1, S2 18, S3 17, S4 17), the rule's maximum; the F1C+F1Cb total is 2896 of 3000. Every chunk completed on attempt 1, so no resubmission was used.
+- *S4 at t₂.*
+  - −2 ln L = 83.80730, EDM₂ = 7.9e-4.
+  - Whitened gradient: (0.019, −0.014, 0.003, −0.001, −0.014, 0.005, −0.017, −0.023).
+  - Stencil diagonals 0.96–1.26; the step was unclipped.
+  - By F1Cb-R1 (d) there is no step after S4.
+
+**F1C-7 record (F1Cb-R1 (e), at k* = t₂).** k* is the evaluated AMS point with the lowest −2 ln L. Across the stages the AMS arm's −2 ln L was 84.28849 at t0, 83.82711 at t₁ and 83.80730 at t₂.
+
+| Quantity | Value |
+|---|---|
+| Baseline, HEAO-3 C/N/O, at t0 = r16-BIG-6 (same campaign as the first AMS stencil) | 83.8052860265765, F1C's value exactly |
+| AMS-02 C and O arm at k* | 83.8073034321801 |
+| **Δ(−2 ln L) at k*** | **+2.017e-3** ± 1.8e-5 (noise, √2 σ_noise) ± 8.8e-4 (systematic, F1C-R18a item 1 residual phi structure) |
+| Quadratic estimate of the AMS minimum | Δ ≈ +4.4e-4, interval [+3.8e-4, +7.7e-4] (correction −1.57e-3, λ in [0.96, 1.26]) |
+| **Δδ_below** (δ_below of t_k* − B g_k* = −0.2026239, minus −0.2046545) | **+2.03e-3** ± 6.3e-6 (noise); Hessian interval [+1.50e-3, +2.13e-3] |
+| Δδ (δ of the predicted minimum 0.5034838, minus 0.5040717) | −5.9e-4 ± 1.7e-6 (noise) |
+| EDM at k* | **7.9e-4, above the 1e-5 threshold: the AMS arm did not converge under F1Cb-R1 (d)** |
+| phi sensitivity of the rows (S2, at t0) | d(−2 ln L)/dφ_rows = +8.81 per GV |
+| Normalisation error, AMS arm | 52 runs, all 52 warned ("convergence not reached after 20 attempts"); maximum final ε = 1.67e-12 |
+| Normalisation error, baseline arm | 1 run, warned; ε = 1.07e-12 |
+| Bound of the normalisation error's effect on −2 ln L | 2.3e-8 (AMS) and 1.4e-8 (baseline); below σ_noise (1.24e-5) and below 1e-3 \|Δ\| (2.0e-6), so negligible by F1Cb-R1 (e) |
+
+`normlog.json` approximates Σ(d_i/σ_i)² = 1.36e5 from the B/C values and the diagonal of the nominal covariance.
+
+Conditions of this record:
+- **N stays on HEAO-3.** By escalation 52, N, and F to Fe, stay on HEAO-3 at 10.6 GeV/n, so the record covers C and O only. The AMS-02 C and O rows are 1.063 and 1.066 times HEAO-3, so the source N/C, N/O and heavier-to-C/O ratios fall by about 6 %. That is part of the attributed change. A full AMS-02 C/N/O normalisation is not measured.
+- **The rows' φ is held.** It is held at 0.7656634 GV, F1C's final BIG phi_2011_2016_gv, because the ledger has no force-field value for 2011–2021. Its sensitivity is +8.81 in −2 ln L per GV at t0, so a ±0.1 GV choice would move −2 ln L by about ±0.9 at fixed parameters. That is larger than Δ itself; the effect after refitting was not measured.
+- **Both arms share everything else.** Raised numerics, provider usine 0.6.1 (cache key including the numerics), the same objective, and V_A_kms held at 69.13808760138936 km/s.
+- **Not judged against D9.** This is attribution only.
+
+Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs`. Stage records: `$CRFLUX_OUT/f1cb/stages/S1`–`S4` (values.json, analysis.json) and `stages/normlog.json`.
+
+**Final checks (2026-11-29, on the tree of the `done` commit).**
+- `test_cr_propagation`: 167 OK, 14 skipped.
+- `check_naming`: pass, no new findings.
+- `workflow_check.py diff --work-package F1Cb --base 005320e9a`: ok.
+- `workflow_check.py acceptance`: ok (frozen sha256 0f368a3f…3381, 103 entries, none added).
+- `run_all_checks --part static`: run in dispatch 2. Its only failures then were the pending-conformance profile test, which now passes, and naming, which is fixed.
+- A full `run_all_checks` was not run on the login node (brief, ALL-3 addendum).
+
+**F1C-7: passed as a record.** The change of −2 ln L and δ_below with the AMS-02 normalisation is recorded above, within 55 of the 60 runs, after F1C and H1 merged. Two limits come with it:
+- the AMS arm did not converge (EDM 7.9e-4 at k*);
+- the normalisation covers C and O only, with N on HEAO-3 (escalation 52).
