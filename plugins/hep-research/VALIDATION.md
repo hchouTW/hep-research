@@ -12944,3 +12944,18 @@ Reported with no window:
 - The joint form, which fits one Δt to all bins at once, does not have it. T2's closure measured a bias of −0.075σ over 600 toys.
 
 **Consequence (committed rule).** The per-bin path is not used for the verdict, and R4 stops and reports (escalation to the orchestrator). No fit to the observed data has been run in either form. The tool option and its tests stay: they are correct for the estimator as specified, and the closure records its bias.
+
+**Verdict basis after escalation 55 (decisions.md addendum on integration 5861646d5; committed before any fit to observed data; dispatch 3).**
+- *Basis.* R4 is judged on T2's **joint** C90 fit (`c90-fit` without `stage1`). It passed the synthetic closure test: T2-4, 600 toys, Δt bias −0.075σ.
+- *Per-bin fit.* The per-bin form gives no verdict. Its stop rule above is not overridden. It is run on the observed data for attribution only, and its result is reported with its closure bias: −0.745σ, about −16 d at the C90 truth.
+- *R-4 departure.* C90/S42 fit Eq. (3) per bin with Δt_i free and take the best-fit constant. R4 fits one Δt jointly over the 14 bins below 6 GeV. The effect is reported as the observed joint − per-bin difference in Δt, τ and ρ, beside the per-bin closure bias and T2's joint closure bias.
+- *Verdict quantities on the joint form.*
+  - Δt and σ(Δt): `stage1.transition_days` and `transition_days_sigma`. ρ, τ and their σ: `stage2`.
+  - Per-bin χ²: `bins[].chi2`, with `ndf_bin` 76 for the 14 low bins (3 own parameters plus the shared Δt) and 77 for the 18 high bins. Their central 95% intervals are [53.78, 101.99] and [54.62, 103.16].
+  - Bins outside that interval: at most `binom.ppf(0.99, 32, 0.05)` = 5.
+  - Summed χ²: ndf 1063 (stage 1, 14 × 79 − 43) + 1386 (stage 3, 18 × 77) = 2449. Its central 99% interval is [2272.49, 2633.03].
+  - The other items of the design above are unchanged: data, error model, starts, t_rev, n_E, the convergence rule and the frozen windows.
+- *Attribution runs.* None of these is a verdict.
+  - (1) The per-bin form on the same data.
+  - (2) Both forms on the statistical-only variant of the record: a derived copy with the `systematic_total` component removed, in `$CRFLUX_OUT/r4/`.
+  - The window comparison is reported for each, labelled attribution.
