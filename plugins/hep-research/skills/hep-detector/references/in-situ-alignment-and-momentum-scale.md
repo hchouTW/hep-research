@@ -187,7 +187,16 @@ region from each pair's `ln m^2` residual, the linearised form of eq. 23 iterate
 direction out of each pair's derivatives): only `--sagitta-constraint` (for example `kappa` from `cosmics`) fixes it. `cosmics` is the endpoint method: the template's `q/pT` shifted by
 each `kappa` of a grid of at least five values, normalised to the data separately for each charge sign,
 `chi2 = sum (d - s)^2 / s`, a parabola through the five grid points around the lowest `chi2`, the error from
-`delta chi2 = 1` (arXiv:1206.4071, sec. 6.2.2, PDF p. 39); it does not measure the scale. Modes follow the rule
+`delta chi2 = 1` (arXiv:1206.4071, sec. 6.2.2, PDF p. 39); it does not measure the scale. A parabola over a range
+much wider than the error is biased by the asymmetry of `chi2` (about -0.3 standard deviations at a grid step of
+1.8 times the error, with no warning before 0.72.0): when the step at the minimum exceeds half the fitted error,
+the tool evaluates `chi2` at nine points around the minimum with a step of 0.2 times the error and refits until
+the step is at most half the new error, reports the declared-grid fit and each round in the `refinement` block
+(`declared_step_per_tev`, `step_fraction_max`, `refined`; when refined `refine_fraction`, `refine_points`,
+`declared_fit`, `iterations`) and warns; a grid already at most half the error is not refined and its numbers do
+not change. When the refinement fails (no minimum among the refined points, as with a template whose entries are
+too sparse for `chi2` to be smooth on the scale of the error, or no stable minimum) the flag `coarse-kappa-grid` is
+set and `kappa` is not returned. Modes follow the rule
 above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the run. **Negative
 controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
 `unconstrained-mode` naming `global-sagitta` and no `delta` value, and a flag on the scale fails the control; with
@@ -196,7 +205,8 @@ the constraint the same input is `converged` with `delta` recovered; (2) cosmics
 gives `kappa` compatible with zero, while one common normalisation is biased. Statuses: `converged` or
 `not-converged`, with the flags `unconstrained-mode`, `low-counts` (regions below `--n-min`, named and left
 unfitted; in `cosmics` a charge sign below `--n-min`, named, and `kappa` not fitted, since the endpoint needs both
-signs), `minimum-at-grid-edge`, `no-lineshape-correction` (absolute mode without a peak offset from simulation:
+signs), `minimum-at-grid-edge`, `coarse-kappa-grid` (`cosmics`: grid step above half the error and the
+refinement failed), `no-lineshape-correction` (absolute mode without a peak offset from simulation:
 the fitted peak is not the pole mass, arXiv:1206.4071, sec. 6.1.1, footnote 2, PDF p. 30) and `extrapolated`
 (`--apply-range` beyond the anchors' `pT` range); `rejected` (unusable input) and `written` (`example`). The
 `propagate` block holds the `scale` and `inverse-offset` arguments of `propagate_scale_distortion.py` (`delta` in

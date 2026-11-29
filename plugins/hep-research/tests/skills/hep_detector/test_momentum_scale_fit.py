@@ -19,7 +19,9 @@ in the template: kappa compatible with zero with the per-sign normalisation, whi
 (emulated here) is biased by more than 3 sigma. The samples (100k data muons against a 1M template, ten times the
 data) keep the template's own fluctuations, which are not in the reported error, small, so 3 sigma keeps its meaning.
 (4) cosmics with a charge sign below --n-min: low-counts naming that sign, kappa not fitted; the same data with a
-lower --n-min is fitted (the control discriminates).
+lower --n-min is fitted (the control discriminates). (5) G-KAPPA (CosmicsGridStep): a template too sparse for chi2
+to be smooth on the scale of the error is refused with coarse-kappa-grid on a coarse grid, a denser one converges;
+the emulated pre-fix five-point parabola misses the dense-scan oracle by more than 0.15 sigma.
 """
 import ast
 import bisect
@@ -398,9 +400,9 @@ class CosmicsControls(_TempDirCase):
         """240 toys against one exact (Asimov) template, so the pull width is known to about 1/sqrt(2 x 239) = 0.046
         and its tolerance is 0.15 (fixed before the first run; the 40-toy version against a 100k-muon template
         allowed 0.25 and caught a mis-scaled error only from about 1.35x). The kappa grid step is 0.01 per TeV, below
-        the fitted uncertainty (about 0.028): with the 0.05 step of the other cosmics tests the five-point parabola
-        moves kappa by about -0.3 sigma on average (240 toys, an independent replica of the chi2 scan), which the
-        mean check would see. Negative control: the same pulls with the reported errors scaled by 1.3 or 1/1.3 fail
+        the fitted uncertainty (about 0.028), so the declared grid is used as given (not refined): before G-KAPPA the
+        0.05 step of the other cosmics tests moved kappa by about -0.3 sigma on average (240 toys, an independent
+        replica of the chi2 scan); CosmicsGridStep now checks that step. Negative control: the same pulls with the reported errors scaled by 1.3 or 1/1.3 fail
         the width tolerance."""
         tmpl = self.work_dir / "tmpl-asimov.csv"
         lines = ["# status_labels: synthetic", "q,pt,weight"]
@@ -430,6 +432,255 @@ class CosmicsControls(_TempDirCase):
         for factor in (1.3, 1 / 1.3):  # a reported error mis-scaled by this factor divides every pull by it
             _, w = mean_width([x / factor for x in pulls])
             self.assertGreater(abs(w - 1.0), 0.15, (factor, w))
+
+
+def oracle_chi2(data_muons, tmpl_rows, kappa):
+    """Test-side chi2 of the endpoint method (arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39: squared differences over the
+    simulated bin, the simulation normalised to the data separately for q/pT < 0 and > 0), written here without the
+    module: data_muons (q, pT) and tmpl_rows (q, pT, weight)."""
+    zero = EDGES.index(0.0)
+
+    def hist(pairs):
+        h = [0.0] * (len(EDGES) - 1)
+        for x, w in pairs:
+            if EDGES[0] <= x < EDGES[-1]:
+                h[bisect.bisect_right(EDGES, x) - 1] += w
+        return h
+    hd = hist([(q * 1000.0 / pt, 1.0) for q, pt in data_muons])
+    hs = hist([(q * 1000.0 / pt + kappa, w) for q, pt, w in tmpl_rows])
+    nd = (sum(hd[:zero]), sum(hd[zero:]))
+    ns = (sum(hs[:zero]), sum(hs[zero:]))
+    chi = 0.0
+    for b, (d, s) in enumerate(zip(hd, hs)):
+        side = 0 if b < zero else 1
+        s *= nd[side] / ns[side]
+        if s > 0:
+            chi += (d - s) ** 2 / s
+    return chi
+
+
+def _solve(m, v):
+    """Gaussian elimination with partial pivoting (test-side)."""
+    n = len(v)
+    a = [row[:] + [v[i]] for i, row in enumerate(m)]
+    for c in range(n):
+        piv = max(range(c, n), key=lambda r: abs(a[r][c]))
+        a[c], a[piv] = a[piv], a[c]
+        for r in range(c + 1, n):
+            f = a[r][c] / a[c][c]
+            a[r] = [x - f * y for x, y in zip(a[r], a[c])]
+    out = [0.0] * n
+    for r in range(n - 1, -1, -1):
+        out[r] = (a[r][n] - sum(a[r][k] * out[k] for k in range(r + 1, n))) / a[r][r]
+    return out
+
+
+def oracle_dense_cubic(data_muons, tmpl_rows, lo, hi, n_points):
+    """Dense scan, a different estimator from the tool's: the test-side chi2 at n_points equally spaced kappa in
+    [lo, hi], a least-squares CUBIC polynomial through all of them (the source fits the chi2 values 'with a
+    polynomial', arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39), its minimum from the derivative's root, and the error as
+    half the distance between the two kappa where the cubic rises by delta chi2 = 1 (the same page; PDG 2026
+    Statistics sec. 40.2.3, eq. (40.30), p. 9), found by bisection. A cubic absorbs the asymmetry that biases a parabola; the
+    dense scan averages the steps of a template's chi2 (each template entry that crosses a bin edge moves it)."""
+    ks = [lo + (hi - lo) * i / (n_points - 1) for i in range(n_points)]
+    cs = [oracle_chi2(data_muons, tmpl_rows, k) for k in ks]
+    x0 = 0.5 * (lo + hi)
+    u = [k - x0 for k in ks]
+    m = [[sum(v ** (p + q) for v in u) for q in range(4)] for p in range(4)]
+    rhs = [sum(c * v ** p for v, c in zip(u, cs)) for p in range(4)]
+    c0, c1, c2, c3 = _solve(m, rhs)
+    f = lambda v: c0 + c1 * v + c2 * v * v + c3 * v ** 3
+    disc = c2 * c2 - 3 * c3 * c1  # f'(v) = c1 + 2 c2 v + 3 c3 v^2 = 0, minimum where f'' = 2 c2 + 6 c3 v > 0
+    if abs(c3) < 1e-12 * abs(c2):
+        vmin = -c1 / (2 * c2)
+    else:
+        roots = [(-c2 + sg * math.sqrt(disc)) / (3 * c3) for sg in (1, -1)]
+        vmin = next(r for r in roots if 2 * c2 + 6 * c3 * r > 0)
+    target = f(vmin) + 1.0
+
+    def crossing(direction):
+        a, b = vmin, vmin + direction * 1e-3
+        while f(b) < target:
+            a, b = b, b + direction * 1e-3
+        for _ in range(100):
+            mid = 0.5 * (a + b)
+            a, b = (mid, b) if f(mid) < target else (a, mid)
+        return 0.5 * (a + b)
+    return x0 + vmin, 0.5 * (crossing(1) - crossing(-1)), (lo + hi) / 2
+
+
+def five_point_parabola_minimum(xs, ys):
+    """The pre-fix estimate emulated in the test (negative control): least-squares parabola through five points."""
+    x0 = sum(xs) / len(xs)
+    u = [x - x0 for x in xs]
+    s = [sum(v ** k for v in u) for k in range(5)]
+    t = [sum(y * v ** k for v, y in zip(u, ys)) for k in range(3)]
+    m = [[s[4], s[3], s[2]], [s[3], s[2], s[1]], [s[2], s[1], s[0]]]
+    det = lambda M: (M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
+                     + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]))
+    v = [t[2], t[1], t[0]]
+    sol = []
+    for c in range(3):
+        mc = [row[:] for row in m]
+        for r in range(3):
+            mc[r][c] = v[r]
+        sol.append(det(mc) / det(m))
+    return x0 - sol[1] / (2 * sol[0])
+
+
+class CosmicsGridStep(_TempDirCase):
+    """G-KAPPA: the kappa estimate must not depend on how coarse the declared --kappa-grid is (finding
+    G-KAPPA-GRID-STEP: at step 0.05/TeV with a fitted error of about 0.028/TeV the five-point parabola moved kappa by
+    -0.32 sigma on average, with status converged and no warning). Oracles, none importing the module: (1) a
+    test-side chi2 scanned densely (121 points over [0.08, 0.32]/TeV, then 161 over +-2 sigma), a least-squares
+    cubic through the scan, its minimum and delta chi2 = 1 half-width (oracle_dense_cubic; PDG 2026 Statistics sec.
+    40.2.3: the chi2 minimum defines the least-squares estimate, eq. (40.20), p. 8, and chi2_min + 1 gives one
+    standard deviation, eq. (40.30), p. 9); (2) the toy pull mean at the coarse step against the
+    injected truth (an unbiased estimator; arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39, reports pulls of zero mean and
+    unit width for the method). Tolerances: kappa within 0.05 sigma of the oracle minimum (a parabola through nine
+    points over +-0.8 sigma leaves about 0.02 sigma of the cubic-term shift; the oracle's own cubic over +-2 sigma
+    agrees with the tool's unchanged fine-grid path within 0.02 sigma on eight toys); pull mean within 3/sqrt(N) of 0
+    (N = 240 unit-width pulls) and width within 0.15 of 1 (as the coverage test); errors within 10%: the lattice of
+    the Asimov template (spacing 0.002/TeV) leaves steps of about 0.3 in chi2 when it crosses the bin edges, which
+    spread a curvature error from a few points by about 3% per toy (eight toys, G-KAPPA study). The first version of
+    oracle (1) searched the minimum directly on a 0.0005/TeV grid; those steps made it wrong by up to 0.5 sigma (an
+    oracle defect, found on the parent before any fix), so it was replaced by the dense cubic fit, and the error
+    tolerance was set from that study, not from a failing check of the fix. The pre-fix shift is -0.32 +- 0.05 sigma
+    per toy (V-G-LBL-MINOR 1), so the kappa and pull checks discriminate."""
+
+    def asimov_template(self):
+        rows = asimov_cosmic_template()
+        path = self.work_dir / "tmpl-asimov.csv"
+        lines = ["# status_labels: synthetic", "q,pt,weight"] + [f"{q},{pt!r},{w!r}" for q, pt, w in rows]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return path, rows
+
+    def fit(self, data_csv, tmpl, kgrid):
+        return run("cosmics", data_csv, "--template", tmpl, "--edges", *EDGES, "--kappa-grid", *kgrid)
+
+    def test_coarse_grid_against_dense_scan_oracle(self):
+        tmpl, rows = self.asimov_template()
+        for seed in (3000, 3001, 3002):
+            data_muons = cosmic_rows(2000, seed, kappa=0.2)
+            d = muons_csv(self.work_dir / f"d{seed}.csv", data_muons)
+            k_wide, e_wide, _ = oracle_dense_cubic(data_muons, rows, 0.08, 0.32, 121)
+            k_or, e_or, _ = oracle_dense_cubic(data_muons, rows, k_wide - 2 * e_wide, k_wide + 2 * e_wide, 161)
+            res, out = self.fit(d, tmpl, grid(0.2))  # step 0.05/TeV, about 1.8 sigma
+            self.assertEqual(res.returncode, 0, res.stdout[-800:])
+            self.assertEqual(out["status"], "converged")
+            self.assertLess(abs(out["kappa_per_tev"] - k_or), 0.05 * e_or, (seed, out["kappa_per_tev"], k_or, e_or))
+            self.assertLess(abs(out["kappa_uncertainty_per_tev"] / e_or - 1.0), 0.10,
+                            (seed, out["kappa_uncertainty_per_tev"], e_or))
+            # negative control (the pre-fix estimate, emulated): the five-point parabola on the declared grid
+            g = grid(0.2)
+            cs = [oracle_chi2(data_muons, rows, k) for k in g]
+            i = min(range(len(g)), key=lambda j: cs[j])
+            lo = min(max(i - 2, 0), len(g) - 5)
+            k_old = five_point_parabola_minimum(g[lo:lo + 5], cs[lo:lo + 5])
+            self.assertGreater(abs(k_old - k_or), 0.15 * e_or, (seed, k_old, k_or))
+
+    def test_pull_mean_at_coarse_step_over_toys(self):
+        tmpl, _ = self.asimov_template()
+        n = 240
+
+        def toy(k):
+            d = muons_csv(self.work_dir / f"toy{k}.csv", cosmic_rows(2000, 3000 + k, kappa=0.2))
+            return self.fit(d, tmpl, grid(0.2))  # step 0.05/TeV
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(toy, range(n)))
+        pulls = []
+        for res, out in results:
+            self.assertEqual(res.returncode, 0, res.stdout[-800:])
+            pulls.append((out["kappa_per_tev"] - 0.2) / out["kappa_uncertainty_per_tev"])
+        mean = sum(pulls) / n
+        width = math.sqrt(sum((x - mean) ** 2 for x in pulls) / (n - 1))
+        self.assertLess(abs(mean), 3 / math.sqrt(n), (mean, width))
+        self.assertLess(abs(width - 1.0), 0.15, (mean, width))
+
+    def test_property_result_does_not_depend_on_the_declared_step(self):
+        tmpl, _ = self.asimov_template()
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3005, kappa=0.2))
+        fits = []
+        for kgrid in (grid(0.2), grid(0.2, step=0.04, n=15), grid(0.23, step=0.07, n=9), grid(0.2, step=0.01, n=25)):
+            res, out = self.fit(d, tmpl, kgrid)
+            self.assertEqual(res.returncode, 0, res.stdout[-800:])
+            fits.append((out["kappa_per_tev"], out["kappa_uncertainty_per_tev"]))
+        k0, e0 = fits[-1]
+        for k, e in fits[:-1]:
+            self.assertLess(abs(k - k0), 0.05 * e0, fits)
+            self.assertLess(abs(e / e0 - 1.0), 0.10, fits)
+
+    def test_refinement_block_and_warning_on_a_coarse_grid(self):
+        tmpl, _ = self.asimov_template()
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
+        res, out = self.fit(d, tmpl, grid(0.2))
+        self.assertEqual(res.returncode, 0, res.stdout[-800:])
+        ref = out["refinement"]
+        self.assertTrue(ref["refined"])
+        self.assertAlmostEqual(ref["declared_step_per_tev"], 0.05, places=12)
+        self.assertGreater(ref["declared_step_per_tev"],
+                           ref["step_fraction_max"] * ref["declared_fit"]["kappa_uncertainty_per_tev"])
+        last = ref["iterations"][-1]
+        self.assertEqual(out["parabola"], last["parabola"])
+        self.assertEqual(out["kappa_per_tev"], last["kappa_per_tev"])
+        self.assertLessEqual(last["step_per_tev"], ref["step_fraction_max"] * out["kappa_uncertainty_per_tev"])
+        self.assertTrue(any("refinement block" in w for w in out["warnings"]), out["warnings"])
+        self.assertEqual(out["sagitta_constraint_argv"][1], repr(out["kappa_per_tev"]))
+        # a fine grid is not refined and carries no warning
+        res, out = self.fit(d, tmpl, grid(0.2, step=0.01, n=25))
+        self.assertFalse(out["refinement"]["refined"])
+        self.assertNotIn("iterations", out["refinement"])
+        self.assertEqual(out["warnings"], [])
+
+    def test_refused_when_the_chi2_is_not_smooth_on_the_error_scale(self):
+        """A template on a lattice of 0.05/TeV (exact weights, but entries only every 0.05/TeV) makes chi2 a step
+        function on the scale of the error (0.028/TeV): the refined points see no minimum, so the fit is refused with
+        coarse-kappa-grid instead of returning the declared grid's parabola. Control: the same data with the lattice
+        at 0.025/TeV are refined and converged (the template, not the grid, stops the fit)."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
+        for h, refused in ((0.05, True), (0.025, False)):
+            path = self.work_dir / f"tmpl{h}.csv"
+            lines = ["# status_labels: synthetic", "q,pt,weight"]
+            lines += [f"{q},{pt!r},{w!r}" for q, pt, w in asimov_cosmic_template(h=h)]
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            res, out = self.fit(d, path, grid(0.2))
+            if refused:
+                self.assertEqual(res.returncode, 1, res.stdout[-800:])
+                self.assertEqual(out["status_set"], ["not-converged", "coarse-kappa-grid"])
+                self.assertIsNone(out["kappa_per_tev"])
+                self.assertIsNone(out["sagitta_constraint_argv"])
+                self.assertIn("omitted", out["propagate"]["inverse_offset"])
+                self.assertIn("refinement around the minimum failed", out["error"])
+                self.assertTrue(out["refinement"]["refined"])
+            else:
+                self.assertEqual(res.returncode, 0, res.stdout[-800:])
+                self.assertEqual(out["status_set"], ["converged"])
+                self.assertTrue(out["refinement"]["refined"])
+
+    def test_regression_fine_grid_numbers_do_not_move(self):
+        """Pinned values from the parent commit 41d22685b (a regression record, not an oracle): grids whose step is
+        already at most half the fitted error give the same numbers to 1e-12 relative."""
+        tmpl, _ = self.asimov_template()
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
+        res, out = self.fit(d, tmpl, grid(0.2, step=0.01, n=25))
+        pins = [(out, 0.2055017081187185, 0.02857693995770442, (1224.5275353378418, -503.28500030066186,
+                                                                  94.11241061244769), [0.19, 0.2, 0.21, 0.22, 0.23])]
+        self.assertEqual(out["warnings"], [])
+        d2 = muons_csv(self.work_dir / "d2.csv", cosmic_rows(20000, 1, kappa=0.3))
+        t2 = muons_csv(self.work_dir / "t2.csv", cosmic_rows(200000, 2))
+        res2, out2 = self.fit(d2, t2, grid(0.3, step=0.002, n=21))
+        pins.append((out2, 0.295056720344489, 0.005957275133929441, (28177.644364113465, -16628.006666217385,
+                                                                      2502.003005572208), [0.294, 0.296, 0.298, 0.3, 0.302]))
+        for r in (res, res2):
+            self.assertEqual(r.returncode, 0, r.stdout[-800:])
+        for o, k, e, abc, pts in pins:
+            self.assertEqual(o["status_set"], ["converged"])
+            self.assertAlmostEqual(o["kappa_per_tev"] / k, 1.0, delta=1e-12)
+            self.assertAlmostEqual(o["kappa_uncertainty_per_tev"] / e, 1.0, delta=1e-12)
+            for key, v in zip("abc", abc):
+                self.assertAlmostEqual(o["parabola"][key] / v, 1.0, delta=1e-12)
+            self.assertEqual(o["parabola"]["points"], pts)
 
 
 class CliAndLabels(_TempDirCase):
