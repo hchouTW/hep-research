@@ -12595,3 +12595,253 @@ WP T2 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 - *Text.* Edits marked "(fix round, 2026-11-28)" above: the antiproton misfit and the error model; the C90 stage-1 departure; the Fisher comparison; the hysteresis window and the at-bound limit; T1's interior fits "within convergence tolerance"; "constrained local minimum"; the supplement's nested pair, precision and what it shows; the final T2-2 and T2-3 rows. Also the example README (no observed-data toys, escalation 46; `--pilot`), `cosmic-ray-propagation.md` (the nesting is approximate; calibrate by toys) and the CHANGELOG.
 - *Not done, by scope.* The free-subspace EDM of the existing fits: the outputs record only the full-space EDM, and computing it would need a re-evaluation at each fit point. The start-scan fix (the two-era point as a logistic start) and a per-bin stage-1 C90 option are left as future work. The 14-rotation window claim was deleted rather than sourced.
 - *Tests.* `test_modulation_series_fit_t2` 32 OK (new: `test_failed_toy_rule_withholds_p_values`, `test_a_loop_across_epochs_is_refused_or_segmented`, the free-subspace EDM in the bound fixture; `test_ks_pass_probability` moved out of the NEEDS_AMS class `C90Fit`, since it reads no record; `Hysteresis` had no NEEDS_AMS marker and still runs without the AMS profile). T1: `test_modulation_series_fit` 17 OK, `tests.examples.test_modulation_series_fit` 4 OK. Regressions: cli_robustness 10, skill_scripts 7, reference_inventory 2, reference_soft_budget 4, routing_tables 4, check_wiring 14, routing_static 8, check_instruction_text 3, core_stats_guide 13, hep-theory th3 3 and th13 9, reference_links 5, doc_consistency 10, one_owner_per_topic_x2 6: all OK, run one at a time on the login node (`$CRFLUX_OUT/t2/checks/d2/`). The reference inventory was regenerated (the hep-theory reference changed). No full run_all_checks: the full run on 79d8b06fb stands (assignment). Static: `run_all_checks.py --no-cli --part static` 30 pass, 2 skip (the host CLIs, `--no-cli`); `check_naming --base 0216dd3ba` pass, no new finding; `check_layering`, `check_wiring` and `reference_inventory --check` ok; `skill_scripts.py --check` up to date; `workflow_check.py diff --work-package T2 --base ac2b98954` ok.
+
+## CRFLUX-F1CB — 2026-11-28 (environment env-slurm)
+
+Work package F1Cb, "χ² gap with AMS C/O normalisation" (plan r15 card §F1C step 6, criterion F1C-7; attribution only,
+not part of D9). Environment env-slurm (NSTCCore login node, mode B; compute only as approved Slurm campaigns). D9 base
+exception: the branch `worktree-crflux-f1cb` starts at integration 0ad24e246 and merged integration 005320e9a
+(fast-forward, never rebased); diff base 005320e9a.
+
+**Dispatch 1 (BLOCKED, escalation 52).** No USINE run. The merged provider usine 0.6.0 accepted a normalisation data
+file only as `usine:<file>` under USINE's read-only inputs folder, and no USINE V3.5 data file holds AMS-02 C, N or O
+fluxes. Decision (decisions.md addendum on 005320e9a): F1Cb's files widened to the USINE translator and provider,
+adapter.json, `test_cr_propagation.py` and `fixtures/cr_propagation/usine/**`; C and O on AMS-02, N on HEAO-3;
+physics reviewer added.
+
+**Provider change (usine 0.6.1).** `usine_translate.py`, `sources.abundances` `data-normalised ...` gains two optional
+forms. The commits are 70f3e8109 (identity fixture, written before the change) and eafef6738.
+- A rigidity group `<elements>:<experiment>@<R>GV`, written as USINE's `kR` NormList query.
+- A trailing `rows:<row>;...`. Each row is `element|experiment|R or EKN|E mean|E low|E high|flux|stat|syst|phi GV|start|stop`. The translator writes the rows into `<run>/norm_rows.dat` in USINE's 16-column crdata format (`src/TUDataEntry.cc` SetEntry) and loads that file as a second `Base @ CRData @ fCRData` entry (the parameter is multi-valued; `src/TUDataSet.cc` SetClass loads every value).
+- Refusals:
+  - an element of a rows group without exactly one row on the group's axis;
+  - a row that no group uses;
+  - a malformed row or date;
+  - another group's experiment that is a substring of a rows experiment (USINE selects experiments by substring, `src/TUDataSet.cc` IndexDataClosestMatch).
+- Old form unchanged: a text without either form translates byte for byte as before. Test `F1CbNormalisationRows.test_usine_form_translates_as_at_f1c_merge` checks this against `tests/adapters/fixtures/cr_propagation/f1cb/translator-identity.json`. That fixture was recorded with the merged translator for 9 merged F1C configurations: usine-0.5.0 BIG, SLIM, QUAINT-Vc0 and BIG-Vc0 whitened, and usine-0.6.0-raised BIG, SLIM and QUAINT-Vc0 whitened plus SLIM and QUAINT-Vc0 check. For each it checks:
+  - the same translation sha256;
+  - the same rendered-file sha256s, with `usine.init.par` the only file;
+  - a cache key at 0.6.1 that differs from 0.6.0's only in the version field.
+- New form: further tests cover its rendering, the row derivation and six refusals.
+- `test_cr_propagation`: 166 tests, 4 failures, all of them "conformance result provider_version '0.6.0' differs from the provider version '0.6.1'". contracts 3.16.0 (CORE_VERSION 1.4.0) refuses a declaration whose conformance result names another version, so `usine` is refused until the gate is rerun at 0.6.1. The same message causes the failures of `test_provider_registry` (5), `test_provider_registry_g3` (1) and `test_provider_g3` (1). F1C had the same interim state between its bump commits and "record the usine 0.x conformance result". `test_crflux_job` (37) and `test_provider` (44) pass.
+
+**F1Cb-R1 — the rule of F1Cb (committed before any F1Cb run).**
+
+(a) **Normalisation, derived from H1's records** (`tests/adapters/fixtures/cr_propagation/f1cb/f1cb_campaign.py rows`; no network read by F1Cb).
+- *Sources.* `profiles/experiments/ams-02/datasets/carbon-flux-2023.json` and `oxygen-flux-2023.json`: AMS-02, PRL 130, 211002 (2023), Supplemental Tables VII and VIII; source CSV sha256 8c042327…4b81 (C) and 6ba51524…5f70 (O); period 2011-05-19 to 2021-05-06; bin-averaged flux in m⁻² sr⁻¹ s⁻¹ GV⁻¹ against rigidity.
+- *Normalisation point.* The same as BIG's HEAO-3 point, E_k/n = 10.6 GeV/n (F1C's `HEAO@10.6`).
+  - It is converted to rigidity with the shared kinematics module (`core/kinematics/relativistic.py`, plan rule P19) for each element's dominant isotope: 12C and 16O, with the nuclear mass from `core/constants` (AME2020 × m_u c² − Z m_e c²). This gives R0 = 22.98715 GV for C and 22.98660 GV for O.
+  - USINE compares the element's model flux, on its rigidity grid and force-field modulated with the row's phi, with the row at the row's own rigidity (`src/TUModelBase.cc` CalculateScaleFactor). The flux therefore needs no unit conversion: an AMS flux per GV is an `R` row.
+- *Flux at R0.* A log-log interpolation between the two bins whose representative rigidities bracket R0: [21.1, 22.8] and [22.8, 24.7] GV. Each bin's representative rigidity is the Lafferty–Wyatt point for R^−2.7 (ams02:C79), giving 21.930 and 23.727 GV.
+  - C: 0.01939 and 0.01585, so 1.718798e-2 m⁻² sr⁻¹ s⁻¹ GV⁻¹.
+  - O: 0.01975 and 0.01611, so 1.748593e-2.
+  - Using the two bins' own local index instead of 2.7 changes these by 9.4e-5 (C) and 7.6e-5 (O), relative.
+  - Statistical and total systematic errors are interpolated the same way; USINE does not use them to normalise.
+  - For orientation only: at the same point the rows are 1.063 (C) and 1.066 (O) times the HEAO-3 values, converted per GeV/n with the module's flux Jacobian. Each value is at its own row phi.
+- *phi of the rows.* 0.7656634 GV, F1C's final BIG `phi_2011_2016_gv` (r16-BIG-6), held fixed. The ledger has no force-field value for 2011–2021; the effect of this choice is measured in (d) S2.
+- *Other elements.* H and He stay on PAMELA at 20 GeV/n; N and F to Fe stay on HEAO-3 at 10.6 GeV/n.
+- *Limit of the attribution.* N stays on HEAO-3 by decision (escalation 52): the only AMS-02 N record, `nitrogen-flux-2021-review.json`, has an unknown period. Moving C and O by about +6 % relative to HEAO therefore also lowers the source N/C and N/O, and the heavier primaries relative to C and O, by about 6 %. That change is part of the attributed Δ. A full AMS-02 C/N/O normalisation is not measured.
+
+(b) **Arms and the like-for-like baseline.**
+- Both arms use F1C's `usine-0.6.0-raised/BIG-whitened` configuration (`f1cb_campaign.py configs`), with:
+  - provider usine 0.6.1;
+  - the F1C-R13 raised numerics as fixed point parameters (80 per decade, EPS_ITERCONV 1e-9, EPS_INTEGR 1e-7, EPS_NORMDATA 1e-12, 17 digits; in the cache key);
+  - the same B/C dataset, model covariance and priors;
+  - the same objective (propagation_fit.py's, through record mode as in F1C's `check`).
+- The baseline arm keeps the HEAO-3 text. The AMS arm differs only in `sources.abundances`.
+- **V_A_kms is held at 69.13808760138936 km/s in both arms** and is never stepped (F1C-R15 and F1C-R18a item 3).
+- Start t0 = F1C's final BIG point, `$CRFLUX_OUT/f1c/record/r16-BIG-6/accepted.json`: −2 ln L 83.8052860265765 (priors included), δ 0.5040717, δ_below −0.2046545, K10 0.2814.
+- The baseline is re-evaluated at t0 in the same campaign as the AMS arm's first stencil (S2). The default-numerics value 83.344 is never used.
+
+(c) **Coordinates.**
+- Judged coordinates: the 8 of r16-BIG-6, all but V_A, in fit coordinates (ln D0, the rest linear).
+- F = `fits[0].fisher.matrix` of r16-BIG-6, its judged block F_JJ = L Lᵀ, and B = (Lᵀ)⁻¹, so t = t0 + B u with the Gauss–Newton Hessian of −ln L at t0 equal to I in u.
+- Stencil step a = 0.1 in u, the step of F1C's verdicts.
+- Noise: σ_noise = 1.24e-5 in −2 ln L, F1C-R16's measured BIG floor at the raised numerics. That gives σ_f = 6.2e-6 in −ln L and σ_g = σ_f / (√2 a) = 4.4e-5 per gradient component.
+
+(d) **Procedure.** Every point is one provider-batch request; values come back from the merged cache through the same objective.
+- **S0, conformance gate at 0.6.1** (2 USINE runs, kind `conformance`). It is required because core/provider refuses a declaration whose result names 0.6.0 (contracts 3.16.0). The result is recorded in adapter.json and committed before any fit request is frozen.
+- **S1, pilot** (1 run): the AMS arm at t0.
+  - *Pass:* the run is ok, and its `usine.last_run.log` lists C and O selected from `F1CBAMS02` at their row rigidities, N from `HEAO3-C2` at 10.6 GeV/n, and H and He from PAMELA as in F1C.
+  - *Otherwise* stop and report (§0.9).
+  - Its time and memory set the full requests' resources.
+- **S2** (18 runs, one campaign):
+  - the baseline at t0 (1);
+  - the AMS stencil t0 ± a B_j, j = 1..8 (16);
+  - the AMS arm at t0 with the rows' phi raised by 0.1 GV, the phi sensitivity (1).
+  - *Baseline check:* it must reproduce 83.8052860265765 within 2 σ_noise = 2.5e-5. The translation is byte-identical and USINE is deterministic, so a miss means the arms are not like for like: stop and report.
+  - From S2: g_j = (f₊ − f₋)/(2a) and h_j = (f₊ + f₋ − 2 f₀)/a², with f = −ln L = (−2 ln L)/2.
+- **Newton step**, with the Gauss–Newton Hessian I: u₁ = −g.
+  - If t₁ or any of its stencil points would leave the provider domain (V_c ≥ 0 is the near bound: 2.02 ± 5.9 km/s), the step is scaled by the largest factor in (0, 1] that keeps them inside, and this is recorded.
+  - If a bound would become active, the procedure ends at the last point, and Δ is reported as an upper bound without a KKT judgement.
+- **S3** (17 runs): −2 ln L at t₁ and its stencil, giving g₁, h₁ and EDM₁ = ½ g₁ᵀg₁.
+- **Convergence of the AMS arm**, judged on its own, never on F1C's authority (F1C-R18 and F1C-R18a items 1–2). Converged at t_k if EDM_k ≤ 1e-5, which is F1C's threshold max(1e-5, σ_f), and m(t_k) ≤ m(t_{k−1}) + 2.5e-5.
+- **S4**, only if S3 is not converged (17 runs): t₂ = t₁ − g₁ with the same clipping, −2 ln L at t₂ and its stencil, and EDM₂. There is no further step.
+
+(e) **Results reported.**
+- **The gap.** Let k* be the evaluated AMS point with the lowest −2 ln L. Then Δ(−2 ln L) = m_AMS(t_k*) − m_base(t0), with m_base from S2.
+  - The quadratic estimate of the AMS minimum adds c = −g_k*ᵀ g_k* (in −2 ln L). Its Hessian-mismatch interval is c / λ for λ between the smallest and largest stencil diagonal h at t_k*.
+  - Uncertainty: noise √2 σ_noise = 1.8e-5. A systematic ±8.8e-4 covers the residual phi structure of the raised numerics (F1C-R18a item 1, peak to peak). A |Δ| below that is reported as "below the residual phi structure".
+- **δ_below.** Δδ_below = δ_below of the predicted minimum, t_k* − B g_k*, minus −0.204654543935783 (the same with Δδ for δ).
+  - Noise uncertainty: σ_g (Σ_j B_{δ_below, j}²)^½.
+  - The Hessian-mismatch interval is reported separately.
+- **phi sensitivity.** [m(t0, phi_rows + 0.1) − m_AMS(t0)] / 0.1 GV.
+- **Normalisation error** (F1C-R18a item 9).
+  - For every run of each arm, ε is read from the last `[norm] for Nth attempt: … Max(Delta q)/q= ε` line of `usine.last_run.log`, and the run is flagged "warned" if the log holds "NORMALISATION TO CR DATA: convergence not reached".
+  - Reported per arm: the maximum ε and the number of warned runs.
+  - Its effect on −2 ln L is bounded by 2·(2ε)·√(Σ(d_i/σ_i)²)·√m + (2ε)² Σ(d_i/σ_i)². B/C moves by at most 2ε; d_i and σ_i are the record's B/C values and diagonal errors, an approximation.
+  - It is negligible if the bound is below σ_noise and below 1e-3 |Δ|.
+- **Not judged.** Nothing here is judged against the D9 windows.
+
+(f) **Budget** (D7; every attempt counts; max_attempts 1). The card cap is 60, and the F1C+F1Cb total has 159 left of 3000.
+
+| Stage | Runs |
+|---|---|
+| S0, conformance | 2 |
+| S1, pilot | 1 |
+| S2 | 18 |
+| S3 | 17 |
+| S4, conditional | 17 |
+| **Total, at most** | **55** |
+
+- The remaining 5 runs may cover at most 5 resubmitted failed chunks (timeouts or node failures, `resubmit` requests); nothing else.
+- Campaigns:
+  - fit stages: F1C's r15 kind `provider-batch` (`tools/crflux_job.py provider-batch`, one run per chunk); edr2-al9_moderate_serial, 1 CPU, 1000 MB, 00:30:00, unless the pilot asks for more; throttle equal to the chunk count, at most F1Cb's share of 300;
+  - pilot: D16 defaults (edr2-al9_short_serial, 1 CPU, 2000 MB, 01:00:00);
+  - conformance: F1C's `conformance` kind as at 0.6.0 (one chunk, edr2-al9_short_serial, 2000 MB, 01:00:00).
+- The pilot is new because the provider code changed. The campaign kind and its command template are F1C's.
+
+**Dispatch 3 (2026-11-29): S0 done; tooling for S1–S4.**
+- *S0, conformance gate at 0.6.1.* Request F1Cb-r1-conformance-0.6.1-pilot ran as Slurm 8035956_0 on edr2-al9_short_serial: COMPLETED, 43 s, MaxRSS 492.5 MB, 2 USINE runs. Result: passed, largest relative deviation 4.1681e-5 over 390 nodes (tolerance 1e-3), the same as at 0.6.0.
+  - The result was recorded in adapter.json (49d20eaa8).
+  - The tests that failed only because the result named 0.6.0 now pass: `test_cr_propagation` (166 OK, 14 skipped), `test_provider_registry` (11), `test_provider_registry_g3` (3), `test_provider_g3` (19), and the cr-secondary-ratio profile tests (75).
+- *Tooling.* `f1cb_campaign.py` gains `stage`, `analyse`, `normlog` and `merge-cache`; these implement F1Cb-R1 (d)–(e) as committed.
+  - `stage` evaluates each stage's points through propagation_fit.py's own objective in record mode. It obtains the residual function at the configuration start, as F1C's `check` does, and checks that the start equals r16-BIG-6's best-fit coordinates.
+  - `configs` also writes BIG-amsco-phi, the S2 sensitivity arm. For the two AMS configurations it regenerates `gate_plan.measurement_conditions` from the provider's own substitutes.
+  - Test `F1CbAnalysis` checks the analysis arithmetic on a synthetic quadratic: the Newton point, the gap, Δδ_below, the phi sensitivity and the clipping.
+- *Requests recorded at provider 0.6.1.*
+  - S1: 1 point, the AMS arm at t0.
+  - S2: 18 points (baseline at t0, 16 AMS stencil points, the AMS arm at t0 with phi + 0.1 GV). S2 leaves out S1's point (`--exclude`).
+- Runs: F1Cb 2 of 60 used; the F1C+F1Cb total is 2843 of 3000.
+
+**Dispatch 4 (2026-11-29): S1 and S2 results; S3 frozen.**
+- *S1.* Slurm 8036160_0: 23 s, 131 MB, 1 run.
+- *S2.* Slurm 8036178: 18 chunks, 13–17 s each, 18 runs.
+- *Normalisation selections.* All 19 USINE logs (S1 and S2) were checked. Every one of the 18 AMS-arm runs selects C and O from F1CBAMS02 at 22.99 GV (row phi 0.766 GV) and N and F–Fe from HEAO3-C2 at 10.6 GeV/n (phi 0.742 GV). The baseline run selects C, N and O from HEAO3.
+- *Configuration fix, before any S2 value was read.* `configs` now rebuilds `gate_plan.measurement_conditions` for the baseline arm as well. The F1C copy described F1C's own start point, and the comparison gate refused it at t0 ("prediction computed at a different parameter point"). The fix is bookkeeping only: no point, physics input or run changed.
+- *Baseline check (F1Cb-R1 (d) S2): passed.* −2 ln L at t0 at provider 0.6.1 is 83.8052860265765, exactly F1C's value (difference 0.0, tolerance 2.5e-5).
+- *AMS arm at t0.*
+  - −2 ln L = 84.28849, so Δ = +0.48320 at the baseline point.
+  - Whitened gradient on −ln L: g = (0.670, −0.116, 0.039, 0.058, −0.020, −0.040, −0.092, −0.088), giving EDM 0.243. Not converged.
+  - Stencil diagonals 0.96–1.79.
+  - The quadratic estimate of the AMS minimum is Δ ≈ −0.003, with interval [−0.022, +0.211] for λ in [0.96, 1.79].
+  - Predicted Δδ_below = +1.5e-4: noise 6.3e-6, interval [0.8e-4, 1.5e-4]. Predicted Δδ = −4.2e-3.
+  - phi sensitivity: d(−2 ln L)/dφ_rows = +8.81 per GV at t0.
+  - The Newton step is unclipped (factor 1.0), so the next stage is S3.
+  - These are intermediate numbers, not the F1C-7 record.
+- *S3.* 17 requests recorded (`f1cb_campaign.py stage --stage S3`): the Newton point t₁ and its stencil.
+- Runs: F1Cb 21 of 60; the F1C+F1Cb total is 2862 of 3000.
+
+**Dispatch 5 (2026-11-29): S3 result; S4 frozen.**
+- *S3 run.* Slurm 8036278: 17 chunks, 17 runs.
+- *AMS arm at the Newton point t₁.*
+  - −2 ln L = 83.82711, so Δ = +0.02182, against +0.4832 at t0.
+  - S2 predicted Δ ≈ −0.003 on Gauss–Newton curvature; the measured fall was 0.4614 of the predicted 0.4863.
+  - EDM₁ = 0.0108, above the threshold of 1e-5: not converged.
+  - Whitened gradient: (0.003, 0.006, −0.034, −0.012, 0.017, 0.033, 0.100, 0.094).
+  - Stencil diagonals 0.84–1.21.
+- *Quadratic estimate.* Δ ≈ +3.0e-4, with interval [−3.8e-3, +4.1e-3].
+- *Predictions at the next point.* Δδ_below = −5.0e-4 (noise 6.3e-6, interval [−6.2e-4, −3.9e-4]); Δδ = +3.4e-4.
+- *Next.* The step is unclipped, so S4 follows, by F1Cb-R1 (d): t₂ = t₁ − g₁ and its stencil, 17 requests. There is no step after S4.
+- *Runs.* F1Cb 38 of 60; the F1C+F1Cb total is 2879 of 3000.
+
+**Dispatch 6 (2026-11-29): S4 result and the F1C-7 record.**
+- *S4 run.* Slurm 8036356: 17 chunks, 17 runs. F1Cb has used 55 of 60 runs (S0 2, S1 1, S2 18, S3 17, S4 17), the rule's maximum; the F1C+F1Cb total is 2896 of 3000. Every chunk completed on attempt 1, so no resubmission was used.
+- *S4 at t₂.*
+  - −2 ln L = 83.80730, EDM₂ = 7.9e-4.
+  - Whitened gradient: (0.019, −0.014, 0.003, −0.001, −0.014, 0.005, −0.017, −0.023).
+  - Stencil diagonals 0.96–1.26; the step was unclipped.
+  - By F1Cb-R1 (d) there is no step after S4.
+
+**F1C-7 record (F1Cb-R1 (e), at k* = t₂).** k* is the evaluated AMS point with the lowest −2 ln L. Across the stages the AMS arm's −2 ln L was 84.28849 at t0, 83.82711 at t₁ and 83.80730 at t₂.
+
+| Quantity | Value |
+|---|---|
+| Baseline, HEAO-3 C/N/O, at t0 = r16-BIG-6 (same campaign as the first AMS stencil) | 83.8052860265765, F1C's value exactly |
+| AMS-02 C and O arm at k* | 83.8073034321801 |
+| **Δ(−2 ln L) at k*** | **+2.017e-3** ± 1.8e-5 (noise, √2 σ_noise) ± 8.8e-4 (systematic, F1C-R18a item 1 residual phi structure) |
+| Quadratic estimate of the AMS minimum | Δ ≈ +4.4e-4, interval [+3.8e-4, +7.7e-4] (correction −1.57e-3, λ in [0.96, 1.26]) |
+| Δδ_below (δ_below of t_k* − B g_k* = −0.2026239, minus −0.2046545) | +2.03e-3; gradient-noise part 6.3e-6 and Hessian interval [+1.50e-3, +2.13e-3] only; non-convergence uncertainty a few 1e-3 and sign not established (rework 1 below) |
+| Δδ (δ of the predicted minimum 0.5034838, minus 0.5040717) | −5.9e-4; gradient-noise part 1.7e-6 only; sign not established (rework 1 below) |
+| EDM at k* | **7.9e-4, above the 1e-5 threshold: the AMS arm did not converge under F1Cb-R1 (d)** |
+| phi sensitivity of the rows (S2, at t0) | d(−2 ln L)/dφ_rows = +8.81 per GV |
+| Normalisation error, AMS arm | 52 runs, all 52 warned ("convergence not reached after 20 attempts"); maximum final ε = 1.67e-12 |
+| Normalisation error, baseline arm | 1 run, warned; ε = 1.07e-12 |
+| Bound of the normalisation error's effect on −2 ln L | 2.3e-8 (AMS) and 1.4e-8 (baseline); below σ_noise (1.24e-5) and below 1e-3 \|Δ\| (2.0e-6), so negligible by F1Cb-R1 (e) |
+
+`normlog.json` approximates Σ(d_i/σ_i)² = 1.36e5 from the B/C values and the diagonal of the nominal covariance.
+
+Conditions of this record:
+- **N stays on HEAO-3.** By escalation 52, N, and F to Fe, stay on HEAO-3 at 10.6 GeV/n, so the record covers C and O only. The AMS-02 C and O rows are 1.063 and 1.066 times HEAO-3, so the source N/C, N/O and heavier-to-C/O ratios fall by about 6 %. That is part of the attributed change. A full AMS-02 C/N/O normalisation is not measured.
+- **The rows' φ is held.** It is held at 0.7656634 GV, F1C's final BIG phi_2011_2016_gv, because the ledger has no force-field value for 2011–2021. Its sensitivity is +8.81 in −2 ln L per GV at t0, so a ±0.1 GV choice would move −2 ln L by about ±0.9 at fixed parameters. That is larger than Δ itself; the effect after refitting was not measured.
+- **Both arms share everything else.** Raised numerics, provider usine 0.6.1 (cache key including the numerics), the same objective, and V_A_kms held at 69.13808760138936 km/s.
+- **Not judged against D9.** This is attribution only.
+
+Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs`. Stage records: `$CRFLUX_OUT/f1cb/stages/S1`–`S4` (values.json, analysis.json) and `stages/normlog.json`.
+
+**Final checks (2026-11-29, on the tree of the `done` commit).**
+- `test_cr_propagation`: 167 OK, 14 skipped.
+- `check_naming`: pass, no new findings.
+- `workflow_check.py diff --work-package F1Cb --base 005320e9a`: ok.
+- `workflow_check.py acceptance`: ok (frozen sha256 0f368a3f…3381, 103 entries, none added).
+- `run_all_checks --part static`: run in dispatch 2. Its only failures then were the pending-conformance profile test, which now passes, and naming, which is fixed.
+- A full `run_all_checks` was not run on the login node (brief, ALL-3 addendum).
+
+**F1C-7 record written per F1Cb-R1 (e), as interpreted by escalation 52 (C and O on AMS-02, N on HEAO-3); AMS arm not converged at the rule's step cap** (rework 1; the verdict is the verifier's and the maintainer's). Within 55 of the 60 runs, after F1C and H1 merged. Two limits come with it:
+- the AMS arm did not converge (EDM 7.9e-4 at k*);
+- the normalisation covers C and O only, with N on HEAO-3 (escalation 52).
+
+**F1C-7 record — rework 1 (2026-11-29; `$CRFLUX_OUT/f1cb/physics-review.md` REWORK, `verify.md` PASS with findings F1, F2, L1, L2).** Wording and numbers only, with no USINE run and no job. F1Cb-R1's text (28cc2d6d4) is unchanged. Where this block and the record above differ, this block governs.
+
+1. **What is measured.**
+   - The record measures BIG's sensitivity to a *mixed* source normalisation: C and O on AMS-02 (2011–2021), and N and every element with Z ≥ 9 on HEAO-3 (1979–80). It does not measure an AMS-02 C/N/O normalisation.
+   - B/C is the outcome of a linear transport system, so a common rescaling of all primaries leaves it unchanged. The only route by which this change reaches B/C is the relative shift of the C and O sources against N and Z ≥ 9. That shift is the whole of the attributed change, not "part of" Δ.
+   - Source factors from USINE's logs (`usine.last_run.log`, final "is scaled by"):
+
+     | Run | 12C | 16O | 14N |
+     |---|---|---|---|
+     | Baseline, `campaigns/s2-full/usine-runs/p2c3042c40313e782` | 7.707039e-13 | 7.913154e-13 | 1.209621e-12 |
+     | AMS arm at t0, `campaigns/s1-pilot/usine-runs/pcff17a1b7643c61c` | 8.229550e-13 | 8.478148e-13 | 1.209621e-12 |
+
+     The changes are 12C +6.78 %, 16O +7.14 % and 14N unchanged. Source N/C therefore falls by 6.3 % and N/O by 6.7 %, and Z ≥ 9 falls by the same amounts relative to C and O. This replaces the "about 6 %" of the record, which compared the rows with HEAO-3 fluxes at different φ.
+   - A true AMS-02 C/N/O normalisation would move N/(C,O) by AMS's own N/O, of either sign, so this record is not its estimate.
+2. **Uncertainty from non-convergence.**
+   - The record's ±6.3e-6 (Δδ_below) and ±1.7e-6 (Δδ) are the gradient-noise part only.
+   - The arm did not converge (EDM 7.9e-4 at k*). The predicted values moved from stage to stage:
+
+     | Stage | Predicted Δδ_below | Predicted Δδ |
+     |---|---|---|
+     | S2 | +1.5e-4 | −4.2e-3 |
+     | S3 | −5.0e-4 | +3.4e-4 |
+     | S4 | +2.03e-3 | −5.9e-4 |
+
+   - The last step moved Δδ_below by 2.5e-3. A worst-case bound at S4 is |B_{δ_below,·}| |g| = 0.1447 × 0.0397 = 5.7e-3.
+   - The signs of Δδ_below and Δδ are not established.
+   - The Hessian intervals only rescale the stencil diagonal (λ in [0.96, 1.26]) and do not cover this term. For δ_below, the S3 interval [−6.2e-4, −3.9e-4] and the S4 interval [+1.50e-3, +2.13e-3] do not even overlap.
+   - What holds: |Δδ_below| ≲ 6e-3 against BIG's Fisher σ(δ_below) = 0.145, and |Δδ| ≲ 4e-3 against σ(δ) = 0.038. Both are small fractions of a σ.
+3. **Δ(−2 ln L).**
+   - At the unconverged k*, the AMS arm's minimum is at most m_AMS(t₂), up to noise. So +2.0e-3 bounds the gap between the two minima from above. This follows from the definition of a minimum; it is not a new label.
+   - The quadratic estimate, +4.4e-4, lies below the ±8.8e-4 phi-structure systematic. F1Cb-R1 (e) (28cc2d6d4) states for this case, word for word: `A |Δ| below that is reported as "below the residual phi structure".` The estimate is therefore below the residual phi structure.
+   - The interval [+3.8e-4, +7.7e-4] is narrower than the record supports: S3's estimate for t₂, +3.0e-4, missed the measured +2.0e-3 by 1.7e-3.
+   - Result: Δ ≤ +2.0e-3 at k*, and |Δ| ≲ 3e-3 after refit, sign not resolved.
+4. **The held φ of the rows.**
+   - With φ_rows raised by 0.1 GV (run `campaigns/s2-full/usine-runs/pf2d0dc7fdf0a526a`), the C and O source factors rise by a further 1.99 % and 1.98 % (8.393524e-13 and 8.646096e-13). So ±0.1 GV moves the lever arm by about ±2 % of the roughly 7 % shift being attributed, about ±30 %.
+   - The 2011–2021 period includes the 2019–20 solar minimum, so its mean force-field φ may be lower than the 2011–2016 value, which would make the shift smaller. This is qualitative and not checked against a sourced φ.
+   - Correction to the record: "a ±0.1 GV choice would move −2 ln L by about ±0.9 at fixed parameters. That is larger than Δ itself" compares a fixed-parameter shift with an after-refit Δ. In the same arm, refitting reduced 0.483 at fixed parameters to 0.002, so after a refit the effect is expected to be much smaller than 0.9. It is not measured.
+   - Δ and Δδ_below are conditional on φ_rows = 0.7656634 GV.
+5. **Data status.** H1's C and O records (`carbon-flux-2023.json`, `oxygen-flux-2023.json`) carry the status `observed, unvalidated`, with the open item that "bin-averaged" is inferred. The record inherits that status.
+6. **Grid error.** The remaining grid error at 80 points per decade (F1C-R18a item 4) is unknown. Its cancellation between the two arms is expected but not shown. The ±8.8e-4 systematic covers only roughness along φ.
+7. **Open items, recorded here and not fixed in this round.**
+   - The translator's substring guard refuses another group's experiment inside a rows experiment. It does not check the rows experiment against the experiment names in USINE's shipped data file; "AMS02", for example, would match shipped AMS02 entries. F1Cb's "F1CbAMS02" matches nothing, and the 52 logs confirm it (physics review 8, verifier L2).
+   - The conformance gate at 0.6.1 tests the force-field modulation at its reference point only. It does not cover the rows path.
+8. **No claim is made** that BIG's χ² gap to the paper is, or is not, due to the C/O normalisation.

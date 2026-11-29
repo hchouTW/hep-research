@@ -71,6 +71,10 @@ number the translator writes); they are in the domain, so they enter the point h
 value can never be served for a default one or the reverse. Absent, the translator's defaults (20 per decade, 1e-6,
 1e-4, 1e-10; 10 digits in the initialisation file, 7 in the modified production table). The dispatch-4 environment
 override HEP_USINE_NUMERICS is refused.
+Normalisation rows (provider 0.6.1, cr-flux-fits F1Cb): sources.abundances may also give rigidity groups and
+normalisation rows that the translator writes into the run directory (usine_translate.py, sources.abundances 'rows:'),
+so an element can be normalised to data that USINE's shipped files do not hold; the rows are part of the transport
+text, so of the cache key. A transport without them translates byte-identically to 0.6.0; only the version differs.
 Kept runs (HEP_USINE_RUN_DIR): a run folder already there for the point (this version's run name, or the name a
 version in REUSABLE_RUN_VERSIONS gave it, whose reader alone differs) is read again instead of running USINE when its
 translation.json equals the new translation and every output its computational-run record lists has that sha256;

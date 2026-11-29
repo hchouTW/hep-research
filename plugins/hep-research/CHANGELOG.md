@@ -5,6 +5,22 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
+  `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
+  normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a
+  second USINE CRData file, so an element can be normalised to data USINE's shipped files do not hold (here AMS-02 C
+  and O from H1's records, at BIG's HEAO-3 point 10.6 GeV/n converted to 22.99 GV; N stays on HEAO-3). A text without
+  them translates byte-identically for every merged F1C configuration (`F1CbNormalisationRows`); only the version, so
+  the cache key, changes. The modulation conformance gate must be rerun at 0.6.1 before the registry accepts `usine`
+  (contracts 3.16.0). Rule F1Cb-R1 (VALIDATION.md CRFLUX-F1CB) fixes the attribution procedure and its 55-run budget.
+  Conformance passed at 0.6.1 (4.17e-5 over 390 nodes). F1C-7 record (55 USINE runs, rework 1): BIG's sensitivity
+  to a mixed source normalisation, C and O on AMS-02 (2011-2021, source factors 12C +6.78 %, 16O +7.14 %) with N and
+  Z >= 9 on HEAO-3 (1979-80), not an AMS-02 C/N/O normalisation. -2 ln L at the best evaluated point is 83.8073
+  against the baseline's 83.8053, so Delta <= +2.0e-3; the quadratic estimate +4.4e-4 is below the residual phi
+  structure (8.8e-4), and |Delta| is about 3e-3 or less after refit, sign not resolved. The AMS arm did not converge
+  (EDM 7.9e-4 at the rule's step cap): |Delta delta_below| is about 6e-3 or less (Fisher sigma 0.145) and |Delta delta|
+  about 4e-3 or less (sigma 0.038), signs not established. Conditional on the rows' phi 0.766 GV.
+
 - crflux t1: time-series fit tool (cr-flux-fits plan r15 §T1). New `skills/hep-statistics/scripts/modulation_series_fit.py`
   (`fit`, `closure`): per-period modulation parameters of one M1 model (force field, energy-dependent force field,
   Cholis 2016 forms) on one shared LIS over a period grid that is the union of the series' rotations (each species
