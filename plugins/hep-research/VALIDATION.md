@@ -10193,3 +10193,34 @@ filled by the lead.
 | `tests/skills/hep_detector/test_t_ecalpos_closure.py` (linear centroid fails on the steep scan: negative control; log weights and an independent S-curve pass; wide profile inconclusive; same-sample refusal) | transcribed-formula, behavioral (negative control) | | | |
 | `tests/skills/hep_detector/test_t_ecalpos_noise.py` (stale sigma_noise fails; non-Gaussian tails fail the rate check; low expected count inconclusive; intervals against a summed-binomial oracle) | transcribed-formula, behavioral (negative control) | | | |
 | `tests/skills/hep_detector/test_t_ecalpos_product.py` (hand-written calo-cluster-product/1 converted and carried; incomplete or unknown product refused; adapter-made product read back; a calo-cluster-product/3 header label and a calo-cluster-configuration/2 label carried as unvalidated, also with --noise-mev, on hand-written headers and on a /3 product made by the adapter from a labelled calo-cells/2 readout; an unlabelled /1 product with --status observed as the negative control) | behavioral | | | |
+
+## 0.71.0 release check (2026-11-29, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `cb53f2a3` on `release/0.71.0` (after the contracts commit `c2d1a68e`), based on main `869f93c3`
+(PR #428 merged). Minor release:
+- the hep-detector content program: Stage B fixes from the Stage A audit (PR #420), Stage C reference pages (PR #426),
+  Stage D tools (PR #427) and the follow-up on Cherenkov ring accuracy and ECAL cluster input checks (PR #428);
+- contracts 3.28.0 -> 3.29.0 (the design-geometry mapping of the new `ring-imaging-cherenkov` kit; no schema, rule,
+  vocabulary term or capability changes, every 3.28 artifact keeps its outcome).
+
+What changed on the release branch:
+- contracts 3.29.0 in `contracts/__init__.py`, the contract fixtures, the three skill templates, `contracts/vocab/core.json`,
+  the six theory `make_artifacts.py` constants and the two tests that assert the version;
+- version 0.71.0 in the same 14 files as 0.70.0; `CORE_VERSION` 1.16.0 and adapter versions unchanged;
+- a CHANGELOG `0.71.0` section, made from the former `Unreleased` entries; the 19 unreleased sci-fix ledger entries name
+  release 0.71.0, and advisories SFA-2026-041 to SFA-2026-057 carry their `fixed` 0.71.0 event.
+
+No regeneration: committed outputs keep the versions that wrote them, and the release changes no committed result.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #428 at `555f43f8` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8044947 at `cb53f2a3`, hpa-wn34 (AMD EPYC 9645, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6228 tracked files, full history): `run_all_checks.py --jobs 12` | 34 pass, 0 fail; units 11,501 run, 0 failures, 0 errors, 572 skipped, 706 modules, none unfinished (843 s) |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 0 fail, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.71.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).
