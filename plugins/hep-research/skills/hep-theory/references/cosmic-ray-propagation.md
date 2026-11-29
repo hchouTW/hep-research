@@ -214,7 +214,10 @@ rerun on the declared build. DRAGON2 (cosmicrays/DRAGON2-Beta_version, commit cd
 installed or run, named only so that a user can state which code produced a number. By the adapter's status rule (the
 lowest of its tools' statuses) the `cr-propagation` adapter itself stays `proposed` while GALPROP is. A third provider,
 `emulator`, is a Gaussian-process emulator of USINE B/C over its training domain; it refuses points outside that domain
-and is not a propagation code. The tested state is tied to the declared builds and environments in `adapter.json`;
+and is not a propagation code. A fourth provider, `dragon2-leptons` (cr-flux-fits E2), runs DRAGON2 with lepton
+propagation and energy losses always on (synchrotron and Klein-Nishina inverse Compton) and returns local
+interstellar e+ and e- fluxes and the positron fraction on the energy axis, labelled synthetic and unvalidated;
+it and the other DRAGON2 provider declare no modulation block. The tested state is tied to the declared builds and environments in `adapter.json`;
 another commit or build is a new test.
 
 Solar modulation of provider output. By default a provider does not modulate: it returns interstellar values, and the

@@ -39,7 +39,8 @@ steady state; a 2D point source is a ring), any other DM channel or a decaying D
 break, V_A in a thin-disc zone. These stay in the family table as refused templates (E2-2).
 
 Grid (recorded in the spec): DRAGON2's example lepton grid, Rmax 12 kpc, DimR 41, DimZ 2L/0.1 kpc + 1, observer
-(8.3, 0, 0) kpc, Ekfactor 1.2, E_k from LOWEST_KINETIC_ENERGY_GEV to max(1.25 x the highest bin edge, 1.25 x dm_mass_gev, 2000 GeV);
+(8.3, 0, 0) kpc, Ekfactor 1.2, E_k from LOWEST_KINETIC_ENERGY_GEV to max(1.25 x the highest bin edge,
+1.25 x dm_mass_gev, 2000 GeV);
 the numerical tolerance NUMERICAL_TOLERANCE is a placeholder until the resolution study of VALIDATION CRFLUX-E2 is
 run (labelled unvalidated meanwhile). Values: bin integrals in total energy E = E_k + m_e (r3 P2): DRAGON2's columns
 are fluxes per GeV of kinetic energy, so dN/dE = dN/dE_k and each bin [E1, E2] is integrated over [E1 - m_e, E2 - m_e]
@@ -51,6 +52,8 @@ Usage:
   python3 dragon2_leptons.py --request REQUEST.json --response RESPONSE.json [--run-dir DIR]
                              [--allow-outside-validated-range]
   python3 dragon2_leptons.py --request REQUEST.json --work DIR   (DIR/response.json and DIR/runs; batch jobs)
+  python3 dragon2_leptons.py --request-list LIST.json --item K --work DIR   (item K of {"items": [{"request",
+      "numerics"}]}; numerics dz_kpc, energy_factor override the grid for a resolution study and enter the run name)
   python3 dragon2_leptons.py --serve [--run-dir DIR]
 --run-dir (or HEP_DRAGON2_RUN_DIR) keeps every run folder (XML, source.param, output, computational-run record).
 Exit codes: 0 ok, 1 refused or every point failed, 3 some points failed, 2 unreadable request or unwritable response.
@@ -89,6 +92,9 @@ ELECTRON_MASS_GEV = constant("electron_mass_energy", unit="GeV").value
 LOWEST_KINETIC_ENERGY_GEV = 0.1
 KINETIC_ENERGY_CAP_FLOOR_GEV = 2000.0
 DZ_KPC = 0.1
+ENERGY_FACTOR = 1.2
+DEFAULT_GRID = {"dz_kpc": DZ_KPC, "energy_factor": ENERGY_FACTOR}
+GRID = dict(DEFAULT_GRID)   # changed only by --request-list numerics (resolution study)
 E_REF_EXTRA_GEV = 60.0
 C_S_REF = 1.0e-5
 SIGMA_V_REF = 3.0e-26
@@ -165,8 +171,9 @@ def lepton_spec(transport: dict, point: dict, name: str, ek_max_gev: float) -> d
     big_l = float(geo["L_kpc"])
     spec = {"name": name,
             "grid": {"Rmax_kpc": float(geo.get("radius_kpc", 12.0)), "DimR": 41, "L_kpc": big_l,
-                     "DimZ": int(round(2 * big_l / DZ_KPC)) + 1, "observer_kpc": [8.3, 0.0, 0.0],
-                     "Ekmin_GeV": LOWEST_KINETIC_ENERGY_GEV, "Ekmax_GeV": float(ek_max_gev), "Ekfactor": 1.2, "Zmin": 1, "Zmax": 2},
+                     "DimZ": int(round(2 * big_l / GRID["dz_kpc"])) + 1, "observer_kpc": [8.3, 0.0, 0.0],
+                     "Ekmin_GeV": LOWEST_KINETIC_ENERGY_GEV, "Ekmax_GeV": float(ek_max_gev),
+                     "Ekfactor": GRID["energy_factor"], "Zmin": 1, "Zmax": 2},
             "diffusion": {"D0_1e28": float(dif["D0_cm2_s"]) / 1e28, "DiffRefRig_GV": float(dif.get("R0_gv", 4.0)),
                           "delta": float(dif["delta"]), "etaT": float(dif.get("eta", 1.0))},
             "reacceleration": float((transport.get("reacceleration") or {}).get("V_A_kms", 0.0)),
@@ -178,6 +185,9 @@ def lepton_spec(transport: dict, point: dict, name: str, ek_max_gev: float) -> d
                             "(not fitted; no canonical parameter names for them)",
                             "losses: eloss_flag 1, all five DRAGON2 lepton losses (ionization, Coulomb, "
                             "bremsstrahlung, synchrotron, inverse Compton with the Klein-Nishina kernel)"]}
+    if GRID != DEFAULT_GRID:
+        spec["substitutes"].append(f"numerical study grid: vertical step {GRID['dz_kpc']} kpc, Ekfactor "
+                                   f"{GRID['energy_factor']} (default {DZ_KPC} kpc, {ENERGY_FACTOR})")
     if float(point.get("C_s", 0.0)) > 0:
         inv = float(point.get("inv_E_s_per_gev", 0.0))
         spec["extra"] = {"alpha": -float(point["gamma_s"]), "cutoff_gev": 1.0 / inv if inv > 0 else NO_CUTOFF_GEV,
@@ -424,7 +434,7 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
     top = max(float(hi) for obs in request["observables"] for _, hi in obs["bins"])
     ek_max = max(1.25 * top, 1.25 * float(shape.get("dm_mass_gev", 0.0)), KINETIC_ENERGY_CAP_FLOOR_GEV)
     name = "l" + point_hash(request.get("transport"), request["provider"], request["provider_version"],
-                            dict(shape, ek_max_gev=ek_max))[:16]
+                            dict(shape, ek_max_gev=ek_max, **(GRID if GRID != DEFAULT_GRID else {})))[:16]
     spec = lepton_spec(transport, shape, name, ek_max)
     if name not in _RUNS:
         keep = os.environ.get("HEP_DRAGON2_RUN_DIR")
@@ -449,6 +459,30 @@ def evaluate_point(request: dict, point: dict, context: dict) -> dict:
 
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if "--request-list" in argv:   # a batch chunk: item k of a committed request list, with optional grid numerics
+        i = argv.index("--request-list")
+        try:
+            j = argv.index("--item")
+            items = json.loads(Path(argv[i + 1]).read_text(encoding="utf-8"))["items"]
+            item = items[int(argv[j + 1])]
+        except (ValueError, IndexError, KeyError, OSError) as exc:
+            print(json.dumps({"status": "rejected", "error": f"--request-list LIST --item K: {exc}"}))
+            return 2
+        unknown = set(item.get("numerics") or {}) - set(GRID)
+        if unknown:
+            print(json.dumps({"status": "rejected", "error": f"numerics {sorted(unknown)}: only {sorted(GRID)}"}))
+            return 2
+        GRID.update({k: float(v) for k, v in (item.get("numerics") or {}).items()})
+        work = next((Path(argv[k + 1]) for k in range(len(argv) - 1) if argv[k] == "--work"), None)
+        if work is None:
+            print(json.dumps({"status": "rejected", "error": "--request-list needs --work"}))
+            return 2
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "request.json").write_text(json.dumps(item["request"], indent=1) + "\n", encoding="utf-8")
+        for flag in ("--request-list", "--item"):
+            k = argv.index(flag)
+            del argv[k:k + 2]
+        argv += ["--request", str(work / "request.json")]
     if "--work" in argv:   # a batch job's work folder: the response and the run folders go inside it
         i = argv.index("--work")
         if i + 1 >= len(argv) or "--response" in argv or "--run-dir" in argv:

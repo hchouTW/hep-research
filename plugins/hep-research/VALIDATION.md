@@ -12929,3 +12929,57 @@ neither the test nor the records nor core/provider, so the failure does not come
 ams-optional part on the login node timed out at 1200 s and is not evidence either way). `check_naming.py` pass,
 `check_wiring.py` pass, `check_layering.py` ok, `workflow_check.py` diff, acceptance and gaps (base a9f30bd71) ok.
 `check_relocation.py` timed out on the login node (3000 s); to be run as a checks campaign at the next dispatch.
+
+**Escalation 56 (decisions.md addendum, integration 4cbeae193; merged into this branch at ca1d9528c from 28ba5f77e).**
+Card step 4 (the joint e+ e- fit) is out of E2's reach in this run: E2 ends PARTIAL with E2-1 and E2-2 judged on
+steps 1-3, and step 4 goes to CP1 as a notice; no lepton path is added to `propagation_fit.py` and no canonical name is
+created. The 300 runs reserved for step 4 are released: **E2's derived budget is now 77 DRAGON2 runs** (pilot 1,
+resolution 2, template grid 36, attempts counted: 1 + 2 x 38), cap 1000. `skills/hep-theory/references/cosmic-ray-propagation.md`
+joins E2's files for the one "Tool coverage" sentence that names `dragon2-leptons` (G2-1 test); nothing else there
+changes.
+
+**Pilot e2l-pilot (request e2l-pilot-s1, approved; submission s001, Slurm 8046826_0, COMPLETED 0:0 on attempt 1;
+job 30 s, MaxRSS 142 MB; DRAGON2 23.5 s; 1 of 77 runs used).** Outputs in `$CRFLUX_OUT/e2/campaigns/e2l-pilot/outputs/c0000/`
+(run `ldf392302230851df`, its computational-run record beside the run). The orchestrator's fingerprints of the DRAGON2
+prefix and of `src/dragon2-cd588707/data` before and after the run are equal
+(`$CRFLUX_OUT/e2/prefix-fingerprint-{before,after}.txt`). Rule E2-R1: **pass.** DRAGON2 exit 0; `dragon.log` line 73
+`ELOSS? 1`; for the leptons the log builds "Bremsstrahlung", "Synchrotron" and "Inverse Compton" (lines 1827-1868;
+the nuclei get bremsstrahlung only as the debug print, as particle.cc 153-160 has it); the response is ok and
+`check_semantics` returns no problem; Sec_e+, Sec_e-, Pri_e-, Extra_e+, DM_e+ and DM_e- are present and positive at
+every node in 0.4-1000 GeV (DM down to 2.1e-25 above the line). So **E2-1 is met on steps 1-3**: losses on, P20's
+synchrotron and Klein-Nishina inverse Compton applied to e+-. Observations (synthetic, unvalidated values; not
+physics results): the DM column falls about as E^-2 below the 500 GeV line and vanishes above it, the shape of a
+line cooled by losses rising as E^2; DRAGON2's Delta injection puts the whole line in the energy cell whose lower node
+is below EkDelta (spectrum.cc 266-268), so the line energy is quantised by the grid factor 1.2 (the Ekfactor study
+below bounds the effect on the bins).
+
+**Resources from the pilot (§0.13).** The e2l-grid runs are up to about 2x the pilot grid (L 8 kpc: DimZ 161 against
+81; dz 0.05: 161; Ekfactor 1.1: twice the energy nodes): time_limit 00:30:00 (more than 30 times the pilot's 30 s
+for a 2-4x larger grid), memory_mb 2000 (pilot defaults, 14x the 142 MB measured), 1 CPU.
+
+**Rule E2-R2 (campaign e2l-grid, committed before it is frozen).** 38 chunks, one DRAGON2 run each, chunk k =
+item k of `tests/adapters/fixtures/cr_propagation/e2l/grid-requests.json` (`dragon2_leptons.py --request-list ...
+--item {start} --work CRFLUX_WORK`): items 0-35 the template grid (transport points (D0_cm2_s, L_kpc) = (3.7e28, 4),
+(1.85e28, 2), (7.4e28, 8); gamma_s -1.6, -1.9, -2.2, -2.5; inv_E_s_per_gev 0, 1e-3, 3e-3 GeV^-1; DM masses 50, 100,
+200, 500, 1000, 2000 GeV cycled), items 36-37 the resolution study at the pilot point (vertical step 0.05 kpc;
+Ekfactor 1.1), max_attempts 2, edr2-al9_moderate_serial, throttle 38 (within E2's 100). Not a fit (no likelihood is
+minimised). After the campaign: (i) every chunk ok, its response ok with no `check_semantics` problem, and its six
+lepton columns positive in 0.4-1000 GeV, else the item is recorded failed with its reason; (ii) the provider's
+`NUMERICAL_TOLERANCE` is set from the resolution study as the largest relative difference over the 12 bins of e+, e-
+and the fraction between the pilot run and each of items 36 and 37, rounded up to one significant digit, and replaces
+the 0.05 placeholder in a provider version bump; if it is above 0.05 that is recorded and the provider stays labelled
+unvalidated (no tolerance is loosened, none was frozen for E2); (iii) the merged result of the 3-item subset 36, 37
+and 0 equals single-process rereads of those run folders (the merge check of §0.13, once for this kind).
+
+**Checks campaign `e2-reloc` (ALL-3, check_relocation).** `check_relocation.py` timed out on the login node
+(3000 s). It runs as two one-chunk pilots through `crflux_job.py tool tools/check_relocation.py --no-cli --part
+units` and `--part checks` from the run worktree (the addendum of 2026-11-27 withdrew sharded check campaigns because
+a bundle word cannot carry `K/N`, so the parts are whole), at D16's pilot defaults on edr2-al9_short_serial; the host
+CLI checks stay on the login node. Known limit: the job's TMPDIR is its scratch folder on CephFS, whose ACLs break the
+revocation tests (brief); such a failure is compared with the same part on the integration base before it is
+attributed.
+
+**Open item (approver note on e2l-pilot-s1).** `tools/crflux_job.py`'s tool mode guards the USINE prefix (its own
+home, listing and mtimes checked) but has no such guard for the DRAGON2 prefix; `dragon2_leptons.py` only links the
+data files read-only into its run folder and writes nothing under the prefix, and the orchestrator's before/after
+fingerprints showed the prefix unchanged for the pilot. `crflux_job.py` is not E2's file: recorded for CP1.

@@ -3818,3 +3818,38 @@ class Dragon2LeptonsOffline(unittest.TestCase):
         widths = [hi - lo for lo, hi in request["observables"][0]["bins"]]
         for f, p, e, w in zip(frac, pos[0], res[0]["predictions"][1]["values"]["values"], widths):
             self.assertAlmostEqual(f, p * w / (p * w + e * w), places=12)
+
+    def test_request_list_item_with_study_numerics(self):
+        """e2l-grid chunks: item K of grid-requests.json, its grid numerics in the run (and in the run name)."""
+        grid = json.loads((E2L_FIX / "grid-requests.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(grid["items"]), 38)
+        with tempfile.TemporaryDirectory() as td:
+            fake = Path(td) / "bin" / "DRAGON"
+            fake.parent.mkdir()
+            fake.write_text(LEPTON_FAKE_DRAGON2.format(python=sys.executable))
+            fake.chmod(0o755)
+            dragon_data = Path(td) / "dragon" / "data"
+            dragon_data.mkdir(parents=True)
+            (dragon_data / "README").write_text("synthetic")
+            (dragon_data.parent / "examples").mkdir()
+            (dragon_data.parent / "examples" / "BaseModel_DRAGONxsec.source.param").write_text("synthetic")
+            env = dict(os.environ, HEP_DRAGON2_BIN=str(fake), HEP_DRAGON2_DATA=str(dragon_data),
+                       PYTHONDONTWRITEBYTECODE="1")
+            names = {}
+            for item in (36, 37):
+                work = Path(td) / f"w{item}"
+                proc = subprocess.run([sys.executable, str(ADAPTER / "assets" / "dragon2_leptons.py"), "--request-list",
+                                       str(E2L_FIX / "grid-requests.json"), "--item", str(item), "--work", str(work)],
+                                      capture_output=True, text=True, timeout=300, env=env)
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertEqual(json.loads((work / "response.json").read_text())["status"], "ok")
+                run = next((work / "runs").iterdir())
+                names[item] = run.name
+                xml = (run / f"{run.name}.xml").read_text()
+                spec = json.loads((run / f"{run.name}.spec.json").read_text())
+                self.assertTrue(any("numerical study grid" in s for s in spec["substitutes"]))
+                if item == 36:
+                    self.assertIn('<DimZ value="161" />', xml)
+                else:
+                    self.assertIn('<Ekfactor value="1.1" />', xml)
+        self.assertNotEqual(names[36], names[37])
