@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux r4: `modulation_series_fit.py` C90 fit gains the configuration key `"stage1": "per-bin"` (cr-flux-fits R4,
+  escalation 53): each bin below 6 GeV is fitted with its own Delta t, Delta t is the weighted constant of those
+  (S42 Fig. 4a; its chi2 is the energy-independence test), Eq. (18) is fitted by GLS on the per-bin t_half, and stage 3
+  is unchanged with the Delta t error propagated. The joint form stays the default and its outputs are unchanged (a
+  test compares them with outputs recorded before the change). Known issue: on the C90 truth the per-bin weighted
+  constant is biased by -0.72 sigma (-16 d) in a 100-toy synthetic closure, because each bin's Hessian error grows with
+  its own Delta t estimate; the joint form has no such bias. R4's observed fit has not been run (VALIDATION CRFLUX-R4).
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a
