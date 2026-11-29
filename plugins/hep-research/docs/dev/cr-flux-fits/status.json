@@ -1222,7 +1222,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 4,
@@ -1263,12 +1263,13 @@
     "2026-11-29 S3 complete (8036278 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S3 analysis",
     "2026-11-29 dispatch 2 return 5 WAITING_JOBS at 7ba071bf2: S3 at t1 Delta +0.02182, EDM 0.0108 (not converged); F1Cb-r4-s4 (17 runs, last stage allowed, F1Cb to 55/60) to approver",
     "2026-11-29 F1Cb-r4-s4 APPROVE (advisory: F1Cb-R1 (e) records Delta at the best evaluated point k* plus the quadratic estimate if S4 does not converge; no \"upper bound\" label in the rule); submitted s001 Slurm 8036356 (17 runs)",
-    "2026-11-29 S4 complete (8036356 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S4 analysis and the F1C-7 record"
+    "2026-11-29 S4 complete (8036356 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S4 analysis and the F1C-7 record",
+    "2026-11-29 dispatch 2 DONE at 3a1d9fd26: F1C-7 record (k*=t2: Delta(-2lnL) +2.017e-3, Delta delta_below +2.03e-3; AMS arm EDM 7.9e-4 not converged at the rule step cap); 55/60 runs; verifier + physics reviewer dispatched in parallel"
    ],
    "reason": null,
    "base": "005320e9a",
    "dispatched_at": "2026-11-28",
-   "head": "7ba071bf2"
+   "head": "3a1d9fd26"
   },
   "R1": {
    "state": "unavailable",
