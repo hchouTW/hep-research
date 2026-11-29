@@ -158,11 +158,11 @@ The full campaign report is `docs/dev/cr-flux-fits/campaign-report.md`.
 ## Test results
 
 **rc2, at a9fda48a3** (after the F1C and F1Cb merges; logs under `$CRFLUX_OUT/rc2/`; later commits touch only status.json):
-- `python3 tools/check_naming.py`: _orchestrator: rc2 results_
-- `python3 docs/dev/cr-flux-fits/workflow_check.py dag` and `acceptance`: _orchestrator: rc2 results_
-- `python3 tools/run_all_checks.py`: _orchestrator: rc2 results_
-- `python3 tools/check_relocation.py`: _orchestrator: rc2 results_
-- Failures rerun alone, and escalation 29: _orchestrator: rc2 results_
+- `python3 tools/check_naming.py`: pass.
+- `python3 docs/dev/cr-flux-fits/workflow_check.py dag` and `acceptance`: ok; frozen acceptance sha256 unchanged (103 entries).
+- `python3 tools/run_all_checks.py`: 32 pass, 2 fail; unittest 11104 run, 1 failure (a 1 s timing test).
+- `python3 tools/check_relocation.py`: 32 pass, 1 fail, 1 skip; the relocated unittest run has 0 failures.
+- Every failure passes when rerun alone (three timing tests under login-node load), except escalation 29 (`test_provider_g3` PeriodGrammar without the AMS profile), which fails identically on the base.
 
 **Post-merge checks:**
 - F1C (ef5c819e8): static 32/0; impact tests test_cr_propagation + test_crflux_job 199 OK (14 skipped), propagation_fit* 127 OK (3 skipped), provider + bc + modulation 128 OK (1 skipped), routing + instruction + cli 21 OK (`$CRFLUX_OUT/merge-f1c/`).
