@@ -66,7 +66,7 @@ It sets the low-momentum resolution floor of every tracker
 ([tracking and vertexing](tracking-and-vertexing.md)); the non-Gaussian large-angle tail
 (single-scatter) is why fit `chi^2` has heavy tails. `theta_0` is the rms of the projected angle (`theta_space,rms = sqrt(2) theta_0`); for a stack apply the formula once with the total `x/X_0`, since per-layer values added in quadrature come out too small (PDG).
 
-**Charge yield and intrinsic statistics** (approximate; PDG RPP 2025, Particle detectors at accelerators: sec. 35.8.1, Table 35.11 and text, p. 64, silicon, germanium and the Fano factor; sec. 35.6.1, Table 35.6, p. 24, argon gas; sec. 35.7.3, p. 57, liquid argon): `N = E/W` carriers, with `W` = 3.65 eV in silicon, 2.96 eV in germanium, about 26 eV in argon gas and 23.6 eV in liquid argon (the energy per electron-ion pair, `W_el`; in noble liquids only a field- and `dE/dx`-dependent fraction `R` escapes recombination, `R ≈ 0.70` for a minimum-ionizing particle at 500 V/cm, about 30 000 electrons per MeV; PDG RPP 2025 sec. 35.7.3, p. 57). This `W_el` differs from the recombination-independent `W` per detectable quantum (photon or electron), 19.5 eV in liquid argon, used in [noble liquid neutrino and rare event detectors](noble-liquid-neutrino-and-rare-event-detectors.md) (PDG RPP 2025 sec. 36.4, p. 32): state which `W` is used. For a fixed deposit in a semiconductor the variance is reduced by the Fano factor, `sigma_N = sqrt(F_Fano N)` with `F_Fano ≈ 0.1` in Si and Ge, so `sigma_E/E = sqrt(F_Fano W/E)`, usually below the electronic noise. A minimum-ionizing particle leaves a most probable charge of about 23 000 electrons (3.7 fC) in 300 um of silicon, about 77 e-h pairs per um, against a mean of about 106 per um (3.88 MeV/cm over 3.65 eV): quote which.
+**Charge yield and intrinsic statistics** (approximate; PDG RPP 2026, Particle detectors at accelerators: sec. 35.8.1, Table 35.11, p. 63, and text, p. 64, silicon, germanium and the Fano factor; sec. 35.6.1, Table 35.6, p. 24, argon gas; sec. 35.7.3, p. 57, liquid argon): `N = E/W` carriers, with `W` = 3.65 eV in silicon, 2.96 eV in germanium, about 26 eV in argon gas and 23.6 eV in liquid argon (the energy per electron-ion pair, `W_el`; in noble liquids only a field- and `dE/dx`-dependent fraction `R` escapes recombination, `R ≈ 0.70` for a minimum-ionizing particle at 500 V/cm, about 30 000 electrons per MeV; PDG RPP 2026 sec. 35.7.3, p. 57). This `W_el` differs from the recombination-independent `W` per detectable quantum (photon or electron), 19.5 eV in liquid argon, used in [noble liquid neutrino and rare event detectors](noble-liquid-neutrino-and-rare-event-detectors.md) (PDG RPP 2026 sec. 36.4, p. 32): state which `W` is used. For a fixed deposit in a semiconductor the variance is reduced by the Fano factor, `sigma_N = sqrt(F_Fano N)` with `F_Fano ≈ 0.1` in Si and Ge, so `sigma_E/E = sqrt(F_Fano W/E)`, usually below the electronic noise. A minimum-ionizing particle leaves a most probable charge of about 23 000 electrons (3.7 fC) in 300 um of silicon, about 77 e-h pairs per um, against a mean of about 106 per um (3.88 MeV/cm over 3.65 eV): quote which.
 
 **Radiative and nuclear processes.** Bremsstrahlung (energy scale `~ X_0`, critical
 energy `E_c`), photon conversion (`~ 9/7 X_0` mean free path; at low energy the photoelectric effect and Compton scattering dominate the photon cross section, with attenuation `I = I_0 exp(-(mu/rho) rho x)` and `mu/rho` from the NIST XCOM tables), delta rays (extended
@@ -88,7 +88,7 @@ clusters in the waveform (rate, diffusion, and electronics limits).
   not linear at high `dE/dx` (Birks-type; `dL/dx = S (dE/dx)/(1 + kB dE/dx)`,
   empirical), so heavy ions and alphas give less light than electrons of the same
   energy. For nuclear recoils the larger effect is Lindhard quenching: only a fraction
-  `L` of the recoil energy goes into electronic excitation (PDG RPP 2025, sec. 36: `L`
+  `L` of the recoil energy goes into electronic excitation (PDG RPP 2026, sec. 36.4, p. 33: `L`
   about 0.2-0.25 in liquid argon and 0.15-0.2 in liquid xenon for 3-100 keV recoils), and
   in noble liquids recombination also changes the split between light and charge.
   Together these are the origin of "electron-equivalent" versus nuclear-recoil energy
@@ -112,7 +112,7 @@ thicker or denser radiators (water Cherenkov, lead glass, quartz bars) give more
 ([particle identification](particle-identification.md), [cherenkov imaging variants and photosensors](cherenkov-imaging-variants-and-photosensors.md)).
 
 **Coherent radio Cherenkov (Askaryan) emission.** A shower in a dense dielectric carries a net negative charge
-excess; its electric field scales with the excess (PDG RPP 2025, sec. 36.3.3.1, p. 23) and, in the fully coherent
+excess; its electric field scales with the excess (PDG RPP 2026, sec. 36.3.3.1, p. 23) and, in the fully coherent
 regime (wavelengths longer than the shower bunch), the radiated energy with its square (arXiv:hep-ex/0011001,
 sec. I, p. 1). It dominates in dense media; in air the geomagnetic emission dominates and the Askaryan part is a
 correction below 20% (sec. 36.3.3.1, p. 23). Seen in a beam test (FXT, fixed target and test beam) and used to
@@ -130,7 +130,7 @@ rises with Lorentz factor `gamma`, with an onset near `gamma ~ 10^3` and, for a 
 saturation from interference above `gamma_sat`; both are set by the foil thickness, the
 spacing and the foil plasma frequency (`gamma_thr ~ l1 omega1/c`,
 `gamma_sat ~ 0.6 omega1 sqrt(l1 l2)/c`), and most detectors choose `gamma_sat ≈ 3000`
-(PDG RPP 2025, secs. 34.7.3 and 35.6.5). It separates electrons from hadrons only at
+(PDG RPP 2026, secs. 34.7.3 and 35.6.5). It separates electrons from hadrons only at
 momenta where the hadron is below threshold. X-rays are absorbed in the same gas as
 the ionization signal (mind the overlap in likelihood; [particle identification](particle-identification.md)).
 
