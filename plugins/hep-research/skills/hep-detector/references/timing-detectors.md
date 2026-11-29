@@ -173,8 +173,8 @@ arXiv:0810.3830 sec. 4, Table 2, pp. 8-9). The same photon-number mechanism make
   `Z`/`J/psi -> mu mu` (COL), cosmic muons (ground and underground set-ups), identified species in overlapping
   momentum ranges. Nuclei: a sample spanning the data's charges, since a minimum-ionizing walk curve does not transfer
   (above): ion-beam secondaries of known charge, for walk and resolution versus charge (FXT; arXiv:hep-ex/0305074
-  sec. 3, p. 3; arXiv:0810.3830 sec. 4, pp. 7-8), or a heavy-ion primary beam (NUC; arXiv:1609.09064 sec. 3.1.1,
-  p. 3). A sample for a counter in flight (SPC) is not given here (a gap).
+  sec. 3, p. 3; arXiv:0810.3830 sec. 4, pp. 7-8), or a heavy-ion primary beam, one charge per beam (NUC; arXiv:1609.09064 sec. 2,
+  p. 2; sec. 3.1.1, p. 3). A sample for a counter in flight (SPC) is not given here (a gap).
 - **Transfers**: walk/offset calibration and jitter budget to every timed detector;
   **does not transfer**: TOF's `1/p^2` separation ceiling to non-timing PID.
 

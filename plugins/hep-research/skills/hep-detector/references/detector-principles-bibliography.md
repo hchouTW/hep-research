@@ -21,7 +21,7 @@ Split files (same format; apparatus sources inside example blocks): [in-situ cal
 
 ## General and cross-cutting
 
-- **Particle Data Group reviews**: S. Navas et al. (Particle Data Group), Phys. Rev. D 110 (2024) 030001, and
+- **Particle Data Group reviews**: S. Navas et al. (Particle Data Group), Phys. Rev. D 110 (2024) 030001, DOI 10.1103/PhysRevD.110.030001, and
   later web updates (the 2025 URLs below; check <https://pdg.lbl.gov/> for a newer edition before citing). The
   2024 *Passage of particles through matter* (revised March 2025) and *Particle detectors at accelerators* were
   read 2026-10-14 for the hep-detector audit corrections:

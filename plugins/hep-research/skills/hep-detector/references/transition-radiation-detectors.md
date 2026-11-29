@@ -69,7 +69,7 @@ Rules that hold across the rows:
   grow with depth, hadron ones stay flat (arXiv:1706.10182 sec. 3, p. 4), so references are per layer
   ([layer correlations](multisample-pid-and-reference-pdfs.md#layer-correlations)).
 
-<!-- example: named apparatus and their numbers (collider, test-beam, space and balloon instances of the rows above) -->
+<!-- example: named apparatus and their numbers (collider, test-beam and space instances of the rows above) -->
 - ALICE TRD: 6 layers, foam/fibre radiator, Xe-CO2 chamber with 3 cm drift (arXiv:1709.02743 sec. 1, p. 2); clusters
   from up to 3 adjacent pads per 100 ns time bin, straight-line tracklets (secs. 8.1-8.2, p. 35);
   7 slices of about 5 mm each; LQ7D's non-empty bins cost about 40% of
