@@ -12845,3 +12845,17 @@ Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs
    - The translator's substring guard refuses another group's experiment inside a rows experiment. It does not check the rows experiment against the experiment names in USINE's shipped data file; "AMS02", for example, would match shipped AMS02 entries. F1Cb's "F1CbAMS02" matches nothing, and the 52 logs confirm it (physics review 8, verifier L2).
    - The conformance gate at 0.6.1 tests the force-field modulation at its reference point only. It does not cover the rows path.
 8. **No claim is made** that BIG's χ² gap to the paper is, or is not, due to the C/O normalisation.
+
+## CRFLUX-R4 — 2026-11-29 (environment env-slurm)
+
+WP R4 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §R, track R4): reproduction of the C90 e⁺/e⁻ polarity transition (Δt, ρ, τ_C90) from the 79-rotation S42 ratio table, with T2's C90 fit (step 2b) and, after escalation 53, its new per-bin stage-1 option.
+
+**Environment (ALL-1).** Login node of the D2 cluster (env-slurm, NSTCCore), Python 3.13 (the campaign interpreter), `TMPDIR` private (mode 700), threads pinned to 1 (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`). `git rev-parse --show-toplevel` = `<toplevel>/.claude/worktrees/crflux-r4`; branch `worktree-crflux-r4`; `git status --short` empty at start (dispatch 1, 2026-11-29). Base: integration a9f30bd71 at dispatch 1 (no commit made; BLOCKED, escalation 53); dispatch 2 merged integration cb4e833de (fast-forward, no rebase), which is the diff base. D9 base exception: the WP branches from the integration HEAD, not from `main`; RC merges the latest `main`. Prerequisite merges are ancestors of HEAD (`git merge-base --is-ancestor`, exit 0 each): F1C ef5c819e8, F1Cb 0d8194d0c, T2 1317b1372. Line numbers: the assignment cites §R "about line 705"; on this base the §R heading is at line 705 of the English plan and of the Traditional Chinese twin (both 974 lines); the R4 target row is line 721 and its tolerance rows are lines 742–744 in both; the two say the same. R4 is repo-only (D7): 0 external-code runs, no campaign.
+
+**Tolerance rows (R9; copied unchanged from the plan §R, lines 742–744, before any fit).**
+
+| Track | Quantity | Pass window | Reason |
+|---|---|---|---|
+| R4 | Δt common to all energies (C90) | 830 days within ±15 days (0.5σ); its error within a factor 0.7–1.4 of 30 days | same ratio data and function; time-dependent correlations are not published (P23), so the error gets a wider factor |
+| R4 | ρ, τ of t_1/2(E) − t_rev | within 1 σ(stat) of the C90 values in the R4 target row: ρ = −0.33 ± 0.04, τ_C90 = 580 ± 19 days | only the statistical part is reproducible from the tables |
+| R4 | per-energy fits over the n_E bins in 1–21 GeV (four free parameters below 6 GeV; above, Δt fixed and t_1/2 from Eq. 18, as C90) | the number of bins whose χ² lies outside its central 95% interval is at most the 99% quantile of Bin(n_E, 0.05) (for example 4 for n_E = 20; computed with `scipy.stats.binom.ppf(0.99, n_E, 0.05)` once H1 has counted n_E), and the summed χ² is inside its central 99% interval | the paper reports χ²/dof of about 1; a rule of "95% of the bins" would fail a correct fit about 26% of the time at n_E = 20 |
