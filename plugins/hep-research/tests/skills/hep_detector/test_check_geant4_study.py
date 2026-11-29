@@ -332,7 +332,9 @@ class RunSummaryLabels(_Tmp):
 
     def test_negative_control_unlabelled_variations(self):
         """The documented exception (G-LBL-MINOR item 1; hadronic page, Tool hooks, Statuses): with unlabelled
-        summaries the variations file has no label fields, while stdout still says unvalidated."""
+        summaries the variations file has no label fields, while stdout still says unvalidated. geant4_benchmarks.py
+        writes its fields always, also when unvalidated is the only label; both read as unvalidated. The scripts'
+        docstrings are left unchanged: the E2-recorded examples pin both scripts' SHA-256 as their tool version."""
         sp = self.study()
         nominal = self.summary("n", 0.01, 0.105, 0.0003)
         other = self.summary("opt0", 0.01, 0.106, 0.0003, em_constructor="G4EmStandardPhysics", mpv=0.085)

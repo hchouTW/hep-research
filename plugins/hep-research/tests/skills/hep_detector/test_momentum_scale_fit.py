@@ -7,9 +7,9 @@ arXiv:1206.4071 sec. 6.2.2 eq. 9 with delta = kappa). Tolerances were fixed befo
 standard deviations of the injected truth; toy pulls of mean 0 +- 3/sqrt(N) and width 1 +- 0.25 (resonance s and
 delta), and width 1 +- 0.15 for the cosmics kappa (G-LBL-MINOR: 240 toys against an exact Asimov template instead of
 40 against a 100k-muon one, in about the same time). Every subprocess call has a timeout. Inputs are labelled
-synthetic; outputs go to a temporary folder. Run time: 450 s for the module on the login host with TMPDIR on a
-shared filesystem (slow tier; 167 s before this unit); the charge-ratio control (100k data muons, a 1M template) and
-the two pull tests take most.
+synthetic; outputs go to a temporary folder. Run time: 160 s for the module on the login host with TMPDIR on a
+shared filesystem (G-LBL-MINOR; 450 s before it, 167 s before T-MUSCALE); the charge-ratio control (100k data muons,
+a 1M template) and the resonance pull test take most.
 
 Negative controls: (1) resonance pairs with equal leg pT and an injected common sagitta, no constraint: the common
 sagitta is flagged unconstrained-mode (global-sagitta), no delta is returned and the scale is not flagged; the same
