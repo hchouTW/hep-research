@@ -5,6 +5,16 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+## 0.71.0 (2026-11-29)
+
+Minor release (PRs #420, #426, #427, #428); contracts 3.29.0 (from 3.28.0: the design-geometry mapping
+`contracts/rules/design_geometry/ring-imaging-cherenkov.json` of the new `ring-imaging-cherenkov` kit; no schema, rule,
+vocabulary term or capability changes), `CORE_VERSION` 1.16.0 unchanged, adapter versions unchanged. It ships the
+detector content program: Stage B fixes from the Stage A audit (PR #420), Stage C references, 13 new hep-detector
+reference units (PR #426), Stage D tools (PR #427) and the follow-up on Cherenkov ring accuracy and ECAL input checks
+(PR #428). The 19 sci-fix entries of this section name 0.71.0, and advisories SFA-2026-041 to SFA-2026-057 are fixed
+in 0.71.0. No committed output is regenerated.
+
 - **hep-detector bibliography split files.** `detector-principles-bibliography-calibration.md`, `detector-principles-bibliography-particle-identification.md` and `detector-principles-bibliography-radiation.md` hold the sources of the new Stage C reference pages in the format of the annotated bibliography (25 KB already), with apparatus sources inside example blocks; the main bibliography lists them, and `event-reconstruction.md` and `detector-design-principles.md` link them.
 - **charge_confusion_rate.py, template and control modes** (sci-fixes CHARGECONF-TEMPLATE-MAXIMUM S1,
   CHARGECONF-TEMPLATE-STATUS S2, CHARGECONF-TEMPLATE-IDENTIFICATION S2, CHARGECONF-CONTROL-MC-SIGN S1; advisories
