@@ -12922,3 +12922,25 @@ On the noise-free truth table, the per-bin form recovers the truth: Δt = 830.00
     - the 13-dof constant-fit χ² of the converged toys passes a KS test against χ²(13) with p > 0.001.
   - Also reported, with no window: per toy, Δt(per-bin) − Δt(joint).
   - On failure: the per-bin path is not used for the verdict, and R4 stops and reports.
+
+**Closure check of the per-bin path (SYNTHETIC; login node, 16.5 s, 2026-11-29). Result: FAILED by the committed rule.** Script `$CRFLUX_OUT/r4/closure_check.py`, output `$CRFLUX_OUT/r4/r4-c90-perbin-closure.json` (sha256 c9f2e125…c83a).
+
+| Criterion | Result | Rule | Verdict |
+|---|---|---|---|
+| converged | 100 of 100 (joint 100 of 100) | ≥ 97 | pass |
+| mean pull Δt / τ / ρ | −0.745 / −0.119 / +0.047 | each \|·\| ≤ 0.3 | **fail (Δt)** |
+| SD of the Δt pull | 1.069 | [0.75, 1.25] | pass |
+| constant-fit χ² vs χ²(13), KS | mean 13.55, p = 0.568 | p > 0.001 | pass |
+
+Reported with no window:
+- Per toy, Δt(per-bin) − Δt(joint) has mean −11.7 d, SD 5.3 d, range −30.2 to −1.1 d (100 toys).
+- The mean σ(Δt) is 22.43 d (per-bin) against 22.53 d (joint).
+
+**Diagnosis (same 100 toys; `$CRFLUX_OUT/r4/closure_diag.py`, output `r4-c90-perbin-closure-diagnosis.json`, sha256 e4dc7556…ae47).**
+- The per-bin Δt_i are unbiased. Each bin's mean minus 830 d lies within about 2 MC errors of zero.
+- The unweighted mean of the Δt_i is off by +0.7 d. With weights fixed at their toy average, the offset is −0.8 d.
+- Each bin's Hessian σ_i is almost proportional to its own estimate: corr(Δt_i, σ_i) = 0.966–0.980 in all 14 bins. So the weights 1/σ_i², taken from each bin's own fit, favour the low fluctuations. The weighted constant is biased by −16.1 d, which is −0.72 σ(Δt).
+- This is a property of the estimator S42 describes: a best-fit constant of per-bin values weighted by their own errors, if the weights are the fits' errors. The text read does not say how S42 weighted the constant. It is not a coding error.
+- The joint form, which fits one Δt to all bins at once, does not have it. T2's closure measured a bias of −0.075σ over 600 toys.
+
+**Consequence (committed rule).** The per-bin path is not used for the verdict, and R4 stops and reports (escalation to the orchestrator). No fit to the observed data has been run in either form. The tool option and its tests stay: they are correct for the estimator as specified, and the closure records its bias.
