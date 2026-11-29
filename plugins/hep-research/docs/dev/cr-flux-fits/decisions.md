@@ -123,3 +123,8 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
     - The USINE initialisation file must stay byte-identical, shown by F1Cb's identity test with only the stated field added.
     - F1C's merged run configurations under `$CRFLUX_OUT/f1c/configs/` are records, not repo files. They are not rewritten. Configurations run at N2's new provider version state the field.
   - E2, which runs in parallel, owns `e2l/**` and `dragon2/**`, not `e2/**`, so there is no conflict.
+- 2026-11-29, maintainer, answering R4's dispatch-2 stop (escalation 55), selection "Judge on the joint form (Recommended)".
+  - **Verdict basis:** R4 is judged on T2's joint C90 fit. It passes the synthetic closure check, with a Δt pull of −0.075σ.
+  - **Departure:** the difference from C90's per-bin procedure is recorded as an R-4 departure.
+  - **Attribution:** the per-bin result is reported, together with its closure bias (−0.745σ, about −16 d at the C90 truth) and the joint − per-bin difference.
+  - **What stays unchanged:** R4's committed stop rule is not overridden; it applied to the per-bin form, and the per-bin form gives no verdict. No tolerance or window changes. The per-bin option stays in the tool.
