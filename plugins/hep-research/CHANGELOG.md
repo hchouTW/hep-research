@@ -11,7 +11,10 @@ Software checks establish contract consistency only, not physical validity.
   is unchanged with the Delta t error propagated. The joint form stays the default and its outputs are unchanged (a
   test compares them with outputs recorded before the change). Known issue: on the C90 truth the per-bin weighted
   constant is biased by -0.72 sigma (-16 d) in a 100-toy synthetic closure, because each bin's Hessian error grows with
-  its own Delta t estimate; the joint form has no such bias. R4's observed fit has not been run (VALIDATION CRFLUX-R4).
+  its own Delta t estimate; the joint form has no such bias. R4 (C90 e+/e- transition) is reproduced on the joint
+  form (escalation 55): Delta t = 836 +- 31 d, rho = -0.334 +- 0.042, tau = 582 +- 19 d from the S42 79-rotation table,
+  every tolerance row passing; the per-bin form (828 d) and statistical-only errors are reported as attribution
+  (VALIDATION CRFLUX-R4).
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a
