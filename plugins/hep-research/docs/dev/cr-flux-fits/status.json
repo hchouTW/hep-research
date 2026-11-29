@@ -1222,7 +1222,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "dispatched",
+   "state": "merged",
    "dispatches": 2,
    "rework_rounds": 1,
    "resumptions": 4,
@@ -1237,7 +1237,7 @@
     }
    },
    "branch": "worktree-crflux-f1cb",
-   "merge_commit": null,
+   "merge_commit": "0d8194d0c",
    "runs_used": 55,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -1265,12 +1265,13 @@
     "2026-11-29 F1Cb-r4-s4 APPROVE (advisory: F1Cb-R1 (e) records Delta at the best evaluated point k* plus the quadratic estimate if S4 does not converge; no \"upper bound\" label in the rule); submitted s001 Slurm 8036356 (17 runs)",
     "2026-11-29 S4 complete (8036356 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S4 analysis and the F1C-7 record",
     "2026-11-29 dispatch 2 DONE at 3a1d9fd26: F1C-7 record (k*=t2: Delta(-2lnL) +2.017e-3, Delta delta_below +2.03e-3; AMS arm EDM 7.9e-4 not converged at the rule step cap); 55/60 runs; verifier + physics reviewer dispatched in parallel",
-    "2026-11-29 verifier PASS ($CRFLUX_OUT/f1cb/verify.md; F1C-7 met under reading (A), 2 medium interpretation findings); physics review REWORK ($CRFLUX_OUT/f1cb/physics-review.md: [blocking] attribution mechanism, [blocking] Delta delta_below uncertainty under non-convergence); rework round 1, wording only, 0 runs"
+    "2026-11-29 verifier PASS ($CRFLUX_OUT/f1cb/verify.md; F1C-7 met under reading (A), 2 medium interpretation findings); physics review REWORK ($CRFLUX_OUT/f1cb/physics-review.md: [blocking] attribution mechanism, [blocking] Delta delta_below uncertainty under non-convergence); rework round 1, wording only, 0 runs",
+    "2026-11-29 rework 1 (a418d6a73): verifier and physics recheck PASS; merged 0d8194d0c (--no-ff); post-merge: static 32/0, impact tests (cr_propagation+crflux_job 204 OK/14 skip, propagation_fit* 127 OK/3 skip, provider+bc+modulation 128 OK/1 skip, routing+cli+instruction+provider_registry 35 OK), $CRFLUX_OUT/merge-f1cb/; physics notes a-c carried to CP1"
    ],
    "reason": null,
    "base": "005320e9a",
    "dispatched_at": "2026-11-28",
-   "head": "3a1d9fd26"
+   "head": "a418d6a73"
   },
   "R1": {
    "state": "unavailable",
@@ -1890,7 +1891,7 @@
    "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C blocked, escalation 51)"
   },
   "RC": {
-   "state": "merged",
+   "state": "dispatched",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1905,7 +1906,8 @@
     "2026-11-28 G3-5 spline-path check (escalation 20 item 1) run by the orchestrator at RC: pass, 18/18 refused, admitted all admitted; $CRFLUX_OUT/rc/g3-5-spline-path-check.json",
     "2026-11-28 RC check attribution complete at c60532864: every failure rerun alone passes (test_hep_detector_audit 24 s, test_t04_evaluation_tasks 15 s, test_simcal_vmodel_infer 1847 s, test_cr_propagation 105 s, test_photon_likelihood_topology 300 s, test_simcal_scripts 293 s, test_simcal_emulator 203 s: login-node load); ams_optional's only failure is test_provider_g3 PeriodGrammar (escalation 29); logs $CRFLUX_OUT/rc/reruns/",
     "2026-11-28 RC resumed: every WP terminal (F1C blocked, escalation 51); integration code unchanged since the RC checks at c60532864 (status files only)",
-    "2026-11-28 RC complete: campaign-report.md and pr-draft.md committed (56ff1ebea); static checks at 56ff1ebea 32/0 ($CRFLUX_OUT/rc/static-final/); maintainer notified for CP1 (D13)"
+    "2026-11-28 RC complete: campaign-report.md and pr-draft.md committed (56ff1ebea); static checks at 56ff1ebea 32/0 ($CRFLUX_OUT/rc/static-final/); maintainer notified for CP1 (D13)",
+    "2026-11-29 RC reopened: F1C (ef5c819e8) and F1Cb (0d8194d0c) merged after RC 56ff1ebea; §0.11 steps rerun"
    ]
   }
  },
