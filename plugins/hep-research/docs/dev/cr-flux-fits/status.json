@@ -1538,7 +1538,7 @@
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
-   "state": "dispatched",
+   "state": "blocked",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1554,10 +1554,12 @@
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
-    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/n2/assignment.md; throttle share 200)"
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/n2/assignment.md; throttle share 200)",
+    "2026-11-29 dispatch 1 BLOCKED at c19008c3c (0 runs): escalation 54 (budget 1822/2654 > 1000; N2-5 spectrum_variable rule-conflict)"
    ],
-   "reason": null,
-   "base": "a9f30bd71"
+   "reason": "budget escalation 54 (derived 1822 expected / 2654 worst > 1000) and N2-5 rule-conflict; awaiting the maintainer",
+   "base": "a9f30bd71",
+   "head": "c19008c3c"
   },
   "T1": {
    "state": "merged",
@@ -1688,7 +1690,8 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
-    "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)"
+    "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)",
+    "2026-11-29 waits on N2 (blocked, escalation 54)"
    ],
    "reason": null
   },
