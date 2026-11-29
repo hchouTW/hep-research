@@ -1631,7 +1631,7 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1647,10 +1647,12 @@
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
-    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r3/assignment.md; throttle share 100)"
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r3/assignment.md; throttle share 100)",
+    "2026-11-29 dispatch 1 WAITING_JOBS at d5e8bc0df: core-hour bound 600 committed first; 3 pilots (r3-data-pilot-s1, r3-toys-pilot-s1, r3-toys-check-s1) from run worktree crflux-r3-run2 at 1f884d07a to parallel approvers"
    ],
    "reason": null,
-   "base": "a9f30bd71"
+   "base": "a9f30bd71",
+   "head": "d5e8bc0df"
   },
   "E2": {
    "state": "dispatched",
