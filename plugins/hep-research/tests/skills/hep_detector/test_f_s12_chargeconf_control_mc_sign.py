@@ -1,7 +1,7 @@
 """CHK-AT-08-04 (S1): charge_confusion_rate.py control mode must compare the data and MC rates of one species.
 
 The scale factor r_data / r_mc is a ratio of two binomial rates, k wrong-sign of n tracks of one true sign
-(pdg_2025_statistics sec. 40.4.2.4, p. 31: n successes out of N trials with one probability). The two rates must
+(pdg_2026_statistics sec. 40.4.2.4, p. 31: n successes out of N trials with one probability). The two rates must
 belong to the same species, because c+ and c- differ: an MC sample of the other true sign, or of both pooled, gives a
 silently wrong scale factor. The data sample was already required to have one true sign; the MC sample was not.
 

@@ -66,7 +66,7 @@ performance and mission status are superseded by later publications. Rules:
     [PDG 2026 cosmic-ray review](https://pdg.lbl.gov/2026/reviews/rpp2026-rev-cosmic-rays.pdf)
     (revised March 2026). Reference 30 corrected to match: knee at a few PeV, `gamma`
     ~2.7 -> ~3; second knee ~100 PeV, -> ~3.3; ankle ~5 EeV, -> ~2.5; instep from ~10 EeV;
-    suppression from ~50 EeV. Note: PDG 2026 (section 30.6) words the instep as "a further
+    suppression from ~50 EeV. Note: PDG 2026 (sec. 30.2.2, p. 14) words the instep as "a further
     flattening beginning at 10 EeV", but the Auger fit it cites (PRL 125 (2020) 121106)
     has `gamma` rising from ~2.5 to ~3.0 near 13 EeV, i.e. a steepening. Reference 30
     follows Auger.
