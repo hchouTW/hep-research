@@ -12996,7 +12996,7 @@ Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial repr
 | R-4 | passed | departures below |
 | ALL-1 | passed | environment field above |
 | ALL-2 | passed | `workflow_check.py acceptance`: 103 frozen entries, none added or changed; tolerance rows copied unchanged |
-| ALL-3 | see the report | `run_all_checks.py --part static` and the checks below |
+| ALL-3 | partly run | `run_all_checks.py --part static --no-cli` at a01efe5aa: 30 pass, 0 fail, 2 skip (host CLI, `--no-cli`), `$CRFLUX_OUT/r1/checks/check-run-2026-11-29T114724Z.json`; the first static run (2026-11-29T11:31Z) failed only naming, a forbidden name `data` in `r1_fit.py`, renamed in a01efe5aa (rerun output byte-identical). `check_naming`, `check_layering`, `check_wiring` pass standalone. The unit modules and `check_relocation.py` were not run: `rule_registry.py impact` names no test group for the changed paths (fixtures under tests/ and the records), and no shipped file changed |
 | ALL-4 | passed | `tools/check_naming.py` ok; `workflow_check.py gaps` no problems; no new parameter names in shipped code |
 | ALL-5 | passed | `tools/check_layering.py` ok; `workflow_check.py diff` ok (VALIDATION.md, CHANGELOG.md, fixtures r1/ only) |
 | ALL-6 | passed | fixtures 5 files, 37 KB in total, no home paths, host or user names (grep) |
