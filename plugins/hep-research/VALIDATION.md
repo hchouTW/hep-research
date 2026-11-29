@@ -12859,3 +12859,66 @@ WP R4 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`
 | R4 | Δt common to all energies (C90) | 830 days within ±15 days (0.5σ); its error within a factor 0.7–1.4 of 30 days | same ratio data and function; time-dependent correlations are not published (P23), so the error gets a wider factor |
 | R4 | ρ, τ of t_1/2(E) − t_rev | within 1 σ(stat) of the C90 values in the R4 target row: ρ = −0.33 ± 0.04, τ_C90 = 580 ± 19 days | only the statistical part is reproducible from the tables |
 | R4 | per-energy fits over the n_E bins in 1–21 GeV (four free parameters below 6 GeV; above, Δt fixed and t_1/2 from Eq. 18, as C90) | the number of bins whose χ² lies outside its central 95% interval is at most the 99% quantile of Bin(n_E, 0.05) (for example 4 for n_E = 20; computed with `scipy.stats.binom.ppf(0.99, n_E, 0.05)` once H1 has counted n_E), and the summed χ² is inside its central 99% interval | the paper reports χ²/dof of about 1; a rule of "95% of the bins" would fail a correct fit about 26% of the time at n_E = 20 |
+
+**Tool change (escalation 53; decisions.md addendum on integration cb4e833de).** R4's files were widened to `modulation_series_fit.py` and `test_modulation_series_fit_t2.py` for one change: the C90 configuration key `"stage1": "per-bin"` (`c90_fit(..., stage1="per-bin")`, `_c90_fit_per_bin`). It works in four steps:
+- Each of the 14 bins below 6 GeV is fitted on its own, with (R0_i, C_i, t_half_i, Δt_i) free. It uses the joint form's bounds and starts, and C90's Eq. (17).
+- Δt is the constant fit to the Δt_i weighted by 1/σ_i² (each bin's Hessian). Its σ is (Σ 1/σ_i²)^(-1/2). Its χ² for 13 dof is the energy-independence test.
+- Eq. (18) is fitted by GLS on the per-bin t_half_i. Their covariance is block-diagonal: the bins are independent, as the record's errors are.
+- Stage 3 is unchanged. The Δt error is propagated through the constant fit's weights, which form the first row of the linear map.
+
+The per-bin form is converged only when all four conditions hold:
+- every bin's fit succeeded;
+- every bin has EDM ≤ 1e-5, a positive-definite Hessian and no parameter on a bound;
+- stages 2 and 3 converge;
+- no bin was dropped.
+
+Stages 2 and 3 were moved, unchanged, into `_c90_stages_2_3`, which both forms call.
+
+The joint form is the default, used when the key is absent or set to `"joint"`. Its outputs are byte-identical to those before the change:
+- Commit 42046b326 recorded, from cb4e833de, the joint outputs of three synthetic runs as `tests/adapters/fixtures/cr_propagation/r4/c90_joint_golden.json` (sha256 02aaa2f4…53e4f6): the noise-free truth fit, three closure toys (seed 2611291, indices 0–2) and the Fisher prediction.
+- After the change, the same script reproduces that file byte for byte on the login node (`cmp`).
+- The test `C90PerBin.test_joint_form_is_unchanged` compares the joint outputs with the file: exact on this host, and to 1e-12 relative for a different BLAS.
+
+On the noise-free truth table, the per-bin form recovers the truth: Δt = 830.000, τ = 580.000, ρ = −0.33, χ² < 1e-10. Its Fisher σ(Δt) is 22.61 d, against 22.61 d for the joint form: the two coincide in the linear limit, as T2 expected.
+
+**Literature check (hep-citations; D4 network read).**
+- *Source read.* https://journals.aps.org/prl/pdf/10.1103/PhysRevLett.121.051102 (S42), read 2026-11-29 11:19Z, sha256 dd26392d…7edc (equal to T2's read). Read level: full text. The text was extracted from the content streams by a plain decoder. The mathematical glyphs do not decode, so S42's numbers were not read there; its procedure was.
+  - "The results of fitting Eq. (3) for each energy bin are shown in Fig. 4."
+  - "The parameters can only be determined at low energies, where the amplitude of the transition is large."
+  - "the transition [Δt] is independent of energy".
+  - Fig. 4(a): "the best-fit constant value of 830 days".
+  - Above 6 GeV, "we have fixed [Δt] to its average value of 830 days and we use the value of [t_1/2] calculated from Eq. (4)".
+  - Fig. 3: "The error bars are statistical".
+- *Numbers.* The numbers come from ledger claim ams02:C90 (S01, the Phys. Rept. review, full text, pp. 107 and 110 checked 2026-09-21, numeric quotation allowed):
+  - Δt = 830 ± 30 d, energy independent;
+  - ρ = −0.33 ± 0.04 (stat) (+0.08/−0.15) (syst);
+  - τ = 580 ± 19 (stat) ± 136 (syst) d;
+  - t_rev = 1 July 2013;
+  - Δ_80 = 4.39;
+  - 3871 ratios.
+
+  These equal the plan's R4 target row and tolerance rows.
+- *n_E.* n_E comes from ams02:C248 (the official table tables-smii.csv, 2026-11-22, the record's transcription source): n_E = 32 bins fully inside 1–21 GeV, 14 below 6 GeV and 18 above. 6.00 GeV is a bin edge. C90 does not say whether the straddling bin, 20.04–21.13 GeV, is included. R4 excludes it: only bins fully inside 1–21 GeV, the tool's rule.
+
+**Design (R9; committed before the closure check and before any fit to observed data).**
+- *Data.* `profiles/experiments/ams-02/datasets/positron-to-electron-ratio-br-2018.json`, status `observed` (and `unvalidated`, as H1 labels every transcription). These are the 79 S42 rotations, br2426–br2506 (2472 and 2473 missing), 49 bins in energy. This is the version C90 used (the table of PRL 121, 051102, 2018), not the 2025 rigidity tables.
+- *Error model.* Statistical and the total systematic are added in quadrature per point, uncorrelated (`RatioData`, as T2). No covariance is published (record: covariance absent; P23, R-2). This is a stated assumption, not a published correlation model. S42's figures show statistical errors, and the text read does not state the error model of the fits. As an attribution variant only, the fit is repeated with statistical errors alone. That variant is a derived copy of the record with the systematic component removed, written to `$CRFLUX_OUT/r4/` and not committed.
+- *Fits.* `modulation_series_fit.py c90-fit` with `{"status": "observed", "measurement": <record>, "stage1": "per-bin", "start": {"transition_days": 600, "t_half_days": 0, "c": 0.5}}`. These are T2's starts, never the target values, and t_rev = 2013-07-01. The joint form (no `stage1`) is run on the same data with the same start. The joint − per-bin differences in Δt, τ and ρ are R4's attribution of T2's departure; they do not enter the verdict.
+- *Verdict quantities.* All come from the per-bin form:
+  - Δt and σ(Δt) are `stage1.transition_days` and `transition_days_sigma`;
+  - ρ, τ and their σ (statistical, GLS) are `stage2`;
+  - the per-bin χ² values are `bins[].chi2` with `ndf_bin`: 75 for the 14 low bins, 77 for the 18 high bins. Their central 95% intervals are [52.94, 100.84] and [54.62, 103.16];
+  - the limit on bins outside that interval is `scipy.stats.binom.ppf(0.99, 32, 0.05)` = 5;
+  - the summed χ² has ndf 14 × 75 + 18 × 77 = 2436, and its central 99% interval is [2259.97, 2619.55].
+
+  The rows are judged as frozen above. The energy-independence χ² of the constant fit is reported with its p-value and has no window.
+- *Convergence (R-3).* This is a closed-form model with no external code, so F1C's noise-aware rule for provider fits has no noise to treat. Its noise-free limit is the tool's rule: every stage succeeded, EDM ≤ 1e-5 (EDM_TOL_BASE), a positive-definite Hessian and no parameter on a bound. If the fit has not converged, nothing is compared. There is no other start and no dropped bin; it is reported not-converged.
+- *Synthetic closure check of the per-bin path (login node, about 16 s; decisions.md escalation 53).*
+  - Setup: 100 toys, T2's truth (Δt 830, τ 580, ρ −0.33, `C90_TRUTH`), errors and start. Seed 2611291, indices 0–99: the same toys as T2's closure chunks c0000–c0003, so the joint form is compared toy by toy on the same draws.
+  - Pass conditions:
+    - at least 97 of 100 converge;
+    - for Δt, τ and ρ, |mean pull| ≤ 0.3 (3/√100), with pulls using each toy's σ;
+    - the SD of the Δt pull lies in [0.75, 1.25];
+    - the 13-dof constant-fit χ² of the converged toys passes a KS test against χ²(13) with p > 0.001.
+  - Also reported, with no window: per toy, Δt(per-bin) − Δt(joint).
+  - On failure: the per-bin path is not used for the verdict, and R4 stops and reports.
