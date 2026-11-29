@@ -17,7 +17,8 @@
   "external_runs_cap_F1C+F1Cb": 3000,
   "note_f1c_d4_d6": "F1C dispatches 4-6 Slurm CPU time 6.5 core-h (sacct CPUTimeRAW over 17 arrays through 8029063), added 2026-11-28",
   "note_f1c_d6_d7": "F1C dispatch 6 rounds 3-5 (after 8029063, already in note_f1c_d4_d6) and dispatch 7: Slurm CPU time 13.4 core-h (sacct CPUTimeRAW over 10 arrays 8029201-8033137), added 2026-11-28; with note_f1c_d4_d6 this covers every F1C array of dispatches 4-7",
-  "note_f1cb": "F1Cb 5 arrays (8035956, 8036160, 8036178, 8036278, 8036356; 54 jobs): Slurm CPU time 0.38 core-h (sacct CPUTimeRAW 1354 s), added 2026-11-29"
+  "note_f1cb": "F1Cb 5 arrays (8035956, 8036160, 8036178, 8036278, 8036356; 54 jobs): Slurm CPU time 0.38 core-h (sacct CPUTimeRAW 1354 s), added 2026-11-29",
+  "external_runs_cap_N2": 2700
  },
  "work_packages": {
   "P0": {
@@ -1538,8 +1539,8 @@
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
-   "state": "blocked",
-   "dispatches": 1,
+   "state": "dispatched",
+   "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
@@ -1555,9 +1556,10 @@
     "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/n2/assignment.md; throttle share 200)",
-    "2026-11-29 dispatch 1 BLOCKED at c19008c3c (0 runs): escalation 54 (budget 1822/2654 > 1000; N2-5 spectrum_variable rule-conflict)"
+    "2026-11-29 dispatch 1 BLOCKED at c19008c3c (0 runs): escalation 54 (budget 1822/2654 > 1000; N2-5 spectrum_variable rule-conflict)",
+    "2026-11-29 escalation 54 answered by the maintainer: N2 cap 2700; fix the old configs (files widened); dispatch 2"
    ],
-   "reason": "budget escalation 54 (derived 1822 expected / 2654 worst > 1000) and N2-5 rule-conflict; awaiting the maintainer",
+   "reason": null,
    "base": "a9f30bd71",
    "head": "c19008c3c"
   },
