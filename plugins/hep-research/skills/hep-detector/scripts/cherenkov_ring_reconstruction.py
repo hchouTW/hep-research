@@ -41,9 +41,11 @@ Input (cherenkov-ring-input/1):
       "subdivisions" (the pixel is integrated on an m x m midpoint grid; default "auto": per pixel the smallest m,
       3 to 16, whose sub-cell spans at most 0.25 sigma in theta; an integer 1 to 8 fixes m. A warning is given when
       a sub-cell spans half a sigma or more: with a fixed m, or with "auto" at its cap of 16 (small sigma on coarse
-      pixels). The midpoint error in Delta ln L falls as 1/m^2, depends on the event and grows with the number of
-      hits in a hypothesis's tail: on synthetic events it was 0.02 to 2.4 at m = 3, and at "auto" (uncapped) about
-      0.3 % of |Delta ln L| or less, up to 0.19 on a Delta ln L of -56 with 33 tail hits)}.
+      pixels); and when the span cannot be computed (a point a quarter pixel from the centre is not reached, e.g. a
+      pixel at the edge of a mirror's sphere): "auto" then uses 16. The midpoint error in Delta ln L falls as 1/m^2,
+      depends on the event and grows with the number of hits in a hypothesis's tail: on synthetic events it was 0.02
+      to 2.4 at m = 3, and at "auto" (uncapped) about 0.3 % of |Delta ln L| or less, up to 0.19 on a Delta ln L of
+      -56 with 33 tail hits)}.
   window_sigmas (default 3), overlap_fraction (default 0.5), time_window_ns [t1, t2] (optional; hits outside are
   dropped), velocity {"background_fraction"} (optional), report_pixel_expectations (bool, default false; also
   reports per radiator the subdivision m used per pixel, pixel_subdivisions).
@@ -440,6 +442,7 @@ class Model:
         self.optics = self._optics(doc.get("optics"))
         self.pixels, self.pixel_by_id, self.subdiv = self._pixels(doc.get("pixels"))
         self.coarse_pixels = 0
+        self.unspanned_pixels = 0  # pixel table rows whose sub-cell span could not be computed
         self.window = num(doc.get("window_sigmas", 3.0), "window_sigmas", positive=True)
         self.overlap = num(doc.get("overlap_fraction", 0.5), "overlap_fraction", nonneg=True)
         tw = doc.get("time_window_ns")
@@ -704,7 +707,9 @@ def pixel_table(model, cross, sigma):
                 min(AUTO_SUBDIV[1], max(AUTO_SUBDIV[0], math.ceil(extent / (AUTO_SPAN * sigma))))
         else:
             m = model.subdiv
-        if math.isfinite(extent) and extent / m >= COARSE_SPAN * sigma:  # fixed m, or "auto" at its cap
+        if not math.isfinite(extent):  # a point a quarter pixel from the centre is not reached: span unknown
+            model.unspanned_pixels += 1
+        elif extent / m >= COARSE_SPAN * sigma:  # fixed m, or "auto" at its cap
             model.coarse_pixels += 1
         subs = sub_cells(model, cross, x, y, size, m)
         trans = math.exp(-centre[2] * inv) if inv > 0 else 1.0
@@ -1457,6 +1462,11 @@ def main(argv=None):
             warnings.append(f"pixels.subdivisions {model.subdiv}: a sub-cell spans half a sigma or more in theta on "
                             f"{model.coarse_pixels} pixel table row(s); the midpoint error in Delta ln L falls as "
                             f"1/m^2 ({hint})")
+        if model.unspanned_pixels:
+            used = f"m = {AUTO_SUBDIV[1]} (the cap of auto)" if model.subdiv == "auto" else f"m = {model.subdiv}"
+            warnings.append(f"pixels.subdivisions {model.subdiv}: the sub-cell span in theta could not be computed on "
+                            f"{model.unspanned_pixels} pixel table row(s) (a point a quarter pixel from the centre is not "
+                            f"reached by the optics); {used} was used there without the half-sigma check")
         check = result.get("check_status")
         status = CHECK_RUN_STATUS[check] if check else "ok"
         out = labels.stamp({"status": status, "label": LABEL, "command": args.command, "input": str(args.input),

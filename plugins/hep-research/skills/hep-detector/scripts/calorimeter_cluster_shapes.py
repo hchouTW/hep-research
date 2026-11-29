@@ -86,9 +86,10 @@ value is refused as an option too large (exit 2). A per-cell noise that is not p
 product whose grid is not an object, whose cells, objects or members are not lists, whose objects are not objects, whose
 members are not [channel, fraction] pairs with a fraction in [0, 1], whose channels are not integers in [0, nx ny), or
 whose event ids are not the integers 0, 1, ...; and a grid whose cracks_ix or cracks_iy is not a list of integers in
-[0, nx] or [0, ny]. Duplicate cell rows or members in a product are not checked: the last row of a channel is used, and
-each member counts. Files (--out) are serialised first, then written to a temporary file in the same folder and moved into
-place, so a failed run leaves no file at --out.
+[0, nx] or [0, ny]. So is a product event with two cell rows for one channel, or an object that lists one member channel
+twice (refused, exit 2, with the labels read so far; a channel shared by two objects is allowed). Files (--out) are
+serialised first, then written to a temporary file in the same folder and moved into place, so a failed run leaves no
+file at --out.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
 (status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
@@ -556,11 +557,14 @@ def read_product(path, cell_size_mm, noise_mev):
         for row in _list(ev.get("cells", []), f"product: event {i}: cells"):
             if not isinstance(row, list) or len(row) != 8:
                 raise InputError(f"product: event {i}: a cell row does not hold the eight cell fields")
-            rows[_channel(row[0], nx * ny, f"product: event {i}: a cell row")] = row
+            channel = _channel(row[0], nx * ny, f"product: event {i}: a cell row")
+            if channel in rows:
+                raise InputError(f"product: event {i}: channel {channel} has more than one cell row")
+            rows[channel] = row
         for record in _list(ev.get("objects", []), f"product: event {i}: objects"):
             if not isinstance(record, dict):
                 raise InputError(f"product: event {i}: an object is not a JSON object")
-            cells = []
+            cells, seen = [], set()
             for member in _list(record.get("members", []), f"product: event {i} object {record.get('object')}: members"):
                 if not isinstance(member, list) or len(member) != 2:
                     raise InputError(f"product: event {i} object {record.get('object')}: a member is not [channel, fraction]")
@@ -568,6 +572,10 @@ def read_product(path, cell_size_mm, noise_mev):
                 channel = _channel(channel, nx * ny, f"product: event {i} object {record.get('object')}: a member")
                 if channel not in rows:
                     raise InputError(f"product: event {i} object {record.get('object')}: member {channel} has no cell row")
+                if channel in seen:
+                    raise InputError(f"product: event {i} object {record.get('object')}: member {channel} is listed more "
+                                     "than once")
+                seen.add(channel)
                 row = rows[channel]
                 ix, iy = divmod(channel, ny)
                 cells.append({"id": channel, "layer": 0, "ix": ix, "iy": iy, "x": (ix + 0.5) * cell_size_mm,

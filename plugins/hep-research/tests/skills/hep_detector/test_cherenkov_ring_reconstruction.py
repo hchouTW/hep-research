@@ -29,7 +29,9 @@ import the tool):
   ceil(span / (sigma / 4)))) recomputed here from the forward map, with pixels at the cap of 16 and between;
   invalid subdivisions (0, 9, 2.5, "fine", true, -1, null) are exit 2 with a JSON error; the coarse-subdivision
   warning is given at m = 3 on the wide ring (sub-cells 0.6-0.8 sigma) and not at m = 8, is given by "auto" at its
-  cap of 16 on a 3 mrad ring, and not on the shipped example;
+  cap of 16 on a 3 mrad ring, and not on the shipped example; one pixel sized here to span 0.6 sigma at m = 1 warns
+  (one row is enough) and one of 0.45 sigma does not; a mirror pixel whose quarter-pixel point is outside the sphere
+  (span unknown) warns, with m = 16 under "auto", and the same pixel 1 mm further in does not;
 - velocity fit: the maximum agrees with a dense scan (step 1e-6 rad) of the mixture written here, to 2e-6 rad;
 - Z^2 equals (N_pe - B) / (N_0 L sin^2 theta_c eps_tot) of the reported terms, to 1e-12;
 - statuses ok, below-threshold, no-ring, overlap and out-of-acceptance on constructed tracks;
@@ -604,6 +606,72 @@ class Likelihood(Work):
         trk = out["events"][0]["tracks"][0]
         self.assertGreater(abs(trk["delta_ln_likelihood"]["K"] - want["K"]), 0.1)  # the midpoint error at m = 3
         self.assertTrue(any("pixels.subdivisions 3" in w for w in out["warnings"]))
+
+    def test_one_pixel_whose_sub_cell_spans_between_half_and_seven_tenths_sigma_warns(self):
+        # G-RING-ECAL-MINOR (mutants Y03, Y06): one pixel on the pion ring of the wide geometry, m = 1, its size set
+        # here from the forward map r(theta) so that the pixel spans 0.6 sigma (warned: the threshold is half a sigma,
+        # not 0.7) or 0.45 sigma (not warned: the negative control); one coarse row is enough for the warning
+        n, thick, z_det, sigma, p = 1.05, 20.0, 160.0, 0.018, 3.0
+        h1, h2 = thick / 2, z_det - thick
+
+        def radius(th):
+            s2 = n * math.sin(th)
+            return h1 * math.tan(th) + h2 * s2 / math.sqrt(1 - s2 * s2)
+
+        th_pi = math.acos(1 / (n * p / math.hypot(p, MASS["pi"])))
+        r = radius(th_pi)
+        dr_dtheta = (radius(th_pi + 1e-7) - radius(th_pi - 1e-7)) / 2e-7
+        for span, warned in ((0.6, True), (0.45, False)):
+            with self.subTest(span_sigma=span):
+                doc = proximity_input(index=n, thickness=thick, z_det=z_det, hyps=("pi", "K"), sigma=sigma)
+                doc["pixels"] = {"list": [{"id": "a", "x_mm": r, "y_mm": 0.0, "size_mm": span * sigma * dr_dtheta}],
+                                 "subdivisions": 1}
+                doc["report_pixel_expectations"] = True
+                doc["events"] = [{"id": 0, "hits": [], "tracks": [{"id": 0, "position_mm": [0, 0, 0],
+                                                                  "direction": [0, 0, 1], "momentum_gev": p}]}]
+                code, out = run(["reconstruct"], self.dir, doc, name=f"span_{span:g}.json")
+                self.assertEqual(code, 0, out.get("error"))
+                self.assertEqual(out["events"][0]["tracks"][0]["radiators"][0]["pixel_subdivisions"], {"a": 1})
+                coarse = [w for w in out["warnings"] if w.startswith("pixels.subdivisions 1: a sub-cell spans")]
+                self.assertEqual(len(coarse), 1 if warned else 0, out["warnings"])
+                if warned:
+                    self.assertIn("on 1 pixel table row(s)", coarse[0])
+
+    def test_a_pixel_whose_span_cannot_be_computed_is_warned_about(self):
+        # G-RING-ECAL-MINOR (mutant Y07): a mirror pixel 0.2 mm inside the circle where the detection plane leaves the
+        # sphere (2 mm pixel: the point a quarter pixel outwards is outside the sphere, so not reached): its span is
+        # unknown; "auto" uses m = 16 there and a fixed m is kept, and both warn. Negative control: the same pixel
+        # 1 mm inside (every quarter-pixel point reached) gives no such warning
+        centre, radius = [20.0, -10.0, 100.0], 2000.0
+        edge = math.sqrt(radius ** 2 - (1100.0 - centre[2]) ** 2)  # radius of the plane's circle inside the sphere
+        for inset, subdivisions in ((0.2, 1), (0.2, "auto"), (1.0, 1), (1.0, "auto")):
+            with self.subTest(inset_mm=inset, subdivisions=subdivisions):
+                doc = proximity_input(index=1.0014, thickness=1600.0, grid=(1, 1, 1.0, 1.0))
+                doc["radiators"][0]["z_entry_mm"] = 200.0
+                doc["radiators"][0]["tiles"][0]["x_range_mm"] = [-500, 500]
+                doc["radiators"][0]["tiles"][0]["y_range_mm"] = [-500, 500]
+                doc["pixels"] = {"list": [{"id": "edge", "x_mm": centre[0] + edge - inset, "y_mm": centre[1],
+                                           "size_mm": 2.0},
+                                          {"id": "ring", "x_mm": 50.0, "y_mm": 0.0, "size_mm": 2.0}]}
+                if subdivisions != "auto":
+                    doc["pixels"]["subdivisions"] = subdivisions
+                doc["optics"] = {"kind": "spherical-mirror", "centre_mm": centre, "radius_mm": radius,
+                                 "detection_plane_z_mm": 1100.0}
+                doc["report_pixel_expectations"] = True
+                doc["events"] = [{"id": 0, "hits": [], "tracks": [{"id": 0, "position_mm": [5.0, 3.0, 0.0],
+                                                                  "direction": [0.01, -0.02, 1.0], "momentum_gev": 20.0}]}]
+                code, out = run(["reconstruct"], self.dir, doc, name=f"edge_{inset:g}_{subdivisions}.json")
+                self.assertEqual(code, 0, out.get("error"))
+                used = out["events"][0]["tracks"][0]["radiators"][0]["pixel_subdivisions"]
+                unknown = [w for w in out["warnings"] if "could not be computed" in w]
+                if inset < 0.5:
+                    self.assertEqual(used["edge"], 16 if subdivisions == "auto" else 1)
+                    self.assertEqual(len(unknown), 1, out["warnings"])
+                    self.assertTrue(unknown[0].startswith(f"pixels.subdivisions {subdivisions}:"), unknown[0])
+                    self.assertIn("on 1 pixel table row(s)", unknown[0])
+                else:
+                    self.assertNotIn("edge", used)  # finite span, far outside the ring's reach
+                    self.assertEqual(unknown, [], out["warnings"])
 
 
 class VelocityAndCharge(Work):
