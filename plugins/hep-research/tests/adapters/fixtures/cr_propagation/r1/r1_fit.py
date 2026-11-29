@@ -42,13 +42,13 @@ def load(plugin_root):
     raw = path.read_bytes()
     rec = json.loads(raw)
     ext = rec["extension"]
-    data = ext["data"]
-    edges = np.asarray(data["edges"], dtype=float)
-    comp = {u["name"]: np.asarray(u["values"], dtype=float) for u in data["uncertainties"]}
+    flux_table = ext["data"]
+    edges = np.asarray(flux_table["edges"], dtype=float)
+    comp = {u["name"]: np.asarray(u["values"], dtype=float) for u in flux_table["uncertainties"]}
     sel = np.where(edges[:-1] >= R_MIN_GV)[0]
     bins = np.stack([edges[sel], edges[sel + 1]], axis=1)
     return {"record": str(path.relative_to(plugin_root)), "sha256": hashlib.sha256(raw).hexdigest(),
-            "status": rec["status"], "bins": bins, "y": np.asarray(data["values"], dtype=float)[sel],
+            "status": rec["status"], "bins": bins, "y": np.asarray(flux_table["values"], dtype=float)[sel],
             "comp": {k: v[sel] for k, v in comp.items()},
             "sys_total": np.asarray(ext["ams02:systematic_total"]["values"], dtype=float)[sel]}
 
