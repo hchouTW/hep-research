@@ -263,10 +263,14 @@ class Termination(Base):
 
     def test_a_child_that_ends_just_after_the_step_does_not_fail_it(self):
         """A child still exiting when the step's main process ends belongs to the step: the runner waits a short grace
-        period for the step's processes to end on their own before it counts survivors."""
-        wf = {"workflow": "b4", "steps": [step("s", "import subprocess, sys; subprocess.Popen([sys.executable, '-c', "
-                                               "'import time; time.sleep(0.3)'], stdout=subprocess.DEVNULL, "
-                                               "stderr=subprocess.DEVNULL); " + write("o.txt"), ["o.txt"])]}
+        period for the step's processes to end on their own before it counts survivors. The child reports that it
+        has started and ends 0.3 s after the main process exits (its stdin closes): it is still alive when the main
+        process ends, and a slow interpreter start on a loaded host is not counted against the grace period."""
+        child = "import sys, time; sys.stdout.write(\"r\"); sys.stdout.flush(); sys.stdin.read(); time.sleep(0.3)"
+        wf = {"workflow": "b4", "steps": [step("s", "import subprocess, sys; c = subprocess.Popen([sys.executable, "
+                                               f"'-c', {child!r}], stdin=subprocess.PIPE, stdout=subprocess.PIPE, "
+                                               "stderr=subprocess.DEVNULL); c.stdout.read(1); " + write("o.txt"),
+                                               ["o.txt"])]}
         code, out = run(wf, self.work)
         self.assertEqual(code, 0, out)
         ext = record(self.work, "s")["extension"]
