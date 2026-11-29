@@ -12983,7 +12983,11 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
 - *Naming check.* The first driver commit gave four new findings in the driver (`wt`, `sc`, `data`, `--data`). They
   are renamed in a5a565328 (`weights`, `param_scales`, `data_result`, `--data-result`).
 - *Pilots (one chunk each, edr2-al9_short_serial, D16 pilot defaults 1 CPU, 2000 MB, 01:00:00, 2 attempts, limits
-  2 jobs and 2 core-hours each), from run worktree `crflux-r3-run1`:* `r3-data-pilot` (kind r3-data, the
+  2 jobs and 2 core-hours each), from run worktree `crflux-r3-run2` at 1f884d07a:* `r3-data-pilot` (kind r3-data, the
   reproduction), `r3-toys-pilot` (kind r3-toys, toys 0-1999, toy seed 2611290) and `r3-toys-check` (toys 0-49, the
   R3-R9 check). They are independent, so they are requested together. External-code runs: 0. Core-hours reserved:
   6 of R3's 600.
+- *Frozen bundles (verify-bundle identical; `workflow_check.py diff` on the run worktree ok).* r3-data-pilot
+  26d2aeb4fd42 (config hash 9387efc4d31d), r3-toys-pilot c703d3e2ca7f (496d536f133f), r3-toys-check dc110ec2788e
+  (f7e0d7eff44b); chunk c0000 each. A first run worktree `crflux-r3-run1` (at 8acb1685b, before the naming fix) was
+  removed with its unfrozen plans and never used.
