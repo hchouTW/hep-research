@@ -13001,3 +13001,13 @@ All rows of the R4 tolerance table pass, so R-1 is met on the escalation-55 basi
   5. A rotation's time is its midpoint (T2's convention).
 - *R-2.* The data carry `observed` (and `unvalidated`, as H1 labels every transcription). No covariance is used: there is none `model-supplied` or third-party, and the uncorrelated errors are a scoped assumption. The stat-only copy is a derived attribution input, not committed.
 - *R-3.* The verdict fit and the three attribution fits all converged under the committed rule.
+
+**Checks (dispatch 3, at 718a39e33/cb5bb697e; the code is unchanged since c328fd399; logs in `$CRFLUX_OUT/r4/checks/d3/`).**
+- Every test module that imports `modulation_series_fit` passes, one module at a time on the login node:
+  - `test_modulation_series_fit_t2` 37 OK (32 T2 tests + 5 R4 tests);
+  - `test_modulation_series_fit` 17 OK;
+  - `tests.examples.test_modulation_series_fit` 4 OK;
+  - `test_cli_robustness` 10 OK.
+- `run_all_checks.py --part static --no-cli`: 30 pass, 2 skip (the host CLIs).
+- Dispatch 2 also ran these, all OK: `check_layering`, `check_naming --base cb4e833de`, `check_wiring`, `skill_scripts --check`, `reference_inventory --check`, `check_instruction_text`, `test_skill_scripts` and `test_reference_inventory`. `workflow_check diff --work-package R4`, `acceptance` and `gaps` are ok.
+- Not completed: the full `run_all_checks.py`, stopped after more than 60 min at a login-node load of about 110 with no result, and `check_relocation.py`, stopped by the campaign's safe stop on 2026-11-29. Both remain for ALL-3.
