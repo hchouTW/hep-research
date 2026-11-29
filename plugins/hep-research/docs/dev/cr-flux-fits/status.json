@@ -8,16 +8,28 @@
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 2778,
+  "jobs_submitted": 2781,
   "core_hours": 317.7,
-  "reservations": [],
+  "reservations": [
+   {
+    "wp": "R3",
+    "requests": [
+     "r3-data-pilot-s1",
+     "r3-toys-pilot-s1",
+     "r3-toys-check-s1"
+    ],
+    "core_hours": 6,
+    "jobs": 3
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
   "external_runs_cap_F1C+F1Cb": 3000,
   "note_f1c_d4_d6": "F1C dispatches 4-6 Slurm CPU time 6.5 core-h (sacct CPUTimeRAW over 17 arrays through 8029063), added 2026-11-28",
   "note_f1c_d6_d7": "F1C dispatch 6 rounds 3-5 (after 8029063, already in note_f1c_d4_d6) and dispatch 7: Slurm CPU time 13.4 core-h (sacct CPUTimeRAW over 10 arrays 8029201-8033137), added 2026-11-28; with note_f1c_d4_d6 this covers every F1C array of dispatches 4-7",
-  "note_f1cb": "F1Cb 5 arrays (8035956, 8036160, 8036178, 8036278, 8036356; 54 jobs): Slurm CPU time 0.38 core-h (sacct CPUTimeRAW 1354 s), added 2026-11-29"
+  "note_f1cb": "F1Cb 5 arrays (8035956, 8036160, 8036178, 8036278, 8036356; 54 jobs): Slurm CPU time 0.38 core-h (sacct CPUTimeRAW 1354 s), added 2026-11-29",
+  "external_runs_cap_N2": 2700
  },
  "work_packages": {
   "P0": {
@@ -1275,7 +1287,7 @@
    "head": "a418d6a73"
   },
   "R1": {
-   "state": "dispatched",
+   "state": "verifying",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1291,10 +1303,12 @@
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
-    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r1/assignment.md; throttle share 50)"
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r1/assignment.md; throttle share 50)",
+    "2026-11-29 dispatch 1 PARTIAL at 39b3c3af5 (R-1 fail, attributed: error model and solar modulation; card fallback partial, no V1 credit); verifier and physics reviewer dispatched"
    ],
    "reason": null,
-   "base": "a9f30bd71"
+   "base": "a9f30bd71",
+   "head": "39b3c3af5"
   },
   "M1": {
    "state": "merged",
@@ -1539,7 +1553,7 @@
   },
   "N2": {
    "state": "dispatched",
-   "dispatches": 1,
+   "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
@@ -1554,10 +1568,13 @@
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
-    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/n2/assignment.md; throttle share 200)"
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/n2/assignment.md; throttle share 200)",
+    "2026-11-29 dispatch 1 BLOCKED at c19008c3c (0 runs): escalation 54 (budget 1822/2654 > 1000; N2-5 spectrum_variable rule-conflict)",
+    "2026-11-29 escalation 54 answered by the maintainer: N2 cap 2700; fix the old configs (files widened); dispatch 2"
    ],
    "reason": null,
-   "base": "a9f30bd71"
+   "base": "a9f30bd71",
+   "head": "c19008c3c"
   },
   "T1": {
    "state": "merged",
@@ -1629,11 +1646,18 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
-   "agents": {},
+   "agents": {
+    "worker": "a72a536120f20a841",
+    "approvers": {
+     "r3-data-pilot-s1": "a383b226ee9f3706a",
+     "r3-toys-pilot-s1": "a459b5e5c7f1ba05f",
+     "r3-toys-check-s1": "a655dd56efce6d6ca"
+    }
+   },
    "branch": "worktree-crflux-r3",
    "merge_commit": null,
    "runs_used": 0,
@@ -1645,10 +1669,13 @@
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
-    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r3/assignment.md; throttle share 100)"
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r3/assignment.md; throttle share 100)",
+    "2026-11-29 dispatch 1 WAITING_JOBS at d5e8bc0df: core-hour bound 600 committed first; 3 pilots (r3-data-pilot-s1, r3-toys-pilot-s1, r3-toys-check-s1) from run worktree crflux-r3-run2 at 1f884d07a to parallel approvers",
+    "2026-11-29 three pilots APPROVE; submitted 8045117 (data), 8045118 (toys), 8045119 (toys-check; orchestrator dry run checked)"
    ],
    "reason": null,
-   "base": "a9f30bd71"
+   "base": "a9f30bd71",
+   "head": "d5e8bc0df"
   },
   "E2": {
    "state": "dispatched",
@@ -1688,7 +1715,8 @@
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
-    "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)"
+    "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)",
+    "2026-11-29 waits on N2 (blocked, escalation 54)"
    ],
    "reason": null
   },
@@ -1879,7 +1907,7 @@
   },
   "R4": {
    "state": "dispatched",
-   "dispatches": 2,
+   "dispatches": 3,
    "rework_rounds": 0,
    "resumptions": 0,
    "agents": {},
@@ -1895,10 +1923,12 @@
     "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
     "2026-11-29 dispatch 1 BLOCKED (0 changes): T2 tool has no per-bin C90 stage 1; modulation_series_fit.py outside R4 files (escalation 53)",
-    "2026-11-29 escalation 53 applied (standing instruction): files widened to modulation_series_fit.py and test_modulation_series_fit_t2.py; dispatch 2"
+    "2026-11-29 escalation 53 applied (standing instruction): files widened to modulation_series_fit.py and test_modulation_series_fit_t2.py; dispatch 2",
+    "2026-11-29 dispatch 2 BLOCKED at 1a3711a35: per-bin C90 closure fails (escalation 55); maintainer: judge on the joint form; dispatch 3"
    ],
    "reason": null,
-   "base": "a9f30bd71"
+   "base": "a9f30bd71",
+   "head": "1a3711a35"
   },
   "V1": {
    "state": "pending",
