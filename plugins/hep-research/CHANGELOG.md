@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux n2: dispatch 1 records N2's D7 run budget in VALIDATION.md CRFLUX-N2: expected 1822 and worst case 2654
+  USINE plus DRAGON2 runs for the joint primary plus secondary fit under the Gate F rule. Both exceed the 1000
+  ceiling, so this is escalated as `budget` and no campaign is frozen. Also recorded: the two rigidity-scale widths
+  H1 transcribed (step 4 does not stop), and the step-0 findings for the next dispatch. No code changed.
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a

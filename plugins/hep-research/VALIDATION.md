@@ -12845,3 +12845,92 @@ Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs
    - The translator's substring guard refuses another group's experiment inside a rows experiment. It does not check the rows experiment against the experiment names in USINE's shipped data file; "AMS02", for example, would match shipped AMS02 entries. F1Cb's "F1CbAMS02" matches nothing, and the 52 logs confirm it (physics review 8, verifier L2).
    - The conformance gate at 0.6.1 tests the force-field modulation at its reference point only. It does not cover the rows path.
 8. **No claim is made** that BIG's χ² gap to the paper is, or is not, due to the C/O normalisation.
+
+## CRFLUX-N2 — 2026-11-29 (environment env-slurm)
+
+Work package N2, "Primary providers and hardening" (plan r15 card §N2, criteria N2-1 to N2-6 and ALL-1 to ALL-7),
+reopened by the maintainer on 2026-11-29 (decisions.md addendum). Dispatch 1.
+
+**Environment (ALL-1).** env-slurm (NSTCCore login node, mode B; compute only as approved Slurm campaigns, none
+requested in this dispatch).
+- Worktree `git rev-parse --show-toplevel`: `<toplevel>/.claude/worktrees/crflux-n2`; branch
+  `git branch --show-current`: `worktree-crflux-n2`; `git status --porcelain` empty at start.
+- D9 base exception: the branch starts at integration a9f30bd71, not at `main`.
+- Prerequisites, each `git merge-base --is-ancestor <merge> HEAD` true: N1 39ad78840, H2 a62f94abd, F1C ef5c819e8
+  (Gate F: every later run worktree descends from ef5c819e8).
+- Plan line numbers rechecked on this base: card §N2 at line 590, acceptance N2-1 to N2-6 at lines 861–866, §0.13 and
+  D7 as cited in the assignment.
+- Escalation 53 (orchestrator): `tests/skills/hep_statistics/test_modulation_series_fit_t2.py` belongs to R4 and is not
+  touched.
+
+**D7 run budget (first commit, before any external-code campaign).** The ceiling is 1000 USINE plus DRAGON2 runs
+(decisions.md addendum 2026-11-29). Every attempt counts. The count follows the Gate F rule as F1C declared it
+(F1C-R16/R18a: raised numerics, F1C's whitened-verdict pipeline judged per fit). Per-fit costs use F1C-R16's measured
+stage sizes: forward Jacobian n, noise points ≤ 32, at most 3 whitened stencils of 2n² + 1 runs (the trial counted with
+its stencil), and a Fisher stage of 2n (F1C-R16 budget table: BIG at n = 8 has 128 + 1 per stencil and 18 Fisher runs).
+
+Provider-side parameter set of the joint fit (the minimum the card implies; φ and `rigidity_scale` are fit-side and
+cost no run):
+- BIG's transport as F1C fitted it, without φ: D0, δ, V_c, R_break, delta_below, xs_norm and xs_slope of
+  12C+H→11B, with V_A held by F1C's declaration. That is 7 judged coordinates.
+- Injection (step 2): one slope for H and one for the heavier nuclei, plus the break rigidity and the slope change
+  of the injection break. That is 4.
+- Abundances (step 3, P14): `abund_H`, `abund_He` and `abund_C` relative to the reference element O. That is 3.
+- Total n = 14. The null fit without the injection break has n = 12.
+
+| Item | Expected | Worst case |
+|---|---|---|
+| Conformance gate at the new provider version (first request) plus PRV-1/PRV-2 live tests of the primary outputs (USINE) | 15 | 15 |
+| DRAGON2 `isotopic-lis` (N2-6): pilot, element-sum check, PRV-1/PRV-2 | 10 | 10 |
+| Pilot of the fit campaign kind | 1 | 1 |
+| Starting point of the joint fit: about 10 (expected) or 20 (worst) forward-difference iterations of n + 1 = 15 runs. No F1C point exists for the source parameters | 150 | 300 |
+| Joint fit with the break, n = 14: 14 + 32 + 2 or 3 × 393 + 28 | 860 | 1253 |
+| Null fit without the break, n = 12: 12 + 32 + 2 or 3 × 289 + 24 | 646 | 935 |
+| Break-presence toys, n ≥ 1000 (N2-2). The toys are refitted in the local linear-Gaussian model (0 runs). The break position is not identified under the null (Davies, P24), so the model response is needed at about 10 break positions × 14 Jacobian runs | 140 | 140 |
+| **Total** | **1822** | **2654** |
+
+Both totals are above the 1000 ceiling, so this is a `budget` escalation (D7). N2 stops before freezing any
+external-code campaign, and none is requested.
+
+The cost is driven by the stencil, which grows as 2n². Even a single joint fit alone (expected 860, plus its
+starting point) exceeds 1000 once the gate and the DRAGON2 runs are added.
+
+A reduced design under 1000 exists. It changes what "joint" means, so it is the maintainer's choice, not adopted here:
+- Hold the transport at BIG's F1C-R16 accepted point and enter it through its Fisher covariance, the "full
+  covariance" route that P2-1 also accepts. B/C stays in the likelihood.
+- Fit only the 7 source parameters.
+- Cost: worst case 26 + 1 + 160 + (7 + 20 + 3 × 99 + 14) + (5 + 20 + 3 × 51 + 10) + 70 = 782. Expected about 550.
+
+**Step 4 precondition (N2-3).** H1 transcribed the rigidity-scale width, so N2 does not stop at step 4: it is not in
+`unresolved_inputs`. The records give two values:
+- p and He (proton-flux-2021-review, helium-flux-2021-review; claim ams02:C64): 0.034 TV⁻¹, the absolute shift of
+  1/R over the first seven years;
+- C and O (carbon-flux-2023, oxygen-flux-2023; claim ams02:C171): 1/34 TV⁻¹. Its scope note says it is inferred
+  [I] to apply to those tables.
+
+One shared `rigidity_scale` therefore needs a declared choice when both species groups enter one fit: one width, or
+one standardized nuisance with per-dataset widths. This is recorded as an open item for step 4. Escalation 18
+applies: the H2 covariance must be built with `--exclude rigidity_scale` so that the term is not counted twice.
+
+**Step 0 finding (r3 known issue 2; recorded for the next dispatch, no code changed yet).**
+- Already in place since K3:
+  - `usine_translate._gas` refuses a density term without cm⁻³.
+  - `dragon2_translate.source_notes` refuses an untranslatable `sources.abundances` and records DRAGON2's own
+    abundances.
+- Still to do:
+  - Both translators record an unstated `spectrum_variable` as a default instead of refusing it. The card and N2-5
+    require a refusal.
+  - DRAGON2 does not check density units at all.
+  - Neither run record carries the abundance text or `abund_<X>` values as their own field.
+- Refusing an unstated injection variable changes the translation of transports outside N2's files. These carry
+  `injection` without `spectrum_variable`:
+  - `tests/adapters/fixtures/cr_propagation/b3/specs/*.json` (7 files), `c2u/usine-family-study.json`,
+    `c2uf/*.json` (3 files), `e2/emulator-model.json`, and `f1cb/translator-identity.json` (the F1Cb byte-identity
+    test);
+  - F1C's merged configurations, for example `$CRFLUX_OUT/f1c/configs/usine-0.6.0-raised/BIG-whitened.json`,
+    whose `sources.injection` has `eta -1` and no `spectrum_variable`. P2 builds on these.
+  - Within N2's files: `usine/specs/b1-slab-all-items.json` and `b1x-init-test.json`.
+- This is escalated as a rule conflict together with the budget, so that one decision covers both. Option (a): N2's
+  files are widened to those fixtures, and each one states `kinetic_energy_per_nucleon`, which translates to the same
+  initialisation file. Option (b): only the new provider version refuses, and transports recorded earlier keep their
+  recorded default.
