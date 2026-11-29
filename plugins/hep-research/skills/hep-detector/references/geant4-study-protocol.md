@@ -10,7 +10,8 @@ tools that enforce it.
 for Application Developers matched to 11.4 was found (only development builds), so the source at the tag is the
 authority here; a statement in a development guide may differ from what 11.4.3 does. For another Geant4 version, read
 the same files at that version's tag before relying on any statement below. Formulas cite the Review of Particle
-Physics 2024, chapter "Passage of particles through matter" (RPP 2024).
+Physics 2026, chapter "Passage of particles through matter" (RPP 2026; Int. J. Mod. Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115; read
+2026-11-29); its equation numbers are those of RPP 2024, which `geant4_benchmarks.py` cites.
 
 ## 1. Verification is not validation
 
@@ -81,7 +82,7 @@ coverage. The items say when to look and where, not which list to use.
   (`geant4:source/processes/hadronic/util/src/G4HadronicParameters.cc`). Rule `G4R-BIC-RANGE` (it requires only the declaration
   `variation_plan.model_assignment_checked`; the comparison itself is `check_geant4_study.py variations`, run with each
   variation's effective config).
-- **Stopping power**: the Bethe mean rate (RPP 2024 Eq. 34.5) is accurate to a few percent only for 0.1 <~ beta gamma
+- **Stopping power**: the Bethe mean rate (RPP 2026 Eq. 34.5, p. 4) is accurate to a few percent only for 0.1 <~ beta gamma
   <~ 1000. Rule `G4R-BETHE-RANGE`.
 - **Datasets, UI timing, replicas, step limiters, biasing**: rules `G4R-DATASETS`, `G4R-UI-TIMING`,
   `G4R-REPLICA-OVERLAP`, `G4R-SPECIALCUTS`, `G4R-BIASED-BALANCE` (section 5).
@@ -190,13 +191,13 @@ material dump; constants from `core/constants`.
 
 | Benchmark | Grade | Reference |
 |---|---|---|
-| `stopping-power` | reference | Bethe, RPP 2024 Eq. 34.5, at the mean energy in the slab; density effect Eq. 34.7 |
+| `stopping-power` | reference | Bethe, RPP 2026 Eq. 34.5 (p. 4), at the mean energy in the slab; density effect Eq. 34.7 (p. 9) |
 | `range` | reference | user-supplied PSTAR/ASTAR projected range (no nuclear interactions) |
-| `thin-layer-mpv` | reference | Delta_p, RPP 2024 Eq. 34.12 (j = 0.200), only for kappa < 0.05; thickness of validity and accuracy declared in the spec, as RPP states neither |
-| `thin-layer-width` | sanity | Landau width 4 xi; thin-layer distributions are significantly wider (RPP 2024) |
-| `multiple-scattering` | sanity | Highland, RPP 2024 Eq. 34.16, through `multiple_scattering.py`; RPP gives no numerical accuracy |
-| `em-shower-shape` | sanity | t_max, RPP 2024 Eq. 34.36 (not applicable when the stack does not contain t_max) |
-| `shower-containment` | sanity | rear leakage against the gamma-function profile, RPP 2024 Eqs. 34.34-34.36 (a fit to EGS4 showers, 1-100 GeV; b = 0.5 by default): never validation; a reference for leakage needs published data (`published-data`) |
+| `thin-layer-mpv` | reference | Delta_p, RPP 2026 Eq. 34.12 (j = 0.200, p. 12), only for kappa < 0.05; thickness of validity and accuracy declared in the spec, as RPP states neither |
+| `thin-layer-width` | sanity | Landau width 4 xi; thin-layer distributions are significantly wider (RPP 2026, p. 14) |
+| `multiple-scattering` | sanity | Highland, RPP 2026 Eq. 34.16 (p. 16), through `multiple_scattering.py`; RPP gives no numerical accuracy |
+| `em-shower-shape` | sanity | t_max, RPP 2026 Eq. 34.36 (p. 28; not applicable when the stack does not contain t_max) |
+| `shower-containment` | sanity | rear leakage against the gamma-function profile, RPP 2026 Eqs. 34.34-34.36 (pp. 27-28; a fit to EGS4 showers, 1-100 GeV; b = 0.5 by default): never validation; a reference for leakage needs published data (`published-data`) |
 | `longitudinal-profile` | setup-matched | the shower maximum t_max = (alpha - 1)/beta of a Gamma fit to per-layer mean deposits against the same fit to published test-beam data (config `published`: alpha, beta with uncertainties and source; their correlation is not used, which is conservative only for a non-negative correlation, the usual case for a Gamma fit; a negative one understates the t_max uncertainty); `systematic_relative` covers stated differences between the planar model and the measurement (readout window, beam spot, upstream material). `published.depth_origin` `front-face` (unstated: a convention gap; `shower-start` refused). First reference: a W/Si forward-calorimeter prototype test beam, JINST 19 (2024) P07006 (arXiv:2311.07413), Table 3 |
 | `hadronic-response` | setup-matched | the mean response to `pi+-` or protons (visible energy over each section's MIP unit, from a muon run of the same target; block `mean` or `gauss-2rms/1`, batch means) against a published fit of the same calorimeter: `linear/1` `<E_vis> = u + v E` or `power-law/1` `E_reco/E = 1 - a E^(m-1)`, E the available or beam energy, inside the fitted range; parameters without correlation, `systematic_relative` required ([timing and model validation](hadronic-calorimeter-timing-and-model-validation.md#tool-hooks)) |
 | `published-data` | interface | handed to hep-statistics |

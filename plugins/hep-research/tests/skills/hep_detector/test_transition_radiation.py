@@ -2,7 +2,7 @@
 
 Oracles (tolerances fixed before the first run; expected values never taken from the tool; this module does not
 import the tool):
-- interface, vacuum-medium: the spectrum integrated over energy equals alpha z^2 gamma hbar omega_p / 3 (PDG RPP 2025
+- interface, vacuum-medium: the spectrum integrated over energy equals alpha z^2 gamma hbar omega_p / 3 (PDG RPP 2026
   passage review sec. 34.7.3, eq. 34.45, p. 35), for z = 1 and z = 2, to 1e-3 relative;
 - photons above hbar omega_0: N = (alpha z^2 / pi) ((ln(gamma hbar omega_p / hbar omega_0) - 1)^2 + pi^2 / 12)
   (eq. 34.47, p. 36; corrections of order (omega_0 / gamma omega_p)^2): at omega_0 = gamma omega_p / 100 to 2e-3,
@@ -15,7 +15,7 @@ import the tool):
   the foil-count dependence (1 - exp(-N sigma)) / sigma, saturating near 1/sigma foils, to 1e-9; without absorption,
   a direct numerical angle integral of eqs. 1, 4 and 5 (sec. 2.2, p. 3) with N = 500 foils, to 2e-2 (the sum over
   maxima is its many-foil limit);
-- window: the analytic and practical forms of PDG RPP 2025 detectors review sec. 35.6.5, p. 45, hand-computed with
+- window: the analytic and practical forms of PDG RPP 2026 detectors review sec. 35.6.5, pp. 44-45, hand-computed with
   hbar c = 197.3269804 MeV fm (CODATA), to 1e-9; gamma_sat / gamma_thr = 0.6 sqrt(l2/l1) and sqrt(l2/l1);
 - score: on Gaussian-binned references the LLR equals the closed-form sum of log density ratios computed here;
 - efficiency: Clopper-Pearson bounds checked by exhaustive binomial sums for small n;

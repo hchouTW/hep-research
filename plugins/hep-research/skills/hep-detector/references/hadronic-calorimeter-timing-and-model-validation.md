@@ -22,7 +22,7 @@ code. Named apparatus and every performance number sit in example blocks.
 The time structure has a prompt component (relativistic hadrons, electromagnetic subshowers from `pi0` and `eta`) and
 a delayed one reaching microsecond scales, mainly from neutrons; the absorber sets the neutron yield and the hydrogen
 content of the active medium the sensitivity to MeV neutrons (arXiv:1404.6454, sec. 1, PDF p. 5). The hadronic
-response therefore depends on the electronics integration time (PDG RPP 2025 sec. 35.10.3, PDF p. 101).
+response therefore depends on the electronics integration time (PDG RPP 2026 sec. 35.10.3, PDF p. 101).
 
 ## Methods
 
@@ -147,14 +147,14 @@ cells above 0.5 MIP (sec. 3, PDF p. 8).
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
 |---|---|---|---|---|---|---|
-| Shower timing | arxiv_0911.4877 | arxiv_1404.6454; pdg_2025_particle-detectors-at-accelerators | gap | gap | gap | gap |
+| Shower timing | arxiv_0911.4877 | arxiv_1404.6454; pdg_2026_particle-detectors-at-accelerators | gap | gap | gap | gap |
 | Physics-list validation points | gap (arxiv_1203.1302: a single-list data/MC comparison, QGSP_BERT, other lists only as MC-to-MC ratios for neutral hadrons, not a list validation) | arxiv_1412.2653; arxiv_1404.6454 | list selection (FTFP_BERT by beam-test and on-orbit data) and a hadronic-model systematic from data against FTFP_BERT below 400 GeV and FTFP_BERT against FLUKA above (arxiv_1909.12860), not a list-swap envelope or an independent validation | tuning data (arxiv_1501.06431), not an independent validation | gap for Geant4 physics-list validation (air-shower hadronic interaction models, such as those behind the muon puzzle, are a different model family with no validation data set here: [extensive air showers](extensive-air-showers.md#the-muon-puzzle)) | gap |
 
 Shower timing has two environments; physics-list validation points have one (FXT), the COL cell being a gap.
 
 ## Worked examples
 
-<!-- example: shower timing (arXiv:0911.4877, arXiv:1404.6454, PDG RPP 2025) -->
+<!-- example: shower timing (arXiv:0911.4877, arXiv:1404.6454, PDG RPP 2026) -->
 CMS HCAL: time resolution about 1.2 ns for showers above 100 GeV in test beams; optical summing of layers limits
 hadron timing to about 1 ns; the slewing correction, for pulse energies E below 1 TeV only (none above), is `(3.59 ns) log10(1 TeV / E)`,
 at most 10 ns; channels
@@ -168,7 +168,7 @@ QGSP_BERT) and QBBC (another slow-neutron treatment, and FTF between 4 and 25 Ge
 cascade for nucleons below 1.5 GeV, where QGSP_BERT uses LEP between 9.5 and 25 GeV and Bertini below 10 GeV;
 section 5.1, PDF page 12) agree,
 overestimating it by only 1-2 ns beyond 10 cm (sec. 6.4
-and sec. 7, PDF pp. 21-22). PDG RPP 2025 sec. 35.10.3 (PDF p. 102): in HGCAL prototype beam tests (its ref. [491]),
+and sec. 7, PDF pp. 21-22). PDG RPP 2026 sec. 35.10.3 (PDF p. 101): in HGCAL prototype beam tests (its ref. [491]),
 timing reached 60 ps per channel and better than 20 ps for full showers at the highest energies.
 <!-- /example -->
 
@@ -187,9 +187,9 @@ statistics-limited), and 7-10% above, from FTFP_BERT against FLUKA (PDF p. 13).
 ## Citations
 
 The full entries are in this list, each with its DOI or arXiv id (the source IDs above are `arxiv_<id>` and
-`pdg_2025_particle-detectors-at-accelerators`). Entries that name an apparatus sit in the example block.
+`pdg_2026_particle-detectors-at-accelerators`). Entries that name an apparatus sit in the example block.
 
-- S. Navas et al. (Particle Data Group), "Particle detectors at accelerators", sec. 35.10.3 "Hadronic calorimeters" (revised August 2025 by F. Sefkow and F. Simon), in Review of Particle Physics, Phys. Rev. D 110 (2024) 030001 and 2025 update, DOI 10.1103/PhysRevD.110.030001, <https://pdg.lbl.gov/2025/reviews/rpp2025-rev-particle-detectors-accel.pdf> (read 2026-11-20).
+- F. Takahashi et al. (Particle Data Group), "Particle detectors at accelerators", sec. 35.10.3 "Hadronic calorimeters" (revised August 2025 by F. Sefkow and F. Simon), in Review of Particle Physics, Int. J. Mod. Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115, <https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-accel.pdf> (read 2026-11-29).
 
 <!-- example: apparatus sources -->
 - S. Chatrchyan et al. (CMS Collaboration), "Performance of CMS hadron calorimeter timing and synchronization using test beam, cosmic ray, and LHC beam data", JINST 5 (2010) T03013, DOI 10.1088/1748-0221/5/03/T03013, arXiv:0911.4877 (read 2026-11-20).

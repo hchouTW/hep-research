@@ -228,5 +228,5 @@ the standard summary.
   doi:10.1088/0954-3899/28/10/313 (CLs).
 - Feldman & Cousins 1998 — Phys. Rev. D 57, 3873, arXiv:physics/9711021,
   `Feldman:1997qc` (unified intervals).
-- PDG 2024 — S. Navas et al. (Particle Data Group), Phys. Rev. D 110, 030001,
-  doi:10.1103/PhysRevD.110.030001, "Statistics" review.
+- PDG 2026 — F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 (2026),
+  doi:10.1142/S0217751X26300115, "Statistics" review (INSPIRE 3193100; checked 2026-11-29).

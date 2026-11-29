@@ -16,8 +16,8 @@ import the tool):
 - track covariance: its direction_rad2 part widens the per-photon width to hypot(sigma, sqrt((C_11 + C_22) / 2))
   (that value computed here, and checked against a numerical azimuth average), the same likelihood as that width
   given as direction_sigma_rad; a non-symmetric, non-PSD or non-object covariance, or both given, is exit 2;
-- yield: on a fine grid with unit efficiency the expected signal sums to N_0 L sin^2 theta_h (PDG RPP 2025
-  eqs. 35.6-35.8 with z = 1), to 2e-2; with an absorption length, times exp(-h / (Lambda cos alpha)), to 2e-2;
+- yield: on a fine grid with unit efficiency the expected signal sums to N_0 L sin^2 theta_h (PDG RPP 2026
+  eqs. 35.6-35.8, p. 19, with z = 1), to 2e-2; with an absorption length, times exp(-h / (Lambda cos alpha)), to 2e-2;
 - pixel integration: for a track along z, the per-pixel expectations (8 x 8 sub-cells) equal a theta quadrature
   written here of the forward map r(theta) times the exact arc fraction of each circle inside the pixel, to 1 % of the
   largest pixel signal, and Delta ln L(K - pi), Delta ln L(p - pi) agree to 0.1 (a Jacobian taken only at the pixel

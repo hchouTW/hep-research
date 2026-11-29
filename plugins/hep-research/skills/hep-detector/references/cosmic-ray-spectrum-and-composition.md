@@ -27,7 +27,8 @@ Three named features mark changes in the underlying physics and are the primary
 targets of composition and origin measurements:
 
 Feature energies and indices below were checked 2026-09-25 against the PDG 2026
-cosmic-ray review (revised March 2026); see the latest-results policy in
+cosmic-ray review (revised March 2026; indices sec. 30.1, p. 1, feature energies sec. 30.2.2, p. 14, re-read
+2026-11-29); see the latest-results policy in
 [sources](../../hep-citations/references/primary-sources-and-version-checks.md).
 
 - **The knee** (a few PeV): the spectrum steepens from `gamma ~ 2.7` to `gamma ~ 3`.
@@ -50,7 +51,7 @@ cosmic-ray review (revised March 2026); see the latest-results policy in
 - **The GZK suppression** (starting around 5*10^19 eV = 50 EeV; whether it is a
   propagation (GZK) cutoff or the sources' maximum energy is still open): a cutoff from photopion production,
   `p + gamma_CMB -> Delta -> p/n + pi`, once a proton's energy exceeds the pion-
-  production threshold in the CMB rest frame; for nuclei, photodisintegration on the CMB and the extragalactic background light shapes the spectrum in a similar way (PDG RPP 2024, Cosmic rays), which matters because the composition becomes heavier above the ankle. This limits the horizon from which the
+  production threshold in the CMB rest frame; for nuclei, photodisintegration on the CMB and the extragalactic background light shapes the spectrum in a similar way (PDG RPP 2026, Cosmic rays, sec. 30.1, p. 4, and sec. 30.2.2, p. 18), which matters because the composition becomes heavier above the ankle. This limits the horizon from which the
   highest-energy cosmic rays can reach Earth to roughly 100 Mpc (the "GZK horizon"),
   making UHECR arrival directions a probe of the local (not cosmological) source
   distribution - and making source identification a matter of nearby-source

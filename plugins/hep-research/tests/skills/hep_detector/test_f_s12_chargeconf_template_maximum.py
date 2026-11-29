@@ -5,7 +5,7 @@ SYNTHETIC inputs: the discriminant shapes of test_charge_confusion_rate.py (RIGH
 the template sum), data and templates drawn with fixed seeds at injected rates c = 1e-2 and 5e-2.
 
 Oracles (neither imports charge_confusion_rate.py or core/stats/template_fit.py):
-- profile scan (basis locator, pdg_2025_statistics): the joint likelihood of the data and the MC template counts with
+- profile scan (basis locator, pdg_2026_statistics): the joint likelihood of the data and the MC template counts with
   one nuisance per bin and template, L(theta, nu) = P(x | theta, nu) P(y | nu) (PDG sec. 40.2.6.1, eq. 40.40), each
   factor Poisson; the nuisances are profiled (eq. 40.41) per bin by exact cyclic coordinate descent (each 1-D
   minimum is the positive root of a quadratic; the per-bin function is convex), the total yield by golden-section

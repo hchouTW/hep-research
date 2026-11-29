@@ -269,7 +269,7 @@ resolution.
 | material measured in data | arxiv_1405.6569, arxiv_1807.03289 | arxiv_2407.13721; arxiv_2011.12730 (method only, no measurement) | gap | gap | gap | gap |
 | split-track, two-turn, split-vertex resolution | arxiv_1206.4071, arxiv_1405.6569 | arxiv_2310.12865 | gap | gap | gap | gap |
 | unbiased residuals, beam-test decomposition | gap | gap | arxiv_1712.02739, arxiv_astro-ph_0608697 | gap | gap | gap |
-| sensor positions without tracks | gap | gap | gap | pdg_2025_particle-detectors-for-non-accelerator-physics, arxiv_1202.3894 ([neutrino astronomy](neutrino-astronomy.md)) | gap | gap |
+| sensor positions without tracks | gap | gap | gap | pdg_2026_particle-detectors-for-non-accelerator-physics, arxiv_1202.3894 ([neutrino astronomy](neutrino-astronomy.md)) | gap | gap |
 
 ## Citations
 
