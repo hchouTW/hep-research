@@ -12741,3 +12741,16 @@ forms. The commits are 70f3e8109 (identity fixture, written before the change) a
   - These are intermediate numbers, not the F1C-7 record.
 - *S3.* 17 requests recorded (`f1cb_campaign.py stage --stage S3`): the Newton point t₁ and its stencil.
 - Runs: F1Cb 21 of 60; the F1C+F1Cb total is 2862 of 3000.
+
+**Dispatch 5 (2026-11-29): S3 result; S4 frozen.**
+- *S3 run.* Slurm 8036278: 17 chunks, 17 runs.
+- *AMS arm at the Newton point t₁.*
+  - −2 ln L = 83.82711, so Δ = +0.02182, against +0.4832 at t0.
+  - S2 predicted Δ ≈ −0.003 on Gauss–Newton curvature; the measured fall was 0.4614 of the predicted 0.4863.
+  - EDM₁ = 0.0108, above the threshold of 1e-5: not converged.
+  - Whitened gradient: (0.003, 0.006, −0.034, −0.012, 0.017, 0.033, 0.100, 0.094).
+  - Stencil diagonals 0.84–1.21.
+- *Quadratic estimate.* Δ ≈ +3.0e-4, with interval [−3.8e-3, +4.1e-3].
+- *Predictions at the next point.* Δδ_below = −5.0e-4 (noise 6.3e-6, interval [−6.2e-4, −3.9e-4]); Δδ = +3.4e-4.
+- *Next.* The step is unclipped, so S4 follows, by F1Cb-R1 (d): t₂ = t₁ − g₁ and its stencil, 17 requests. There is no step after S4.
+- *Runs.* F1Cb 38 of 60; the F1C+F1Cb total is 2879 of 3000.
