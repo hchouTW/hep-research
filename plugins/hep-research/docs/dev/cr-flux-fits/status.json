@@ -5,19 +5,12 @@
  "mode": "B",
  "totals": {
   "external_runs": {
-   "F1C+F1Cb": 2879,
+   "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
   "jobs_submitted": 2778,
   "core_hours": 317.3,
-  "reservations": [
-   {
-    "wp": "F1Cb",
-    "request": "F1Cb-r4-s4",
-    "runs": 17,
-    "jobs": 17
-   }
-  ],
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -1229,10 +1222,10 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 2,
    "rework_rounds": 0,
-   "resumptions": 3,
+   "resumptions": 4,
    "agents": {
     "worker": "af2778807c00e0374",
     "approvers": {
@@ -1245,7 +1238,7 @@
    },
    "branch": "worktree-crflux-f1cb",
    "merge_commit": null,
-   "runs_used": 38,
+   "runs_used": 55,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1269,7 +1262,8 @@
     "2026-11-29 F1Cb-r3-s3 APPROVE (7cf1ab569 confirmed bookkeeping only: no run input or cache key changed); submitted s001 Slurm 8036278 (17 runs)",
     "2026-11-29 S3 complete (8036278 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S3 analysis",
     "2026-11-29 dispatch 2 return 5 WAITING_JOBS at 7ba071bf2: S3 at t1 Delta +0.02182, EDM 0.0108 (not converged); F1Cb-r4-s4 (17 runs, last stage allowed, F1Cb to 55/60) to approver",
-    "2026-11-29 F1Cb-r4-s4 APPROVE (advisory: F1Cb-R1 (e) records Delta at the best evaluated point k* plus the quadratic estimate if S4 does not converge; no \"upper bound\" label in the rule); submitted s001 Slurm 8036356 (17 runs)"
+    "2026-11-29 F1Cb-r4-s4 APPROVE (advisory: F1Cb-R1 (e) records Delta at the best evaluated point k* plus the quadratic estimate if S4 does not converge; no \"upper bound\" label in the rule); submitted s001 Slurm 8036356 (17 runs)",
+    "2026-11-29 S4 complete (8036356 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S4 analysis and the F1C-7 record"
    ],
    "reason": null,
    "base": "005320e9a",
