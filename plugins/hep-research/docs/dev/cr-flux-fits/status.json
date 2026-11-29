@@ -8,9 +8,16 @@
    "F1C+F1Cb": 2879,
    "P2+R2": 0
   },
-  "jobs_submitted": 2761,
+  "jobs_submitted": 2778,
   "core_hours": 317.3,
-  "reservations": [],
+  "reservations": [
+   {
+    "wp": "F1Cb",
+    "request": "F1Cb-r4-s4",
+    "runs": 17,
+    "jobs": 17
+   }
+  ],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -1232,7 +1239,8 @@
      "F1Cb-r1-conformance-0.6.1-pilot": "a3320b83c3c202552",
      "F1Cb-r2-s1-pilot": "ac17e6d12d98965a4",
      "F1Cb-r2-s2-full": "a4b338b629432c6da",
-     "F1Cb-r3-s3": "a7e26f637330929af"
+     "F1Cb-r3-s3": "a7e26f637330929af",
+     "F1Cb-r4-s4": "afd79ac2b059d49d8"
     }
    },
    "branch": "worktree-crflux-f1cb",
@@ -1260,7 +1268,8 @@
     "2026-11-29 dispatch 2 return 3 WAITING_JOBS at 7cf1ab569: S2 baseline reproduces 83.8052860265765 exactly; AMS arm +0.4832 at t0, EDM 0.243 (not converged); config gate-conditions fix for the baseline (bookkeeping, 7cf1ab569); F1Cb-r3-s3 (17 runs) to approver",
     "2026-11-29 F1Cb-r3-s3 APPROVE (7cf1ab569 confirmed bookkeeping only: no run input or cache key changed); submitted s001 Slurm 8036278 (17 runs)",
     "2026-11-29 S3 complete (8036278 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S3 analysis",
-    "2026-11-29 dispatch 2 return 5 WAITING_JOBS at 7ba071bf2: S3 at t1 Delta +0.02182, EDM 0.0108 (not converged); F1Cb-r4-s4 (17 runs, last stage allowed, F1Cb to 55/60) to approver"
+    "2026-11-29 dispatch 2 return 5 WAITING_JOBS at 7ba071bf2: S3 at t1 Delta +0.02182, EDM 0.0108 (not converged); F1Cb-r4-s4 (17 runs, last stage allowed, F1Cb to 55/60) to approver",
+    "2026-11-29 F1Cb-r4-s4 APPROVE (advisory: F1Cb-R1 (e) records Delta at the best evaluated point k* plus the quadratic estimate if S4 does not converge; no \"upper bound\" label in the rule); submitted s001 Slurm 8036356 (17 runs)"
    ],
    "reason": null,
    "base": "005320e9a",
