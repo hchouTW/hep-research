@@ -18,6 +18,13 @@ import the tool):
   given as direction_sigma_rad; a non-symmetric, non-PSD or non-object covariance, or both given, is exit 2;
 - yield: on a fine grid with unit efficiency the expected signal sums to N_0 L sin^2 theta_h (PDG RPP 2025
   eqs. 35.6-35.8 with z = 1), to 2e-2; with an absorption length, times exp(-h / (Lambda cos alpha)), to 2e-2;
+- pixel integration: for a track along z, the per-pixel expectations (8 x 8 sub-cells) equal a theta quadrature
+  written here of the forward map r(theta) times the exact arc fraction of each circle inside the pixel, to 1 % of the
+  largest pixel signal, and Delta ln L(K - pi), Delta ln L(p - pi) agree to 0.1 (a Jacobian taken only at the pixel
+  centre misses by 0.3); negative control: the quadrature at an index off by 0.002 is outside that tolerance;
+- default subdivision ("auto", per pixel m with a sub-cell of at most 0.4 sigma): Delta ln L(K - pi) and (p - pi)
+  agree with that quadrature to 0.1 on a wide ring (sigma 18 mrad, 7 mm pixels) and a narrow one (8 mrad, 9 mm);
+  negative control: a fixed m = 3 on the narrow ring misses by more than 0.1 and the output warns about it;
 - velocity fit: the maximum agrees with a dense scan (step 1e-6 rad) of the mixture written here, to 2e-6 rad;
 - Z^2 equals (N_pe - B) / (N_0 L sin^2 theta_c eps_tot) of the reported terms, to 1e-12;
 - statuses ok, below-threshold, no-ring, overlap and out-of-acceptance on constructed tracks;
@@ -244,6 +251,61 @@ def ring_pixels(doc, track, theta, count=24):
     return out
 
 
+def arc_fraction(r, x1, x2, y1, y2):
+    """Fraction of the circle of radius r about the origin inside the rectangle [x1, x2] x [y1, y2] (exact)."""
+    cuts = [0.0, 2 * math.pi]
+    for v in (x1, x2):
+        if abs(v) < r:
+            a = math.acos(v / r)
+            cuts += [a, 2 * math.pi - a]
+    for v in (y1, y2):
+        if abs(v) < r:
+            a = math.asin(v / r)
+            cuts += [a % (2 * math.pi), math.pi - a]
+    cuts.sort()
+    inside = 0.0
+    for a, b in zip(cuts, cuts[1:]):
+        m = 0.5 * (a + b)
+        if x1 <= r * math.cos(m) <= x2 and y1 <= r * math.sin(m) <= y2:
+            inside += b - a
+    return inside / (2 * math.pi)
+
+
+def ring_quadrature(n, h1, h2, n0_l, sigma, eff, bkg, p, mass, doc, nodes=3000):
+    """Per-pixel expectation b + eff N_gamma int G(theta - theta_h) f_i(r(theta)) dtheta for a track along z through
+    the origin: r(theta) = h1 tan(theta) + h2 tan(theta') with n sin(theta) = sin(theta') (forward map), f_i the exact
+    arc fraction of that circle inside pixel i; midpoint rule in theta over +- 7 sigma."""
+    g = doc["pixels"]["grid"]
+    out = {}
+    beta = p / math.hypot(p, mass)
+    th_h = math.acos(1 / (n * beta))
+    n_gamma = n0_l * math.sin(th_h) ** 2
+    a, b = max(0.0, th_h - 7 * sigma), min(math.asin(1 / n) - 1e-9, th_h + 7 * sigma)
+    step = (b - a) / nodes
+    boxes = {}
+    for iy in range(g["ny"]):
+        for ix in range(g["nx"]):
+            cx, cy = g["x0_mm"] + ix * g["pitch_mm"], g["y0_mm"] + iy * g["pitch_mm"]
+            boxes[str(iy * g["nx"] + ix)] = (cx - g["size_mm"] / 2, cx + g["size_mm"] / 2, cy - g["size_mm"] / 2,
+                                             cy + g["size_mm"] / 2)
+            out[str(iy * g["nx"] + ix)] = bkg
+    for k in range(nodes):
+        th = a + (k + 0.5) * step
+        s2 = n * math.sin(th)
+        r = h1 * math.tan(th) + h2 * s2 / math.sqrt(1 - s2 * s2)
+        w = eff * n_gamma * math.exp(-0.5 * ((th - th_h) / sigma) ** 2) / (sigma * math.sqrt(2 * math.pi)) * step
+        for pid, (x1, x2, y1, y2) in boxes.items():
+            near = math.hypot(max(x1, 0.0, -x2), max(y1, 0.0, -y2))
+            far = math.hypot(max(abs(x1), abs(x2)), max(abs(y1), abs(y2)))
+            if near <= r <= far:
+                out[pid] += w * arc_fraction(r, x1, x2, y1, y2)
+    return out
+
+
+def binary_ln_l_here(expect, hits):
+    return -sum(expect.values()) + sum(expect[h] + math.log(-math.expm1(-expect[h])) for h in hits)
+
+
 class Work(unittest.TestCase):
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
@@ -379,6 +441,70 @@ class Likelihood(Work):
                     want *= math.exp(-(thick / 2) / (absorption * math.cos(theta)))
                 got = out["events"][0]["tracks"][0]["expected"]["pi"]["signal"]
                 self.assertAlmostEqual(got / want, 1.0, delta=2e-2)
+
+    def test_pixel_expectations_and_delta_ln_likelihood_match_an_independent_quadrature(self):
+        n, thick, z_det, n0, sigma, eff, bkg, p = 1.05, 20.0, 160.0, 12.0, 0.018, 0.8, 0.002, 3.0
+        hits = ["114", "130", "143", "146", "27", "60", "61", "77", "82", "173", "196"]
+        doc = proximity_input(index=n, thickness=thick, z_det=z_det, grid=(16, 16, 8.0, 7.0), background=bkg,
+                              hyps=("pi", "K", "p"), sigma=sigma, n0=n0, efficiency=eff)
+        doc["pixels"]["subdivisions"] = 8
+        doc["report_pixel_expectations"] = True
+        doc["events"] = [{"id": 0, "hits": [{"pixel": h} for h in hits],
+                          "tracks": [{"id": 0, "position_mm": [0, 0, 0], "direction": [0, 0, 1], "momentum_gev": p}]}]
+        code, out = run(["reconstruct"], self.dir, doc)
+        self.assertEqual(code, 0, out.get("error"))
+        trk = out["events"][0]["tracks"][0]
+        mine = {h: ring_quadrature(n, thick / 2, z_det - thick, n0 * thick, sigma, eff, bkg, p, MASS[h], doc)
+                for h in ("pi", "K", "p")}
+        for h, want in mine.items():
+            top = max(want.values()) - bkg
+            worst = max(abs(trk["pixel_expectations"][h][k] - want[k]) for k in want)
+            self.assertLess(worst, 0.01 * top, h)  # 1 % of the largest pixel signal, fixed before the first run
+        lnl = {h: binary_ln_l_here(want, hits) for h, want in mine.items()}
+        for h in ("K", "p"):
+            self.assertAlmostEqual(trk["delta_ln_likelihood"][h], lnl[h] - lnl["pi"], delta=0.1)
+        # negative control: the same quadrature at an index off by 0.002 is outside that tolerance
+        off = {h: ring_quadrature(n + 0.002, thick / 2, z_det - thick, n0 * thick, sigma, eff, bkg, p, MASS[h], doc)
+               for h in ("pi", "K")}
+        moved = binary_ln_l_here(off["K"], hits) - binary_ln_l_here(off["pi"], hits)
+        self.assertGreater(abs(trk["delta_ln_likelihood"]["K"] - moved), 0.1)
+
+    GEOMETRIES = {  # (index, thickness, z_det, N_0, sigma, efficiency, background, p, (nx, ny, pitch, size), hits)
+        "wide": (1.05, 20.0, 160.0, 12.0, 0.018, 0.8, 0.002, 3.0, (16, 16, 8.0, 7.0),
+                 ["114", "130", "143", "146", "27", "60", "61", "77", "82", "173", "196"]),
+        "narrow": (1.03, 30.0, 200.0, 10.0, 0.008, 0.7, 0.001, 4.0, (14, 14, 10.0, 9.0),
+                   ["95", "100", "160", "35", "136", "59", "51"])}
+
+    def geometry_run(self, name, subdivisions=None):
+        n, thick, z_det, n0, sigma, eff, bkg, p, grid, hits = self.GEOMETRIES[name]
+        doc = proximity_input(index=n, thickness=thick, z_det=z_det, grid=grid, background=bkg,
+                              hyps=("pi", "K", "p"), sigma=sigma, n0=n0, efficiency=eff)
+        if subdivisions is None:
+            del doc["pixels"]["subdivisions"]
+        else:
+            doc["pixels"]["subdivisions"] = subdivisions
+        doc["events"] = [{"id": 0, "hits": [{"pixel": h} for h in hits],
+                          "tracks": [{"id": 0, "position_mm": [0, 0, 0], "direction": [0, 0, 1], "momentum_gev": p}]}]
+        code, out = run(["reconstruct"], self.dir, doc, name=f"geom_{name}_{subdivisions}.json")
+        self.assertEqual(code, 0, out.get("error"))
+        lnl = {h: binary_ln_l_here(ring_quadrature(n, thick / 2, z_det - thick, n0 * thick, sigma, eff, bkg, p,
+                                                   MASS[h], doc), hits) for h in ("pi", "K", "p")}
+        return out, {h: lnl[h] - lnl["pi"] for h in ("K", "p")}
+
+    def test_the_default_subdivision_meets_the_quadrature_on_a_wide_and_a_narrow_ring(self):
+        for name in self.GEOMETRIES:
+            with self.subTest(geometry=name):
+                out, want = self.geometry_run(name)
+                trk = out["events"][0]["tracks"][0]
+                for h in ("K", "p"):
+                    self.assertAlmostEqual(trk["delta_ln_likelihood"][h], want[h], delta=0.1)
+                self.assertFalse(any("subdivisions" in w for w in out["warnings"]))
+
+    def test_negative_control_a_coarse_fixed_subdivision_misses_and_is_warned_about(self):
+        out, want = self.geometry_run("narrow", subdivisions=3)
+        trk = out["events"][0]["tracks"][0]
+        self.assertGreater(abs(trk["delta_ln_likelihood"]["K"] - want["K"]), 0.1)  # the midpoint error at m = 3
+        self.assertTrue(any("pixels.subdivisions 3" in w for w in out["warnings"]))
 
 
 class VelocityAndCharge(Work):
