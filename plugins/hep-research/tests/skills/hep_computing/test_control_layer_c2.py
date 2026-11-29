@@ -15,6 +15,10 @@ sys.path.insert(0, str(SCRIPTS))
 import executor_capabilities as caps  # noqa: E402
 from control_layer_support import lease as leases  # noqa: E402
 
+# The live-lease checks of the takeover test start several interpreters; on a loaded host they can take longer than
+# a short lease, which then expires under them. They run under this lease; the owner then shortens it with its token.
+LIVE_LEASE_S = 600
+
 
 class C2Base(Base):
     def raw_admitted_and_lost(self):
@@ -137,6 +141,17 @@ class Reconciliation(C2Base):
 
 
 class LeaseLock(C2Base):
+    def wait_until_expired(self, deadline_s=60):
+        """Poll the lease status until the lease is no longer live (bounded)."""
+        end = time.monotonic() + deadline_s
+        while True:
+            code, out = self.lock("status")
+            self.assertEqual(code, 0, out)
+            if not out["lease"].get("live"):
+                return
+            self.assertLess(time.monotonic(), end, f"the lease is still live after {deadline_s} s: {out['lease']}")
+            time.sleep(0.1)
+
     def lock(self, action, owner=None, lease_s=None, token=None):
         args = ["lock", action] + (["--owner", owner] if owner else []) + (["--lease-s", lease_s] if lease_s else []) \
             + (["--lease-token", token] if token else [])
@@ -170,11 +185,15 @@ class LeaseLock(C2Base):
         self.assertIn("reconcile first", out["reason"])                   # PR #330: no new lease while unsettled
         proc, work, receipt = self.real_receipt()
         self.assertEqual(self.write("reconcile", "--receipt", receipt, "--work", work)[0], 0)
-        self.assertEqual(self.lock("acquire", "s1", 1)[0], 0)
+        code, out = self.lock("acquire", "s1", LIVE_LEASE_S)
+        self.assertEqual(code, 0, out)
+        token = out["token"]
         code, out = self.lock("acquire", "s2")
+        self.assertEqual(code, 1, out)
         self.assertIn("live lease", out["reason"])
         self.assertEqual(self.admit("a2:raw", "--step", "raw", "--cost", "0")[0], 1)   # leased: no write
-        time.sleep(1.2)
+        self.assertEqual(self.lock("acquire", token=token, lease_s=0.5)[1]["event"], "renew")  # the owner shortens it
+        self.wait_until_expired()
         self.assertEqual(self.admit("b1:reco", "--step", "reco", "--cost", "0")[0], 0)  # expired: writes again
         code, out = self.lock("acquire", "s2")
         self.assertEqual(code, 1)
