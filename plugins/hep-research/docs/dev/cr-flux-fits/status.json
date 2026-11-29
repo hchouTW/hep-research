@@ -1293,7 +1293,8 @@
     "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r1/assignment.md; throttle share 50)",
-    "2026-11-29 dispatch 1 PARTIAL at 39b3c3af5 (R-1 fail, attributed: error model and solar modulation; card fallback partial, no V1 credit); verifier and physics reviewer dispatched"
+    "2026-11-29 dispatch 1 PARTIAL at 39b3c3af5 (R-1 fail, attributed: error model and solar modulation; card fallback partial, no V1 credit); verifier and physics reviewer dispatched",
+    "2026-11-29 physics review REWORK (3 blocking: review states phi 0.50-0.62 GV in ref [77]; \"no diagonal split\" refuted; remainder largely closes with a stat-like uncorrelated shape); waiting for the verifier"
    ],
    "reason": null,
    "base": "a9f30bd71",
@@ -1635,7 +1636,7 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 1,
@@ -1661,11 +1662,12 @@
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r3/assignment.md; throttle share 100)",
     "2026-11-29 dispatch 1 WAITING_JOBS at d5e8bc0df: core-hour bound 600 committed first; 3 pilots (r3-data-pilot-s1, r3-toys-pilot-s1, r3-toys-check-s1) from run worktree crflux-r3-run2 at 1f884d07a to parallel approvers",
     "2026-11-29 three pilots APPROVE; submitted 8045117 (data), 8045118 (toys), 8045119 (toys-check; orchestrator dry run checked)",
-    "2026-11-29 pilots complete: 8045117 (21 s), 8045118 (144 s), 8045119 (6 s), all COMPLETED 0:0 attempt 1; reservation released (0.05 core-h); R3 resumed"
+    "2026-11-29 pilots complete: 8045117 (21 s), 8045118 (144 s), 8045119 (6 s), all COMPLETED 0:0 attempt 1; reservation released (0.05 core-h); R3 resumed",
+    "2026-11-29 resumption 1 WAITING_JOBS at 8c13e74b3: observed-table fit passes all 8 R3 rows (Z contour 4.003 vs 4.07); R3-R9 subset check pass; r3-toys-full-s1 (249 chunks, toys 2000-499999) to approver"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "d5e8bc0df"
+   "head": "8c13e74b3"
   },
   "E2": {
    "state": "dispatched",
