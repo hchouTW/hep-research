@@ -128,3 +128,9 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
   - **Departure:** the difference from C90's per-bin procedure is recorded as an R-4 departure.
   - **Attribution:** the per-bin result is reported, together with its closure bias (−0.745σ, about −16 d at the C90 truth) and the joint − per-bin difference.
   - **What stays unchanged:** R4's committed stop rule is not overridden; it applied to the per-bin form, and the per-bin form gives no verdict. No tolerance or window changes. The per-bin option stays in the tool.
+- 2026-11-29, orchestrator, escalation 56 (E2), recommendations applied under the standing instruction (escalation 48 addendum). No limit, tolerance or criterion changes.
+  - **(1) Coverage doc:** E2's `files` are widened to `skills/hep-theory/references/cosmic-ray-propagation.md`, only for the one "Tool coverage" sentence naming `dragon2-leptons`, which the G2-1 coverage test requires.
+  - **(2) Card step 4, the joint e+ e- fit, is recorded as out of E2's reach in this run.** It would need an energy-axis lepton modulation path in `propagation_fit.py`, which N2 is changing now, and new canonical parameter names, which go through the naming gate and are not a WP edit.
+    - E2 may end PARTIAL with E2-1 and E2-2 judged on steps 1–3. Step 4 goes to CP1 as a notice.
+    - The 300 runs E2 reserved for step 4 are released, which puts E2's derived budget at 77.
+  - Other recorded departures stay as E2 states them: secondary e± from DRAGON2's own p/He normalisation, a single pulsar refused, and the magnetic field fixed.

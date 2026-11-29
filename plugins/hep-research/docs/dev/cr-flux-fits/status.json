@@ -1674,7 +1674,7 @@
    "head": "8c13e74b3"
   },
   "E2": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1690,10 +1690,12 @@
     "2026-11-28 ended again: F1C blocked (escalation 47)",
     "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
-    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/e2/assignment.md; throttle share 100)"
+    "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/e2/assignment.md; throttle share 100)",
+    "2026-11-29 dispatch 1 WAITING_JOBS at 8e0530d94: provider dragon2-leptons 0.1.0 (adapter 0.4.0); budget 377 derived (0 used); E2-2 passed; e2l-pilot-s1 (1 DRAGON2 run) to approver; escalation 56 applied (doc widened; step 4 out of reach, 300 reserved runs released)"
    ],
    "reason": null,
-   "base": "a9f30bd71"
+   "base": "a9f30bd71",
+   "head": "8e0530d94"
   },
   "P2": {
    "state": "pending",
