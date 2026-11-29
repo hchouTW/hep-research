@@ -87,7 +87,7 @@ sec. 35.10.3, PDF p. 98).
 
 ## Tool hooks
 
-**Software-compensation weight fit and validation** (planned), on a per-event cell CSV (cluster products need the geometry
+**Software-compensation weight fit and validation** (`software_compensation.py`), on a per-event cell CSV (cluster products need the geometry
 added first):
 
 - Inputs: per-event cell energies (GeV, EM scale) of the hadronic section and their volumes (cm^3), optional true per-cell deposits (for the negative control), the other sections' energies and the `e/pi`
@@ -107,15 +107,13 @@ added first):
   independent of the training events and both controls passed; `unvalidated` otherwise; `failed` when a control fails, a bin is empty, a weight is
   unconstrained, or the raw (weight-selecting) or reference energy leaves the trained range (out of domain; the test
   split covers the same range); `outside-validated-range` only when forced with
-  `--allow-outside-validated-range`. A train/test overlap is an error, not a status.
+  `--allow-outside-validated-range`. A train/test overlap is an error, not a status. Sticky input labels (config, CSV
+  label column or `#` comment, `--status`) are carried into every output and bar `validated-in-scope`.
 
-The hadronic benchmark for `geant4_benchmarks.py` (planned; validation evidence only from `reference` or `setup-matched`
-benchmarks covering the study's particle, energy, material and observable (isolated target, the setup-matched one with the measured hash), negative controls caught at the claimed detection limit in both directions for a two-sided claim, gross
-controls excluded; none is hadronic today (the one setup-matched calorimeter benchmark, `longitudinal-profile`, has only an EM
-reference), so a hadronic study is verification only until a published hadronic profile of the same configuration
-is given to that benchmark and its controls are caught:
-[protocol](geant4-study-protocol.md) secs. 5, 9) is specified in
-[timing and model validation](hadronic-calorimeter-timing-and-model-validation.md#tool-hooks).
+The hadronic benchmarks of `geant4_benchmarks.py` (`hadronic-response`, the mean response against a published fit of the
+same calorimeter, and `longitudinal-profile`, both setup-matched; validation evidence only with the measured target hash
+and absorber-density controls caught in both directions: [protocol](geant4-study-protocol.md) secs. 5, 9) are
+specified in [timing and model validation](hadronic-calorimeter-timing-and-model-validation.md#tool-hooks).
 
 ## Environment coverage
 

@@ -33,8 +33,9 @@ Subcommands:
   variation table passed on with --label-run-record/--label-reference-record/--label-variations); value, statistical
   uncertainty and model envelope from the record; bound optimistic for resolution and confusion unless every tail
   source was simulated. A refused upgrade (now, or recorded in the study record by an earlier label --upgrade), or a
-  validated-in-scope record without results.<fom>, is incomplete (exit 3) with the reasons and writes nothing; label's
-  own exit 1, 2, 3 map to failed, rejected, incomplete.
+  validated-in-scope record without results.<fom>, is incomplete (exit 3) with the reasons and writes nothing (a
+  label exit 3 that wrote the record with a refused list, a benchmarks file whose status is not ok, is such a
+  refusal); label's other exits 1, 2, 3 map to failed, rejected, incomplete.
 - f5 (M3, FID-01, FID-06, FID-07): an F5 evaluation from a user-supplied dataset-record's design_measurement, bound
   to the dataset by hash and to the candidate by the digest of the measured configuration's parameters; it decides only
   after a human measurement-acceptance record approves the dataset and covers the candidate.
@@ -567,9 +568,12 @@ def f4(args) -> dict:
     --upgrade (run records, reference records and the variation table passed on unchanged). Value, statistical
     uncertainty and model envelope are the record's (CV-B2: the study's uncertainty object, coverage 0.90, when it has
     one; the evaluation names the geometry file the study used in geometry_ref; --label-results and --label-geometry
-    are passed on to label as --results and --geometry); the bound follows FID-03. A1.17: label exits 0 when it wrote a
-    record (granted or refused upgrade) and 2 on unusable input; its exit 1, 2, 3 map to failed, rejected,
-    incomplete, and a refused upgrade or a validated record without results.<fom> is incomplete (exit 3). A study
+    are passed on to label as --results and --geometry); the bound follows FID-03. A1.17: label's stdout is read first;
+    label exits 0 when it wrote a record (granted or refused upgrade), 3 when it wrote one but refused the upgrade
+    on a benchmarks file whose status is not ok, and 2 on unusable input. A written record with a refused upgrade
+    (exit 0 or 3, stdout naming the record and the refused list) is incomplete, reason upgrade-refused, with label's
+    refused list and gaps; otherwise label's exit 1, 2, 3 map to failed, rejected, incomplete, and a validated record
+    without results.<fom> is incomplete (exit 3). A study
     record whose earlier label --upgrade was refused (study.upgrade_refused) is refused the same way: its F4 evaluation
     would decide nothing (ART-31), so none is written."""
     proj = load_project(args)
@@ -584,16 +588,20 @@ def f4(args) -> dict:
             for v in values or []:
                 cmd += [flag, v]
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=TOOL_TIMEOUT_S)
-        if p.returncode != 0:
+        try:  # stdout first: an exit 3 may still be a written record whose upgrade was refused
+            label_doc = json.loads(p.stdout)
+        except ValueError:
+            label_doc = {}
+        if not isinstance(label_doc, dict):
+            label_doc = {}
+        upgrade = label_doc.get("upgrade")
+        refused_written = (p.returncode == 3 and label_doc.get("record") and isinstance(upgrade, dict)
+                           and isinstance(upgrade.get("refused"), list))
+        if p.returncode != 0 and not refused_written:
             status = {1: "failed", 3: "incomplete"}.get(p.returncode, "rejected")
             return {"status": status, "exit": {"failed": 1, "incomplete": 3}.get(status, 2),
                     "error": f"check_geant4_study.py label --upgrade exited {p.returncode}",
                     "label_output": p.stdout[-3000:]}
-        try:
-            label_doc = json.loads(p.stdout)
-        except ValueError:
-            label_doc = {}
-        upgrade = label_doc.get("upgrade")
         if upgrade != "re-issued as validated-in-scope":
             return {"status": "incomplete", "exit": 3, "reason": "upgrade-refused",
                     "refused": (upgrade or {}).get("refused") if isinstance(upgrade, dict) else upgrade,

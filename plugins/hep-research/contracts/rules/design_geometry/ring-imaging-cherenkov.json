@@ -1,0 +1,172 @@
+{
+ "$comment": "g4sim S7 (Section 12): the design geometry of the ring-imaging-cherenkov kit. Each field is an input of the kit, by name.",
+ "mapping_version": "1.2.0",
+ "geometry": "ring-imaging-cherenkov",
+ "kit": {
+  "name": "ring-imaging-cherenkov",
+  "version": "1.0.0"
+ },
+ "fields": [
+  {
+   "field": "radiator_side_mm",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "radiator_side_mm",
+     "unit": "mm"
+    }
+   }
+  },
+  {
+   "field": "radiator_thickness_mm",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "radiator_thickness_mm",
+     "unit": "mm"
+    }
+   }
+  },
+  {
+   "field": "gap_mm",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "gap_mm",
+     "unit": "mm"
+    }
+   }
+  },
+  {
+   "field": "expansion_side_mm",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "expansion_side_mm",
+     "unit": "mm"
+    }
+   }
+  },
+  {
+   "field": "pixels_x",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "pixels_x",
+     "unit": "1"
+    }
+   }
+  },
+  {
+   "field": "pixels_y",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "pixels_y",
+     "unit": "1"
+    }
+   }
+  },
+  {
+   "field": "pixel_size_mm",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "pixel_size_mm",
+     "unit": "mm"
+    }
+   }
+  },
+  {
+   "field": "pixel_pitch_mm",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "pixel_pitch_mm",
+     "unit": "mm"
+    }
+   }
+  },
+  {
+   "field": "sensor_thickness_mm",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "sensor_thickness_mm",
+     "unit": "mm"
+    }
+   }
+  },
+  {
+   "field": "radiator_material",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "radiator_material",
+     "unit": "n/a"
+    }
+   }
+  },
+  {
+   "field": "gap_material",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "gap_material",
+     "unit": "n/a"
+    }
+   }
+  },
+  {
+   "field": "sensor_material",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "sensor_material",
+     "unit": "n/a"
+    }
+   }
+  },
+  {
+   "field": "world_material",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "world_material",
+     "unit": "n/a"
+    }
+   }
+  },
+  {
+   "field": "sensor_efficiency",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "sensor_efficiency",
+     "unit": "n/a"
+    }
+   }
+  },
+  {
+   "field": "materials",
+   "from": {
+    "parameter": {
+     "role": "particle-id",
+     "name": "materials",
+     "unit": "n/a"
+    }
+   }
+  }
+ ],
+ "figures_of_merit": {
+  "pid-separation-power": {
+   "better": "larger",
+   "unit": "1",
+   "denominator": {
+    "momentum_GeV": "number",
+    "species": "string"
+   },
+   "tail_sensitive": true
+  }
+ }
+}

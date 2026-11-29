@@ -544,7 +544,28 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/alignment_solver.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/build_response.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/calibration_solver.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/calorimeter_cluster_shapes.py",
    "depth": 3,
    "skills": [
     "hep-detector"
@@ -573,6 +594,20 @@
   },
   {
    "path": "skills/hep-detector/scripts/cherenkov_angle.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/cherenkov_time_imaging.py",
    "depth": 3,
    "skills": [
     "hep-detector"
@@ -635,6 +670,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/momentum_scale_fit.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/multiple_scattering.py",
    "depth": 3,
    "skills": [
@@ -670,11 +712,32 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/silicon_hits.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/software_compensation.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/species_response.py",
    "depth": 3,
    "skills": [
     "hep-detector",
     "hep-measurement"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/split_track_resolution.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
    ]
   },
   {
@@ -707,6 +770,13 @@
   },
   {
    "path": "skills/hep-detector/scripts/tracker_resolution.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/transition_radiation.py",
    "depth": 3,
    "skills": [
     "hep-detector"
@@ -1774,7 +1844,7 @@
   {
    "skill": "hep-detector",
    "name": "check_citations.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:468",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:483",
    "matches": []
   },
   {
@@ -1792,7 +1862,7 @@
   {
    "skill": "hep-detector",
    "name": "local_partition.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:402",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:417",
    "matches": []
   },
   {
@@ -2049,7 +2119,7 @@
   }
  ],
  "counts": {
-  "scripts": 217,
+  "scripts": 227,
   "unresolved": 70,
   "named_without_main": 28
  }
