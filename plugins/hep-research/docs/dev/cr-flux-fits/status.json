@@ -1222,7 +1222,7 @@
    "report": "$CRFLUX_OUT/p1/report.md"
   },
   "F1Cb": {
-   "state": "dispatched",
+   "state": "waiting-jobs",
    "dispatches": 2,
    "rework_rounds": 0,
    "resumptions": 3,
@@ -1259,12 +1259,13 @@
     "2026-11-29 S2 complete (8036178 18/18 COMPLETED 0:0 attempt 1, 13-17 s); reservation released; F1Cb resumed for the S2 analysis",
     "2026-11-29 dispatch 2 return 3 WAITING_JOBS at 7cf1ab569: S2 baseline reproduces 83.8052860265765 exactly; AMS arm +0.4832 at t0, EDM 0.243 (not converged); config gate-conditions fix for the baseline (bookkeeping, 7cf1ab569); F1Cb-r3-s3 (17 runs) to approver",
     "2026-11-29 F1Cb-r3-s3 APPROVE (7cf1ab569 confirmed bookkeeping only: no run input or cache key changed); submitted s001 Slurm 8036278 (17 runs)",
-    "2026-11-29 S3 complete (8036278 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S3 analysis"
+    "2026-11-29 S3 complete (8036278 17/17 COMPLETED 0:0 attempt 1); reservation released; F1Cb resumed for the S3 analysis",
+    "2026-11-29 dispatch 2 return 5 WAITING_JOBS at 7ba071bf2: S3 at t1 Delta +0.02182, EDM 0.0108 (not converged); F1Cb-r4-s4 (17 runs, last stage allowed, F1Cb to 55/60) to approver"
    ],
    "reason": null,
    "base": "005320e9a",
    "dispatched_at": "2026-11-28",
-   "head": "7cf1ab569"
+   "head": "7ba071bf2"
   },
   "R1": {
    "state": "unavailable",
