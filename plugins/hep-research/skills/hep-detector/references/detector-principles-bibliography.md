@@ -249,6 +249,15 @@ criteria as above.
   window); DAMPE, Sci. Adv. 5 (2019) eaax3793, arXiv:1909.12860 (calorimetric unfolding); R. Nolty, Caltech thesis,
   arXiv:hep-ex/0201015 (Störmer cutoff and the east-west effect); ECSS-E-ST-10-04C annex B.8 via SPENVIS; SIDC and
   the Royal Observatory of Belgium (solar cycle 25 minimum and maximum).
+- **Read 2026-11-29 for the instep wording** ([cosmic-ray spectrum](cosmic-ray-spectrum-and-composition.md)),
+  metadata checked against arXiv, INSPIRE and doi.org the same day: A. Aab et al. (Pierre Auger), "Features of the
+  energy spectrum of cosmic rays above 2.5x10^18 eV using the Pierre Auger Observatory", Phys. Rev. Lett. 125 (2020)
+  121106, DOI 10.1103/PhysRevLett.125.121106, arXiv:2008.06488 (fit indices and break energies, p. 6); A. Aab et al.
+  (Pierre Auger), "Measurement of the cosmic-ray energy spectrum above 2.5x10^18 eV using the Pierre Auger
+  Observatory", Phys. Rev. D 102 (2020) 062005, DOI 10.1103/PhysRevD.102.062005, arXiv:2008.06486 (Table III, p. 14);
+  A. Abdul Halim et al. (Pierre Auger), "Energy spectrum of ultrahigh-energy cosmic rays across declinations -90 deg
+  to +44.8 deg as measured at the Pierre Auger Observatory", Phys. Rev. Lett. 135 (2025) 241002, DOI
+  10.1103/p4l5-hxlf, arXiv:2506.11688 (instep at 5.5 sigma, sec. IV; the PDG 2026 cosmic-ray review's ref. [167]).
 <!-- /example -->
 
 ## Simulation and reconstruction ([event reconstruction](event-reconstruction.md), [detector simulation](detector-simulation.md))
