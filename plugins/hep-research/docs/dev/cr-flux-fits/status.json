@@ -9,15 +9,8 @@
    "P2+R2": 0
   },
   "jobs_submitted": 3030,
-  "core_hours": 317.75,
-  "reservations": [
-   {
-    "wp": "R3",
-    "request": "r3-toys-full-s1",
-    "core_hours": 125,
-    "jobs": 498
-   }
-  ],
+  "core_hours": 329.21,
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -1643,10 +1636,10 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 1,
+   "resumptions": 2,
    "agents": {
     "worker": "a72a536120f20a841",
     "approvers": {
@@ -1672,7 +1665,8 @@
     "2026-11-29 three pilots APPROVE; submitted 8045117 (data), 8045118 (toys), 8045119 (toys-check; orchestrator dry run checked)",
     "2026-11-29 pilots complete: 8045117 (21 s), 8045118 (144 s), 8045119 (6 s), all COMPLETED 0:0 attempt 1; reservation released (0.05 core-h); R3 resumed",
     "2026-11-29 resumption 1 WAITING_JOBS at 8c13e74b3: observed-table fit passes all 8 R3 rows (Z contour 4.003 vs 4.07); R3-R9 subset check pass; r3-toys-full-s1 (249 chunks, toys 2000-499999) to approver",
-    "2026-11-29 r3-toys-full-s1 APPROVE; submitted s001 Slurm 8045260 (249 chunks)"
+    "2026-11-29 r3-toys-full-s1 APPROVE; submitted s001 Slurm 8045260 (249 chunks)",
+    "2026-11-29 r3-toys-full complete (8045260 249/249 COMPLETED 0:0 attempt 1; 11.46 core-h); reservation released; R3 resumed for the summary and ALL-3"
    ],
    "reason": null,
    "base": "a9f30bd71",
