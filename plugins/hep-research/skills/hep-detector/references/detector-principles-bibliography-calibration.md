@@ -81,9 +81,9 @@ A split file of the annotated [bibliography](detector-principles-bibliography.md
   Methods A 673 (2012) 107-110, DOI 10.1016/j.nima.2012.01.024 (arXiv:1201.4320v1 read). Broken-lines track refit
   with kinks at scatterers, solved in time linear in the number of measurements with the full covariance (abstract,
   sec. 1). <!-- /example -->
-- Particle Data Group, *Particle detectors for non-accelerator physics*, Phys. Rev. D 110 (2024) 030001, 2025
-  update (rev. October 2025): full entry in the [main bibliography](detector-principles-bibliography.md#general-and-cross-cutting). Optical-module and acoustic
-  positioning of large-volume detectors, Moon-shadow pointing check (sec. 36.3.2).
+- Particle Data Group, *Particle detectors for non-accelerator physics*, Int. J. Mod. Phys. A 41 (2026) 2630011,
+  DOI 10.1142/S0217751X26300115 (2026 edition, rev. March 2026, read 2026-11-29): full entry in the [main bibliography](detector-principles-bibliography.md#general-and-cross-cutting). Optical-module and acoustic
+  positioning of large-volume detectors, Moon-shadow pointing check (sec. 36.3.2, p. 20).
 - <!-- example: apparatus source -->E. Hellbär (ALICE Collaboration), "Reconstruction in ALICE and calibration of TPC space-charge distortions in Run 3", PoS LHCP2021 (2021) 023, DOI 10.22323/1.397.0023 (arXiv:2109.12000v2 read). Space-charge density from rate, ion drift time, gain and ion backflow; density fluctuations; average map and fast fluctuation correction (secs. 2-3). <!-- /example -->
 - <!-- example: apparatus source -->M. O. Schmidt (ALICE Collaboration), "Space-point calibration of the ALICE TPC with track residuals", EPJ Web Conf. 245 (2020) 01003, DOI 10.1051/epjconf/202024501003 (arXiv:2003.03174v1 read). Distortion map from TPC cluster residuals to refits with undistorted inner and outer detectors; map statistics and update interval (sec. 2). <!-- /example -->
 - F. V. Böhmer et al., "Simulation of space-charge effects in an ungated GEM-based TPC", Nucl. Instrum. Methods A 719 (2013) 101, DOI 10.1016/j.nima.2013.04.020 (arXiv:1209.0482v1 read). Ion backflow factor, recursive ion build-up in a fixed-target geometry, Poisson and Langevin drift distortions, laser-grid measurement and weighted spline correction with errors set along the laser track (secs. 2-6; a simulation study).

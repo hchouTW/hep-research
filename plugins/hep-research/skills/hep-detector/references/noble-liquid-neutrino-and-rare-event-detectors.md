@@ -24,7 +24,7 @@ electron/nuclear recoil discrimination in the charge-to-light ratio; in argon th
 stronger discriminant is the scintillation pulse shape (singlet about 6 ns, triplet about
 1500 ns; in xenon 2.2 ns and 27 ns are too close for the same power). The scintillation is
 vacuum ultraviolet (about 128 nm in argon, 175 nm in xenon), so argon detectors use a
-wavelength shifter such as TPB (PDG RPP 2025, sec. 36.4; the anticorrelation and the
+wavelength shifter such as TPB (PDG RPP 2026, sec. 36.4; the anticorrelation and the
 combined resolution: Aprile and Doke, Rev. Mod. Phys. 82 (2010) 2053, arXiv:0910.4956v1, sec. II.E).
 
 **Reconstruction.**
@@ -62,7 +62,7 @@ fiducial volume.
 energy scale of one argon cell, and pulse-shape discrimination, are in
 [front-end waveform processing](front-end-waveform-processing.md#pulse-shape-discrimination).
 Where an entry below says 'no method text, no source read', no source read for this skill gives that method; it is a recorded gap, not a claim that no method exists. Position from the light
-pattern: no method text, no source read (PDG RPP 2025, sec. 36.4 opening, covers TPCs).
+pattern: no method text, no source read (PDG RPP 2026, sec. 36.4 opening, covers TPCs).
 
 ### Imaging reconstruction in single-phase LArTPCs
 

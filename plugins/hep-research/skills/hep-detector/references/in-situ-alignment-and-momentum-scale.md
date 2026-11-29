@@ -66,7 +66,7 @@ iterations, typically after 100 iterations.
 - **Non-track positioning.** Photogrammetry and in-situ sensors monitor movements and measure the degrees of
   freedom tracks barely constrain (COL; arXiv:0911.4022, sec. 1, p. 3); photogrammetry also cross-checks the
   track-based result (sec. 3.2, p. 8). In large-volume detectors (UGD) light travel times between optical modules or
-  acoustic transducers position the sensors, and the shadow of the Moon checks the absolute pointing (PDG RPP 2025,
+  acoustic transducers position the sensors, and the shadow of the Moon checks the absolute pointing (PDG RPP 2026,
   Particle detectors for non-accelerator physics, sec. 36.3.2, p. 20); [neutrino astronomy](neutrino-astronomy.md)
   gives the detector context, not these methods.
 
@@ -208,7 +208,7 @@ the fitted peak is not the pole mass, arXiv:1206.4071, sec. 6.1.1, footnote 2, P
 |---|---|---|---|---|---|---|
 | global track fit (Millepede-II, GBL) | arxiv_1403.2286, arxiv_1201.4320, arxiv_hep-ex_0208021 | arxiv_2011.12730 (test beam) | gap | gap | gap: no tracker alignment in the arrays read | gap |
 | iterative `chi2` alignment | gap | arxiv_2011.12730 (test beam) | arxiv_1712.02739 (gradient descent); arxiv_0904.2226 (iterated per-plane residual fits as the final alignment, the residual iteration this page calls biased) | gap | gap: no tracker alignment in the arrays read | gap |
-| chamber and large-structure alignment | arxiv_0911.4022 | gap | gap | pdg_2025_particle-detectors-for-non-accelerator-physics | gap | gap |
+| chamber and large-structure alignment | arxiv_0911.4022 | gap | gap | pdg_2026_particle-detectors-for-non-accelerator-physics | gap | gap |
 | momentum scale | arxiv_1206.4071, arxiv_1603.05598 | gap | gap (source not retrieved) | arxiv_0805.3170 | gap (geomagnetic methods such as the Moon-shadow shift; no source read) | gap |
 
 ## Citations
@@ -217,5 +217,5 @@ Full entries are in the hep-detector [bibliography](detector-principles-bibliogr
 "In-situ calibration and alignment"). Page numbers are PDF page indices of the version read (printed folios can
 differ). Sources: arXiv:1403.2286v2, arXiv:1201.4320v1, arXiv:2011.12730v2, arXiv:1712.02739v2, arXiv:0904.2226v1,
 arXiv:hep-ex/0208021v1 (preprint), arXiv:0911.4022v2, arXiv:1206.4071v2, arXiv:1603.05598v2, arXiv:0805.3170v2, arXiv:2007.07624v2; PDG
-RPP 2025, Particle detectors for non-accelerator physics (rev. October 2025,
-<https://pdg.lbl.gov/2025/reviews/rpp2025-rev-particle-detectors-non-accel.pdf>; PDF pages equal its folios).
+RPP 2026, Particle detectors for non-accelerator physics (rev. March 2026,
+<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-non-accel.pdf>, read 2026-11-29; PDF pages equal its folios).

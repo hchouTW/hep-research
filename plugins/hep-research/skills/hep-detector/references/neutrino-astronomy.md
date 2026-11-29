@@ -34,7 +34,7 @@ angular errors) is in [photon likelihood reconstruction](photon-likelihood-recon
 ### Sensor positions and orientations
 
 Arrival-time reconstruction needs each optical module's position to a few tens of cm and its orientation to a few
-degrees (PDG RPP 2025, Particle detectors for non-accelerator physics, sec. 36.3.2.3, p. 20). Strings in water move
+degrees (PDG RPP 2026, Particle detectors for non-accelerator physics, sec. 36.3.2.3, p. 20). Strings in water move
 with the currents and rotate, so positions are measured continuously rather than once: acoustic emitters on the sea
 floor and receivers on the strings give distances for triangulation, compasses and tiltmeters give heading and
 inclination, and a global `chi2` fit of a line-shape model combines both to place every module (arXiv:1202.3894,
@@ -64,7 +64,7 @@ precision of about 10 cm, which corresponds to 0.5 ns of light travel time in wa
   give good **energy resolution** (most of the neutrino energy is contained and
   visible) but poorer angular resolution, which depends on the medium: above 100 TeV
   the average direction accuracy is better than about 10 degrees in polar ice and 2
-  degrees in seawater, because light scatters more in ice (PDG RPP 2025, sec. 36.3.2;
+  degrees in seawater, because light scatters more in ice (PDG RPP 2026, sec. 36.3.2, p. 17;
   state the detector's own value), and a point-like light source constrains direction
   far more weakly than an extended track - the complementary trade-off to tracks, which is why a full
   point-source-plus-diffuse-flux program uses both topologies rather than either
@@ -114,7 +114,7 @@ air showers in the atmosphere above and around the detector (see
 
 Upgoing selections lose the highest energies, because the Earth absorbs neutrinos: for
 vertically upgoing neutrinos the survival probability is about 74%, 27% and below 2% at
-10, 100 and 1000 TeV (PDG RPP 2025, sec. 36.3.2), so the effective area falls at large
+10, 100 and 1000 TeV (PDG RPP 2026, sec. 36.3.2, p. 17), so the effective area falls at large
 zenith angle and high energy. The Glashow resonance (`anti-nu_e e- -> W-`, peaking at
 6.3 PeV antineutrino energy) tags electron antineutrinos.
 <!-- example: experiment-specific illustration -->

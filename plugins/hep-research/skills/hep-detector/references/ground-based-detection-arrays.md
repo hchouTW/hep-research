@@ -222,7 +222,7 @@ Both techniques treat the atmosphere as part of the detector, not as an inert me
   antenna timing with a curved (hyperbolic) wavefront. Backgrounds are anthropogenic
   and instrument noise, atmospheric effects (lightning, blowing snow) and Galactic
   radio emission at low frequency, and narrow-band and impulsive noise make triggering
-  on the radio signal itself a challenge (PDG RPP 2025, sec. 36.3.3).
+  on the radio signal itself a challenge (PDG RPP 2026, sec. 36.3.3).
 - **Wide-field ground gamma-ray arrays** (dense water-Cherenkov ponds or tanks, and
   scintillator plus muon-detector arrays at high altitude) observe continuously, day and
   night, over a field of view of about 2 sr. Gamma/hadron separation uses the lateral
@@ -240,7 +240,7 @@ view about 2 sr, operating day and night; gamma/hadron cut on `log(N_mu/N_e)`, w
 `N_e/N_mu` about 10 for proton and about 1000 for gamma-ray showers, rejection better
 than 4e3 above 100 TeV at 48-93% gamma survival (Chin. Phys. C 45 (2021) 025002,
 arXiv:2010.06205). The Pierre Auger Observatory upgrade adds radio antennas and 4 m^2
-scintillators on its water-Cherenkov stations (PDG RPP 2025, sec. 36.2.1;
+scintillators on its water-Cherenkov stations (PDG RPP 2026, sec. 36.2.1;
 arXiv:1604.03637).
 <!-- /example -->
 

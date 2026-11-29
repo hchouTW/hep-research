@@ -12,7 +12,7 @@ from the right-sign shape (seed 101).
 
 Oracles (neither imports charge_confusion_rate.py or core/stats/template_fit.py):
 - third-party likelihood (scipy): the joint Poisson likelihood of the data and the MC template counts with one
-  nuisance per bin and template (pdg_2025_statistics sec. 40.2.6.1, eq. 40.40), from scipy.stats.poisson.logpmf,
+  nuisance per bin and template (pdg_2026_statistics sec. 40.2.6.1, eq. 40.40), from scipy.stats.poisson.logpmf,
   minimized by scipy.optimize.minimize (L-BFGS-B) from four starts, freely and with the right-sign yield fixed at 0
   (r = 1). Where 2 Delta ln L(r = 1) < 1 the 68.27% profile interval reaches r = 1 (eq. 40.78, Table 40.1, M = 1):
   expected not identified; the control must have 2 Delta ln L(r = 1) > 1.

@@ -1,6 +1,7 @@
 """Tests for skills/hep-measurement/scripts/counting_reference.py (T11): analytic cases (moved from the hep-detector
-tests), the flat-prior bound at b = 0 against PDG 2024 Table 40.3 (it equals the classical upper limit there), the
-tail against core/stats, and the command line."""
+tests), the flat-prior bound at b = 0 against PDG 2026 Table 40.2, p. 31 (Table 40.3 of the 2024 edition the fixture
+was transcribed from; it equals the classical upper limit there), the tail against core/stats, and the command
+line."""
 import json
 import math
 import subprocess
