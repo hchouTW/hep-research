@@ -1287,9 +1287,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening"
    ],
-   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
+   "reason": "not reopened: F1C merged (ef5c819e8), but P2 and the other prerequisites stay ended under the scope of the D10 answer (escalation 51); reopening is a CP1 decision"
   },
   "M1": {
    "state": "merged",
@@ -1546,9 +1547,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening"
    ],
-   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
+   "reason": "not reopened: F1C merged (ef5c819e8, Gate F open on BIG+SLIM by D10), but the maintainer's D10 answer scoped the fix to F1C and F1Cb (decisions.md addendum, escalation 51); reopening is a CP1 decision"
   },
   "T1": {
    "state": "merged",
@@ -1633,9 +1635,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening"
    ],
-   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
+   "reason": "not reopened: F1C merged (ef5c819e8), but P2 and the other prerequisites stay ended under the scope of the D10 answer (escalation 51); reopening is a CP1 decision"
   },
   "E2": {
    "state": "skipped",
@@ -1651,9 +1654,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening"
    ],
-   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
+   "reason": "not reopened: F1C merged (ef5c819e8, Gate F open on BIG+SLIM by D10), but the maintainer's D10 answer scoped the fix to F1C and F1Cb (decisions.md addendum, escalation 51); reopening is a CP1 decision"
   },
   "P2": {
    "state": "skipped",
@@ -1669,9 +1673,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening"
    ],
-   "reason": "prerequisite F1C blocked (Gate F closed; escalation 51; propagation §0.6)"
+   "reason": "not reopened: F1C merged (ef5c819e8, Gate F open on BIG+SLIM by D10), but the maintainer's D10 answer scoped the fix to F1C and F1Cb (decisions.md addendum, escalation 51); reopening is a CP1 decision"
   },
   "T2": {
    "state": "merged",
@@ -1852,9 +1857,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening"
    ],
-   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
+   "reason": "not reopened: F1C merged (ef5c819e8), but P2 and the other prerequisites stay ended under the scope of the D10 answer (escalation 51); reopening is a CP1 decision"
   },
   "R4": {
    "state": "unavailable",
@@ -1870,9 +1876,10 @@
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening"
    ],
-   "reason": "prerequisite F1C blocked (directly or via P2; escalation 51)"
+   "reason": "not reopened: F1C merged (ef5c819e8), but P2 and the other prerequisites stay ended under the scope of the D10 answer (escalation 51); reopening is a CP1 decision"
   },
   "V1": {
    "state": "skipped",
@@ -1886,9 +1893,10 @@
    "notes": [
     "2026-11-27 skipped per card fallback: no R track merged with a pass (R1-R4 unavailable), F1Cb skipped; reported at CP1",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
-    "2026-11-28 ended again: F1C blocked (escalation 47)"
+    "2026-11-28 ended again: F1C blocked (escalation 47)",
+    "2026-11-29 reason updated: F1Cb merged and F1C-7 recorded; still no R track; CP1 decides reopening"
    ],
-   "reason": "card fallback: no R track merged with a pass and F1Cb skipped (F1C blocked, escalation 51)"
+   "reason": "card fallback: no R track merged with a pass (R1-R4 not reopened under the scope of the D10 answer); F1C-7 is now recorded (F1Cb merged 0d8194d0c); reopening is a CP1 decision"
   },
   "RC": {
    "state": "dispatched",
