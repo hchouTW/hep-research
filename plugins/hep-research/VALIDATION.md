@@ -12845,3 +12845,62 @@ Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs
    - The translator's substring guard refuses another group's experiment inside a rows experiment. It does not check the rows experiment against the experiment names in USINE's shipped data file; "AMS02", for example, would match shipped AMS02 entries. F1Cb's "F1CbAMS02" matches nothing, and the 52 logs confirm it (physics review 8, verifier L2).
    - The conformance gate at 0.6.1 tests the force-field modulation at its reference point only. It does not cover the rows path.
 8. **No claim is made** that BIG's χ² gap to the paper is, or is not, due to the C/O normalisation.
+
+## CRFLUX-E2 — 2026-11-29 (environment env-slurm)
+
+WP E2 of cr-flux-fits (plan r15 §E2, P19, P20, P24, D7, D11; acceptance E2-1, E2-2 and ALL-1 to ALL-7), reopened
+by the maintainer on 2026-11-29 (decisions.md addendum). Optional WP, verifier review only (`physics_review` false).
+Python 3.13 (the campaign's py313 environment); login node for code, unit tests and static checks only; every
+DRAGON2 run is a Slurm job through `tools/crflux_job.py` (§0.13).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-e2` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-e2` (`git branch --show-current`), `git status --porcelain` empty at start (2026-11-29),
+base = integration a9f30bd71. Prerequisite merges E1 f83eae3f6 and F1C ef5c819e8 are ancestors of HEAD
+(`git merge-base --is-ancestor`, both true). D9 base exception: the branch starts at the integration HEAD, not
+`main`. Plan line numbers rechecked on this base: §E2 at line 661 of the plan, §E1 at 644; the DRAGON2 source lines
+cited below were read in the ENV clone `sw/src/dragon2-cd588707` (D6, unpatched).
+
+**DRAGON2 lepton propagation is present (D11; card step 1).** DRAGON2 cd588707 propagates e+- when the XML has
+`<PropLepton />` (input.h 75, dragon.cc 276-301). With `eloss_flag` 1 a lepton (A = 0) gets ionization and Coulomb
+(particle.cc 150-151), bremsstrahlung, synchrotron and inverse-Compton losses (particle.cc 154-160). The
+inverse-Compton rate integrates the ISRF of `data/MilkyWay_DR0.5_DZ0.1_DPHI10_RMAX20_ZMAX5_galprop_format.fits.gz`
+(constants.h 157) against the kernel `e_loss_Compton` (eloss.cc 559-583), which is the full Klein-Nishina expression
+(the functions f1, f2 of eloss.h 96-118, documented there as Jones'), switching to its Thomson-side series only where
+gamma (nu gamma)^3 < 4e-5; synchrotron uses the energy density of the field model (eloss.cc 197-247). So P20's
+losses are available and E2 is not `unavailable`. These are code facts, read in the source; no literature number is
+used by E2 so far (hep-citations not needed; no network read, D4 not used).
+
+**Provider (card steps 1-3).** New provider `dragon2-leptons` 0.1.0 (`adapters/cr-propagation/assets/dragon2_leptons.py`,
+adapter `cr-propagation` 0.3.0 -> 0.4.0, the adapter minor consented in D3): one DRAGON2 run per shape point, local
+interstellar e+ and e- fluxes (bin-averaged) and the positron fraction e+/(e++e-) (bin-integrated, G3) on the energy
+axis (P19), bin integrals over E_k = E - m_e of DRAGON2's per-E_k columns (r3 P2). Losses are always on: a transport
+without synchrotron and inverse-compton is refused (E2-1). Secondary e+- come from DRAGON2's own propagated p and He on
+the Galprop gas with the Kamae production model (card step 2); their normalisation is DRAGON2's BaseModel proton
+normalisation and source.param abundances, not a fit to AMS p and He (a deviation, below). Templates (card step 3):
+the family table `tests/adapters/fixtures/cr_propagation/e2l/family-table.json` (E2-2), committed before any run:
+E2-secondary-only (null), E2-pulsar-population (DRAGON2 extra component: `C_s`, `gamma_s`, `inv_E_s_per_gev`),
+E2-single-pulsar (refused: distance and age need a time-dependent solution; DRAGON2 cd588707 is steady-state and its
+2D point source is a ring, sources.cc 289-303), E2-dm-annihilation-ee (`dm_mass_gev` scanned, `sigma_v_cm3_s`).
+Parameter names are the plan's canonical ones only (ALL-4). `C_s` and `sigma_v_cm3_s` scale the run's columns
+linearly, so they cost no run.
+
+**Run budget (D7, derived before any external-code campaign).** DRAGON2 lepton runs, every attempt counted:
+- pilot `e2l-pilot` (one chunk: the base transport with one pulsar shape and one DM mass in the same run,
+  `tests/adapters/fixtures/cr_propagation/e2l/pilot-request.json`), max_attempts 1: 1 run;
+- numerical resolution study (vertical step 0.1 -> 0.05 kpc, Ekfactor 1.2 -> 1.1 at the pilot point): 2 runs;
+- template grid: 4 values of gamma_s (-1.6, -1.9, -2.2, -2.5) x 3 of inv_E_s_per_gev (0, 1e-3, 3e-3 GeV^-1) = 12 run
+  shapes, each also carrying one of the 6 DM masses of the family table (the extra and DM columns are separate, so
+  one run serves both templates), at 3 transport points (the provider default and L_kpc 2 and 8 with D0_cm2_s scaled
+  by L): 36 runs;
+- with max_attempts 2 for all but the pilot: 1 + 2 x 38 = 77 runs;
+- reserve for card step 4 (a joint e+ e- fit, blocked below) if it is unblocked: 300 runs.
+Derived count 377 DRAGON2 runs, below the 1000 ceiling; no `budget` escalation. Throttle share 100 of D16's 500.
+
+**Card step 4 is blocked (reported, not worked around).** A joint e+ e- fit with charge-dependent modulation (M1)
+needs (a) fit-side modulation on the energy axis for leptons: `skills/hep-statistics/scripts/propagation_fit.py`
+serves fit-side modulation on the axes ekn and rigidity only and reads isotope tables per E_k/n with a mass number
+(`values`, `fit-side-axis`), and that file is not in E2's `files`; provider-side charge-sign modulation is excluded
+because core/provider refuses a point with two modulation parameters; (b) canonical names for the primary-electron
+injection and normalisation, which the plan's table does not have (ALL-4). Also open: P20's model alternatives for
+the local magnetic field have no field in the theory-spec transport block (contracts, G3/M1), so the provider fixes
+DRAGON2's Pshirkov field (B0disk 2e-6, B0halo 4e-6, B0turb 7.5e-6 G, DRAGON2's example values).
