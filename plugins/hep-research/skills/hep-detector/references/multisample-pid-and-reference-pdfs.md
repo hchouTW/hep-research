@@ -57,7 +57,7 @@ estimators and the calibration of model outputs, hep-ml
 
 A reference PDF is measured on a sample whose species is known **without** the variable being calibrated, in the
 trigger and pre-selection as well as in the offline selection (arXiv:1803.00824 secs. 2 and 4; arXiv:1706.10182
-sec. 3). The likelihood rests on detailed knowledge of the response to each species (PDG RPP 2025 *Particle
+sec. 3). The likelihood rests on detailed knowledge of the response to each species (PDG RPP 2026 *Particle
 detectors at accelerators*, sec. 35.6.5); PDFs derived in data improve on simulated ones (arXiv:1908.00005 sec. 6.2).
 
 - **Decay and conversion topology (`COL`; fixed-target `FXT` not sourced).** Pions from `K0S -> pi+ pi-`, protons
@@ -141,10 +141,10 @@ detectors at accelerators*, sec. 35.6.5); PDFs derived in data improve on simula
 ## Layer correlations
 
 The product of per-layer PDFs assumes independent layers. Thick-module detectors respond nearly independently (PDG
-RPP 2025 *Particle detectors at accelerators*, sec. 35.6.5); layers differ or correlate through:
+RPP 2026 *Particle detectors at accelerators*, sec. 35.6.5); layers differ or correlate through:
 
 - **Signal build-up with depth.** In a fine-grained TRD, TR photons pass several layers before absorption, so the
-  electron response rises with depth while the hadron response stays flat (PDG RPP 2025 sec. 35.6.5;
+  electron response rises with depth while the hadron response stays flat (PDG RPP 2026 sec. 35.6.5;
   arXiv:1706.10182 sec. 3); per-layer performance improves with depth (arXiv:physics/0402131 sec. 4). Layers are then
   not identical and may not be independent: use per-layer PDFs, and check independence with the `n`-layer test
   above.
@@ -248,7 +248,7 @@ keys: give each `--layers` column its own entry for per-layer PDFs.
 - **Charge from many dE/dx samples** (`charge`): path-length correction (signal x cos(theta); skipping it must be
   said), inversion through the response curve Z^2 -> signal, strictly increasing (a plateau is rejected; the tool
   cannot tell a measured curve from a pure Z^2 law, so supply a measured one spanning the signal range), giving the
-  most probable signal, the Moyal location, not the larger mean (PDG RPP 2025 secs. 34.2.3 and 35.6.4). Combination by
+  most probable signal, the Moyal location, not the larger mean (PDG RPP 2026 secs. 34.2.3 and 35.6.4). Combination by
   truncated mean, weighted mean (1/sigma^2, or generalized least squares with a common correlation) or likelihood
   (Moyal densities; a maximum at the scan edge is counted, at_z_range_edge, and left out). Only truncated-mean and
   weighted-mean count and leave out out-of-table events (out_of_range); likelihood extrapolates the response linearly
@@ -300,7 +300,7 @@ imperfect ion-tail cancellation gives positive and negative tracks different tra
 | Charge- and velocity-selected cosmic-ray data | gap (analogue only: flight-direction-selected cosmic muons, MPV curve, arxiv_1709.02743) | n/a: beam is tagged | arxiv_1706.10182, arxiv_hep-ex_9805001 (sea level), arxiv_1407.1657, arxiv_0808.1718 | gap | n/a: as above | n/a: beams are tagged |
 | Tagged beams and transfer to the instrument | arxiv_1709.02743 (test beam) | arxiv_astro-ph_0608641, arxiv_physics_0402131 | gap | gap | n/a: as above | gap |
 | Binning and parameterisation | arxiv_1803.00824, arxiv_1908.00005, arxiv_1709.02743 (momentum bins) | arxiv_astro-ph_0608641 | arxiv_1706.10182 | gap | n/a: as above | gap |
-| Layer correlations | arxiv_1709.02743, arxiv_1803.00824, pdg_2025_particle-detectors-at-accelerators | arxiv_physics_0402131 | arxiv_1706.10182 | gap | n/a: as above | gap |
+| Layer correlations | arxiv_1709.02743, arxiv_1803.00824, pdg_2026_particle-detectors-at-accelerators | arxiv_physics_0402131 | arxiv_1706.10182 | gap | n/a: as above | gap |
 | Variable number of layers | arxiv_1709.02743 | arxiv_astro-ph_0608641 | arxiv_1706.10182 | gap | n/a: as above | gap |
 | Control-sample contamination | arxiv_1709.02743 (purity), arxiv_1803.00824, arxiv_1908.00005 | arxiv_astro-ph_0608641 (veto may be inefficient) | arxiv_1407.1657, arxiv_hep-ex_9805001 | gap | n/a: as above | gap |
 | `multisample_pid.py` input format | n/a: plugin format | n/a | n/a | n/a | n/a | n/a |
@@ -324,5 +324,5 @@ Full titles and annotations are in the bibliography.
 - Y. Asaoka et al. (BESS), NIM A 416 (1998) 236 (arXiv:hep-ex/9805001).
 - O. Adriani et al. (PAMELA), ApJ 791 (2014) 93 (arXiv:1407.1657).
 - H. S. Ahn et al. (CREAM), Astropart. Phys. 30 (2008) 133 (arXiv:0808.1718).
-- PDG RPP 2025, *Particle detectors at accelerators* (general section of the bibliography).
+- PDG RPP 2026, *Particle detectors at accelerators* (general section of the bibliography).
 <!-- /example -->
