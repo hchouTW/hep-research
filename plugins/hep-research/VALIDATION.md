@@ -12970,3 +12970,20 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
   E1-3 had one), since the paper treats the scale as bin-boundary uncertainty; its effect is A4. (3) The significance
   compared is AMS's contour number, not a toy-calibrated one (P24); the toy value is the added result (R3-R8). (4) P19
   is kept (bin averages); the paper does not say how it evaluated the model in a bin, and A2 measures the difference.
+
+**Dispatch 1 (2026-11-29): code checks before any run, and the pilots frozen (not submitted).**
+- *Synthetic selftest (`r3_campaign.py selftest`, login node, label synthetic, no observed value fitted).* The driver's
+  fast mean equals `positron_model.bin_average` within 4.4e-16 (relative). An Asimov table at the target point with
+  the R3 σ is refitted exactly: covariance_fit χ² = 0 with every parameter equal to the target, and the second
+  minimizer reaches χ² = 6e-27. On five seeded noise tables the second minimizer's free and null χ² equal
+  covariance_fit's within 6.3e-10 and 5.1e-11. Time per toy (two fits, three starts) 0.30 s on the loaded login node.
+- *Synthetic smoke test of every subcommand.* `data`, `toys`, `check` and `summarize` ran end to end on a seeded
+  synthetic table (the observed values replaced in memory). The gate is `comparable`, all three variants fit, the
+  second minimizer agrees, and `check` passes on overlapping toy ranges.
+- *Naming check.* The first driver commit gave four new findings in the driver (`wt`, `sc`, `data`, `--data`). They
+  are renamed in a5a565328 (`weights`, `param_scales`, `data_result`, `--data-result`).
+- *Pilots (one chunk each, edr2-al9_short_serial, D16 pilot defaults 1 CPU, 2000 MB, 01:00:00, 2 attempts, limits
+  2 jobs and 2 core-hours each), from run worktree `crflux-r3-run1`:* `r3-data-pilot` (kind r3-data, the
+  reproduction), `r3-toys-pilot` (kind r3-toys, toys 0-1999, toy seed 2611290) and `r3-toys-check` (toys 0-49, the
+  R3-R9 check). They are independent, so they are requested together. External-code runs: 0. Core-hours reserved:
+  6 of R3's 600.
