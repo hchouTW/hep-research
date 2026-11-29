@@ -144,24 +144,29 @@ def qualify_g2(root: Path) -> dict:
     if not hostcaps.proc_fs():
         return {"status": "unsupported", "reason": "without /proc the runner observes only the step's process group, "
                 "not a process that left it (run_workflow.py, Termination)"}
-    late = ("import subprocess, sys; subprocess.Popen([sys.executable, '-c', "
-            "'import time; time.sleep(2.5); open(\"late.txt\", \"w\").write(\"x\")']); import time; time.sleep(60)")
+    # The children that must be stopped write their late file only once `release` exists, which the qualifier creates
+    # after the last run: a child the runner failed to stop then writes it, however slowly the host runs (a fixed
+    # sleep before the write let a slow stop on a loaded host look like a late write).
+    release = root / "release"
+    wait = (f"import os, time; t = time.monotonic()\nwhile not os.path.exists({str(release)!r}) "
+            "and time.monotonic() - t < 300: time.sleep(0.05)\n")
+    late_child = wait + "open('late.txt', 'w').write('x')"
+    late = (f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {late_child!r}]); import time; "
+            "time.sleep(60)")
     t0 = time.monotonic()
     code, out, work = _run(root, _step(late, ["o.txt"], timeout_s=1), "timeout")
     elapsed = time.monotonic() - t0
     rec = work / "runs" / "s.computational-run.json"
     ext = json.loads(rec.read_text(encoding="utf-8"))["extension"] if rec.is_file() else {}
-    time.sleep(4)
-    leave = ("import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(2.5); "
-             "open(\"late.txt\", \"w\").write(\"x\")'], start_new_session=True, stdout=subprocess.DEVNULL, "
-             "stderr=subprocess.DEVNULL); open('o.txt', 'w').write('x')")
+    leave = (f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {late_child!r}], start_new_session=True, "
+             "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); open('o.txt', 'w').write('x')")
     l_code, l_out, l_work = _run(root, _step(leave, ["o.txt"]), "leave")
     l_rec = l_work / "runs" / "s.computational-run.json"
     l_ext = json.loads(l_rec.read_text(encoding="utf-8"))["extension"] if l_rec.is_file() else {}
     started, n_late = root / "nested-started", root / "nested-late"
     (root / "inner.json").write_text(json.dumps(_step(
-        f"import time; open({str(started)!r}, 'w').write('x'); time.sleep(2.5); open({str(n_late)!r}, 'w').write('x')",
-        [])), encoding="utf-8")
+        f"open({str(started)!r}, 'w').write('x')\n" + wait + f"open({str(n_late)!r}, 'w').write('x')", [])),
+        encoding="utf-8")
     nest = (f"import os, subprocess, sys, time; subprocess.Popen([sys.executable, {str(RUNNER)!r}, "
             f"{str(root / 'inner.json')!r}, '--work', {str(root / 'inner-work')!r}], stdout=subprocess.DEVNULL, "
             f"stderr=subprocess.DEVNULL)\nwhile not os.path.exists({str(started)!r}): time.sleep(0.05)\nos._exit(0)")
@@ -169,7 +174,8 @@ def qualify_g2(root: Path) -> dict:
     n_rec = n_work / "runs" / "s.computational-run.json"
     n_ext = json.loads(n_rec.read_text(encoding="utf-8"))["extension"] if n_rec.is_file() else {}
     q_code, q_out, _ = _run(root, _step(G2_QUICK_STEP, ["o.txt"]), "quick")
-    time.sleep(3)  # a late write of the stopped children would have landed by now
+    release.write_text("x")
+    time.sleep(3)  # a late write of a child that was not stopped would have landed by now
     cases = [{"case": "a run record is written on a timeout", "passed": rec.is_file(), "detail": out.get("status")},
              {"case": "termination confirmed and end status timeout",
               "passed": (ext.get("termination"), ext.get("end_status")) == ("confirmed", "timeout"), "detail": ext.get("termination")},
@@ -179,10 +185,13 @@ def qualify_g2(root: Path) -> dict:
              {"case": "a child that left the group and outlived the step is stopped, recorded and fails the step",
               "passed": l_code == 1 and l_ext.get("termination") == "confirmed"
               and len(l_ext.get("leftover_processes") or []) == 1 and not (l_work / "late.txt").exists(),
-              "detail": l_ext.get("leftover_processes")},
+              "detail": {"exit": l_code, "termination": l_ext.get("termination"),
+                         "leftover": l_ext.get("leftover_processes"), "late_write": (l_work / "late.txt").exists()}},
              {"case": "the step of a nested runner (own session) is stopped with the outer step",
               "passed": n_code == 1 and n_ext.get("termination") == "confirmed" and started.exists()
-              and not n_late.exists(), "detail": n_ext.get("leftover_processes")},
+              and not n_late.exists(), "detail": {"exit": n_code, "termination": n_ext.get("termination"),
+                                                  "leftover": n_ext.get("leftover_processes"),
+                                                  "late_write": n_late.exists()}},
              {"case": "positive control: a child that ends just after the step does not fail it", "passed": q_code == 0,
               "detail": q_out.get("status")}]
     return {"status": "pass" if all(c["passed"] for c in cases) else "fail", "cases": cases}
