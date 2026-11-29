@@ -118,7 +118,9 @@ response therefore depends on the electronics integration time (PDG RPP 2025 sec
   for its effect on the time structure); it is not a negative control. Controls run only for reference and
   setup-matched benchmarks.
 - Statuses: labels from the script's `STATUSES`; every output carries the sticky labels of its inputs (`synthetic`
-  for generated ones) in `status_label` and `status_labels`, a failed run adds `failed`, `--status` adds a label and
+  for generated ones) in `status_label` and `status_labels` (one exception: a `check_geant4_study.py` convergence or
+  variations file whose only label is `unvalidated` has no label fields, which `label` reads as `unvalidated`;
+  stdout and the benchmarks file always have them), a failed run adds `failed`, `--status` adds a label and
   never upgrades a sticky one, and with `synthetic`, `asimov` or `failed` no benchmark is `validation_evidence`;
   `validated-in-scope` only from `check_geant4_study.py label --upgrade` (protocol sec. 7), which refuses (exit 2)
   inputs carrying a sticky label other than `unvalidated` and reads the benchmark and convergence files as given (keep them as the scripts wrote them): a setup-matched benchmark with

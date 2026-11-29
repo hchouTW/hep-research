@@ -139,8 +139,9 @@ layers with per-layer responses measured on data control samples (PDG RPP 2025, 
 rejection of the heavier species (1 / its efficiency) at a stated electron efficiency (90 % by convention), versus
 momentum: it holds while the electron is above the TR onset and the heavier species below it. TR is absorbed in the
 same gas as the particle's ionization, so the TRD signal and its dE/dx are correlated; combining them as
-independent overstates the separation. Emission and radiators, X-ray absorption, the time profile, clusters and
-tracklets, estimators, calibration and reporting are in
+independent overstates the separation. Emission and radiators and X-ray absorption are in
+[transition radiation physics and design](transition-radiation-physics-and-design.md); the time profile, clusters
+and tracklets, estimators, calibration and reporting are in
 [transition radiation detectors](transition-radiation-detectors.md).
 
 ## Ring-imaging Cherenkov detectors (RICH)

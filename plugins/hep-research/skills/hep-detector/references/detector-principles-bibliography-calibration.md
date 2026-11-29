@@ -11,9 +11,9 @@ A split file of the annotated [bibliography](detector-principles-bibliography.md
   Projection Chamber with Krypton-83m", arXiv preprint (2001), <https://arxiv.org/abs/nucl-ex/0101013>. Pulser
   electronics gain versus gas gain, 83mKr gain and energy calibration of a TPC (sec. 1). <!-- /example -->
 - <!-- example: source citation -->CMS Collaboration, "Energy calibration and resolution of the CMS electromagnetic
-  calorimeter in pp collisions at sqrt(s) = 7 TeV", JINST 8 (2013) P09009, DOI 10.1088/1748-0221/8/09/P09009.
-  Phi-symmetry, pi0/eta and E/p intercalibration, absolute scale from Z decays, systematic floors, combination
-  assuming independent methods (secs. 4 and 5.4). <!-- /example -->
+  calorimeter in pp collisions at sqrt(s) = 7 TeV", JINST 8 (2013) P09009, DOI 10.1088/1748-0221/8/09/P09009
+  (arXiv:1306.2016v2 read). Phi-symmetry, pi0/eta and E/p intercalibration, absolute scale from Z decays, systematic
+  floors, combination assuming independent methods (secs. 4 and 5.4). <!-- /example -->
 - <!-- example: source citation -->CMS Collaboration, "Alignment of the CMS tracker with LHC and cosmic ray data",
   JINST 9 (2014) P06009, DOI 10.1088/1748-0221/9/06/P06009. Millepede-II block reduction, weak modes
   (sec. 4). <!-- /example -->
@@ -25,21 +25,22 @@ A split file of the annotated [bibliography](detector-principles-bibliography.md
   from J/psi and Z mass constraints at low and intermediate pT, and from cosmic muons (cosmics endpoint) at high pT
   (abstract; secs. 6, 6.2.2). <!-- /example -->
 - <!-- example: source citation -->ATLAS Collaboration, "Alignment of the ATLAS Inner Detector in Run-2", Eur. Phys.
-  J. C 80 (2020) 1194, DOI 10.1140/epjc/s10052-020-08700-6. Weak modes controlled by track-parameter
-  constraints (sec. 3.2.4). <!-- /example -->
+  J. C 80 (2020) 1194, DOI 10.1140/epjc/s10052-020-08700-6 (arXiv:2007.07624v2 read). Weak modes controlled by
+  track-parameter constraints (sec. 3.2.4); charge-antisymmetric sagitta bias of the curvature and its iterative
+  measurement per (eta, phi) region from Z to mu mu decays, which sees only relative biases between regions
+  (secs. 6.1, 6.1.1). <!-- /example -->
 - <!-- example: source citation -->ATLAS Collaboration, "Single hadron response measurement and calorimeter jet
   energy scale uncertainty with the ATLAS detector at the LHC", Eur. Phys. J. C 73 (2013) 2305,
   DOI 10.1140/epjc/s10052-013-2305-1. Single-hadron E/p as an in-situ reference, neutral-background subtraction, test of the isolation criterion
   (secs. 1, 3.5, 4.5, 5.1). <!-- /example -->
-- <!-- example: source citation -->ATLAS Collaboration, "Operation and performance of the ATLAS Tile Calorimeter in
-  Run 1", Eur. Phys. J. C 78 (2018) 987, DOI 10.1140/epjc/s10052-018-6374-z. Radioactive source
+- <!-- example: source citation -->ATLAS Collaboration, Tile Calorimeter in Run 1, DOI 10.1140/epjc/s10052-018-6374-z:
+  full entry in the [calorimetry bibliography](detector-principles-bibliography-calorimetry.md). Radioactive source
   scans, test-beam scale transfer, muon response (secs. 4.1, 6.1). <!-- /example -->
 - <!-- example: source citation -->ATLAS Collaboration, "Muon reconstruction performance of the ATLAS detector in
   proton-proton collision data at sqrt(s) = 13 TeV", Eur. Phys. J. C 76 (2016) 292,
   DOI 10.1140/epjc/s10052-016-4120-y. Momentum scale from J/psi and Z decays (abstract). <!-- /example -->
-- <!-- example: source citation -->ALICE Collaboration, "The ALICE Transition Radiation Detector: construction,
-  operation, and performance", Nucl. Instrum. Methods A 881 (2018) 88, DOI 10.1016/j.nima.2017.09.028.
-  Pad-by-pad gain calibration with 83mKr (sec. 10.2). <!-- /example -->
+- <!-- example: source citation -->ALICE Collaboration, Transition Radiation Detector, DOI 10.1016/j.nima.2017.09.028:
+  full entry in the [transition radiation bibliography](detector-principles-bibliography-transition-radiation.md). Pad-by-pad gain calibration with 83mKr (sec. 10.2). <!-- /example -->
 - <!-- example: source citation -->M. Adinolfi et al., "Performance of the LHCb RICH detector at the
   LHC", Eur. Phys. J. C 73 (2013) 2431, DOI 10.1140/epjc/s10052-013-2431-9. Mirror alignment from
   the Cherenkov-angle residual versus azimuth, refractive-index calibration, track-independent photodetector
@@ -80,10 +81,9 @@ A split file of the annotated [bibliography](detector-principles-bibliography.md
   Methods A 673 (2012) 107-110, DOI 10.1016/j.nima.2012.01.024 (arXiv:1201.4320v1 read). Broken-lines track refit
   with kinks at scatterers, solved in time linear in the number of measurements with the full covariance (abstract,
   sec. 1). <!-- /example -->
-- Particle Data Group (S. Navas et al.), "Particle detectors for non-accelerator physics", Review of Particle Physics,
-  Phys. Rev. D 110 (2024) 030001 and 2025 update (rev. October 2025),
-  <https://pdg.lbl.gov/2025/reviews/rpp2025-rev-particle-detectors-non-accel.pdf>. Optical-module and acoustic
-  positioning of large-volume detectors, Moon-shadow pointing check (sec. 36.3.2). Also in the main bibliography.
+- Particle Data Group, *Particle detectors for non-accelerator physics*, Phys. Rev. D 110 (2024) 030001, 2025
+  update (rev. October 2025): full entry in the [main bibliography](detector-principles-bibliography.md#general-and-cross-cutting). Optical-module and acoustic
+  positioning of large-volume detectors, Moon-shadow pointing check (sec. 36.3.2).
 - <!-- example: apparatus source -->E. Hellbär (ALICE Collaboration), "Reconstruction in ALICE and calibration of TPC space-charge distortions in Run 3", PoS LHCP2021 (2021) 023, DOI 10.22323/1.397.0023 (arXiv:2109.12000v2 read). Space-charge density from rate, ion drift time, gain and ion backflow; density fluctuations; average map and fast fluctuation correction (secs. 2-3). <!-- /example -->
 - <!-- example: apparatus source -->M. O. Schmidt (ALICE Collaboration), "Space-point calibration of the ALICE TPC with track residuals", EPJ Web Conf. 245 (2020) 01003, DOI 10.1051/epjconf/202024501003 (arXiv:2003.03174v1 read). Distortion map from TPC cluster residuals to refits with undistorted inner and outer detectors; map statistics and update interval (sec. 2). <!-- /example -->
 - F. V. Böhmer et al., "Simulation of space-charge effects in an ungated GEM-based TPC", Nucl. Instrum. Methods A 719 (2013) 101, DOI 10.1016/j.nima.2013.04.020 (arXiv:1209.0482v1 read). Ion backflow factor, recursive ion build-up in a fixed-target geometry, Poisson and Langevin drift distortions, laser-grid measurement and weighted spline correction with errors set along the laser track (secs. 2-6; a simulation study).

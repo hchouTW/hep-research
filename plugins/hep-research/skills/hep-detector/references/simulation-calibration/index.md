@@ -1,4 +1,4 @@
-# Simulator calibration: detector-type specializations
+# Simulator parameter calibration (simcal): detector-type specializations
 
 The specialization interface of simcal (simulator parameter calibration), the workflow of Part B
 (`docs/dev/simulator-calibration/simulator-calibration-v7.37.4-clean-en.md`, §11.1, §12, §13), for eight detector

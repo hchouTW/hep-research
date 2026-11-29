@@ -4,7 +4,8 @@ A product written by hand here (header, one event, end line; the format of
 adapters/calo-cluster/assets/calo_recipe/product.py) checks the conversion: MeV to GeV, cell units to mm with the stated
 cell width, members and sharing fractions carried, the product's own energy and cell-unit position carried apart from the
 recomputed ones, kind two-peak read as split. An incomplete product (no end line), an unknown format and a product without
-its cell width are refused (exit 2): the negative controls. When NumPy and SciPy import, one product is also made by the
+its cell width are refused (exit 2): the negative controls. Two cell rows for one channel and a member listed twice in
+one object are refused (strict-JSON exit 2 with the header's labels); a channel shared by two objects is not. When NumPy and SciPy import, one product is also made by the
 adapter's reconstruct CLI from a hand-written calo-cells/1 readout and read back, and one calo-cluster-product/3 from a
 labelled calo-cells/2 readout (label simulated-unvalidated) with the adapter's calo-cluster-configuration/2 (skipped with
 the reason otherwise). Labels (the Stage D input-label rule): a /3 header's `label` and a /2 configuration's `label` carry
@@ -315,6 +316,57 @@ class Product(unittest.TestCase):
         self.assertIn([63, 1.0], out["clusters"][0]["sharing_fractions"])
         out = self.unlabelled(self.path("frac.jsonl", with_event(member([18, 0.0]))), "--noise-mev", "2")   # fraction 0 runs
         self.assertIn([18, 0.0], out["clusters"][0]["sharing_fractions"])
+
+    def test_duplicate_cell_rows_and_members_are_refused_with_their_labels(self):
+        # G-RING-ECAL-MINOR: two cell rows for one channel (the last one was used) and one member channel listed twice in
+        # an object (each copy was counted) were accepted silently; now strict-JSON exit-2 rejections carrying the
+        # header's labels (synthetic-toy: synthetic, unvalidated)
+        text, cells, objects, ny = hand_product(fmt="calo-cluster-product/3", label="synthetic-toy")
+        lines = text.splitlines()
+        event = json.loads(lines[1])
+
+        def with_event(change):
+            ev = json.loads(json.dumps(event))
+            change(ev)
+            return "\n".join([lines[0], json.dumps(ev), lines[2]]) + "\n"
+
+        def strict(stdout):
+            def bad(token):
+                raise ValueError(f"non-strict JSON constant {token}")
+            return json.loads(stdout, parse_constant=bad)
+
+        cases = {
+            "cell row twice, other energy": (lambda ev: ev["cells"].append(row(18, 999.0, 0)), "more than one cell row"),
+            "cell row twice, same values": (lambda ev: ev["cells"].append(list(ev["cells"][0])), "more than one cell row"),
+            "cell row twice, unused channel": (lambda ev: ev["cells"].extend([row(40, 5.0, 0), row(40, 5.0, 0)]),
+                                               "more than one cell row"),
+            "member twice, same fraction": (lambda ev: ev["objects"][0]["members"].append([19, 1.0]),
+                                            "listed more than once"),
+            "member twice, other fraction": (lambda ev: ev["objects"][1]["members"].insert(1, [45, 0.25]),
+                                             "listed more than once"),
+        }
+        for name, (change, message) in cases.items():
+            with self.subTest(case=name):
+                res = subprocess.run([sys.executable, "-B", str(SCRIPT), "shapes", "--product",
+                                      self.path("dup.jsonl", with_event(change)), "--seed-threshold", "4", "--w0", "4",
+                                      "--log-norm", "cluster", "--cell-size-mm", str(CELL_MM), "--noise-mev", "2"],
+                                     capture_output=True, text=True, timeout=300)
+                self.assertEqual(res.returncode, 2, res.stdout + res.stderr[-300:])
+                self.assertNotIn("Traceback", res.stderr)
+                out = strict(res.stdout)
+                self.assertEqual((out["status"], out["error_kind"], out["status_labels"]),
+                                 ("rejected", "invalid-input", ["synthetic", "unvalidated"]))
+                self.assertIn(message, out["error"])
+                self.assertIn("event 0", out["error"])
+        # negative controls: the product without duplicates runs, and a channel shared by two objects (channel 46 in
+        # objects 1 and 2, fraction 0.5 each) is not a duplicate: each object counts it once, at its own fraction
+        out = self.unlabelled(self.path("nodup.jsonl", text), "--noise-mev", "2")
+        self.assertEqual(out["status_labels"], ["synthetic", "unvalidated"])
+        self.assertEqual(len(out["clusters"]), 3)
+        for cl, (dep, _, _) in zip(out["clusters"], expected(cells, objects, ny)):
+            self.assertAlmostEqual(cl["energy_deposited"], dep, places=12)
+        self.assertIn([46, 0.5], out["clusters"][1]["sharing_fractions"])
+        self.assertIn([46, 0.5], out["clusters"][2]["sharing_fractions"])
 
     @unittest.skipUnless(HAVE_NUMERIC, "the calo-cluster adapter needs NumPy and SciPy, not importable here")
     def test_adapter_product_3_label_is_carried(self):

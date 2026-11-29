@@ -79,6 +79,51 @@ class LayeringTests(unittest.TestCase):
         self.assertViolation(v, "hard-coded-experiment-name", "skills/hep-measurement/SKILL.md", 2)
         self.assertViolation(v, "hard-coded-experiment-name", "skills/hep-measurement/SKILL.md", 3)
 
+    def test_nomad_outside_an_example_block_is_flagged(self):
+        md = "# TRD\n\nNOMAD used a TRD with polypropylene foils.\n"
+        v = self.run_case({"skills/hep-detector/references/trd.md": md})
+        self.assertViolation(v, "hard-coded-experiment-name", "skills/hep-detector/references/trd.md", 3)
+        self.assertIn("'NOMAD'", v[0]["message"])
+
+    def test_nomad_inside_an_example_block_is_clean(self):
+        md = "# TRD\n\n<!-- example: NOMAD -->\nNOMAD used a TRD with polypropylene foils.\n<!-- /example -->\n"
+        py = "x = 1\n# example-begin\nNAME = 'NOMAD'\n# example-end\n"
+        self.assertEqual(self.run_case({"skills/hep-detector/references/trd.md": md,
+                                        "skills/hep-detector/scripts/s.py": py}), [])
+
+    def test_added_experiment_names_are_flagged(self):
+        names = ["OPERA", "ICARUS", "MINERvA", "KM3NeT", "ANTARES", "Borexino", "KamLAND", "Daya Bay", "GERDA",
+                 "CREAM", "BESS", "Telescope Array", "ZEUS", "HERMES", "BESIII", "NA62", "CLAS12", "GlueX", "Mu2e",
+                 "CBM", "CTAO", "H.E.S.S."]
+        md = "intro\n" + "".join(f"{n} detail.\n" for n in names)
+        v = self.run_case({"skills/a/SKILL.md": md})
+        for i, n in enumerate(names):
+            with self.subTest(name=n):
+                self.assertViolation(v, "hard-coded-experiment-name", "skills/a/SKILL.md", i + 2)
+        self.assertEqual(len(v), len(names), v)
+
+    def test_names_of_g_names_are_flagged_outside_and_clean_inside_example_blocks(self):
+        names = ["MicroBooNE", "HAWC", "LHAASO", "XENON1T"]
+        md = "intro\n" + "".join(f"{n} detail.\n" for n in names)
+        v = self.run_case({"skills/a/SKILL.md": md})
+        for i, n in enumerate(names):
+            with self.subTest(name=n):
+                self.assertViolation(v, "hard-coded-experiment-name", "skills/a/SKILL.md", i + 2)
+                self.assertTrue(any(f"'{n}'" in x["message"] for x in v), v)
+        self.assertEqual(len(v), len(names), v)
+        inside = "intro\n" + "".join(f"<!-- example: apparatus source -->{n} detail.<!-- /example -->\n" for n in names)
+        self.assertEqual(self.run_case({"skills/a/SKILL.md": inside}), [])
+
+    def test_multi_word_names_match_across_line_breaks_and_whitespace_runs(self):
+        md = "intro\nthe Daya\nBay reactors; the Telescope  Array surface detector; Belle\n  II vertexing.\n"
+        v = self.run_case({"skills/a/SKILL.md": md})
+        found = {(x["line"], x["message"].split("'")[1]) for x in v}
+        self.assertEqual(found, {(2, "Daya\nBay"), (3, "Telescope  Array"), (3, "Belle\n  II")}, v)
+
+    def test_lowercase_or_embedded_words_are_not_experiment_names(self):
+        md = "A nomad, an opera, cream cheese, the hermes code and a nomadic CREAMY NOMADS word.\n"
+        self.assertEqual(self.run_case({"skills/a/SKILL.md": md}), [])
+
     def test_lowercase_epic_word_is_not_an_experiment_name(self):
         self.assertEqual(self.run_case({"skills/a/SKILL.md": "An epic derivation, not an experiment.\n"}), [])
 

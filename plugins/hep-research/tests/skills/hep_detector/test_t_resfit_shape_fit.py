@@ -784,6 +784,45 @@ class InputLabelRule(unittest.TestCase):
         self.assert_rejected(code, out, written, ["synthetic", "projection"])
 
 
+class ContractOutputs(unittest.TestCase):
+    """G-LBL-MINOR item 2: the contract (contracts/tool_contracts/calorimeter_resolution.json) lists status and method
+    as outputs of every mode, and its summary names the --shape-fit outputs status_label, status_labels,
+    not_observed and ok, with status the run status there. Checked on the shipped synthetic example; negative
+    control: --fit and --evaluate do not write the label outputs, so the summary's per-mode split is needed."""
+
+    LABEL_OUTPUTS = ("status_label", "status_labels", "not_observed", "ok")
+
+    def setUp(self):
+        self.contract = json.loads((ROOT / "contracts" / "tool_contracts" / "calorimeter_resolution.json").read_text(
+            encoding="utf-8"))
+        self.op = self.contract["operations"][0]
+
+    def test_shape_fit_writes_the_outputs_the_contract_names(self):
+        p = run_cli("--shape-fit", ASSET)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        out = json.loads(p.stdout)
+        for o in self.op["outputs"]:
+            self.assertIn(o["name"], out)
+        for name in self.LABEL_OUTPUTS:
+            self.assertIn(name, self.op["summary"])
+            self.assertIn(name, out)
+        self.assertIn(out["status"], ("ok", "failed", "rejected"))  # a run status, not a label
+        self.assertEqual((out["status_label"], out["status_labels"], out["not_observed"]),
+                         ("synthetic", ["synthetic"], True))
+        self.assertIn("run status (ok, failed, rejected) for --shape-fit", self.op["summary"])
+
+    def test_negative_control_fit_and_evaluate_write_no_label_outputs(self):
+        for args in (["--fit", ROOT / "skills" / "hep-detector" / "assets" / "calorimeter-response.example.json"],
+                     ["--evaluate", "--stochastic", "0.1", "--noise", "0.2", "--constant", "0.007"]):
+            with self.subTest(mode=args[0]):
+                p = run_cli(*args)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                out = json.loads(p.stdout)
+                for o in self.op["outputs"]:
+                    self.assertIn(o["name"], out)
+                self.assertFalse(set(self.LABEL_OUTPUTS[:3]) & set(out), sorted(out))
+
+
 if __name__ == "__main__":
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
     unittest.main()
