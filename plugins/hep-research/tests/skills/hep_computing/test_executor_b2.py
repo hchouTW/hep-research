@@ -231,6 +231,57 @@ class G2PositiveControl(Base):
         self.assertEqual((ext["termination"], ext["leftover_processes"]), ("confirmed", []))
 
 
+# Injected start-up delay for G5: once the task log has a lease (the killed owner's), every `control_layer.py`
+# process on it starts this many seconds late, so the checks that the lease is live take longer than a 3 s lease
+# (the pre-fix value) and still end within G5_LEASE_S.
+SLOW_LEASE_SITE = """import os, time
+if os.environ.get("G5_SLOW_START") and os.path.exists("/proc/self/cmdline"):
+    with open("/proc/self/cmdline", "rb") as f:
+        argv = [a.decode("utf-8", "replace") for a in f.read().split(b"\\0")]
+    if any(a.endswith("control_layer.py") for a in argv) and "--task-log" in argv[:-1]:
+        if os.path.exists(argv[argv.index("--task-log") + 1] + ".lease.json"):
+            time.sleep(float(os.environ["G5_SLOW_START"]))
+"""
+
+
+@needs("process_groups")
+class G5LeaseWindow(unittest.TestCase):
+    """The G5 takeover case holds when the live-lease checks are slow (a loaded host), reproduced deterministically by
+    a start-up delay injected into the control-layer calls on the leased task log; with the pre-fix 3 s lease the same
+    run fails as it did on a loaded host."""
+
+    def qualify_g5(self, lease_s=None):
+        if str(SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS))
+        import executor_capabilities as caps
+        saved_env, saved_lease = dict(os.environ), caps.G5_LEASE_S
+        with tempfile.TemporaryDirectory() as d:
+            site = Path(d) / "site"
+            site.mkdir()
+            (site / "sitecustomize.py").write_text(SLOW_LEASE_SITE, encoding="utf-8")
+            (Path(d) / "g5").mkdir()
+            os.environ.update(PYTHONPATH=str(site), G5_SLOW_START="1.5")
+            try:
+                if lease_s is not None:
+                    caps.G5_LEASE_S = lease_s
+                result = caps.qualify_g5(Path(d) / "g5")
+            finally:
+                caps.G5_LEASE_S = saved_lease
+                os.environ.clear()
+                os.environ.update(saved_env)
+        return {c["case"]: c["passed"] for c in result["cases"]}, result["status"]
+
+    def test_slow_live_lease_checks_with_a_3_s_lease_fail(self):
+        cases, status = self.qualify_g5(lease_s=3.0)                     # negative control: the pre-fix lease
+        self.assertEqual(status, "fail", cases)
+        self.assertFalse(cases["the live-lease checks above ran while the lease was live"], cases)
+        self.assertFalse(cases["a write by another owner is refused while that lease is live"], cases)  # the pre-fix failure
+
+    def test_slow_live_lease_checks_pass(self):
+        cases, status = self.qualify_g5()
+        self.assertEqual(status, "pass", cases)
+
+
 class Capabilities(unittest.TestCase):
     """G1-G6 qualification tests; a capability without a passing qualification is refused at admission (CAP-01)."""
 
@@ -251,9 +302,11 @@ class Capabilities(unittest.TestCase):
         # C2 (reconstruction v12): G5 is qualified with the control-layer helper as the persistent state
         self.assertEqual(self.q_code, 0, self.q_out)
         g2 = "pass" if HAS_PROC else "unsupported"
-        self.assertEqual(self.q_out["tests"], {"G1": "pass", "G2": g2, "G3": "unsupported", "G4": "unsupported",
-                                               "G5": "pass", "G6": "unsupported"})
         qual = json.loads(self.qual.read_text())
+        failed = [(g, c["case"], c.get("detail")) for g, t in qual["tests"].items() for c in t.get("cases", [])
+                  if not c["passed"]]                                       # named in the message on a failure
+        self.assertEqual(self.q_out["tests"], {"G1": "pass", "G2": g2, "G3": "unsupported", "G4": "unsupported",
+                                               "G5": "pass", "G6": "unsupported"}, failed)
         for g in ("G1", "G5"):
             self.assertTrue(all(c["passed"] for c in qual["tests"][g]["cases"]), qual["tests"][g])
         self.assertIn("control_layer.py", qual["tests"]["G5"]["tested"]["control_layer"])

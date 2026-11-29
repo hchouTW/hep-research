@@ -244,6 +244,12 @@ time.sleep(600)
 """
 
 
+# The killed owner's lease in the G5 takeover case. The checks that it is live (six control-layer processes) must
+# end before it runs out, which on a loaded host can take several seconds (a 3 s lease did not suffice); the
+# qualifier then waits until it has expired (test_executor_b2.G5LeaseWindow).
+G5_LEASE_S = 15.0
+
+
 def _spawn_until(script: str, args: list[str], acks: int) -> tuple[list[str], int]:
     """Start a writer, wait for `acks` acknowledgements on stdout, then SIGKILL it (a session dying mid-work)."""
     proc = subprocess.Popen([sys.executable, "-B", "-c", script, *args], stdout=subprocess.PIPE,
@@ -333,9 +339,8 @@ def qualify_g5(root: Path) -> dict:
                      "--work", work, "--expect-head", head)
     states = _ctl("resume", "--task-log", log)[1].get("attempts_by_state", {})
     reconciled_first = code == 0 and states.get("computed") == ["a1:raw"]
-    tokens, _ = _spawn_until(G5_LEASE_HOLDER, [str(HERE), str(log), "3", str(root / "decl.json"),
+    tokens, _ = _spawn_until(G5_LEASE_HOLDER, [str(HERE), str(log), str(G5_LEASE_S), str(root / "decl.json"),
                                                str(root / "qual.json")], 1)
-    t_dead = time.monotonic()
     old_token = tokens[0] if tokens else ""
     code, live = _ctl("lock", "acquire", "--task-log", log, "--owner", "s2")
     case("the live lease of a killed owner is not taken over", code == 1 and bool(old_token), live.get("reason"))
@@ -345,7 +350,12 @@ def qualify_g5(root: Path) -> dict:
     code, out = _ctl("lock", "release", "--task-log", log, "--owner", "s1")
     case("the owner's name alone does not release the lease (no release-then-acquire bypass)", code == 1
          and _ctl("lock", "status", "--task-log", log)[1].get("lease", {}).get("owner") == "s1", out.get("reason"))
-    time.sleep(max(0.0, 3.3 - (time.monotonic() - t_dead)))
+    code, held = _ctl("lock", "status", "--task-log", log)
+    lease = held.get("lease") or {}
+    case("the live-lease checks above ran while the lease was live", code == 0 and lease.get("live") is True,
+         lease.get("seconds_left"))
+    expires = lease.get("expires") if isinstance(lease.get("expires"), (int, float)) else time.time()
+    time.sleep(min(G5_LEASE_S, max(0.0, expires - time.time())) + 0.3)   # until the dead owner's lease has run out
     code, early = _ctl("lock", "acquire", "--task-log", log, "--owner", "s2")
     case("an expired lease is not taken over before the unknown attempt is reconciled", code == 1
          and "reconcile first" in str(early.get("reason")), early.get("reason"))
