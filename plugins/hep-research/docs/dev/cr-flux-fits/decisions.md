@@ -111,3 +111,15 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
   - **V1:** it uses F1C-7 as the verifier judged it, reading (A), met. The maintainer may overrule this at the next CP1, and V1's report must state the dependency.
   - **N2 and E2:** they share `adapter.json`, `assets/dragon2_*`, `tests/adapters/test_cr_propagation.py` and `fixtures/cr_propagation/dragon2/**`. The adapter merge order is N2 before E2, so E2 keeps its edits to those files focused and merges the integration HEAD before its merge.
   - **RC** returns to `pending`, and the CP1 stop is cleared.
+- 2026-11-29, orchestrator, escalation 53 (R4 rule-conflict), recommendation (a) applied under the standing instruction "auto continue with your recommendation" (escalation 48 addendum; precedent escalation 52). No limit, budget, tolerance or criterion changes.
+  - **Files:** R4's `files` are widened to `skills/hep-statistics/scripts/modulation_series_fit.py` and `tests/skills/hep_statistics/test_modulation_series_fit_t2.py`. T1 and T2, the previous writers, are merged and idle. N2 also owns `tests/skills/hep_statistics/**`, but must not touch `test_modulation_series_fit_t2.py` while R4 runs.
+  - **The change allowed:** a C90 option `stage1: "per-bin"`. It fits each bin below 6 GeV on its own with (R0, C, t_1/2, Δt) free, takes Δt as the weighted constant fit to the Δt_i and records that constant's χ² as the energy-independence test, fits Eq. (18) by GLS on the per-bin t_1/2,i, and runs stage 3 unchanged with the Δt error propagated.
+  - The existing joint form stays available and byte-identical, which a test shows. A synthetic closure check of the new path runs on the login node, as T2's c90-predict did.
+  - R4 reports the joint vs per-bin difference as its attribution of T2's departure.
+- 2026-11-29, maintainer, answering escalation 54 (N2), selections "Raise N2 cap to 2700 (Recommended)" and "Fix the old configs (Recommended)".
+  - **Budget (D7, maintainer):** N2's external-code cap is **2700** runs (derived 1822 expected, 2654 worst case), counting every attempt, for the full joint 14-parameter fit the card asks for (N2-4). P2+R2 keep their own 5000. If N2 reaches 2700, it stops BLOCKED.
+  - **N2-5:** an unstated injection `spectrum_variable` is refused in both translators.
+    - N2's `files` are widened to the transports that leave it unstated: `tests/adapters/fixtures/cr_propagation/b3/specs/**`, `c2u/usine-family-study.json`, `c2uf/**`, `e2/emulator-model.json` and `f1cb/translator-identity.json`. Each states `kinetic_energy_per_nucleon`.
+    - The USINE initialisation file must stay byte-identical, shown by F1Cb's identity test with only the stated field added.
+    - F1C's merged run configurations under `$CRFLUX_OUT/f1c/configs/` are records, not repo files. They are not rewritten. Configurations run at N2's new provider version state the field.
+  - E2, which runs in parallel, owns `e2l/**` and `dragon2/**`, not `e2/**`, so there is no conflict.

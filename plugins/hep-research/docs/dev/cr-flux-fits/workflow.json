@@ -631,7 +631,12 @@
     "tests/adapters/test_cr_propagation.py",
     "tests/adapters/fixtures/cr_propagation/n2/**",
     "tests/adapters/fixtures/cr_propagation/usine/**",
-    "tests/adapters/fixtures/cr_propagation/dragon2/**"
+    "tests/adapters/fixtures/cr_propagation/dragon2/**",
+    "tests/adapters/fixtures/cr_propagation/b3/specs/**",
+    "tests/adapters/fixtures/cr_propagation/c2u/usine-family-study.json",
+    "tests/adapters/fixtures/cr_propagation/c2uf/**",
+    "tests/adapters/fixtures/cr_propagation/e2/emulator-model.json",
+    "tests/adapters/fixtures/cr_propagation/f1cb/translator-identity.json"
    ],
    "acceptance": [
     "N2-1",
@@ -645,7 +650,8 @@
    "physics_review": false,
    "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
    "conditional_requires": [],
-   "note": "env-dragon2 is never required; only N2-6 uses it"
+   "note": "env-dragon2 is never required; only N2-6 uses it",
+   "files_source": "2026-11-29 widened by the maintainer's answer to escalation 54 (N2-5 spectrum_variable)"
   },
   {
    "id": "T1",
@@ -880,7 +886,9 @@
    "optional": false,
    "critical": false,
    "files": [
-    "tests/adapters/fixtures/cr_propagation/r4/**"
+    "tests/adapters/fixtures/cr_propagation/r4/**",
+    "skills/hep-statistics/scripts/modulation_series_fit.py",
+    "tests/skills/hep_statistics/test_modulation_series_fit_t2.py"
    ],
    "acceptance": [
     "R-1",
@@ -890,7 +898,8 @@
    ],
    "fallback": "partial reproduction with attribution",
    "physics_review": true,
-   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "files_source": "2026-11-29 widened by the orchestrator (escalation 53, decisions.md addendum): T2 merged; per-bin C90 stage 1 needed by the R4 card"
   },
   {
    "id": "V1",
