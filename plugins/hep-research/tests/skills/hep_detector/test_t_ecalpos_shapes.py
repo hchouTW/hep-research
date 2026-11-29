@@ -866,7 +866,11 @@ class GridFields(Base):
     def test_grid_without_cells_along_an_axis_is_refused(self):
         cells = shower(5, 5, half=1)
         args = ["--seed-threshold", "4", "--w0", "4", "--log-norm", "cluster"]
-        for grid in ({"nx": 0, "ny": 11}, {"nx": 11, "ny": 0}, {"nx": -2}, {"nx": 11, "ny": -1}):
+        for grid in ({"nx": 0, "ny": 11}, {"nx": 11, "ny": 0}, {"nx": -2}, {"nx": 11, "ny": -1},
+                     # session 3: a crack list that is not a list of integers in [0, n] gave a TypeError traceback
+                     {"nx": 11, "cracks_ix": 5}, {"nx": 11, "cracks_ix": None}, {"nx": 11, "ny": 11, "cracks_iy": 1.5},
+                     {"nx": 11, "cracks_ix": [2.5]}, {"nx": 11, "cracks_ix": [True]}, {"nx": 11, "cracks_ix": [12]},
+                     {"nx": 11, "ny": 11, "cracks_iy": [-1]}, {"nx": 11, "cracks_ix": {"a": 3}}):
             with self.subTest(grid=grid):
                 path = self.write("g.json", dict(doc([{"id": 1, "cells": cells}], grid={"0": grid}), status="synthetic"))
                 out = self.rejected(["shapes", "--clusters", path] + args, labels=("synthetic",))
@@ -875,6 +879,13 @@ class GridFields(Base):
         proc = run_raw(["shapes", "--clusters", path] + args)          # negative control: nx 1 (ny default 1) runs
         self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
         self.assertEqual(strict(proc.stdout)["status_labels"], ["synthetic"])
+        # negative control: cracks at the bounds 0 and n (and inside) run
+        path = self.write("g2.json", dict(doc([{"id": 1, "cells": cells}],
+                                              grid={"0": {"nx": 11, "ny": 11, "cracks_ix": [0, 5, 11], "cracks_iy": [11]}}),
+                                          status="synthetic"))
+        proc = run_raw(["shapes", "--clusters", path] + args)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
+        self.assertTrue(strict(proc.stdout)["clusters"][0]["edge_checked"])
 
 
 class WeightedMeanFinite(Base):

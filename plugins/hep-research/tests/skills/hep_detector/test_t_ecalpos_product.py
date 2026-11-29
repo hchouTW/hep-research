@@ -278,6 +278,15 @@ class Product(unittest.TestCase):
                  "channel bool": with_event(channel(True)),
                  "channel negative": with_event(channel(-1)),
                  "channel past the grid": with_event(channel(64)),
+                 # session 3: valid cell rows, only the member's channel unhashable
+                 "member channel list, rows valid": with_event(member([[18], 1.0])),
+                 "member channel dict, rows valid": with_event(member([{"c": 18}, 1.0])),
+                 "member fraction negative": with_event(member([18, -1.0])),
+                 "member fraction above one": with_event(member([18, 2.0])),
+                 "member fraction string": with_event(member([18, "1"])),
+                 "event id false": with_event(lambda ev: ev.__setitem__("event", False)),
+                 "event id float": with_event(lambda ev: ev.__setitem__("event", 0.0)),
+                 "event id string": with_event(lambda ev: ev.__setitem__("event", "0")),
                  "member one value": with_event(member([18])), "member three values": with_event(member([18, 1.0, 2])),
                  "member scalar": with_event(member(0)),
                  "members not a list": with_event(lambda ev: ev["objects"][0].__setitem__("members", 5)),
@@ -304,6 +313,8 @@ class Product(unittest.TestCase):
             ev["objects"][0]["members"].append([63, 1.0])
         out = self.unlabelled(self.path("last.jsonl", with_event(last)), "--noise-mev", "2")
         self.assertIn([63, 1.0], out["clusters"][0]["sharing_fractions"])
+        out = self.unlabelled(self.path("frac.jsonl", with_event(member([18, 0.0]))), "--noise-mev", "2")   # fraction 0 runs
+        self.assertIn([18, 0.0], out["clusters"][0]["sharing_fractions"])
 
     @unittest.skipUnless(HAVE_NUMERIC, "the calo-cluster adapter needs NumPy and SciPy, not importable here")
     def test_adapter_product_3_label_is_carried(self):

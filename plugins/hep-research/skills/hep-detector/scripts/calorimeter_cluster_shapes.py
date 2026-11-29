@@ -84,9 +84,11 @@ never a traceback. --bins (closure, derive-scurve) and an S-curve table's bins a
 value is refused as an option too large (exit 2). A per-cell noise that is not positive after the MeV to GeV conversion
 (--noise-mev or noise_sigma_mev below about 2.5e-321 MeV) and a grid with nx or ny below 1 are refused (exit 2); so is a
 product whose grid is not an object, whose cells, objects or members are not lists, whose objects are not objects, whose
-members are not [channel, fraction] pairs, or whose channels are not integers in [0, nx ny).
-Files (--out) are serialised first, then written to a temporary file in the
-same folder and moved into place, so a failed run leaves no file at --out.
+members are not [channel, fraction] pairs with a fraction in [0, 1], whose channels are not integers in [0, nx ny), or
+whose event ids are not the integers 0, 1, ...; and a grid whose cracks_ix or cracks_iy is not a list of integers in
+[0, nx] or [0, ny]. Duplicate cell rows or members in a product are not checked: the last row of a channel is used, and
+each member counts. Files (--out) are serialised first, then written to a temporary file in the same folder and moved into
+place, so a failed run leaves no file at --out.
 
 Exit codes: 0 done (status ok or written; a check passed, status passed, or was inconclusive, status ok); 1 a check failed
 (status failed; or derive-scurve found a bin with too few events: no table written); 2 invalid input (JSON with status
@@ -484,9 +486,19 @@ def _grid(grid):
         nx, ny = _int(g.get("nx"), f"grid[{key}].nx"), _int(g.get("ny", 1), f"grid[{key}].ny")
         if nx < 1 or ny < 1:
             raise InputError(f"grid[{key}]: nx and ny must be at least 1 (got nx {nx}, ny {ny})")
-        out[layer] = {"nx": nx, "ny": ny,
-                      "cracks_ix": [_int(v, f"grid[{key}].cracks_ix") for v in g.get("cracks_ix", [])],
-                      "cracks_iy": [_int(v, f"grid[{key}].cracks_iy") for v in g.get("cracks_iy", [])]}
+        out[layer] = {"nx": nx, "ny": ny, "cracks_ix": _cracks(g, "cracks_ix", nx, f"grid[{key}]"),
+                      "cracks_iy": _cracks(g, "cracks_iy", ny, f"grid[{key}]")}
+    return out
+
+
+def _cracks(g, name, n, where):
+    """A crack list: integers k in [0, n] (a crack at k lies between indices k-1 and k)."""
+    out = []
+    for v in _list(g.get(name, []), f"{where}.{name}"):
+        k = _int(v, f"{where}.{name}")
+        if not 0 <= k <= n:
+            raise InputError(f"{where}.{name}: crack {k} is outside [0, {n}]")
+        out.append(k)
     return out
 
 
@@ -537,7 +549,8 @@ def read_product(path, cell_size_mm, noise_mev):
                          "the noise must be positive")
     clusters = []
     for i, ev in enumerate(events):
-        if not isinstance(ev, dict) or ev.get("event") != i:
+        if not isinstance(ev, dict) or isinstance(ev.get("event"), bool) or not isinstance(ev.get("event"), int) \
+                or ev.get("event") != i:
             raise InputError(f"product: event {i} missing or out of order")
         rows = {}
         for row in _list(ev.get("cells", []), f"product: event {i}: cells"):
@@ -559,7 +572,7 @@ def read_product(path, cell_size_mm, noise_mev):
                 ix, iy = divmod(channel, ny)
                 cells.append({"id": channel, "layer": 0, "ix": ix, "iy": iy, "x": (ix + 0.5) * cell_size_mm,
                               "y": (iy + 0.5) * cell_size_mm, "z": 0.0, "energy": _num(row[5], "product cell energy") / 1000.0,
-                              "noise": noise_gev, "saturated": row[6] == 1, "fraction": _num(fraction, "fraction")})
+                              "noise": noise_gev, "saturated": row[6] == 1, "fraction": _fraction(fraction, f"product: event {i} member {channel}")})
             if not cells:
                 raise InputError(f"product: event {i} object {record.get('object')}: no members")
             clusters.append({"id": f"event-{i}-object-{record.get('object')}", "cells": cells, "energy_corrected": None,
@@ -569,6 +582,13 @@ def read_product(path, cell_size_mm, noise_mev):
                                          "product_position_cells": [record.get("x"), record.get("y")],
                                          "product_uncertainty_status": record.get("uncertainty_status")}})
     return clusters, {0: {"nx": nx, "ny": ny, "cracks_ix": [], "cracks_iy": []}}, header
+
+
+def _fraction(value, where):
+    fraction = _num(value, f"{where}: fraction")
+    if not 0.0 <= fraction <= 1.0:
+        raise InputError(f"{where}: fraction {fraction!r} outside [0, 1]")
+    return fraction
 
 
 def _list(value, where):
