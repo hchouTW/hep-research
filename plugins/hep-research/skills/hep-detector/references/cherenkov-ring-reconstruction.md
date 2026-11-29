@@ -164,10 +164,10 @@ its Askaryan paragraph, air-shower radio in
   one-mirror optics); kit `ring-imaging-cherenkov` of `g4kit.py` (proximity only); outputs `unvalidated` or `synthetic`.
 - **Inputs**: tracks at the radiator (position, direction, momentum, covariance, whose direction part widens the
   per-photon width in quadrature); hypotheses (masses, `Z`);
-  radiators (`n(lambda)` per tile with its temperature, pressure or monitoring dependence, thickness, transmission
-  per tile as absorption and scattering lengths, emission-point model); optics (mirror centres, radii, alignment,
-  planes); pixel map (position, size, live flag, efficiency); hits (pixel, photoelectrons, time and window);
-  background model or rate per pixel.
+  radiators (`n(lambda)` per tile with its temperature, pressure or monitoring dependence, thickness, absorption
+  and scattering lengths per tile, emission-point model); optics (mirror centres, radii, alignment, planes); pixel
+  map (position, size, live flag, efficiency; sub-cells well below `sigma`, error `~1/m^2`); hits (pixel,
+  photoelectrons, time, window); background model or rate per pixel.
 - **Outputs**: per track and radiator: `ln L` per hypothesis, `Delta ln L`, `theta_c` and `sigma`, expected and
   observed counts, background estimate, `Z^2` with `eps_tot`; per hit: angle per radiator hypothesis.
 - **Conventions**: rad; natural log; `Delta ln L = ln L_h - ln L_ref`.
@@ -194,8 +194,8 @@ its Askaryan paragraph, air-shower radio in
   A bin below a count fixed in advance is `inconclusive` first;
   otherwise `failed` if the check fails or the control for any `h` or perturbed input passes, else `passed`.
   The check takes the worst bin (failed, then inconclusive, then passed), and is `inconclusive` if no bin
-  qualifies or the qualifying bins miss the momentum range in use. Count, margins and threshold are recorded before
-  the check runs; `inconclusive` is not a pass.
+  qualifies or the qualifying bins miss the momentum range in use. Count and margins are fixed first; `inconclusive`
+  is not a pass.
 - **Statuses**: per track `ok`, `below-threshold` (no hypothesis radiates), `no-ring`, `overlap`,
   `out-of-acceptance`; per check `passed`, `failed`, `inconclusive`.
 

@@ -50,10 +50,10 @@ import the tool):
   small peak-table input, every --out file read back; the tool's own CLI: unvalidated by default, the shipped
   example synthetic, and check-time carrying a sticky label with projection, refusing observed (nothing written),
   and taking observed on an unlabelled input (negative control);
-- pixel integration: path peaks (n_expected, t_ns, sigma_ns) against a forward (s, phi) midpoint quadrature written
-  here (2e6 points), for every direct path of at least 0.05 photons: n within 3 %, t within 2 ps, sigma within 3 %,
-  over more than 20 peaks whose pixel image is cut by the reach or total-internal-reflection boundary, and no path
-  of 0.03 photons or more missing (the earlier fixed 3 x 3 / 6 x 6 grid was 3-6 % off there and missed two);
+- pixel integration: path peaks (n_expected, t_ns, sigma_ns) of pi, K and p against a forward (s, phi) midpoint
+  quadrature written here (4e6 points each), for every direct path of at least 0.02 photons: n within 3 %, t within
+  2 ps, sigma within 3 % (10 % below 0.05 photons), over more than 20 peaks per species whose pixel image is cut by
+  the reach or total-internal-reflection boundary, and no path of 0.02 photons or more missing (the earlier fixed 3 x 3 / 6 x 6 grid was 3-6 % off there and missed two);
 - surface reflectivity r = 0.9: every path's n_expected scales by r^(|ky| + |kz|), times and widths unchanged
   (1e-12 relative), more than 20 paths with two or more reflections;
 - module offsets: hits shifted by 0.7 ns with module_offsets_ns 0.7 give the unshifted ln L per hypothesis (1e-9
@@ -603,7 +603,7 @@ class TimeOfFlight(Work):
         self.assertGreater(direct, 5)
 
 
-def forward_peaks(doc, track, species, n_s=200, n_phi=10000):
+def forward_peaks(doc, track, species, n_s=200, n_phi=20000):
     """{(pixel, ky, kz): (n, mean, rms)} of direct paths by a forward midpoint quadrature written here: emission
     uniform along the segment in the bar and in azimuth on the cone, the straight unfolded ray to x = L (absorber:
     u_x <= 0 lost), dropped when a face it meets does not totally internally reflect, folded into the pixel; weight
@@ -651,36 +651,39 @@ def forward_peaks(doc, track, species, n_s=200, n_phi=10000):
 
 
 class PixelIntegration(Work):
-    def peaks(self, name, **bar):
+    def peaks(self, name, hyps=("pi",), **bar):
         doc = top_input()
-        doc["hypotheses"], doc["reference_hypothesis"] = ["pi"], "pi"
+        doc["hypotheses"], doc["reference_hypothesis"] = list(hyps), hyps[0]
         doc["bar"].update(bar)
         doc["report_peaks"] = True
         doc["events"] = [{"id": 0, "tracks": [{"id": 0, **copy.deepcopy(TRACK), "hits": []}]}]
         code, out = run(self.scratch.name, "reconstruct", doc, name)
         self.assertEqual(code, 0, out.get("error"))
-        return doc, out["events"][0]["tracks"][0]["peaks"]["pi"]
+        peaks = out["events"][0]["tracks"][0]["peaks"]
+        return doc, peaks[hyps[0]] if len(hyps) == 1 else peaks
 
     def test_path_peaks_match_a_forward_quadrature_where_the_image_is_cut(self):
-        doc, peaks = self.peaks("quad.json")
-        mine = forward_peaks(doc, TRACK, "pi")
-        compared = cut = 0
-        for (pid, ky, kz), (n, mean, rms) in mine.items():
-            if mean > doc["window_ns"][1]:
-                continue
-            tool = next((pk for pk in peaks.get(pid, []) if pk["path"] == f"direct ky={ky} kz={kz}"), None)
-            if n >= 0.03:
-                self.assertIsNotNone(tool, (pid, ky, kz, n))  # no peak of 0.03 photons or more is missed
-            if n < 0.05:
-                continue
-            with self.subTest(pixel=pid, ky=ky, kz=kz):
-                self.assertAlmostEqual(tool["n_expected"] / n, 1.0, delta=0.03)
-                self.assertAlmostEqual(tool["t_ns"], mean, delta=0.002)
-                self.assertAlmostEqual(tool["sigma_ns"] / rms, 1.0, delta=0.03)
-            compared += 1
-            cut += tool["pixel_fraction_reached"] < 0.999
-        self.assertGreater(compared, 100)
-        self.assertGreater(cut, 20)  # many of them cut by the reach or the total-internal-reflection boundary
+        doc, tables = self.peaks("quad.json", hyps=("pi", "K", "p"))
+        for species in ("pi", "K", "p"):
+            peaks = tables[species]
+            mine = forward_peaks(doc, TRACK, species)
+            compared = cut = small = 0
+            for (pid, ky, kz), (n, mean, rms) in mine.items():
+                if mean > doc["window_ns"][1] or n < 0.02:
+                    continue
+                tool = next((pk for pk in peaks.get(pid, []) if pk["path"] == f"direct ky={ky} kz={kz}"), None)
+                with self.subTest(species=species, pixel=pid, ky=ky, kz=kz, n=round(n, 4)):
+                    self.assertIsNotNone(tool)  # no peak of 0.02 photons or more is missed
+                    self.assertAlmostEqual(tool["n_expected"] / n, 1.0, delta=0.03)
+                    self.assertAlmostEqual(tool["t_ns"], mean, delta=0.002)
+                    # sigma: 3 % from 0.05 photons, 10 % for the small (mostly clipped) peaks below
+                    self.assertAlmostEqual(tool["sigma_ns"] / rms, 1.0, delta=0.03 if n >= 0.05 else 0.10)
+                compared += 1
+                small += n < 0.05
+                cut += tool is not None and tool["pixel_fraction_reached"] < 0.999
+            self.assertGreater(compared, 100, species)
+            self.assertGreater(small, 10, species)
+            self.assertGreater(cut, 20, species)  # many cut by the reach or the total-internal-reflection boundary
 
     def test_the_surface_reflectivity_scales_each_path_by_r_to_its_reflections(self):
         _, plain = self.peaks("refl_1.json")

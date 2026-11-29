@@ -22,6 +22,9 @@ import the tool):
   written here of the forward map r(theta) times the exact arc fraction of each circle inside the pixel, to 1 % of the
   largest pixel signal, and Delta ln L(K - pi), Delta ln L(p - pi) agree to 0.1 (a Jacobian taken only at the pixel
   centre misses by 0.3); negative control: the quadrature at an index off by 0.002 is outside that tolerance;
+- default subdivision ("auto", per pixel m with a sub-cell of at most 0.4 sigma): Delta ln L(K - pi) and (p - pi)
+  agree with that quadrature to 0.1 on a wide ring (sigma 18 mrad, 7 mm pixels) and a narrow one (8 mrad, 9 mm);
+  negative control: a fixed m = 3 on the narrow ring misses by more than 0.1 and the output warns about it;
 - velocity fit: the maximum agrees with a dense scan (step 1e-6 rad) of the mixture written here, to 2e-6 rad;
 - Z^2 equals (N_pe - B) / (N_0 L sin^2 theta_c eps_tot) of the reported terms, to 1e-12;
 - statuses ok, below-threshold, no-ring, overlap and out-of-acceptance on constructed tracks;
@@ -465,6 +468,43 @@ class Likelihood(Work):
                for h in ("pi", "K")}
         moved = binary_ln_l_here(off["K"], hits) - binary_ln_l_here(off["pi"], hits)
         self.assertGreater(abs(trk["delta_ln_likelihood"]["K"] - moved), 0.1)
+
+    GEOMETRIES = {  # (index, thickness, z_det, N_0, sigma, efficiency, background, p, (nx, ny, pitch, size), hits)
+        "wide": (1.05, 20.0, 160.0, 12.0, 0.018, 0.8, 0.002, 3.0, (16, 16, 8.0, 7.0),
+                 ["114", "130", "143", "146", "27", "60", "61", "77", "82", "173", "196"]),
+        "narrow": (1.03, 30.0, 200.0, 10.0, 0.008, 0.7, 0.001, 4.0, (14, 14, 10.0, 9.0),
+                   ["95", "100", "160", "35", "136", "59", "51"])}
+
+    def geometry_run(self, name, subdivisions=None):
+        n, thick, z_det, n0, sigma, eff, bkg, p, grid, hits = self.GEOMETRIES[name]
+        doc = proximity_input(index=n, thickness=thick, z_det=z_det, grid=grid, background=bkg,
+                              hyps=("pi", "K", "p"), sigma=sigma, n0=n0, efficiency=eff)
+        if subdivisions is None:
+            del doc["pixels"]["subdivisions"]
+        else:
+            doc["pixels"]["subdivisions"] = subdivisions
+        doc["events"] = [{"id": 0, "hits": [{"pixel": h} for h in hits],
+                          "tracks": [{"id": 0, "position_mm": [0, 0, 0], "direction": [0, 0, 1], "momentum_gev": p}]}]
+        code, out = run(["reconstruct"], self.dir, doc, name=f"geom_{name}_{subdivisions}.json")
+        self.assertEqual(code, 0, out.get("error"))
+        lnl = {h: binary_ln_l_here(ring_quadrature(n, thick / 2, z_det - thick, n0 * thick, sigma, eff, bkg, p,
+                                                   MASS[h], doc), hits) for h in ("pi", "K", "p")}
+        return out, {h: lnl[h] - lnl["pi"] for h in ("K", "p")}
+
+    def test_the_default_subdivision_meets_the_quadrature_on_a_wide_and_a_narrow_ring(self):
+        for name in self.GEOMETRIES:
+            with self.subTest(geometry=name):
+                out, want = self.geometry_run(name)
+                trk = out["events"][0]["tracks"][0]
+                for h in ("K", "p"):
+                    self.assertAlmostEqual(trk["delta_ln_likelihood"][h], want[h], delta=0.1)
+                self.assertFalse(any("subdivisions" in w for w in out["warnings"]))
+
+    def test_negative_control_a_coarse_fixed_subdivision_misses_and_is_warned_about(self):
+        out, want = self.geometry_run("narrow", subdivisions=3)
+        trk = out["events"][0]["tracks"][0]
+        self.assertGreater(abs(trk["delta_ln_likelihood"]["K"] - want["K"]), 0.1)  # the midpoint error at m = 3
+        self.assertTrue(any("pixels.subdivisions 3" in w for w in out["warnings"]))
 
 
 class VelocityAndCharge(Work):
