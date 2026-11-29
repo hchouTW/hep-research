@@ -13020,3 +13020,20 @@ are not in the text read; a full reproduction needs them (for example from the a
 force-field term, ams02:C184 records only the 0.50-0.62 GV variation). (ii) H1's record states the acceptance column
 as the uncorrelated part by elimination; R1's χ² of 6.1 for 26 dof shows that reading overstates it by about a factor
 2 (f ≈ 0.39-0.46), which the record's `ams02:r1_uncorrelated_part` could note.
+
+**Rework 1 (2026-11-29; verifier F1-F5, physics review findings 1-11). No new fit of record (R9); the verdict stands.**
+The fit driver gained `timeout=600` on its one subprocess call (verifier F1); the rerun of the fit of record
+(`$CRFLUX_OUT/r1/fits-rework1/`) is byte-identical to the committed `fit-summary.json` and to the first
+`fit-of-record.json`.
+
+**Rule R1-R1 (9), committed after the fit of record and before this study (attribution only, no pass).**
+Script `r1_shape_study.py`. (a) *Shape of the uncorrelated part.* For each column X of {σstat, σsyst,total, σacc,
+σunf, σscale}: σ = k σstat when X is σstat, else σ² = σstat² + k² σX²; k solved for χ² = 25 (26 dof); Eq. 12 as an
+LIS through the force field (convention of study (8a)) at φ fixed to 0, 0.50, 0.56 and 0.62 GV (0.50-0.62 GV is the
+review's stated range, ref. [77]). Reported: k, C, the four fitted parameters with pulls (σ = published (fit) error
+on the side toward the deviation), Hessian error factors against the mean published (fit) error, and profile
+(Δχ² = 1) error factors per side for σstat, σsyst,total and σacc at φ = 0, 0.50 and 0.62 GV. (b) *Published point.*
+The χ² of the published parameter set (C = 0.447, γ −2.853, Δγ 0.22, s 0.09, R0 331 GV), stat ⊕ σacc, 31 points,
+at each φ; and the best C with the published shape held. (c) *(sol) cross-check.* Half the change of each parameter
+between φ = 0.50 and 0.62 GV in study (8a) against the printed (sol) errors. k, the column and φ are chosen, so
+nothing here is a reproduction.
