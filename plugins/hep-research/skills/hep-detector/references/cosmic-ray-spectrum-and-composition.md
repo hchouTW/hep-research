@@ -27,7 +27,8 @@ Three named features mark changes in the underlying physics and are the primary
 targets of composition and origin measurements:
 
 Feature energies and indices below were checked 2026-09-25 against the PDG 2026
-cosmic-ray review (revised March 2026; sec. 30.2.2, p. 14, re-read 2026-11-29); see the latest-results policy in
+cosmic-ray review (revised March 2026; indices sec. 30.1, p. 1, feature energies sec. 30.2.2, p. 14, re-read
+2026-11-29); see the latest-results policy in
 [sources](../../hep-citations/references/primary-sources-and-version-checks.md).
 
 - **The knee** (a few PeV): the spectrum steepens from `gamma ~ 2.7` to `gamma ~ 3`.
