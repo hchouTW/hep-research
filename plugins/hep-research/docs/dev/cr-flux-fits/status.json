@@ -1276,9 +1276,9 @@
    "head": "a418d6a73"
   },
   "R1": {
-   "state": "verifying",
+   "state": "dispatched",
    "dispatches": 1,
-   "rework_rounds": 0,
+   "rework_rounds": 1,
    "resumptions": 0,
    "agents": {},
    "branch": "worktree-crflux-r1",
@@ -1294,7 +1294,8 @@
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r1/assignment.md; throttle share 50)",
     "2026-11-29 dispatch 1 PARTIAL at 39b3c3af5 (R-1 fail, attributed: error model and solar modulation; card fallback partial, no V1 credit); verifier and physics reviewer dispatched",
-    "2026-11-29 physics review REWORK (3 blocking: review states phi 0.50-0.62 GV in ref [77]; \"no diagonal split\" refuted; remainder largely closes with a stat-like uncorrelated shape); waiting for the verifier"
+    "2026-11-29 physics review REWORK (3 blocking: review states phi 0.50-0.62 GV in ref [77]; \"no diagonal split\" refuted; remainder largely closes with a stat-like uncorrelated shape); waiting for the verifier",
+    "2026-11-29 verifier REWORK ($CRFLUX_OUT/r1/verify.md: F1 subprocess.run without timeout breaks test_subprocess_timeouts; F2-F5 low); physics REWORK ($CRFLUX_OUT/r1/physics-review.md: 3 blocking); rework round 1 (no new fit of record)"
    ],
    "reason": null,
    "base": "a9f30bd71",
