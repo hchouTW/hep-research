@@ -134,3 +134,8 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
     - E2 may end PARTIAL with E2-1 and E2-2 judged on steps 1–3. Step 4 goes to CP1 as a notice.
     - The 300 runs E2 reserved for step 4 are released, which puts E2's derived budget at 77.
   - Other recorded departures stay as E2 states them: secondary e± from DRAGON2's own p/He normalisation, a single pulsar refused, and the magnetic field fixed.
+- 2026-11-29, maintainer: "stable and safe finish current all works". The orchestrator stops the campaign safely.
+  - No new dispatch, submission or campaign freeze.
+  - Each running worker (N2, E2, R1, R3, R4) finishes its current step, commits and leaves a resume note, or makes its final commit if its WP is complete.
+  - No Slurm job of this campaign is queued or running.
+  - Resume per §0.10 from `$CRFLUX_OUT/TODO-next-session.md`.
