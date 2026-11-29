@@ -98,3 +98,16 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
   - **Nitrogen:** C and O are normalised to AMS-02 (the card's "H1's AMS C and O fluxes"); N stays on HEAO-3, because the only AMS-02 N record (`nitrogen-flux-2021-review.json`) has an unknown period. This is disclosed in F1Cb-R1 and in the F1C-7 record as a limit of the attribution.
   - **Review:** a physics reviewer is added for F1Cb (workflow.json `physics_review` stays false; the addition is this decision), because the normalisation derivation from H1's data and the provider change are physics-relevant.
   - **New pilot:** required, because the code changes.
+- 2026-11-29, maintainer, at the reissued CP1: "do it based on your recommandation" (answering "how about the skipped and unavailable WPs?"). **N2, P2, E2, V1 and R1–R4 are reopened.** F1C is merged (ef5c819e8, Gate F open on BIG+SLIM by D10), so their prerequisite is met.
+  - **Order:** R1, R3, R4, E2 and N2 are dispatched now, in parallel. P2 follows when N2 merges, R2 when P2 merges, and V1 when R1–R4 are terminal.
+  - **Budgets:** D7 as written. Each WP derives its run budget in its first commit: N2 and E2 at most 1000 each, P2+R2 at most 5000. A WP whose derived budget exceeds its cap escalates (`budget`) and is `blocked` until the maintainer answers. Nothing else changes.
+  - **Throttle shares, out of D16's 500:** N2 200, E2 100, R3 100, R1 50 and R4 50. R1 and R4 are repo-only, so their shares are for checks only.
+  - **Caveats carried into every reopened fit WP:**
+    - the declared default of F1C-R18/R18a: raised numerics and the whitened verdict, judged per fit;
+    - no QUAINT-Vc0 provider fit may count as converged on F1C's authority;
+    - the residual φ structure;
+    - the escalation-49 default-grid notice, so fits through USINE use the raised numerics unless their rule says otherwise and why;
+    - the F1C-7 record's limits (mixed C/O normalisation).
+  - **V1:** it uses F1C-7 as the verifier judged it, reading (A), met. The maintainer may overrule this at the next CP1, and V1's report must state the dependency.
+  - **N2 and E2:** they share `adapter.json`, `assets/dragon2_*`, `tests/adapters/test_cr_propagation.py` and `fixtures/cr_propagation/dragon2/**`. The adapter merge order is N2 before E2, so E2 keeps its edits to those files focused and merges the integration HEAD before its merge.
+  - **RC** returns to `pending`, and the CP1 stop is cleared.

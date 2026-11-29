@@ -1275,7 +1275,7 @@
    "head": "a418d6a73"
   },
   "R1": {
-   "state": "unavailable",
+   "state": "ready",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1289,9 +1289,10 @@
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
-    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening"
+    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
    ],
-   "reason": "not reopened: F1C merged (ef5c819e8), but P2 and the other prerequisites stay ended under the scope of the D10 answer (escalation 51); reopening is a CP1 decision"
+   "reason": null
   },
   "M1": {
    "state": "merged",
@@ -1535,7 +1536,7 @@
    "report": "$CRFLUX_OUT/e1/report.md"
   },
   "N2": {
-   "state": "skipped",
+   "state": "ready",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1549,9 +1550,10 @@
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
-    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening"
+    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
    ],
-   "reason": "not reopened: F1C merged (ef5c819e8, Gate F open on BIG+SLIM by D10), but the maintainer's D10 answer scoped the fix to F1C and F1Cb (decisions.md addendum, escalation 51); reopening is a CP1 decision"
+   "reason": null
   },
   "T1": {
    "state": "merged",
@@ -1623,7 +1625,7 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "unavailable",
+   "state": "ready",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1637,12 +1639,13 @@
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
-    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening"
+    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
    ],
-   "reason": "not reopened: F1C merged (ef5c819e8), but P2 and the other prerequisites stay ended under the scope of the D10 answer (escalation 51); reopening is a CP1 decision"
+   "reason": null
   },
   "E2": {
-   "state": "skipped",
+   "state": "ready",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1656,12 +1659,13 @@
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
-    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening"
+    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
    ],
-   "reason": "not reopened: F1C merged (ef5c819e8, Gate F open on BIG+SLIM by D10), but the maintainer's D10 answer scoped the fix to F1C and F1Cb (decisions.md addendum, escalation 51); reopening is a CP1 decision"
+   "reason": null
   },
   "P2": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1675,9 +1679,10 @@
     "2026-11-27 skipped: prerequisite F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
-    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening"
+    "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
+    "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)"
    ],
-   "reason": "not reopened: F1C merged (ef5c819e8, Gate F open on BIG+SLIM by D10), but the maintainer's D10 answer scoped the fix to F1C and F1Cb (decisions.md addendum, escalation 51); reopening is a CP1 decision"
+   "reason": null
   },
   "T2": {
    "state": "merged",
@@ -1845,7 +1850,7 @@
    "head": "3e691b491"
   },
   "R2": {
-   "state": "unavailable",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1859,12 +1864,13 @@
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
-    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening"
+    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
+    "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)"
    ],
-   "reason": "not reopened: F1C merged (ef5c819e8), but P2 and the other prerequisites stay ended under the scope of the D10 answer (escalation 51); reopening is a CP1 decision"
+   "reason": null
   },
   "R4": {
-   "state": "unavailable",
+   "state": "ready",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1878,12 +1884,13 @@
     "2026-11-27 unavailable: Gate F closed, F1C blocked (escalation 37)",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
-    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening"
+    "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
+    "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave"
    ],
-   "reason": "not reopened: F1C merged (ef5c819e8), but P2 and the other prerequisites stay ended under the scope of the D10 answer (escalation 51); reopening is a CP1 decision"
+   "reason": null
   },
   "V1": {
-   "state": "skipped",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1895,12 +1902,13 @@
     "2026-11-27 skipped per card fallback: no R track merged with a pass (R1-R4 unavailable), F1Cb skipped; reported at CP1",
     "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
     "2026-11-28 ended again: F1C blocked (escalation 47)",
-    "2026-11-29 reason updated: F1Cb merged and F1C-7 recorded; still no R track; CP1 decides reopening"
+    "2026-11-29 reason updated: F1Cb merged and F1C-7 recorded; still no R track; CP1 decides reopening",
+    "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)"
    ],
-   "reason": "card fallback: no R track merged with a pass (R1-R4 not reopened under the scope of the D10 answer); F1C-7 is now recorded (F1Cb merged 0d8194d0c); reopening is a CP1 decision"
+   "reason": null
   },
   "RC": {
-   "state": "merged",
+   "state": "pending",
    "dispatches": 0,
    "rework_rounds": 0,
    "resumptions": 0,
@@ -1917,12 +1925,10 @@
     "2026-11-28 RC resumed: every WP terminal (F1C blocked, escalation 51); integration code unchanged since the RC checks at c60532864 (status files only)",
     "2026-11-28 RC complete: campaign-report.md and pr-draft.md committed (56ff1ebea); static checks at 56ff1ebea 32/0 ($CRFLUX_OUT/rc/static-final/); maintainer notified for CP1 (D13)",
     "2026-11-29 RC reopened: F1C (ef5c819e8) and F1Cb (0d8194d0c) merged after RC 56ff1ebea; §0.11 steps rerun",
-    "2026-11-29 rc2 complete at a9fda48a3: origin/main unchanged; naming pass; dag/acceptance ok; run_all_checks 32/2 (unittest 11104, 1 load failure; ams_optional esc 29 + 2 load failures), check_relocation 32/1/1 (relocated unittest 0 failures; ams_optional esc 29 only); failures pass alone ($CRFLUX_OUT/rc2/reruns); report and PR draft updated (d92cbd4ae, f2cd90621); final static 32/0 ($CRFLUX_OUT/rc2/static-final)"
+    "2026-11-29 rc2 complete at a9fda48a3: origin/main unchanged; naming pass; dag/acceptance ok; run_all_checks 32/2 (unittest 11104, 1 load failure; ams_optional esc 29 + 2 load failures), check_relocation 32/1/1 (relocated unittest 0 failures; ams_optional esc 29 only); failures pass alone ($CRFLUX_OUT/rc2/reruns); report and PR draft updated (d92cbd4ae, f2cd90621); final static 32/0 ($CRFLUX_OUT/rc2/static-final)",
+    "2026-11-29 back to pending: N2, P2, E2, V1, R1-R4 reopened by the maintainer"
    ]
   }
  },
- "stopped": {
-  "at": "2026-11-29",
-  "reason": "RC complete (rc2, after the F1C and F1Cb merges); awaiting CP1 (maintainer review and merge into main)"
- }
+ "stopped": null
 }
