@@ -54,6 +54,10 @@ import the tool):
   quadrature written here (4e6 points each), for every direct path of at least 0.02 photons: n within 3 %, t within
   2 ps, sigma within 3 % (10 % below 0.05 photons), over more than 20 peaks per species whose pixel image is cut by
   the reach or total-internal-reflection boundary, and no path of 0.02 photons or more missing (the earlier fixed 3 x 3 / 6 x 6 grid was 3-6 % off there and missed two);
+- total yield on a 1200 x 45 x 17 mm bar with a steep track going to negative y (photons failing total internal
+  reflection with a negative direction cosine): the tool's expected photons in the window equal the forward
+  quadrature's within 2 %, no tool peak of 0.02 photons or more is absent from the quadrature and none of its
+  peaks of 0.03 or more is missing;
 - surface reflectivity r = 0.9: every path's n_expected scales by r^(|ky| + |kz|), times and widths unchanged
   (1e-12 relative), more than 20 paths with two or more reflections;
 - module offsets: hits shifted by 0.7 ns with module_offsets_ns 0.7 give the unshifted ln L per hypothesis (1e-9
@@ -684,6 +688,34 @@ class PixelIntegration(Work):
             self.assertGreater(compared, 100, species)
             self.assertGreater(small, 10, species)
             self.assertGreater(cut, 20, species)  # many cut by the reach or the total-internal-reflection boundary
+
+    def test_total_yield_and_no_spurious_peaks_where_photons_fail_reflection_going_down(self):
+        # a long thin bar and a steep track with a negative y direction: some photons meet a face with a negative
+        # direction cosine beyond the critical angle; they must be lost (|u_k|, not u_k, against cos_trap)
+        doc = top_input()
+        doc["hypotheses"], doc["reference_hypothesis"] = ["pi"], "pi"
+        doc["bar"].update(length_mm=1200.0, width_mm=45.0, thickness_mm=17.0)
+        doc["window_ns"] = [0.0, 30.0]
+        doc["pixels"]["grid"] = {"ny": 8, "nz": 2, "pitch_y_mm": 5.625, "pitch_z_mm": 8.5, "size_y_mm": 5.625,
+                                 "size_z_mm": 8.5, "y0_mm": -19.6875, "z0_mm": -4.25}
+        track = {"module": "m0", "position_mm": [700.0, 8.0, -20.0], "direction": [0.15, -0.3, 1.0], "momentum_gev": 1.5}
+        doc["report_peaks"] = True
+        doc["events"] = [{"id": 0, "tracks": [{"id": 0, **copy.deepcopy(track), "hits": []}]}]
+        code, out = run(self.scratch.name, "reconstruct", doc, "long_bar.json")
+        self.assertEqual(code, 0, out.get("error"))
+        peaks = out["events"][0]["tracks"][0]["peaks"]["pi"]
+        t2 = doc["window_ns"][1]
+        mine = {k: v for k, v in forward_peaks(doc, track, "pi").items() if v[1] <= t2}
+        tool = {(pid, pk["path"]): pk for pid, items in peaks.items() for pk in items if pk["t_ns"] <= t2}
+        total_mine = sum(v[0] for v in mine.values())
+        total_tool = sum(pk["n_expected"] for pk in tool.values())
+        self.assertAlmostEqual(total_tool / total_mine, 1.0, delta=0.02)
+        known = {(pid, f"direct ky={ky} kz={kz}") for pid, ky, kz in mine}
+        spurious = [(k, pk["n_expected"]) for k, pk in tool.items() if k not in known and pk["n_expected"] >= 0.02]
+        self.assertEqual(spurious, [])
+        missing = [(k, v[0]) for k, v in mine.items() if v[0] >= 0.03
+                   and (k[0], f"direct ky={k[1]} kz={k[2]}") not in tool]
+        self.assertEqual(missing, [])
 
     def test_the_surface_reflectivity_scales_each_path_by_r_to_its_reflections(self):
         _, plain = self.peaks("refl_1.json")
