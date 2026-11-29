@@ -9,19 +9,8 @@
    "P2+R2": 0
   },
   "jobs_submitted": 2781,
-  "core_hours": 317.7,
-  "reservations": [
-   {
-    "wp": "R3",
-    "requests": [
-     "r3-data-pilot-s1",
-     "r3-toys-pilot-s1",
-     "r3-toys-check-s1"
-    ],
-    "core_hours": 6,
-    "jobs": 3
-   }
-  ],
+  "core_hours": 317.75,
+  "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
   "source": "sacct recount 109 at 11:45Z (approver) + P1 pilot 2 + E1 full 499; 2026-11-26: E1 full 7916744 ended, all 499 TIMEOUT at 00:20:00 (+169.6 core-h), reservation released",
   "note_t2": "T2 Slurm: pilots and c90 closure ~0.5 core-h, supplement toys 74.5 core-h (8009796)",
@@ -1646,10 +1635,10 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "waiting-jobs",
+   "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 0,
+   "resumptions": 1,
    "agents": {
     "worker": "a72a536120f20a841",
     "approvers": {
@@ -1671,7 +1660,8 @@
     "2026-11-29 reopened by the maintainer (\"do it based on your recommandation\"); ready, dispatched in the first wave",
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/r3/assignment.md; throttle share 100)",
     "2026-11-29 dispatch 1 WAITING_JOBS at d5e8bc0df: core-hour bound 600 committed first; 3 pilots (r3-data-pilot-s1, r3-toys-pilot-s1, r3-toys-check-s1) from run worktree crflux-r3-run2 at 1f884d07a to parallel approvers",
-    "2026-11-29 three pilots APPROVE; submitted 8045117 (data), 8045118 (toys), 8045119 (toys-check; orchestrator dry run checked)"
+    "2026-11-29 three pilots APPROVE; submitted 8045117 (data), 8045118 (toys), 8045119 (toys-check; orchestrator dry run checked)",
+    "2026-11-29 pilots complete: 8045117 (21 s), 8045118 (144 s), 8045119 (6 s), all COMPLETED 0:0 attempt 1; reservation released (0.05 core-h); R3 resumed"
    ],
    "reason": null,
    "base": "a9f30bd71",
