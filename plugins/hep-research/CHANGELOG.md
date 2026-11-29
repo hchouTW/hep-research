@@ -5,6 +5,16 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux r1: reproduction target R1 (cr-flux-fits plan r15 §R), partial with attribution (no V1 credit). The
+  review's smooth-break form Eq. 12 (ams02:C78) fitted directly to the review's proton table above 45 GV (31 bins,
+  H1's record, checked number for number against the printed Table 5) with `covariance_fit.py fit --allow-plugin`
+  and stat ⊕ σacc as the (fit) errors: converged, χ² 6.1/26, γ −2.820 against −2.853 (16.5 σ), R0 472 against 331
+  GV; errors 2.8-15 times the published ones. Attributed to the error model (σacc is not all uncorrelated: χ² = 25
+  needs about 0.39-0.46 σacc, and even then the errors stay 1.6-4.8 times too large) and to an unstated solar-
+  modulation treatment (a force field at φ ≈ 0.4 GV brings γ, at ≈ 0.66 GV C, but moves Δγ, s and R0 away).
+  Fixtures and rule R1-R1 in `tests/adapters/fixtures/cr_propagation/r1/` and VALIDATION.md CRFLUX-R1. No shipped
+  code changed; no external code run.
+
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a

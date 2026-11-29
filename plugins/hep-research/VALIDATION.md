@@ -12992,14 +12992,14 @@ Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial repr
 |---|---|---|
 | R-1 | failed (partial reproduction with attribution) | table and attribution above; `fit-summary.json` `verdict` |
 | R-2 | passed | data `observed` (record status `observed, unvalidated`, carried in `fit-summary.json` `data.labels`); covariance labelled `model-supplied` (`error_model.label`) |
-| R-3 | passed | fit of record and all 13 study fits converged (EDM ≤ 8.4e-9 on −2 ln L; whitened verdict for the fit of record) |
+| R-3 | passed | the fit of record and every study and profile fit converged (EDM ≤ 8.4e-9 on −2 ln L; whitened verdict for the fit of record) |
 | R-4 | passed | departures below |
 | ALL-1 | passed | environment field above |
 | ALL-2 | passed | `workflow_check.py acceptance`: 103 frozen entries, none added or changed; tolerance rows copied unchanged |
 | ALL-3 | see the report | `run_all_checks.py --part static` and the checks below |
 | ALL-4 | passed | `tools/check_naming.py` ok; `workflow_check.py gaps` no problems; no new parameter names in shipped code |
 | ALL-5 | passed | `tools/check_layering.py` ok; `workflow_check.py diff` ok (VALIDATION.md, CHANGELOG.md, fixtures r1/ only) |
-| ALL-6 | passed | fixtures 5 files, about 70 KB in total, no home paths, host or user names (grep) |
+| ALL-6 | passed | fixtures 5 files, 37 KB in total, no home paths, host or user names (grep) |
 | ALL-7 | passed | report in `$CRFLUX_OUT/r1/report.md` |
 
 **Departures (R-4), each with its effect.**
