@@ -129,40 +129,53 @@ def qualify_g1(root: Path) -> dict:
     return {"status": "pass" if all(c["passed"] for c in cases) else "fail", "cases": cases}
 
 
+# G2 positive control, a child that ends just after the step: the child reports that it has started and ends 0.3 s
+# after the step's main process exits (its stdin closes), so a slow interpreter start on a loaded host does not count
+# against the runner's LEFTOVER_GRACE_S (test_executor_b2.G2PositiveControl).
+G2_QUICK_STEP = ("import subprocess, sys; c = subprocess.Popen([sys.executable, '-c', 'import sys, time; "
+                 "sys.stdout.write(\"r\"); sys.stdout.flush(); sys.stdin.read(); time.sleep(0.3)'], "
+                 "stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL); c.stdout.read(1); "
+                 "open('o.txt', 'w').write('x')")
+
+
 def qualify_g2(root: Path) -> dict:
     if not hostcaps.process_groups():
         return {"status": "unsupported", "reason": "termination is observed only on POSIX hosts (DEC-04)"}
     if not hostcaps.proc_fs():
         return {"status": "unsupported", "reason": "without /proc the runner observes only the step's process group, "
                 "not a process that left it (run_workflow.py, Termination)"}
-    late = ("import subprocess, sys; subprocess.Popen([sys.executable, '-c', "
-            "'import time; time.sleep(2.5); open(\"late.txt\", \"w\").write(\"x\")']); import time; time.sleep(60)")
+    # The children that must be stopped write their late file only once `release` exists, which the qualifier creates
+    # after the last run: a child the runner failed to stop then writes it, however slowly the host runs (a fixed
+    # sleep before the write let a slow stop on a loaded host look like a late write).
+    release = root / "release"
+    wait = (f"import os, time; t = time.monotonic()\nwhile not os.path.exists({str(release)!r}) "
+            "and time.monotonic() - t < 300: time.sleep(0.05)\n")
+    late_child = wait + "open('late.txt', 'w').write('x')"
+    late = (f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {late_child!r}]); import time; "
+            "time.sleep(60)")
     t0 = time.monotonic()
     code, out, work = _run(root, _step(late, ["o.txt"], timeout_s=1), "timeout")
     elapsed = time.monotonic() - t0
     rec = work / "runs" / "s.computational-run.json"
     ext = json.loads(rec.read_text(encoding="utf-8"))["extension"] if rec.is_file() else {}
-    time.sleep(4)
-    leave = ("import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(2.5); "
-             "open(\"late.txt\", \"w\").write(\"x\")'], start_new_session=True, stdout=subprocess.DEVNULL, "
-             "stderr=subprocess.DEVNULL); open('o.txt', 'w').write('x')")
+    leave = (f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {late_child!r}], start_new_session=True, "
+             "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); open('o.txt', 'w').write('x')")
     l_code, l_out, l_work = _run(root, _step(leave, ["o.txt"]), "leave")
     l_rec = l_work / "runs" / "s.computational-run.json"
     l_ext = json.loads(l_rec.read_text(encoding="utf-8"))["extension"] if l_rec.is_file() else {}
     started, n_late = root / "nested-started", root / "nested-late"
     (root / "inner.json").write_text(json.dumps(_step(
-        f"import time; open({str(started)!r}, 'w').write('x'); time.sleep(2.5); open({str(n_late)!r}, 'w').write('x')",
-        [])), encoding="utf-8")
+        f"open({str(started)!r}, 'w').write('x')\n" + wait + f"open({str(n_late)!r}, 'w').write('x')", [])),
+        encoding="utf-8")
     nest = (f"import os, subprocess, sys, time; subprocess.Popen([sys.executable, {str(RUNNER)!r}, "
             f"{str(root / 'inner.json')!r}, '--work', {str(root / 'inner-work')!r}], stdout=subprocess.DEVNULL, "
             f"stderr=subprocess.DEVNULL)\nwhile not os.path.exists({str(started)!r}): time.sleep(0.05)\nos._exit(0)")
     n_code, n_out, n_work = _run(root, _step(nest, [], timeout_s=120), "nested")
     n_rec = n_work / "runs" / "s.computational-run.json"
     n_ext = json.loads(n_rec.read_text(encoding="utf-8"))["extension"] if n_rec.is_file() else {}
-    quick = ("import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(0.3)'], "
-             "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); open('o.txt', 'w').write('x')")
-    q_code, q_out, _ = _run(root, _step(quick, ["o.txt"]), "quick")
-    time.sleep(3)  # a late write of the stopped children would have landed by now
+    q_code, q_out, _ = _run(root, _step(G2_QUICK_STEP, ["o.txt"]), "quick")
+    release.write_text("x")
+    time.sleep(3)  # a late write of a child that was not stopped would have landed by now
     cases = [{"case": "a run record is written on a timeout", "passed": rec.is_file(), "detail": out.get("status")},
              {"case": "termination confirmed and end status timeout",
               "passed": (ext.get("termination"), ext.get("end_status")) == ("confirmed", "timeout"), "detail": ext.get("termination")},
@@ -172,10 +185,13 @@ def qualify_g2(root: Path) -> dict:
              {"case": "a child that left the group and outlived the step is stopped, recorded and fails the step",
               "passed": l_code == 1 and l_ext.get("termination") == "confirmed"
               and len(l_ext.get("leftover_processes") or []) == 1 and not (l_work / "late.txt").exists(),
-              "detail": l_ext.get("leftover_processes")},
+              "detail": {"exit": l_code, "termination": l_ext.get("termination"),
+                         "leftover": l_ext.get("leftover_processes"), "late_write": (l_work / "late.txt").exists()}},
              {"case": "the step of a nested runner (own session) is stopped with the outer step",
               "passed": n_code == 1 and n_ext.get("termination") == "confirmed" and started.exists()
-              and not n_late.exists(), "detail": n_ext.get("leftover_processes")},
+              and not n_late.exists(), "detail": {"exit": n_code, "termination": n_ext.get("termination"),
+                                                  "leftover": n_ext.get("leftover_processes"),
+                                                  "late_write": n_late.exists()}},
              {"case": "positive control: a child that ends just after the step does not fail it", "passed": q_code == 0,
               "detail": q_out.get("status")}]
     return {"status": "pass" if all(c["passed"] for c in cases) else "fail", "cases": cases}
@@ -235,6 +251,12 @@ call("receipt", "--task-log", log, "--lost", "--attempt", "a3:reco", "--lease-to
 print(f"ACK {token}", flush=True)
 time.sleep(600)
 """
+
+
+# The killed owner's lease in the G5 takeover case. The checks that it is live (six control-layer processes) must
+# end before it runs out, which on a loaded host can take several seconds (a 3 s lease did not suffice); the
+# qualifier then waits until it has expired (test_executor_b2.G5LeaseWindow).
+G5_LEASE_S = 15.0
 
 
 def _spawn_until(script: str, args: list[str], acks: int) -> tuple[list[str], int]:
@@ -326,9 +348,8 @@ def qualify_g5(root: Path) -> dict:
                      "--work", work, "--expect-head", head)
     states = _ctl("resume", "--task-log", log)[1].get("attempts_by_state", {})
     reconciled_first = code == 0 and states.get("computed") == ["a1:raw"]
-    tokens, _ = _spawn_until(G5_LEASE_HOLDER, [str(HERE), str(log), "3", str(root / "decl.json"),
+    tokens, _ = _spawn_until(G5_LEASE_HOLDER, [str(HERE), str(log), str(G5_LEASE_S), str(root / "decl.json"),
                                                str(root / "qual.json")], 1)
-    t_dead = time.monotonic()
     old_token = tokens[0] if tokens else ""
     code, live = _ctl("lock", "acquire", "--task-log", log, "--owner", "s2")
     case("the live lease of a killed owner is not taken over", code == 1 and bool(old_token), live.get("reason"))
@@ -338,7 +359,12 @@ def qualify_g5(root: Path) -> dict:
     code, out = _ctl("lock", "release", "--task-log", log, "--owner", "s1")
     case("the owner's name alone does not release the lease (no release-then-acquire bypass)", code == 1
          and _ctl("lock", "status", "--task-log", log)[1].get("lease", {}).get("owner") == "s1", out.get("reason"))
-    time.sleep(max(0.0, 3.3 - (time.monotonic() - t_dead)))
+    code, held = _ctl("lock", "status", "--task-log", log)
+    lease = held.get("lease") or {}
+    case("the live-lease checks above ran while the lease was live", code == 0 and lease.get("live") is True,
+         lease.get("seconds_left"))
+    expires = lease.get("expires") if isinstance(lease.get("expires"), (int, float)) else time.time()
+    time.sleep(min(G5_LEASE_S, max(0.0, expires - time.time())) + 0.3)   # until the dead owner's lease has run out
     code, early = _ctl("lock", "acquire", "--task-log", log, "--owner", "s2")
     case("an expired lease is not taken over before the unknown attempt is reconciled", code == 1
          and "reconcile first" in str(early.get("reason")), early.get("reason"))

@@ -291,6 +291,18 @@ def tempdir():
     return tempfile.TemporaryDirectory(prefix="hep-review-test-")
 
 
+def without_run_paths(text: str, *roots) -> str:
+    """text with the absolute paths of this run (the plugin checkout and the given roots, as given and resolved)
+    replaced by <path>, so a check for slot ids in a packet does not match a component of the checkout path (a
+    checkout under .../S3/... names no slot)."""
+    paths = {str(PLUGIN), str(PLUGIN.resolve())}
+    for r in roots:
+        paths |= {str(Path(r)), str(Path(r).resolve())}
+    for path in sorted(paths, key=len, reverse=True):
+        text = text.replace(path, "<path>")
+    return text
+
+
 def run_e2e(root: Path, stop_at: str | None = None) -> tuple[Harness, dict]:
     """The P1 end-to-end review (acceptance criterion 8), driven only by `next` and the action it prints:
     round 1: four lenses and four shadows; the facts shadow is rejected (4 identical refutation attempts) and

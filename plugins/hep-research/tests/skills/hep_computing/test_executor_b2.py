@@ -3,6 +3,7 @@ G1-G6 qualification tests with capability declarations refused at admission unle
 STATE-01 receipt fields). All inputs are SYNTHETIC."""
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -185,6 +186,102 @@ class CheckBinding(Base):
         self.assertEqual((code, res["bound"], res["result"]), (0, True, "fail"))
 
 
+# The G2 positive control before the start-up fix: the child slept 0.3 s after its own interpreter start, which a loaded host
+# can stretch past the runner's 1 s grace period (the step then failed and G2, hence M2, was not qualified).
+G2_QUICK_STEP_BEFORE = ("import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(0.3)'], "
+                        "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); open('o.txt', 'w').write('x')")
+# Injected start-up delay: a sitecustomize that makes only the positive control's child (a `-c` interpreter whose code
+# sleeps 0.3 s and starts no subprocess) start 1.5 s late, longer than the runner's 1 s grace period.
+SLOW_CHILD_SITE = """import os, time
+if os.environ.get("G2_SLOW_CHILD_START") and os.path.exists("/proc/self/cmdline"):
+    with open("/proc/self/cmdline", "rb") as f:
+        cmd = f.read()
+    if b"time.sleep(0.3)" in cmd and b"subprocess" not in cmd:
+        time.sleep(float(os.environ["G2_SLOW_CHILD_START"]))
+"""
+
+
+@needs("proc_fs")
+class G2PositiveControl(Base):
+    """The G2 positive control holds when the child's interpreter starts late (a loaded host), reproduced
+    deterministically by a start-up delay injected into that child only."""
+
+    def run_quick(self, code: str, delay: str):
+        site = self.root / "site"
+        site.mkdir(exist_ok=True)
+        (site / "sitecustomize.py").write_text(SLOW_CHILD_SITE, encoding="utf-8")
+        wf = self.write_workflow([{"id": "s", "argv": ["{python}", "-c", code], "outputs": ["o.txt"]}])
+        env = dict(os.environ, PYTHONPATH=str(site), G2_SLOW_CHILD_START=delay)
+        p = subprocess.run([sys.executable, "-B", str(RUNNER), str(wf), "--work", str(self.work), "--created",
+                            "2026-01-01"], capture_output=True, text=True, timeout=300, env=env)
+        rec = json.loads((self.work / "runs" / "s.computational-run.json").read_text(encoding="utf-8"))["extension"]
+        return p.returncode, rec
+
+    def test_the_old_control_fails_when_the_child_starts_late(self):
+        code, ext = self.run_quick(G2_QUICK_STEP_BEFORE, "1.5")      # negative control: emulates the pre-fix probe
+        self.assertEqual(code, 1, ext)
+        self.assertEqual(len(ext["leftover_processes"]), 1, ext)              # the late child, stopped
+
+    def test_the_control_passes_when_the_child_starts_late(self):
+        if str(SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS))
+        import executor_capabilities as caps
+        code, ext = self.run_quick(caps.G2_QUICK_STEP, "1.5")
+        self.assertEqual(code, 0, ext)
+        self.assertEqual((ext["termination"], ext["leftover_processes"]), ("confirmed", []))
+
+
+# Injected start-up delay for G5: once the task log has a lease (the killed owner's), every `control_layer.py`
+# process on it starts this many seconds late, so the checks that the lease is live take longer than a 3 s lease
+# (the pre-fix value) and still end within G5_LEASE_S.
+SLOW_LEASE_SITE = """import os, time
+if os.environ.get("G5_SLOW_START") and os.path.exists("/proc/self/cmdline"):
+    with open("/proc/self/cmdline", "rb") as f:
+        argv = [a.decode("utf-8", "replace") for a in f.read().split(b"\\0")]
+    if any(a.endswith("control_layer.py") for a in argv) and "--task-log" in argv[:-1]:
+        if os.path.exists(argv[argv.index("--task-log") + 1] + ".lease.json"):
+            time.sleep(float(os.environ["G5_SLOW_START"]))
+"""
+
+
+@needs("process_groups")
+class G5LeaseWindow(unittest.TestCase):
+    """The G5 takeover case holds when the live-lease checks are slow (a loaded host), reproduced deterministically by
+    a start-up delay injected into the control-layer calls on the leased task log; with the pre-fix 3 s lease the same
+    run fails as it did on a loaded host."""
+
+    def qualify_g5(self, lease_s=None):
+        if str(SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS))
+        import executor_capabilities as caps
+        saved_env, saved_lease = dict(os.environ), caps.G5_LEASE_S
+        with tempfile.TemporaryDirectory() as d:
+            site = Path(d) / "site"
+            site.mkdir()
+            (site / "sitecustomize.py").write_text(SLOW_LEASE_SITE, encoding="utf-8")
+            (Path(d) / "g5").mkdir()
+            os.environ.update(PYTHONPATH=str(site), G5_SLOW_START="1.5")
+            try:
+                if lease_s is not None:
+                    caps.G5_LEASE_S = lease_s
+                result = caps.qualify_g5(Path(d) / "g5")
+            finally:
+                caps.G5_LEASE_S = saved_lease
+                os.environ.clear()
+                os.environ.update(saved_env)
+        return {c["case"]: c["passed"] for c in result["cases"]}, result["status"]
+
+    def test_slow_live_lease_checks_with_a_3_s_lease_fail(self):
+        cases, status = self.qualify_g5(lease_s=3.0)                     # negative control: the pre-fix lease
+        self.assertEqual(status, "fail", cases)
+        self.assertFalse(cases["the live-lease checks above ran while the lease was live"], cases)
+        self.assertFalse(cases["a write by another owner is refused while that lease is live"], cases)  # the pre-fix failure
+
+    def test_slow_live_lease_checks_pass(self):
+        cases, status = self.qualify_g5()
+        self.assertEqual(status, "pass", cases)
+
+
 class Capabilities(unittest.TestCase):
     """G1-G6 qualification tests; a capability without a passing qualification is refused at admission (CAP-01)."""
 
@@ -205,9 +302,11 @@ class Capabilities(unittest.TestCase):
         # C2 (reconstruction v12): G5 is qualified with the control-layer helper as the persistent state
         self.assertEqual(self.q_code, 0, self.q_out)
         g2 = "pass" if HAS_PROC else "unsupported"
-        self.assertEqual(self.q_out["tests"], {"G1": "pass", "G2": g2, "G3": "unsupported", "G4": "unsupported",
-                                               "G5": "pass", "G6": "unsupported"})
         qual = json.loads(self.qual.read_text())
+        failed = [(g, c["case"], c.get("detail")) for g, t in qual["tests"].items() for c in t.get("cases", [])
+                  if not c["passed"]]                                       # named in the message on a failure
+        self.assertEqual(self.q_out["tests"], {"G1": "pass", "G2": g2, "G3": "unsupported", "G4": "unsupported",
+                                               "G5": "pass", "G6": "unsupported"}, failed)
         for g in ("G1", "G5"):
             self.assertTrue(all(c["passed"] for c in qual["tests"][g]["cases"]), qual["tests"][g])
         self.assertIn("control_layer.py", qual["tests"]["G5"]["tested"]["control_layer"])
