@@ -13008,5 +13008,5 @@ known. Under E2-R2 (i), item 36 is recorded failed with this reason. The pilot g
 reached propagation). The fingerprints of the DRAGON2 prefix and of the data folder are equal before and after the pilot
 (E2's script; 338 and 14 entries). Consequence for E2-R2: items 24-35 (L 8 kpc at dz 0.1 kpc) also have DimZ 161, so
 they risk the same crash. A provider failure is an output of a successful chunk, so `max_attempts` does not rerun it;
-a rerun of c0036 needs a reset by a person and one more run (1 + 1 + 1 + 74 = 77 reserved at most only if c0036 stays
-out; with c0036 again 78 > 77). Reported as BLOCKED for an orchestrator decision; E2-R2 is not changed here.
+a rerun of c0036 needs a reset by a person. Budget: 2 runs used; the other 37 chunks at max_attempts 2 reserve 74
+(76 of 77); one rerun of c0036 at max_attempts 1 makes 77; c0036 at max_attempts 2 would make 78 > 77. Reported as BLOCKED for an orchestrator decision; E2-R2 is not changed here.
