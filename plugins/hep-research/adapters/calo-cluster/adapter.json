@@ -43,6 +43,7 @@
  "tests": [
   "../../tests/adapters/test_calo_cai.py",
   "../../tests/adapters/test_calo_cluster.py",
+  "../../tests/adapters/test_calo_product_id.py",
   "../../tests/adapters/test_calo_records.py",
   "../../tests/adapters/test_calo_scenarios.py",
   "../../tests/adapters/test_calo_zdcsim.py",

@@ -81,6 +81,8 @@ def reconstruct(args) -> int:
         cell_chain.check_units(readout.header["raw_unit"], pedestal, gain)
     except (configuration.ConfigurationError, cell_input.InputError) as exc:
         return report("reconstruct", "rejected", str(exc), EXIT_INVALID)
+    if not args.product_id:
+        return report("reconstruct", "rejected", "product_id: a product needs its identity (a non-empty --product-id)", EXIT_INVALID)
     header = product.header_document(args.product_id, cfg.cells_x, cfg.cells_y, readout.sha256, readout.events, cfg.sha256, chain,
                                      label=readout.label, provenance=readout.header.get("provenance"),
                                      unresolved=cfg.unresolved if readout.label is not None else None)
