@@ -132,7 +132,7 @@ class Rule:
 class ReaderRule(unittest.TestCase):
     def test_off_by_default_in_0_72(self):
         self.assertFalse(legacy.ATTESTED_ONLY)                 # the 0.73.0 release flips this one switch
-        self.assertEqual(legacy.REMOVED_IN, "0.73.0")
+        self.assertEqual((legacy.RULE_ON_IN, legacy.REMOVED_IN), ("0.73.0", "0.74.0"))    # A46
         os.environ.pop(legacy.ATTESTED_ONLY_ENV, None)
         doc = json.loads((LEGACY / "contract.json").read_text())
         self.assertIsNone(legacy.old_id_refusal(doc))
@@ -155,6 +155,56 @@ class ReaderRule(unittest.TestCase):
                 for f in sorted(LEGACY.glob("*.json")):
                     self.assertEqual(io.load(str(f)), json.loads(f.read_text()), f.name)
                 self.assertTrue(legacy.is_schema({"schema": "simcal-fixture/1"}, "simcal-fixture/1"))  # new ids
+
+    def test_a46_opt_out(self):
+        """A46: with the switch flipped (as the 0.73.0 release will), HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 reads an
+        unattested old-id file with one warning per id naming 0.74.0; without it the file is refused; in 0.72.x the
+        variable at 0 or any other value keeps the default (rule off), and 1 turns the rule on."""
+        import contextlib
+        import io as stdio
+        f = LEGACY / "fixture.json"
+        doc = json.loads(f.read_text())
+        saved = (legacy.ATTESTED_ONLY, os.environ.get(legacy.ATTESTED_ONLY_ENV))
+
+        def state(env):
+            if env is None:
+                os.environ.pop(legacy.ATTESTED_ONLY_ENV, None)
+            else:
+                os.environ[legacy.ATTESTED_ONLY_ENV] = env
+            legacy._attested.clear()
+            legacy._loaded_paths.clear()
+            legacy._opted_out_noticed.clear()
+            legacy._noticed.clear()
+        try:
+            legacy.ATTESTED_ONLY = True                       # the 0.73.0 flip, simulated
+            state(None)
+            with self.assertRaises(io.InputError):
+                io.load(str(f))
+            self.assertFalse(legacy.is_schema(doc, "simcal-fixture/1"))
+            for other in ("", "yes", "2"):                    # not an opt-out: the default (rule on)
+                state(other)
+                self.assertIsNotNone(legacy.old_id_refusal(doc), other)
+            state("0")
+            err = stdio.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(io.load(str(f)), doc)
+                self.assertEqual(io.load(str(f)), doc)
+                self.assertTrue(legacy.is_schema(doc, "simcal-fixture/1"))
+            lines = err.getvalue().splitlines()
+            self.assertTrue(lines and all(x.startswith("simcal.legacy_schema_id_opt_out: ") and "0.74.0" in x
+                                          for x in lines), lines)
+            self.assertEqual(len(lines), len(set(lines)))   # once per id
+            legacy.ATTESTED_ONLY = False                      # 0.72.x
+            for env in (None, "0", "yes"):
+                state(env)
+                self.assertFalse(legacy.attested_only(), env)
+                self.assertIsNone(legacy.old_id_refusal(doc), env)
+            state("1")
+            self.assertTrue(legacy.attested_only())
+            self.assertIsNotNone(legacy.old_id_refusal(doc))
+        finally:
+            legacy.ATTESTED_ONLY = saved[0]
+            state(saved[1])
 
     def test_byte_modified_attested_file_is_refused(self):     # negative control
         with tempfile.TemporaryDirectory() as d:
