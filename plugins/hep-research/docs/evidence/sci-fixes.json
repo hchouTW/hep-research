@@ -8655,12 +8655,6 @@
      ]
     },
     {
-     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_kappa",
-     "mutation": "other",
-     "detail": "drops only the two-sided error agreement (factor 2), keeping the flat-window refusal: SURVIVES every test (see gaps)",
-     "killed_by": []
-    },
-    {
      "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_remedy",
      "mutation": "other",
      "detail": "the template-first remedy never chosen (grid step first)",
