@@ -2162,7 +2162,7 @@ surrogates from the data's fit (no refit) killed (independent implementation), M
 (independent implementation), M4 prepivot count `<` instead of `<=` survived (a tie rule below the Monte Carlo
 tolerance). Also passing with HEP_SLOW_TESTS=1: `test_periodicity_scan.py::NullCalibrationSlow` (white-noise p
 uniform; AR(1) phi 0.7 n 100 rejects 0.05 +- 0.02, now with the refit). Ledger PERIODICITY-REFIT (C3, D3);
-advisory SFA-2026-038 (introduced 0.14.0, no fixed event yet). Docstring, `time-series-inference.md`, the
+advisory SFA-2026-038 (introduced 0.14.0, fixed 0.24.0). Docstring, `time-series-inference.md`, the
 hep-statistics README and the capability matrix state the measured calibration; reference inventory regenerated.
 
 ## SCIFIX-TRACE-FORWARD (2026-10-22, CI lock venv; branch `scifix/trace-forwarding` from main)
@@ -10298,3 +10298,43 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.72.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
 release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
 on that export (`verify`: identical).
+
+## DC-H-KAPPA2 (2026-11-30, E6): momentum_scale_fit.py cosmics follow-ups (cap remedy, false minimum, template steps, method bias)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. Parent records ran on a
+git-archive copy of each fix's parent with the fix's test file copied in; mutants on copies of the fix with one change
+each (out/H-KAPPA2/1/run_on_tree.sh, mutants/, trees/*.log). Studies: out/H-KAPPA2/1/toys (in-process calls of
+run_cosmics validated against the CLI on the four false-minimum reproductions; own numpy oracles).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_order_per_refusal_kind` (cap remedy, parent 051928ebc, fix c41ac39c5) | behavioral (remedy order) | fail (assertion: template named first for the cap refusal) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused` (parent c41ac39c5, fix ddbbe546a, follow-up 084a7d73a) | analytic (general result: chi2 at the minimum not above a scanned chi2) + emulated pre-fix negative control | fail (assertion: chi2 38364 at kappa 0.8527 against 825 scanned) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused` | independent implementation (dense-scan cubic) | fail (assertion: error 0.0036 against 0.0273) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma` | invariant | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (false minimum) | pinned value (regression) | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise` (parent ddbbe546a, fix b7c1e6fca) | independent implementation (increment variance of the test-side chi2) | fail (assertion: exit 0, converged) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 4 of 40 refused; width 3.68) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_constant_weight_template_refused_like_unweighted` (session 2, follow-up 701916c2b) | behavioral (equal weights 0.5 and 2.0 refused like unit weights, same template_step_noise) | fail (assertion: converged at ddbbe546a; exit 0 at the fix b7c1e6fca and at 1ba6431bc) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (template steps) | pinned value (the 10x unweighted case now refused, parabola pinned) | fail (assertion: exit 0) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys` | invariant (exact template unchanged) | pass | pass | no | E6 |
+
+Mutants (killed_by in the ledger): cap remedy revert (cause template) killed by the remedy-order test; false minimum:
+both scan checks removed (revert), lowest-chi2 check removed, rise-ratio limit 1e300, each killed; template steps:
+check never runs (revert), limits 1e300, edge density x0.01, each killed by both oracle tests. Session 2 (V-H-KAPPA2-1 rework): the check gated on all weights equal to 1 again (revert of the follow-up) killed by the constant-weight test; out/H-KAPPA2/2 holds the session's records, the re-thresholding of the verifier's toys for the error-scatter limit, and the CLI reproduction of the verifier's weight-0.5 case (now refused with the same template_step_noise as weight 1).
+
+Passing checks show software consistency, not physical validity.
+
+## DC-H-MSORACLE (2026-11-30, E6): multiple_scattering.py scattering term inside the measured span (CHK-AT-03-02)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. The fix (kept since Stage B on `detector-content/_old/F-S12-tracker-r2`) was brought forward with a second oracle kind, a general-broken-lines fit in exact rational arithmetic (Kleinwort, arXiv:1201.4320v1); the kink coefficient is derived in the test from the source's construction. Parent records ran on the fix's parent with the evidence files copied in; two tests that read a key new in the fix error there and are not counted. Fresh verifier V-H-MSORACLE-1 confirmed. No committed output changes.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget` | analytic (locator: RPP 2025 eq. 35.70, transcribed) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature` | invariant (supporting only) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_without_positions_material_listed_outside_the_measuring_layers_is_flagged` | behavioral (warning without positions) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance` | independent-implementation (locator: arXiv:1201.4320 eq. 2 broken lines; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt` | invariant (24 seeded layouts, tool and broken-lines fit; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see` | supporting only, not a parent record: reads the output key outside_span_x_over_x0 new in the fix, KeyError on the parent (not counted, V-H-MSORACLE-1 V1) | error | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_negative_control_the_summed_budget_fails_the_broken_lines_fit` | negative control (pre-fix summed budget vs broken-lines ratio) | pass (not a parent record) | pass | no | E6 |

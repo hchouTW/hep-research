@@ -240,7 +240,7 @@
   ],
   "location": "arXiv:1903.08008v5 eqs. (1)-(4)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -259,7 +259,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (10)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "limitations": "as printed, the lag term is scaled by N/(N-1); the code follows Stan/ArviZ (biased autocovariance)",
   "verification_strength": "full-text",
@@ -279,7 +279,7 @@
   ],
   "location": "arXiv:1903.08008v5 eqs. (12)-(13)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -298,7 +298,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (14)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -317,7 +317,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (15)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -336,7 +336,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (16)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "limitations": "the code takes the 95% indicator as x >= q95 (equal unless draws tie at q95)",
   "verification_strength": "full-text",
@@ -356,7 +356,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (20)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -432,7 +432,7 @@
   ],
   "location": "arXiv:1011.0175v1 eq. (4)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -451,7 +451,7 @@
   ],
   "location": "arXiv:1011.0175v1 eq. (7), p. 2",
   "scope": {
-   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24)"
+   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -470,7 +470,7 @@
   ],
   "location": "arXiv:1011.0175v1 p. 3",
   "scope": {
-   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24)"
+   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -2966,5 +2966,43 @@
   "verification_strength": "full-text",
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-11-29"
+ },
+ {
+  "id": "scifix:C2531",
+  "claim": "If x and y are independent, V[x + y] = V[x] + V[y]; the variance of a Poisson variable equals its mean.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2519"
+  ],
+  "location": "RPP 2026 Probability sec. 39.2, p. 3, and sec. 39.4.2, p. 6",
+  "scope": {
+   "text": "momentum_scale_fit.py cosmics template step-noise oracle (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2532",
+  "claim": "General broken lines parametrize the trajectory by offsets at thin scatterers and a common correction of q/p; multiple-scattering kinks are defined by triplets of thin scatterers, and the fit minimizes a chi2 of measurement residuals plus kink terms for the interior scatterers i = 2 .. n_scat - 1 (eq. (2)).",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2520"
+  ],
+  "location": "arXiv:1201.4320v1 sec. 2, PDF p. 2; sec. 2.6, eq. (2), PDF p. 3",
+  "scope": {
+   "text": "multiple_scattering.py broken-lines oracle (CHK-AT-03-02)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-11-30"
  }
 ]
