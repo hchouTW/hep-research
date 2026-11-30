@@ -561,6 +561,13 @@
    "registered_at": "2026-11-30T14:55:52Z",
    "card_commit": "64f781790",
    "reason": "fourth registration: execution log only (A45 recorded, rework 2 after review V-H-SIMCAL-MIG-1); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "90523bd1ce361c3f61ce62f50c7a475739c5bdd3135e2db699ca8919bfae24d6",
+   "registered_at": "2026-11-30T22:52:33Z",
+   "card_commit": "1169d6b2a",
+   "reason": "fifth registration: execution log only (item 3 at the rework head); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
