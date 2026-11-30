@@ -12998,7 +12998,8 @@ Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial repr
   the profile error factors are γ 1.05/0.87, Δγ 1.13/1.14, s 0.92/0.86 and R0 1.42/1.27, so γ, Δγ and s are inside
   0.8-1.25. With stat ⊕ 0.216 σsyst,total they are 1.44/1.25, 1.39/1.33, 1.22/1.06 and 1.71/1.40. The size of the
   published (fit) errors can therefore be reached by a diagonal error model whose uncorrelated part has a
-  statistical-like profile. It cannot be reached by an f × σacc split.
+  statistical-like profile. It cannot be reached by an f × σacc split. This closure holds at φ = 0; for φ ≠ 0 see the
+  unattributed remainder below.
 - *Solar modulation: the review's stated force-field term, left out of the fit of record.* [Rework 1: rewritten;
   physics review 1 and 3, verifier F4 and F5.] Ref. [77] of ams02:S01 states that the review's fit used the force
   field with φ varied from 0.50 to 0.62 GV; the review gives no central φ. Eq. 12 as an LIS through the force field
@@ -13059,7 +13060,7 @@ Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial repr
    Ref. [77] states a force-field term with φ varied over 0.50-0.62 GV. **The fit of record therefore leaves out an
    element of the review's stated fit, and that omission is an R-4 departure.** Its effect, from study (8a) with the
    fit-of-record error model, φ = 0.50 / 0.62 GV against φ = 0: γ −0.046 / −0.059, Δγ +0.069 / +0.090,
-   s +0.085 / +0.114, R0 −28 / −35 GV, C +0.020 / +0.024, χ² 6.08 → 4.88 / 4.71. Rule R1-R1 (1-7) was frozen before
+   s +0.085 / +0.114, R0 −27 / −35 GV, C +0.020 / +0.024, χ² 6.08 → 4.88 / 4.71. Rule R1-R1 (1-7) was frozen before
    the fit (R9), so the fit of record is kept as it is.]
 4. *Error model:* diagonal (C79: (fit) errors exclude the correlated systematics), not an H2 covariance.
 5. *Execution:* the closed-form fits (2 + 5.5 min CPU, single thread) ran in the worktree on the login node, as the
@@ -13071,13 +13072,14 @@ Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial repr
 
 - (i) *Not published.* The review gives neither the size nor the rigidity profile of its uncorrelated systematic
   part. It gives its solar-modulation treatment only as a range: ref. [77] of ams02:S01 states the force field,
-  University of Oulu neutron-monitor data, and φ "varied ... from 0.50 to 0.62 GV in the fit", with no central φ. A
+  data from the University of Oulu website (ref. [77]), and φ "varied ... from 0.50 to 0.62 GV in the fit", with no central φ. A
   full reproduction needs the split and the central φ, for example from the authors.
 - (ii) *Note for H1's `ams02:r1_uncorrelated_part`.* The full acceptance column as the uncorrelated part gives
   χ² 6.1/26 against 25/26, so the [I] reading by elimination is not the review's uncorrelated part. R1's tests
   bracket that part: f × σacc (f about 0.38-0.45 over φ = 0-0.62 GV), k × σsyst,total (0.16-0.22) and k × σstat
   (2.07-2.74). The record's modulation-related unresolved input should also cite the [77] note (φ 0.50-0.62 GV,
-  force field, Oulu neutron-monitor data).
+  force field, data from the University of Oulu website (ref. [77])). [Review wording: "Oulu neutron-monitor data"
+  was an inference; ref. [77] says only "data from the University of Oulu website".]
 - (iii) *The plan's premise.* The plan's §R tolerance note says "a large miss can only come from the error model or
   the transcription". For R1 this is incomplete: the review's stated force-field term is a third source.
 - (iv) *Ledger.* The C78 limitation in `profiles/experiments/ams-02/evidence/claims.json` reads "where solar
@@ -13085,7 +13087,7 @@ Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial repr
   solar modulation are negligible above 45 GV, and ref. [77] puts a force-field term in the fit. A ledger correction,
   and possibly a new claim for the [77] note, is suggested. Both files are outside R1's diff.
 
-**Rework 1 (2026-11-29; verifier F1-F5, physics review findings 1-11). No new fit of record (R9); the verdict stands.**
+**Rework 1 (2026-11-29 to 2026-11-30; verifier F1-F5, physics review findings 1-11). No new fit of record (R9); the verdict stands.**
 The fit driver gained `timeout=600` on its one subprocess call (verifier F1); the rerun of the fit of record
 (`$CRFLUX_OUT/r1/fits-rework1/`) is byte-identical to the committed `fit-summary.json` and to the first
 `fit-of-record.json`. Integration was merged (never rebased) at c37b03d93 in 7119ae566. The merge message names 3768912a7,
@@ -13143,8 +13145,10 @@ s 0.109 (+0.043/−0.027), R0 354 (+64/−40) GV. Studies (9b) and (9c) are quot
   of the last digit. For example, for stat ⊕ 0.170 σsyst,total at φ = 0.50 GV, R0 is +73.5 GV here against the
   reviewer's +74.
 - The reviewer's "2.55 × σstat" is the added part. It gives the same total σ = √(1 + 2.55²) σstat = 2.74 σstat.
-- The Hessian factors differ by up to 0.2. This record divides by the mean of the two published sides, and the
-  reviewer's divisor is not stated. The profile factors per side are the comparable numbers.
+- The Hessian factors differ by up to 0.2. Both use the same divisor, the mean of the two published sides; the
+  reviewer reproduces this record's numbers with it. The difference came from the reviewer's first Hessian estimate,
+  a finite-difference JᵀJ. This record's Hessians are consistent with its profile errors, and the per-side profile
+  factors are the comparable numbers. [Review wording, physics recheck note 5]
 
 ## CRFLUX-R4 — 2026-11-29 (environment env-slurm)
 
