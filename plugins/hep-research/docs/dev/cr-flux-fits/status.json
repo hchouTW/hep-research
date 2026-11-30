@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 79,
+ "cycle": 80,
  "updated": "2026-11-30",
  "mode": "B",
  "totals": {
@@ -8,7 +8,7 @@
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 3036,
+  "jobs_submitted": 3079,
   "core_hours": 329.21,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -19,7 +19,8 @@
   "note_f1c_d6_d7": "F1C dispatch 6 rounds 3-5 (after 8029063, already in note_f1c_d4_d6) and dispatch 7: Slurm CPU time 13.4 core-h (sacct CPUTimeRAW over 10 arrays 8029201-8033137), added 2026-11-28; with note_f1c_d4_d6 this covers every F1C array of dispatches 4-7",
   "note_f1cb": "F1Cb 5 arrays (8035956, 8036160, 8036178, 8036278, 8036356; 54 jobs): Slurm CPU time 0.38 core-h (sacct CPUTimeRAW 1354 s), added 2026-11-29",
   "external_runs_cap_N2": 2700,
-  "note_2026_11_30": "+5 one-chunk pilots (8055449, 8055470, 8055475, 8055500, 8055677); core-hours under 0.1, added at the next sacct recount"
+  "note_2026_11_30": "+5 one-chunk pilots (8055449, 8055470, 8055475, 8055500, 8055677); core-hours under 0.1, added at the next sacct recount",
+  "note_2026_11_30b": "+43 jobs (8055697, 8056085 x35, 8056166 x4, 8056200, 8056891); core-hours to the next sacct recount"
  },
  "work_packages": {
   "P0": {
@@ -1277,13 +1278,28 @@
    "head": "a418d6a73"
   },
   "R1": {
-   "state": "dispatched",
+   "state": "merged",
    "dispatches": 1,
    "rework_rounds": 1,
-   "resumptions": 0,
-   "agents": {},
+   "resumptions": 1,
+   "agents": {
+    "worker_resume": {
+     "agent_id": "a1b0479422c4d6193",
+     "dispatched_at": "2026-11-30T03:32:14Z"
+    },
+    "verifier_recheck": {
+     "agent_id": "aa0b595459c9f1c24",
+     "dispatched_at": "2026-11-30T04:33:37Z",
+     "verdict": "PASS at c95850b55"
+    },
+    "physics_recheck": {
+     "agent_id": "a3688785159b4b272",
+     "dispatched_at": "2026-11-30T04:49:06Z",
+     "verdict": "PASS; should-fix 3 (Oulu wording) and notes applied 26be8d4a0 (checked by diff)"
+    }
+   },
    "branch": "worktree-crflux-r1",
-   "merge_commit": null,
+   "merge_commit": "874541a01",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -1297,11 +1313,12 @@
     "2026-11-29 dispatch 1 PARTIAL at 39b3c3af5 (R-1 fail, attributed: error model and solar modulation; card fallback partial, no V1 credit); verifier and physics reviewer dispatched",
     "2026-11-29 physics review REWORK (3 blocking: review states phi 0.50-0.62 GV in ref [77]; \"no diagonal split\" refuted; remainder largely closes with a stat-like uncorrelated shape); waiting for the verifier",
     "2026-11-29 verifier REWORK ($CRFLUX_OUT/r1/verify.md: F1 subprocess.run without timeout breaks test_subprocess_timeouts; F2-F5 low); physics REWORK ($CRFLUX_OUT/r1/physics-review.md: 3 blocking); rework round 1 (no new fit of record)",
-    "stopped 2026-11-29 (maintainer stable stop) in rework round 1: timeout fixed (fit byte-identical), R1-R1 (9) and shape-study script committed, [77] quote confirmed; study not run, text corrections open; resume.json"
+    "stopped 2026-11-29 (maintainer stable stop) in rework round 1: timeout fixed (fit byte-identical), R1-R1 (9) and shape-study script committed, [77] quote confirmed; study not run, text corrections open; resume.json",
+    "2026-11-30 rework 1 finished: shape study on login node (17.6 min CPU), c95850b55; rechecks PASS; wording 26be8d4a0; merged 874541a01. R-1 FAILED as partial reproduction with attribution (no V1 credit)"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "7a21465df"
+   "head": "26be8d4a0"
   },
   "M1": {
    "state": "merged",
@@ -1581,12 +1598,41 @@
       "submission": {
        "slurm_job": "8055500"
       }
+     },
+     "N2-r2-live-dragon2-conformance": {
+      "label": "APPR-N2-r2-live-dragon2-conformance",
+      "agent_id": "a035cdf4eeff4f0ce",
+      "dispatched_at": "2026-11-30T03:33:04Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8056166"
+      },
+      "outcome": "4/4 COMPLETED; N2-6 PRV passed, about 15 DRAGON2 runs"
+     },
+     "N2-r2-live-usine-prv-n2-pilot": {
+      "label": "APPR-N2-r2-live-usine-prv-n2-pilot",
+      "agent_id": "ac4f0853092c09c64",
+      "dispatched_at": "2026-11-30T03:37:55Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8056200"
+      },
+      "outcome": "COMPLETED 7 s; NameError run_conformance before any USINE run (0 runs); fixed 5eee16931"
+     },
+     "N2-r3-live-usine-prv-n2-r2-pilot": {
+      "label": "APPR-N2-r3-live-usine-prv-n2-r2-pilot",
+      "agent_id": "acfa9ddf3ad0704f1",
+      "dispatched_at": "2026-11-30T04:51:12Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8056891"
+      }
      }
     }
    },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
-   "runs_used": 9,
+   "runs_used": 24,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1599,7 +1645,8 @@
     "2026-11-29 dispatch 1 BLOCKED at c19008c3c (0 runs): escalation 54 (budget 1822/2654 > 1000; N2-5 spectrum_variable rule-conflict)",
     "2026-11-29 escalation 54 answered by the maintainer: N2 cap 2700; fix the old configs (files widened); dispatch 2",
     "stopped 2026-11-29 (maintainer stable stop): providers usine 0.7.0 / dragon2 0.4.0 and N2-5 done offline; 0/2700 runs; 4 bundles frozen, not requested; next the 0.7.0 conformance gate; resume.json",
-    "2026-11-30 resumed (dispatch 2, resumption 1): first request = conformance gate usine 0.7.0"
+    "2026-11-30 resumed (dispatch 2, resumption 1): first request = conformance gate usine 0.7.0",
+    "2026-11-30 resumption 2-3: gate recorded 2468a09bb; rigidity_scale nuisance a2fa50a42; escalations 58, 60, 61 applied"
    ],
    "reason": null,
    "base": "a9f30bd71",
@@ -1728,7 +1775,7 @@
    "head": "84d7ef42d"
   },
   "E2": {
-   "state": "dispatched",
+   "state": "partial-waiting",
    "dispatches": 1,
    "rework_rounds": 0,
    "resumptions": 2,
@@ -1765,13 +1812,28 @@
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8055677"
-      }
+      },
+      "outcome": "COMPLETED 48 s, pass"
      },
      "e2l-grid-pilot-c0024-s1": {
       "label": "APPR-e2l-grid-pilot-c0024-s1",
       "agent_id": "a0178cfe0dcd7b8a6",
       "dispatched_at": "2026-11-30T02:31:42Z",
-      "verdict": "pending"
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8055697"
+      },
+      "outcome": "COMPLETED 62 s, pass"
+     },
+     "e2l-grid-full-s1": {
+      "label": "APPR-e2l-grid-full-s1",
+      "agent_id": "a29c3ce014bf32ee1",
+      "dispatched_at": "2026-11-30T02:39:34Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8056085"
+      },
+      "outcome": "35/35 jobs COMPLETED; 14 of 38 grid items DRAGON2 segfault (escalation 59)"
      }
     },
     "worker_resume": {
@@ -1781,7 +1843,7 @@
    },
    "branch": "worktree-crflux-e2",
    "merge_commit": null,
-   "runs_used": 3,
+   "runs_used": 41,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1795,7 +1857,8 @@
     "2026-11-29 e2l-pilot-s1 APPROVE; submitted s001 Slurm 8046826 (1 DRAGON2 run); tool mode has no DRAGON2 prefix guard, so the orchestrator fingerprints the prefix before and after",
     "2026-11-29 e2l-pilot complete (8046826 COMPLETED 0:0, 30 s, 142 MB, attempt 1); DRAGON2 prefix and data fingerprints unchanged (before/after files in $CRFLUX_OUT/e2/); E2 resumed",
     "stopped 2026-11-29 (maintainer stable stop) after pilot 8046826 (1/77 runs); integration 28ba5f77e merged (ca1d9528c); worker was finishing its step at stop time, see e2/report.md and the branch; resume.json",
-    "2026-11-30 resumed: e2l-grid rejected (item 5) → pilot c0036 crashed (DimZ 161, escalation 57) → pilots c0037 (sizing) and c0024 (DimZ probe); e2-reloc withdrawn (ALL-3 on login node)"
+    "2026-11-30 resumed: e2l-grid rejected (item 5) → pilot c0036 crashed (DimZ 161, escalation 57) → pilots c0037 (sizing) and c0024 (DimZ probe); e2-reloc withdrawn (ALL-3 on login node)",
+    "2026-11-30 PARTIAL at 1f1c74aad: grid 24/38 pass, intermittent DRAGON2 crash and grid-top truncation (escalation 59, CP1); waits for N2 merge, then integration merge, ALL-3, done"
    ],
    "reason": null,
    "base": "a9f30bd71",
