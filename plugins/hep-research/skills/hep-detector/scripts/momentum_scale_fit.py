@@ -63,16 +63,19 @@ Subcommands:
       The rule is per fit, against that fit's own error: a noisy template can make a 0.01 grid coarse.
       When the refinement fails (a flat window, chi2 range over the refined points below FLAT_DCHI2 = 0.1 against
       0.64 expected; a refined parabola without a minimum; a refined minimum outside the declared grid; a shifted
-      template empty on one side; or no accepted round) the flag coarse-kappa-grid is set, named in "reasons" with a
-      remedy that leads with the template when chi2 is not smooth on the error scale (a flat or minimum-less window
-      after the first round) and with the grid step otherwise (also when no round was accepted), and kappa is not
-      returned (not-converged). Output block "refinement": declared_step_per_tev,
+      template empty on one side; no accepted round; or an accepted round whose lowest chi2 exceeds the declared
+      scan's lowest by more than SCAN_DCHI2 = 1, a local minimum away from the chi2 minimum, or whose parabola
+      over-predicts the scanned chi2 rise at both declared points next to its minimum by more than RISE_RATIO_MAX
+      = 4, an error more than a factor 2 too small; block "scan_check") the flag coarse-kappa-grid is set, named
+      in "reasons" with a remedy that leads with the template when chi2 is not smooth on the error scale (a flat
+      or minimum-less window after the first round) and with the grid step otherwise (also when no round was
+      accepted), and kappa is not returned (not-converged). Output block "refinement": declared_step_per_tev,
       step_fraction_max, refined (bool); when refined also refine_fraction, refine_points, declared_fit (kappa,
-      error and parabola of the declared grid) and iterations (step_per_tev, scan, parabola, kappa and error of each
-      round). "scan" stays the declared grid. The endpoint is blind to a multiplicative scale: scale is reported as
-      not measured. Low counts: a charge sign with fewer than --n-min data muons inside the edges (default 50) is
-      flagged low-counts and named, and it is left unfitted; the endpoint needs both signs, so kappa is not fitted
-      (not-converged, no scan).
+      error and parabola of the declared grid) and iterations (step_per_tev, scan, parabola, kappa and error of
+      each round). "scan" stays the declared grid. The endpoint is blind to a multiplicative scale: scale is
+      reported as not measured. Low counts: a charge sign with fewer than --n-min data muons inside the edges
+      (default 50) is flagged low-counts and named, and it is left unfitted; the endpoint needs both signs, so
+      kappa is not fitted (not-converged, no scan).
   example --out FILE [--seed S] [--pairs N]
       write a seeded SYNTHETIC resonance-pair CSV (Z-like pairs with equal leg pT, injected s and two eta regions
       with opposite delta; truth in its comment lines); status written.
@@ -147,6 +150,8 @@ REFINE_POINTS = 9        # cosmics: refined points, centred on the minimum (+-0.
 REFINE_ITERATIONS = 4    # cosmics: refinements tried before the fit is refused (coarse-kappa-grid)
 FLAT_DCHI2 = 0.1         # cosmics: a refined window whose chi2 range is below this is flat (refused; see _refine_kappa)
 ERR_AGREEMENT = 2.0      # cosmics: the refined error must lie within this factor of the error that set the window
+SCAN_DCHI2 = 1.0         # cosmics: a refined minimum whose chi2 exceeds the declared scan's lowest by this is refused
+RISE_RATIO_MAX = 4.0     # cosmics: the refined parabola may over-predict the chi2 rise at the declared points by this
 CONVENTIONS = {
     "model": "q/pT_reco = (q/pT_true) / (1 + s) + delta",
     "correction": "pT_corr = pT / ((1 + s) (1 - q pT delta))",
@@ -875,11 +880,13 @@ def run_cosmics(args, found):
     step = max(grid[i + 1] - grid[i] for i in pts[:-1])
     refinement = {"declared_step_per_tev": step, "step_fraction_max": STEP_FRACTION_MAX, "refined": False}
     if converged and step > STEP_FRACTION_MAX * err:
-        refined = _refine_kappa(chi2_at, kappa, err, grid[0], grid[-1])
+        refined = _refine_kappa(chi2_at, kappa, err, grid[0], grid[-1], list(zip(grid, chi2s)))
         refinement.update(refined=True, refine_fraction=REFINE_FRACTION, refine_points=REFINE_POINTS,
                           declared_fit={"kappa_per_tev": kappa, "kappa_uncertainty_per_tev": err,
                                         "parabola": report["parabola"]},
                           iterations=refined["iterations"])
+        if refined.get("scan_check"):
+            refinement["scan_check"] = refined["scan_check"]
         if refined["failure"]:
             converged = False
             flags.append("coarse-kappa-grid")
@@ -933,14 +940,23 @@ def _refine_remedy(cause):
             "minimum")
 
 
-def _refine_kappa(chi2_at, kappa, err, lo, hi):
+def _refine_kappa(chi2_at, kappa, err, lo, hi, declared):
     """Refit the parabola to REFINE_POINTS points centred on the current minimum with a step of REFINE_FRACTION of
     the current error (at most REFINE_ITERATIONS rounds). A round is accepted only when it is consistent on both
     sides: the new minimum lies within one step of the centre, the step is at most STEP_FRACTION_MAX of the new
     error, and the new error agrees with the error that set the window within ERR_AGREEMENT (a factor 2 either way);
     otherwise the next round is centred on the new minimum with the new error. Refused (failure) when a shifted
     template is empty on one side, the refined minimum leaves the declared grid [lo, hi], the parabola has no
-    minimum, the window is flat (chi2 range below FLAT_DCHI2), or no round is accepted.
+    minimum, the window is flat (chi2 range below FLAT_DCHI2), no round is accepted, or the accepted round disagrees
+    with the declared scan (declared: its (kappa, chi2) points; H-KAPPA2, G-KAPPA-FALSE-MINIMUM): (a) its lowest chi2
+    exceeds the declared scan's lowest by more than SCAN_DCHI2: the window holds a local minimum, not the chi2 minimum
+    (at the chi2 minimum the accepted round's best point, within 0.1 of the error of it, lies at most about 0.01
+    above it, and no declared point lies below it); or (b) at both declared points next to the refined minimum the
+    refined parabola predicts a chi2 rise a (k - kappa)^2 above RISE_RATIO_MAX (4) times the rise the scan shows
+    (counted from the round's lowest chi2, at least 1): the refined error is then more than a factor 2 too small, a
+    curvature made by chi2 steps from a template's finite entries on the window's scale (with the right error the
+    endpoint chi2, which grows more slowly than a parabola far from its minimum, gives ratios of about 2 or less at
+    0.5 to 1/TeV steps, H-KAPPA2 study).
     Why: a least-squares parabola through a chi2 that is not quadratic moves the minimum in proportion to
     c3 W^2 / a (cubic term c3, curvature a, half-width W of the points), so the window, not the number of points,
     bounds the bias: +-0.8 sigma here against +-3.6 sigma for five points at a step of 1.8 sigma (about 1/20 of that
@@ -989,8 +1005,29 @@ def _refine_kappa(chi2_at, kappa, err, lo, hi):
                     "cause": "grid", "iterations": iterations}
         if (h <= STEP_FRACTION_MAX * new_err and abs(new_kappa - kappa) <= h
                 and err / ERR_AGREEMENT <= new_err <= ERR_AGREEMENT * err):
+            best = min(declared, key=lambda kc: kc[1])
+            if min(ys) > best[1] + SCAN_DCHI2:
+                return {"failure": f"the refined minimum {new_kappa:g}/TeV (lowest chi2 {min(ys):g} over its points) "
+                                   f"is worse than the declared grid point {best[0]:g}/TeV (chi2 {best[1]:g}) by more "
+                                   f"than {SCAN_DCHI2:g}: a local minimum, not the chi2 minimum (the declared grid's "
+                                   "parabola is no measurement so far from the quadratic region)",
+                        "cause": "declared-error", "iterations": iterations}
+            below = [kc for kc in declared if kc[0] < new_kappa]
+            above = [kc for kc in declared if kc[0] > new_kappa]
+            bracket = [x for x in (below[-1] if below else None, above[0] if above else None) if x is not None]
+            check = {"lowest_declared": {"kappa_per_tev": best[0], "chi2": best[1]}, "rise_ratio_max": RISE_RATIO_MAX,
+                     "bracket": [{"kappa_per_tev": k, "chi2_rise": cv - min(ys),
+                                  "parabola_rise": a * (k - new_kappa) ** 2,
+                                  "ratio": a * (k - new_kappa) ** 2 / max(cv - min(ys), 1.0)} for k, cv in bracket]}
+            if len(bracket) == 2 and min(x["ratio"] for x in check["bracket"]) > RISE_RATIO_MAX:
+                return {"failure": f"the refined error {new_err:g}/TeV is too small for the declared scan: at the "
+                                   f"declared points {bracket[0][0]:g} and {bracket[1][0]:g}/TeV its parabola predicts "
+                                   f"a chi2 rise over {RISE_RATIO_MAX:g} times the rise the scan shows (ratios "
+                                   + ", ".join(f"{x['ratio']:.3g}" for x in check["bracket"]) + "): a curvature made "
+                                   "by chi2 steps on the window's scale (template entries too sparse for the error?)",
+                        "cause": "template", "iterations": iterations, "scan_check": check}
             return {"failure": None, "cause": None, "kappa": new_kappa, "err": new_err,
-                    "parabola": step["parabola"], "iterations": iterations}
+                    "parabola": step["parabola"], "iterations": iterations, "scan_check": check}
         kappa, err = new_kappa, new_err
     return {"failure": f"no stable minimum after {REFINE_ITERATIONS} refinements (the last moved kappa by more than "
                        f"one step, or its error was not within a factor {ERR_AGREEMENT:g} of the window's)",

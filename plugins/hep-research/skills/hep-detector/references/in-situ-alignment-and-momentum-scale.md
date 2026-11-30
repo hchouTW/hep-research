@@ -199,7 +199,12 @@ per fit, against that fit's own error: a grid at most half its fitted error is n
 change, but a noisy template can shrink the error until a 0.01/TeV grid is refined. When the refinement fails the
 flag `coarse-kappa-grid` is set and `kappa` is not returned; the failures are a flat window (`chi2` range over the
 refined points below 0.1, against 0.64 expected), no minimum among the refined points, a refined minimum outside
-the declared grid, a shifted template empty on one side, and no accepted round. When `chi2` is not smooth on the
+the declared grid, a shifted template empty on one side, no accepted round, and an accepted round whose lowest
+`chi2` exceeds the declared scan's lowest by more than 1 (a local minimum away from the `chi2` minimum: on a very
+coarse grid the five-point parabola can land where `chi2` is thousands and locally rough, and successive small
+windows there are self-consistent), and an accepted round whose parabola predicts, at both declared points next to
+its minimum, a `chi2` rise over 4 times the scanned rise (an error more than a factor 2 too small, a curvature made
+by the steps a finite template leaves in `chi2`; the `refinement` block reports these ratios as `scan_check`). When `chi2` is not smooth on the
 scale of a refined error (a flat or minimum-less window after the first round: finite template entries) the remedy
 names a larger or weighted template first, then the grid step; for the other failures, among them no accepted round
 within the 4, it names the grid step first (a grid at most half the error is used as given), then the template. Modes follow the rule

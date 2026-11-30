@@ -528,6 +528,12 @@ def five_point_parabola_minimum(xs, ys):
     return x0 - sol[1] / (2 * sol[0])
 
 
+def noisy_weighted_rows():
+    """(q, pT, weight): cosmic_rows(100000, 8) with weights uniform in [0.5, 1.5] (random.Random(9))."""
+    rw = random.Random(9)
+    return [(q, pt, rw.uniform(0.5, 1.5)) for q, pt in cosmic_rows(100000, 8)]
+
+
 class CosmicsGridStep(_TempDirCase):
     """G-KAPPA: the kappa estimate must not depend on how coarse the declared --kappa-grid is (finding
     G-KAPPA-GRID-STEP: at step 0.05/TeV with a fitted error of about 0.028/TeV the five-point parabola moved kappa by
@@ -738,6 +744,98 @@ class CosmicsGridStep(_TempDirCase):
         for s in (3000, 3002):
             res, out = self.fit(d[s], tmpl, grid(0.2, step=0.01, n=25))
             self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
+
+    def noisy_weighted_template(self):
+        """A simulated-like template of 100000 muons (50 times a toy) with random weights in [0.5, 1.5]: chi2 is
+        rough on the scale of single entries, as with any finite sample, and the tool treats it as weighted."""
+        rows = noisy_weighted_rows()
+        path = self.work_dir / "tmpl-noisy-weighted.csv"
+        lines = ["# status_labels: synthetic", "q,pt,weight"] + [f"{q},{pt!r},{w!r}" for q, pt, w in rows]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return path
+
+    def test_false_minimum_on_a_very_coarse_grid_refused(self):
+        """G-KAPPA-FALSE-MINIMUM (V2-G-KAPPA-1): on a 1/TeV grid of nine points the five-point parabola's
+        minimum lands where chi2 is thousands and locally rough; successive small windows there were accepted as
+        converged, e.g. seed 3011 on grid(0.6, step=1.0, n=9) gave 0.8527 +- 0.0002/TeV (truth 0.2) at the
+        parent. Rule (fixed before the run): each case is refused with coarse-kappa-grid, naming the declared
+        grid point whose chi2 is lower than the refined minimum's, and kappa is not returned. Oracle (general
+        result, test-side chi2, on a converged result only): the chi2 at a least-squares minimum is not above
+        the chi2 at any scanned point (PDG 2026 Statistics sec. 40.2.3, eq. (40.20)); 1 is allowed for the
+        template's steps. Cases found on this template before the fix (seeds 3011, 3025, 3039; the grid offsets
+        as found). Control: the same data on a 0.01/TeV grid converge within 0.15/TeV of the truth (the template
+        is usable; the grid, not the data, makes the false minimum)."""
+        tmpl = self.noisy_weighted_template()
+        cases = [(3011, 0.4), (3025, -0.25), (3039, -0.25)]
+        d = {s: muons_csv(self.work_dir / f"d{s}.csv", cosmic_rows(2000, s, kappa=0.2)) for s, _ in cases}
+
+        def one(case):
+            s, off = case
+            return case, self.fit(d[s], tmpl, grid(0.2 + off, step=1.0, n=9))
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            results = list(pool.map(one, cases))
+        rows = [(q, pt, w) for q, pt, w in noisy_weighted_rows()]
+        for (s, off), (res, out) in results:
+            if out["kappa_per_tev"] is not None:   # oracle: a chi2 minimum lies below every scanned chi2 (+1)
+                data_muons = cosmic_rows(2000, s, kappa=0.2)
+                kgrid = grid(0.2 + off, step=1.0, n=9)
+                floor = min(oracle_chi2(data_muons, rows, k) for k in kgrid)
+                at_kappa = oracle_chi2(data_muons, rows, out["kappa_per_tev"])
+                self.assertLessEqual(at_kappa, floor + 1.0, (s, off, out["kappa_per_tev"], at_kappa, floor))
+            self.assertEqual(res.returncode, 1, (s, off, out.get("kappa_per_tev"),
+                                                 out.get("kappa_uncertainty_per_tev")))
+            self.assertIn("coarse-kappa-grid", out["flags"])
+            self.assertIsNone(out["kappa_per_tev"])
+            reason = next(r for r in out["reasons"] if "refinement around the minimum failed" in r)
+            self.assertIn("is worse than the declared grid point", reason)
+            self.assertLess(reason.index("a grid with a step"), reason.index("template with more"), reason)
+        res, out = self.fit(d[3011], tmpl, grid(0.2, step=0.01, n=25))
+        self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
+        self.assertLess(abs(out["kappa_per_tev"] - 0.2), 0.15)
+
+    def test_refined_error_too_small_for_the_declared_scan_refused(self):
+        """G-KAPPA-FALSE-MINIMUM, second form (H-KAPPA2 study, V2-G-KAPPA-1 step 0.5 toys): near the right minimum, a
+        refined window set by a far too small declared-grid error can take its curvature from the chi2 steps of a
+        finite template, e.g. seed 3000 on grid(0.4, step=0.5, n=9) gave 0.2210 +- 0.0036/TeV at the parent (the
+        exact-template error is 0.028). The refined parabola then predicts at both declared points next to its
+        minimum a chi2 rise many times the scanned one. Oracle (independent implementation, on a converged result
+        only): the dense scan of the test-side chi2 (oracle_dense_cubic, 41 then 41 points); a converged kappa must
+        lie within 3 reported errors of its minimum, with an error at least half of its delta chi2 = 1 half-width.
+        Rule (fixed before the run): each case is refused with
+        coarse-kappa-grid naming that check, with the template first in the remedy, and the refinement block keeps
+        the scan_check ratios (all above 4). Control: on the exact template the ratios of accepted refinements stay
+        below 1.1 at steps 0.05 to 0.5/TeV (160 toys, H-KAPPA2 study), here seed 3000 at step 0.2."""
+        tmpl = self.noisy_weighted_template()
+        cases = [3000, 3039, 3044]
+        d = {s: muons_csv(self.work_dir / f"d{s}.csv", cosmic_rows(2000, s, kappa=0.2)) for s in cases}
+
+        def one(s):
+            return s, self.fit(d[s], tmpl, grid(0.2 + 0.4 * 0.5, step=0.5, n=9))
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            results = list(pool.map(one, cases))
+        rows = noisy_weighted_rows()
+        for s, (res, out) in results:
+            if out["kappa_per_tev"] is not None:   # oracle: dense scan of the test-side chi2 (41 + 41 points)
+                data_muons = cosmic_rows(2000, s, kappa=0.2)
+                k_w, e_w, _ = oracle_dense_cubic(data_muons, rows, 0.05, 0.35, 41)
+                k_or, e_or, _ = oracle_dense_cubic(data_muons, rows, k_w - 2 * e_w, k_w + 2 * e_w, 41)
+                k, e = out["kappa_per_tev"], out["kappa_uncertainty_per_tev"]
+                self.assertGreaterEqual(e, 0.5 * e_or, (s, k, e, k_or, e_or))
+                self.assertLessEqual(abs(k - k_or), 3 * e, (s, k, e, k_or, e_or))
+            self.assertEqual(res.returncode, 1, (s, out.get("kappa_per_tev"), out.get("kappa_uncertainty_per_tev")))
+            self.assertIn("coarse-kappa-grid", out["flags"])
+            reason = next(r for r in out["reasons"] if "refinement around the minimum failed" in r)
+            self.assertIn("is too small for the declared scan", reason)
+            self.assertLess(reason.index("template with more"), reason.index("a grid with a step"), reason)
+            ratios = [x["ratio"] for x in out["refinement"]["scan_check"]["bracket"]]
+            self.assertEqual(len(ratios), 2)
+            self.assertGreater(min(ratios), 4.0)
+        exact, _ = self.asimov_template()
+        res, out = self.fit(d[3000], exact, grid(0.2, step=0.2, n=9))
+        self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
+        self.assertLess(max(x["ratio"] for x in out["refinement"]["scan_check"]["bracket"]), 1.1)
 
     def test_regression_fine_grid_numbers_do_not_move(self):
         """Pinned values from the parent commit 41d22685b (a regression record, not an oracle): grids whose step is
