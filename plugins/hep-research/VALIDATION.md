@@ -10239,3 +10239,34 @@ Environment: the E6 node and file system, with the detector-content venv's Pytho
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` | pinned value (regression) | pass | pass | no | E6 |
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma` | behavioral (refused or within 3 sigma of the fine grid) | fail (assertion; also fails on the fix commit 86934c734, the follow-up fixes it) | pass | no | E6 |
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_names_the_template_first` | behavioral (remedy order) | fail (assertion; also on 86934c734) | pass | no | E6 |
+
+## 0.72.0 release check (2026-11-30, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `eb27134c` on `release/0.72.0`, with the maintainer sign-off of the S1 ledger entry
+`MUSCALE-COSMICS-KAPPA-GRID-STEP` in `5a989436`, based on main `cb2a37b6` (PR #433 merged). Minor release:
+- the hep-detector content program, Stage G: survival vocabulary wording (PR #421), phases 1 and 2 (PR #430), PDG 2026
+  re-citation (PR #431), load-robust tests and qualification probes (PR #432), and phase 5 (PR #433): the cosmics kappa
+  grid-step sci-fix (S1, advisory SFA-2026-058), the bounded control-layer lock wait, the instep wording, the remaining
+  duplicate DOIs, the hep-detector description, and the simcal alias window kept through 0.72.x (approval A39);
+- contracts 3.29.0 and `CORE_VERSION` 1.16.0 unchanged (text-only changes under `contracts/` and `core/` since 0.71.0).
+
+What changed on the release branch:
+- version 0.72.0 in the same 14 files as 0.71.0; adapter versions unchanged;
+- a CHANGELOG `0.72.0` section, made from the former `Unreleased` entries; the one unreleased sci-fix ledger entry names
+  release 0.72.0 and carries the maintainer review (scope: whole entry); advisory SFA-2026-058 carries its `fixed`
+  0.72.0 event.
+
+No regeneration: committed outputs keep the versions that wrote them, and the release changes no committed result.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #433 at `69d1e8eb` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8058309 at `5a989436`, hpa-wn16 (AMD EPYC 9654, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6231 tracked files, full history): `run_all_checks.py --jobs 12` | 34 pass, 0 fail; units 11,538 run, 0 failures, 0 errors, 572 skipped, 706 modules, none unfinished (924 s) |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 0 fail, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.72.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).
