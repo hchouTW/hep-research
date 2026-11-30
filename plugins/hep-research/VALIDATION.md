@@ -13090,8 +13090,9 @@ The fit driver gained `timeout=600` on its one subprocess call (verifier F1); th
 (`$CRFLUX_OUT/r1/fits-rework1/`) is byte-identical to the committed `fit-summary.json` and to the first
 `fit-of-record.json`. Integration was merged (never rebased) at c37b03d93 in 7119ae566. The merge message names 3768912a7,
 but the integration ref was already at c37b03d93, which adds two orchestrator lines (escalation 58). The R4 and R3
-sections and changelog entries are kept whole after this section. `workflow_check.py diff --work-package R1 --base
-c37b03d93`: ok, with no problems.
+sections and changelog entries are kept whole after this section. Integration 8679dd4f2 was then merged in
+8021fbcc1. It adds one escalations line (59) and nothing that a check reads, so the checks at 8242f69e8 stand for
+the final commit. `workflow_check.py diff --work-package R1 --base 8679dd4f2`: ok, with no problems.
 
 **Rule R1-R1 (9), committed after the fit of record and before this study (attribution only, no pass).**
 Script `r1_shape_study.py`. (a) *Shape of the uncorrelated part.* For each column X of {σstat, σsyst,total, σacc,
