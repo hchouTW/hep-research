@@ -1,0 +1,56 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-060",
+ "published": "2026-11-30T00:00:00Z",
+ "modified": "2026-11-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MUSCALE-COSMICS-TEMPLATE-STEP-NOISE"
+ ],
+ "summary": "momentum_scale_fit.py cosmics with an unweighted template returned kappa and an error that the template's finite entries had moved: chi2 is a step function of kappa, so the error was wrong by tens of per cent and kappa scattered beyond it, with status converged and no warning for templates of 10 or more times the data.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/momentum_scale_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.71.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "ac0edb7713ae97da62e500ded1c76fbc7e3f8d07",
+    "fixed_commit": "b7c1e6fcaf46e4018f0c1ba0b1b675c6bb90591a"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "cosmics kappa_per_tev and kappa_uncertainty_per_tev",
+   "parabola",
+   "sagitta_constraint_argv",
+   "propagate.inverse_offset",
+   "a resonance fit that took --sagitta-constraint from these (its common sagitta)"
+  ],
+  "bias": "synthetic toys, fresh template each: pull widths 2.4 (template 10 times the data) and 1.5 (50 times) for 2000 muons at a 0.01/TeV grid; 20000 muons against a 200k template: error median 0.0049 against 0.009/TeV, pull width 2.2; the sign of each shift is random; weighted templates are not covered by this advisory",
+  "trigger": "momentum_scale_fit.py cosmics with a --template whose weights are all 1 (or no weight column) and fewer than about 1000 template muons per data muon in 0.25/TeV bins (the fixed version reports template_step_noise and refuses when the predicted scatter is too large)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/momentum_scale_fit.py"
+   ],
+   "how_to_recognize": "JSON of momentum_scale_fit.py cosmics (stdout or --out) without a 'template_step_noise' block, status converged, whose inputs.template_muons is below about 1000 times inputs.data_muons and whose template has unit weights (check the template CSV); also resonance outputs whose constraint_used.source names a cosmics endpoint fit of such a run; no artifact records the run"
+  }
+ },
+ "remedy": "rerun cosmics with a version that has the fix and a template of more entries or an exact (weighted, expected-value) template; then rerun any resonance fit that took the old kappa as --sagitta-constraint",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/b7c1e6fcaf46e4018f0c1ba0b1b675c6bb90591a"
+ ]
+}
