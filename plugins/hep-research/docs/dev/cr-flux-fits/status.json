@@ -1,14 +1,14 @@
 {
  "schema": "crflux-status/1",
  "cycle": 82,
- "updated": "2026-11-30T13:45:00Z",
+ "updated": "2026-11-30T16:10:00Z",
  "mode": "B",
  "totals": {
   "external_runs": {
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 3379,
+  "jobs_submitted": 3389,
   "core_hours": 329.21,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -23,7 +23,8 @@
   "note_2026_11_30b": "+43 jobs (8055697, 8056085 x35, 8056166 x4, 8056200, 8056891); core-hours to the next sacct recount",
   "note_2026_11_30c": "+16 jobs (8057442, 8058036, 8058063 x14)",
   "note_2026_11_30d": "+42 jobs (8058729 x10, 8059133 x32)",
-  "note_2026_11_30e": "+242 jobs (8059829 x242)"
+  "note_2026_11_30e": "+242 jobs (8059829 x242)",
+  "note_2026_11_30f": "+10 jobs (8067303 x10)"
  },
  "work_packages": {
   "P0": {
@@ -1697,13 +1698,22 @@
        "slurm_job": "8059829"
       },
       "outcome": "242/242 COMPLETED; normalisation converged (max dq/q 6.7e-16); merged into fit cache"
+     },
+     "N2-r17-dprime-joint-search1": {
+      "label": "APPR-N2-r17-dprime-joint-search1",
+      "agent_id": "aec3a917d8da0ce95",
+      "dispatched_at": "2026-11-30T15:53:03Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8067303"
+      }
      }
     },
     "worker_previous": "ad39fcf5d1e25409b (retired 2026-11-30 at ~570k context)"
    },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
-   "runs_used": 333,
+   "runs_used": 343,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1720,11 +1730,12 @@
     "2026-11-30 resumption 2-3: gate recorded 2468a09bb; rigidity_scale nuisance a2fa50a42; escalations 58, 60, 61 applied",
     "2026-11-30: escalations 62 (maintainer: design D + size check) and 63 (maintainer: D-prime, Fe-58 network, heavier abundances fixed); size check 8057442; transport Jacobian pilot 8058036 + full 8058063 (14)",
     "2026-11-30: escalation 64 corrected to (b); joint fit stages s1 (8058729) and s2 noise floor (8059133) submitted; fresh worker at resumption 13",
-    "2026-11-30: stage s3 stencil 8059829 (242) completed; stage-4 record mode slow (subprocess per node): escalation 65, option (C) applied (a0c5cdb60); 333/2700 runs"
+    "2026-11-30: stage s3 stencil 8059829 (242) completed; stage-4 record mode slow (subprocess per node): escalation 65, option (C) applied (a0c5cdb60); 333/2700 runs",
+    "2026-11-30: escalation 66 (B) applied (439138937); staged LM search 4584b1092; dprime-joint-s4 superseded, never requested; search stage 1 submitted 8067303 (10); 343/2700"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "5d85a88b7"
+   "head": "4584b1092"
   },
   "T1": {
    "state": "merged",
