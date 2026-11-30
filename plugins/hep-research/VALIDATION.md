@@ -13311,3 +13311,18 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - The rigidity shift passes NaN through instead of refusing.
   - The profiled nuisances return NaN instead of entering `lstsq`.
   - Both are tested in `test_propagation_fit_n2.py`.
+- **Escalation 64, corrected to option (b) (recorded before any fit).**
+  - N2's fit-ready records for p, He, C and O restate five fields. The H1 records are unchanged. Each justification
+    is written into the record (`extension.n2_fit_ready.restated`):
+    - quantity `flux`: the provider protocol's quantity for the same bin-averaged differential flux per GV;
+    - no frame, as F1C's B/C record: both sides are the flux at the instrument after the published corrections;
+    - level `top-of-instrument`, the target of the gate plan's one level identification;
+    - unit `m^-2 s^-1 sr^-1 GV^-1`: the same unit as H1's, in the provider's order;
+    - fiducial false: acceptance- and cutoff-corrected fluxes, F1C's justification.
+  - The gate plan adds a conventions mapping for `ams02:rigidity_definition`: R = pc/(Ze) in GV is the provider's
+    rigidity.
+  - Offline record-mode dry run of `$CRFLUX_OUT/n2/fit-records/dprime-joint.json` (with the Jacobian's cache): all
+    five datasets pass the comparison gate. The fit reaches its first stage (Jacobian), with 10 missing provider
+    points.
+  - Campaign `dprime-joint-s1`: those 10 points, through `provider-batch` with chunk size 1. This is the kind piloted
+    by Slurm 8058036.
