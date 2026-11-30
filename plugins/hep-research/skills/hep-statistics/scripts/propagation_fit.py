@@ -285,6 +285,13 @@ NOISE_EDM_FACTOR = 0.5      # k: the EDM may not exceed the noise of one -ln L e
 NOISE_STENCIL = 0.02        # stencil spacing of the noise measurement, in conditional sigma (1 / sqrt(F_ii))
 NOISE_STEP_RANGE = (0.1, 1.0)   # the step factor a of the verdict's differences, in conditional sigma
 NOISE_BUDGET = 40           # default per-fit evaluation budget of the noise measurement (4 per coordinate)
+# staged Levenberg-Marquardt start search (optimizer.search 'staged-lm'; N2, escalation 66, VALIDATION.md CRFLUX-N2)
+SEARCH_DAMPING_START = 1e-3           # Marquardt damping lambda of the first trial: (A + lambda diag(A)) step = -g
+SEARCH_DAMPING_DOWN, SEARCH_DAMPING_UP = 0.1, 10.0   # lambda after an accepted / a rejected trial
+SEARCH_DAMPING_RANGE = (1e-7, 1e7)
+SEARCH_STOP_DECREASE = 0.1         # stop: the Gauss-Newton predicted decrease of -2 ln L, g^T A^-1 g, at or below this
+SEARCH_MAX_REJECTIONS = 6       # stop (failed): this many trials rejected in a row
+SEARCH_MAX_STAGES = 20          # cap on search stages (escalation 66: at most 20, about 200 provider points)
 AXES = {"kinetic_energy_per_nucleon": ("ekn", "GeV/n"), "rigidity": ("rigidity", "GV"), "energy": ("energy", "GeV")}
 SUPPORTED_NUISANCES = ("production-norm", "parent-abundance", "rigidity-scale")
 RIGIDITY_SCALE = "rigidity-scale"   # N2 step 4: an additive shift of the measured rigidity, not a component multiplier
@@ -1621,6 +1628,58 @@ def _central_jacobian(fun, steps, lo, hi):
     return jac
 
 
+def _staged_lm(resid, t0, steps, lo, hi, stages, barrier) -> tuple:
+    """Staged Levenberg-Marquardt start search (optimizer.search 'staged-lm'; N2, escalation 66). Every point a stage
+    needs is known before the stage's values, so record mode (barrier) can run each stage as one batch campaign.
+
+    Stage 0: residuals and forward-difference Jacobian J (stated steps, _difference_jacobian) at the start t0.
+    At the current point t (residuals r, J): g = J^T r, A = J^T J (Gauss-Newton; -ln L = r.r / 2). If the predicted
+    decrease of -2 ln L, g^T A^-1 g (pseudo-inverse), is at or below SEARCH_STOP_DECREASE the search stops:
+    converged. Else stage k evaluates the trial t_z = clip(t + s), (A + lambda diag(A)) s = -g, together with its own
+    Jacobian (one campaign: the trial and its forward differences). The trial is accepted when -2 ln L falls (lambda x 0.1), else
+    rejected (lambda x 10) and the next trial is taken from t again. The search fails after SEARCH_MAX_REJECTIONS
+    rejected trials in a row and stops at the stage cap. Returns (t, J at t, record); a search that did not converge has
+    record['status'] 'failed' and its reason, and the caller judges nothing at its point."""
+    t = np.asarray(t0, dtype=float).copy()
+    jacf = _difference_jacobian(resid, steps, lo, hi)
+    r, J = resid(t), jacf(t)
+    barrier("search-0")
+    lam, rejected, hist = SEARCH_DAMPING_START, 0, []
+    f = float(r @ r)
+    rec = {"method": "staged Levenberg-Marquardt (Marquardt scaling), forward-difference Jacobian with the stated "
+                     "steps; one stage = the trial point and its Jacobian", "lambda0": SEARCH_DAMPING_START,
+           "stop_m2lnl": SEARCH_STOP_DECREASE, "max_rejections": SEARCH_MAX_REJECTIONS, "max_stages": stages,
+           "m2lnl_start": f, "stages": hist}
+    for k in range(1, stages + 1):
+        g = J.T @ r
+        A = J.T @ J
+        pred = float(g @ np.linalg.pinv(A) @ g)
+        if pred <= SEARCH_STOP_DECREASE:
+            return t, J, dict(rec, status="converged", stages_used=k - 1, m2lnl=f, predicted_decrease=pred)
+        damp = np.diag(lam * np.maximum(np.diag(A), 1e-12))
+        s = np.linalg.lstsq(A + damp, -g, rcond=None)[0]
+        t_z = np.clip(t + s, lo, hi)
+        r_z, J_z = resid(t_z), jacf(t_z)
+        barrier(f"search-{k}")
+        f_z = float(r_z @ r_z)
+        ok = bool(np.isfinite(f_z) and f_z < f)
+        hist.append({"stage": k, "lambda": lam, "predicted_decrease": pred, "m2lnl_trial": f_z, "accepted": ok,
+                     "point": t_z.tolist()})
+        if ok:
+            t, r, J, f = t_z, r_z, J_z, f_z
+            lam, rejected = max(lam * SEARCH_DAMPING_DOWN, SEARCH_DAMPING_RANGE[0]), 0
+        else:
+            lam, rejected = min(lam * SEARCH_DAMPING_UP, SEARCH_DAMPING_RANGE[1]), rejected + 1
+            if rejected >= SEARCH_MAX_REJECTIONS:
+                return t, J, dict(rec, status="failed", reason="search-stalled", stages_used=k, m2lnl=f)
+    g = J.T @ r
+    pred = float(g @ np.linalg.pinv(J.T @ J) @ g)
+    if pred <= SEARCH_STOP_DECREASE:
+        return t, J, dict(rec, status="converged", stages_used=stages, m2lnl=f, predicted_decrease=pred)
+    return t, J, dict(rec, status="failed", reason="search-stage-cap", stages_used=stages, m2lnl=f,
+                      predicted_decrease=pred)
+
+
 def _snap_to_bounds(nll, t, steps, lo, hi):
     """A bounded optimizer stops strictly inside the box; a coordinate within one stated difference step of a bound
     would make the verdict's differences straddle the bound. Such a coordinate is set on the bound when that does not
@@ -2343,6 +2402,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     t_start = t0.copy()
     noise_cfg = opt.get("noise")
     noise, jac_steps = None, steps   # noise-aware fit: a later attempt's Jacobian uses the noise-sized steps
+    search_rec = None   # optimizer.search 'staged-lm' (N2): the start search's record
     for attempt in range(opt["max_restarts"] + 1):
         if not names:
             t_hat = t0
@@ -2356,6 +2416,19 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
             jac = _difference_jacobian(resid, steps, lo, hi)(t0)
             stop = "no search (optimizer.search none): the start point is judged"
             model.ev.barrier("jacobian")
+        elif opt.get("search") == "staged-lm":   # N2, escalation 66: staged LM search, then the same verdict
+            if steps is None or any(h is None for h in steps):
+                raise FitInputError("optimizer.search 'staged-lm' needs parameters.<name>.step for every free "
+                                    "parameter (the forward-difference Jacobian of every stage)")
+            t_hat, jac, search_rec = _staged_lm(resid, t0, steps, lo, hi, opt["search_stages"], model.ev.barrier)
+            if search_rec["status"] != "converged":
+                raise FitRefused(search_rec["reason"], f"family {family['name']!r}: the staged LM start search did not "
+                                 f"reach its stop rule (-2 ln L {search_rec['m2lnl']:.6g} after "
+                                 f"{search_rec['stages_used']} stage(s)); no verdict is judged at its point: "
+                                 + json.dumps(search_rec["stages"][-3:]))
+            stop = (f"staged LM search converged after {search_rec['stages_used']} stage(s): predicted decrease of "
+                    f"-2 ln L {search_rec['predicted_decrease']:.3g} <= {SEARCH_STOP_DECREASE}; the verdict judges its "
+                    "point")
         else:
             res = optimize.least_squares(resid, t_start, jac=_difference_jacobian(resid, jac_steps, lo, hi),
                                          bounds=(lo, hi), method="trf", x_scale="jac",
@@ -2426,6 +2499,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
            "chi2": chi2, "best_fit_coordinates": [float(x) for x in t_hat]}
     if len(r_prior):
         out["chi2_parameter_priors"] = float(r_prior @ r_prior)
+    if search_rec is not None:
+        out["start_search"] = search_rec
     if noise is not None:
         out["noise"] = dict(noise, k=NOISE_EDM_FACTOR, edm_threshold=verdict.get("edm_threshold", EDM_TOL_BASE),
                             **(sized or {}))
@@ -3517,7 +3592,7 @@ def statistical_result_artifact(result: dict, labels) -> dict:
 def _opt_cfg(cfg) -> dict:
     o = _keys(cfg.get("optimizer") or {}, {"max_iterations", "max_restarts", "seed", "polish_steps", "noise", "search",
                                            "coordinates", "verdict_iterations", "axis_check", "diagnosis", "response_surface",
-                                           "hold"},
+                                           "hold", "search_stages"},
               "optimizer")
     out = {"max_iterations": _int(o.get("max_iterations", 100), "optimizer.max_iterations", 1, 10000),
            "max_restarts": _int(o.get("max_restarts", MAX_RESTARTS), "optimizer.max_restarts", 0, MAX_RESTARTS),
@@ -3537,12 +3612,17 @@ def _opt_cfg(cfg) -> dict:
             raise FitInputError("optimizer.noise.mode must be 'measure' or 'declared'")
     # F1C (VALIDATION.md CRFLUX-F1C): opt-in; without these keys the fit is unchanged
     search = o.get("search", "least-squares")
-    if search not in ("least-squares", "none"):
-        raise FitInputError("optimizer.search must be 'least-squares' or 'none'")
-    if search == "none":
+    if search not in ("least-squares", "none", "staged-lm"):
+        raise FitInputError("optimizer.search must be 'least-squares', 'none' or 'staged-lm'")
+    if search in ("none", "staged-lm"):
         if out["max_restarts"] != 0:
-            raise FitInputError("optimizer.search 'none' needs optimizer.max_restarts 0 (no search is restarted)")
-        out["search"] = "none"
+            raise FitInputError(f"optimizer.search {search!r} needs optimizer.max_restarts 0 (no search is restarted)")
+        out["search"] = search
+    if search == "staged-lm":   # N2, escalation 66: at most SEARCH_MAX_STAGES stages
+        out["search_stages"] = _int(o.get("search_stages", SEARCH_MAX_STAGES), "optimizer.search_stages", 1,
+                                    SEARCH_MAX_STAGES)
+    elif "search_stages" in o:
+        raise FitInputError("optimizer.search_stages needs optimizer.search 'staged-lm'")
     if o.get("coordinates") is not None:
         if o["coordinates"] not in ("whitened", "axis"):
             raise FitInputError("optimizer.coordinates must be 'whitened' or 'axis'")

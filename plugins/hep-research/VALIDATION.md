@@ -13371,3 +13371,39 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   search before the verdict (`optimizer.search` "none"), while the joint-fit budget (D7 derivation above) counted
   10–20 forward-difference iterations to reach a starting point. Raised as a decision; the optimizer settings are
   unchanged.
+- **Escalation 66: staged Levenberg–Marquardt start search (recorded before any search campaign).**
+  `propagation_fit.py` adds `optimizer.search` "staged-lm" (`_staged_lm`), with `optimizer.search_stages` (default and
+  maximum 20). After the search, the fit runs the unchanged noise floor and F1C-R16 whitened verdict at the point
+  found. No convergence criterion and no verdict setting changes.
+  - **Method.** Residuals r and the forward-difference Jacobian J (the stated `parameters.<name>.step`, as the
+    Jacobian stage of "none") at the current point t; g = Jᵀr and A = JᵀJ (Gauss–Newton, −ln L = r·r/2). Trial
+    t_z = clip(t + s) with (A + λ diag(A)) s = −g (Marquardt scaling). Stage 0 is the start and its Jacobian (already
+    cached from stage 1). Stage k is one campaign: the trial and its own Jacobian. For D′ that is 10 provider points
+    (1 + 9 provider coordinates; the two φ are fit-side and cost no run).
+  - **LM damping.** λ = 1e-3 at the first trial, × 0.1 after an accepted trial and × 10 after a rejected one,
+    clipped to [1e-7, 1e7]. A trial is accepted when −2 ln L falls; a rejected trial is retaken from t.
+  - **Stopping rule.** Converged when the Gauss–Newton predicted decrease of −2 ln L, gᵀA⁺g, is at most 0.1. Failed
+    (`search-stalled`) after 6 rejected trials in a row. Failed (`search-stage-cap`) at the cap of 20 stages, which is
+    at most 200 provider points for D′. A failed search stops the fit with that reason: no noise floor, verdict or
+    Fisher stage is evaluated at its point, and the worker reports it.
+  - **Tests** (`test_propagation_fit_n2.py`):
+    - `StagedSearch`: convergence from a far start under the stop rule;
+    - an emulated record-mode replay, one stage per campaign with at most n + 1 points, ending bit for bit at the
+      direct search's point;
+    - the stalled and capped failures, with the λ sequence;
+    - the options and their refusals.
+    - `StagedSearchFit`: an end-to-end fit with G1's isotopic toy (fit-side force field), where the staged search and
+      then the whitened verdict converge at the truth.
+  - **The D′ configuration** `$CRFLUX_OUT/n2/fit-records/dprime-joint.json` now states `"search": "staged-lm"` and
+    `"search_stages": 20`; every other key is unchanged. The previous file is kept as `dprime-joint.search-none.json`.
+  - **dprime-joint-s4** (Newton trial 1.1 of the start-point verdict) is superseded and will not be requested.
+  - **Projected runs (CP1 notice).** 333 used. Joint fit (n = 11) at worst:
+    - 333 + 200 (search) + 32 (noise) + 731 (3 stencils, trials included) + 22 (Fisher) ≈ 1318;
+    - + 537 if the verdict falls back to the 3 response-surface rounds ((n+1)(n+2) + 2n + 1 = 179 each).
+  - **Null fit** (n − 2 = 9, 7 provider coordinates):
+    - 160 (search) + 32 + 489 + 18 ≈ 699;
+    - + 387 with the response surface.
+  - **N2-2 toys:** 140.
+  - **Projected worst case:** about 2157 without any response-surface round. This exceeds D′'s estimate of 1722 (CP1
+    notice) and stays within the cap of 2700. With the response surface in both fits it would be about 3081, above
+    the cap. No response-surface campaign is requested before that is reported.

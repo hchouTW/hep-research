@@ -19,6 +19,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(PLUGIN / "skills" / "hep-statistics" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 try:
     import numpy as np
@@ -303,6 +304,148 @@ class BatchedForceField(unittest.TestCase):
             self.assertEqual(calls, [len(nodes)])   # one process for all nodes of the table
         finally:
             fs.close()
+
+
+class _Stop(Exception):
+    def __init__(self, stage, missing):
+        super().__init__(stage)
+        self.stage, self.missing = stage, missing
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class StagedSearch(unittest.TestCase):
+    """Escalation 66: the staged Levenberg-Marquardt start search (optimizer.search 'staged-lm') before the unchanged
+    noise floor and verdict. Every stage's points are known before its values, so record mode runs one stage per
+    campaign; the search replayed from a growing cache ends at the point of the direct search, bit for bit."""
+
+    X = [0.1 * i for i in range(30)]
+    TRUE = (2.0, 0.7, 0.3)
+
+    def model(self, t):
+        a, k, c = t
+        return np.array([(a * math.exp(-k * x) + c - (self.TRUE[0] * math.exp(-self.TRUE[1] * x) + self.TRUE[2]))
+                         / 0.01 for x in self.X])
+
+    def run_search(self, stages=20, start=(1.0, 0.3, 0.0), resid=None):
+        import propagation_fit as pf
+        lo, hi = np.array([0.1, 0.01, -1.0]), np.array([5.0, 3.0, 1.0])
+        return pf._staged_lm(resid or self.model, np.array(start), [1e-4, 1e-4, 1e-4], lo, hi, stages,
+                             lambda stage: None)
+
+    def test_converges_from_a_far_start_with_the_stop_rule(self):
+        import propagation_fit as pf
+        t, J, rec = self.run_search()
+        self.assertEqual(rec["status"], "converged", rec)
+        self.assertLessEqual(rec["predicted_decrease"], pf.SEARCH_STOP_DECREASE)
+        self.assertLessEqual(rec["stages_used"], pf.SEARCH_MAX_STAGES)
+        self.assertGreater(rec["m2lnl_start"], 1e4)
+        self.assertLess(rec["m2lnl"], 0.1)
+        self.assertTrue(np.allclose(t, self.TRUE, atol=1e-3), t)
+        self.assertEqual(J.shape, (len(self.X), 3))
+        self.assertEqual((pf.SEARCH_DAMPING_START, pf.SEARCH_STOP_DECREASE, pf.SEARCH_MAX_REJECTIONS,
+                          pf.SEARCH_MAX_STAGES),
+                         (1e-3, 0.1, 6, 20))   # the values committed in VALIDATION.md CRFLUX-N2
+
+    def test_record_mode_replay_one_stage_per_campaign(self):
+        """Emulated record mode: an uncached point gives NaN residuals and the barrier stops the run with its
+        missing points; each stage needs at most n + 1 points (the trial and its forward differences)."""
+        import propagation_fit as pf
+        direct = self.run_search()
+        cache, missing = {}, set()
+
+        def resid(t):
+            key = tuple(repr(float(v)) for v in t)
+            if key not in cache:
+                missing.add(key)
+                return np.full(len(self.X), np.nan)
+            return cache[key]
+
+        def barrier(stage):
+            if missing:
+                raise _Stop(stage, sorted(missing))
+        lo, hi = np.array([0.1, 0.01, -1.0]), np.array([5.0, 3.0, 1.0])
+        stages = []
+        for _ in range(60):
+            missing.clear()
+            try:
+                out = pf._staged_lm(resid, np.array([1.0, 0.3, 0.0]), [1e-4, 1e-4, 1e-4], lo, hi, 20, barrier)
+                break
+            except _Stop as stop:
+                stages.append((stop.stage, len(stop.missing)))
+                for key in stop.missing:
+                    cache[key] = self.model([float(v) for v in key])
+        else:
+            self.fail("the replay did not finish")
+        self.assertEqual(stages[0], ("search-0", 4))                    # the start and its Jacobian
+        self.assertTrue(all(n <= 4 for _, n in stages[1:]), stages)     # one trial and its Jacobian per stage
+        self.assertEqual([s for s, _ in stages[1:]], [f"search-{k}" for k in range(1, len(stages))])
+        self.assertEqual(out[0].tolist(), direct[0].tolist())           # bit for bit
+        self.assertEqual(out[2]["status"], "converged")
+        self.assertLessEqual(len(cache), 4 * (1 + pf.SEARCH_MAX_STAGES))
+
+    def test_stalled_and_capped_searches_fail(self):
+        start = np.array([1.0, 0.3, 0.0])
+
+        def worse_everywhere(t):   # any move raises -2 ln L, so every trial is rejected
+            return np.array([10.0 if np.array_equal(np.asarray(t), start) else 11.0 + float(np.sum(t))])
+        _, _, rec = self.run_search(resid=worse_everywhere)
+        self.assertEqual((rec["status"], rec["reason"]), ("failed", "search-stalled"))
+        self.assertEqual(rec["stages_used"], 6)
+        self.assertTrue(all(not s["accepted"] for s in rec["stages"]))
+        self.assertEqual([s["lambda"] for s in rec["stages"]], [1e-3 * 10 ** i for i in range(6)])
+        _, _, capped = self.run_search(stages=1)
+        self.assertEqual((capped["status"], capped["reason"], capped["stages_used"]),
+                         ("failed", "search-stage-cap", 1))
+
+    def test_options(self):
+        import propagation_fit as pf
+        base = {"search": "staged-lm", "max_restarts": 0, "coordinates": "whitened",
+                "noise": {"mode": "declared", "sigma_m2lnl": 1e-6}}
+        ok = pf._opt_cfg({"optimizer": base})
+        self.assertEqual((ok["search"], ok["search_stages"]), ("staged-lm", 20))
+        self.assertEqual(pf._opt_cfg({"optimizer": dict(base, search_stages=5)})["search_stages"], 5)
+        for o in (dict(base, search_stages=21), dict(base, search_stages=0), dict(base, max_restarts=1),
+                  {"search_stages": 5}, {"search": "none", "max_restarts": 0, "search_stages": 5}):
+            with self.assertRaises(pf.FitInputError, msg=o):
+                pf._opt_cfg({"optimizer": o})
+
+
+if HAVE:
+    from test_propagation_fit_m1 import M1Base as _M1Base
+else:  # pragma: no cover
+    _M1Base = unittest.TestCase
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class StagedSearchFit(_M1Base):
+    """End to end with G1's isotopic toy (fit-side force field): the staged search from 0.85 x truth, then the
+    noise-declared whitened verdict, converges at the truth and records its search."""
+
+    def test_fit_with_the_staged_search_converges(self):
+        import copy
+        import os
+        from unittest import mock
+
+        import propagation_fit as pf
+        from test_propagation_fit_g1 import PHI, TRUTH, registry
+        from test_propagation_fit_g1 import FitSideModulation as G1Case
+        toa = G1Case.provider_side(TRUTH)
+        cfg = self.config({"by": "fit"}, ("delta", PHI), TRUTH, toa, signs=(None, None),
+                          provider="g1-isotopic-toy-modulating")
+        cfg["parameters"]["delta"]["step"] = 1e-4
+        cfg["parameters"][PHI]["step"] = 1e-4
+        cfg["optimizer"] = {"search": "staged-lm", "max_restarts": 0, "coordinates": "whitened",
+                            "noise": {"mode": "declared", "sigma_m2lnl": 1e-8}}
+        with mock.patch.dict(os.environ, {"G1_TOY_DECLARATION": "modulating"}):
+            res = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=400)
+        self.assertEqual(res["status"], "ok", res.get("reason"))
+        fit = res["fits"][0]
+        self.assertEqual(fit["convergence"]["status"], "converged")
+        self.assertEqual(fit["start_search"]["status"], "converged")
+        self.assertGreaterEqual(fit["start_search"]["stages_used"], 1)
+        best = {p["name"]: p["best_fit"] for p in fit["parameters"]}
+        self.assertAlmostEqual(best["delta"], TRUTH["delta"], delta=1e-3)
+        self.assertAlmostEqual(best[PHI], TRUTH[PHI], delta=1e-2)
 
 
 if __name__ == "__main__":
