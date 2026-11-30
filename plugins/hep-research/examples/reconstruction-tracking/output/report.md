@@ -1,6 +1,6 @@
 # T07 tracking example: generate, find, refit (synthetic)
 
-Fixture t07-telescope-clean/1, block 1 (tuning), stratum 0, 2 events, 1 T, ACTS 48.2.0. Synthetic data only. No tracking quality claim: the counts are what the programs wrote, not an efficiency; T07's quality verdict waits for K09 at Freeze B.
+Fixture t07-telescope-clean/1, block 1 (tuning), stratum 0, 2 events, 1 T, ACTS 48.2.0. Synthetic data only. No tracking quality claim: the counts are what the programs wrote, not an efficiency; T07's evaluation ended failed at attempt 1, final (decisions.md, "T07: final").
 
 | Event | Hits | Seeds | Candidates | Selected | Search-truncated | Failure category |
 |---|---|---|---|---|---|---|

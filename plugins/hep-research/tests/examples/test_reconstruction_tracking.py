@@ -6,7 +6,7 @@ file not the one the refit names, a missing recording. With HEP_ACTS_TRACKING_BU
 temporary folder and its recorded files must equal the recording byte for byte: the programs are deterministic, so a difference is a change of
 behaviour. The T07 build job points HEP_ACTS_TRACKING_EXAMPLE_RECORDED and HEP_ACTS_TRACKING_EXAMPLE_OUTPUT at its own first live run, since the
 committed recording is copied from that job; elsewhere they default to the committed folders. Standard library only, NumPy for the live part.
-No tracking quality claim: the example's counts are not an efficiency (K09 at Freeze B).
+No tracking quality claim: the example's counts are not an efficiency (T07 failed at attempt 1, final).
 """
 import contextlib
 import importlib.util
@@ -74,6 +74,17 @@ class OfflineReplay(unittest.TestCase):
         self.assertTrue(summary["finding"]["product"]["reported_as_finding"])
         self.assertEqual((summary["refit"]["product"]["evidence_class"], summary["refit"]["product"]["reported_as_finding"]), ("truth-assisted", False))
         self.assertEqual(summary["recorded_sha256"], {name: self.example.sha256_bytes((RECORDED / name).read_bytes()) for name in self.example.RECORDED_FILES})
+
+    def test_the_report_and_the_summary_state_t07_final(self):
+        """CHK-AT-11-03: T07 is final at failed at attempt 1 (decisions.md, "T07: final"); the report and the summary no longer say its verdict
+        waits for K09 at Freeze B."""
+        report = (self.out / "report.md").read_text(encoding="utf-8")
+        summary = json.loads((self.out / "summary.json").read_text(encoding="utf-8"))
+        self.assertIn("T07's evaluation ended failed at attempt 1, final (decisions.md, \"T07: final\").", report)
+        self.assertEqual(summary["quality_claim"], "none: counts the programs wrote, not an efficiency (T07 failed at attempt 1, final)")
+        for name, text in (("report.md", report), ("summary.json", json.dumps(summary)), ("run.py", (EXAMPLE / "run.py").read_text(encoding="utf-8"))):
+            with self.subTest(file=name):
+                self.assertNotIn("K09 at Freeze B", text)
 
     def test_a_refit_relabelled_as_finding_fails(self):
         copy = self.copy_of_recording("relabelled")

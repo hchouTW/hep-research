@@ -9324,6 +9324,24 @@ Passing checks show software consistency, not physical validity.
 
 ## ACTS-TRACKING-T07 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
 
+**Adapter 0.3.1 (Job B, three recorded post-freeze changes, 2026-11-30).** Adapter 0.3.1 changes text only: no native source, binary,
+scorer, product format or wrapper behaviour; its status stays `demonstrated-on-synthetic-data`, with the tested versions below.
+Job of record for adapter 0.3.1: job 8063442 (hpa-wn30, AMD EPYC 9645, 21 min 39 s, JOB RESULT PASS), the Job B job, run from a clean detached clone of commit
+`9de58dd6` (manifest `c3d8a3b0…`, 6,232 files; the live repository hidden). What changed (decisions.md, "Three recorded post-freeze changes to
+acts-tracking, Job B"): CHK-AT-11-04, `report_finished`'s docstring states its three outcomes (tracks 0 is ok, as the code and the pinned test
+already said); CHK-AT-11-05, the module docstring's "one JSON object on stdout" holds for runs that pass argument parsing; CHK-AT-11-03, the
+tracking example's report and `quality_claim` say T07 failed at attempt 1, final, and its committed `output/` is the job's regenerated output
+(report.md line 3 and summary.json line 86 only). The job showed: every adapter, acts-test and example file of job 7584388's manifest equal
+but the named ones, all 46 native sources and the 31 frozen T07 files unchanged; the nine programs byte-equal to job 7551619's; the finding
+module's 98 reading lines and 41 negative-case lines equal to job 7551619's; the example's live recording equal to the committed one; the
+records module failing only the two changed files' pins; the twelve other declared modules with no skip (cai_refit 21, fake_rate 61 with
+job 7584388's block-1 run, finding 70, finding_diagnosis 10, finding_r33 7, refit_field 35, scenarios 20, track_outputs 45, truth_seeded 20,
+truth_seeded_diagnosis 8, truth_seeded_replica 26, vertexing 34) and the example's 9 tests. The pins of `tests/adapters/test_acts_tracking.py`
+are its RAN-SHA256 lines; POST_FREEZE_CHANGES is retired (job 8063442 ran job 7647958's block in place). A first submission, job 8062202
+(hpa-wn30), failed at the driver self-test only, because the script did not create its work folder; the script gained that `mkdir` and
+nothing else, and the resubmission was approved. T07's outcome stays bound to the evaluated bytes (freeze-a.md, freeze-b.md, the evaluation
+manifest).
+
 **Adapter 0.3.0 (D4 builds E2 and E5).** Adapter 0.3.0 adds two scoring-side tools for the Freeze-B run and changes no native code and no
 recipe file; its status stays `demonstrated-on-synthetic-data`, with the tested versions below. Job of record for adapter 0.3.0: job 7584388, the D4 E2 job
 (its result below). What changed: `assets/fixture_tools/t07_fake_rate.py`, the scorer of
@@ -9418,8 +9436,8 @@ replicas (a linear Kalman replica, closed-form least squares), closed forms and 
 defect. No reference output from outside the plugin was compared, so the tool is not raised to `tested-in-declared-environment`.
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. No tracking, vertexing or alignment
-quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's quality verdict waits
-for K09 at Freeze B. Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
+quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's evaluation ended failed
+at attempt 1, final (decisions.md, "T07: final"). Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
 the close-out.
 
 ## CALO-CLUSTER-T08 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
@@ -9705,7 +9723,7 @@ block 12 stays unread.
 
 **Recorded changes after the freeze** (the outcomes stay bound to the evaluated bytes in `freeze-b.md`): the bytecode line in
 `calo_cluster.py` and `photon_likelihood.py`, job of record 7626930 (hpa-wn34, PASS; full suite failing only the LCG test); the TaskDeadline
-test and the zero-payload alignment sidecar, job of record 7647958 (hpa-wn33, PASS).
+test and the zero-payload alignment sidecar, job of record 7647958 (hpa-wn33, PASS); the acts-tracking wrapper docstrings and the tracking example's T07 text (acts-tracking 0.3.1), job of record 8063442 (hpa-wn30, PASS).
 
 Not claimed: any tracking, vertexing, calorimetry or photon-likelihood quality on detector data; every sample is synthetic, and T09 is a
 shared-model closure. T08 and T09 passed only against their frozen synthetic gates, with the open obligations named in their outcome records.

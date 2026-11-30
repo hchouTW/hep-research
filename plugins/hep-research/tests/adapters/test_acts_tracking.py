@@ -1179,7 +1179,7 @@ class WrapperForwardsAndReports(unittest.TestCase):
                 exit_code, report = self.invoke("self-test", "--work-dir", str(self.build), "--build-dir", str(self.build))
                 self.assertEqual((exit_code, report["status"], report["program_exit"]), (wrapper_exit, status, program_exit))
 
-    def test_a_refit_with_no_track_fitted_is_a_failure(self):
+    def test_a_refit_with_every_fit_failed_is_a_failure_and_with_no_track_is_ok(self):
         for summary, exit_code, status in (('{"tracks": 2, "failed": 2}', 1, "failed"), ('{"tracks": 2, "failed": 1}', 0, "ok"), ('{"tracks": 0, "failed": 0}', 0, "ok")):
             with self.subTest(summary=summary):
                 program = self.build / "acts_tracking_driver"
@@ -1190,6 +1190,43 @@ class WrapperForwardsAndReports(unittest.TestCase):
                                                  "--product-id", "refit.alpha", "--product-file", str(self.build / "p"), "--build-dir", str(self.build))
                 self.assertEqual((found_exit, report["status"]), (exit_code, status))
                 self.assertEqual(report["failed_tracks"], json.loads(summary)["failed"])
+
+    def test_the_report_rule_says_what_the_wrapper_does(self):
+        """CHK-AT-11-04: report_finished's docstring states the three outcomes its code gives: ok with some failed tracks, failed when every
+        track failed (tracks > 0), and ok, reporting tracks 0, when there is no track at all (an empty hit-set file, a search that selects nothing)."""
+        rule = " ".join(wrapper.report_finished.__doc__.split())
+        self.assertNotIn("with no track fitted the operation failed", rule)
+        for summary, status, words in (({"tracks": 2, "failed": 2}, "failed", "with every track failed (tracks > 0 and failed == tracks) the operation failed"),
+                                       ({"tracks": 2, "failed": 1}, "ok", "stays ok with some failed tracks"),
+                                       ({"tracks": 0, "failed": 0}, "ok", "with no track at all (tracks 0")):
+            with self.subTest(summary=summary):
+                captured = io.StringIO()
+                with redirect_stdout(captured):
+                    wrapper.report_finished("refit", {"program_stdout": json.dumps(summary)})
+                self.assertEqual(json.loads(captured.getvalue())["status"], status)
+                self.assertIn(words, rule)
+
+    def test_the_output_promise_names_what_argument_parsing_does(self):
+        """CHK-AT-11-05: the module docstring promises one JSON object on stdout only for a run that passes argument parsing. An argument
+        error exits 2 with argparse's message on stderr and nothing on stdout, --help prints usage and exits 0, and a refusal before any
+        program started carries no command; the docstring says each."""
+        promise = " ".join(wrapper.__doc__.split())
+        for words in ("one JSON object on stdout for every run that passes argument parsing", "Argument errors exit 2 with argparse's message on stderr and nothing on stdout",
+                      "--help prints usage and exits 0", "the command run, when a program was started"):
+            with self.subTest(words=words):
+                self.assertIn(words, promise)
+        for arguments, code in (([], wrapper.EXIT_INVALID), (["bogus"], wrapper.EXIT_INVALID), (["--help"], 0)):
+            with self.subTest(arguments=arguments):
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(wrapper.main(arguments), code)
+                if code:
+                    self.assertEqual((out.getvalue(), bool(err.getvalue())), ("", True))
+                else:
+                    self.assertIn("usage:", out.getvalue())
+        exit_code, report = self.invoke("refit", "--data-file", str(self.build / "absent"), "--hit-sets", str(self.build / "absent"), "--field-tesla", "0",
+                                        "--product-id", "refit.alpha", "--product-file", str(self.build / "p"), "--build-dir", str(self.build))
+        self.assertEqual((exit_code, report["status"], "command" in report), (2, "rejected", False))
 
     def test_a_missing_input_is_refused_before_the_program(self):
         self.fake_program("acts_tracking_driver", 0)
@@ -1231,6 +1268,7 @@ class WrapperForwardsAndReports(unittest.TestCase):
         section = section[:section.index("\n## ", 1)] if "\n## " in section[1:] else section
         version = declaration["version"]
         # D4 E2 (adapter 0.3.0): "the D4 E2 job" until the coordinator writes its ID after a PASS (ruling M3); job 7551619 stays cited for 0.2.0.
+        # Job B (adapter 0.3.1): job 8063442, written after its PASS; job 7584388 stays cited for 0.3.0.
         record_pattern = rf"job of record for adapter {re.escape(version)}: (the D1 stage 11 job|the D4 E2 job|job \d+)"
         in_declaration = re.findall(record_pattern, declaration["environment"] + " " + declaration["status_rule"], flags=re.IGNORECASE)
         in_validation = re.findall(record_pattern, section, flags=re.IGNORECASE)
@@ -1248,16 +1286,17 @@ class WrapperForwardsAndReports(unittest.TestCase):
                 self.assertIn("job 7548207 (adapter 0.1.0, proposed", text)
 
 
-# D4 E2: the bytes of the job of record. Every asset and test file adapter.json declares has the SHA-256 that the D4 E2 job's manifest
-# (jobs/d4-e2/SOURCES.sha256, private) gives it. One changed byte in any of them fails here, until a new job of record runs the changed file and the
-# pins and the record are renewed. Exempt: this module, which holds the pins and the records test, and adapter.json, a record the coordinator
+# The bytes of the job of record. Every asset and test file adapter.json declares has the SHA-256 that job 8063442 (Job B, adapter 0.3.1; its
+# manifest out/H-JOR-B/1/job/SOURCES.sha256, c3d8a3b0..., 6,232 files at 9de58dd6) ran, from its RAN-SHA256 lines; before it, the D4 E2 job's
+# manifest (jobs/d4-e2/SOURCES.sha256, private, adapter 0.3.0). One changed byte in any of them fails here, until a new job of record runs the
+# changed file and the pins and the record are renewed. Exempt: this module, which holds the pins and the records test, and adapter.json, a record the coordinator
 # completes after the job (ruling M3). A file declared later without a pin fails too.
 JOB_OF_RECORD_PINS = {
-    "adapters/acts-tracking/assets/acts_tracking.py": "e401682833609f2f31171d4bd18935286f34283cd7389631f3d430310873af27",
+    "adapters/acts-tracking/assets/acts_tracking.py": "f223aaf9f8581bf3c8f28f66dddda05c8f6730b4b980264d383e47dc8407d7d6",
     "adapters/acts-tracking/assets/fixture_tools/acts_finding_record.py": "53476377ccd22c0257a38c310001019dca982ce896bad593dbe764872999c105",
     "adapters/acts-tracking/assets/fixture_tools/acts_native_product.py": "7c6fb2cefca1c12045f7865e01e66a7a50ae7e6b20b9af42b06fae468867a76a",
     "adapters/acts-tracking/assets/fixture_tools/check_t07_generator.py": "6d6b87ee3e3b5d4666dd14e2e2d7e2aa34d57f3f89f3c8fc71dbf89570db89da",
-    "adapters/acts-tracking/assets/fixture_tools/t07_alignment_payload.py": "42ef9fe323e25c45f2eb1d21ff961d376fbc8958c1771a779f8bf0b005148673",
+    "adapters/acts-tracking/assets/fixture_tools/t07_alignment_payload.py": "0d415979f8c5e64e79eb0ecd9f813979787812eb860bdb568b6775be675c74f3",
     "adapters/acts-tracking/assets/fixture_tools/t07_fake_rate.py": "4b4aa1addaf252e33091fab7c8487b882f2bb1c6718af7dc0efd24c7dbde5b6d",
     "adapters/acts-tracking/assets/fixture_tools/t07_fixture_files.py": "c4cf5b870d8be9735143b3e8b2439e8f90fd227185d9533f4641e708b98a00ac",
     "adapters/acts-tracking/assets/fixture_tools/t07_kalman_replica.py": "5d15d5447c195368efbceb1f47a2127d5ae97f1128f716bb515835ee2a03acb0",
@@ -1309,7 +1348,7 @@ JOB_OF_RECORD_PINS = {
     "adapters/acts-tracking/assets/native/track_vertexing.cpp": "7f6209d57f1928ce93943faad9b06030150f30d5419f569cc8a66bd8d310896d",
     "adapters/acts-tracking/assets/native/track_vertexing.hpp": "ef0e68f29380818d2efffeebca75027720974ad412c0b7349b7653ce9969f7f2",
     "adapters/acts-tracking/assets/native/truth_seeded_search.cpp": "fb9a88237c461e7f5b2f7308033847a42b41489b723159090dc5bc7d413d9b46",
-    "tests/adapters/test_acts_cai_refit.py": "486cde56d208a0b4ea6b827d74cb617e236dc7cb7cdf6e89ae66b5b7b2834780",
+    "tests/adapters/test_acts_cai_refit.py": "08338c1dbd6e2c2126b2839c335e67b1123479de5bb9828b0e894ef241283326",
     "tests/adapters/test_acts_fake_rate.py": "570db9980b677895ecfc59ccdbed1f03e45695f3284e85a7f3417bb242162dfa",
     "tests/adapters/test_acts_finding.py": "8133b94875b628faf575af552388eef783f69c8795b00d4e5616156d926676e0",
     "tests/adapters/test_acts_finding_diagnosis.py": "a3b679fd55a3e917b5b2db21602fe94cb50c7d66b1ab7bc0abc3d67bee2164be",
@@ -1321,7 +1360,7 @@ JOB_OF_RECORD_PINS = {
     "tests/adapters/test_acts_truth_seeded_diagnosis.py": "d94944001da3526d260e0240c08ebf118a6fa25ef2d47aa0db80a862e21c8caf",
     "tests/adapters/test_acts_truth_seeded_replica.py": "13c43e92c736fb74f9b5eb7293c4f7d7ec81222789a90ede6a62bf472b76f8b8",
     "tests/adapters/test_acts_vertexing.py": "9e6d5112ee60697fdc482e1daa372906499e73aa31fda28bff5c0bb376211196",
-    "tests/examples/test_reconstruction_tracking.py": "57b978f928dcce849664f31e453bdd4293b5d31ff436bb90190f0f3367f97378",
+    "tests/examples/test_reconstruction_tracking.py": "560796426190352f624714b30981e9fdb1f4d2b14612d653ac4474e099437457",
 }
 PIN_EXEMPT = {"tests/adapters/test_acts_tracking.py", "adapters/acts-tracking/adapter.json"}
 
@@ -1332,15 +1371,10 @@ def declared_files() -> list:
     return [path for path in paths if path not in PIN_EXEMPT]
 
 
-# The recorded post-freeze change (the user, 2026-11-13, found by T12 stage 6): payload_sidecar states every plane of the nominal geometry for
-# a payload that moves nothing (its sidecar had no alignment section, which the R32 reader refuses), with its test. Each file at its recorded
-# digest is the bytes the job of record ran plus one block of whole lines, and nothing else: job_of_record_digest removes that block.
-POST_FREEZE_CHANGES = {
-    "adapters/acts-tracking/assets/fixture_tools/t07_alignment_payload.py":
-        ("0d415979f8c5e64e79eb0ecd9f813979787812eb860bdb568b6775be675c74f3", "    if not freedoms:  # post-freeze fix (the user, 2026-11-13)", 5),
-    "tests/adapters/test_acts_cai_refit.py":
-        ("08338c1dbd6e2c2126b2839c335e67b1123479de5bb9828b0e894ef241283326", "    def test_the_zero_payload_sidecar_states_every_plane_at_nominal(self):", 16),
-}
+# The recorded post-freeze change of 2026-11-13 (job 7647958: payload_sidecar for the zero payload, with its test) was read away here as one block
+# of whole lines until job 8063442 (Job B) ran both files with the block in them; their pins are now those bytes, so no block is read away.
+# Kept empty: a later recorded change of one whole-line block can be listed here again ({path: (digest, first line, line count)}).
+POST_FREEZE_CHANGES: dict = {}
 
 
 def job_of_record_digest(path: str, file_bytes: bytes) -> str:
