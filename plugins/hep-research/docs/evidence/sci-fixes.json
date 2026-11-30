@@ -472,7 +472,7 @@
    "mutants": []
   },
   {
-   "id": "BAYES-T24",
+   "id": "BAYES-T24-DIAG",
    "title": "bayes_diagnostics ties, constant chains, ESS and MCSE",
    "changelog": {
     "kind": "release",
@@ -483,7 +483,6 @@
     "tests/skills/hep_statistics/test_bayes_arviz_oracle.py::ArviZOracle::test_rhat_ess_and_mcse_match",
     "tests/skills/hep_statistics/test_bayes_arviz_oracle.py::IndependentOracle::test_diagnostics_match_the_reference_and_the_pre_fix_rules_do_not",
     "tests/skills/hep_statistics/test_bayes_diagnostics.py::Diagnostics::test_ar1_bulk_ess",
-    "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights",
     "tests/skills/hep_statistics/test_bayes_arviz_oracle.py::Health::test_ties_do_not_crash_and_undefined_mcse_is_flagged",
     "tests/skills/hep_statistics/test_bayes_arviz_oracle.py::Health::test_unhealthy_chains_are_never_converged"
    ],
@@ -499,7 +498,7 @@
     "D scope: the analytic oracle Diagnostics::test_ar1_bulk_ess passes on parent bb0774f0, so it is not shown to catch the defect; D2 needs a parent failure of every oracle node: D1, and the killed revert mutant no longer gives D3 (VALIDATION SCIFIX-PLAN-B3-B6)",
     "mutants: VALIDATION SCIFIX-ORACLES-BATCH2 names the mutated rule, not the function, and says killed by the independent oracle (class IndependentOracle); the file is the advisory's"
    ],
-   "note": "ArviZ oracle skipped unless arviz 0.23.4 is installed; required in the stats-backends gate. A SciPy oracle written from Vehtari et al. 2021 runs without ArviZ (R-hat, bulk and tail ESS, quantile MCSE to 1e-12) with invariants and the pre-fix ESS and MCSE as negative control; it fails by assertion on parent bb0774f0 and passes on fix d161b3b7; 5 local mutants killed (VALIDATION SCIFIX-ORACLES-BATCH2 2026-10-20; earlier tie and signed-weight parts: SCIFIX-PARENT-RECORDS); with ArviZ 0.23.4 the fix's ArviZ oracle fails by assertion on parent bb0774f0 (five cases: MCSE ratios 0.954, 1.036, 0.956, bulk ESS 0.993, 0.994, the same as the SciPy oracle) and crashes on the tie case, and passes on fix d161b3b7 (VALIDATION SCIFIX-GAPS-CLOSED 2026-10-20)",
+   "note": "split from BAYES-T24 (2026-11-30, docs/maintenance.md 'one entry is one fix'; the signed-weight refusal of template_fit.py is BAYES-T24-WBB); fix d161b3b7 (0.6.11), bayes_diagnostics.py (audit T24). ArviZ oracle skipped unless arviz 0.23.4 is installed; required in the stats-backends gate. A SciPy oracle written from Vehtari et al. 2021 runs without ArviZ (R-hat, bulk and tail ESS, quantile MCSE to 1e-12) with invariants and the pre-fix ESS and MCSE as negative control; it fails by assertion on parent bb0774f0 and passes on fix d161b3b7; 5 local mutants killed (VALIDATION SCIFIX-ORACLES-BATCH2 2026-10-20; the tie and constant-chain parts: SCIFIX-PARENT-RECORDS); with ArviZ 0.23.4 the fix's ArviZ oracle fails by assertion on parent bb0774f0 (five cases: MCSE ratios 0.954, 1.036, 0.956, bulk ESS 0.993, 0.994, the same as the SciPy oracle) and crashes on the tie case, and passes on fix d161b3b7 (VALIDATION SCIFIX-GAPS-CLOSED 2026-10-20)",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -618,19 +617,6 @@
      }
     },
     {
-     "test": "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights",
-     "parent": "fail",
-     "fix": "pass",
-     "failure": "assertion",
-     "env": "E2v",
-     "adapted_parent": false,
-     "validation": "SCIFIX-PARENT-RECORDS",
-     "requires": {
-      "core": [],
-      "backend": []
-     }
-    },
-    {
      "test": "tests/skills/hep_statistics/test_bayes_arviz_oracle.py::Health::test_ties_do_not_crash_and_undefined_mcse_is_flagged",
      "parent": "fail",
      "fix": "pass",
@@ -703,6 +689,52 @@
      "detail": "rank-normalization offsets (r - 1/2)/S instead of Blom's (r - 3/8)/(S + 1/4)"
     }
    ]
+  },
+  {
+   "id": "BAYES-T24-WBB",
+   "title": "Effective-count Barlow-Beeston fit (template_fit.py wbb) refuses signed-weight templates",
+   "changelog": {
+    "kind": "release",
+    "release": "0.6.11"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C1: no independent oracle kind; the refusal is checked by behavioral assertions only (three signed-weight templates refused, a positive-weight template accepted); S1 needs C3 (two independent kinds, an invariant and a negative control)",
+    "the coverage study in the same module (SignedWeightTemplates::test_gaussian_mc_term_covers_and_ignoring_it_does_not) validates the Gaussian MC-statistics term of likelihood_limits.py shape-limit, which the fix did not change; it is not evidence for this entry",
+    "mutants: none recorded for template_fit.py (the five mutants of the split entry are of bayes_diagnostics.py, now BAYES-T24-DIAG)"
+   ],
+   "note": "split from BAYES-T24 (2026-11-30, docs/maintenance.md 'one entry is one fix'; bayes_diagnostics.py is BAYES-T24-DIAG); fix d161b3b7 (0.6.11), template_fit.py _load_w (audit T20): the effective-count Barlow-Beeston likelihood treats sumw^2/sumw2 as Poisson counts, and a template declared signed, with a negative bin sum or with sumw2 > sumw^2 is now refused; without independence records D2 rests on the regression test's parent record (D-scope rule): it fails by assertion on parent bb0774f0 (ToyError not raised) and passes on the fix (VALIDATION SCIFIX-PARENT-RECORDS); advisory SFA-2026-007",
+   "independence": [],
+   "commits": {
+    "parent": "bb0774f099ea025fb768f0d3b494b498cebb1cfa",
+    "fix": "d161b3b705f89de272edd7bded8104b203f696e5",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E2v",
+     "adapted_parent": false,
+     "validation": "SCIFIX-PARENT-RECORDS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": []
   },
   {
    "id": "FC-MONOTONE",
@@ -12115,6 +12147,14 @@
     "ML-SMALL-C26"
    ],
    "note": "split on 2026-10-22 (sci-fix improvement plan B6, F-14): one entry bundled four code fixes of commit fd637dcc (ML-C10, C24, C25, C26; the C10 follow-up db40e842) and K13, while its grade (C2, D2) held for C10 alone. K13 corrected a test, not code (tests/examples/test_ml_classifier_to_inference.py compares the committed artifacts with a fresh run instead of the rounded results.json only; it passes on the parent and the fix, VALIDATION SCIFIX-ORACLES-S2), so it is not a sci-fix and left the ledger. Advisory SFA-2026-025 names the four entries"
+  },
+  {
+   "id": "BAYES-T24",
+   "superseded_by": [
+    "BAYES-T24-DIAG",
+    "BAYES-T24-WBB"
+   ],
+   "note": "split on 2026-11-30 (H-S1PACKET sign-off packet; docs/maintenance.md 'one entry is one fix', as DR-WP2-06 and ML-SMALL): one entry bundled two fixes of commit d161b3b7, the bayes_diagnostics.py diagnostics (audit T24; ties, constant chains, ESS and MCSE) and the signed-weight refusal of the template_fit.py wbb fit (audit T20), whose evidence test, parent record and file differ. Grades recomputed: BAYES-T24-DIAG C3 D1 (as before), BAYES-T24-WBB C1 D2 (behavioral only; its regression test fails on the parent). Advisory SFA-2026-007 names both"
   }
  ]
 }
