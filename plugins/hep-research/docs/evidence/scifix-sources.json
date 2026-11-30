@@ -1485,5 +1485,26 @@
   "superseded_by": [],
   "attribution": "C. Kleinwort (DESY)",
   "notes": "Cached as $WORK/sources/arxiv_1201.4320 (arXiv v1; Nucl. Instrum. Meth. A 673 (2012) 107-110, DOI 10.1016/j.nima.2012.01.024, INSPIRE 1085329; metadata checked by the lead 2026-11-16); read in full by AU-03-1 (2026-11-16) and at sec. 2 p. 2 and eq. (2) p. 3 by H-MSORACLE-1 (2026-11-30, read.json)"
+ },
+ {
+  "id": "scifix:S2521",
+  "title": "Statistics of weighted Poisson events and its applications",
+  "authors": "G. Bohm, G. Zech",
+  "year": 2014,
+  "url": "https://arxiv.org/abs/1309.1287v1",
+  "dois": [
+   "10.1016/j.nima.2014.02.021"
+  ],
+  "arxiv_id": "1309.1287v1",
+  "journal_ref": "Nucl. Instrum. Meth. A 748 (2014) 1-6",
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-11-30",
+  "publication_date": "2014",
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "G. Bohm (DESY), G. Zech (Siegen)",
+  "notes": "Cached as $WORK/sources/arxiv_1309.1287 (arXiv v1, INSPIRE 1252920; metadata checked against INSPIRE and arXiv 2026-11-30); read in full by H-BAYES-WBB-1 (2026-11-30, read.json): sec. 2.1 p. 3 (weights w > 0), eqs. (12)-(14) p. 5, eqs. (15)-(20) p. 6, Table 1 p. 8, Appendix pp. 13-14."
  }
 ]
