@@ -12983,3 +12983,15 @@ attributed.
 home, listing and mtimes checked) but has no such guard for the DRAGON2 prefix; `dragon2_leptons.py` only links the
 data files read-only into its run folder and writes nothing under the prefix, and the orchestrator's before/after
 fingerprints showed the prefix unchanged for the pilot. `crflux_job.py` is not E2's file: recorded for CP1.
+
+**e2l-grid pilot (2026-11-30, required by approval item 5).** The approver rejected the full request e2l-grid-s1 on
+item 5 alone: the `--request-list ... --item {start}` template is a new campaign kind (new code in
+`dragon2_leptons.py` that has not run on a compute node), and the e2l-pilot's 30 s and 142 MB do not size the refined
+items 36 (vertical step 0.05 kpc, twice DimZ) and 37 (Ekfactor 1.1). The pilot is therefore chunk c0036 of the same
+frozen e2l-grid campaign (same bundle, same command template, chunk size 1), under its own configuration
+(edr2-al9_short_serial, D16 pilot defaults 1 CPU, 2000 MB, 01:00:00, max_attempts 1; `submit --pilot --chunks c0036`).
+Its wall time and peak memory size the full grid's resources. If its result is usable under E2-R2 (i), it counts as
+item 36, and the full request covers the other 37 chunks (`--chunks` without c0036; the merge still sees every chunk
+once) with max_attempts 2, so at most 74 runs. Budget: 1 (e2l-pilot) + 1 + 74 = 76 of the derived 77, cap 1000. If the
+pilot fails, c0036 is in the full request as well, and 1 + 1 + 76 = 78 exceeds 77; that is a budget question for the
+orchestrator, not a change to the rule.
