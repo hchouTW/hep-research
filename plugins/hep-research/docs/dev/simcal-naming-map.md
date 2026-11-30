@@ -82,9 +82,8 @@ The existing files of the frozen package `docs/dev/simulator-calibration/` and t
 - **Removal.**
   - Schema ids (A46, amending A39 and A40): 0.73.0 reads an old id only for an attested document, with the opt-out
     above; 0.74.0 removes the opt-out and the old ids, with `CORE_VERSION` 2.0.0.
-  - The shim (`core/calibration`) and the stubs (`calib_*.py`, `g4sim_calib_eval.py`): A39 set 0.73.0, together with
-    `CORE_VERSION` 2.0.0. A46 moves `CORE_VERSION` 2.0.0 to 0.74.0 but does not name them, so their date is open
-    for the author; their notices still say 0.73.0.
+  - The shim (`core/calibration`) and the stubs (`calib_*.py`, `g4sim_calib_eval.py`): removed in 0.74.0 with the old
+    ids, under `CORE_VERSION` 2.0.0 (A47, amending A39's 0.73.0); their notices name 0.74.0.
   - 0.72.0 keeps everything and raises only the minor version of `CORE_VERSION` (A39 moved the removal from 0.72.0).
   - The attestation tool (`contracts/migrate_simcal_ids.py`, A40-A43) attests old files without rewriting them; its
     rewrite core ships unused until approved.

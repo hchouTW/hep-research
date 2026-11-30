@@ -355,7 +355,7 @@
   "calibration": {
    "steward": "hep-statistics",
    "status": "deprecated-alias",
-   "purpose": "Deprecated alias package of core.simcal under its 0.69.0 name (simcal rename, hep-research 0.70.0): importing it warns once (DeprecationWarning) and each of its submodules is the same module object as the core.simcal one; removed in 0.73.0 (docs/dev/simcal-naming-map.md).",
+   "purpose": "Deprecated alias package of core.simcal under its 0.69.0 name (simcal rename, hep-research 0.70.0): importing it warns once (DeprecationWarning) and each of its submodules is the same module object as the core.simcal one; removed in 0.74.0 (A47) (docs/dev/simcal-naming-map.md).",
    "files": [
     "__init__"
    ],

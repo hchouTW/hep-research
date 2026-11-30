@@ -19,7 +19,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[3]
 CORE = sorted(p for p in (PLUGIN / "core" / "stats").glob("*.py") if not p.name.startswith("_") and p.name != "__init__.py")
 SCRIPTS = sorted(p for p in (PLUGIN / "skills" / "hep-statistics" / "scripts").glob("*.py")
-                 if not p.name.startswith("calib_"))    # not the deprecated stubs (removed in 0.73.0)
+                 if not p.name.startswith("calib_"))    # not the deprecated stubs (removed in 0.74.0)
 CALIB = [p for p in SCRIPTS if p.name.startswith("simcal_")]  # fuzzed in test_cli_input_fuzz_simcal_a.py and _b.py
 CALIB_A, CALIB_B = CALIB[: len(CALIB) // 2], CALIB[len(CALIB) // 2:]
 HIDE = ("import runpy, sys; sys.modules['numpy'] = None; sys.modules['scipy'] = None; "
