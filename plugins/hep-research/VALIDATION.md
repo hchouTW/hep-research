@@ -13326,3 +13326,12 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     points.
   - Campaign `dprime-joint-s1`: those 10 points, through `provider-batch` with chunk size 1. This is the kind piloted
     by Slurm 8058036.
+- **Joint fit, stage 1 (Jacobian), Slurm 8058729: 10 of 10 runs ok,** 11 s each on the node, each with
+  `[NORMALISATION DONE]`. USINE's final source-normalisation error per run (`out/usine.last_run.log`, 4th attempt) is
+  at most Max(Δq)/q = 2.2e-16 against the sought 1e-12, and no run logs "convergence not reached", so the
+  normalisation bound on −2 ln L is negligible for this stage. The ten cache entries were merged into the fit cache.
+- **Stage 2 (noise floor).** Record mode at the same start point reaches `noise-floor` with 32 missing provider points:
+  ±1 and ±2 stencil spacings (0.04 conditional sigma, `_noise_floor`) along the first eight interior coordinates
+  (`gamma_inj`, `gamma_inj_H`, `gamma_inj_He`, `R_break_inj_gv`, `delta_gamma_inj`, `abund_H`, `abund_He`, `abund_C`).
+  Campaign `dprime-joint-s2`: those 32 points through `provider-batch` with chunk size 1, the kind piloted by Slurm
+  8058036. The next stage (the whitened stencils) depends on the measured noise floor, so it is requested after.
