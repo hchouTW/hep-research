@@ -567,6 +567,10 @@ def units_task(key: str, out: Path) -> dict:
 
 # ------------------------------------------------------------------ item 4: default_off_identity
 GOLDEN = ROOT / "tests" / "core" / "data" / "simcal_p5_identity.json"
+# A41: the attestation of the 23 old-id golden inputs (contracts/migrate_simcal_ids.py --attest), passed to the CLI
+# cases; read only under the 0.73.0 rule (core/simcal/legacy.py ATTESTED_ONLY), so it changes nothing before then
+GOLDEN_ATTESTATION = ROOT / "tests" / "core" / "data" / "simcal_p5_identity.attestation.json"
+ATTESTATION_ENV = "HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS"     # core/simcal/legacy.py ATTESTATION_ENV
 # fields that legitimately differ between the base and the gate commit (commit, time, environment), masked in both
 # texts before the byte comparison. None of the captured outputs records any: two captures at the base were
 # byte-identical, and no output carries a commit, a time, a host, an interpreter or a plugin/CORE version (a later
@@ -808,6 +812,8 @@ def run_case(case: dict, python: str | None = None) -> dict:
         for name, text in case["files"].items():          # the exact bytes written at the capture
             (Path(work_dir) / name).write_text(text if isinstance(text, str) else json.dumps(text))
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH",)}
+        if GOLDEN_ATTESTATION.is_file():   # A41: the old-id inputs' attestation, read only under the 0.73.0 rule
+            env[ATTESTATION_ENV] = str(GOLDEN_ATTESTATION)
         res = subprocess.run([python or sys.executable, "-I", str(S_DIR / case["script"]), *case["args"]],
                              cwd=work_dir, capture_output=True, text=True, timeout=900, env=env)
         outs = {n: (Path(work_dir) / n).read_text() if (Path(work_dir) / n).is_file() else None for n in case["outputs"]}
