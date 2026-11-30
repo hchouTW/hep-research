@@ -12995,3 +12995,18 @@ item 36, and the full request covers the other 37 chunks (`--chunks` without c00
 once) with max_attempts 2, so at most 74 runs. Budget: 1 (e2l-pilot) + 1 + 74 = 76 of the derived 77, cap 1000. If the
 pilot fails, c0036 is in the full request as well, and 1 + 1 + 76 = 78 exceeds 77; that is a budget question for the
 orchestrator, not a change to the rule.
+
+**e2l-grid pilot outcome (request e2l-grid-pilot-s1, Slurm 8055475_0, chunk c0036; 2 of 77 runs used).** The job
+completed in 5 s, but the DRAGON2 run did not: DRAGON2 exited with signal 11 (SIGSEGV) about 1.5 s in, and the
+provider returned `failed` (`provider-error`, "DRAGON2 exit -11, output missing"). The run's XML and source.param
+equal the e2l-pilot run's except `DimZ` 161 against 81 (vertical step 0.05 kpc). The two `dragon.log` files agree up
+to "spallation cross sections successfully read from file" (xsec.cc 99), apart from the z grid and the gas sums over
+the finer grid. The crash comes before the next flushed line (xsec.cc 178-179), which is in or after
+`TGalpropXSec::set_sigma_cc`/`sigtap_cc` (Fortran WNEWTR/crn6, fixed COMMON arrays) or the He loop. A static reading
+found no DimZ-sized fixed array on that path, so the cause is not identified; whether the crash is deterministic is not
+known. Under E2-R2 (i), item 36 is recorded failed with this reason. The pilot gives no resource sizing (DRAGON2 never
+reached propagation). The fingerprints of the DRAGON2 prefix and of the data folder are equal before and after the pilot
+(E2's script; 338 and 14 entries). Consequence for E2-R2: items 24-35 (L 8 kpc at dz 0.1 kpc) also have DimZ 161, so
+they risk the same crash. A provider failure is an output of a successful chunk, so `max_attempts` does not rerun it;
+a rerun of c0036 needs a reset by a person and one more run (1 + 1 + 1 + 74 = 77 reserved at most only if c0036 stays
+out; with c0036 again 78 > 77). Reported as BLOCKED for an orchestrator decision; E2-R2 is not changed here.
