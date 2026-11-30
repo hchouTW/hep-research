@@ -13097,7 +13097,7 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
   started. ALL-3 is therefore open. The per-commit checks that did run: `check_naming` pass, `check_layering` ok, and
   `workflow_check.py` diff, acceptance and gaps ok.
 
-**Resumption 3 (2026-11-29/30): ALL-3 on the login node at f8d94d4ce.** TMPDIR `/var/tmp/hsinyichou-crflux-tmp/r3`,
+**Resumption 3 (2026-11-29/30): ALL-3 on the login node at f8d94d4ce.** TMPDIR `<private TMPDIR>/r3`,
 threads pinned to 1, `--jobs 4` (R4 ran its checks on the same node); 1-min load average 15-35 at the start of and
 during each run, never above 40.
 
