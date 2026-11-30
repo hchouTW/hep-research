@@ -2162,7 +2162,7 @@ surrogates from the data's fit (no refit) killed (independent implementation), M
 (independent implementation), M4 prepivot count `<` instead of `<=` survived (a tie rule below the Monte Carlo
 tolerance). Also passing with HEP_SLOW_TESTS=1: `test_periodicity_scan.py::NullCalibrationSlow` (white-noise p
 uniform; AR(1) phi 0.7 n 100 rejects 0.05 +- 0.02, now with the refit). Ledger PERIODICITY-REFIT (C3, D3);
-advisory SFA-2026-038 (introduced 0.14.0, no fixed event yet). Docstring, `time-series-inference.md`, the
+advisory SFA-2026-038 (introduced 0.14.0, fixed 0.24.0). Docstring, `time-series-inference.md`, the
 hep-statistics README and the capability matrix state the measured calibration; reference inventory regenerated.
 
 ## SCIFIX-TRACE-FORWARD (2026-10-22, CI lock venv; branch `scifix/trace-forwarding` from main)

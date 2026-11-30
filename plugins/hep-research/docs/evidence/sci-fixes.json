@@ -25,7 +25,7 @@
    "gaps": [
     "D scope: the symbolic oracle test_crossing_at_zero_events_is_ln_20_for_any_background errors on parent 90388aa0 (AttributeError: _crossing is new in the fix), so it is not shown to catch the defect; D2 needs a parent failure of every oracle node (D-scope rule, 2026-10-22): D1 (VALIDATION SCIFIX-PLAN-B3-B6)"
    ],
-   "note": "core _toy_cls crossing extracted to _log_cls_crossing (move) and tested 2026-10-18. The benchmark's toy_based() run in process on exact counting CLs (n = 3, b = 3.232 and the expected quantiles) against mpmath roots within the log-interpolation error bound; fails by assertion on parent 90388aa0 (observed 5.335 against 5.284) and passes on fix 99a18fd8; n = 0 crossing is ln 20 for any b (VALIDATION SCIFIX-ORACLES-BATCH3 2026-10-20). The core toy CLs (likelihood_limits._toy_cls) interpolated log CLs since it was written (cc44988d): the fix changed the benchmark only",
+   "note": "core _toy_cls crossing extracted to _log_cls_crossing (move) and tested 2026-10-18. The benchmark's toy_based() run in process on exact counting CLs (n = 3, b = 3.232 and the expected quantiles) against mpmath roots within the log-interpolation error bound; fails by assertion on parent 90388aa0 (observed 5.335 against 5.284) and passes on fix 99a18fd8; n = 0 crossing is ln 20 for any b (VALIDATION SCIFIX-ORACLES-BATCH3 2026-10-20). The core toy CLs (likelihood_limits._toy_cls) interpolated log CLs since it was written (cc44988d): the fix changed the benchmark only. Scope (H-S1SIGN, 2026-11-30): the defect was in examples/stats-benchmarks only, as the advisory_waiver says; the 0.6.13 CHANGELOG item ('sci-fix: CLs crossings interpolate log CLs') does not say so, and a reader of that release cannot tell that no tool result changed",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -1606,7 +1606,7 @@
      "expected_from": "general-result"
     }
    ],
-   "note": "split from DR-WP2-06 (ledger review 2026-10-21); fix 6c793363 (0.10.0); the 2000-toy bias study (bias of c 0.06 sd; pre-fix unit weights: c^2 < 0 in 24.8%, c about 10 sd high), closure and energy-scale covariance; 2 local mutants killed (VALIDATION SCIFIX-ORACLES-BATCH3); advisory SFA-2026-017; truth recovery over three term sets as a general-result oracle, 2026-10-22 (VALIDATION SCIFIX-TRANSCRIPTION-ORACLES)",
+   "note": "split from DR-WP2-06 (ledger review 2026-10-21); fix 6c793363 (0.10.0); the 2000-toy bias study (bias of c 0.06 sd; pre-fix unit weights: c^2 < 0 in 24.8%, c about 10 sd high); the 24.8% is the suite's rerun of the study in ScriptPhysicsOracleTests (numpy seed 7: 495 of 2000 toys, mean c 0.00825; VALIDATION SCIFIX-ORACLES-BATCH3), the 26% of the fix commit message, VALIDATION DR-WP2-06 and SFA-2026-017 the fix's own run of the same study with other draws (mean c 0.0083; its output is in the task folder, not the plugin); the two differ by 1.3 binomial sd (sd 1.0% at 2000 toys), closure and energy-scale covariance; 2 local mutants killed (VALIDATION SCIFIX-ORACLES-BATCH3); advisory SFA-2026-017; truth recovery over three term sets as a general-result oracle, 2026-10-22 (VALIDATION SCIFIX-TRANSCRIPTION-ORACLES)",
    "commits": {
     "parent": "f6a64702c655dbbf13e7209031b8c98c56c381a0",
     "fix": "6c7933634eb1ab1f43acb9368379fd362e5f642f",
@@ -1696,7 +1696,9 @@
    "correctness": "C3",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
-   "gaps": [],
+   "gaps": [
+    "the electron refusal (tests/skills/hep_detector/test_hep_detector_audit.py::PidElectronAndUnitTests::test_electron_dedx_is_outside_the_heavy_particle_formula) has no parent record in VALIDATION, so it is not in evidence_tests: the D2 grade rests on the water-I oracle and covers I = 79.7 eV only. A rerun on 2026-11-30 (the fix's test file in an unadapted archive of parent f6a64702, Python 3.13.2, NumPy 2.4.6) failed by assertion on the parent (validity 'inside' for e and for m = 0.00051099895 GeV) and passed on fix 6c793363; it is not recorded in VALIDATION.md yet"
+   ],
    "independence": [
     {
      "kind": "published",
@@ -3571,7 +3573,7 @@
      "function": "skills/hep-ml/assets/hep_metrics.py",
      "mutation": "other",
      "killed_by": [
-      "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests"
+      "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_asimov_with_sigma_b_against_a_profiled_on_off_likelihood"
      ],
      "detail": "Eq. 20 second term with log(1 + x) instead of log1p"
     },
@@ -3840,7 +3842,7 @@
    "changelog": {
     "kind": "release",
     "release": "0.22.0",
-    "detail": "anisotropy.py weighted harmonic (sci-fix ANISO-WEIGHTED-COV"
+    "detail": "anisotropy.py weighted harmonic (sci-fix ANISO-WEIGHTED-COV)"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -3864,7 +3866,7 @@
     "D scope: three of the five oracles (the SymPy covariance, test_cdf_matches_scipy, test_limit_takes_the_largest_cdf_over_the_phase_grid) error on parent 32450b32 because harmonic_covariance and AnisotropicNull are new in the fix; only the Rayleigh and Neyman oracles fail on the parent by assertion: D1, and the killed revert mutant no longer gives D3 (VALIDATION SCIFIX-PLAN-B3-B6)",
     "mutants: VALIDATION ANISO-WEIGHTED-COV names each mutant and the count of failing fast evidence tests, not which tests; killed_by names the module"
    ],
-   "note": "per-test parent record of fix 3c10ac23 against parent 32450b32 (12 of 12 evidence tests fail on the parent: 4 by assertion on the released CLI numbers, 8 because harmonic_covariance, AnisotropicNull or covariance_ab are new; adapted parent tree adds only the new test module; VALIDATION ANISO-WEIGHTED-COV 2026-10-22); 16 local mutants killed, the revert among them; negative controls emulate exp(-N_eff r^2 / 4) and the Rice limit with sigma^2 = 2/N_eff (scipy ncx2) and show both fail the oracles; invariants: a uniform map reproduces the unweighted outputs bit for bit, toy skies have the reported covariance, coverage at four dipole phases (fast Gaussian toys, slow event-level toys in the slow-evidence job)",
+   "note": "per-test parent record of fix 3c10ac23 against parent 32450b32 (all 12 tests of the evidence module, the 12 rows of VALIDATION ANISO-WEIGHTED-COV, fail on the parent; evidence_tests names the 7 oracle and negative-control nodes among them: 4 by assertion on the released CLI numbers, 8 because harmonic_covariance, AnisotropicNull or covariance_ab are new; adapted parent tree adds only the new test module; VALIDATION ANISO-WEIGHTED-COV 2026-10-22); 16 local mutants killed, the revert among them; negative controls emulate exp(-N_eff r^2 / 4) and the Rice limit with sigma^2 = 2/N_eff (scipy ncx2) and show both fail the oracles; invariants: a uniform map reproduces the unweighted outputs bit for bit, toy skies have the reported covariance, coverage at four dipole phases (fast Gaussian toys, slow event-level toys in the slow-evidence job)",
    "independence": [
     {
      "kind": "symbolic",
@@ -5022,7 +5024,7 @@
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
-     "env": "e2",
+     "env": "E2",
      "adapted_parent": false,
      "validation": "PERIODICITY-REFIT",
      "requires": {
@@ -5038,7 +5040,7 @@
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
-     "env": "e2",
+     "env": "E2",
      "adapted_parent": false,
      "validation": "PERIODICITY-REFIT",
      "requires": {
@@ -5054,7 +5056,7 @@
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
-     "env": "e2",
+     "env": "E2",
      "adapted_parent": false,
      "validation": "PERIODICITY-REFIT",
      "requires": {
