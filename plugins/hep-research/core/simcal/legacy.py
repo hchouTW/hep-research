@@ -5,15 +5,19 @@ The simulator parameter calibration workflow (simcal) wrote its files under bare
 prints the notice `simcal.legacy_schema_id` once per old id on stderr. No reader rewrites an id: an old file is read and
 hashed as written, so its hash citations still resolve. This is the only module that holds the old ids.
 
-From 0.73.0 an old id is read only for an attested document (A40): `contracts/migrate_simcal_ids.py --attest` verifies
+From 0.73.0 an old id is read only for an attested document (A40, as amended by A46): `contracts/migrate_simcal_ids.py --attest` verifies
 old files and writes a `simcal-id-attestation/1` listing the canonical SHA-256 of each old-id document (and of the
 documents nested in it). The rule is off in 0.72.x (`ATTESTED_ONLY = False`, so every reader behaves as before); the
 0.73.0 release sets `ATTESTED_ONLY = True`, the one switch. When it is on, `is_schema` and `old_id_refusal` (called by
 `core.simcal.io.load`) accept an old id only for a document whose own canonical SHA-256, or that of a document
 enclosing it, is attested by a file named in the environment variable `HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS` (paths
-separated by `os.pathsep`) or added with `add_attestation`. `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=1` turns the rule on
-before 0.73.0 (it cannot turn it off). An attestation whose `attestation_sha256` does not recompute is ignored, with
-the notice `simcal.attestation_ignored`.
+separated by `os.pathsep`) or added with `add_attestation`. An attestation whose `attestation_sha256` does not recompute
+is ignored, with the notice `simcal.attestation_ignored`.
+
+The environment variable `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY` (A46): `1` turns the rule on before 0.73.0; `0` is a
+temporary opt-out once the rule is on (0.73.x): unattested old-id documents are read, each old id with the warning
+`simcal.legacy_schema_id_opt_out` once; any other value keeps the default. 0.74.0 (`REMOVED_IN`) removes the opt-out and
+the old ids (`CORE_VERSION` 2.0.0).
 """
 
 from __future__ import annotations
@@ -23,7 +27,8 @@ import json
 import os
 import sys
 
-REMOVED_IN = "0.73.0"
+RULE_ON_IN = "0.73.0"      # the attested-only rule on by default (A40, A46)
+REMOVED_IN = "0.74.0"      # the opt-out and the old ids removed, CORE_VERSION 2.0.0 (A46)
 # The 0.73.0 switch (A40): False in 0.72.x (old ids read with the notice, as since 0.70.0); the 0.73.0 release sets True.
 ATTESTED_ONLY = False
 ATTESTED_ONLY_ENV = "HEP_RESEARCH_SIMCAL_ATTESTED_ONLY"
@@ -56,12 +61,31 @@ def notice(old_id: str) -> None:
         return
     _noticed.add(old_id)
     print(f"simcal.legacy_schema_id: {old_id} is read as {OLD_TO_NEW_ID[old_id]} (the id of hep-research 0.69.0 and earlier; "
-          f"read until {REMOVED_IN})", file=sys.stderr)
+          f"from {RULE_ON_IN} read only for attested documents, removed in {REMOVED_IN})", file=sys.stderr)
+
+
+_opted_out_noticed: set = set()
+
+
+def opt_out_warning(old_id: str) -> None:
+    """The warning of the temporary opt-out (A46), once per old id and process."""
+    if old_id in _opted_out_noticed:
+        return
+    _opted_out_noticed.add(old_id)
+    print(f"simcal.legacy_schema_id_opt_out: {old_id} is read as {OLD_TO_NEW_ID[old_id]} without an attestation because "
+          f"{ATTESTED_ONLY_ENV}=0; this temporary opt-out and the old ids are removed in {REMOVED_IN} (attest the file "
+          "with contracts/migrate_simcal_ids.py --attest)", file=sys.stderr)
+
+
+def opted_out() -> bool:
+    """The temporary opt-out (A46): the rule is on by the switch and the environment variable is 0."""
+    return ATTESTED_ONLY and os.environ.get(ATTESTED_ONLY_ENV, "") == "0"
 
 
 def attested_only() -> bool:
-    """Whether the 0.73.0 rule is on: the switch, or the environment variable set to 1 (it only turns the rule on)."""
-    return ATTESTED_ONLY or os.environ.get(ATTESTED_ONLY_ENV, "") == "1"
+    """Whether the attested-only rule is on: the variable set to 1, or the switch unless the variable is 0 (A46)."""
+    env = os.environ.get(ATTESTED_ONLY_ENV, "")
+    return env == "1" or (ATTESTED_ONLY and env != "0")
 
 
 def doc_sha256(doc) -> str:
@@ -131,7 +155,14 @@ def _old_ids(doc, enclosing_attested: bool, out: list, path: str = "$") -> None:
 
 def old_id_refusal(doc) -> str | None:
     """None when `doc` may be read; under the 0.73.0 rule, the refusal message when it holds an unattested old id.
-    Off (0.72.x): always None, and nothing is computed."""
+    Off (0.72.x): always None, and nothing is computed. Under the opt-out (A46): None, with the warning for each
+    unattested old id."""
+    if opted_out():
+        found: list = []
+        _old_ids(doc, False, found)
+        for _, old_id in found:
+            opt_out_warning(old_id)
+        return None
     if not attested_only():
         return None
     found: list = []
@@ -140,8 +171,8 @@ def old_id_refusal(doc) -> str | None:
         return None
     where, old_id = found[0]
     return (f"simcal.legacy_schema_id_unattested: {old_id} at {where} is the id of hep-research 0.69.0 and earlier; "
-            f"from {REMOVED_IN} it is read only for a document attested by contracts/migrate_simcal_ids.py --attest "
-            f"(set {ATTESTATION_ENV})")
+            f"from {RULE_ON_IN} it is read only for a document attested by contracts/migrate_simcal_ids.py --attest "
+            f"(set {ATTESTATION_ENV}; until {REMOVED_IN}, {ATTESTED_ONLY_ENV}=0 reads it with a warning)")
 
 
 def is_schema(doc, new_id: str) -> bool:
@@ -153,6 +184,9 @@ def is_schema(doc, new_id: str) -> bool:
     if got == new_id:
         return True
     if got is not None and got == NEW_TO_OLD_ID.get(new_id):
+        if opted_out() and not is_attested(doc):
+            opt_out_warning(got)
+            return True
         if attested_only() and not is_attested(doc):
             return False
         notice(got)
