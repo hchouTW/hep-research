@@ -94,7 +94,13 @@ Detector benchmarks (CV-B2, element_sim and simreco runs) and their config keys,
                            the control from it), else the control is not counted; control_rule (shift-window/1
                            default, declared-size/1 for new studies: see Control rules)
   field-propagation-muon, tof-beta  summary, observable, tolerance_absolute
-  tof-layer-consistency    summary, observable, tolerance_absolute, sigma_t_ps, width_tolerance_relative (0.1)
+  tof-layer-consistency    summary, observable, tolerance_absolute, sigma_t_ps, width_tolerance_relative (0.1);
+                           sigma_t_ps is the uncorrelated single-hit resolution of one layer, the same for both
+                           layers (simreco's tof.sigma_t_ps, one independent Gaussian per layer; give the value of
+                           the reco spec that made the summary), not a per-track or system resolution; the width
+                           expected is sqrt(2) sigma_t_ps, and a common-mode term (global clock, reference time)
+                           cancels in the difference and is not included (skills/hep-detector/references/
+                           timing-detectors.md, "Time-resolution budget: single hit")
   sampling-fraction        summary, active_observable, passive_observable, reference_value, reference_source,
                            window_relative (0.10)
   regression-comparison    summary_a, summary_b, observable, tolerance, tolerance_mode, m, version_a, version_b
@@ -1841,7 +1847,10 @@ def bench_tof_beta(b: dict, cfg_dir: Path) -> dict:
 
 def bench_tof_layer_consistency(b: dict, cfg_dir: Path) -> dict:
     """tof-layer-consistency (verification, bookkeeping): a station's two-layer time-difference residual has mean 0 and
-    width sqrt(2) sigma_t (both within the declared tolerances)."""
+    width sqrt(2) sigma_t (both within the declared tolerances). sigma_t (sigma_t_ps) is the uncorrelated single-hit
+    resolution of one layer, the same for both layers, as simreco's tof.sigma_t_ps (one independent Gaussian per
+    layer): give the value of the reco spec that made the summary, not a per-track or system resolution. A common-mode
+    term (global clock, reference time) cancels in the difference and is not included."""
     r = _summary_equivalence(b, cfg_dir, "two-layer time-difference residual (ps)", 0.0)
     want = math.sqrt(2) * float(b["sigma_t_ps"])
     rel = r["sd"] / want - 1
