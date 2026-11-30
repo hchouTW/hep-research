@@ -97,11 +97,17 @@ Subcommands:
       limit refused fits can be as good as passing ones (2000 x 250 on a 0.015 grid: 294 of 299 refused, width
       1.02 against 0.98). The template size needed depends on the spacing of the fit points relative to the error
       (the predicted error scatter falls as that spacing to the power -3/2): in 0.25/TeV bins, on fit points about
-      0.35 of the error apart, more than about 1000 times the data. A weighted template with unequal weights is
-      taken as an expectation (exact on a lattice, whose regular steps average out) and is not checked; a weighted
-      simulated sample with randomly placed entries has the same steps and is affected (verifier: two such 100k
-      templates, 300 toys each, pull widths 1.54 and 1.52 on a 0.01/TeV grid; at steps 0.1 to 1.0/TeV 7 of 1193
-      converged fits more than 3 reported errors from a dense scan and 39 with an error below half of it).
+      0.35 of the error apart, more than about 1000 times the data. A template of unequal weights (H-KAPPA-WR,
+      V-H-KAPPA2-2) is checked the same way unless its q/pT values lie on one regular lattice (_lattice_spacing: an
+      exact, expected-value template written as weighted cells, whose regular steps are a fixed ripple, not a random
+      walk; not checked, as before). Off a lattice it is a weighted sample with randomly placed entries: each
+      crossing moves chi2 by its entry's weight times the jump, so D takes the sum of squared weights per bin where
+      the entry count stood (compound Poisson; equal weights give the formula above), and the same limits refuse
+      the fit; "template_step_noise" then holds weights "unequal" and effective_entries, (sum w)^2 / sum w^2. Before
+      this check, two 100k templates of weights uniform in [0.5, 1.5] (verifier, 300 toys each) gave pull widths 1.54
+      and 1.52 on a 0.01/TeV grid, and at steps 0.1 to 1.0/TeV 7 of 1193 converged fits lay more than 3 reported
+      errors from a dense scan and 39 had an error below half of it. A lattice of cells filled from a random sample
+      (a fine histogram of simulated muons) keeps its sampling noise and is not checked.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
@@ -119,8 +125,8 @@ Subcommands:
 Statuses (a set: "status" plus "flags", together in "status_set"): converged or not-converged, with the flags
 unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
 coarse-kappa-grid (cosmics: the grid step exceeds half the error and the refinement failed; kappa not returned),
-template-step-noise (cosmics: a template of equal weights too small for chi2 to be smooth on the fit's scale; kappa
-not returned),
+template-step-noise (cosmics: a template of equal weights, or of unequal weights off a lattice, too small for chi2 to
+be smooth on the fit's scale; kappa not returned),
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -192,6 +198,9 @@ SCAN_DCHI2 = 1.0         # cosmics: a refined minimum whose chi2 exceeds the dec
 STEP_NOISE_KAPPA_MAX = 0.3   # cosmics: predicted kappa scatter from template steps, as a fraction of the error
 STEP_NOISE_ERROR_MAX = 0.1   # cosmics: predicted relative scatter of the error from template steps
 RISE_RATIO_MAX = 4.0     # cosmics: the refined parabola may over-predict the chi2 rise at the declared points by this
+LATTICE_TOLERANCE = 0.01   # cosmics: template q/pT within this fraction of h of a lattice of spacing h is one
+DUPLICATE_GAP = 1e-9       # cosmics: gaps below this fraction of the q/pT range are one value written twice
+LATTICE_MAX_CELLS = 10 ** 8  # cosmics: a finer lattice is not looked for (random entries are not a lattice)
 CONVENTIONS = {
     "model": "q/pT_reco = (q/pT_true) / (1 + s) + delta",
     "correction": "pT_corr = pT / ((1 + s) (1 - q pT delta))",
@@ -944,6 +953,7 @@ def run_cosmics(args, found):
                             f"/TeV after refining the grid around the minimum (refinement block)")
     report["refinement"] = refinement
     common_weight = tmpl[0][1] if tmpl else None
+    noise = None
     if converged and common_weight and all(w == common_weight for _, w, _ in tmpl):
         # equal weights (any value, e.g. a normalisation) are single entries: count them (H-KAPPA2, V-H-KAPPA2-1)
         entries_k, _ = _hist([(x + kappa, 1.0) for x, _, _ in tmpl], edges)
@@ -951,18 +961,34 @@ def run_cosmics(args, found):
         noise = _step_noise(hd, entries_k, zero, edges, par["points"], par["a"], par["b"])
         noise.update(common_weight=common_weight, kappa_sd_fraction_max=STEP_NOISE_KAPPA_MAX,
                      error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
+        what = "the template's single entries (equal weights)"
+        more = "more entries (the scatter falls as the square root of the template size)"
+    elif converged and _lattice_spacing([x for x, _, _ in tmpl]) is None:
+        # unequal weights at random positions (a weighted simulated sample): the same steps, each of its entry's
+        # weight, so their variance comes from the sum of squared weights (H-KAPPA-WR, V-H-KAPPA2-2)
+        sums_k, _ = _hist([(x + kappa, w) for x, w, _ in tmpl], edges)
+        squares_k, _ = _hist([(x + kappa, w * w) for x, w, _ in tmpl], edges)
+        par = report["parabola"]
+        noise = _step_noise(hd, sums_k, zero, edges, par["points"], par["a"], par["b"], step_var=squares_k)
+        sw2_t = sum(w * w for _, w, _ in tmpl)
+        noise.update(weights="unequal", effective_entries=sw_t * sw_t / sw2_t if sw2_t > 0 else 0.0,
+                     kappa_sd_fraction_max=STEP_NOISE_KAPPA_MAX, error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
+        what = ("the template's randomly placed weighted entries (unequal weights, not on a lattice; step variance "
+                f"from the sum of squared weights, {noise['effective_entries']:.4g} effective entries)")
+        more = ("more entries (the scatter falls as the square root of the effective entries, (sum w)^2 / sum w^2)")
+    if noise is not None:
         report["template_step_noise"] = noise
         if noise["kappa_sd_per_tev"] > STEP_NOISE_KAPPA_MAX * err or noise["error_sd_fraction"] > STEP_NOISE_ERROR_MAX:
             converged = False
             flags.append("template-step-noise")
             reasons.append(
-                f"the template's single entries (equal weights) make chi2 a step function of kappa: over the fit "
+                f"{what} make chi2 a step function of kappa: over the fit "
                 f"points ({par['points'][0]:g} to {par['points'][-1]:g}/TeV) these steps are predicted to scatter "
                 f"kappa by about {noise['kappa_sd_per_tev']:.3g}/TeV ({noise['kappa_sd_per_tev'] / err:.2g} of the "
                 f"fitted error {err:.3g}/TeV; at most {STEP_NOISE_KAPPA_MAX:g}) and the error by "
                 f"{noise['error_sd_fraction']:.2g} of itself (at most {STEP_NOISE_ERROR_MAX:g}), so kappa and its "
-                "error are not reliable to that tolerance; use a template with more entries (the scatter falls as "
-                "the square root of the template size) or an exact (expected-value) template")
+                f"error are not reliable to that tolerance; use a template with {more} or an exact (expected-value) "
+                "template")
     report["kappa_per_tev"] = kappa if converged else None
     report["kappa_uncertainty_per_tev"] = err if converged else None
     report["scale"] = {"measured": False, "value": None,
@@ -984,7 +1010,7 @@ def run_cosmics(args, found):
     return report
 
 
-def _step_noise(hd, hs, zero, edges, xs, a, b):
+def _step_noise(hd, hs, zero, edges, xs, a, b, step_var=None):
     """Predicted effect of a template's single entries (hs: entries per bin, equal weights) on the parabola through
     xs (H-KAPPA2, G-KAPPA-TEMPLATE-WEIGHT). Shifting the template by kappa moves single entries across the bin
     edges, so chi2 is a step function of kappa; the steps at the edges are independent, so chi2 minus its smooth
@@ -994,7 +1020,15 @@ def _step_noise(hd, hs, zero, edges, xs, a, b):
     min(u_i, u_j) (u from the first point) the least-squares parabola's minimum and curvature a get variances c^T M
     c for their linear coefficients c; returned: D, kappa_sd_per_tev and error_sd_fraction (half the relative sd of
     a, since the error is a^-1/2). The model matches the variance of chi2 increments over 0.001/TeV steps within
-    about 20% for templates of 10, 50 and 250 times 2000 data muons (H-KAPPA2 study)."""
+    about 20% for templates of 10, 50 and 250 times 2000 data muons (H-KAPPA2 study).
+    Weighted entries at random positions (H-KAPPA-WR): hs holds the weight sums per bin and step_var the sums of
+    squared weights. An entry of weight w crossing edge e moves chi2 by w (n_{b+1} g_{b+1} - n_b g_b); the crossings
+    are a Poisson process in kappa whose jumps carry independent weights (a compound Poisson process), so the
+    variance per 1/TeV is the density of sum w^2 at the edge times the squared jump: rho_e above becomes (step_var of
+    the two adjacent bins) over their widths. With equal weights c this is the entry-count formula (c^2 entries times
+    (n / c)^2), and step_var=None (the entry counts) keeps its arithmetic unchanged."""
+    if step_var is None:
+        step_var = hs
     nb = len(hs)
     ns = (sum(hs[:zero]), sum(hs[zero:]))
     nd = (sum(hd[:zero]), sum(hd[zero:]))
@@ -1002,7 +1036,7 @@ def _step_noise(hd, hs, zero, edges, xs, a, b):
     g = [1.0 - hd[b] ** 2 / (hs[b] * n[b]) ** 2 if hs[b] > 0 else 0.0 for b in range(nb)]
     d = 0.0
     for e in range(1, nb):
-        rho = (hs[e - 1] + hs[e]) / (edges[e + 1] - edges[e - 1])
+        rho = (step_var[e - 1] + step_var[e]) / (edges[e + 1] - edges[e - 1])
         d += rho * (n[e] * g[e] - n[e - 1] * g[e - 1]) ** 2
     x0 = sum(xs) / len(xs)
     rows = [[(x - x0) ** 2, x - x0, 1.0] for x in xs]
@@ -1017,6 +1051,32 @@ def _step_noise(hd, hs, zero, edges, xs, a, b):
         return d * sum(c[i] * c[j] * min(u[i], u[j]) for i in range(len(xs)) for j in range(len(xs)))
     return {"d_per_tev": d, "kappa_sd_per_tev": math.sqrt(max(var(ck), 0.0)),
             "error_sd_fraction": 0.5 * math.sqrt(max(var(coef[0]), 0.0)) / a}
+
+
+def _lattice_spacing(xs):
+    """The spacing h when every template q/pT lies on one regular lattice (within LATTICE_TOLERANCE of h), else None.
+    An exact (expected-value) template written as weighted cells is such a lattice: shifted by kappa, its cells cross
+    each edge at regular intervals, so its steps are a periodic ripple of fixed size, not a random walk, and the step
+    noise of randomly placed entries does not apply (H-KAPPA-WR). h is the smallest gap between distinct values
+    (gaps below DUPLICATE_GAP of the range are equal values written with rounding), then refitted to the whole range;
+    entries at random positions miss such a lattice."""
+    v = sorted(set(xs))
+    if len(v) < 3:
+        return None
+    span = v[-1] - v[0]
+    floor = DUPLICATE_GAP * max(abs(v[0]), abs(v[-1]), span)
+    gaps = [q - p for p, q in zip(v, v[1:]) if q - p > floor]
+    if not gaps or span <= 0:
+        return None
+    steps = round(span / min(gaps))
+    if steps < 2 or steps > LATTICE_MAX_CELLS:
+        return None
+    h = span / steps
+    for x in v:
+        r = (x - v[0]) / h
+        if abs(r - round(r)) > LATTICE_TOLERANCE:
+            return None
+    return h
 
 
 def _refine_remedy(cause):
