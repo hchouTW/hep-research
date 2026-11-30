@@ -20,6 +20,8 @@ size, so a crash in the middle of that write -- a torn last line, or only the fi
 batch -- is refused by the next load, and `control_layer.py recover` (C2, lease.py) removes the never-acknowledged
 tail back to the start of its batch and records it. Writers
 may additionally hold a lease (lease.py), checked under the same flock before the compare-and-set.
+The flock is taken without blocking, polled for at most LOCK_WAIT_S seconds; a writer that does not get it in time
+raises RecordLockTimeout before it reads or writes anything (control_layer.py reports `rerun-required`, exit 1).
 """
 from __future__ import annotations
 
@@ -28,6 +30,7 @@ import datetime
 import hashlib
 import json
 import os
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,6 +41,16 @@ try:
     import fcntl as posix_lock
 except ImportError:  # pragma: no cover - non-POSIX: compare-and-set still holds, writers are not serialized
     posix_lock = None
+
+# The longest a writer waits for the record's flock. A legitimate holder keeps it for one verified read of the record
+# and one fsync'd append (or one lease update): milliseconds on a local disk, seconds on a loaded network file system.
+# A killed holder's flock is released by the kernel when its descriptors close, but a network file system client can
+# release it late or never (CephFS: 1-2 of 20 G5 qualification runs, which SIGKILL a writer, blocked, 2026-11-29);
+# a blocking flock would then wait forever. 60 s is far above a legitimate hold, and below both the 120 s after which
+# a qualification run counts as hung and the 600 s child timeout of executor_capabilities.py, so a stuck lock ends as
+# a named refusal. A constant: the control layer has no configuration (tests patch it).
+LOCK_WAIT_S = 60.0
+LOCK_POLL_S = (0.01, 0.25)           # first and largest pause between two non-blocking attempts (doubling)
 
 LINE_KEYS = {"seq", "batch", "size", "kind", "writer", "fields", "prev", "op", "request", "time"}
 
@@ -302,6 +315,12 @@ class OperationConflict(Exception):
     """An operation id was used before with another request."""
 
 
+class RecordLockTimeout(StaleWrite):
+    """The record's flock was not obtained within LOCK_WAIT_S seconds: another writer still holds it, or a killed
+    writer's lock was never released by the file system. Nothing was read or written; the record is unchanged. A
+    StaleWrite, so control_layer.py reports `rerun-required` (exit 1) with the reason: retry."""
+
+
 @dataclass
 class Loaded:
     log: Log
@@ -457,12 +476,31 @@ class TaskRecord:
             raise FileNotFoundError(f"no task record at {self.path}")
         return load_bytes(self.path.read_bytes())
 
+    def _acquire(self, handle):
+        """Take the exclusive flock, polling without blocking for at most LOCK_WAIT_S (RecordLockTimeout)."""
+        deadline = time.monotonic() + LOCK_WAIT_S
+        pause = LOCK_POLL_S[0]
+        while True:
+            try:
+                posix_lock.flock(handle.fileno(), posix_lock.LOCK_EX | posix_lock.LOCK_NB)
+                return
+            except BlockingIOError:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise RecordLockTimeout(
+                        f"RecordLockTimeout: the task record's lock {self.lock_path} was not obtained within "
+                        f"{LOCK_WAIT_S:g} s: another writer holds it, or a killed writer's lock was not released by "
+                        "the file system (seen on network file systems); nothing was read or written: retry, and if "
+                        "it persists, check that no control-layer process is still running") from None
+                time.sleep(min(pause, left))
+                pause = min(2 * pause, LOCK_POLL_S[1])
+
     @contextlib.contextmanager
     def _locked(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.lock_path, "a+b") as handle:
             if posix_lock is not None:
-                posix_lock.flock(handle.fileno(), posix_lock.LOCK_EX)
+                self._acquire(handle)
             try:
                 yield
             finally:
@@ -481,7 +519,8 @@ class TaskRecord:
             return Outcome(list(log.facts), log.head, hashlib.sha256(lines[-1]).hexdigest())
 
     def locked(self):
-        """The record's exclusive flock (also taken by every append); lease operations run under it."""
+        """The record's exclusive flock (also taken by every append); lease operations run under it. Raises
+        RecordLockTimeout when it is not obtained within LOCK_WAIT_S."""
         return self._locked()
 
     def recover(self) -> dict:

@@ -23,7 +23,10 @@ qualification record (Delivery §1.2 of the reconstruction v12.2 spec copy). The
 - G3 submission reconciliation, G4 resource metering with atomic reservation and G6 conditions resolution evidence are
   not provided by this executor: they are recorded as unsupported, never declared.
 The qualification record names the platform and the SHA-256 of the runner it tested and, for G5, the SHA-256 of
-every control-layer file it tested; a changed runner (or control layer, for G5) makes it stale.
+every control-layer file it tested; a changed runner (or control layer, for G5) makes it stale. A child call that
+does not finish -- past its 600 s timeout, or a control-layer call refused because the task record's lock was not
+obtained in time (RecordLockTimeout) -- fails its guarantee with that reason as the last case; the later cases do not
+run.
 Usage:
   executor_capabilities.py qualify --out QUAL.json             run the tests, write the qualification record
   executor_capabilities.py declare --qualification QUAL.json --out DECL.json
@@ -83,12 +86,29 @@ def canonical(document) -> bytes:
     return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
+CHILD_TIMEOUT_S = 600
+
+
+class QualificationStuck(Exception):
+    """A child call of the qualification did not finish: it ran past CHILD_TIMEOUT_S, or the control layer could not
+    obtain the task record's lock (RecordLockTimeout, task_record.LOCK_WAIT_S). The guarantee under test fails with
+    this reason; no later case of it runs (a lock refusal must never count as the refusal a case expects)."""
+
+
+def _child(argv: list, **kw) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(argv, capture_output=True, timeout=CHILD_TIMEOUT_S, **kw)
+    except subprocess.TimeoutExpired:
+        raise QualificationStuck(f"{Path(str(argv[2])).name} {' '.join(map(str, argv[3:4]))} did not exit within "
+                                 f"{CHILD_TIMEOUT_S} s") from None
+
+
 def _run(root: Path, wf: dict, name: str) -> tuple[int, dict, Path]:
     work = root / name
     path = root / f"{name}.json"
     path.write_text(json.dumps(wf), encoding="utf-8")
-    p = subprocess.run([sys.executable, "-B", str(RUNNER), str(path), "--work", str(work), "--created", "2026-01-01"],
-                       capture_output=True, text=True, timeout=600)
+    p = _child([sys.executable, "-B", str(RUNNER), str(path), "--work", str(work), "--created", "2026-01-01"],
+               text=True)
     try:
         out = json.loads(p.stdout)
     except ValueError:
@@ -208,12 +228,14 @@ def control_digest() -> str:
 
 
 def _ctl(*args, env=None) -> tuple[int, dict]:
-    proc = subprocess.run([sys.executable, "-B", str(CONTROL), *map(str, args)], capture_output=True, text=True,
-                          timeout=600, env=env)
+    proc = _child([sys.executable, "-B", str(CONTROL), *map(str, args)], text=True, env=env)
     try:
-        return proc.returncode, json.loads(proc.stdout)
+        out = json.loads(proc.stdout)
     except ValueError:
         return proc.returncode, {"status": "unparsable", "stderr": proc.stderr[-400:]}
+    if isinstance(out, dict) and str(out.get("reason", "")).startswith("RecordLockTimeout"):
+        raise QualificationStuck(f"control_layer.py {args[0]}: {out['reason']}")
+    return proc.returncode, out
 
 
 G5_WRITER = """import json, sys
@@ -287,6 +309,17 @@ def qualify_g5(root: Path) -> dict:
     def case(name, ok, detail=""):
         cases.append({"case": name, "passed": bool(ok), "detail": detail})
 
+    try:
+        _g5_cases(root, case)
+    except QualificationStuck as exc:
+        case("every control-layer and runner call of the qualification finished", False, str(exc))
+    return {"status": "pass" if all(c["passed"] for c in cases) else "fail", "cases": cases,
+            "tested": {"control_layer": control_files(), "runner_sha256": sha256_file(RUNNER),
+                       "note": "the control rules this state serves did not pass the S0 spec review (N1)"}}
+
+
+def _g5_cases(root: Path, case) -> None:
+    """The G5 cases, in order; each calls case(name, passed, detail). Raises QualificationStuck."""
     log = root / "hep-research-artifacts" / "g5" / "task-log" / "task-log.jsonl"
     qual = {"kind": "executor-qualification", "executor": "local-run_workflow", "runner_sha256": sha256_file(RUNNER),
             "tests": {"G1": {"status": "pass", "note": "synthetic: G5 qualifies persistence only"}}}
@@ -341,8 +374,8 @@ def qualify_g5(root: Path) -> dict:
     workflow = root / "a1.json"
     workflow.write_text(json.dumps({"workflow": "g5", "steps": [
         {"id": "raw", "argv": ["{python}", "-c", "open('o.txt', 'w').write('1')"], "outputs": ["o.txt"]}]}))
-    subprocess.run([sys.executable, "-B", str(RUNNER), str(workflow), "--work", str(work), "--receipt-dir",
-                    str(root / "receipts"), "--attempt-prefix", "a1:"], capture_output=True, timeout=600)
+    _child([sys.executable, "-B", str(RUNNER), str(workflow), "--work", str(work), "--receipt-dir",
+            str(root / "receipts"), "--attempt-prefix", "a1:"])
     head = _ctl("verify", "--task-log", log)[1].get("head")
     code, rec = _ctl("reconcile", "--task-log", log, "--receipt", root / "receipts" / "a1:raw.receipt.json",
                      "--work", work, "--expect-head", head)
@@ -376,8 +409,8 @@ def qualify_g5(root: Path) -> dict:
     workflow3 = root / "a3.json"
     workflow3.write_text(json.dumps({"workflow": "g5", "steps": [
         {"id": "reco", "argv": ["{python}", "-c", "open('o.txt', 'w').write('3')"], "outputs": ["o.txt"]}]}))
-    subprocess.run([sys.executable, "-B", str(RUNNER), str(workflow3), "--work", str(work3), "--receipt-dir",
-                    str(root / "receipts"), "--attempt-prefix", "a3:"], capture_output=True, timeout=600)
+    _child([sys.executable, "-B", str(RUNNER), str(workflow3), "--work", str(work3), "--receipt-dir",
+            str(root / "receipts"), "--attempt-prefix", "a3:"])
     head = _ctl("verify", "--task-log", log)[1].get("head")
     code, rec = _ctl("reconcile", "--task-log", log, "--receipt", root / "receipts" / "a3:reco.receipt.json",
                      "--work", work3, "--expect-head", head)
@@ -393,9 +426,16 @@ def qualify_g5(root: Path) -> dict:
     code, stale = _ctl("exposure", "--task-log", log, "--sample", "CR", "--lease-token", old_token,
                        "--expect-head", head)
     case("the old owner's write is refused after the takeover, even with its token", code == 1, stale.get("reason"))
-    return {"status": "pass" if all(c["passed"] for c in cases) else "fail", "cases": cases,
-            "tested": {"control_layer": control_files(), "runner_sha256": sha256_file(RUNNER),
-                       "note": "the control rules this state serves did not pass the S0 spec review (N1)"}}
+
+
+def _bounded(qualify_guarantee, root: Path) -> dict:
+    """One guarantee's qualification; a child call that does not finish fails it with the reason (never a traceback)."""
+    try:
+        return qualify_guarantee(root)
+    except QualificationStuck as exc:
+        return {"status": "fail", "reason": str(exc),
+                "cases": [{"case": "every child call of the qualification finished", "passed": False,
+                           "detail": str(exc)}]}
 
 
 def qualify() -> dict:
@@ -403,7 +443,8 @@ def qualify() -> dict:
         root = Path(d)
         for name in ("g1", "g2", "g5"):
             (root / name).mkdir()
-        tests = {"G1": qualify_g1(root / "g1"), "G2": qualify_g2(root / "g2"), "G5": qualify_g5(root / "g5")}
+        tests = {g: _bounded(qualify_guarantee, root / g.lower())
+                 for g, qualify_guarantee in (("G1", qualify_g1), ("G2", qualify_g2), ("G5", qualify_g5))}
     for g, why in UNSUPPORTED.items():
         tests[g] = {"status": "unsupported", "reason": why}
     return {"kind": "executor-qualification", "executor": "local-run_workflow",
@@ -483,6 +524,8 @@ def main(argv=None) -> int:
                 raise ValueError(f"unknown guarantee in {required}")
             out = admit(json.loads(args.declaration.read_text(encoding="utf-8")),
                         json.loads(args.qualification.read_text(encoding="utf-8")), required)
+    except (QualificationStuck, subprocess.TimeoutExpired) as exc:   # backstop: qualify() records these per guarantee
+        out = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"}
     except (OSError, ValueError, KeyError, TypeError) as exc:
         out = {"status": "rejected", "error": f"{type(exc).__name__}: {exc}"}
     print(json.dumps(out, indent=1, sort_keys=True))
