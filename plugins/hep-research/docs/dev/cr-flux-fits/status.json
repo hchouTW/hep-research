@@ -1572,7 +1572,7 @@
    "resumptions": 1,
    "agents": {
     "worker": "ac2da841615ff8bf2",
-    "dispatched_at": "2026-11-30T08:03:05Z",
+    "dispatched_at": "2026-11-30T18:50:49Z",
     "approvers": {
      "N2-r1-conformance-0.7.0-pilot": {
       "label": "APPR-N2-r1-conformance-0.7.0-pilot",
