@@ -2003,20 +2003,21 @@
    },
    "severity": "S1",
    "evidence_tests": [
-    "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms"
+    "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms",
+    "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows"
    ],
    "oracle_kinds": [
     "analytic",
     "independent-implementation",
-    "invariant"
+    "invariant",
+    "published"
    ],
    "correctness": "C3",
    "discrimination": "D0",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope: the oracle test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms errors on parent f6a64702 (TypeError: summarize's mass_gev argument is new in the fix); no node has a parent record: D0, and the killed revert mutants no longer give D3 (VALIDATION SCIFIX-PLAN-B3-B6)",
-    "mutants: VALIDATION SCIFIX-ORACLES-BATCH3 names the mutated rule and the closed-form test, not the function; the file is the advisory's",
-    "transcription rule (maintainer decision 2026-10-22, reported before it is enforced): every independence record computes its expected value from a formula transcribed into the repository, so one transcription error could make both oracles wrong; a printed value, a third-party library's own definition or an exhaustive check would close it; searched 2026-10-22 without result (VALIDATION SCIFIX-TRANSCRIPTION-ORACLES): no located source prints a crossover, MDR or beta(R) value for a stated stack; Geant4 11.4.3 TestEm5 offers its own Highland value only in the older form 1 + 0.038 ln(x/X0), without z^2/beta^2, and a simulated angle whose beta dependence PDG RPP 2024 (p. 16, below eq. (34.16)) states without a numerical accuracy ('for large Z and small x the beta-dependence is not well represented'), so no tolerance could be fixed from a located source before a run; the C grade is left to the maintainer; maintainer decision 2026-10-22: C3 is kept with this gap open until a printed value or a third-party implementation is found"
+    "D scope (rerun 2026-11-30, VALIDATION DC-H-DRMS): both oracle nodes error on parent f6a64702 (TypeError: summarize's mass_gev argument is new in the fix; the printed-table oracle 78 subtests, the closed-form oracle as recorded in SCIFIX-PLAN-B3-B6), so no node has a counted parent failure: D0, and the killed revert mutants do not give D3. D2 cannot be reached for this fix: the parent has no input that carries a mass (its CLI refuses --mass and --species with exit 2, its summarize has no mass argument, and no other parent script calls it), and its fixed-beta path is unchanged by the fix, so every test of the defect either errors on the parent on an argument new in the fix (not a parent failure under the D-scope rule) or passes there",
+    "transcription rule: closed by the printed-table oracle (expected_from printed: beta from the PDG muE table, and the crossover and MDR placed on its rows); the Highland 13.6 MeV and Gluckstern constants that place them are still transcribed, as in the analytic oracle, but are not what this fix changed (the analytic oracle covers them)"
    ],
    "independence": [
     {
@@ -2062,9 +2063,22 @@
       "backend": []
      },
      "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "published",
+     "test": "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows",
+     "basis": "locator",
+     "detail": "beta printed by the PDG 2025 muon table for iron (Groom, Mokhov, Striganov; muE_iron_Fe, M = 105.65839 MeV, columns T, p, beta), 39 rows T = 10 MeV - 3 GeV transcribed as printed: the tool's beta at R_i = p(T_i) equals beta_i (5e-6), and on synthetic stacks built so that the crossover and the MDR fall on R_i the tool's roots, evaluated at 100 GV, are R_i (1e-5 relative), for (m, z) = (M, 1) and (2M, 2) (read 2026-11-30)",
+     "source_id": "scifix:S2522",
+     "locator_id": "scifix:C2535",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "printed"
     }
    ],
-   "note": "split from DR-WP2-06 (ledger review 2026-10-21); fix 6c793363 (0.10.0); 45 stacks, masses and charges; invariant: (2m, 2z) gives the same crossover and MDR; negative control: the pre-fix beta = 1 crossover off in 14 of 45; 4 local mutants killed (VALIDATION SCIFIX-ORACLES-BATCH3); advisory SFA-2026-019",
+   "note": "split from DR-WP2-06 (ledger review 2026-10-21); fix 6c793363 (0.10.2001), parent rerun of both nodes on f6a64702 (error, not counted) and on the fix 6c793363 (pass), mutants rerun per function on the branch head (VALIDATION DC-H-DRMS)",
    "commits": {
     "parent": "f6a64702c655dbbf13e7209031b8c98c56c381a0",
     "fix": "6c7933634eb1ab1f43acb9368379fd362e5f642f",
@@ -2086,42 +2100,82 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-DRMS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": [
     {
-     "function": "skills/hep-detector/scripts/multiple_scattering.py",
-     "mutation": "other",
-     "killed_by": [
-      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms"
-     ],
-     "detail": "beta from R instead of zR"
-    },
-    {
-     "function": "skills/hep-detector/scripts/multiple_scattering.py",
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::summarize",
      "mutation": "revert",
      "killed_by": [
-      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms"
+      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms",
+      "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows"
      ],
-     "detail": "crossover with beta = 1 (pre-fix)"
+     "detail": "mass ignored: the derived-beta branch disabled, beta = 1 at every rigidity (pre-fix) (M1, DC-H-DRMS)"
     },
     {
-     "function": "skills/hep-detector/scripts/multiple_scattering.py",
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::summarize",
      "mutation": "revert",
      "killed_by": [
-      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms"
+      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms",
+      "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows"
      ],
-     "detail": "MDR with beta = 1 (pre-fix)"
+     "detail": "crossover with beta = 1 (pre-fix) (M2, DC-H-DRMS)"
     },
     {
-     "function": "skills/hep-detector/scripts/multiple_scattering.py",
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::summarize",
+     "mutation": "revert",
+     "killed_by": [
+      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms",
+      "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows"
+     ],
+     "detail": "MDR with beta = 1 (pre-fix) (M3, DC-H-DRMS)"
+    },
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::summarize",
      "mutation": "other",
      "killed_by": [
-      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms"
+      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms",
+      "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows"
      ],
-     "detail": "bisection stopped after 20 steps"
+     "detail": "crossover with beta at the evaluation rigidity (M4, DC-H-DRMS)"
+    },
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::beta_of_rigidity",
+     "mutation": "other",
+     "killed_by": [
+      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms",
+      "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows"
+     ],
+     "detail": "beta from R instead of zR (M5, DC-H-DRMS)"
+    },
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::_bisect_log",
+     "mutation": "other",
+     "killed_by": [
+      "tests/skills/hep_detector/test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms",
+      "tests/skills/hep_detector/test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows"
+     ],
+     "detail": "bisection stopped after 20 steps (M6, DC-H-DRMS)"
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D0, below the S1 minimum (D2), because the fix's parent has no mass input (every defect test errors there, as the gaps state); accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "ROBUST-MALFORMED",
