@@ -158,11 +158,15 @@ Input (fit --input CONFIG.json; relative paths are read from the config's folder
                         "prior": {"mean": m, "sigma": s} optional, "enters_squared": false}}, "fixed": {name: value},
   "nuisances": [{"name", "kind": "production-norm" | "parent-abundance", "channel": "C->B" | "parent": "O",
                  "prior_sigma": 0.1 | null, "aux": 1.0}
-                | {"name": "rigidity_scale", "kind": "rigidity-scale", "widths_tv": {dataset name: w in TV^-1}}
+                | {"name": "rigidity_scale", "kind": "rigidity-scale", "widths_tv": {dataset name: w in TV^-1},
+                   "tabulated": {dataset name: the measurement's own dataset record with its rigidity_scale column}}
                   (cr-flux-fits N2 step 4, escalation 58: one standardised shift nu, prior N(0, 1), shared by every
                   dataset it names; dataset d is read at 1/R_true = 1/R_meas + nu w_d, to first order a bin moves by
                   -(g + k) nu w_d R~ (g the local d ln mu / d ln R of the prediction, k 2 for a flux, 0 for a
-                  ratio, R~ the bin's geometric centre); rigidity-axis datasets only)],
+                  ratio, R~ the bin's geometric centre); rigidity-axis datasets only. Escalation 60: the part of
+                  the tabulated rigidity_scale column the shift does not carry, sqrt(max(tab^2 - shift^2, 0)) at the
+                  data, is restored to that dataset's covariance as one fully correlated block; the dataset's own
+                  covariance must leave rigidity_scale out (an H2 @no-rigidity-scale member), which is checked)],
   "families": [{"name", "free": [...], "fixed": {...}}]   (default: one family, every parameter free),
   "optimizer": {"max_iterations": 100, "max_restarts": 5, "seed": 0, "polish_steps": 0 (F1: Newton steps of the
                 verdict before judging the provider fit),
@@ -1095,6 +1099,44 @@ def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_key
 
 
 # --------------------------------------------------------------------------- the model
+def rigidity_shift_at_data(y, edges, width_tv, quantity) -> np.ndarray:
+    """|g + k| w R~ y per bin (escalation 60): the first-order rigidity shift at nu = 1 evaluated at the data, with g
+    from a local quadratic in ln y against ln R~ over the five nearest bins (fewer at the ends, at least three)."""
+    y = np.asarray(y, dtype=float)
+    e = np.asarray(edges, dtype=float)
+    r = np.sqrt(e[:-1] * e[1:])
+    if len(y) < 3 or np.any(y <= 0):
+        raise FitInputError("the shift at the data needs at least three bins of positive values")
+    x, ly, g = np.log(r), np.log(y), np.zeros(len(y))
+    for i in range(len(y)):
+        lo = max(0, min(i - 2, len(y) - 5))
+        sl = slice(lo, min(len(y), lo + 5))
+        c = np.polyfit(x[sl], ly[sl], 2 if len(x[sl]) >= 4 else 1)
+        g[i] = np.polyval(np.polyder(c), x[i])
+    return np.abs(g + RIGIDITY_SHIFT_JACOBIAN[quantity]) * (width_tv / 1000.0) * r * y
+
+
+def rigidity_scale_in_covariance(ds, base: Path) -> str | None:
+    """Why the dataset's covariance holds (or may hold) rigidity_scale, else None: a component of that name, or a
+    covariance file whose component list keeps it in the matrix or has no component list to check."""
+    for c in (ds.cov_info or {}).get("components") or []:
+        if c.get("component") == "rigidity_scale":
+            return "its uncertainty components include rigidity_scale"
+        ref = c.get("ref")
+        if ref:
+            try:
+                doc = json.loads((Path(base) / ref).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                return f"covariance file {ref} cannot be read to check it ({exc})"
+            comps = doc.get("components") if isinstance(doc, dict) else None
+            if not isinstance(comps, list):
+                return f"covariance file {ref} lists no components, so leaving out rigidity_scale cannot be checked"
+            if any(isinstance(x, dict) and x.get("name") == "rigidity_scale" and x.get("in_matrix") is not False
+                   for x in comps):
+                return f"covariance file {ref} keeps rigidity_scale in its matrix"
+    return None
+
+
 def _nu_bounds(model):
     """(lower, upper) arrays of model's nuisances (n_nu of them): NU_BOUNDS for a component multiplier,
     RIGIDITY_SHIFT_BOUNDS for the rigidity shift (N2 step 4)."""
@@ -1143,7 +1185,8 @@ class Model:
                                  "prior": prior, "enters_squared": squared}
         self.nuisances = []
         for k, n in enumerate(cfg.get("nuisances") or []):
-            n = _keys(n, {"name", "kind", "channel", "parent", "prior_sigma", "aux", "widths_tv"}, f"nuisances[{k}]")
+            n = _keys(n, {"name", "kind", "channel", "parent", "prior_sigma", "aux", "widths_tv", "tabulated"},
+                      f"nuisances[{k}]")
             if not isinstance(n.get("name"), str) or not n["name"]:
                 raise FitInputError(f"nuisances[{k}].name is required")
             if n.get("kind") in REFUSED_NUISANCES:
@@ -1154,8 +1197,8 @@ class Model:
             if n.get("kind") == RIGIDITY_SCALE:
                 self.nuisances.append(self._rigidity_scale(n, k))
                 continue
-            if "widths_tv" in n:
-                raise FitInputError(f"nuisances[{k}].widths_tv belongs to kind {RIGIDITY_SCALE} only")
+            if "widths_tv" in n or "tabulated" in n:
+                raise FitInputError(f"nuisances[{k}].widths_tv and .tabulated belong to kind {RIGIDITY_SCALE} only")
             sig = n.get("prior_sigma")
             if sig is not None and _num(sig, f"nuisances[{k}].prior_sigma") <= 0:
                 raise FitInputError(f"nuisances[{k}].prior_sigma must be > 0 or null (free)")
@@ -1198,8 +1241,55 @@ class Model:
             if len(ds.y) < 2:
                 raise FitInputError(f"nuisances[{k}].widths_tv.{name}: the local slope needs at least two bins")
             out[name] = w
+        tab = n.get("tabulated")
+        if not isinstance(tab, dict) or set(tab) != set(out):
+            raise FitInputError(f"nuisances[{k}].tabulated: the record with the tabulated rigidity_scale column of "
+                                f"every dataset in widths_tv ({sorted(out)}), so that the part the shift does not "
+                                "carry is restored to its covariance (escalation 60)")
         return {"name": n["name"], "kind": RIGIDITY_SCALE, "channel": None, "parent": None, "prior_sigma": 1.0,
-                "aux": 0.0, "widths_tv": out}
+                "aux": 0.0, "widths_tv": out, "tabulated": dict(tab)}
+
+    def restore_rigidity_remainder(self, base: Path) -> dict:
+        """Escalation 60: for every dataset the rigidity shift acts on, add to its covariance the fully correlated block
+        r r^T, r = sqrt(max(tab^2 - shift^2, 0)) per bin, with tab the record's tabulated rigidity_scale column and
+        shift = |g + k| w R~ y evaluated once at the data (g from a local quadratic in ln y against ln R~ over five
+        bins). Refused when the dataset's covariance already holds rigidity_scale, or when that cannot be checked.
+        Returns {dataset: summary}, also kept in the dataset's cov_info."""
+        done = {}
+        for n in self.nuisances:
+            if n.get("kind") != RIGIDITY_SCALE:
+                continue
+            by_name = {ds.name: ds for ds in self.datasets}
+            for name, ref in n["tabulated"].items():
+                ds = by_name[name]
+                why = rigidity_scale_in_covariance(ds, base)
+                if why:
+                    raise FitInputError(f"dataset {name}: {why}; with a rigidity-scale nuisance the covariance must "
+                                        "leave rigidity_scale out (an H2 @no-rigidity-scale member, escalation 18)")
+                rec = _load(ref, base, f"nuisances.{n['name']}.tabulated.{name}")
+                tabulated_record = ((rec or {}).get("extension") or {}).get("data") or {}
+                tabulated_values = np.asarray(tabulated_record.get("values") or [], dtype=float)
+                tabulated_edges = np.asarray(tabulated_record.get("edges") or [], dtype=float)
+                if (tabulated_values.shape != ds.y.shape or tabulated_edges.shape != (len(ds.y) + 1,)
+                        or not np.allclose(tabulated_values, ds.y, rtol=1e-12, atol=0)
+                        or not np.allclose(tabulated_edges, ds.edges, rtol=1e-12, atol=0)):
+                    raise FitInputError(f"nuisances.{n['name']}.tabulated.{name}: the record's values and edges "
+                                        "are not the dataset's")
+                cols = [c for c in tabulated_record.get("uncertainties") or [] if isinstance(c, dict)
+                        and c.get("name") == "rigidity_scale"]
+                if len(cols) != 1 or len(cols[0].get("values") or []) != len(ds.y):
+                    raise FitInputError(f"nuisances.{n['name']}.tabulated.{name}: one rigidity_scale column with "
+                                        f"{len(ds.y)} values is required")
+                tab = np.abs(np.asarray(cols[0]["values"], dtype=float))
+                shift = rigidity_shift_at_data(ds.y, ds.edges, n["widths_tv"][name], ds.quantity)
+                rem = np.sqrt(np.maximum(tab ** 2 - shift ** 2, 0.0))
+                ds.set_covariance(ds.cov + np.outer(rem, rem))
+                summary = {"tabulated": tab.tolist(), "shift_at_data": shift.tolist(), "remainder": rem.tolist(),
+                           "correlation": "fully-correlated within the dataset", "rule": "escalation 60",
+                           "source": ref if isinstance(ref, str) else "inline record"}
+                ds.cov_info = dict(ds.cov_info, rigidity_scale_remainder=summary)
+                done[name] = summary
+        return done
 
     def nu_bounds(self):
         """(lower, upper) arrays of the nuisances: NU_BOUNDS for a multiplier, RIGIDITY_SHIFT_BOUNDS for the shift."""
@@ -3821,6 +3911,7 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
                        per_point=_per_point_requests(cfg, datasets, decomposable), fit_side=fit_side,
                        record=record_missing)
         model = Model(cfg, datasets, ev, domain)
+        model.restore_rigidity_remainder(base)
         modulation = None
         if periods:
             stated_phi = set(model.params) | set(fixed_global)

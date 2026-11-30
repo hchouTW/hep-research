@@ -6,6 +6,9 @@ One standardised shift nu (prior N(0, 1)) shared by every dataset it names; data
 Checks: the configuration and its refusals; the linearised column against the exact derivative of shifted bin averages
 of power laws (within 5%, declared with this test in VALIDATION.md CRFLUX-N2); the exact profiling of nu with its
 prior; the Fisher column; the toy truth; and that the shift is not refused for a provider that is not decomposable.
+Escalation 60: the remainder sqrt(max(tab^2 - shift^2, 0)) restored to the covariance as one fully correlated block,
+the no-double-counting identity against the nominal member, and the refusals (a covariance that keeps
+rigidity_scale, one whose components cannot be checked, a tabulated record that is not the dataset's).
 """
 import math
 import sys
@@ -49,7 +52,8 @@ def _measured(f, nu, w_tv, a, b):
 class RigidityScaleNuisance(unittest.TestCase):
     def model(self, datasets, widths, **extra):
         import propagation_fit as pf
-        nu = dict({"name": "rigidity_scale", "kind": "rigidity-scale", "widths_tv": widths}, **extra)
+        nu = dict({"name": "rigidity_scale", "kind": "rigidity-scale", "widths_tv": widths,
+                   "tabulated": {k: f"{k}.json" for k in widths}}, **extra)
         return pf.Model({"parameters": {"D0_cm2_s": {"start": 3e28}}, "nuisances": [nu]}, datasets, None, DOMAIN)
 
     def test_configuration_and_refusals(self):
@@ -72,13 +76,16 @@ class RigidityScaleNuisance(unittest.TestCase):
             "prior not standardised": ([p], {"p": 0.03}, {"prior_sigma": 0.034}),
             "aux not zero": ([p], {"p": 0.03}, {"aux": 1.0}),
             "channel": ([p], {"p": 0.03}, {"channel": "C->B"}),
+            "no tabulated record": ([p], {"p": 0.03}, {"tabulated": {}}),
         }
         for label, (dss, widths, extra) in bad.items():
             with self.subTest(refused=label), self.assertRaises(pf.FitInputError):
                 self.model(dss, widths, **extra)
         two = {"parameters": {"D0_cm2_s": {"start": 3e28}},
-               "nuisances": [{"name": "a", "kind": "rigidity-scale", "widths_tv": {"p": 0.03}},
-                             {"name": "b", "kind": "rigidity-scale", "widths_tv": {"C": 0.03}}]}
+               "nuisances": [{"name": "a", "kind": "rigidity-scale", "widths_tv": {"p": 0.03},
+                              "tabulated": {"p": "p.json"}},
+                             {"name": "b", "kind": "rigidity-scale", "widths_tv": {"C": 0.03},
+                              "tabulated": {"C": "C.json"}}]}
         with self.assertRaisesRegex(pf.FitInputError, "at most one"):
             pf.Model(two, [p, c], None, DOMAIN)
         stray = {"parameters": {"D0_cm2_s": {"start": 3e28}},
@@ -142,7 +149,7 @@ class RigidityScaleNuisance(unittest.TestCase):
         p = _ds("p", "flux", y=mu)
         cfg = {"parameters": {"D0_cm2_s": {"start": 3e28}},
                "nuisances": [{"name": "rigidity_scale", "kind": "rigidity-scale",
-                              "widths_tv": {"p": WIDTH_PROTON_HELIUM}},
+                              "widths_tv": {"p": WIDTH_PROTON_HELIUM}, "tabulated": {"p": "p.json"}},
                              {"name": "norm", "kind": "production-norm", "channel": "C->B", "prior_sigma": 0.1}]}
         m = pf.Model(cfg, [p], None, DOMAIN)
         self.assertEqual([n["name"] for n in m.channel_nuisances()], ["norm"])
@@ -155,6 +162,103 @@ class RigidityScaleNuisance(unittest.TestCase):
         self.assertTrue(math.isfinite(float(m.rigidity_shift(p, np.vstack([0.5 * mu, 0.5 * mu])).sum())))
         with self.assertRaises(pf.FitRefused):
             m.rigidity_shift(p, np.vstack([0.0 * mu, 0.0 * mu]))
+
+
+def _record(edges, y, uncertainties):
+    return {"artifact_type": "dataset-record", "status": ["synthetic"],
+            "extension": {"observable": {"quantity": "flux", "bin_semantics": "bin-averaged",
+                                         "variables": [{"name": "rigidity", "unit": "GV"}]},
+                          "data": {"values": list(map(float, y)), "edges": list(map(float, edges)),
+                                   "uncertainties": uncertainties}}}
+
+
+@unittest.skipUnless(HAVE, "numpy and scipy are needed")
+class RigidityScaleRemainder(unittest.TestCase):
+    """Escalation 60: the tabulated rigidity_scale column minus the shift, sqrt(max(tab^2 - shift^2, 0)) at the data,
+    restored to the dataset's covariance as one fully correlated block; never on top of a covariance that keeps
+    rigidity_scale (escalation 18)."""
+
+    def setUp(self):
+        import tempfile
+        self.scratch = tempfile.TemporaryDirectory()
+        self.base = Path(self.scratch.name)
+        self.y = np.array([_bin_avg(lambda r: 1e4 * r ** -2.7, a, b) for a, b in zip(EDGES, EDGES[1:])])
+        self.stat = 0.01 * self.y
+        import propagation_fit as pf
+        self.shift = pf.rigidity_shift_at_data(self.y, EDGES, WIDTH_CARBON_OXYGEN, "flux")
+        # the table carries twice the shift above the fourth bin and less than it below
+        self.tab = np.where(np.arange(len(self.y)) >= 4, 2.0 * self.shift, 0.5 * self.shift)
+        self.write("C-h1.json", _record(EDGES, self.y, [
+            {"name": "statistical", "correlation": "uncorrelated", "values": self.stat.tolist()},
+            {"name": "rigidity_scale", "correlation": "fully-correlated", "values": self.tab.tolist()}]))
+        self.member(keep=False)
+
+    def tearDown(self):
+        self.scratch.cleanup()
+
+    def write(self, name, doc):
+        import json
+        (self.base / name).write_text(json.dumps(doc), encoding="utf-8")
+
+    def member(self, keep, components=True, name="member.json"):
+        doc = {"kind": "absolute", "matrix": np.diag(self.stat ** 2).tolist()}
+        if components:
+            doc["components"] = [{"name": "statistical", "in_matrix": True},
+                                 {"name": "rigidity_scale", "in_matrix": keep}]
+        self.write(name, doc)
+        self.write("C-fit.json", _record(EDGES, self.y, [
+            {"name": "total", "correlation": "covariance", "covariance_ref": name}]))
+
+    def fit_model(self, record="C-fit.json", tabulated="C-h1.json"):
+        import json
+        import propagation_fit as pf
+        ds = pf.Dataset("C", json.loads((self.base / record).read_text()), "C", self.base)
+        cfg = {"parameters": {"D0_cm2_s": {"start": 3e28}},
+               "nuisances": [{"name": "rigidity_scale", "kind": "rigidity-scale",
+                              "widths_tv": {"C": WIDTH_CARBON_OXYGEN}, "tabulated": {"C": tabulated}}]}
+        return ds, pf.Model(cfg, [ds], None, DOMAIN)
+
+    def test_the_remainder_is_restored_as_one_correlated_block(self):
+        ds, m = self.fit_model()
+        before = ds.cov.copy()
+        got = m.restore_rigidity_remainder(self.base)["C"]
+        rem = np.sqrt(np.maximum(self.tab ** 2 - self.shift ** 2, 0.0))
+        self.assertTrue(np.allclose(got["remainder"], rem, rtol=1e-12, atol=0))
+        self.assertTrue(np.allclose(ds.cov - before, np.outer(rem, rem), rtol=1e-12, atol=0))
+        self.assertEqual(rem[:4].tolist(), [0.0] * 4)                       # the shift alone exceeds the table there
+        self.assertTrue(np.allclose(rem[4:], math.sqrt(3.0) * self.shift[4:], rtol=1e-12))
+        self.assertEqual(ds.cov_info["rigidity_scale_remainder"]["rule"], "escalation 60")
+
+    def test_no_double_counting_against_the_nominal_member(self):
+        """Nominal C (rigidity_scale in, fully correlated) = @no-rigidity-scale C + tab tab^T. With the nuisance
+        marginalised (nu ~ N(0, 1), column d = the shift at the data), no-rs C + r r^T + d d^T has the nominal
+        variance wherever tab >= shift, and never less elsewhere."""
+        ds, m = self.fit_model()
+        m.restore_rigidity_remainder(self.base)
+        nominal = np.diag(self.stat ** 2) + np.outer(self.tab, self.tab)
+        marginal = ds.cov + np.outer(self.shift, self.shift)
+        hi = self.tab >= self.shift
+        self.assertTrue(np.allclose(np.diag(marginal)[hi], np.diag(nominal)[hi], rtol=1e-12))
+        self.assertTrue(np.all(np.diag(marginal) >= np.diag(nominal) * (1 - 1e-12)))
+
+    def test_refusals(self):
+        import propagation_fit as pf
+        # the record's own components keep rigidity_scale: a dataset built from the H1 record directly
+        ds, m = self.fit_model(record="C-h1.json")
+        with self.assertRaisesRegex(pf.FitInputError, "rigidity_scale"):
+            m.restore_rigidity_remainder(self.base)
+        for keep, comps, label in ((True, True, "keeps rigidity_scale"), (False, False, "lists no components")):
+            with self.subTest(member=label):
+                self.member(keep=keep, components=comps, name=f"member-{label.split()[0]}.json")
+                ds, m = self.fit_model()
+                with self.assertRaisesRegex(pf.FitInputError, label):
+                    m.restore_rigidity_remainder(self.base)
+        self.member(keep=False)
+        self.write("C-other.json", _record(EDGES, 1.01 * self.y, [
+            {"name": "rigidity_scale", "correlation": "fully-correlated", "values": self.tab.tolist()}]))
+        ds, m = self.fit_model(tabulated="C-other.json")
+        with self.assertRaisesRegex(pf.FitInputError, "not the dataset's"):
+            m.restore_rigidity_remainder(self.base)
 
 
 if __name__ == "__main__":
