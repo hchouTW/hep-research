@@ -101,6 +101,11 @@
    "advisory_waiver": {
     "reason": "the defect was in the example benchmark script only (examples/stats-benchmarks); the core toy CLs interpolated log CLs since it was written, so no released result of the plugin's tools changed",
     "decided": "2026-10-20, commit 6e7274c3 (advisory backfill: skipped with reasons)"
+   },
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps; the defect was in the example benchmark script only"
    }
   },
   {
@@ -239,7 +244,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry"
+   }
   },
   {
    "id": "F02",
@@ -387,7 +397,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "F03",
@@ -856,7 +871,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "POISSON-SF",
@@ -968,7 +988,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "COV-NOREPAIR",
@@ -1118,7 +1143,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "POISSON-500",
@@ -1228,7 +1258,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry"
+   }
   },
   {
    "id": "TH9-MASSES",
@@ -1345,7 +1380,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps; severity S1 kept as recorded although the advisory states a ~1e-9 relative shift"
+   }
   },
   {
    "id": "DR-WP1-01",
@@ -1467,7 +1507,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps; the fix commit failed its own z^2 and Frank-Tamm oracles until TH9-MASSES (0.14.0), as the gaps state"
+   }
   },
   {
    "id": "DR-WP1-02",
@@ -1566,7 +1611,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry"
+   }
   },
   {
    "id": "DR-WP2-06-CALO",
@@ -1706,7 +1756,12 @@
      ],
      "detail": "calorimeter weights 1/r^2 instead of 1/r^4"
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "DR-WP2-06-PID",
@@ -1784,7 +1839,12 @@
      }
     }
    ],
-   "mutants": []
+   "mutants": [],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D2 covers the water I = 79.7 eV change only (electron refusal without a parent record, stated in gaps)"
+   }
   },
   {
    "id": "DR-WP2-06-MS",
@@ -3378,7 +3438,12 @@
      ],
      "detail": "conformal rank one too low"
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "ML-NEGWEIGHTS",
@@ -3617,7 +3682,12 @@
      ],
      "detail": "series switch moved from s/b = 1e-6 to 1e-9"
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "ML-SMALL-C10",
@@ -4239,7 +4309,12 @@
      ],
      "detail": "M16 uniform-map shortcut removed (1)"
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D1, below the S1 minimum (D2), accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "ANISO-CL-RANGE",
@@ -5137,7 +5212,12 @@
       "tests/skills/hep_statistics/test_periodicity_refit_null.py::IndependentDoubleBootstrap::test_module_p_matches_the_double_bootstrap_of_the_source"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry"
+   }
   },
   {
    "id": "GEANT4-GRADE-TABLE",
