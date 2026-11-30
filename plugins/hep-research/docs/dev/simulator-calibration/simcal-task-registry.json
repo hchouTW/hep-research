@@ -547,6 +547,13 @@
    "registered_at": "2026-11-30T09:15:49Z",
    "card_commit": "5b62d6903",
    "reason": "second registration: execution log and E8 report appended after the gate items; scope, thresholds T1-T8 and test designs unchanged (the diff from 2b00fed5 is the Execution log section only); lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "666456fd2e71cf2cb49a0bba4144bfbc14dfb88a390558a8da66e900bf034104",
+   "registered_at": "2026-11-30T13:59:47Z",
+   "card_commit": "9a29d6b23",
+   "reason": "third registration: execution log only (registration error noted, item 3 result, A45 as relayed); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
