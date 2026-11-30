@@ -9,7 +9,9 @@ Software checks establish contract consistency only, not physical validity.
   It is one standardised shift with prior N(0, 1), and each dataset carries its own width in TV^-1 (`widths_tv`). It is
   linearised as -(g + k)·w·R̃ per bin (k = 2 for a flux, 0 for a ratio) and profiled exactly. It is allowed for
   providers that are not decomposable. VALIDATION.md CRFLUX-N2 records that this shift carries only part of the
-  tabulated AMS rigidity-scale columns, which is left as a decision item.
+  tabulated AMS rigidity-scale columns. Escalation 60 then added this: the nuisance's `tabulated` records are
+  required, and the part the shift does not carry, sqrt(max(tab^2 - shift^2, 0)) at the data, is restored to each
+  dataset's covariance as one fully correlated block. A covariance that still holds rigidity_scale is refused.
 - crflux n2: usine 0.7.0 passed its conformance gate (largest deviation 4.17e-5 over 390 nodes), which is now
   recorded in `adapter.json`. A new live test, `UsineProviderConformance.test_n2_primary_fluxes_pass_the_provider_conformance_checks`,
   runs the PRV-1/PRV-2 checks on the primary fluxes p, He, C and O (N2-1). VALIDATION.md CRFLUX-N2 records the
