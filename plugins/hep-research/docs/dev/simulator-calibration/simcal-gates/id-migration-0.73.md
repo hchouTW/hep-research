@@ -23,7 +23,7 @@
 | Task-card SHA-256 (as registered before any judged run) | `2b00fed515b69d438372cc5d3c6707db8730f60713a4762b868eb0f8f4b053f7` (first registration, `card_commit` 5ea23fce4) |
 | Environment | Login host. Items 2 and 4 and T3: the capture environment (conda env `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread. Other tests: the task venv (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1). Item 3 (not run): Slurm `edr1-al9_short_serial`, node Python 3.13.18 |
 | Versions | hep-research 0.72.0 plus this branch; `CORE_VERSION` 1.16.0 unchanged (proposal: minor bump at merge, since `core/simcal` and `core/stats` behaviour changed); contracts: 2 new schemas (proposal: contracts minor bump); g4sim not run |
-| Approvals | A40-A45 (`simcal-approvals.md`; A45 recorded by the lead, 50e1f16b4) |
+| Approvals | A40-A46 (`simcal-approvals.md`; A45 and A46 recorded by the lead, 50e1f16b4 and a9835a859) |
 | Evidence folder | `$WORK/out/H-SIMCAL-MIG/1/` (first run: `gates/`, `q4/`, `slurm/`), `$WORK/out/H-SIMCAL-MIG/2/` (rework 2: `gates/`, `slurm/`, drafts) |
 | Date | 2026-11-30 |
 
@@ -34,11 +34,13 @@
 | T1 | `prior_gates_static` passes by its rule | the 5 protected harness files changed by the 0.70.0 rename are flagged; this task changes no protected file; registry phase-0..4 entries 70 = 70, none differing; same at e13aa35df. The A38 form passes | fail by rule, as at base; **unchanged from base under A45** | `1/gates/items24-head.json`, `2/gates/items24-head.json` |
 | T2 | 55 of 55 byte-identical, capture environment | 48 of 55 at 08bff9f3d and at e13aa35df. The 7 differing rows are identical to the item on 051928ebc | fail by rule, as at base; **unchanged from base under A45** | `1/gates/item4-base.json`, `2/gates/items24-head.json` |
 | T3 | under the rule with the attestation the 23 old-id cases are byte-identical; without it every one differs | 21 byte-identical. The 2 `contract_check_*` cases have the golden's exit code and no refusal. Without the attestation all 23 are refused. Rerun at e13aa35df with the regenerated attestation (26 distinct documents) | pass | `2/gates/test_simcal_migrate.capture-env.log` |
+| T3 (A46 note) | the same, plus the A46 opt-out (step 3, at bdef873e2) | with the switch flipped as at 0.73.0: an unattested old-id file is refused; `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0` reads it with one `simcal.legacy_schema_id_opt_out` warning per id, naming 0.74.0; other values keep the rule on. In 0.72.x, 0 and other values keep the rule off, and 1 turns it on. The 23 golden cases are unaffected (T3 test passes); items 2 and 4 at bdef873e2 give rows identical to base | pass | `ReaderRule.test_a46_opt_out`; `3/gates/test_simcal_migrate.capture-env.log` (25 of 25); `3/gates/items24-head.json` |
 | T4 | every test passes; each negative control caught | 24 of 24 in the capture environment. The rework's new negatives fail on the pre-rework code: 6 failures and 1 error on a tree with 457d49bf2's `migrate.py`, `legacy.py`, `chain.py` and `pde_split.py` | pass | `tests/core/test_simcal_migrate.py` |
 | T5 | Q1-Q3 findings fire on their negatives; not on the 8 binding examples nor on the positive controls | as registered; Q3 also on the reviewer's efficiency 0.25 at both levels, none at efficiency 1 | pass | `CheckerQuestions` (5 tests) |
 | T6 | Q4 reproduced if at least one toy has 2dNLL > 0.1 with no failure reported | before the fix 9 of 30 off: 5e5 c=0.01 1/5; 1e6 c=0.01 5/5; 1e6 c=0.05 3/5; 2dNLL 11.8-297; CLI exit 0, status ok. After the fix 0 of 30 (2dNLL at most 0.004) | reproduced; fixed | `q4/result.json`, `q4/repro_out.json`, `q4/repro_out_after_fix.json` |
-| T7 | common checks; 3.9 grammar; timeouts | rerun at e13aa35df: `check_layering`, `check_wiring --since hep-research--v0.72.0`, `check_packaging`, `check_naming` exit 0; 3.9 parse ok | pass | command outputs |
+| T7 | common checks; 3.9 grammar; timeouts | rerun at e13aa35df and at bdef873e2 (A46): `check_layering`, `check_wiring --since hep-research--v0.72.0`, `check_packaging`, `check_naming` exit 0; 3.9 parse ok | pass | command outputs |
 | T8 | `prior_gates_rerun`: each earlier item passes by its rule (Slurm) | 10 of 10 at d84fe3c41: p0 Appendix C, p0 named, p0 fixtures, p1 gates 1 and 2, p2 gates 1, 2 and 3, p3 part E, p4. Arrays 8066522 (p0 69/69), 8066523 (misc 6/6, task 4 at 64000M: MaxRSS 34,904,660K, 18:46), 8066524 (p2g1 33/33), 8066525-8066527 (p3 17+107+10), all COMPLETED. Also 10 of 10 at 04bef0947 (memory history below) | pass | `2/slurm/rerun-merged.json` (SHA-256 `a827b15c…`), `2/slurm/p4/gate.json`, `2/slurm/login.out`, `2/slurm/submitted-jobs.txt`; `1/slurm/rerun-merged.json` |
+| T8 (A46 step 3) | no rerun | With the default off, `attested_only()` and every reading path behave as at d84fe3c41 whatever the variable holds; only the notice text on stderr changed, and no gate compares stderr. The opt-out acts only when `ATTESTED_ONLY` is True, which no earlier gate sets | not due | `git diff d84fe3c41 bdef873e2 -- core/` (only `legacy.py`, `io.py` comment) |
 
 ### Item 3: memory history of the phase-2 segmented gate (misc task 4)
 
@@ -105,6 +107,8 @@ No section 8.7 row applies (a named task). Every input is `synthetic`.
 - **Q4 fix:** the start set and the 0.05 lnL margin follow the reproducer's emulation; the hep-detector `_bb_maximum` is the precedent.
 
 ## Open items (for the lead and the author)
+
+0. **A46 (step 3), the shim and stub dates (E7.1):** A46 moves the old-id removal and `CORE_VERSION` 2.0.0 to 0.74.0 but does not name the `core/calibration` shim or the `calib_*.py` / `g4sim_calib_eval.py` stubs, which A39 set for 0.73.0 together with 2.0.0. Their notices still say 0.73.0 and the naming map says the date is open. This needs the author: keep 0.73.0 (a breaking removal without the major `CORE_VERSION`), or move them to 0.74.0.
 
 1. **Item 3 at the rework head: done** (10 of 10 at d84fe3c41, each submission approved by the user).
 2. **Item 3 at 04bef0947: done** (10 of 10).
