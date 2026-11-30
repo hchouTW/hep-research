@@ -36,6 +36,12 @@ def _config_reads(function_name):
     return keys
 
 
+def _listed(key):
+    """key as an item of the key list: after the entry label, a comma or a semicolon, before '(', ',', ';' or the end
+    (a word in a description, such as 'the effective-config probe', does not count)."""
+    return rf"(?:\) |, |; ){re.escape(key)}(?: \(|,|;|$)"
+
+
 def _entry(label):
     """The docstring's key-list entry that starts with label, with its continuation lines, whitespace collapsed."""
     lines = DOC.splitlines()
@@ -65,7 +71,7 @@ class G4simKeysAreDocumented(unittest.TestCase):
         entry = _entry("field-propagation (g4sim: true)")
         for key in sorted(reads):
             with self.subTest(key=key):
-                self.assertRegex(entry, rf"(?<![\w-]){re.escape(key)}(?![\w-])")
+                self.assertRegex(entry, _listed(key))
 
     def test_material_definition_g4sim_keys(self):
         reads = _config_reads("bench_material_g4sim")
@@ -73,7 +79,7 @@ class G4simKeysAreDocumented(unittest.TestCase):
         entry = _entry("material-definition (g4sim: true)")
         for key in sorted(reads):
             with self.subTest(key=key):
-                self.assertRegex(entry, rf"(?<![\w-]){re.escape(key)}(?![\w-])")
+                self.assertRegex(entry, _listed(key))
 
     def test_scope_keys_usage_names_every_option(self):
         usage = " ".join(DOC[DOC.index("geant4_benchmarks.py scope-keys"):].split("geant4_benchmarks.py reference")[0]
