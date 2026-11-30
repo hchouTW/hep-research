@@ -1571,7 +1571,7 @@
    "rework_rounds": 0,
    "resumptions": 1,
    "agents": {
-    "worker": "a8055e5ea0b90ccb1",
+    "worker": "ac2da841615ff8bf2",
     "dispatched_at": "2026-11-30T08:03:05Z",
     "approvers": {
      "N2-r1-conformance-0.7.0-pilot": {
@@ -1750,7 +1750,7 @@
       "advisory": "GN model fits poorly (realised/predicted 0.80, 0.55); search-stage-cap risk"
      }
     },
-    "worker_previous": "ad39fcf5d1e25409b (retired 2026-11-30 at ~570k context)"
+    "worker_previous": "ad39fcf5d1e25409b (retired ~570k); a8055e5ea0b90ccb1 (retired 2026-11-30 ~390k after resumption 22 handover)"
    },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
@@ -1773,7 +1773,8 @@
     "2026-11-30: escalation 64 corrected to (b); joint fit stages s1 (8058729) and s2 noise floor (8059133) submitted; fresh worker at resumption 13",
     "2026-11-30: stage s3 stencil 8059829 (242) completed; stage-4 record mode slow (subprocess per node): escalation 65, option (C) applied (a0c5cdb60); 333/2700 runs",
     "2026-11-30: escalation 66 (B) applied (439138937); staged LM search 4584b1092; dprime-joint-s4 superseded, never requested; search stage 1 submitted 8067303 (10); 343/2700",
-    "2026-11-30: escalation 67 (B) projected search da504f25e; search-4 superseded (never requested); search-4p submitted 8069427 (10); 373/2700"
+    "2026-11-30: escalation 67 (B) projected search da504f25e; search-4 superseded (never requested); search-4p submitted 8069427 (10); 373/2700",
+    "2026-11-30: worker handover at resumption 23 (fresh worker ac2da841615ff8bf2); told to diagnose slow GN convergence before stage 6"
    ],
    "reason": null,
    "base": "a9f30bd71",
