@@ -96,6 +96,7 @@ Each source row carries its own verification date; a claim's strength never exce
 | scifix:S2517 | Time Projection Chambers for the T2K Near Detectors | N. Abgrall et al. (T2K ND280 TPC) | 2011 | https://arxiv.org/abs/1012.0865v1 | 1 | full-text |
 | scifix:S2518 | Review of Particle Physics 2026, 40. Statistics | Particle Data Group (F. Takahashi et al.) | 2026 | https://pdg.lbl.gov/2026/reviews/rpp2026-rev-statistics.pdf | 1 | page |
 | scifix:S2519 | Review of Particle Physics 2026, 39. Probability | Particle Data Group (F. Takahashi et al.) | 2026 | https://pdg.lbl.gov/2026/reviews/rpp2026-rev-probability.pdf | 1 | page |
+| scifix:S2520 | General Broken Lines as advanced track fitting method | C. Kleinwort | 2012 | https://arxiv.org/abs/1201.4320 | 1 | full-text |
 <!-- END GENERATED: source-table -->
 
 ## Claim ledger
@@ -258,4 +259,5 @@ Each source row carries its own verification date; a claim's strength never exce
 | scifix:C2528 | In the cosmics endpoint method the chi2 is the sum over bins of the squared data-minus-simulation difference divided by the simulated bin, the simulation normalised to the data separately for q/pT < 0 and q/pT > 0; the chi2 values against the introduced bias are fitted with a polynomial whose minimum is the bias estimate, and the one standard deviation uncertainty is the shift that raises the function by delta chi2 = 1. | general_method | scifix:S2515 | arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39 (printed p. 37) | momentum_scale_fit.py cosmics dense-scan oracle (MUSCALE-COSMICS-KAPPA-GRID-STEP) | |
 | scifix:C2529 | Pseudo-experiments with injected biases give pull distributions of the endpoint estimate consistent with a Gaussian of zero mean and unit width. | general_method | scifix:S2515 | arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39 (printed p. 37) | momentum_scale_fit.py cosmics toy pull oracle (MUSCALE-COSMICS-KAPPA-GRID-STEP) | |
 | scifix:C2531 | If x and y are independent, V[x + y] = V[x] + V[y]; the variance of a Poisson variable equals its mean. | general_method | scifix:S2519 | RPP 2026 Probability sec. 39.2, p. 3, and sec. 39.4.2, p. 6 | momentum_scale_fit.py cosmics template step-noise oracle (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE) | |
+| scifix:C2532 | General broken lines parametrize the trajectory by offsets at thin scatterers and a common correction of q/p; multiple-scattering kinks are defined by triplets of thin scatterers, and the fit minimizes a chi2 of measurement residuals plus kink terms for the interior scatterers i = 2 .. n_scat - 1 (eq. (2)). | general_method | scifix:S2520 | arXiv:1201.4320v1 sec. 2, PDF p. 2; sec. 2.6, eq. (2), PDF p. 3 | multiple_scattering.py broken-lines oracle (CHK-AT-03-02) | |
 <!-- END GENERATED: claim-ledger -->

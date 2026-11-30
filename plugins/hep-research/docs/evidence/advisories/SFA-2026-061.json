@@ -49,6 +49,5 @@
  "remedy": "give z_m on every layer and rerun multiple_scattering.py on a release that has the fix, or leave material outside the measured span out of the stack",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/8020a4f6da4948c95ff220e223f294154c01ad6c"
- ],
- "database_specific_note": "fixed_commit is the cherry-picked fix on detector-content/h-unit/H-MSORACLE (original c1c9b75e on detector-content/_old/F-S12-tracker-r2); the lead updates it if the merge rewrites hashes"
+ ]
 }

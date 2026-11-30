@@ -2995,7 +2995,7 @@
   "support_kind": "general_method",
   "evidence_status": "general-method",
   "source_ids": [
-   "scifix:S-NEW-GBL"
+   "scifix:S2520"
   ],
   "location": "arXiv:1201.4320v1 sec. 2, PDF p. 2; sec. 2.6, eq. (2), PDF p. 3",
   "scope": {
