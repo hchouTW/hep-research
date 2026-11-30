@@ -1,14 +1,14 @@
 {
  "schema": "crflux-status/1",
  "cycle": 82,
- "updated": "2026-11-30T16:10:00Z",
+ "updated": "2026-11-30T16:15:00Z",
  "mode": "B",
  "totals": {
   "external_runs": {
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 3389,
+  "jobs_submitted": 3399,
   "core_hours": 329.21,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -24,7 +24,7 @@
   "note_2026_11_30c": "+16 jobs (8057442, 8058036, 8058063 x14)",
   "note_2026_11_30d": "+42 jobs (8058729 x10, 8059133 x32)",
   "note_2026_11_30e": "+242 jobs (8059829 x242)",
-  "note_2026_11_30f": "+10 jobs (8067303 x10)"
+  "note_2026_11_30f": "+20 jobs (8067303 x10, 8067371 x10)"
  },
  "work_packages": {
   "P0": {
@@ -1706,6 +1706,16 @@
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8067303"
+      },
+      "outcome": "10/10 COMPLETED; trial accepted, -2lnL 650.84 -> 480.21"
+     },
+     "N2-r18-dprime-joint-search2": {
+      "label": "APPR-N2-r18-dprime-joint-search2",
+      "agent_id": "a6bb402041f5d1865",
+      "dispatched_at": "2026-11-30T16:04:12Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8067371"
       }
      }
     },
@@ -1713,7 +1723,7 @@
    },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
-   "runs_used": 343,
+   "runs_used": 353,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
