@@ -13058,3 +13058,76 @@ and 2000 MB (about 7 times that memory), with 1 CPU, on edr2-al9_moderate_serial
 - max_attempts 2 and throttle 35.
 - The campaign-cumulative limits count the 3 pilot jobs: 73 jobs and 38 core-hours.
 - Budget: 4 + 70 = 74 of 77.
+
+**Campaign e2l-grid: outcome (request e2l-grid-full-s1, Slurm 8056085, submission s004, 35 chunks).** All 35 jobs
+completed 0:0, the longest in 62 s with MaxRSS 303 MB. One `status` poll collected them, and the campaign is complete:
+38 chunks, each done exactly once. DRAGON2 invocations: 39 in all (e2l-pilot 1, three e2l-grid pilots, 35 grid
+chunks). The approvals reserved 74 of the 77. The DRAGON2 prefix and data fingerprints after the grid equal those
+before it (E2's script; 338 and 14 entries).
+
+**E2-R2 (i): 24 of 38 items pass, 14 are recorded failed.** The judgment is per chunk with E2's worker script and covers
+the same checks as rule E2-R1: exit 0, `ELOSS? 1` and the three loss builds, response ok, `check_semantics` clean, and
+the six lepton columns positive at every node in 0.4-1000 GeV. Every item that ran to the end passes.
+
+The 14 failed items are 1, 3, 5, 7, 11, 17, 18, 26, 28, 30, 31, 32, 33 and 36. Each is a DRAGON2 SIGSEGV (exit -11)
+0.3-1.9 s into the run, and every `dragon.log` ends at the same line ("spallation cross sections successfully read",
+xsec.cc 99), so each crash lies in the same section, xsec.cc 100-179 (the TGalpropXSec Fortran setup or the He loop).
+The failures show no parameter pattern:
+- They hit all three transport points, all four gamma_s, all three inv_E_s_per_gev and all six DM masses.
+- Item 7 differs from the passing e2l-pilot run only by its DM mass, and item 37 passes with item 36's point.
+- One compute node ran both failing and passing chunks.
+
+So the crash is intermittent, at about 1 in 3 of the DRAGON2 invocations (15 of 41, counting c0036 and the two other
+pilots). It does not follow the vertical step. This withdraws the dz-0.05 attribution in the escalation-57 note above,
+which was drawn from one failure. The cause is not identified; recorded for CP1.
+
+Item 36 is recorded as the DRAGON2 failure of escalation 57. Under E2-R2 (i) the other 13 failed items are recorded
+failed with this reason.
+- A provider failure is an output of a successful chunk, so no attempt was retried.
+- A rerun of the 13 would cost 13 runs (52 invocations of the 77). It is not requested here: that needs a decision.
+
+**Reproducibility of the passing runs.** Sec_e+, Sec_e- and Pri_e- depend only on the transport point. They are bitwise
+identical (relative difference 0.0) up to 1000 GeV across every passing run with the same transport point and the same
+E_k grid top. That covers the e2l-pilot run and the L 4 items 0, 2, 4, 6, 8, 9, 10, and also items 12-16 and 19-22,
+24, 25, 27 and 34. Within each transport point, a run that completes therefore shows no sign of the corruption that
+crashes the others.
+
+**Found: the secondary e+- depend on the E_k grid top.** The provider sets the top at max(1.25 x the highest bin edge,
+1.25 x dm_mass_gev, 2000 GeV), and DRAGON2's Ekfactor grid puts the last node above that (4696 GeV here, 5635 GeV for
+dm_mass_gev 2000). The dm 2000 runs (items 23, 29, 35) give Sec_e+ and Sec_e- larger than their siblings by these
+amounts, while Pri_e- moves by at most 2e-4 below 1 TeV:
+
+| E_k | change in Sec_e+ / Sec_e- |
+|---|---|
+| 8 GeV | 1e-3 / 2e-3 |
+| 147 GeV | 6% / 9% |
+| 632 GeV | 29% / 43% |
+| 910 GeV | 39% (Sec_e-) |
+
+So the secondary production is truncated by the grid top, and the upper bins are not converged in it. This is a
+numerical defect of provider 0.1.0/0.1.1, recorded for CP1. It is not covered by rule E2-R2, no tolerance or criterion
+changes, and the provider stays labelled unvalidated.
+
+**E2-R2 (ii): Ekfactor half only.** The comparison is item 37 (Ekfactor 1.1) against the e2l-pilot run (Ekfactor 1.2)
+at the same point. The largest relative bin differences are:
+- e+: 0.436 (530-1000 GeV bin; at least 0.064 in every bin);
+- e-: 0.044;
+- positron fraction: 0.402.
+
+The vertical-step half is missing because item 36 failed. Item 37's E_k grid top is also lower (2954 against
+4696 GeV), so this difference mixes the energy step with the grid-top effect above, and in the top e+ bin with the
+quantised DM line. Rounded up to one significant digit, the tolerance is 0.5, above 0.05. Recorded as such:
+provider `dragon2-leptons` 0.1.1 sets `NUMERICAL_TOLERANCE` = 0.5 in place of the 0.05 placeholder and stays labelled
+unvalidated.
+
+**E2-R2 (iii).**
+- `batch_campaign.py merge` accepts all 38 chunks exactly once, c0036's failed tool result included. With the rules
+  exit_status=sum, words=concat and first for the strings, the merged exit_status is 14, the number of failed items.
+- The merged record holds tool metadata, not physics values. The physics check is therefore a single-process reread
+  of every passing chunk's DRAGON2 output with the provider's own reader, `scaled_columns` and `values_for`. It equals
+  each chunk's response values exactly (relative difference 0.0 over 36 bins in each of the 24 chunks; items 0, 24 and
+  37 among them).
+
+**Provider 0.1.1 tests.** Requests stamped 0.1.0 are refused by the entrypoint. `test_request_list_item_with_study_numerics`
+therefore replays the committed 0.1.0 list with the current version stamped in, and `ProviderVersionMigration` expects
+0.1.1. `tests.adapters.test_cr_propagation`: 172 tests OK (14 skipped, live). `check_naming` pass, `check_wiring` pass.
