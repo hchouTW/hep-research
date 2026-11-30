@@ -8425,7 +8425,8 @@
    "id": "MUSCALE-COSMICS-KAPPA-GRID-STEP",
    "title": "momentum_scale_fit.py cosmics took kappa from a five-point parabola over a grid step much wider than the fitted error, biasing kappa (-0.30 sigma at step 0.05/TeV and error 0.028/TeV) with status converged; a coarse step is now refined around the minimum (accepted only when two-sided consistent, flat windows refused), or the fit refused with coarse-kappa-grid",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.72.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -8439,10 +8440,11 @@
    "negative_control_emulates_pre_fix": true,
    "gaps": [
     "oracle (1) evaluates the endpoint chi2 as the source defines it (arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39), transcribed into the test: its expected values are transcribed-formula; the toy pull record (general-result) is the one that does not rest on a transcribed formula",
-    "toys use an exact (Asimov) template on a 0.002/TeV lattice; with an unweighted template of 50 times the data (100k muons) the chi2 is not smooth on the scale of 0.2 sigma and the refinement refused 1 of 6 toys (coarse-kappa-grid) in the G-KAPPA study; no qualifying momentum-scale dataset, so outputs stay unvalidated",
+    "toys use an exact (Asimov) template on a 0.002/TeV lattice; with an unweighted template of 50 times the data (100k muons) the chi2 is not smooth on the scale of 0.2 sigma and the refinement refused 1 of 6 toys (coarse-kappa-grid) in the G-KAPPA study and, in the second verifier's study (V-G-KAPPA-2, 160 toys, 9 points), 28% at step 0.05/TeV, 46% at 0.1, 72% at 0.2, 86% at 0.3, 90% at 0.5 and 78% at 1.0; no qualifying momentum-scale dataset, so outputs stay unvalidated",
     "mutant 'two-sided error agreement dropped' survives: with the flat-window threshold (range 0.1 against 0.64 expected) and the step rule (h = 0.2 err <= 0.5 new_err, so new_err >= 0.4 err) the agreement factor 2 decides only for new_err/err in [0.4, 0.5) or about (2, 2.5]; no refinement round in the probes (6 seeds x steps 0.08, 0.1, 0.15, 0.2, 0.3 with 9 grid points, and the very-coarse test's grids) fell there, so it is kept as a stated guard without discriminating evidence",
     "with the cap of 4 rounds, moderately coarse grids (steps 0.15 to 0.3/TeV, 5 to 11 errors, 9 points) are now refused in 9 of 18 synthetic cases where the declared-grid minimum is several errors off and the refinement has not settled; refused, never wrong (rule of the very-coarse test)",
-    "the error tolerance of oracle (1) (10%) was set from an eight-toy study after the first oracle version (a direct search on a 0.0005/TeV grid) proved wrong on the parent's own fine-grid result; not from a failing check of the fix"
+    "the error tolerance of oracle (1) (10%) was set from an eight-toy study after the first oracle version (a direct search on a 0.0005/TeV grid) proved wrong on the parent's own fine-grid result; not from a failing check of the fix",
+    "residual (not a regression, the parent does the same; issues/G-KAPPA-FALSE-MINIMUM): with an unweighted template of 50 times the data and a 1.0/TeV step on 9 points, 4 of 152 toys in V-G-KAPPA-2 returned converged with no flag, kappa more than 1/TeV from the truth and an error of 1e-4 to 2e-3/TeV: successive small windows were self-consistent far from the true minimum, which neither the flat-window nor the factor-2 check sees; in-process toys of one template seed"
    ],
    "note": "In cosmics mode the parabola was fitted to the five grid points around the lowest chi2 whatever the step; the endpoint chi2 is not quadratic over several standard deviations, so at step 0.05/TeV and fitted error ~0.028/TeV (5 points over +-3.6 sigma) kappa moved by -0.32 sigma on average (paired, 240 toys; pull mean -0.301 +- 0.064 against the injected truth, V-G-LBL-MINOR 1; reproduced here on the parent, -0.3006), with status converged and no warning. With 20000 data muons and a 200k template at step 0.05 (error 0.006) the parent gave kappa 0.2854 against 0.2951 from a 0.002 grid (-1.6 sigma) and an error 1.38x too large. Fix: when the largest step among the five fit points exceeds 0.5 of the fitted error, chi2 is evaluated at nine points centred on the minimum, step 0.2 of the error (+-0.8 sigma), the parabola refitted, until the step is at most 0.5 of the new error and the minimum moved by at most one step (at most four rounds); the refined fit replaces kappa, its error and 'parabola', a warning and the 'method' string say so, and the new 'refinement' block holds the declared-grid fit and each round. If the refinement fails (no minimum among the refined points, minimum outside the declared grid, empty shifted template, no stable minimum) the new flag coarse-kappa-grid is set, named in reasons, kappa is not returned (not-converged, exit 1). Follow-up (V-G-KAPPA-1, session 2): the fix commit's acceptance was one-sided, so on very coarse grids (step 0.5 to 1/TeV) a flat refined window (chi2 range 0, rounding-noise curvature) was accepted as converged with a wrong kappa (seed 3000 on -0.8..1.2: -0.149 +- 509.8/TeV); now a window whose chi2 range is below 0.1 (0.64 expected for a correct error) is refused, a round is accepted only if its error is within a factor 2 of the window's, and the remedy names the template first when chi2 is not smooth on a refined error's scale. Grids already at most 0.5 of the error take the unchanged code path: numbers identical (regression test pins two cases to 1e-12). Refinement rather than a delta-chi2 window: a window keeps the coarse points (three or fewer inside +-2 sigma at this step), so it cannot remove the bias, only refuse. Oracles do not import the module: (1) dense scan (121 then 161 points) of a test-side chi2 with a least-squares cubic, minimum and delta chi2 = 1 half-width (kappa within 0.05 sigma, error within 10%); (2) toy pull mean at step 0.05 within 3/sqrt(240) of 0 and width within 0.15 of 1 (fix: passes; parent -0.301). Property: kappa and error from grids of step 0.04, 0.05, 0.07 and 0.01 agree within 0.05 sigma and 10%. Negative control: the emulated pre-fix five-point parabola misses oracle (1) by more than 0.15 sigma on each of three toys.",
    "independence": [
@@ -8672,7 +8674,12 @@
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refused_when_the_chi2_is_not_smooth_on_the_error_scale",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry"
+   }
   }
  ],
  "documentation_fixes": [
