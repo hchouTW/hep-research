@@ -52,7 +52,23 @@ Subcommands:
       chi2 = sum (d - s)^2 / s over bins with s > 0; a parabola is fitted to the grid point of lowest chi2 and its
       two neighbours on each side (five points) and its minimum is kappa, with the error from delta chi2 = 1. The
       lowest chi2 on the first or last grid point, or a parabola without a minimum inside the grid, gives
-      minimum-at-grid-edge and not-converged. The endpoint is blind to a multiplicative scale: scale is reported as
+      minimum-at-grid-edge and not-converged. Grid step (G-KAPPA): when the largest step among the five points
+      exceeds STEP_FRACTION_MAX (0.5) of that error, a parabola over so wide a range is biased by the chi2's
+      asymmetry (-0.3 sigma at a step of 1.8 sigma), so chi2 is evaluated at REFINE_POINTS (9) points centred on the
+      minimum with a step of REFINE_FRACTION (0.2) of the error, and the parabola refitted, until the step is at
+      most 0.5 of the new error, the minimum moved by at most one step and the new error is within a factor
+      ERR_AGREEMENT (2) of the error that set the window (at most REFINE_ITERATIONS, 4, rounds);
+      kappa, its error and "parabola" then come from the refined points, a warning says so, and "method" adds it. A
+      declared grid already at most 0.5 of the error is not refined: its numbers are those of earlier releases.
+      The rule is per fit, against that fit's own error: a noisy template can make a 0.01 grid coarse.
+      When the refinement fails (a flat window, chi2 range over the refined points below FLAT_DCHI2 = 0.1 against
+      0.64 expected; a refined parabola without a minimum; a refined minimum outside the declared grid; a shifted
+      template empty on one side; or no accepted round) the flag coarse-kappa-grid is set, named in "reasons" with a
+      remedy that leads with the template when chi2 is not smooth on the error scale, and kappa is not returned
+      (not-converged). Output block "refinement": declared_step_per_tev,
+      step_fraction_max, refined (bool); when refined also refine_fraction, refine_points, declared_fit (kappa,
+      error and parabola of the declared grid) and iterations (step_per_tev, scan, parabola, kappa and error of each
+      round). "scan" stays the declared grid. The endpoint is blind to a multiplicative scale: scale is reported as
       not measured. Low counts: a charge sign with fewer than --n-min data muons inside the edges (default 50) is
       flagged low-counts and named, and it is left unfitted; the endpoint needs both signs, so kappa is not fitted
       (not-converged, no scan).
@@ -62,6 +78,7 @@ Subcommands:
 
 Statuses (a set: "status" plus "flags", together in "status_set"): converged or not-converged, with the flags
 unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
+coarse-kappa-grid (cosmics: the grid step exceeds half the error and the refinement failed; kappa not returned),
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -123,6 +140,12 @@ TOOL = "momentum_scale_fit"
 LABEL = "[General method]"
 NULL_FRACTION = 0.75    # a parameter at least this far (squared projection) in the free subspace is not measured
 NUMERICAL_FLOOR = 1e-14  # eigenvalues below this fraction of the largest are exact zeros
+STEP_FRACTION_MAX = 0.5  # cosmics: a declared grid step above this fraction of the kappa error is refined (G-KAPPA)
+REFINE_FRACTION = 0.2    # cosmics: step of the refined points, as a fraction of the current kappa error
+REFINE_POINTS = 9        # cosmics: refined points, centred on the minimum (+-0.8 of the error)
+REFINE_ITERATIONS = 4    # cosmics: refinements tried before the fit is refused (coarse-kappa-grid)
+FLAT_DCHI2 = 0.1         # cosmics: a refined window whose chi2 range is below this is flat (refused; see _refine_kappa)
+ERR_AGREEMENT = 2.0      # cosmics: the refined error must lie within this factor of the error that set the window
 CONVENTIONS = {
     "model": "q/pT_reco = (q/pT_true) / (1 + s) + delta",
     "correction": "pT_corr = pT / ((1 + s) (1 - q pT delta))",
@@ -803,14 +826,12 @@ def run_cosmics(args, found):
     if sw_t < 10 * sw_d:
         warnings.append(f"template weight {sw_t:g} is below ten times the data weight {sw_d:g}: the template's own "
                         "fluctuations are not in chi2 or in its error")
-    chi2s, empty_bins = [], []
-    for kappa in grid:
+    def chi2_at(kappa):
+        """(chi2, data bins without template) of the template shifted by kappa; None when one side is empty."""
         hs, _ = _hist([(x + kappa, w) for x, w, _ in tmpl], edges)
         ns_neg, ns_pos = sum(hs[:zero]), sum(hs[zero:])
         if ns_neg <= 0 or ns_pos <= 0:
-            reasons.append(f"kappa {kappa:g}: the shifted template is empty on one side of q/pT = 0")
-            report.update(unfitted, status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
-            return report
+            return None
         c, skipped = 0.0, 0
         for b in range(len(hs)):
             norm = nd_neg / ns_neg if b < zero else nd_pos / ns_pos
@@ -819,8 +840,17 @@ def run_cosmics(args, found):
                 c += (hd[b] - sv) ** 2 / sv
             elif hd[b] > 0:
                 skipped += 1
-        chi2s.append(c)
-        empty_bins.append(skipped)
+        return c, skipped
+
+    chi2s, empty_bins = [], []
+    for kappa in grid:
+        got = chi2_at(kappa)
+        if got is None:
+            reasons.append(f"kappa {kappa:g}: the shifted template is empty on one side of q/pT = 0")
+            report.update(unfitted, status="not-converged", flags=flags, reasons=reasons, warnings=warnings)
+            return report
+        chi2s.append(got[0])
+        empty_bins.append(got[1])
     report["scan"] = [{"kappa_per_tev": k, "chi2": c, "data_bins_without_template": e}
                       for k, c, e in zip(grid, chi2s, empty_bins)]
     imin = min(range(len(grid)), key=lambda i: chi2s[i])
@@ -841,6 +871,30 @@ def run_cosmics(args, found):
         flags.append("minimum-at-grid-edge")
         reasons.append("the chi2 minimum is on or beyond the edge of the kappa grid: extend the grid")
     converged = a > 0 and not edge
+    step = max(grid[i + 1] - grid[i] for i in pts[:-1])
+    refinement = {"declared_step_per_tev": step, "step_fraction_max": STEP_FRACTION_MAX, "refined": False}
+    if converged and step > STEP_FRACTION_MAX * err:
+        refined = _refine_kappa(chi2_at, kappa, err, grid[0], grid[-1])
+        refinement.update(refined=True, refine_fraction=REFINE_FRACTION, refine_points=REFINE_POINTS,
+                          declared_fit={"kappa_per_tev": kappa, "kappa_uncertainty_per_tev": err,
+                                        "parabola": report["parabola"]},
+                          iterations=refined["iterations"])
+        if refined["failure"]:
+            converged = False
+            flags.append("coarse-kappa-grid")
+            reasons.append(f"the declared kappa grid step {step:g}/TeV at the minimum exceeds {STEP_FRACTION_MAX:g} of "
+                           f"the fitted error {err:g}/TeV and the refinement around the minimum failed: "
+                           f"{refined['failure']}; " + _refine_remedy(refined["cause"]))
+        else:
+            kappa, err = refined["kappa"], refined["err"]
+            report["parabola"] = refined["parabola"]
+            report["method"] += (f"; the declared step exceeded {STEP_FRACTION_MAX:g} of the error, so the parabola "
+                                 f"is refitted to {REFINE_POINTS} points around the minimum, step "
+                                 f"{REFINE_FRACTION:g} of the error (refinement block)")
+            warnings.append(f"the declared kappa grid step {step:g}/TeV at the minimum exceeds {STEP_FRACTION_MAX:g} "
+                            f"of the fitted error: kappa {refinement['declared_fit']['kappa_per_tev']:g} -> {kappa:g} "
+                            f"/TeV after refining the grid around the minimum (refinement block)")
+    report["refinement"] = refinement
     report["kappa_per_tev"] = kappa if converged else None
     report["kappa_uncertainty_per_tev"] = err if converged else None
     report["scale"] = {"measured": False, "value": None,
@@ -860,6 +914,80 @@ def run_cosmics(args, found):
     report.update(status="converged" if converged else "not-converged", flags=flags, reasons=reasons,
                   warnings=warnings)
     return report
+
+
+def _refine_remedy(cause):
+    if cause == "template":
+        return ("first use a template with more (or weighted, smoother) entries, so that chi2 is smooth on the scale "
+                f"of the error; then a grid with a step of at most {STEP_FRACTION_MAX:g} of the error near the minimum")
+    if cause == "declared-error":
+        return (f"give a grid with a step of at most {STEP_FRACTION_MAX:g} of the error near the minimum (the declared "
+                "grid's own error set this window and may be no measurement); if that grid is refused too, use a "
+                "template with more (or weighted, smoother) entries")
+    return (f"give a grid with a step of at most {STEP_FRACTION_MAX:g} of the error near the minimum, covering the "
+            "minimum")
+
+
+def _refine_kappa(chi2_at, kappa, err, lo, hi):
+    """Refit the parabola to REFINE_POINTS points centred on the current minimum with a step of REFINE_FRACTION of
+    the current error (at most REFINE_ITERATIONS rounds). A round is accepted only when it is consistent on both
+    sides: the new minimum lies within one step of the centre, the step is at most STEP_FRACTION_MAX of the new
+    error, and the new error agrees with the error that set the window within ERR_AGREEMENT (a factor 2 either way);
+    otherwise the next round is centred on the new minimum with the new error. Refused (failure) when a shifted
+    template is empty on one side, the refined minimum leaves the declared grid [lo, hi], the parabola has no
+    minimum, the window is flat (chi2 range below FLAT_DCHI2), or no round is accepted.
+    Why: a least-squares parabola through a chi2 that is not quadratic moves the minimum in proportion to
+    c3 W^2 / a (cubic term c3, curvature a, half-width W of the points), so the window, not the number of points,
+    bounds the bias: +-0.8 sigma here against +-3.6 sigma for five points at a step of 1.8 sigma (about 1/20 of that
+    bias); the nine points average the steps a template's finite entries leave in chi2. With the window's error
+    right, chi2 rises by 0.8^2 = 0.64 at its ends; a range below FLAT_DCHI2 = 0.1 means the window spans less than
+    +-0.32 of the actual error, or chi2 does not change there at all (entries too sparse), so its curvature (a
+    rounding-noise a > 0 gives an error of hundreds per TeV) is no measurement. An error outside a factor 2 of the
+    window's means the window spanned under +-0.4 or over +-1.6 of it: too little rise, or four times the cubic-term
+    shift. Returns kappa, err, parabola, the iterations, failure (None, or why) and cause for the remedy: "template"
+    when chi2 is not smooth on the scale of a refined error (finite template entries), "declared-error" when that
+    happens in the first round, whose window the declared grid's error set (on a very coarse grid that error can be
+    far too small), "grid" otherwise."""
+    iterations = []
+    for _ in range(REFINE_ITERATIONS):
+        h = REFINE_FRACTION * err
+        half = REFINE_POINTS // 2
+        xs = [kappa + h * j for j in range(-half, half + 1)]
+        scan = []
+        for x in xs:
+            got = chi2_at(x)
+            if got is None:
+                return {"failure": f"kappa {x:g}: the shifted template is empty on one side of q/pT = 0",
+                        "cause": "grid", "iterations": iterations}
+            scan.append({"kappa_per_tev": x, "chi2": got[0], "data_bins_without_template": got[1]})
+        ys = [p["chi2"] for p in scan]
+        a, b, c = _parabola(xs, ys)
+        step = {"step_per_tev": h, "scan": scan, "parabola": {"points": xs, "a": a, "b": b, "c": c}}
+        iterations.append(step)
+        if max(ys) - min(ys) < FLAT_DCHI2:
+            return {"failure": f"chi2 is flat over the refined points (step {h:g}/TeV): its range "
+                               f"{max(ys) - min(ys):g} is below {FLAT_DCHI2:g} (0.64 expected), so the window holds "
+                               "no curvature (template entries too sparse on the scale of the error, or a window "
+                               "error that is no measurement?)",
+                    "cause": "template" if len(iterations) > 1 else "declared-error", "iterations": iterations}
+        if not a > 0:
+            return {"failure": f"the parabola through the refined points (step {h:g}/TeV) has no minimum (a <= 0): "
+                               "the chi2 is not smooth on the scale of the error (a template too coarse or too "
+                               "small?)", "cause": "template" if len(iterations) > 1 else "declared-error",
+                    "iterations": iterations}
+        new_kappa, new_err = -b / (2 * a), 1.0 / math.sqrt(a)
+        step.update(kappa_per_tev=new_kappa, kappa_uncertainty_per_tev=new_err)
+        if not lo <= new_kappa <= hi:
+            return {"failure": f"the refined minimum {new_kappa:g}/TeV left the declared grid [{lo:g}, {hi:g}]",
+                    "cause": "grid", "iterations": iterations}
+        if (h <= STEP_FRACTION_MAX * new_err and abs(new_kappa - kappa) <= h
+                and err / ERR_AGREEMENT <= new_err <= ERR_AGREEMENT * err):
+            return {"failure": None, "cause": None, "kappa": new_kappa, "err": new_err,
+                    "parabola": step["parabola"], "iterations": iterations}
+        kappa, err = new_kappa, new_err
+    return {"failure": f"no stable minimum after {REFINE_ITERATIONS} refinements (the last moved kappa by more than "
+                       f"one step, or its error was not within a factor {ERR_AGREEMENT:g} of the window's)",
+            "cause": "template", "iterations": iterations}
 
 
 def _parabola(xs, ys):
