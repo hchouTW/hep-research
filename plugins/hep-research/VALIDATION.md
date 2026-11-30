@@ -10270,3 +10270,28 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.72.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
 release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
 on that export (`verify`: identical).
+
+## DC-H-KAPPA2 (2026-11-30, E6): momentum_scale_fit.py cosmics follow-ups (cap remedy, false minimum, template steps, method bias)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. Parent records ran on a
+git-archive copy of each fix's parent with the fix's test file copied in; mutants on copies of the fix with one change
+each (out/H-KAPPA2/1/run_on_tree.sh, mutants/, trees/*.log). Studies: out/H-KAPPA2/1/toys (in-process calls of
+run_cosmics validated against the CLI on the four false-minimum reproductions; own numpy oracles).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_order_per_refusal_kind` (cap remedy, parent 051928ebc, fix c41ac39c5) | behavioral (remedy order) | fail (assertion: template named first for the cap refusal) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused` (parent c41ac39c5, fix ddbbe546a, follow-up 084a7d73a) | analytic (general result: chi2 at the minimum not above a scanned chi2) + emulated pre-fix negative control | fail (assertion: chi2 38364 at kappa 0.8527 against 825 scanned) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused` | independent implementation (dense-scan cubic) | fail (assertion: error 0.0036 against 0.0273) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma` | invariant | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (false minimum) | pinned value (regression) | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise` (parent ddbbe546a, fix b7c1e6fca) | independent implementation (increment variance of the test-side chi2) | fail (assertion: exit 0, converged) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 4 of 40 refused; width 3.68) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (template steps) | pinned value (the 10x unweighted case now refused, parabola pinned) | fail (assertion: exit 0) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys` | invariant (exact template unchanged) | pass | pass | no | E6 |
+
+Mutants (killed_by in the ledger): cap remedy revert (cause template) killed by the remedy-order test; false minimum:
+both scan checks removed (revert), lowest-chi2 check removed, rise-ratio limit 1e300, each killed; template steps:
+check never runs (revert), limits 1e300, edge density x0.01, each killed by both oracle tests.
+
+Passing checks show software consistency, not physical validity.
