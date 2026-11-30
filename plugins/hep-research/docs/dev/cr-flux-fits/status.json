@@ -1,7 +1,7 @@
 {
  "schema": "crflux-status/1",
- "cycle": 78,
- "updated": "2026-11-29",
+ "cycle": 79,
+ "updated": "2026-11-30",
  "mode": "B",
  "totals": {
   "external_runs": {
@@ -1547,8 +1547,11 @@
    "state": "dispatched",
    "dispatches": 2,
    "rework_rounds": 0,
-   "resumptions": 0,
-   "agents": {},
+   "resumptions": 1,
+   "agents": {
+    "worker": "ad39fcf5d1e25409b",
+    "dispatched_at": "2026-11-30T01:47:18Z"
+   },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
    "runs_used": 0,
@@ -1563,7 +1566,8 @@
     "2026-11-29 dispatch 1 (assignment $CRFLUX_OUT/n2/assignment.md; throttle share 200)",
     "2026-11-29 dispatch 1 BLOCKED at c19008c3c (0 runs): escalation 54 (budget 1822/2654 > 1000; N2-5 spectrum_variable rule-conflict)",
     "2026-11-29 escalation 54 answered by the maintainer: N2 cap 2700; fix the old configs (files widened); dispatch 2",
-    "stopped 2026-11-29 (maintainer stable stop): providers usine 0.7.0 / dragon2 0.4.0 and N2-5 done offline; 0/2700 runs; 4 bundles frozen, not requested; next the 0.7.0 conformance gate; resume.json"
+    "stopped 2026-11-29 (maintainer stable stop): providers usine 0.7.0 / dragon2 0.4.0 and N2-5 done offline; 0/2700 runs; 4 bundles frozen, not requested; next the 0.7.0 conformance gate; resume.json",
+    "2026-11-30 resumed (dispatch 2, resumption 1): first request = conformance gate usine 0.7.0"
    ],
    "reason": null,
    "base": "a9f30bd71",
@@ -1639,10 +1643,10 @@
    "head": "427dd9fe2"
   },
   "R3": {
-   "state": "dispatched",
+   "state": "merged",
    "dispatches": 1,
-   "rework_rounds": 0,
-   "resumptions": 2,
+   "rework_rounds": 1,
+   "resumptions": 3,
    "agents": {
     "worker": "a72a536120f20a841",
     "approvers": {
@@ -1650,10 +1654,24 @@
      "r3-toys-pilot-s1": "a459b5e5c7f1ba05f",
      "r3-toys-check-s1": "a655dd56efce6d6ca",
      "r3-toys-full-s1": "a5ac35365faaf5478"
+    },
+    "worker_resumption3": {
+     "agent_id": "afa577f95093758b7",
+     "dispatched_at": "2026-11-29T22:33:48Z"
+    },
+    "verifier": {
+     "agent_id": "a1d89bf8bd778bd06",
+     "dispatched_at": "2026-11-30T01:12:13Z",
+     "verdict": "PASS at 76f543c24"
+    },
+    "physics_reviewer": {
+     "agent_id": "acdeb40ec07d3ced1",
+     "dispatched_at": "2026-11-30T01:26:50Z",
+     "verdict": "PASS; 3 wording should-fixes applied 321495cc2 (checked by diff)"
     }
    },
    "branch": "worktree-crflux-r3",
-   "merge_commit": null,
+   "merge_commit": "b6490962b",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -1670,11 +1688,12 @@
     "2026-11-29 resumption 1 WAITING_JOBS at 8c13e74b3: observed-table fit passes all 8 R3 rows (Z contour 4.003 vs 4.07); R3-R9 subset check pass; r3-toys-full-s1 (249 chunks, toys 2000-499999) to approver",
     "2026-11-29 r3-toys-full-s1 APPROVE; submitted s001 Slurm 8045260 (249 chunks)",
     "2026-11-29 r3-toys-full complete (8045260 249/249 COMPLETED 0:0 attempt 1; 11.46 core-h); reservation released; R3 resumed for the summary and ALL-3",
-    "stopped 2026-11-29 (maintainer stable stop): science complete, all 8 R3 rows pass (Z contour 4.003; toy Z 3.94, 500k toys); ALL-3 (full run_all_checks, check_relocation) open; resume.json"
+    "stopped 2026-11-29 (maintainer stable stop): science complete, all 8 R3 rows pass (Z contour 4.003; toy Z 3.94, 500k toys); ALL-3 (full run_all_checks, check_relocation) open; resume.json",
+    "2026-11-30 resumed: ALL-3 done 9b5844cca (only G3 no-AMS ams_optional, escalation 29); ALL-6 path fix 76f543c24; review wording 321495cc2; merged integration 47838a63f (VALIDATION/CHANGELOG append conflict, both sections whole) 84d7ef42d; merged b6490962b"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "f8d94d4ce"
+   "head": "84d7ef42d"
   },
   "E2": {
    "state": "dispatched",
@@ -1915,13 +1934,26 @@
    "reason": null
   },
   "R4": {
-   "state": "dispatched",
+   "state": "merged",
    "dispatches": 3,
-   "rework_rounds": 0,
-   "resumptions": 0,
-   "agents": {},
+   "rework_rounds": 1,
+   "resumptions": 1,
+   "agents": {
+    "worker": "afc899d1387b754b8",
+    "dispatched_at": "2026-11-29T22:33:48Z",
+    "verifier": {
+     "agent_id": "a7a2a8c73ba3c8f5a",
+     "dispatched_at": "2026-11-30T00:52:42Z",
+     "verdict": "REWORK (ALL-6 user-name path, F2-F6 text), recheck PASS at d682b1e14"
+    },
+    "physics_reviewer": {
+     "agent_id": "a59d12537fcf8fa9f",
+     "dispatched_at": "2026-11-30T01:03:32Z",
+     "verdict": "PASS with should-fix (per-bin closure at the data point, chi2 wording, departures 3-5); recheck PASS on condition of CHANGELOG fix (9f8c06e41, checked by diff)"
+    }
+   },
    "branch": "worktree-crflux-r4",
-   "merge_commit": null,
+   "merge_commit": "47838a63f",
    "runs_used": 0,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -1934,11 +1966,12 @@
     "2026-11-29 dispatch 1 BLOCKED (0 changes): T2 tool has no per-bin C90 stage 1; modulation_series_fit.py outside R4 files (escalation 53)",
     "2026-11-29 escalation 53 applied (standing instruction): files widened to modulation_series_fit.py and test_modulation_series_fit_t2.py; dispatch 2",
     "2026-11-29 dispatch 2 BLOCKED at 1a3711a35: per-bin C90 closure fails (escalation 55); maintainer: judge on the joint form; dispatch 3",
-    "stopped 2026-11-29 (maintainer stable stop): science complete, every R4 row passes on the joint form (Δt 836.4 d); ALL-3 full run_all_checks and check_relocation open; resume.json"
+    "stopped 2026-11-29 (maintainer stable stop): science complete, every R4 row passes on the joint form (Δt 836.4 d); ALL-3 full run_all_checks and check_relocation open; resume.json",
+    "2026-11-30 resumed (maintainer \"auto continue\", agent limit 2): ALL-3 done babb0781f (only G3 no-AMS ams_optional, escalation 29, and a t04 timing flake); rework 1 d682b1e14 (text); CHANGELOG fix 9f8c06e41; merged 47838a63f; post-merge static 30/2 skip, modulation units 68 OK"
    ],
    "reason": null,
    "base": "a9f30bd71",
-   "head": "f624485ea"
+   "head": "9f8c06e41"
   },
   "V1": {
    "state": "pending",
@@ -1981,8 +2014,5 @@
    ]
   }
  },
- "stopped": {
-  "at": "2026-11-29",
-  "reason": "maintainer stable stop (\"stable and safe finish current all works\", \"stop task and leave TODO\"); resume from $CRFLUX_OUT/TODO-next-session.md (§0.10)"
- }
+ "stopped": null
 }
