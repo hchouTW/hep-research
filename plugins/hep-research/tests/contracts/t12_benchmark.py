@@ -6,7 +6,8 @@ fixed in docs/dev/detector-reconstruction/t12-stage-plan.md ("Stage 5", C1-C8). 
 modules and the stage 4 comparator.
 
 - RECIPE_FILES, check_identity (C5): each recipe's files by SHA-256 at d1f6fc30 (Freeze B's bytes; calo_cluster.py and
-  photon_likelihood.py with exactly the recorded post-D4 bytecode line); a different byte is rejected and nothing is timed.
+  photon_likelihood.py with exactly the recorded post-D4 bytecode line), renewed for the recorded post-freeze changes of 2026-11-30
+  (job of record 8062865); a different byte is rejected and nothing is timed.
 - QUALITY_RECORDS, gate_recipe, SealedTimings (C6; quality before speed, stage 4 M3): a timing is sealed to its run and released only
   against a record this harness issued for that very SealedTimings object (identity), and only when the record says passed.
 - bench_destriper (C1, C2), bench_t08 (C3), bench_t09 (C4): each component timed apart; the command line's total wall measured
@@ -58,7 +59,11 @@ SUBPROCESS_ENV_THREADS = {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "
 
 # C5: the recipes' files at d1f6fc30. T08 and T09: Freeze B's bytes (jobs/evaluation/SOURCES.sha256), except calo_cluster.py (31b362e5 ->
 # 4119bf47) and photon_likelihood.py (8a4f4fd0 -> 532260bd), each with exactly the recorded post-D4 bytecode line (decisions.md, "The held
-# bytecode line"). The destriper is in no evaluation manifest: its bytes are the T10 replay's of record (job 7596623; destriper.py 2a8a0a04,
+# bytecode line"). The recorded post-freeze changes of 2026-11-30 (decisions.md, "Recorded post-freeze changes, Job A"; job of record
+# 8062865, which ran these bytes and this harness's test with them): calo_cluster.py 4119bf47 -> 5011548e, clustering.py f59c8042 ->
+# f5bb836b, product.py 73c2414c -> 2f42319e, photon_likelihood.py 532260bd -> a8e4cb67; help, docstring and the empty-product-id refusal
+# only, no product byte changed (the job's 15 calo strata equal job 7557963's, its photon refits job 7575617's). T08 and T09 stay final at
+# the Freeze B bytes (QUALITY_RECORDS). The destriper is in no evaluation manifest: its bytes are the T10 replay's of record (job 7596623; destriper.py 2a8a0a04,
 # solver.py 85ca7de7, as t10-closeout.md and the replay tree record them).
 RECIPE_FILES = {
     DESTRIPER: {
@@ -70,20 +75,20 @@ RECIPE_FILES = {
         "adapters/destriper/assets/destripe_recipe/timestream.py": "a30039dd5ea60299cdbf1e30645ee06b90e5df0305bffa43cecfced807fc237b",
     },
     T08: {
-        "adapters/calo-cluster/assets/calo_cluster.py": "4119bf47dfb68a33c0568c79a48be86b520fb36d03935547f94405680aaddf18",
+        "adapters/calo-cluster/assets/calo_cluster.py": "5011548e095126abec19a22c494edb4a146a8fa35d75eb295f9c95def37ec8e1",
         "adapters/calo-cluster/assets/calo_recipe/__init__.py": "a0e23ddcfa478f2fa3922c554f1b2448f721faf4d8a0261ed26ed9f41941e683",
         "adapters/calo-cluster/assets/calo_recipe/cell_chain.py": "7a7c7ee5a1b713aa3de08ae9af4c3dbfcd3bec66748e78fc5cb924adeeccbc5d",
         "adapters/calo-cluster/assets/calo_recipe/cell_input.py": "b09a2e9c541682790dfa0ec9d344d10e680d3480671f4c9c6d3fd1ad8facf768",
-        "adapters/calo-cluster/assets/calo_recipe/clustering.py": "f59c804245d7e7295878fa5276438e3165f8c099d84ec4f80554d46883b066d5",
+        "adapters/calo-cluster/assets/calo_recipe/clustering.py": "f5bb836b077d3be1e70417789ba56142e2543a6afcdce9f90cc968b1688f54a5",
         "adapters/calo-cluster/assets/calo_recipe/configuration.py": "5e28a4b67f6ebc90faf2d12431a5c7d5dfecdfc39e2f0267063395b782af68ec",
         "adapters/calo-cluster/assets/calo_recipe/gain_payload.py": "3ef05a562096e3530c04adeaedb57874958a8e35d49df3d12f8e38dc8169bea1",
-        "adapters/calo-cluster/assets/calo_recipe/product.py": "73c2414c0cde4f56e77fb42df6a4b9abdf652dd004154beedd10f90871e78f69",
+        "adapters/calo-cluster/assets/calo_recipe/product.py": "2f42319e0f2569c308c1258dbe607c5f8f857eba397711d57bb9a620d51faa71",
         "adapters/calo-cluster/assets/calo_recipe/profile.py": "a732993a4065d3922d70822f7444aaaf4b69921624fa858e3d37ca60d099d3b1",
         "adapters/calo-cluster/assets/calo_recipe/recalibration.py": "a3a73ed578c6e6bf81043568d49fb9f708d0e436cb175d84cbfdefda7e321fc1",
         "adapters/calo-cluster/assets/t08-grid-1.configuration.json": "5fbbea3b4ca81d962c5ca70fa024ddc82dd6e1d2f06e39b354fda56d26483723",
     },
     T09: {
-        "adapters/photon-likelihood/assets/photon_likelihood.py": "532260bd261dff01aed4a2455ce391da7e365563a8ee4f68d1632b1088978608",
+        "adapters/photon-likelihood/assets/photon_likelihood.py": "a8e4cb672e6eda1909672bf328fe0ac278e29911e503bf2194992340d87daa7b",
         "adapters/photon-likelihood/assets/light_recipe/__init__.py": "9d16d3ba5ba96a7c0bb2a919b2b9db9ce48020e3f4ef0ccafd358472ac3dbe60",
         "adapters/photon-likelihood/assets/light_recipe/arrival_response.py": "fcbb347d6bb3c04e366a0f28cd0a6f95749ffe71213ab25898d370a170feb14a",
         "adapters/photon-likelihood/assets/light_recipe/charge_response.py": "d619b7411ec8b70c24074d2a6fe9ab98c0ab404f4469f70b6f9bbcc5d4d4cda8",
