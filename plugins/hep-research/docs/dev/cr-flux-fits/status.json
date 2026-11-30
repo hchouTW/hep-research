@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 81,
+ "cycle": 82,
  "updated": "2026-11-30",
  "mode": "B",
  "totals": {
@@ -8,7 +8,7 @@
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 3095,
+  "jobs_submitted": 3137,
   "core_hours": 329.21,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -21,7 +21,8 @@
   "external_runs_cap_N2": 2700,
   "note_2026_11_30": "+5 one-chunk pilots (8055449, 8055470, 8055475, 8055500, 8055677); core-hours under 0.1, added at the next sacct recount",
   "note_2026_11_30b": "+43 jobs (8055697, 8056085 x35, 8056166 x4, 8056200, 8056891); core-hours to the next sacct recount",
-  "note_2026_11_30c": "+16 jobs (8057442, 8058036, 8058063 x14)"
+  "note_2026_11_30c": "+16 jobs (8057442, 8058036, 8058063 x14)",
+  "note_2026_11_30d": "+42 jobs (8058729 x10, 8059133 x32)"
  },
  "work_packages": {
   "P0": {
@@ -1568,8 +1569,8 @@
    "rework_rounds": 0,
    "resumptions": 1,
    "agents": {
-    "worker": "ad39fcf5d1e25409b",
-    "dispatched_at": "2026-11-30T01:47:18Z",
+    "worker": "a8055e5ea0b90ccb1",
+    "dispatched_at": "2026-11-30T08:03:05Z",
     "approvers": {
      "N2-r1-conformance-0.7.0-pilot": {
       "label": "APPR-N2-r1-conformance-0.7.0-pilot",
@@ -1663,13 +1664,34 @@
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8058063"
+      },
+      "outcome": "14/14 COMPLETED, 11-14 s each"
+     },
+     "N2-r12-dprime-joint-s1": {
+      "label": "APPR-N2-r12-dprime-joint-s1",
+      "agent_id": "a1c3d3eb315c1fb9b",
+      "dispatched_at": "2026-11-30T07:54:08Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8058729"
+      },
+      "outcome": "10/10 COMPLETED 11 s; normalisation converged"
+     },
+     "N2-r13-dprime-joint-s2": {
+      "label": "APPR-N2-r13-dprime-joint-s2",
+      "agent_id": "a5d96446fecfa70c5",
+      "dispatched_at": "2026-11-30T08:17:36Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8059133"
       }
      }
-    }
+    },
+    "worker_previous": "ad39fcf5d1e25409b (retired 2026-11-30 at ~570k context)"
    },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
-   "runs_used": 49,
+   "runs_used": 91,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1684,7 +1706,8 @@
     "stopped 2026-11-29 (maintainer stable stop): providers usine 0.7.0 / dragon2 0.4.0 and N2-5 done offline; 0/2700 runs; 4 bundles frozen, not requested; next the 0.7.0 conformance gate; resume.json",
     "2026-11-30 resumed (dispatch 2, resumption 1): first request = conformance gate usine 0.7.0",
     "2026-11-30 resumption 2-3: gate recorded 2468a09bb; rigidity_scale nuisance a2fa50a42; escalations 58, 60, 61 applied",
-    "2026-11-30: escalations 62 (maintainer: design D + size check) and 63 (maintainer: D-prime, Fe-58 network, heavier abundances fixed); size check 8057442; transport Jacobian pilot 8058036 + full 8058063 (14)"
+    "2026-11-30: escalations 62 (maintainer: design D + size check) and 63 (maintainer: D-prime, Fe-58 network, heavier abundances fixed); size check 8057442; transport Jacobian pilot 8058036 + full 8058063 (14)",
+    "2026-11-30: escalation 64 corrected to (b); joint fit stages s1 (8058729) and s2 noise floor (8059133) submitted; fresh worker at resumption 13"
    ],
    "reason": null,
    "base": "a9f30bd71",
