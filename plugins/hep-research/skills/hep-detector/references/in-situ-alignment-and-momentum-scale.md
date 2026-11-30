@@ -215,9 +215,16 @@ the template's Poisson variance to the denominator barely helps). For such a tem
 from the template and data at the minimum (`template_step_noise`) and refuses with `template-step-noise` when the
 predicted `kappa` scatter exceeds 0.3 of the error or the error's own scatter exceeds 10%; in 0.25/TeV bins that
 needs a template of more than about 1000 times the data, or an exact (weighted, expected-value) template. A weighted
-template is taken as exact and not checked. Modes follow the rule
-above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the run. **Negative
-controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
+template is taken as exact and not checked. Known bias of the method (not corrected; the statistic is the
+source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean
+-0.071 +- 0.016 at `kappa` = -0.2/TeV, -0.004 +- 0.017 at 0 and +0.065 +- 0.016 at +0.2 (4000 toys each, an
+implementation independent of the tool); about half is `kappa` itself (+0.03 to 0.04 standard deviations outward,
+0.0009 to 0.0011/TeV) and about half the error's dependence on `kappa` (0.034/TeV at 0 against 0.029 at +-0.2,
+so a pull divided by the error at the fitted `kappa` leans outward). A Poisson likelihood ratio on the same toys
+shifts `kappa` by only 0.008 to 0.016 standard deviations. Below the 0.02 c/TeV the source assigns from its
+pseudo-experiments (arXiv:1206.4071, sec. 6.2.2, PDF p. 39); other samples and binnings can differ.
+Modes follow the rule above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the
+run. **Negative controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
 `unconstrained-mode` naming `global-sagitta` and no `delta` value, and a flag on the scale fails the control; with
 the constraint the same input is `converged` with `delta` recovered; (2) cosmics with only a scale injected give
 `kappa` compatible with zero and the scale not measured; (3) a data charge ratio of 1.3 against a template of 1.0

@@ -90,6 +90,15 @@ Subcommands:
       in 0.25/TeV bins that needs a template of more than about 1000 times the data. A weighted template is taken
       as exact (an expectation on a lattice, whose regular steps average out) and is not checked: a weighted
       simulated sample with randomly placed entries has the same steps.
+      Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
+      template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 +- 0.016 at
+      kappa = -0.2/TeV, -0.004 +- 0.017 at 0, +0.065 +- 0.016 at +0.2 (4000 toys each, an implementation
+      independent of this script). About half is kappa itself (0.03 to 0.04 sigma outward, 0.0009 to 0.0011/TeV),
+      about half the error's dependence on kappa (0.034/TeV at 0, 0.029 at +-0.2: a pull divided by the error at
+      the fitted kappa leans outward by about -d(error)/d(kappa) = 0.03). A Poisson likelihood ratio on the same
+      toys moves kappa by only 0.008 to 0.016 sigma, so the Pearson form (d - s)^2 / s carries part of the shift.
+      The source assigns 0.02 c/TeV from its pseudo-experiments (arXiv:1206.4071 sec. 6.2.2); other samples and
+      binnings can differ.
   example --out FILE [--seed S] [--pairs N]
       write a seeded SYNTHETIC resonance-pair CSV (Z-like pairs with equal leg pT, injected s and two eta regions
       with opposite delta; truth in its comment lines); status written.
