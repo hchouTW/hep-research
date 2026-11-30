@@ -6,9 +6,13 @@ import json
 import os
 import subprocess
 import sys
+import contextlib
+import io
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN = Path(__file__).resolve().parents[3]
 SCRIPTS = PLUGIN / "skills" / "hep-computing" / "scripts"
@@ -280,6 +284,111 @@ class G5LeaseWindow(unittest.TestCase):
     def test_slow_live_lease_checks_pass(self):
         cases, status = self.qualify_g5()
         self.assertEqual(status, "pass", cases)
+
+
+# G-FLOCK: every control_layer.py child waits at most G5_LOCK_WAIT_S for the record's flock (the 60 s default would
+# make the test slow); the module is the one control_layer.py then imports.
+SHORT_LOCK_WAIT_SITE = """import os, sys
+if os.environ.get("G5_LOCK_WAIT_S") and os.path.exists("/proc/self/cmdline"):
+    with open("/proc/self/cmdline", "rb") as f:
+        argv = [a.decode("utf-8", "replace") for a in f.read().split(b"\\0")]
+    if any(a.endswith("control_layer.py") for a in argv):
+        sys.path.insert(0, os.environ["G5_SCRIPTS"])
+        from control_layer_support import task_record
+        task_record.LOCK_WAIT_S = float(os.environ["G5_LOCK_WAIT_S"])
+"""
+# The flock a network file system client keeps for a SIGKILLed writer (CephFS): held, then stopped, never released.
+STUCK_LOCK_HOLDER = """import fcntl, os, signal, sys
+handle = open(sys.argv[1], 'a+b')
+fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+print('HELD', flush=True)
+os.kill(os.getpid(), signal.SIGSTOP)
+"""
+
+
+class BoundedChildren(unittest.TestCase):
+    """A qualification child that does not finish fails its guarantee with a reason instead of hanging or ending in a
+    traceback (G-FLOCK): a control-layer lock refusal, a child past its timeout, and main's backstop."""
+
+    @classmethod
+    def setUpClass(cls):
+        if str(SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS))
+        import executor_capabilities as caps
+        cls.caps = caps
+
+    def test_a_lock_refusal_of_the_control_layer_is_never_an_expected_refusal(self):
+        stuck = json.dumps({"status": "rerun-required", "reason": "RecordLockTimeout: the task record's lock ..."})
+        done = subprocess.CompletedProcess([], 1, stdout=stuck, stderr="")
+        with mock.patch.object(self.caps, "_child", return_value=done):
+            with self.assertRaises(self.caps.QualificationStuck) as caught:
+                self.caps._ctl("lock", "acquire", "--task-log", "x", "--owner", "s2")
+        self.assertIn("control_layer.py lock: RecordLockTimeout", str(caught.exception))
+
+    def test_a_child_past_its_timeout_is_named(self):
+        with mock.patch.object(self.caps, "CHILD_TIMEOUT_S", 1):
+            with self.assertRaises(self.caps.QualificationStuck) as caught:
+                self.caps._child([sys.executable, "-B", "-c", "import time; time.sleep(30)"])
+        self.assertIn("did not exit within 1 s", str(caught.exception))
+
+    def test_a_stuck_guarantee_fails_with_its_reason(self):
+        def stuck(root):
+            raise self.caps.QualificationStuck("control_layer.py exposure: RecordLockTimeout: ...")
+        result = self.caps._bounded(stuck, Path("unused"))
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("RecordLockTimeout", result["reason"])
+        self.assertFalse(result["cases"][0]["passed"])
+
+    def test_main_reports_a_timeout_as_a_failure_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as printed:
+            timeout = subprocess.TimeoutExpired(["control_layer.py"], 600)
+            with mock.patch.object(self.caps, "qualify", side_effect=timeout):
+                code = self.caps.main(["qualify", "--out", str(Path(d) / "qual.json")])
+        out = json.loads(printed.getvalue())
+        self.assertEqual((code, out["status"]), (1, "failed"), out)
+        self.assertIn("TimeoutExpired", out["error"])
+
+    @needs("process_groups", "proc_fs")
+    def test_g5_with_a_lock_the_killed_writer_never_released_fails_named_and_ends(self):
+        caps, holders = self.caps, []
+        spawn = caps._spawn_until
+
+        def spawn_then_stick(script, args, acks):
+            seen, code = spawn(script, args, acks)
+            if script == caps.G5_WRITER:        # the writer was SIGKILLed: its flock stays, as on CephFS
+                holder = subprocess.Popen([sys.executable, "-B", "-c", STUCK_LOCK_HOLDER, args[1] + ".lock"],
+                                          stdout=subprocess.PIPE, text=True)
+                holders.append(holder)
+                self.assertEqual(holder.stdout.readline().strip(), "HELD")
+            return seen, code
+
+        saved_env = dict(os.environ)
+        with tempfile.TemporaryDirectory() as d:
+            site = Path(d) / "site"
+            site.mkdir()
+            (site / "sitecustomize.py").write_text(SHORT_LOCK_WAIT_SITE, encoding="utf-8")
+            (Path(d) / "g5").mkdir()
+            os.environ.update(PYTHONPATH=str(site), G5_LOCK_WAIT_S="1", G5_SCRIPTS=str(SCRIPTS))
+            started = time.monotonic()
+            try:
+                with mock.patch.object(caps, "_spawn_until", spawn_then_stick):
+                    result = caps.qualify_g5(Path(d) / "g5")     # before the fix: blocked for good here
+            finally:
+                os.environ.clear()
+                os.environ.update(saved_env)
+                for holder in holders:
+                    holder.kill()
+                    holder.wait(timeout=30)
+                    holder.stdout.close()
+            took = time.monotonic() - started
+        self.assertEqual(len(holders), 1)
+        self.assertEqual(result["status"], "fail")
+        last = result["cases"][-1]
+        self.assertEqual(last["case"], "every control-layer and runner call of the qualification finished")
+        self.assertFalse(last["passed"])
+        self.assertIn("RecordLockTimeout", last["detail"])
+        self.assertTrue(all(c["passed"] for c in result["cases"][:-1]), result["cases"])  # no refusal miscounted
+        self.assertLess(took, 120)
 
 
 class Capabilities(unittest.TestCase):
