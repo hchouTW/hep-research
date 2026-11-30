@@ -200,8 +200,9 @@ change, but a noisy template can shrink the error until a 0.01/TeV grid is refin
 flag `coarse-kappa-grid` is set and `kappa` is not returned; the failures are a flat window (`chi2` range over the
 refined points below 0.1, against 0.64 expected), no minimum among the refined points, a refined minimum outside
 the declared grid, a shifted template empty on one side, and no accepted round. When `chi2` is not smooth on the
-scale of a refined error (finite template entries) the remedy names a larger or weighted template first, then the
-grid step. Modes follow the rule
+scale of a refined error (a flat or minimum-less window after the first round: finite template entries) the remedy
+names a larger or weighted template first, then the grid step; for the other failures, among them no accepted round
+within the 4, it names the grid step first (a grid at most half the error is used as given), then the template. Modes follow the rule
 above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the run. **Negative
 controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
 `unconstrained-mode` naming `global-sagitta` and no `delta` value, and a flag on the scale fails the control; with

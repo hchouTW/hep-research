@@ -707,6 +707,38 @@ class CosmicsGridStep(_TempDirCase):
         self.assertIn("; first use a template with more", reason)
         self.assertLess(reason.index("template with more"), reason.index("a grid with a step"), reason)
 
+    def test_refusal_remedy_order_per_refusal_kind(self):
+        """G-KAPPA-CAP-REMEDY (V2-G-KAPPA-2): the remedy follows the cause of the refusal. A flat or minimum-less
+        window after the first round (template entries too sparse for the error) leads with the template; the round
+        cap ('no stable minimum after 4 refinements', on a smooth exact template) and a flat first window (set by the
+        declared grid's own error) lead with the grid step, the template second. Cases found on the unit fixtures
+        before the change: seed 3002 at step 0.15/TeV, 9 points, reaches the cap; seed 3000 on -0.8 ... 1.2 is flat in
+        its first round. Control: the same data on a 0.01/TeV grid converge (the grid, not the template, stops them)."""
+        tmpl, _ = self.asimov_template()
+        lattice = self.work_dir / "tmpl-lattice.csv"
+        lines = ["# status_labels: synthetic", "q,pt,weight"]
+        lines += [f"{q},{pt!r},{w!r}" for q, pt, w in asimov_cosmic_template(h=0.05)]
+        lattice.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        d = {s: muons_csv(self.work_dir / f"d{s}.csv", cosmic_rows(2000, s, kappa=0.2)) for s in (3000, 3002)}
+        cases = [("template-first", d[3000], lattice, grid(0.2), None),
+                 ("grid-first", d[3002], tmpl, grid(0.2, step=0.15, n=9), "no stable minimum after 4 refinements"),
+                 ("grid-first", d[3000], tmpl, [-0.8, -0.3, 0.2, 0.7, 1.2], "chi2 is flat over the refined points")]
+        for order, data, template, kgrid, kind in cases:
+            res, out = self.fit(data, template, kgrid)
+            self.assertEqual(res.returncode, 1, res.stdout[-800:])
+            self.assertIn("coarse-kappa-grid", out["flags"])
+            reason = next(r for r in out["reasons"] if "refinement around the minimum failed" in r)
+            if kind:
+                self.assertIn(kind, reason)
+            first_template, first_grid = reason.index("template with more"), reason.index("a grid with a step")
+            if order == "template-first":
+                self.assertLess(first_template, first_grid, reason)
+            else:
+                self.assertLess(first_grid, first_template, reason)
+        for s in (3000, 3002):
+            res, out = self.fit(d[s], tmpl, grid(0.2, step=0.01, n=25))
+            self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
+
     def test_regression_fine_grid_numbers_do_not_move(self):
         """Pinned values from the parent commit 41d22685b (a regression record, not an oracle): grids whose step is
         already at most half the fitted error give the same numbers to 1e-12 relative."""

@@ -64,8 +64,9 @@ Subcommands:
       When the refinement fails (a flat window, chi2 range over the refined points below FLAT_DCHI2 = 0.1 against
       0.64 expected; a refined parabola without a minimum; a refined minimum outside the declared grid; a shifted
       template empty on one side; or no accepted round) the flag coarse-kappa-grid is set, named in "reasons" with a
-      remedy that leads with the template when chi2 is not smooth on the error scale, and kappa is not returned
-      (not-converged). Output block "refinement": declared_step_per_tev,
+      remedy that leads with the template when chi2 is not smooth on the error scale (a flat or minimum-less window
+      after the first round) and with the grid step otherwise (also when no round was accepted), and kappa is not
+      returned (not-converged). Output block "refinement": declared_step_per_tev,
       step_fraction_max, refined (bool); when refined also refine_fraction, refine_points, declared_fit (kappa,
       error and parabola of the declared grid) and iterations (step_per_tev, scan, parabola, kappa and error of each
       round). "scan" stays the declared grid. The endpoint is blind to a multiplicative scale: scale is reported as
@@ -924,6 +925,10 @@ def _refine_remedy(cause):
         return (f"give a grid with a step of at most {STEP_FRACTION_MAX:g} of the error near the minimum (the declared "
                 "grid's own error set this window and may be no measurement); if that grid is refused too, use a "
                 "template with more (or weighted, smoother) entries")
+    if cause == "rounds":
+        return (f"give a grid with a step of at most {STEP_FRACTION_MAX:g} of the error near the minimum (such a grid "
+                "is used as given, without refinement); if that grid is refused too, use a template with more (or "
+                "weighted, smoother) entries")
     return (f"give a grid with a step of at most {STEP_FRACTION_MAX:g} of the error near the minimum, covering the "
             "minimum")
 
@@ -947,7 +952,9 @@ def _refine_kappa(chi2_at, kappa, err, lo, hi):
     shift. Returns kappa, err, parabola, the iterations, failure (None, or why) and cause for the remedy: "template"
     when chi2 is not smooth on the scale of a refined error (finite template entries), "declared-error" when that
     happens in the first round, whose window the declared grid's error set (on a very coarse grid that error can be
-    far too small), "grid" otherwise."""
+    far too small), "rounds" when no round was accepted within REFINE_ITERATIONS (H-KAPPA2: on smooth templates most
+    of these converge with more rounds or on a grid at most 0.5 of the error, so the remedy leads with the grid), "grid"
+    otherwise."""
     iterations = []
     for _ in range(REFINE_ITERATIONS):
         h = REFINE_FRACTION * err
@@ -987,7 +994,7 @@ def _refine_kappa(chi2_at, kappa, err, lo, hi):
         kappa, err = new_kappa, new_err
     return {"failure": f"no stable minimum after {REFINE_ITERATIONS} refinements (the last moved kappa by more than "
                        f"one step, or its error was not within a factor {ERR_AGREEMENT:g} of the window's)",
-            "cause": "template", "iterations": iterations}
+            "cause": "rounds", "iterations": iterations}
 
 
 def _parabola(xs, ys):
