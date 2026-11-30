@@ -61,44 +61,57 @@ Subcommands:
       kappa, its error and "parabola" then come from the refined points, a warning says so, and "method" adds it. A
       declared grid already at most 0.5 of the error is not refined: its numbers are those of earlier releases.
       The rule is per fit, against that fit's own error: a noisy template can make a 0.01 grid coarse.
-      When the refinement fails (a flat window, chi2 range over the refined points below FLAT_DCHI2 = 0.1 against
-      0.64 expected; a refined parabola without a minimum; a refined minimum outside the declared grid; a shifted
-      template empty on one side; no accepted round; or an accepted round whose lowest chi2 exceeds the declared
-      scan's lowest by more than SCAN_DCHI2 = 1, a local minimum away from the chi2 minimum, or whose parabola
-      over-predicts the scanned chi2 rise at both declared points next to its minimum by more than RISE_RATIO_MAX
-      = 4, an error more than a factor 2 too small; block "scan_check") the flag coarse-kappa-grid is set, named
-      in "reasons" with a remedy that leads with the template when chi2 is not smooth on the error scale (a flat
-      or minimum-less window after the first round) and with the grid step otherwise (also when no round was
-      accepted), and kappa is not returned (not-converged). Output block "refinement": declared_step_per_tev,
-      step_fraction_max, refined (bool); when refined also refine_fraction, refine_points, declared_fit (kappa,
-      error and parabola of the declared grid) and iterations (step_per_tev, scan, parabola, kappa and error of
-      each round). "scan" stays the declared grid. The endpoint is blind to a multiplicative scale: scale is
-      reported as not measured. Low counts: a charge sign with fewer than --n-min data muons inside the edges
-      (default 50) is flagged low-counts and named, and it is left unfitted; the endpoint needs both signs, so
-      kappa is not fitted (not-converged, no scan).
+      When the refinement fails (a flat window, chi2 range over the refined points below FLAT_DCHI2 = 0.1 against 0.64
+      expected; a refined parabola without a minimum; a refined minimum outside the declared grid; a shifted template
+      empty on one side; no accepted round; or an accepted round whose lowest chi2 exceeds the declared scan's lowest by
+      more than SCAN_DCHI2 = 1, a local minimum away from the chi2 minimum, or whose parabola over-predicts the scanned
+      chi2 rise at both declared points next to its minimum by more than RISE_RATIO_MAX = 4, an error more than a factor
+      2 too small; block "scan_check") the flag coarse-kappa-grid is set, named in "reasons" with a remedy that leads
+      with the template when chi2 is not smooth on the error scale (a flat or minimum-less window after the first round,
+      or the rise-ratio refusal) and with the grid step otherwise (also when no round was accepted), and kappa is not
+      returned (not-converged). Output block "refinement": declared_step_per_tev, step_fraction_max, refined (bool);
+      when refined also refine_fraction, refine_points, declared_fit (kappa, error and parabola of the declared grid)
+      and iterations (step_per_tev, scan, parabola, kappa and error of each round). "scan" stays the declared grid. The
+      endpoint is blind to a multiplicative scale: scale is reported as not measured. Low counts: a charge sign with
+      fewer than --n-min data muons inside the edges (default 50) is flagged low-counts and named, and it is left
+      unfitted; the endpoint needs both signs, so kappa is not fitted (not-converged, no scan).
       Template entries (H-KAPPA2, G-KAPPA-TEMPLATE-WEIGHT): shifting a template of single entries moves them
       across the bin edges one by one, so chi2 is a step function of kappa whose steps add like a random walk; on
       the scale of the fit points they make the curvature, hence the error, wrong by tens of per cent and scatter
-      kappa (unweighted templates, a fresh one per toy, 0.01/TeV grid: pull widths 2.4 and 1.5 at 10 and 50 times
-      2000 data muons, 1.26 and about 1.2 at 250 and 1000 times 400; adding the template's Poisson variance to the
-      chi2 denominator moves 2.4 to 2.3 and 1.54 to 1.52). For a template of unit weights the tool predicts this
-      scatter for the final fit points (_step_noise: D, the variance of the steps per 1/TeV, from the template and
-      data at kappa; then the variances of the parabola's minimum and curvature), reports it in
-      "template_step_noise" (d_per_tev, kappa_sd_per_tev, error_sd_fraction and the two limits) and refuses the
-      fit (flag template-step-noise, not-converged, kappa not returned) when the predicted kappa scatter exceeds
-      STEP_NOISE_KAPPA_MAX (0.3) of the error or the error's relative scatter exceeds STEP_NOISE_ERROR_MAX (0.1);
-      in 0.25/TeV bins that needs a template of more than about 1000 times the data. A weighted template is taken
-      as exact (an expectation on a lattice, whose regular steps average out) and is not checked: a weighted
-      simulated sample with randomly placed entries has the same steps.
+      kappa (templates of single entries, a fresh one per toy: at 2000 data muons on a 0.01/TeV grid, pull widths
+      2.4 and 1.5 at 10 and 50 times the data; at 400 muons on a 0.022/TeV grid, 1.26 at 250 times and about 1.2
+      at 1000 times, and wider on a 0.01/TeV grid (verifier V-H-KAPPA2-1: 2.13 and 1.61); adding the template's
+      Poisson variance to the chi2 denominator moves 2.4 to 2.3 and 1.54 to 1.52). For a template of equal weights
+      (all 1, or any one common value such as a normalisation: still single entries) the tool predicts this
+      scatter for the final fit points (_step_noise on the entries per bin: D, the variance of the steps per
+      1/TeV, from the template and data at kappa; then the variances of the parabola's minimum and curvature),
+      reports it in "template_step_noise" (common_weight, d_per_tev, kappa_sd_per_tev, error_sd_fraction and the
+      two limits) and refuses the fit (flag template-step-noise, not-converged, kappa not returned) when the
+      predicted kappa scatter exceeds STEP_NOISE_KAPPA_MAX (0.3) of the error or the error's relative scatter
+      exceeds STEP_NOISE_ERROR_MAX (0.1). Why 0.1: an error scattered by a fraction e widens the pulls by about
+      1.5 e^2 if the scatter were independent of the fit, but the prediction uses the fit's own curvature, so fits
+      whose error is too small look quieter and pass more easily; on the verifier's toys (fresh templates, 300
+      each) a limit of 0.18 passed fits with pull widths 1.22 to 2.2 where the exact template gives 0.98 to 1.14
+      (2000 muons x 250; 400 x 250, 1000 and 4000), while at 0.1 the passing fits stayed within about 0.07 of the
+      exact template's width (2000 x 1000: 1.15 against 1.08); near the limit refused fits can be as good as
+      passing ones (2000 x 250 on a 0.015 grid: 294 of 299 refused, width 1.02 against 0.98). The template size
+      needed depends on the spacing of the fit points relative to the error (the predicted error scatter falls as
+      that spacing to the power -3/2): in 0.25/TeV bins, on fit points about 0.35 of the error apart, more than
+      about 1000 times the data. A weighted template with unequal weights is taken as an expectation (exact on a
+      lattice, whose regular steps average out) and is not checked; a weighted simulated sample with randomly
+      placed entries has the same steps and is affected (verifier: two such 100k templates, 300 toys each, pull
+      widths 1.54 and 1.52 on a 0.01/TeV grid; at steps 0.1 to 1.0/TeV 7 of 1193 converged fits more than 3
+      reported errors from a dense scan and 39 with an error below half of it).
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
-      template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 +- 0.016 at
-      kappa = -0.2/TeV, -0.004 +- 0.017 at 0, +0.065 +- 0.016 at +0.2 (4000 toys each, an implementation
-      independent of this script). About half is kappa itself (0.03 to 0.04 sigma outward, 0.0009 to 0.0011/TeV),
-      about half the error's dependence on kappa (0.034/TeV at 0, 0.029 at +-0.2: a pull divided by the error at
-      the fitted kappa leans outward by about -d(error)/d(kappa) = 0.03). A Poisson likelihood ratio on the same
-      toys moves kappa by only 0.008 to 0.016 sigma, so the Pearson form (d - s)^2 / s carries part of the shift.
-      The source assigns 0.02 c/TeV from its pseudo-experiments (arXiv:1206.4071 sec. 6.2.2); other samples and
-      binnings can differ.
+      template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
+      kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
+      toys each per point, each +- 0.016). Most of it comes from the error's dependence on kappa (0.034/TeV at 0,
+      0.029 at +-0.2: a pull divided by the error at the fitted kappa leans outward by about -d(error)/d(kappa) =
+      0.03); a shift of kappa itself is not established: -0.0011 +- 0.0005 and +0.0009 +- 0.0005/TeV in one study,
+      +-0.0005 +- 0.0005/TeV in the other (0.02 to 0.04 sigma outward). A Poisson likelihood ratio on the same
+      toys moves kappa by 0.001 to 0.016 sigma (paired, Pearson minus Poisson 0.018 +- 0.0015 sigma in the second
+      study). The source assigns 0.02 c/TeV from its pseudo-experiments (arXiv:1206.4071 sec. 6.2.2); other
+      samples and binnings can differ.
   example --out FILE [--seed S] [--pairs N]
       write a seeded SYNTHETIC resonance-pair CSV (Z-like pairs with equal leg pT, injected s and two eta regions
       with opposite delta; truth in its comment lines); status written.
@@ -106,8 +119,8 @@ Subcommands:
 Statuses (a set: "status" plus "flags", together in "status_set"): converged or not-converged, with the flags
 unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
 coarse-kappa-grid (cosmics: the grid step exceeds half the error and the refinement failed; kappa not returned),
-template-step-noise (cosmics: an unweighted template too small for chi2 to be smooth on the fit's scale; kappa not
-returned),
+template-step-noise (cosmics: a template of equal weights too small for chi2 to be smooth on the fit's scale; kappa
+not returned),
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -930,23 +943,26 @@ def run_cosmics(args, found):
                             f"of the fitted error: kappa {refinement['declared_fit']['kappa_per_tev']:g} -> {kappa:g} "
                             f"/TeV after refining the grid around the minimum (refinement block)")
     report["refinement"] = refinement
-    if converged and all(w == 1.0 for _, w, _ in tmpl):
-        hs_k, _ = _hist([(x + kappa, w) for x, w, _ in tmpl], edges)
+    common_weight = tmpl[0][1] if tmpl else None
+    if converged and common_weight and all(w == common_weight for _, w, _ in tmpl):
+        # equal weights (any value, e.g. a normalisation) are single entries: count them (H-KAPPA2, V-H-KAPPA2-1)
+        entries_k, _ = _hist([(x + kappa, 1.0) for x, _, _ in tmpl], edges)
         par = report["parabola"]
-        noise = _step_noise(hd, hs_k, zero, edges, par["points"], par["a"], par["b"])
-        noise.update(kappa_sd_fraction_max=STEP_NOISE_KAPPA_MAX, error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
+        noise = _step_noise(hd, entries_k, zero, edges, par["points"], par["a"], par["b"])
+        noise.update(common_weight=common_weight, kappa_sd_fraction_max=STEP_NOISE_KAPPA_MAX,
+                     error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
         report["template_step_noise"] = noise
         if noise["kappa_sd_per_tev"] > STEP_NOISE_KAPPA_MAX * err or noise["error_sd_fraction"] > STEP_NOISE_ERROR_MAX:
             converged = False
             flags.append("template-step-noise")
             reasons.append(
-                f"the unweighted template's finite entries make chi2 a step function of kappa: over the fit points "
-                f"({par['points'][0]:g} to {par['points'][-1]:g}/TeV) these steps scatter kappa by about "
-                f"{noise['kappa_sd_per_tev']:.3g}/TeV ({noise['kappa_sd_per_tev'] / err:.2g} of the fitted error "
-                f"{err:.3g}/TeV; at most {STEP_NOISE_KAPPA_MAX:g}) and the error by {noise['error_sd_fraction']:.2g} "
-                f"of itself (at most {STEP_NOISE_ERROR_MAX:g}), so neither is a measurement; use a template with "
-                "more entries (the scatter falls as the square root of the template size) or weighted, smooth "
-                "entries (an exact expectation)")
+                f"the template's single entries (equal weights) make chi2 a step function of kappa: over the fit "
+                f"points ({par['points'][0]:g} to {par['points'][-1]:g}/TeV) these steps are predicted to scatter "
+                f"kappa by about {noise['kappa_sd_per_tev']:.3g}/TeV ({noise['kappa_sd_per_tev'] / err:.2g} of the "
+                f"fitted error {err:.3g}/TeV; at most {STEP_NOISE_KAPPA_MAX:g}) and the error by "
+                f"{noise['error_sd_fraction']:.2g} of itself (at most {STEP_NOISE_ERROR_MAX:g}), so kappa and its "
+                "error are not reliable to that tolerance; use a template with more entries (the scatter falls as "
+                "the square root of the template size) or an exact (expected-value) template")
     report["kappa_per_tev"] = kappa if converged else None
     report["kappa_uncertainty_per_tev"] = err if converged else None
     report["scale"] = {"measured": False, "value": None,
@@ -969,16 +985,16 @@ def run_cosmics(args, found):
 
 
 def _step_noise(hd, hs, zero, edges, xs, a, b):
-    """Predicted effect of an unweighted template's finite entries on the parabola through xs (H-KAPPA2,
-    G-KAPPA-TEMPLATE-WEIGHT). Shifting the template by kappa moves single entries across the bin edges, so chi2 is a
-    step function of kappa; the steps at the edges are independent, so chi2 minus its smooth part is a random walk
-    with variance D per unit kappa, D = sum over the inner edges of rho_e (n_{b+1} g_{b+1} - n_b g_b)^2: rho_e the
-    template entries per 1/TeV at the edge (the two adjacent bins' entries over their widths), n the per-sign
-    normalisation, g_b = d chi2 / d s_b = 1 - d_b^2 / s_b^2 (Pearson chi2). With cov(y_i, y_j) = D min(u_i, u_j)
-    (u from the first point) the least-squares parabola's minimum and curvature a get variances c^T M c for their
-    linear coefficients c; returned: D, kappa_sd_per_tev and error_sd_fraction (half the relative sd of a, since the
-    error is a^-1/2). The model matches the variance of chi2 increments over 0.001/TeV steps within about 20% for
-    templates of 10, 50 and 250 times 2000 data muons (H-KAPPA2 study)."""
+    """Predicted effect of a template's single entries (hs: entries per bin, equal weights) on the parabola through
+    xs (H-KAPPA2, G-KAPPA-TEMPLATE-WEIGHT). Shifting the template by kappa moves single entries across the bin
+    edges, so chi2 is a step function of kappa; the steps at the edges are independent, so chi2 minus its smooth
+    part is a random walk with variance D per unit kappa, D = sum over the inner edges of rho_e (n_{b+1} g_{b+1} -
+    n_b g_b)^2: rho_e the template entries per 1/TeV at the edge (the two adjacent bins' entries over their widths),
+    n the per-sign normalisation, g_b = d chi2 / d s_b = 1 - d_b^2 / s_b^2 (Pearson chi2). With cov(y_i, y_j) = D
+    min(u_i, u_j) (u from the first point) the least-squares parabola's minimum and curvature a get variances c^T M
+    c for their linear coefficients c; returned: D, kappa_sd_per_tev and error_sd_fraction (half the relative sd of
+    a, since the error is a^-1/2). The model matches the variance of chi2 increments over 0.001/TeV steps within
+    about 20% for templates of 10, 50 and 250 times 2000 data muons (H-KAPPA2 study)."""
     nb = len(hs)
     ns = (sum(hs[:zero]), sum(hs[zero:]))
     nd = (sum(hd[:zero]), sum(hd[zero:]))

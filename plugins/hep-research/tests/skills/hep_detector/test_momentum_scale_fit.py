@@ -891,7 +891,8 @@ class CosmicsTemplateSteps(_TempDirCase):
     found the model within about 20% for 10, 50 and 250 times the data); (2) toys with a fresh unweighted template of
     10 times the data each: pulls (kappa - truth)/error from the reported parabola have a width far above 1 (general
     result: a correct error gives width 1), and the tool must refuse at least 90% of them. Control: the same data
-    with the exact template converge without the check (a weighted template is taken as exact)."""
+    with the exact template converge without the check (a template of unequal weights is taken as exact; one common
+    weight is still single entries and is checked)."""
 
     def fit(self, data_csv, tmpl, kgrid):
         return run("cosmics", data_csv, "--template", tmpl, "--edges", *EDGES, "--kappa-grid", *kgrid)
@@ -932,6 +933,28 @@ class CosmicsTemplateSteps(_TempDirCase):
         res, out = self.fit(d, exact, grid(0.2, step=0.01, n=25))
         self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
         self.assertNotIn("template_step_noise", out)
+
+    def test_constant_weight_template_refused_like_unweighted(self):
+        """V-H-KAPPA2-1: a template of single entries that carries one common weight (a normalisation, here 0.5 and
+        2.0) is the same template: chi2 is unchanged by the common factor, so the step noise and the refusal must be
+        those of the unit-weight case (same template_step_noise numbers within 1e-9 relative, common_weight
+        reported). At the parent the weight 0.5 template converged, 0.2093 +- 0.0300/TeV, with no block."""
+        data_muons = cosmic_rows(2000, 3000, kappa=0.2)
+        tmpl_rows = cosmic_rows(100000, 8)
+        d = muons_csv(self.work_dir / "d.csv", data_muons)
+        kgrid = grid(0.2, step=0.01, n=25)
+        _, ref = self.fit(d, muons_csv(self.work_dir / "t1.csv", tmpl_rows), kgrid)
+        self.assertEqual(ref["status_set"], ["not-converged", "template-step-noise"])
+        for w in (0.5, 2.0):
+            t = muons_csv(self.work_dir / f"t{w}.csv", [(q, pt, w) for q, pt in tmpl_rows])
+            res, out = self.fit(d, t, kgrid)
+            self.assertEqual(res.returncode, 1, (w, res.stdout[-800:]))
+            self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"])
+            self.assertIsNone(out["kappa_per_tev"])
+            self.assertEqual(out["template_step_noise"]["common_weight"], w)
+            for key in ("d_per_tev", "kappa_sd_per_tev", "error_sd_fraction"):
+                self.assertAlmostEqual(out["template_step_noise"][key] / ref["template_step_noise"][key], 1.0,
+                                       delta=1e-9, msg=(w, key))
 
     def test_unweighted_template_pulls_over_toys(self):
         n = 40

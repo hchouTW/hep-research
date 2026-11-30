@@ -204,25 +204,32 @@ the declared grid, a shifted template empty on one side, no accepted round, and 
 coarse grid the five-point parabola can land where `chi2` is thousands and locally rough, and successive small
 windows there are self-consistent), and an accepted round whose parabola predicts, at both declared points next to
 its minimum, a `chi2` rise over 4 times the scanned rise (an error more than a factor 2 too small, a curvature made
-by the steps a finite template leaves in `chi2`; the `refinement` block reports these ratios as `scan_check`). When `chi2` is not smooth on the
-scale of a refined error (a flat or minimum-less window after the first round: finite template entries) the remedy
-names a larger or weighted template first, then the grid step; for the other failures, among them no accepted round
-within the 4, it names the grid step first (a grid at most half the error is used as given), then the template. A template of single
-(unweighted) entries makes `chi2` a step function of `kappa`: each entry that crosses a bin edge moves it, and the
-steps add like a random walk, so on the scale of the fit points they scatter `kappa` and make the error wrong by tens
-of per cent (synthetic toys, 2000 muons: pull widths 2.4 and 1.5 for templates of 10 and 50 times the data; adding
-the template's Poisson variance to the denominator barely helps). For such a template the tool predicts that scatter
-from the template and data at the minimum (`template_step_noise`) and refuses with `template-step-noise` when the
-predicted `kappa` scatter exceeds 0.3 of the error or the error's own scatter exceeds 10%; in 0.25/TeV bins that
-needs a template of more than about 1000 times the data, or an exact (weighted, expected-value) template. A weighted
-template is taken as exact and not checked. Known bias of the method (not corrected; the statistic is the
-source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean
--0.071 +- 0.016 at `kappa` = -0.2/TeV, -0.004 +- 0.017 at 0 and +0.065 +- 0.016 at +0.2 (4000 toys each, an
-implementation independent of the tool); about half is `kappa` itself (+0.03 to 0.04 standard deviations outward,
-0.0009 to 0.0011/TeV) and about half the error's dependence on `kappa` (0.034/TeV at 0 against 0.029 at +-0.2,
-so a pull divided by the error at the fitted `kappa` leans outward). A Poisson likelihood ratio on the same toys
-shifts `kappa` by only 0.008 to 0.016 standard deviations. Below the 0.02 c/TeV the source assigns from its
-pseudo-experiments (arXiv:1206.4071, sec. 6.2.2, PDF p. 39); other samples and binnings can differ.
+by the steps a finite template leaves in `chi2`; the `refinement` block reports these ratios as `scan_check`). When
+`chi2` is not smooth on the scale of a refined error (a flat or minimum-less window after the first round, or the
+rise-ratio refusal: finite template entries) the remedy names a larger or exact template first, then the grid step;
+for the other failures, among them no accepted round within the 4, it names the grid step first (a grid at most half
+the error is used as given), then the template. A template of single entries (equal weights: all 1, or one common
+weight such as a normalisation) makes `chi2` a step function of `kappa`: each entry that crosses a bin edge moves it,
+and the steps add like a random walk, so on the scale of the fit points they scatter `kappa` and make the error wrong
+by tens of per cent (synthetic toys, 2000 muons on a 0.01/TeV grid: pull widths 2.4 and 1.5 for templates of 10 and
+50 times the data; adding the template's Poisson variance to the denominator barely helps). For such a template the
+tool predicts that scatter from the template and data at the minimum (`template_step_noise`) and refuses with
+`template-step-noise` when the predicted `kappa` scatter exceeds 0.3 of the error or the error's own scatter exceeds
+10%. The 10% limit is strict near its edge (refused fits there can cover as well as passing ones) but looser limits
+passed fits with pull widths of 1.2 to 2.2 in toys, because the prediction uses the fit's own curvature. The template
+size this needs depends on how far apart the fit points are relative to the error (the predicted error scatter falls
+as that spacing to the power -3/2): in 0.25/TeV bins with points about 0.35 of the error apart, more than about 1000
+times the data; otherwise use an exact (expected-value) template. A template of unequal weights is taken as an
+expectation and not checked; a weighted simulated sample with randomly placed entries has the same steps and is
+affected (toys with two such 100k templates: pull widths about 1.5 on a 0.01/TeV grid, and a few converged fits
+several reported errors from a dense scan at coarser steps). Known bias of the method (not corrected; the statistic
+is the source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean
+-0.071 and -0.052 at `kappa` = -0.2/TeV, -0.004 and +0.002 at 0, and +0.065 and +0.054 at +0.2 (two independent
+implementations, 4000 toys per point each, each +- 0.016). Most of it is the error's dependence on `kappa` (0.034/TeV
+at 0 against 0.029 at +-0.2, so a pull divided by the error at the fitted `kappa` leans outward by about 0.03); a
+shift of `kappa` itself is not established (0.0005 to 0.0011/TeV outward, each +- 0.0005: 0.02 to 0.04 standard
+deviations). Below the 0.02 c/TeV the source assigns from its pseudo-experiments (arXiv:1206.4071, sec. 6.2.2, PDF p.
+39); other samples and binnings can differ.
 Modes follow the rule above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the
 run. **Negative controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
 `unconstrained-mode` naming `global-sagitta` and no `delta` value, and a flag on the scale fails the control; with
