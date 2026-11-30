@@ -1179,7 +1179,7 @@ class WrapperForwardsAndReports(unittest.TestCase):
                 exit_code, report = self.invoke("self-test", "--work-dir", str(self.build), "--build-dir", str(self.build))
                 self.assertEqual((exit_code, report["status"], report["program_exit"]), (wrapper_exit, status, program_exit))
 
-    def test_a_refit_with_no_track_fitted_is_a_failure(self):
+    def test_a_refit_with_every_fit_failed_is_a_failure_and_with_no_track_is_ok(self):
         for summary, exit_code, status in (('{"tracks": 2, "failed": 2}', 1, "failed"), ('{"tracks": 2, "failed": 1}', 0, "ok"), ('{"tracks": 0, "failed": 0}', 0, "ok")):
             with self.subTest(summary=summary):
                 program = self.build / "acts_tracking_driver"
@@ -1190,6 +1190,21 @@ class WrapperForwardsAndReports(unittest.TestCase):
                                                  "--product-id", "refit.alpha", "--product-file", str(self.build / "p"), "--build-dir", str(self.build))
                 self.assertEqual((found_exit, report["status"]), (exit_code, status))
                 self.assertEqual(report["failed_tracks"], json.loads(summary)["failed"])
+
+    def test_the_report_rule_says_what_the_wrapper_does(self):
+        """CHK-AT-11-04: report_finished's docstring states the three outcomes its code gives: ok with some failed tracks, failed when every
+        track failed (tracks > 0), and ok, reporting tracks 0, when there is no track at all (an empty hit-set file, a search that selects nothing)."""
+        rule = " ".join(wrapper.report_finished.__doc__.split())
+        self.assertNotIn("with no track fitted the operation failed", rule)
+        for summary, status, words in (({"tracks": 2, "failed": 2}, "failed", "with every track failed (tracks > 0 and failed == tracks) the operation failed"),
+                                       ({"tracks": 2, "failed": 1}, "ok", "stays ok with some failed tracks"),
+                                       ({"tracks": 0, "failed": 0}, "ok", "with no track at all (tracks 0")):
+            with self.subTest(summary=summary):
+                captured = io.StringIO()
+                with redirect_stdout(captured):
+                    wrapper.report_finished("refit", {"program_stdout": json.dumps(summary)})
+                self.assertEqual(json.loads(captured.getvalue())["status"], status)
+                self.assertIn(words, rule)
 
     def test_a_missing_input_is_refused_before_the_program(self):
         self.fake_program("acts_tracking_driver", 0)

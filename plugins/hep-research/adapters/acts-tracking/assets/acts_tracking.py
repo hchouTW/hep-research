@@ -41,7 +41,8 @@ def report(operation: str, status: str, reason: str, exit_code: int, **fields) -
 
 
 def report_finished(operation: str, fields: dict) -> int:
-    """A refit or a search stays ok with some failed tracks, which it counts; with no track fitted the operation failed."""
+    """A refit or a search stays ok with some failed tracks, which it counts; with every track failed (tracks > 0 and failed == tracks) the
+    operation failed; with no track at all (tracks 0, as from an empty hit-set file or a search that selects nothing) it is ok and reports tracks 0."""
     try:
         summary = json.loads(fields["program_stdout"])
     except ValueError:
