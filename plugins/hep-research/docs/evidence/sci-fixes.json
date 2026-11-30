@@ -8950,7 +8950,12 @@
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry, with the stated gaps (the refusal does not recover a value; unequal-weight templates are not checked for step noise, issue H-KAPPA-WEIGHTED-RANDOM)"
+   }
   },
   {
    "id": "MUSCALE-COSMICS-TEMPLATE-STEP-NOISE",
@@ -9349,7 +9354,12 @@
     "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_without_positions_material_listed_outside_the_measuring_layers_is_flagged",
     "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt",
     "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry, with the stated gaps (the end-plane x/X0 is counted by convention, issue H-MS-ENDPLANE; the broken-lines kink coefficient is derived in the test)"
+   }
   }
  ],
  "documentation_fixes": [
