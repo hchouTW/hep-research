@@ -1354,6 +1354,56 @@ class UsineProviderConformance(ProviderConformance, unittest.TestCase):
     def unavailable_reason(self):
         return live_usine_reason()
 
+    def test_n2_primary_fluxes_pass_prv1_and_prv2(self):
+        """cr-flux-fits N2-1 (usine 0.7.0): C1's conformance checks on a request for the primary fluxes p, He, C and O
+        beside B/C, with want lis and isotopic-lis. PRV-1: every check of core/provider/conformance.py passes and
+        every response follows the schema; PRV-2: the single shot equals serve. The primaries need USINE's own cross
+        sections, so the request carries B1X's transport (USINE's inputs read in place) at its own point; every
+        response with predictions holds all four fluxes. Criteria committed before the run (R9). About six USINE
+        runs."""
+        from contracts.schema import validate
+        from tests.core.provider_conformance import vocabulary, write_registry
+        reason = self.unavailable_reason()
+        if reason:
+            self.skipTest(reason)
+        request = usine_primary_request()
+        rep = validate(request, {"$ref": "cr_provider.json#/$defs/request"}, Vocabulary())
+        self.assertTrue(rep.ok, [f.as_dict() for f in rep.errors])
+        with tempfile.TemporaryDirectory() as workdir:
+            registry = write_registry(Path(workdir))
+            report = run_conformance(registry, self.PROVIDER_ID, request, None, self.TIMEOUT_S)
+        failed = [c for c in report["checks"] if not c["passed"]]
+        self.assertEqual(failed, [], json.dumps(failed, indent=1))
+        self.assertEqual(report["status"], "pass")
+        checks = {c["id"]: c for c in report["checks"]}
+        self.assertIn("prv-2", checks)
+        self.assertTrue(checks["prv-2"]["passed"], checks["prv-2"]["detail"])
+        vocab = vocabulary(self.VOCAB_PROFILES)
+        self.assertTrue(report["responses"])
+        for name, response in report["responses"].items():
+            with self.subTest(response=name):
+                rep = validate(response, {"$ref": "cr_provider.json#/$defs/response"}, vocab)
+                self.assertTrue(rep.ok, [f.as_dict() for f in rep.errors][:5])
+                for res in response.get("results", []):
+                    if res.get("predictions"):  # one per requested observable, in order: B/C, then the four fluxes
+                        self.assertEqual([p["observable"]["quantity"] for p in res["predictions"]],
+                                         ["ratio", "flux", "flux", "flux", "flux"])
+
+
+def usine_primary_request():
+    """N2-1's conformance request: B/C and the primary fluxes p, He, C, O on B1X's transport at its own point."""
+    transport = json.loads(json.dumps(usine_spec("b1x-init-test")["transport"]))
+    point = {"D0_cm2_s": transport["diffusion"]["D0_cm2_s"], "delta": transport["diffusion"]["delta"],
+             "L_kpc": transport["geometry"]["L_kpc"]}
+    return {"protocol": "cr-provider/1", "provider": "usine", "provider_version": usine_provider.declaration()["version"],
+            "transport": transport, "points": [point],
+            "observables": [{"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 20.0], [20.0, 200.0]]},
+                            {"id": "p", "axis": "rigidity", "unit": "GV", "bins": [[20.0, 50.0], [50.0, 200.0]]},
+                            {"id": "He", "axis": "rigidity", "unit": "GV", "bins": [[20.0, 50.0]]},
+                            {"id": "C", "axis": "ekn", "unit": "GeV/n", "bins": [[10.0, 31.6227766017]]},
+                            {"id": "O", "axis": "ekn", "unit": "GeV/n", "bins": [[10.0, 31.6227766017]]}],
+            "want": ["lis", "isotopic-lis"], "seed": None}
+
 
 @unittest.skipUnless(os.environ.get("HEP_USINE_LIVE_TEST") == "1", "live USINE runs: set HEP_USINE_LIVE_TEST=1, "
                      "HEP_USINE_BIN and HEP_USINE_DATA")
