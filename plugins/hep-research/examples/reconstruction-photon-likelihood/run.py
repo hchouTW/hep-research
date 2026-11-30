@@ -3,8 +3,9 @@
 
 ILLUSTRATIVE and SYNTHETIC, a shared-model closure (plan section 11.1): the events and the fit share the stated analytic light model of
 t04-values-v4.md section 4.3, so this tests the code, not the model or any instrument. Names no experiment. Makes no photon-likelihood
-quality claim: the fits below are what the programs wrote, not a resolution, a wrong-minimum rate or a mis-ID rate, and T09's quality
-verdict waits for K09 at Freeze B. Three events of the frozen fixture t09-sphere/1, block 1 (the tuning block):
+quality claim: the fits below are what the programs wrote, not a resolution, a wrong-minimum rate or a mis-ID rate; T09's quality
+record is evaluation attempt 1 on block 11 (pass, 13 of 13 gates, done with a narrowed claim; summary 7613459; final-report.md, T09)
+at the Freeze B bytes. Three events of the frozen fixture t09-sphere/1, block 1 (the tuning block):
 - main: 2 events of stratum 7 (N_exp bin B3, 200 to 500 photons; r/R_s 0.4 to 0.7), one source each;
 - two-source: 1 event of the two-source control (stratum 0: two sources of B3 each, one t0).
 Each sample goes through the recipe reco.light.channel-likelihood/1, a development binding in Python (not a native backend):
@@ -416,7 +417,8 @@ def replay(recorded: Path) -> tuple:
     header = read["main", "topology"].header if whole else {}
     summary = {
         "example": "reconstruction-photon-likelihood", "data": "synthetic", "label": header.get("label"),
-        "quality_claim": "none: fits the programs wrote, not a resolution, a wrong-minimum rate or a mis-ID rate (K09 at Freeze B)",
+        "quality_claim": ("none: fits the programs wrote, not a resolution, a wrong-minimum rate or a mis-ID rate (T09's quality record: "
+                          "evaluation attempt 1 on block 11, summary 7613459)"),
         "generator": runs["generator"], "generator_sha256": runs["generator_sha256"], "block": runs["block"], "samples": runs["samples"],
         "files_sha256": runs["files_sha256"], "recipe": header.get("recipe"), "product_format": header.get("format"),
         "configuration_sha256": cfg.sha256, "multistart_budget_sha256": budget.sha256, "topology_budget_sha256": topology_budget.sha256,
@@ -436,7 +438,8 @@ def report_text(summary: dict) -> str:
              + f". Recipe {summary['recipe']} (a development binding), product {summary['product_format']}, penalty {summary['penalty']:g}. "
              f"Label {summary['label']}: the events and the fit share the analytic light model, so this tests the code, not the model. "
              "Synthetic data only. No photon-likelihood quality claim: these are the fits the programs wrote, not a resolution, a "
-             "wrong-minimum rate or a mis-ID rate; T09's quality verdict waits for K09 at Freeze B.", "",
+             "wrong-minimum rate or a mis-ID rate; T09's quality record is evaluation attempt 1 on block 11 (pass, 13 of 13 gates, done "
+             "with a narrowed claim; summary 7613459; final-report.md, T09) at the Freeze B bytes.", "",
              "| Sample | Event | H1 fit | Hit | Dead | Saturated | Converged H1 starts | lnL_1 | lnL_2 (from) | 2 (lnL_2 - lnL_1) | Choice |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for e in summary["events"]:

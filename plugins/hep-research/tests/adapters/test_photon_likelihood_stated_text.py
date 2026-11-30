@@ -7,6 +7,11 @@ Each class is one audit item, fixed as text only (no product byte and no result 
 - CHK-AT-13-03, FitHelpNamesEveryProduct: `fit --product` named only light-likelihood-product/1 and /2, but fit also writes /3
   (--starts multistart) and /3-single-photon (the single-photon configuration), as the --starts help, the module docstring and
   contracts/tool_contracts/photon_likelihood.json say.
+- CHK-AT-13-04, RecordCitesTheEvaluation: adapter.json's status_rule, the capability-matrix row and the example's run.py said T09's
+  quality verdict "waits for K09 at Freeze B", while decisions.md ("Evaluation attempt 1 on block 11") and
+  tests/contracts/t12_benchmark.py QUALITY_RECORDS record T09 as passed, 13 of 13 gates, summary 7613459. Each now cites that
+  evaluation at the Freeze B bytes. 7613459 is a summary, never written as "job 7613459" (the records test reads "job NNN" as a
+  job of record).
 
 Expected text is taken from what the code does, not from the help itself. Whitespace is normalised before comparing (argparse wraps
 the help; COLUMNS is set wide so that it never breaks a name at its hyphen). Tolerances: none; every comparison is a substring
@@ -16,6 +21,7 @@ Run from the plugin root: python3 -m unittest tests.adapters.test_photon_likelih
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -66,6 +72,39 @@ class FitHelpNamesEveryProduct(unittest.TestCase):
         for name in ("light-likelihood-product/3", "3-single-photon"):
             with self.subTest(name=name):
                 self.assertIn(name, contract)
+
+
+
+class RecordCitesTheEvaluation(unittest.TestCase):
+    CITATION = ("evaluation attempt 1 on block 11 (pass, 13 of 13 gates, done with a narrowed claim; summary 7613459; final-report.md, "
+                "T09) at the Freeze B bytes (freeze-b.md)")
+    STALE = "waits for K09 at Freeze B"
+
+    def records(self) -> dict:
+        rule = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))["status_rule"]
+        matrix = (ROOT / "docs" / "capability-matrix.md").read_text(encoding="utf-8")
+        row = next(line for line in matrix.splitlines() if line.startswith("| `adapters/photon-likelihood`"))
+        return {"adapter.json status_rule": rule, "capability-matrix row": row}
+
+    def test_the_adapter_record_and_the_matrix_row_cite_evaluation_attempt_1(self):
+        for name, text in self.records().items():
+            with self.subTest(record=name):
+                self.assertNotIn(self.STALE, text)
+                self.assertRegex(text, r"no photon-likelihood quality (or performance )?claim beyond " + re.escape(self.CITATION))
+                self.assertNotRegex(text, r"job\s+7613459")
+
+    def test_the_example_states_the_same_record(self):
+        source = normalised((ROOT / "examples" / "reconstruction-photon-likelihood" / "run.py").read_text(encoding="utf-8"))
+        self.assertNotIn(self.STALE, source)
+        self.assertNotIn("K09 at Freeze B", source)
+        self.assertGreaterEqual(source.count("evaluation attempt 1 on block 11"), 3)   # docstring, quality_claim, report text
+
+    def test_the_citation_agrees_with_the_t12_quality_record(self):
+        harness = (ROOT / "tests" / "contracts" / "t12_benchmark.py").read_text(encoding="utf-8")
+        found = re.search(r'T09: \{"status": "passed", "source": "evaluation attempt 1 on block 11, summary (\d+): passed, (\d+) of (\d+) gates',
+                          harness)
+        self.assertIsNotNone(found)
+        self.assertEqual(found.groups(), ("7613459", "13", "13"))
 
 
 if __name__ == "__main__":
