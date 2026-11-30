@@ -115,10 +115,11 @@ def is_attested(doc) -> bool:
 def _old_ids(doc, enclosing_attested: bool, out: list, path: str = "$") -> None:
     """The (path, old id) of every old-id document inside `doc` that neither it nor an enclosing document attests."""
     if isinstance(doc, dict):
-        old = doc.get("schema") in OLD_TO_NEW_ID
+        got = doc.get("schema")
+        old = isinstance(got, str) and got in OLD_TO_NEW_ID      # a list or object `schema` is not an id
         attested = enclosing_attested or (old and is_attested(doc))
         if old and not attested:
-            out.append((path, doc["schema"]))
+            out.append((path, got))
         for k, v in doc.items():
             if isinstance(v, (dict, list)):
                 _old_ids(v, attested, out, f"{path}.{k}")

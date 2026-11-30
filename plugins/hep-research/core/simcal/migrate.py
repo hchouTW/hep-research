@@ -65,8 +65,14 @@ def plan_hash_forms(plan: dict) -> set:
             hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
 
 
+def _is_old(schema) -> bool:
+    return isinstance(schema, str) and schema in legacy.OLD_TO_NEW_ID
+
+
 def reads_as(schema) -> str | None:
     """The current id a document is read as (its own id, or the new id of an old one); None when not simcal."""
+    if not isinstance(schema, str):
+        return None
     if schema in legacy.OLD_TO_NEW_ID:
         return legacy.OLD_TO_NEW_ID[schema]
     if schema in legacy.NEW_TO_OLD_ID:
@@ -81,16 +87,20 @@ def _is_payload(doc) -> bool:  # noqa: D401 (a JSON value that is not an object 
 def _entry(path: str, pointer: str, doc, fsha: str | None) -> dict:
     schema = doc.get("schema") if isinstance(doc, dict) else None
     return {"path": path, "pointer": pointer, "doc": doc, "schema": schema, "reads_as": reads_as(schema),
-            "old": schema in legacy.OLD_TO_NEW_ID, "payload": _is_payload(doc),
+            "old": _is_old(schema), "payload": _is_payload(doc),
             "doc_sha256": canonical_sha256(doc), "file_sha256": fsha}
 
 
 def _nested(path: str, doc: dict) -> list:
-    """The documents a fixture nests (io.contract_and_plan: contract, plan; and its releases)."""
+    """The documents a fixture nests (io.contract_and_plan: contract, plan; simcal_fixture.json's `release`; and a
+    `releases` list or map if present)."""
     out = []
     for key in ("contract", "plan"):
         if isinstance(doc.get(key), dict):
             out.append(_entry(path, f"/{key}", doc[key], None))
+    one = doc.get("release")                     # simcal_fixture.json: the design fixture's synthetic release
+    if isinstance(one, dict) and reads_as(one.get("schema")) == "simcal-data-release/1":
+        out.append(_entry(path, "/release", one, None))
     rel = doc.get("releases")
     items = rel.items() if isinstance(rel, dict) else enumerate(rel) if isinstance(rel, list) else []
     for k, r in items:
@@ -177,7 +187,10 @@ def citations(e: dict) -> list:
         for i, u in enumerate(doc.get("upstream") or []):
             if isinstance(u, dict):
                 add(f"upstream[{i}].result_sha256", u.get("result_sha256"), "simcal-result/1")
+    elif kind == "simcal-data-release/1":
+        add("lineage.derived_from", (doc.get("lineage") or {}).get("derived_from"), "simcal-data-release/1")
     elif kind == "simcal-result/1":
+        add("nuisance_versions", doc.get("nuisance_versions"), "simcal-result/1")
         add("contract_sha256", doc.get("contract_sha256"), "simcal-contract/1")
         add("contract_versions", doc.get("contract_versions"), "simcal-contract/1")
         add("data_sha256", doc.get("data_sha256"), "simcal-data-release/1")
@@ -243,14 +256,13 @@ def verify(docs: list) -> dict:
     for e in docs:
         for h in identities(e):
             index.setdefault(h, []).append(e)
-    opened_contracts, opened_releases = set(), set()
+    opened_contracts = set()
     for e in docs:
         if e["reads_as"] == "simcal-ledger/1":
             reads = [ev for ev in e["doc"].get("events") or [] if isinstance(ev, dict) and ev.get("kind") == "validation"]
             e["validation_opened"] = bool(reads)
             for ev in reads:
                 opened_contracts.add((ev.get("channel") or {}).get("contract_sha256"))
-                opened_releases.add(ev.get("release_sha256"))
     for e in docs:
         s = e["schema"]
         where = e["path"] + (e["pointer"] or "")
@@ -309,7 +321,7 @@ def _renamed(value):
     """The value with every old schema id replaced by its new id, recursively (only `schema` fields)."""
     if isinstance(value, dict):
         out = {k: _renamed(v) for k, v in value.items()}
-        if out.get("schema") in legacy.OLD_TO_NEW_ID:
+        if _is_old(out.get("schema")):
             out["schema"] = legacy.OLD_TO_NEW_ID[out["schema"]]
         return out
     if isinstance(value, list):
@@ -342,8 +354,12 @@ def _remap_fields(doc: dict, kind: str, payload: bool, hmap: dict) -> dict:
         for u in d.get("upstream") or []:
             if isinstance(u, dict) and "result_sha256" in u:
                 u["result_sha256"] = _remap(u["result_sha256"], hmap)
+    elif kind == "simcal-data-release/1":
+        lin = d.get("lineage")
+        if isinstance(lin, dict) and "derived_from" in lin:
+            lin["derived_from"] = _remap(lin["derived_from"], hmap)
     elif kind == "simcal-result/1":
-        for k in ("contract_sha256", "contract_versions", "data_sha256", "plan_sha256"):
+        for k in ("contract_sha256", "contract_versions", "data_sha256", "plan_sha256", "nuisance_versions"):
             if k in d:
                 d[k] = _remap(d[k], hmap)
         for u in d.get("upstream") or []:
@@ -383,7 +399,15 @@ def rewrite(docs: list, report: dict) -> dict:
                    for _, h, _ in citations(e) if h in by_hash):
                 changing.add(id(e))
                 grew = True
+    opened_paths = {f["path"] for f in report["files"] if f["pointer"] == "" and f["validation_opened"]}
     for e in top:
+        doc = e["doc"]
+        if e["reads_as"] == "simcal-result/1" and id(e) in changing and e["path"] not in opened_paths \
+                and (isinstance(doc.get("kappa"), str) or doc.get("validation")):
+            refusals.append({"code": "rewrite.opening_unproven", "path": e["path"],
+                             "message": "the result reports a validation (kappa or validation), but no ledger in the "
+                                        "set records the opening through its contract: A42's id-migrated flag cannot "
+                                        "be decided, so the result is not rewritten"})
         if e["reads_as"] == "simcal-result/1" and id(e) in changing and e["doc"].get("version_id") not in payload_of:
             refusals.append({"code": "rewrite.payload_missing", "path": e["path"],
                              "message": "a result's version_id is recomputed from its version payload, which is not "
@@ -408,7 +432,10 @@ def rewrite(docs: list, report: dict) -> dict:
                 p = payload_of[e["doc"]["version_id"]]
                 if id(p) in changing and id(p) not in done:
                     continue
-            _rewrite_one(e, hmap, new_docs, payload_of, report)
+            try:
+                _rewrite_one(e, hmap, new_docs, payload_of, report)
+            except MigrationError as exc:
+                return {"status": "refused", "refusals": [{"code": exc.code, "path": e["path"], "message": str(exc)}]}
             done.add(id(e))
             progressed = True
         if len(done) == len(pending):
@@ -439,7 +466,7 @@ def _has_old(doc) -> bool:
 
 def _walk_old(v, out):
     if isinstance(v, dict):
-        if v.get("schema") in legacy.OLD_TO_NEW_ID:
+        if _is_old(v.get("schema")):
             out.append(v["schema"])
         for x in v.values():
             _walk_old(x, out)
@@ -464,11 +491,18 @@ def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: 
         hmap[version_id(old_doc)] = version_id(rewritten)
     elif kind == "simcal-fixture/1":
         rewritten = _renamed(old_doc)
-        if isinstance(old_doc.get("contract"), dict):
-            hmap[canonical_sha256(old_doc["contract"])] = canonical_sha256(rewritten["contract"])
+        if isinstance(old_doc.get("release"), dict):         # nested release first: the nested contract cites it
+            rel = _renamed(_remap_fields(old_doc["release"], "simcal-data-release/1", False, hmap))
+            if "release_sha256" in rel:
+                rel["release_sha256"] = release_hash({k: v for k, v in rel.items() if k != "release_sha256"})
+            hmap[release_hash(old_doc["release"])] = release_hash(rel)
+            rewritten["release"] = rel
         if isinstance(old_doc.get("plan"), dict):
             for a, b in zip(sorted_forms(old_doc["plan"]), sorted_forms(rewritten["plan"])):
                 hmap[a] = b
+        if isinstance(old_doc.get("contract"), dict):
+            rewritten["contract"] = _renamed(_remap_fields(old_doc["contract"], "simcal-contract/1", False, hmap))
+            hmap[canonical_sha256(old_doc["contract"])] = canonical_sha256(rewritten["contract"])
     else:
         rewritten = _renamed(_remap_fields(old_doc, kind, False, hmap))
         if kind == "simcal-data-release/1":
@@ -488,6 +522,9 @@ def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: 
                 if isinstance(grade, dict) and MIGRATED_FLAG not in (grade.get("flags") or []):
                     grade["flags"] = list(grade.get("flags") or []) + [MIGRATED_FLAG]
                 row["lock_attested_only_by_record"] = True
+            kappa = old_doc.get("kappa")
+            if isinstance(kappa, str):
+                rewritten["kappa"] = _new_kappa(kappa, old_doc, rewritten, hmap)
             rewritten.pop("result_sha256", None)
             rewritten["version_id"] = version_id(pnew)
             rewritten["result_sha256"] = canonical_sha256({k: v for k, v in rewritten.items() if k != "result_sha256"})
@@ -496,6 +533,26 @@ def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: 
     row["doc_sha256_new"] = canonical_sha256(rewritten)
     row["validation_opened"] = opened
     new_docs[e["path"]] = {"doc": rewritten, "row": row}
+
+
+def _new_kappa(kappa: str, old_doc: dict, rewritten: dict, hmap: dict) -> str:
+    """The result's kappa recomputed from the new contract and plan hashes, in the form it was written in:
+    data_release.kappa_id (canonical, plan canonical/1) or validate.kappa_record (\"c|p|e\", plan in ASCII form).
+    MigrationError when neither form reproduces the old kappa (it cannot be recomputed)."""
+    from core.simcal.data_release import kappa_id
+    eng = str(old_doc.get("engine_version"))
+    c_old, c_new = old_doc.get("contract_sha256"), rewritten.get("contract_sha256")
+    p_old = old_doc.get("plan_sha256")
+    p_new = hmap.get(p_old, p_old)
+    if kappa == kappa_id(c_old, p_old, eng):
+        fresh = kappa_id(c_new, p_new, eng)
+    elif kappa == hashlib.sha256(f"{c_old}|{p_old}|{eng}".encode()).hexdigest():
+        fresh = hashlib.sha256(f"{c_new}|{p_new}|{eng}".encode()).hexdigest()
+    else:
+        raise MigrationError("rewrite.kappa_unknown", "the result's kappa is neither kappa_id nor the kappa record of "
+                             "its contract and plan hashes, so it cannot be recomputed")
+    hmap[kappa] = fresh
+    return fresh
 
 
 def sorted_forms(plan: dict) -> list:
