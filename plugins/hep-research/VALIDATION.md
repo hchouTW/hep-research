@@ -13012,3 +13012,70 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - `Dragon2ProviderConformance`'s request now also asks for the C and O fluxes and isotopic-lis, so PRV-1 and PRV-2
     cover the new outputs (N2-6).
   - The USINE PRV-1/PRV-2 of the primary fluxes (N2-1) needs the 0.7.0 declaration and so follows the gate.
+
+**Dispatch 2, resumption 1 (2026-11-30).**
+- **Gate.** The usine 0.7.0 conformance gate passed: Slurm 8055449, 27 s, 2 USINE runs. Largest relative deviation
+  4.1681e-5 over 390 nodes (tolerance 1e-3), the same value as at 0.6.0 and 0.6.1. Recorded in `adapter.json`
+  (2468a09bb).
+- **Live pilots at 5d85a88b7, both passed against the criteria committed above.**
+  - `LiveUsineB1X.test_n2_abundances_injection_and_primary_fluxes`: Slurm 8055470, 6 USINE runs, 37 s. The USINE
+    prefix is unchanged.
+  - `LiveDragon2.test_n2_isotopic_lis_sums_to_the_element_outputs`: Slurm 8055500, 1 DRAGON2 run, 55 s. This is
+    N2-6's live element-sum check. The DRAGON2 folders are unchanged.
+  - Approver advisory: the DRAGON2 prefix guard detects a write but cannot prevent one, because the prefix is
+    group-writable.
+- **N2-1 criteria, committed before the run (R9).** `UsineProviderConformance.test_n2_primary_fluxes_pass_prv1_and_prv2`
+  runs C1's conformance checks on a request for B/C and the fluxes p, He, C and O, with want lis and isotopic-lis.
+  - The request uses B1X's transport at its own point, because the primaries need USINE's own cross sections.
+  - PRV-1: every check passes, and every response follows the response schema.
+  - PRV-2: the single shot equals serve.
+  - Every response that carries predictions has one ratio and four fluxes, in order.
+  - B1-PRV's own request is unchanged.
+- **check_naming** at 5d85a88b7 passes on the login node: 258 s at a 1-min load of 17–22. 0 new findings; the 992
+  violations are all known gaps, and none of the gaps is stale.
+- **Step 4 rule: the width of `rigidity_scale` (N2-3). Recorded before any fit, and reported to the orchestrator for
+  decisions.md.**
+  - **Primary-source check**, read-only D4/INSPIRE reads on 2026-11-30, at page level. Both ledger claims hold as
+    transcribed.
+    - ams02:C64, S01 (Phys. Rept. 894, 1, 2021; INSPIRE 1841796; file `https://inspirehep.net/files/802ee4f4581685d87d14465ee2315992`,
+      p. 11). The text reads: "Overall, the tracker rigidity scale was measured with an accuracy of ±0.034 TV⁻¹ (i.e.
+      quadratic sum of 0.033 TV⁻¹ and 0.011 TV⁻¹)". The 0.033 TV⁻¹ is the E/p shift accuracy after the time-dependent
+      correction over May 2011–May 2018. The 0.011 TV⁻¹ is the L1–L9 versus inner-tracker term.
+    - ams02:C171, S60 (PRL 130, 211002, 2023; INSPIRE 2662857; `https://inspirehep.net/api/literature?q=doi:10.1103/PhysRevLett.130.211002`,
+      publisher full text). The text reads: "There are two contributions to the systematic uncertainty on the rigidity
+      scale [28,30]. The first is due to time dependent residual tracker misalignment … It was found to be 1/34 TV⁻¹
+      [21]. The second … arises from the magnetic field map measurement and its temperature corrections [28]."
+      - The second term is not quantified.
+      - The paragraph sits in the sulfur analysis, over the data of May 19, 2011 to May 6, 2021.
+      - The ten-year C and O fluxes are cited only as Tables SVII and SVIII of the SM, which was not read. So C171's
+        scope over carbon-flux-2023 and oxygen-flux-2023 stays inferred [I], as H1 recorded.
+  - **Reading.** The two values are the same detector quantity, the absolute 1/R shift of the tracker.
+    - They come from different samples: 7 years (p and He review tables) and 10 years (C and O 2023 tables).
+    - They also have different compositions: a total of 0.034 TV⁻¹, against a misalignment term of 1/34 ≈ 0.0294 TV⁻¹
+      plus a second term that is not quantified.
+    - Neither paper gives a width for the other's tables.
+  - **Rule (recommended).** One parameter, `rigidity_scale` = ν, standardised with prior N(0, 1) and shared by every
+    species (fully correlated, as the card asks). Dataset d enters with its own transcribed width w_d, that is
+    1/R_true = 1/R_meas + ν·w_d:
+    - 0.034 TV⁻¹ for proton-flux-2021-review and helium-flux-2021-review (C64);
+    - 1/34 TV⁻¹ for carbon-flux-2023 and oxygen-flux-2023 (C171).
+  - **Why this rule.** It is still one parameter (N2-3's test). Each dataset carries exactly the width H1 transcribed
+    for it, and the executing agent supplies no width (step 4).
+  - **Rejected alternative: one width for every dataset.** Using 0.034 TV⁻¹ for C and O assigns a value that neither
+    source states for those tables. Using 1/34 TV⁻¹ for p and He understates their stated total.
+  - **Stated limits.**
+    - Full correlation between a 7-year and a 10-year shift is the card's assumption, not a measured statement.
+    - For C and O the width lacks S60's second, unquantified term.
+    - Escalation 18: the H2 covariance is used through its `@no-rigidity-scale` members.
+- **Step 4 design** (code not yet written; it follows the PRV results).
+  - The shift moves the measured-rigidity bins:
+    - R_true = R_m / (1 + ν·w·R_m);
+    - the measured flux is Φ(R_true)·(1 + ν·w·R_m)⁻².
+  - For a local logarithmic slope g = d ln(prediction)/d ln R, to first order in ν·w·R:
+    - a flux bin moves by the relative amount −(g + 2)·ν·w·R̃;
+    - a ratio of two fluxes on the same rigidity moves by −g·ν·w·R̃.
+  - The second-order term is about (γ − 2)(γ − 3)/2·(ν·w·R)². For γ ≈ 2.7 at 3 TV it is below 0.5% of the flux.
+  - The term is additive and couples to the bounded component multipliers of `propagation_fit.py`. It is therefore a
+    new nuisance kind with its own Jacobian, Fisher and toy handling, and needs no new provider runs.
+  - Planned cross-check, not a frozen criterion: at ν = 1, the linearised shift must reproduce the order of each
+    record's tabulated per-bin rigidity-scale column.
