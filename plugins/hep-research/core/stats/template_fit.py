@@ -336,15 +336,15 @@ def _overall(result: dict, diags, comparison=None) -> dict:
 BB_START_MARGIN = 0.05
 
 
-def _fit_bb(data, m, mc, yn):
+def _fit_bb(counts, m, mc, yn):
     """The Barlow-Beeston fit from the naive result yn, and from two more starts when they reach a deeper maximum."""
-    best = _fit_yields_full(data, m, mc, "bb", yn)
-    k, total = len(m), max(sum(data), 1.0)
+    best = _fit_yields_full(counts, m, mc, "bb", yn)
+    k, total = len(m), max(sum(counts), 1.0)
     floor = 0.01 * total / k
     for start in ([max(v, floor) for v in yn], [total / k] * k):
         if start == list(yn):
             continue
-        cand = _fit_yields_full(data, m, mc, "bb", start)
+        cand = _fit_yields_full(counts, m, mc, "bb", start)
         if cand[3].get("outcome") not in FAILED_OUTCOMES and cand[2] > best[2] + BB_START_MARGIN:
             best = cand
     return best

@@ -241,7 +241,7 @@ class RealChain(unittest.TestCase):
             self.assertFalse(by["down_result.json"]["validation_opened"])
 
     def test_rewrite_core(self):
-        """Behind --rewrite: bottom-up rehash; every new hash recomputes; the ledger is left as written (A43); the
+        """Behind --rewrite: bottom-up rehash; every rewritten hash recomputes; the ledger is left as written (A43); the
         opened result gains id-migrated, its grade and uses kept (A42, A43); writing is refused until approved."""
         with tempfile.TemporaryDirectory() as d:
             docs = chain_docs()
@@ -251,25 +251,25 @@ class RealChain(unittest.TestCase):
             res = migrate.rewrite(loaded, report)
             self.assertEqual(res["status"], "ok", res.get("refusals"))
             self.assertFalse(validate(res["record"], "simcal_id_migration.json").errors)
-            new, hmap = res["documents"], res["hash_map"]
-            self.assertNotIn("ledger.json", new)
+            rewritten, hmap = res["documents"], res["hash_map"]
+            self.assertNotIn("ledger.json", rewritten)
             self.assertEqual(res["record"]["event_records_as_written"], ["ledger.json"])
-            self.assertFalse(OLD_ID.search(json.dumps(new)))
-            cal, val = new["cal.json"], new["val.json"]
-            self.assertEqual(new["contract.json"]["data"]["calibration_releases"], [release_hash(cal)])
+            self.assertFalse(OLD_ID.search(json.dumps(rewritten)))
+            cal, val = rewritten["cal.json"], rewritten["val.json"]
+            self.assertEqual(rewritten["contract.json"]["data"]["calibration_releases"], [release_hash(cal)])
             self.assertEqual(hmap[release_hash(docs["cal.json"])], release_hash(cal))
-            csha = canonical_sha256(new["contract.json"])
-            r, p = new["result.json"], new["payload.json"]
+            csha = canonical_sha256(rewritten["contract.json"])
+            r, p = rewritten["result.json"], rewritten["payload.json"]
             self.assertEqual((r["contract_sha256"], p["contract_sha256"]), (csha, csha))
             self.assertEqual(r["version_id"], version_id(p))
             self.assertEqual(r["result_sha256"], canonical_sha256({k: v for k, v in r.items() if k != "result_sha256"}))
             self.assertIn(migrate.MIGRATED_FLAG, r["grade"]["flags"])
             self.assertEqual(r["grade"]["uses"], docs["result.json"]["grade"]["uses"])
-            dr = new["down_result.json"]
+            dr = rewritten["down_result.json"]
             self.assertNotIn(migrate.MIGRATED_FLAG, dr["grade"]["flags"])
-            self.assertEqual(new["down_contract.json"]["upstream"][0]["result_sha256"], r["result_sha256"])
-            self.assertEqual(new["payload_down.json"]["parent_versions"], [r["version_id"]])
-            self.assertEqual(dr["version_id"], version_id(new["payload_down.json"]))
+            self.assertEqual(rewritten["down_contract.json"]["upstream"][0]["result_sha256"], r["result_sha256"])
+            self.assertEqual(rewritten["payload_down.json"]["parent_versions"], [r["version_id"]])
+            self.assertEqual(dr["version_id"], version_id(rewritten["payload_down.json"]))
             row = next(f for f in res["record"]["files"] if f["path"] == "result.json")
             self.assertTrue(row["lock_attested_only_by_record"])
             # the ledger's old hashes resolve through the map (A43)
@@ -278,7 +278,7 @@ class RealChain(unittest.TestCase):
             self.assertEqual(hmap[ev["release_sha256"]], release_hash(val))
             # idempotence: the rewritten set has nothing left to rewrite
             with tempfile.TemporaryDirectory() as d2:
-                write(Path(d2), new)
+                write(Path(d2), rewritten)
                 again = migrate.load_set([d2], Path(d2))
                 res2 = migrate.rewrite(again, migrate.verify(again))
                 self.assertEqual((res2["status"], res2["documents"], res2["hash_map"]), ("ok", {}, {}))
@@ -434,9 +434,9 @@ class BbFitStart(unittest.TestCase):
         from core.stats import template_fit as T
         doc = copy.deepcopy(self.TRAPPED)
         doc["data"] = [max(1, v // 20) for v in doc["data"]]       # 5e4 events: not trapped
-        names, data, m, mc = T._load(doc)
-        yn = T._fit_yields_full(data, m, mc, "naive")[0]
-        self.assertEqual(T._fit_bb(data, m, mc, yn)[:3], T._fit_yields_full(data, m, mc, "bb", yn)[:3])
+        names, counts, m, mc = T._load(doc)
+        yn = T._fit_yields_full(counts, m, mc, "naive")[0]
+        self.assertEqual(T._fit_bb(counts, m, mc, yn)[:3], T._fit_yields_full(counts, m, mc, "bb", yn)[:3])
 
 
 if __name__ == "__main__":

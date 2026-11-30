@@ -170,9 +170,9 @@ def citations(e: dict) -> list:
         add("plan_sha256", doc.get("plan_sha256"), "simcal-plan/1")
         add("parent_versions", doc.get("parent_versions"), "simcal-result/1")
     elif kind == "simcal-contract/1":
-        data = doc.get("data") or {}
-        add("data.calibration_releases", data.get("calibration_releases"), "simcal-data-release/1")
-        add("data.validation_releases", data.get("validation_releases"), "simcal-data-release/1")
+        releases = doc.get("data") or {}
+        add("data.calibration_releases", releases.get("calibration_releases"), "simcal-data-release/1")
+        add("data.validation_releases", releases.get("validation_releases"), "simcal-data-release/1")
         add("previous_version_sha256", doc.get("previous_version_sha256"), "simcal-contract/1")
         for i, u in enumerate(doc.get("upstream") or []):
             if isinstance(u, dict):
@@ -332,11 +332,11 @@ def _remap_fields(doc: dict, kind: str, payload: bool, hmap: dict) -> dict:
             if k in d:
                 d[k] = _remap(d[k], hmap)
     elif kind == "simcal-contract/1":
-        data = d.get("data")
-        if isinstance(data, dict):
+        releases = d.get("data")
+        if isinstance(releases, dict):
             for k in ("calibration_releases", "validation_releases"):
-                if k in data:
-                    data[k] = _remap(data[k], hmap)
+                if k in releases:
+                    releases[k] = _remap(releases[k], hmap)
         if "previous_version_sha256" in d:
             d["previous_version_sha256"] = _remap(d["previous_version_sha256"], hmap)
         for u in d.get("upstream") or []:
@@ -460,42 +460,42 @@ def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: 
     row = {"schema_old": e["schema"], "schema_new": legacy.OLD_TO_NEW_ID.get(e["schema"], e["schema"]),
            "file_sha256_old": e["file_sha256"], "doc_sha256_old": e["doc_sha256"]}
     if e["payload"]:
-        new = _remap_fields(old_doc, "", True, hmap)
-        hmap[version_id(old_doc)] = version_id(new)
+        rewritten = _remap_fields(old_doc, "", True, hmap)
+        hmap[version_id(old_doc)] = version_id(rewritten)
     elif kind == "simcal-fixture/1":
-        new = _renamed(old_doc)
+        rewritten = _renamed(old_doc)
         if isinstance(old_doc.get("contract"), dict):
-            hmap[canonical_sha256(old_doc["contract"])] = canonical_sha256(new["contract"])
+            hmap[canonical_sha256(old_doc["contract"])] = canonical_sha256(rewritten["contract"])
         if isinstance(old_doc.get("plan"), dict):
-            for a, b in zip(sorted_forms(old_doc["plan"]), sorted_forms(new["plan"])):
+            for a, b in zip(sorted_forms(old_doc["plan"]), sorted_forms(rewritten["plan"])):
                 hmap[a] = b
     else:
-        new = _renamed(_remap_fields(old_doc, kind, False, hmap))
+        rewritten = _renamed(_remap_fields(old_doc, kind, False, hmap))
         if kind == "simcal-data-release/1":
-            if "release_sha256" in new:
-                new["release_sha256"] = release_hash({k: v for k, v in new.items() if k != "release_sha256"})
-            hmap[release_hash(old_doc)] = release_hash(new)
+            if "release_sha256" in rewritten:
+                rewritten["release_sha256"] = release_hash({k: v for k, v in rewritten.items() if k != "release_sha256"})
+            hmap[release_hash(old_doc)] = release_hash(rewritten)
         elif kind == "simcal-contract/1":
-            hmap[canonical_sha256(old_doc)] = canonical_sha256(new)
+            hmap[canonical_sha256(old_doc)] = canonical_sha256(rewritten)
         elif kind == "simcal-plan/1":
-            for a, b in zip(sorted_forms(old_doc), sorted_forms(new)):
+            for a, b in zip(sorted_forms(old_doc), sorted_forms(rewritten)):
                 hmap[a] = b
         elif kind == "simcal-result/1":
             payload = payload_of[old_doc["version_id"]]
             pnew = _remap_fields(payload["doc"], "", True, hmap)
             if opened:
-                grade = new.get("grade")
+                grade = rewritten.get("grade")
                 if isinstance(grade, dict) and MIGRATED_FLAG not in (grade.get("flags") or []):
                     grade["flags"] = list(grade.get("flags") or []) + [MIGRATED_FLAG]
                 row["lock_attested_only_by_record"] = True
-            new.pop("result_sha256", None)
-            new["version_id"] = version_id(pnew)
-            new["result_sha256"] = canonical_sha256({k: v for k, v in new.items() if k != "result_sha256"})
-            hmap[old_doc["version_id"]] = new["version_id"]
-            hmap[old_doc["result_sha256"]] = new["result_sha256"]
-    row["doc_sha256_new"] = canonical_sha256(new)
+            rewritten.pop("result_sha256", None)
+            rewritten["version_id"] = version_id(pnew)
+            rewritten["result_sha256"] = canonical_sha256({k: v for k, v in rewritten.items() if k != "result_sha256"})
+            hmap[old_doc["version_id"]] = rewritten["version_id"]
+            hmap[old_doc["result_sha256"]] = rewritten["result_sha256"]
+    row["doc_sha256_new"] = canonical_sha256(rewritten)
     row["validation_opened"] = opened
-    new_docs[e["path"]] = {"doc": new, "row": row}
+    new_docs[e["path"]] = {"doc": rewritten, "row": row}
 
 
 def sorted_forms(plan: dict) -> list:
