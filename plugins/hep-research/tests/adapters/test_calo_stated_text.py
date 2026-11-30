@@ -11,6 +11,11 @@ Each class is one audit item, fixed as text only (no product byte and no result 
 - CHK-AT-11-05 (the calo sibling), OneJsonObjectScope: calo_cluster.py's docstring promised one JSON object on stdout, but an
   argument error exits 2 with argparse's usage on stderr and nothing on stdout, and --help prints the usage. The docstring now
   scopes the promise to runs that pass argument parsing; the behaviour is unchanged and checked here as it is.
+- The T08 sibling of CHK-AT-13-04 (issue H-JOR-T08-STALE-VERDICT), RecordCitesTheEvaluation: adapter.json's status_rule, the
+  capability-matrix row and examples/reconstruction-calorimetry/run.py said T08's quality verdict "waits for K09 at Freeze B",
+  while decisions.md ("Evaluation attempt 1 on block 11") and tests/contracts/t12_benchmark.py QUALITY_RECORDS record T08 as
+  passed, 8 of 8 gates, summary of record 7620411. Each now cites that evaluation at the Freeze B bytes; 7620411 is a summary,
+  never written as "job 7620411" (the records test reads "job NNN" as a job of record).
 
 Expected text is taken from what the code reads and writes, not from the help itself. Whitespace is normalised before comparing
 (argparse wraps the help; COLUMNS is set wide so that it never breaks a name at its hyphen). Tolerances: none; every comparison
@@ -20,6 +25,7 @@ Run from the plugin root: python3 -m unittest tests.adapters.test_calo_stated_te
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -101,6 +107,39 @@ class OneJsonObjectScope(unittest.TestCase):
         shown = subprocess.run([sys.executable, "-I", "-B", str(CLI), "--help"], capture_output=True, text=True, timeout=60)
         self.assertEqual(shown.returncode, 0)
         self.assertTrue(shown.stdout.startswith("usage:"))
+
+
+
+class RecordCitesTheEvaluation(unittest.TestCase):
+    CITATION = ("evaluation attempt 1 on block 11 (pass, 8 of 8 gates, done with a narrowed claim; summary of record 7620411; "
+                "final-report.md, T08) at the Freeze B bytes (freeze-b.md)")
+    STALE = "waits for K09 at Freeze B"
+
+    def records(self) -> dict:
+        rule = json.loads((ASSETS.parent / "adapter.json").read_text(encoding="utf-8"))["status_rule"]
+        matrix = (ROOT / "docs" / "capability-matrix.md").read_text(encoding="utf-8")
+        row = next(line for line in matrix.splitlines() if line.startswith("| `adapters/calo-cluster`"))
+        return {"adapter.json status_rule": rule, "capability-matrix row": row}
+
+    def test_the_adapter_record_and_the_matrix_row_cite_evaluation_attempt_1(self):
+        for name, text in self.records().items():
+            with self.subTest(record=name):
+                self.assertNotIn(self.STALE, text)
+                self.assertIn("no calorimetry quality or performance claim beyond " + self.CITATION, text)
+                self.assertNotRegex(text, r"job\s+7620411")
+
+    def test_the_example_states_the_same_record(self):
+        source = re.sub(r"\s+", " ", (ROOT / "examples" / "reconstruction-calorimetry" / "run.py").read_text(encoding="utf-8"))
+        self.assertNotIn(self.STALE, source)
+        self.assertNotIn("K09 at Freeze B", source)
+        self.assertGreaterEqual(source.count("evaluation attempt 1 on block 11"), 3)   # docstring, quality_claim, report text
+
+    def test_the_citation_agrees_with_the_t12_quality_record(self):
+        harness = (ROOT / "tests" / "contracts" / "t12_benchmark.py").read_text(encoding="utf-8")
+        found = re.search(r'T08: \{"status": "passed", "source": "evaluation attempt 1 on block 11, summary of record (\d+): passed, '
+                          r'(\d+) of (\d+) gates', harness)
+        self.assertIsNotNone(found)
+        self.assertEqual(found.groups(), ("7620411", "8", "8"))
 
 
 if __name__ == "__main__":
