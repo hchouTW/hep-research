@@ -1556,7 +1556,7 @@
      "N2-r1-conformance-0.7.0-pilot": {
       "label": "APPR-N2-r1-conformance-0.7.0-pilot",
       "agent_id": "a8eaa7d93545c9906",
-      "dispatched_at": "2026-11-30T01:58Z",
+      "dispatched_at": "2026-11-30T01:57:29Z",
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8055449"
@@ -1566,7 +1566,7 @@
      "N2-r1-live-usine-n2-pilot": {
       "label": "APPR-N2-r1-live-usine-n2-pilot",
       "agent_id": "a6e37e90a890702ea",
-      "dispatched_at": "2026-11-30T02:05Z",
+      "dispatched_at": "2026-11-30T02:04:38Z",
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8055470"
@@ -1576,7 +1576,7 @@
      "N2-r1-live-dragon2-n2-pilot": {
       "label": "APPR-N2-r1-live-dragon2-n2-pilot",
       "agent_id": "a56e91a8964c7b0bb",
-      "dispatched_at": "2026-11-30T02:09Z",
+      "dispatched_at": "2026-11-30T02:08:19Z",
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8055500"
@@ -1739,13 +1739,13 @@
      "e2l-grid-s1": {
       "label": "APPR-e2l-grid-s1",
       "agent_id": "a154c16eec4aa0e5c",
-      "dispatched_at": "2026-11-30T01:58Z",
+      "dispatched_at": "2026-11-30T01:59:22Z",
       "verdict": "REJECT (item 5: new kind/new code, needs a pilot)"
      },
      "e2l-grid-pilot-s1": {
       "label": "APPR-e2l-grid-pilot-s1",
       "agent_id": "a28e3102e8f6b1934",
-      "dispatched_at": "2026-11-30T02:04Z",
+      "dispatched_at": "2026-11-30T02:05:08Z",
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8055475"
@@ -1755,13 +1755,13 @@
      "e2-reloc-units-s1": {
       "label": "APPR-e2-reloc-units-s1",
       "agent_id": "a92a02468f43a24c9",
-      "dispatched_at": "2026-11-30T02:08Z",
+      "dispatched_at": "2026-11-30T02:09:05Z",
       "verdict": "REJECT (item 2: checks kind withdrawn, escalation 39); both e2-reloc requests withdrawn"
      },
      "e2l-grid-pilot-c0037-s1": {
       "label": "APPR-e2l-grid-pilot-c0037-s1",
       "agent_id": "a4fa605dfd8288e85",
-      "dispatched_at": "2026-11-30T02:27Z",
+      "dispatched_at": "2026-11-30T02:27:17Z",
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8055677"
@@ -1770,13 +1770,13 @@
      "e2l-grid-pilot-c0024-s1": {
       "label": "APPR-e2l-grid-pilot-c0024-s1",
       "agent_id": "a0178cfe0dcd7b8a6",
-      "dispatched_at": "2026-11-30T02:32Z",
+      "dispatched_at": "2026-11-30T02:31:42Z",
       "verdict": "pending"
      }
     },
     "worker_resume": {
      "agent_id": "a69933bab21ee0d64",
-     "dispatched_at": "2026-11-30T01:52Z"
+     "dispatched_at": "2026-11-30T01:54:04Z"
     }
    },
    "branch": "worktree-crflux-e2",
