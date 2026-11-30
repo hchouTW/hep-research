@@ -13223,3 +13223,30 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     significant, and the joint fit is not frozen.
   - BIG's own network ends at Fe-58, so the truncation from BIG's network is at least this large. BIG's Fisher
     covariance, which design D uses for the transport, was computed with the Fe-58 network.
+
+**Dispatch 2, resumption 7 (2026-11-30): escalation 63, design D′. Rules recorded before any fit.**
+- **D′.** As design D (11 free parameters, worst 1722 runs, cap 2700), but on BIG's own network (Fe-58), so that the
+  held transport and BIG's Fisher covariance stay consistent.
+- **Fixed abundances of the elements heavier than O.** These are the element source ratios Q_X/Q_O of BIG's
+  data-normalised run at the accepted point.
+  - Source: F1C campaign r16-BIG-trial21, USINE run p3e52131edf58f2a7 (usine 0.6.0, raised numerics, network Fe-58,
+    NormList H,He:PAMELA@20;C,…,Fe:HEAO@10.6). File out/model_vals_pars.out, sha256 4ee4c1164bfe8cb5…adf4d; each
+    element's q_<isotope> values are summed.
+  - Copy: $CRFLUX_OUT/n2/dprime-fixed-abundances.json.
+  - Values (7 significant digits): F 0.0002495708, Ne 0.1230488, Na 0.007624312, Mg 0.2047119, Al 0.01822753, Si 0.1896175, P 0.00194089, S 0.02686472, Cl 0.001692451, Ar 0.003159174, K 0.0004999822, Ca 0.01161805, Sc 0.0003256422, Ti 0.001197148, V 6.850795e-05, Cr 0.004748196, Mn 0.006767173, Fe 0.2052723.
+  - Co and Ni have no source in that run; they are outside the network and are not listed.
+  - They enter as `abund:<X>=<v>` in `sources.abundances`: `data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6
+    pure:17O,18O abund:…`. The free abundances start at the same run's ratios: H 51.3259, He 20.83596, C 0.7839794,
+    N 0.05860537.
+- **CP1 notice: further departures from N2-4.** The frozen text is unchanged.
+  - The elements heavier than O are fixed, not free.
+  - The translator refuses `pure:` for an element outside the normalisation group. So 13C and 15N get a source in
+    solar-system proportions within C and N, where BIG had them as pure secondaries. This is a difference from BIG's
+    run of order the solar 13C/12C and 15N/14N fractions.
+- **Route of the joint fit (D′).**
+  - Modulation is fit-side (G1's force field on USINE's isotopic-lis). One USINE run per point then serves every
+    dataset. φ_2011_2018 (p and He, the review's seven years; C64 scope) and φ_2011_2021 (C and O, S60) cost no runs.
+  - B/C 2016 keeps BIG's φ_2011_2016, which is held with the transport.
+  - The held transport (D0, δ, V_c, R_break, δ_below, φ_2011_2016, xs_norm, xs_slope; V_A held, as in F1C) enters as
+    J Σ Jᵀ added to each dataset's covariance. Σ is BIG's Fisher covariance (F1C record r16-BIG-6). J is a central
+    difference at BIG's point with F1C's stated steps: 16 + 1 USINE runs, counted against the cap.
