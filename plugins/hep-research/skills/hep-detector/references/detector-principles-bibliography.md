@@ -159,7 +159,7 @@ criteria as above.
   (arXiv v1 read). Walk correction and resolution versus charge; flight time without an external start
   (sec. 4). <!-- /example -->
 - <!-- example: apparatus source -->E. P. Segarra et al., "The CLAS12 Backward Angle Neutron Detector (BAND)", Nucl.
-  Instrum. Methods A 978 (2020) 164356, DOI 10.1016/j.nima.2020.164356 (arXiv v1 read). Neutron time of flight per
+  Instrum. Methods A 978 (2020) 164356, DOI 10.1016/j.nima.2020.164356 (arXiv:2004.10339v1 read). Neutron time of flight per
   path length; photon-peak offsets; out-of-time beam bunches (secs. 3.2.1-3.2.3). <!-- /example -->
 - <!-- example: apparatus source -->F. Carnesecchi (ALICE Collaboration), "Performance of the ALICE Time-Of-Flight
   detector at the LHC", JINST 14 (2019) C06023, DOI 10.1088/1748-0221/14/06/C06023 (arXiv v1 read). MRPC time
@@ -280,12 +280,13 @@ here, not a re-reading of the work, and no performance number is taken from them
   2026-11-17 and 2026-11-22 as the CHEP03 proceedings (arXiv:physics/0306087v1, eConf C0303241), not the journal
   version, secs. 1-5, pp. 1-5: state as a Gaussian mixture, Bethe-Heitler mixture approximation, component reduction,
   mean versus mode, error quality ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
-- W. Waltenberger, R. Frühwirth and P. Vanlaer, "Adaptive vertex fitting", J. Phys. G 34 (2007) N343-N356,
+- R. Frühwirth, W. Waltenberger and P. Vanlaer, "Adaptive vertex fitting", J. Phys. G 34 (2007) N343-N356,
   DOI 10.1088/0954-3899/34/12/N01. Adaptive (annealed) vertex fit. Read 2026-11-17 and 2026-11-22 as CMS NOTE
-  2007/008 from INSPIRE (record 753449; the journal version is paywalled), abstract and sec. 2, eqs. 4-9, pp. 1-3:
+  2007/008 from INSPIRE (record 753449; the journal version is paywalled). Authors as the note lists them;
+  the journal's DOI metadata (Crossref, checked 2026-11-30) lists W. Waltenberger, R. Frühwirth and P. Vanlaer. Abstract and sec. 2, eqs. 4-9, pp. 1-3:
   annealed track weights, temperature and cut-off ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
-- C. Kleinwort, "General broken lines as advanced track fitting method", Nucl. Instrum. Methods A673 (2012) 107-110,
-  DOI 10.1016/j.nima.2012.01.024. Broken-lines global fit.
+- C. Kleinwort, "General Broken Lines as advanced track fitting method", Nucl. Instrum. Methods A673 (2012) 107-110,
+  DOI 10.1016/j.nima.2012.01.024 (arXiv:1201.4320v1 read). Broken-lines global fit.
 - X. Ai et al., "A Common Tracking Software Project", Comput. Softw. Big Sci. 6 (2022) 8,
   DOI 10.1007/s41781-021-00078-8. Combinatorial Kalman filter track finding in a shared implementation. Read
   2026-11-17 and 2026-11-22 (arXiv:2106.13593v1), secs. 3.6.2, 3.7, 3.9 and 4.1, pp. 11-16: surface and volume
