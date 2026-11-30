@@ -8,7 +8,7 @@
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 3031,
+  "jobs_submitted": 3036,
   "core_hours": 329.21,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -18,7 +18,8 @@
   "note_f1c_d4_d6": "F1C dispatches 4-6 Slurm CPU time 6.5 core-h (sacct CPUTimeRAW over 17 arrays through 8029063), added 2026-11-28",
   "note_f1c_d6_d7": "F1C dispatch 6 rounds 3-5 (after 8029063, already in note_f1c_d4_d6) and dispatch 7: Slurm CPU time 13.4 core-h (sacct CPUTimeRAW over 10 arrays 8029201-8033137), added 2026-11-28; with note_f1c_d4_d6 this covers every F1C array of dispatches 4-7",
   "note_f1cb": "F1Cb 5 arrays (8035956, 8036160, 8036178, 8036278, 8036356; 54 jobs): Slurm CPU time 0.38 core-h (sacct CPUTimeRAW 1354 s), added 2026-11-29",
-  "external_runs_cap_N2": 2700
+  "external_runs_cap_N2": 2700,
+  "note_2026_11_30": "+5 one-chunk pilots (8055449, 8055470, 8055475, 8055500, 8055677); core-hours under 0.1, added at the next sacct recount"
  },
  "work_packages": {
   "P0": {
@@ -1550,11 +1551,42 @@
    "resumptions": 1,
    "agents": {
     "worker": "ad39fcf5d1e25409b",
-    "dispatched_at": "2026-11-30T01:47:18Z"
+    "dispatched_at": "2026-11-30T01:47:18Z",
+    "approvers": {
+     "N2-r1-conformance-0.7.0-pilot": {
+      "label": "APPR-N2-r1-conformance-0.7.0-pilot",
+      "agent_id": "a8eaa7d93545c9906",
+      "dispatched_at": "2026-11-30T01:58Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8055449"
+      },
+      "outcome": "COMPLETED 27 s"
+     },
+     "N2-r1-live-usine-n2-pilot": {
+      "label": "APPR-N2-r1-live-usine-n2-pilot",
+      "agent_id": "a6e37e90a890702ea",
+      "dispatched_at": "2026-11-30T02:05Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8055470"
+      },
+      "outcome": "COMPLETED 40 s"
+     },
+     "N2-r1-live-dragon2-n2-pilot": {
+      "label": "APPR-N2-r1-live-dragon2-n2-pilot",
+      "agent_id": "a56e91a8964c7b0bb",
+      "dispatched_at": "2026-11-30T02:09Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8055500"
+      }
+     }
+    }
    },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
-   "runs_used": 0,
+   "runs_used": 9,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1699,16 +1731,57 @@
    "state": "dispatched",
    "dispatches": 1,
    "rework_rounds": 0,
-   "resumptions": 1,
+   "resumptions": 2,
    "agents": {
     "worker": "ac278707165221a14",
     "approvers": {
-     "e2l-pilot-s1": "a9d2c94868fba0ed5"
+     "e2l-pilot-s1": "a9d2c94868fba0ed5",
+     "e2l-grid-s1": {
+      "label": "APPR-e2l-grid-s1",
+      "agent_id": "a154c16eec4aa0e5c",
+      "dispatched_at": "2026-11-30T01:58Z",
+      "verdict": "REJECT (item 5: new kind/new code, needs a pilot)"
+     },
+     "e2l-grid-pilot-s1": {
+      "label": "APPR-e2l-grid-pilot-s1",
+      "agent_id": "a28e3102e8f6b1934",
+      "dispatched_at": "2026-11-30T02:04Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8055475"
+      },
+      "outcome": "job COMPLETED 5 s; DRAGON2 segfault (exit -11), provider failed (escalation 57)"
+     },
+     "e2-reloc-units-s1": {
+      "label": "APPR-e2-reloc-units-s1",
+      "agent_id": "a92a02468f43a24c9",
+      "dispatched_at": "2026-11-30T02:08Z",
+      "verdict": "REJECT (item 2: checks kind withdrawn, escalation 39); both e2-reloc requests withdrawn"
+     },
+     "e2l-grid-pilot-c0037-s1": {
+      "label": "APPR-e2l-grid-pilot-c0037-s1",
+      "agent_id": "a4fa605dfd8288e85",
+      "dispatched_at": "2026-11-30T02:27Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8055677"
+      }
+     },
+     "e2l-grid-pilot-c0024-s1": {
+      "label": "APPR-e2l-grid-pilot-c0024-s1",
+      "agent_id": "a0178cfe0dcd7b8a6",
+      "dispatched_at": "2026-11-30T02:32Z",
+      "verdict": "pending"
+     }
+    },
+    "worker_resume": {
+     "agent_id": "a69933bab21ee0d64",
+     "dispatched_at": "2026-11-30T01:52Z"
     }
    },
    "branch": "worktree-crflux-e2",
    "merge_commit": null,
-   "runs_used": 1,
+   "runs_used": 3,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1721,7 +1794,8 @@
     "2026-11-29 dispatch 1 WAITING_JOBS at 8e0530d94: provider dragon2-leptons 0.1.0 (adapter 0.4.0); budget 377 derived (0 used); E2-2 passed; e2l-pilot-s1 (1 DRAGON2 run) to approver; escalation 56 applied (doc widened; step 4 out of reach, 300 reserved runs released)",
     "2026-11-29 e2l-pilot-s1 APPROVE; submitted s001 Slurm 8046826 (1 DRAGON2 run); tool mode has no DRAGON2 prefix guard, so the orchestrator fingerprints the prefix before and after",
     "2026-11-29 e2l-pilot complete (8046826 COMPLETED 0:0, 30 s, 142 MB, attempt 1); DRAGON2 prefix and data fingerprints unchanged (before/after files in $CRFLUX_OUT/e2/); E2 resumed",
-    "stopped 2026-11-29 (maintainer stable stop) after pilot 8046826 (1/77 runs); integration 28ba5f77e merged (ca1d9528c); worker was finishing its step at stop time, see e2/report.md and the branch; resume.json"
+    "stopped 2026-11-29 (maintainer stable stop) after pilot 8046826 (1/77 runs); integration 28ba5f77e merged (ca1d9528c); worker was finishing its step at stop time, see e2/report.md and the branch; resume.json",
+    "2026-11-30 resumed: e2l-grid rejected (item 5) → pilot c0036 crashed (DimZ 161, escalation 57) → pilots c0037 (sizing) and c0024 (DimZ probe); e2-reloc withdrawn (ALL-3 on login node)"
    ],
    "reason": null,
    "base": "a9f30bd71",
