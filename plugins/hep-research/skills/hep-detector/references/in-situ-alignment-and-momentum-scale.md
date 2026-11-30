@@ -190,13 +190,18 @@ each `kappa` of a grid of at least five values, normalised to the data separatel
 `delta chi2 = 1` (arXiv:1206.4071, sec. 6.2.2, PDF p. 39); it does not measure the scale. A parabola over a range
 much wider than the error is biased by the asymmetry of `chi2` (about -0.3 standard deviations at a grid step of
 1.8 times the error, with no warning before 0.72.0): when the step at the minimum exceeds half the fitted error,
-the tool evaluates `chi2` at nine points around the minimum with a step of 0.2 times the error and refits until
-the step is at most half the new error, reports the declared-grid fit and each round in the `refinement` block
-(`declared_step_per_tev`, `step_fraction_max`, `refined`; when refined `refine_fraction`, `refine_points`,
-`declared_fit`, `iterations`) and warns; a grid already at most half the error is not refined and its numbers do
-not change. When the refinement fails (no minimum among the refined points, as with a template whose entries are
-too sparse for `chi2` to be smooth on the scale of the error, or no stable minimum) the flag `coarse-kappa-grid` is
-set and `kappa` is not returned. Modes follow the rule
+the tool evaluates `chi2` at nine points around the minimum with a step of 0.2 times the error and refits, at
+most 4 rounds, until a round is consistent on both sides: the minimum moved by at most one step, the step is at
+most half the new error, and the new error is within a factor 2 of the error that set the window. It reports the
+declared-grid fit and each round in the `refinement` block (`declared_step_per_tev`, `step_fraction_max`,
+`refined`; when refined `refine_fraction`, `refine_points`, `declared_fit`, `iterations`) and warns. The rule is
+per fit, against that fit's own error: a grid at most half its fitted error is not refined and its numbers do not
+change, but a noisy template can shrink the error until a 0.01/TeV grid is refined. When the refinement fails the
+flag `coarse-kappa-grid` is set and `kappa` is not returned; the failures are a flat window (`chi2` range over the
+refined points below 0.1, against 0.64 expected), no minimum among the refined points, a refined minimum outside
+the declared grid, a shifted template empty on one side, and no accepted round. When `chi2` is not smooth on the
+scale of a refined error (finite template entries) the remedy names a larger or weighted template first, then the
+grid step. Modes follow the rule
 above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the run. **Negative
 controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
 `unconstrained-mode` naming `global-sagitta` and no `delta` value, and a flag on the scale fails the control; with

@@ -658,6 +658,56 @@ class CosmicsGridStep(_TempDirCase):
                 self.assertEqual(out["status_set"], ["converged"])
                 self.assertTrue(out["refinement"]["refined"])
 
+    def test_very_coarse_grids_refused_or_within_3_sigma(self):
+        """V-G-KAPPA-1: on grids of step 0.5 to 1/TeV (18 to 36 fitted errors) the session-1 refinement accepted a
+        flat chi2 window (range 0, a rounding-noise curvature) as converged, e.g. seed 3000 on -0.8 ... 1.2 gave
+        -0.149 +- 509.8/TeV and seed 3003 on -1.8 ... 2.2 gave -0.590 +- 76.5/TeV. Rule (from the rework brief,
+        fixed before the run): every result is refused (coarse-kappa-grid, no kappa) or lies within 3 reported
+        standard deviations of the same data's fine-grid (0.01/TeV, not refined) value, with an error at most 10
+        times the fine-grid error."""
+        tmpl, _ = self.asimov_template()
+        cases = [(3000, [-0.8, -0.3, 0.2, 0.7, 1.2]), (3003, [-1.8, -0.8, 0.2, 1.2, 2.2])]
+        for seed in range(3000, 3006):
+            cases += [(seed, grid(0.2, step=0.5, n=5)), (seed, grid(0.0, step=1.0, n=7))]
+        fine = {}
+
+        def one(case):
+            seed, kgrid = case
+            d = muons_csv(self.work_dir / f"d{seed}.csv", cosmic_rows(2000, seed, kappa=0.2))
+            return case, self.fit(d, tmpl, kgrid)
+
+        for seed in range(3000, 3006):
+            d = muons_csv(self.work_dir / f"d{seed}.csv", cosmic_rows(2000, seed, kappa=0.2))
+            res, out = self.fit(d, tmpl, grid(0.2, step=0.01, n=25))
+            self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
+            fine[seed] = (out["kappa_per_tev"], out["kappa_uncertainty_per_tev"])
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(one, cases))
+        for (seed, kgrid), (res, out) in results:
+            k_fine, e_fine = fine[seed]
+            if out["kappa_per_tev"] is None:
+                self.assertEqual(res.returncode, 1, res.stdout[-800:])
+                self.assertIn("coarse-kappa-grid", out["flags"], (seed, kgrid, out.get("reasons")))
+                continue
+            self.assertEqual(res.returncode, 0, res.stdout[-800:])
+            k, e = out["kappa_per_tev"], out["kappa_uncertainty_per_tev"]
+            self.assertLessEqual(e, 10 * e_fine, (seed, kgrid, k, e, e_fine))
+            self.assertLessEqual(abs(k - k_fine), 3 * e, (seed, kgrid, k, e, k_fine))
+
+    def test_refusal_remedy_names_the_template_first(self):
+        """V-G-KAPPA-2: when chi2 is not smooth on the scale of a refined error (finite template entries), the
+        remedy leads with the template, then the grid step."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
+        path = self.work_dir / "tmpl-lattice.csv"
+        lines = ["# status_labels: synthetic", "q,pt,weight"]
+        lines += [f"{q},{pt!r},{w!r}" for q, pt, w in asimov_cosmic_template(h=0.05)]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        res, out = self.fit(d, path, grid(0.2))
+        self.assertEqual(res.returncode, 1, res.stdout[-800:])
+        reason = next(r for r in out["reasons"] if "refinement around the minimum failed" in r)
+        self.assertIn("; first use a template with more", reason)
+        self.assertLess(reason.index("template with more"), reason.index("a grid with a step"), reason)
+
     def test_regression_fine_grid_numbers_do_not_move(self):
         """Pinned values from the parent commit 41d22685b (a regression record, not an oracle): grids whose step is
         already at most half the fitted error give the same numbers to 1e-12 relative."""
