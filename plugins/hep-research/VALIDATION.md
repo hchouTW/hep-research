@@ -13024,7 +13024,7 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     N2-6's live element-sum check. The DRAGON2 folders are unchanged.
   - Approver advisory: the DRAGON2 prefix guard detects a write but cannot prevent one, because the prefix is
     group-writable.
-- **N2-1 criteria, committed before the run (R9).** `UsineProviderConformance.test_n2_primary_fluxes_pass_prv1_and_prv2`
+- **N2-1 criteria, committed before the run (R9).** `UsineProviderConformance.test_n2_primary_fluxes_pass_the_provider_conformance_checks`
   runs C1's conformance checks on a request for B/C and the fluxes p, He, C and O, with want lis and isotopic-lis.
   - The request uses B1X's transport at its own point, because the primaries need USINE's own cross sections.
   - PRV-1: every check passes, and every response follows the response schema.

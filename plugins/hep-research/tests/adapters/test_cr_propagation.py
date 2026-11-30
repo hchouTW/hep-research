@@ -1354,7 +1354,7 @@ class UsineProviderConformance(ProviderConformance, unittest.TestCase):
     def unavailable_reason(self):
         return live_usine_reason()
 
-    def test_n2_primary_fluxes_pass_prv1_and_prv2(self):
+    def test_n2_primary_fluxes_pass_the_provider_conformance_checks(self):
         """cr-flux-fits N2-1 (usine 0.7.0): C1's conformance checks on a request for the primary fluxes p, He, C and O
         beside B/C, with want lis and isotopic-lis. PRV-1: every check of core/provider/conformance.py passes and
         every response follows the schema; PRV-2: the single shot equals serve. The primaries need USINE's own cross

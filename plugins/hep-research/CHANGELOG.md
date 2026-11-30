@@ -6,7 +6,7 @@ Software checks establish contract consistency only, not physical validity.
 ## Unreleased
 
 - crflux n2: usine 0.7.0 passed its conformance gate (largest deviation 4.17e-5 over 390 nodes), which is now
-  recorded in `adapter.json`. A new live test, `UsineProviderConformance.test_n2_primary_fluxes_pass_prv1_and_prv2`,
+  recorded in `adapter.json`. A new live test, `UsineProviderConformance.test_n2_primary_fluxes_pass_the_provider_conformance_checks`,
   runs the PRV-1/PRV-2 checks on the primary fluxes p, He, C and O (N2-1). VALIDATION.md CRFLUX-N2 records the
   rigidity_scale width rule: one standardised nuisance, with each dataset's own transcribed width.
 - crflux n2: providers `usine` 0.7.0 and `dragon2` 0.4.0 (cr-flux-fits N2, escalation 54). Step 0: both translators
