@@ -13407,3 +13407,24 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - **Projected worst case:** about 2157 without any response-surface round. This exceeds D′'s estimate of 1722 (CP1
     notice) and stays within the cap of 2700. With the response surface in both fits it would be about 3081, above
     the cap. No response-surface campaign is requested before that is reported.
+- **Staged search, stages 1–3 (Slurm 8067303, 8067371, 8067440; 30 runs, all ok, normalisation converged with
+  Max(Δq)/q ≤ 4.4e-16).** Every trial was accepted:
+
+  | Stage | −2 ln L before | λ | Predicted decrease | −2 ln L after |
+  |---|---|---|---|---|
+  | 1 | 650.84 | 1e-3 | 168.39 | 480.21 |
+  | 2 | 480.21 | 1e-4 | 10.39 | 470.15 |
+  | 3 | 470.15 | 1e-5 | 2.11 | 468.46 |
+
+- **R_break_inj_gv on the provider's domain bound.** The stage-3 trial is clipped at R_break_inj_gv = 2000 GV, the
+  upper end of usine 0.7.0's declared domain [50, 2000] GV. The D′ configuration sets no bound of its own.
+  - At the current point −2 ln L still falls toward larger R_break: the profiled slope is −0.44 per unit ln R_break.
+  - The Gauss–Newton σ of ln R_break is 1.49. δγ_inj = 0.112 with σ 0.112.
+  - So the injection break is not resolved within the AMS-02 rigidity range. The transport block's own high break at
+    246.7 GV already carries the hardening.
+  - The search's committed stop rule (gᵀA⁺g ≤ 0.1) counts the decrease the clipped coordinate cannot realise. At the
+    current point that is 1.637 with R_break free against 1.527 with it held at the bound, a gap of about 0.11, above
+    the threshold. So the search cannot meet its rule while the bound is active.
+  - F1C-R5 judges a bound coordinate by boundary_kkt in the verdict. No committed rule covers a search with an active
+    provider-domain bound, nor a free parameter whose minimum lies outside the provider's domain. Raised as a decision
+    (search-4 frozen, not requested).
