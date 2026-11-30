@@ -540,6 +540,13 @@
    "registered_at": "2026-11-30T08:38:58Z",
    "card_commit": "5ea23fce4",
    "reason": "first registration (id migration and checker questions Q1-Q4; A40-A44), before any judged run; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "c449bea794ca327a1e19652867f6ec70456feead27a6f3c5e2ab19eb6bab40b7",
+   "registered_at": "2026-11-30T09:15:49Z",
+   "card_commit": "5b62d6903",
+   "reason": "second registration: execution log and E8 report appended after the gate items; scope, thresholds T1-T8 and test designs unchanged (the diff from 2b00fed5 is the Execution log section only); lint_task.py 0 errors"
   }
  ]
 }
