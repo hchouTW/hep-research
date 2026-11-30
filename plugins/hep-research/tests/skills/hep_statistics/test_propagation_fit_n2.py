@@ -267,5 +267,43 @@ class RigidityScaleRemainder(unittest.TestCase):
             m.restore_rigidity_remainder(self.base)
 
 
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class BatchedForceField(unittest.TestCase):
+    """Escalation 65: the fit-side force field is one tool call per isotope table and potential, over all its E_k/n
+    nodes, and equals the tool called node by node (G1's path, FitSideModulation._tool) bit for bit."""
+
+    def table(self, z, a, index):
+        ekn = [float(x) for x in np.geomspace(0.05, 2000.0, 161)]
+        return {"charge": z, "mass_number": a, "ekn": ekn, "flux": [1.3e4 * e ** -index * (1 + 0.5 / e) for e in ekn]}
+
+    def test_batched_values_equal_the_per_node_tool_bit_for_bit(self):
+        import propagation_fit as pf
+        cases = [("12C", self.table(6, 12, 2.7), 0.7656634032706462, 0.4, 300.0),
+                 ("17O", self.table(8, 17, 2.65), 0.7656634, 1.0, 900.0),
+                 ("1H", self.table(1, 1, 2.8), 0.31, 0.2, 50.0)]
+        fs = pf.FitSideModulation({"x": "phi_x_gv"})
+        try:
+            for nuclide, iso, phi, lo, hi in cases:
+                nodes, batched = fs.toa_table(nuclide, iso, phi, lo, hi)
+                self.assertGreater(len(nodes), 10)
+                self.assertEqual(fs.tool_calls, sum(1 for _ in fs.memo))   # node evaluations, as in G1
+                _, table = fs._lis_file(nuclide, [float(x) for x in iso["ekn"]], [float(y) for y in iso["flux"]])
+                per_node = [fs._tool(e, table, iso["charge"], iso["mass_number"], phi) for e in nodes]
+                self.assertEqual(batched, per_node, nuclide)   # exact float equality, every node
+                again = fs.toa_table(nuclide, iso, phi, lo, hi)   # memo: no new call
+                self.assertEqual(again[1], batched)
+            calls = []
+            real = fs._tool_grid
+
+            def spy(*args, **kw):
+                calls.append(len(args[0]))
+                return real(*args, **kw)
+            fs._tool_grid = spy
+            nodes, _ = fs.toa_table("12C", cases[0][1], 0.5, 1.0, 100.0)
+            self.assertEqual(calls, [len(nodes)])   # one process for all nodes of the table
+        finally:
+            fs.close()
+
+
 if __name__ == "__main__":
     unittest.main()

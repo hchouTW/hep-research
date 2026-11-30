@@ -13342,3 +13342,24 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   with n = 11 judged coordinates (none held or at a bound), its centre already cached, so 242 provider points. All
   242 are distinct, also after rounding to 9 significant digits. Campaign `dprime-joint-s3`: those points through
   `provider-batch` with chunk size 1. The next stage (Newton trial or verdict) depends on this stencil.
+- **Stage 3 (verdict stencil), Slurm 8059829: 242 of 242 runs ok** (at most 91 s and 414 MB on the node), each with
+  `[NORMALISATION DONE]`, a final Max(Δq)/q of at most 6.7e-16 and no "convergence not reached". Merged into the fit
+  cache.
+- **Stage 4 record mode: diagnostics** (read by a scratch wrapper that logs the values the fit computes; the code is
+  unchanged): noise floor σ(−2 ln L) = 1.20e-6 (16 degrees of freedom), so the EDM threshold is the floor 1e-5;
+  whitened step factor 0.1 (the lower clip); −2 ln L at the start point 650.84.
+- **Escalation 65 (record-mode cost).** The fit-side force field was one tool subprocess per isotope and E_k/n node,
+  about 700 per provider point, each re-importing Python and NumPy, and every record-mode run re-evaluates all earlier
+  points: the stage-4 run needed about 5.5 h for 285 points. `propagation_fit.py` now calls the force field once per
+  isotope table and potential over all its nodes (`FitSideModulation._force_field_nodes`, through `_tool_grid`, the
+  path the other models already use). The tool evaluates each energy with the same `modulate_point` as the per-node
+  call, so the values are unchanged.
+  - Test (`test_propagation_fit_n2.py` `BatchedForceField`): for 12C, 17O and 1H tables at three potentials, the
+    batched values equal the per-node `_tool` values with exact float equality at every node; the memo answers a
+    repeat; one tool process serves all the nodes of a table.
+  - G1's and M1's tests patch the new hook: M1's force-field comparison is now the batched path against G1's original
+    per-node command line (bit for bit, as before); G1's spies read Z and A per batched call.
+  - `tool_calls` still counts force-field node evaluations, as in G1 and M1.
+  - Regression: `test_propagation_fit{,_g1,_g3,_m1,_n1,_n2,_p1}`, `tests.adapters.test_cr_propagation` (179) and
+    `tests.core.test_provider_g3` pass. `solar_modulation_models.py`, the run worktree and the frozen bundles are
+    unchanged; provider jobs do not use `propagation_fit.py`.

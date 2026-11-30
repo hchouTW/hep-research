@@ -151,7 +151,7 @@ class FitSideModulation(unittest.TestCase):
                     ProviderRunner(registry(kind), session="serve") as runner:
                 ev = pf.Evaluator(runner, decl["id"], decl["version"], ds, {}, 10, decomposable=False, fit_side=fs)
                 if spy is not None:
-                    with mock.patch.object(pf.FitSideModulation, "_tool", autospec=True, side_effect=spy):
+                    with mock.patch.object(pf.FitSideModulation, "_force_field_nodes", autospec=True, side_effect=spy):
                         comps = ev.components(point)
                 else:
                     comps = ev.components(point)
@@ -339,11 +339,11 @@ class FitSideModulation(unittest.TestCase):
         from solar_modulation_force_field import force_field
         from core.constants.physical import nuclear_mass_gev
         seen = []
-        real = pf.FitSideModulation._tool
+        real = pf.FitSideModulation._force_field_nodes   # batched per table since N2 (escalation 65)
 
-        def spy(self_, ekn, table, z, a, phi):
+        def spy(self_, nodes, table, z, a, phi):
             seen.append((z, a))
-            return real(self_, ekn, table, z, a, phi)
+            return real(self_, nodes, table, z, a, phi)
         values, ev, fs = self.fit_side_values(TRUTH, spy=spy)
         self.assertEqual(set(seen), {(5, 10), (5, 11), (6, 12)})
 
@@ -429,17 +429,17 @@ class UsineFitSideOffline(unittest.TestCase):
                          "10Be/9Be", Path(self._td.name), "2011_2016")]
         fs = pf.FitSideModulation({d.name: PHI for d in ds})
         seen = []
-        real = pf.FitSideModulation._tool
+        real = pf.FitSideModulation._force_field_nodes   # batched per table since N2 (escalation 65)
 
-        def spy(self_, ekn, table, z, a, phi):
+        def spy(self_, nodes, table, z, a, phi):
             seen.append((z, a))
-            return real(self_, ekn, table, z, a, phi)
+            return real(self_, nodes, table, z, a, phi)
         try:
             with ProviderRunner(self.registry, session="serve") as runner:
                 ev = pf.Evaluator(runner, "usine", entry.version, ds, {}, 10, decomposable=False, per_point=True,
                                   fit_side=fs)
                 point = {"D0_cm2_s": 3.0e28, "delta": 0.5, "L_kpc": 4.0, PHI: 0.7}
-                with mock.patch.object(pf.FitSideModulation, "_tool", autospec=True, side_effect=spy):
+                with mock.patch.object(pf.FitSideModulation, "_force_field_nodes", autospec=True, side_effect=spy):
                     toa = ev.components(point)
                 lis = ev.components(dict(point, **{PHI: 0.0}))
         finally:

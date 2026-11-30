@@ -55,7 +55,8 @@ Fit-side (cr-flux-fits G1): the provider serves the want item isotopic-lis; each
 parameter and wants lis and isotopic-lis, and the fit modulates every isotope of the provider's unmodulated isotopic
 LIS through the modulation model tool contract (contracts/tool_contracts/solar_modulation_models.json since M1; G1
 called the force-field contract, and the library's force-field model is that script's force field, so force-field
-results are unchanged; called as a subprocess per isotope and E_k/n node, --lis-table),
+results are unchanged; called as a subprocess per isotope table and potential with all its E_k/n nodes since N2,
+escalation 65, per node before, with equal values, --lis-table),
 integrates each isotope over the bins (on the axis rigidity over
 the bin's E_k/n interval for its own Z and A), sums the numerator and the denominator isotopes and forms the ratio
 (for a flux, the sum, over the bin width when bin-averaged); a ratio is never modulated. The provider's own
@@ -824,12 +825,19 @@ class FitSideModulation:
         keys = [(digest, z, a, repr(float(phi)), repr(e)) for e in nodes]
         todo = [(k, e) for k, e in zip(keys, nodes) if k not in self.memo]
         if todo:
-            from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(max_workers=self.workers) as pool:
-                values = list(pool.map(lambda ke: self._tool(ke[1], table, z, a, phi), todo))
-            self.tool_calls += len(todo)
+            values = self._force_field_nodes([e for _, e in todo], table, z, a, phi)
+            self.tool_calls += len(todo)   # force-field node evaluations, as in G1 (not processes)
             self.memo.update({k: v for (k, _), v in zip(todo, values)})
         return nodes, [self.memo[k] for k in keys]
+
+    def _force_field_nodes(self, nodes, table: Path, z: int, a: int, phi: float) -> list:
+        """flux_toa of the force field at every node of one isotope table and phi in one tool call (escalation 65,
+        N2): the tool's multi-energy command line, the path the other models use (_tool_grid). The tool evaluates
+        each energy with the same modulate_point as one call per node (_tool, G1), so the values are equal bit for
+        bit (tests/skills/hep_statistics/test_propagation_fit_n2.py); one process per table instead of per node."""
+        values, _ = self._tool_grid(list(nodes), table, z, a, (FORCE_FIELD_MODEL, (("phi_gv", float(phi)),), ()),
+                                    None)
+        return values
 
     def names(self) -> set:
         """Every fit parameter of the fit-side modulation (never sent to the provider)."""
