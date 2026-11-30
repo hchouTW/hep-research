@@ -13204,3 +13204,22 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - **Rule, committed now:** if the largest relative B/C change over BIG's bins exceeds the smallest total relative
     error of those B/C data, it is reported as a CP1 notice that design D's truncation is significant. The joint fit
     is then frozen only after the orchestrator acknowledges it. Otherwise the joint fit follows directly.
+- **Size check result.** Slurm 8057442: 2 USINE runs, 6.0 s and 7.2 s, both ok. The USINE prefix is unchanged.
+  - The two initialisation files differ only in their NormList, as intended: oxygen network `C,N,O:HEAO`, Si-30
+    network `C,N,O,F,Ne,Na,Mg,Al,Si:HEAO`.
+  - The result is in `$CRFLUX_OUT/n2/campaigns/size-check-network/size-check-result.json`.
+
+    | Observable | Largest relative change (oxygen against Si-30) | Bin | Median change | Sign (oxygen network) |
+    |---|---|---|---|---|
+    | B/C | 0.0816 | 5.90–6.47 GV | 0.0784 | lower |
+    | C | 0.0297 | 1.3–3.3 TV | 0.0160 | higher |
+    | O | 0.0364 | 1.3–3.3 TV | 0.0192 | higher |
+    | p | < 1e-4 | — | — | — |
+    | He | 6e-4 | 2.97–3.29 GV | — | — |
+
+  - The smallest total relative error of BIG's B/C data is 0.0143, in the 18.0–19.5 GV bin (diagonal of the dataset's
+    covariance).
+  - **The rule applies:** the B/C change of 8.2% exceeds 1.4%. This is a CP1 notice that design D's truncation is
+    significant, and the joint fit is not frozen.
+  - BIG's own network ends at Fe-58, so the truncation from BIG's network is at least this large. BIG's Fisher
+    covariance, which design D uses for the transport, was computed with the Fe-58 network.
