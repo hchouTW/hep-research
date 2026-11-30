@@ -61,7 +61,9 @@ def parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="operation", required=True)
     rec = sub.add_parser("fit", help="all-channel likelihood fit of every event of a readout")
     rec.add_argument("--readout", required=True, help="light-readout/1 file, role reconstruction-input")
-    rec.add_argument("--product", required=True, help="light-likelihood-product/1 (charge-only) or /2 (charge-time) to write; not written on refusal, never overwritten")
+    rec.add_argument("--product", required=True,
+                     help="light-likelihood-product/1 (charge-only), /2 (charge-time), /3 (charge-time multistart) or /3-single-photon "
+                          "(the single-photon configuration) to write; not written on refusal, never overwritten")
     rec.add_argument("--product-id", required=True, help="the product's identity")
     rec.add_argument("--configuration", help="light-likelihood-configuration/1, or the single-photon variant's file (D4 E1b: charge-time "
                                              "multistart only); default the t09-sphere/1 configuration beside this script")

@@ -13,12 +13,14 @@ Each class is one audit item, fixed as text only (no product byte and no result 
   scopes the promise to runs that pass argument parsing; the behaviour is unchanged and checked here as it is.
 
 Expected text is taken from what the code reads and writes, not from the help itself. Whitespace is normalised before comparing
-(argparse wraps the help). Tolerances: none; every comparison is a substring test.
+(argparse wraps the help; COLUMNS is set wide so that it never breaks a name at its hyphen). Tolerances: none; every comparison
+is a substring test or an exact exit code.
 
 Run from the plugin root: python3 -m unittest tests.adapters.test_calo_stated_text -v
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -32,7 +34,8 @@ CLI = ASSETS / "calo_cluster.py"
 
 def help_text(*args) -> str:
     """The help the tool prints, whitespace normalised."""
-    run = subprocess.run([sys.executable, "-I", "-B", str(CLI), *args, "--help"], capture_output=True, text=True, timeout=60)
+    run = subprocess.run([sys.executable, "-I", "-B", str(CLI), *args, "--help"], capture_output=True, text=True, timeout=60,
+                         env={**os.environ, "COLUMNS": "1000"})
     assert run.returncode == 0, run.stderr
     return re.sub(r"\s+", " ", run.stdout)
 
