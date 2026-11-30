@@ -13428,3 +13428,30 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - F1C-R5 judges a bound coordinate by boundary_kkt in the verdict. No committed rule covers a search with an active
     provider-domain bound, nor a free parameter whose minimum lies outside the provider's domain. Raised as a decision
     (search-4 frozen, not requested).
+- **Escalation 67: projected staged search (recorded before any new search campaign).**
+  - **Activity test (exact).** At the current point t, with g = Jᵀr the gradient of −ln L, coordinate i is held
+    (KKT-active) exactly when t_i ≥ hi_i and g_i < 0, or t_i ≤ lo_i and g_i > 0. Every other coordinate is free.
+    A coordinate on a bound whose g_i is zero or points inward is released (`_active_bounds`). The test is
+    re-evaluated at every stage from that stage's J and r.
+  - **Projection.** The stop rule is g_Fᵀ A_FF⁺ g_F ≤ 0.1 over the free set F. The LM step solves
+    (A_FF + λ diag(A_FF)) s_F = −g_F with s = 0 on the held coordinates. The Jacobian keeps every column, so the
+    release test can be read. The damping, the rejection and stage limits and the acceptance rule are those of
+    escalation 66. With no coordinate on a bound the search is escalation 66's, point for point. Stages 1–3 replay
+    from the cache unchanged; at stage 4 R_break_inj_gv is held.
+  - **Tests** (`StagedSearch`):
+    - the activity test exactly (outward and inward at either bound, a zero gradient, just inside a bound);
+    - a toy whose minimum lies outside a bound: it converges with the coordinate held on the bound and stops by the
+      projected rule, where the unprojected rule is not met;
+    - the release case: a start on a bound with an inward gradient leaves the bound and converges at the interior
+      minimum;
+    - the record-mode replay of the bounded toy, bit for bit.
+  - **Reporting (CP1 notice).** The noise floor and the F1C-R16 verdict are unchanged. R_break_inj_gv on the provider
+    bound of 2000 GV is judged by boundary_kkt (F1C-R5) and reported as at-bound: "no injection break resolved within
+    the AMS-02 range". It gets no Gaussian σ, and its profile interval has a one-sided end marked "bound" (the C2-1
+    precedent). The D′ free set, the provider domain, the cap and the criteria are unchanged.
+  - **search-4** (frozen under the escalation-66 rule) is superseded: the projected rule changes its points. The new
+    stage is frozen as `dprime-joint-search4p`.
+  - **N2-2 and the null fit.** The null fit has no injection break (R_break_inj and δγ_inj removed), so it does not
+    depend on R_break. The committed toy design scans fixed break positions (Davies) and refits in the local
+    linear-Gaussian model; it does not need R_break to be interior. Its grid of break positions must include the
+    domain edge, 2000 GV, where the observed alternative lies. That grid is stated when the toys are frozen.

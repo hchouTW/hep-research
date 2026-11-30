@@ -397,6 +397,74 @@ class StagedSearch(unittest.TestCase):
         self.assertEqual((capped["status"], capped["reason"], capped["stages_used"]),
                          ("failed", "search-stage-cap", 1))
 
+    def replay(self, start, lo, hi):
+        """Emulated record mode from an empty cache: (result, [(stage, missing points)])."""
+        import propagation_fit as pf
+        cache, missing = {}, set()
+
+        def resid(t):
+            key = tuple(repr(float(v)) for v in t)
+            if key not in cache:
+                missing.add(key)
+                return np.full(len(self.X), np.nan)
+            return cache[key]
+
+        def barrier(stage):
+            if missing:
+                raise _Stop(stage, sorted(missing))
+        stages = []
+        for _ in range(60):
+            missing.clear()
+            try:
+                return pf._staged_lm(resid, np.array(start), [1e-4, 1e-4, 1e-4], lo, hi, 20, barrier), stages
+            except _Stop as stop:
+                stages.append((stop.stage, len(stop.missing)))
+                for key in stop.missing:
+                    cache[key] = self.model([float(v) for v in key])
+        self.fail("the replay did not finish")
+
+    def test_active_bounds_rule_exactly(self):
+        """Escalation 67: active exactly when on the upper bound with g < 0 or on the lower bound with g > 0."""
+        import propagation_fit as pf
+        lo, hi = np.array([0.0] * 7), np.array([1.0] * 7)
+        t = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.5])
+        g = np.array([-1e-9, 1e-9, 0.0, 1e-9, -1e-9, 0.0, -5.0])
+        self.assertEqual(pf._active_bounds(t, g, lo, hi), [0, 3])   # outward at hi and at lo; the rest are free
+        self.assertEqual(pf._active_bounds(np.array([1.0 - 1e-15]), np.array([-1.0]), [0.0], [1.0]), [])
+
+    def test_minimum_outside_a_bound_converges_and_stops(self):
+        """The unconstrained minimum (a = 2) lies above the bound a <= 1.5: the search reaches the bound, holds a there
+        (KKT-active) and stops by the projected rule; without the projection the rule could not be met."""
+        import propagation_fit as pf
+        lo, hi = np.array([0.1, 0.01, -1.0]), np.array([1.5, 3.0, 1.0])
+        t, J, rec = pf._staged_lm(self.model, np.array([1.0, 0.3, 0.0]), [1e-4, 1e-4, 1e-4], lo, hi, 20,
+                                  lambda stage: None)
+        self.assertEqual(rec["status"], "converged", rec)
+        self.assertEqual(t[0], 1.5)
+        self.assertEqual(rec["held_at_bound"], [0])
+        self.assertLessEqual(rec["predicted_decrease"], pf.SEARCH_STOP_DECREASE)
+        g = J.T @ self.model(t)
+        self.assertLess(g[0], 0)                                         # -ln L still falls beyond the bound
+        full = float(g @ np.linalg.pinv(J.T @ J) @ g)
+        self.assertGreater(full, pf.SEARCH_STOP_DECREASE)                # the unprojected rule is not met there
+        (t2, _, rec2), stages = self.replay([1.0, 0.3, 0.0], lo, hi)
+        self.assertEqual(t2.tolist(), t.tolist())                        # record-mode replay, bit for bit
+        self.assertEqual(rec2["held_at_bound"], [0])
+        self.assertTrue(all(n <= 4 for _, n in stages), stages)
+
+    def test_a_coordinate_on_a_bound_with_an_inward_gradient_is_released(self):
+        """Start on the upper bound a = 2.5 with the minimum inside (a = 2): the gradient points inward, so a is free
+        at once, leaves the bound and the search converges at the interior minimum with nothing held."""
+        import propagation_fit as pf
+        lo, hi = np.array([0.1, 0.01, -1.0]), np.array([2.5, 3.0, 1.0])
+        t, _, rec = pf._staged_lm(self.model, np.array([2.5, 0.3, 0.0]), [1e-4, 1e-4, 1e-4], lo, hi, 20,
+                                  lambda stage: None)
+        self.assertEqual(rec["status"], "converged", rec)
+        self.assertEqual(rec["stages"][0]["held_at_bound"], [])
+        self.assertEqual(rec["held_at_bound"], [])
+        self.assertLess(t[0], 2.5)
+        self.assertTrue(np.allclose(t, self.TRUE, atol=1e-3), t)
+
     def test_options(self):
         import propagation_fit as pf
         base = {"search": "staged-lm", "max_restarts": 0, "coordinates": "whitened",

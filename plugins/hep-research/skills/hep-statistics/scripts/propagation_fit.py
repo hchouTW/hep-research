@@ -1628,43 +1628,63 @@ def _central_jacobian(fun, steps, lo, hi):
     return jac
 
 
+def _active_bounds(t, g, lo, hi) -> list:
+    """The KKT-active bound coordinates of the staged search (escalation 67): i is active exactly when t_i is on its
+    upper bound (t_i >= hi_i) with g_i < 0, or on its lower bound (t_i <= lo_i) with g_i > 0, g = J^T r the gradient
+    of -ln L; that is, on a bound with the descent direction -g_i pointing out of the domain. Every other coordinate
+    is free; a coordinate on a bound whose gradient is zero or points inward is released (free)."""
+    return [i for i in range(len(t)) if (t[i] >= hi[i] and g[i] < 0) or (t[i] <= lo[i] and g[i] > 0)]
+
+
 def _staged_lm(resid, t0, steps, lo, hi, stages, barrier) -> tuple:
-    """Staged Levenberg-Marquardt start search (optimizer.search 'staged-lm'; N2, escalation 66). Every point a stage
-    needs is known before the stage's values, so record mode (barrier) can run each stage as one batch campaign.
+    """Staged Levenberg-Marquardt start search (optimizer.search 'staged-lm'; N2, escalations 66 and 67). Every point
+    a stage needs is known before the stage's values, so record mode (barrier) can run each stage as one campaign.
 
     Stage 0: residuals and forward-difference Jacobian J (stated steps, _difference_jacobian) at the start t0.
-    At the current point t (residuals r, J): g = J^T r, A = J^T J (Gauss-Newton; -ln L = r.r / 2). If the predicted
-    decrease of -2 ln L, g^T A^-1 g (pseudo-inverse), is at or below SEARCH_STOP_DECREASE the search stops:
-    converged. Else stage k evaluates the trial t_z = clip(t + s), (A + lambda diag(A)) s = -g, together with its own
-    Jacobian (one campaign: the trial and its forward differences). The trial is accepted when -2 ln L falls (lambda x 0.1), else
+    At the current point t (residuals r, J): g = J^T r, A = J^T J (Gauss-Newton; -ln L = r.r / 2). The KKT-active
+    bound coordinates (_active_bounds) are held: the free set F is every other coordinate (projected search,
+    escalation 67). If the predicted decrease of -2 ln L over F, g_F^T A_FF^+ g_F, is at or below SEARCH_STOP_DECREASE
+    the search stops: converged. Else stage k evaluates the trial t_z = clip(t + s), s_F from
+    (A_FF + lambda diag(A_FF)) s_F = -g_F and s = 0 on the held coordinates, together with its own Jacobian (one
+    campaign: the trial and its forward differences). The trial is accepted when -2 ln L falls (lambda x 0.1), else
     rejected (lambda x 10) and the next trial is taken from t again. The search fails after SEARCH_MAX_REJECTIONS
-    rejected trials in a row and stops at the stage cap. Returns (t, J at t, record); a search that did not converge has
-    record['status'] 'failed' and its reason, and the caller judges nothing at its point."""
+    rejected trials in a row and stops at the stage cap. Returns (t, J at t, record); a search that did not converge
+    has record['status'] 'failed' and its reason, and the caller judges nothing at its point. With no coordinate on a
+    bound the search is the unprojected one of escalation 66, point for point."""
     t = np.asarray(t0, dtype=float).copy()
+    lo, hi = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float)
     jacf = _difference_jacobian(resid, steps, lo, hi)
     r, J = resid(t), jacf(t)
     barrier("search-0")
     lam, rejected, hist = SEARCH_DAMPING_START, 0, []
     f = float(r @ r)
     rec = {"method": "staged Levenberg-Marquardt (Marquardt scaling), forward-difference Jacobian with the stated "
-                     "steps; one stage = the trial point and its Jacobian", "lambda0": SEARCH_DAMPING_START,
-           "stop_m2lnl": SEARCH_STOP_DECREASE, "max_rejections": SEARCH_MAX_REJECTIONS, "max_stages": stages,
-           "m2lnl_start": f, "stages": hist}
+                     "steps; one stage = the trial point and its Jacobian; KKT-active bound coordinates held "
+                     "(projected)", "lambda0": SEARCH_DAMPING_START, "stop_m2lnl": SEARCH_STOP_DECREASE,
+           "max_rejections": SEARCH_MAX_REJECTIONS, "max_stages": stages, "m2lnl_start": f, "stages": hist}
+
+    def projected(J, r):
+        g, A = J.T @ r, J.T @ J
+        held = _active_bounds(t, g, lo, hi)
+        free = [i for i in range(len(t)) if i not in held]
+        g_free, a_free = g[free], A[np.ix_(free, free)]
+        return g, A, held, free, (float(g_free @ np.linalg.pinv(a_free) @ g_free) if free else 0.0)
     for k in range(1, stages + 1):
-        g = J.T @ r
-        A = J.T @ J
-        pred = float(g @ np.linalg.pinv(A) @ g)
+        g, A, held, free, pred = projected(J, r)
         if pred <= SEARCH_STOP_DECREASE:
-            return t, J, dict(rec, status="converged", stages_used=k - 1, m2lnl=f, predicted_decrease=pred)
-        damp = np.diag(lam * np.maximum(np.diag(A), 1e-12))
-        s = np.linalg.lstsq(A + damp, -g, rcond=None)[0]
+            return t, J, dict(rec, status="converged", stages_used=k - 1, m2lnl=f, predicted_decrease=pred,
+                              held_at_bound=held)
+        AF = A[np.ix_(free, free)]
+        damp = np.diag(lam * np.maximum(np.diag(AF), 1e-12))
+        s = np.zeros(len(t))
+        s[free] = np.linalg.lstsq(AF + damp, -g[free], rcond=None)[0]
         t_z = np.clip(t + s, lo, hi)
         r_z, J_z = resid(t_z), jacf(t_z)
         barrier(f"search-{k}")
         f_z = float(r_z @ r_z)
         ok = bool(np.isfinite(f_z) and f_z < f)
-        hist.append({"stage": k, "lambda": lam, "predicted_decrease": pred, "m2lnl_trial": f_z, "accepted": ok,
-                     "point": t_z.tolist()})
+        hist.append({"stage": k, "lambda": lam, "predicted_decrease": pred, "held_at_bound": held,
+                     "m2lnl_trial": f_z, "accepted": ok, "point": t_z.tolist()})
         if ok:
             t, r, J, f = t_z, r_z, J_z, f_z
             lam, rejected = max(lam * SEARCH_DAMPING_DOWN, SEARCH_DAMPING_RANGE[0]), 0
@@ -1672,12 +1692,12 @@ def _staged_lm(resid, t0, steps, lo, hi, stages, barrier) -> tuple:
             lam, rejected = min(lam * SEARCH_DAMPING_UP, SEARCH_DAMPING_RANGE[1]), rejected + 1
             if rejected >= SEARCH_MAX_REJECTIONS:
                 return t, J, dict(rec, status="failed", reason="search-stalled", stages_used=k, m2lnl=f)
-    g = J.T @ r
-    pred = float(g @ np.linalg.pinv(J.T @ J) @ g)
+    g, A, held, free, pred = projected(J, r)
     if pred <= SEARCH_STOP_DECREASE:
-        return t, J, dict(rec, status="converged", stages_used=stages, m2lnl=f, predicted_decrease=pred)
+        return t, J, dict(rec, status="converged", stages_used=stages, m2lnl=f, predicted_decrease=pred,
+                          held_at_bound=held)
     return t, J, dict(rec, status="failed", reason="search-stage-cap", stages_used=stages, m2lnl=f,
-                      predicted_decrease=pred)
+                      predicted_decrease=pred, held_at_bound=held)
 
 
 def _snap_to_bounds(nll, t, steps, lo, hi):
