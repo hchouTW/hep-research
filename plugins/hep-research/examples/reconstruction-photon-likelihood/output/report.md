@@ -1,6 +1,6 @@
 # T09 photon-likelihood example: generate, fit, choose the topology, check (synthetic)
 
-Generator t09-sphere/1, block 1 (tuning); main: fixture main, stratum 7, 2 event(s); two-source: fixture two-source, stratum 0, 1 event(s). Recipe reco.light.channel-likelihood/1 (a development binding), product light-likelihood-product/4, penalty 30. Label shared-model closure: the events and the fit share the analytic light model, so this tests the code, not the model. Synthetic data only. No photon-likelihood quality claim: these are the fits the programs wrote, not a resolution, a wrong-minimum rate or a mis-ID rate; T09's quality verdict waits for K09 at Freeze B.
+Generator t09-sphere/1, block 1 (tuning); main: fixture main, stratum 7, 2 event(s); two-source: fixture two-source, stratum 0, 1 event(s). Recipe reco.light.channel-likelihood/1 (a development binding), product light-likelihood-product/4, penalty 30. Label shared-model closure: the events and the fit share the analytic light model, so this tests the code, not the model. Synthetic data only. No photon-likelihood quality claim: these are the fits the programs wrote, not a resolution, a wrong-minimum rate or a mis-ID rate; T09's quality record is evaluation attempt 1 on block 11 (pass, 13 of 13 gates, done with a narrowed claim; summary 7613459; final-report.md, T09) at the Freeze B bytes.
 
 | Sample | Event | H1 fit | Hit | Dead | Saturated | Converged H1 starts | lnL_1 | lnL_2 (from) | 2 (lnL_2 - lnL_1) | Choice |
 |---|---|---|---|---|---|---|---|---|---|---|
