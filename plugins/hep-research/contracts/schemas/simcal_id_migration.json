@@ -1,0 +1,106 @@
+{
+ "description": "simcal id migration (A40, option (a), unused until the author approves it): the record of a rewrite by contracts/migrate_simcal_ids.py --rewrite. hash_map maps each old hash (lock hash, release hash, plan hashes, version id, result hash) to its new value; event records (ledger, decisions, T2) and exported g4sim records keep the old hashes and resolve through it (A43); a rewritten result tied to an opening carries id-migrated and its lock is attested only by this record (A42). record_sha256 is the canonical SHA-256 of the record without that field.",
+ "type": "object",
+ "required": [
+  "schema",
+  "tool",
+  "tool_version",
+  "id_map",
+  "files",
+  "hash_map",
+  "event_records_as_written",
+  "record_sha256"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "simcal-id-migration/1"
+  },
+  "tool": {
+   "const": "contracts/migrate_simcal_ids.py"
+  },
+  "tool_version": {
+   "type": "string",
+   "minLength": 1
+  },
+  "id_map": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "files": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "path",
+     "schema_old",
+     "schema_new",
+     "doc_sha256_old",
+     "doc_sha256_new",
+     "validation_opened"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "schema_old": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "schema_new": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "file_sha256_old": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "doc_sha256_old": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "doc_sha256_new": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "validation_opened": {
+      "type": "boolean"
+     },
+     "lock_attested_only_by_record": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "hash_map": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string",
+    "pattern": "^[0-9a-f]{64}$"
+   }
+  },
+  "event_records_as_written": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "note": {
+   "type": "string"
+  },
+  "record_sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  }
+ }
+}
