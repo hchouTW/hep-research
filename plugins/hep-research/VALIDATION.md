@@ -10224,3 +10224,18 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.71.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
 release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
 on that export (`verify`: identical).
+
+## DC-G-KAPPA (2026-11-29 to 2026-11-30, E6): momentum_scale_fit.py cosmics grid step
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2 (not E6's conda 3.13.18). Parent records ran on a git-archive copy of the parent 41d22685b with the fix's test file copied in; mutants on copies of the fix with one change each. Two fresh verifiers (V-G-KAPPA-1: rework, flat-window acceptance; V-G-KAPPA-2) checked the unit.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle` | independent implementation (dense-scan cubic) + negative control | fail (assertion: 0.34 sigma from the oracle) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys` | analytic (general result: pull mean 0) | fail (assertion: mean -0.301) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_property_result_does_not_depend_on_the_declared_step` | invariant | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refused_when_the_chi2_is_not_smooth_on_the_error_scale` | behavioral (refusal and control) | fail (assertion: exit 0) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refinement_block_and_warning_on_a_coarse_grid` | behavioral (new block) | error (KeyError: refinement, new in the fix) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` | pinned value (regression) | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma` | behavioral (refused or within 3 sigma of the fine grid) | fail (assertion; also fails on the fix commit 86934c734, the follow-up fixes it) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_names_the_template_first` | behavioral (remedy order) | fail (assertion; also on 86934c734) | pass | no | E6 |

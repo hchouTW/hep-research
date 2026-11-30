@@ -1437,5 +1437,21 @@
   "superseded_by": [],
   "attribution": "N. Abgrall et al. (T2K ND280 TPC)",
   "notes": "Read 2026-11-18 in the cached full text ($WORK/sources/arxiv_1012.0865/text.txt) for the F-S3-5 documentation fixes; locators in the claims and documentation_fixes entries."
+ },
+ {
+  "id": "scifix:S2518",
+  "title": "Review of Particle Physics 2026, 40. Statistics",
+  "authors": "Particle Data Group (F. Takahashi et al.)",
+  "year": 2026,
+  "url": "https://pdg.lbl.gov/2026/reviews/rpp2026-rev-statistics.pdf",
+  "tier": 1,
+  "verification_level": "page",
+  "verification_date": "2026-11-29",
+  "publication_date": "2026",
+  "formal_status": "reference",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "Particle Data Group",
+  "notes": "Read 2026-11-29 at page level for G-KAPPA (cached as pdg_2026_statistics, DOI 10.1142/S0217751X26300115, INSPIRE 3193100): sec. 40.2.3 eq. (40.20), p. 8; eq. (40.30), p. 9. Lead: give it the next free scifix:S id, or reuse scifix:S1201 (2025, same text and pages) if the ledger keeps one Statistics edition."
  }
 ]

@@ -8420,6 +8420,265 @@
     "date": "2026-11-19",
     "scope": "fix, evidence tests and advisory reviewed"
    }
+  },
+  {
+   "id": "MUSCALE-COSMICS-KAPPA-GRID-STEP",
+   "title": "momentum_scale_fit.py cosmics took kappa from a five-point parabola over a grid step much wider than the fitted error, biasing kappa (-0.30 sigma at step 0.05/TeV and error 0.028/TeV) with status converged; a coarse step is now refined around the minimum (accepted only when two-sided consistent, flat windows refused), or the fit refused with coarse-kappa-grid",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "oracle_kinds": [
+    "independent-implementation",
+    "analytic",
+    "invariant",
+    "pinned-value"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "oracle (1) evaluates the endpoint chi2 as the source defines it (arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39), transcribed into the test: its expected values are transcribed-formula; the toy pull record (general-result) is the one that does not rest on a transcribed formula",
+    "toys use an exact (Asimov) template on a 0.002/TeV lattice; with an unweighted template of 50 times the data (100k muons) the chi2 is not smooth on the scale of 0.2 sigma and the refinement refused 1 of 6 toys (coarse-kappa-grid) in the G-KAPPA study; no qualifying momentum-scale dataset, so outputs stay unvalidated",
+    "mutant 'two-sided error agreement dropped' survives: with the flat-window threshold (range 0.1 against 0.64 expected) and the step rule (h = 0.2 err <= 0.5 new_err, so new_err >= 0.4 err) the agreement factor 2 decides only for new_err/err in [0.4, 0.5) or about (2, 2.5]; no refinement round in the probes (6 seeds x steps 0.08, 0.1, 0.15, 0.2, 0.3 with 9 grid points, and the very-coarse test's grids) fell there, so it is kept as a stated guard without discriminating evidence",
+    "with the cap of 4 rounds, moderately coarse grids (steps 0.15 to 0.3/TeV, 5 to 11 errors, 9 points) are now refused in 9 of 18 synthetic cases where the declared-grid minimum is several errors off and the refinement has not settled; refused, never wrong (rule of the very-coarse test)",
+    "the error tolerance of oracle (1) (10%) was set from an eight-toy study after the first oracle version (a direct search on a 0.0005/TeV grid) proved wrong on the parent's own fine-grid result; not from a failing check of the fix"
+   ],
+   "note": "In cosmics mode the parabola was fitted to the five grid points around the lowest chi2 whatever the step; the endpoint chi2 is not quadratic over several standard deviations, so at step 0.05/TeV and fitted error ~0.028/TeV (5 points over +-3.6 sigma) kappa moved by -0.32 sigma on average (paired, 240 toys; pull mean -0.301 +- 0.064 against the injected truth, V-G-LBL-MINOR 1; reproduced here on the parent, -0.3006), with status converged and no warning. With 20000 data muons and a 200k template at step 0.05 (error 0.006) the parent gave kappa 0.2854 against 0.2951 from a 0.002 grid (-1.6 sigma) and an error 1.38x too large. Fix: when the largest step among the five fit points exceeds 0.5 of the fitted error, chi2 is evaluated at nine points centred on the minimum, step 0.2 of the error (+-0.8 sigma), the parabola refitted, until the step is at most 0.5 of the new error and the minimum moved by at most one step (at most four rounds); the refined fit replaces kappa, its error and 'parabola', a warning and the 'method' string say so, and the new 'refinement' block holds the declared-grid fit and each round. If the refinement fails (no minimum among the refined points, minimum outside the declared grid, empty shifted template, no stable minimum) the new flag coarse-kappa-grid is set, named in reasons, kappa is not returned (not-converged, exit 1). Follow-up (V-G-KAPPA-1, session 2): the fix commit's acceptance was one-sided, so on very coarse grids (step 0.5 to 1/TeV) a flat refined window (chi2 range 0, rounding-noise curvature) was accepted as converged with a wrong kappa (seed 3000 on -0.8..1.2: -0.149 +- 509.8/TeV); now a window whose chi2 range is below 0.1 (0.64 expected for a correct error) is refused, a round is accepted only if its error is within a factor 2 of the window's, and the remedy names the template first when chi2 is not smooth on a refined error's scale. Grids already at most 0.5 of the error take the unchanged code path: numbers identical (regression test pins two cases to 1e-12). Refinement rather than a delta-chi2 window: a window keeps the coarse points (three or fewer inside +-2 sigma at this step), so it cannot remove the bias, only refuse. Oracles do not import the module: (1) dense scan (121 then 161 points) of a test-side chi2 with a least-squares cubic, minimum and delta chi2 = 1 half-width (kappa within 0.05 sigma, error within 10%); (2) toy pull mean at step 0.05 within 3/sqrt(240) of 0 and width within 0.15 of 1 (fix: passes; parent -0.301). Property: kappa and error from grids of step 0.04, 0.05, 0.07 and 0.01 agree within 0.05 sigma and 10%. Negative control: the emulated pre-fix five-point parabola misses oracle (1) by more than 0.15 sigma on each of three toys.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle",
+     "basis": "locator",
+     "detail": "dense scan of a test-side endpoint chi2 (oracle_chi2: per-sign normalisation, (d - s)^2 / s) at 121 points over [0.08, 0.32]/TeV then 161 over +-2 sigma, least-squares cubic through all of them, minimum from the derivative's root and error as half the distance between the delta chi2 = 1 crossings (bisection); a different estimator from the tool's parabola through few points. Three toys of 2000 muons against the exact template, grid step 0.05/TeV: kappa within 0.05 sigma, error within 10%; the cubic agrees with the tool's unchanged fine-grid (0.01/TeV) result within 0.02 sigma on eight toys",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula",
+     "source_id": [
+      "scifix:S2515",
+      "scifix:S2518"
+     ],
+     "locator_id": [
+      "scifix:C2528",
+      "scifix:C2530"
+     ]
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys",
+     "basis": "locator",
+     "detail": "general result: an unbiased estimator with a correct error gives pulls (kappa - truth)/error of mean 0 and width 1; the source reports such pulls for the endpoint method (arXiv:1206.4071v2 sec. 6.2.2, PDF p. 39). 240 toys (seeds 3000+k, 2000 muons, kappa 0.2/TeV) against the exact template at grid step 0.05/TeV: |mean| < 3/sqrt(240) = 0.194 and |width - 1| < 0.15; the parent gives mean -0.301",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "general-result",
+     "source_id": [
+      "scifix:S2515",
+      "scifix:S13"
+     ],
+     "locator_id": [
+      "scifix:C2529",
+      "scifix:C32"
+     ]
+    }
+   ],
+   "commits": {
+    "parent": "41d22685bd74ee2841a66da466e63e24c029fd2d",
+    "fix": "86934c73429a8ba3cfc4e02daff8d99bdd6a024a",
+    "follow_up": [
+     "08012627ef23b723ea28ba1beaef06bd4abfdf64"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-G-KAPPA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-G-KAPPA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_property_result_does_not_depend_on_the_declared_step",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-G-KAPPA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refused_when_the_chi2_is_not_smooth_on_the_error_scale",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-G-KAPPA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refinement_block_and_warning_on_a_coarse_grid",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-G-KAPPA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-G-KAPPA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-G-KAPPA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_names_the_template_first",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-G-KAPPA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::run_cosmics",
+     "mutation": "revert",
+     "detail": "never refines (the condition step > STEP_FRACTION_MAX * err replaced by False): the parent's kappa",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_property_result_does_not_depend_on_the_declared_step",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refinement_block_and_warning_on_a_coarse_grid",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refused_when_the_chi2_is_not_smooth_on_the_error_scale"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::run_cosmics",
+     "mutation": "other",
+     "detail": "STEP_FRACTION_MAX 2.0 instead of 0.5 (a step of 1.8 sigma counts as fine)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_property_result_does_not_depend_on_the_declared_step",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refinement_block_and_warning_on_a_coarse_grid",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refused_when_the_chi2_is_not_smooth_on_the_error_scale"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::run_cosmics",
+     "mutation": "other",
+     "detail": "keeps the declared grid's kappa and takes only the refined error",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_property_result_does_not_depend_on_the_declared_step",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refinement_block_and_warning_on_a_coarse_grid"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_kappa",
+     "mutation": "other",
+     "detail": "REFINE_FRACTION 0.9 instead of 0.2 (a refined step above half the error never meets the stop rule)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_property_result_does_not_depend_on_the_declared_step",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refinement_block_and_warning_on_a_coarse_grid",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refused_when_the_chi2_is_not_smooth_on_the_error_scale"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_kappa",
+     "mutation": "revert",
+     "detail": "restores the session-1 acceptance of the fix commit (no flat-window refusal, one-sided error rule): the defect V-G-KAPPA-1 found",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_kappa",
+     "mutation": "other",
+     "detail": "drops only the two-sided error agreement (factor 2), keeping the flat-window refusal: SURVIVES every test (see gaps)",
+     "killed_by": []
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_remedy",
+     "mutation": "other",
+     "detail": "the template-first remedy never chosen (grid step first)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_names_the_template_first"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_property_result_does_not_depend_on_the_declared_step",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refinement_block_and_warning_on_a_coarse_grid",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_names_the_template_first",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refused_when_the_chi2_is_not_smooth_on_the_error_scale",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma"
+   ]
   }
  ],
  "documentation_fixes": [
