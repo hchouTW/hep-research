@@ -11,11 +11,13 @@ the run: |coverage - 0.6827| <= 4 standard errors; the baseline below by more th
 Independent evidence for the refusal (BAYES-T24-WBB). The effective-count likelihood is the scaled Poisson
 approximation (SPD) of the compound Poisson sum of weights, defined for positive weights w > 0 (Bohm and Zech, NIM A
 748 (2014) 1, arXiv:1309.1287v1, p. 3; eqs. (12), (14), p. 5); for positive weights the SPD skewness never exceeds the
-true one (eq. (19), p. 6, proved in the Appendix, p. 13, by Hoelder's inequality for non-negative terms, whose p = 2
-case also gives sumw2 <= sumw^2). PublishedScaledPoisson reproduces the source's Table 1 (p. 8, printed values) and
-shows eq. (19) fails for signed weights; ExactSignedSum takes the exact distribution of a +-W0 weight sum from
-scipy.stats (Skellam and Poisson, scipy's own algorithms) and shows the sums the fix refuses have zero probability
-under every positive-weight model and a non-zero one for signed Monte Carlo; ExhaustiveWeightMultisets enumerates every
+true one (eq. (19), p. 6; the Appendix, pp. 13-14, derives (sum w^2)^2 <= sum w^3 sum w from Hoelder's inequality).
+That positive weights give sumw2 <= sumw^2 is elementary, not from the source: (sum w)^2 - sum w^2 is twice the sum of
+the non-negative cross terms w_i w_j. PublishedScaledPoisson checks the transcription of eqs. (15)-(18) against the
+source's Table 1 (p. 8, printed values), shows eq. (19) fails for signed weights, and asserts the located rule w > 0
+on the loader; ExactSignedSum (supporting, not an oracle of the verdict) takes the exact distribution of a +-W0 weight
+sum from scipy.stats (Skellam and Poisson) and shows the sums the fix refuses have a non-zero probability for signed
+Monte Carlo (its expected verdicts come from the in-test witness, the same criterion as the fix); ExhaustiveWeightMultisets enumerates every
 multiset of 1 to 5 weights from {-2, -1, -1/2, 1/2, 1, 2, 3} in one bin. RefusalInvariants: random positive templates
 are never refused, and the verdict does not change when every weight is scaled. The negative control emulates the
 pre-fix rule (non-negative sums, sumw2 positive where sumw is) inside the test. Tolerances fixed before the first run:
@@ -140,8 +142,12 @@ def _spd_moments(lam, ew, ew2, ew3, ew4):
 
 class PublishedScaledPoisson(unittest.TestCase):
     """Bohm and Zech 2014 (arXiv:1309.1287v1): Table 1, p. 8 (lambda = 50), printed lambda~, gamma1, gamma2,
-    gamma1~, gamma2~; eq. (19), p. 6. Rows with a closed form for the moments: u[a, b] uniform, exp(-w), and weights 1
-    and 10 with probability 0.5 each (the Nt row's truncated normal and the p = 0.8 row are not used)."""
+    gamma1~, gamma2~; eq. (19), p. 6. These printed values check the closed forms written here (eqs. (15)-(18)), not
+    the code under test. Rows with a closed form for the moments: u[a, b] uniform, exp(-w), and weights 1 and 10 with
+    probability 0.5 or 0.8 for weight 1. The Nt(1, 1) row is not used: its weight law (a unit normal truncated at 0,
+    described as having mean and variance 1, which the truncated law does not) has no closed form here. The p = 0.8
+    row was first left out because its printed lambda~ (19.01) differs from eq. (12) (18.85); it was added after the
+    V-H-BAYES-WBB-1 review once the lambda~ column was no longer compared (its gamma columns within 0.0014)."""
 
     TABLE1 = (  # name, E(w), E(w^2), E(w^3), E(w^4), printed lambda~, gamma1, gamma2, gamma1~, gamma2~
         ("u[0,1]", 1 / 2, 1 / 3, 1 / 4, 1 / 5, 37.50, 0.184, 0.036, 0.163, 0.027),
@@ -149,14 +155,16 @@ class PublishedScaledPoisson(unittest.TestCase):
         ("u[2,3]", 5 / 2, 19 / 3, 65 / 4, 211 / 5, 49.34, 0.144, 0.021, 0.142, 0.020),
         ("exp(-w)", 1.0, 2.0, 6.0, 24.0, 25.00, 0.300, 0.120, 0.200, 0.040),
         ("1 (p=0.5), 10", 5.5, 50.5, 500.5, 5000.5, 29.94, 0.197, 0.039, 0.182, 0.033),
+        ("1 (p=0.8), 10", 2.8, 20.8, 200.8, 2000.8, 19.01, 0.299, 0.092, 0.229, 0.052),
     )
 
     def test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused(self):
         for name, ew, ew2, ew3, ew4, *printed in self.TABLE1:
             got = _spd_moments(50.0, ew, ew2, ew3, ew4)
-            # the printed lambda~ column is not compared: the first run (tolerance 0.01) failed on the two-point row,
-            # printed 29.94 against the closed form 29.95 (0.0105; Table 1 gives means of simulated experiments, p. 7);
-            # the column was dropped, not widened: gamma2~ = 1/lambda~ is compared below at the fixed 0.002
+            # the printed lambda~ column is not compared: the first run (tolerance 0.01) failed on the p = 0.5 row,
+            # printed 29.94 against eq. (12) 29.95 (0.0105); the column is further from eq. (12) in rows not compared
+            # then (p = 0.8: 19.01 against 18.85, 0.164; Nt(1, 1): 36.48 against 36.24, 0.243). It was dropped, not
+            # widened; the gamma columns are compared below at the fixed 0.002
             for g, p in zip(got[1:], printed[1:]):
                 self.assertLess(abs(g - p), 0.002, (name, got, printed))
             self.assertGreaterEqual(printed[1] / printed[3], 1.0, name)          # eq. (19) as printed: gamma1 >= gamma1~
@@ -248,7 +256,7 @@ class ExhaustiveWeightMultisets(unittest.TestCase):
                 refused = _refused(float(s1), float(s2))
                 if all(w > 0 for w in ms):
                     self.assertFalse(refused, ms)
-                    self.assertLessEqual(s2, s1 * s1, ms)                 # exact: the domain confirms Cauchy-Schwarz
+                    self.assertLessEqual(s2, s1 * s1, ms)                 # exact: non-negative cross terms
                     counts["positive"] += 1
                     continue
                 wit = _positive_witness(float(s1), float(s2))
