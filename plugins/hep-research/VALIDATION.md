@@ -13024,3 +13024,37 @@ Next steps:
   for CP1.
 - Rule E2-R2, its criteria and the budget of 77 are unchanged. The budget: 4 runs with these pilots; the full grid
   without items 24-36 reserves 24 x 2 = 48 (52 in total), and with items 25-35 included 35 x 2 = 70 (74 in total).
+
+**Escalation-57 pilots: outcome (4 of 77 runs used).**
+- c0037 (item 37; Slurm 8055677_0, s002) completed in 48 s with MaxRSS 257 MB.
+- c0024 (item 24; Slurm 8055697_0, s003) completed in 62 s with MaxRSS 271-277 MB.
+
+Both pass E2-R2 (i). The DRAGON2 run exits 0, and the log reports `ELOSS? 1` and builds bremsstrahlung, synchrotron and
+inverse-Compton losses. The response is ok, `check_semantics` returns no problem, and Sec_e+, Sec_e-, Pri_e-, Extra_e+,
+DM_e+ and DM_e- are positive at every node in 0.4-1000 GeV (43 of 60 energy nodes for c0024, 82 of 109 for c0037).
+These are synthetic, unvalidated values.
+
+**The crash does not follow DimZ.** c0024 runs with DimZ 161 (L 8 kpc at dz 0.1 kpc). c0036, which crashed, also has
+DimZ 161, but with L 4 kpc at dz 0.05 kpc. So the crash depends on the vertical step, not on the number of z nodes.
+- No other input differs between c0036 and the e2l-pilot run.
+- DRAGON2's ISRF map has a 0.1 kpc z resolution (its file name has DZ0.1), which is one candidate. This is not
+  established, and the crash point is not identified.
+
+**Outcomes recorded.**
+- c0036 (item 36) is a DRAGON2 failure (SIGSEGV), not a grid result. The campaign state marks the chunk `done`
+  because its job ended 0:0, but its tool result is `failed`. It is recorded for CP1 with its evidence: the run
+  folder, `dragon.log`, and the response.
+- E2-R2 (ii) therefore has only the Ekfactor half of the resolution study (item 37 against the pilot run). The
+  vertical-step half is missing, and the tolerance derived from it will be recorded as covering the energy grid only.
+
+**DRAGON2 prefix fingerprint.** Equal before the pilots and after them (2026-11-30, E2's script: prefix and data, 338
+and 14 entries).
+
+**Full-grid sizing.** The heaviest pilot took 62 s and 277 MB. The full grid keeps 00:30:00 (about 29 times that time)
+and 2000 MB (about 7 times that memory), with 1 CPU, on edr2-al9_moderate_serial.
+
+**The full request.**
+- Chunks: c0000-c0023 and c0025-c0035 (35 chunks; c0024 and c0037 are already done, and c0036 stays failed).
+- max_attempts 2 and throttle 35.
+- The campaign-cumulative limits count the 3 pilot jobs: 73 jobs and 38 core-hours.
+- Budget: 4 + 70 = 74 of 77.
