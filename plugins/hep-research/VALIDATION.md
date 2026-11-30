@@ -13127,3 +13127,48 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - With the `@no-rigidity-scale` covariance members (escalation 18), the escalation-58 nuisance alone would carry only
     about 40–80% of the tabulated effect above 100 GV, and much less below.
   - This is reported to the orchestrator as a decision item. No fit uses the nuisance until it is answered.
+
+**Dispatch 2, resumption 4 (2026-11-30).**
+- **N2-1: passed.** `live-usine-prv-n2-r2`, Slurm 8056891, 57 s on the node.
+  - `UsineProviderConformance.test_n2_primary_fluxes_pass_the_provider_conformance_checks` ran (1 test, 47.6 s) and
+    passed: PRV-1 and PRV-2 on B/C plus the p, He, C and O fluxes, with want lis and isotopic-lis.
+  - The USINE prefix is unchanged.
+- **Escalation 61.** `tests/core/test_provider_g3.py`: "dragon2" is removed from the provider lists of
+  `IsotopicLisWant.test_a_provider_without_it_refuses` and `DeclaredSemantics.test_old_style_declaration_validates_as_before`,
+  so they check the emulator only. The docstring that said "until N2" says so now. The module passes, 19 tests.
+- **Escalation 60 rule (recorded before any fit).**
+  - For every dataset the rigidity shift acts on, `propagation_fit.py` adds to that dataset's covariance the fully
+    correlated block r rᵀ, with r = sqrt(max(tab² − shift², 0)) per bin:
+    - tab is the |rigidity_scale| column of the measurement's own dataset record, given per dataset in the
+      nuisance's `tabulated` map, which is required;
+    - shift = |g + k|·w·R̃·y, evaluated once at the data. Here g is the slope of a local quadratic in ln y against
+      ln R̃ over the five nearest bins.
+  - Refusals:
+    - the dataset's covariance holds rigidity_scale, either as its own component or as a covariance file that keeps it
+      in its matrix (escalation 18);
+    - the covariance file lists no components, so the exclusion cannot be checked;
+    - the tabulated record's values or edges are not the dataset's.
+  - The summary (tab, shift, remainder) is kept in the dataset's `cov_info`.
+  - Offline tests (`test_propagation_fit_n2.py`, 3 more tests, 7 in all):
+    - the block is exactly r rᵀ;
+    - no double counting: with ν marginalised, the @no-rigidity-scale C + r rᵀ + d dᵀ has the nominal member's
+      variance wherever tab ≥ shift, and never less elsewhere;
+    - the refusals.
+- **Joint-fit budget (D7), derived before any joint-fit campaign.**
+  - N2-4 makes every `abund_<X>` of the network a free parameter.
+  - Cost per fit, the escalation-54 formula: n + 32 + iterations × (2n² + 1) + 2n runs. The starting point costs 10
+    (expected) to 20 (worst) forward-difference iterations of n + 1 runs. The null fit has n − 2 parameters. The
+    break-presence toys take 140 runs (escalation 54).
+
+    | Design | n | Expected total | Worst total |
+    |---|---|---|---|
+    | A. Full joint fit, network to Si-30 (B1X/BIG): 6 transport, 2 cross-section, 3 φ, 5 source, 10 abundances | 26 | 5636 | 8412 |
+    | B. Full joint fit, network to O-16: 6 + 2 + 3 + 5 + 4 abundances (H, He, C, N; O is the reference) | 20 | 3428 | 5088 |
+    | C. Reduced: transport held at BIG's F1C-R16 accepted point through its Fisher covariance (the escalation-54 option), network to Si-30: 5 source + 10 abundances + 3 φ | 18 | 2820 | 4172 |
+    | D. Reduced, network to O-16: 5 source + 4 abundances + 2 φ (the p/He and C/O periods) | 11 | 1196 | 1722 |
+
+  - 30 runs are already used against the cap of 2700. Only D fits.
+  - D's physics cost: B/C loses its parents heavier than O. Before D is adopted, the size of that loss would be measured
+    with one paired USINE run: BIG's point with the network to O-16 and to Si-30, 2 runs.
+  - Raised as a `budget` escalation. No joint-fit or toy campaign is frozen. The N2-2 toys need the joint fit's best
+    point, so they follow it.
