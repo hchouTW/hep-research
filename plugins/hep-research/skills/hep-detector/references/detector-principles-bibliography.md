@@ -159,7 +159,7 @@ criteria as above.
   (arXiv v1 read). Walk correction and resolution versus charge; flight time without an external start
   (sec. 4). <!-- /example -->
 - <!-- example: apparatus source -->E. P. Segarra et al., "The CLAS12 Backward Angle Neutron Detector (BAND)", Nucl.
-  Instrum. Methods A 978 (2020) 164356, DOI 10.1016/j.nima.2020.164356 (arXiv v1 read). Neutron time of flight per
+  Instrum. Methods A 978 (2020) 164356, DOI 10.1016/j.nima.2020.164356 (arXiv:2004.10339v1 read). Neutron time of flight per
   path length; photon-peak offsets; out-of-time beam bunches (secs. 3.2.1-3.2.3). <!-- /example -->
 - <!-- example: apparatus source -->F. Carnesecchi (ALICE Collaboration), "Performance of the ALICE Time-Of-Flight
   detector at the LHC", JINST 14 (2019) C06023, DOI 10.1088/1748-0221/14/06/C06023 (arXiv v1 read). MRPC time
@@ -249,6 +249,15 @@ criteria as above.
   window); DAMPE, Sci. Adv. 5 (2019) eaax3793, arXiv:1909.12860 (calorimetric unfolding); R. Nolty, Caltech thesis,
   arXiv:hep-ex/0201015 (Störmer cutoff and the east-west effect); ECSS-E-ST-10-04C annex B.8 via SPENVIS; SIDC and
   the Royal Observatory of Belgium (solar cycle 25 minimum and maximum).
+- **Read 2026-11-29 for the instep wording** ([cosmic-ray spectrum](cosmic-ray-spectrum-and-composition.md)),
+  metadata checked against arXiv, INSPIRE and doi.org the same day: A. Aab et al. (Pierre Auger), "Features of the
+  energy spectrum of cosmic rays above 2.5x10^18 eV using the Pierre Auger Observatory", Phys. Rev. Lett. 125 (2020)
+  121106, DOI 10.1103/PhysRevLett.125.121106, arXiv:2008.06488 (fit indices and break energies, p. 6); A. Aab et al.
+  (Pierre Auger), "Measurement of the cosmic-ray energy spectrum above 2.5x10^18 eV using the Pierre Auger
+  Observatory", Phys. Rev. D 102 (2020) 062005, DOI 10.1103/PhysRevD.102.062005, arXiv:2008.06486 (Table III, p. 14);
+  A. Abdul Halim et al. (Pierre Auger), "Energy spectrum of ultrahigh-energy cosmic rays across declinations -90 deg
+  to +44.8 deg as measured at the Pierre Auger Observatory", Phys. Rev. Lett. 135 (2025) 241002, DOI
+  10.1103/p4l5-hxlf, arXiv:2506.11688 (instep at 5.5 sigma, sec. IV; the PDG 2026 cosmic-ray review's ref. [167]).
 <!-- /example -->
 
 ## Simulation and reconstruction ([event reconstruction](event-reconstruction.md), [detector simulation](detector-simulation.md))
@@ -271,12 +280,13 @@ here, not a re-reading of the work, and no performance number is taken from them
   2026-11-17 and 2026-11-22 as the CHEP03 proceedings (arXiv:physics/0306087v1, eConf C0303241), not the journal
   version, secs. 1-5, pp. 1-5: state as a Gaussian mixture, Bethe-Heitler mixture approximation, component reduction,
   mean versus mode, error quality ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
-- W. Waltenberger, R. Frühwirth and P. Vanlaer, "Adaptive vertex fitting", J. Phys. G 34 (2007) N343-N356,
+- R. Frühwirth, W. Waltenberger and P. Vanlaer, "Adaptive vertex fitting", J. Phys. G 34 (2007) N343-N356,
   DOI 10.1088/0954-3899/34/12/N01. Adaptive (annealed) vertex fit. Read 2026-11-17 and 2026-11-22 as CMS NOTE
-  2007/008 from INSPIRE (record 753449; the journal version is paywalled), abstract and sec. 2, eqs. 4-9, pp. 1-3:
+  2007/008 from INSPIRE (record 753449; the journal version is paywalled). Authors as the note lists them;
+  the journal's DOI metadata (Crossref, checked 2026-11-30) lists W. Waltenberger, R. Frühwirth and P. Vanlaer. Abstract and sec. 2, eqs. 4-9, pp. 1-3:
   annealed track weights, temperature and cut-off ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
-- C. Kleinwort, "General broken lines as advanced track fitting method", Nucl. Instrum. Methods A673 (2012) 107-110,
-  DOI 10.1016/j.nima.2012.01.024. Broken-lines global fit.
+- C. Kleinwort, "General Broken Lines as advanced track fitting method", Nucl. Instrum. Methods A673 (2012) 107-110,
+  DOI 10.1016/j.nima.2012.01.024 (arXiv:1201.4320v1 read). Broken-lines global fit.
 - X. Ai et al., "A Common Tracking Software Project", Comput. Softw. Big Sci. 6 (2022) 8,
   DOI 10.1007/s41781-021-00078-8. Combinatorial Kalman filter track finding in a shared implementation. Read
   2026-11-17 and 2026-11-22 (arXiv:2106.13593v1), secs. 3.6.2, 3.7, 3.9 and 4.1, pp. 11-16: surface and volume

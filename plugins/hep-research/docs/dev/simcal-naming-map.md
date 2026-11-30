@@ -45,7 +45,7 @@ and `skills/hep-detector/assets/simulation-calibration/` keep their names.
 The existing files of the frozen package `docs/dev/simulator-calibration/` and the history (`CHANGELOG.md`,
 `VALIDATION.md`, release manifests) keep the old names.
 
-## Alias window: 0.70.0 and 0.71.x, removed in 0.72.0
+## Alias window: 0.70.0 to 0.72.x, removed in 0.73.0
 
 - **Schema ids.** The six schema files accept the new id and the old id (`enum`). `core/simcal/legacy.py` holds the old
   → new table; readers accept an old id through `legacy.is_schema`, which prints `simcal.legacy_schema_id: <old> is
@@ -62,6 +62,7 @@ The existing files of the frozen package `docs/dev/simulator-calibration/` and t
   evaluator kind) warns once and is replaced by the `g4sim_simcal_eval` module (approval A37).
 - **Schema files.** There are no alias files for `contracts/schemas/calibration_*.json`: code that validates against a
   schema file by its old name fails; use the `simcal_*.json` names, which accept the old ids.
-- **Removal.** 0.72.0 (`CORE_VERSION` 2.0.0) removes the aliases, the shim and the stubs. A migration tool that
-  rewrites old ids in users' files is a separate task due before 0.72.0: rewriting an id changes a file's hash and every
-  hash that cites it, so it needs engine changes in gate-protected code.
+- **Removal.** 0.73.0 (`CORE_VERSION` 2.0.0) removes the aliases, the shim and the stubs; 0.72.0 keeps them and
+  raises only the minor version of `CORE_VERSION` (the author's decision of 2026-11-30 moved the removal from 0.72.0).
+  A migration tool that rewrites old ids in users' files is a separate task due before 0.73.0: rewriting an id changes
+  a file's hash and every hash that cites it, so it needs engine changes in gate-protected code.

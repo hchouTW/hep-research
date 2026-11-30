@@ -3,10 +3,14 @@ takeover after reconciliation, torn-tail recovery, and the M2 path once G5 is qu
 §5.5; CTRL-01, STATE-01, G5). The G5 fault-injection qualification itself runs in test_executor_b2. All inputs are
 SYNTHETIC. The control rules did not pass S0 (N1); these tests check the helper, not the rules."""
 import json
+import os
+import signal
+import subprocess
 import sys
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_control_layer import SCRIPTS, Base, agent_free_env, contract_json  # noqa: E402
@@ -14,6 +18,8 @@ from test_control_layer import SCRIPTS, Base, agent_free_env, contract_json  # n
 sys.path.insert(0, str(SCRIPTS))
 import executor_capabilities as caps  # noqa: E402
 from control_layer_support import lease as leases  # noqa: E402
+from control_layer_support import derivation as dv  # noqa: E402
+from control_layer_support import task_record as tr  # noqa: E402
 
 # The live-lease checks of the takeover test start several interpreters; on a loaded host they can take longer than
 # a short lease, which then expires under them. They run under this lease; the owner then shortens it with its token.
@@ -271,6 +277,92 @@ class M2Path(C2Base):
         self.assertEqual(code, 1, out)
         self.assertIn("G3", out["reason"])
         self.assertIn("G4", out["reason"])
+
+
+# Holds the record's flock from another process, then stops itself (SIGSTOP) or sleeps: the lock of a writer that
+# never lets go, as a network file system client leaves a SIGKILLed writer's lock (CephFS, G-FLOCK).
+LOCK_HOLDER = """import fcntl, os, signal, sys, time
+handle = open(sys.argv[1], 'a+b')
+fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+print('HELD', flush=True)
+if sys.argv[2] == 'stop':
+    os.kill(os.getpid(), signal.SIGSTOP)
+time.sleep(float(sys.argv[2]) if sys.argv[2] != 'stop' else 0)
+"""
+# control_layer.main in a child with a short lock wait (the 60 s default would make the test slow).
+SHORT_WAIT_CLI = """import sys
+sys.path.insert(0, sys.argv[1])
+from control_layer_support import task_record
+task_record.LOCK_WAIT_S = float(sys.argv[2])
+import control_layer
+sys.exit(control_layer.main(sys.argv[3:]))
+"""
+
+
+class LockWait(C2Base):
+    """A writer waits a bounded time for the record's flock and then refuses, writing nothing (G-FLOCK)."""
+
+    def hold_lock(self, how="stop"):
+        lock = str(self.task_log) + ".lock"
+        holder = subprocess.Popen([sys.executable, "-B", "-c", LOCK_HOLDER, lock, how], stdout=subprocess.PIPE,
+                                  text=True)
+
+        def release():
+            if holder.poll() is None:
+                holder.kill()                   # SIGKILL also ends a stopped process; a local flock goes with it
+            holder.wait(timeout=30)
+            holder.stdout.close()
+        self.addCleanup(release)
+        self.assertEqual(holder.stdout.readline().strip(), "HELD", lock)
+        return release
+
+    def test_a_stuck_lock_ends_as_a_named_refusal_and_the_record_is_unchanged(self):
+        self.init_and_contract()
+        before = self.task_log.read_bytes()
+        release = self.hold_lock("stop")
+        started = time.monotonic()
+        proc = subprocess.run([sys.executable, "-B", "-c", SHORT_WAIT_CLI, str(SCRIPTS), "1.0", "exposure",
+                               "--task-log", str(self.task_log), "--sample", "CR", "--expect-head", "2"],
+                              capture_output=True, text=True, timeout=60)  # before the fix: blocked here forever
+        waited = time.monotonic() - started
+        out = json.loads(proc.stdout)
+        self.assertEqual((proc.returncode, out["status"]), (1, "rerun-required"), out)
+        self.assertTrue(out["reason"].startswith("RecordLockTimeout: "), out)
+        self.assertIn("nothing was read or written", out["reason"])
+        self.assertLess(waited, 30)
+        self.assertEqual(self.task_log.read_bytes(), before)          # no partial write
+        release()
+        code, out = self.write("exposure", "--sample", "CR")            # once the lock is free the write goes through
+        self.assertEqual(code, 0, out)
+
+    def test_the_library_raises_a_stale_write_after_the_bounded_wait(self):
+        self.init_and_contract()
+        before = self.task_log.read_bytes()
+        self.hold_lock("stop")
+        record = tr.TaskRecord(self.task_log)
+        with mock.patch.object(tr, "LOCK_WAIT_S", 0.5):
+            started = time.monotonic()
+            with self.assertRaises(tr.RecordLockTimeout) as caught:
+                record.transact(lambda log: log.append("exposure", "agent", log.head, sample="CR"),
+                                expect_head=2)
+            waited = time.monotonic() - started
+            with self.assertRaises(tr.RecordLockTimeout):
+                with record.locked():                                   # the lease commands' lock as well
+                    self.fail("the lock was taken while another process holds it")
+        self.assertIsInstance(caught.exception, dv.StaleWrite)          # control_layer.py: rerun-required, exit 1
+        self.assertGreaterEqual(waited, 0.5)
+        self.assertLess(waited, 10)
+        self.assertEqual(self.task_log.read_bytes(), before)
+
+    def test_a_lock_released_within_the_wait_is_taken(self):
+        self.init_and_contract()
+        self.hold_lock("1.0")                                           # a slow but live writer
+        started = time.monotonic()
+        with mock.patch.object(tr, "LOCK_WAIT_S", 30.0):
+            with tr.TaskRecord(self.task_log).locked():
+                waited = time.monotonic() - started
+        self.assertLess(waited, 30)                                     # taken when the holder let go, not refused
+        self.assertEqual(self.write("exposure", "--sample", "CR")[0], 0)
 
 
 if __name__ == "__main__":

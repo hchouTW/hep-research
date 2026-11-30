@@ -40,8 +40,18 @@ cosmic-ray review (revised March 2026; indices sec. 30.1, p. 1, feature energies
   a "second knee" (~100 PeV, steepening to `gamma ~ 3.3`) as iron's cutoff is reached.
 <!-- example: experiment-specific illustration -->
 - **The ankle** (~5 EeV): the spectrum flattens back toward `gamma ~ 2.5`. A further
-  feature, the "instep" (a steepening that starts around 10 EeV, established above 5
-  sigma by Auger), sits between the ankle and the suppression. The
+  feature, the "instep", sits between the ankle and the suppression. In the Auger
+  surface-detector fit (four power laws with smooth breaks) the index rises, i.e. the
+  spectrum steepens, from `gamma_2 = 2.51 +- 0.03 (stat) +- 0.05 (sys)` to
+  `gamma_3 = 3.05 +- 0.05 +- 0.10` at `E_23 = (13 +- 1 +- 2) EeV`, before the suppression
+  at `E_34 = (46 +- 3 +- 6) EeV` (Phys. Rev. Lett. 125 (2020) 121106, arXiv:2008.06488v2,
+  p. 6; Phys. Rev. D 102 (2020) 062005, arXiv:2008.06486v2, Table III, p. 14). A later
+  data set rejects a model without the instep at 5.5 sigma and finds `gamma_3 = 2.99 +- 0.03`
+  (stat) at `E_23 = 13 +- 1 EeV` (Phys. Rev. Lett. 135 (2025) 241002, arXiv:2506.11688v2,
+  Table I, p. 6, reference declination band; full-range fit Fig. 3, p. 7; sec. IV, p. 7).
+  PDG 2026 (sec. 30.2.2, p. 14) cites that paper and
+  words the instep as "a further flattening beginning at 10 EeV"; take the direction of
+  the index change from the Auger fits, not from that phrase. The
   standard interpretation is a transition from a steep Galactic component to a
   harder, extragalactic component that has overtaken it - though a purely propagation-
   driven "dip" scenario (pair-production energy losses of extragalactic protons on the

@@ -3,7 +3,7 @@
 The simulator parameter calibration workflow (simcal) wrote its files under bare "calibration" ids until 0.69.0. Since
 0.70.0 every writer emits the simcal ids; a reader accepts the old id of the same schema through `is_schema`, which
 prints the notice `simcal.legacy_schema_id` once per old id on stderr. No reader rewrites an id: an old file is read and
-hashed as written, so its hash citations still resolve. The aliases are removed in 0.72.0 (a migration tool for old
+hashed as written, so its hash citations still resolve. The aliases are removed in 0.73.0 (a migration tool for old
 files follows before then). This is the only module that holds the old ids.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import sys
 
-REMOVED_IN = "0.72.0"
+REMOVED_IN = "0.73.0"
 
 # old id -> new id (the 9 simcal schema ids written or read by code, and the g4sim evaluator's state)
 OLD_TO_NEW_ID = {
