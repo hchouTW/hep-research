@@ -20,7 +20,7 @@ Detector performance and response for collider, fixed-target, neutrino, rare-eve
 
 Use when:
 
-- the deliverable is about how a detector responds: signal formation and readout, design principles and trade-offs, reconstruction, calibration and alignment, efficiency and resolution, detector simulation (Geant4), data/MC agreement, conditions and their provenance;
+- the deliverable is about how a detector responds: signal formation and readout, radiation damage, design principles and trade-offs, reconstruction (including Cherenkov/RICH ring reconstruction, TOP (time-of-propagation) counters, transition radiation (TRD)), calibration and alignment, efficiency and resolution (including Crystal Ball resolution shapes), detector simulation (Geant4), data/MC agreement, conditions and their provenance;
 - a response matrix, folding a prediction through the response, or a parametrized response for recasting is needed;
 - the question concerns geomagnetic cutoff backtracing (OTSO);
 - the question concerns a named experiment's detector or resolution (load it first even for a quick question: it reads the profile or sourced atlas and asks which configuration is meant instead of quoting from memory).
