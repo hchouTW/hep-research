@@ -15,6 +15,27 @@ Software checks establish contract consistency only, not physical validity.
   Fixtures and rule R1-R1 in `tests/adapters/fixtures/cr_propagation/r1/` and VALIDATION.md CRFLUX-R1. No shipped
   code changed; no external code run.
 
+- crflux r4: `modulation_series_fit.py` C90 fit gains the configuration key `"stage1": "per-bin"` (cr-flux-fits R4,
+  escalation 53): each bin below 6 GeV is fitted with its own Delta t, Delta t is the weighted constant of those
+  (S42 Fig. 4a; its chi2 is the energy-independence test), Eq. (18) is fitted by GLS on the per-bin t_half, and stage 3
+  is unchanged with the Delta t error propagated. The joint form stays the default and its outputs are unchanged (a
+  test compares them with outputs recorded before the change). Known issue: the per-bin weighted constant is biased by
+  -0.72 sigma (-16 d) at the C90 truth and about -1 sigma (-28 d) at the observed fit (synthetic closures), because each
+  bin's Hessian error grows with its own Delta t estimate; the joint form, which does not weight by each bin's own
+  error, is biased by about -0.14 sigma at the observed fit. R4 (C90 e+/e- transition) is reproduced on the joint
+  form (escalation 55): Delta t = 836 +- 31 d, rho = -0.334 +- 0.042, tau = 582 +- 19 d from the S42 79-rotation table,
+  every tolerance row passing; the per-bin form (828 d) and statistical-only errors are reported as attribution
+  (VALIDATION CRFLUX-R4).
+- crflux r3: reproduction target R3 (cr-flux-fits plan r15 §R): the AMS positron diffuse-plus-source fit of PRL 122,
+  041102 refitted on its own table (`positron-flux-2019-v2`, data to 12 November 2017) with E1's model and
+  `covariance_fit.py`, under the paper's stated error treatment (statistical and total systematic errors in
+  quadrature, the correlated 1% normalization error subtracted; the diagonal covariance is R3's assumption, R3-A1).
+  New campaign driver
+  `tests/adapters/fixtures/cr_propagation/r3/r3_campaign.py` (data reproduction with the §R tolerance table and
+  attribution variants, null toys with a Hessian-free minimizer, summary, subset check, synthetic selftest; the toy
+  command's `--seed` is only recorded and seeds nothing; each toy is seeded by `--toy-seed` and its index). No shipped
+  code changes. Rules, tolerances and results: `VALIDATION.md` CRFLUX-R3.
+
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a
