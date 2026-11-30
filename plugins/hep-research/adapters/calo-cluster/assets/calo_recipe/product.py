@@ -1,4 +1,4 @@
-"""calo-cluster-product/1 and /2, the recipe's own product format (plan 8.3; T08 interfaces), with its writer and its reader.
+"""calo-cluster-product/1, /2 and /3, the recipe's own product format (plan 8.3; T08 interfaces), with its writer and its reader.
 
 /2 (D2 stage 2, ruling 2) is written exactly when the gain step consumed a calo-gain-payload/1: its gain step carries that
 payload's format, channel map and source, all three. /1 is written for a stage 1 calo-calibration-payload/1 gain and never

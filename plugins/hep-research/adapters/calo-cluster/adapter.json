@@ -46,6 +46,7 @@
   "../../tests/adapters/test_calo_product_id.py",
   "../../tests/adapters/test_calo_records.py",
   "../../tests/adapters/test_calo_scenarios.py",
+  "../../tests/adapters/test_calo_stated_text.py",
   "../../tests/adapters/test_calo_zdcsim.py",
   "../../tests/adapters/test_calo_zdcsim_root.py",
   "../../tests/examples/test_reconstruction_calorimetry.py"
