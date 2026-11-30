@@ -76,6 +76,20 @@ Subcommands:
       reported as not measured. Low counts: a charge sign with fewer than --n-min data muons inside the edges
       (default 50) is flagged low-counts and named, and it is left unfitted; the endpoint needs both signs, so
       kappa is not fitted (not-converged, no scan).
+      Template entries (H-KAPPA2, G-KAPPA-TEMPLATE-WEIGHT): shifting a template of single entries moves them
+      across the bin edges one by one, so chi2 is a step function of kappa whose steps add like a random walk; on
+      the scale of the fit points they make the curvature, hence the error, wrong by tens of per cent and scatter
+      kappa (unweighted templates, a fresh one per toy, 0.01/TeV grid: pull widths 2.4 and 1.5 at 10 and 50 times
+      2000 data muons, 1.26 and about 1.2 at 250 and 1000 times 400; adding the template's Poisson variance to the
+      chi2 denominator moves 2.4 to 2.3 and 1.54 to 1.52). For a template of unit weights the tool predicts this
+      scatter for the final fit points (_step_noise: D, the variance of the steps per 1/TeV, from the template and
+      data at kappa; then the variances of the parabola's minimum and curvature), reports it in
+      "template_step_noise" (d_per_tev, kappa_sd_per_tev, error_sd_fraction and the two limits) and refuses the
+      fit (flag template-step-noise, not-converged, kappa not returned) when the predicted kappa scatter exceeds
+      STEP_NOISE_KAPPA_MAX (0.3) of the error or the error's relative scatter exceeds STEP_NOISE_ERROR_MAX (0.1);
+      in 0.25/TeV bins that needs a template of more than about 1000 times the data. A weighted template is taken
+      as exact (an expectation on a lattice, whose regular steps average out) and is not checked: a weighted
+      simulated sample with randomly placed entries has the same steps.
   example --out FILE [--seed S] [--pairs N]
       write a seeded SYNTHETIC resonance-pair CSV (Z-like pairs with equal leg pT, injected s and two eta regions
       with opposite delta; truth in its comment lines); status written.
@@ -83,6 +97,8 @@ Subcommands:
 Statuses (a set: "status" plus "flags", together in "status_set"): converged or not-converged, with the flags
 unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
 coarse-kappa-grid (cosmics: the grid step exceeds half the error and the refinement failed; kappa not returned),
+template-step-noise (cosmics: an unweighted template too small for chi2 to be smooth on the fit's scale; kappa not
+returned),
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -151,6 +167,8 @@ REFINE_ITERATIONS = 4    # cosmics: refinements tried before the fit is refused 
 FLAT_DCHI2 = 0.1         # cosmics: a refined window whose chi2 range is below this is flat (refused; see _refine_kappa)
 ERR_AGREEMENT = 2.0      # cosmics: the refined error must lie within this factor of the error that set the window
 SCAN_DCHI2 = 1.0         # cosmics: a refined minimum whose chi2 exceeds the declared scan's lowest by this is refused
+STEP_NOISE_KAPPA_MAX = 0.3   # cosmics: predicted kappa scatter from template steps, as a fraction of the error
+STEP_NOISE_ERROR_MAX = 0.1   # cosmics: predicted relative scatter of the error from template steps
 RISE_RATIO_MAX = 4.0     # cosmics: the refined parabola may over-predict the chi2 rise at the declared points by this
 CONVENTIONS = {
     "model": "q/pT_reco = (q/pT_true) / (1 + s) + delta",
@@ -903,6 +921,23 @@ def run_cosmics(args, found):
                             f"of the fitted error: kappa {refinement['declared_fit']['kappa_per_tev']:g} -> {kappa:g} "
                             f"/TeV after refining the grid around the minimum (refinement block)")
     report["refinement"] = refinement
+    if converged and all(w == 1.0 for _, w, _ in tmpl):
+        hs_k, _ = _hist([(x + kappa, w) for x, w, _ in tmpl], edges)
+        par = report["parabola"]
+        noise = _step_noise(hd, hs_k, zero, edges, par["points"], par["a"], par["b"])
+        noise.update(kappa_sd_fraction_max=STEP_NOISE_KAPPA_MAX, error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
+        report["template_step_noise"] = noise
+        if noise["kappa_sd_per_tev"] > STEP_NOISE_KAPPA_MAX * err or noise["error_sd_fraction"] > STEP_NOISE_ERROR_MAX:
+            converged = False
+            flags.append("template-step-noise")
+            reasons.append(
+                f"the unweighted template's finite entries make chi2 a step function of kappa: over the fit points "
+                f"({par['points'][0]:g} to {par['points'][-1]:g}/TeV) these steps scatter kappa by about "
+                f"{noise['kappa_sd_per_tev']:.3g}/TeV ({noise['kappa_sd_per_tev'] / err:.2g} of the fitted error "
+                f"{err:.3g}/TeV; at most {STEP_NOISE_KAPPA_MAX:g}) and the error by {noise['error_sd_fraction']:.2g} "
+                f"of itself (at most {STEP_NOISE_ERROR_MAX:g}), so neither is a measurement; use a template with "
+                "more entries (the scatter falls as the square root of the template size) or weighted, smooth "
+                "entries (an exact expectation)")
     report["kappa_per_tev"] = kappa if converged else None
     report["kappa_uncertainty_per_tev"] = err if converged else None
     report["scale"] = {"measured": False, "value": None,
@@ -922,6 +957,41 @@ def run_cosmics(args, found):
     report.update(status="converged" if converged else "not-converged", flags=flags, reasons=reasons,
                   warnings=warnings)
     return report
+
+
+def _step_noise(hd, hs, zero, edges, xs, a, b):
+    """Predicted effect of an unweighted template's finite entries on the parabola through xs (H-KAPPA2,
+    G-KAPPA-TEMPLATE-WEIGHT). Shifting the template by kappa moves single entries across the bin edges, so chi2 is a
+    step function of kappa; the steps at the edges are independent, so chi2 minus its smooth part is a random walk
+    with variance D per unit kappa, D = sum over the inner edges of rho_e (n_{b+1} g_{b+1} - n_b g_b)^2: rho_e the
+    template entries per 1/TeV at the edge (the two adjacent bins' entries over their widths), n the per-sign
+    normalisation, g_b = d chi2 / d s_b = 1 - d_b^2 / s_b^2 (Pearson chi2). With cov(y_i, y_j) = D min(u_i, u_j)
+    (u from the first point) the least-squares parabola's minimum and curvature a get variances c^T M c for their
+    linear coefficients c; returned: D, kappa_sd_per_tev and error_sd_fraction (half the relative sd of a, since the
+    error is a^-1/2). The model matches the variance of chi2 increments over 0.001/TeV steps within about 20% for
+    templates of 10, 50 and 250 times 2000 data muons (H-KAPPA2 study)."""
+    nb = len(hs)
+    ns = (sum(hs[:zero]), sum(hs[zero:]))
+    nd = (sum(hd[:zero]), sum(hd[zero:]))
+    n = [nd[0] / ns[0] if b < zero else nd[1] / ns[1] for b in range(nb)]
+    g = [1.0 - hd[b] ** 2 / (hs[b] * n[b]) ** 2 if hs[b] > 0 else 0.0 for b in range(nb)]
+    d = 0.0
+    for e in range(1, nb):
+        rho = (hs[e - 1] + hs[e]) / (edges[e + 1] - edges[e - 1])
+        d += rho * (n[e] * g[e] - n[e - 1] * g[e - 1]) ** 2
+    x0 = sum(xs) / len(xs)
+    rows = [[(x - x0) ** 2, x - x0, 1.0] for x in xs]
+    m = [[sum(r[i] * r[j] for r in rows) for j in range(3)] for i in range(3)]
+    inv = [_solve3(m, [1.0 if k == i else 0.0 for k in range(3)]) for i in range(3)]   # columns of m^-1
+    coef = [[sum(inv[k][i] * r[k] for k in range(3)) for r in rows] for i in range(3)]  # a, b', c' per point
+    bc = b + 2 * a * x0   # the slope at x0 (centred coordinates)
+    ck = [-cb_i / (2 * a) + bc * ca_i / (2 * a * a) for ca_i, cb_i in zip(coef[0], coef[1])]   # kappa = x0 - bc / 2a
+    u = [x - xs[0] for x in xs]
+
+    def var(c):
+        return d * sum(c[i] * c[j] * min(u[i], u[j]) for i in range(len(xs)) for j in range(len(xs)))
+    return {"d_per_tev": d, "kappa_sd_per_tev": math.sqrt(max(var(ck), 0.0)),
+            "error_sd_fraction": 0.5 * math.sqrt(max(var(coef[0]), 0.0)) / a}
 
 
 def _refine_remedy(cause):

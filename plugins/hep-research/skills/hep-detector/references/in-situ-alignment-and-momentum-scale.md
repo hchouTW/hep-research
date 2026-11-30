@@ -207,7 +207,15 @@ its minimum, a `chi2` rise over 4 times the scanned rise (an error more than a f
 by the steps a finite template leaves in `chi2`; the `refinement` block reports these ratios as `scan_check`). When `chi2` is not smooth on the
 scale of a refined error (a flat or minimum-less window after the first round: finite template entries) the remedy
 names a larger or weighted template first, then the grid step; for the other failures, among them no accepted round
-within the 4, it names the grid step first (a grid at most half the error is used as given), then the template. Modes follow the rule
+within the 4, it names the grid step first (a grid at most half the error is used as given), then the template. A template of single
+(unweighted) entries makes `chi2` a step function of `kappa`: each entry that crosses a bin edge moves it, and the
+steps add like a random walk, so on the scale of the fit points they scatter `kappa` and make the error wrong by tens
+of per cent (synthetic toys, 2000 muons: pull widths 2.4 and 1.5 for templates of 10 and 50 times the data; adding
+the template's Poisson variance to the denominator barely helps). For such a template the tool predicts that scatter
+from the template and data at the minimum (`template_step_noise`) and refuses with `template-step-noise` when the
+predicted `kappa` scatter exceeds 0.3 of the error or the error's own scatter exceeds 10%; in 0.25/TeV bins that
+needs a template of more than about 1000 times the data, or an exact (weighted, expected-value) template. A weighted
+template is taken as exact and not checked. Modes follow the rule
 above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the run. **Negative
 controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
 `unconstrained-mode` naming `global-sagitta` and no `delta` value, and a flag on the scale fails the control; with
