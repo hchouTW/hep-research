@@ -182,7 +182,8 @@ Input (fit --input CONFIG.json; relative paths are read from the config's folder
   "provider_requests": "per-dataset" (default) | "per-point" (one request and one provider run per point for every
                        dataset; distinct observable ids, a provider that is not decomposable),
   "modulation": {"by": "fit" | "provider", "bounds": {"phi_<period>_gv": [min, max]}, "model": "force-field",
-                 "heliosphere": {period: {"b_tot_nt", "tilt_deg", "polarity"}}, "rigidity_side": "toa" | "lis"}
+                 "heliosphere": {period: {"b_tot_nt", "tilt_deg", "polarity"}}, "rigidity_side": "toa" | "lis",
+                 "force_field_nodes": "lis" (default) | "moving" (N2, escalation 68: fit-side force field C1 in phi)}
                 (optional, cr-flux-fits G1: the
                 modulation path; bounds in GV for a fit-side parameter the provider declares no range for; M1: the
                 fit-side model and the heliospheric inputs per period of a model that takes them),
@@ -313,6 +314,10 @@ TOTAL_COMPONENT = "total"   # the one pseudo-component of a provider that is not
 MODULATION_TOOL_REL = "skills/hep-measurement/scripts/solar_modulation_models.py"
 MODULATION_CONTRACT = "contracts/tool_contracts/solar_modulation_models.json"
 FORCE_FIELD_MODEL = "force-field"
+# fit-side force-field node scheme (modulation.force_field_nodes; N2, escalation 68, VALIDATION.md CRFLUX-N2):
+# "lis" (default, G1's: TOA nodes at the LIS nodes, the LIS read between nodes at E_k/n + |Z| phi / A, C0 in phi) or
+# "moving" (TOA nodes at E_LIS - |Z| phi / A, the LIS read at its own nodes, C1 in phi)
+FORCE_FIELD_NODES = ("lis", "moving")
 # the heliospheric inputs per period (modulation.heliosphere) that each model of the library takes (M1)
 HELIOSPHERE_INPUTS = {"cholis2016": ("b_tot_nt", "tilt_deg", "polarity"), "cholis2016-per-period": ("polarity",)}
 HELIOSPHERE_FLAGS = {"b_tot_nt": "--field-strength", "tilt_deg": "--tilt-deg", "polarity": "--polarity",
@@ -711,12 +716,20 @@ class FitSideModulation:
     force-field (the default, one call per node as in G1, its force field the force-field script's, so its results are
     unchanged), energy-dependent-ff, cholis2016 or cholis2016-per-period (one call per isotope, table and parameter
     setting, all nodes at once). bindings map each dataset's tool parameters to fit parameters; a charge-dependent model
-    also takes each dataset's charge_sign per term and the period's heliospheric inputs."""
+    also takes each dataset's charge_sign per term and the period's heliospheric inputs.
+    nodes (force field only; N2, escalation 68): "lis" (the default above, G1's scheme) reads the LIS between its nodes,
+    so a TOA value is continuous but not differentiable in phi wherever E_k/n + |Z| phi / A crosses an LIS node;
+    "moving" takes the TOA nodes at E_LIS,j - |Z| phi / A, where the tool reads the LIS at its own node j (no
+    interpolation in phi), and the bin integrals run over these moving nodes, which makes them C1 in phi."""
 
     def __init__(self, parameters: dict, python: str | None = None, workers: int | None = None,
                  model: str = FORCE_FIELD_MODEL, bindings: dict | None = None, inputs: dict | None = None,
-                 signs: dict | None = None, charge_dependent: bool = False):
+                 signs: dict | None = None, charge_dependent: bool = False, nodes: str = "lis"):
         import tempfile
+        if nodes not in FORCE_FIELD_NODES or (nodes != "lis" and model != FORCE_FIELD_MODEL):
+            raise FitInputError(f"force-field nodes must be one of {list(FORCE_FIELD_NODES)}, and 'moving' is for "
+                                f"model {FORCE_FIELD_MODEL!r} only")
+        self.nodes = nodes
         self.parameters = dict(parameters)   # dataset name -> phi_<period>_gv (force field) or its bindings (M1)
         self.model, self.charge_dependent = model, bool(charge_dependent)
         self.bindings = dict(bindings or {})   # dataset name -> {tool parameter: fit parameter} (models other than FF)
@@ -774,6 +787,7 @@ class FitSideModulation:
     def record(self, best_points=None) -> dict:
         return {"tool": MODULATION_TOOL_REL, "contract": MODULATION_CONTRACT, "tool_calls": self.tool_calls,
                 **({"validity": self.validity(best_points)} if self.model != FORCE_FIELD_MODEL else {}),
+                **({"force_field_nodes": self.nodes} if self.nodes != "lis" else {}),
                 "isotopic_lis_check": {k: _r(v) for k, v in sorted(self.lis_check.items())}}
 
     def _lis_file(self, nuclide: str, ekn, flux) -> tuple:
@@ -819,6 +833,8 @@ class FitSideModulation:
         if phi == 0.0:
             return ekn, flux
         shift = abs(z) * phi / a
+        if self.nodes == "moving":
+            return self._moving_table(nuclide, ekn, flux, z, a, phi, shift, need_lo, need_hi)
         usable = [i for i, e in enumerate(ekn) if e + shift <= ekn[-1] * (1 + 1e-12)]
         first = max([i for i in usable if ekn[i] <= need_lo * (1 + 1e-9)], default=None)
         last = min([i for i in usable if ekn[i] >= need_hi * (1 - 1e-9)], default=None)
@@ -834,6 +850,30 @@ class FitSideModulation:
         if todo:
             values = self._force_field_nodes([e for _, e in todo], table, z, a, phi)
             self.tool_calls += len(todo)   # force-field node evaluations, as in G1 (not processes)
+            self.memo.update({k: v for (k, _), v in zip(todo, values)})
+        return nodes, [self.memo[k] for k in keys]
+
+    def _moving_table(self, nuclide, ekn, flux, z, a, phi, shift, need_lo, need_hi):
+        """force_field_nodes "moving": the TOA nodes E_LIS,j - shift of the LIS nodes j, so the tool reads the LIS at
+        its own node (E_TOA + shift = E_LIS,j up to rounding) and nothing is interpolated in phi. The first and last LIS
+        nodes are left out, so that rounding never asks the tool for an energy outside the table. The nodes kept run
+        from the last at or below need_lo to the first at or above need_hi (nothing is extrapolated)."""
+        toa = [e - shift for e in ekn]
+        inner = [j for j in range(1, len(ekn) - 1) if toa[j] > 0]
+        first = max([j for j in inner if toa[j] <= need_lo * (1 + 1e-9)], default=None)
+        last = min([j for j in inner if toa[j] >= need_hi * (1 - 1e-9)], default=None)
+        if first is None or last is None:
+            raise FitRefused("isotopic-lis-range", f"isotope {nuclide} (Z = {z}, A = {a}) at phi = {phi:.6g} GV: the "
+                             f"top-of-atmosphere range [{need_lo:.6g}, {need_hi:.6g}] GeV/n needs moving nodes "
+                             f"E_LIS - {shift:.6g} GeV/n around it from inner LIS nodes; the provider's table covers "
+                             f"[{ekn[0]:.6g}, {ekn[-1]:.6g}] GeV/n (nothing is extrapolated)")
+        digest, table = self._lis_file(nuclide, ekn, flux)
+        nodes = toa[first:last + 1]
+        keys = [(digest, z, a, repr(float(phi)), repr(e), "moving") for e in nodes]
+        todo = [(k, e) for k, e in zip(keys, nodes) if k not in self.memo]
+        if todo:
+            values = self._force_field_nodes([e for _, e in todo], table, z, a, phi)
+            self.tool_calls += len(todo)
             self.memo.update({k: v for (k, _), v in zip(todo, values)})
         return nodes, [self.memo[k] for k in keys]
 
@@ -3916,8 +3956,13 @@ def _fit_side_modulation(spec, datasets) -> "FitSideModulation":
     spec = spec or {}
     periods = sorted({ds.period for ds in datasets if ds.period})
     model, decl, helio = _model_spec(spec, periods)
+    nodes = spec.get("force_field_nodes", "lis")
+    if nodes not in FORCE_FIELD_NODES:
+        raise FitInputError(f"modulation.force_field_nodes must be one of {list(FORCE_FIELD_NODES)}")
     if model == FORCE_FIELD_MODEL:
-        return FitSideModulation({ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period})
+        return FitSideModulation({ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period}, nodes=nodes)
+    if "force_field_nodes" in spec:
+        raise FitInputError(f"modulation.force_field_nodes is for model {FORCE_FIELD_MODEL!r}, not {model!r}")
     charge_dependent = bool(decl.get("charge_dependent"))
     if charge_dependent:
         lacking = [ds.name for ds in datasets if ds.period and ds.charge_sign is None]
@@ -3955,13 +4000,16 @@ def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, 
     isotopic-lis, else refused. Fit-side, each phi_<period>_gv is a parameter of the fit, not of the provider: its range
     is the provider's domain entry when it declares one (a provider with a modulation block), else
     modulation.bounds.<name> [min, max] with 0 <= min < max; the domain returned holds these ranges."""
-    spec = _keys(spec or {}, {"by", "bounds", "model", "heliosphere", "rigidity_side"}, "modulation")
+    spec = _keys(spec or {}, {"by", "bounds", "model", "heliosphere", "rigidity_side", "force_field_nodes"},
+                 "modulation")
     by = spec.get("by")
     if by is not None and by not in MODULATION_PATHS:
         raise FitInputError(f"modulation.by must be one of {list(MODULATION_PATHS)}")
     if not periods:
-        if spec.get("bounds") or spec.get("model") or spec.get("heliosphere") or spec.get("rigidity_side"):
-            raise FitInputError("modulation.bounds, model or heliosphere given, but no dataset has a period")
+        if spec.get("bounds") or spec.get("model") or spec.get("heliosphere") or spec.get("rigidity_side") \
+                or "force_field_nodes" in spec:
+            raise FitInputError("modulation.bounds, model, heliosphere or force_field_nodes given, but no dataset has "
+                                "a period")
         return None, domain
     model = spec.get("model", FORCE_FIELD_MODEL)
     if model != FORCE_FIELD_MODEL and by != "fit":
@@ -3977,6 +4025,8 @@ def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, 
         if spec.get("bounds"):
             raise FitInputError("modulation.bounds is for fit-side modulation; provider-side, phi ranges are the "
                                 "provider's domain")
+        if "force_field_nodes" in spec:
+            raise FitInputError("modulation.force_field_nodes is for fit-side modulation (modulation.by \"fit\")")
         return "provider", domain
     if not serves_isotopic:
         raise FitRefused("modulation-needs-isotopic-lis",

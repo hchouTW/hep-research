@@ -9,6 +9,7 @@ prior; the Fisher column; the toy truth; and that the shift is not refused for a
 Escalation 60: the remainder sqrt(max(tab^2 - shift^2, 0)) restored to the covariance as one fully correlated block,
 the no-double-counting identity against the nominal member, and the refusals (a covariance that keeps
 rigidity_scale, one whose components cannot be checked, a tabulated record that is not the dataset's).
+Escalation 68: the opt-in fit-side force field with moving nodes (C1 in phi), MovingForceFieldNodes.
 """
 import math
 import sys
@@ -304,6 +305,167 @@ class BatchedForceField(unittest.TestCase):
             self.assertEqual(calls, [len(nodes)])   # one process for all nodes of the table
         finally:
             fs.close()
+
+
+def _smooth_lis(index, e0):
+    """A smooth curved LIS (GeV/n): a power law with a low-energy turnover and a mild high-energy bend."""
+    return lambda e: 1e4 * e ** -index * (e / (e + e0)) ** 1.5 * (1 + (e / 300.0) ** 2) ** 0.05
+
+
+def _lis_table(z, a, index, e0, per_decade=80, lo=0.05, hi=5e4):
+    """The isotope's LIS tabulated at per_decade nodes per decade (USINE's raised numerics: 80)."""
+    n = int(round(per_decade * math.log10(hi / lo))) + 1
+    ekn = [float(x) for x in np.geomspace(lo, hi, n)]
+    f = _smooth_lis(index, e0)
+    return {"charge": z, "mass_number": a, "ekn": ekn, "flux": [f(e) for e in ekn]}
+
+
+def _thinned(iso):
+    return dict(iso, ekn=iso["ekn"][::2], flux=iso["flux"][::2])
+
+
+def _in_process(fs):
+    """The force field of the tool's own library in process (the tool's code, without one process per call), so a
+    fine phi scan stays cheap; the tool path itself is checked in test_moving_nodes_read_the_lis_at_its_nodes."""
+    sys.path.insert(0, str(PLUGIN / "skills" / "hep-measurement" / "scripts"))
+    import solar_modulation_force_field as ff
+    from core.constants.physical import nuclear_mass_gev
+
+    def nodes_fn(nodes, table, z, a, phi):
+        lis = ff.load_lis_table(str(table), "Ek_per_nucleon")
+        m = nuclear_mass_gev(z, a)
+        return [ff.force_field(e, "Ek_per_nucleon", m, z, phi, "modulate", lis, None, a)["flux_toa"] for e in nodes]
+    fs._force_field_nodes = nodes_fn
+
+
+def _exact_toa(z, a, index, e0, phi):
+    """The force field of the analytic LIS (E_k/n, mass per nucleon M/A, shift |Z| phi / A)."""
+    from core.constants.physical import nuclear_mass_gev
+    f, m, s = _smooth_lis(index, e0), nuclear_mass_gev(z, a) / a, z * phi / a
+    return lambda e: f(e + s) * (e * (e + 2 * m)) / ((e + s) * (e + s + 2 * m))
+
+
+# (Z, A, LIS index, turnover GeV/n): the isotopes of the p, He, C, O and B/C checks of escalation 68
+SPECIES = {"1H": (1, 1, 2.8, 0.9), "4He": (2, 4, 2.7, 0.8), "12C": (6, 12, 2.65, 0.7), "16O": (8, 16, 2.65, 0.7),
+           "10B": (5, 10, 3.0, 0.6), "11B": (5, 11, 3.0, 0.6)}
+STATED_FACTOR = 3.0   # stated interpolation error: 3 x the Richardson estimate |I - I(every other node)| / 3
+CORNER_RATIO_MAX = 0.35   # J(delta / 4) / J(delta): 1/4 for a C1 function, about 1 at a corner
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class MovingForceFieldNodes(unittest.TestCase):
+    """Escalation 68 (N2): modulation.force_field_nodes "moving", opt-in. The TOA nodes are E_LIS,j - |Z| phi / A, so
+    the tool reads the LIS at its own nodes and the bin integrals are C1 in phi; the default "lis" is G1's scheme,
+    unchanged. Checks: the default and the options; the tool path at the moving nodes; no corner on a fine phi scan
+    (corner metric J(delta) = max |change of d ln I / d phi between adjacent phi intervals of width delta|, and
+    J(delta/4) / J(delta) <= 0.35, where the "lis" scheme gives about 1); bin-integral accuracy against the exact force
+    field of an analytic LIS, within the stated interpolation error (3 x the Richardson estimate) and 5e-4; agreement
+    of the two schemes within their stated errors for 1H, 4He, 12C, 16O and B/C."""
+
+    def schemes(self):
+        import propagation_fit as pf
+        out = {}
+        for nodes in ("lis", "moving"):
+            fs = pf.FitSideModulation({"x": "phi_x_gv"}, nodes=nodes)
+            _in_process(fs)
+            self.addCleanup(fs.close)
+            out[nodes] = fs
+        return out
+
+    @staticmethod
+    def integrals(fs, nuclide, iso, phi, edges):
+        import propagation_fit as pf
+        xs, ys = fs.toa_table(nuclide, iso, phi, edges[0], edges[-1])
+        return np.array([pf._loglog_integral(xs, ys, lo, hi) for lo, hi in zip(edges, edges[1:])])
+
+    def test_default_is_g1_scheme_and_the_options(self):
+        import propagation_fit as pf
+        fs = pf.FitSideModulation({"x": "phi_x_gv"})
+        self.addCleanup(fs.close)
+        self.assertEqual(fs.nodes, "lis")
+        self.assertNotIn("force_field_nodes", fs.record())
+        moving = pf.FitSideModulation({"x": "phi_x_gv"}, nodes="moving")
+        self.addCleanup(moving.close)
+        self.assertEqual(moving.record()["force_field_nodes"], "moving")
+        for kw in ({"nodes": "cubic"}, {"nodes": "moving", "model": "energy-dependent-ff"}):
+            with self.assertRaises(pf.FitInputError):
+                pf.FitSideModulation({"x": "phi_x_gv"}, **kw)
+        dss = [types.SimpleNamespace(name="p", period="2011_2018", charge_sign=None)]
+        made = pf._fit_side_modulation({}, dss)
+        self.addCleanup(made.close)
+        self.assertEqual(made.nodes, "lis")
+        made = pf._fit_side_modulation({"force_field_nodes": "moving"}, dss)
+        self.addCleanup(made.close)
+        self.assertEqual(made.nodes, "moving")
+        with self.assertRaises(pf.FitInputError):
+            pf._fit_side_modulation({"force_field_nodes": "fixed"}, dss)
+        iso = _lis_table(1, 1, 2.8, 0.9)
+        lis_nodes, _ = self.schemes()["lis"].toa_table("1H", iso, 0.5, 1.0, 10.0)
+        self.assertTrue(set(lis_nodes) <= set(iso["ekn"]))   # G1: TOA nodes are LIS nodes
+
+    def test_moving_nodes_read_the_lis_at_its_nodes_through_the_tool(self):
+        import propagation_fit as pf
+        sys.path.insert(0, str(PLUGIN / "skills" / "hep-measurement" / "scripts"))
+        import solar_modulation_force_field as ff
+        from core.constants.physical import nuclear_mass_gev
+        fs = pf.FitSideModulation({"x": "phi_x_gv"}, nodes="moving")   # the real tool, one process per table
+        self.addCleanup(fs.close)
+        for nuclide, (z, a, index, e0), phi in (("1H", SPECIES["1H"], 0.73), ("12C", SPECIES["12C"], 0.61)):
+            iso = _lis_table(z, a, index, e0)
+            nodes, values = fs.toa_table(nuclide, iso, phi, 1.0, 20.0)
+            shift = z * phi / a
+            j0 = iso["ekn"].index(min(iso["ekn"], key=lambda e: abs(e - shift - nodes[0])))
+            m = nuclear_mass_gev(z, a)
+            for k, (e, v) in enumerate(zip(nodes, values)):
+                self.assertEqual(e, iso["ekn"][j0 + k] - shift)
+                lis_e = iso["ekn"][j0 + k]
+                want = ff.flux_jacobian(a * e, a * lis_e, m) * iso["flux"][j0 + k]
+                self.assertLess(abs(v / want - 1), 1e-12, (nuclide, e))
+            self.assertLessEqual(nodes[0], 1.0)
+            self.assertGreaterEqual(nodes[-1], 20.0)
+
+    def test_no_corner_in_phi(self):
+        sch = self.schemes()
+        for nuclide in ("1H", "4He"):
+            z, a, index, e0 = SPECIES[nuclide]
+            iso = _lis_table(z, a, index, e0)
+            ratio = {}
+            for nodes, fs in sch.items():
+                jumps = []
+                for n in (151, 601):   # delta = 4e-4 and 1e-4 GV over phi 0.70-0.76 GV
+                    phis = np.linspace(0.70, 0.76, n)
+                    ln_i = np.log([self.integrals(fs, nuclide, iso, p, [2.0, 2.2])[0] for p in phis])
+                    slopes = np.diff(ln_i) / (phis[1] - phis[0])
+                    jumps.append(np.max(np.abs(np.diff(slopes))))
+                ratio[nodes] = jumps[1] / jumps[0]
+            self.assertLessEqual(ratio["moving"], CORNER_RATIO_MAX, nuclide)
+            self.assertGreaterEqual(ratio["lis"], 0.7, nuclide)   # the metric sees G1's corners
+
+    def test_bin_integrals_against_the_exact_force_field(self):
+        sch = self.schemes()
+        edges = list(np.geomspace(0.5, 1000.0, 21))
+        phi = 0.73
+        got = {}
+        for nuclide, (z, a, index, e0) in SPECIES.items():
+            iso = _lis_table(z, a, index, e0)
+            exact = np.array([integrate.quad(_exact_toa(z, a, index, e0, phi), lo, hi, epsrel=1e-13)[0]
+                              for lo, hi in zip(edges, edges[1:])])
+            for nodes, fs in sch.items():
+                value = self.integrals(fs, nuclide, iso, phi, edges)
+                stated = STATED_FACTOR * np.abs(value - self.integrals(fs, nuclide + "-thin", _thinned(iso), phi,
+                                                                     edges)) / 3
+                self.assertTrue(np.all(np.abs(value - exact) <= stated), (nuclide, nodes))
+                got[nuclide, nodes] = (value, stated)
+            moving, lis = got[nuclide, "moving"], got[nuclide, "lis"]
+            self.assertLess(np.max(np.abs(moving[0] / exact - 1)), 5e-4, nuclide)
+            self.assertTrue(np.all(np.abs(moving[0] - lis[0]) <= moving[1] + lis[1]), nuclide)
+        ratio, err = {}, {}
+        for nodes in ("lis", "moving"):   # B/C: (10B + 11B) / 12C, relative errors added
+            num = got["10B", nodes][0] + got["11B", nodes][0]
+            ratio[nodes] = num / got["12C", nodes][0]
+            err[nodes] = ratio[nodes] * ((got["10B", nodes][1] + got["11B", nodes][1]) / num
+                                         + got["12C", nodes][1] / got["12C", nodes][0])
+        self.assertTrue(np.all(np.abs(ratio["moving"] - ratio["lis"]) <= err["moving"] + err["lis"]))
 
 
 class _Stop(Exception):

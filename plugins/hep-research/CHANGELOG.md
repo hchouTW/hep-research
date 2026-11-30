@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux n2: `propagation_fit.py` gains `modulation.force_field_nodes` (escalation 68), opt-in. "lis" (the default)
+  is G1's fit-side force field, unchanged. "moving" takes the top-of-atmosphere nodes at the LIS nodes shifted down by
+  |Z|φ/A, so the tool reads the LIS at its own nodes and the bin integrals are C¹ in φ. That removes the slope jumps
+  that stalled N2's joint-fit search, and its stated interpolation error is tested. Only N2's D′ configuration
+  selects it.
 - crflux n2: `propagation_fit.py` gains the nuisance kind `rigidity-scale` (cr-flux-fits N2 step 4, escalation 58).
   It is one standardised shift with prior N(0, 1), and each dataset carries its own width in TV^-1 (`widths_tv`). It is
   linearised as -(g + k)·w·R̃ per bin (k = 2 for a flux, 0 for a ratio) and profiled exactly. It is allowed for
