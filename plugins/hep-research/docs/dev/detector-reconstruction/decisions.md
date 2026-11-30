@@ -1170,3 +1170,12 @@ declared environment, no bare repin). It builds the unchanged native code (the n
 modules and the example, and prints the SHA-256 of every pinned file as run. After its PASS the coordinator writes its ID, renews the pins
 from that output and retires POST_FREEZE_CHANGES (the new job runs those two files as they are), bumps the adapter to 0.3.1 and copies the
 regenerated example output in (ruling M3: a job's ID is not in its own manifest).
+
+Job of record 8063442 PASS (hpa-wn30, AMD EPYC 9645, 21 min 39 s; manifest c3d8a3b0…, 6,232 files at 9de58dd6, clean detached clone; script
+out/H-JOR-B/1/job/jor-b.sh). Run 1, job 8062202 (hpa-wn30, 23 min 1 s), failed at the driver self-test only: the script did not create
+`$OUT/self-test` ("cannot write …/self-test/self-test.t07data", exit 3; the wrapper self-test then failed the same way). The lead added
+`mkdir -p "$OUT/self-test"` before that step and nothing else (run 1's script kept as jor-b.sh.run1); the author approved the resubmission.
+Pins renewed from job 8063442's RAN-SHA256 lines: acts_tracking.py e4016828 -> f223aaf9, tests/examples/test_reconstruction_tracking.py
+57b978f9 -> 56079642, t07_alignment_payload.py 42ef9fe3 -> 0d415979 and tests/adapters/test_acts_cai_refit.py 486cde56 -> 08338c1d (the job ran
+job 7647958's block in place, so POST_FREEZE_CHANGES is retired); every other pin unchanged. Adapter acts-tracking 0.3.0 -> 0.3.1; the example's
+output/ is the job's (report.md beb9862c, summary.json 8fae09a8, as predicted). No t12 RECIPE_FILES change (T07 is not measured).
