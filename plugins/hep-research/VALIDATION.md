@@ -13288,3 +13288,26 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     frame. Its fiducial check also refuses an inclusive prediction for a fiducial measurement.
   - F1C's B/C record is F1C's own, with no frame and fiducial false (acceptance- and cutoff-corrected), and passed.
   - Raised to the orchestrator. No joint-fit campaign is frozen.
+- **Escalation 64 (recorded before any fit).**
+  - **Fiducial.** N2's own fit-ready records, not H1's, restate `phase_space.fiducial` as false, with F1C's
+    justification: the published fluxes are corrected for acceptance and for the geomagnetic cutoff, so no fiducial
+    restriction remains. The restatement is written into each record (`extension.n2_fit_ready.restated`). The H1
+    records are unchanged.
+  - **Quantity: not feasible as decided.** core/provider/protocol.py (G3) allows a declared quantity only from
+    ("flux", "ratio", "fraction") (`check_declaration`, lines 246–248). Every prediction must carry its declared
+    quantity (`check_response`, line 755). A usine 0.7.1 emitting `differential-flux` would fail its own PRV-1, so
+    the provider bump is not made.
+  - **Frame: reverted.** Stating the frame `detector location` in every fit-side modulated prediction makes the gate
+    refuse G1's and M1's fit-side tests on frame, because their records state no frame
+    (`test_propagation_fit_g1` 1 error, `test_propagation_fit_m1` 3 errors). The change is not committed.
+  - **Evidence for option (b).** Offline record-mode dry run on scratch copies of the fit-ready records
+    (`$CRFLUX_OUT/n2/configs/dry-b`). Each record restates quantity `flux`, gives no frame, has level
+    `top-of-instrument` and the provider's unit order. The gate plan adds a conventions mapping for
+    `ams02:rigidity_definition`.
+    - B/C, p, He, C and O all pass the gate.
+    - The fit then reaches its first stage (Jacobian), whose missing requests are 10 provider points.
+- **Record-mode fixes in `propagation_fit.py`.** In record mode, a stage whose points are not yet cached gives NaN
+  components.
+  - The rigidity shift passes NaN through instead of refusing.
+  - The profiled nuisances return NaN instead of entering `lstsq`.
+  - Both are tested in `test_propagation_fit_n2.py`.
