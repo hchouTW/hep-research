@@ -10,7 +10,7 @@
   },
   "hep-citations": {
    "references": 11,
-   "bytes": 84418,
+   "bytes": 84981,
    "uncited": 0
   },
   "hep-computing": {
@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1404554,
+   "bytes": 1408360,
    "uncited": 0
   },
   "hep-measurement": {
@@ -1062,8 +1062,8 @@
   {
    "path": "skills/hep-citations/references/primary-sources-and-version-checks.md",
    "owner": "hep-citations",
-   "bytes": 13397,
-   "lines": 90,
+   "bytes": 13960,
+   "lines": 96,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -1082,7 +1082,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "407f686b8 2026-11-29"
+   "last_commit": "1d562e0d0 2026-11-30"
   },
   {
    "path": "skills/hep-citations/references/reading-papers.md",
@@ -2061,12 +2061,13 @@
   {
    "path": "skills/hep-detector/references/cosmic-ray-spectrum-and-composition.md",
    "owner": "hep-detector",
-   "bytes": 11923,
-   "lines": 174,
+   "bytes": 12762,
+   "lines": 184,
    "linked_from_skill_md": false,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
     "skills/hep-citations/references/primary-sources-and-version-checks.md",
+    "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/detector-principles-summary.md",
     "skills/hep-detector/references/extensive-air-showers.md",
     "skills/hep-detector/references/imaging-atmospheric-cherenkov.md",
@@ -2085,7 +2086,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "233debf71 2026-11-29"
+   "last_commit": "1d562e0d0 2026-11-30"
   },
   {
    "path": "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
@@ -2209,12 +2210,13 @@
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
    "owner": "hep-detector",
-   "bytes": 18122,
-   "lines": 109,
+   "bytes": 18269,
+   "lines": 106,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
     "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
+    "skills/hep-detector/references/detector-principles-bibliography-muon-systems.md",
     "skills/hep-detector/references/detector-principles-bibliography-radiation.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/event-reconstruction.md",
@@ -2222,44 +2224,47 @@
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "f7f9deb55 2026-11-29"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-calorimetry.md",
    "owner": "hep-detector",
-   "bytes": 14151,
+   "bytes": 14165,
    "lines": 44,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
+    "skills/hep-detector/references/detector-principles-bibliography-muon-systems.md",
+    "skills/hep-detector/references/detector-principles-bibliography-particle-identification.md",
     "skills/hep-detector/references/detector-principles-bibliography-radiation.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/event-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "f7f9deb55 2026-11-29"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-muon-systems.md",
    "owner": "hep-detector",
-   "bytes": 6826,
-   "lines": 74,
+   "bytes": 6866,
+   "lines": 73,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/event-reconstruction.md",
     "skills/hep-detector/references/muon-systems.md",
     "skills/hep-detector/references/non-collider-muon-detection.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "f7f9deb55 2026-11-29"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-particle-identification.md",
    "owner": "hep-detector",
-   "bytes": 9258,
+   "bytes": 9238,
    "lines": 30,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -2269,7 +2274,7 @@
     "skills/hep-detector/references/event-reconstruction.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fdc11cd13 2026-11-29"
+   "last_commit": "f7f9deb55 2026-11-29"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography-radiation.md",
@@ -2305,8 +2310,8 @@
   {
    "path": "skills/hep-detector/references/detector-principles-bibliography.md",
    "owner": "hep-detector",
-   "bytes": 37177,
-   "lines": 377,
+   "bytes": 38374,
+   "lines": 387,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/charge-confusion.md",
@@ -2329,7 +2334,7 @@
     "skills/hep-detector/references/track-fit-extensions-and-material-mapping.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "96592f932 2026-11-30"
   },
   {
    "path": "skills/hep-detector/references/detector-principles-summary.md",
@@ -2781,8 +2786,8 @@
   {
    "path": "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
    "owner": "hep-detector",
-   "bytes": 20984,
-   "lines": 222,
+   "bytes": 22573,
+   "lines": 237,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
@@ -2797,7 +2802,7 @@
     "tests/skills/hep_detector/test_t_align_alignment_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "08012627e 2026-11-30"
   },
   {
    "path": "skills/hep-detector/references/in-situ-calibration-methods.md",
@@ -2862,6 +2867,7 @@
     "skills/hep-detector/references/charge-confusion.md",
     "skills/hep-detector/references/detector-case-studies-and-checklists.md",
     "skills/hep-detector/references/detector-glossary.md",
+    "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
     "skills/hep-detector/references/detector-principles-bibliography-muon-systems.md",
     "skills/hep-detector/references/detector-principles-bibliography.md",
     "skills/hep-detector/references/detector-principles-summary.md",
