@@ -1308,7 +1308,9 @@ class Model:
                 mu = np.asarray(arr, dtype=float).sum(axis=0)
                 edges = np.asarray(ds.edges, dtype=float)
                 r = np.sqrt(edges[:-1] * edges[1:])
-                if np.any(mu <= 0) or not np.all(np.isfinite(mu)):
+                if not np.all(np.isfinite(mu)):   # record mode (--record-missing): a point not yet in the cache
+                    return np.full(len(ds.y), np.nan)
+                if np.any(mu <= 0):
                     raise FitRefused("rigidity-scale-undefined", f"dataset {ds.name}: the rigidity shift needs a "
                                      "positive finite prediction in every bin for its local slope")
                 g = np.gradient(np.log(mu), np.log(r))
@@ -1414,6 +1416,8 @@ class Model:
         b, A = self.pieces(comps_by_ds, ys, aux, extra_cov)
         if self.n_nu == 0:
             return b, np.zeros(0)
+        if not (np.all(np.isfinite(A)) and np.all(np.isfinite(b))):   # record mode: a point not yet in the cache
+            return np.full(len(b), np.nan), np.full(self.n_nu, np.nan)
         nu, *_ = np.linalg.lstsq(A, b, rcond=None)
         lo, hi = self.nu_bounds()
         if np.any(nu < lo) or np.any(nu > hi):

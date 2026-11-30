@@ -162,6 +162,12 @@ class RigidityScaleNuisance(unittest.TestCase):
         self.assertTrue(math.isfinite(float(m.rigidity_shift(p, np.vstack([0.5 * mu, 0.5 * mu])).sum())))
         with self.assertRaises(pf.FitRefused):
             m.rigidity_shift(p, np.vstack([0.0 * mu, 0.0 * mu]))
+        # record mode (--record-missing): an uncached point gives NaN components, which pass through as NaN
+        nan = np.full((1, len(mu)), np.nan)
+        self.assertTrue(np.all(np.isnan(m.rigidity_shift(p, nan))))
+        m.bind_channels(["C->B"])
+        r, nu = m.profiled({"p": nan})
+        self.assertTrue(np.all(np.isnan(r)) and np.all(np.isnan(nu)))
 
 
 def _record(edges, y, uncertainties):
