@@ -9436,8 +9436,8 @@ replicas (a linear Kalman replica, closed-form least squares), closed forms and 
 defect. No reference output from outside the plugin was compared, so the tool is not raised to `tested-in-declared-environment`.
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. No tracking, vertexing or alignment
-quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's quality verdict waits
-for K09 at Freeze B. Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
+quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's evaluation ended failed
+at attempt 1, final (decisions.md, "T07: final"). Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
 the close-out.
 
 ## CALO-CLUSTER-T08 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
