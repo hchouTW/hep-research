@@ -220,10 +220,11 @@ Configuration: {"lis": {"form": "spline", "species": {s: {"z", "a",
 
 Usage:
   python3 propagation_fit.py fit --input CONFIG.json --provider-registry REGISTRY.json [--cache-dir DIR]
-      [--out DIR] [--max-evaluations 2000] [--allow-outside-validated-range]
+      [--out DIR] [--max-evaluations 2000] [--allow-outside-validated-range] [--modulation-cache DIR]
   python3 propagation_fit.py spline-lis --input CONFIG.json [--out RESULT.json]
 The registry comes from tools/provider_registry.py --write; the cache (core/provider) keeps provider results between
-runs; --max-evaluations caps the provider point evaluations of the run (status failed, reason evaluation-budget).
+runs; --modulation-cache keeps the fit-side force-field tables between runs (escalation 69; same values);
+--max-evaluations caps the provider point evaluations of the run (status failed, reason evaluation-budget).
 Exit codes: 0 done; 1 refused or failed (gate, bin semantics, out-of-domain start, restart cap, toy-failure threshold,
 response model above tolerance, evaluation budget, modulation without isotopic LIS, double modulation, fit-side
 modulation failures: isotopic-lis-range, isotopic-lis-inconsistent, fit-side-axis, modulation-tool-failed,
@@ -318,6 +319,25 @@ FORCE_FIELD_MODEL = "force-field"
 # "lis" (default, G1's: TOA nodes at the LIS nodes, the LIS read between nodes at E_k/n + |Z| phi / A, C0 in phi) or
 # "moving" (TOA nodes at E_LIS - |Z| phi / A, the LIS read at its own nodes, C1 in phi)
 FORCE_FIELD_NODES = ("lis", "moving")
+# on-disk cache of fit-side force-field tables across runs (fit --modulation-cache; N2, escalation 69): one file per
+# tool call, keyed by everything its values depend on; an entry that does not verify is recomputed
+MODULATION_CACHE_FORMAT = "fit-side-force-field-cache/1"
+MODULATION_TOOL_SOURCES = ("skills/hep-measurement/scripts/solar_modulation_models.py",
+                           "skills/hep-measurement/scripts/solar_modulation_force_field.py",
+                           "core/kinematics/relativistic.py", "core/interpreter_guard.py", "core/constants")
+
+
+def modulation_tool_digest() -> str:
+    """sha256 of the modulation tool's code (the tool, its force field, the kinematics and constants it imports, the
+    interpreter guard) and of the Python version: a changed tool misses every cached table."""
+    import hashlib
+    h = hashlib.sha256(sys.version.encode())
+    for rel in MODULATION_TOOL_SOURCES:
+        root = PLUGIN / rel
+        for f in (sorted(root.rglob("*.py")) if root.is_dir() else [root]):
+            h.update(str(f.relative_to(PLUGIN)).encode())
+            h.update(f.read_bytes())
+    return h.hexdigest()
 # the heliospheric inputs per period (modulation.heliosphere) that each model of the library takes (M1)
 HELIOSPHERE_INPUTS = {"cholis2016": ("b_tot_nt", "tilt_deg", "polarity"), "cholis2016-per-period": ("polarity",)}
 HELIOSPHERE_FLAGS = {"b_tot_nt": "--field-strength", "tilt_deg": "--tilt-deg", "polarity": "--polarity",
@@ -749,6 +769,10 @@ class FitSideModulation:
         self.unconstrained: list = []   # Cholis parameters no term constrains (review F2), refused when free
         self.below_r0: dict = {}        # memo key -> (nodes read below R0, nodes) of the Cholis models (review F4)
         self.outside_species: set = set()   # isotopes the tool flags outside its model's validated species (F3)
+        self.cache_dir: Path | None = None   # fit --modulation-cache (escalation 69): force-field tables on disk
+        self.cache_stats = {"hits": 0, "misses": 0, "recomputed": 0}
+        self._table_digest: dict = {}   # LIS table file -> its digest (the cache key names the table by digest)
+        self._tool_digest: str | None = None
 
     def close(self) -> None:
         self._lis_table_dir.cleanup()
@@ -799,6 +823,7 @@ class FitSideModulation:
             path.write_text(json.dumps({"variable": "Ek_per_nucleon",
                                         "points": [[float(x), float(y)] for x, y in zip(ekn, flux)]}), encoding="utf-8")
             self.tables[digest] = path
+        self._table_digest[str(path)] = digest
         return digest, path
 
     def _tool(self, ekn: float, table: Path, z: int, a: int, phi: float) -> float:
@@ -882,8 +907,51 @@ class FitSideModulation:
         N2): the tool's multi-energy command line, the path the other models use (_tool_grid). The tool evaluates
         each energy with the same modulate_point as one call per node (_tool, G1), so the values are equal bit for
         bit (tests/skills/hep_statistics/test_propagation_fit_n2.py); one process per table instead of per node."""
+        if self.cache_dir is not None:
+            return self._cached_force_field(list(nodes), table, z, a, phi)
         values, _ = self._tool_grid(list(nodes), table, z, a, (FORCE_FIELD_MODEL, (("phi_gv", float(phi)),), ()),
                                     None)
+        return values
+
+    def _cached_force_field(self, nodes, table: Path, z: int, a: int, phi: float) -> list:
+        """The force-field values of one table and phi through the on-disk cache (escalation 69). The key holds the
+        cache format, the tool digest (modulation_tool_digest), the node scheme, the LIS table digest, Z, A, the mass
+        given to the tool, phi and every node; the entry stores the key, the values and the sha256 of both. An entry is
+        used only when its key equals this key, its checksum verifies and it holds one finite value per node;
+        otherwise (absent, partial, corrupt or another key) the tool is called and the entry rewritten atomically.
+        Values are stored as JSON floats, which read back bit for bit."""
+        import hashlib
+        from core.constants.physical import nuclear_mass_gev
+        if self._tool_digest is None:
+            self._tool_digest = modulation_tool_digest()
+        key = {"format": MODULATION_CACHE_FORMAT, "tool": self._tool_digest, "nodes_scheme": self.nodes,
+               "lis": self._table_digest.get(str(table)), "charge": z, "mass_number": a,
+               "mass_gev": repr(nuclear_mass_gev(z, a)), "phi_gv": repr(float(phi)), "energies": [repr(e) for e in nodes]}
+        if key["lis"] is None:   # a table not written by _lis_file: no digest, no cache
+            values, _ = self._tool_grid(nodes, table, z, a, (FORCE_FIELD_MODEL, (("phi_gv", float(phi)),), ()), None)
+            return values
+        name = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+        path = Path(self.cache_dir) / name[:2] / f"{name}.json"
+
+        def checksum(k, v):
+            return hashlib.sha256(json.dumps([k, v], sort_keys=True).encode()).hexdigest()
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            values = doc["values"]
+            if (doc.get("key") == key and doc.get("sha256") == checksum(key, values) and len(values) == len(nodes)
+                    and all(isinstance(v, float) and math.isfinite(v) for v in values)):
+                self.cache_stats["hits"] += 1
+                return values
+            self.cache_stats["recomputed"] += 1
+        except FileNotFoundError:
+            self.cache_stats["misses"] += 1
+        except (OSError, ValueError, KeyError, TypeError):
+            self.cache_stats["recomputed"] += 1
+        values, _ = self._tool_grid(nodes, table, z, a, (FORCE_FIELD_MODEL, (("phi_gv", float(phi)),), ()), None)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        partial.write_text(json.dumps({"key": key, "values": values, "sha256": checksum(key, values)}), encoding="utf-8")
+        os.replace(partial, path)
         return values
 
     def names(self) -> set:
@@ -3770,7 +3838,7 @@ def _family(fams, name, what):
 
 
 def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, allow_outside=False,
-        out_dir: Path | None = None, cfg_ref="config", record_missing=False) -> dict:
+        out_dir: Path | None = None, cfg_ref="config", record_missing=False, modulation_cache=None) -> dict:
     from core.provider.protocol import modulation_parameters, served_wants, uses_new_fields
     from core.provider.registry import RegistryError, load_registry, parse_registry
     from core.provider.runner import ProviderRunner
@@ -3820,6 +3888,8 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
     opt = _opt_cfg(cfg)
     rm_cfg = _rm_cfg(cfg)
     fit_side = _fit_side_modulation(cfg.get("modulation"), datasets) if path == "fit" else None
+    if fit_side is not None and modulation_cache is not None:
+        fit_side.cache_dir = Path(modulation_cache)
     if fit_side is not None and getattr(fit_side, "unconstrained", None):
         free = set(cfg.get("parameters") or {})
         for fam in cfg.get("families") or []:
@@ -4892,6 +4962,8 @@ def main(argv=None) -> int:
     f.add_argument("--max-evaluations", type=int, default=2000, help="cap on provider point evaluations (default 2000)")
     f.add_argument("--allow-outside-validated-range", action="store_true",
                    help="evaluate outside the provider domain; results labelled outside-validated-range")
+    f.add_argument("--modulation-cache", metavar="DIR",
+                   help="folder of the fit-side force-field tables kept across runs (escalation 69; results unchanged)")
     f.add_argument("--record-missing", metavar="FILE",
                    help="record mode (F1C): never call the provider; a stage that needs uncached points stops (exit 3, "
                         "status incomplete-cache) and FILE receives their requests for a batch campaign")
@@ -4914,7 +4986,7 @@ def main(argv=None) -> int:
         result = run(cfg, path.resolve().parent, args.provider_registry, cache_dir=args.cache_dir,
                      max_evaluations=args.max_evaluations, allow_outside=args.allow_outside_validated_range,
                      out_dir=Path(args.out) if args.out else None, cfg_ref=path.name,
-                     record_missing=bool(args.record_missing))
+                     record_missing=bool(args.record_missing), modulation_cache=args.modulation_cache)
     except CacheIncomplete as exc:
         Path(args.record_missing).write_text(json.dumps({"stage": exc.stage, "requests": exc.requests}, indent=1)
                                              + "\n", encoding="utf-8")

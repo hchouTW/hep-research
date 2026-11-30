@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux n2: `propagation_fit.py fit --modulation-cache DIR` (escalation 69) keeps the fit-side force-field tables on
+  disk between runs. Each entry is keyed by the tool digest, the node scheme, the LIS table digest, Z, A, the mass, φ
+  and the energies, and carries a checksum; an entry that does not verify is recomputed. Values are bit-identical with
+  and without it, and it is off by default.
 - crflux n2: `propagation_fit.py` gains `modulation.force_field_nodes` (escalation 68), opt-in. "lis" (the default)
   is G1's fit-side force field, unchanged. "moving" takes the top-of-atmosphere nodes at the LIS nodes shifted down by
   |Z|φ/A, so the tool reads the LIS at its own nodes and the bin integrals are C¹ in φ. That removes the slope jumps

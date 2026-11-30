@@ -10,6 +10,7 @@ Escalation 60: the remainder sqrt(max(tab^2 - shift^2, 0)) restored to the covar
 the no-double-counting identity against the nominal member, and the refusals (a covariance that keeps
 rigidity_scale, one whose components cannot be checked, a tabulated record that is not the dataset's).
 Escalation 68: the opt-in fit-side force field with moving nodes (C1 in phi), MovingForceFieldNodes.
+Escalation 69: the on-disk cache of fit-side force-field tables (fit --modulation-cache), ForceFieldDiskCache.
 """
 import math
 import sys
@@ -466,6 +467,95 @@ class MovingForceFieldNodes(unittest.TestCase):
             err[nodes] = ratio[nodes] * ((got["10B", nodes][1] + got["11B", nodes][1]) / num
                                          + got["12C", nodes][1] / got["12C", nodes][0])
         self.assertTrue(np.all(np.abs(ratio["moving"] - ratio["lis"]) <= err["moving"] + err["lis"]))
+
+
+@unittest.skipUnless(HAVE, "needs numpy and scipy")
+class ForceFieldDiskCache(unittest.TestCase):
+    """Escalation 69: fit --modulation-cache keeps the fit-side force-field tables on disk between runs. Values are
+    bit-identical with and without it; any change of input (phi, node scheme, LIS table, tool digest) misses; a corrupt,
+    partial or foreign entry is detected and recomputed. The tool is replaced here by the tool library in process
+    (_in_process), counting calls; the real tool path is MovingForceFieldNodes'."""
+
+    def setUp(self):
+        import tempfile
+        self.dir = Path(tempfile.mkdtemp(prefix="ff-cache-"))
+        self.addCleanup(__import__("shutil").rmtree, self.dir, True)
+        self.iso = _lis_table(*SPECIES["4He"])
+
+    def fs(self, nodes="lis", cache=True):
+        import propagation_fit as pf
+        fs = pf.FitSideModulation({"x": "phi_x_gv"}, nodes=nodes)
+        self.addCleanup(fs.close)
+        _in_process(fs)
+        compute = fs._force_field_nodes
+        fs.calls = []
+
+        def tool_grid(nodes_, table, z, a, setting, charge_sign):
+            fs.calls.append(len(nodes_))
+            return compute(nodes_, table, z, a, dict(setting[1])["phi_gv"]), [""] * len(nodes_)
+        fs._tool_grid = tool_grid
+        del fs._force_field_nodes   # back to the class method, which goes through _tool_grid (and the cache)
+        if cache:
+            fs.cache_dir = self.dir
+        return fs
+
+    def table(self, fs, phi, iso=None, nuclide="4He"):
+        return fs.toa_table(nuclide, iso or self.iso, phi, 1.0, 50.0)
+
+    def entries(self):
+        return sorted(self.dir.rglob("*.json"))
+
+    def test_bit_identical_with_and_without_the_cache(self):
+        for nodes in ("lis", "moving"):
+            plain = self.table(self.fs(nodes, cache=False), 0.73)
+            cold_fs = self.fs(nodes)
+            cold = self.table(cold_fs, 0.73)
+            warm_fs = self.fs(nodes)   # a new process: empty memo, warm disk
+            warm = self.table(warm_fs, 0.73)
+            self.assertEqual(plain, cold)
+            self.assertEqual(plain, warm)   # exact float equality, nodes and values
+            self.assertEqual(len(cold_fs.calls), 1)
+            self.assertEqual(warm_fs.calls, [])
+            self.assertEqual(warm_fs.cache_stats["hits"], 1)
+
+    def test_a_changed_input_misses(self):
+        import propagation_fit as pf
+        self.table(self.fs("lis"), 0.73)
+        self.assertEqual(len(self.entries()), 1)
+        tweaked = dict(self.iso, flux=[f * (1 + 1e-12) for f in self.iso["flux"]])
+        cases = [("phi", lambda fs: self.table(fs, 0.7300001)),
+                 ("scheme", lambda fs: self.table(fs, 0.73)),
+                 ("table", lambda fs: self.table(fs, 0.73, tweaked))]
+        for label, run in cases:
+            fs = self.fs("moving" if label == "scheme" else "lis")
+            run(fs)
+            self.assertEqual(len(fs.calls), 1, label)
+            self.assertEqual(fs.cache_stats["misses"], 1, label)
+        fs = self.fs("lis")
+        fs._tool_digest = pf.modulation_tool_digest()[::-1]   # another tool version
+        self.table(fs, 0.73)
+        self.assertEqual(len(fs.calls), 1)
+        self.assertEqual(len(self.entries()), 5)
+
+    def test_corrupt_or_partial_entries_are_recomputed(self):
+        import json as _json
+        want = self.table(self.fs("lis", cache=False), 0.73)
+        self.table(self.fs("lis"), 0.73)
+        (entry,) = self.entries()
+        good = entry.read_text(encoding="utf-8")
+        doc = _json.loads(good)
+        damaged = {"truncated": good[: len(good) // 2],
+                   "value changed": _json.dumps(dict(doc, values=[doc["values"][0] * 2] + doc["values"][1:])),
+                   "one value short": _json.dumps(dict(doc, values=doc["values"][:-1])),
+                   "foreign key": _json.dumps(dict(doc, key=dict(doc["key"], phi_gv="0.5"))),
+                   "not finite": good.replace(repr(doc["values"][0]), "NaN", 1),
+                   "empty": ""}
+        for label, text in damaged.items():
+            entry.write_text(text, encoding="utf-8")
+            fs = self.fs("lis")
+            self.assertEqual(self.table(fs, 0.73), want, label)
+            self.assertEqual((len(fs.calls), fs.cache_stats["recomputed"]), (1, 1), label)
+            self.assertEqual(entry.read_text(encoding="utf-8"), good, label)   # rewritten as the computed entry
 
 
 class _Stop(Exception):
