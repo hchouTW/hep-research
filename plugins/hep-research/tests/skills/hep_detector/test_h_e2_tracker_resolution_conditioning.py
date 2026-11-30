@@ -121,6 +121,40 @@ class Conditioning(unittest.TestCase):
         self.assertIn("three distinct", str(ctx.exception))
         self.assertNotIn("ill-conditioned", str(ctx.exception))
 
+    def test_outer_pair_message_states_the_measure_not_a_ratio(self):
+        # V-H-E2-2-2: the ratio edge depends on where the precise layers sit (outer pair of three: about 7e7), so the
+        # message states the kept fraction and the limit, not a resolution ratio
+        rc, out = cli([0.0, 0.5, 1.0], [1.0, 1e8, 1.0])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        text = json.dumps(out)
+        self.assertIn("ill-conditioned", text)
+        self.assertIn("limit 1e-08", text)
+        self.assertNotIn("ratios of about", text)
+
+    def test_basis_normalised_by_the_kept_norm(self):
+        # V-H-E2-2-5 (e): one precise layer far from the origin; the mutant that normalises the Gram-Schmidt basis by
+        # the column norm instead of the kept norm returns 490643621.44 here (exact 490677942.55892223)
+        xs, ss = [1000.1153, 1000.1814, 1000.7363], [1e7, 1e-5, 1e7]
+        ref = exact_sigma_k(xs, ss)
+        self.assertLess(abs(ref / 490677942.55892223 - 1), 1e-15)
+        self.assertLess(abs(T.curvature_sigma(xs, ss) / ref - 1), 1e-12)
+
+
+class FloatRange(unittest.TestCase):
+    """V-H-E2-2-3: a point resolution whose 1/sigma^2 underflows or overflows is rejected (exit 2), not a traceback."""
+
+    def test_cli_resolution_beyond_the_float_range_is_rejected(self):
+        rc, out = cli([0.0, 0.5, 1.0], [1e176, 1e176, 1e176])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        self.assertIn("floating-point range", json.dumps(out))
+
+    def test_weights_underflowing_against_a_precise_layer_are_rejected(self):
+        for ss in ([1e-5, 1e155, 1e155], [1e-200, 1.0, 1.0], [1e170, 1e170, 1e170]):
+            with self.subTest(ss=ss):
+                with self.assertRaises(T.InputError) as ctx:
+                    T.curvature_sigma([0.0, 0.5, 1.0], ss)
+                self.assertIn("floating-point range", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
