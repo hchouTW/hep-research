@@ -23,7 +23,7 @@
 | Task-card SHA-256 (as registered before any judged run) | `2b00fed515b69d438372cc5d3c6707db8730f60713a4762b868eb0f8f4b053f7` (first registration, `card_commit` 5ea23fce4) |
 | Environment | Login host. Items 2 and 4 and T3: the capture environment (conda env `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread. Other tests: the task venv (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1). Item 3 (not run): Slurm `edr1-al9_short_serial`, node Python 3.13.18 |
 | Versions | hep-research 0.72.0 plus this branch; `CORE_VERSION` 1.16.0 unchanged (proposal: minor bump at merge, since `core/simcal` and `core/stats` behaviour changed); contracts: 2 new schemas (proposal: contracts minor bump); g4sim not run |
-| Approvals | A40-A46 (`simcal-approvals.md`; A45 and A46 recorded by the lead, 50e1f16b4 and a9835a859) |
+| Approvals | A40-A47 (`simcal-approvals.md`; A45-A47 recorded by the lead: 50e1f16b4, a9835a859, 28da29cb7) |
 | Evidence folder | `$WORK/out/H-SIMCAL-MIG/1/` (first run: `gates/`, `q4/`, `slurm/`), `$WORK/out/H-SIMCAL-MIG/2/` (rework 2: `gates/`, `slurm/`, drafts) |
 | Date | 2026-11-30 |
 
@@ -108,7 +108,7 @@ No section 8.7 row applies (a named task). Every input is `synthetic`.
 
 ## Open items (for the lead and the author)
 
-0. **A46 (step 3), the shim and stub dates (E7.1):** A46 moves the old-id removal and `CORE_VERSION` 2.0.0 to 0.74.0 but does not name the `core/calibration` shim or the `calib_*.py` / `g4sim_calib_eval.py` stubs, which A39 set for 0.73.0 together with 2.0.0. Their notices still say 0.73.0 and the naming map says the date is open. This needs the author: keep 0.73.0 (a breaking removal without the major `CORE_VERSION`), or move them to 0.74.0.
+0. **A46/A47, the shim and stub dates: settled.** A47 (recorded by the lead, 28da29cb7) removes them in 0.74.0 with the old ids under `CORE_VERSION` 2.0.0. Their notices, the hep-statistics README, `core/OWNERS.json`, the naming map and the test comments now name 0.74.0 (step 4). Item 3 is not due, since only notice text changed.
 
 1. **Item 3 at the rework head: done** (10 of 10 at d84fe3c41, each submission approved by the user).
 2. **Item 3 at 04bef0947: done** (10 of 10).
