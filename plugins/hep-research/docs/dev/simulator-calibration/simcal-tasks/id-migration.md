@@ -138,6 +138,7 @@ Fixed before any run; never loosened.
 - 2026-11-30 E8 report (update): state gates-recorded. T1/T2 are unchanged from base under A45, whose approval row is pending (user or lead). T3-T8 pass. The fresh-context review (E4.10) is with the lead.
 - 2026-11-30 A45 recorded by the lead (50e1f16b4): T1/T2 are judged against the inherited 0.72.0 base. My registration error (T1/T2 registered without the inherited rename differences) stands as noted above.
 - 2026-11-30 rework 2 after the fresh review V-H-SIMCAL-MIG-1 (verdict rework, V1-V8), from 457d49bf2. V1: Q3 enforces efficiency 1, from the plan's `node_binding.sensor_efficiency` at plan level and from the production detector spec through `--model-documents` (b0bfbef26). V2-V5, V7: the fixtures' `release`, lineage, `nuisance_versions`, `kappa`, unproven openings refused, non-string `schema` values (0b45dffaa). Tests, the golden attestation regenerated (26 documents; golden unchanged), and V8 in the naming map (e13aa35df). Items 2 and 4 rerun at e13aa35df: same as base (A45). T3-T7 pass. Item 3 is due again because `chain.py` and `pde_split.py` changed: dispatch written, STOP E7.3.
+- 2026-11-30 item 3 at the rework head d84fe3c41 (submissions approved by the user): arrays 8066522-8066527 all COMPLETED, with misc task 4 at 64000M (MaxRSS about 33 GiB). `login.sh`: 10 of 10 earlier items pass (`2/slurm/rerun-merged.json`, a827b15c…). E8: state gates-recorded; T1/T2 unchanged from base under A45; T3-T8 pass; nothing blocked.
 
 ## Open Questions
 

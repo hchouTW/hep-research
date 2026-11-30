@@ -1,6 +1,6 @@
 # Simulator calibration gate record: the simcal id migration and checker questions Q1-Q4 (before 0.73.0)
 
-**State: rework 2 after the fresh review (V1-V8) is done. Items 2 and 4 are judged unchanged from the 0.72.0 base under A45 (recorded by the lead, 50e1f16b4) and were re-evaluated at the rework commit with the same result. T3-T7 were rerun and pass. Item 3 passed 10 of 10 at 04bef0947, but the rework changes checker code that earlier gates run (`chain.py`, `pde_split.py`), so item 3 is to be rerun at the rework head: dispatch written, STOP for the user's approval (E7.3).**
+**State: rework 2 after the fresh review (V1-V8) is done, and every gate is recorded. Items 2 and 4 are judged unchanged from the 0.72.0 base under A45 (recorded by the lead, 50e1f16b4), with the same result at the rework commit. T3-T7 pass at e13aa35df. Item 3 passes 10 of 10 at the rework head d84fe3c41 (and earlier at 04bef0947). Nothing is blocked.**
 
 - **The tool, the off-by-default reader rule and the golden attestation work.** The attestation tool, the 0.73.0 reader rule and the attestation of the 23 old-id golden inputs (A41) pass their tests and negative controls.
 - **The 0.73.0 flip keeps the golden (T3).** Under the rule with the attestation, 21 of the 23 old-id cases are byte-identical to the golden. The other 2 differ since 0.70.0 by script names, and agree in exit code. Without the attestation every case is refused.
@@ -19,7 +19,7 @@
 | Task | task card `simcal-tasks/id-migration.md` (a named task, not a section 17 phase) |
 | Worktree | `/dicos_ui_home/hsinyichou/hep-research-simcal-idmig` (verified: toplevel, branch, separate worktree) |
 | Branch | `simcal/id-migration`, from `main` 051928ebc (release 0.72.0) |
-| Gate commit | `08bff9f3d59c886ae45bd3af1f69d3c0941ebf64` (first evaluation); rework 2: `e13aa35df18cd805bcfc4e04c23e5b9a03f77b27` (items 2, 4, T3, tests; clean). Item 3 (T8): 10 of 10 at `04bef0947`; rerun at the rework head pending |
+| Gate commit | `08bff9f3d59c886ae45bd3af1f69d3c0941ebf64` (first evaluation); rework 2: `e13aa35df18cd805bcfc4e04c23e5b9a03f77b27` (items 2, 4, T3, tests; clean). Item 3 (T8): 10 of 10 at `d84fe3c41fd87706a95cc5245c549795baf2ff18` (rework head; later commits change only this record, the card log and the status) and earlier at `04bef0947` |
 | Task-card SHA-256 (as registered before any judged run) | `2b00fed515b69d438372cc5d3c6707db8730f60713a4762b868eb0f8f4b053f7` (first registration, `card_commit` 5ea23fce4) |
 | Environment | Login host. Items 2 and 4 and T3: the capture environment (conda env `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread. Other tests: the task venv (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1). Item 3 (not run): Slurm `edr1-al9_short_serial`, node Python 3.13.18 |
 | Versions | hep-research 0.72.0 plus this branch; `CORE_VERSION` 1.16.0 unchanged (proposal: minor bump at merge, since `core/simcal` and `core/stats` behaviour changed); contracts: 2 new schemas (proposal: contracts minor bump); g4sim not run |
@@ -38,7 +38,7 @@
 | T5 | Q1-Q3 findings fire on their negatives; not on the 8 binding examples nor on the positive controls | as registered; Q3 also on the reviewer's efficiency 0.25 at both levels, none at efficiency 1 | pass | `CheckerQuestions` (5 tests) |
 | T6 | Q4 reproduced if at least one toy has 2dNLL > 0.1 with no failure reported | before the fix 9 of 30 off: 5e5 c=0.01 1/5; 1e6 c=0.01 5/5; 1e6 c=0.05 3/5; 2dNLL 11.8-297; CLI exit 0, status ok. After the fix 0 of 30 (2dNLL at most 0.004) | reproduced; fixed | `q4/result.json`, `q4/repro_out.json`, `q4/repro_out_after_fix.json` |
 | T7 | common checks; 3.9 grammar; timeouts | rerun at e13aa35df: `check_layering`, `check_wiring --since hep-research--v0.72.0`, `check_packaging`, `check_naming` exit 0; 3.9 parse ok | pass | command outputs |
-| T8 | `prior_gates_rerun`: each earlier item passes by its rule (Slurm) | 10 of 10 at 04bef0947 (memory history below). Rework 2 changed `chain.py` (Q3 plan level) and `pde_split.py` (`document_findings`), which earlier gates exercise, so the rerun is due at the rework head | pass at 04bef0947; **rerun pending (E7.3)** | `1/slurm/rerun-merged.json`; `2/slurm/` (dispatch) |
+| T8 | `prior_gates_rerun`: each earlier item passes by its rule (Slurm) | 10 of 10 at d84fe3c41: p0 Appendix C, p0 named, p0 fixtures, p1 gates 1 and 2, p2 gates 1, 2 and 3, p3 part E, p4. Arrays 8066522 (p0 69/69), 8066523 (misc 6/6, task 4 at 64000M: MaxRSS 34,904,660K, 18:46), 8066524 (p2g1 33/33), 8066525-8066527 (p3 17+107+10), all COMPLETED. Also 10 of 10 at 04bef0947 (memory history below) | pass | `2/slurm/rerun-merged.json` (SHA-256 `a827b15c…`), `2/slurm/p4/gate.json`, `2/slurm/login.out`, `2/slurm/submitted-jobs.txt`; `1/slurm/rerun-merged.json` |
 
 ### Item 3: memory history of the phase-2 segmented gate (misc task 4)
 
@@ -106,7 +106,7 @@ No section 8.7 row applies (a named task). Every input is `synthetic`.
 
 ## Open items (for the lead and the author)
 
-1. **Item 3 rerun at the rework head (E7.3):** approve each submission of `$WORK/out/H-SIMCAL-MIG/2/slurm/submit.sh` (misc task 4 needs at least 40000M; it completed at 64000M). Then run `login.sh`.
+1. **Item 3 at the rework head: done** (10 of 10 at d84fe3c41, each submission approved by the user).
 2. **Item 3 at 04bef0947: done** (10 of 10).
 3. **Advisories:** SFA-2026-062 (Q1-Q3, S2) and SFA-2026-063 (Q4, S1) in `advisory-drafts.json`. Ledger drafts are in `ledger-draft.json`.
 4. **For 0.73.0:**
