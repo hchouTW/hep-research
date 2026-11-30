@@ -9,11 +9,19 @@ Software checks establish contract consistency only, not physical validity.
   review's smooth-break form Eq. 12 (ams02:C78) fitted directly to the review's proton table above 45 GV (31 bins,
   H1's record, checked number for number against the printed Table 5) with `covariance_fit.py fit --allow-plugin`
   and stat ⊕ σacc as the (fit) errors: converged, χ² 6.1/26, γ −2.820 against −2.853 (16.5 σ), R0 472 against 331
-  GV; errors 2.8-15 times the published ones. Attributed to the error model (σacc is not all uncorrelated: χ² = 25
-  needs about 0.39-0.46 σacc, and even then the errors stay 1.6-4.8 times too large) and to an unstated solar-
-  modulation treatment (a force field at φ ≈ 0.4 GV brings γ, at ≈ 0.66 GV C, but moves Δγ, s and R0 away).
-  Fixtures and rule R1-R1 in `tests/adapters/fixtures/cr_propagation/r1/` and VALIDATION.md CRFLUX-R1. No shipped
-  code changed; no external code run.
+  GV; errors 2.8-15 times the published ones. Attributed (rework 1, study R1-R1 (9)):
+  - *Error model.* The full σacc column is not the review's uncorrelated part (χ² 6.1). An f × σacc split
+    (f ≈ 0.38-0.45) keeps σacc's rigidity profile and leaves the errors 1.6-2.6 times too large. A
+    statistical-like profile (σ = 2.74 σstat at χ² = 25) brings the γ, Δγ and s profile errors inside 0.8-1.25.
+  - *Solar modulation.* The fit of record leaves out the force-field term that the review states in ref. [77]
+    (φ varied over 0.50-0.62 GV, no central φ). This is recorded as an R-4 departure. With it, the published
+    parameter set gives χ² 8.7 at φ = 0.62 GV against 641 at φ = 0, and the 0.50-0.62 GV slopes reproduce the
+    printed (sol) errors for γ and Δγ. At φ = 0.50 GV with a statistical-like uncorrelated part, all four pulls are
+    below 1 σ.
+  - *Unattributed remainder.* The γ (fit) error and the central φ. Over 0.50-0.62 GV the γ error is 1.7-2.9 times
+    the published value under the stat, syst,total, unf and scale profiles.
+  - *Records.* Fixtures and rules R1-R1 (1-9) are in `tests/adapters/fixtures/cr_propagation/r1/` and VALIDATION.md
+    CRFLUX-R1. No shipped code changed; no external code run.
 
 - crflux r4: `modulation_series_fit.py` C90 fit gains the configuration key `"stage1": "per-bin"` (cr-flux-fits R4,
   escalation 53): each bin below 6 GeV is fitted with its own Delta t, Delta t is the weighted constant of those
