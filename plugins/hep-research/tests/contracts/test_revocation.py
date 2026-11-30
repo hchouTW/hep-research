@@ -178,14 +178,63 @@ class ChainTests(unittest.TestCase):
             rv.next_event(self.recs, {"kind": "planet", "ref": "x"}, "r", "c")
 
 
+LOCAL_TMP_ENV = "HEP_TEST_LOCAL_TMPDIR"  # a folder whose ancestors no group of the test files can write
+
+
+def group_member(gid):
+    """Another account that is a member of the group `gid` (the group of the test files)."""
+    return Account(os.geteuid() + 4242, frozenset({gid}))
+
+
+def ancestor_replaceable_by_group(folder: Path):
+    """The first ancestor of `folder` that a member of its group could replace, else None.
+
+    The source checks walk every directory from / down, so a member of the files' group who can write an ancestor can
+    swap the whole subtree, and every load is refused (correctly). That is the case under a group-writable project
+    folder, such as a TMPDIR on a shared CephFS work area (drwxrwxr-x, group of the experiment); /tmp, root-owned and
+    sticky, has none. The group-member tests need a folder without one."""
+    from core.protected.trusted_input import _replaceable
+    acct = group_member(os.stat(folder).st_gid)
+    real = Path(os.path.realpath(folder))
+    chain = [*reversed(real.parents), real]
+    for parent, entry in zip(chain, chain[1:]):
+        if _replaceable(os.stat(parent), os.lstat(entry), acct):
+            return parent
+    return None
+
+
+def source_test_folder():
+    """A temporary folder for SourceTests: under TMPDIR when no ancestor is replaceable by the files' group, else under
+    $HEP_TEST_LOCAL_TMPDIR or /tmp (node-local). Returns (TemporaryDirectory, None) or, when every candidate has such
+    an ancestor, (TemporaryDirectory under TMPDIR, reason) so that the group-member tests skip with the reason."""
+    first, problem = None, None
+    for base in (None, os.environ.get(LOCAL_TMP_ENV), "/tmp"):
+        if base is not None and not os.path.isdir(base):
+            continue
+        candidate = tempfile.TemporaryDirectory(dir=base)
+        blocker = ancestor_replaceable_by_group(Path(candidate.name))
+        if blocker is None:
+            if first is not None:
+                first.cleanup()
+            return candidate, None
+        if first is None:
+            first, problem = candidate, f"{blocker} is writable by the group of the test files"
+        else:
+            candidate.cleanup()
+    return first, (f"no temporary folder without a group-replaceable ancestor ({problem}); set {LOCAL_TMP_ENV} to a "
+                   "folder whose ancestors the files' group cannot write")
+
+
 @needs("posix_ids")  # models another account with os.geteuid; protected mode needs POSIX ids
 class SourceTests(unittest.TestCase):
     """DP-4: in protected use the log and head must be files the running account neither owns nor can write or replace.
     Ownership by another identity cannot be created in a test without privileges, so the 'custodian' case is modeled by
-    evaluating the same files for another account."""
+    evaluating the same files for another account. The cases with a member of the files' group need a folder no ancestor
+    of which that group can write (source_test_folder)."""
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        folder, self.no_group_safe_folder = source_test_folder()
+        self.tmp = folder
         self.dir = Path(self.tmp.name) / "cust"
         self.dir.mkdir()
         self.recs = make_log()
@@ -220,13 +269,19 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(codes, {"source.owned_by_account", "source.writable_by_account"})
         self.assertTrue(self.load(protected=False).ok)
 
+    def needs_group_safe_folder(self):
+        if self.no_group_safe_folder:
+            self.skipTest(self.no_group_safe_folder)
+
     def test_group_writable_refused(self):
-        acct = Account(os.geteuid() + 4242, frozenset({os.stat(self.log).st_gid}))
+        self.needs_group_safe_folder()  # else source.replaceable (an ancestor) stops the walk before the file check
+        acct = group_member(os.stat(self.log).st_gid)
         os.chmod(self.log, 0o664)
         self.assertIn("source.writable_by_account", self.codes(self.load(acct)))
 
     def test_replaceable_directory_refused(self):
-        acct = Account(os.geteuid() + 4242, frozenset({os.stat(self.dir).st_gid}))
+        self.needs_group_safe_folder()  # else an ancestor, not this directory, is what is refused
+        acct = group_member(os.stat(self.dir).st_gid)
         os.chmod(self.dir, 0o775)
         self.assertIn("source.replaceable", self.codes(self.load(acct)))
 
@@ -241,7 +296,8 @@ class SourceTests(unittest.TestCase):
         self.assertIn("source.replaceable", self.codes(st))
 
     def test_sticky_directory_is_not_replaceable_by_others(self):
-        acct = Account(os.geteuid() + 4242, frozenset({os.stat(self.dir).st_gid}))
+        self.needs_group_safe_folder()  # a group-writable ancestor makes every load refused, correctly
+        acct = group_member(os.stat(self.dir).st_gid)
         os.chmod(self.dir, 0o1777)
         self.assertTrue(self.load(acct).ok)
 
