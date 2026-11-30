@@ -891,7 +891,12 @@
      ],
      "detail": "sumw2 > sumw refused (unit-weight criterion)"
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry, with the stated gaps (no C4: the enumerated domain is not the loader's real-valued input; signed templates whose sums a positive sample could also give are protected only by the 'signed' declaration)"
+   }
   },
   {
    "id": "FC-MONOTONE",
