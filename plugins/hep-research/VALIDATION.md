@@ -13010,3 +13010,17 @@ reached propagation). The fingerprints of the DRAGON2 prefix and of the data fol
 they risk the same crash. A provider failure is an output of a successful chunk, so `max_attempts` does not rerun it;
 a rerun of c0036 needs a reset by a person. Budget: 2 runs used; the other 37 chunks at max_attempts 2 reserve 74
 (76 of 77); one rerun of c0036 at max_attempts 1 makes 77; c0036 at max_attempts 2 would make 78 > 77. Reported as BLOCKED for an orchestrator decision; E2-R2 is not changed here.
+
+**Escalation 57 (decisions.md addendum 2026-11-30; written before these runs).** Two further one-chunk pilots of the
+e2l-grid kind run in the same campaign, each submitted on its own (`submit --pilot --chunks c0037`, `--chunks c0024`).
+Both use edr2-al9_short_serial at D16's pilot defaults (1 CPU, 2000 MB, 01:00:00), max_attempts 1 and throttle 1. They
+share one configuration, because the campaign's limits count every job of the campaign: max_total_jobs 3 and
+max_core_hours 3 cover c0036, c0037 and c0024, at one job and at most one core-hour each.
+- c0037 (item 37, DimZ 81, Ekfactor 1.1, about twice the energy nodes) sizes the full grid.
+- c0024 (item 24, L 8 kpc at dz 0.1 kpc, DimZ 161) tests whether the DRAGON2 crash of c0036 follows DimZ.
+Next steps:
+- The full grid runs on the remaining chunks at max_attempts 2, with resources sized from c0037.
+- If c0024 crashes too, the DimZ-161 items 24-36 are left out and recorded as DRAGON2 failures, with their evidence,
+  for CP1.
+- Rule E2-R2, its criteria and the budget of 77 are unchanged. The budget: 4 runs with these pilots; the full grid
+  without items 24-36 reserves 24 x 2 = 48 (52 in total), and with items 25-35 included 35 x 2 = 70 (74 in total).
