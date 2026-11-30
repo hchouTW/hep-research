@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+## 0.72.0 (2026-11-30)
+
+Minor release (PRs #421, #430, #431, #432, #433); contracts 3.29.0 unchanged (the `survival` definition text in
+`contracts/vocab/core.json` and `effects.json` and one tool summary string changed; no schema, rule, vocabulary term or
+capability changes), `CORE_VERSION` 1.16.0 unchanged (under `core/` only the text of the simcal alias notices, which
+now name 0.73.0, and of `core/OWNERS.json` changed), adapter versions unchanged. It ships the survival vocabulary
+follow-up (PR #421) and Stage G of the detector content program: phases 1 and 2 (PR #430), PDG 2026 citations
+(PR #431), load-robust tests (G-FLAKES, PR #432) and phase 5 (PR #433). The simcal aliases are kept through 0.72.x and
+removed in 0.73.0 (approval A39). The sci-fix entry MUSCALE-COSMICS-KAPPA-GRID-STEP names 0.72.0, and advisory
+SFA-2026-058 is fixed in 0.72.0. No committed output is regenerated.
+
 - **contracts: the `survival` definition names the charge-changing case** (documentation fix CONTRACTS-SURVIVAL-CHARGE-CHANGING, doc; follows F-XREF-3-CORRECTION-CHAIN-CHARGE-CHANGING, issue CHK-AU-02-07). `contracts/vocab/effects.json` (effect `survival`) and `contracts/vocab/core.json` (`response_corrections`) now say a species crosses "without an inelastic (for a charge-tagged selection, charge-changing) interaction", as `correction-chain.md`, `nuclear-interactions-in-detector-material.md` and hep-theory's `nuclear-cross-sections.md` already do. Definition text only: contracts 3.29.0 and catalog 1.1.0 are unchanged, and no validator reads the text.
 - **hep-detector: transition radiation page split (G-TR-SPLIT).** `transition-radiation-detectors.md` (31,144 B, over the 24 KB soft limit) is split by topic: TR emission and radiator relations, the radiator, `gamma`-window, photon-detection and architecture methods, the single-environment techniques (hadron separation, the Lorentz factor of nuclei, silicon TR), their example items and their Environment coverage rows move verbatim into the new `transition-radiation-physics-and-design.md` (14,033 B), linked from the `event-reconstruction.md` hub. `transition-radiation-detectors.md` (21,337 B) keeps reconstruction, identification, calibration, deliverables and the Tool hooks of `transition_radiation.py`, with summary lines and links at each cut.
 - **hep-detector: cross-reference and wording follow-ups (G-XREF, lead).** `core-stats-guide.md` links back to the simcal detector types (the page frees the bytes it needs under the quick-load budget); `docs/dev/detector-reconstruction/coverage.md` and `t11-cells.md` cite `reconstruction-method-contract.md` for t0; `timing-detectors.md` tags start-time and bunch t0 COL, keeps FXT for start counters only (arXiv:1807.02070 sec. 2, pp. 2-3) and marks FXT bunch-timing and luminosity monitors a gap, its Data sample line separates singly charged samples from nuclei (one charge per heavy-ion beam: arXiv:1609.09064 sec. 2, p. 2), and Table 9 of `detector-comparison-tables.md` points FXT start counters there; the simcal index title and the hep-detector README use the simcal name; `particle-identification.md` points TR emission, radiators and absorption at the new physics-and-design page.

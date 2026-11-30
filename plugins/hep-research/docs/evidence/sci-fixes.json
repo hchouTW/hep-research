@@ -8425,7 +8425,8 @@
    "id": "MUSCALE-COSMICS-KAPPA-GRID-STEP",
    "title": "momentum_scale_fit.py cosmics took kappa from a five-point parabola over a grid step much wider than the fitted error, biasing kappa (-0.30 sigma at step 0.05/TeV and error 0.028/TeV) with status converged; a coarse step is now refined around the minimum (accepted only when two-sided consistent, flat windows refused), or the fit refused with coarse-kappa-grid",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.72.0"
    },
    "severity": "S1",
    "oracle_kinds": [
