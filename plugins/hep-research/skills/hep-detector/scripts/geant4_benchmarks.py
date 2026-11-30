@@ -2487,7 +2487,7 @@ def cmd_scope_keys(args) -> tuple[str, dict]:
 
 
 def main(argv=None) -> int:
-    ap = JsonArgumentParser(description=__doc__.splitlines()[0])
+    ap = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
     p = sub.add_parser("run", help="run the benchmarks of a config")
     p.add_argument("--config", required=True)
