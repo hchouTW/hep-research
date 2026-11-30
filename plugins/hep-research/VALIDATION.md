@@ -12846,6 +12846,310 @@ Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs
    - The conformance gate at 0.6.1 tests the force-field modulation at its reference point only. It does not cover the rows path.
 8. **No claim is made** that BIG's χ² gap to the paper is, or is not, due to the C/O normalisation.
 
+## CRFLUX-R1 — 2026-11-29 (environment env-slurm)
+
+WP R1 of cr-flux-fits (plan r15 §R, track R1; acceptance R-1 to R-4 and ALL-1 to ALL-7): reproduction of the
+review's smooth-break fit of the proton flux over 45 GV-1.8 TV (ams02:C78) from H1's transcription of the review's
+proton table (`profiles/experiments/ams-02/datasets/proton-flux-2021-review.json`, ams02:C217). Repo-only (D7, the
+2026-11-29 addendum): no external code runs. Python 3.13 (the campaign's py313 environment).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-r1` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-r1` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-11-29T11:09Z), base = integration a9f30bd71. Prerequisite merges H1 786959e41 and F1C ef5c819e8 are ancestors
+of HEAD (`git merge-base --is-ancestor`, both true; also F1Cb 0d8194d0c). D9 base exception: the branch starts at the
+integration HEAD, not `main`. Line numbers: the §R card cites no repository line numbers; the assignment's "§R about
+line 705" was rechecked (the heading is at line 705 of the English plan on this base). The English and Traditional
+Chinese R1 rows (target row and the three tolerance rows, lines 718 and 731-733 in both) agree.
+
+**Literature numbers (hep-citations).** Every number R1 uses comes from the experiment profile's public ledger, read
+at full text (ams02:S01, Phys. Rept. 894, 1; read level `full-text`), not re-opened: the functional form, fit range
+and published values (ams02:C78; its numbers were checked against the rendered page p. 44 on 2026-09-21 per the
+ledger note), the (fit)/(sys)/(sol) split (ams02:C79), and the table (ams02:C217, table-5.csv, SHA-256 0def879f...).
+The plan's R1 target row agrees with ams02:C78 digit for digit. No network read was made (D4 not used).
+[Rework 1 correction (verifier F2): this sentence is stale. One D4 network read was made later the same day and
+is logged under *Network read* below.]
+
+**Run budget (D7, derived before any fit).** R1 runs no external code (no USINE or DRAGON2 invocation): 0
+external-code runs against the 1000 ceiling. Gate F (approval item 8) applies to campaigns that fit through an
+external-code provider; R1 has none. The fit is a closed-form least-squares fit of 31 points (seconds of CPU), run
+in the worktree as the repo-only designation implies; no Slurm campaign is needed for it.
+
+**Tolerance rows (copied unchanged from plan §R, R9).**
+
+| Track | Quantity | Pass window | Reason |
+|---|---|---|---|
+| R1 | γ, Δγ, s, R0 (C78; published values in the R1 target row) | central values within 0.3 σ(fit); fit errors within a factor 0.8–1.25 of the published (fit) errors | same table, same function; the (fit) errors use statistics plus uncorrelated systematics (C79), so H1 must separate the uncorrelated part |
+| R1 | χ² | 25 for 26 dof, within ±2 | same data and error model |
+| R1 | fallback when H1 cannot separate the uncorrelated systematics | central values within 0.5 σ(fit), with the assumed split recorded; counts as a partial reproduction (no V1 credit) | the error model is then assumed, not reproduced |
+
+Target (plan §R R1 row, ams02:C78): γ = −2.853 (+0.002/−0.003)(fit) ± 0.003(sys) ± 0.007(sol), Δγ = 0.22
+(+0.03/−0.02)(fit), s = 0.09 (+0.03/−0.02)(fit), R0 = 331 (+51/−37)(fit) (+111/−96)(sys) ± 2(sol) GV, χ²/dof = 25/26.
+
+**Rule R1-R1 (committed before any fit, R9).**
+
+1. *Data.* The 31 bins of `proton-flux-2021-review.json` with lower edge ≥ 45 GV (45.1-48.5 GV to 1130-1800 GV);
+   31 points minus 5 free parameters = 26 dof, as C78. Status `observed` carried through.
+2. *Model: the review's own form, fitted directly (no conversion).* Φ(R) = C (R/45 GV)^γ [1 + (R/R0)^(Δγ/s)]^s with
+   the five free parameters C, γ, Δγ, s, R0 in the review's convention, so the fitted s is the review's s. The
+   mapping to `core/stats/broken_power_law.py` (exponent 1/s_core, positive indices, normalization at the break with
+   1/2) is recorded beside the result for reference only (s_core = s/Δγ). Predictions are bin averages
+   (1/ΔR) ∫ Φ dR over each bin (P19), Gauss-Legendre in ln R with 32 nodes per bin; the result is accepted only if
+   64 nodes change χ² by less than 1e-6.
+3. *Error model (C79, H1's reading).* (fit) errors are statistical plus uncorrelated systematic errors. H1's record
+   (`ams02:r1_uncorrelated_part`) identifies the uncorrelated systematic part by elimination as the `acceptance`
+   column ([I]: the table does not label it; unfolding and rigidity_scale are the correlated (sys) sources of C79).
+   R1 states and uses this reading: a diagonal covariance σ_i² = stat_i² + acceptance_i², labelled
+   `model-supplied` (C79 statement plus H1's reading; no correlations, none being part of (fit) by C79). The
+   correlated (sys) and the (sol) errors are not reproduced (not compared quantities).
+4. *Fit and convergence (the Gate F rule for a deterministic closed-form likelihood).* `covariance_fit.py fit
+   --allow-plugin` (datasets mode, binned plugin `tests/adapters/fixtures/cr_propagation/r1/review_smooth_break.py`).
+   K1's acceptance is EDM ≤ max(1e-5, σ_f) on −ln L; σ_f is measured here as the RMS of −ln L over 20 repeated
+   evaluations at points displaced by 1e-9 relative from the minimum minus their quadratic prediction (the
+   closed form has no tabulation noise, so σ_f is roundoff and the threshold is 1e-5). The verdict is computed in
+   whitened coordinates u = Lᵀ(t − t̂) (L the Cholesky factor of the Hessian of −ln L at the fitted point; EDM is
+   invariant), and needs a positive-definite Hessian. covariance_fit's own verdict (EDM ≤ 2e-5 on −2 ln L, the same
+   1e-5 on −ln L) must also pass. An unconverged fit is not compared (R-3).
+5. *Fit errors.* Profile-likelihood intervals at Δχ² = 1 for each of γ, Δγ, s, R0 (the other four parameters
+   refitted at each scan point with `fixed`), the crossing located by root finding on the profiled χ² to 1e-4 in
+   Δχ². Each side is compared with the published side as printed (no rounding allowance; the fitted value is not
+   rounded). For the 0.3 σ(fit) central-value window, σ is the published (fit) error on the side toward the
+   deviation (§R).
+6. *Verdict.* R-1 passes only if, for all four parameters, both the central-value window and the error factor
+   window (both sides) pass, and χ² lies in 23-27. The fallback row (0.5 σ) is evaluated and reported as well; it
+   decides only if the primary rows are judged inapplicable because the uncorrelated split is an inference, and then
+   gives a partial reproduction.
+7. *Attribution studies (no windows; R-4 and partial-reproduction attribution).* (a) the representative abscissa
+   R̃ of C79 (flux ∝ R^-2.7) instead of bin averages; (b) error model with statistical errors only; (c) error model
+   with statistical plus total systematic errors, diagonal; (d) normalization C compared with the printed 0.447
+   (not a compared quantity; the ledger advises against quoting its error).
+
+**Fit of record (rule R1-R1, 1-7), result before any further study.** Run 2026-11-29T11:12Z, `r1_fit.py --out
+$CRFLUX_OUT/r1/fits` (2 min CPU on the login node). Converged (whitened EDM 2.0e-11 on −ln L, σ_f 8.1e-13, threshold
+1e-5; covariance_fit EDM 1.9e-10 on −2 ln L; Hessian positive definite; 64 nodes change χ² by 1.6e-13). χ² = 6.08 for
+26 dof; γ = −2.8200, Δγ = 0.226, s = 0.116, R0 = 472 GV, C = 0.4216. γ misses by 16.5 σ(fit), every fit error is
+2.8-15 times the published one, and χ² misses 25 ± 2. The primary rows and the fallback row fail. Two causes are
+visible before any study: the χ² of 6 for 26 dof says the stat ⊕ acceptance errors are about twice the review's
+(fit) errors, and C = 0.4216 against the printed 0.447 with γ flatter by 0.033 is the pattern of a force-field
+demodulation that the review's (sol) error implies (C79: "(sol) is the uncertainty due to the variation of the solar
+potential [77]"; for PRL 114, ams02:C184 states the variation φ = 0.50 to 0.62 GV) but Eq. 12 does not show.
+[Rework 1 correction (physics review 1): the review states its own φ range as well. Ref. [77] of ams02:S01 says
+its fit used the force field and "varied the solar potential φ from 0.50 to 0.62 GV in the fit". Eq. 12 shows no
+modulation term, but the review's fit has one. Section 4 calls only the flux *time variations* negligible above
+45 GV.]
+
+**Rule R1-R1 (8), committed after the fit of record and before these studies (attribution only, no pass).**
+
+(a) *Solar modulation.* Eq. 12 as the LIS, modulated by the force field in the convention of
+`skills/hep-measurement/scripts/solar_modulation_force_field.py` (E_LIS = E_TOA + φ, Z = 1, proton mass 0.938272 GeV,
+Φ_TOA(R) = (p²/p_LIS²)(β_TOA/β_LIS) Φ_LIS(R_LIS)), bin averages, the fit-of-record error model, φ fixed in turn at
+0, 0.3, 0.4, 0.5, 0.55, 0.6, 0.62, 0.7, 0.8 and 1.0 GV (the review gives no central φ; 0.50-0.62 GV is C184's range for
+PRL 114, not the review's). Reported per φ: C, γ, Δγ, s, R0, χ². (b) *Error split.* The uncorrelated part taken as
+f × acceptance, with f the value that gives χ² = 25 at φ = 0, 0.50 and 0.62 GV; reported with the profile errors at
+that f. Neither study is a reproduction: φ and f are not published, and choosing them to match is an assumption.
+[Rework 1 correction (physics review 1): the parenthesis "the review gives no central φ; 0.50-0.62 GV is C184's
+range for PRL 114, not the review's" is wrong in its second half. The review gives no central φ, but 0.50-0.62 GV
+is also the review's own stated range (ref. [77] of ams02:S01: "varied the solar potential φ from 0.50 to 0.62
+GV in the fit"). The rule and its φ grid are unchanged. Study (a) therefore compares with the review's stated
+treatment over 0.50-0.62 GV, and it still does not fix a central φ.]
+
+**Network read (D4, via hep-citations).** `https://inspirehep.net/api/literature?q=doi:10.1016/j.physrep.2020.09.003`
+(INSPIRE record of ams02:S01 with its hosted full-text extraction), accessed 2026-11-29T11:15Z, read level
+`full-text` for Section 4 (pp. 43-44, Eqs. 11-13) and Table 5 (pp. 55-56). Result: the C78 numbers and the C79 split
+are as printed; Eq. 12 has no modulation term; the (sol) error is "the uncertainty due to the variation of the solar
+potential [77]" ([77] the force-field reference) with no φ value given; Table 5's column σacc is "the trigger and
+acceptance". The 31 fit-range rows of Table 5 (value and five error columns, 186 numbers) agree exactly with H1's
+CSV transcription. The text was kept in the WP's scratch only, not committed.
+[Rework 1 correction (physics review 1): "with no φ value given" is wrong. The reference list of the same
+full-text extraction, entry [77] after the p. 112 footer, reads: "R.A. Caballero-Lopez, H. Moraal, J. GeoPhys. Res.
+A 109 (2004) 01101; L. Gleeson, W. Axford, Astrophys. J. 154 (1968) 1011, We have also used recent data from the
+University of Oulu website and varied the solar potential φ from 0.50 to 0.62 GV in the fit." The worker re-read
+it on 2026-11-29 in its scratch copy of the 11:15Z read. No new network read was made. The physics reviewer's independent read
+(2026-11-29, about 12:17Z) gives the same text.]
+
+**Results (fixtures `tests/adapters/fixtures/cr_propagation/r1/fit-summary.json`, `attribution.json`).**
+
+| Quantity | Published (fit) | Fit of record (R1-R1) | Deviation | Error factors (+/−) | Window |
+|---|---|---|---|---|---|
+| γ | −2.853 (+0.002/−0.003) | −2.8200 (+0.0086/−0.0177) | 16.5 σ | 4.31 / 5.90 | fail |
+| Δγ | 0.22 (+0.03/−0.02) | 0.226 (+0.253/−0.058) | 0.22 σ | 8.42 / 2.89 | centre pass, errors fail |
+| s | 0.09 (+0.03/−0.02) | 0.116 (+0.305/−0.057) | 0.87 σ | 10.2 / 2.85 | fail |
+| R0 | 331 (+51/−37) GV | 472 (+766/−119) GV | 2.77 σ | 15.0 / 3.22 | fail |
+| χ² | 25 / 26 | 6.08 / 26 | −18.9 | | fail |
+| C (not compared) | 0.447 | 0.4216 | | | |
+
+Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial reproduction** (card fallback, no V1 credit).
+
+*Attribution per cause (R-1, quantified):*
+
+- *Transcription:* none. 186 of 186 numbers agree with the printed Table 5.
+- *Numerics:* none. Whitened EDM 2.0e-11 (threshold 1e-5); 32 → 64 nodes change χ² by 1.6e-13. The representative
+  abscissa R̃ instead of bin averages (study a) moves γ by +1e-4, Δγ by −0.005, s by −0.004, R0 by −10 GV, χ² by −0.01:
+  the abscissa convention is not a cause.
+- *Code version, cross sections:* not applicable (closed form, no propagation code).
+- *Error model (covariance): the cause of the χ² miss and, through the rigidity profile of the uncorrelated part, of
+  most of the error miss.* [Rework 1: rewritten after study R1-R1 (9); physics review 2.] stat ⊕ acceptance gives
+  χ² = 6.1, so the review's uncorrelated part is not the whole σacc column (H1's [I] reading by elimination does not
+  hold as a reproduction). Statistical errors only give χ² = 187.6 (Hessian error on γ 0.0008); stat ⊕ total
+  systematic, diagonal, gives χ² = 1.36. With the uncorrelated part taken as f × σacc and f fixed by χ² = 25 (study
+  (8b): f = 0.455 at φ = 0), the centres barely move (γ −2.819, Δγ 0.219, s 0.107, R0 457 GV) and the profile errors
+  are still 1.6-2.6 times the published ones (γ +0.0044/−0.0060). That family keeps σacc's rigidity profile, which
+  dominates at low R (0.66 % at 45 GV against 0.05 % statistical) and de-weights the bins that fix γ. Other diagonal
+  profiles with χ² = 25 reproduce the size of the (fit) errors much better (study (9a), φ = 0). With σ = 2.74 σstat,
+  the profile error factors are γ 1.05/0.87, Δγ 1.13/1.14, s 0.92/0.86 and R0 1.42/1.27, so γ, Δγ and s are inside
+  0.8-1.25. With stat ⊕ 0.216 σsyst,total they are 1.44/1.25, 1.39/1.33, 1.22/1.06 and 1.71/1.40. The size of the
+  published (fit) errors can therefore be reached by a diagonal error model whose uncorrelated part has a
+  statistical-like profile. It cannot be reached by an f × σacc split. This closure holds at φ = 0; for φ ≠ 0 see the
+  unattributed remainder below.
+- *Solar modulation: the review's stated force-field term, left out of the fit of record.* [Rework 1: rewritten;
+  physics review 1 and 3, verifier F4 and F5.] Ref. [77] of ams02:S01 states that the review's fit used the force
+  field with φ varied from 0.50 to 0.62 GV; the review gives no central φ. Eq. 12 as an LIS through the force field
+  with the fit-of-record error model (study (8a)): γ steepens by about 0.0105 per 0.1 GV (linear fit over
+  0.3-0.62 GV: −2.8459 at 0.3 GV, −2.8556 at 0.4 GV, −2.8660 at 0.5 GV, −2.8794 at 0.62 GV), and C rises (0.4336,
+  0.4375, 0.4412, 0.4454). Over 0.4-0.62 GV, Δγ (0.28-0.32), s (0.18-0.23) and R0 (437-450 GV) move away from the
+  published values under that error model. Three direct checks support the force-field reading:
+  - *Published point* (study (9b), stat ⊕ σacc, 31 points). The published parameter set with C = 0.447 gives
+    χ² = 641 at φ = 0, 25.4 at 0.50 GV, 11.0 at 0.56 GV and 8.75 at 0.62 GV. The best-fit minimum under the same
+    error model is 4.7-4.9 over 0.50-0.62 GV (study (8a)). With the shape held, the best C is 0.4342, 0.4446, 0.4459 and 0.4471, against the printed 0.447.
+  - *(sol) cross-check* (study (9c)). Half the change of each parameter between 0.50 and 0.62 GV is: C 0.0021 (printed
+    0.003), γ 0.0067 (0.007), Δγ 0.0103 (0.01), s 0.0144 (0.01) and R0 3.7 GV (2).
+  - *Modulation with a statistical-like uncorrelated part* (study (9a)). At φ = 0.50 GV the pulls drop below 1 σ. With
+    σ = 2.14 σstat they are γ 0.41, Δγ 0.24, s 0.65 and R0 0.45. With stat ⊕ 0.170 σsyst,total they are 0.61, 0.27,
+    0.80 and 0.28. With stat ⊕ 0.240 σunf they are 0.26, 0.26, 0.72 and 0.32. C is 0.443 in each case. The f × σacc
+    family at φ = 0.50 GV still misses (f 0.387: γ 3.4 σ, Δγ 2.0 σ, s 3.0 σ, R0 1.8 σ).
+
+  The modulation term is thus the cause the records support for the γ and C misses, together with the profile of the
+  uncorrelated part. It is not a reproduction, because φ, k and the column are all chosen.
+- *Unattributed remainder.* [Rework 1: restated; physics review 3.] Two things remain unexplained:
+  - *The size of the γ (fit) error once φ ≠ 0.* In every diagonal treatment tried over 0.50-0.62 GV, the γ error
+    exceeds the published +0.002/−0.003. Profile factors are 1.94/1.70 (σ = 2.14 σstat, φ = 0.50 GV) up to 2.94/2.72
+    (stat ⊕ 0.163 σsyst,total, φ = 0.62 GV), and 3.97-4.79 for f × σacc. Hessian factors are 1.76 to 2.73 over the
+    stat, syst,total, unf and scale columns.
+  - *The central φ.* Of the φ values tried (0, 0.50, 0.56 and 0.62 GV), the γ pull is smallest at 0.50 GV for the
+    stat, syst,total, unf and scale columns. C reaches 0.445-0.448 only at 0.56-0.62 GV. The review states only the
+    range.
+
+  The fallback verdict does not change. The fit of record fails, and the uncorrelated split and the central φ are not
+  published.
+
+**Acceptance.**
+
+| Entry | Result | Evidence |
+|---|---|---|
+| R-1 | failed (partial reproduction with attribution) | table and attribution above; `fit-summary.json` `verdict` |
+| R-2 | passed | data `observed` (record status `observed, unvalidated`, carried in `fit-summary.json` `data.labels`); covariance labelled `model-supplied` (`error_model.label`) |
+| R-3 | passed | the fit of record converged under rule R1-R1 (4) (whitened EDM 2.0e-11, Hessian positive definite). Every study fit and every profile-point fit runs through `covariance_fit.fit_datasets`, which raises unless EDM ≤ 2e-5 on −2 ln L with a positive-definite Hessian. Each of them therefore converged by construction, since a study that completes has no failed fit. The recorded EDMs are those of the studies' best fits: ≤ 8.4e-9 (`attribution.json`) and ≤ 1.9e-9 (`shape-study.json`). Per-profile-point EDMs are not recorded [rework 1 wording, physics review 9] |
+| R-4 | passed | departures below |
+| ALL-1 | passed | environment field above |
+| ALL-2 | passed | `workflow_check.py acceptance`: 103 frozen entries, none added or changed; tolerance rows copied unchanged |
+| ALL-3 | passed (rework 1) | [Rework 1 correction (verifier F1): the original row said the unit modules were not run, because `rule_registry.py impact` names no test group for the changed paths, and that no unit module was affected. The second half was wrong: `tests.tools.test_subprocess_timeouts` scans `tests/**/*.py` and failed on `r1_fit.py`, fixed in d2c0aca7f.] All checks below ran at 8242f69e8 (integration c37b03d93 merged), on the login node with nice and threads pinned. `run_all_checks.py --part units --no-cli --jobs 4`: 11109 run, 0 failures, 0 errors, 577 skipped, 698 modules, 2187 s (`$CRFLUX_OUT/r1/checks/check-run-2026-11-30T043114Z.json`). `--part static --no-cli`: 30 pass, 0 fail, 2 skip (host CLI) (`check-run-2026-11-30T040809Z.json`). `tests.adapters.test_cr_propagation`: OK, 167 tests, 14 skipped; it hashes every fixture, including `shape-study.json`. `tests.tools.test_subprocess_timeouts`: OK. `check_naming`, `check_layering` and `check_wiring` exit 0. `check_relocation.py` was not run (no shipped file changed) |
+| ALL-4 | passed | `tools/check_naming.py` ok; `workflow_check.py gaps` no problems; no new parameter names in shipped code |
+| ALL-5 | passed | `tools/check_layering.py` ok; `workflow_check.py diff` ok (VALIDATION.md, CHANGELOG.md, fixtures r1/ only) |
+| ALL-6 | passed | fixtures 7 files, 73 KB in all (rework 1 added `r1_shape_study.py` and `shape-study.json`, 30 KB, the largest). A grep of every line the branch adds over integration finds no absolute private path (shared work file systems, the private TMPDIR, home or system temporary folders), and no user or host name |
+| ALL-7 | passed | report in `$CRFLUX_OUT/r1/report.md` |
+
+**Departures (R-4), each with its effect.**
+
+1. *Smoothness convention:* the review's s is fitted directly in Eq. 12's form, not through
+   `core/stats/broken_power_law.py` (whose s_core = s/Δγ = 0.512 at the fit of record). Effect: none on the compared
+   numbers; the mapping is in `fit-summary.json`.
+2. *Bin integrals (P19) versus the review's R̃ plotting abscissa:* the fit of record uses bin averages; the review does
+   not state its fit abscissa. Effect: study a, at most 10 GV on R0 and 0.005 on Δγ.
+3. *P16 (φ has meaning only for a given LIS):* the fit of record follows Eq. 12 with no modulation (the paper's form);
+   the force-field study uses Eq. 12 as an LIS only to attribute the (sol) treatment. No φ is reported as a result.
+   [Rework 1 correction (physics review 1): Eq. 12 is the printed form, but it is not the review's whole fit.
+   Ref. [77] states a force-field term with φ varied over 0.50-0.62 GV. **The fit of record therefore leaves out an
+   element of the review's stated fit, and that omission is an R-4 departure.** Its effect, from study (8a) with the
+   fit-of-record error model, φ = 0.50 / 0.62 GV against φ = 0: γ −0.046 / −0.059, Δγ +0.069 / +0.090,
+   s +0.085 / +0.114, R0 −27 / −35 GV, C +0.020 / +0.024, χ² 6.08 → 4.88 / 4.71. Rule R1-R1 (1-7) was frozen before
+   the fit (R9), so the fit of record is kept as it is.]
+4. *Error model:* diagonal (C79: (fit) errors exclude the correlated systematics), not an H2 covariance.
+5. *Execution:* the closed-form fits (2 + 5.5 min CPU, single thread) ran in the worktree on the login node, as the
+   repo-only designation of the 2026-11-29 addendum implies; no Slurm job, no external code, 0 of 1000 runs.
+   [Rework 1: the fit-of-record rerun (2 min) and the shape study R1-R1 (9) (17.6 min CPU, nice 10) also ran there,
+   for the reason given under the shape-study run.]
+
+**Open issues for CP1.** [Rework 1: rewritten; physics review 1, 4 and 11, verifier F3.]
+
+- (i) *Not published.* The review gives neither the size nor the rigidity profile of its uncorrelated systematic
+  part. It gives its solar-modulation treatment only as a range: ref. [77] of ams02:S01 states the force field,
+  data from the University of Oulu website (ref. [77]), and φ "varied ... from 0.50 to 0.62 GV in the fit", with no central φ. A
+  full reproduction needs the split and the central φ, for example from the authors.
+- (ii) *Note for H1's `ams02:r1_uncorrelated_part`.* The full acceptance column as the uncorrelated part gives
+  χ² 6.1/26 against 25/26, so the [I] reading by elimination is not the review's uncorrelated part. R1's tests
+  bracket that part: f × σacc (f about 0.38-0.45 over φ = 0-0.62 GV), k × σsyst,total (0.16-0.22) and k × σstat
+  (2.07-2.74). The record's modulation-related unresolved input should also cite the [77] note (φ 0.50-0.62 GV,
+  force field, data from the University of Oulu website (ref. [77])). [Review wording: "Oulu neutron-monitor data"
+  was an inference; ref. [77] says only "data from the University of Oulu website".]
+- (iii) *The plan's premise.* The plan's §R tolerance note says "a large miss can only come from the error model or
+  the transcription". For R1 this is incomplete: the review's stated force-field term is a third source.
+- (iv) *Ledger.* The C78 limitation in `profiles/experiments/ams-02/evidence/claims.json` reads "where solar
+  modulation is stated to be negligible". That is inaccurate. The review says the flux *time variations* due to
+  solar modulation are negligible above 45 GV, and ref. [77] puts a force-field term in the fit. A ledger correction,
+  and possibly a new claim for the [77] note, is suggested. Both files are outside R1's diff.
+
+**Rework 1 (2026-11-29 to 2026-11-30; verifier F1-F5, physics review findings 1-11). No new fit of record (R9); the verdict stands.**
+The fit driver gained `timeout=600` on its one subprocess call (verifier F1); the rerun of the fit of record
+(`$CRFLUX_OUT/r1/fits-rework1/`) is byte-identical to the committed `fit-summary.json` and to the first
+`fit-of-record.json`. Integration was merged (never rebased) at c37b03d93 in 7119ae566. The merge message names 3768912a7,
+but the integration ref was already at c37b03d93, which adds two orchestrator lines (escalation 58). The R4 and R3
+sections and changelog entries are kept whole after this section. Integration 8679dd4f2 was then merged in
+8021fbcc1. It adds one escalations line (59) and nothing that a check reads, so the checks at 8242f69e8 stand for
+the final commit. `workflow_check.py diff --work-package R1 --base 8679dd4f2`: ok, with no problems.
+
+**Rule R1-R1 (9), committed after the fit of record and before this study (attribution only, no pass).**
+Script `r1_shape_study.py`. (a) *Shape of the uncorrelated part.* For each column X of {σstat, σsyst,total, σacc,
+σunf, σscale}: σ = k σstat when X is σstat, else σ² = σstat² + k² σX²; k solved for χ² = 25 (26 dof); Eq. 12 as an
+LIS through the force field (convention of study (8a)) at φ fixed to 0, 0.50, 0.56 and 0.62 GV (0.50-0.62 GV is the
+review's stated range, ref. [77]). Reported: k, C, the four fitted parameters with pulls (σ = published (fit) error
+on the side toward the deviation), Hessian error factors against the mean published (fit) error, and profile
+(Δχ² = 1) error factors per side for σstat, σsyst,total and σacc at φ = 0, 0.50 and 0.62 GV. (b) *Published point.*
+The χ² of the published parameter set (C = 0.447, γ −2.853, Δγ 0.22, s 0.09, R0 331 GV), stat ⊕ σacc, 31 points,
+at each φ; and the best C with the published shape held. (c) *(sol) cross-check.* Half the change of each parameter
+between φ = 0.50 and 0.62 GV in study (8a) against the printed (sol) errors. k, the column and φ are chosen, so
+nothing here is a reproduction.
+
+**Shape study R1-R1 (9): run and results** (fixture `tests/adapters/fixtures/cr_propagation/r1/shape-study.json`).
+- *Run.* `r1_shape_study.py --out $CRFLUX_OUT/r1/fits-rework1`, on 2026-11-30 from 03:33Z to 03:51Z, on the login
+  node: nice 10, one thread (OMP, OpenBLAS, MKL and NumExpr pinned to 1), TMPDIR `<private TMPDIR>`, 17.6 min CPU,
+  1-min load 9 on 32 cores at start. Every one of its 20 best fits converged under `covariance_fit` (EDM ≤ 1.9e-9 on
+  −2 ln L), and so did each profile point (by construction, R-3).
+- *Where it ran, and why.* The login node, not a one-chunk Slurm pilot. The estimate was 30-60 min of CPU, so the job
+  would not reliably fit the 1 h pilot default. R1 is repo-only, closed form and single thread, with no external
+  code, like R1's earlier fits.
+- *What it does not change.* No external-code run (0 of 1000) and no Slurm job.
+
+| Column X (uncorrelated part) | φ (GV) | k | Pulls γ, Δγ, s, R0 (σ) | Hessian error factors γ, Δγ, s, R0 | Profile error factors (+/−) γ; Δγ; s; R0 | C |
+|---|---|---|---|---|---|---|
+| σstat (σ = k σstat) | 0 | 2.739 | 20.5, 2.34, 1.57, 0.91 | 0.92, 1.08, 0.85, 1.28 | 1.05/0.87; 1.13/1.14; 0.92/0.86; 1.42/1.27 | 0.4212 |
+| σstat | 0.50 | 2.138 | 0.41, 0.24, 0.65, 0.45 | 1.76, 1.24, 1.32, 1.11 | 1.94/1.70; 1.29/1.30; 1.44/1.35; 1.26/1.08 | 0.4428 |
+| σstat | 0.62 | 2.070 | 3.61, 0.83, 1.28, 0.38 | 2.14, 1.35, 1.56, 1.13 | 2.34/2.08; 1.42/1.42; 1.71/1.57; 1.30/1.09 | 0.4479 |
+| σsyst,total | 0 | 0.216 | 19.1, 2.16, 1.18, 0.85 | 1.30, 1.28, 1.07, 1.46 | 1.44/1.25; 1.39/1.33; 1.22/1.06; 1.71/1.40 | 0.4215 |
+| σsyst,total | 0.50 | 0.170 | 0.61, 0.27, 0.80, 0.28 | 2.31, 1.44, 1.58, 1.21 | 2.51/2.29; 1.54/1.48; 1.80/1.57; 1.44/1.15 | 0.4429 |
+| σsyst,total | 0.62 | 0.163 | 4.42, 0.80, 1.36, 0.17 | 2.73, 1.53, 1.81, 1.19 | 2.94/2.72; 1.66/1.58; 2.07/1.78; 1.44/1.12 | 0.4480 |
+| σacc | 0 | 0.455 | 17.0, 0.06, 0.58, 2.47 | 2.01, 1.64, 1.69, 2.02 | 2.19/2.00; 1.92/1.62; 2.07/1.60; 2.63/1.83 | 0.4216 |
+| σacc | 0.50 | 0.387 | 3.39, 2.02, 2.99, 1.79 | 3.79, 2.16, 2.89, 2.01 | 3.99/3.97; 2.59/2.10; 3.70/2.68; 2.83/1.75 | 0.4418 |
+| σacc | 0.62 | 0.376 | 7.63, 2.64, 3.79, 1.62 | 4.50, 2.36, 3.35, 2.02 | 4.68/4.79; 2.86/2.28; 4.39/3.08; 2.93/1.74 | 0.4463 |
+| σunf | 0 | 0.314 | 19.6, 2.19, 1.32, 0.87 | 1.14, 1.13, 0.94, 1.33 | | 0.4214 |
+| σunf | 0.50 | 0.240 | 0.26, 0.26, 0.72, 0.32 | 2.04, 1.28, 1.41, 1.11 | | 0.4429 |
+| σunf | 0.62 | 0.230 | 4.07, 0.79, 1.29, 0.22 | 2.42, 1.37, 1.62, 1.09 | | 0.4480 |
+| σscale | 0 | 0.431 | 20.0, 3.60, 2.27, 0.25 | 1.03, 1.21, 0.86, 1.28 | | 0.4215 |
+| σscale | 0.50 | 0.326 | 0.87, 1.07, 0.28, 0.71 | 1.84, 1.25, 1.21, 0.98 | | 0.4431 |
+| σscale | 0.62 | 0.312 | 3.06, 0.28, 0.30, 0.78 | 2.18, 1.33, 1.38, 0.97 | | 0.4484 |
+
+χ² = 25.000 in every row. Hessian factors are taken against the mean of the two published (fit) sides. The rows at
+φ = 0.56 GV, and the full values, are in the fixture. At φ = 0.56 GV the scale column gives pulls 1.21, 0.68, 0.05,
+0.74. Profile intervals for σ = 2.14 σstat at φ = 0.50 GV: γ −2.8522 (+0.0039/−0.0051), Δγ 0.227 (+0.039/−0.026),
+s 0.109 (+0.043/−0.027), R0 354 (+64/−40) GV. Studies (9b) and (9c) are quoted in the attribution above. 
+*Comparison with the physics reviewer's independent numbers (findings 2 and 3).*
+- k, the fitted values, the pulls and the profile intervals agree to the digits the reviewer printed, within one unit
+  of the last digit. For example, for stat ⊕ 0.170 σsyst,total at φ = 0.50 GV, R0 is +73.5 GV here against the
+  reviewer's +74.
+- The reviewer's "2.55 × σstat" is the added part. It gives the same total σ = √(1 + 2.55²) σstat = 2.74 σstat.
+- The Hessian factors differ by up to 0.2. Both use the same divisor, the mean of the two published sides; the
+  reviewer reproduces this record's numbers with it. The difference came from the reviewer's first Hessian estimate,
+  a finite-difference JᵀJ. This record's Hessians are consistent with its profile errors, and the per-side profile
+  factors are the comparable numbers. [Review wording, physics recheck note 5]
+
 ## CRFLUX-R4 — 2026-11-29 (environment env-slurm)
 
 WP R4 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §R, track R4): reproduction of the C90 e⁺/e⁻ polarity transition (Δt, ρ, τ_C90) from the 79-rotation S42 ratio table, with T2's C90 fit (step 2b) and, after escalation 53, its new per-bin stage-1 option.

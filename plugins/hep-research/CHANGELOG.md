@@ -5,6 +5,24 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux r1: reproduction target R1 (cr-flux-fits plan r15 §R), partial with attribution (no V1 credit). The
+  review's smooth-break form Eq. 12 (ams02:C78) fitted directly to the review's proton table above 45 GV (31 bins,
+  H1's record, checked number for number against the printed Table 5) with `covariance_fit.py fit --allow-plugin`
+  and stat ⊕ σacc as the (fit) errors: converged, χ² 6.1/26, γ −2.820 against −2.853 (16.5 σ), R0 472 against 331
+  GV; errors 2.8-15 times the published ones. Attributed (rework 1, study R1-R1 (9)):
+  - *Error model.* The full σacc column is not the review's uncorrelated part (χ² 6.1). An f × σacc split
+    (f ≈ 0.38-0.45) keeps σacc's rigidity profile and leaves the errors 1.6-2.6 times too large. A
+    statistical-like profile (σ = 2.74 σstat at χ² = 25) brings the γ, Δγ and s profile errors inside 0.8-1.25.
+  - *Solar modulation.* The fit of record leaves out the force-field term that the review states in ref. [77]
+    (φ varied over 0.50-0.62 GV, no central φ). This is recorded as an R-4 departure. With it, the published
+    parameter set gives χ² 8.7 at φ = 0.62 GV against 641 at φ = 0, and the 0.50-0.62 GV slopes reproduce the
+    printed (sol) errors for γ and Δγ. At φ = 0.50 GV with a statistical-like uncorrelated part, all four pulls are
+    below 1 σ.
+  - *Unattributed remainder.* The γ (fit) error and the central φ. Over 0.50-0.62 GV the γ error is 1.7-2.9 times
+    the published value under the stat, syst,total, unf and scale profiles.
+  - *Records.* Fixtures and rules R1-R1 (1-9) are in `tests/adapters/fixtures/cr_propagation/r1/` and VALIDATION.md
+    CRFLUX-R1. No shipped code changed; no external code run.
+
 - crflux r4: `modulation_series_fit.py` C90 fit gains the configuration key `"stage1": "per-bin"` (cr-flux-fits R4,
   escalation 53): each bin below 6 GeV is fitted with its own Delta t, Delta t is the weighted constant of those
   (S42 Fig. 4a; its chi2 is the energy-independence test), Eq. (18) is fitted by GLS on the per-bin t_half, and stage 3
@@ -25,6 +43,7 @@ Software checks establish contract consistency only, not physical validity.
   attribution variants, null toys with a Hessian-free minimizer, summary, subset check, synthetic selftest; the toy
   command's `--seed` is only recorded and seeds nothing; each toy is seeded by `--toy-seed` and its index). No shipped
   code changes. Rules, tolerances and results: `VALIDATION.md` CRFLUX-R3.
+
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a
