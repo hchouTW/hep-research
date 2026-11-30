@@ -1488,9 +1488,9 @@
  },
  {
   "id": "scifix:S2521",
-  "title": "Muon stopping power and range tables 10 MeV - 100 TeV",
+  "title": "Muon stopping power and range tables, iron (PDG 2025 table muE_iron_Fe, based on Groom, Mokhov and Striganov, At. Data Nucl. Data Tables 78 (2001) 183)",
   "authors": "D. E. Groom, N. V. Mokhov, S. I. Striganov",
-  "year": 2001,
+  "year": 2025,
   "url": "https://doi.org/10.1006/adnd.2001.0861",
   "dois": [
    "10.1006/adnd.2001.0861"

@@ -1931,7 +1931,7 @@
      "expected_from": "printed"
     }
    ],
-   "note": "split from DR-WP2-06 (ledger review 2026-10-21); fix 6c793363 (0.10.0); 45 stacks, masses and charges; invariant: (2m, 2z) gives the same crossover and MDR; negative control: the pre-fix beta = 1 crossover off in 14 of 45; 4 local mutants killed (VALIDATION SCIFIX-ORACLES-BATCH3); advisory SFA-2026-019; follow-up evidence H-DRMS (2026-11-30): printed-table oracle (PDG muE iron table, Groom et al. 2001), parent rerun of both nodes on f6a64702 (error, not counted) and on the fix 6c793363 (pass), mutants rerun per function on the branch head (VALIDATION DC-H-DRMS)",
+   "note": "split from DR-WP2-06 (ledger review 2026-10-21); fix 6c793363 (0.10.2001), parent rerun of both nodes on f6a64702 (error, not counted) and on the fix 6c793363 (pass), mutants rerun per function on the branch head (VALIDATION DC-H-DRMS)",
    "commits": {
     "parent": "f6a64702c655dbbf13e7209031b8c98c56c381a0",
     "fix": "6c7933634eb1ab1f43acb9368379fd362e5f642f",
@@ -2023,7 +2023,12 @@
      ],
      "detail": "bisection stopped after 20 steps (M6, DC-H-DRMS)"
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-11-30",
+    "scope": "whole entry; discrimination D0, below the S1 minimum (D2), because the fix's parent has no mass input (every defect test errors there, as the gaps state); accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "ROBUST-MALFORMED",
