@@ -13025,3 +13025,282 @@ All rows of the R4 tolerance table pass, so R-1 is met on the escalation-55 basi
   - The one failure is `ams_optional`, the same G3 test in `tests_core`. The other no-AMS parts pass: registry, path_b, path_c, the profile tests, tests_contracts, tests_hep_statistics, tests_hep_computing and tests_paths_b_c.
 - *Same failure on integration (escalation 29 precedent; `basecmp.log`).* Copies of 5861646d5 and f624485ea were checked out through a private index into TMPDIR, so the worktree index was untouched. With the AMS-02 profile present, the G3 test passes on both. With `profiles/experiments/ams-02` removed, it fails on both with the same `AssertionError: set() is not true`. `git diff 5861646d5 f624485ea` touches nothing under `tests/core/`, `profiles/` or `test_t04_evaluation_tasks.py`.
 - ALL-3 result: the G3 no-AMS failure is a base defect that fails the same way on integration 5861646d5 (escalation 29 precedent). The t04 failure is a load-related timing flake: it passes alone on both commits and in the full in-tree run. No R4 change fails a check.
+
+## CRFLUX-R3 — 2026-11-29 (environment env-slurm)
+
+WP R3 of cr-flux-fits (plan r15 §R, track R3; acceptance R-1 to R-4 and ALL-1 to ALL-7; reopened by the maintainer
+on 2026-11-29, decisions.md addendum): reproduction of the AMS positron diffuse-plus-source fit of PRL 122, 041102
+(2019) on its own table, with E1's closed-form model (`theory:cr-positron-phenomenology`) through
+`skills/hep-statistics/scripts/covariance_fit.py fit --allow-plugin`, under the error treatment the paper states.
+Python 3.13 (the campaign's py313 environment). The login node runs code, synthetic unit-level checks and static
+checks only; every fit to the observed table and every toy runs as a Slurm job (§0.13).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-r3` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-r3` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-11-29T11:13Z), base = integration a9f30bd71. Prerequisite merges E1 f83eae3f6, F1C ef5c819e8 (Gate F) and
+F1Cb 0d8194d0c are ancestors of HEAD (`git merge-base --is-ancestor`, all true). D9 base exception: the branch starts
+at the integration HEAD, not `main`. Plan line numbers rechecked on this base: the §R card starts at line 705 and the
+R3 tolerance rows are lines 739-741 of `docs/dev/cr-flux-fits/cr-flux-fits-plan.md`;
+`skills/hep-computing/references/batch-scheduling.md` lines 19-22 (the submission rule) and `VALIDATION.md` lines
+1484-1489 (the DRAGON2 diagnostic patch) hold the text the plan cites.
+
+**Tolerance rows (§R, copied unchanged; they may be tightened, never loosened).**
+
+| Track | Quantity | Pass window | Reason |
+|---|---|---|---|
+| R3 | C_d, γ_d, C_s, γ_s, φ, 1/E_s (C97) | each within 0.2 σ of the value in the R3 target row | same table, same function and range (0.5–1000 GeV) |
+| R3 | χ² | 50 for 68 dof, within ±2 | same error model (AMS's stated treatment, H1) |
+| R3 | significance of 1/E_s = 0 by AMS's contour method | 4.07σ within ±0.15σ | same method; the toy-calibrated significance is reported as a new result, with no window |
+
+The published values these rows compare with (§R R3 target row): C_d = (6.51 ± 0.14) × 10⁻², γ_d = −4.07 ± 0.06,
+C_s = (6.80 ± 0.15) × 10⁻⁵, γ_s = −2.58 ± 0.05, φ = 1.10 ± 0.03 GeV, 1/E_s = 1.23 ± 0.34 TeV⁻¹; 1/E_s = 0 at 4.07σ;
+χ²/dof = 50/68. σ is the published uncertainty of the compared quantity; for an asymmetric error, the side toward
+the deviation (all six published errors are symmetric).
+
+**Literature numbers (hep-citations).** Ledger first: eplus:C01, C03, C04, C05 (profile
+`theory:cr-positron-phenomenology`) and ams02:C24, C25, C35, C95, C97, C216 (experiment profile). Then the primary
+source, read at full text under D4 (each read below, read-only):
+- PRL 122, 041102 main text, the INSPIRE-hosted publisher file of record 1718083 (INSPIRE query
+  `doi:10.1103/PhysRevLett.122.041102`), https://inspirehep.net/files/9df1fdf637a21085e5f15c77706e0c99, accessed
+  2026-11-29 (CC BY 4.0), sha256 e8c64d42870b5efd61f1c36e0b21b4debc6d1af7ddb37481f17a81684cd89dac. Read: p. 041102-4
+  (five systematic sources; the 1% normalization error "is subtracted in quadrature from the total systematic error
+  for all the fits in this Letter"; the energy-scale error "is treated as an uncertainty of the bin boundaries"),
+  p. 041102-6 (Eq. 4, E1 = 7.0 GeV, E2 = 60.0 GeV, 1/E_s = 1.23 ± 0.34 TeV⁻¹, χ²/d.o.f. = 50/68), p. 041102-7 (the
+  6D-region method, steps of 0.01σ, 4.07σ; Fig. 4 and its insert).
+- PRL 122, 041102 Supplemental Material, https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.122.041102/SM-positron_1000-REV.pdf
+  (linked from https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.122.041102), accessed 2026-11-29, sha256
+  2d21221849904822d2bbde07f5d98d2ff069d712813bd862794eda9b5e1b5c01. Read: Table SI and its caption (the same 1%
+  sentence), Table SII (all six fit parameters, equal to the §R target row digit for digit), Fig. S6.
+- The official data table https://ams02.space/sites/default/files/publication/201901/table-si.csv, accessed
+  2026-11-29: sha256 597def2f824c952d0849879b7acde5ead16366d557b62fc0c353bb656b7ec50f, identical to the file H1
+  transcribed (ams02:C216), so the record's values are the table's.
+- Result: every number of the §R R3 row matches the primary source. Table SII is now read (E1's eplus:C03 noted it as
+  not opened); the profile ledger is not R3's file and is not edited, and this section is the record. The copies sit
+  in `$CRFLUX_OUT/r3/sources/` (not committed, ALL-6).
+
+**Run budget (D7, derived before any campaign).** R3 runs no external code: 0 external-code runs against the 1000
+ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-hours** for the WP:
+- `r3-data-pilot`: one chunk (the data reproduction, R3-R2 to R3-R7), limit 2 core-hours.
+- `r3-toys-pilot`: one chunk, toys 0-1999 (chunk size 2000), limit 2 core-hours; `r3-toys-check`: one chunk, toys
+  0-49 (R3-R9), limit 2 core-hours.
+- `r3-toys-full`: toys 2000-499999 in 249 chunks of 2000, resources from the pilot. Estimate: 0.31 s per toy
+  (synthetic, login node, `r3_campaign.py selftest`), so 500 000 toys ≈ 43 core-hours; ceiling 249 chunks × 2
+  attempts × at most 1 h = 498 core-hours.
+- Throttle share 100 (decisions.md 2026-11-29). Pilots on `edr2-al9_short_serial`, the full campaign on
+  `edr2-al9_moderate_serial` (edr1 nodes fail jobs). Gate F: every run worktree descends from ef5c819e8.
+
+**Rules committed before the first run (R9).**
+- *R3-R1 data and axis.* Dataset record `positron-flux-2019-v2` (PRL 122 Table SI, 74 energy bins 0.5-1000 GeV,
+  data 19 May 2011 to 12 November 2017, C24), the version the paper used, never a later one. Fitted on its energy
+  axis with bin averages of the model ((1/ΔE) ∫ Φ dE, 16-node Gauss-Legendre in ln E, E1's `positron_model.predict`).
+  The primary fit never reads E~ (P19).
+- *R3-R2 error model (R-2).* Per bin σ² = σ_stat² + σ_syst² − (0.01 Φ)², with σ_syst the tabulated total systematic
+  column and Φ the tabulated flux: the 1% correlated normalization error subtracted in quadrature (S02 p. 041102-4;
+  Table SI caption). Every bin keeps σ_syst > 0.01 Φ (smallest ratio 0.0115). The covariance is diagonal: the paper
+  states a χ² and no bin-to-bin correlation (assumption R3-A1). The energy-scale error does not enter the primary
+  fit: the paper treats it as an uncertainty of the bin boundaries and does not say it enters the fit. Label:
+  third-party, the reproduced paper's own stated treatment (not an H2 member).
+- *R3-R3 model and fit.* `positron_model.py predict`, parameters `C_d`, `gamma_d`, `C_s`, `gamma_s`,
+  `ehat_shift_gev`, `inv_E_s_per_gev` (N13), through the `covariance_fit.py fit --allow-plugin` command line. Start at
+  the target values. Bounds `inv_E_s_per_gev >= 0` (E1-R3) and `ehat_shift_gev >= -0.45` GeV, which keeps E + shift
+  > 0 at the 0.5 GeV edge and lies 50σ from the published value. Minimizer scales as E1. Before the fit, the start
+  point is gated against the record with E1's gate plan (`contracts/comparison/gate.py`, one declared
+  level-identification top-of-atmosphere -> `crflux:top-of-instrument`); a refusal stops the chunk.
+- *R3-R4 convergence (R-3; the Gate F rule for this fit).* The fit is closed form, with no provider noise, so the
+  F1C stencil verdict has nothing to judge. Each fit is judged on its own, as the declared default asks:
+  covariance_fit's verdict (EDM ≤ 2e-5 in −2 ln L, positive-definite Hessian on the parameters off their bounds),
+  and an independent second minimizer
+  (the driver's `Chi2.minimize`, L-BFGS-B from two starts with no Hessian) that must reach the free and the null χ²
+  within 1e-6. A fit that fails either check is `not-converged` and is not compared.
+- *R3-R5 significance by AMS's contour method (the compared quantity).* q = χ²(1/E_s = 0, the other five refitted)
+  − χ²_min. The smallest 6D region that reaches the plane 1/E_s = 0 has the threshold Δχ² = q. AMS's n-sigma 6D region
+  is read as Δχ² ≤ n², so Z_contour = √q. Basis (S02 p. 041102-7 and Fig. 4): the text gives "6D regions of 1σ
+  (68.26% C.L.), 2σ (95.54% C.L.), 3σ (99.74% C.L.), and 4σ (99.99% C.L.)". On the insert (rendered at 600 dpi), the
+  1σ region projects onto about 0.92-1.58 TeV⁻¹ (±0.33, the quoted ±0.34). The 2σ, 3σ and 4σ regions project onto
+  about 0.60-1.97, 0.30-2.37 and 0.0-2.8 TeV⁻¹, so their spacing is linear in n, as Δχ² = n² gives. χ²₆-quantile
+  thresholds would put the 1σ region at Δχ² = 7.04, projecting to about ±2.65 σ(1/E_s). This is a reading of a
+  figure; the D14 physics reviewer is asked to check it. The χ²₆ reading and the asymptotic boundary value
+  (Chernoff) are recorded with no window. Also recorded: the profile of 1/E_s over 0-3 TeV⁻¹ in steps of
+  0.05 TeV⁻¹ (the other five refitted) and its Δχ² = n² crossings for n = 1-4.
+- *R3-R6 attribution variants (no window; always computed, free and null).* A1: the 1% kept (σ² = σ_stat² +
+  σ_syst²). A2: the model evaluated at E~ instead of the bin average (attribution only, a departure from P19 used for
+  no compared number). A4: E1's energy-scale nuisance (E1-R4: N(0, 0.02²), shape 2.0/1.0/1.0/1.25 at
+  0.5/2/300/1000 GeV, linear in ln E) added to the R3 error model. A3: E1's H2-covariance fit (VALIDATION CRFLUX-E1:
+  χ² 72.87/68, q = 13.18, 1/E_s = 1.56 ± 0.50 TeV⁻¹) is cited, not rerun. Each variant reports its parameter shifts
+  from the primary in units of the published σ, its χ² and its √q.
+- *R3-R7 judgment (R-1).* The primary fit is judged against the three tolerance rows above, exactly as written. Any
+  row outside its window makes R3 a partial reproduction (R-1 failed), recorded with the quantified contribution of
+  each cause from R3-R6.
+- *R3-R8 toys (the new result, no window; P24).* 500 000 toys under the null of the R3 error model. Each chunk refits
+  the null to the data (covariance_fit, deterministic) as the generating point. Every toy draws y ~ N(μ_null,
+  diag σ²) from `numpy.random.default_rng([2611290, toy index])`, so a toy does not depend on its chunking. Each toy
+  is fitted by the second minimizer: the null from the generating point, and the free fit from the generating point
+  and from the published point, restarted from the null solution if its χ² lies above the null's (the null is a
+  feasible point of the free fit). q = max(χ²_null − χ²_free, 0). A toy fails only on a non-finite χ²; it needs no
+  Hessian. p = k/N with k the toys with q ≥ q_obs, Clopper-Pearson 95% interval, Z = Φ⁻¹(1 − p) one-sided; failed
+  toys are counted as exceeding (primary) and also excluded. More than 1% failed toys stops R3 (PARTIAL). The
+  Chernoff check (fraction q = 0 against 0.5; KS of the positive q against χ²₁; tail fractions at q = 1, 2.71, 4, 9
+  and 16) has no window.
+- *R3-R9 merge checks (§0.13).* Kind `r3-toys`: the toys 0-49 of `r3-toys-check` (one chunk of 50) must equal toys
+  0-49 of `r3-toys-pilot` in status exactly and in q within 1e-9 (`r3_campaign.py check`). The check toys repeat pilot
+  toys on purpose and are never counted twice (the summary refuses a repeated toy index). Kind `r3-data`: one chunk,
+  one process, so the merged result is the single-process result by construction.
+- *Departures from this plan's rules made to follow the paper (R-4), listed before the run.* (1) The error model is the paper's
+  (R3-R2), not an H2 model covariance (P22) and not E1-R2. (2) No energy-scale nuisance in the primary fit (E1-R4 and
+  E1-3 had one), since the paper treats the scale as bin-boundary uncertainty; its effect is A4. (3) The significance
+  compared is AMS's contour number, not a toy-calibrated one (P24); the toy value is the added result (R3-R8). (4) P19
+  is kept (bin averages); the paper does not say how it evaluated the model in a bin, and A2 measures the difference.
+
+**Dispatch 1 (2026-11-29): code checks before any run, and the pilots frozen (not submitted).**
+- *Synthetic selftest (`r3_campaign.py selftest`, login node, label synthetic, no observed value fitted).* The driver's
+  fast mean equals `positron_model.bin_average` within 4.4e-16 (relative). An Asimov table at the target point with
+  the R3 σ is refitted exactly: covariance_fit χ² = 0 with every parameter equal to the target, and the second
+  minimizer reaches χ² = 6e-27. On five seeded noise tables the second minimizer's free and null χ² equal
+  covariance_fit's within 6.3e-10 and 5.1e-11. Time per toy (two fits, three starts) 0.30 s on the loaded login node.
+- *Synthetic smoke test of every subcommand.* `data`, `toys`, `check` and `summarize` ran end to end on a seeded
+  synthetic table (the observed values replaced in memory). The gate is `comparable`, all three variants fit, the
+  second minimizer agrees, and `check` passes on overlapping toy ranges.
+- *Naming check.* The first driver commit gave four new findings in the driver (`wt`, `sc`, `data`, `--data`). They
+  are renamed in a5a565328 (`weights`, `param_scales`, `data_result`, `--data-result`).
+- *Pilots (one chunk each, edr2-al9_short_serial, D16 pilot defaults 1 CPU, 2000 MB, 01:00:00, 2 attempts, limits
+  2 jobs and 2 core-hours each), from run worktree `crflux-r3-run2` at 1f884d07a:* `r3-data-pilot` (kind r3-data, the
+  reproduction), `r3-toys-pilot` (kind r3-toys, toys 0-1999, toy seed 2611290) and `r3-toys-check` (toys 0-49, the
+  R3-R9 check). They are independent, so they are requested together. External-code runs: 0. Core-hours reserved:
+  6 of R3's 600.
+- *Frozen bundles (verify-bundle identical; `workflow_check.py diff` on the run worktree ok).* r3-data-pilot
+  26d2aeb4fd42 (config hash 9387efc4d31d), r3-toys-pilot c703d3e2ca7f (496d536f133f), r3-toys-check dc110ec2788e
+  (f7e0d7eff44b); chunk c0000 each. A first run worktree `crflux-r3-run1` (at 8acb1685b, before the naming fix) was
+  removed with its unfrozen plans and never used.
+
+**Resumption 1 (2026-11-29): the pilots, the reproduction on the observed table, and the R3-R9 check.**
+- *Pilots.* All three ran from `crflux-r3-run2` at 1f884d07a on one edr2 node (edr2-al9_short_serial). Each
+  completed on its first attempt with exit 0. `batch_campaign.py merge` reports each complete. For the two toy
+  campaigns the rule is `first` for `output.chunk_seed` and `output.toy_seed` (one chunk each), as E1 did.
+
+| Request | Slurm | Chunk | Elapsed | max RSS |
+|---|---|---|---|---|
+| r3-data-pilot | 8045117 | c0000, the reproduction | 21 s | 101 MB |
+| r3-toys-pilot | 8045118 | c0000, toys 0-1999 | 144 s | 100 MB |
+| r3-toys-check | 8045119 | c0000, toys 0-49 | 6 s | under 1 MB |
+
+  External-code runs: 0. Core-hours used: about 0.05 of R3's 600. Every chunk's `process` record shows affinity 1,
+  one thread, all thread variables 1, and system time 0.1 s. Toy pilot: user 138.8 s against a driver wall time of
+  139.1 s.
+- *Comparison gate (R3-R3).* The start point is `comparable` with the record through the one declared level
+  identification.
+- *Convergence (R3-R4, R-3).* Both primary fits converged: free EDM 3.6e-11 with no parameter at a bound, null EDM
+  4.2e-11. The second minimizer reaches the free and null χ² within 1.1e-13 and 4.3e-14.
+- *The reproduction (observed data, record status observed + unvalidated; covariance: the paper's stated treatment,
+  R3-R2).* All eight rows pass:
+
+| Quantity | R3 fit | Published (§R) | Deviation | Window | Result |
+|---|---|---|---|---|---|
+| C_d | (6.488 ± 0.112) × 10⁻² | (6.51 ± 0.14) × 10⁻² | −0.158 σ | 0.2 σ | pass |
+| γ_d | −4.0724 ± 0.0598 | −4.07 ± 0.06 | −0.039 σ | 0.2 σ | pass |
+| C_s | (6.798 ± 0.130) × 10⁻⁵ | (6.80 ± 0.15) × 10⁻⁵ | −0.012 σ | 0.2 σ | pass |
+| γ_s | −2.5799 ± 0.0517 | −2.58 ± 0.05 | +0.003 σ | 0.2 σ | pass |
+| φ (`ehat_shift_gev`) | 1.0945 ± 0.0297 GeV | 1.10 ± 0.03 GeV | −0.183 σ | 0.2 σ | pass |
+| 1/E_s | 1.218 ± 0.344 TeV⁻¹ | 1.23 ± 0.34 TeV⁻¹ | −0.036 σ | 0.2 σ | pass |
+| χ² | 50.50 for 68 dof | 50 for 68 dof | +0.50 | ±2 | pass |
+| Z, contour method (√q) | 4.003 | 4.07 | −0.067 | ±0.15 | pass |
+
+  - q = χ²_null − χ²_free = 66.533 − 50.505 = 16.03. Recorded readings with no window: χ²₆ thresholds give
+    Z6 = 2.47; the asymptotic boundary (Chernoff) value is p = 3.1e-5, Z = 4.00.
+  - Profile Δχ² of 1/E_s (TeV⁻¹): 0: 16.03, 0.2: 10.73, 0.4: 6.64, 0.6: 3.64, 0.8: 1.60, 1.0: 0.42, 1.2: 0.00,
+    1.4: 0.27, 1.6: 1.15, 1.8: 2.58, 2.0: 4.50, 2.4: 9.62, 2.8: 16.18.
+  - The Δχ² = n² intervals are 1σ [0.886, 1.572], 2σ [0.572, 1.952], 3σ [0.278, 2.357] and 4σ [0.001, 2.790]
+    TeV⁻¹. They agree with the Fig. 4 insert reading of R3-R5 (about 0.92-1.58, 0.60-1.97, 0.30-2.37, 0.0-2.8). This
+    is a consistency check of the reading, made after the fact, not part of the rule.
+  - The shape-parameter errors match the published ones (1/E_s 0.344 against 0.34, γ_d 0.060 against 0.06, γ_s
+    0.052 against 0.05, φ 0.030 against 0.03). The normalization errors do not: C_d 0.112 against 0.14 and C_s 0.130
+    against 0.15 are 20% and 13% below the published ones, and evaluating at E~ (A2) does not change them. A
+    candidate attribution from the physics review, not tested by R3: if AMS added the 1% normalization error back
+    to the normalization parameters, the errors would be 0.129 (C_d) and 0.147 (C_s), 0.92 and 0.98 of the
+    published ones. There is no error window for R3.
+- *Attribution variants (R3-R6; no window), shift from the primary fit in published σ:*
+  - A1, the 1% kept: χ² 35.21, q 16.85, √q 4.11. γ_d +0.64, γ_s +0.56, φ −0.61, 1/E_s +0.40. The 1% subtraction
+    is what brings χ² to 50: without it χ² is 35 against the published 50.
+  - A2, the model at E~: χ² 50.22, √q 4.08. Shifts at most 0.18 σ (C_d).
+    - Attribution (physics review): A2 reproduces the published values to within their rounding. Its deviations
+      are at most 0.11σ (φ), C_d moves from −0.158σ to +0.021σ, χ² is 50.22 and Z is 4.076. So AMS most likely
+      evaluated Eq. (4) at E~. That one choice accounts for the remaining offsets of the primary fit: the C_d
+      (−0.158σ) and φ (−0.183σ) margins, Z −0.067 and χ² +0.5.
+    - The primary fit stays the compared fit. Its bin average was committed before the run as departure (4), and
+      switching to E~ now would be a choice made after the result. Both conventions pass every row.
+  - A4, E1's energy-scale nuisance: χ² 50.34, √q 4.02, s = −0.0049 ± 0.0119 (pull −0.24). C_d shifts +0.53 σ, the
+    others at most 0.28 σ.
+  - A3, E1's H2-covariance fit (CRFLUX-E1): χ² 72.87, q 13.18. Set against the R3 numbers, this places E1's gap to
+    the published fit in the error model alone, as E1 concluded.
+- *R3-R9 check, kind r3-toys: pass.* Toys 0-49 of r3-toys-check equal toys 0-49 of r3-toys-pilot: 50 common toys,
+  max |dq| = 0 (tolerance 1e-9), the same statuses and the same generating point (`$CRFLUX_OUT/r3/r3-r9-check.json`).
+  The check toys are never counted in the p-value.
+- *Toy pilot (2000 toys, R3-R8).* No toy failed. The fraction with q = 0 is 0.504 (Chernoff 0.5). KS of the positive q
+  against χ²₁ gives p = 0.28. Tail fractions are 0.0495 at q ≥ 2.71 (Chernoff 0.0499) and 0.0225 at q ≥ 4 (0.0228).
+  No toy reaches q_obs = 16.03 (max 10.6).
+- *Full toy campaign (frozen, not submitted).* r3-toys-full from `crflux-r3-run2` at 1f884d07a, the same code as the
+  pilot, on edr2-al9_moderate_serial. Toys 2000-499999 in 249 chunks of 2000 (`--offset 2000`, toy seed 2611290);
+  the chunk size is the pilot's, so the campaign kind is unchanged. Resources from the pilot: 1 CPU, 1000 MB (10× the
+  100 MB RSS) and 00:15:00 (6.25× the 144 s elapsed). The wide margin covers co-location. Throttle 100, 2 attempts.
+  Limits: 498 jobs and 125 core-hours (249 × 2 × 15 min), within R3's 600-core-hour bound. Expected use is about
+  10 core-hours (0.07 s per toy). With the asymptotic p = 3.1e-5, about 16 of the 500 000 toys are expected to reach
+  q_obs.
+- *R3 status so far.* R-1: every row of the R3 tolerance table passes. R-3: both fits converged under R3-R4.
+  The toy-calibrated significance (the added result) waits for r3-toys-full.
+- *r3-toys-full bundle.* 46cd69d3b532 (config hash 1c1a14dc657c, manifest 1c5c89cac943), chunks c0000-c0248;
+  verify-bundle reports it identical.
+
+**Resumption 2 (2026-11-29): the full toy campaign and the toy-calibrated significance (R3-R8).**
+- *Campaign.* r3-toys-full ran as Slurm 8045260 from `crflux-r3-run2` at 1f884d07a on edr2-al9_moderate_serial (two
+  nodes). All 249 chunks completed on their first attempt.
+  - `batch_campaign.py merge` reports 249 of 249 chunks merged with no problems: 498 000 toys, indices 2000-499999.
+    The rules were `first` for the per-chunk strings and seeds (host, log and work folders, modules log, USINE home,
+    words, tool, generator, process, status) and `concat` for `output.toys` and `output.range`.
+  - Per chunk: elapsed 144-194 s, MaxRSS at most 106 MB.
+  - Every chunk's `process` record shows affinity 1 and one thread. User time 140-159 s (median 151), system time at
+    most 1.9 s.
+  - Core-hours 11.46 (orchestrator's sacct sum). R3 total: about 11.5 of the 600-core-hour bound. External-code
+    runs: 0.
+- *Toy set.* `r3_campaign.py summarize` ran over r3-toys-pilot (toys 0-1999) and r3-toys-full (toys 2000-499999)
+  only; r3-toys-check was not used. N = 500 000, indices contiguous, one generating point
+  (`$CRFLUX_OUT/r3/summary-full.json`). Failed toys: 0, so the primary reading (failed toys counted as exceeding) and
+  the reading with failed toys excluded are identical.
+- *Toy-calibrated significance of 1/E_s = 0 under the R3 error model (the added result, no window), q_obs = 16.03:*
+
+| Reading | k / N | p | Clopper-Pearson 95% | Z (one-sided) |
+|---|---|---|---|---|
+| toys (R3-R8) | 20 / 500 000 | 4.0e-5 | [2.44e-5, 6.18e-5] | 3.94 (3.84 at the upper end) |
+| asymptotic, 1-dof Chernoff (data fit) | | 3.1e-5 | | 4.00 |
+| AMS contour method, Δχ² = n² (compared, R3-R5) | | | | 4.00 (published 4.07) |
+| 6D region, χ²₆ thresholds (recorded) | | | | 2.47 |
+
+- *Chernoff check (no window).* The fraction of toys with q = 0 is 0.497 (Chernoff 0.5). KS of the positive q against
+  χ²₁ gives a statistic of 0.0050 and p = 5.8e-6: with about 250 000 positive values even a small departure is
+  resolved. Tail fractions, toy against Chernoff: 0.162 / 0.159 at q ≥ 1, 0.0511 / 0.0499 at q ≥ 2.71, 0.0232 /
+  0.0228 at q ≥ 4, 0.00137 / 0.00135 at q ≥ 9, and 4.2e-5 / 3.2e-5 at q ≥ 16.
+  - The departure from Chernoff is resolved in the bulk (q ≲ 4), in binomial sd at N = 500 000 (physics review): +5.8
+    at q ≥ 1, +3.9 at q ≥ 2.71, and −4.6 in the q = 0 fraction. The KS p-value reflects these.
+  - It is not resolved at the threshold. At q ≥ 16 the excess is +1.25 sd. Against the asymptotic expectation of 15.6
+    toys at q_obs, 20 or more occur with probability 0.16. The Clopper-Pearson Z interval [3.84, 4.06] contains 4.00.
+  - So the toy-calibrated (3.94σ) and asymptotic (4.00σ) values agree within the toy uncertainty. The cause of the
+    bulk departure, for example a non-asymptotic effect of the non-linear model near the boundary, is not
+    established.
+- *Not committed.* The toy summary and the merge records stay in `$CRFLUX_OUT/r3/` (ALL-6). The numbers above are
+  their record.
+- *ALL-3 (2026-11-29, not completed).* A full `run_all_checks.py --module-timeout 1800 --jobs 6` started at
+  0f78c3bef at 12:43Z. The login-node load average was 110-160. At the maintainer's campaign-wide stop request, the
+  run was stopped after 1 h 39 min, before it finished and with no result written. `check_relocation.py` was never
+  started. ALL-3 is therefore open. The per-commit checks that did run: `check_naming` pass, `check_layering` ok, and
+  `workflow_check.py` diff, acceptance and gaps ok.
+
+**Resumption 3 (2026-11-29/30): ALL-3 on the login node at f8d94d4ce.** TMPDIR `<private TMPDIR>/r3`,
+threads pinned to 1, `--jobs 4` (R4 ran its checks on the same node); 1-min load average 15-35 at the start of and
+during each run, never above 40.
+
+| Check | Result | Record |
+|---|---|---|
+| `run_all_checks.py --module-timeout 1800 --jobs 4`, 22:34Z-23:49Z | 33 pass, 1 fail, 0 skip. unittest pass: 11104 tests in 698 modules, 10527 passed, 577 skipped, 0 failures, 0 errors, every module finished. All profile suites, static checks, naming, layering and both host CLI checks pass. The one failure is `ams_optional` (below) | `$CRFLUX_OUT/r3/checks/all/check-run-2026-11-29T234928Z.json`, `checks/all.log` |
+| `check_relocation.py --jobs 4`, 23:53Z-01:01Z | relocated to a path with spaces under TMPDIR, outside the repository, no symlinks, no file naming the source path, a different working directory. 32 pass, 1 fail, 1 skip: unittest pass (11104 tests, 698 modules, 0 failures, 0 errors); `codex-plugin-load` skips in the copy, as in earlier relocation records; the same single `ams_optional` failure | `$CRFLUX_OUT/r3/checks/reloc/relocation-20261130T010128Z.json`, `checks/reloc.log` |
+| The `ams_optional` failure, on base | In both runs, `tests_core` fails only in `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted`, line 116, `AssertionError: set() is not true`. The test reads `profiles/experiments/ams-02/datasets`, which the no-AMS copy removes. It is the open escalation 29 (G3's file). With each commit checked out in full and `profiles/experiments/ams-02` removed, `python -m unittest tests.core.test_provider_g3` fails in exactly this way on base a9f30bd71 and on f8d94d4ce: 19 tests, 1 failure. It passes with the profile present (the unittest row above). R3's diff from base touches only CHANGELOG.md, VALIDATION.md and `tests/adapters/fixtures/cr_propagation/r3/r3_campaign.py` | `$CRFLUX_OUT/r3/checks/ams-optional-base.txt` |
+
+- *ALL-3: met.* The only failure is the known base failure of escalation 29, which R3 did not cause and does not
+  touch. Every R3 acceptance entry is now settled: R-1 to R-4 pass, and ALL-1 to ALL-7 are ok.
