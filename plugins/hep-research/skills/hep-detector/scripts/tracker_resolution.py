@@ -11,12 +11,15 @@ Method:
   layer positions, each with its own point resolution (curvature k = 2c, var(k) = 4 (X^T W X)^-1_cc, W =
   1/sigma_i^2; the positions are centred on their weighted mean and scaled by half their span first, so the result
   does not depend on the coordinate origin; solved by an orthogonal factorisation, and refused as ill-conditioned,
-  exit 2, when the u^2 column keeps less than 1e-8 of its norm after removing (1, u): nearly coincident positions,
-  for example a middle layer within 7e-9 of the span of an outer one, or two very precise layers among coarse ones at
-  resolution ratios of about 5e8 (three layers) to 7e9 (six layers); one precise layer among coarse ones was not
-  refused at any ratio tried, up to 1e14; accepted results agree with the exact rational value to about 1e-9 at the
-  limit and 1e-13 elsewhere); sigma(p_T)/p_T = sigma_k p_T / (0.299792458 z B) with p_T in GeV/c, B in T, lengths
-  in m. The Gluckstern approximation sigma_k = (sigma_x/L^2) sqrt(720/(N+4)) (N equally spaced
+  exit 2, when a fit column keeps at most rho = 1e-8 of its norm after removing the earlier ones (for u^2: after
+  removing 1 and u): nearly coincident positions, for example a middle layer within 7e-9 of the span of an outer one,
+  or two very precise layers among coarse ones, where the resolution ratio at the edge depends on where they sit
+  (the first two of an even layout: about 5.7e8 for three layers to 6.8e9 for six; the outer pair: about 7e7 for three
+  layers to 1.7e8 for twelve); one precise layer among coarse ones was not refused at any ratio tried, up to 1e14;
+  accepted results carry a relative rounding error of about eps / rho (eps = 2.2e-16 the double precision): up to
+  about 2e-8 at the limit, about 1e-13 or less for rho >= 1e-3, the usual case; a point resolution whose 1/sigma^2
+  is not a positive finite double (sigma outside about 1e-154 m to 1e154 m) is rejected); sigma(p_T)/p_T =
+  sigma_k p_T / (0.299792458 z B) with p_T in GeV/c, B in T, lengths in m. The Gluckstern approximation sigma_k = (sigma_x/L^2) sqrt(720/(N+4)) (N equally spaced
   points over L) is reported for comparison, with the variance ratio exact/Gluckstern; for N = 3 the
   exact coefficient is 8 sqrt(3/2);
 - momentum, scattering term: the PDG fit form 0.016 GeV/c / (0.299792458 beta B L) sqrt(x/X0), independent of z
@@ -101,6 +104,9 @@ def _gram_schmidt_last_norm(columns):
     basis, kept = [], 0.0
     for column in columns:
         norm = math.sqrt(math.fsum(value * value for value in column))
+        if not norm > 0.0:  # only reachable when weights underflow; curvature_sigma rejects those first
+            raise InputError("a fit column vanishes: the point resolutions are outside the floating-point range of "
+                             "the fit")
         rest = list(column)
         for _ in range(2):  # a second pass restores orthogonality lost to rounding ("twice is enough")
             for unit in basis:
@@ -112,7 +118,7 @@ def _gram_schmidt_last_norm(columns):
                 "the curvature fit is ill-conditioned: the layers barely constrain a curvature beyond a straight line "
                 f"(kept fraction {kept / norm:.3g} of the fit column, limit {CONDITION_LIMIT:g}); positions nearly "
                 "coincident, or point resolutions so different that the curvature rests on layers with negligible "
-                "weight (two very precise layers among coarse ones at resolution ratios of about 5e8 or more)")
+                "weight (two very precise layers among coarse ones)")
         basis.append([value / kept for value in rest])
     return kept
 
@@ -126,7 +132,10 @@ def curvature_sigma(positions, sigmas_m):
     var(c_u) = 1 / (R_33^2 sum w)."""
     if len(positions) < 3 or len(set(positions)) < 3:
         raise InputError("give at least three distinct layer positions")
-    ws = [1.0 / (sg * sg) for sg in sigmas_m]
+    ws = [1.0 / (sg * sg) if sg * sg > 0.0 else math.inf for sg in sigmas_m]
+    if not all(0.0 < w < math.inf for w in ws) or not math.fsum(ws) < math.inf:
+        raise InputError("a point resolution is outside the floating-point range of the fit: 1/sigma^2 must be a "
+                         "positive finite double (sigma between about 1e-154 m and 1e154 m, sum of 1/sigma^2 finite)")
     wsum = math.fsum(ws)
     mean = math.fsum(w * x for w, x in zip(ws, positions)) / wsum
     half = (max(positions) - min(positions)) / 2.0
