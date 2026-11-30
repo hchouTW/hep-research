@@ -13253,3 +13253,38 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     δ_below 0.005, xs_norm 0.002, xs_slope 0.001): 14 + 1 USINE runs, counted against the cap. φ_2011_2016 acts
     fit-side, so its column costs no run. The source parameters stay at their starting values.
 - Jacobian campaign kind (approver, item 5): chunk size 1 makes this a new kind. Its centre point c0000 runs first as a pilot on edr2-al9_short_serial at the pilot defaults; c0001–c0014 are sized from it and requested afterwards (no extra runs).
+- **Jacobian (Slurm 8058036, 8058063): 15 of 15 runs ok.** Each run took 11–14 s, normalisation converged, and the
+  prefix is unchanged.
+  - J is taken on the fit-side modulated values at φ 0.7656634 GV, with `FitSideModulation.values` of
+    `propagation_fit.py`.
+  - Σ is the 8×8 block of inv(fisher_full) of F1C record r16-BIG-6, marginal over V_A. It reproduces the recorded
+    σ's exactly.
+  - J Σ Jᵀ is added to each fit-ready record as a covariance file that lists its components.
+  - Size, as median (largest) relative error, against the median data error:
+
+    | Dataset | Transport | Data |
+    |---|---|---|
+    | B/C | 2.4% (7.7%) | 2.6% |
+    | p | 4.0% (15.6%) | 1.0% |
+    | He | 2.8% (9.5%) | 1.3% |
+    | C | 2.7% (9.3%) | 2.4% |
+    | O | 2.0% (9.9%) | 2.9% |
+
+  - The held transport dominates the primaries' errors.
+  - The likelihood has no cross-dataset covariance, so the cross-dataset correlations of J Σ Jᵀ are left out. This
+    is a stated limit.
+- **The rigidity-scale nuisance accepts the H1 quantity names:** `differential-flux` is treated as a flux (k = 2) and
+  `fraction` as a ratio (k = 0).
+- **Offline record-mode dry run of the D′ configuration** (`$CRFLUX_OUT/n2/fit-records/dprime-joint.json`, with the
+  Jacobian's cache).
+  - B/C passes the comparison gate.
+  - p (and so He, C and O) is refused. The provider's fit-side modulated flux prediction and the H1 record differ in:
+    - quantity: `flux` against `differential-flux`;
+    - frame: none against `detector location`;
+    - level: top-of-atmosphere against `crflux:top-of-instrument`;
+    - phase-space fiducial flag: false against true;
+    - unit order: `m^-2 s^-1 sr^-1` against `m^-2 sr^-1 s^-1`.
+  - The gate (contracts/comparison/gate.py) can map level and unit by transformation, but neither quantity nor
+    frame. Its fiducial check also refuses an inclusive prediction for a fiducial measurement.
+  - F1C's B/C record is F1C's own, with no frame and fiducial false (acceptance- and cutoff-corrected), and passed.
+  - Raised to the orchestrator. No joint-fit campaign is frozen.
