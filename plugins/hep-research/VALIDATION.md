@@ -13096,3 +13096,16 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
   run was stopped after 1 h 39 min, before it finished and with no result written. `check_relocation.py` was never
   started. ALL-3 is therefore open. The per-commit checks that did run: `check_naming` pass, `check_layering` ok, and
   `workflow_check.py` diff, acceptance and gaps ok.
+
+**Resumption 3 (2026-11-29/30): ALL-3 on the login node at f8d94d4ce.** TMPDIR `/var/tmp/hsinyichou-crflux-tmp/r3`,
+threads pinned to 1, `--jobs 4` (R4 ran its checks on the same node); 1-min load average 15-35 at the start of and
+during each run, never above 40.
+
+| Check | Result | Record |
+|---|---|---|
+| `run_all_checks.py --module-timeout 1800 --jobs 4`, 22:34Z-23:49Z | 33 pass, 1 fail, 0 skip. unittest pass: 11104 tests in 698 modules, 10527 passed, 577 skipped, 0 failures, 0 errors, every module finished. All profile suites, static checks, naming, layering and both host CLI checks pass. The one failure is `ams_optional` (below) | `$CRFLUX_OUT/r3/checks/all/check-run-2026-11-29T234928Z.json`, `checks/all.log` |
+| `check_relocation.py --jobs 4`, 23:53Z-01:01Z | relocated to a path with spaces under TMPDIR, outside the repository, no symlinks, no file naming the source path, a different working directory. 32 pass, 1 fail, 1 skip: unittest pass (11104 tests, 698 modules, 0 failures, 0 errors); `codex-plugin-load` skips in the copy, as in earlier relocation records; the same single `ams_optional` failure | `$CRFLUX_OUT/r3/checks/reloc/relocation-20261130T010128Z.json`, `checks/reloc.log` |
+| The `ams_optional` failure, on base | In both runs, `tests_core` fails only in `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted`, line 116, `AssertionError: set() is not true`. The test reads `profiles/experiments/ams-02/datasets`, which the no-AMS copy removes. It is the open escalation 29 (G3's file). With each commit checked out in full and `profiles/experiments/ams-02` removed, `python -m unittest tests.core.test_provider_g3` fails in exactly this way on base a9f30bd71 and on f8d94d4ce: 19 tests, 1 failure. It passes with the profile present (the unittest row above). R3's diff from base touches only CHANGELOG.md, VALIDATION.md and `tests/adapters/fixtures/cr_propagation/r3/r3_campaign.py` | `$CRFLUX_OUT/r3/checks/ams-optional-base.txt` |
+
+- *ALL-3: met.* The only failure is the known base failure of escalation 29, which R3 did not cause and does not
+  touch. Every R3 acceptance entry is now settled: R-1 to R-4 pass, and ALL-1 to ALL-7 are ok.
