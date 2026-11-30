@@ -47,7 +47,7 @@ Checks:
   tool's form) equals sqrt(N(N-2))/(N-1); in exact arithmetic the fit gives Var(kappa) = x/(d^2 (N-2)), d = L/(N-1)
   (the closed form, checked as an equality of Fractions), so (tool/exact)^2 = N x / (L^2 Var) = N(N-2)/(N-1)^2.
   Counting the end planes whole (the uniform-medium form over the full span, PDG RPP 2025 eq. (35.70)) is thus
-  0.4-13% low for N = 12..3 and within 1% for N >= 8; excluding them gives (N-2)/(N-1) (9-50% low), which this check
+  0.4-13% low for N = 12..3 and about 1% or better for N >= 8 (1.03% low at N = 8); excluding them gives (N-2)/(N-1) (9-50% low), which this check
   rejects (the exclusive-bounds mutant);
 - negative control: the pre-fix behaviour (every listed layer summed) gives a squared ratio that misses the
   broken-lines ratio by more than 1% on every variant that adds out-of-span material, so the oracle discriminates.
