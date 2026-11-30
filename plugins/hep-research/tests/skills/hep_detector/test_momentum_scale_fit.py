@@ -733,8 +733,8 @@ class CosmicsGridStep(_TempDirCase):
         cases = [("template-first", d[3000], lattice, grid(0.2), None),
                  ("grid-first", d[3002], tmpl, grid(0.2, step=0.15, n=9), "no stable minimum after 4 refinements"),
                  ("grid-first", d[3000], tmpl, [-0.8, -0.3, 0.2, 0.7, 1.2], "chi2 is flat over the refined points")]
-        for order, data, template, kgrid, kind in cases:
-            res, out = self.fit(data, template, kgrid)
+        for order, data_csv, template, kgrid, kind in cases:
+            res, out = self.fit(data_csv, template, kgrid)
             self.assertEqual(res.returncode, 1, res.stdout[-800:])
             self.assertIn("coarse-kappa-grid", out["flags"])
             reason = next(r for r in out["reasons"] if "refinement around the minimum failed" in r)
