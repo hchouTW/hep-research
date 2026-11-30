@@ -13363,3 +13363,11 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - Regression: `test_propagation_fit{,_g1,_g3,_m1,_n1,_n2,_p1}`, `tests.adapters.test_cr_propagation` (179) and
     `tests.core.test_provider_g3` pass. `solar_modulation_models.py`, the run worktree and the frozen bundles are
     unchanged; provider jobs do not use `propagation_fit.py`.
+- **Verdict iteration 1 at the start point (record mode, stage 4).** The whitened stencil gives a Hessian that is not
+  positive definite (eigenvalues −7.03 and −0.35; the other nine from 0.70 to 2.45), so no EDM is formed, with a
+  whitened gradient of norm about 13 (components up to 8.8). With −2 ln L = 650.84, the start point is far from a
+  minimum. The next stage is Newton trial 1.1 (244 points: the trial and its stencil); its point moves abund_H by +39%,
+  R_break_inj_gv by +20%, abund_N by −15% and gamma_inj_H by +3.2%. The configuration judges the start point with no
+  search before the verdict (`optimizer.search` "none"), while the joint-fit budget (D7 derivation above) counted
+  10–20 forward-difference iterations to reach a starting point. Raised as a decision; the optimizer settings are
+  unchanged.
