@@ -91,7 +91,9 @@ def chain_docs(opened: bool = True) -> dict:
     down_r = {k: v for k, v in base.items() if k not in ("version_id", "result_sha256")}
     down_r.update(contract_sha256=dsha, contract_versions=[dsha], data_sha256=payload2["data_sha256"],
                   plan_sha256=psha, upstream=[{"result_sha256": result["result_sha256"], "usages": ["production"]}],
-                  nuisance_versions=[result["version_id"]], validation={})    # not validated: no opening needed
+                  nuisance_versions=[result["version_id"]], validation={"V": "not-applicable"})
+    down_r["grade"] = dict(down_r["grade"], own_grade="calibrated-unvalidated",      # not validated: no opening (V11)
+                           effective_grade="calibrated-unvalidated")
     down_r = finalize_result(down_r, payload2)
     events = [{"unit": "evt-0001", "release_sha256": release_hash(cal), "channel": {"contract_sha256": csha},
                "kappa": None, "kind": "fit", "seq": 1}]
@@ -393,6 +395,80 @@ class RealChain(unittest.TestCase):
             self.assertEqual(res["status"], "refused")
             self.assertEqual({(r["code"], r["path"]) for r in res["refusals"]}, {("rewrite.opening_unproven", "result.json")})
 
+    def test_fixture_nested_contract_is_remapped(self):        # review V10
+        """A fixture whose nested contract cites top-level releases of the set: the rewrite remaps them, and the
+        rewritten set has no open citation outside the ledger."""
+        docs = chain_docs()
+        docs["fx.json"] = {"schema": "calibration-fixture/1", "fixture": "nested", "description": "synthetic",
+                           "status": "synthetic", "contract": copy.deepcopy(docs["contract.json"]),
+                           "plan": copy.deepcopy(docs["plan.json"])}
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), docs)
+            loaded = migrate.load_set([d], Path(d))
+            res = migrate.rewrite(loaded, migrate.verify(loaded))
+            self.assertEqual(res["status"], "ok", res.get("refusals"))
+            fx = res["documents"]["fx.json"]
+            self.assertEqual(fx["contract"]["data"]["calibration_releases"],
+                             [release_hash(res["documents"]["cal.json"])])
+            with tempfile.TemporaryDirectory() as d2:
+                write(Path(d2), {**res["documents"], "ledger.json": docs["ledger.json"]})
+                rc, out = tool(d2, "--base", d2, "--check")
+                self.assertEqual({c["path"] for c in out["open_citations"]}, {"ledger.json"})
+
+    def test_opening_evidence(self):                           # review V11
+        docs = chain_docs()
+        with tempfile.TemporaryDirectory() as d:                 # V not-applicable, ledger in the set: not refused
+            write(Path(d), docs)
+            loaded = migrate.load_set([d], Path(d))
+            self.assertEqual(migrate.rewrite(loaded, migrate.verify(loaded))["status"], "ok")
+        bad = copy.deepcopy(docs)                                # a validated grade, validation {}, no kappa
+        bad["down_result.json"]["grade"] = docs["result.json"]["grade"]
+        bad["down_result.json"]["validation"] = {}
+        from core.simcal.deps import finalize_result as fin
+        bad["down_result.json"] = fin({k: v for k, v in bad["down_result.json"].items()
+                                       if k not in ("version_id", "result_sha256")}, bad["payload_down.json"])
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), bad)
+            loaded = migrate.load_set([d], Path(d))
+            res = migrate.rewrite(loaded, migrate.verify(loaded))
+            self.assertEqual({(r["code"], r["path"]) for r in res["refusals"]},
+                             {("rewrite.opening_unproven", "down_result.json")})
+
+    def test_kappa_over_the_other_plan_form(self):             # review V12
+        """A non-ASCII plan; the result cites its canonical/1 hash but kappa was written by validate.kappa_record over
+        the ASCII form: the rewrite recomputes kappa in that form."""
+        import hashlib
+        from core.simcal.validate import kappa_record
+        docs = chain_docs()
+        docs["plan.json"]["note"] = "synthétique"
+        psha = canonical_sha256(docs["plan.json"])
+        csha = canonical_sha256(docs["contract.json"])
+        r = docs["result.json"]
+        payload = dict(docs["payload.json"], plan_sha256=psha)
+        rec = kappa_record(csha, docs["plan.json"], str(r["engine_version"]))
+        self.assertNotEqual(rec["plan_sha256"], psha)
+        base = {k: v for k, v in r.items() if k not in ("version_id", "result_sha256")}
+        base.update(plan_sha256=psha, kappa=rec["kappa"])
+        docs["result.json"], docs["payload.json"] = finalize_result(base, payload), payload
+        p2 = dict(docs["payload_down.json"], plan_sha256=psha, parent_versions=[docs["result.json"]["version_id"]])
+        dc = copy.deepcopy(docs["down_contract.json"])
+        dc["upstream"] = [{"result_sha256": docs["result.json"]["result_sha256"], "usages": ["production"]}]
+        p2["contract_sha256"] = canonical_sha256(dc)
+        dr = {k: v for k, v in docs["down_result.json"].items() if k not in ("version_id", "result_sha256")}
+        dr.update(plan_sha256=psha, contract_sha256=p2["contract_sha256"], contract_versions=[p2["contract_sha256"]],
+                  upstream=dc["upstream"], nuisance_versions=[docs["result.json"]["version_id"]])
+        docs["down_contract.json"], docs["payload_down.json"] = dc, p2
+        docs["down_result.json"] = finalize_result(dr, p2)
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), docs)
+            loaded = migrate.load_set([d], Path(d))
+            res = migrate.rewrite(loaded, migrate.verify(loaded))
+            self.assertEqual(res["status"], "ok", res.get("refusals"))
+            new_plan, new_c = res["documents"]["plan.json"], canonical_sha256(res["documents"]["contract.json"])
+            ascii_new = hashlib.sha256(json.dumps(new_plan, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            want = hashlib.sha256(f"{new_c}|{ascii_new}|{r['engine_version']}".encode()).hexdigest()
+            self.assertEqual(res["documents"]["result.json"]["kappa"], want)
+
     def test_rewrite_needs_closure_and_payload(self):          # negative controls
         docs = chain_docs()
         with tempfile.TemporaryDirectory() as d:
@@ -513,14 +589,33 @@ class CheckerQuestions(unittest.TestCase):
         c["references"].append({"id": "photons", "type": "mid-chain-injection", "edge": {"from": "tir", "to": "pde"}})
         self.assertIn("binding.injection_optical_pde", codes(c, p))
         p["node_binding"]["pde_split"] = True
-        c["pde_split"] = {"parameters": [], "sensor_surfaces": ["photocathode"], "model": "scale"}
+        c["pde_split"] = {"parameters": ["pde_scale"], "sensor_surfaces": ["photocathode"], "model": "scale"}
+        c["parameters"].append({"name": "pde_scale", "role": "theta", "nodes": ["pde"], "mechanism": "efficiency",
+                                "physical_bounds": [0.0, 1.0], "sampling_bounds": [0.2, 0.6],
+                                "bindings": [{"document": "evaluator", "pointer": "/pde"}]})
         self.assertIn("binding.injection_optical_pde", codes(c, p))        # no efficiency stated: not readable here
         for eff, fires in (("0.25", True), ("1", False)):
             p["node_binding"]["sensor_efficiency"] = {"photocathode": [eff, eff]}
             self.assertEqual("binding.injection_optical_pde" in codes(c, p), fires, eff)
             self.assertEqual("pde_split.optical_efficiency_not_one" in self.contract_codes(c, eff), fires, eff)
 
-    def contract_codes(self, contract, efficiency):
+    def test_q3_classic_split_not_refused(self):              # review V9: the reviewer's counterexample
+        """The classic PDE split of section 6.7 keeps the physical efficiency in production (0.25): a mid-chain
+        injection out of the simulation on an edge the plan-level rule allows (here transport -> quanta, rows 1->2) gets
+        no optical_efficiency_not_one, with or without a `mapping` entry, in both map modes."""
+        import test_simcal_pde_split as TP
+        for mode in ("fixed", "varies-with-theta"):
+            c = TP.contract(map_mode=mode)
+            c["references"].append({"id": "hits", "type": "mid-chain-injection",
+                                    "edge": {"from": "transport", "to": "quanta"}, "observation": "module"})
+            for mapping in (False, True):
+                entry = {"detector_spec": "spec.json"}
+                if mapping:
+                    entry["mapping"] = {"segmentation": {}, "component": "c"}
+                self.assertNotIn("pde_split.optical_efficiency_not_one", self.contract_codes(c, "0.25", entry),
+                                 (mode, mapping))
+
+    def contract_codes(self, contract, efficiency, entry=None):
         """simcal_contract.py check --model-documents's PDE-split rules (pde_documents) on a detector spec whose
         sensor surface `photocathode` has the given production efficiency, with no efficiency map (optical path)."""
         import importlib.util
@@ -531,7 +626,7 @@ class CheckerQuestions(unittest.TestCase):
         spec.loader.exec_module(cli)
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "spec.json").write_text(json.dumps(TP.optical_spec(efficiency=efficiency)))
-            (Path(d) / "docs.json").write_text(json.dumps({"nominal": {"detector_spec": "spec.json"}}))
+            (Path(d) / "docs.json").write_text(json.dumps({"nominal": entry or {"detector_spec": "spec.json"}}))
             return {f["code"] for f in cli.pde_documents(contract, str(Path(d) / "docs.json"))}
 
 
