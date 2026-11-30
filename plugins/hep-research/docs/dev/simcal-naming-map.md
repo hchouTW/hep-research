@@ -52,6 +52,19 @@ The existing files of the frozen package `docs/dev/simulator-calibration/` and t
   read as <new> …` once per id on stderr. Writers emit only new ids. No reader rewrites an id, so a 0.69.0 file is read
   and hashed as written: its hash citations still resolve, and its lock and result hashes are those of the file as
   written (they cover the `schema` field).
+- **Attestation (0.73.0 rule; A40-A43).** From 0.73.0 an old id is read only for an attested document. `python3
+  contracts/migrate_simcal_ids.py PATH... --attest OUT` verifies old files (a result's `result_sha256`, its `version_id`
+  from a version payload in the set, a declared `release_sha256`, a T2 `registration_sha256`; every cited hash
+  resolved in the set or listed as open; an old-looking id outside the map refused) and writes a
+  `simcal-id-attestation/1` with each old-id document's canonical SHA-256; nothing is rewritten. Name the attestation
+  in `HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS` (paths separated by `os.pathsep`). The rule is off in 0.72.x
+  (`core/simcal/legacy.py` `ATTESTED_ONLY = False`); `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=1` turns it on early; the
+  0.73.0 release sets `ATTESTED_ONLY = True` (one switch), and then `legacy.is_schema` and `core.simcal.io.load` refuse an
+  unattested old id (`simcal.legacy_schema_id_unattested`, exit 2). A file written again after its attestation (an
+  appended ledger, an ask/tell state) needs a fresh `--attest`. The phase-5 identity gate's 23 old-id inputs are attested
+  beside its golden (`tests/core/data/simcal_p5_identity.attestation.json`, A41). `--rewrite OUTDIR --record OUT` is the
+  verifying rewrite core (`simcal-id-migration/1`): it ships unused until the author approves it (A40), refuses to write
+  files, and `--dry-run` prints its hash map.
 - **Module.** `core/calibration/__init__.py` warns once (`DeprecationWarning`) and makes `core.calibration.<m>` the same
   module object as `core.simcal.<m>`; `core/OWNERS.json` lists it as `deprecated-alias`.
 - **Scripts.** `skills/hep-statistics/scripts/calib_<x>.py` and `adapters/geant4/assets/g4sim_calib_eval.py` print one
