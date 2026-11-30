@@ -4,8 +4,8 @@
 ILLUSTRATIVE and SYNTHETIC. Two events of the frozen fixture t08-grid/1 (block 1, the tuning block; variant main, stratum 7: energy bin
 E3, 1 to 4 GeV, separation far, two showers of equal energy 3 to 8 shower widths apart) on the 40 x 40 analog grid, reconstructed by
 reco.calo.cell-cluster/1, a development binding in Python (not a native backend). Names no experiment. Makes no calorimetry quality
-claim: the counts below are what the programs wrote, not an efficiency or a resolution, and T08's quality verdict waits for K09 at
-Freeze B.
+claim: the counts below are what the programs wrote, not an efficiency or a resolution; T08's quality record is evaluation attempt 1
+on block 11 (pass, 8 of 8 gates, done with a narrowed claim; summary of record 7620411; final-report.md, T08) at the Freeze B bytes.
 - The scoring harness (fixture_tools/t08_fixture_files.py) calls the frozen generator, checked by its SHA-256, and writes the data
   file (calo-cells/1, role reconstruction-input: raw values, live and saturated flags only), the pedestal and gain payloads, and
   the truth file (role truth), apart.
@@ -196,7 +196,8 @@ def replay(recorded: Path) -> tuple:
                        "saturated_cells": sum(row[6] for row in doc["cells"])})
     summary = {
         "example": "reconstruction-calorimetry", "data": "synthetic",
-        "quality_claim": "none: counts the programs wrote, not an efficiency or a resolution (K09 at Freeze B)",
+        "quality_claim": ("none: counts the programs wrote, not an efficiency or a resolution (T08's quality record: "
+                          "evaluation attempt 1 on block 11, summary of record 7620411)"),
         "generator": runs["generator"], "generator_sha256": runs["generator_sha256"], "variant": runs["variant"], "block": runs["block"],
         "stratum": runs["stratum"], "events_generated": runs["events"], "files_sha256": runs["files_sha256"],
         "recipe": header.get("recipe"), "product_format": header.get("format"), "energy_kind": header.get("energy_kind"),
@@ -213,7 +214,8 @@ def report_text(summary: dict) -> str:
              f"Generator {summary['generator']}, block {summary['block']} (tuning), variant {summary['variant']}, stratum {summary['stratum']}, "
              f"{summary['events_generated']} events, recipe {summary['recipe']} (a development binding), product {summary['product_format']}, "
              f"energy kind {summary['energy_kind']}. Synthetic data only. No calorimetry quality claim: the counts are what the programs "
-             "wrote, not an efficiency or a resolution; T08's quality verdict waits for K09 at Freeze B.", "",
+             "wrote, not an efficiency or a resolution; T08's quality record is evaluation attempt 1 on block 11 (pass, 8 of 8 gates, done "
+             "with a narrowed claim; summary of record 7620411; final-report.md, T08) at the Freeze B bytes.", "",
              "| Event | Objects | Kinds | Components | Without objects | Kept cells | Unclustered cells | Dead | Saturated |",
              "|---|---|---|---|---|---|---|---|---|"]
     for event in summary["events"]:

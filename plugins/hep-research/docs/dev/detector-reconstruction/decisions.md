@@ -895,6 +895,28 @@ The records test `tests/adapters/test_acts_tracking.py` keeps the job-of-record 
 pinned bytes plus exactly one recorded block of whole lines (POST_FREEZE_CHANGES: 0d415979, 08338c1d), as the bytecode line was recorded.
 Red and green logs in jobs/postfreeze-fix/.
 
+## Recorded post-freeze changes, Job A (the user, 2026-11-30: H-JOR Q0 "post-freeze change + new job", "accept all recommended")
+
+Branch detector-content/h-unit/H-JOR-A (from main 051928eb, run at 42d97e38), job of record 8062865 PASS (hpa-wn25, 21 min 51 s; a clean
+detached clone of the branch, manifest 692b818b). calo-cluster 0.2.0 -> 0.2.1, photon-likelihood 0.3.0 -> 0.3.1.
+- CHK-AT-10-01: calo_cluster.py reconstruct refuses an empty --product-id before the partial file is opened (exit 2, one JSON object);
+  the early refusal only, so a ProductError of Writer.event or Writer.finish stays an internal fault.
+- CHK-AT-10-02: the calo help, the parser description and product.py's first docstring line name calo-cells/2, configuration /2 and
+  product /3.
+- CHK-AT-10-04: clustering.py's docstring states that the one-peak position is the uncorrected centroid and that sigma_x was shown for
+  iso and far objects only (t04-values-v4.md section 7.1).
+- CHK-AT-11-05, the calo and photon parts: both docstrings scope "one JSON object on stdout" to runs that pass argument parsing.
+- CHK-AT-13-03: photon fit --product help names /3 and /3-single-photon.
+- CHK-AT-13-04 and its T08 sibling (issue H-JOR-T08-STALE-VERDICT): both adapter records, the matrix rows and both examples cite
+  evaluation attempt 1 (T08 pass, 8 of 8, summary of record 7620411; T09 pass, 13 of 13, summary 7613459) at the Freeze B bytes instead
+  of "waits for K09 at Freeze B"; the examples' output regenerated in the job.
+calo_cluster.py 4119bf47 -> 5011548e, clustering.py f59c8042 -> f5bb836b, product.py 73c2414c -> 2f42319e, photon_likelihood.py
+532260bd -> a8e4cb67, the photon example's run.py 01d1597c -> 8c2e127c; new test modules test_calo_product_id.py,
+test_calo_stated_text.py, test_photon_likelihood_stated_text.py. freeze-b.md and the evaluation manifest keep their hashes: T08 and T09
+were evaluated at those bytes and their outcomes stay final there. No product byte changed: the job's 15 calo development strata equal job
+7557963's and its photon refits job 7575617's (product id aside), and the examples' recordings equal the committed ones. The records tests'
+post-D4 mechanism is retired (the job ran the bytecode line); t12 RECIPE_FILES carry the new digests with a note.
+
 ## Recorded for the record (2026-11-13)
 
 - K12 (U10): the user, "Adopt the draft (Recommended)": k12-targets-draft.md (SHA-256 679a1a12...) on branch gate-d/prep, frozen by hash.

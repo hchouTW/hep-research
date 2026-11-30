@@ -1,6 +1,6 @@
 # T08 calorimetry example: generate, reconstruct, check (synthetic)
 
-Generator t08-grid/1, block 1 (tuning), variant main, stratum 7, 2 events, recipe reco.calo.cell-cluster/1 (a development binding), product calo-cluster-product/1, energy kind clustered-deposited-energy. Synthetic data only. No calorimetry quality claim: the counts are what the programs wrote, not an efficiency or a resolution; T08's quality verdict waits for K09 at Freeze B.
+Generator t08-grid/1, block 1 (tuning), variant main, stratum 7, 2 events, recipe reco.calo.cell-cluster/1 (a development binding), product calo-cluster-product/1, energy kind clustered-deposited-energy. Synthetic data only. No calorimetry quality claim: the counts are what the programs wrote, not an efficiency or a resolution; T08's quality record is evaluation attempt 1 on block 11 (pass, 8 of 8 gates, done with a narrowed claim; summary of record 7620411; final-report.md, T08) at the Freeze B bytes.
 
 | Event | Objects | Kinds | Components | Without objects | Kept cells | Unclustered cells | Dead | Saturated |
 |---|---|---|---|---|---|---|---|---|

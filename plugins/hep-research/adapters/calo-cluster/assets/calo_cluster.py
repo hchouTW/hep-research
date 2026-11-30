@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """reco.calo.cell-cluster/1, the T08 development binding (decisions.md, U12 A): cell chain and section 7.1 clustering on a
-calo-cells/1 readout, written as calo-cluster-product/1 (stage 1 gain payload) or /2 (calo-gain-payload/1). A development
-binding in Python, not a native backend.
+calo-cells/1 readout, written as calo-cluster-product/1 (stage 1 gain payload) or /2 (calo-gain-payload/1), or on a labelled
+calo-cells/2 readout, written as calo-cluster-product/3. A development binding in Python, not a native backend.
 
 Operations (contracts/tool_contracts/calo_cluster.json):
   reconstruct    readout + pedestal and gain payloads -> product. Data side: it reads no truth and imports no generator. The gain
@@ -17,8 +17,9 @@ the input's label and provenance. A labelled input with a /1 configuration, an u
 labelled one with a calo-gain-payload/1 gain are refused, with no product written. So are payloads whose units are not those of
 the readout's raw values (D2 stage 4, A38): a calibrated readout is never calibrated again.
 
-Output: one JSON object on stdout with the status and the reason. Exit 0 ok; 1 failed (check-product found a cell counted
-twice, or a component's sharing was undefined; the product is still written and records it). A component whose two-peak
+Output: one JSON object on stdout with the status and the reason, for every run that passes argument parsing; an argument error
+exits 2 with argparse's message on stderr and nothing on stdout, and --help prints the usage and exits 0. Exit 0 ok; 1 failed
+(check-product found a cell counted twice, or a component's sharing was undefined; the product is still written and records it). A component whose two-peak
 uncertainty is undefined (singular Fisher matrix, non-positive variance) keeps no object, as section 7.1's reference does: a
 recorded outcome, counted in uncertainty_failures, exit 0; 2 rejected input (core/status.py), with no product written; 3 a missing
 dependency. The named energy is clustered deposited energy, never incident energy.
@@ -46,15 +47,19 @@ def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="operation", required=True)
     rec = sub.add_parser("reconstruct", help="cell chain and section 7.1 clustering of every event of a readout")
-    rec.add_argument("--cells", required=True, help="calo-cells/1 readout, role reconstruction-input")
+    rec.add_argument("--cells", required=True, help="calo-cells/1 readout, or calo-cells/2 (labelled), role reconstruction-input")
     rec.add_argument("--pedestal-payload", required=True, help="calo-calibration-payload/1, step pedestal (chain step 1)")
     rec.add_argument("--gain-payload", required=True,
-                     help="calo-gain-payload/1, or calo-calibration-payload/1 with step gain (chain step 2)")
-    rec.add_argument("--product", required=True, help="calo-cluster-product/1, or /2 for a calo-gain-payload/1 gain, to write; not written on refusal; never an existing file")
+                     help="calo-gain-payload/1, or calo-calibration-payload/1 with step gain (chain step 2); a calo-cells/2 "
+                          "readout needs calo-calibration-payload/1")
+    rec.add_argument("--product", required=True,
+                     help="calo-cluster-product/1, /2 for a calo-gain-payload/1 gain, or /3 for a calo-cells/2 readout, to write; "
+                          "not written on refusal; never an existing file")
     rec.add_argument("--product-id", required=True, help="the product's identity")
-    rec.add_argument("--configuration", help="calo-cluster-configuration/1; default the t08-grid/1 configuration beside this script")
+    rec.add_argument("--configuration", help="calo-cluster-configuration/1, or /2 written for a calo-cells/2 readout's label; default "
+                                             "the t08-grid/1 configuration beside this script")
     chk = sub.add_parser("check-product", help="read a product back and check that no cell is counted twice")
-    chk.add_argument("--product", required=True, help="calo-cluster-product/1 or /2 to read")
+    chk.add_argument("--product", required=True, help="calo-cluster-product/1, /2 or /3 to read")
     return ap
 
 
@@ -81,6 +86,8 @@ def reconstruct(args) -> int:
         cell_chain.check_units(readout.header["raw_unit"], pedestal, gain)
     except (configuration.ConfigurationError, cell_input.InputError) as exc:
         return report("reconstruct", "rejected", str(exc), EXIT_INVALID)
+    if not args.product_id:
+        return report("reconstruct", "rejected", "product_id: a product needs its identity (a non-empty --product-id)", EXIT_INVALID)
     header = product.header_document(args.product_id, cfg.cells_x, cfg.cells_y, readout.sha256, readout.events, cfg.sha256, chain,
                                      label=readout.label, provenance=readout.header.get("provenance"),
                                      unresolved=cfg.unresolved if readout.label is not None else None)

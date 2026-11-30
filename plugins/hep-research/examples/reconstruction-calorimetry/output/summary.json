@@ -77,7 +77,7 @@
  "generator_sha256": "d901362c62431282ce37eeaac88efb864339aec9eb6915aa9e7d69808f7946f9",
  "product_format": "calo-cluster-product/1",
  "product_refused": null,
- "quality_claim": "none: counts the programs wrote, not an efficiency or a resolution (K09 at Freeze B)",
+ "quality_claim": "none: counts the programs wrote, not an efficiency or a resolution (T08's quality record: evaluation attempt 1 on block 11, summary of record 7620411)",
  "recipe": "reco.calo.cell-cluster/1",
  "recorded_sha256": {
   "events.cells": "d5b8708a3a27773fa0a14a4b6dc88290d8433b2680706217f44c1dc3423f7b2b",
