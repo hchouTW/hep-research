@@ -13,6 +13,9 @@ Software checks establish contract consistency only, not physical validity.
   extra-source templates as model families (pulsar population through DRAGON2's extra component, dark-matter
   annihilation into e+ e-; a single pulsar at a distance and age is refused), family table
   `tests/adapters/fixtures/cr_propagation/e2l/family-table.json`. Labels synthetic and unvalidated.
+- crflux e2: provider `dragon2-leptons` 0.1.1: `NUMERICAL_TOLERANCE` 0.05 (placeholder) -> 0.5, set by rule E2-R2 (ii)
+  from the Ekfactor resolution study (largest bin difference 0.436, e+ top bin); still labelled unvalidated (the
+  vertical-step half is missing, and the secondary e+- depend on the E_k grid top). Requests stamped 0.1.0 are refused.
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a

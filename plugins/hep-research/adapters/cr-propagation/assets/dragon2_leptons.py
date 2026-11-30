@@ -41,8 +41,10 @@ break, V_A in a thin-disc zone. These stay in the family table as refused templa
 Grid (recorded in the spec): DRAGON2's example lepton grid, Rmax 12 kpc, DimR 41, DimZ 2L/0.1 kpc + 1, observer
 (8.3, 0, 0) kpc, Ekfactor 1.2, E_k from LOWEST_KINETIC_ENERGY_GEV to max(1.25 x the highest bin edge,
 1.25 x dm_mass_gev, 2000 GeV);
-the numerical tolerance NUMERICAL_TOLERANCE is a placeholder until the resolution study of VALIDATION CRFLUX-E2 is
-run (labelled unvalidated meanwhile). Values: bin integrals in total energy E = E_k + m_e (r3 P2): DRAGON2's columns
+the numerical tolerance NUMERICAL_TOLERANCE (0.5 since 0.1.1) is the largest relative bin difference of e+, e- and
+the fraction between Ekfactor 1.2 and 1.1 at the pilot point, rounded up (VALIDATION CRFLUX-E2, rule E2-R2 (ii)); the
+vertical-step half of that study is missing (DRAGON2 crashed) and the secondary e+- also depend on the E_k grid top,
+so the provider stays labelled unvalidated. Values: bin integrals in total energy E = E_k + m_e (r3 P2): DRAGON2's columns
 are fluxes per GeV of kinetic energy, so dN/dE = dN/dE_k and each bin [E1, E2] is integrated over [E1 - m_e, E2 - m_e]
 with the log-log rule of dragon2_to_prediction.flux_integral. Fluxes are bin-averaged (integral over width), the
 fraction is bin-integrated (integral of e+ over the sum of integrals; G3). Unmodulated local interstellar values; this
@@ -86,7 +88,7 @@ import dragon2_to_prediction as reader  # noqa: E402
 
 SpecError = dragon2_run.SpecError
 PROVIDER_ID = "dragon2-leptons"
-NUMERICAL_TOLERANCE = 0.05
+NUMERICAL_TOLERANCE = 0.5  # 0.1.1: E2-R2 (ii), Ekfactor half only (VALIDATION CRFLUX-E2); above 0.05: unvalidated
 RUN_TIMEOUT_S = 6 * 3600.0
 ELECTRON_MASS_GEV = constant("electron_mass_energy", unit="GeV").value
 LOWEST_KINETIC_ENERGY_GEV = 0.1

@@ -1916,7 +1916,7 @@ class ProviderVersionMigration(unittest.TestCase):
         # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: P1 (antiprotons);
         # 0.6.0: F1C's 16-digit macro reading and the declared numerical settings (escalation 25); 0.6.1: F1Cb's
         # normalisation rows (escalation 52)
-        self.assertEqual(versions, {"usine": "0.6.1", "dragon2": "0.3.0", "dragon2-leptons": "0.1.0",
+        self.assertEqual(versions, {"usine": "0.6.1", "dragon2": "0.3.0", "dragon2-leptons": "0.1.1",
                                     "emulator": "1.0.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
@@ -3823,7 +3823,13 @@ class Dragon2LeptonsOffline(unittest.TestCase):
         """e2l-grid chunks: item K of grid-requests.json, its grid numerics in the run (and in the run name)."""
         grid = json.loads((E2L_FIX / "grid-requests.json").read_text(encoding="utf-8"))
         self.assertEqual(len(grid["items"]), 38)
+        # the committed list was run at 0.1.0 (e2l-grid); the current provider refuses another version, so the
+        # items are replayed with the current version stamped in
+        for item in grid["items"]:
+            item["request"]["provider_version"] = dragon2_leptons.declaration()["version"]
         with tempfile.TemporaryDirectory() as td:
+            listing = Path(td) / "grid-requests.json"
+            listing.write_text(json.dumps(grid), encoding="utf-8")
             fake = Path(td) / "bin" / "DRAGON"
             fake.parent.mkdir()
             fake.write_text(LEPTON_FAKE_DRAGON2.format(python=sys.executable))
@@ -3839,7 +3845,7 @@ class Dragon2LeptonsOffline(unittest.TestCase):
             for item in (36, 37):
                 work = Path(td) / f"w{item}"
                 proc = subprocess.run([sys.executable, str(ADAPTER / "assets" / "dragon2_leptons.py"), "--request-list",
-                                       str(E2L_FIX / "grid-requests.json"), "--item", str(item), "--work", str(work)],
+                                       str(listing), "--item", str(item), "--work", str(work)],
                                       capture_output=True, text=True, timeout=300, env=env)
                 self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
                 self.assertEqual(json.loads((work / "response.json").read_text())["status"], "ok")

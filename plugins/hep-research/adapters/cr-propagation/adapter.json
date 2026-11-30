@@ -386,7 +386,7 @@
    "id": "dragon2-leptons",
    "entrypoint": "assets/dragon2_leptons.py",
    "protocol": "cr-provider/1",
-   "version": "0.1.0",
+   "version": "0.1.1",
    "description": "cr-flux-fits E2: one DRAGON2 cd588707 lepton run per shape point (PropLepton, Zmin 1 to Zmax 2, eloss_flag 1: ionization, Coulomb, bremsstrahlung, synchrotron and inverse Compton with DRAGON2's Klein-Nishina kernel, plan rule P20), read into local interstellar e+ and e- fluxes (bin-averaged) and the positron fraction (bin-integrated) on the energy axis (E = E_k + m_e, bin integrals, r3 P2): secondary e+- from DRAGON2's own propagated p and He (Kamae), primary electrons at DRAGON2 BaseModel injection and normalisation, the pulsar-population template (DRAGON2 extra component, charge symmetric: C_s, gamma_s, inv_E_s_per_gev) and the dark-matter template (annihilation into an e+ e- line, Delta injection, NFW: dm_mass_gev, sigma_v_cm3_s); C_s and sigma_v_cm3_s scale the run's columns linearly (no run). Never modulates; not decomposable; labels synthetic and unvalidated; needs HEP_DRAGON2_BIN and HEP_DRAGON2_DATA. Refused: losses without synchrotron or inverse Compton, a single pulsar at a distance and age (steady-state 2D code), diffusion breaks, a thin-disc V_A (assets/dragon2_leptons.py; VALIDATION CRFLUX-E2)",
    "domain": {
     "D0_cm2_s": {
