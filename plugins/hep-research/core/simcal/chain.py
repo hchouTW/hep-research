@@ -459,6 +459,30 @@ def _binding(par, document):
     return next(b["pointer"] for b in par.get("bindings", []) if b.get("document") == document)
 
 
+def _optical_pde_unmet(split: bool, decl: dict, plan: dict) -> str | None:
+    """Why the Q3 condition (A44) is not met at plan level, or None. The detector spec is not an input here, so the
+    efficiency is read from the plan's statement node_binding.sensor_efficiency {surface: [values]}; simcal_contract.py
+    check --model-documents reads the production detector spec itself (pde_split.optical_injection_findings)."""
+    sensors = decl.get("sensor_surfaces") or []
+    if not (split and sensors):
+        return ("declare the PDE split on the sensor surfaces (contract pde_split.sensor_surfaces, plan "
+                "node_binding.pde_split)")
+    stated = (plan.get("node_binding") or {}).get("sensor_efficiency")
+    stated = stated if isinstance(stated, dict) else {}
+    for s in sensors:
+        vals = stated.get(s)
+        if not isinstance(vals, list) or not vals:
+            return (f"the plan states no efficiency for sensor surface {s!r} (node_binding.sensor_efficiency), and "
+                    "the detector spec is not read at this level")
+        try:
+            bad = [v for v in vals if float(v) != 1.0]
+        except (TypeError, ValueError):
+            bad = vals
+        if bad:
+            return f"sensor surface {s!r} has efficiency {vals}, not 1"
+    return None
+
+
 def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
     """Plan-level rules of section 11.4: Table 1 objects and kernel properties of the bound nodes; no injection
     reference with a known photon count between light collection and PDE (edge 3/4a) unless the PDE split of section
@@ -511,12 +535,13 @@ def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
             out.append(_bf("injection_before_stage3", f"$.references[{i}]", "a mid-chain injection before response "
                            "stage 3: stages 1 and 2 are drawn from one volume sub-stream, so no hand-off exists there "
                            "and the evaluator cannot inject on this edge (section 11.4)"))
-        if (a, b) == ("1", "4a") and not (split and decl.get("sensor_surfaces")):     # A44 Q3
-            out.append(_bf("injection_optical_pde", f"$.references[{i}]", "a reference with a known photon count "
-                           "between full optical tracking and the PDE needs the sensor surfaces' efficiency set to 1 "
-                           "and the PDE applied by this workflow from photons.csv: declare the PDE split "
-                           "(contract pde_split.sensor_surfaces, checked by simcal_contract.py --model-documents; "
-                           "plan node_binding.pde_split) (section 11.4, full optical tracking path)"))
+        if (a, b) == ("1", "4a"):                                    # A44 Q3
+            why = _optical_pde_unmet(split, decl, plan)
+            if why:
+                out.append(_bf("injection_optical_pde", f"$.references[{i}]", "a reference with a known photon count "
+                               "between full optical tracking and the PDE requires the sensor surfaces' efficiency "
+                               f"to be 1 in the production run and the PDE applied by this workflow from photons.csv "
+                               f"(section 11.4, full optical tracking path): {why}"))
         if (a, b) == ("3", "4a") and not split:
             out.append(_bf("injection_light_pde", f"$.references[{i}]", "an injection reference with a known photon "
                            "count between light collection and PDE needs the PDE split of section 6.7: on the "

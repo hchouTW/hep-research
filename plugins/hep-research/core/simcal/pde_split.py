@@ -661,6 +661,34 @@ def efficiency_test_findings(decl: dict, surfaces: dict, low: float, high: float
     return out
 
 
+def optical_injection_findings(contract: dict, production: dict, sensors: list) -> list[dict]:
+    """A44 Q3, with the model documents and no efficiency map (full optical tracking, section 11.4): a mid-chain
+    injection out of the full simulation (a black-box node) into the response needs every declared sensor surface at
+    efficiency 1 in the production detector spec, the PDE being applied by this workflow from photons.csv. Without
+    the plan's Table 1 rows this cannot tell the row-1->4a edge from another edge out of the simulation, so it applies
+    to every such injection when the model documents give no efficiency map."""
+    nodes = {n.get("id"): n for n in ((contract.get("stage_graph") or {}).get("nodes") or []) if isinstance(n, dict)}
+    out = []
+    for i, r in enumerate(contract.get("references") or []):
+        if not isinstance(r, dict):
+            continue
+        e = r.get("edge") or {}
+        if r.get("type") != "mid-chain-injection" or (nodes.get(e.get("from")) or {}).get("kernel") != "black-box":
+            continue
+        for s in sensors:
+            vals = ((production.get(s) or {}).get("efficiency") or {}).get("value") or []
+            try:
+                one = bool(vals) and all(float(v) == 1.0 for v in vals)
+            except (TypeError, ValueError):
+                one = False
+            if not one:
+                out.append(_f("optical_efficiency_not_one", f"reference {r.get('id')!r} injects after full optical "
+                              f"tracking, but sensor surface {s!r} has production efficiency {vals}, not 1: the edge "
+                              "to the PDE exists only when the surface efficiency is 1 and this workflow thins "
+                              "photons.csv (section 11.4)", f"$.references[{i}]"))
+    return out
+
+
 def document_findings(contract: dict, spec_text, spec_field_types: dict, map_document: dict | None) -> list[dict]:
     """simcal_contract.py with the model documents (fixed map): the efficiency-1 map's surfaces and the EFFICIENCY > 0
     condition for the declared PDE(E)."""
@@ -673,6 +701,8 @@ def document_findings(contract: dict, spec_text, spec_field_types: dict, map_doc
     except SplitError as err:
         return [_f(err.code, str(err), "$.pde_split.sensor_surfaces")]
     out = []
+    if map_document is None:                     # full optical tracking: no efficiency map (A44 Q3)
+        out += optical_injection_findings(contract, prod, sensors)
     if map_document is not None and decl.get("map_mode", "fixed") == "fixed":
         out += surfaces_findings(map_document, prod, sensors, one)
     if map_document is not None:
