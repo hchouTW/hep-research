@@ -1,6 +1,6 @@
 # Simulator calibration gate record: the simcal id migration and checker questions Q1-Q4 (before 0.73.0)
 
-**State: blocked on two items (E7.3, E7.4); no gate fails because of this task's code.**
+**State: item 3 has run and passes (10 of 10). One record is still outstanding: the approval of the T1/T2 judgement (A45). No gate fails because of this task's code.**
 
 - **The tool, the off-by-default reader rule and the golden attestation work.** The attestation tool, the 0.73.0 reader rule and the attestation of the 23 old-id golden inputs (A41) pass their tests and negative controls.
 - **The 0.73.0 flip keeps the golden (T3).** Under the rule with the attestation, 21 of the 23 old-id cases are byte-identical to the golden. The other 2 differ since 0.70.0 by script names, and agree in exit code. Without the attestation every case is refused.
@@ -10,7 +10,8 @@
   - Item 2 (`prior_gates_static`): the 5 rename-changed harness files are flagged, as at base.
   - The A38 form of both items passes.
   - These items were registered as "passes by its rule" (T1, T2) without allowing for the pre-existing rename differences. That is my registration error, reported for a decision (E7.4), not re-judged.
-- **Item 3 (`prior_gates_rerun`) is not run:** it needs Slurm (E7.3). The dispatch scripts are written.
+- **Item 3 (`prior_gates_rerun`) passes, 10 of 10,** at 04bef0947. The Slurm arrays were submitted with the user's approval, each resubmission approved. Phase 4 and the merge ran on the login host. The phase-2 segmented gate needed 64000M: it was killed out of memory at 6000M and at 16000M (MaxRSS about 33 GiB).
+- **T1/T2 judgement:** the lead relays the author's decision "Yes, record as A45": items 2 and 4 are judged unchanged from the 0.72.0 base, with the A38 form passing. I did not write A45 into `simcal-approvals.md`. This session's permission check refused it, because the decision reached me through the lead rather than from the user. It needs recording by the user or the lead.
 - **Review (E4.10):** left to the lead's fresh verifier.
 
 | Field | Value |
@@ -30,14 +31,26 @@
 
 | # | Threshold as registered | Observed | Verdict | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | `prior_gates_static` passes by its rule | the 5 protected harness files changed by the 0.70.0 rename are flagged (`simcal_exhaustive.py`, `simcal_phase1..4_gates.py`); this task changes no protected file; registry phase-0..4 entries 70 = 70, none differing. The A38 form (`test_static_item_at_this_commit`) passes | **fail by rule (as at base)**; STOP E7.4 | `gates/items24-head.json`; `git diff --name-only 051928ebc HEAD` lists no protected file |
-| T2 | 55 of 55 byte-identical, capture environment | 48 of 55. The 7 differing cases (`contract_check_accepted`, `contract_check_rejected`: stdout; 5 `p5base_*`: case file changed since capture) and their rows are identical to the same item run on a `git checkout-index` of 051928ebc (`gates/item4-base.json`). The A38 form (`test_base_tree_cases`) passes | **fail by rule (as at base)**; STOP E7.4 | `gates/items24-head.json`, `gates/item4-base.json` |
+| T1 | `prior_gates_static` passes by its rule | the 5 protected harness files changed by the 0.70.0 rename are flagged (`simcal_exhaustive.py`, `simcal_phase1..4_gates.py`); this task changes no protected file; registry phase-0..4 entries 70 = 70, none differing. The A38 form (`test_static_item_at_this_commit`) passes | fail by rule, as at base; **unchanged from base under A45** (author's decision as relayed by the lead; approval record pending) | `gates/items24-head.json`; `git diff --name-only 051928ebc HEAD` lists no protected file |
+| T2 | 55 of 55 byte-identical, capture environment | 48 of 55. The 7 differing cases (`contract_check_accepted`, `contract_check_rejected`: stdout; 5 `p5base_*`: case file changed since capture) and their rows are identical to the same item run on a `git checkout-index` of 051928ebc (`gates/item4-base.json`). The A38 form (`test_base_tree_cases`) passes | fail by rule, as at base; **unchanged from base under A45** (approval record pending) | `gates/items24-head.json`, `gates/item4-base.json` |
 | T3 | under the rule with the attestation the 23 old-id cases are byte-identical; without it every one differs | 21 byte-identical. The 2 `contract_check_*` cases (which differ since 0.70.0, see T2) have the golden's exit code and no refusal. Without the attestation all 23 are refused (`simcal.legacy_schema_id_unattested`) | pass (2 cases by exit code, for the T2 reason) | `test_simcal_migrate.GoldenAttestation.test_0_73_flip_keeps_the_23_cases`; `gates/test_simcal_migrate.capture-env.log` |
 | T4 | every test passes; each negative control caught | 21 of 21 pass in both environments. Negatives caught at the fix and failing without it: run on a base tree with only the new files, Q1, Q2, Q3 and the trapped toy fail; with the rule disabled in `legacy.py`, the 3 reader-rule negatives fail | pass | `tests/core/test_simcal_migrate.py`; mutation runs in the scratch tree (logged below) |
 | T5 | Q1-Q3 findings fire on their negatives; not on the 8 binding examples nor on the positive controls | as registered | pass | `CheckerQuestions` (5 tests) |
 | T6 | Q4 reproduced if at least one toy has 2dNLL > 0.1 with no failure reported | before the fix 9 of 30 off: 5e5 c=0.01 1/5; 1e6 c=0.01 5/5; 1e6 c=0.05 3/5; 2dNLL 11.8-297; CLI exit 0, status ok. After the fix 0 of 30 (2dNLL at most 0.004) | reproduced; fixed | `q4/result.json`, `q4/repro_out.json`, `q4/repro_out_after_fix.json` |
 | T7 | common checks; 3.9 grammar; timeouts | `check_layering` ok, `check_wiring --since hep-research--v0.72.0` pass, `check_packaging` ok, `check_naming` pass (after renaming `data`/`new` in the new code); `skill_scripts --check`, `insert_interpreter_guard --check`, `reference_inventory --check` pass (read-only); `ast` 3.9 parse ok; every `subprocess.run` in the changed files has a timeout; `test_python_compat` passes | pass | command outputs (logged below) |
-| T8 | `prior_gates_rerun`: each earlier item passes by its rule (Slurm) | not run | **gap**; STOP E7.3 | `$WORK/out/H-SIMCAL-MIG/1/slurm/` (scripts; nothing submitted) |
+| T8 | `prior_gates_rerun`: each earlier item passes by its rule (Slurm) | 10 of 10 at 04bef0947: p0 Appendix C, p0 named, p0 fixtures, p1 gates 1 and 2, p2 gates 1, 2 and 3, p3 part E, p4. Memory history of the phase-2 segmented gate (misc task 4) is in the table below | pass | `slurm/rerun-merged.json` (SHA-256 `8455c57b…`), `slurm/p4/gate.json`, `slurm/login.out`; arrays 8061583, 8061653-8061657, resubmissions 8064851, 8065721 (`slurm/submitted-jobs.txt`) |
+
+### Item 3: memory history of the phase-2 segmented gate (misc task 4)
+
+| Job | Requested memory | State | MaxRSS | Elapsed | Node |
+| --- | --- | --- | --- | --- | --- |
+| 8061653_4 | 6000M | OUT_OF_MEMORY | 6,137,932K | 00:02:40 | hpa-wn23 |
+| 8064851_4 | 16000M | OUT_OF_MEMORY | 16,377,340K | 00:03:50 | hpa-wn16 |
+| 8065721_4 | 64000M (62.5G) | COMPLETED, `passed` | 34,675,624K (about 33 GiB) | 00:18:19 | hpa-wn15 |
+
+- Each resubmission was approved by the user.
+- The rename and phase-5 reruns ran this task at 40000M. The dispatch's default of 6000M is too small for it.
+- The result, `joint_posterior agree` (max dtheta/sigma 0.0026), is the gate's own pass. It is judged by the phase-2 rule.
 
 ## This task's tests
 
@@ -87,9 +100,9 @@ No section 8.7 row applies (a named task). Every input is `synthetic`.
 
 ## Open items (for the lead and the author)
 
-1. **E7.4 (T1, T2).** Accept that items 2 and 4 are judged as unchanged from 0.72.0, in their A38 form (an A36-style approval), or say otherwise. The registered thresholds are not changed.
-2. **E7.3 (T8).** Approve each Slurm submission of `$WORK/out/H-SIMCAL-MIG/1/slurm/submit.sh`, which has 6 sbatch lines: p0 69 tasks, misc 6, p2g1 33, p3 3 arrays (134 tasks); about 45 recorded core-hours. The jobs refuse to run if the worktree moves from the dispatch commit or is dirty. Use the env.sh node exclusions (`$SB`) when submitting.
-3. **Advisory numbers:** two drafts in `advisory-drafts.json` (S2 for Q1-Q3, S1 for Q4) need the next free SFA numbers after H-KAPPA2. Ledger drafts are in `ledger-draft.json`.
+1. **A45 approval record (T1, T2).** The lead relays the author's words: Chose the option "Yes, record as A45: Same reading as A36/A38: the gate is judged against the base it inherits; the task card notes the producer's registration error." This session could not append the row to `simcal-approvals.md`. Its permission check refuses approvals that reach it through another agent. The user or the lead records it.
+2. **Item 3: done** (T8 pass). For a later rerun, the dispatch should request at least 40000M for misc task 4.
+3. **Advisories:** SFA-2026-062 (Q1-Q3, S2) and SFA-2026-063 (Q4, S1) in `advisory-drafts.json`. Ledger drafts are in `ledger-draft.json`.
 4. **For 0.73.0:**
    - Flip `ATTESTED_ONLY`.
    - Decide how mutable working states and appended event records are handled: re-attest after each write, or a writer that emits the new id.
