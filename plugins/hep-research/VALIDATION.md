@@ -13040,10 +13040,10 @@ Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial repr
 | R-4 | passed | departures below |
 | ALL-1 | passed | environment field above |
 | ALL-2 | passed | `workflow_check.py acceptance`: 103 frozen entries, none added or changed; tolerance rows copied unchanged |
-| ALL-3 | partly run | `run_all_checks.py --part static --no-cli` at a01efe5aa: 30 pass, 0 fail, 2 skip (host CLI, `--no-cli`), `$CRFLUX_OUT/r1/checks/check-run-2026-11-29T114724Z.json`; the first static run (2026-11-29T11:31Z) failed only naming, a forbidden name `data` in `r1_fit.py`, renamed in a01efe5aa (rerun output byte-identical). `check_naming`, `check_layering`, `check_wiring` pass standalone. The unit modules and `check_relocation.py` were not run: `rule_registry.py impact` names no test group for the changed paths (fixtures under tests/ and the records), and no shipped file changed |
+| ALL-3 | passed (rework 1) | [Rework 1 correction (verifier F1): the original row said the unit modules were not run, because `rule_registry.py impact` names no test group for the changed paths, and that no unit module was affected. The second half was wrong: `tests.tools.test_subprocess_timeouts` scans `tests/**/*.py` and failed on `r1_fit.py`, fixed in d2c0aca7f.] All checks below ran at 8242f69e8 (integration c37b03d93 merged), on the login node with nice and threads pinned. `run_all_checks.py --part units --no-cli --jobs 4`: 11109 run, 0 failures, 0 errors, 577 skipped, 698 modules, 2187 s (`$CRFLUX_OUT/r1/checks/check-run-2026-11-30T043114Z.json`). `--part static --no-cli`: 30 pass, 0 fail, 2 skip (host CLI) (`check-run-2026-11-30T040809Z.json`). `tests.adapters.test_cr_propagation`: OK, 167 tests, 14 skipped; it hashes every fixture, including `shape-study.json`. `tests.tools.test_subprocess_timeouts`: OK. `check_naming`, `check_layering` and `check_wiring` exit 0. `check_relocation.py` was not run (no shipped file changed) |
 | ALL-4 | passed | `tools/check_naming.py` ok; `workflow_check.py gaps` no problems; no new parameter names in shipped code |
 | ALL-5 | passed | `tools/check_layering.py` ok; `workflow_check.py diff` ok (VALIDATION.md, CHANGELOG.md, fixtures r1/ only) |
-| ALL-6 | passed | fixtures 5 files, 37 KB in total, no home paths, host or user names (grep) |
+| ALL-6 | passed | fixtures 7 files, 73 KB in all (rework 1 added `r1_shape_study.py` and `shape-study.json`, 30 KB, the largest). A grep of every line the branch adds over integration finds no absolute private path (shared work file systems, the private TMPDIR, home or system temporary folders), and no user or host name |
 | ALL-7 | passed | report in `$CRFLUX_OUT/r1/report.md` |
 
 **Departures (R-4), each with its effect.**
@@ -13088,7 +13088,10 @@ Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial repr
 **Rework 1 (2026-11-29; verifier F1-F5, physics review findings 1-11). No new fit of record (R9); the verdict stands.**
 The fit driver gained `timeout=600` on its one subprocess call (verifier F1); the rerun of the fit of record
 (`$CRFLUX_OUT/r1/fits-rework1/`) is byte-identical to the committed `fit-summary.json` and to the first
-`fit-of-record.json`.
+`fit-of-record.json`. Integration was merged (never rebased) at c37b03d93 in 7119ae566. The merge message names 3768912a7,
+but the integration ref was already at c37b03d93, which adds two orchestrator lines (escalation 58). The R4 and R3
+sections and changelog entries are kept whole after this section. `workflow_check.py diff --work-package R1 --base
+c37b03d93`: ok, with no problems.
 
 **Rule R1-R1 (9), committed after the fit of record and before this study (attribution only, no pass).**
 Script `r1_shape_study.py`. (a) *Shape of the uncorrelated part.* For each column X of {σstat, σsyst,total, σacc,
