@@ -5,6 +5,11 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux n2: `propagation_fit.py` gains the nuisance kind `rigidity-scale` (cr-flux-fits N2 step 4, escalation 58).
+  It is one standardised shift with prior N(0, 1), and each dataset carries its own width in TV^-1 (`widths_tv`). It is
+  linearised as -(g + k)·w·R̃ per bin (k = 2 for a flux, 0 for a ratio) and profiled exactly. It is allowed for
+  providers that are not decomposable. VALIDATION.md CRFLUX-N2 records that this shift carries only part of the
+  tabulated AMS rigidity-scale columns, which is left as a decision item.
 - crflux n2: usine 0.7.0 passed its conformance gate (largest deviation 4.17e-5 over 390 nodes), which is now
   recorded in `adapter.json`. A new live test, `UsineProviderConformance.test_n2_primary_fluxes_pass_the_provider_conformance_checks`,
   runs the PRV-1/PRV-2 checks on the primary fluxes p, He, C and O (N2-1). VALIDATION.md CRFLUX-N2 records the

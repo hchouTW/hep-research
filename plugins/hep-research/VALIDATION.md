@@ -13079,3 +13079,51 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     new nuisance kind with its own Jacobian, Fisher and toy handling, and needs no new provider runs.
   - Planned cross-check, not a frozen criterion: at ν = 1, the linearised shift must reproduce the order of each
     record's tabulated per-bin rigidity-scale column.
+
+**Dispatch 2, resumption 3 (2026-11-30).**
+- **N2-6 PRV: passed.** `live-dragon2-conformance-r2`, Slurm 8056166: all four `Dragon2ProviderConformance` cases
+  passed (0, 2 and 3 in about 205 s each; 1 in 0.4 s). The request includes the C and O fluxes and isotopic-lis. The
+  DRAGON2 folders are unchanged.
+- **N2-1 pilot: not run.** Slurm 8056200 stopped at a `NameError` (`run_conformance` was not imported) before any USINE
+  run, so 0 runs were used. The offline run had skipped the test.
+  - Fixed in 5eee16931. The method body was then dry-run offline with `run_conformance` stubbed.
+  - Refrozen as `live-usine-prv-n2-r2`; the criteria are unchanged.
+- **Step 4 code (escalation 58).** `propagation_fit.py` adds the nuisance kind `rigidity-scale`:
+  - Configuration: `{"name", "kind": "rigidity-scale", "widths_tv": {dataset: w}}`. It is one standardised ν with prior
+    N(0, 1) and aux 0; at most one per fit; rigidity-axis flux or ratio datasets with at least two bins.
+  - Its design column is −(g + k)·w_d·R̃·μ₀. Here μ₀ is the dataset's components summed with unit multipliers; g is the
+    gradient of ln μ₀ against ln R̃ at the bins' geometric centres; k is 2 for a flux and 0 for a ratio.
+  - It is profiled exactly together with the multipliers, with bounds of ±10 prior sigmas. The cross term with a
+    multiplier, (m − 1)·ν, is dropped (second order).
+  - It is used in the Fisher matrix, the toy truth and the response-model fits. It is exempt from the
+    not-decomposable and fit-side refusals, because it acts on the total prediction and owns no channel.
+  - The fit record gives `widths_tv` for this nuisance.
+- **Offline tests** (`tests/skills/hep_statistics/test_propagation_fit_n2.py`, 4 tests, pass):
+  - the configuration and its refusals;
+  - the column against the exact derivative of shifted bin averages of power laws, 10 GV–3 TV: within 5% (tolerance
+    declared here with the test), with the same sign everywhere. Measured: 2.3% for a flux, 4.2% for a ratio;
+  - ν profiled exactly with its prior (ν̂ = ν_true·I/(I + 1));
+  - the Fisher entry I + 1;
+  - the toy truth;
+  - the bounds, and that the shift is not a multiplier.
+- **Planned cross-check, against each record's tabulated per-bin `rigidity_scale` column: fails at the factor level.**
+  - Method: at ν = 1 with the record's own width, the slope g is taken from a degree-5 log-log polynomial of the data.
+  - Table: linearised relative shift against the tabulated relative error.
+
+    | Dataset | R̃ | g | linearised | tabulated |
+    |---|---|---|---|---|
+    | carbon-flux-2023 | 96 GV | −2.72 | 0.0021 | 0.0053 |
+    | carbon-flux-2023 | 310 GV | −2.68 | 0.0062 | 0.0099 |
+    | carbon-flux-2023 | 1.07 TV | −2.53 | 0.0168 | 0.0451 |
+    | carbon-flux-2023 | 2.07 TV | −2.34 | 0.0209 | 0.0564 |
+    | proton-flux-2021-review | 96 GV | −2.81 | 0.0027 | 0.0053 |
+    | proton-flux-2021-review | 310 GV | −2.75 | 0.0079 | 0.0099 |
+    | proton-flux-2021-review | 964 GV | −2.62 | 0.0202 | 0.0266 |
+    | proton-flux-2021-review | 1.43 TV | −2.53 | 0.0256 | 0.0390 |
+
+  - Below about 20 GV the table is non-zero, while the shift term vanishes where g ≈ −2.
+  - So the tabulated column holds more than the 1/R shift. It matches S60's second, unquantified term (field map and
+    temperature, a relative scale error), and possibly unfolding effects.
+  - With the `@no-rigidity-scale` covariance members (escalation 18), the escalation-58 nuisance alone would carry only
+    about 40–80% of the tabulated effect above 100 GV, and much less below.
+  - This is reported to the orchestrator as a decision item. No fit uses the nuisance until it is answered.
