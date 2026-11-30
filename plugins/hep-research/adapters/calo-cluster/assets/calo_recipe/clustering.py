@@ -11,7 +11,8 @@ report lists each one, for the coordinator's ruling; R37's last paragraph):
   a dead or off-grid neighbour has none and is not compared (open case O-neighbour). Candidates in ascending flat index
   ix * ny + iy; a candidate 8-adjacent (Chebyshev distance 1) to one already kept is dropped (O-adjacent). Of those kept,
   the two highest e_c, ties to the lower flat index (O-tie). Object 0 of a component is its highest peak (O-order).
-- One peak, or none kept: one object, A = sum e_c over the component, x = sum e_c x_c / A, likewise y.
+- One peak, or none kept: one object, A = sum e_c over the component, x = sum e_c x_c / A, likewise y: the uncorrected
+  energy-weighted centroid, with no in-cell (S-curve), edge or dead-cell correction (its scope: Uncertainty, one peak, below).
 - Two peaks: 30 iterations of sharing, no early stop, from c_k = centre of peak cell k and A_k = its value. Each iteration:
   f_kc = A_k g_c(c_k) / sum_j A_j g_c(c_j), then A_k = sum_c f_kc e_c, c_k = sum_c f_kc e_c x_c / A_k, sums over the
   component. The fractions kept are those of the 30th iteration, the ones that gave the final A_k and c_k (O-last), so
@@ -23,6 +24,11 @@ report lists each one, for the coordinator's ruling; R37's last paragraph):
   sigma_x^2 = sum_c (x_c - x)^2 V_c / A^2 over the component and its 8-connected ring, dead and absent cells left out, with
   V_c the variance of e 1(e >= T_c) for e Gaussian of mean mu_c = A g_c(x, y) and variance s_c^2 = q mu_c + sigma_n^2.
   No x-y covariance is formed: section 7.1 defines none (O-covariance).
+  Scope (t04-values-v4.md section 7.1, "One-peak position uncertainty: what has been shown"): sigma_x and sigma_y are section
+  7.1's statistical terms, shown for iso and far objects only, not for near, edge, dead or saturation objects or with absent or
+  dead cells in the ring. Next to the grid edge or a dead cell the uncorrected centroid can lie far outside sigma_x of the shower
+  centre (edge and dead-cell bias are the large effects; the in-cell S-curve bias is uncorrected too), while the object still
+  carries uncertainty_status ok: there sigma_x and sigma_y are not shown to bound the position error.
 - Uncertainty, two peaks: the Fisher matrix on the component's cells, theta = (A_1, A_2, x_1, y_1, x_2, y_2),
   I_ij = sum_c (d mu_c/d theta_i)(d mu_c/d theta_j) / v_c, mu_c = sum_k A_k g_c(c_k), v_c = q mu_c + sigma_n^2, at the
   estimate; sigma_j^2 = (I^-1)_jj. I is singular when its Cholesky factorisation fails (O-singular). As the reference clusterer

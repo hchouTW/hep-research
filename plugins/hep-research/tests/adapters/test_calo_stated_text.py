@@ -4,6 +4,10 @@ Each class is one audit item, fixed as text only (no product byte and no result 
 - CHK-AT-10-02, HelpNamesEveryFormat: calo_cluster.py reads calo-cells/1 and /2 and calo-cluster-configuration/1 and /2, and writes
   and reads calo-cluster-product/1, /2 and /3 (product.FORMATS; cell_input.read_cells; configuration.load), but its help and parser
   description named only the unlabelled formats, and product.py's first docstring line only /1 and /2.
+- CHK-AT-10-04, CentroidScope: calo_recipe/clustering.py gives the one-peak position x = sum e_c x_c / A and its sigma_x without
+  saying that the position is the uncorrected energy-weighted centroid, or that sigma_x and sigma_y are shown (t04-values-v4.md
+  section 7.1, "One-peak position uncertainty: what has been shown") for iso and far objects only; next to an edge or a dead cell
+  the centroid lies far outside sigma_x while the object carries uncertainty_status ok. The docstring now states both.
 
 Expected text is taken from what the code reads and writes, not from the help itself. Whitespace is normalised before comparing
 (argparse wraps the help). Tolerances: none; every comparison is a substring test.
@@ -55,6 +59,26 @@ class HelpNamesEveryFormat(unittest.TestCase):
     def test_the_product_module_names_every_format_it_writes_in_its_first_line(self):
         first = docstring_first_line(ASSETS / "calo_recipe" / "product.py")
         self.assertIn("calo-cluster-product/1, /2 and /3", first)
+
+
+class CentroidScope(unittest.TestCase):
+    """The scope of the one-peak position and its uncertainty, as the clustering module's docstring states it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = re.sub(r"\s+", " ", (ASSETS / "calo_recipe" / "clustering.py").read_text(encoding="utf-8").split('"""')[1])
+
+    def test_the_one_peak_position_is_stated_as_the_uncorrected_centroid(self):
+        self.assertIn("x = sum e_c x_c / A, likewise y: the uncorrected energy-weighted centroid", self.text)
+        for correction in ("S-curve", "edge", "dead-cell"):
+            with self.subTest(correction=correction):
+                self.assertRegex(self.text, rf"no [^.]*{re.escape(correction)}[^.]* correction")
+
+    def test_the_one_peak_uncertainty_states_where_it_was_shown(self):
+        self.assertIn('"One-peak position uncertainty: what has been shown"', self.text)
+        self.assertIn("shown for iso and far objects only, not for near, edge, dead or saturation objects", self.text)
+        self.assertIn("edge and dead-cell bias are the large effects", self.text)
+        self.assertIn("uncertainty_status ok", self.text)
 
 
 if __name__ == "__main__":
