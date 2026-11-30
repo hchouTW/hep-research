@@ -157,7 +157,12 @@ Input (fit --input CONFIG.json; relative paths are read from the config's folder
   "parameters": {name: {"start": x, "scale": "log" | "linear", "step": optional,
                         "prior": {"mean": m, "sigma": s} optional, "enters_squared": false}}, "fixed": {name: value},
   "nuisances": [{"name", "kind": "production-norm" | "parent-abundance", "channel": "C->B" | "parent": "O",
-                 "prior_sigma": 0.1 | null, "aux": 1.0}],
+                 "prior_sigma": 0.1 | null, "aux": 1.0}
+                | {"name": "rigidity_scale", "kind": "rigidity-scale", "widths_tv": {dataset name: w in TV^-1}}
+                  (cr-flux-fits N2 step 4, escalation 58: one standardised shift nu, prior N(0, 1), shared by every
+                  dataset it names; dataset d is read at 1/R_true = 1/R_meas + nu w_d, to first order a bin moves by
+                  -(g + k) nu w_d R~ (g the local d ln mu / d ln R of the prediction, k 2 for a flux, 0 for a
+                  ratio, R~ the bin's geometric centre); rigidity-axis datasets only)],
   "families": [{"name", "free": [...], "fixed": {...}}]   (default: one family, every parameter free),
   "optimizer": {"max_iterations": 100, "max_restarts": 5, "seed": 0, "polish_steps": 0 (F1: Newton steps of the
                 verdict before judging the provider fit),
@@ -276,7 +281,11 @@ NOISE_STENCIL = 0.02        # stencil spacing of the noise measurement, in condi
 NOISE_STEP_RANGE = (0.1, 1.0)   # the step factor a of the verdict's differences, in conditional sigma
 NOISE_BUDGET = 40           # default per-fit evaluation budget of the noise measurement (4 per coordinate)
 AXES = {"kinetic_energy_per_nucleon": ("ekn", "GeV/n"), "rigidity": ("rigidity", "GV"), "energy": ("energy", "GeV")}
-SUPPORTED_NUISANCES = ("production-norm", "parent-abundance")
+SUPPORTED_NUISANCES = ("production-norm", "parent-abundance", "rigidity-scale")
+RIGIDITY_SCALE = "rigidity-scale"   # N2 step 4: an additive shift of the measured rigidity, not a component multiplier
+RIGIDITY_SHIFT_BOUNDS = (-10.0, 10.0)   # the standardised rigidity shift nu (prior N(0, 1)), in prior sigmas
+# k of -(g + k) nu w R~: a flux carries the factor dR_true/dR_meas, a ratio of two fluxes on the same rigidity loses it
+RIGIDITY_SHIFT_JACOBIAN = {"flux": 2.0, "ratio": 0.0}
 REFUSED_NUISANCES = {"inelastic-norm": "an inelastic cross-section change needs a new propagation (P5)",
                      "inelastic-scale": "an inelastic cross-section change needs a new propagation (P5)",
                      "production-slope": "an energy-dependent production change needs energy-basis components or a "
@@ -406,6 +415,7 @@ class Dataset:
         if not np.all(np.isfinite(self.y)) or any(b <= a for a, b in zip(self.edges, self.edges[1:])):
             raise FitInputError(f"dataset {name}: finite values and increasing edges")
         self.bin_semantics = obs.get("bin_semantics")
+        self.quantity = obs.get("quantity")
         self.conventions = obs.get("conventions") or {}
         self.labels = [s for s in (record.get("status") or []) if isinstance(s, str)]
         if period is not None:   # the period grammar (G3), before either modulation path is chosen
@@ -1085,6 +1095,17 @@ def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_key
 
 
 # --------------------------------------------------------------------------- the model
+def _nu_bounds(model):
+    """(lower, upper) arrays of model's nuisances (n_nu of them): NU_BOUNDS for a component multiplier,
+    RIGIDITY_SHIFT_BOUNDS for the rigidity shift (N2 step 4)."""
+    nus = list(getattr(model, "nuisances", None) or [])
+    b = [RIGIDITY_SHIFT_BOUNDS if n.get("kind") == RIGIDITY_SCALE else NU_BOUNDS for n in nus]
+    n_nu = getattr(model, "n_nu", len(b))   # set by bind_channels; a stand-in model may carry no nuisance records
+    if len(b) != n_nu:
+        b = [NU_BOUNDS] * n_nu
+    return np.array([x[0] for x in b], dtype=float), np.array([x[1] for x in b], dtype=float)
+
+
 class Model:
     """Datasets, parameters, multipliers: chi2 with the multipliers profiled at every transport point."""
 
@@ -1122,7 +1143,7 @@ class Model:
                                  "prior": prior, "enters_squared": squared}
         self.nuisances = []
         for k, n in enumerate(cfg.get("nuisances") or []):
-            n = _keys(n, {"name", "kind", "channel", "parent", "prior_sigma", "aux"}, f"nuisances[{k}]")
+            n = _keys(n, {"name", "kind", "channel", "parent", "prior_sigma", "aux", "widths_tv"}, f"nuisances[{k}]")
             if not isinstance(n.get("name"), str) or not n["name"]:
                 raise FitInputError(f"nuisances[{k}].name is required")
             if n.get("kind") in REFUSED_NUISANCES:
@@ -1130,20 +1151,88 @@ class Model:
                                  f"{REFUSED_NUISANCES[n['kind']]}; provider {evaluator.provider_id} offers neither")
             if n.get("kind") not in SUPPORTED_NUISANCES:
                 raise FitInputError(f"nuisances[{k}].kind must be one of {list(SUPPORTED_NUISANCES) + list(REFUSED_NUISANCES)}")
+            if n.get("kind") == RIGIDITY_SCALE:
+                self.nuisances.append(self._rigidity_scale(n, k))
+                continue
+            if "widths_tv" in n:
+                raise FitInputError(f"nuisances[{k}].widths_tv belongs to kind {RIGIDITY_SCALE} only")
             sig = n.get("prior_sigma")
             if sig is not None and _num(sig, f"nuisances[{k}].prior_sigma") <= 0:
                 raise FitInputError(f"nuisances[{k}].prior_sigma must be > 0 or null (free)")
             self.nuisances.append({"name": n["name"], "kind": n["kind"], "channel": n.get("channel"),
                                    "parent": n.get("parent"), "prior_sigma": None if sig is None else float(sig),
                                    "aux": _num(n.get("aux", 1.0), f"nuisances[{k}].aux")})
+        if sum(1 for n in self.nuisances if n.get("kind") == RIGIDITY_SCALE) > 1:
+            raise FitInputError(f"at most one {RIGIDITY_SCALE} nuisance: the shift is one parameter shared by every "
+                                "dataset (N2-3); give each dataset its width in widths_tv")
         self.mult_of_channel: dict = {}
         self.channels: list = []
+
+    def _rigidity_scale(self, n, k) -> dict:
+        """The one standardised rigidity shift (N2 step 4, escalation 58): prior N(0, 1), aux 0, and the transcribed
+        width of every dataset it acts on; a dataset outside widths_tv is not shifted."""
+        for key, want in (("prior_sigma", 1.0), ("aux", 0.0)):
+            if key in n and (n[key] is None or _num(n[key], f"nuisances[{k}].{key}") != want):
+                raise FitInputError(f"nuisances[{k}] ({RIGIDITY_SCALE}): {key} is {want:g} (the shift is standardised; "
+                                    "each dataset's width goes into widths_tv)")
+        if n.get("channel") is not None or n.get("parent") is not None:
+            raise FitInputError(f"nuisances[{k}] ({RIGIDITY_SCALE}): no channel or parent, it shifts the rigidity")
+        widths = n.get("widths_tv")
+        if not isinstance(widths, dict) or not widths:
+            raise FitInputError(f"nuisances[{k}].widths_tv: one width in TV^-1 per dataset the shift acts on")
+        by_name = {ds.name: ds for ds in self.datasets}
+        out = {}
+        for name, w in widths.items():
+            ds = by_name.get(name)
+            if ds is None:
+                raise FitInputError(f"nuisances[{k}].widths_tv: {name!r} is not a dataset of this fit")
+            w = _num(w, f"nuisances[{k}].widths_tv.{name}")
+            if w <= 0:
+                raise FitInputError(f"nuisances[{k}].widths_tv.{name} must be > 0 (TV^-1)")
+            if ds.axis != "rigidity":
+                raise FitInputError(f"nuisances[{k}].widths_tv.{name}: the dataset is on axis {ds.axis}; the rigidity "
+                                    "shift acts on rigidity-axis datasets only")
+            if ds.quantity not in RIGIDITY_SHIFT_JACOBIAN:
+                raise FitInputError(f"nuisances[{k}].widths_tv.{name}: quantity {ds.quantity!r}; the shift is "
+                                    f"defined for {sorted(RIGIDITY_SHIFT_JACOBIAN)}")
+            if len(ds.y) < 2:
+                raise FitInputError(f"nuisances[{k}].widths_tv.{name}: the local slope needs at least two bins")
+            out[name] = w
+        return {"name": n["name"], "kind": RIGIDITY_SCALE, "channel": None, "parent": None, "prior_sigma": 1.0,
+                "aux": 0.0, "widths_tv": out}
+
+    def nu_bounds(self):
+        """(lower, upper) arrays of the nuisances: NU_BOUNDS for a multiplier, RIGIDITY_SHIFT_BOUNDS for the shift."""
+        return _nu_bounds(self)
+
+    def channel_nuisances(self) -> list:
+        """The nuisances that multiply provider components (every kind but the rigidity shift)."""
+        return [n for n in self.nuisances if n.get("kind") != RIGIDITY_SCALE]
+
+    def rigidity_shift(self, ds, arr) -> np.ndarray:
+        """d mu / d nu of dataset ds at nu = 0, from its components arr (channels x bins) summed with unit multipliers:
+        -(g + k) w R~ mu (N2 step 4). Zero when no rigidity-scale nuisance names ds. The multipliers' own change of
+        mu enters only at second order ((m - 1) nu)."""
+        for n in self.nuisances:
+            if n.get("kind") == RIGIDITY_SCALE and ds.name in n["widths_tv"]:
+                mu = np.asarray(arr, dtype=float).sum(axis=0)
+                edges = np.asarray(ds.edges, dtype=float)
+                r = np.sqrt(edges[:-1] * edges[1:])
+                if np.any(mu <= 0) or not np.all(np.isfinite(mu)):
+                    raise FitRefused("rigidity-scale-undefined", f"dataset {ds.name}: the rigidity shift needs a "
+                                     "positive finite prediction in every bin for its local slope")
+                g = np.gradient(np.log(mu), np.log(r))
+                w_gv = n["widths_tv"][ds.name] / 1000.0
+                return -(g + RIGIDITY_SHIFT_JACOBIAN[ds.quantity]) * w_gv * r * mu
+        return np.zeros(len(ds.y))
 
     def bind_channels(self, channels) -> None:
         """Map each multiplier to its channel(s) once the provider's components are known."""
         self.channels = list(channels)
         owner: dict = {}
         for j, n in enumerate(self.nuisances):
+            if n.get("kind") == RIGIDITY_SCALE:
+                continue
             if n["kind"] == "production-norm":
                 hit = [c for c in channels if c == n["channel"]]
             else:
@@ -1210,7 +1299,11 @@ class Model:
             unassigned = arr[self.assign.sum(axis=1) == 0].sum(axis=0) if self.n_nu else arr.sum(axis=0)
             bs.append(np.linalg.solve(chol, y - unassigned))
             if self.n_nu:
-                As.append(np.linalg.solve(chol, arr.T @ self.assign))
+                design = arr.T @ self.assign
+                for j, n in enumerate(self.nuisances):
+                    if n.get("kind") == RIGIDITY_SCALE:
+                        design[:, j] = self.rigidity_shift(ds, arr)
+                As.append(np.linalg.solve(chol, design))
         b = np.concatenate(bs)
         A = np.vstack(As) if self.n_nu else np.zeros((len(b), 0))
         aux = [n["aux"] for n in self.nuisances] if aux is None else aux
@@ -1232,9 +1325,10 @@ class Model:
         if self.n_nu == 0:
             return b, np.zeros(0)
         nu, *_ = np.linalg.lstsq(A, b, rcond=None)
-        if np.any(nu < NU_BOUNDS[0]) or np.any(nu > NU_BOUNDS[1]):
+        lo, hi = self.nu_bounds()
+        if np.any(nu < lo) or np.any(nu > hi):
             # outside the multiplier bounds (a negative norm or abundance is unphysical): the bounded solution
-            nu = optimize.lsq_linear(A, b, bounds=NU_BOUNDS, method="bvls").x
+            nu = optimize.lsq_linear(A, b, bounds=(lo, hi), method="bvls").x
         return b - A @ nu, nu
 
     def residual_at(self, comps_by_ds, nu, ys=None, aux=None, extra_cov=None):
@@ -1366,7 +1460,8 @@ def _fisher_full(model, names, scales, t, fixed, nu, step=1e-4, bounds=None, ste
     for j in range(model.n_nu):
         col = []
         for ds in model.datasets:
-            d = comps0[ds.name].T @ model.assign[:, j]
+            d = (model.rigidity_shift(ds, comps0[ds.name]) if model.nuisances[j].get("kind") == RIGIDITY_SCALE
+                 else comps0[ds.name].T @ model.assign[:, j])
             col.append(np.linalg.solve(ds.chol, d))
         cols.append(np.concatenate(col))
     J = np.array(cols).T if cols else np.zeros((model.n_points(), 0))
@@ -2264,7 +2359,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
                          "sigma": float(math.sqrt(max(cov_full[k + j, k + j], 0.0))),
                          "prior_sigma": n["prior_sigma"], "aux": (n["aux"] if aux is None else float(aux[j])),
                          "pull": None if n["prior_sigma"] is None else
-                         float((nu[j] - (n["aux"] if aux is None else aux[j])) / n["prior_sigma"])}
+                         float((nu[j] - (n["aux"] if aux is None else aux[j])) / n["prior_sigma"]),
+                         **({"widths_tv": dict(n["widths_tv"])} if n.get("kind") == RIGIDITY_SCALE else {})}
                         for j, n in enumerate(model.nuisances)]
     if k:
         cond, eig, degenerate, keep = fisher_screen(F, names, hi - lo)
@@ -2576,8 +2672,9 @@ class SurrogateFit:
         self.chol = rm.chol_with_error()
         lo = np.array([rm.lo[i] for i in self.idx])
         hi = np.array([rm.hi[i] for i in self.idx])
-        self.lo = np.concatenate([lo, np.full(model.n_nu, NU_BOUNDS[0])])
-        self.hi = np.concatenate([hi, np.full(model.n_nu, NU_BOUNDS[1])])
+        nlo, nhi = _nu_bounds(model)
+        self.lo = np.concatenate([lo, nlo])
+        self.hi = np.concatenate([hi, nhi])
         dom = {n: b for n, b in zip(*domain_bounds)}
         self.domain_edge = [(abs(self.lo[i] - dom[n][0]) < 1e-9 * (dom[n][1] - dom[n][0]),
                              abs(self.hi[i] - dom[n][1]) < 1e-9 * (dom[n][1] - dom[n][0])) for i, n in enumerate(names)]
@@ -2777,7 +2874,9 @@ def _toy_data(model, mu_true, aux_true, rng):
 def _mu_exact(model, names, scales, t, fixed, nu):
     comps = model.ev.components(model.values(names, scales, t, fixed))
     m = _multipliers(model, nu)
-    return {ds.name: comps[ds.name].T @ m for ds in model.datasets}
+    shift = [(j, n) for j, n in enumerate(model.nuisances) if n.get("kind") == RIGIDITY_SCALE]
+    return {ds.name: comps[ds.name].T @ m + sum(nu[j] * model.rigidity_shift(ds, comps[ds.name]) for j, _ in shift)
+            for ds in model.datasets}
 
 
 def coverage_band(n, m):
@@ -3761,16 +3860,17 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
                           "parameters": {ds.name: f"phi_{ds.period}_gv" for ds in datasets if ds.period},
                           "note": "the provider applies the force field to each isotope in its own run before forming "
                                   "ratios (P4); each request carries only the phi of its datasets' periods"}
-        if model.nuisances and fit_side is not None:
+        if model.channel_nuisances() and fit_side is not None:
             raise FitRefused("not-decomposable", f"fit-side modulation gives one modulated prediction per dataset, no "
                              "channel components, so the multipliers "
-                             f"{[n['name'] for n in model.nuisances]} cannot act on it (a modulated ratio is not linear "
-                             "in the LIS components)")
-        if model.nuisances and not decomposable:
+                             f"{[n['name'] for n in model.channel_nuisances()]} cannot act on it "
+                             "(a modulated ratio is not linear in the LIS components)")
+        if model.channel_nuisances() and not decomposable:
             raise FitRefused("not-decomposable", f"provider {entry.provider_id} declares decomposable: false, so its "
                              "predictions have no channel components for the multipliers "
-                             f"{[n['name'] for n in model.nuisances]}; a cross-section change needs a provider "
-                             "parameter or a separate run (a model alternative, R8)")
+                             f"{[n['name'] for n in model.channel_nuisances()]}; "
+                             "a cross-section change needs a provider parameter or a separate run "
+                             "(a model alternative, R8)")
         bad = sorted(set(model.params) - set(domain))
         if bad:
             raise FitRefused("unknown-parameter", f"parameters {bad} are not in the domain of provider "
