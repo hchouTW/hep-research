@@ -13031,13 +13031,22 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
   - The Δχ² = n² intervals are 1σ [0.886, 1.572], 2σ [0.572, 1.952], 3σ [0.278, 2.357] and 4σ [0.001, 2.790]
     TeV⁻¹. They agree with the Fig. 4 insert reading of R3-R5 (about 0.92-1.58, 0.60-1.97, 0.30-2.37, 0.0-2.8). This
     is a consistency check of the reading, made after the fact, not part of the rule.
-  - The fit errors match the published ones (1/E_s 0.344 against 0.34, γ_d 0.060 against 0.06, γ_s 0.052 against
-    0.05, φ 0.030 against 0.03, C_s 0.130 against 0.15). C_d is the exception (0.112 against 0.14). There is no error
-    window for R3.
+  - The shape-parameter errors match the published ones (1/E_s 0.344 against 0.34, γ_d 0.060 against 0.06, γ_s
+    0.052 against 0.05, φ 0.030 against 0.03). The normalization errors do not: C_d 0.112 against 0.14 and C_s 0.130
+    against 0.15 are 20% and 13% below the published ones, and evaluating at E~ (A2) does not change them. A
+    candidate attribution from the physics review, not tested by R3: if AMS added the 1% normalization error back
+    to the normalization parameters, the errors would be 0.129 (C_d) and 0.147 (C_s), 0.92 and 0.98 of the
+    published ones. There is no error window for R3.
 - *Attribution variants (R3-R6; no window), shift from the primary fit in published σ:*
   - A1, the 1% kept: χ² 35.21, q 16.85, √q 4.11. γ_d +0.64, γ_s +0.56, φ −0.61, 1/E_s +0.40. The 1% subtraction
     is what brings χ² to 50: without it χ² is 35 against the published 50.
   - A2, the model at E~: χ² 50.22, √q 4.08. Shifts at most 0.18 σ (C_d).
+    - Attribution (physics review): A2 reproduces the published values to within their rounding. Its deviations
+      are at most 0.11σ (φ), C_d moves from −0.158σ to +0.021σ, χ² is 50.22 and Z is 4.076. So AMS most likely
+      evaluated Eq. (4) at E~. That one choice accounts for the remaining offsets of the primary fit: the C_d
+      (−0.158σ) and φ (−0.183σ) margins, Z −0.067 and χ² +0.5.
+    - The primary fit stays the compared fit. Its bin average was committed before the run as departure (4), and
+      switching to E~ now would be a choice made after the result. Both conventions pass every row.
   - A4, E1's energy-scale nuisance: χ² 50.34, √q 4.02, s = −0.0049 ± 0.0119 (pull −0.24). C_d shifts +0.53 σ, the
     others at most 0.28 σ.
   - A3, E1's H2-covariance fit (CRFLUX-E1): χ² 72.87, q 13.18. Set against the R3 numbers, this places E1's gap to
@@ -13087,8 +13096,14 @@ ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-ho
 - *Chernoff check (no window).* The fraction of toys with q = 0 is 0.497 (Chernoff 0.5). KS of the positive q against
   χ²₁ gives a statistic of 0.0050 and p = 5.8e-6: with about 250 000 positive values even a small departure is
   resolved. Tail fractions, toy against Chernoff: 0.162 / 0.159 at q ≥ 1, 0.0511 / 0.0499 at q ≥ 2.71, 0.0232 /
-  0.0228 at q ≥ 4, 0.00137 / 0.00135 at q ≥ 9, and 4.2e-5 / 3.2e-5 at q ≥ 16. The toy tail is 2-30% heavier, so the
-  boundary-calibrated significance (3.94σ) lies slightly below the asymptotic and contour values (4.00σ).
+  0.0228 at q ≥ 4, 0.00137 / 0.00135 at q ≥ 9, and 4.2e-5 / 3.2e-5 at q ≥ 16.
+  - The departure from Chernoff is resolved in the bulk (q ≲ 4), in binomial sd at N = 500 000 (physics review): +5.8
+    at q ≥ 1, +3.9 at q ≥ 2.71, and −4.6 in the q = 0 fraction. The KS p-value reflects these.
+  - It is not resolved at the threshold. At q ≥ 16 the excess is +1.25 sd. Against the asymptotic expectation of 15.6
+    toys at q_obs, 20 or more occur with probability 0.16. The Clopper-Pearson Z interval [3.84, 4.06] contains 4.00.
+  - So the toy-calibrated (3.94σ) and asymptotic (4.00σ) values agree within the toy uncertainty. The cause of the
+    bulk departure, for example a non-asymptotic effect of the non-linear model near the boundary, is not
+    established.
 - *Not committed.* The toy summary and the merge records stay in `$CRFLUX_OUT/r3/` (ALL-6). The numbers above are
   their record.
 - *ALL-3 (2026-11-29, not completed).* A full `run_all_checks.py --module-timeout 1800 --jobs 6` started at
