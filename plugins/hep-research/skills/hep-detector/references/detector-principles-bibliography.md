@@ -273,8 +273,8 @@ here, not a re-reading of the work, and no performance number is taken from them
   mean versus mode, error quality ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
 - R. Frühwirth, W. Waltenberger and P. Vanlaer, "Adaptive vertex fitting", J. Phys. G 34 (2007) N343-N356,
   DOI 10.1088/0954-3899/34/12/N01. Adaptive (annealed) vertex fit. Read 2026-11-17 and 2026-11-22 as CMS NOTE
-  2007/008 from INSPIRE (record 753449; the journal version is paywalled). The note and the INSPIRE record of the
-  journal version (checked 2026-11-29) list the authors in the same order. Abstract and sec. 2, eqs. 4-9, pp. 1-3:
+  2007/008 from INSPIRE (record 753449; the journal version is paywalled). Authors as the note lists them; the journal's DOI metadata (Crossref,
+  checked 2026-11-30) lists W. Waltenberger, R. Frühwirth and P. Vanlaer. Abstract and sec. 2, eqs. 4-9, pp. 1-3:
   annealed track weights, temperature and cut-off ([track fit extensions and material mapping](track-fit-extensions-and-material-mapping.md)).
 - C. Kleinwort, "General Broken Lines as advanced track fitting method", Nucl. Instrum. Methods A673 (2012) 107-110,
   DOI 10.1016/j.nima.2012.01.024 (arXiv:1201.4320v1 read). Broken-lines global fit.
