@@ -1,6 +1,6 @@
 {
  "schema": "crflux-status/1",
- "cycle": 80,
+ "cycle": 81,
  "updated": "2026-11-30",
  "mode": "B",
  "totals": {
@@ -8,7 +8,7 @@
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 3079,
+  "jobs_submitted": 3095,
   "core_hours": 329.21,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -20,7 +20,8 @@
   "note_f1cb": "F1Cb 5 arrays (8035956, 8036160, 8036178, 8036278, 8036356; 54 jobs): Slurm CPU time 0.38 core-h (sacct CPUTimeRAW 1354 s), added 2026-11-29",
   "external_runs_cap_N2": 2700,
   "note_2026_11_30": "+5 one-chunk pilots (8055449, 8055470, 8055475, 8055500, 8055677); core-hours under 0.1, added at the next sacct recount",
-  "note_2026_11_30b": "+43 jobs (8055697, 8056085 x35, 8056166 x4, 8056200, 8056891); core-hours to the next sacct recount"
+  "note_2026_11_30b": "+43 jobs (8055697, 8056085 x35, 8056166 x4, 8056200, 8056891); core-hours to the next sacct recount",
+  "note_2026_11_30c": "+16 jobs (8057442, 8058036, 8058063 x14)"
  },
  "work_packages": {
   "P0": {
@@ -1626,13 +1627,49 @@
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8056891"
+      },
+      "outcome": "COMPLETED 57 s; N2-1 passed"
+     },
+     "N2-r5-size-check-network-pilot": {
+      "label": "APPR-N2-r5-size-check-network-pilot",
+      "agent_id": "ae94ea0106e9c8e33",
+      "dispatched_at": "2026-11-30T06:04:10Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8057442"
+      },
+      "outcome": "2 runs; B/C change 8.2% > 1.4% (escalation 63)"
+     },
+     "N2-r7-dprime-transport-jacobian": {
+      "label": "APPR-N2-r7-dprime-transport-jacobian",
+      "agent_id": "a4dab9bc1e6ba8230",
+      "dispatched_at": "2026-11-30T06:37:52Z",
+      "verdict": "REJECT (item 5: chunk size 1 is a new kind without pilot)"
+     },
+     "N2-r8-dprime-transport-jacobian-pilot": {
+      "label": "APPR-N2-r8-dprime-transport-jacobian-pilot",
+      "agent_id": "a9c46fe65665b2135",
+      "dispatched_at": "2026-11-30T06:43:47Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8058036"
+      },
+      "outcome": "c0000 COMPLETED 11 s"
+     },
+     "N2-r9-dprime-transport-jacobian-full": {
+      "label": "APPR-N2-r9-dprime-transport-jacobian-full",
+      "agent_id": "aa5644c5108f23a3f",
+      "dispatched_at": "2026-11-30T06:47:51Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8058063"
       }
      }
     }
    },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
-   "runs_used": 24,
+   "runs_used": 49,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1646,7 +1683,8 @@
     "2026-11-29 escalation 54 answered by the maintainer: N2 cap 2700; fix the old configs (files widened); dispatch 2",
     "stopped 2026-11-29 (maintainer stable stop): providers usine 0.7.0 / dragon2 0.4.0 and N2-5 done offline; 0/2700 runs; 4 bundles frozen, not requested; next the 0.7.0 conformance gate; resume.json",
     "2026-11-30 resumed (dispatch 2, resumption 1): first request = conformance gate usine 0.7.0",
-    "2026-11-30 resumption 2-3: gate recorded 2468a09bb; rigidity_scale nuisance a2fa50a42; escalations 58, 60, 61 applied"
+    "2026-11-30 resumption 2-3: gate recorded 2468a09bb; rigidity_scale nuisance a2fa50a42; escalations 58, 60, 61 applied",
+    "2026-11-30: escalations 62 (maintainer: design D + size check) and 63 (maintainer: D-prime, Fe-58 network, heavier abundances fixed); size check 8057442; transport Jacobian pilot 8058036 + full 8058063 (14)"
    ],
    "reason": null,
    "base": "a9f30bd71",
