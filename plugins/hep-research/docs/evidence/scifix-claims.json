@@ -2966,5 +2966,24 @@
   "verification_strength": "full-text",
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-11-29"
+ },
+ {
+  "id": "scifix:C2531",
+  "claim": "If x and y are independent, V[x + y] = V[x] + V[y]; the variance of a Poisson variable equals its mean.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2519"
+  ],
+  "location": "RPP 2026 Probability sec. 39.2, p. 3, and sec. 39.4.2, p. 6",
+  "scope": {
+   "text": "momentum_scale_fit.py cosmics template step-noise oracle (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-30"
  }
 ]

@@ -8794,6 +8794,349 @@
     "date": "2026-11-30",
     "scope": "whole entry"
    }
+  },
+  {
+   "id": "MUSCALE-COSMICS-KAPPA-FALSE-MINIMUM",
+   "title": "momentum_scale_fit.py cosmics accepted a refinement that disagreed with the declared scan: on very coarse grids a local minimum far from the chi2 minimum (kappa > 1/TeV off, error 1e-4 to 2e-3/TeV), and near it a curvature from template steps (error 2 to 7 times too small), both status converged; an accepted round must now have its lowest chi2 within 1 of the declared scan's and must not over-predict the scanned rise at the bracketing declared points by more than 4, else coarse-kappa-grid",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "oracle_kinds": [
+    "analytic",
+    "independent-implementation",
+    "invariant",
+    "pinned-value"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "the cases of both oracle tests use a weighted template of random entries (100000 muons, weights uniform in [0.5, 1.5]) so that they stay discriminating after MUSCALE-COSMICS-TEMPLATE-STEP-NOISE, which refuses the unweighted templates of the issue's reproductions for another reason; the issue's own reproductions (100k unweighted numpy template, toys 14, 29, 68, 111 at step 1.0) were rerun through the CLI on the fix commit (all refused) but are not tests",
+    "the rise-ratio limit 4 is a design choice: accepted refinements on the exact template give ratios up to 1.06 (160 toys, steps 0.05 to 0.5/TeV) but on the noisy 100k unweighted template up to 3.98 for fits within 3 errors of the dense scan (steps up to 0.3/TeV); one fit there with the right kappa (toy 46, step 0.5, error 0.0066 against 0.028) is refused",
+    "with a weighted template of random entries (not checked for template steps) the rise-ratio check refused 3 of the 8 fits found more than 3 reported errors from the truth at step 0.5 (search over 50 data seeds and 4 grid offsets); the other 5 keep errors of 0.006 to 0.018/TeV that are likely too small (weighted simulated templates: see the gaps of MUSCALE-COSMICS-TEMPLATE-STEP-NOISE)",
+    "at the fix commit (before the step-noise check) one fit of 160 at step 0.2/TeV on the 100k unweighted template stayed more than 3 reported errors from the dense scan (toy 2: -0.0348 +- 0.0152 against -0.1196 +- 0.0274); the brief's steps 0.5 and 1.0 had none",
+    "toys and oracles are synthetic; no qualifying momentum-scale dataset, so outputs stay unvalidated"
+   ],
+   "note": "Residual of MUSCALE-COSMICS-KAPPA-GRID-STEP (V2-G-KAPPA-1, issues/G-KAPPA-FALSE-MINIMUM), present at 0.72.0 and before (at 0.71.0 the declared parabola itself returned these values). Reproduced through the CLI at 0.72.0 (051928ebc) with the verifier's inputs (100k unweighted template, numpy seed 424242, 2000 data muons, step 1.0/TeV, 9 points): toy 14 truth 0.215 -> -1.44435 +- 0.00050, toy 29 0.233 -> 1.06002 +- 0.00022, toy 68 0.182 -> -2.86263 +- 0.0024, toy 111 -0.035 -> -0.85266 +- 0.00015, all converged with no flag. Mechanism: over +-2/TeV the endpoint chi2 is a narrow valley (30 at the lowest declared point, thousands at the neighbours), so the five-point parabola's minimum lands where chi2 is 3000 to 51000 and rough on the scale of single template entries; refinement windows there found a local dip and successive tiny windows were self-consistent, which neither the flat-window nor the factor-2 check sees. Fix (a refusal, not a recovery): an accepted round is refused with coarse-kappa-grid when its lowest chi2 exceeds the declared scan's lowest by more than 1 (at the chi2 minimum the round's best point lies at most about 0.01 above it), remedy grid first; and when its parabola predicts, at both declared points next to its minimum, a chi2 rise over 4 times the scanned rise (counted from the round's lowest chi2, at least 1): an error more than a factor 2 too small, remedy template first. The refinement block reports the ratios as scan_check. Study (in process, validated against the CLI on the four reproductions; 160 toys, the verifier's toy design; dense-scan oracle: own numpy chi2 on a 0.002 grid over [-0.7, 0.7], cubic over +-2 sigma): converged more than 3 reported errors from the dense scan, before -> after: step 1.0 4 -> 0 (4 new refusals, all four false minima), 0.5 2 -> 0 (3 new refusals: toys 51 and 53, and toy 46 whose kappa was right but its error 0.0066 against 0.028), 0.3 1 -> 0 (1 new refusal), 0.2 1 -> 1, 0.1 0 -> 0 (1 new refusal, error 0.016 against 0.026), 0.05 and fine 0 -> 0 with no new refusals; fits that were not refined are bit-identical (109 fine-grid fits), and every fit converged after is converged before with the same numbers. Exact (Asimov) template, 160 toys, steps fine to 1.0: identical to 0.72.0 (same converged set, same numbers; bit-identical where not refined). Oracles: (1) general result (test-side chi2): a converged kappa's chi2 is not above the lowest scanned chi2 + 1 (the least-squares estimate is the chi2 minimum); parent: seed 3011 kappa 0.8527 with chi2 38364 against 825; (2) independent implementation: dense scan of the test-side chi2 (41 + 41 points, cubic): a converged kappa within 3 reported errors and its error at least half the dense-scan error; parent: seed 3000 error 0.0036 against 0.0273.",
+   "independence": [
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused",
+     "basis": "locator",
+     "detail": "general result: the least-squares estimate is the minimum of chi2, so no scanned kappa has a lower chi2 than a returned kappa (1 allowed for template steps), with the emulated pre-fix declared five-point parabola more than 0.5/TeV from the truth as the negative control. Evaluated with the test-side chi2 (oracle_chi2) at the returned kappa and at the nine declared grid points, on a weighted random 100k template at step 1.0/TeV for three data seeds; on the parent seed 3011 returns 0.8527 with chi2 38364 against 825",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "general-result",
+     "source_id": [
+      "scifix:S2518"
+     ],
+     "locator_id": [
+      "scifix:C2530"
+     ]
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused",
+     "basis": "locator",
+     "detail": "dense scan of the test-side endpoint chi2 (oracle_dense_cubic: 41 points over [0.05, 0.35] then 41 over +-2 sigma, least-squares cubic, delta chi2 = 1 half-width): a converged kappa must lie within 3 reported errors of the dense-scan minimum with an error at least half the dense-scan error; three data seeds on the weighted random 100k template at step 0.5/TeV; on the parent seed 3000 returns 0.2210 +- 0.0036 against 0.1877 +- 0.0273",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula",
+     "source_id": [
+      "scifix:S2515",
+      "scifix:S2518"
+     ],
+     "locator_id": [
+      "scifix:C2528",
+      "scifix:C2530"
+     ]
+    }
+   ],
+   "commits": {
+    "parent": "c41ac39c5e12b70bb61a20f45d1d8401ce2176e1",
+    "fix": "ddbbe546a56d05014be18fe7b402ac9f169594ae",
+    "follow_up": [
+     "084a7d73a42fe5b9f2793d2922d8883a57eecfbf"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_kappa",
+     "mutation": "revert",
+     "detail": "both scan checks removed (the parent's acceptance)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_kappa",
+     "mutation": "other",
+     "detail": "the lowest-chi2 check removed (rise-ratio check kept)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_refine_kappa",
+     "mutation": "other",
+     "detail": "RISE_RATIO_MAX 1e300 (rise-ratio check never fires; lowest-chi2 check kept)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move"
+   ]
+  },
+  {
+   "id": "MUSCALE-COSMICS-TEMPLATE-STEP-NOISE",
+   "title": "momentum_scale_fit.py cosmics returned kappa and an error from a template of single entries (equal weights) whose entries make chi2 a step function of kappa: errors wrong by tens of per cent (pull widths 2.4 and 1.5 at 10 and 50 times the data) with status converged and no warning at or above 10 times the data; the step noise is now predicted per fit and the fit refused with template-step-noise",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "oracle_kinds": [
+    "independent-implementation",
+    "analytic",
+    "invariant",
+    "pinned-value"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "the brief preferred adding the template's own variance to the chi2 (PDG 2026 Probability, independent variances add, sec. 39.2, p. 3; Poisson variance equals the mean, sec. 39.4.2, p. 6); own toys with a fresh unweighted template each (2000 data muons, 0.01/TeV grid) gave pull widths 2.44 -> 2.33 at 10 times and 1.54 -> 1.52 at 50 times the data with it, and 2.20 -> 2.10 for 20000 muons against 200k at a 0.002 grid: the dominant effect is the step structure on the fit's scale, not the bin variance, so it is not included and the fit is refused instead",
+    "a template of unequal weights is taken as an expectation and not checked: an exact template on a lattice has regular steps that average out (unchanged results, 160 toys), but a weighted simulated sample with randomly placed entries has the same step noise and is affected, unchanged from 0.72.0 (verifier V-H-KAPPA2-1, finding 2: two 100k templates with weights uniform in [0.5, 1.5], 300 toys each: pull widths 1.54 and 1.52 on a 0.01/TeV grid against 1.03 for the exact template; at steps 0.1 to 1.0/TeV 7 of 1193 converged fits more than 3 reported errors from a dense scan and 39 with an error below half of it); the lead files a follow-up issue",
+    "session 1 gated the check on all weights equal to 1, so the same single-entry template with one common weight (0.5) converged, 0.2093 +- 0.0300/TeV with no block (V-H-KAPPA2-1, finding 1); fixed in the follow-up commit (equal weights of any value are checked on their entry counts)",
+    "the limits 0.3 (kappa scatter over the error) and 0.1 (the error's relative scatter) were set from the model before the validation toys; own validation (400-muon runs on 0.022 and 0.11/TeV grids, 0.35 and 1.8 of the error; 2000-muon runs on 0.01 and 0.05): all fits flagged at 50 times 2000 muons (pull widths 1.58 and 1.38) and at 250 times 400 (1.26, 1.23); at 1000 times 400 muons 35 of 240 (0.022 grid) and 56 of 214 (0.11 grid) pass, widths of the passing fits 0.78 and 1.29 on the two shards of the first (16 and 19 fits) and 0.96 and 0.93 on the second (26 and 30); on a 0.01/TeV grid the 400-muon widths are wider (verifier: 2.13 at 250 times, 1.61 at 1000 times)",
+    "the 0.1 error-scatter limit is strict near its edge: on the verifier's toys 2000 x 1000 (0.01 grid) has 178 of 300 refused with pull width 1.10 against 1.15 passing and 1.08 exact, and 2000 x 250 on a 0.015 grid 294 of 299 refused with width 1.02 (exact 0.98). It is kept because the prediction uses the fit's own curvature (a fit whose error is too small looks quieter): re-thresholding the verifier's 13 toy sets, a limit of 0.18 (with 0.3 for kappa) passed fits with widths 1.226 (2000 x 250, exact 0.983), 1.724 (400 x 250 on 0.022, exact 1.135), 2.19 (400 x 1000 on 0.01, exact 1.123) and 1.555 (400 x 4000, exact 1.093); at 0.1 the passing fits were closer to the exact width (2000 x 1000: 1.147 against 1.077, 122 passing; 400 x 1000 on a 0.022 grid: 1.358 against 1.159, 38 passing, so 0.1 is not loose either) and the other sets had at most 5 passing fits. A criterion that does not depend on the fit's own curvature would allow a looser limit; not done",
+    "the step-noise model (random walk of independent edge crossings, D from the template and data at the minimum) matched the variance of chi2 increments over 0.001/TeV steps within about 20% on 18 templates (10, 50, 250 times 2000 muons); the test allows a factor 1.6",
+    "the template size needed depends on the spacing of the fit points relative to the error (the predicted error scatter falls as that spacing to the power -3/2): in 0.25/TeV bins with points about 0.35 of the error apart, more than about 1000 times the data; single-entry templates of 10 to 250 times the data, which earlier releases fitted, are now mostly refused: with the false-minimum issue's 100k template (50 times 2000 muons) all 160 toys of this study are refused at every grid step from 0.01 to 1.0/TeV, and the verifier found 1 of 2200 fits converging (step 1.0, 0.2481 +- 0.0146 against a dense scan of 0.2513 +- 0.0212, within 3 errors, predicted error scatter 0.095)",
+    "the pull oracle's expected value is a general result (width 1 for a correct error); the step-noise oracle evaluates the endpoint chi2 as the source defines it (transcribed formula)"
+   ],
+   "note": "Pre-existing since 0.71.0 (V-G-KAPPA-5; issues/G-KAPPA-TEMPLATE-WEIGHT). With 20000 data muons against a 200k unweighted template (10 times, no warning) the reported error was 0.002 to 0.005/TeV against 0.0086 with an exact template (reproduced: median 0.0049 against 0.0090 nominal, pull width 2.20 over 200 toys with a fresh template each); with 2000 muons the pull width is 2.44 at 10 times and 1.54 at 50 times the data (300 toys each, 0.01/TeV grid, own numpy implementation). Cause: shifting a template of single entries moves them across the bin edges one by one, so chi2 is a step function of kappa; the steps are independent, so chi2 minus its smooth part is a random walk with variance D per 1/TeV, D = sum over the inner edges of rho_e (n_{b+1} g_{b+1} - n_b g_b)^2 (rho_e entries per 1/TeV at the edge, n the per-sign normalisation, g = 1 - d^2/s^2); on the scale of the fit points (a few tenths of an error) it moves the parabola's curvature and minimum by tens of per cent. The template's bin variance in the chi2 (the standard remedy) changes the widths by under 5%. Fix: for a template of equal weights (unit or one common weight) the tool computes D at the fitted minimum, propagates it to the parabola's minimum and curvature through the random-walk covariance D min(u_i, u_j) of the fit points, reports template_step_noise (d_per_tev, kappa_sd_per_tev, error_sd_fraction and the limits), and refuses (flag template-step-noise, not-converged, kappa, sagitta_constraint_argv and propagate omitted) when kappa_sd exceeds 0.3 of the error or the error's relative sd exceeds 0.1. Weighted templates are unchanged (exact-template toys: same converged set and numbers, 160 toys, steps fine to 1.0). Control tests that used unweighted templates as stand-ins for exact ones now use the exact template (kappa recovered, scale-only, charge ratio, low counts); the regression pin of the 20000-against-200k case keeps its parabola numbers and is now refused. Oracles: (1) the test-side chi2 scanned in 0.001/TeV steps: increment variance about a parabola per 1/TeV against the reported d_per_tev within a factor 1.6; (2) 40 toys, each with a fresh unweighted template of 10 times the data: pulls from the reported parabola have width above 1.5 (3.68 at the parent) and the fit is refused in at least 36 (4 at the parent). Follow-up (V-H-KAPPA2-1, session 2): the check now runs for any template of equal weights (one common weight is still single entries; the step model uses the entry counts, so chi2's invariance under a common factor carries over: identical template_step_noise numbers, common_weight reported); test_constant_weight_template_refused_like_unweighted (weights 0.5 and 2.0) fails at the parent and at the fix commit by assertion (exit 0, converged). Unit-weight results are unchanged.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise",
+     "basis": "locator",
+     "detail": "the test-side endpoint chi2 (oracle_chi2) at 61 kappa values 0.001/TeV apart around the fitted minimum, a least-squares parabola removed, the variance of the residual's increments per 1/TeV: the random walk's D that the tool predicts from its model (independent increments add their variances); one seed, 2000 data muons against cosmic_rows(100000, 8); within a factor 1.6. The test first requires the refusal (the parent converges)",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula",
+     "source_id": [
+      "scifix:S2515",
+      "scifix:S2519"
+     ],
+     "locator_id": [
+      "scifix:C2528",
+      "scifix:C2531"
+     ]
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys",
+     "basis": "locator",
+     "detail": "general result: a correct error gives pulls of unit width (the source reports such pulls for the endpoint method). 40 toys (2000 muons, kappa 0.2) each against a fresh unweighted template of 20000 muons at a 0.01/TeV grid: pulls from the reported parabola have width above 1.5 (negative control: the parent's converged errors) and at least 90% are refused; parent: width 3.68, 4 of 40 refused",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "general-result",
+     "source_id": [
+      "scifix:S2515",
+      "scifix:S13"
+     ],
+     "locator_id": [
+      "scifix:C2529",
+      "scifix:C32"
+     ]
+    }
+   ],
+   "commits": {
+    "parent": "ddbbe546a56d05014be18fe7b402ac9f169594ae",
+    "fix": "b7c1e6fcaf46e4018f0c1ba0b1b675c6bb90591a",
+    "follow_up": [
+     "701916c2bb1d8a6bb907c70a0a8d19b89af5122d"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_constant_weight_template_refused_like_unweighted",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA2",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::run_cosmics",
+     "mutation": "revert",
+     "detail": "the step-noise check never runs (the parent's behaviour)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::run_cosmics",
+     "mutation": "other",
+     "detail": "STEP_NOISE_KAPPA_MAX and STEP_NOISE_ERROR_MAX 1e300 (never refuses)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_step_noise",
+     "mutation": "other",
+     "detail": "edge density rho scaled by 0.01 (D 100 times too small)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::run_cosmics",
+     "mutation": "revert",
+     "detail": "the check gated on all weights equal to 1 again (session 1, V-H-KAPPA2-1 finding 1)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_constant_weight_template_refused_like_unweighted"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_constant_weight_template_refused_like_unweighted",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys"
+   ]
   }
  ],
  "documentation_fixes": [
@@ -12215,6 +12558,54 @@
    ],
    "gaps": [],
    "note": "fix commit 7bed0d582c952856d5469c236d77a87b56d3d7e3 (docs:); definition text only, contracts 3.28.0 and catalog 1.1.0 unchanged; closes the gap recorded in F-XREF-3-CORRECTION-CHAIN-CHARGE-CHANGING, which is not edited"
+  },
+  {
+   "id": "MUSCALE-COSMICS-CAP-REMEDY",
+   "title": "momentum_scale_fit.py cosmics: the round-cap refusal ('no stable minimum after 4 refinements') led its remedy with the template; it now leads with the grid step (template-first stays for a flat or minimum-less window after the first round)",
+   "severity": "S3",
+   "sources": [
+    {
+     "kind": "internal",
+     "citation": "out/V-G-KAPPA/2/verdict.json finding V2-G-KAPPA-2 (issues/G-KAPPA-CAP-REMEDY)",
+     "locator": "exact templates, steps 0.15 to 0.3/TeV: 172 of 182 (unit) and 110 of 117 (own exact) cap refusals converge at a cap of 16, and all converge unrefined on a 0.01/TeV grid",
+     "read": "2026-11-30"
+    },
+    {
+     "kind": "internal",
+     "citation": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_order_per_refusal_kind",
+     "locator": "seed 3002 at step 0.15/TeV reaches the cap on the exact template and converges on a 0.01/TeV grid; parent fails by assertion, revert mutant killed",
+     "read": "2026-11-30"
+    }
+   ],
+   "gaps": [
+    "no external source: the remedy order rests on the verifier's toys and the unit's test"
+   ],
+   "note": "fix commit c41ac39c5e12b70bb61a20f45d1d8401ce2176e1 (fix:); remedy text only, no number or status changes; new cause 'rounds' in _refine_kappa; reference page Tool hooks updated"
+  },
+  {
+   "id": "MUSCALE-COSMICS-METHOD-BIAS",
+   "title": "momentum_scale_fit.py cosmics: the endpoint method's known bias away from zero (pull mean -0.05 to -0.07 at kappa -0.2/TeV, +0.05 to +0.07 at +0.2, each +- 0.016, two implementations of 4000 toys) documented in the script and the Tool hooks; mostly the error's kappa dependence, a kappa shift not established",
+   "severity": "doc",
+   "sources": [
+    {
+     "kind": "external",
+     "citation": "CMS Collaboration, Performance of CMS muon reconstruction in pp collision events at sqrt(s) = 7 TeV, arXiv:1206.4071v2, source arxiv_1206.4071",
+     "locator": "sec. 6.2.2, PDF p. 39 (pulls consistent with zero mean and unit width; largest deviation, 0.02 c/TeV, assigned as a systematic)",
+     "read": "2026-11-30"
+    },
+    {
+     "kind": "internal",
+     "citation": "out/H-KAPPA2/1/toys/bias_study.py, bias_0.25_combined.json",
+     "locator": "4000 toys per kappa (-0.2, 0, 0.2), own numpy implementation, exact template on a 0.001/TeV lattice, Pearson and Poisson-likelihood statistics",
+     "read": "2026-11-30"
+    }
+   ],
+   "gaps": [
+    "not corrected: changing the statistic would depart from the source's chi2 and move every result",
+    "session 1 wrote 'about half is kappa itself (0.03 to 0.04 sigma)'; not established (V-H-KAPPA2-1 finding 6): the kappa shift is -0.0011 +- 0.0005 and +0.0009 +- 0.0005/TeV in this unit's study and +-0.0005 +- 0.0005/TeV in the verifier's (0.02 to 0.04 sigma); restated in the follow-up commit",
+    "binning and sample-size dependence not studied"
+   ],
+   "note": "fix commit daa579bc2d0d55a3525df6cd6c50646f001734bb (docs:), restated in 701916c2bb1d8a6bb907c70a0a8d19b89af5122d; this unit: Pearson pull mean -0.0708 +- 0.016 (kappa -0.2), -0.0041 +- 0.017 (0), +0.0649 +- 0.016 (+0.2), mean kappa shift -0.0011, -0.0002, +0.0009 (each +- 0.0005)/TeV, mean error 0.0290, 0.0342, 0.0291/TeV; verifier V-H-KAPPA2-1: pull means -0.052, +0.002, +0.054 +- 0.016, shifts -0.00054 +- 0.00046, +0.00011 +- 0.00055, +0.00054 +- 0.00047/TeV, d(error)/d(kappa) -+0.034, paired Pearson minus Poisson 0.018 +- 0.0015 sigma"
   }
  ],
  "superseded": [
