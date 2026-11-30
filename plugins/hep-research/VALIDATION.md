@@ -13249,4 +13249,6 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - B/C 2016 keeps BIG's φ_2011_2016, which is held with the transport.
   - The held transport (D0, δ, V_c, R_break, δ_below, φ_2011_2016, xs_norm, xs_slope; V_A held, as in F1C) enters as
     J Σ Jᵀ added to each dataset's covariance. Σ is BIG's Fisher covariance (F1C record r16-BIG-6). J is a central
-    difference at BIG's point with F1C's stated steps: 16 + 1 USINE runs, counted against the cap.
+    difference at BIG's point with F1C's stated steps (D0 0.003 in ln D0, δ 0.0006, V_c 0.05 km/s, R_break 0.01 GV,
+    δ_below 0.005, xs_norm 0.002, xs_slope 0.001): 14 + 1 USINE runs, counted against the cap. φ_2011_2016 acts
+    fit-side, so its column costs no run. The source parameters stay at their starting values.
