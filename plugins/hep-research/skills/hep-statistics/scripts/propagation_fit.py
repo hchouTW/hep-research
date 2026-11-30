@@ -288,8 +288,8 @@ AXES = {"kinetic_energy_per_nucleon": ("ekn", "GeV/n"), "rigidity": ("rigidity",
 SUPPORTED_NUISANCES = ("production-norm", "parent-abundance", "rigidity-scale")
 RIGIDITY_SCALE = "rigidity-scale"   # N2 step 4: an additive shift of the measured rigidity, not a component multiplier
 RIGIDITY_SHIFT_BOUNDS = (-10.0, 10.0)   # the standardised rigidity shift nu (prior N(0, 1)), in prior sigmas
-# k of -(g + k) nu w R~: a flux carries the factor dR_true/dR_meas, a ratio of two fluxes on the same rigidity loses it
-RIGIDITY_SHIFT_JACOBIAN = {"flux": 2.0, "ratio": 0.0}
+# k of -(g + k) nu w R~: a flux carries the factor dR_true/dR_meas; a ratio or fraction of fluxes on one rigidity loses it
+RIGIDITY_SHIFT_JACOBIAN = {"flux": 2.0, "differential-flux": 2.0, "ratio": 0.0, "fraction": 0.0}
 REFUSED_NUISANCES = {"inelastic-norm": "an inelastic cross-section change needs a new propagation (P5)",
                      "inelastic-scale": "an inelastic cross-section change needs a new propagation (P5)",
                      "production-slope": "an energy-dependent production change needs energy-basis components or a "

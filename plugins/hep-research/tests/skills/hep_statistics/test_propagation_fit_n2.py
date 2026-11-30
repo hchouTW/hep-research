@@ -72,7 +72,7 @@ class RigidityScaleNuisance(unittest.TestCase):
             "no widths": ([p], {}, {}),
             "ekn axis": ([_ds("p", "flux", axis="ekn")], {"p": 0.03}, {}),
             "one bin": ([_ds("p", "flux", edges=[10.0, 20.0])], {"p": 0.03}, {}),
-            "fraction": ([_ds("p", "fraction")], {"p": 0.03}, {}),
+            "counts": ([_ds("p", "counts")], {"p": 0.03}, {}),
             "prior not standardised": ([p], {"p": 0.03}, {"prior_sigma": 0.034}),
             "aux not zero": ([p], {"p": 0.03}, {"aux": 1.0}),
             "channel": ([p], {"p": 0.03}, {"channel": "C->B"}),
@@ -96,7 +96,7 @@ class RigidityScaleNuisance(unittest.TestCase):
     def test_linearised_column_equals_the_shifted_bin_averages(self):
         flux_a = lambda r: r ** -2.7          # noqa: E731
         flux_b = lambda r: 0.3 * r ** -3.0    # noqa: E731
-        f, rt = _ds("C", "flux"), _ds("B/C", "ratio")
+        f, rt = _ds("C", "differential-flux"), _ds("B/C", "ratio")
         m = self.model([f, rt], {"C": WIDTH_CARBON_OXYGEN, "B/C": WIDTH_PROTON_HELIUM})
         bins = list(zip(EDGES, EDGES[1:]))
         mu = np.array([_bin_avg(flux_a, a, b) for a, b in bins])
