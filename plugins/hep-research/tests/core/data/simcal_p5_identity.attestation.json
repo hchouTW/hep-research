@@ -254,6 +254,15 @@
    "validation_opened": false
   },
   {
+   "path": "design_p2/fx.json",
+   "pointer": "/release",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
    "path": "design_p5_declared_failed/c.json",
    "pointer": "",
    "schema": "calibration-contract/1",
@@ -318,6 +327,15 @@
    "schema": "calibration-plan/1",
    "reads_as": "simcal-plan/1",
    "doc_sha256": "f273e2e2b5b9a364b96636a819d8091abe44a3e4ad92787cf96bf6dc13763fb5",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_points/fx.json",
+   "pointer": "/release",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
    "checks": [],
    "validation_opened": false
   },
@@ -410,6 +428,15 @@
    "validation_opened": false
   },
   {
+   "path": "likelihood_layout/fx.json",
+   "pointer": "/release",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
    "path": "propagate_g4sim_snapshot/c.json",
    "pointer": "",
    "schema": "calibration-contract/1",
@@ -453,27 +480,6 @@
   }
  ],
  "open_citations": [
-  {
-   "path": "design_p2/fx.json/contract",
-   "field": "data.calibration_releases[0]",
-   "sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
-   "cites": "simcal-data-release/1",
-   "resolved_to": null
-  },
-  {
-   "path": "design_points/fx.json/contract",
-   "field": "data.calibration_releases[0]",
-   "sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
-   "cites": "simcal-data-release/1",
-   "resolved_to": null
-  },
-  {
-   "path": "likelihood_layout/fx.json/contract",
-   "field": "data.calibration_releases[0]",
-   "sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
-   "cites": "simcal-data-release/1",
-   "resolved_to": null
-  },
   {
    "path": "propagate_g4sim_snapshot/c.json",
    "field": "data.calibration_releases[0]",
@@ -525,5 +531,5 @@
   }
  ],
  "note": "the documents are read as written: no id or hash is rewritten (A40); from 0.73.0 an old id is read only for a document listed here (legacy.ATTESTED_ONLY)",
- "attestation_sha256": "d4b268777cb7c5160e4791dd5c7faaab6058dda981bf1c9c170f31c0bc25a513"
+ "attestation_sha256": "745669139207ca0506eda94d26694ac5b901de0eb1e9ddf0251b38b3d60ad3aa"
 }

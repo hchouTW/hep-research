@@ -64,7 +64,9 @@ The existing files of the frozen package `docs/dev/simulator-calibration/` and t
   appended ledger, an ask/tell state) needs a fresh `--attest`. The phase-5 identity gate's 23 old-id inputs are attested
   beside its golden (`tests/core/data/simcal_p5_identity.attestation.json`, A41). `--rewrite OUTDIR --record OUT` is the
   verifying rewrite core (`simcal-id-migration/1`): it ships unused until the author approves it (A40), refuses to write
-  files, and `--dry-run` prints its hash map.
+  files, and `--dry-run` prints its hash map. An attestation is not authenticated (no signature, by design): its
+  `attestation_sha256` detects accidental damage only. It is an acknowledgement by whoever names it in the environment
+  variable, not proof that the tool verified the files.
 - **Module.** `core/calibration/__init__.py` warns once (`DeprecationWarning`) and makes `core.calibration.<m>` the same
   module object as `core.simcal.<m>`; `core/OWNERS.json` lists it as `deprecated-alias`.
 - **Scripts.** `skills/hep-statistics/scripts/calib_<x>.py` and `adapters/geant4/assets/g4sim_calib_eval.py` print one

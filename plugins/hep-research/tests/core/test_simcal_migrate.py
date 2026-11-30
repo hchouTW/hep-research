@@ -63,11 +63,16 @@ def write(folder: Path, docs: dict) -> None:
 
 
 def chain_docs(opened: bool = True) -> dict:
-    """A real chain under the old ids: two releases, a contract citing them, a plan, a result (and its version
-    payload), a downstream contract and result citing the first result, a ledger with a fit read and (opened) a
+    """A real chain under the old ids: a parent release and two releases (the calibration one derived from the
+    parent), a contract citing them, a plan, a result with its kappa (and its version payload), a downstream contract
+    and result citing the first result (upstream and nuisance_versions), a ledger with a fit read and (opened) a
     validation read through the first contract."""
+    from core.simcal.data_release import kappa_id
     rels = {k: old(v) for k, v in F.releases().items()}
     cal, val = rels[F.CAL], rels[F.VAL]
+    parent = copy.deepcopy(cal)
+    parent["submitter"] = "parent release"
+    cal["lineage"] = dict(cal["lineage"], derived_from=[release_hash(parent)])
     contract = old(F.contract())
     contract["data"] = {"calibration_releases": [release_hash(cal)], "validation_releases": [release_hash(val)]}
     plan = {"schema": "calibration-plan/1", "design_points": [], "note": "synthetic"}
@@ -77,7 +82,7 @@ def chain_docs(opened: bool = True) -> dict:
     base = json.loads((LEGACY / "result.json").read_text())
     result = {k: v for k, v in base.items() if k not in ("version_id", "result_sha256")}
     result.update(contract_sha256=csha, contract_versions=[csha], data_sha256=payload["data_sha256"],
-                  plan_sha256=psha, upstream=[])
+                  plan_sha256=psha, upstream=[], kappa=kappa_id(csha, psha, str(base["engine_version"])))
     result = finalize_result(result, payload)
     down_c = copy.deepcopy(contract)
     down_c["upstream"] = [{"result_sha256": result["result_sha256"], "usages": ["production"]}]
@@ -85,7 +90,8 @@ def chain_docs(opened: bool = True) -> dict:
     payload2 = dict(payload, contract_sha256=dsha, parent_versions=[result["version_id"]], values={"theta": 2.0})
     down_r = {k: v for k, v in base.items() if k not in ("version_id", "result_sha256")}
     down_r.update(contract_sha256=dsha, contract_versions=[dsha], data_sha256=payload2["data_sha256"],
-                  plan_sha256=psha, upstream=[{"result_sha256": result["result_sha256"], "usages": ["production"]}])
+                  plan_sha256=psha, upstream=[{"result_sha256": result["result_sha256"], "usages": ["production"]}],
+                  nuisance_versions=[result["version_id"]], validation={})    # not validated: no opening needed
     down_r = finalize_result(down_r, payload2)
     events = [{"unit": "evt-0001", "release_sha256": release_hash(cal), "channel": {"contract_sha256": csha},
                "kappa": None, "kind": "fit", "seq": 1}]
@@ -94,7 +100,7 @@ def chain_docs(opened: bool = True) -> dict:
                        "kappa": "k" * 64, "kind": "validation", "seq": 2})
     ledger = {"schema": "calibration-ledger/1", "seq": len(events), "events": events, "failure_records": [],
               "drafts": {}}
-    return {"cal.json": cal, "val.json": val, "contract.json": contract, "plan.json": plan, "result.json": result,
+    return {"parent.json": parent, "cal.json": cal, "val.json": val, "contract.json": contract, "plan.json": plan, "result.json": result,
             "payload.json": payload, "down_contract.json": down_c, "down_result.json": down_r,
             "payload_down.json": payload2, "ledger.json": ledger}
 
@@ -163,6 +169,17 @@ class ReaderRule(unittest.TestCase):
                 with self.assertRaises(io.InputError):
                     io.load(str(f))
 
+    def test_schema_values_that_are_not_ids(self):              # review V5
+        docs = [{"schema": "simcal-plan/1", "x": {"schema": ["a"]}}, {"a": [{"schema": {"type": "object"}}]},
+                {"schema": []}]
+        with Rule():
+            for doc in docs:
+                self.assertIsNone(legacy.old_id_refusal(doc))
+                self.assertFalse(legacy.is_schema(doc, "simcal-fixture/1"))
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), {f"x{i}.json": doc for i, doc in enumerate(docs)})
+            self.assertEqual(tool(d, "--check")[0], 0)
+
     def test_tampered_attestation_is_ignored(self):            # negative control
         with tempfile.TemporaryDirectory() as d:
             att = Path(d) / "att.json"
@@ -177,13 +194,16 @@ class ReaderRule(unittest.TestCase):
 
 class Tool(unittest.TestCase):
     def test_legacy_round_trip(self):
-        """The 8 files of 0.69.0 (and the documents nested in its 2 fixtures) verify as written; they are not one
-        chain (the result cites none of them), so the citations are open and a rewrite is refused."""
+        """The 8 files of 0.69.0 (and the contract, plan and release nested in each of its 2 fixtures) verify as
+        written. The fixtures, contract and plan form a closed set (contract.json cites the fixtures' nested release);
+        the result and its contract cite releases and a contract that are not among the files, so a rewrite of the
+        whole folder is refused (closure.open)."""
         rc, out = tool(LEGACY, "--base", LEGACY, "--check")
         self.assertEqual((rc, out["status"]), (0, "ok"), out)
         old_docs = [f for f in out["files"] if f["old_id"]]
         self.assertEqual(len({f["path"] for f in old_docs}), 7)          # snapshot_template.json is not simcal
-        self.assertEqual(len([f for f in old_docs if f["pointer"]]), 4)  # contract and plan of both fixtures
+        self.assertEqual(len([f for f in old_docs if f["pointer"]]), 6)  # contract, plan, release of both fixtures
+        self.assertEqual({c["path"] for c in out["open_citations"]}, {"result.json", "result_contract.json"})
         self.assertIn("result_sha256", next(f for f in old_docs if f["path"] == "result.json")["checks"])
         self.assertTrue(out["open_citations"])
         with tempfile.TemporaryDirectory() as d:
@@ -208,6 +228,14 @@ class Tool(unittest.TestCase):
             self.assertEqual((rc, out["status"]), (1, "refused"))
             self.assertEqual([x["code"] for x in out["refusals"]], ["hash.result_sha256"])
             self.assertFalse((Path(d) / "att.json").exists())
+
+    def test_nested_release_hash_is_verified(self):            # negative control (review V2)
+        with tempfile.TemporaryDirectory() as d:
+            fx = json.loads((LEGACY / "fixture.json").read_text())
+            fx["release"]["release_sha256"] = "0" * 64
+            write(Path(d), {"fixture.json": fx})
+            rc, out = tool(d, "--attest", Path(d) / "att.json")
+            self.assertEqual((rc, [x["code"] for x in out["refusals"]]), (1, ["hash.release_sha256"]))
 
     def test_unknown_old_looking_id_is_rejected(self):        # negative control
         with tempfile.TemporaryDirectory() as d:
@@ -270,6 +298,20 @@ class RealChain(unittest.TestCase):
             self.assertEqual(rewritten["down_contract.json"]["upstream"][0]["result_sha256"], r["result_sha256"])
             self.assertEqual(rewritten["payload_down.json"]["parent_versions"], [r["version_id"]])
             self.assertEqual(dr["version_id"], version_id(rewritten["payload_down.json"]))
+            # review V3: lineage, nuisance_versions and kappa follow the map; the rewritten set has no open citation
+            from core.simcal.data_release import kappa_id
+            self.assertEqual(cal["lineage"]["derived_from"], [release_hash(rewritten["parent.json"])])
+            self.assertEqual(dr["nuisance_versions"], [r["version_id"]])
+            self.assertEqual(r["kappa"], kappa_id(csha, canonical_sha256(rewritten["plan.json"]), str(r["engine_version"])))
+            self.assertEqual(hmap[docs["result.json"]["kappa"]], r["kappa"])
+            with tempfile.TemporaryDirectory() as d3:
+                write(Path(d3), {**rewritten, "ledger.json": docs["ledger.json"]})
+                rc, out = tool(d3, "--check")
+                self.assertEqual((rc, out["status"]), (0, "ok"))
+                ledger_open = {c["field"] for c in out["open_citations"] if c["path"].endswith("ledger.json")}
+                self.assertEqual({c["path"].rsplit("/", 1)[-1] for c in out["open_citations"]}, {"ledger.json"})
+                self.assertTrue(ledger_open)        # the ledger keeps the old hashes (A43): resolved through hash_map
+                self.assertTrue(all(c["sha256"] in hmap for c in out["open_citations"]))
             row = next(f for f in res["record"]["files"] if f["path"] == "result.json")
             self.assertTrue(row["lock_attested_only_by_record"])
             # the ledger's old hashes resolve through the map (A43)
@@ -292,6 +334,14 @@ class RealChain(unittest.TestCase):
                            Path(d) / "rec.json")
             self.assertEqual((rc, out["refusals"][0]["code"]), (1, "rewrite.not_approved"))
             self.assertEqual(list(out_dir.iterdir()), [])
+
+    def test_opened_result_without_its_ledger_is_refused(self):     # negative control (review V4)
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), {k: v for k, v in chain_docs().items() if k != "ledger.json"})
+            loaded = migrate.load_set([d], Path(d))
+            res = migrate.rewrite(loaded, migrate.verify(loaded))
+            self.assertEqual(res["status"], "refused")
+            self.assertEqual({(r["code"], r["path"]) for r in res["refusals"]}, {("rewrite.opening_unproven", "result.json")})
 
     def test_rewrite_needs_closure_and_payload(self):          # negative controls
         docs = chain_docs()
@@ -377,6 +427,10 @@ class CheckerQuestions(unittest.TestCase):
 
     def test_stage_reads_match_the_digitization(self):
         self.assertEqual(chain.STAGE_READS["4b"], design_g4sim.SENSOR_FIELDS)
+        # review V7: the scintillation stage's fields are those job_from_documents reads with _value(sc, ...)
+        import inspect
+        src = inspect.getsource(design_g4sim.job_from_documents)
+        self.assertEqual(set(chain.STAGE_READS["2:scintillation"]), set(re.findall(r'_value\(sc, "([a-z_A-Z]+)"\)', src)))
 
     def test_q1_parameter_the_stage_never_reads(self):         # negative
         c, p = example("hcal")
@@ -404,14 +458,31 @@ class CheckerQuestions(unittest.TestCase):
         self.assertNotIn("binding.injection_before_stage3", codes(c, p))
         self.assertNotIn("binding.injection_light_pde", codes(c, p))
 
-    def test_q3_optical_path_needs_efficiency_one(self):       # negative and positive control
+    def test_q3_optical_path_needs_efficiency_one(self):       # negative and positive control (review V1)
         c, p = example("dirc")
         c["references"].append({"id": "photons", "type": "mid-chain-injection", "edge": {"from": "tir", "to": "pde"}})
         self.assertIn("binding.injection_optical_pde", codes(c, p))
         p["node_binding"]["pde_split"] = True
-        self.assertIn("binding.injection_optical_pde", codes(c, p))        # the split's sensor surfaces undeclared
-        c["pde_split"] = {"parameters": [], "sensor_surfaces": ["pmt_window"]}
-        self.assertNotIn("binding.injection_optical_pde", codes(c, p))
+        c["pde_split"] = {"parameters": [], "sensor_surfaces": ["photocathode"], "model": "scale"}
+        self.assertIn("binding.injection_optical_pde", codes(c, p))        # no efficiency stated: not readable here
+        for eff, fires in (("0.25", True), ("1", False)):
+            p["node_binding"]["sensor_efficiency"] = {"photocathode": [eff, eff]}
+            self.assertEqual("binding.injection_optical_pde" in codes(c, p), fires, eff)
+            self.assertEqual("pde_split.optical_efficiency_not_one" in self.contract_codes(c, eff), fires, eff)
+
+    def contract_codes(self, contract, efficiency):
+        """simcal_contract.py check --model-documents's PDE-split rules (pde_documents) on a detector spec whose
+        sensor surface `photocathode` has the given production efficiency, with no efficiency map (optical path)."""
+        import importlib.util
+        import test_simcal_pde_split as TP
+        spec = importlib.util.spec_from_file_location("simcal_contract_cli", ROOT / "skills" / "hep-statistics" /
+                                                      "scripts" / "simcal_contract.py")
+        cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cli)
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "spec.json").write_text(json.dumps(TP.optical_spec(efficiency=efficiency)))
+            (Path(d) / "docs.json").write_text(json.dumps({"nominal": {"detector_spec": "spec.json"}}))
+            return {f["code"] for f in cli.pde_documents(contract, str(Path(d) / "docs.json"))}
 
 
 class BbFitStart(unittest.TestCase):
