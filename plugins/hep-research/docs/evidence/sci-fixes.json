@@ -714,21 +714,72 @@
    },
    "severity": "S1",
    "evidence_tests": [
-    "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights"
+    "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights",
+    "tests/core/test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused",
+    "tests/core/test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed",
+    "tests/core/test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums"
    ],
    "oracle_kinds": [
+    "published",
+    "independent-implementation",
+    "exhaustive",
+    "invariant",
     "behavioral"
    ],
-   "correctness": "C1",
-   "discrimination": "D2",
-   "negative_control_emulates_pre_fix": false,
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "C1: no independent oracle kind; the refusal is checked by behavioral assertions only (three signed-weight templates refused, a positive-weight template accepted); S1 needs C3 (two independent kinds, an invariant and a negative control)",
+    "C4 not claimed: the exhaustive oracle covers every multiset of 1 to 5 weights from {-2, -1, -1/2, 1/2, 1, 2, 3}, not the real-valued sums the loader accepts; the converse direction (no positive sample has sums with sumw < 0 or sumw2 > sumw^2) rests on the Cauchy-Schwarz case of the source's Appendix (scifix:C2534), not on enumeration",
+    "by construction the refusal cannot detect signed templates whose sums a positive-weight sample also gives (mild cancellation; the exhaustive and exact-distribution oracles show such cases exist and are accepted); only the declaration 'weights': 'signed' protects them, as the docstring states",
+    "the published oracle's Table 1 lambda~ column is not compared: the first run (tolerance 0.01, fixed before the run) failed on the two-point row (printed 29.94, closed form 29.95); the column was dropped, not widened, and gamma2~ = 1/lambda~ is compared at 0.002 (VALIDATION DC-H-BAYES-WBB)",
     "the coverage study in the same module (SignedWeightTemplates::test_gaussian_mc_term_covers_and_ignoring_it_does_not) validates the Gaussian MC-statistics term of likelihood_limits.py shape-limit, which the fix did not change; it is not evidence for this entry",
-    "mutants: none recorded for template_fit.py (the five mutants of the split entry are of bayes_diagnostics.py, now BAYES-T24-DIAG)"
+    "mutant 'negative-sum check removed' is killed only by the regression test's message check: the parent's range check also refuses a negative bin sum, so the verdict is the same"
    ],
-   "note": "split from BAYES-T24 (2026-11-30, docs/maintenance.md 'one entry is one fix'; bayes_diagnostics.py is BAYES-T24-DIAG); fix d161b3b7 (0.6.11), template_fit.py _load_w (audit T20): the effective-count Barlow-Beeston likelihood treats sumw^2/sumw2 as Poisson counts, and a template declared signed, with a negative bin sum or with sumw2 > sumw^2 is now refused; without independence records D2 rests on the regression test's parent record (D-scope rule): it fails by assertion on parent bb0774f0 (ToyError not raised) and passes on the fix (VALIDATION SCIFIX-PARENT-RECORDS); advisory SFA-2026-007",
-   "independence": [],
+   "note": "split from BAYES-T24 (2026-11-30, docs/maintenance.md 'one entry is one fix'; bayes_diagnostics.py is BAYES-T24-DIAG); fix d161b3b7 (0.6.11), template_fit.py _load_w (audit T20): the effective-count Barlow-Beeston likelihood treats sumw^2/sumw2 as Poisson counts, and a template declared signed, with a negative bin sum or with sumw2 > sumw^2 is now refused. Evidence added 2026-11-30 (H-BAYES-WBB): a published oracle on Bohm and Zech 2014 (scaled Poisson approximation defined for w > 0; Table 1 moments reproduced; eq. (19) fails for +-W0 weights), an exact-distribution oracle (scipy.stats Skellam and Poisson: the refused sums have zero probability for positive weights and non-zero for signed Monte Carlo, and the Skellam skewness is below the SPD's), an exhaustive oracle over 791 weight multisets (refused exactly when no positive sample has the same sums, a positive witness constructed for every accepted signed multiset), invariants (seeded positive templates never refused; verdict unchanged under weight scaling) and a negative control (the pre-fix rule accepts sums of probability > 1e-3 that no positive sample gives); the three oracle tests and the regression test fail by assertion on parent bb0774f0 and pass on the fix; 6 local mutants of _load_w killed, including the revert (VALIDATION DC-H-BAYES-WBB); advisory SFA-2026-007",
+   "independence": [
+    {
+     "kind": "published",
+     "test": "tests/core/test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused",
+     "basis": "locator",
+     "detail": "Bohm and Zech, Nucl. Instrum. Meth. A 748 (2014) 1, arXiv:1309.1287v1 (read in full 2026-11-30): weights w > 0 (p. 3), SPD eqs. (12)-(14) (p. 5); Table 1 (p. 8) printed gamma1, gamma2, gamma1~, gamma2~ for five positive weight laws reproduced from eqs. (15)-(18) to 0.002, gamma1 >= gamma1~ as printed; eq. (19) evaluated for +-W0 weights gives (1 - 2f)^2 < 1; a declared signed template and a bin with sumw2 > sumw^2 are refused",
+     "source_id": "scifix:S2521",
+     "locator_id": [
+      "scifix:C2533",
+      "scifix:C2534"
+     ],
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "printed"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed",
+     "basis": "third-party",
+     "detail": "scipy.stats skellam and poisson (their own algorithms) give the exact law of a +-W0 weight sum (lambda 3 to 26.7, f 0.2 and 0.4): P(sumw <= 0) > 0 and Skellam skewness below the SPD's; over every outcome with probability > 1e-14 the loader refuses exactly the sums no positive-weight sample gives, and the refused probability is non-zero",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums",
+     "basis": "exhaustive",
+     "detail": "every multiset of 1 to 5 weights from {-2, -1, -1/2, 1/2, 1, 2, 3} in one bin (791, exact rational sums): no positive multiset refused; a signed multiset accepted exactly when a constructed positive sample has the same sums, refused otherwise",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "bb0774f099ea025fb768f0d3b494b498cebb1cfa",
     "fix": "d161b3b705f89de272edd7bded8104b203f696e5",
@@ -747,9 +798,113 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-BAYES-WBB",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-BAYES-WBB",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-BAYES-WBB",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
-   "mutants": []
+   "mutants": [
+    {
+     "function": "core/stats/template_fit.py::_load_w",
+     "mutation": "revert",
+     "killed_by": [
+      "tests/core/test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused",
+      "tests/core/test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed",
+      "tests/core/test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums",
+      "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights"
+     ],
+     "detail": "parent _load_w restored (bb0774f0 template_fit.py)"
+    },
+    {
+     "function": "core/stats/template_fit.py::_load_w",
+     "mutation": "other",
+     "killed_by": [
+      "tests/core/test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused",
+      "tests/core/test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed",
+      "tests/core/test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums",
+      "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights"
+     ],
+     "detail": "sumw2 > sumw^2 check removed"
+    },
+    {
+     "function": "core/stats/template_fit.py::_load_w",
+     "mutation": "other",
+     "killed_by": [
+      "tests/core/test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused",
+      "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights"
+     ],
+     "detail": "declared-signed check removed"
+    },
+    {
+     "function": "core/stats/template_fit.py::_load_w",
+     "mutation": "other",
+     "killed_by": [
+      "tests/core/test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights"
+     ],
+     "detail": "negative-sum check removed (the range check still refuses; verdict unchanged)"
+    },
+    {
+     "function": "core/stats/template_fit.py::_load_w",
+     "mutation": "other",
+     "killed_by": [
+      "tests/core/test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused",
+      "tests/core/test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed",
+      "tests/core/test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums",
+      "tests/core/test_stats_weighted_mc.py::RefusalInvariants::test_positive_templates_never_refused_and_verdict_scale_free"
+     ],
+     "detail": "sumw2 >= sumw^2 refused (equality, one event or equal weights, refused)"
+    },
+    {
+     "function": "core/stats/template_fit.py::_load_w",
+     "mutation": "other",
+     "killed_by": [
+      "tests/core/test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused",
+      "tests/core/test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed",
+      "tests/core/test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums",
+      "tests/core/test_stats_weighted_mc.py::RefusalInvariants::test_positive_templates_never_refused_and_verdict_scale_free"
+     ],
+     "detail": "sumw2 > sumw refused (unit-weight criterion)"
+    }
+   ]
   },
   {
    "id": "FC-MONOTONE",
