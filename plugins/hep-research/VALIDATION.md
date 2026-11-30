@@ -13002,7 +13002,7 @@ All rows of the R4 tolerance table pass, so R-1 is met on the escalation-55 basi
   2. Stat ⊕ syst per point, uncorrelated, because no correlations are published (P23). The effect is above.
   3. The 20.04–21.13 GeV bin, which straddles 21 GeV, is excluded (C248: C90 does not say). Its effect is zero on Δt, τ and ρ by construction (stage 3 is downstream of them); including the bin changes no row (physics reviewer, `coordinate_sensitivity.py`; `RatioData` takes a range argument).
   4. E in Eq. (18) is each bin's geometric centre (T2's convention). C90 does not state its convention. Effect: τ ≤ 0.9 d and ρ ≤ 0.001 (arithmetic centre or a Lafferty–Wyatt point); Δt unchanged.
-  5. A rotation's time is its midpoint (T2's convention). Effect: using the rotation start instead moves τ by about ±13 d (0.7σ_stat); Δt is not affected by a uniform offset (physics reviewer, `coordinate_sensitivity.py`).
+  5. A rotation's time is its midpoint (T2's convention). Effect: using the rotation start instead moves τ by about ±13 d (0.7σ_stat) and ρ by about ∓0.010 (0.24σ_stat; −0.344 / −0.325); Δt is not affected by a uniform offset (physics reviewer, `coordinate_sensitivity.py`).
 - *R-2.* The data carry `observed` (and `unvalidated`, as H1 labels every transcription). No covariance is used: there is none `model-supplied` or third-party, and the uncorrelated errors are a scoped assumption. The stat-only copy is a derived attribution input, not committed.
 - *R-3.* The verdict fit and the three attribution fits all converged under the committed rule.
 

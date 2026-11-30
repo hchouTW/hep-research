@@ -9,9 +9,10 @@ Software checks establish contract consistency only, not physical validity.
   escalation 53): each bin below 6 GeV is fitted with its own Delta t, Delta t is the weighted constant of those
   (S42 Fig. 4a; its chi2 is the energy-independence test), Eq. (18) is fitted by GLS on the per-bin t_half, and stage 3
   is unchanged with the Delta t error propagated. The joint form stays the default and its outputs are unchanged (a
-  test compares them with outputs recorded before the change). Known issue: on the C90 truth the per-bin weighted
-  constant is biased by -0.72 sigma (-16 d) in a 100-toy synthetic closure, because each bin's Hessian error grows with
-  its own Delta t estimate; the joint form has no such bias. R4 (C90 e+/e- transition) is reproduced on the joint
+  test compares them with outputs recorded before the change). Known issue: the per-bin weighted constant is biased by
+  -0.72 sigma (-16 d) at the C90 truth and about -1 sigma (-28 d) at the observed fit (synthetic closures), because each
+  bin's Hessian error grows with its own Delta t estimate; the joint form, which does not weight by each bin's own
+  error, is biased by about -0.14 sigma at the observed fit. R4 (C90 e+/e- transition) is reproduced on the joint
   form (escalation 55): Delta t = 836 +- 31 d, rho = -0.334 +- 0.042, tau = 582 +- 19 d from the S42 79-rotation table,
   every tolerance row passing; the per-bin form (828 d) and statistical-only errors are reported as attribution
   (VALIDATION CRFLUX-R4).
