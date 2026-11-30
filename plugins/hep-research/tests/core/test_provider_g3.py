@@ -165,9 +165,9 @@ class PeriodsOnTheProviderPath(unittest.TestCase):
 
 class IsotopicLisWant(unittest.TestCase):
     def test_a_provider_without_it_refuses(self):
-        """DRAGON2 (until N2) and the emulator do not list isotopic-lis: unsupported-want, nothing evaluated."""
-        for pid, obs in (("dragon2", {"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 5.0]]}),
-                         ("emulator", {"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 5.0]]})):
+        """The emulator does not list isotopic-lis: unsupported-want, nothing evaluated (DRAGON2 serves it since
+        cr-flux-fits N2, dragon2 0.4.0)."""
+        for pid, obs in (("emulator", {"id": "B/C", "axis": "rigidity", "unit": "GV", "bins": [[2.0, 5.0]]}),):
             decl = decl_of(pid)
             req = {"protocol": "cr-provider/1", "provider": pid, "provider_version": decl["version"],
                    "points": [{"delta": 0.5}], "observables": [obs], "want": ["lis", "isotopic-lis"]}
@@ -218,7 +218,7 @@ class DeclaredSemantics(unittest.TestCase):
         self.assertTrue(schema_ok(OLD_STYLE, "declaration"))
         self.assertFalse(protocol.uses_new_fields(OLD_STYLE))
         self.assertEqual(protocol.served_wants(OLD_STYLE), ["lis", "components"])
-        for name in ("dragon2", "emulator"):
+        for name in ("emulator",):
             self.assertEqual(protocol.check_declaration(decl_of(name)), [], name)
             self.assertFalse(protocol.uses_new_fields(decl_of(name)))
 
