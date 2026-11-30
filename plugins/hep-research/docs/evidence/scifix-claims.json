@@ -2985,5 +2985,24 @@
   "verification_strength": "page",
   "numeric_quotation_allowed": true,
   "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2532",
+  "claim": "General broken lines parametrize the trajectory by offsets at thin scatterers and a common correction of q/p; multiple-scattering kinks are defined by triplets of thin scatterers, and the fit minimizes a chi2 of measurement residuals plus kink terms for the interior scatterers i = 2 .. n_scat - 1 (eq. (2)).",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S-NEW-GBL"
+  ],
+  "location": "arXiv:1201.4320v1 sec. 2, PDF p. 2; sec. 2.6, eq. (2), PDF p. 3",
+  "scope": {
+   "text": "multiple_scattering.py broken-lines oracle (CHK-AT-03-02)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-11-30"
  }
 ]

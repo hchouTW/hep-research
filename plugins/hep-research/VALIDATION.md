@@ -10296,3 +10296,17 @@ both scan checks removed (revert), lowest-chi2 check removed, rise-ratio limit 1
 check never runs (revert), limits 1e300, edge density x0.01, each killed by both oracle tests. Session 2 (V-H-KAPPA2-1 rework): the check gated on all weights equal to 1 again (revert of the follow-up) killed by the constant-weight test; out/H-KAPPA2/2 holds the session's records, the re-thresholding of the verifier's toys for the error-scatter limit, and the CLI reproduction of the verifier's weight-0.5 case (now refused with the same template_step_noise as weight 1).
 
 Passing checks show software consistency, not physical validity.
+
+## DC-H-MSORACLE (2026-11-30, E6): multiple_scattering.py scattering term inside the measured span (CHK-AT-03-02)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. The fix (kept since Stage B on `detector-content/_old/F-S12-tracker-r2`) was brought forward with a second oracle kind, a general-broken-lines fit in exact rational arithmetic (Kleinwort, arXiv:1201.4320v1); the kink coefficient is derived in the test from the source's construction. Parent records ran on the fix's parent with the evidence files copied in; two tests that read a key new in the fix error there and are not counted. Fresh verifier V-H-MSORACLE-1 confirmed. No committed output changes.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget` | analytic (locator: RPP 2025 eq. 35.70, transcribed) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature` | invariant (supporting only) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_without_positions_material_listed_outside_the_measuring_layers_is_flagged` | behavioral (warning without positions) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance` | independent-implementation (locator: arXiv:1201.4320 eq. 2 broken lines; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt` | invariant (24 seeded layouts, tool and broken-lines fit; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see` | independent-implementation companion (new output keys; adapted parent: adds new modules) | error | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_negative_control_the_summed_budget_fails_the_broken_lines_fit` | negative control (pre-fix summed budget vs broken-lines ratio) | pass (not a parent record) | pass | no | E6 |

@@ -9137,6 +9137,253 @@
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys"
    ]
+  },
+  {
+   "id": "CHK-AT-03-02",
+   "title": "multiple_scattering.py counts only the material inside the measured span in the scattering term when the layers give positions, and flags listed out-of-span material otherwise",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "oracle_kinds": [
+    "analytic",
+    "independent-implementation",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "without z_m positions the scattering term still counts every listed layer (the list order is not geometry: the design tool contract and the toy-spectrometer test list a lumped passive layer last); the warning, not the number, changes there, so the shipped asset (no z_m) keeps its 1.6% high value with a warning until the asset gives positions or drops the upstream window (asset, tracking-and-vertexing.md and toy_spectrometer.py are outside this unit's files)",
+    "material of the first and last measuring layers is counted whole (the issue's convention); in the broken-lines fit and the kink fits a kink at an end plane changes no curvature (conservative, within the design-level accuracy; V-CHK-AT-03-02-2: 0.0064 of 0.0346 on the asset)",
+    "the PDG eq. (35.70) record (analytic, locator) recomputes the tool's transcribed formula (expected_from transcribed-formula); the broken-lines record (independent-implementation, locator arXiv:1201.4320 eq. (2)) compares ratios, so it checks which material the term counts, not the uniform-material prefactor; its expected values are the fit's own Var(kappa) ratios (general-result: any correct curvature fit is blind to material outside the measured span), not values printed in the source",
+    "the broken-lines oracle uses the scattering-only limit of eq. (2) (measured offsets fixed, V_m -> 0) and the constant-curvature kink prediction between neighbouring scatterers, derived in the test from the triplet definition of sec. 2 (the source's own kink prediction is eq. (6) of its ref. [6], not cached); a scratch check (not committed) reproduced its Var(kappa) with a generalized least-squares fit using the propagated scattering covariance plus a vanishing measurement error (relative 1e-12 at eps 1e-8 on the three layouts)",
+    "the earlier numpy kink-fit record (test_f_s12_tracker_scattering_span_independent.py, basis third-party) is not counted: numpy.linalg.lstsq solves a fit the assistant wrote (maintainer rule 2026-10-20); it stays as supporting evidence, and the gap test of test_f_s12_tracker_scattering_span.py stays supporting only (lead correction after V-F-S12-tracker-fix-1)",
+    "the evidence tests feed z_m, an input field new in the fix; the parent accepts it silently (ignored) and prints the summed-budget scattering term, so the parent failures below are assertion failures on existing output keys (scattering_term, crossover_rigidity_gv, maximum_detectable_rigidity_gv), the defect's own numbers; tests that read the new keys outside_span_x_over_x0 / scattering_x_over_x0 error on the parent (KeyError) and are recorded as parent error, not counted",
+    "broken-lines evidence added after the fix in a tests-only follow-up commit (H-MSORACLE); its parent record copies the new module into the fix's parent tree (adapted parent: adds new modules); tolerances fixed in that commit; one construction error of the test itself was corrected before the commit (the in-span scaling check first compared the fit on float-scaled x/X0 with an exact Fraction(s); it now scales in rational arithmetic; no tool comparison or tolerance changed)",
+    "the scifix:S03 claim for eq. (35.70) is scifix:C11 (and C2122 for the uniform-spacing coefficient); the earlier drafts' locator_id scifix:C1203 is a different (statistics) claim in the registry and is corrected here; the broken-lines source and claim are drafts (new scifix:S and scifix:C ids to assign)",
+    "Parent records: the evidence tests give z_m, an input field new in the fix; the parent ignores it and prints the summed-budget numbers, so its failures are counted as assertion failures on the defect. The two tests that read the new output key outside_span_x_over_x0 error on the parent (KeyError) and are not counted for D (V-H-MSORACLE-1 V1, V5).",
+    "End-plane convention: the first and last measuring layers' x/X0 are counted in the span budget by convention; neither oracle supports that (GBL eq. (2) sums interior scatterers); about 10.8% on the asset's scattering term under a discrete-plane reading; issue H-MS-ENDPLANE."
+   ],
+   "note": "detector-content Stage B (unit F-S12-tracker, deferred 2026-11-18 below the S1 minimum), completed in H-MSORACLE (2026-11-30); defect since 0.3.0 (351029c0): summarize() summed x/X0 over every listed layer, including passive material outside the measured span (shipped asset: 0.0357 instead of 0.0346, scattering term and crossover 1.6% high). New optional per-layer z_m: with it the span is taken from positions. Callers of the changed function summarize(): the CLI (evaluate_design.py through the multiple-scattering tool contract, whose stacks carry no z_m: numbers unchanged, a warning only when a passive layer is listed outside the measuring ones; geant4_benchmarks.py, which reads scattering_angle_rad only, unchanged); load_stack() now also rejects a non-numeric z_m or z_m on only some layers. E2 examples design-minimal-spectrometer, design-search-j16, design-space-spectrometer, design-collider-tracker rerun on the fix's parent and on the head in the same environment: no number or warning differs; only the script's sha256 in the scratch run records (not part of the committed outputs)",
+   "independence": [
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget",
+     "basis": "locator",
+     "detail": "0.0136 GeV sqrt(x/X0) / (0.299792458 B L), the module's form of PDG RPP 2025 eq. (35.70), p. 112 (L the track length, X0 the radiation length of the medium along it), with x/X0 summed from tracker layer 1 to tracker layer 8 of the shipped asset placed at positions (0.0346); relative tolerance 1e-12",
+     "source_id": "scifix:S03",
+     "locator_id": [
+      "scifix:C11",
+      "scifix:C2122"
+     ],
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance",
+     "basis": "locator",
+     "detail": "general broken lines chi2 (Kleinwort, arXiv:1201.4320v1 = NIM A 673 (2012) 107; sec. 2, PDF p. 2: offsets at thin scatterers and a common Delta q/p as fit parameters, kinks defined by triplets of scatterers; sec. 2.6 eq. (2), PDF p. 3: kink terms for interior scatterers i = 2 .. n_scat - 1), every layer a thin scatterer at z_m with kink variance proportional to x/X0, scattering-only limit (measured offsets fixed), Var(kappa) from the normal equations in exact rational arithmetic (standard library); 3 synthetic layouts x 4 variants (out-of-span upstream, downstream, both in mixed list order, both with in-span doubled): the tool's squared scattering-term and crossover ratios equal the fit's Var(kappa) ratios (relative 1e-12; the fit gives exactly 1 or 2); companion test of the same class: outside_span_x_over_x0 is the x/X0 whose removal leaves Var(kappa) exactly unchanged and scattering_x_over_x0 the measuring plus fit-visible passive x/X0 (1e-15) The kink term kappa (z_{i+1} - z_{i-1})/2 is derived in the test from the source's construction (sec. 2.2, eq. (2)), not printed there (the paper defers to its ref. [6], not cached); an independent GLS computation agrees to 1e-26 (V-H-MSORACLE-1).",
+     "source_id": "scifix:S-NEW-GBL (draft: arXiv:1201.4320)",
+     "locator_id": "scifix:C-NEW-GBL (draft)",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "general-result"
+    }
+   ],
+   "commits": {
+    "parent": "4d920ee3e79b65a4b872d4c84c743d794bfd436a",
+    "fix": "8020a4f6da4948c95ff220e223f294154c01ad6c",
+    "follow_up": [
+     "8e79bd92d12584d34a7ffad0f8de646e8c6ddeab",
+     "fbdae17d4b2d1c073b9060f3aaf8bb2f90dd3835"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-03-02",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-03-02",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_without_positions_material_listed_outside_the_measuring_layers_is_flagged",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-03-02",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "validation": "CHK-AT-03-02",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "adaptation": "adds new modules",
+     "note": "12 of 12 subtests fail by assertion on scattering_term (e.g. squared ratio 1.19 against 1 for upstream material, 2.42 against 2 with in-span doubled)"
+    },
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": true,
+     "validation": "CHK-AT-03-02",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "adaptation": "adds new modules",
+     "note": "24 of 24 random layouts fail by assertion on scattering_term"
+    },
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": true,
+     "validation": "CHK-AT-03-02",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "adaptation": "adds new modules",
+     "note": "KeyError outside_span_x_over_x0: an output key new in the fix (not counted)"
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::summarize",
+     "mutation": "revert",
+     "detail": "M1 the scattering term uses the whole-stack budget again (the parent's behaviour)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_independent.py::KinkFitDecidesTheScatteringBudget::test_scattering_term_ratios_match_the_kink_fit_curvature_error"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::span_budget",
+     "mutation": "other",
+     "detail": "M2 strict inequalities: the first and last measuring layers fall out of the span",
+     "killed_by": [
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_independent.py::KinkFitDecidesTheScatteringBudget::test_the_tool_leaves_out_exactly_the_material_whose_kink_changes_no_fitted_curvature"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::summarize",
+     "mutation": "other",
+     "detail": "M3 never emits the warning for listed out-of-span material without positions",
+     "killed_by": [
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_without_positions_material_listed_outside_the_measuring_layers_is_flagged"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::span_budget",
+     "mutation": "other",
+     "detail": "M4 the in-span budget sums the measuring layers only (in-span passive material dropped)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_independent.py::KinkFitDecidesTheScatteringBudget::test_the_tool_leaves_out_exactly_the_material_whose_kink_changes_no_fitted_curvature"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::span_budget",
+     "mutation": "other",
+     "detail": "M5 the span runs from the first to the last layer of any kind (out-of-span material counted again)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_independent.py::KinkFitDecidesTheScatteringBudget::test_scattering_term_ratios_match_the_kink_fit_curvature_error"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/multiple_scattering.py::summarize",
+     "mutation": "other",
+     "detail": "M6 half of the out-of-span budget added back to the scattering budget",
+     "killed_by": [
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature",
+      "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_independent.py::KinkFitDecidesTheScatteringBudget::test_scattering_term_ratios_match_the_kink_fit_curvature_error"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_negative_control_the_pre_fix_budget_differs",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_without_positions_material_listed_outside_the_measuring_layers_is_flagged",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_negative_control_the_summed_budget_fails_the_broken_lines_fit",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_independent.py::KinkFitDecidesTheScatteringBudget::test_negative_control_the_summed_budget_fails_the_kink_fit",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_independent.py::KinkFitDecidesTheScatteringBudget::test_scattering_term_ratios_match_the_kink_fit_curvature_error",
+    "tests/skills/hep_detector/test_f_s12_tracker_scattering_span_independent.py::KinkFitDecidesTheScatteringBudget::test_the_tool_leaves_out_exactly_the_material_whose_kink_changes_no_fitted_curvature"
+   ]
   }
  ],
  "documentation_fixes": [

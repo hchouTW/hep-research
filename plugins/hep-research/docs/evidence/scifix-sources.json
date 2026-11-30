@@ -1469,5 +1469,21 @@
   "superseded_by": [],
   "attribution": "Particle Data Group",
   "notes": "Read 2026-11-30 at page level for H-KAPPA2 (cached as pdg_2026_probability, DOI 10.1142/S0217751X26300115, INSPIRE 3193100): sec. 39.2, p. 3 (independent variables: V[x + y] = V[x] + V[y]); sec. 39.4.2, p. 6 (Poisson variance equals the mean)."
+ },
+ {
+  "id": "scifix:S2520",
+  "title": "General Broken Lines as advanced track fitting method",
+  "authors": "C. Kleinwort",
+  "year": 2012,
+  "url": "https://arxiv.org/abs/1201.4320",
+  "tier": 1,
+  "verification_level": "full-text",
+  "verification_date": "2026-11-30",
+  "publication_date": "2012",
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "C. Kleinwort (DESY)",
+  "notes": "Cached as $WORK/sources/arxiv_1201.4320 (arXiv v1; Nucl. Instrum. Meth. A 673 (2012) 107-110, DOI 10.1016/j.nima.2012.01.024, INSPIRE 1085329; metadata checked by the lead 2026-11-16); read in full by AU-03-1 (2026-11-16) and at sec. 2 p. 2 and eq. (2) p. 3 by H-MSORACLE-1 (2026-11-30, read.json)"
  }
 ]
