@@ -1206,6 +1206,28 @@ class WrapperForwardsAndReports(unittest.TestCase):
                 self.assertEqual(json.loads(captured.getvalue())["status"], status)
                 self.assertIn(words, rule)
 
+    def test_the_output_promise_names_what_argument_parsing_does(self):
+        """CHK-AT-11-05: the module docstring promises one JSON object on stdout only for a run that passes argument parsing. An argument
+        error exits 2 with argparse's message on stderr and nothing on stdout, --help prints usage and exits 0, and a refusal before any
+        program started carries no command; the docstring says each."""
+        promise = " ".join(wrapper.__doc__.split())
+        for words in ("one JSON object on stdout for every run that passes argument parsing", "Argument errors exit 2 with argparse's message on stderr and nothing on stdout",
+                      "--help prints usage and exits 0", "the command run, when a program was started"):
+            with self.subTest(words=words):
+                self.assertIn(words, promise)
+        for arguments, code in (([], wrapper.EXIT_INVALID), (["bogus"], wrapper.EXIT_INVALID), (["--help"], 0)):
+            with self.subTest(arguments=arguments):
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(wrapper.main(arguments), code)
+                if code:
+                    self.assertEqual((out.getvalue(), bool(err.getvalue())), ("", True))
+                else:
+                    self.assertIn("usage:", out.getvalue())
+        exit_code, report = self.invoke("refit", "--data-file", str(self.build / "absent"), "--hit-sets", str(self.build / "absent"), "--field-tesla", "0",
+                                        "--product-id", "refit.alpha", "--product-file", str(self.build / "p"), "--build-dir", str(self.build))
+        self.assertEqual((exit_code, report["status"], "command" in report), (2, "rejected", False))
+
     def test_a_missing_input_is_refused_before_the_program(self):
         self.fake_program("acts_tracking_driver", 0)
         exit_code, report = self.invoke("refit", "--data-file", str(self.build / "absent"), "--hit-sets", str(self.build / "absent"), "--field-tesla", "0",
