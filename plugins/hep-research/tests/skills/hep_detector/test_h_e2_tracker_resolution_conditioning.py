@@ -1,0 +1,126 @@
+"""CHK-AT-02-02 follow-up (V-H-E2-1): tracker_resolution.py refuses only ill-conditioned curvature fits, with a message
+that names the cause, and accepts every well-conditioned layout however different its point resolutions.
+
+The first fix tested the raw determinant of the weight-normalised normal matrix (d > 1e-12). That determinant falls as
+ratio^-4 when one layer is much better than the rest, so six distinct layers (5 um and 10000 um) were refused with
+"need three distinct positions" although the fit is well conditioned (the exact value is 0.06534666842177371 /m).
+
+Oracles (none imports a value from the module under test):
+- the exact rational value 4 (X^T W X)^-1_cc of the weighted parabola fit (fractions on the float inputs): the
+  definition of the curvature variance (PDG RPP 2025 sec. 35.12, eq. (35.69), p. 112, in moments about the origin);
+- the scale-free conditioning measure the documented limit names, computed here exactly: the fraction of the norm of
+  the weighted u^2 column that (1, u) do not explain, rho^2 = (weighted residual sum of squares of u^2 regressed on
+  1 and u) / (weighted sum of u^4), u about the weighted mean. Documented limit: refused when rho <= 1e-8.
+Layouts are placed at rho = 2e-8 (accepted, within 1e-6 of the exact value) and rho = 0.5e-8 (refused, exit 2, the
+ill-conditioned message) by bisection on the exact rho. All inputs SYNTHETIC.
+"""
+import json
+import math
+import subprocess
+import sys
+import unittest
+from fractions import Fraction as Fr
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[3]
+SCRIPT = PLUGIN / "skills" / "hep-detector" / "scripts" / "tracker_resolution.py"
+sys.path.insert(0, str(SCRIPT.parent))
+import tracker_resolution as T  # noqa: E402
+
+LIMIT = 1e-8  # the documented conditioning limit (module docstring, Method)
+
+
+def exact_sigma_k(xs, ss):
+    w = [1 / (Fr(s) * Fr(s)) for s in ss]
+    x = [Fr(v) for v in xs]
+    m = [[sum(wk * x[k] ** (i + j) for k, wk in enumerate(w)) for j in range(3)] for i in range(3)]
+    det = (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+           + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+    return 2 * math.sqrt((m[0][0] * m[1][1] - m[0][1] * m[1][0]) / det)
+
+
+def exact_rho(xs, ss):
+    w = [1 / (Fr(s) * Fr(s)) for s in ss]
+    wsum = sum(w)
+    mean = sum(wk * Fr(v) for wk, v in zip(w, xs)) / wsum
+    u = [Fr(v) - mean for v in xs]
+    s_uu = sum(wk * uk * uk for wk, uk in zip(w, u))
+    s_u3 = sum(wk * uk ** 3 for wk, uk in zip(w, u))
+    s_u4 = sum(wk * uk ** 4 for wk, uk in zip(w, u))
+    s_u2 = s_uu  # sum w u^2 (the mean of u is zero)
+    # residual of u^2 on (1, u): subtract its mean s_u2 / wsum and its slope s_u3 / s_uu
+    rss = s_u4 - s_u2 * s_u2 / wsum - s_u3 * s_u3 / s_uu
+    return math.sqrt(rss / s_u4)
+
+
+def place(make, target, lo, hi, increasing):
+    """make(p) -> (xs, ss); bisect p on a log scale until exact_rho is within 1 % of target."""
+    for _ in range(200):
+        mid = math.sqrt(lo * hi)
+        rho = exact_rho(*make(mid))
+        if abs(rho / target - 1) < 0.01:
+            return make(mid)
+        if (rho < target) == increasing:
+            lo = mid
+        else:
+            hi = mid
+    raise AssertionError("bisection did not converge")
+
+
+def cli(xs, ss_um):
+    run = subprocess.run([sys.executable, "-B", str(SCRIPT), "momentum", "--positions-m", *map(repr, xs),
+                          "--point-resolution-um", *map(repr, ss_um), "--field-tesla", "1", "--x-over-x0", "0",
+                          "--charge", "1", "--beta", "1", "--pt", "1"], capture_output=True, text=True, timeout=120)
+    return run.returncode, json.loads(run.stdout)
+
+
+DOUBLET = (lambda g: ([0.0, g, 1.0], [1e-5] * 3), 1e-15, 1e-1, True)  # rho grows with the gap g
+TWO_GOOD = (lambda r: ([0.0, 0.5, 1.0], [1e-5, 1e-5, 1e-5 * r]), 1.0, 1e14, False)  # rho falls with the ratio r
+
+
+class Conditioning(unittest.TestCase):
+    def test_verifier_cli_layout_is_accepted_and_exact(self):
+        xs, um = [0, 0.2, 0.4, 0.6, 0.8, 1.0], [5, 10000, 10000, 10000, 10000, 10000]
+        rc, out = cli(xs, um)
+        self.assertEqual((rc, out["status"]), (0, "ok"), out)
+        got = out["intrinsic"]["sigma_curvature_per_m"]
+        ref = exact_sigma_k(xs, [s * 1e-6 for s in um])
+        self.assertLess(abs(got / ref - 1), 1e-12)
+
+    def test_one_precise_layer_at_extreme_ratios_is_accepted_and_exact(self):
+        for r in (1e3, 1e6, 1e10):
+            for xs in ([0.0, 0.5, 1.0], [0.0, 0.05, 1.0], [0.0, 1.0, 1.5, 2.0], [i / 11 for i in range(12)]):
+                ss = [1e-5] + [1e-5 * r] * (len(xs) - 1)
+                with self.subTest(r=r, n=len(xs)):
+                    self.assertLess(abs(T.curvature_sigma(xs, ss) / exact_sigma_k(xs, ss) - 1), 1e-9)
+
+    def _limit(self, case, cause):
+        make, lo, hi, increasing = case
+        inside = place(make, 2 * LIMIT, lo, hi, increasing)
+        self.assertLess(abs(T.curvature_sigma(*inside) / exact_sigma_k(*inside) - 1), 1e-6)
+        beyond = place(make, LIMIT / 2, lo, hi, increasing)
+        with self.assertRaises(T.InputError) as ctx:
+            T.curvature_sigma(*beyond)
+        message = str(ctx.exception)
+        self.assertIn("ill-conditioned", message)
+        self.assertIn(cause, message)
+        self.assertNotIn("distinct", message)
+        rc, out = cli(beyond[0], [s * 1e6 for s in beyond[1]])
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        self.assertIn("ill-conditioned", json.dumps(out))
+
+    def test_nearly_coincident_positions_at_the_limit(self):
+        self._limit(DOUBLET, "nearly coincident")
+
+    def test_two_precise_layers_at_the_resolution_ratio_limit(self):
+        self._limit(TWO_GOOD, "point resolutions")
+
+    def test_fewer_than_three_distinct_positions_has_its_own_message(self):
+        with self.assertRaises(T.InputError) as ctx:
+            T.curvature_sigma([0.0, 1.0, 1.0], [1e-5] * 3)
+        self.assertIn("three distinct", str(ctx.exception))
+        self.assertNotIn("ill-conditioned", str(ctx.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()
