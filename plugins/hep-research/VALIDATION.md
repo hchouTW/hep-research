@@ -10287,11 +10287,12 @@ run_cosmics validated against the CLI on the four false-minimum reproductions; o
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (false minimum) | pinned value (regression) | pass | pass | no | E6 |
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise` (parent ddbbe546a, fix b7c1e6fca) | independent implementation (increment variance of the test-side chi2) | fail (assertion: exit 0, converged) | pass | no | E6 |
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 4 of 40 refused; width 3.68) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_constant_weight_template_refused_like_unweighted` (session 2, follow-up 701916c2b) | behavioral (equal weights 0.5 and 2.0 refused like unit weights, same template_step_noise) | fail (assertion: converged at ddbbe546a; exit 0 at the fix b7c1e6fca and at 1ba6431bc) | pass | no | E6 |
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (template steps) | pinned value (the 10x unweighted case now refused, parabola pinned) | fail (assertion: exit 0) | pass | no | E6 |
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys` | invariant (exact template unchanged) | pass | pass | no | E6 |
 
 Mutants (killed_by in the ledger): cap remedy revert (cause template) killed by the remedy-order test; false minimum:
 both scan checks removed (revert), lowest-chi2 check removed, rise-ratio limit 1e300, each killed; template steps:
-check never runs (revert), limits 1e300, edge density x0.01, each killed by both oracle tests.
+check never runs (revert), limits 1e300, edge density x0.01, each killed by both oracle tests. Session 2 (V-H-KAPPA2-1 rework): the check gated on all weights equal to 1 again (revert of the follow-up) killed by the constant-weight test; out/H-KAPPA2/2 holds the session's records, the re-thresholding of the verifier's toys for the error-scatter limit, and the CLI reproduction of the verifier's weight-0.5 case (now refused with the same template_step_noise as weight 1).
 
 Passing checks show software consistency, not physical validity.

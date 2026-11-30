@@ -92,16 +92,16 @@ Subcommands:
       1.5 e^2 if the scatter were independent of the fit, but the prediction uses the fit's own curvature, so fits
       whose error is too small look quieter and pass more easily; on the verifier's toys (fresh templates, 300
       each) a limit of 0.18 passed fits with pull widths 1.22 to 2.2 where the exact template gives 0.98 to 1.14
-      (2000 muons x 250; 400 x 250, 1000 and 4000), while at 0.1 the passing fits stayed within about 0.07 of the
-      exact template's width (2000 x 1000: 1.15 against 1.08); near the limit refused fits can be as good as
-      passing ones (2000 x 250 on a 0.015 grid: 294 of 299 refused, width 1.02 against 0.98). The template size
-      needed depends on the spacing of the fit points relative to the error (the predicted error scatter falls as
-      that spacing to the power -3/2): in 0.25/TeV bins, on fit points about 0.35 of the error apart, more than
-      about 1000 times the data. A weighted template with unequal weights is taken as an expectation (exact on a
-      lattice, whose regular steps average out) and is not checked; a weighted simulated sample with randomly
-      placed entries has the same steps and is affected (verifier: two such 100k templates, 300 toys each, pull
-      widths 1.54 and 1.52 on a 0.01/TeV grid; at steps 0.1 to 1.0/TeV 7 of 1193 converged fits more than 3
-      reported errors from a dense scan and 39 with an error below half of it).
+      (2000 muons x 250; 400 x 250, 1000 and 4000), while at 0.1 the passing fits were closer to it (2000 x 1000:
+      1.15 against 1.08; 400 x 1000 on a 0.022 grid: 1.36 against 1.16, so 0.1 is not loose either); near the
+      limit refused fits can be as good as passing ones (2000 x 250 on a 0.015 grid: 294 of 299 refused, width
+      1.02 against 0.98). The template size needed depends on the spacing of the fit points relative to the error
+      (the predicted error scatter falls as that spacing to the power -3/2): in 0.25/TeV bins, on fit points about
+      0.35 of the error apart, more than about 1000 times the data. A weighted template with unequal weights is
+      taken as an expectation (exact on a lattice, whose regular steps average out) and is not checked; a weighted
+      simulated sample with randomly placed entries has the same steps and is affected (verifier: two such 100k
+      templates, 300 toys each, pull widths 1.54 and 1.52 on a 0.01/TeV grid; at steps 0.1 to 1.0/TeV 7 of 1193
+      converged fits more than 3 reported errors from a dense scan and 39 with an error below half of it).
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
