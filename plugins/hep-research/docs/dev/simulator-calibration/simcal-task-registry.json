@@ -533,6 +533,13 @@
    "registered_at": "2026-11-14T19:36:07Z",
    "card_commit": "3ecb86b4b",
    "reason": "gate run 3 (A33): G4L list +4 negatives, identity 55 cases, before it runs"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "2b00fed515b69d438372cc5d3c6707db8730f60713a4762b868eb0f8f4b053f7",
+   "registered_at": "2026-11-30T08:38:58Z",
+   "card_commit": "5ea23fce4",
+   "reason": "first registration (id migration and checker questions Q1-Q4; A40-A44), before any judged run; lint_task.py 0 errors"
   }
  ]
 }
