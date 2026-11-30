@@ -23,6 +23,7 @@ from core import hostcaps  # noqa: E402
 from tests._platform import needs  # noqa: E402
 
 HAS_PROC = hostcaps.proc_fs()  # G2 needs /proc to see processes that left the group
+SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
 
 
 def sha(b: bytes) -> str:
@@ -246,25 +247,58 @@ if os.environ.get("G5_SLOW_START") and os.path.exists("/proc/self/cmdline"):
         if os.path.exists(argv[argv.index("--task-log") + 1] + ".lease.json"):
             time.sleep(float(os.environ["G5_SLOW_START"]))
 """
+G5_SLOW_START_S = 1.5
+# control-layer calls on the leased log up to the check that the lease is still live, each G5_SLOW_START_S late
+G5_DELAYED_CALLS = 6
+# the cases that time the delayed calls against the lease; any other failing case is a failure on any host
+G5_TIMED_CASES = {"the live lease of a killed owner is not taken over",
+                  "a write by another owner is refused while that lease is live",
+                  "the owner's name alone does not release the lease (no release-then-acquire bypass)",
+                  "the live-lease checks above ran while the lease was live"}
+G5_LEASE_HEADROOM = 0.8  # the delayed calls must fit in this fraction of the lease for the host to time it
+
+
+def control_layer_call_seconds(caps, calls: int = 3) -> float:
+    """The slowest of `calls` control-layer children on this host now (a task log without a lease: no injected delay).
+    On a packed batch node with the tree on a network file system one call took over a second (campaigns h-ledger-1,
+    h-jor-1, 2026-11-30); on the login host 0.14 s at load 41."""
+    with tempfile.TemporaryDirectory() as d:
+        log = Path(d) / "hep-research-artifacts" / "probe" / "task-log" / "task-log.jsonl"
+        caps._ctl("init", "--task-log", log)
+        worst = 0.0
+        for _ in range(calls):
+            start = time.monotonic()
+            caps._ctl("lock", "status", "--task-log", log)
+            worst = max(worst, time.monotonic() - start)
+    return worst
+
+
+def caps_module():
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    import executor_capabilities as caps
+    return caps
 
 
 @needs("process_groups")
+@unittest.skipUnless(SLOW, "slow (two G5 qualifications with injected delays, about 75 s on the login host; the "
+                           "default tier qualifies G5 in Capabilities): set HEP_SLOW_TESTS=1")
 class G5LeaseWindow(unittest.TestCase):
     """The G5 takeover case holds when the live-lease checks are slow (a loaded host), reproduced deterministically by
     a start-up delay injected into the control-layer calls on the leased task log; with the pre-fix 3 s lease the same
-    run fails as it did on a loaded host."""
+    run fails as it did on a loaded host. The positive case needs a host that can time the lease: when the delayed
+    calls plus the measured call time do not fit in the lease with headroom, before or after a failing run, it is
+    skipped with the measured seconds (a host too loaded to tell a slow lease check from a broken one)."""
 
     def qualify_g5(self, lease_s=None):
-        if str(SCRIPTS) not in sys.path:
-            sys.path.insert(0, str(SCRIPTS))
-        import executor_capabilities as caps
+        caps = caps_module()
         saved_env, saved_lease = dict(os.environ), caps.G5_LEASE_S
         with tempfile.TemporaryDirectory() as d:
             site = Path(d) / "site"
             site.mkdir()
             (site / "sitecustomize.py").write_text(SLOW_LEASE_SITE, encoding="utf-8")
             (Path(d) / "g5").mkdir()
-            os.environ.update(PYTHONPATH=str(site), G5_SLOW_START="1.5")
+            os.environ.update(PYTHONPATH=str(site), G5_SLOW_START=str(G5_SLOW_START_S))
             try:
                 if lease_s is not None:
                     caps.G5_LEASE_S = lease_s
@@ -275,6 +309,15 @@ class G5LeaseWindow(unittest.TestCase):
                 os.environ.update(saved_env)
         return {c["case"]: c["passed"] for c in result["cases"]}, result["status"]
 
+    def skip_unless_the_host_can_time_the_lease(self, when: str):
+        caps = caps_module()
+        call_s = control_layer_call_seconds(caps)
+        need = G5_DELAYED_CALLS * (G5_SLOW_START_S + call_s)
+        if need > G5_LEASE_HEADROOM * caps.G5_LEASE_S:
+            self.skipTest(f"host too loaded to time the {caps.G5_LEASE_S:g} s lease ({when}): a control-layer call "
+                          f"took {call_s:.2f} s, so the {G5_DELAYED_CALLS} calls delayed by {G5_SLOW_START_S:g} s need "
+                          f"about {need:.1f} s, over {G5_LEASE_HEADROOM:g} of the lease")
+
     def test_slow_live_lease_checks_with_a_3_s_lease_fail(self):
         cases, status = self.qualify_g5(lease_s=3.0)                     # negative control: the pre-fix lease
         self.assertEqual(status, "fail", cases)
@@ -282,7 +325,11 @@ class G5LeaseWindow(unittest.TestCase):
         self.assertFalse(cases["a write by another owner is refused while that lease is live"], cases)  # the pre-fix failure
 
     def test_slow_live_lease_checks_pass(self):
+        self.skip_unless_the_host_can_time_the_lease("before the run")
         cases, status = self.qualify_g5()
+        failed = {name for name, passed in cases.items() if not passed}
+        if failed and failed <= G5_TIMED_CASES:                           # load may have risen during the run
+            self.skip_unless_the_host_can_time_the_lease(f"after the run, which failed {sorted(failed)}")
         self.assertEqual(status, "pass", cases)
 
 
