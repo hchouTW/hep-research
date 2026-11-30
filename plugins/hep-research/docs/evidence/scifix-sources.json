@@ -1485,5 +1485,25 @@
   "superseded_by": [],
   "attribution": "C. Kleinwort (DESY)",
   "notes": "Cached as $WORK/sources/arxiv_1201.4320 (arXiv v1; Nucl. Instrum. Meth. A 673 (2012) 107-110, DOI 10.1016/j.nima.2012.01.024, INSPIRE 1085329; metadata checked by the lead 2026-11-16); read in full by AU-03-1 (2026-11-16) and at sec. 2 p. 2 and eq. (2) p. 3 by H-MSORACLE-1 (2026-11-30, read.json)"
+ },
+ {
+  "id": "scifix:S2521",
+  "title": "Muon stopping power and range tables 10 MeV - 100 TeV",
+  "authors": "D. E. Groom, N. V. Mokhov, S. I. Striganov",
+  "year": 2001,
+  "url": "https://doi.org/10.1006/adnd.2001.0861",
+  "dois": [
+   "10.1006/adnd.2001.0861"
+  ],
+  "journal_ref": "Atom. Data Nucl. Data Tabl. 78 (2001) 183 (LBNL-44742)",
+  "tier": 1,
+  "verification_level": "page",
+  "verification_date": "2026-11-30",
+  "publication_date": "2001",
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "D. E. Groom, N. V. Mokhov, S. I. Striganov",
+  "notes": "Cached as $WORK/sources/doi_10.1006_adnd.2001.0861 (LBNL-44742 preprint plus the PDG 2025 muE tables for iron and standard rock, retrieved 2026-11-17; INSPIRE 555489; metadata checked by the lead 2026-11-16/17); the table pdg_muE_iron_Fe.txt (header and rows T = 10 MeV - 3 GeV: T, p, beta) read at page level by H-DRMS-1 on 2026-11-30 (read.json)"
  }
 ]

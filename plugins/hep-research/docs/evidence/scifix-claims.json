@@ -3004,5 +3004,24 @@
   "verification_strength": "full-text",
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2533",
+  "claim": "The PDG 2025 muon table for iron (muE_iron_Fe, Groom-Mokhov-Striganov tables) prints, for a muon of mass M = 105.65839 MeV, the momentum p [MeV/c] (4 significant figures) and beta (5 decimals) at each kinetic energy T of its grid; e.g. T = 10 MeV: p = 47.04 MeV/c, beta = 0.40675; T = 3 GeV: p = 3104 MeV/c, beta = 0.99942.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2521"
+  ],
+  "location": "pdg_muE_iron_Fe.txt (PDG 2025 muE table for iron, cached with doi:10.1006/adnd.2001.0861): header line 1 (M), column header line 9, rows T = 1.000E+01 - 3.000E+03 MeV, columns T, p and beta",
+  "scope": {
+   "text": "multiple_scattering.py printed beta(R), crossover and MDR oracle (DR-WP2-06-MS)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-30"
  }
 ]

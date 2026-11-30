@@ -10310,3 +10310,29 @@ Environment: the E6 node and file system, with the detector-content venv's Pytho
 | `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt` | invariant (24 seeded layouts, tool and broken-lines fit; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
 | `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see` | supporting only, not a parent record: reads the output key outside_span_x_over_x0 new in the fix, KeyError on the parent (not counted, V-H-MSORACLE-1 V1) | error | pass | no | E6 |
 | `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_negative_control_the_summed_budget_fails_the_broken_lines_fit` | negative control (pre-fix summed budget vs broken-lines ratio) | pass (not a parent record) | pass | no | E6 |
+
+## DC-H-DRMS (2026-11-30, E6): multiple_scattering.py beta(R), crossover and MDR (DR-WP2-06-MS follow-up evidence)
+
+Environment: the E6 login host and file system, with the detector-content venv's Python 3.13.2 (NumPy 2.4.6, SciPy 1.17.1); single modules only. A printed oracle was added, `tests/skills/hep_detector/test_multiple_scattering_printed_beta.py`: 39 rows (T = 10 MeV - 3 GeV) of the PDG 2025 muon table for iron (Groom, Mokhov, Striganov; muE_iron_Fe, M = 105.65839 MeV; scifix:S2521, scifix:C2533) give printed beta at R_i = p(T_i); synthetic stacks put the crossover and the MDR on R_i, and the tool's roots (evaluated at 100 GV) must be R_i within 1e-5 relative, for (m, z) = (M, 1) and (2M, 2). Tolerances fixed before the first run (printed rounding; the module docstring). It passed on the first run, and the roots were then moved to 100 GV so that beta at the evaluation rigidity cannot stand in for beta(R). It closes the entry's transcription-rule gap (expected_from printed).
+
+Parent runs: the fix's parent is f6a64702 (fix 6c793363, from git log of the script at its path then, `skills/detector-response/scripts/`; the later CHK-AT-03-02 fix 8020a4f6 is not involved). Each tree was exported with git archive and the evidence test file copied in, with its SCRIPTS folder set to `detector-response`, the name at those commits (the parent's code is untouched). Both oracle nodes error on the parent: TypeError, summarize's mass_gev argument is new in the fix (printed oracle: 78 subtest errors; closed-form oracle: 45 errors, then its count check fails only because every subtest errored). The parent CLI refuses --mass and --species with exit 2, and no other parent script calls summarize. So no node has a counted parent failure, and D2 cannot be reached for this fix: the parent has no input that carries a mass, and its fixed-beta path is unchanged by the fix. Logs: `$WORK/out/H-DRMS/1/parent-runs/`.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows` | published (locator: PDG 2025 muE iron table, beta column, printed) | error (TypeError: mass_gev new in the fix; not counted) | pass | no | E6 |
+| `test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms` | analytic + independent-implementation (rerun) | error (TypeError: mass_gev new in the fix; not counted) | pass | no | E6 |
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_printed_momentum_matches_the_grid` | supporting (printed p against the grid T, 4 figures) | pass (not a parent record) | pass | no | E6 |
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_negative_control_beta_one_misses_every_row` | negative control (beta = 1 crossover misses every row) | pass (not a parent record) | pass | no | E6 |
+
+Mutants of `skills/hep-detector/scripts/multiple_scattering.py` on the branch head (scratch copies of core/, skills/hep-detector/ and tests/skills/hep_detector/; an unmutated control passed both nodes). Each mutant was run against both oracle nodes, and every failure is an assertion:
+
+| Mutant | Function | Mutation | Printed oracle | Closed-form oracle |
+|---|---|---|---|---|
+| M1 mass ignored: the derived-beta branch disabled, beta = 1 at every rigidity (pre-fix) | summarize | revert | killed (78 failing subtests) | killed (45) |
+| M2 crossover with beta = 1 (pre-fix) | summarize | revert | killed (78) | killed (45) |
+| M3 MDR with beta = 1 (pre-fix) | summarize | revert | killed (78) | killed (23) |
+| M4 crossover with beta at the evaluation rigidity | summarize | other | killed (78) | killed (46) |
+| M5 beta from R instead of zR | beta_of_rigidity | other | killed (39) | killed (46) |
+| M6 bisection stopped after 20 steps | _bisect_log | other | killed (34) | killed (46) |
+
+Grades: C3 (unchanged; the transcription-rule gap is closed) and D0 (unchanged; with no counted parent failure, the killed revert mutants give no D grade).
