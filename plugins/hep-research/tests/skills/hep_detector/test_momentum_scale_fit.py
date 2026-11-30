@@ -671,10 +671,9 @@ class CosmicsGridStep(_TempDirCase):
             cases += [(seed, grid(0.2, step=0.5, n=5)), (seed, grid(0.0, step=1.0, n=7))]
         fine = {}
 
-        def one(case):
+        def one(case):   # reads the file the fine-grid loop wrote: cases of one seed run in parallel threads
             seed, kgrid = case
-            d = muons_csv(self.work_dir / f"d{seed}.csv", cosmic_rows(2000, seed, kappa=0.2))
-            return case, self.fit(d, tmpl, kgrid)
+            return case, self.fit(self.work_dir / f"d{seed}.csv", tmpl, kgrid)
 
         for seed in range(3000, 3006):
             d = muons_csv(self.work_dir / f"d{seed}.csv", cosmic_rows(2000, seed, kappa=0.2))
