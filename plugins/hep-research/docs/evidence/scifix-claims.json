@@ -240,7 +240,7 @@
   ],
   "location": "arXiv:1903.08008v5 eqs. (1)-(4)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -259,7 +259,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (10)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "limitations": "as printed, the lag term is scaled by N/(N-1); the code follows Stan/ArviZ (biased autocovariance)",
   "verification_strength": "full-text",
@@ -279,7 +279,7 @@
   ],
   "location": "arXiv:1903.08008v5 eqs. (12)-(13)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -298,7 +298,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (14)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -317,7 +317,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (15)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -336,7 +336,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (16)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "limitations": "the code takes the 95% indicator as x >= q95 (equal unless draws tie at q95)",
   "verification_strength": "full-text",
@@ -356,7 +356,7 @@
   ],
   "location": "arXiv:1903.08008v5 eq. (20)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -432,7 +432,7 @@
   ],
   "location": "arXiv:1011.0175v1 eq. (4)",
   "scope": {
-   "text": "bayes_diagnostics.py (BAYES-T24)"
+   "text": "bayes_diagnostics.py (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -451,7 +451,7 @@
   ],
   "location": "arXiv:1011.0175v1 eq. (7), p. 2",
   "scope": {
-   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24)"
+   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
@@ -470,7 +470,7 @@
   ],
   "location": "arXiv:1011.0175v1 p. 3",
   "scope": {
-   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24)"
+   "text": "test_bayes_diagnostics.py AR(1) ESS (BAYES-T24-DIAG)"
   },
   "verification_strength": "full-text",
   "numeric_quotation_allowed": true,
