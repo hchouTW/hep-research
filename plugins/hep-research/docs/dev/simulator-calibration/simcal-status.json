@@ -87,18 +87,19 @@
   },
   "note": "Phase 3 (checked 2026-11-12): S1, S3, S4, S5, S7, S8, S9 merged. Gate records read: S7 is partially complete, gate 3 (TR yield) a recorded gap; no phase-3 item uses a TR yield. The RICH replica fixture is the S7 reference case ams02-rich-replica (expressed at 210b1685, evaluated 2026-11-08, job 7523520, synthetic); the S7 record's 'not yet expressed' belongs to its first judged run's open items. check-spec on the case returns ok at f93841c3. S8 and S9 gates-recorded with all gates passing."
  },
- "updated": "2026-11-30T23:10:12Z",
+ "updated": "2026-11-30T23:39:21Z",
  "tasks": {
   "id-migration": {
-   "state": "gates-recorded",
+   "state": "blocked",
    "worktree": "/dicos_ui_home/hsinyichou/hep-research-simcal-idmig",
    "branch": "simcal/id-migration",
-   "task_card_sha256": "70269fa663bd406b3bc2b0e50cb89f622dc9881670756c8c2fdd4fa02dd405af",
+   "task_card_sha256": "ac881f96e5164c9b8884f3e63acd8326d7f324f9c98917280177bffc40f366fd",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
    "blocked_on": [
-    "E7.1: A46 does not say whether the core/calibration shim and the calib_*.py / g4sim_calib_eval.py stubs move from 0.73.0 (A39) to 0.74.0 with CORE_VERSION 2.0.0; their notices are unchanged until the author decides"
+    "E7.3: item 3 rerun at the rework-4 head (pde_split.py and simcal_contract.py changed): the user's approval for each submission of $WORK/out/H-SIMCAL-MIG/4/slurm/submit.sh (misc at 64000M)",
+    "tools/reference_inventory.py regeneration (hep-detector simulation-calibration/index.md changed; a generator, run by the lead)"
    ],
-   "note": "named task (A40-A45), not a section 17 phase; rework 2 after review V-H-SIMCAL-MIG-1 (V1-V8 addressed); T1/T2 unchanged from the 0.72.0 base under A45; T3-T7 pass at e13aa35df; T8 10 of 10 at d84fe3c41; A46 opt-out implemented (step 3, T3-T5 and T7 rerun pass; item 3 not due)"
+   "note": "named task (A40-A47), not a section 17 phase; reviews V-H-SIMCAL-MIG-1 (V1-V8) and -2 (V9-V13) addressed; T1/T2 unchanged from the 0.72.0 base under A45; T3-T5, T7 pass at 342c0ded3; T8 passed at d84fe3c41, rerun due"
   }
  }
 }
