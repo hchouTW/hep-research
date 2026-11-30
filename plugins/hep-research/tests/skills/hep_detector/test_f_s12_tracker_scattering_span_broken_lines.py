@@ -33,24 +33,35 @@ Checks:
   out-of-span material is added, 2 when the in-span material is doubled); and the tool's outside_span_x_over_x0 is
   exactly the x/X0 of the passive layers whose removal leaves the broken-lines Var(kappa) unchanged, while every
   in-span passive layer raises it, and its scattering_x_over_x0 is the measuring layers' x/X0 plus that of the
-  passive layers the fit sees (the measuring layers are counted whole, the tool's convention: the oracle cannot
-  remove their material without removing their measurement, since a scatterer of zero x/X0 has no kink variance);
+  passive layers the fit sees (the measuring layers are counted whole, end planes included, by the tool's
+  convention; a kink at an end plane changes no curvature in this fit, so the convention is not decided here but by
+  the absolute check below);
 - invariant (property), 24 seeded random layouts: adding out-of-span passive layers at random positions and in
   random list order leaves the tool's scattering term, crossover and MDR unchanged, and scaling every in-span x/X0
   by s scales the scattering term and the crossover by sqrt(s); the broken-lines fit shows the same two properties
   (Var(kappa) unchanged exactly; multiplied by s exactly when the in-span x/X0 are scaled in rational arithmetic, since
   the float products s * x/X0 the tool is given are not exact multiples) on the same layouts;
+- absolute prefactor, end planes: N = 3..12 equally spaced thin measuring planes of equal x/X0 over L, no passive
+  material: the tool's scattering term divided by the broken-lines value 0.0136 sqrt(Var(kappa)) / (0.299792458 B)
+  (Var(kappa) in units of the kink variance per unit x/X0, so the Highland constant and the momentum enter as in the
+  tool's form) equals sqrt(N(N-2))/(N-1); in exact arithmetic the fit gives Var(kappa) = x/(d^2 (N-2)), d = L/(N-1)
+  (the closed form, checked as an equality of Fractions), so (tool/exact)^2 = N x / (L^2 Var) = N(N-2)/(N-1)^2.
+  Counting the end planes whole (the uniform-medium form over the full span, PDG RPP 2025 eq. (35.70)) is thus
+  0.4-13% low for N = 12..3 and about 1% or better for N >= 8 (1.03% low at N = 8); excluding them gives (N-2)/(N-1) (9-50% low), which this check
+  rejects (the exclusive-bounds mutant);
 - negative control: the pre-fix behaviour (every listed layer summed) gives a squared ratio that misses the
   broken-lines ratio by more than 1% on every variant that adds out-of-span material, so the oracle discriminates.
 
-What it does not check: the absolute prefactor of the tool's uniform-material form (PDG RPP 2025 eq. (35.70)) against
-the broken-lines variance of a given layout; it compares ratios, so it checks which material the term counts.
+What it does not check: the absolute prefactor for unequal spacing, thick planes or in-span passive material (its
+position moves the exact value at the few-percent level, which the uniform-material form does not resolve); apart
+from the equal-spacing check it compares ratios, so it checks which material the term counts.
 
 Tolerances, fixed before the first run: relative 1e-12 between the tool's squared ratio and the broken-lines ratio
 (the fit is exact; the tool's ratio is a quotient of square roots of fsum sums, a few 1e-16) and for the tool's
 "unchanged" and sqrt(s) checks (same roundings); the MDR is a root the tool bisects in log R, so a last-bit change of
 the scattering term can move it by more than one rounding: it is compared at 1e-9; the out-of-span x/X0 agrees within 1e-15 absolute (one rounding of sums
-of order 0.05); the negative control needs a relative difference above 0.01 (out-of-span budgets here are at least
+of order 0.05); the absolute check compares the tool's term with the exact factor at relative 1e-12 (added
+2026-11-30, H-ENDPLANE-A; the exclusive-bounds alternative differs from it by more than 8% at N <= 12); the negative control needs a relative difference above 0.01 (out-of-span budgets here are at least
 10% of the in-span budget).
 """
 import json
@@ -242,6 +253,29 @@ class BrokenLinesDecideTheScatteringBudget(unittest.TestCase):
                     self.assert_relative(big[key], base[key] * math.sqrt(scale), RATIO_REL_TOL, key)
                 key = "maximum_detectable_rigidity_gv"
                 self.assert_relative(out[key], base[key], MAX_DETECTABLE_RIGIDITY_REL_TOL, key)
+
+    def test_absolute_prefactor_with_equal_planes_matches_the_broken_lines_variance(self):
+        field, length, t_plane = 0.5, 1.0, Fraction(4, 1000)
+        for n in range(3, 13):
+            with self.subTest(planes=n):
+                positions = [Fraction(i, n - 1) for i in range(n)]
+                variance = broken_lines_curvature_variance([(z, t_plane, True) for z in positions])
+                spacing = Fraction(1, n - 1)
+                self.assertEqual(variance, t_plane / (spacing ** 2 * (n - 2)))  # closed form, exact
+                self.assertEqual(n * t_plane / variance, Fraction(n * (n - 2), (n - 1) ** 2))
+                layers = [{"name": f"plane {i + 1}", "x_over_x0": float(t_plane), "measuring": True, "z_m": float(z)}
+                          for i, z in enumerate(positions)]
+                stack = {"field_tesla": field, "lever_arm_m": length, "point_resolution_um": 10.0, "layers": layers}
+                path = Path(self.workdir) / "equal.json"
+                path.write_text(json.dumps(stack), encoding="utf-8")
+                proc = subprocess.run([sys.executable, "-B", str(SCRIPT), str(path), "--rigidity", "50"],
+                                      capture_output=True, text=True, timeout=600)
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                term = json.loads(proc.stdout)["scattering_term"]
+                exact = 0.0136 * math.sqrt(variance) / (0.299792458 * field)
+                factor = math.sqrt(n * (n - 2)) / (n - 1)
+                self.assert_relative(term / exact, factor, RATIO_REL_TOL, "tool / exact")
+                self.assertGreater(abs((n - 2) / (n - 1) / factor - 1.0), MIN_PRE_FIX_DIFFERENCE)  # end planes out
 
     def test_negative_control_the_summed_budget_fails_the_broken_lines_fit(self):
         for label, layout in LAYOUTS.items():

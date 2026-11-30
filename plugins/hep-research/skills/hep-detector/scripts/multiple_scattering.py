@@ -13,8 +13,13 @@ measured point does not change the fitted curvature (PDG eq. 35.70 takes the med
 the measured track length L), so when every layer gives its position "z_m" (m, along the
 track) the scattering term, the crossover and the MDR use only the layers from the first to
 the last measuring layer, both included; the excluded budget is reported as
-outside_span_x_over_x0 (with scattering_x_over_x0) and a warning. total_x_over_x0 and
-scattering_angle_rad stay on the whole stack. Without positions the list order is not
+outside_span_x_over_x0 (with scattering_x_over_x0) and a warning. The first and last measuring
+layers count whole although a kink at an end plane changes no fitted curvature: the term is the
+uniform-medium form over the full span L, and for N equally spaced thin planes it is
+sqrt(N(N-2))/(N-1) of the exact broken-lines value (about 1% or better for N >= 8: 1.03% low at N = 8); leaving the end planes
+out would give (N-2)/(N-1) of it, too low, because the interior kinks' lever is L - d (d the spacing).
+Where passive material sits inside the span moves the exact value at the few-percent level, which
+this form does not resolve. total_x_over_x0 and scattering_angle_rad stay on the whole stack. Without positions the list order is not
 taken as geometry: every layer is summed, and a warning names non-measuring material
 listed before the first or after the last measuring layer, which should be left out or
 given positions if it lies outside the measured span. See <plugin root>/skills/hep-detector/references/detector-systems-overview.md and
@@ -289,7 +294,9 @@ def load_stack(path):
 def span_budget(layers):
     """(x/X0 inside the measured span, x/X0 outside it, x/X0 of non-measuring layers listed outside the measuring
     ones). The span is from the first to the last measuring layer, both included, by z_m when every layer has one;
-    without positions (or measuring flags) every layer counts."""
+    without positions (or measuring flags) every layer counts. The end planes count whole on purpose: with the
+    uniform-medium term over the full span this is about 1% or better of the exact thin-plane value for N >= 8
+    equally spaced planes (ratio sqrt(N(N-2))/(N-1)); excluding them would understate it (ratio (N-2)/(N-1))."""
     measuring = [layer for layer in layers if layer.get('measuring', False)]
     everything = math.fsum(layer['x_over_x0'] for layer in layers)
     if not measuring:
