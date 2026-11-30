@@ -47,6 +47,7 @@
   "../../tests/adapters/test_photon_likelihood_multistart.py",
   "../../tests/adapters/test_photon_likelihood_topology.py",
   "../../tests/adapters/test_photon_likelihood_negative.py",
+  "../../tests/adapters/test_photon_likelihood_stated_text.py",
   "../../tests/examples/test_reconstruction_photon_likelihood.py",
   "../../tests/adapters/test_photon_likelihood_records.py"
  ],

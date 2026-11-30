@@ -17,8 +17,9 @@ the input's label and provenance. A labelled input with a /1 configuration, an u
 labelled one with a calo-gain-payload/1 gain are refused, with no product written. So are payloads whose units are not those of
 the readout's raw values (D2 stage 4, A38): a calibrated readout is never calibrated again.
 
-Output: one JSON object on stdout with the status and the reason. Exit 0 ok; 1 failed (check-product found a cell counted
-twice, or a component's sharing was undefined; the product is still written and records it). A component whose two-peak
+Output: one JSON object on stdout with the status and the reason, for every run that passes argument parsing; an argument error
+exits 2 with argparse's message on stderr and nothing on stdout, and --help prints the usage and exits 0. Exit 0 ok; 1 failed
+(check-product found a cell counted twice, or a component's sharing was undefined; the product is still written and records it). A component whose two-peak
 uncertainty is undefined (singular Fisher matrix, non-positive variance) keeps no object, as section 7.1's reference does: a
 recorded outcome, counted in uncertainty_failures, exit 0; 2 rejected input (core/status.py), with no product written; 3 a missing
 dependency. The named energy is clustered deposited energy, never incident energy.

@@ -21,8 +21,9 @@ Operations (contracts/tool_contracts/photon_likelihood.json):
                  check of every event from the product alone.
   topology       readout and its /3 product -> product /4. Data side: it reads the readout and the recipe's own product only.
 
-Output: one JSON object on stdout with the status and the reason. Exit 0 ok (fit failures are recorded outcomes, counted in
-fit_failures); 1 failed: a live channel's hit and no-hit probabilities do not sum to one at its reported point (the T09 sheet's
+Output: one JSON object on stdout with the status and the reason, for every run that passes argument parsing; an argument error
+exits 2 with argparse's message on stderr and nothing on stdout, and --help prints the usage and exits 0. Exit 0 ok (fit failures
+are recorded outcomes, counted in fit_failures); 1 failed: a live channel's hit and no-hit probabilities do not sum to one at its reported point (the T09 sheet's
 stop, and nothing else, at an H1 or, for topology, an H2 point; status failed with probability_failures above 0; the product
 is still written and records it);
 2 rejected input (status rejected) or an internal error (status error: an unexpected exception, a defect of the recipe, never
