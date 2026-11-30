@@ -766,9 +766,10 @@ class CosmicsGridStep(_TempDirCase):
         grid point whose chi2 is lower than the refined minimum's, and kappa is not returned. Oracle (general
         result, test-side chi2, on a converged result only): the chi2 at a least-squares minimum is not above
         the chi2 at any scanned point (PDG 2026 Statistics sec. 40.2.3, eq. (40.20)); 1 is allowed for the
-        template's steps. Cases found on this template before the fix (seeds 3011, 3025, 3039; the grid offsets
-        as found). Control: the same data on a 0.01/TeV grid converge within 0.15/TeV of the truth (the template
-        is usable; the grid, not the data, makes the false minimum)."""
+        template's steps. Negative control (the pre-fix start, emulated): the declared grid's five-point parabola lies
+        more than 0.5/TeV from the truth in each case. Cases found on this template before the fix (seeds 3011, 3025,
+        3039; the grid offsets as found). Control: the same data on a 0.01/TeV grid converge within 0.15/TeV of
+        the truth (the template is usable; the grid, not the data, makes the false minimum)."""
         tmpl = self.noisy_weighted_template()
         cases = [(3011, 0.4), (3025, -0.25), (3039, -0.25)]
         d = {s: muons_csv(self.work_dir / f"d{s}.csv", cosmic_rows(2000, s, kappa=0.2)) for s, _ in cases}
@@ -794,6 +795,13 @@ class CosmicsGridStep(_TempDirCase):
             reason = next(r for r in out["reasons"] if "refinement around the minimum failed" in r)
             self.assertIn("is worse than the declared grid point", reason)
             self.assertLess(reason.index("a grid with a step"), reason.index("template with more"), reason)
+        for s, off in cases:   # negative control: the pre-fix declared five-point parabola, emulated, lands far away
+            data_muons = cosmic_rows(2000, s, kappa=0.2)
+            kgrid = grid(0.2 + off, step=1.0, n=9)
+            cs = [oracle_chi2(data_muons, rows, k) for k in kgrid]
+            i = min(range(len(kgrid)), key=lambda j: cs[j])
+            lo = min(max(i - 2, 0), len(kgrid) - 5)
+            self.assertGreater(abs(five_point_parabola_minimum(kgrid[lo:lo + 5], cs[lo:lo + 5]) - 0.2), 0.5, (s, off))
         res, out = self.fit(d[3011], tmpl, grid(0.2, step=0.01, n=25))
         self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
         self.assertLess(abs(out["kappa_per_tev"] - 0.2), 0.15)
