@@ -9324,6 +9324,24 @@ Passing checks show software consistency, not physical validity.
 
 ## ACTS-TRACKING-T07 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
 
+**Adapter 0.3.1 (Job B, three recorded post-freeze changes, 2026-11-30).** Adapter 0.3.1 changes text only: no native source, binary,
+scorer, product format or wrapper behaviour; its status stays `demonstrated-on-synthetic-data`, with the tested versions below.
+Job of record for adapter 0.3.1: job 8063442 (hpa-wn30, AMD EPYC 9645, 21 min 39 s, JOB RESULT PASS), the Job B job, run from a clean detached clone of commit
+`9de58dd6` (manifest `c3d8a3b0…`, 6,232 files; the live repository hidden). What changed (decisions.md, "Three recorded post-freeze changes to
+acts-tracking, Job B"): CHK-AT-11-04, `report_finished`'s docstring states its three outcomes (tracks 0 is ok, as the code and the pinned test
+already said); CHK-AT-11-05, the module docstring's "one JSON object on stdout" holds for runs that pass argument parsing; CHK-AT-11-03, the
+tracking example's report and `quality_claim` say T07 failed at attempt 1, final, and its committed `output/` is the job's regenerated output
+(report.md line 3 and summary.json line 86 only). The job showed: every adapter, acts-test and example file of job 7584388's manifest equal
+but the named ones, all 46 native sources and the 31 frozen T07 files unchanged; the nine programs byte-equal to job 7551619's; the finding
+module's 98 reading lines and 41 negative-case lines equal to job 7551619's; the example's live recording equal to the committed one; the
+records module failing only the two changed files' pins; the twelve other declared modules with no skip (cai_refit 21, fake_rate 61 with
+job 7584388's block-1 run, finding 70, finding_diagnosis 10, finding_r33 7, refit_field 35, scenarios 20, track_outputs 45, truth_seeded 20,
+truth_seeded_diagnosis 8, truth_seeded_replica 26, vertexing 34) and the example's 9 tests. The pins of `tests/adapters/test_acts_tracking.py`
+are its RAN-SHA256 lines; POST_FREEZE_CHANGES is retired (job 8063442 ran job 7647958's block in place). A first submission, job 8062202
+(hpa-wn30), failed at the driver self-test only, because the script did not create its work folder; the script gained that `mkdir` and
+nothing else, and the resubmission was approved. T07's outcome stays bound to the evaluated bytes (freeze-a.md, freeze-b.md, the evaluation
+manifest).
+
 **Adapter 0.3.0 (D4 builds E2 and E5).** Adapter 0.3.0 adds two scoring-side tools for the Freeze-B run and changes no native code and no
 recipe file; its status stays `demonstrated-on-synthetic-data`, with the tested versions below. Job of record for adapter 0.3.0: job 7584388, the D4 E2 job
 (its result below). What changed: `assets/fixture_tools/t07_fake_rate.py`, the scorer of
@@ -9418,8 +9436,8 @@ replicas (a linear Kalman replica, closed-form least squares), closed forms and 
 defect. No reference output from outside the plugin was compared, so the tool is not raised to `tested-in-declared-environment`.
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. No tracking, vertexing or alignment
-quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's quality verdict waits
-for K09 at Freeze B. Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
+quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's evaluation ended failed
+at attempt 1, final (decisions.md, "T07: final"). Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
 the close-out.
 
 ## CALO-CLUSTER-T08 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
@@ -9428,6 +9446,9 @@ Adapter 0.2.0 (`adapters/calo-cluster`, task T08 of the detector reconstruction 
 `demonstrated-on-synthetic-data` for both tools and the adapter, with the tested versions. Job of record for adapter 0.2.0: job 7557963,
 T08 stage 4's build job, which reran every step of the earlier T08 jobs (7552825, 7554028, 7555555). T08's close-out is
 `docs/dev/detector-reconstruction/t08-closeout.md`.
+
+**Adapter 0.2.1 (recorded post-freeze changes, 2026-11-30).** Job of record for adapter 0.2.1: job 8062865, the post-freeze job A (decisions.md, "Recorded post-freeze changes, Job A"), status `demonstrated-on-synthetic-data` unchanged, with the tested versions below. What changed (branch `detector-content/h-unit/H-JOR-A` from main `051928eb`): `calo_cluster.py` refuses an empty `--product-id` before the partial file is opened (exit 2, one JSON object; CHK-AT-10-01); its help and parser description and `calo_recipe/product.py`'s first docstring line name calo-cells/2, calo-cluster-configuration/2 and calo-cluster-product/3 (CHK-AT-10-02); `calo_recipe/clustering.py`'s docstring states that the one-peak position is the uncorrected centroid and where sigma_x was shown (CHK-AT-10-04); the docstring scopes "one JSON object on stdout" to runs that pass argument parsing (CHK-AT-11-05); `adapter.json`, the matrix row and the example cite evaluation attempt 1 instead of a pending verdict (issue H-JOR-T08-STALE-VERDICT), with the example's `output/` regenerated by the job; two test modules added. freeze-b.md keeps the Freeze B hashes: T08 was evaluated at those bytes and its outcome stays final there.
+Job 8062865 on hpa-wn25 (AMD EPYC 9645), 2026-11-30 from 12:03:25, 21 min 51 s (sacct), COMPLETED, JOB RESULT PASS, MaxRSS 2,326,672 KiB; every step exit 0; stderr only git's default-branch hint from the clone. It ran a clean detached clone of `42d97e38` from a bundle (manifest `692b818b…`, 6,235 tracked files checked, the live trees hidden), Python 3.13.18 (interpreter `32545eb5…`), NumPy 2.4.6, SciPy 1.17.1, glibc 2.34, and the reduce venv for the ROOT reader. Steps: the six calo unit modules 194 run, OK, and `test_calo_zdcsim_root` 10 run, OK; the affected modules (`test_adapter_declarations`, `test_tool_contract`, `test_cli_robustness`, `test_no_bytecode`) 44 run, OK; the 15 development strata of block 1 (3,000 events each) regenerated, reconstructed, checked and read: inputs, products (product id aside), check-product and reconstruct reports and reading lines equal to job 7557963's, 15 PASS EQUAL; the example twice live, its recording equal to the committed one in all 5 files, the new output differing from the earlier one only in the quality-claim text, its tests 12 run, OK; the records test judged (only the renewed pins and the new modules' rows failed); `test_t12_benchmark` 20 run, OK with the renewed RECIPE_FILES; check-layering and check-naming pass.
 
 **Date.** 2026-11-10. Job 7557963 ran on hpa-wn34 (AMD EPYC 9645) from 15:46:39 to 16:00:42 (sacct), 14 min 03 s, COMPLETED, JOB RESULT
 PASS; 44 steps, each exit 0; stderr empty; no test skipped.
@@ -9467,6 +9488,8 @@ zdcsim layout check, build, run, conversion and reconstruction, the scenario ste
 | `tests/adapters/test_calo_zdcsim_root.py` (the ROOT reader, in the reduce venv) | 10 run, OK |
 | `tests/adapters/test_calo_scenarios.py` (A15, A32, A38) | 23 run, OK |
 | `tests/examples/test_reconstruction_calorimetry.py` (the example's replay and a live run) | 12 run, OK |
+| `tests/adapters/test_calo_product_id.py` (CHK-AT-10-01: an empty product id refused before any file is written; job 8062865) | 2 run, OK |
+| `tests/adapters/test_calo_stated_text.py` (help, centroid scope, one JSON object, the record's citation; job 8062865) | 11 run, OK |
 | `test_adapter_declarations`, `test_tool_contract`, `test_cli_robustness` | 43 run, OK |
 | frozen files, generator check, GOLDEN lines | 8 frozen files unchanged; all 61 GOLDEN lines equal job 7477787's |
 | 15 development strata (block 1, 3,000 events each) | 15 double-count gates PASS, 0 cells counted twice; clustered plus unclustered equals the input to at most 8.6e-16 relative |
@@ -9490,11 +9513,14 @@ each check with one defect. No reference output from outside the plugin was comp
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. The adapter is a development binding, not
 a native backend (U12 A; the gap stays open). No calorimetry quality or performance claim is made (R31). The development readings these jobs
-printed are not gates; T08's quality verdict waits for K09 at Freeze B. Open at this record: the zdcsim thresholds (Unresolved, owner the
+printed are not gates; T08's quality record is evaluation attempt 1 on block 11 (pass, 8 of 8 gates, done with a narrowed claim; summary of record 7620411) at the Freeze B bytes. Open at this record: the zdcsim thresholds (Unresolved, owner the
 user), the zdcsim clustering rule (a user item), failing-first for stage 1 (shown by mutation), A15, A38 (exposure) and the quality verdict,
 as the close-out lists them.
 
 ## PHOTON-LIKELIHOOD-T09 — 2026-11-11 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
+
+**Adapter 0.3.1 (recorded post-freeze changes, 2026-11-30).** Job of record for adapter 0.3.1: job 8062865, the post-freeze job A (decisions.md, "Recorded post-freeze changes, Job A"), status `demonstrated-on-synthetic-data` unchanged, with the tested versions below. What changed (branch `detector-content/h-unit/H-JOR-A` from main `051928eb`): `photon_likelihood.py`'s `fit --product` help names /3 and /3-single-photon (CHK-AT-13-03) and its docstring scopes "one JSON object on stdout" to runs that pass argument parsing (CHK-AT-11-05); `adapter.json`, the matrix row and the example cite evaluation attempt 1 instead of a pending verdict (CHK-AT-13-04), with the example's `output/` regenerated by the job; `tests/adapters/test_photon_likelihood_stated_text.py` added. freeze-b.md keeps the Freeze B hashes: T09 was evaluated at those bytes and its outcome stays final there. The earlier jobs of record are job 7584387, the D4 E1 job (adapter 0.3.0), and job 7578442 (adapter 0.2.0).
+Job 8062865 on hpa-wn25 (AMD EPYC 9645), 2026-11-30, 21 min 51 s, COMPLETED, JOB RESULT PASS (it is also calo-cluster 0.2.1's job of record; VALIDATION CALO-CLUSTER-T08 gives its environment). Photon steps: the six unit modules 233 run, OK; the main recipe's one-seed and multistart refits of the dead control and main B4 `r/R_s` [0.4, 0.7) (block 1, 250 events each): inputs and products equal to job 7575617's but for the product id, 6 PASS EQUAL; the example twice live, its recording equal to the committed one in all 7 files, the new output differing from the earlier one only in the quality-claim text, its tests 32 run, OK; the records test judged (only the renewed pins and the new module's row failed).
 
 **Adapter 0.3.0 (D4 build E1).** Adapter 0.3.0 adds `t04-values-v4.md` section 9.4's two negative checks; its status stays
 `demonstrated-on-synthetic-data`, with the tested versions below. Job of record for adapter 0.3.0: job 7584387, the D4 E1 job. What changed: the single-photon-density variant (E1b), a whole configuration of its own
@@ -9582,6 +9608,7 @@ events (the two-source control: 500 events) and runs the topology readings; the 
 | `tests/adapters/test_photon_likelihood_time.py` (time term, t0, the fixed-point driver, product `/2`) | 47 run, OK |
 | `tests/adapters/test_photon_likelihood_multistart.py` (multistart, the truth-start comparator, product `/3`) | 37 run, OK |
 | `tests/adapters/test_photon_likelihood_topology.py` (H2, the topology choice, product `/4`, the two-source control's files, the readings) | 47 run, OK |
+| `tests/adapters/test_photon_likelihood_stated_text.py` (fit --product help, one JSON object, the record's citation; job 8062865, the post-freeze job A) | 7 run, OK |
 | `tests/adapters/test_photon_likelihood_negative.py` (D4 E1: the single-photon density and its configuration, the relabelling of dead channels, the fires rules) | 34 run, OK (job 7584387, the D4 E1 job; `7584387.out` line 420, with the four modules above: 226 run) |
 | `tests/examples/test_reconstruction_photon_likelihood.py` (the example's replay, its checks on hand-made events, a live run) | 32 run, OK (job 7655492, the PR #411 CI fix round's pin renewal; 31 run, OK in job 7578442, the D3 stage 5 job) |
 | `tests/adapters/test_photon_likelihood_records.py` (the records agree; the code is the bytes the jobs of record ran) | 21 run, OK (job 7578442, the D3 stage 5 job); renewed for 0.3.0: 21 run, OK (job 7584387, the D4 E1 job; `7584387.out` line 569) |
@@ -9607,7 +9634,7 @@ them.
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. The adapter is a development binding, not a
 native backend (U12 A; the gap stays open). No photon-likelihood quality or performance claim is made (R31). The development readings these jobs
-printed are not gates; T09's quality verdict waits for K09 at Freeze B. At 0.2.0: the close-out had 20 met, 13 met with readings, 4 open and 1 gap.
+printed are not gates; T09's quality record is evaluation attempt 1 on block 11 (pass, 13 of 13 gates, done with a narrowed claim; summary 7613459) at the Freeze B bytes. At 0.2.0: the close-out had 20 met, 13 met with readings, 4 open and 1 gap.
 Open at this record, as the close-out lists them: v4 9.4's two negative checks, the quality verdict, the calibration of the topology score at K09, and BP06's original method
 sources (`source-unverified`).
 
@@ -9705,7 +9732,8 @@ block 12 stays unread.
 
 **Recorded changes after the freeze** (the outcomes stay bound to the evaluated bytes in `freeze-b.md`): the bytecode line in
 `calo_cluster.py` and `photon_likelihood.py`, job of record 7626930 (hpa-wn34, PASS; full suite failing only the LCG test); the TaskDeadline
-test and the zero-payload alignment sidecar, job of record 7647958 (hpa-wn33, PASS).
+test and the zero-payload alignment sidecar, job of record 7647958 (hpa-wn33, PASS); the acts-tracking wrapper docstrings and the tracking example's T07 text (acts-tracking 0.3.1), job of record 8063442 (hpa-wn30, PASS); the calo-cluster and photon-likelihood help, docstring,
+empty-product-id and record-citation changes (calo-cluster 0.2.1, photon-likelihood 0.3.1), job of record 8062865 (hpa-wn25, PASS).
 
 Not claimed: any tracking, vertexing, calorimetry or photon-likelihood quality on detector data; every sample is synthetic, and T09 is a
 shared-model closure. T08 and T09 passed only against their frozen synthetic gates, with the open obligations named in their outcome records.

@@ -895,6 +895,28 @@ The records test `tests/adapters/test_acts_tracking.py` keeps the job-of-record 
 pinned bytes plus exactly one recorded block of whole lines (POST_FREEZE_CHANGES: 0d415979, 08338c1d), as the bytecode line was recorded.
 Red and green logs in jobs/postfreeze-fix/.
 
+## Recorded post-freeze changes, Job A (the user, 2026-11-30: H-JOR Q0 "post-freeze change + new job", "accept all recommended")
+
+Branch detector-content/h-unit/H-JOR-A (from main 051928eb, run at 42d97e38), job of record 8062865 PASS (hpa-wn25, 21 min 51 s; a clean
+detached clone of the branch, manifest 692b818b). calo-cluster 0.2.0 -> 0.2.1, photon-likelihood 0.3.0 -> 0.3.1.
+- CHK-AT-10-01: calo_cluster.py reconstruct refuses an empty --product-id before the partial file is opened (exit 2, one JSON object);
+  the early refusal only, so a ProductError of Writer.event or Writer.finish stays an internal fault.
+- CHK-AT-10-02: the calo help, the parser description and product.py's first docstring line name calo-cells/2, configuration /2 and
+  product /3.
+- CHK-AT-10-04: clustering.py's docstring states that the one-peak position is the uncorrected centroid and that sigma_x was shown for
+  iso and far objects only (t04-values-v4.md section 7.1).
+- CHK-AT-11-05, the calo and photon parts: both docstrings scope "one JSON object on stdout" to runs that pass argument parsing.
+- CHK-AT-13-03: photon fit --product help names /3 and /3-single-photon.
+- CHK-AT-13-04 and its T08 sibling (issue H-JOR-T08-STALE-VERDICT): both adapter records, the matrix rows and both examples cite
+  evaluation attempt 1 (T08 pass, 8 of 8, summary of record 7620411; T09 pass, 13 of 13, summary 7613459) at the Freeze B bytes instead
+  of "waits for K09 at Freeze B"; the examples' output regenerated in the job.
+calo_cluster.py 4119bf47 -> 5011548e, clustering.py f59c8042 -> f5bb836b, product.py 73c2414c -> 2f42319e, photon_likelihood.py
+532260bd -> a8e4cb67, the photon example's run.py 01d1597c -> 8c2e127c; new test modules test_calo_product_id.py,
+test_calo_stated_text.py, test_photon_likelihood_stated_text.py. freeze-b.md and the evaluation manifest keep their hashes: T08 and T09
+were evaluated at those bytes and their outcomes stay final there. No product byte changed: the job's 15 calo development strata equal job
+7557963's and its photon refits job 7575617's (product id aside), and the examples' recordings equal the committed ones. The records tests'
+post-D4 mechanism is retired (the job ran the bytecode line); t12 RECIPE_FILES carry the new digests with a note.
+
 ## Recorded for the record (2026-11-13)
 
 - K12 (U10): the user, "Adopt the draft (Recommended)": k12-targets-draft.md (SHA-256 679a1a12...) on branch gate-d/prep, frozen by hash.
@@ -1145,3 +1167,37 @@ After plan 2 (DEV05 false success, DEV06 fail) the user chose "Fix the instructi
 rerun the 6 development sessions (~$1) to confirm". Read as the user's word for plan 3's 6 paid sessions beyond the 7 first approved (probe 1
 and plan 2), at the same $5 cap per session. Harness rounds 13 and 14 were made and reviewed first; plan 3 ran as jobs 7653721 to 7653726
 ($0.98, 6 of 6 pass; VALIDATION RECO-T13-HARNESS).
+
+## Three recorded post-freeze changes to acts-tracking, Job B (the author, 2026-11-30: "post-freeze change + new job"; "accept all recommended")
+
+Branch detector-content/h-unit/H-JOR-B (from main 051928ebc). Text only: no native source, no binary, no scorer, no product format and no
+wrapper behaviour changes. `acts_tracking.py`, `examples/reconstruction-tracking/run.py` and `tests/adapters/test_acts_tracking.py` are in the
+frozen evaluation manifest (`jobs/evaluation/SOURCES.sha256`, d98f5e6f); that manifest, freeze-a.md and freeze-b.md keep their hashes:
+evaluation attempt 1 ran at those bytes, and T07's outcome (failed at attempt 1, final) stays bound to them.
+
+1. CHK-AT-11-04: `report_finished`'s docstring said a refit or search with no track fitted failed; the code reports ok, exit 0, for tracks 0
+   (an empty hit-set file, a search that selects nothing), which the pinned test already asserted. The docstring now states the three
+   outcomes; the test is renamed `test_a_refit_with_every_fit_failed_is_a_failure_and_with_no_track_is_ok`, and
+   `test_the_report_rule_says_what_the_wrapper_does` checks the docstring against them.
+2. CHK-AT-11-05: the module docstring promised one JSON object on stdout with the exact command run. It now says so for every run that passes
+   argument parsing, with the command when a program was started; argument errors exit 2 with argparse's message on stderr, and --help prints
+   usage and exits 0 (`test_the_output_promise_names_what_argument_parsing_does`).
+3. CHK-AT-11-03: the tracking example's report text and quality_claim, and `tests/examples/test_reconstruction_tracking.py`'s docstring, said
+   T07's verdict waits for K09 at Freeze B; they now say T07 failed at attempt 1, final (`test_the_report_and_the_summary_state_t07_final`).
+   The committed `output/report.md` and `output/summary.json` are regenerated by the new job's replay in the recorded environment.
+
+Unlike the earlier recorded changes (one whole-line block read away by POST_FREEZE_CHANGES), these edit lines in place, so the pins are not
+read back to the old job's bytes: a new job of record for acts-tracking 0.3.1 runs the branch (the lead's 2026-11-17 ruling: a new job in the
+declared environment, no bare repin). It builds the unchanged native code (the nine programs byte-equal to job 7551619's), runs the unit
+modules and the example, and prints the SHA-256 of every pinned file as run. After its PASS the coordinator writes its ID, renews the pins
+from that output and retires POST_FREEZE_CHANGES (the new job runs those two files as they are), bumps the adapter to 0.3.1 and copies the
+regenerated example output in (ruling M3: a job's ID is not in its own manifest).
+
+Job of record 8063442 PASS (hpa-wn30, AMD EPYC 9645, 21 min 39 s; manifest c3d8a3b0…, 6,232 files at 9de58dd6, clean detached clone; script
+out/H-JOR-B/1/job/jor-b.sh). Run 1, job 8062202 (hpa-wn30, 23 min 1 s), failed at the driver self-test only: the script did not create
+`$OUT/self-test` ("cannot write …/self-test/self-test.t07data", exit 3; the wrapper self-test then failed the same way). The lead added
+`mkdir -p "$OUT/self-test"` before that step and nothing else (run 1's script kept as jor-b.sh.run1); the author approved the resubmission.
+Pins renewed from job 8063442's RAN-SHA256 lines: acts_tracking.py e4016828 -> f223aaf9, tests/examples/test_reconstruction_tracking.py
+57b978f9 -> 56079642, t07_alignment_payload.py 42ef9fe3 -> 0d415979 and tests/adapters/test_acts_cai_refit.py 486cde56 -> 08338c1d (the job ran
+job 7647958's block in place, so POST_FREEZE_CHANGES is retired); every other pin unchanged. Adapter acts-tracking 0.3.0 -> 0.3.1; the example's
+output/ is the job's (report.md beb9862c, summary.json 8fae09a8, as predicted). No t12 RECIPE_FILES change (T07 is not measured).
