@@ -1,0 +1,443 @@
+"""The simcal id migration (A40-A43) and the Stage B checker questions Q1-Q4 (A44); task card
+docs/dev/simulator-calibration/simcal-tasks/id-migration.md.
+
+- the attestation tool (contracts/migrate_simcal_ids.py, core/simcal/migrate.py) on the 0.69.0 files of
+  tests/core/data/legacy-0.69/, on a real hash chain built here, and its negative controls;
+- the 0.73.0 reader rule (core/simcal/legacy.py ATTESTED_ONLY, off in 0.72.x) and the golden attestation (A41);
+- the rewrite core behind --rewrite (unused until approved): bottom-up rehash, event records as written, id-migrated;
+- Q1-Q3 findings of core.simcal.chain.g4sim_findings on the hep-detector binding examples; Q4 the bb_fit start.
+Every input is synthetic."""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests" / "core"))
+
+import simcal_fixtures as F  # noqa: E402
+from contracts.schema import validate  # noqa: E402
+from core.canonical import canonical_sha256  # noqa: E402
+from core.simcal import chain, design_g4sim, io, legacy, migrate  # noqa: E402
+from core.simcal.data_release import release_hash  # noqa: E402
+from core.simcal.deps import finalize_result, version_id  # noqa: E402
+
+LEGACY = ROOT / "tests" / "core" / "data" / "legacy-0.69"
+GOLDEN = ROOT / "tests" / "core" / "data" / "simcal_p5_identity.json"
+GOLDEN_ATTESTATION = ROOT / "tests" / "core" / "data" / "simcal_p5_identity.attestation.json"
+TOOL = ROOT / "contracts" / "migrate_simcal_ids.py"
+EXAMPLES = ROOT / "skills" / "hep-detector" / "assets" / "simulation-calibration"
+OLD_ID = re.compile(r'"(calibration-[a-z-]+/1|g4sim-calib-eval-state/1)"')
+CAPTURE_ENV = {"python": "3.13.2", "numpy": "2.2.2", "scipy": "1.16.1"}
+
+
+def tool(*args, env=None):
+    res = subprocess.run([sys.executable, "-I", str(TOOL), *map(str, args)], capture_output=True, text=True,
+                         timeout=600, env=env)
+    return res.returncode, json.loads(res.stdout)
+
+
+def old(doc):
+    """A document as 0.69.0 wrote it: every schema id replaced by its old id."""
+    if isinstance(doc, dict):
+        out = {k: old(v) for k, v in doc.items()}
+        if out.get("schema") in legacy.NEW_TO_OLD_ID:
+            out["schema"] = legacy.NEW_TO_OLD_ID[out["schema"]]
+        return out
+    if isinstance(doc, list):
+        return [old(v) for v in doc]
+    return doc
+
+
+def write(folder: Path, docs: dict) -> None:
+    for name, doc in docs.items():
+        (folder / name).write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+
+
+def chain_docs(opened: bool = True) -> dict:
+    """A real chain under the old ids: two releases, a contract citing them, a plan, a result (and its version
+    payload), a downstream contract and result citing the first result, a ledger with a fit read and (opened) a
+    validation read through the first contract."""
+    rels = {k: old(v) for k, v in F.releases().items()}
+    cal, val = rels[F.CAL], rels[F.VAL]
+    contract = old(F.contract())
+    contract["data"] = {"calibration_releases": [release_hash(cal)], "validation_releases": [release_hash(val)]}
+    plan = {"schema": "calibration-plan/1", "design_points": [], "note": "synthetic"}
+    csha, psha = canonical_sha256(contract), canonical_sha256(plan)
+    payload = {"contract_sha256": csha, "data_sha256": [release_hash(cal), release_hash(val)], "plan_sha256": psha,
+               "engine_version": "1.16.0", "parent_versions": [], "values": {"theta": 1.0}}
+    base = json.loads((LEGACY / "result.json").read_text())
+    result = {k: v for k, v in base.items() if k not in ("version_id", "result_sha256")}
+    result.update(contract_sha256=csha, contract_versions=[csha], data_sha256=payload["data_sha256"],
+                  plan_sha256=psha, upstream=[])
+    result = finalize_result(result, payload)
+    down_c = copy.deepcopy(contract)
+    down_c["upstream"] = [{"result_sha256": result["result_sha256"], "usages": ["production"]}]
+    dsha = canonical_sha256(down_c)
+    payload2 = dict(payload, contract_sha256=dsha, parent_versions=[result["version_id"]], values={"theta": 2.0})
+    down_r = {k: v for k, v in base.items() if k not in ("version_id", "result_sha256")}
+    down_r.update(contract_sha256=dsha, contract_versions=[dsha], data_sha256=payload2["data_sha256"],
+                  plan_sha256=psha, upstream=[{"result_sha256": result["result_sha256"], "usages": ["production"]}])
+    down_r = finalize_result(down_r, payload2)
+    events = [{"unit": "evt-0001", "release_sha256": release_hash(cal), "channel": {"contract_sha256": csha},
+               "kappa": None, "kind": "fit", "seq": 1}]
+    if opened:
+        events.append({"unit": "evt-1001", "release_sha256": release_hash(val), "channel": {"contract_sha256": csha},
+                       "kappa": "k" * 64, "kind": "validation", "seq": 2})
+    ledger = {"schema": "calibration-ledger/1", "seq": len(events), "events": events, "failure_records": [],
+              "drafts": {}}
+    return {"cal.json": cal, "val.json": val, "contract.json": contract, "plan.json": plan, "result.json": result,
+            "payload.json": payload, "down_contract.json": down_c, "down_result.json": down_r,
+            "payload_down.json": payload2, "ledger.json": ledger}
+
+
+class Rule:
+    """The 0.73.0 rule on (through its environment variable), with the given attestation files; state reset."""
+
+    def __init__(self, *paths):
+        self.paths = [str(p) for p in paths]
+
+    def __enter__(self):
+        self.saved = {k: os.environ.get(k) for k in (legacy.ATTESTED_ONLY_ENV, legacy.ATTESTATION_ENV)}
+        os.environ[legacy.ATTESTED_ONLY_ENV] = "1"
+        os.environ[legacy.ATTESTATION_ENV] = os.pathsep.join(self.paths)
+        legacy._attested.clear()
+        legacy._loaded_paths.clear()
+        return self
+
+    def __exit__(self, *exc):
+        for k, v in self.saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        legacy._attested.clear()
+        legacy._loaded_paths.clear()
+
+
+class ReaderRule(unittest.TestCase):
+    def test_off_by_default_in_0_72(self):
+        self.assertFalse(legacy.ATTESTED_ONLY)                 # the 0.73.0 release flips this one switch
+        self.assertEqual(legacy.REMOVED_IN, "0.73.0")
+        os.environ.pop(legacy.ATTESTED_ONLY_ENV, None)
+        doc = json.loads((LEGACY / "contract.json").read_text())
+        self.assertIsNone(legacy.old_id_refusal(doc))
+        self.assertTrue(legacy.is_schema(json.loads((LEGACY / "fixture.json").read_text()), "simcal-fixture/1"))
+
+    def test_rule_on_reads_old_ids_only_when_attested(self):
+        with tempfile.TemporaryDirectory() as d:
+            att = Path(d) / "att.json"
+            rc, out = tool(LEGACY, "--base", LEGACY, "--attest", att)
+            self.assertEqual((rc, out["status"]), (0, "written"), out)
+            self.assertFalse(validate(json.loads(att.read_text()), "simcal_id_attestation.json").errors)
+            fixture = json.loads((LEGACY / "fixture.json").read_text())
+            with Rule():                                         # on, nothing attested: refused
+                self.assertFalse(legacy.is_schema(fixture, "simcal-fixture/1"))
+                self.assertIn("simcal.legacy_schema_id_unattested", legacy.old_id_refusal(fixture))
+                with self.assertRaises(io.InputError):
+                    io.load(str(LEGACY / "fixture.json"))
+            with Rule(att):                                      # on, attested: read as before
+                self.assertTrue(legacy.is_schema(fixture, "simcal-fixture/1"))
+                for f in sorted(LEGACY.glob("*.json")):
+                    self.assertEqual(io.load(str(f)), json.loads(f.read_text()), f.name)
+                self.assertTrue(legacy.is_schema({"schema": "simcal-fixture/1"}, "simcal-fixture/1"))  # new ids
+
+    def test_byte_modified_attested_file_is_refused(self):     # negative control
+        with tempfile.TemporaryDirectory() as d:
+            att, f = Path(d) / "att.json", Path(d) / "contract.json"
+            f.write_text((LEGACY / "contract.json").read_text())
+            self.assertEqual(tool(f, "--attest", att)[0], 0)
+            doc = json.loads(f.read_text())
+            doc["series"] = str(doc.get("series")) + "-edited"
+            f.write_text(json.dumps(doc))
+            with Rule(att):
+                self.assertIsNotNone(legacy.old_id_refusal(doc))
+                with self.assertRaises(io.InputError):
+                    io.load(str(f))
+
+    def test_tampered_attestation_is_ignored(self):            # negative control
+        with tempfile.TemporaryDirectory() as d:
+            att = Path(d) / "att.json"
+            self.assertEqual(tool(LEGACY / "contract.json", "--attest", att)[0], 0)
+            a = json.loads(att.read_text())
+            a["documents"].append(dict(a["documents"][0], doc_sha256="0" * 64))
+            att.write_text(json.dumps(a))
+            with Rule(att):
+                self.assertEqual(legacy.add_attestation(a), 0)
+                self.assertIsNotNone(legacy.old_id_refusal(json.loads((LEGACY / "contract.json").read_text())))
+
+
+class Tool(unittest.TestCase):
+    def test_legacy_round_trip(self):
+        """The 8 files of 0.69.0 (and the documents nested in its 2 fixtures) verify as written; they are not one
+        chain (the result cites none of them), so the citations are open and a rewrite is refused."""
+        rc, out = tool(LEGACY, "--base", LEGACY, "--check")
+        self.assertEqual((rc, out["status"]), (0, "ok"), out)
+        old_docs = [f for f in out["files"] if f["old_id"]]
+        self.assertEqual(len({f["path"] for f in old_docs}), 7)          # snapshot_template.json is not simcal
+        self.assertEqual(len([f for f in old_docs if f["pointer"]]), 4)  # contract and plan of both fixtures
+        self.assertIn("result_sha256", next(f for f in old_docs if f["path"] == "result.json")["checks"])
+        self.assertTrue(out["open_citations"])
+        with tempfile.TemporaryDirectory() as d:
+            rc, out = tool(LEGACY, "--base", LEGACY, "--rewrite", d, "--record", Path(d) / "r.json", "--dry-run")
+            self.assertEqual(rc, 1)
+            self.assertIn("closure.open", {r["code"] for r in out["refusals"]})
+            self.assertEqual(list(Path(d).iterdir()), [])
+
+    def test_attestation_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a.json", Path(d) / "b.json"
+            self.assertEqual(tool(LEGACY, "--base", LEGACY, "--attest", a)[0], 0)
+            self.assertEqual(tool(LEGACY, "--base", LEGACY, "--attest", b)[0], 0)
+            self.assertEqual(a.read_bytes(), b.read_bytes())
+
+    def test_tampered_result_hash_is_refused(self):            # negative control
+        with tempfile.TemporaryDirectory() as d:
+            r = json.loads((LEGACY / "result.json").read_text())
+            r["beta_hat"] = {"tampered": 1}
+            write(Path(d), {"result.json": r})
+            rc, out = tool(d, "--attest", Path(d) / "att.json")
+            self.assertEqual((rc, out["status"]), (1, "refused"))
+            self.assertEqual([x["code"] for x in out["refusals"]], ["hash.result_sha256"])
+            self.assertFalse((Path(d) / "att.json").exists())
+
+    def test_unknown_old_looking_id_is_rejected(self):        # negative control
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), {"x.json": {"schema": "calibration-something/1"}})
+            rc, out = tool(d, "--check")
+            self.assertEqual((rc, out["status"]), (2, "rejected"))
+            self.assertEqual(out["refusals"][0]["code"], "id.unknown")
+
+    def test_bad_input(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "x.json").write_text("{not json")
+            self.assertEqual(tool(d, "--check")[0], 2)
+            self.assertEqual(tool(Path(d) / "missing.json", "--check")[0], 2)
+            self.assertEqual(tool(d)[0], 2)                                    # no mode
+            self.assertEqual(tool(d, "--rewrite", d)[0], 2)                    # no --record
+
+
+class RealChain(unittest.TestCase):
+    def test_chain_verifies_and_attests(self):
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), chain_docs())
+            rc, out = tool(d, "--base", d, "--check")
+            self.assertEqual((rc, out["status"]), (0, "ok"), out["refusals"])
+            self.assertEqual(out["open_citations"], [])
+            by = {f["path"]: f for f in out["files"]}
+            self.assertIn("version_id (payload)", by["result.json"]["checks"])
+            # A42: the opening is recorded on the ledger, the contract it read through and that contract's result
+            self.assertTrue(by["ledger.json"]["validation_opened"])
+            self.assertTrue(by["contract.json"]["validation_opened"])
+            self.assertTrue(by["result.json"]["validation_opened"])
+            self.assertFalse(by["down_result.json"]["validation_opened"])
+
+    def test_rewrite_core(self):
+        """Behind --rewrite: bottom-up rehash; every new hash recomputes; the ledger is left as written (A43); the
+        opened result gains id-migrated, its grade and uses kept (A42, A43); writing is refused until approved."""
+        with tempfile.TemporaryDirectory() as d:
+            docs = chain_docs()
+            write(Path(d), docs)
+            loaded = migrate.load_set([d], Path(d))
+            report = migrate.verify(loaded)
+            res = migrate.rewrite(loaded, report)
+            self.assertEqual(res["status"], "ok", res.get("refusals"))
+            self.assertFalse(validate(res["record"], "simcal_id_migration.json").errors)
+            new, hmap = res["documents"], res["hash_map"]
+            self.assertNotIn("ledger.json", new)
+            self.assertEqual(res["record"]["event_records_as_written"], ["ledger.json"])
+            self.assertFalse(OLD_ID.search(json.dumps(new)))
+            cal, val = new["cal.json"], new["val.json"]
+            self.assertEqual(new["contract.json"]["data"]["calibration_releases"], [release_hash(cal)])
+            self.assertEqual(hmap[release_hash(docs["cal.json"])], release_hash(cal))
+            csha = canonical_sha256(new["contract.json"])
+            r, p = new["result.json"], new["payload.json"]
+            self.assertEqual((r["contract_sha256"], p["contract_sha256"]), (csha, csha))
+            self.assertEqual(r["version_id"], version_id(p))
+            self.assertEqual(r["result_sha256"], canonical_sha256({k: v for k, v in r.items() if k != "result_sha256"}))
+            self.assertIn(migrate.MIGRATED_FLAG, r["grade"]["flags"])
+            self.assertEqual(r["grade"]["uses"], docs["result.json"]["grade"]["uses"])
+            dr = new["down_result.json"]
+            self.assertNotIn(migrate.MIGRATED_FLAG, dr["grade"]["flags"])
+            self.assertEqual(new["down_contract.json"]["upstream"][0]["result_sha256"], r["result_sha256"])
+            self.assertEqual(new["payload_down.json"]["parent_versions"], [r["version_id"]])
+            self.assertEqual(dr["version_id"], version_id(new["payload_down.json"]))
+            row = next(f for f in res["record"]["files"] if f["path"] == "result.json")
+            self.assertTrue(row["lock_attested_only_by_record"])
+            # the ledger's old hashes resolve through the map (A43)
+            ev = docs["ledger.json"]["events"][1]
+            self.assertEqual(hmap[ev["channel"]["contract_sha256"]], csha)
+            self.assertEqual(hmap[ev["release_sha256"]], release_hash(val))
+            # idempotence: the rewritten set has nothing left to rewrite
+            with tempfile.TemporaryDirectory() as d2:
+                write(Path(d2), new)
+                again = migrate.load_set([d2], Path(d2))
+                res2 = migrate.rewrite(again, migrate.verify(again))
+                self.assertEqual((res2["status"], res2["documents"], res2["hash_map"]), ("ok", {}, {}))
+            # the CLI: dry run ok, writing refused until the author approves (A40)
+            out_dir = Path(d) / "out"
+            out_dir.mkdir()
+            rc, out = tool(*[Path(d) / n for n in docs], "--base", d, "--rewrite", out_dir, "--record",
+                           Path(d) / "rec.json", "--dry-run")
+            self.assertEqual((rc, out["status"]), (0, "ok"))
+            rc, out = tool(*[Path(d) / n for n in docs], "--base", d, "--rewrite", out_dir, "--record",
+                           Path(d) / "rec.json")
+            self.assertEqual((rc, out["refusals"][0]["code"]), (1, "rewrite.not_approved"))
+            self.assertEqual(list(out_dir.iterdir()), [])
+
+    def test_rewrite_needs_closure_and_payload(self):          # negative controls
+        docs = chain_docs()
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), {k: v for k, v in docs.items() if k != "val.json"})       # a cited release outside
+            loaded = migrate.load_set([d], Path(d))
+            res = migrate.rewrite(loaded, migrate.verify(loaded))
+            self.assertEqual(res["status"], "refused")
+            self.assertIn("closure.open", {r["code"] for r in res["refusals"]})
+        with tempfile.TemporaryDirectory() as d:
+            write(Path(d), {k: v for k, v in docs.items() if k != "payload_down.json"})
+            loaded = migrate.load_set([d], Path(d))
+            res = migrate.rewrite(loaded, migrate.verify(loaded))
+            self.assertIn("rewrite.payload_missing", {r["code"] for r in res["refusals"]})
+
+
+class GoldenAttestation(unittest.TestCase):
+    """A41: the attestation beside the golden covers exactly the 23 old-id cases' inputs and is what the tool writes."""
+
+    def old_cases(self, golden):
+        return sorted(k for k, c in golden["cases"].items() if c["kind"] == "cli"
+                      and OLD_ID.search("".join(v if isinstance(v, str) else json.dumps(v) for v in c["files"].values())))
+
+    def test_attestation_is_the_tools_output(self):
+        golden = json.loads(GOLDEN.read_text())
+        cases = self.old_cases(golden)
+        self.assertEqual(len(cases), 23)
+        with tempfile.TemporaryDirectory() as d:
+            for cid in cases:
+                for name, text in golden["cases"][cid]["files"].items():
+                    (Path(d) / cid).mkdir(exist_ok=True)
+                    (Path(d) / cid / name).write_text(text)
+            att = Path(d) / "att.json"
+            rc, _ = tool(d, "--base", d, "--attest", att)
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(att.read_text()), json.loads(GOLDEN_ATTESTATION.read_text()))
+        doc = json.loads(GOLDEN_ATTESTATION.read_text())
+        self.assertFalse(validate(doc, "simcal_id_attestation.json").errors)
+        self.assertEqual({d["path"].split("/")[0] for d in doc["documents"]}, set(cases))
+
+    def test_0_73_flip_keeps_the_23_cases(self):
+        """T3 (judged only in the capture environment): under the rule with the attestation the 23 cases give the
+        golden's bytes; without it (negative control) every one differs."""
+        import simcal_phase5_gates as G
+        if G.environment() != CAPTURE_ENV:
+            self.skipTest(f"T3 is judged in the capture environment {CAPTURE_ENV}, not {G.environment()}")
+        golden = json.loads(GOLDEN.read_text())
+        renamed = {"contract_check_accepted", "contract_check_rejected"}   # differ since 0.70.0 by script names (A38)
+        saved = G.GOLDEN_ATTESTATION
+        with Rule():
+            try:
+                for cid in self.old_cases(golden):
+                    case = golden["cases"][cid]
+                    G.GOLDEN_ATTESTATION = saved
+                    if cid in renamed:                   # judged by exit code and the refusal only
+                        now = G.run_case(case)
+                        self.assertEqual(now["returncode"], case["golden"]["returncode"], cid)
+                        self.assertNotIn("legacy_schema_id_unattested", now["stdout"], cid)
+                        G.GOLDEN_ATTESTATION = Path("/nonexistent")
+                        self.assertIn("legacy_schema_id_unattested", G.run_case(case)["stdout"], cid)
+                        continue
+                    self.assertTrue(G.compare_case(case["golden"], G.run_case(case))["identical"], cid)
+                    G.GOLDEN_ATTESTATION = Path("/nonexistent")
+                    self.assertFalse(G.compare_case(case["golden"], G.run_case(case))["identical"], cid)
+            finally:
+                G.GOLDEN_ATTESTATION = saved
+
+
+def example(name):
+    d = json.loads((EXAMPLES / f"{name}.binding.example.json").read_text())
+    return copy.deepcopy(d["contract_fragment"]), copy.deepcopy(d["plan"])
+
+
+def codes(contract, plan):
+    return [f["code"] for f in chain.g4sim_findings(contract, plan)]
+
+
+class CheckerQuestions(unittest.TestCase):
+    def test_examples_unchanged(self):                         # T5 positive controls
+        for f in sorted(EXAMPLES.glob("*.binding.example.json")):
+            c, p = example(f.name.split(".")[0])
+            self.assertEqual(codes(c, p), [], f.name)
+
+    def test_stage_reads_match_the_digitization(self):
+        self.assertEqual(chain.STAGE_READS["4b"], design_g4sim.SENSOR_FIELDS)
+
+    def test_q1_parameter_the_stage_never_reads(self):         # negative
+        c, p = example("hcal")
+        c["parameters"].append({"name": "sipm_pixels", "role": "theta", "nodes": ["sensor"],
+                                "mechanism": "nonlinearity", "physical_bounds": [100.0, 1e5],
+                                "sampling_bounds": [500.0, 2e4],
+                                "bindings": [{"document": "response-pipeline",
+                                              "pointer": "/stages/2/parameters/saturation_pixels/value"}]})
+        self.assertIn("binding.parameter_not_read", codes(c, p))
+        self.assertEqual(chain.g4sim_candidates(c, p)["parameters"]["sipm_pixels"], [])
+        c, p = example("ecal")
+        ly = next(x for x in c["parameters"] if x["name"] == "light_yield")
+        ly["bindings"][0]["pointer"] = "/stages/0/parameters/no_such_parameter/value"
+        self.assertEqual(codes(c, p), ["binding.parameter_not_read"])
+
+    def test_q2_injection_before_stage3(self):                 # negative and positive control
+        c, p = example("ecal")
+        c["references"].append({"id": "laser", "type": "mid-chain-injection",
+                                "edge": {"from": "quanta", "to": "collection"}})
+        self.assertIn("binding.injection_before_stage3", codes(c, p))
+        c, p = example("ecal")
+        c["references"].append({"id": "led", "type": "mid-chain-injection",
+                                "edge": {"from": "collection", "to": "pde"}})
+        p["node_binding"]["pde_split"] = True
+        self.assertNotIn("binding.injection_before_stage3", codes(c, p))
+        self.assertNotIn("binding.injection_light_pde", codes(c, p))
+
+    def test_q3_optical_path_needs_efficiency_one(self):       # negative and positive control
+        c, p = example("dirc")
+        c["references"].append({"id": "photons", "type": "mid-chain-injection", "edge": {"from": "tir", "to": "pde"}})
+        self.assertIn("binding.injection_optical_pde", codes(c, p))
+        p["node_binding"]["pde_split"] = True
+        self.assertIn("binding.injection_optical_pde", codes(c, p))        # the split's sensor surfaces undeclared
+        c["pde_split"] = {"parameters": [], "sensor_surfaces": ["pmt_window"]}
+        self.assertNotIn("binding.injection_optical_pde", codes(c, p))
+
+
+class BbFitStart(unittest.TestCase):
+    """Q4 (CHK-AT-08-01 reproduced against bb_fit): a naive fit trapped at the wrong-yield floor no longer traps the
+    Barlow-Beeston fit; an untrapped fit is unchanged bit for bit."""
+    TRAPPED = {"data": [67592, 201993, 403635, 204999, 78358, 28056, 11381, 3761],
+               "templates": {"right": [389, 1212, 2481, 1180, 431, 34, 3, 1],
+                             "wrong": [1, 4, 57, 356, 1212, 2456, 1276, 380]},
+               "mc_events": {"right": 11290, "wrong": 11290}}       # 1e6 events, c = 0.05, seed 1: oracle 0.050
+
+    def test_trapped_toy(self):
+        from core.stats import template_fit as T
+        r = T.bb_fit(copy.deepcopy(self.TRAPPED))
+        bb = r["barlow_beeston"]
+        rate = bb["wrong"]["yield"] / (bb["wrong"]["yield"] + bb["right"]["yield"])
+        self.assertGreater(rate, 0.03)                       # before the fix: about 7e-7, status ok
+        self.assertLess(rate, 0.07)
+
+    def test_untrapped_fit_unchanged(self):
+        from core.stats import template_fit as T
+        doc = copy.deepcopy(self.TRAPPED)
+        doc["data"] = [max(1, v // 20) for v in doc["data"]]       # 5e4 events: not trapped
+        names, data, m, mc = T._load(doc)
+        yn = T._fit_yields_full(data, m, mc, "naive")[0]
+        self.assertEqual(T._fit_bb(data, m, mc, yn)[:3], T._fit_yields_full(data, m, mc, "bb", yn)[:3])
+
+
+if __name__ == "__main__":
+    unittest.main()
