@@ -1362,6 +1362,7 @@ class UsineProviderConformance(ProviderConformance, unittest.TestCase):
         response with predictions holds all four fluxes. Criteria committed before the run (R9). About six USINE
         runs."""
         from contracts.schema import validate
+        from core.provider.conformance import run_conformance
         from tests.core.provider_conformance import vocabulary, write_registry
         reason = self.unavailable_reason()
         if reason:
