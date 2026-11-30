@@ -217,6 +217,10 @@ length (the radiation length in g/cm^2 divided by the density, here in m). The
 scattering term carries `beta` to the first power: PDG eq. 35.70 gives
 `delta k_ms ~= 0.016 z / (L p beta cos^2 lambda) * sqrt(L/X0)`, and dividing by
 `k = 0.3 z B / p_T` gives the line above at `lambda = 0` (PDG RPP 2026, sec. 35.12, pp. 111-112).
+`multiple_scattering.py` counts the first and last measuring planes whole in this uniform-medium form over the full
+span: for N equally spaced thin planes that is `sqrt(N(N-2))/(N-1)` of the exact thin-plane fit (within 1% for
+N >= 8; computed, not from PDG), while leaving them out gives `(N-2)/(N-1)`; where passive material sits inside the
+span moves the exact value by a few percent.
 
 The scattering coefficient 0.016 GeV/c is the PDG value for this fit term; it differs
 from the Highland 13.6 MeV coefficient (without its log factor; Highland is eq. (34.16), p. 16, of "Passage of
