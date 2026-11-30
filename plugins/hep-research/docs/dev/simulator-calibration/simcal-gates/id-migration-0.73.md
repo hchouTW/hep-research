@@ -1,6 +1,6 @@
 # Simulator calibration gate record: the simcal id migration and checker questions Q1-Q4 (before 0.73.0)
 
-**State: rework 2 after the fresh review (V1-V8) is done, and every gate is recorded. Items 2 and 4 are judged unchanged from the 0.72.0 base under A45 (recorded by the lead, 50e1f16b4), with the same result at the rework commit. T3-T7 pass at e13aa35df. Item 3 passes 10 of 10 at the rework head d84fe3c41 (and earlier at 04bef0947). Nothing is blocked.**
+**State: rework 4 after the second fresh review (V9-V13) is done. Items 2 and 4 are judged unchanged from the 0.72.0 base under A45, and the result at 342c0ded3 is the same. T3-T5 and T7 pass at 342c0ded3. Item 3 passed 10 of 10 at d84fe3c41, but rework 4 changes `pde_split.py` and `simcal_contract.py`, which the earlier gates exercise, so item 3 is due again at the rework-4 head: the dispatch is written, and this is a STOP for the user's approval (E7.3). `tools/reference_inventory.py` needs a regeneration by the lead (hep-detector `simulation-calibration/index.md` changed).**
 
 - **The tool, the off-by-default reader rule and the golden attestation work.** The attestation tool, the 0.73.0 reader rule and the attestation of the 23 old-id golden inputs (A41) pass their tests and negative controls.
 - **The 0.73.0 flip keeps the golden (T3).** Under the rule with the attestation, 21 of the 23 old-id cases are byte-identical to the golden. The other 2 differ since 0.70.0 by script names, and agree in exit code. Without the attestation every case is refused.
@@ -35,12 +35,14 @@
 | T2 | 55 of 55 byte-identical, capture environment | 48 of 55 at 08bff9f3d and at e13aa35df. The 7 differing rows are identical to the item on 051928ebc | fail by rule, as at base; **unchanged from base under A45** | `1/gates/item4-base.json`, `2/gates/items24-head.json` |
 | T3 | under the rule with the attestation the 23 old-id cases are byte-identical; without it every one differs | 21 byte-identical. The 2 `contract_check_*` cases have the golden's exit code and no refusal. Without the attestation all 23 are refused. Rerun at e13aa35df with the regenerated attestation (26 distinct documents) | pass | `2/gates/test_simcal_migrate.capture-env.log` |
 | T3 (A46 note) | the same, plus the A46 opt-out (step 3, at bdef873e2) | with the switch flipped as at 0.73.0: an unattested old-id file is refused; `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0` reads it with one `simcal.legacy_schema_id_opt_out` warning per id, naming 0.74.0; other values keep the rule on. In 0.72.x, 0 and other values keep the rule off, and 1 turns it on. The 23 golden cases are unaffected (T3 test passes); items 2 and 4 at bdef873e2 give rows identical to base | pass | `ReaderRule.test_a46_opt_out`; `3/gates/test_simcal_migrate.capture-env.log` (25 of 25); `3/gates/items24-head.json` |
+| T3-T5 (rework 4) | as registered | at 342c0ded3 in the capture environment: `test_simcal_migrate` 29 of 29. The new tests are V9's classic-split counterexample (no finding), V1's 0.25 case with a PDE parameter on the `pde` node (finding at both levels), V10 to V12. Each fails on the pre-rework-4 code (6 failures). Also passing: pde_split 29, g4sim_binding 16, specialization 11, chain 7, phase5_gates 24, simcal_scripts 37. Items 2 and 4 give rows identical to base | pass | `4/gates/` |
 | T4 | every test passes; each negative control caught | 24 of 24 in the capture environment. The rework's new negatives fail on the pre-rework code: 6 failures and 1 error on a tree with 457d49bf2's `migrate.py`, `legacy.py`, `chain.py` and `pde_split.py` | pass | `tests/core/test_simcal_migrate.py` |
 | T5 | Q1-Q3 findings fire on their negatives; not on the 8 binding examples nor on the positive controls | as registered; Q3 also on the reviewer's efficiency 0.25 at both levels, none at efficiency 1 | pass | `CheckerQuestions` (5 tests) |
 | T6 | Q4 reproduced if at least one toy has 2dNLL > 0.1 with no failure reported | before the fix 9 of 30 off: 5e5 c=0.01 1/5; 1e6 c=0.01 5/5; 1e6 c=0.05 3/5; 2dNLL 11.8-297; CLI exit 0, status ok. After the fix 0 of 30 (2dNLL at most 0.004) | reproduced; fixed | `q4/result.json`, `q4/repro_out.json`, `q4/repro_out_after_fix.json` |
-| T7 | common checks; 3.9 grammar; timeouts | rerun at e13aa35df and at bdef873e2 (A46): `check_layering`, `check_wiring --since hep-research--v0.72.0`, `check_packaging`, `check_naming` exit 0; 3.9 parse ok | pass | command outputs |
+| T7 | common checks; 3.9 grammar; timeouts | rerun at e13aa35df, bdef873e2 (A46), 52420a051 (A47) and 342c0ded3 (rework 4): `check_layering`, `check_wiring --since hep-research--v0.72.0`, `check_packaging`, `check_naming` exit 0; 3.9 parse ok | pass | command outputs |
 | T8 | `prior_gates_rerun`: each earlier item passes by its rule (Slurm) | 10 of 10 at d84fe3c41: p0 Appendix C, p0 named, p0 fixtures, p1 gates 1 and 2, p2 gates 1, 2 and 3, p3 part E, p4. Arrays 8066522 (p0 69/69), 8066523 (misc 6/6, task 4 at 64000M: MaxRSS 34,904,660K, 18:46), 8066524 (p2g1 33/33), 8066525-8066527 (p3 17+107+10), all COMPLETED. Also 10 of 10 at 04bef0947 (memory history below) | pass | `2/slurm/rerun-merged.json` (SHA-256 `a827b15c…`), `2/slurm/p4/gate.json`, `2/slurm/login.out`, `2/slurm/submitted-jobs.txt`; `1/slurm/rerun-merged.json` |
 | T8 (A46 step 3) | no rerun | With the default off, `attested_only()` and every reading path behave as at d84fe3c41 whatever the variable holds; only the notice text on stderr changed, and no gate compares stderr. The opt-out acts only when `ATTESTED_ONLY` is True, which no earlier gate sets | not due | `git diff d84fe3c41 bdef873e2 -- core/` (only `legacy.py`, `io.py` comment) |
+| T8 (rework 4) | each earlier item passes by its rule at the rework-4 head | not yet run: `pde_split.py` (`document_findings`, `optical_injection_findings`) and `simcal_contract.py` (`pde_documents`) changed | **due; STOP E7.3** | `4/slurm/` (dispatch, misc at 64000M) |
 
 ### Item 3: memory history of the phase-2 segmented gate (misc task 4)
 
@@ -100,9 +102,10 @@ No section 8.7 row applies (a named task). Every input is `synthetic`.
   - Not checked: row 5e, because `electronics_external` passes any parameter.
   - Plan level only: `simcal_contract.py check` has no node binding.
 - **Q2 edges:** an injection into row 3, or into row 4a from a row other than 3 or 1. The 1→2 edge (the hit file into quanta) stays allowed.
-- **Q3 (review V1):**
-  - Plan level (`simcal_chain.py`): the detector spec is not an input, so the efficiency is read from the plan's statement `node_binding.sensor_efficiency` {surface: [values]} for every declared sensor surface. A missing statement or a value other than 1 gives `binding.injection_optical_pde`. This level does not verify the statement against the detector spec.
-  - With `simcal_contract.py check --model-documents` and no efficiency map (full optical tracking), `pde_split.optical_injection_findings` reads the production detector spec and gives `pde_split.optical_efficiency_not_one` when a declared sensor surface is not at efficiency 1. Without Table 1 rows at contract level, it applies to every mid-chain injection out of a black-box node.
+- **Q3 (reviews V1, V9, V13):**
+  - Plan level (`simcal_chain.py`): the detector spec is not an input, so the efficiency is the plan's statement `node_binding.sensor_efficiency` {surface: [values]}. That field is documented in the `simcal_plan.json` `node_binding` description and in hep-detector `simulation-calibration/index.md`. A missing statement or a value other than 1 gives `binding.injection_optical_pde`; this level does not check the statement against the detector spec.
+  - With `simcal_contract.py check --model-documents`, `pde_split.optical_injection_findings` reads the production spec. It applies only to a mid-chain injection from a black-box node into a node the declared PDE parameters act on, and only when the model entry gives neither an efficiency map nor a `mapping` and the split is fixed (V9). The classic split of section 6.7 keeps its physical production efficiency; other edges out of the simulation are judged at plan level. Without a declared PDE parameter on the target node, Q3 is judged at plan level only.
+- **Rewrite (V10-V12):** a fixture is ordered by its nested documents' citations. `rewrite.opening_unproven` keys on evidence of an opening: a kappa, a validated-in-scope grade, or a V state of passed or failed. `kappa` is recomputed over either plan-hash form.
 - **Rewrite (review V3, V4):** a result's `kappa` is recomputed in the form it was written in (`kappa_id`, or the kappa record); otherwise `rewrite.kappa_unknown`. A result that reports a validation (kappa or a non-empty `validation`) without a ledger in the set showing its opening is refused (`rewrite.opening_unproven`).
 - **Q4 fix:** the start set and the 0.05 lnL margin follow the reproducer's emulation; the hep-detector `_bb_maximum` is the precedent.
 
@@ -159,3 +162,46 @@ Resolution (producer, rework 2):
 - **V6:** addressed in this record and in `simcal-status.json`.
 - **V7:** addressed in 0b45dffaa and e13aa35df. `opened_releases` removed; the scintillation list is pinned to `job_from_documents`.
 - **V8:** addressed in e13aa35df (naming map).
+
+
+### Second fresh-context review (V-H-SIMCAL-MIG-2)
+
+**Second fresh-context review (E4.10) after rework 2, 2026-11-30, at 9078fbcae (detached tree, clean before and after). Verdict: rework, for V9 only. V1-V8 are resolved as recorded. The reviewer did not write the unit and was told not to read the producer's output folder beyond `2/slurm/`; that instruction was neither observed nor enforced. This is a recorded review by one fresh-context reviewer, not a statement that the unit is correct.**
+
+First-review findings:
+
+| # | Reviewer's result at 9078fbcae |
+| --- | --- |
+| V1 | resolved for the reference it names. Efficiency 0.25: `binding.injection_optical_pde` at plan level and `pde_split.optical_efficiency_not_one` with the model documents. Efficiency 1: neither. The 8 binding examples are unchanged. The new model-documents rule also fires where it should not: V9 |
+| V2 | resolved. The fixtures' `release` is verified, indexed and listed; a wrong nested `release_sha256` is refused by `--attest` (exit 1, nothing written); the golden attestation lists the 26 distinct old-id documents of the 23 cases; the golden is byte-identical to 0.72.0; the 23 cases read under the switch (T3) |
+| V3 | resolved for top-level documents: `lineage.derived_from`, `nuisance_versions` and `kappa` recompute and resolve on my own chains in four kappa forms. A fixture's nested contract is not covered: V10 |
+| V4 | resolved: an opened result without its ledger is refused (`rewrite.opening_unproven`). Limits: V11 |
+| V5 | resolved: no `TypeError`; such files read with the rule on and off |
+| V6-V8 | resolved in the record, `simcal-status.json`, the code and the naming map |
+
+Gates:
+
+| # | Reviewer's result | Follows from the evidence? |
+| --- | --- | --- |
+| T1, T2 | capture environment: item 4 gives 48 of 55 with the 7 rows of 051928ebc; A38 forms pass (24 of 24) | yes; unchanged from base (A45) |
+| T3 | capture environment: the flip test passes; with `ATTESTED_ONLY = True` as the only edit item 4 gives the same rows | yes |
+| T4 | 24 of 24 (capture), 23 and 1 skip (venv); the pre-rework code under the new tests gives 6 failures and 1 error | yes |
+| T5 | Q1, Q2 as before; Q3 fires at 0.25 and not at 1, at both levels | yes; see V9 for the model-documents level |
+| T6 | `template_fit.py` is byte-identical to the first-review commit | yes (first review's result stands) |
+| T7 | four common checks exit 0; 3.9 grammar; timeouts | yes |
+| T8 | not rerun. `2/slurm/rerun-merged.json` (a827b15c...) is 10 of 10 at d84fe3c41, not dirty; accounting shows the six arrays COMPLETED; `git diff d84fe3c41..HEAD` changes only this record, the status, the registry and the card log | yes, from the evidence |
+
+Findings:
+
+- **V9 (S3), `core/simcal/pde_split.py:704`.** The model-documents rule treats "no efficiency map" as full optical tracking. The classic split in `varies-with-theta` mode also has no map (it carries `mapping`), and its production sensor efficiency is rightly not 1. With such a contract and a mid-chain injection out of the black-box node (for example the allowed 1→2 edge), `simcal_contract.py check --model-documents` now adds `pde_split.optical_efficiency_not_one`; at 457d49bf2 it did not. The plan-level rule allows the same edges. A valid contract is rejected, with a message that is false for it. No shipped example or earlier gate case has this combination.
+- **V10 (S4, inert), `core/simcal/migrate.py:428`.** A fixture's nested contract that cites top-level documents of the set keeps the old hashes after a rewrite (status ok); `--check` of the rewritten set lists them as open. To settle before `REWRITE_APPROVED`.
+- **V11 (minor, inert), `core/simcal/migrate.py:405`.** `rewrite.opening_unproven` fires on any non-empty `validation`, so an unvalidated result stating a V state is refused even with its ledger; a hand-made result with an empty `validation`, no `kappa` and a validated grade is not caught.
+- **V12 (minor, inert), `core/simcal/migrate.py:547`.** A kappa record over the ASCII-form plan hash, in a result that cites the canonical plan hash of a non-ASCII plan, is refused (`rewrite.kappa_unknown`): safe, but not rewritable.
+- **V13 (minor), `core/simcal/chain.py:470`.** `node_binding.sensor_efficiency` is described only in the finding's message and this record. The ledger-draft note was not read.
+
+Resolution (producer, rework 4):
+- **V9:** addressed in 6dd17d8f0, tested in 4932f3664.
+- **V10:** addressed in abcd4dd10, tested in 4932f3664.
+- **V11:** addressed in abcd4dd10, tested in 4932f3664.
+- **V12:** addressed in abcd4dd10, tested in 4932f3664.
+- **V13:** addressed in 342c0ded3 (`simcal_plan.json` description, hep-detector `index.md`) and in the ledger-draft note (`$WORK/out/H-SIMCAL-MIG/4/ledger-draft.json`).
