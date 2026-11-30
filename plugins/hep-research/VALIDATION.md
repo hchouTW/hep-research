@@ -13335,3 +13335,10 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   (`gamma_inj`, `gamma_inj_H`, `gamma_inj_He`, `R_break_inj_gv`, `delta_gamma_inj`, `abund_H`, `abund_He`, `abund_C`).
   Campaign `dprime-joint-s2`: those 32 points through `provider-batch` with chunk size 1, the kind piloted by Slurm
   8058036. The next stage (the whitened stencils) depends on the measured noise floor, so it is requested after.
+- **Stage 2 (noise floor), Slurm 8059133: 32 of 32 runs ok,** 31–32 s each on the node, at most 103 MB. Every run
+  logs `[NORMALISATION DONE]`, with a final Max(Δq)/q of at most 6.7e-16 and no "convergence not reached". The 32
+  entries were merged into the fit cache.
+- **Stage 3 (verdict iteration 1).** Record mode reaches `verdict-iteration-1`: the whitened stencil of 2n² + 1 points
+  with n = 11 judged coordinates (none held or at a bound), its centre already cached, so 242 provider points. All
+  242 are distinct, also after rounding to 9 significant digits. Campaign `dprime-joint-s3`: those points through
+  `provider-batch` with chunk size 1. The next stage (Newton trial or verdict) depends on this stencil.
