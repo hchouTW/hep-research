@@ -1,0 +1,142 @@
+# Simulator calibration task: the simcal id migration (attestation) and the Stage B checker questions Q1-Q4
+
+## Background
+
+The simcal rename (0.70.0, A34) moved the simcal schema ids from `calibration-*/1` to `simcal-*/1`; the old ids stay
+readable through `core/simcal/legacy.py`, whose aliases are removed in 0.73.0 (A39, `REMOVED_IN`). Files written by 0.69.0
+and earlier carry the old ids, and four kinds of them (contract, plan, data release, result) carry a hash that covers the
+`schema` field, so rewriting an id changes a hash that other files cite. The lead's design study (read-only study of main
+051928ebc, release 0.72.0) lists the files, the hash chain a rewrite invalidates, and three strategies. The author chose
+option (c) now and the verifying core of (a) later (A40-A43), and added the four Stage B checker questions of
+`core/simcal/chain.py` and `core/stats/template_fit.py` to the same simcal-protocol PR (A44).
+
+This is a named task, not a phase of Part B section 17: it has no section 17 row and no section 8.7 threshold. It runs
+under Part A of `simcal-task.md` (E2 worktree, E4 loop, E5 card, E6 gate record, E7 stop points, E8 report).
+
+## Objective
+
+#### Goal
+
+Ship, off by default in 0.72.x, the means to retire the old ids at 0.73.0 without rewriting any user file: a tool that
+verifies old-id files and writes a `simcal-id-attestation/1`, a reader rule that (once one switch is flipped at the
+0.73.0 release) reads an old id only for an attested document, the attestation of the 23 old-id golden inputs of the
+phase-5 identity gate (A41), and the verifying rewrite core behind `--rewrite`, unused until the author approves it (A40);
+and fix the checker questions Q1-Q3, with Q4 reproduced first (A44). The phase-5 gate items 2 and 4 stay passing.
+
+## Scope
+
+### In Scope
+
+#### Scope checklist
+
+- [ ] A40-A44 recorded in `simcal-approvals.md` (E7.1) before any other work.
+- [ ] Attestation tool `contracts/migrate_simcal_ids.py` (new; A43 location): `PATH... --check | --attest OUT | --rewrite OUTDIR --record OUT [--dry-run]`; JSON report `{status, files, open_citations, refusals, hash_map}`; exit 0 ok, 1 refused (a self-hash that does not recompute, a rewrite over an open citation or without its payload), 2 bad input (unknown old-looking id, unreadable or non-JSON file, no file). Design section 5 with (c).
+- [ ] Engine module `core/simcal/migrate.py` (new): load set (files and folders, nested documents of fixtures), citation graph, `verify()`, `attest()`, `rewrite()`; never writes in place.
+- [ ] The rewrite core (A40, design option (a)): verify every hash first; refuse an open citation or a result without its version payload; rewrite bottom-up (releases, plans, contracts, results and their payloads), event records left as written (A43); a rewritten result whose validation data were opened gains `id-migrated` in `grade.flags` and its record says its lock is attested only by the record (A42); results keep grade and uses (A43). Writing files is refused while `REWRITE_APPROVED` is false; `--dry-run` computes the record only.
+- [ ] Reader rule (design section 5, `legacy.is_schema` gains an attestation set): `core/simcal/legacy.py` `ATTESTED_ONLY = False` in 0.72.x; the 0.73.0 release sets it to `True` (one switch). When on, `is_schema` and `core/simcal/io.py` `load` accept an old id only for a document whose canonical SHA-256 (or an enclosing document's) is in an attestation named by `HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS`; the environment variable `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=1` turns the rule on early (it cannot turn it off).
+- [ ] Schemas (new): `contracts/schemas/simcal_id_attestation.json`, `contracts/schemas/simcal_id_migration.json`.
+- [ ] A41: the attestation of the 23 old-id golden cases' inputs, new file `tests/core/data/simcal_p5_identity.attestation.json` beside the golden; the harness `tests/core/simcal_phase5_gates.py` passes its path to the CLI cases through the environment (no effect while the switch is off); golden and gate rule unchanged.
+- [ ] Tests, new module `tests/core/test_simcal_migrate.py` (design section 5 list): round trip on `tests/core/data/legacy-0.69/` (8 files, nested fixtures); the 23 golden cases under the switch with the attestation byte-identical to the golden; a real chain built in the test (releases, contract, plan, result with payload, downstream result, ledger with an opening); idempotence; negative controls: tampered `result_sha256`, citation outside the set (rewrite refused), unknown id, ledger with an opening (attested with `validation_opened`, rewrite adds `id-migrated`), byte-modified attested file (refused under the switch), tampered attestation (ignored), the 23 cases without the attestation under the switch (they differ).
+- [ ] Docs: `docs/dev/simcal-naming-map.md` (alias window: attestation, the 0.73.0 switch), `core/OWNERS.json` (purpose of simcal lists `migrate`), CHANGELOG entry proposed.
+- [ ] Q1 (A44): a response-pipeline binding naming a stage parameter that the bound node's stage never reads gets a finding `binding.parameter_not_read` from `g4sim_findings` (plan level: the node's Table 1 row), and the parameter gets no candidate.
+- [ ] Q2 (A44): a mid-chain injection reference on an edge before response stage 3 gets a finding `binding.injection_before_stage3`.
+- [ ] Q3 (A44): a known-photon-count injection between a full-optical-tracking node (Table 1 row 1, e.g. DIRC/RICH `tir`) and the PDE node (row 4a) gets a finding `binding.injection_optical_pde` unless the PDE split is declared with the sensor surfaces set to efficiency 1 (`contract.pde_split.sensor_surfaces`, checked against the detector spec by `simcal_contract.py --model-documents`) and the plan's `node_binding.pde_split`.
+- [ ] Q4 (A44): CHK-AT-08-01's reproducer run against `core/stats/template_fit.py` `bb_fit`; fixed only if reproduced.
+- [ ] Ledger and advisory drafts for Q1/Q2 (and Q3/Q4 if they change a released verdict) in the lead's output folder.
+- [ ] Gate record `docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md` (new; E6).
+
+### Out of Scope
+
+- Flipping `ATTESTED_ONLY`, removing the `core.calibration` shim, the `calib_*.py` stubs and `g4sim_calib_eval.py`, and bumping `CORE_VERSION` to 2.0.0: the 0.73.0 release (A39).
+- Using `--rewrite` on any file, and wiring the record's hash map into the engine's readers (Ledger opening, `deps.upstream_change`, `deps.identity_decision`, `use.check_export`, `contract.check`): after the author approves the rewrite (A40).
+- Editing goldens, protected harnesses, phase-0..4 cards or gate records, or Part B.
+- Submitting Slurm jobs (E7.3): dispatch scripts only.
+- Running the generators (skill scripts index, interpreter guard, ledger, render_index, capability_map, make_cases, reference_inventory).
+
+## Repository Context
+
+- `core/simcal/legacy.py`: the old-to-new id map (10 ids), `is_schema`, `REMOVED_IN = "0.73.0"`.
+- `core/simcal/io.py`: `load` is the reading point of every `simcal_*.py` script; `contract_and_plan` calls `is_schema` on fixtures.
+- Hashes covering `schema`: `core/simcal/contract.py` `lock_hash`; `core/simcal/data_release.py` `release_hash`, `kappa_id`; `core/simcal/validate.py` `kappa_record`; `core/simcal/deps.py` `update_digest`, `version_id`, `finalize_result`.
+- `core/simcal/chain.py`: `binding_row`, `binding_findings`, `g4sim_findings`, `g4sim_candidates` (Q1-Q3); `core/simcal/design_g4sim.py` `SENSOR_FIELDS`, `ELECTRONICS_FIELDS`.
+- `core/stats/template_fit.py` `bb_fit` (Q4).
+- `tests/core/simcal_phase5_gates.py`: items 2 (`prior_gates_static`) and 4 (`default_off_identity`, golden `tests/core/data/simcal_p5_identity.json`, capture environment Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1).
+- `tests/core/test_simcal_compat.py`, `tests/core/data/legacy-0.69/`: the 0.70.0 compatibility tests and 0.69.0 files.
+- Precedent: `contracts/migrate_statistical_result.py`; `docs/dev/simcal-naming-map.md`; `docs/dev/simulator-calibration/simcal-gates/rename-0.70.md`.
+
+## Technical Approach
+
+1. Worktree `/dicos_ui_home/hsinyichou/hep-research-simcal-idmig`, branch `simcal/id-migration` from main 051928ebc (E2; a named task, so the path is not `hep-research-simcal-phase-<n>`).
+2. Record A40-A44; write and register this card before any judged run (E4.4).
+3. Implement in small commits `simcal id-migration: ...`: the reader switch (off), the engine module, the CLI and schemas, the golden attestation, the tests, Q1-Q3, docs.
+4. Run the tests and negative controls, the common checks, then phase-5 items 2 and 4 in the capture environment. Q1-Q3 change verdicts: a golden case that covers them is a gate conflict (STOP, no golden edit without an approval).
+5. Item 3 (`prior_gates_rerun`): engine reading paths change (Q1-Q3 in `chain.py`; the reader switch, off), so the dispatch scripts are written and the submission waits for the user (E7.3).
+6. Gate record, result file and E8 report; the review (E4.10) is the lead's fresh verifier.
+
+## Deliverables
+
+#### Deliverables
+
+- `contracts/migrate_simcal_ids.py`, `core/simcal/migrate.py`, `contracts/schemas/simcal_id_attestation.json`, `contracts/schemas/simcal_id_migration.json`, `tests/core/test_simcal_migrate.py`, `tests/core/data/simcal_p5_identity.attestation.json` (new files).
+- `core/simcal/legacy.py`, `core/simcal/io.py`, `core/simcal/chain.py`, `tests/core/simcal_phase5_gates.py` (environment for CLI cases only), `docs/dev/simcal-naming-map.md`, `core/OWNERS.json` (modified); `core/stats/template_fit.py` only if Q4 reproduces.
+- Tests for Q1-Q3 (new tests in `tests/core/test_simcal_migrate.py` or the chain tests).
+- `docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md` (new gate record), this card, its registry entry.
+
+## Acceptance Criteria
+
+#### Decisions this phase depends on
+
+- Strategy (design item 1): A40 (needs the author; recorded).
+- The 23 old-id golden cases (item 2): A41 (needs the author; recorded).
+- Files whose validation data were opened (item 3): A42 (needs the author; recorded).
+- Event records, grades and uses, exported g4sim records, tool location, card registration (items 4-8): A43 (needs the author; recorded).
+- Q1-Q4 in this PR: A44 (needs the author; recorded).
+- Routine engineering (design study): CLI and report shape, discovery and graph order, canonical writing, exit codes, notice wording, test layout, which ids are neutral. Recorded in the execution log.
+
+#### Thresholds and test designs
+
+Fixed before any run; never loosened.
+
+- T1 `prior_gates_static` (phase-5 item 2): passes by its rule at the gate commit (no protected file changed since the phase-5 base; phase-0..4 registry entries equal).
+- T2 `default_off_identity` (phase-5 item 4): 55 of 55 cases byte-identical, `MASKED_KEYS` empty, judged only in the capture environment (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1); any other environment is `incomplete`, not judged.
+- T3 the 0.73.0 flip (A41): with the switch on and the golden attestation, the 23 old-id cases are byte-identical to the golden (returncode, stdout, outputs); with the switch on and no attestation, every one of the 23 differs (negative control). Judged in the capture environment like T2.
+- T4 every test of `tests/core/test_simcal_migrate.py` passes; each negative control of the scope checklist is caught (the test asserts the refusal or the finding); each positive control passes.
+- T5 Q1-Q3: each new finding fires on its negative case and not on the unmodified binding examples in `skills/hep-detector/assets/simulation-calibration/` nor on the positive controls (3/4a with the PDE split; 1/4a with the split declared on its sensor surfaces).
+- T6 Q4: a toy is off when 2(NLL_tool - NLL_oracle) > 0.1 in an independent oracle likelihood while the tool reports no failure; reproduced means at least one off toy in the CHK-AT-08-01 grid (5e4, 5e5, 1e6 events per bin; c = 1e-2, 5e-2; at least 5 toys per cell).
+- T7 common checks: `tools/check_layering.py`, `tools/check_wiring.py --since hep-research--v0.72.0`, `tools/check_packaging.py`, `tools/check_naming.py` pass; Python 3.9 grammar; every `subprocess.run` has a timeout.
+- T8 `prior_gates_rerun` (phase-5 item 3): each earlier item passes by its own registered rule at the gate commit (Slurm; each submission approved by the user).
+
+## Validation
+
+#### Environment
+
+- Login host, `nice`, at most 4 processes; never the full unittest suite on the login host.
+- Tests: `/ceph/sharedfs/work/AMS/hsinyichou/hep-detector-content/venv/bin/python3` (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1).
+- Gate items 2 and 4 and T3: the capture environment, conda env `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1).
+- Slurm (item 3): `edr1-al9_short_serial`, account `ams`, node Python 3.13.18; scripts only, submitted by the user's approval.
+- hep-research 0.72.0 (main 051928ebc), `CORE_VERSION` unchanged; standard library plus NumPy/SciPy (section 14). g4sim is not run.
+
+#### Risks and stop points
+
+- A Q1-Q3 finding on a golden input changes a golden output: gate conflict, STOP (E7.4), no golden edit without an approval.
+- Item 3 needs Slurm: STOP with the dispatch list (E7.3).
+- A design point left to the author and not settled by A40-A44: STOP (E7.1).
+- Using `--rewrite` on users' files is irreversible: refused in code until approved (E7.8).
+- Mutable working states (`calibration-ask-tell/1`, `g4sim-calib-eval-state/1`) and appended event records (ledger, decisions) change their hash when written again; under the 0.73.0 rule they need a fresh `--attest` after each write. Reported for the 0.73.0 release.
+
+#### Execution log
+
+- 2026-11-30 started on the lead's brief (H-SIMCAL-MIG): worktree `/dicos_ui_home/hsinyichou/hep-research-simcal-idmig`, branch `simcal/id-migration` at 051928ebc (release 0.72.0), verified (toplevel, branch, separate worktree); a named task, so the path is not `hep-research-simcal-phase-<n>`. A40-A44 recorded first (64a879629).
+- 2026-11-30 design study claims checked: `lock_hash` contract.py:58-60, `release_hash` data_release.py:29-37, `kappa_id` 40-43, `kappa_record` validate.py:303-309 (plan hash by `json.dumps(sort_keys, compact)`, ASCII escapes, not `canonical_sha256`), `finalize_result` deps.py:150-179, T2 shape deps.py:432, `PROTECTED` simcal_phase5_gates.py:181-184, `MASKED_KEYS = ()`; 23 of the 55 golden cases carry old ids (40 occurrences).
+
+## Open Questions
+
+- For the 0.73.0 release (not this unit): mutable working states and appended event records under the attested-only rule (re-attest after each write, or a writer that emits the new id); `use.py` learns `id-migrated` as an information flag when the rewrite is approved.
+- Requires confirmation (lead): the advisory number (next free SFA after any H-KAPPA2 drafts).
+
+## References
+
+- `docs/dev/simulator-calibration/simcal-task.md` Part A (E1-E12); `docs/dev/simulator-calibration/simcal-approvals.md` A34, A38, A39, A40-A44.
+- `docs/dev/simcal-naming-map.md`; `docs/dev/simulator-calibration/simcal-gates/rename-0.70.md`.
+- Part B section 11.4 (Position of the PDE and the injection-point split; Table 1, Table 2), section 6.7 (PDE split).
+- `skills/hep-computing/references/task-authoring-guide.md`, `skills/hep-computing/scripts/lint_task.py`.
