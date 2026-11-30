@@ -1,14 +1,14 @@
 {
  "schema": "crflux-status/1",
  "cycle": 82,
- "updated": "2026-11-30T20:41:45Z",
+ "updated": "2026-11-30T21:15:16Z",
  "mode": "B",
  "totals": {
   "external_runs": {
    "F1C+F1Cb": 2896,
    "P2+R2": 0
   },
-  "jobs_submitted": 3701,
+  "jobs_submitted": 3902,
   "core_hours": 329.21,
   "reservations": [],
   "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -25,7 +25,7 @@
   "note_2026_11_30d": "+42 jobs (8058729 x10, 8059133 x32)",
   "note_2026_11_30e": "+242 jobs (8059829 x242)",
   "note_2026_11_30f": "+50 jobs (8067303, 8067371, 8067440, 8069427, 8069578; x10 each)",
-  "note_2026_11_30g": "+10 jobs (8070531 x10); +10 (8070650); +10 (8070792); +10 (8070962); +32 (8071142); +200 (8071360)"
+  "note_2026_11_30g": "+10 jobs (8070531 x10); +10 (8070650); +10 (8070792); +10 (8070962); +32 (8071142); +200 (8071360); +201 (8072078)"
  },
  "work_packages": {
   "P0": {
@@ -1808,6 +1808,16 @@
       "verdict": "APPROVE",
       "submission": {
        "slurm_job": "8071360"
+      },
+      "outcome": "200/200 COMPLETED; EDM 0.0697 > 1e-5 (not converged); Hessian PD, whitened eigenvalues 0.388-1.096"
+     },
+     "N2-r29-dprime-joint-mnewton11": {
+      "label": "APPR-N2-r29-dprime-joint-mnewton11",
+      "agent_id": "a0ea695377784b974",
+      "dispatched_at": "2026-11-30T21:04:50Z",
+      "verdict": "APPROVE",
+      "submission": {
+       "slurm_job": "8072078"
       }
      }
     },
@@ -1815,7 +1825,7 @@
    },
    "branch": "worktree-crflux-n2",
    "merge_commit": null,
-   "runs_used": 655,
+   "runs_used": 856,
    "notes": [
     "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
     "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
