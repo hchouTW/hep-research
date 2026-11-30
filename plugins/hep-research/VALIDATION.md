@@ -13172,3 +13172,35 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     with one paired USINE run: BIG's point with the network to O-16 and to Si-30, 2 runs.
   - Raised as a `budget` escalation. No joint-fit or toy campaign is frozen. The N2-2 toys need the joint fit's best
     point, so they follow it.
+
+**Dispatch 2, resumption 5 (2026-11-30): escalation 62, design D. Rules recorded before any run.**
+- **Design D (the joint fit of N2-4).**
+  - Transport is held at BIG's F1C-R16 accepted point (F1C record r16-BIG-5: D0 2.6599e28 cm²/s, δ 0.50407,
+    V_A 69.138 km/s, V_c 2.0153 km/s, R_break 3.6206 GV, δ_below −0.20465, φ_2011_2016 0.76566 GV, xs_norm 1.13675,
+    xs_slope 0.17230). Its numerics are the raised ones, L 10 kpc, xs_threshold 8 GeV, η 1.
+  - The transport enters through BIG's Fisher covariance (F1C record r16-BIG-6).
+  - The network runs up to oxygen. The decision text says "O-16"; the run uses `network_top` O-18, because O-16 as
+    the top would drop 17O and 18O from the O flux and from the pure-secondary list.
+  - 11 free parameters:
+    - the source spectrum: `gamma_inj`, `gamma_inj_H`, `gamma_inj_He`, `R_break_inj_gv`, `delta_gamma_inj`;
+    - the abundances `abund_H`, `abund_He`, `abund_C`, `abund_N`, with O as the one element normalised to data;
+    - φ for the p/He period and φ for the C/O period.
+  - The cap stays at 2700.
+- **CP1 notice: departure from N2-4.** The frozen N2-4 text is unchanged. Design D departs from it in two ways:
+  - the transport is held, not fitted;
+  - the network ends at oxygen, so the B/C parents heavier than O are left out.
+  - The verifier judges N2-4 against design D as decided in escalation 62.
+- **Size check (escalation 62), before the joint fit.**
+  - Two USINE runs at BIG's accepted point at usine 0.7.0:
+    - one with the network up to oxygen (O-18, abundances `H,He:PAMELA@20;C,N,O:HEAO@10.6`);
+    - one to Si-30 (`…;C,N,O,F,Ne,Na,Mg,Al,Si:HEAO@10.6`).
+    - Both keep the pure secondaries 13C, 15N, 17O and 18O.
+  - Each run returns B/C on BIG's 67 bins and the C, O, p and He fluxes on the bins of their 2023 and 2021-review
+    tables.
+  - BIG's injection item now states `kinetic_energy_per_nucleon`, which 0.7.0 requires (escalation 54, option a).
+  - BIG's own recorded network ends at Fe-58. The decided pair compares oxygen with Si-30.
+  - **Recorded:** the largest relative change of B/C, C, O, p and He between the two runs, per observable and with the
+    bin where it occurs.
+  - **Rule, committed now:** if the largest relative B/C change over BIG's bins exceeds the smallest total relative
+    error of those B/C data, it is reported as a CP1 notice that design D's truncation is significant. The joint fit
+    is then frozen only after the orchestrator acknowledges it. Otherwise the joint fit follows directly.
