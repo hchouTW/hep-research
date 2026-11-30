@@ -376,6 +376,13 @@ def rewrite(docs: list, report: dict) -> dict:
     refusals += [{"code": "closure.open", "path": c["path"], "message": f"{c['field']} cites {c['sha256'][:12]}, "
                   "which is not in the set: a rewrite needs every cited document"} for c in report["open_citations"]]
     top = [e for e in docs if not e["pointer"] and (e["reads_as"] or e["payload"])]
+    nested_of: dict = {}
+    for e in docs:
+        if e["pointer"]:
+            nested_of.setdefault(e["path"], []).append(e)
+
+    def cites(e):           # a fixture cites what its nested contract, plan and release cite (review V10)
+        return citations(e) + [c for n in nested_of.get(e["path"], []) if not e["pointer"] for c in citations(n)]
     payload_of = {}
     for e in top:
         if e["payload"]:
@@ -396,16 +403,17 @@ def rewrite(docs: list, report: dict) -> dict:
             if id(e) in changing or e["reads_as"] in EVENT_RECORDS:
                 continue
             if any(id(by_hash.get(h)) in changing or id(_top_of(by_hash.get(h), top)) in changing
-                   for _, h, _ in citations(e) if h in by_hash):
+                   for _, h, _ in cites(e) if h in by_hash):
                 changing.add(id(e))
                 grew = True
     opened_paths = {f["path"] for f in report["files"] if f["pointer"] == "" and f["validation_opened"]}
     for e in top:
         doc = e["doc"]
         if e["reads_as"] == "simcal-result/1" and id(e) in changing and e["path"] not in opened_paths \
-                and (isinstance(doc.get("kappa"), str) or doc.get("validation")):
+                and _reports_opening(doc):
             refusals.append({"code": "rewrite.opening_unproven", "path": e["path"],
-                             "message": "the result reports a validation (kappa or validation), but no ledger in the "
+                             "message": "the result shows a validation (a kappa, a validated grade or a V state passed "
+                                        "or failed), but no ledger in the "
                                         "set records the opening through its contract: A42's id-migrated flag cannot "
                                         "be decided, so the result is not rewritten"})
         if e["reads_as"] == "simcal-result/1" and id(e) in changing and e["doc"].get("version_id") not in payload_of:
@@ -414,6 +422,11 @@ def rewrite(docs: list, report: dict) -> dict:
                                         "in the set (deps.version_id)"})
     if refusals:
         return {"status": "refused", "refusals": refusals}
+    plan_alias: dict = {}            # each plan hash form -> both forms of that plan (canonical/1, kappa ASCII)
+    for e in docs:
+        if e["reads_as"] == "simcal-plan/1":
+            for f in sorted_forms(e["doc"]):
+                plan_alias[f] = sorted_forms(e["doc"])
     order = {"simcal-data-release/1": 0, "simcal-plan/1": 0, "simcal-fixture/1": 1, "simcal-contract/1": 1}
     hmap: dict = {}
     new_docs: dict = {}
@@ -425,15 +438,16 @@ def rewrite(docs: list, report: dict) -> dict:
         for e in pending:
             if id(e) in done:
                 continue
-            deps_ = [by_hash[h] for _, h, _ in citations(e) if h in by_hash]
-            if any(id(_top_of(d, top)) in changing and id(_top_of(d, top)) not in done and d is not e for d in deps_):
+            deps_ = [by_hash[h] for _, h, _ in cites(e) if h in by_hash]
+            if any(id(_top_of(d, top)) in changing and id(_top_of(d, top)) not in done and _top_of(d, top) is not e
+                   for d in deps_):
                 continue
             if e["reads_as"] == "simcal-result/1":
                 p = payload_of[e["doc"]["version_id"]]
                 if id(p) in changing and id(p) not in done:
                     continue
             try:
-                _rewrite_one(e, hmap, new_docs, payload_of, report)
+                _rewrite_one(e, hmap, new_docs, payload_of, report, plan_alias)
             except MigrationError as exc:
                 return {"status": "refused", "refusals": [{"code": exc.code, "path": e["path"], "message": str(exc)}]}
             done.add(id(e))
@@ -456,6 +470,20 @@ def rewrite(docs: list, report: dict) -> dict:
     record["record_sha256"] = canonical_sha256(record)
     return {"status": "ok", "documents": {p: v["doc"] for p, v in new_docs.items()}, "record": record,
             "hash_map": record["hash_map"], "refusals": []}
+
+
+OPENED_V_STATES = ("passed", "failed")       # V states that follow a validation statistic, so an opening (section 9)
+
+
+def _reports_opening(result: dict) -> bool:
+    """Evidence in a result that its validation data were opened (review V11): a kappa (written before any validation
+    statistic), an own or effective grade validated-in-scope, or a V state passed or failed. "not-applicable" and the
+    other V states do not count."""
+    grade = result.get("grade") if isinstance(result.get("grade"), dict) else {}
+    v = (result.get("validation") or {}).get("V") if isinstance(result.get("validation"), dict) else None
+    return isinstance(result.get("kappa"), str) or "validated-in-scope" in (grade.get("own_grade"),
+                                                                             grade.get("effective_grade")) \
+        or v in OPENED_V_STATES
 
 
 def _has_old(doc) -> bool:
@@ -481,7 +509,7 @@ def _top_of(e, top):
     return next((t for t in top if t["path"] == e["path"]), e)
 
 
-def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: dict) -> None:
+def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: dict, plan_alias: dict) -> None:
     kind, old_doc = e["reads_as"], e["doc"]
     opened = any(f["path"] == e["path"] and f["pointer"] == "" and f["validation_opened"] for f in report["files"])
     row = {"schema_old": e["schema"], "schema_new": legacy.OLD_TO_NEW_ID.get(e["schema"], e["schema"]),
@@ -524,7 +552,7 @@ def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: 
                 row["lock_attested_only_by_record"] = True
             kappa = old_doc.get("kappa")
             if isinstance(kappa, str):
-                rewritten["kappa"] = _new_kappa(kappa, old_doc, rewritten, hmap)
+                rewritten["kappa"] = _new_kappa(kappa, old_doc, rewritten, hmap, plan_alias)
             rewritten.pop("result_sha256", None)
             rewritten["version_id"] = version_id(pnew)
             rewritten["result_sha256"] = canonical_sha256({k: v for k, v in rewritten.items() if k != "result_sha256"})
@@ -535,20 +563,23 @@ def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: 
     new_docs[e["path"]] = {"doc": rewritten, "row": row}
 
 
-def _new_kappa(kappa: str, old_doc: dict, rewritten: dict, hmap: dict) -> str:
+def _new_kappa(kappa: str, old_doc: dict, rewritten: dict, hmap: dict, plan_alias: dict) -> str:
     """The result's kappa recomputed from the new contract and plan hashes, in the form it was written in:
     data_release.kappa_id (canonical, plan canonical/1) or validate.kappa_record (\"c|p|e\", plan in ASCII form).
     MigrationError when neither form reproduces the old kappa (it cannot be recomputed)."""
     from core.simcal.data_release import kappa_id
     eng = str(old_doc.get("engine_version"))
     c_old, c_new = old_doc.get("contract_sha256"), rewritten.get("contract_sha256")
-    p_old = old_doc.get("plan_sha256")
-    p_new = hmap.get(p_old, p_old)
-    if kappa == kappa_id(c_old, p_old, eng):
-        fresh = kappa_id(c_new, p_new, eng)
-    elif kappa == hashlib.sha256(f"{c_old}|{p_old}|{eng}".encode()).hexdigest():
-        fresh = hashlib.sha256(f"{c_new}|{p_new}|{eng}".encode()).hexdigest()
-    else:
+    fresh = None
+    for p_old in plan_alias.get(old_doc.get("plan_sha256"), [old_doc.get("plan_sha256")]):   # both plan forms (V12)
+        p_new = hmap.get(p_old, p_old)
+        if kappa == kappa_id(c_old, p_old, eng):
+            fresh = kappa_id(c_new, p_new, eng)
+        elif kappa == hashlib.sha256(f"{c_old}|{p_old}|{eng}".encode()).hexdigest():
+            fresh = hashlib.sha256(f"{c_new}|{p_new}|{eng}".encode()).hexdigest()
+        if fresh:
+            break
+    if fresh is None:
         raise MigrationError("rewrite.kappa_unknown", "the result's kappa is neither kappa_id nor the kappa record of "
                              "its contract and plan hashes, so it cannot be recomputed")
     hmap[kappa] = fresh
