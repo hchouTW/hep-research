@@ -10,8 +10,13 @@ Method:
 - momentum, intrinsic term: the exact weighted least-squares fit of a parabola y = a + b x + c x^2 to the given
   layer positions, each with its own point resolution (curvature k = 2c, var(k) = 4 (X^T W X)^-1_cc, W =
   1/sigma_i^2; the positions are centred on their weighted mean and scaled by half their span first, so the result
-  does not depend on the coordinate origin); sigma(p_T)/p_T = sigma_k p_T / (0.299792458 z B) with p_T in GeV/c,
-  B in T, lengths in m. The Gluckstern approximation sigma_k = (sigma_x/L^2) sqrt(720/(N+4)) (N equally spaced
+  does not depend on the coordinate origin; solved by an orthogonal factorisation, and refused as ill-conditioned,
+  exit 2, when the u^2 column keeps less than 1e-8 of its norm after removing (1, u): nearly coincident positions,
+  for example a middle layer within 7e-9 of the span of an outer one, or two very precise layers among coarse ones at
+  resolution ratios of about 5e8 (three layers) to 7e9 (six layers); one precise layer among coarse ones was not
+  refused at any ratio tried, up to 1e14; accepted results agree with the exact rational value to about 1e-9 at the
+  limit and 1e-13 elsewhere); sigma(p_T)/p_T = sigma_k p_T / (0.299792458 z B) with p_T in GeV/c, B in T, lengths
+  in m. The Gluckstern approximation sigma_k = (sigma_x/L^2) sqrt(720/(N+4)) (N equally spaced
   points over L) is reported for comparison, with the variance ratio exact/Gluckstern; for N = 3 the
   exact coefficient is 8 sqrt(3/2);
 - momentum, scattering term: the PDG fit form 0.016 GeV/c / (0.299792458 beta B L) sqrt(x/X0), independent of z
@@ -85,45 +90,50 @@ def _pos(x, name):
     return x
 
 
-def _solve3(m, v):
-    """Solve a 3x3 linear system (Cramer's rule). m is the normal matrix of the centred and scaled positions divided
-    by the sum of the weights, so its entries are of order one and the degeneracy test on its determinant is
-    relative."""
-    def det(a):
-        return (a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
-                + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]))
-    d = det(m)
-    if not d > 1e-12:
-        raise InputError("the layer positions do not constrain a curvature (need three distinct positions)")
-    out = []
-    for i in range(3):
-        mi = [row[:] for row in m]
-        for r in range(3):
-            mi[r][i] = v[r]
-        out.append(det(mi) / d)
-    return out
+CONDITION_LIMIT = 1e-8  # smallest kept fraction of a fit column's norm (Gram-Schmidt); results lose about eps / it
+
+
+def _gram_schmidt_last_norm(columns):
+    """Orthogonalise the columns in order (modified Gram-Schmidt, each column twice) and return the norm of the last
+    column's part that the earlier columns do not explain, R_nn of the thin QR factorisation. Each column must keep
+    more than CONDITION_LIMIT of its norm, else the fit is refused as ill-conditioned: the test is scale-free (a ratio
+    of norms of the same column), so it does not depend on the units, the overall weight or the coordinate origin."""
+    basis, kept = [], 0.0
+    for column in columns:
+        norm = math.sqrt(math.fsum(value * value for value in column))
+        rest = list(column)
+        for _ in range(2):  # a second pass restores orthogonality lost to rounding ("twice is enough")
+            for unit in basis:
+                projection = math.fsum(a * b for a, b in zip(unit, rest))
+                rest = [a - projection * b for a, b in zip(rest, unit)]
+        kept = math.sqrt(math.fsum(value * value for value in rest))
+        if not kept > CONDITION_LIMIT * norm:
+            raise InputError(
+                "the curvature fit is ill-conditioned: the layers barely constrain a curvature beyond a straight line "
+                f"(kept fraction {kept / norm:.3g} of the fit column, limit {CONDITION_LIMIT:g}); positions nearly "
+                "coincident, or point resolutions so different that the curvature rests on layers with negligible "
+                "weight (two very precise layers among coarse ones at resolution ratios of about 5e8 or more)")
+        basis.append([value / kept for value in rest])
+    return kept
 
 
 def curvature_sigma(positions, sigmas_m):
     """sigma of k = 2c from the weighted least-squares parabola fit. The positions are centred on their weighted mean
-    m and scaled by half their span h before the normal matrix is formed (u = (x - m) / h, y = a + b u + c_u u^2,
-    k = 2 c_u / h^2), so the result does not depend on where the coordinate origin is: PDG eq. (35.69) is written
-    with covariances about the weighted mean."""
+    m and scaled by half their span h (u = (x - m) / h, y = a + b u + c_u u^2, k = 2 c_u / h^2), so the result does
+    not depend on where the coordinate origin is: PDG eq. (35.69) is written with covariances about the weighted mean.
+    The fit is solved by an orthogonal (QR) factorisation of the weighted design matrix rows sqrt(w_i / sum w) (1, u_i,
+    u_i^2), whose rounding error grows as the condition number, not its square as with the normal matrix:
+    var(c_u) = 1 / (R_33^2 sum w)."""
     if len(positions) < 3 or len(set(positions)) < 3:
         raise InputError("give at least three distinct layer positions")
     ws = [1.0 / (sg * sg) for sg in sigmas_m]
     wsum = math.fsum(ws)
     mean = math.fsum(w * x for w, x in zip(ws, positions)) / wsum
     half = (max(positions) - min(positions)) / 2.0
-    s = [[0.0] * 3 for _ in range(3)]
-    for x, w in zip(positions, ws):
-        u = (x - mean) / half
-        f = (1.0, u, u * u)
-        for i in range(3):
-            for j in range(3):
-                s[i][j] += w / wsum * f[i] * f[j]
-    col = _solve3(s, [0.0, 0.0, 1.0])  # third column of the inverse of the normalised matrix
-    return 2.0 * math.sqrt(col[2] / wsum) / (half * half)
+    roots = [math.sqrt(w / wsum) for w in ws]
+    us = [(x - mean) / half for x in positions]
+    r33 = _gram_schmidt_last_norm([roots, [r * u for r, u in zip(roots, us)], [r * u * u for r, u in zip(roots, us)]])
+    return 2.0 / (r33 * math.sqrt(wsum) * half * half)
 
 
 def _beta(args, p):
