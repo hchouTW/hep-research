@@ -13252,3 +13252,4 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     difference at BIG's point with F1C's stated steps (D0 0.003 in ln D0, δ 0.0006, V_c 0.05 km/s, R_break 0.01 GV,
     δ_below 0.005, xs_norm 0.002, xs_slope 0.001): 14 + 1 USINE runs, counted against the cap. φ_2011_2016 acts
     fit-side, so its column costs no run. The source parameters stay at their starting values.
+- Jacobian campaign kind (approver, item 5): chunk size 1 makes this a new kind. Its centre point c0000 runs first as a pilot on edr2-al9_short_serial at the pilot defaults; c0001–c0014 are sized from it and requested afterwards (no extra runs).
