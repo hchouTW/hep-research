@@ -13455,3 +13455,79 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     depend on R_break. The committed toy design scans fixed break positions (Davies) and refits in the local
     linear-Gaussian model; it does not need R_break to be interior. Its grid of break positions must include the
     domain edge, 2000 GV, where the observed alternative lies. That grid is stated when the toys are frozen.
+- **Staged search, stages 4–5 (Slurm 8069427, 8069578; 20 runs, all ok, normalisation converged with
+  Max(Δq)/q ≤ 4.4e-16).** Both trials were accepted, with R_break_inj_gv held at the 2000 GV bound: 468.46 → 467.62
+  (predicted 1.527) and 467.62 → 467.44 (predicted 1.442). Realised over predicted fell to 0.55 and then 0.12.
+- **Diagnosis (read-only, from the cache; fit-side φ needs no provider run).** −2 ln L is continuous but not
+  differentiable in φ_2011_2018.
+  - A 241-point scan of ±0.03 GV at the stage-5 point shows 32 slope jumps of both signs, up to ±80 in
+    d(−2 ln L)/dφ (the GN slope is 49), and a ripple of RMS 0.13 with local minima.
+  - The cause is G1's fit-side force field. The top-of-atmosphere nodes are the LIS nodes, and the tool reads the
+    log-log interpolated LIS at E_k/n + |Z|φ/A, so a value's slope in φ jumps wherever that energy crosses an LIS node
+    (80 per decade).
+  - The largest jump is a change of 8.5e-4 per GV in d ln μ/dφ of one proton bin (about 5 GV). The small uncorrelated
+    errors of the p and He review fluxes amplify it under whitening.
+  - φ_2011_2021 (C/O) shows no jump; its curvature is 8728 against the GN value of 8662.
+  - The search's predicted decrease is then set by the cell slope of φ_2011_2018: 0.06–1.27 over ±0.004 GV.
+  - The other candidates were ruled out:
+    - forward-difference noise (gradient error about 6e-4);
+    - steps against curvature (provider steps 0.01–0.17 σ);
+    - bounded nuisance solves (0 of 208);
+    - the flattest direction (contribution 0.000).
+- **Escalation 68: opt-in C¹ fit-side force field (recorded before any new search campaign).**
+  `modulation.force_field_nodes`: "lis" (the default, G1's scheme, unchanged) or "moving", for the fit-side force
+  field only. Only N2's D′ configuration selects "moving". G1's, M1's and F1C's results and tests are unchanged at
+  the default.
+  - **Method.** "moving" takes the TOA nodes at E_LIS,j − |Z|φ/A. The tool (unchanged, through its tool contract)
+    reads the LIS at its own node j, so nothing is interpolated in φ.
+    - The first and last LIS nodes are left out, so that rounding never reads outside the table.
+    - The kept nodes run from the last at or below a bin range to the first at or above it; nothing is extrapolated.
+    - The bin integrals (the same power-law integral) run over these moving nodes. Their φ-derivative is the integral
+      of a piecewise-continuous function whose breaks move continuously, so they are C¹ in φ.
+  - **Why moving nodes rather than monotone-cubic interpolation.** Cubic interpolation of the LIS would change
+    `solar_modulation_models.py`, not N2's file and shared with M1. A cubic resampling inside the fit would leave
+    smaller corners in place. Moving nodes need no tool change, read only the provider's own LIS values, and remove
+    the corners outright.
+  - **Tests** (`test_propagation_fit_n2.py`, `MovingForceFieldNodes`):
+    - the default and the options with their refusals; the record states the scheme only when it is not the default;
+    - through the real tool, the moving nodes are exactly E_LIS,j − shift, with values equal to the force-field factor
+      times the LIS node value (relative 1e-12);
+    - **corner metric.** J(δ) = max |change of d ln I/dφ between adjacent φ intervals of width δ| for one bin
+      (2.0–2.2 GeV/n, φ 0.70–0.76 GV), with J(δ/4)/J(δ) ≤ 0.35 for 1H and 4He (measured: 0.250). A C¹ function gives
+      1/4; the "lis" scheme gives 0.89–0.99, which the test also asserts, so the metric sees corners;
+    - **bin-integral accuracy** against the exact force field of an analytic curved LIS, tabulated at 80 per decade,
+      for 1H, 4He, 12C, 16O, 10B and 11B (20 bins, 0.5–1000 GeV/n, φ 0.73 GV):
+      - every bin of both schemes lies within its **stated interpolation error**, defined as 3 × the Richardson
+        estimate |I − I(every other node)|/3. The measured true error over the estimate is at most 1.3 (moving) and
+        2.45 (lis);
+      - "moving" lies within 5e-4 relative (measured max 2.8e-4; lis 8.6e-5);
+    - **agreement.** |moving − lis| ≤ the sum of their stated errors, per bin, for 1H, 4He, 12C, 16O and for B/C as
+      (10B + 11B)/12C.
+  - **Real tables (scratch, cache only).** At the D′ start point and at the stage-5 point, the provider's LIS tables
+    were used with the Richardson half-grid estimate. Every bin of B/C (67), p (72), He (68), C (66) and O (66) agrees
+    within the stated error, with a largest ratio of 0.70. The largest differences are 3.1e-4 (p), 1.5e-4 (He),
+    7.6e-5 (C, O) and 3.1e-5 (B/C).
+  - **Stencil EDM floor in φ_2011_2018 at the stage-5 point.**
+    - Method: central differences with the verdict's step (h = 0.0036 GV, about 0.1 conditional σ) at 41 centres over
+      ±0.01 GV. The non-smooth part of g is the residual from sliding quadratic fits over ±h. The floor is
+      ½ (δg/2)² (A⁻¹)_φφ, with δg the RMS residual (a slope of −2 ln L).
+    - Result: "lis" 4.4e-4, 44× above the threshold of 1e-5; **"moving" 4.5e-7, 22× below.**
+  - **Regression at the default** (all pass):
+    - `test_propagation_fit{,_g1,_g3,_m1,_n1,_n2,_p1}` with `tests.core.test_provider_g3`: 166 OK, 3 skipped;
+    - `tests.examples.test_bc_propagation_fit`: 14 OK, 1 skipped;
+    - `tests.adapters.test_cr_propagation`: 179 OK, 17 skipped;
+    - check_naming: pass, 0 new findings (violated 992 = known gaps 992, stale 0).
+  - **CP1 notices.**
+    - F1C's fits (and G1's and M1's) used the C⁰ "lis" scheme. F1C's caveat about residual φ structure is this
+      mechanism at B/C's precision.
+    - With the p and He fluxes, −2 ln L depends on the provider's LIS grid well above 1. The Richardson half-grid test
+      moves it by 18 ("lis") and 8 ("moving") at the stage-5 point, against interpolation differences of at most about
+      1e-3 relative per bin.
+    - The 80-per-decade LIS grid (F1C-R13) is therefore a numerical systematic of D′'s χ². It is stated, not changed
+      here.
+  - **Restart.** `dprime-joint-search6` (frozen, never requested) is superseded. The D′ configuration
+    `$CRFLUX_OUT/n2/fit-records/dprime-joint.json` adds `"force_field_nodes": "moving"`; the previous file is kept as
+    `dprime-joint.c0-nodes.json`.
+    - The staged search restarts from the D′ start point under the unchanged escalation 66/67 rule, verdict, criteria,
+      cap and free set.
+    - Every cached provider point is reused: φ is fit-side, so only the search path changes.
