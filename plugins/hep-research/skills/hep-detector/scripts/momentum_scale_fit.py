@@ -122,7 +122,7 @@ Subcommands:
       (1.10 to 1.15), the own-curvature weakness of the error-scatter limit. A lattice of cells filled from a random
       sample (a fine histogram of simulated muons) is taken as an exact template and NOT checked, and it is
       affected: the verifier's two 100k samples binned in 0.001/TeV cells (weighted, and unweighted with the
-      counts as weights) converged with pull widths 1.53 to 1.72 (about 1.5 to 1.7 at every grid step), so binning
+      counts as weights) converged with pull widths 1.53 to 1.72 (about 1.4 to 1.9 at most grid steps, up to 3.0 at the coarsest, where few fits converge), so binning
       a sample also bypasses the check of unit weights; only expected-value cells are exact. Fail-closed: an exact
       lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice
       (LATTICE_TOLERANCE, 1% of the spacing) and is refused as random entries; write pT at full precision (9 or more
