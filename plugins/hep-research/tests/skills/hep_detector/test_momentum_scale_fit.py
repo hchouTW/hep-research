@@ -1243,12 +1243,12 @@ class CosmicsTemplateSteps(_TempDirCase):
         self.assertNotIn("template_step_noise", out)
 
     def test_sparse_unit_cells_without_neighbours_are_sampled(self):
-        """V-H-KAPPA-SL-5 (the triplet-fraction rule): unit samples of 3000 muons in 0.001/TeV cells (empty cells
-        not written) hold about one entry per cell; few cells have both neighbours, and integer counts tie (1, 1, 1
-        has no sign), so the sign-change fraction can fall below 0.2 on more than 50 pairs (21 of 400 samples,
-        verifier). Three such samples (seeds 15, 42, 120: fraction 0.19, 0.16, 0.13 on 63 to 75 pairs, under 10% of
-        the cells with both neighbours) are refused as sampled only because fewer than half the cells have both
-        neighbours. At the parent they converge."""
+        """V-H-KAPPA-SL-5: unit samples of 3000 muons in 0.001/TeV cells (empty cells not written) hold about one
+        entry per cell; few cells have both neighbours and integer counts tie (1, 1, 1). At 6581ed33c tied runs counted
+        as smooth pairs and three such samples (seeds 15, 42, 120: fraction 0.19, 0.16, 0.13) were refused only by the
+        triplet-fraction rule; since f22d368b8 tied runs are not counted (V-H-KAPPA-SL-6), the fraction of these
+        samples is above 0.2 as well (lowest 0.47 over 200 seeds with 50 or more pairs). They must be refused as
+        sampled, with fewer than half the cells having both neighbours. At the parent they converge."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
         for seed in (15, 42, 120):
             res, out = self.fit(d, self.binned_csv(f"t{seed}.csv", cosmic_rows(3000, seed), 0.001),
@@ -1256,8 +1256,6 @@ class CosmicsTemplateSteps(_TempDirCase):
             self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], (seed, res.stdout[-800:]))
             lat = out["template_step_noise"]["lattice"]
             self.assertFalse(lat["exact"], seed)
-            self.assertGreaterEqual(lat["pairs"], 50, (seed, lat))
-            self.assertLessEqual(lat["sign_change_fraction"], 0.2, (seed, lat))
             self.assertLess(lat["triplets"], 0.5 * lat["cells"], (seed, lat))
 
     def test_exact_lattice_with_a_linear_pedestal_not_sampled(self):

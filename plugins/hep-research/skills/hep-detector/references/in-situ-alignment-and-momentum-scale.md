@@ -234,8 +234,10 @@ with counts as weights) has the steps of the entries it holds; until H-KAPPA-SL 
 (two 100k samples in 0.001/TeV cells converged with pull widths 1.55 and 1.72, which also bypassed the check of unit
 weights). The tool now classifies the cells (rows on one lattice site summed; a row of weight 0 is no cell, so a sparse
 sample written as a full histogram with its empty cells as rows of weight 0 is its non-empty cells: at e6395454f such
-a sample was taken as exact, its triplets of zeros having no sign, and converged with toy pull widths 3.6 to 4.9) by
-their second differences
+a sample was taken as exact, its triplets of zeros having no sign, and converged with toy pull widths 3.6 to 4.9; a
+pair of second differences that are both exactly 0, a run of one repeated value, is not counted either, so the same
+sample with a floor of 1e-300 or 1e-6 in its empty cells or a pedestal under all of them, exact at 6581ed33c with
+pull widths 3.3 to 3.7, is sampled) by their second differences
 `d_i = w_(i-1) - 2 w_i + w_(i+1)`: for an expected-value lattice they are the density's curvature and change sign
 between neighbours only at inflection points and features (structure on the scale of a few cells counts as scatter),
 while independent cell scatter makes neighbours change
@@ -252,7 +254,9 @@ converged fits of the weighted binned sample and 819 of 820 of the unweighted on
 reports identical to the parent. Fail-closed limits: exact cells with every 4th (often every 5th) cell missing, at any
 spacing, or with fewer than about 55 cells are taken as sampled and refused (the missing cells enter the variance with
 their full weight); every 7th missing is exact, also when written as rows of weight 0, and so are cells that are truly 0
-beyond a cut. Exact cells with structure on the scale of a few cells (ripples of period below 12 cells, block factors
+beyond a cut, plateaus, a constant pedestal under an exact shape and floored tails (fits identical to the parent). A
+coarse exact histogram written block-constant on a finer lattice is taken as sampled (its steps are the only counted
+pairs); its fits that converged at the parent still converge, with a block. Exact cells with structure on the scale of a few cells (ripples of period below 12 cells, block factors
 over 10 cells or fewer), relative numerical noise of 1e-8 or more, weights rounded to 7 or fewer significant digits
 (sometimes) or stored as float32 are taken as sampled and checked: most converge with a block, some are refused. For
 the studied shape (resolution 0.2/TeV, `|q/pT|` up to 5/TeV) samples of about 1e10 (0.1/TeV cells) to 1e11 (0.05/TeV)

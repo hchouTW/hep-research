@@ -10400,4 +10400,24 @@ Not killed: the 50-pair minimum (no converged fit on 55 or fewer cells found), L
 0.02 and 0.5 (ledger gap). Module: tests.skills.hep_detector.test_momentum_scale_fit 55 OK at the rework head;
 tests/tools test_scifix_* 57 OK; check_naming (full clone, baseline compared): no new findings.
 
+Rework 2 (V-H-KAPPA-SL-6, fix f22d368b8, author's decision 2026-12-01; records in out/H-KAPPA-SL/3): a pair of
+neighbouring second differences that are both exactly 0 is not counted; limits unchanged. Statistic study
+(code/flat_pairs.py, results/flat_pairs.json): sparse full histograms with a floor (1e-300, 1e-12, 1e-6) in the empty
+cells or a pedestal (1e-3, 1) in every cell, 550 lattices: exact 0 at the fix, 350 at 6581ed33c; 2205 sampled
+lattices of the earlier generators: none exact, lowest fraction 0.52; exact lattices (174 cases, eight spacings):
+unchanged except box and flat shapes, block-constant cells and one rounded-weight case (6 digits, 0.002/TeV), now sampled; full-precision
+exact at most 0.07. Fits (code/plateau_fits.py, results/plateau_fits.json, 30 toys x 3 grids, head against
+f425532a5): constant pedestals 1e-300 to 0.05 of the peak to +-8/TeV, a flat top, floored tails: 540 of 540
+identical; block-constant over 5 to 50 cells: every fit converged at the parent (241) still converges, with a block.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sample_with_a_floor_or_pedestal_is_sampled` (parent f425532a5, fix f22d368b8) | analytic (runs of one value are no evidence) + exact control with a pedestal | fail (assertion: converged; also at 6581ed33c) | pass | no | E6 |
+
+Mutant: doubly-flat pairs counted again, killed by that test. The triplet-fraction mutant, killed at cdfac4a0f by
+test_sparse_unit_cells_without_neighbours_are_sampled, survives at f22d368b8: tied runs no longer count, so no
+sparse sample found is decided by that rule alone (fractions 0.43 or more over 1000 seeds); the test now asserts the
+refusal and the low triplet coverage (ledger gap). Module: test_momentum_scale_fit 56 OK at the rework
+head; tests/tools test_scifix_* 57 OK; check_naming (full clone): no new findings.
+
 Passing checks show software consistency, not physical validity.
