@@ -152,9 +152,12 @@ def curvature_sigma(positions, sigmas_m):
         mean = math.fsum(w * x for w, x in zip(ws, positions)) / wsum if wsum < math.inf else math.inf
     except OverflowError:
         wsum = mean = math.inf
-    if not (wsum < math.inf and math.isfinite(mean)):
+    if not wsum < math.inf:
         raise InputError("a point resolution is outside the floating-point range of the fit: 1/sigma^2 must be a "
                          "positive finite double (sigma between about 1e-154 m and 1e154 m, sum of 1/sigma^2 finite)")
+    if not math.isfinite(mean):  # V-H-E2-OVF-4: the resolutions are fine here; the positions overflow the mean
+        raise InputError("a layer position is outside the floating-point range of the fit: the 1/sigma^2-weighted "
+                         "mean of the positions is not a finite double")
     half = (max(positions) - min(positions)) / 2.0
     roots = [math.sqrt(w / wsum) for w in ws]
     us = [(x - mean) / half for x in positions]

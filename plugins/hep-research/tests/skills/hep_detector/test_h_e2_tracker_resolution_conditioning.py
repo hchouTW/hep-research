@@ -208,6 +208,12 @@ class FloatRangeRoutes(unittest.TestCase):
                                      "--field-tesla", "1", "--charge", "1", "--beta", "1", *SCAN_REST],
                                     "sum of 1/sigma^2 finite")
 
+    def test_position_beyond_the_float_range_names_the_position(self):
+        """V-H-E2-OVF-4: a weighted mean of the positions that overflows blames the positions, not the resolutions."""
+        self.assert_refused(["momentum", "--positions-m", "1e300", "0.5", "1", "--point-resolution-um", "10",
+                             "--field-tesla", "1", "--charge", "1", "--beta", "1", *MOMENTUM_REST],
+                            "a layer position is outside the floating-point range")
+
     def test_underflowing_denominators_are_refused(self):
         mom = ["momentum", "--x-over-x0", "0.01", "--pt", "1"]
         cases = [
