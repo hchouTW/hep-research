@@ -1140,6 +1140,12 @@ class CosmicsTemplateSteps(_TempDirCase):
             sw, sw2 = sum(w for _, _, w in rows), sum(w * w for _, _, w in rows)
             self.assertLess(abs(math.log(noise["effective_entries"] / (sw * sw / sw2))), math.log(1.15),
                             (name, noise["effective_entries"], sw * sw / sw2))
+            # the same cells, each written as two rows of half its weight: rows of one site are one cell
+            split = [(int(q), float(pt), 0.5 * float(w)) for q, pt, w in
+                     (line.split(",") for line in t.read_text(encoding="utf-8").splitlines()[2:]) for _ in range(2)]
+            _, out2 = self.fit(d, self.weighted_csv(f"t-{name}-split.csv", split), kgrid)
+            self.assertAlmostEqual(out2["template_step_noise"]["effective_entries"] / noise["effective_entries"], 1.0,
+                                   delta=1e-9, msg=name)
 
     def test_sparse_sampled_lattice_variance_counts_empty_neighbours(self):
         """H-KAPPA-SL: a sample of 20000 muons (weights uniform in [0.5, 1.5]) in 0.0005/TeV cells holds about one
@@ -1157,6 +1163,79 @@ class CosmicsTemplateSteps(_TempDirCase):
         sw, sw2 = sum(w for _, _, w in rows), sum(w * w for _, _, w in rows)
         self.assertLess(abs(math.log(noise["effective_entries"] / (sw * sw / sw2))), math.log(1.15),
                         (noise["effective_entries"], sw * sw / sw2))
+
+    def test_zero_filled_sparse_sample_is_sampled(self):
+        """V-H-KAPPA-SL-1: a sparse sample written as a full histogram, every empty cell a row of weight 0 (20000
+        muons in 0.00005/TeV cells over [-6.5, 6.5), 260000 rows, about 0.08 entries per row). At e6395454f the zero
+        rows counted as cells, triplets of zeros had no sign, and the sign-change fraction (about twice the entries
+        per cell) fell below 0.2: taken as exact and converged (verifier: 0.1559 +- 0.0258 against truth 0.12; toy
+        pull widths 3.6 to 4.9). A row of weight 0 is no cell, so these are the sample's non-empty cells, which are
+        sampled: unit and uniform [0.5, 1.5] weights are refused with weights 'sampled lattice'. Control: an exact
+        template whose cells are truly 0 beyond its support (the Asimov cells written out to +-8/TeV with rows of
+        weight 0) stays exact: converged, no block, kappa and error equal to the template without the zero rows
+        within 1e-12 relative."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
+        kgrid = grid(0.2, step=0.01, n=25)
+        cell, lo, ncell = 0.00005, -6.5, 260000
+        for name in ("unit", "uniform"):
+            rw = random.Random(21)
+            sums = [0.0] * ncell
+            for q, pt in cosmic_rows(20000, 77):
+                i = math.floor((q * 1000.0 / pt - lo) / cell)
+                if 0 <= i < ncell:
+                    sums[i] += 1.0 if name == "unit" else rw.uniform(0.5, 1.5)
+            rows = []
+            for i, w in enumerate(sums):
+                x = lo + (i + 0.5) * cell
+                rows.append((1 if x > 0 else -1, 1000.0 / abs(x), w))
+            res, out = self.fit(d, self.weighted_csv(f"t-zero-{name}.csv", rows), kgrid)
+            self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], (name, res.stdout[-800:]))
+            self.assertEqual(out["template_step_noise"]["weights"], "sampled lattice", name)
+        exact = asimov_cosmic_template(h=0.002)
+        padded = list(exact)
+        for k in range(1, 1001):
+            for x in (-6.0 - (k - 0.5) * 0.002, 6.0 + (k - 0.5) * 0.002):
+                padded.append((1 if x > 0 else -1, 1000.0 / abs(x), 0.0))
+        _, ref = self.fit(d, self.weighted_csv("t-exact.csv", exact), kgrid)
+        res, out = self.fit(d, self.weighted_csv("t-exact-zeros.csv", padded), kgrid)
+        self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
+        self.assertNotIn("template_step_noise", out)
+        for key in ("kappa_per_tev", "kappa_uncertainty_per_tev"):
+            self.assertAlmostEqual(out[key] / ref[key], 1.0, delta=1e-12, msg=key)
+
+    def test_sparse_unit_cells_without_neighbours_are_sampled(self):
+        """V-H-KAPPA-SL-5 (the triplet-fraction rule): unit samples of 3000 muons in 0.001/TeV cells (empty cells
+        not written) hold about one entry per cell; few cells have both neighbours, and integer counts tie (1, 1, 1
+        has no sign), so the sign-change fraction can fall below 0.2 on more than 50 pairs (21 of 400 samples,
+        verifier). Three such samples (seeds 15, 42, 120: fraction 0.19, 0.16, 0.13 on 63 to 75 pairs, under 10% of
+        the cells with both neighbours) are refused as sampled only because fewer than half the cells have both
+        neighbours. At the parent they converge."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
+        for seed in (15, 42, 120):
+            res, out = self.fit(d, self.binned_csv(f"t{seed}.csv", cosmic_rows(3000, seed), 0.001),
+                                grid(0.2, step=0.01, n=25))
+            self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], (seed, res.stdout[-800:]))
+            lat = out["template_step_noise"]["lattice"]
+            self.assertFalse(lat["exact"], seed)
+            self.assertGreaterEqual(lat["pairs"], 50, (seed, lat))
+            self.assertLessEqual(lat["sign_change_fraction"], 0.2, (seed, lat))
+            self.assertLess(lat["triplets"], 0.5 * lat["cells"], (seed, lat))
+
+    def test_exact_lattice_with_a_linear_pedestal_not_sampled(self):
+        """LATTICE_ROUNDING (V-H-KAPPA-SL-5): the Asimov cells on 0.002/TeV plus a small linear pedestal (0.02 (1 +
+        x/24) per cell over [-12, 12)/TeV, 0.24% of the template). Where only the pedestal is left, the second
+        differences are floating-point rounding (about 1e-17 of the cells), which must have no sign; with signs they
+        change at random and the exact template would be taken as sampled (fraction 0.39). Converged, no block."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3001, kappa=0.2))
+        h = 0.002
+        cells = {round(q * 1000.0 / pt / h - 0.5): w for q, pt, w in asimov_cosmic_template(h=h)}
+        rows = []
+        for i in range(round(-12 / h), round(12 / h)):
+            x = (i + 0.5) * h
+            rows.append((1 if x > 0 else -1, 1000.0 / abs(x), cells.get(i, 0.0) + 0.02 * (1 + x / 24.0)))
+        res, out = self.fit(d, self.weighted_csv("t-pedestal.csv", rows), grid(0.2, step=0.01, n=25))
+        self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
+        self.assertNotIn("template_step_noise", out)
 
     def test_sampled_lattice_pulls_over_toys(self):
         """H-KAPPA-SL: 40 toys (2000 muons, kappa 0.2), each against a fresh sample of 20000 muons with weights

@@ -1180,6 +1180,8 @@ def _lattice_cells(tmpl, h):
     for x, w, _ in tmpl:
         if ref is None:
             ref = x
+        if w == 0.0:   # a row of weight 0 is no cell: an empty cell written out (V-H-KAPPA-SL-1)
+            continue
         i = int(round((x - ref) / h))
         cells[i] = cells.get(i, 0.0) + w
         where.setdefault(i, x)
