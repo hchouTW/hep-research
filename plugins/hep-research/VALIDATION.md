@@ -14722,3 +14722,77 @@ reopened by the maintainer on 2026-11-29 (decisions.md addendum) and dispatched 
 - *Budget derivation.* The P2+R2 run budget is derived from this benchmark in a later commit and escalated as kind
   `budget` before any production campaign; the counting formula and preliminary ranges per route are in
   `$CRFLUX_OUT/p2/report.md`.
+
+**Resumption 1 (2026-12-01): pilot, usine 0.8.0 and the 0.8.0 gate rule.**
+- *Pilot c0000 (request P2-r1, Slurm 8099222_0, hpa-wn26).* COMPLETED 0:0; Slurm elapsed 12 s, provider wall 7.9 s,
+  MaxRSS 34 MB (batch step); 1 point, ok; NBins 553. USINE's normalisation reached its sought precision at the 4th
+  attempt (Max(Delta q)/q = 2.2e-16, sought 1e-12): no "convergence not reached" warning, so the F1Cb-style log bound
+  is 0 for this run. Outputs: `$CRFLUX_OUT/p2/campaigns/p2-bench-pbar/` (collected with `batch_campaign.py status`).
+- *Resources for c0001–c0003 (from the pilot, P2-R1).* c0001 and c0002 (1D): `edr2-al9_moderate_serial`, 1 CPU,
+  2000 MB, 00:15:00. c0003 (2D): no 2D antiproton run has been measured; the 2D B/C cost row (1.49 s, 299 MB at 20 nodes
+  per decade, 100 Bessel terms) scaled by the grid (553 against about 61 nodes) and the antiproton network gives a few
+  GB at most, so 6000 MB and 04:00:00 on `edr2-al9_moderate_serial` (the short partition stops at 4 h). Same bundle
+  (frozen from the same run worktree); configs `$CRFLUX_OUT/p2/configs/p2-bench-pbar-full-{1d,2d}.json`.
+- *Provider usine 0.8.0 (decisions.md escalation 74 (1)+(2); commit 593afa2c1).* What it adds and how:
+  - a transport `dark_matter` block: USINE's halo source `DM_HALO` of antiprotons with `IsPrimExotic` on, in
+    Model2DKisoVc only (refused in Model1DKisoVc, which has no exotic term);
+  - source term q = f ⟨σv⟩ (ρ_sun/m)² (ρ(R)/ρ_sun)² dN/dE_k. f (`annihilation_factor`) has no default. NFW and
+    Einasto shapes with a core radius R ≥ r_core. Point parameters `dm_mass_gev` (a mass of the table, no
+    interpolation in mass) and `dm_sigmav_cm3_s`;
+  - USINE V3.5 cannot read a template from a file (`TUValsTXYZEGrid::SetClass` is not written). The declared
+    `dm-channel-spectrum/1` table (dN/dlog10 x, x = E_k/m) is therefore written as a log-log interpolation formula;
+  - USINE's halo Fourier-Bessel expansion (`TUBesselQiSrc::CalculateAndStoreQiz`, src lines 292–296) puts r in the
+    coordinate slot t and z in y, while the disc sources put r in x. The halo formula uses sqrt(t²+x²+y²+z²), correct
+    for either slot assignment. Also noted in the source: `Ni_PrimContribInHalo_Yiz` makes the z-integration count odd
+    with `if (!n_z % 2)`, which never fires. The DM path of V3.5 is unvalidated (USINE lists DM for antinuclei on its
+    V4.0 wish list), so a DM physics check precedes any DM fit (proposed rule below);
+  - declared per-set antiproton tables (`declared:<sha256>:<absolute path>` in `antiproton_*_set`). Each digest is
+    checked at translation and at run, and listed in the run record (`input_manifest`, `declared: true`).
+- *Escalation 74 condition, tested:* without a dark-matter block or a declared table, a request translates, renders
+  and records bit-identically to 0.7.0. `tests/examples/test_pbar_dm_search.py` checks this against digests written
+  from the 0.7.0 tree (run worktree crflux-p2-run1 at 0b8d141f4, adapter tree equal to 27e791cb2) for four cases:
+  the three P2-R1 transports (1D raised, 1D default, 2D raised; with HEP_USINE_DATA) and the provider's default B/C
+  transport. The same module tests the DM refusal in 1D, the formulas (evaluated independently) and the declared
+  digests. 13 tests OK.
+- *Regression set at 593afa2c1 (login node, threads pinned):*
+  - test_crflux_job OK; its live-case count is unchanged;
+  - propagation_fit m1, n1, n2, n2_breaktoys and p1 OK;
+  - check_packaging ok.
+  - Failing, all expected until the 0.8.0 gate result is recorded:
+    - the registry refuses usine because `modulation.conformance.result.provider_version` is 0.7.0. This affects
+      propagation_fit, g1 and g3, test_provider_g3, and three EmulatorProviderConformance and two declaration tests
+      of test_cr_propagation. It is the interim state N2 had at 0.7.0;
+    - three literal assertions `"0.7.0"` in `tests/adapters/test_cr_propagation.py` (lines 2079, 3474, 3674). That
+      file is not P2's, so they are escalated, not edited.
+- *Literature (hep-citations, D4 reads, 2026-12-01).* Read:
+  - https://inspirehep.net/api/literature?q=arxiv:1012.4515;
+  - https://arxiv.org/abs/1012.4515 and https://arxiv.org/e-print/1012.4515v4 (PPPC 4 DM ID, Cirelli et al.,
+    JCAP 03 (2011) 051, erratum JCAP 10 (2012) E01);
+  - https://inspirehep.net/api/literature?q=t%20CosmiXs;
+  - https://arxiv.org/abs/2312.01153 and https://arxiv.org/e-print/2312.01153v1 (CosmiXs, Arina et al.,
+    JCAP 03 (2024) 035).
+
+  What they give:
+  - PPPC eq. (1) gives the NFW and Einasto forms the translator writes. Its profile table: NFW r_s 24.42 kpc;
+    Einasto α 0.17, r_s 28.44 kpc; r_sun 8.33 kpc, ρ_sun 0.3 GeV/cm³;
+  - PPPC eq. (11): Q = ½ (ρ/M)² Σ_f ⟨σv⟩_f dN^f/dK for self-conjugate DM, dN per annihilation. This is f = ½;
+    Dirac DM takes a further factor ½ (Sec. 5);
+  - neither paper has arXiv ancillary files. The PPPC tables are distributed at www.marcocirelli.net/PPPC4DMID.html
+    and the CosmiXs tables at github.com/ajueid/CosmiXs. Both hosts are outside D4, so the download is a consent
+    request (NEEDS_CONSENT), and no table has been fetched;
+  - not verified: whether x in the PPPC antiproton table is K/M or E/M. It is labelled d ln N/d ln x and must be
+    checked on the table itself before conversion.
+- **Rule P2-R2: the usine 0.8.0 conformance gate (committed before its freeze).**
+  - What: `tools/crflux_job.py conformance usine` (`tools/provider_registry.py --conformance` on the usine
+    declaration), as N2 ran it at 0.7.0 (Slurm 8055449). The reference point and observables are those of
+    `modulation.conformance`, and the tolerance is the declared 1e-3.
+  - Campaign: `conformance-0.8.0`, 1 chunk, `edr2-al9_short_serial`, 1 CPU, 2000 MB, 01:00:00, max_attempts 1. It is
+    frozen from a run worktree at this commit (descending from ef5c819e8) and requested as P2's first request after
+    the change, before any fit.
+  - On a pass, the result (max relative deviation, nodes, provider_version 0.8.0) is written into the usine
+    `modulation.conformance.result` and the description, as 2468a09bb did. On a fail, P2 stops and reports.
+  - Runs: 2 USINE runs, counted against the P2+R2 ceiling.
+- *Proposed, not frozen (needs the spectrum table and a committed rule): P2-R3, a DM-source physics check.* At the
+  P2-R1 2D point, run DM on and off at two ⟨σv⟩ values. Pass means all of: linearity of the p̄ excess in ⟨σv⟩ to
+  1e-6; a zero-⟨σv⟩ run equal to the background; and the excess compared with an independent semi-analytic thin-disc
+  2D calculation (`Ni_PrimContribInHalo` formulae) within a tolerance committed first.
