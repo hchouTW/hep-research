@@ -131,7 +131,45 @@ class Rule:
         legacy._loaded_paths.clear()
 
 
+RULE_VARIABLES = (legacy.ATTESTED_ONLY_ENV, legacy.ATTESTATION_ENV)
+
+
+def reset_rule_state():
+    for state in (legacy._attested, legacy._loaded_paths, legacy._opted_out_noticed, legacy._noticed):
+        state.clear()
+
+
 class ReaderRule(unittest.TestCase):
+    """In-process rule tests: the caller's rule variables (HEP_RESEARCH_SIMCAL_ATTESTED_ONLY,
+    HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS) are removed for each test and restored after it (review F1)."""
+
+    def setUp(self):
+        saved = {k: os.environ.pop(k, None) for k in RULE_VARIABLES}
+        reset_rule_state()
+
+        def restore():
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+            reset_rule_state()
+        self.addCleanup(restore)
+
+    def test_independent_of_the_callers_rule_variables(self):
+        """The two in-process switch tests pass whatever rule variables the caller exports (review F1): an
+        attestation (the committed legacy-0.69 one, as the CHANGELOG tells users to name), a missing attestation
+        path, and the rule variable at 0 or 1."""
+        names = [f"tests.core.test_simcal_migrate.ReaderRule.{t}"
+                 for t in ("test_switch_follows_the_release", "test_a46_opt_out")]
+        base = {k: v for k, v in os.environ.items() if k not in RULE_VARIABLES}
+        for exported in ({legacy.ATTESTATION_ENV: str(ROOT / "tests" / "core" / "data" / "legacy-0.69.attestation.json")},
+                         {legacy.ATTESTATION_ENV: str(ROOT / "no-such-attestation.json")},
+                         {legacy.ATTESTED_ONLY_ENV: "0"}, {legacy.ATTESTED_ONLY_ENV: "1"}):
+            res = subprocess.run([sys.executable, "-B", "-m", "unittest", *names], cwd=ROOT, capture_output=True,
+                                 text=True, timeout=300, env=dict(base, **exported))
+            self.assertEqual(res.returncode, 0, (exported, res.stderr[-2000:]))
+
     def test_switch_follows_the_release(self):
         """The switch is the current release's (A40, A46): off below RULE_ON_IN, on from it (the plugin manifest's
         version). Off: an unattested old-id file is read. On: it is refused without the variable, read with the
