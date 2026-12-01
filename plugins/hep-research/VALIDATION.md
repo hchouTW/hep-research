@@ -13664,3 +13664,52 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - **N2-2's observed Δ.** It compares two non-converged estimates: 468.8209 − 467.5433 = 1.278, each value with
     about ±0.15 of jitter. CP1 notice.
   - No criterion, limit or threshold changes. The joint fit's configuration is not touched.
+- **N2-2 toy rule: the break-presence test (`propagation_fit.py break-toys`). Recorded before any toy freeze; the
+  orchestrator accepted the design in resumption 41.**
+  - **Why finite templates.** The injection break factor is (1 + (R/R_b)^(δγ/s))^s with s = 0.1. At δγ = 0 its
+    derivative in δγ is ½ ln(R/R_b) for every primary at every R. That lies in the span of the null fit's γ_inj,
+    γ_inj_H and γ_inj_He columns and the normalisations (which absorb the ln R_b part). A small-step column therefore
+    tests nothing, and the code refuses a template in that span (break-template-degenerate).
+  - **Null point.** The null fit's Fisher point: the verdict's point, i.e. the search point (−2 ln L 468.8625). It is
+    stated in fit coordinates, together with the noise-sized Fisher steps, exactly as `_fisher_full` receives them,
+    so the Jacobian points are the null Fisher points. The configuration is
+    `$CRFLUX_OUT/n2/fit-records/dprime-null.break-toys.json`.
+  - **Templates.** c_{b,s} is the whitened change of the prediction when δγ_inj = s and R_break_inj_gv = R_b at the
+    null point (the multipliers at their profiled values), for:
+    - s ∈ {−0.2, +0.2} (close to the joint estimate's 0.23, about 1.2σ; both signs of the two-sided domain [−1, 1]);
+    - R_b on 10 log-spaced positions over the provider domain: 50, 75.3315, 113.497, 170.998, 257.63, 388.153,
+      584.804, 881.083, 1327.47 and 2000 GV (2000 GV is where the joint fit's break sits).
+    That is 20 provider points.
+  - **Projection.** X is the null fit's linear design: the whitened Jacobian of its 9 free coordinates (central
+    differences at the Fisher points) and the rigidity-scale design with its prior row. Each template is projected
+    off the column space of X (SVD; directions with singular values below 1e-10 of the largest are dropped). A
+    template whose projected norm is at most 1e-8 of its norm is refused.
+  - **Statistic.** Each template has its own amplitude ≥ 0. For a whitened residual e, z_k = ĉ_k · e (ĉ_k the unit
+    projected template), q_k = max(0, z_k)², and **T = max over the 20 templates of q_k**. This is the Davies maximum:
+    R_b is not identified under the null.
+  - **Toy distribution.** Under the null, the whitened residual is e ~ N(0, I) (the full data covariance, the
+    rigidity-scale prior included), and the null parameters are refitted linearly (the projection). n = 10000
+    (N2-2 asks for at least 1000), drawn with numpy `default_rng(7044)` in batches of 2000. No provider run.
+  - **p-value.** p = (1 + #{T_i ≥ T_obs}) / (n + 1), also given as a one-sided Z. The local ½χ²₁ value at the best
+    template is printed for comparison only and labelled not the test.
+  - **Observed values.**
+    - **Primary:** the linear-model T_obs, from the profiled residual at the null point.
+    - **Cross-check:** the refitted Δ(−2 ln L) = 468.8209 − 467.5433 = 1.278 (the best evaluated null and joint
+      points), with its toy p-value and the band of p at Δ ± 0.15.
+  - **Caveats.**
+    - Both fits are not converged (escalations 70 and 72).
+    - The evaluation jitter (σ_eff ≈ 0.15 in −2 ln L over moves of about 1σ) enters each template and the observed
+      Δ. A template's shape error from jitter is not propagated into the toys.
+    - The model is linear in the null parameters and in each template's amplitude. The template shape is fixed at
+      |δγ| = 0.2, not refitted.
+  - **Code and tests.** `break-toys` with record-mode barriers break-templates, then break-jacobian. The tests are in
+    `tests/skills/hep_statistics/test_propagation_fit_n2_breaktoys.py`:
+    - one template gives ½δ₀ + ½χ²₁;
+    - null data give P(p ≤ α) ≈ α for α = 0.05, 0.1, 0.25 and 0.5;
+    - an injected break is recovered at its position with p < 1e-3;
+    - the first-order column is refused, and a δγ = 1e-4 template keeps less than 1e-3 of its norm;
+    - the amplitude is one-sided, and the seed reproduces the toys;
+    - in record mode the barriers come in order, with 1 + 6 and then 4 points;
+    - the configuration's refusals.
+  - `_fisher_full` now builds on `_whitened_jacobian`, with the same values. The regression set is listed in the
+    commit.
