@@ -141,7 +141,8 @@ class Conditioning(unittest.TestCase):
 
 
 class FloatRange(unittest.TestCase):
-    """V-H-E2-2-3: a point resolution whose 1/sigma^2 underflows or overflows is rejected (exit 2), not a traceback."""
+    """V-H-E2-2-3: a point resolution whose 1/sigma^2 underflows or overflows is rejected (exit 2), not a traceback;
+    H-E2-OVERFLOW-MOMENTUM: so is a derived momentum result that overflows (exit 2, InputError)."""
 
     def test_cli_resolution_beyond_the_float_range_is_rejected(self):
         rc, out = cli([0.0, 0.5, 1.0], [1e176, 1e176, 1e176])
@@ -154,6 +155,25 @@ class FloatRange(unittest.TestCase):
                 with self.assertRaises(T.InputError) as ctx:
                     T.curvature_sigma([0.0, 0.5, 1.0], ss)
                 self.assertIn("floating-point range", str(ctx.exception))
+
+    def test_derived_result_overflowing_the_float_range_is_rejected(self):
+        # H-E2-OVERFLOW-MOMENTUM: one precise layer among layers at ~1e149 m passes the weight and conditioning
+        # checks, but the exact/Gluckstern variance ratio (about 1e310) overflows; exit 2 with a message, no traceback
+        for ss in ([1, 1e155, 1e155], [1e155, 1, 1e155], [1e155, 1e155, 1]):
+            with self.subTest(ss=ss):
+                rc, out = cli([0.0, 0.5, 1.0], ss)
+                self.assertEqual((rc, out["status"]), (2, "rejected"))
+                self.assertIn("floating-point range", out["error"])
+                self.assertIn("derived", out["error"])
+
+    def test_lever_arm_overflowing_the_float_range_is_rejected(self):
+        run = subprocess.run([sys.executable, "-B", str(SCRIPT), "momentum", "--positions-m", "0", "0.5", "1",
+                              "--point-resolution-um", "10", "--field-tesla", "1", "--x-over-x0", "0", "--charge",
+                              "1", "--beta", "1", "--pt", "1", "--lever-arm-m", "1e200"],
+                             capture_output=True, text=True, timeout=120)
+        out = json.loads(run.stdout)
+        self.assertEqual((run.returncode, out["status"]), (2, "rejected"))
+        self.assertIn("floating-point range", out["error"])
 
 
 if __name__ == "__main__":
