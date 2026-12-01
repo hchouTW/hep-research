@@ -1867,6 +1867,18 @@
   },
   {
    "skill": "hep-detector",
+   "name": "simcal_chain.py",
+   "source": "skills/hep-detector/references/simulation-calibration/index.md:45",
+   "matches": []
+  },
+  {
+   "skill": "hep-detector",
+   "name": "simcal_contract.py",
+   "source": "skills/hep-detector/references/simulation-calibration/index.md:48",
+   "matches": []
+  },
+  {
+   "skill": "hep-detector",
    "name": "solar_modulation_force_field.py",
    "source": "skills/hep-detector/references/space-based-direct-detection.md:126",
    "matches": []
@@ -2120,7 +2132,7 @@
  ],
  "counts": {
   "scripts": 227,
-  "unresolved": 70,
+  "unresolved": 72,
   "named_without_main": 28
  }
 }

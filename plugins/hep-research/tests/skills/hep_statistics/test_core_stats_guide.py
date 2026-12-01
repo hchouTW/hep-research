@@ -371,7 +371,7 @@ class DependencyMarkers(unittest.TestCase):
     """STH-T2.8: every skill script that imports NumPy or SciPy at module level carries the matching '(needs ...)'
     marker in the guide's Skill scripts list, and no marker claims more or less. A list may also group the names that
     need a library after '; with NumPy: ' (the simcal line, 0.70.0). The deprecated calib_*.py stubs (removed in
-    0.73.0) are not skill scripts and are not listed."""
+    0.74.0) are not skill scripts and are not listed."""
 
     def test_markers_match_imports(self):
         text = GUIDE.read_text(encoding="utf-8")

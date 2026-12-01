@@ -11,7 +11,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-authoring | 49 | 359 | 0 |
 | hep-citations | 11 | 85 | 0 |
 | hep-computing | 41 | 405 | 0 |
-| hep-detector | 83 | 1415 | 0 |
+| hep-detector | 83 | 1416 | 0 |
 | hep-measurement | 12 | 125 | 0 |
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
@@ -279,7 +279,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `simulation-calibration/dirc.md` | hep-detector | 4.9 | no | 3 | - | 3867755f7 2026-11-19 |
 | `simulation-calibration/ecal.md` | hep-detector | 6.9 | no | 4 | - | ef0881a68 2026-11-29 |
 | `simulation-calibration/hcal.md` | hep-detector | 6.3 | no | 21 | - | 1121f8582 2026-11-29 |
-| `simulation-calibration/index.md` | hep-detector | 6.5 | yes | 106 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | c812b1248 2026-11-29 |
+| `simulation-calibration/index.md` | hep-detector | 7.5 | yes | 107 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | c812b1248 2026-11-29 |
 | `simulation-calibration/muon-detector.md` | hep-detector | 5.9 | no | 2 | - | a11144ef5 2026-11-29 |
 | `simulation-calibration/rich.md` | hep-detector | 5.4 | no | 3 | - | 1121f8582 2026-11-29 |
 | `simulation-calibration/tof.md` | hep-detector | 7.2 | no | 3 | - | 3867755f7 2026-11-19 |
@@ -352,7 +352,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `uncertainty-and-calibration.md` | hep-ml | 6.9 | yes | 11 | hep-statistics | 485e96cb0 2026-10-17 |
 | `domains/computing.md` | hep-review | 1.8 | no | 3 | - | dbebc92ce 2026-10-29 |
 | `domains/detector.md` | hep-review | 4.8 | no | 5 | hep-detector | 1ea77d4ce 2026-11-16 |
-| `domains/index.md` | hep-review | 1.9 | yes | 106 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | e661b3fde 2026-11-13 |
+| `domains/index.md` | hep-review | 1.9 | yes | 107 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | e661b3fde 2026-11-13 |
 | `domains/statistics.md` | hep-review | 2.1 | no | 25 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
 | `evaluation-and-claims.md` | hep-review | 3.8 | yes | 2 | - | 92975d122 2026-10-29 |
 | `evidence-and-adjudication.md` | hep-review | 3.4 | yes | 2 | - | dbebc92ce 2026-10-29 |

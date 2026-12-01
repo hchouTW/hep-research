@@ -1,4 +1,4 @@
-"""Deprecated alias of `core.simcal` (simcal rename, hep-research 0.70.0; removed in 0.73.0).
+"""Deprecated alias of `core.simcal` (simcal rename, hep-research 0.70.0; removed in 0.74.0).
 
 The simulator parameter calibration workflow (simcal) moved from `core.calibration` to `core.simcal`. Importing this
 package warns once (DeprecationWarning) and makes every `core.calibration.<m>` the same module object as
@@ -18,7 +18,7 @@ from core.simcal import *  # noqa: F401,F403  (the package's public names, if an
 
 _ALIAS_PACKAGE, _SIMCAL_PACKAGE = __name__, "core.simcal"
 
-warnings.warn("core.calibration is deprecated: use core.simcal (removed in hep-research 0.73.0)", DeprecationWarning,
+warnings.warn("core.calibration is deprecated: use core.simcal (removed in hep-research 0.74.0)", DeprecationWarning,
               stacklevel=2)
 
 
