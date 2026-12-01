@@ -3004,5 +3004,62 @@
   "verification_strength": "full-text",
   "numeric_quotation_allowed": false,
   "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2533",
+  "claim": "The compound Poisson sum of weights is set up for positive weights (w > 0) and approximated by a scaled Poisson distribution fixed by its first two moments: equivalent mean lambda~ = lambda E(w)^2/E(w^2) and scale s = E(w^2)/E(w), the SPD coinciding with the CPD when all weights are equal.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2521"
+  ],
+  "location": "arXiv:1309.1287v1 sec. 2.1, p. 3; sec. 3, eqs. (12)-(14), p. 5",
+  "scope": {
+   "text": "template_fit.py wbb signed-weight refusal (BAYES-T24-WBB)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": false,
+  "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2534",
+  "claim": "For positive weights the skewness ratio of the compound Poisson sum to its scaled Poisson approximation is E(w^3)E(w)/E(w^2)^2 >= 1 (eq. (19)), proved with Hoelder's inequality for non-negative terms, whose p = 2 case is the Cauchy-Schwarz inequality; Table 1 prints gamma1, gamma2, gamma1~, gamma2~ for lambda = 50 and several positive weight laws.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2521"
+  ],
+  "location": "arXiv:1309.1287v1 sec. 3, eqs. (15)-(20), p. 6; Table 1, p. 8; Appendix, pp. 13-14",
+  "scope": {
+   "text": "template_fit.py wbb signed-weight refusal (BAYES-T24-WBB)"
+  },
+  "verification_strength": "full-text",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-30"
+ },
+ {
+  "id": "scifix:C2535",
+  "claim": "The PDG 2025 muon table for iron (muE_iron_Fe, Groom-Mokhov-Striganov tables) prints, for a muon of mass M = 105.65839 MeV, the momentum p [MeV/c] (4 significant figures) and beta (5 decimals) at each kinetic energy T of its grid; e.g. T = 10 MeV: p = 47.04 MeV/c, beta = 0.40675; T = 3 GeV: p = 3104 MeV/c, beta = 0.99942.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2522"
+  ],
+  "location": "pdg_muE_iron_Fe.txt (PDG 2025 muE table for iron, cached with doi:10.1006/adnd.2001.0861): header line 1 (M), column header line 9, rows T = 1.000E+01 - 3.000E+03 MeV, columns T, p and beta",
+  "scope": {
+   "text": "multiple_scattering.py printed beta(R), crossover and MDR oracle (DR-WP2-06-MS)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-11-30"
  }
 ]

@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1411615,
+   "bytes": 1412032,
    "uncited": 0
   },
   "hep-measurement": {
@@ -3681,8 +3681,8 @@
   {
    "path": "skills/hep-detector/references/tracking-and-vertexing.md",
    "owner": "hep-detector",
-   "bytes": 23299,
-   "lines": 333,
+   "bytes": 23716,
+   "lines": 337,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/rules/design_adequacy.json",
@@ -3718,7 +3718,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "80db57adc 2026-11-30"
   },
   {
    "path": "skills/hep-detector/references/transition-radiation-detectors.md",
