@@ -13633,3 +13633,34 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
       edges.
     - φ_2011_2018 is flagged: its profile is locally flat near the minimum.
   - No criterion, limit or rule changes.
+- **Escalation 72 (1) (maintainer): the null fit stops at its best evaluated point. Null-only rule, recorded before
+  the null Fisher freeze.**
+  - **Why.** Null verdict iteration 1 is not converged: the stencil Hessian is not positive definite (whitened
+    eigenvalue −0.590 along φ_2011_2018). Newton trial 1.1 was rejected (−2 ln L 468.8625 → 468.9703). Continuing
+    (trials 1.2–1.4 at 163 runs each) would bring the projected total to about 2580–2720 or more of the 2700 cap.
+  - **Configuration change (null fit only).** In `$CRFLUX_OUT/n2/fit-records/dprime-null.json`:
+    - `optimizer.verdict_iterations` goes from 3 to 1;
+    - `optimizer.response_surface` is removed.
+    Nothing else changes: parameters, starts, steps, gate plan, noise floor, criteria and thresholds stay as they were.
+    The previous configuration is kept unchanged as `fit-records/dprime-null.2026-12-01-pre-esc72.json`.
+  - **What record mode then does** (committed code, `_campaign_verdict` and `fit_family`):
+    - it replays the cached search, noise floor and verdict-iteration-1 stencil;
+    - verdict iteration 1 fails (hessian_not_positive_definite) and the cap is reached (verdict_iteration_cap);
+    - there is no response surface, and there is no coordinate at a bound, so no boundary_kkt point;
+    - `_fisher_full` then runs at the verdict's point, which is the search point (−2 ln L 468.8625), with the
+      noise-sized steps. That is the only new stage.
+    The fit's status stays *failed* (not converged).
+  - **Estimate (escalation 70 (A) treatment).** The null estimate is the best evaluated null point. Every evaluated
+    null point was checked read-only from the cache: the search stages, the noise floor, stencil 1, trial 1.1 and
+    stencil 2. The best is a stencil-1 point at **−2 ln L 468.8209**, 0.042 below the search point.
+    - Its offsets from the search point are at most about 0.1 Fisher σ (φ_2011_2018 +0.0038 GV; γ and abundance
+      offsets below 0.05σ).
+    - The Fisher uncertainties are computed at the search point, as the committed code does. The 0.1σ difference is
+      far below the jitter's location effect (about 0.3σ), and is stated with the result.
+    - Marked not converged. Same jitter systematic as the joint fit (σ_eff ≈ 0.15 in −2 ln L), and φ_2011_2018 is
+      flagged.
+  - **Superseded.** The frozen campaign dprime-null-mnewton12 (trial 1.2 and its stencil) is never requested. Its
+    campaign folder is left untouched.
+  - **N2-2's observed Δ.** It compares two non-converged estimates: 468.8209 − 467.5433 = 1.278, each value with
+    about ±0.15 of jitter. CP1 notice.
+  - No criterion, limit or threshold changes. The joint fit's configuration is not touched.
