@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1412032,
+   "bytes": 1412997,
    "uncited": 0
   },
   "hep-measurement": {
@@ -3357,8 +3357,8 @@
   {
    "path": "skills/hep-detector/references/simulation-calibration/index.md",
    "owner": "hep-detector",
-   "bytes": 6525,
-   "lines": 84,
+   "bytes": 7490,
+   "lines": 93,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/fixtures/projects/local_profile/local-profiles/exp-local/profile.json",
@@ -3466,7 +3466,8 @@
     "tests/skills/test_review_question_tables.py",
     "tests/tools/test_check_layering.py",
     "tests/tools/test_scifix_ledger.py",
-    "tools/measure_entrypoints.py"
+    "tools/measure_entrypoints.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-authoring",
@@ -3478,7 +3479,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "c812b1248 2026-11-29"
+   "last_commit": "04b7d638b 2026-12-01"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/muon-detector.md",
@@ -5002,7 +5003,8 @@
     "tests/skills/test_review_question_tables.py",
     "tests/tools/test_check_layering.py",
     "tests/tools/test_scifix_ledger.py",
-    "tools/measure_entrypoints.py"
+    "tools/measure_entrypoints.py",
+    "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
     "hep-authoring",

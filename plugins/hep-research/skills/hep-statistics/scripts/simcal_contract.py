@@ -127,7 +127,8 @@ def pde_documents(contract: dict, path: str) -> list:
         except OSError as exc:
             raise io.InputError(f"--model-documents: detector_spec of {mid!r}: {exc.strerror or exc}") from None
         emap = io.load_object(str(base / str(entry["efficiency_map"]))) if entry.get("efficiency_map") else None
-        for f in pde_split.document_findings(contract, text, field_types(), emap):
+        for f in pde_split.document_findings(contract, text, field_types(), emap,
+                                             mapping_given=bool(entry.get("mapping"))):
             out.append({**f, "model": mid})
     return out
 

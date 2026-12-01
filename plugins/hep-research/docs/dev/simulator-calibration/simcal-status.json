@@ -87,5 +87,18 @@
   },
   "note": "Phase 3 (checked 2026-11-12): S1, S3, S4, S5, S7, S8, S9 merged. Gate records read: S7 is partially complete, gate 3 (TR yield) a recorded gap; no phase-3 item uses a TR yield. The RICH replica fixture is the S7 reference case ams02-rich-replica (expressed at 210b1685, evaluated 2026-11-08, job 7523520, synthetic); the S7 record's 'not yet expressed' belongs to its first judged run's open items. check-spec on the case returns ok at f93841c3. S8 and S9 gates-recorded with all gates passing."
  },
- "updated": "2026-11-15T07:10:01Z"
+ "updated": "2026-12-01T12:09:04Z",
+ "tasks": {
+  "id-migration": {
+   "state": "gates-recorded",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-research-simcal-idmig",
+   "branch": "simcal/id-migration",
+   "task_card_sha256": "910010d45ba20018e3b7b3e922cf0d58e01b03b18b49cb2988bd56835e41aea6",
+   "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
+   "blocked_on": [
+    "tools/reference_inventory.py regeneration (hep-detector simulation-calibration/index.md changed; a generator, run by the lead)"
+   ],
+   "note": "named task (A40-A49), not a section 17 phase; reviews V-H-SIMCAL-MIG-1 (V1-V8) and -2 (V9-V13) addressed, -3 pass with V14-V16 addressed by the follow-up H-SIMCAL-FOLLOW; H-SIMCAL-FLIP part A joined (legacy-0.69 attestation, A48), the flip itself (part B) held for the 0.73.0 release; T1/T2 unchanged from the 0.72.0 base under A45; T3-T5, T7 pass at 342c0ded3; T8 at the rework-4 head ac2ed5603: every Slurm item passes, the phase-4 gate fails only by the literal generic_layer rule (342c0ded3, description-only schema edit), judged pass under A49; item 3 not due for the follow-up or FLIP part A"
+  }
+ }
 }

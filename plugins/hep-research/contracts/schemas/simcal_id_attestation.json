@@ -1,0 +1,122 @@
+{
+ "description": "simcal id migration (A40, option (c)): the attestation written by contracts/migrate_simcal_ids.py --attest. It lists the verified old-id documents (hep-research 0.69.0 and earlier) by their canonical SHA-256, which the 0.73.0 reader rule (core/simcal/legacy.py ATTESTED_ONLY) checks; nothing is rewritten. attestation_sha256 is the canonical SHA-256 of the attestation without that field.",
+ "type": "object",
+ "required": [
+  "schema",
+  "tool",
+  "tool_version",
+  "id_map",
+  "documents",
+  "open_citations",
+  "attestation_sha256"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "simcal-id-attestation/1"
+  },
+  "tool": {
+   "const": "contracts/migrate_simcal_ids.py"
+  },
+  "tool_version": {
+   "type": "string",
+   "minLength": 1
+  },
+  "id_map": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "documents": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "path",
+     "pointer",
+     "schema",
+     "reads_as",
+     "doc_sha256",
+     "checks",
+     "validation_opened"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "pointer": {
+      "type": "string"
+     },
+     "schema": {
+      "type": "string",
+      "minLength": 1
+     },
+     "reads_as": {
+      "type": "string",
+      "minLength": 1
+     },
+     "doc_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "file_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "checks": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "validation_opened": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "open_citations": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "path",
+     "field",
+     "sha256",
+     "cites",
+     "resolved_to"
+    ],
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "field": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "cites": {
+      "type": "string"
+     },
+     "resolved_to": {
+      "type": "null"
+     }
+    }
+   }
+  },
+  "note": {
+   "type": "string"
+  },
+  "attestation_sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  }
+ }
+}

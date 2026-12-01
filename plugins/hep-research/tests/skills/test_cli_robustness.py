@@ -286,7 +286,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py": ["reconstruct", "--input", M, "--out", OUT],
     "skills/hep-detector/scripts/cherenkov_time_imaging.py": ["reconstruct", "--input", M, "--out", OUT],
 }
-# the deprecated aliases of hep-research 0.70.0 (removed in 0.73.0) forward to their targets: the same arguments
+# the deprecated aliases of hep-research 0.70.0 (removed in 0.74.0) forward to their targets: the same arguments
 MISSING_FILE_ARGS.update({k.replace("/simcal_", "/calib_").replace("/g4sim_simcal_eval", "/g4sim_calib_eval"): v
                           for k, v in list(MISSING_FILE_ARGS.items()) if "/simcal_" in k or "/g4sim_simcal_eval" in k})
 NO_INPUT_FILE = {  # script: why the missing-file check does not apply
