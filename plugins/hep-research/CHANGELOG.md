@@ -4,6 +4,27 @@ Release notes for the plugin. Each entry says what changed in behavior; evidence
 Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
+
+## 0.73.0 (2026-12-01)
+
+Minor release (PRs #435, #436, #437, #438, #439); contracts 3.29.0 unchanged (two new simcal sidecar schemas,
+`simcal-id-attestation/1` and `simcal-id-migration/1`, carry their own schema versions as the simcal schemas have since
+0.67.0; no artifact type, field, vocabulary term, rule or capability changes), `CORE_VERSION` 1.17.0 (from 1.16.0:
+`core/simcal` gains the id attestation and the attested-only reader rule, `chain` and `pde_split` the A44 Q1-Q3
+findings, `core/stats/template_fit` the Q4 starts), adapters `acts-tracking` 0.3.1, `calo-cluster` 0.2.1 and
+`photon-likelihood` 0.3.1 (from 0.3.0, 0.2.0, 0.3.0; PR #436), other adapters unchanged. **simcal: old schema ids are
+read only for attested files from this release (approvals A40, A46).** Attest 0.69.0-era files with `python3
+contracts/migrate_simcal_ids.py PATH... --attest OUT` and name OUT in `HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS`; in 0.73.x
+`HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0` reads unattested files with a warning. A file written again after its attestation
+(an appended ledger, an ask/tell state) needs a fresh attestation. 0.74.0 removes the old ids, the opt-out, the
+`core.calibration` shim and the `calib_*.py`/`g4sim_calib_eval.py` stubs (`CORE_VERSION` 2.0.0; A46, A47). It ships
+Stage H of the detector content program (H-KAPPA2, H-MSORACLE, H-S1SIGN, H-JOR (jobs of record), H-NOISE, H-ENDPLANE-A,
+H-BAYES-WBB, H-DRMS, H-EXEC, H-KAPPA-WR, H-KAPPA-SL, the simcal id migration (H-SIMCAL-MIG and follow-ups)). The sci-fix
+entries MUSCALE-COSMICS-KAPPA-FALSE-MINIMUM, MUSCALE-COSMICS-TEMPLATE-STEP-NOISE, CHK-AT-03-02,
+SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ, SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3, SIMCAL-CHAIN-OPTICAL-PDE-EFFICIENCY-ONE,
+STATS-BB-FIT-TRAPPED-START name 0.73.0, and advisories SFA-2026-059, -060, -061, -062, -063 are fixed in 0.73.0. No
+committed output is regenerated.
+
 - **momentum_scale_fit.py cosmics follow-ups (H-KAPPA2; sci-fixes MUSCALE-COSMICS-KAPPA-FALSE-MINIMUM S1, MUSCALE-COSMICS-TEMPLATE-STEP-NOISE S1, advisories SFA-2026-059, SFA-2026-060; MUSCALE-COSMICS-CAP-REMEDY S3; MUSCALE-COSMICS-METHOD-BIAS doc).** On very coarse grids a refined window far from the true minimum could be accepted as converged; an accepted round whose lowest chi2 is more than 1 above the declared scan's lowest, or whose parabola predicts more than 4 times the scanned chi2 rise at both neighbouring grid points, is now refused with `coarse-kappa-grid` (new `refinement.scan_check` block). A template of single entries (no weights, or one common weight) makes chi2 a step function of kappa; when the predicted kappa scatter exceeds 0.3 of the error or the error scatter exceeds 10 %, the fit is refused with the new flag `template-step-noise` (block `template_step_noise`); for fit points about 0.35 of the error apart this refuses unweighted templates below roughly 1000 times the data. Templates of unequal weights at random positions are checked with the sum of squared weights, and every regular lattice of cells (an exact or a binned template) with each site's variance d^2/6 (H-KAPPA-WR, H-KAPPA-SL); a template smoothed, interpolated or rebinned onto a finer lattice before it is written is not detected (issue H-KAPPA-TEMPLATE-AGNOSTIC), and some coarse or holed exact lattices are now refused (fail-closed; the reason names finer cells). A refusal after the round cap names the grid step first. The method's pull-mean bias away from zero (about 0.05-0.07 sigma at kappa = +-0.2/TeV, mostly from the error's kappa dependence) is documented. Introduced in 0.71.0.
 - **hep-computing executor qualification robustness (H-EXEC).** G5's case "the live lease of a killed owner is not taken over" now also requires the live-lease refusal reason (issue H-G5-LEASE-REFUSAL-UNDETECTED: with the live-lease refusal disabled, G5 still passed). `_spawn_until` bounds its wait whether or not a fault-injection child prints, uses poll (no descriptor limit), and bounds the drain after the kill. No qualification digest changes; records qualified before keep their admission, and a fresh `qualify` applies the stronger G5 check.
 - **multiple_scattering.py: the scattering term counts only the material inside the measured span (sci-fix CHK-AT-03-02, S1, advisory SFA-2026-061).** When the layers give positions (`z_m`), passive material listed before the first or after the last measuring layer no longer enters the scattering term, crossover and MDR; without positions the numbers are unchanged and a warning names the listed outside material. Evidence: PDG eq. (35.70) and an independent general-broken-lines fit (Kleinwort, arXiv:1201.4320v1). Affected since 0.3.0.

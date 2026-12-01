@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-062",
  "published": "2026-12-01T00:00:00Z",
- "modified": "2026-12-01T00:00:00Z",
+ "modified": "2026-12-01T12:00:00Z",
  "severity": "S2",
  "ledger": [
   "SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ",
@@ -22,6 +22,9 @@
      "events": [
       {
        "introduced": "0.67.0"
+      },
+      {
+       "fixed": "0.73.0"
       }
      ]
     }
