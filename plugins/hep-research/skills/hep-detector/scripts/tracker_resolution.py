@@ -18,7 +18,8 @@ Method:
   layers to 1.7e8 for twelve); one precise layer among coarse ones was not refused at any ratio tried, up to 1e14;
   accepted results carry a relative rounding error of about eps / rho (eps = 2.2e-16 the double precision): up to
   about 2e-8 at the limit, about 1e-13 or less for rho >= 1e-3, the usual case; a point resolution whose 1/sigma^2
-  is not a positive finite double (sigma outside about 1e-154 m to 1e154 m) is rejected); sigma(p_T)/p_T =
+  is not a positive finite double (sigma outside about 1e-154 m to 1e154 m) is rejected, and so, exit 2, is a
+  derived value that overflows a double, e.g. one precise layer among layers near 1e149 m); sigma(p_T)/p_T =
   sigma_k p_T / (0.299792458 z B) with p_T in GeV/c, B in T, lengths in m. The Gluckstern approximation sigma_k = (sigma_x/L^2) sqrt(720/(N+4)) (N equally spaced
   points over L) is reported for comparison, with the variance ratio exact/Gluckstern; for N = 3 the
   exact coefficient is 8 sqrt(3/2);
@@ -176,6 +177,15 @@ def momentum(args, defaults):
         defaults.append("lever_arm_m: the span of the positions")
     lever = _pos(args.lever_arm_m if args.lever_arm_m is not None else span, "lever arm")
     sk = curvature_sigma(z, sig)
+    try:
+        return _momentum_results(args, z, sig, sk, lever, q, b, x0)
+    except OverflowError:
+        raise InputError("a derived result is outside the floating-point range: the point resolutions (or the lever "
+                         "arm or field) span so many orders of magnitude that a value such as the exact/Gluckstern "
+                         "variance ratio overflows a double; no result is given") from None
+
+
+def _momentum_results(args, z, sig, sk, lever, q, b, x0):
     n = len(z)
     sig_eff = (sum(1 / s ** 2 for s in sig) / n) ** -0.5
     g_coef = math.sqrt(720.0 / (n + 4))
