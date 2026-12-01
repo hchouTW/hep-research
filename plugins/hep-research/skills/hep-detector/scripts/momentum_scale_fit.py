@@ -142,7 +142,7 @@ Subcommands:
       on 0.025; on 0.025/TeV cells a few fits are refused through the error-scatter limit, verifier V-H-KAPPA-SL-11: 6
       of 458); fail-closed, refused now: cells with every 7th cell missing or written as 0 (63 of 63; the missing
       cells count as scatter of their full weight), coarse cells where d includes the curvature (0.05/TeV: 2 of 20;
-      0.1 and 0.2: 2 of 2 each) coarse blocks (5-cell blocks on 0.025/TeV: 36 of 48), and cuts, gaps, flat tops or
+      0.1 and 0.2: 2 of 2 each), coarse blocks (5-cell blocks on 0.025/TeV: 36 of 48), and cuts, gaps, flat tops or
       boxes written into coarse exact cells (verifier: a cut or gaps on 0.005/TeV 4 of 4 and 2 of 11; a flat top or
       box on 0.025/TeV 6 of 17 and 15 of 19); the reason then names finer cells as the remedy for a template of
       expected values. Model limits as for random entries (outer edges; curvature adds to the variance, conservative).
