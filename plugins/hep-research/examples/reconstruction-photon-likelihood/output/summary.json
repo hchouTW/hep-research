@@ -103,7 +103,7 @@
  "penalty": 30.0,
  "product_format": "light-likelihood-product/4",
  "product_refused": {},
- "quality_claim": "none: fits the programs wrote, not a resolution, a wrong-minimum rate or a mis-ID rate (K09 at Freeze B)",
+ "quality_claim": "none: fits the programs wrote, not a resolution, a wrong-minimum rate or a mis-ID rate (T09's quality record: evaluation attempt 1 on block 11, summary 7613459)",
  "recipe": "reco.light.channel-likelihood/1",
  "recorded_sha256": {
   "main.multistart.product": "9d44ae712dc4b758cc9cbd4311c17fd1e31568cccd6377250c65aeaa60eee6b1",

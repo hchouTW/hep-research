@@ -31,7 +31,8 @@ LIGHT = ROOT / "examples" / "reconstruction-photon-likelihood" / "recorded"
 
 
 class Identity(unittest.TestCase):
-    """C5: every recipe file pinned at d1f6fc30 (Freeze B's bytes, with the recorded post-D4 line in the two CLIs)."""
+    """C5: every recipe file pinned at d1f6fc30 (Freeze B's bytes, with the recorded post-D4 line in the two CLIs), renewed for the
+    recorded post-freeze changes of 2026-11-30 (job of record 8062865)."""
 
     def test_the_pinned_recipes_are_the_trees(self):
         for recipe in (DESTRIPER, T08, T09):
@@ -39,9 +40,9 @@ class Identity(unittest.TestCase):
             self.assertEqual(found["recipe"], recipe)
             self.assertGreater(found["files"], 3)
         self.assertEqual(bench.RECIPE_FILES[T08]["adapters/calo-cluster/assets/calo_cluster.py"],
-                         "4119bf47dfb68a33c0568c79a48be86b520fb36d03935547f94405680aaddf18")
+                         "5011548e095126abec19a22c494edb4a146a8fa35d75eb295f9c95def37ec8e1")
         self.assertEqual(bench.RECIPE_FILES[T09]["adapters/photon-likelihood/assets/photon_likelihood.py"],
-                         "532260bd261dff01aed4a2455ce391da7e365563a8ee4f68d1632b1088978608")
+                         "a8e4cb672e6eda1909672bf328fe0ac278e29911e503bf2194992340d87daa7b")
 
     def test_a_changed_byte_is_rejected(self):
         with tempfile.TemporaryDirectory() as scratch:

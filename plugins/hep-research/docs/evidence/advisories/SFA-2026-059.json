@@ -1,0 +1,56 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-059",
+ "published": "2026-11-30T00:00:00Z",
+ "modified": "2026-11-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MUSCALE-COSMICS-KAPPA-FALSE-MINIMUM"
+ ],
+ "summary": "momentum_scale_fit.py cosmics on a very coarse --kappa-grid could return status converged with no flag for a refinement that disagreed with the declared scan: a local minimum far from the chi2 minimum (kappa more than 1/TeV off with an error of 1e-4 to 2e-3/TeV), or near it an error 2 to 7 times too small.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/momentum_scale_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.71.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "ac0edb7713ae97da62e500ded1c76fbc7e3f8d07",
+    "fixed_commit": "ddbbe546a56d05014be18fe7b402ac9f169594ae"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "cosmics kappa_per_tev and kappa_uncertainty_per_tev",
+   "parabola",
+   "sagitta_constraint_argv",
+   "propagate.inverse_offset",
+   "a resonance fit that took --sagitta-constraint from these (its common sagitta)"
+  ],
+  "bias": "synthetic study, 100k-muon unweighted template, 2000 data muons, 160 toys: at a 1.0/TeV step 4 converged results 0.9 to 3.0/TeV from the dense-scan minimum with errors of 0.0001 to 0.0024/TeV; at 0.5/TeV 2 results 3.6 and 5 reported errors off with errors 2.2 and 7 times too small; finer steps are rarely affected (one case at 0.2/TeV); exact templates were not affected",
+  "trigger": "momentum_scale_fit.py cosmics output with a 'refinement' block whose refined is true, status converged, and a declared step (declared_step_per_tev) of several times the final error; 0.71.0 outputs (no refinement block) with a parabola step of many errors are covered by SFA-2026-058"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/momentum_scale_fit.py"
+   ],
+   "how_to_recognize": "JSON of momentum_scale_fit.py cosmics (stdout or --out) with refinement.refined true and no refinement.scan_check, where the lowest chi2 over the last round's scan exceeds the lowest chi2 of 'scan' by more than 1, or the last round's parabola predicts at the declared points next to its minimum a rise over 4 times the scanned one; also resonance outputs whose constraint_used.source names a cosmics endpoint fit of such a run; no artifact records the run"
+  }
+ },
+ "remedy": "rerun cosmics with a version that has the fix (it refuses such fits with coarse-kappa-grid), or with a --kappa-grid whose step near the minimum is at most half the error; then rerun any resonance fit that took the old kappa as --sagitta-constraint",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/ddbbe546a56d05014be18fe7b402ac9f169594ae"
+ ]
+}

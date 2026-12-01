@@ -32,6 +32,8 @@ and shows the stage 4 code unchanged against job 7575617's manifest (`0c4e5c9c`,
 for adapter 0.2.0: job 7578442, the D3 stage 5 job (VALIDATION PHOTON-LIKELIHOOD-T09), with the stage 4 chain (jobs 7575617, 7576269, 7576270) the latest run
 of the same code before it. Those jobs ran `adapter.json` at 0.1.0, `proposed`.
 
+**Adapter record (recorded post-freeze changes, 2026-11-30).** Adapter 0.3.1, status `demonstrated-on-synthetic-data` unchanged; job of record for adapter 0.3.1: job 8062865, the post-freeze job A (VALIDATION PHOTON-LIKELIHOOD-T09; hpa-wn25, 21 min 51 s, JOB RESULT PASS). It ran the recorded post-freeze changes (decisions.md, "Recorded post-freeze changes, Job A": CHK-AT-13-03, CHK-AT-13-04, CHK-AT-11-05's photon part) and showed the main recipe's refits equal to job 7575617's (product id aside). No row of this close-out changes: T09 was evaluated at the Freeze B bytes (freeze-b.md), where its outcome stays final (pass, 13 of 13 gates, summary 7613459).
+
 **Adapter record (D4 build E1).** Adapter 0.3.0, status `demonstrated-on-synthetic-data` unchanged; job of record for adapter 0.3.0: job 7584387, the D4 E1 job (VALIDATION PHOTON-LIKELIHOOD-T09; hpa-wn33, 20 min 37 s, JOB RESULT PASS). It adds v4 9.4's two negative checks
 (the row "the prereg's negative checks" below): the single-photon-density variant (E1b, recipe code, its own configuration) and the
 relabelling of dead channels as live-unhit (E1a, scoring side). The earlier job of record is job 7578442 (adapter 0.2.0); the stage 4

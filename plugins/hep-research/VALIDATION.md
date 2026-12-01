@@ -2162,7 +2162,7 @@ surrogates from the data's fit (no refit) killed (independent implementation), M
 (independent implementation), M4 prepivot count `<` instead of `<=` survived (a tie rule below the Monte Carlo
 tolerance). Also passing with HEP_SLOW_TESTS=1: `test_periodicity_scan.py::NullCalibrationSlow` (white-noise p
 uniform; AR(1) phi 0.7 n 100 rejects 0.05 +- 0.02, now with the refit). Ledger PERIODICITY-REFIT (C3, D3);
-advisory SFA-2026-038 (introduced 0.14.0, no fixed event yet). Docstring, `time-series-inference.md`, the
+advisory SFA-2026-038 (introduced 0.14.0, fixed 0.24.0). Docstring, `time-series-inference.md`, the
 hep-statistics README and the capability matrix state the measured calibration; reference inventory regenerated.
 
 ## SCIFIX-TRACE-FORWARD (2026-10-22, CI lock venv; branch `scifix/trace-forwarding` from main)
@@ -9324,6 +9324,24 @@ Passing checks show software consistency, not physical validity.
 
 ## ACTS-TRACKING-T07 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
 
+**Adapter 0.3.1 (Job B, three recorded post-freeze changes, 2026-11-30).** Adapter 0.3.1 changes text only: no native source, binary,
+scorer, product format or wrapper behaviour; its status stays `demonstrated-on-synthetic-data`, with the tested versions below.
+Job of record for adapter 0.3.1: job 8063442 (hpa-wn30, AMD EPYC 9645, 21 min 39 s, JOB RESULT PASS), the Job B job, run from a clean detached clone of commit
+`9de58dd6` (manifest `c3d8a3b0…`, 6,232 files; the live repository hidden). What changed (decisions.md, "Three recorded post-freeze changes to
+acts-tracking, Job B"): CHK-AT-11-04, `report_finished`'s docstring states its three outcomes (tracks 0 is ok, as the code and the pinned test
+already said); CHK-AT-11-05, the module docstring's "one JSON object on stdout" holds for runs that pass argument parsing; CHK-AT-11-03, the
+tracking example's report and `quality_claim` say T07 failed at attempt 1, final, and its committed `output/` is the job's regenerated output
+(report.md line 3 and summary.json line 86 only). The job showed: every adapter, acts-test and example file of job 7584388's manifest equal
+but the named ones, all 46 native sources and the 31 frozen T07 files unchanged; the nine programs byte-equal to job 7551619's; the finding
+module's 98 reading lines and 41 negative-case lines equal to job 7551619's; the example's live recording equal to the committed one; the
+records module failing only the two changed files' pins; the twelve other declared modules with no skip (cai_refit 21, fake_rate 61 with
+job 7584388's block-1 run, finding 70, finding_diagnosis 10, finding_r33 7, refit_field 35, scenarios 20, track_outputs 45, truth_seeded 20,
+truth_seeded_diagnosis 8, truth_seeded_replica 26, vertexing 34) and the example's 9 tests. The pins of `tests/adapters/test_acts_tracking.py`
+are its RAN-SHA256 lines; POST_FREEZE_CHANGES is retired (job 8063442 ran job 7647958's block in place). A first submission, job 8062202
+(hpa-wn30), failed at the driver self-test only, because the script did not create its work folder; the script gained that `mkdir` and
+nothing else, and the resubmission was approved. T07's outcome stays bound to the evaluated bytes (freeze-a.md, freeze-b.md, the evaluation
+manifest).
+
 **Adapter 0.3.0 (D4 builds E2 and E5).** Adapter 0.3.0 adds two scoring-side tools for the Freeze-B run and changes no native code and no
 recipe file; its status stays `demonstrated-on-synthetic-data`, with the tested versions below. Job of record for adapter 0.3.0: job 7584388, the D4 E2 job
 (its result below). What changed: `assets/fixture_tools/t07_fake_rate.py`, the scorer of
@@ -9418,8 +9436,8 @@ replicas (a linear Kalman replica, closed-form least squares), closed forms and 
 defect. No reference output from outside the plugin was compared, so the tool is not raised to `tested-in-declared-environment`.
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. No tracking, vertexing or alignment
-quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's quality verdict waits
-for K09 at Freeze B. Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
+quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's evaluation ended failed
+at attempt 1, final (decisions.md, "T07: final"). Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
 the close-out.
 
 ## CALO-CLUSTER-T08 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
@@ -9428,6 +9446,9 @@ Adapter 0.2.0 (`adapters/calo-cluster`, task T08 of the detector reconstruction 
 `demonstrated-on-synthetic-data` for both tools and the adapter, with the tested versions. Job of record for adapter 0.2.0: job 7557963,
 T08 stage 4's build job, which reran every step of the earlier T08 jobs (7552825, 7554028, 7555555). T08's close-out is
 `docs/dev/detector-reconstruction/t08-closeout.md`.
+
+**Adapter 0.2.1 (recorded post-freeze changes, 2026-11-30).** Job of record for adapter 0.2.1: job 8062865, the post-freeze job A (decisions.md, "Recorded post-freeze changes, Job A"), status `demonstrated-on-synthetic-data` unchanged, with the tested versions below. What changed (branch `detector-content/h-unit/H-JOR-A` from main `051928eb`): `calo_cluster.py` refuses an empty `--product-id` before the partial file is opened (exit 2, one JSON object; CHK-AT-10-01); its help and parser description and `calo_recipe/product.py`'s first docstring line name calo-cells/2, calo-cluster-configuration/2 and calo-cluster-product/3 (CHK-AT-10-02); `calo_recipe/clustering.py`'s docstring states that the one-peak position is the uncorrected centroid and where sigma_x was shown (CHK-AT-10-04); the docstring scopes "one JSON object on stdout" to runs that pass argument parsing (CHK-AT-11-05); `adapter.json`, the matrix row and the example cite evaluation attempt 1 instead of a pending verdict (issue H-JOR-T08-STALE-VERDICT), with the example's `output/` regenerated by the job; two test modules added. freeze-b.md keeps the Freeze B hashes: T08 was evaluated at those bytes and its outcome stays final there.
+Job 8062865 on hpa-wn25 (AMD EPYC 9645), 2026-11-30 from 12:03:25, 21 min 51 s (sacct), COMPLETED, JOB RESULT PASS, MaxRSS 2,326,672 KiB; every step exit 0; stderr only git's default-branch hint from the clone. It ran a clean detached clone of `42d97e38` from a bundle (manifest `692b818b…`, 6,235 tracked files checked, the live trees hidden), Python 3.13.18 (interpreter `32545eb5…`), NumPy 2.4.6, SciPy 1.17.1, glibc 2.34, and the reduce venv for the ROOT reader. Steps: the six calo unit modules 194 run, OK, and `test_calo_zdcsim_root` 10 run, OK; the affected modules (`test_adapter_declarations`, `test_tool_contract`, `test_cli_robustness`, `test_no_bytecode`) 44 run, OK; the 15 development strata of block 1 (3,000 events each) regenerated, reconstructed, checked and read: inputs, products (product id aside), check-product and reconstruct reports and reading lines equal to job 7557963's, 15 PASS EQUAL; the example twice live, its recording equal to the committed one in all 5 files, the new output differing from the earlier one only in the quality-claim text, its tests 12 run, OK; the records test judged (only the renewed pins and the new modules' rows failed); `test_t12_benchmark` 20 run, OK with the renewed RECIPE_FILES; check-layering and check-naming pass.
 
 **Date.** 2026-11-10. Job 7557963 ran on hpa-wn34 (AMD EPYC 9645) from 15:46:39 to 16:00:42 (sacct), 14 min 03 s, COMPLETED, JOB RESULT
 PASS; 44 steps, each exit 0; stderr empty; no test skipped.
@@ -9467,6 +9488,8 @@ zdcsim layout check, build, run, conversion and reconstruction, the scenario ste
 | `tests/adapters/test_calo_zdcsim_root.py` (the ROOT reader, in the reduce venv) | 10 run, OK |
 | `tests/adapters/test_calo_scenarios.py` (A15, A32, A38) | 23 run, OK |
 | `tests/examples/test_reconstruction_calorimetry.py` (the example's replay and a live run) | 12 run, OK |
+| `tests/adapters/test_calo_product_id.py` (CHK-AT-10-01: an empty product id refused before any file is written; job 8062865) | 2 run, OK |
+| `tests/adapters/test_calo_stated_text.py` (help, centroid scope, one JSON object, the record's citation; job 8062865) | 11 run, OK |
 | `test_adapter_declarations`, `test_tool_contract`, `test_cli_robustness` | 43 run, OK |
 | frozen files, generator check, GOLDEN lines | 8 frozen files unchanged; all 61 GOLDEN lines equal job 7477787's |
 | 15 development strata (block 1, 3,000 events each) | 15 double-count gates PASS, 0 cells counted twice; clustered plus unclustered equals the input to at most 8.6e-16 relative |
@@ -9490,11 +9513,14 @@ each check with one defect. No reference output from outside the plugin was comp
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. The adapter is a development binding, not
 a native backend (U12 A; the gap stays open). No calorimetry quality or performance claim is made (R31). The development readings these jobs
-printed are not gates; T08's quality verdict waits for K09 at Freeze B. Open at this record: the zdcsim thresholds (Unresolved, owner the
+printed are not gates; T08's quality record is evaluation attempt 1 on block 11 (pass, 8 of 8 gates, done with a narrowed claim; summary of record 7620411) at the Freeze B bytes. Open at this record: the zdcsim thresholds (Unresolved, owner the
 user), the zdcsim clustering rule (a user item), failing-first for stage 1 (shown by mutation), A15, A38 (exposure) and the quality verdict,
 as the close-out lists them.
 
 ## PHOTON-LIKELIHOOD-T09 — 2026-11-11 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
+
+**Adapter 0.3.1 (recorded post-freeze changes, 2026-11-30).** Job of record for adapter 0.3.1: job 8062865, the post-freeze job A (decisions.md, "Recorded post-freeze changes, Job A"), status `demonstrated-on-synthetic-data` unchanged, with the tested versions below. What changed (branch `detector-content/h-unit/H-JOR-A` from main `051928eb`): `photon_likelihood.py`'s `fit --product` help names /3 and /3-single-photon (CHK-AT-13-03) and its docstring scopes "one JSON object on stdout" to runs that pass argument parsing (CHK-AT-11-05); `adapter.json`, the matrix row and the example cite evaluation attempt 1 instead of a pending verdict (CHK-AT-13-04), with the example's `output/` regenerated by the job; `tests/adapters/test_photon_likelihood_stated_text.py` added. freeze-b.md keeps the Freeze B hashes: T09 was evaluated at those bytes and its outcome stays final there. The earlier jobs of record are job 7584387, the D4 E1 job (adapter 0.3.0), and job 7578442 (adapter 0.2.0).
+Job 8062865 on hpa-wn25 (AMD EPYC 9645), 2026-11-30, 21 min 51 s, COMPLETED, JOB RESULT PASS (it is also calo-cluster 0.2.1's job of record; VALIDATION CALO-CLUSTER-T08 gives its environment). Photon steps: the six unit modules 233 run, OK; the main recipe's one-seed and multistart refits of the dead control and main B4 `r/R_s` [0.4, 0.7) (block 1, 250 events each): inputs and products equal to job 7575617's but for the product id, 6 PASS EQUAL; the example twice live, its recording equal to the committed one in all 7 files, the new output differing from the earlier one only in the quality-claim text, its tests 32 run, OK; the records test judged (only the renewed pins and the new module's row failed).
 
 **Adapter 0.3.0 (D4 build E1).** Adapter 0.3.0 adds `t04-values-v4.md` section 9.4's two negative checks; its status stays
 `demonstrated-on-synthetic-data`, with the tested versions below. Job of record for adapter 0.3.0: job 7584387, the D4 E1 job. What changed: the single-photon-density variant (E1b), a whole configuration of its own
@@ -9582,6 +9608,7 @@ events (the two-source control: 500 events) and runs the topology readings; the 
 | `tests/adapters/test_photon_likelihood_time.py` (time term, t0, the fixed-point driver, product `/2`) | 47 run, OK |
 | `tests/adapters/test_photon_likelihood_multistart.py` (multistart, the truth-start comparator, product `/3`) | 37 run, OK |
 | `tests/adapters/test_photon_likelihood_topology.py` (H2, the topology choice, product `/4`, the two-source control's files, the readings) | 47 run, OK |
+| `tests/adapters/test_photon_likelihood_stated_text.py` (fit --product help, one JSON object, the record's citation; job 8062865, the post-freeze job A) | 7 run, OK |
 | `tests/adapters/test_photon_likelihood_negative.py` (D4 E1: the single-photon density and its configuration, the relabelling of dead channels, the fires rules) | 34 run, OK (job 7584387, the D4 E1 job; `7584387.out` line 420, with the four modules above: 226 run) |
 | `tests/examples/test_reconstruction_photon_likelihood.py` (the example's replay, its checks on hand-made events, a live run) | 32 run, OK (job 7655492, the PR #411 CI fix round's pin renewal; 31 run, OK in job 7578442, the D3 stage 5 job) |
 | `tests/adapters/test_photon_likelihood_records.py` (the records agree; the code is the bytes the jobs of record ran) | 21 run, OK (job 7578442, the D3 stage 5 job); renewed for 0.3.0: 21 run, OK (job 7584387, the D4 E1 job; `7584387.out` line 569) |
@@ -9607,7 +9634,7 @@ them.
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. The adapter is a development binding, not a
 native backend (U12 A; the gap stays open). No photon-likelihood quality or performance claim is made (R31). The development readings these jobs
-printed are not gates; T09's quality verdict waits for K09 at Freeze B. At 0.2.0: the close-out had 20 met, 13 met with readings, 4 open and 1 gap.
+printed are not gates; T09's quality record is evaluation attempt 1 on block 11 (pass, 13 of 13 gates, done with a narrowed claim; summary 7613459) at the Freeze B bytes. At 0.2.0: the close-out had 20 met, 13 met with readings, 4 open and 1 gap.
 Open at this record, as the close-out lists them: v4 9.4's two negative checks, the quality verdict, the calibration of the topology score at K09, and BP06's original method
 sources (`source-unverified`).
 
@@ -9705,7 +9732,8 @@ block 12 stays unread.
 
 **Recorded changes after the freeze** (the outcomes stay bound to the evaluated bytes in `freeze-b.md`): the bytecode line in
 `calo_cluster.py` and `photon_likelihood.py`, job of record 7626930 (hpa-wn34, PASS; full suite failing only the LCG test); the TaskDeadline
-test and the zero-payload alignment sidecar, job of record 7647958 (hpa-wn33, PASS).
+test and the zero-payload alignment sidecar, job of record 7647958 (hpa-wn33, PASS); the acts-tracking wrapper docstrings and the tracking example's T07 text (acts-tracking 0.3.1), job of record 8063442 (hpa-wn30, PASS); the calo-cluster and photon-likelihood help, docstring,
+empty-product-id and record-citation changes (calo-cluster 0.2.1, photon-likelihood 0.3.1), job of record 8062865 (hpa-wn25, PASS).
 
 Not claimed: any tracking, vertexing, calorimetry or photon-likelihood quality on detector data; every sample is synthetic, and T09 is a
 shared-model closure. T08 and T09 passed only against their frozen synthetic gates, with the open obligations named in their outcome records.
@@ -10270,3 +10298,89 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.72.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
 release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
 on that export (`verify`: identical).
+
+## DC-H-KAPPA2 (2026-11-30, E6): momentum_scale_fit.py cosmics follow-ups (cap remedy, false minimum, template steps, method bias)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. Parent records ran on a
+git-archive copy of each fix's parent with the fix's test file copied in; mutants on copies of the fix with one change
+each (out/H-KAPPA2/1/run_on_tree.sh, mutants/, trees/*.log). Studies: out/H-KAPPA2/1/toys (in-process calls of
+run_cosmics validated against the CLI on the four false-minimum reproductions; own numpy oracles).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_order_per_refusal_kind` (cap remedy, parent 051928ebc, fix c41ac39c5) | behavioral (remedy order) | fail (assertion: template named first for the cap refusal) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused` (parent c41ac39c5, fix ddbbe546a, follow-up 084a7d73a) | analytic (general result: chi2 at the minimum not above a scanned chi2) + emulated pre-fix negative control | fail (assertion: chi2 38364 at kappa 0.8527 against 825 scanned) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused` | independent implementation (dense-scan cubic) | fail (assertion: error 0.0036 against 0.0273) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma` | invariant | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (false minimum) | pinned value (regression) | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise` (parent ddbbe546a, fix b7c1e6fca) | independent implementation (increment variance of the test-side chi2) | fail (assertion: exit 0, converged) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 4 of 40 refused; width 3.68) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_constant_weight_template_refused_like_unweighted` (session 2, follow-up 701916c2b) | behavioral (equal weights 0.5 and 2.0 refused like unit weights, same template_step_noise) | fail (assertion: converged at ddbbe546a; exit 0 at the fix b7c1e6fca and at 1ba6431bc) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (template steps) | pinned value (the 10x unweighted case now refused, parabola pinned) | fail (assertion: exit 0) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys` | invariant (exact template unchanged) | pass | pass | no | E6 |
+
+Mutants (killed_by in the ledger): cap remedy revert (cause template) killed by the remedy-order test; false minimum:
+both scan checks removed (revert), lowest-chi2 check removed, rise-ratio limit 1e300, each killed; template steps:
+check never runs (revert), limits 1e300, edge density x0.01, each killed by both oracle tests. Session 2 (V-H-KAPPA2-1 rework): the check gated on all weights equal to 1 again (revert of the follow-up) killed by the constant-weight test; out/H-KAPPA2/2 holds the session's records, the re-thresholding of the verifier's toys for the error-scatter limit, and the CLI reproduction of the verifier's weight-0.5 case (now refused with the same template_step_noise as weight 1).
+
+Passing checks show software consistency, not physical validity.
+
+## DC-H-MSORACLE (2026-11-30, E6): multiple_scattering.py scattering term inside the measured span (CHK-AT-03-02)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. The fix (kept since Stage B on `detector-content/_old/F-S12-tracker-r2`) was brought forward with a second oracle kind, a general-broken-lines fit in exact rational arithmetic (Kleinwort, arXiv:1201.4320v1); the kink coefficient is derived in the test from the source's construction. Parent records ran on the fix's parent with the evidence files copied in; two tests that read a key new in the fix error there and are not counted. Fresh verifier V-H-MSORACLE-1 confirmed. No committed output changes.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget` | analytic (locator: RPP 2025 eq. 35.70, transcribed) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature` | invariant (supporting only) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_without_positions_material_listed_outside_the_measuring_layers_is_flagged` | behavioral (warning without positions) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance` | independent-implementation (locator: arXiv:1201.4320 eq. 2 broken lines; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt` | invariant (24 seeded layouts, tool and broken-lines fit; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see` | supporting only, not a parent record: reads the output key outside_span_x_over_x0 new in the fix, KeyError on the parent (not counted, V-H-MSORACLE-1 V1) | error | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_negative_control_the_summed_budget_fails_the_broken_lines_fit` | negative control (pre-fix summed budget vs broken-lines ratio) | pass (not a parent record) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_absolute_prefactor_with_equal_planes_matches_the_broken_lines_variance` | independent-implementation, supporting only (absolute prefactor, equal spacing; added 2026-11-30, H-ENDPLANE-A) | pass (not a parent record: the parent also counts every measuring layer) | pass | no | E6 |
+
+End-plane convention (issue H-MS-ENDPLANE; author's choice 2026-11-30: keep and document, option A). For N = 3..12 equally spaced thin measuring planes of equal x/X0 the broken-lines fit gives Var(kappa) = x/(d^2 (N-2)), d = L/(N-1), exactly (Fractions), and the tool's scattering term divided by 0.0136 sqrt(Var(kappa)) / (0.299792458 B) equals sqrt(N(N-2))/(N-1) at relative 1e-12: counting the first and last measuring planes whole is 0.4-13% low (about 1% or better for N >= 8: 1.03% low at N = 8), not conservative as the ledger gap first said. The exclusive-bounds mutant (M2, strict inequalities in span_budget), which gives (N-2)/(N-1), fails all 10 subtests of the new test (and the 3 subtests of the classification test); it passes the ratio test and the invariant, as V-H-MSORACLE-1 V2 found. The new test passes on the fix's parent tree (4d920ee3, the evidence file copied in), so it is supporting evidence for the convention, not a D record. multiple_scattering.py gains docstring sentences only; no number changes.
+
+## DC-H-BAYES-WBB (2026-11-30, E6): independent evidence for the signed-weight refusal of template_fit.py wbb (BAYES-T24-WBB)
+
+Environment: the E6 login node and file system, with the detector-content venv's Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1 (only `tests/core/test_stats_weighted_mc.py` and the ledger tests were run there). The fix d161b3b7 is unchanged. New oracles in `tests/core/test_stats_weighted_mc.py`: a published one on Bohm and Zech, Nucl. Instrum. Meth. A 748 (2014) 1, arXiv:1309.1287v1 (scifix:S2521, read in full; its discriminating assertions rest on the located rule that the scaled Poisson approximation behind the effective counts is defined for weights w > 0, p. 3, and on the elementary inequality sumw2 <= sumw^2 for non-negative weights, which is not from the source; Table 1's printed moments check the test's closed forms to 0.002, not the code; eq. (19) fails for +-W0 weights) and an exhaustive one over 791 weight multisets; invariants, a negative control (the pre-fix rule emulated in the test) and a supporting scipy.stats Skellam and Poisson test (relevance: the refused region has non-zero probability for signed Monte Carlo; its expected verdicts come from the in-test witness, so it is not an independent oracle of the verdict, review V-H-BAYES-WBB-1 V2). Parent records ran on a `git archive` of the parent bb0774f0 with the current test file copied in (the method, no adaptation); the fix records on a `git archive` of d161b3b7 the same way and on the unit branch. Tolerance record: the published test's first run compared Table 1's lambda~ column at 0.01 and failed on the p = 0.5 row (printed 29.94, eq. (12) 29.95, 0.0105); the column is further from eq. (12) in rows not compared then (p = 0.8: 19.01 against 18.85, 0.164; Nt(1, 1): 36.48 against 36.24, 0.243); it was dropped, not widened, and the gamma columns stay compared at the fixed 0.002. The p = 0.8 row, first left out for its lambda~ difference, was added after the review (gamma columns within 0.0014); the Nt(1, 1) row is not used (no closed form for its truncated weight law in the test).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused` | published (locator: arXiv:1309.1287v1 p. 3, eqs. (12)-(19), Table 1 p. 8, printed) | fail (assertion: declared signed template accepted) | pass | no | E6 |
+| `test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed` | supporting (scipy.stats skellam, poisson for probabilities; verdicts from the in-test witness; not an independence record) | fail (assertion: sums 0.5, 0.75 from k+ = 2, k- = 1 accepted) | pass | no | E6 |
+| `test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums` | exhaustive (791 multisets) | fail (assertion: multiset (-2, 3) accepted) | pass | no | E6 |
+| `test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights` | behavioral (regression test) | fail (assertion: ToyError not raised) | pass | no | E6 |
+| `test_stats_weighted_mc.py::RefusalInvariants::test_positive_templates_never_refused_and_verdict_scale_free` | invariant (supporting only) | pass (not a parent record) | pass | no | E6 |
+| `test_stats_weighted_mc.py::ExactSignedSum::test_negative_control_pre_fix_rule_accepts_sums_no_positive_sample_gives` | negative control (pre-fix rule emulated) | pass (not a parent record) | pass | no | E6 |
+
+Local mutants of `core/stats/template_fit.py::_load_w` on the d161b3b7 tree, run against the six tests above: parent `_load_w` restored (revert) killed by the two oracles, the supporting scipy test and the regression test; sumw2 > sumw^2 check removed killed by the same four; declared-signed check removed killed by the published test and the regression test; negative-sum check removed killed by the regression test only (the range check still refuses, verdict unchanged); sumw2 >= sumw^2 refused killed by the two oracles, the supporting scipy test and the invariant test; sumw2 > sumw refused killed by the same four. Grades: C1 D2 before, C3 D3 after on the published (locator) and exhaustive kinds with the invariant and the negative control (C4 not claimed: the enumerated domain is not the loader's real-valued input).
+
+Passing checks show software consistency, not physical validity.
+
+## DC-H-DRMS (2026-11-30, E6): multiple_scattering.py beta(R), crossover and MDR (DR-WP2-06-MS follow-up evidence)
+
+Environment: the E6 login host and file system, with the detector-content venv's Python 3.13.2 (NumPy 2.4.6, SciPy 1.17.1); single modules only. A printed oracle was added, `tests/skills/hep_detector/test_multiple_scattering_printed_beta.py`: 39 rows (T = 10 MeV - 3 GeV) of the PDG 2025 muon table for iron (Groom, Mokhov, Striganov; muE_iron_Fe, M = 105.65839 MeV; scifix:S2522, scifix:C2535) give printed beta at R_i = p(T_i); synthetic stacks put the crossover and the MDR on R_i, and the tool's roots (evaluated at 100 GV) must be R_i within 1e-5 relative, for (m, z) = (M, 1) and (2M, 2). Tolerances fixed before the first run (printed rounding; the module docstring). It passed on the first run, and the roots were then moved to 100 GV so that beta at the evaluation rigidity cannot stand in for beta(R). It closes the entry's transcription-rule gap (expected_from printed).
+
+Parent runs: the fix's parent is f6a64702 (fix 6c793363, from git log of the script at its path then, `skills/detector-response/scripts/`; the later CHK-AT-03-02 fix 8020a4f6 is not involved). Each tree was exported with git archive and the evidence test file copied in, with its SCRIPTS folder set to `detector-response`, the name at those commits (the parent's code is untouched). Both oracle nodes error on the parent: TypeError, summarize's mass_gev argument is new in the fix (printed oracle: 78 subtest errors; closed-form oracle: 45 errors, then its count check fails only because every subtest errored). The parent CLI refuses --mass and --species with exit 2, and no other parent script calls summarize. So no node has a counted parent failure, and D2 cannot be reached for this fix: the parent has no input that carries a mass, and its fixed-beta path is unchanged by the fix. Logs: `$WORK/out/H-DRMS/1/parent-runs/`.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows` | published (locator: PDG 2025 muE iron table, beta column, printed) | error (TypeError: mass_gev new in the fix; not counted) | pass | no | E6 |
+| `test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms` | analytic + independent-implementation (rerun) | error (TypeError: mass_gev new in the fix; not counted) | pass | no | E6 |
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_printed_momentum_matches_the_grid` | supporting (printed p against the grid T, 4 figures) | pass (not a parent record) | pass | no | E6 |
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_negative_control_beta_one_misses_every_row` | negative control (beta = 1 crossover misses every row) | pass (not a parent record) | pass | no | E6 |
+
+Mutants of `skills/hep-detector/scripts/multiple_scattering.py` on the branch head (scratch copies of core/, skills/hep-detector/ and tests/skills/hep_detector/; an unmutated control passed both nodes). Each mutant was run against both oracle nodes, and every failure is an assertion:
+
+| Mutant | Function | Mutation | Printed oracle | Closed-form oracle |
+|---|---|---|---|---|
+| M1 mass ignored: the derived-beta branch disabled, beta = 1 at every rigidity (pre-fix) | summarize | revert | killed (78 failing subtests) | killed (45) |
+| M2 crossover with beta = 1 (pre-fix) | summarize | revert | killed (78) | killed (45) |
+| M3 MDR with beta = 1 (pre-fix) | summarize | revert | killed (78) | killed (23) |
+| M4 crossover with beta at the evaluation rigidity | summarize | other | killed (78) | killed (46) |
+| M5 beta from R instead of zR | beta_of_rigidity | other | killed (39) | killed (46) |
+| M6 bisection stopped after 20 steps | _bisect_log | other | killed (34) | killed (46) |
+
+Grades: C3 (unchanged; the transcription-rule gap is closed) and D0 (unchanged; with no counted parent failure, the killed revert mutants give no D grade).

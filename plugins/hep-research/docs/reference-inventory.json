@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1408360,
+   "bytes": 1412032,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2786,8 +2786,8 @@
   {
    "path": "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
    "owner": "hep-detector",
-   "bytes": 22573,
-   "lines": 237,
+   "bytes": 25828,
+   "lines": 265,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
@@ -2802,7 +2802,7 @@
     "tests/skills/hep_detector/test_t_align_alignment_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "08012627e 2026-11-30"
+   "last_commit": "701916c2b 2026-11-30"
   },
   {
    "path": "skills/hep-detector/references/in-situ-calibration-methods.md",
@@ -3681,8 +3681,8 @@
   {
    "path": "skills/hep-detector/references/tracking-and-vertexing.md",
    "owner": "hep-detector",
-   "bytes": 23299,
-   "lines": 333,
+   "bytes": 23716,
+   "lines": 337,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/rules/design_adequacy.json",
@@ -3718,7 +3718,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "80db57adc 2026-11-30"
   },
   {
    "path": "skills/hep-detector/references/transition-radiation-detectors.md",

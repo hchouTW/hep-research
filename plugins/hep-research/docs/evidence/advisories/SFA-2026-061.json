@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-061",
+ "published": "2026-11-30T00:00:00Z",
+ "modified": "2026-11-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "CHK-AT-03-02"
+ ],
+ "summary": "multiple_scattering.py summed x/X0 over every listed layer for the scattering term, so passive material before the first or after the last measuring layer, which does not change the fitted curvature, raised the scattering term, the crossover rigidity and the MDR.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/multiple_scattering.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "8020a4f6da4948c95ff220e223f294154c01ad6c",
+    "introduced_basis": "the summed budget is in the script as first released (hep-research 0.3.0, commit 351029c0, then under the skill's name before the 0.17.0 rename)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "scattering_term, crossover_rigidity_gv, maximum_detectable_rigidity_gv and total_relative_resolution of multiple_scattering.py"
+  ],
+  "bias": "scattering term high by sqrt(total / in-span x/X0) - 1: 1.6% on the shipped example stack (0.0357 against 0.0346); the crossover rises by the same factor; it grows with the passive material outside the span",
+  "trigger": "a stack with non-measuring material (x/X0 > 0) outside the measuring layers; after the fix only stacks with z_m on every layer get the corrected number, others get a warning"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/multiple_scattering.py"
+   ],
+   "how_to_recognize": "JSON on stdout with scattering_term and mdr_definition whose stack lists layers with measuring false before the first or after the last measuring layer"
+  }
+ },
+ "remedy": "give z_m on every layer and rerun multiple_scattering.py on a release that has the fix, or leave material outside the measured span out of the stack",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/8020a4f6da4948c95ff220e223f294154c01ad6c"
+ ]
+}
