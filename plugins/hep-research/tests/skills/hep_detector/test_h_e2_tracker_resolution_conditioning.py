@@ -176,5 +176,71 @@ class FloatRange(unittest.TestCase):
         self.assertIn("floating-point range", out["error"])
 
 
+def cli_args(args):
+    run = subprocess.run([sys.executable, "-B", str(SCRIPT), *args], capture_output=True, text=True, timeout=120)
+    return run.returncode, run.stdout, run.stderr
+
+
+MOMENTUM_REST = ["--x-over-x0", "0.01", "--pt", "1"]
+SCAN_REST = ["--x-over-x0-per-layer", "0.01", "--pt", "1", "--max-relative-resolution", "0.1"]
+
+
+class FloatRangeRoutes(unittest.TestCase):
+    """V-H-E2-OVF-1, -2: inputs at the edge of the floating-point range end in a refusal (exit 2, status rejected,
+    a reason), never a traceback. Route 1: every 1/sigma^2 finite but their sum above the double maximum (math.fsum
+    raises OverflowError instead of returning inf). Route 2: a denominator that underflows to zero."""
+
+    def assert_refused(self, args, reason):
+        rc, stdout, stderr = cli_args(args)
+        self.assertNotIn("Traceback", stderr)
+        out = json.loads(stdout)
+        self.assertEqual((rc, out["status"]), (2, "rejected"))
+        self.assertIn(reason, out["error"])
+
+    def test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan(self):
+        for res in ("1e-148", "1.2e-148"):
+            with self.subTest(command="momentum", res=res):
+                self.assert_refused(["momentum", "--positions-m", "0", "0.5", "1", "--point-resolution-um", res,
+                                     "--field-tesla", "1", "--charge", "1", "--beta", "1", *MOMENTUM_REST],
+                                    "sum of 1/sigma^2 finite")
+            with self.subTest(command="scan", res=res):
+                self.assert_refused(["scan", "--n-layers", "3", "--lever-arm-m", "1", "--point-resolution-um", res,
+                                     "--field-tesla", "1", "--charge", "1", "--beta", "1", *SCAN_REST],
+                                    "sum of 1/sigma^2 finite")
+
+    def test_underflowing_denominators_are_refused(self):
+        mom = ["momentum", "--x-over-x0", "0.01", "--pt", "1"]
+        cases = [
+            (mom + ["--positions-m", "0", "0.5", "1", "--point-resolution-um", "1e-100", "--field-tesla", "1",
+                    "--charge", "1", "--beta", "1", "--lever-arm-m", "1e140"], "exact/Gluckstern variance ratio"),
+            (mom + ["--positions-m", "0", "0.5", "1", "--point-resolution-um", "10", "--field-tesla", "1",
+                    "--charge", "1", "--beta", "1", "--lever-arm-m", "1e-170"], "lever arm squared"),
+            (mom + ["--positions-m", "0", "0.5", "1", "--point-resolution-um", "10", "--field-tesla", "1e-320",
+                    "--charge", "1e-10", "--beta", "1"], "z B underflows to zero"),
+            (mom + ["--positions-m", "0", "0.5", "1", "--point-resolution-um", "10", "--field-tesla", "1",
+                    "--charge", "1", "--beta", "5e-324"], "scattering term"),
+            (mom + ["--positions-m", "1e149", "1e155", "1", "--point-resolution-um", "10", "--field-tesla", "1",
+                    "--charge", "1", "--beta", "1", "--lever-arm-m", "1e-100"], "maximum detectable rigidity"),
+            (mom + ["--positions-m", "0", "1e-200", "2e-200", "--point-resolution-um", "10", "--field-tesla", "1",
+                    "--charge", "1", "--beta", "1"], "curvature error"),
+            (["impact", "--a-um", "1", "--b-um-gev", "1", "--p-gev", "1e-320", "--theta-deg", "1e-5"],
+             "impact-parameter scattering term"),
+            (["scan", "--n-layers", "3", "--lever-arm-m", "1", "--point-resolution-um", "10", "--field-tesla", "1",
+              "--charge", "5e-324", "--beta", "1", *SCAN_REST], "intrinsic term"),
+            (["scan", "--n-layers", "3", "--lever-arm-m", "1e-200", "--point-resolution-um", "1e-100",
+              "--field-tesla", "1", "--charge", "1", "--beta", "5e-324", *SCAN_REST], "scattering term"),
+        ]
+        for args, reason in cases:
+            with self.subTest(args=" ".join(args)):
+                self.assert_refused(args, reason)
+
+    def test_ordinary_inputs_are_unchanged_by_the_guards(self):
+        # a well-inside layout still gives status ok and the exact rational value
+        rc, out = cli([0.0, 0.5, 1.0], [10.0, 10.0, 10.0])
+        self.assertEqual((rc, out["status"]), (0, "ok"))
+        ref = exact_sigma_k([0.0, 0.5, 1.0], [1e-5] * 3)
+        self.assertLess(abs(out["intrinsic"]["sigma_curvature_per_m"] / ref - 1), 1e-14)
+
+
 if __name__ == "__main__":
     unittest.main()
