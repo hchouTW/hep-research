@@ -486,7 +486,8 @@ def _abundances(text: str, elements: list[str]) -> tuple[str, list[tuple[list[st
     [(elements, experiment, value, axis 'Ekn' or 'R')], [pure-secondary isotopes], [rows]). The optional 'pure:' list
     names isotopes of normalised elements that get no source (USINE PureSecondaries, e.g. 13C as in Génolini et al.
     2019's initialisation files); a group value '<R>GV' is a rigidity and 'rows:' adds data points (F1Cb)."""
-    m = re.fullmatch(r"data-normalised\s+(usine:\S+)\s+(\S+)(?:\s+pure:(\S+))?(?:\s+rows:(\S+))?", (text or "").strip())
+    m = re.fullmatch(r"data-normalised\s+(usine:\S+)\s+(\S+)(?:\s+pure:(\S+))?(?:\s+abund:(\S+))?(?:\s+rows:(\S+))?",
+                     (text or "").strip())
     if not m:
         raise SpecError(f"sources.abundances {text!r}: with USINE's own cross sections give "
                         "'data-normalised usine:<data file>.dat <elements>:<experiment>@<E_k/n in GeV/n>[;...] "
@@ -510,8 +511,65 @@ def _abundances(text: str, elements: list[str]) -> tuple[str, list[tuple[list[st
             raise SpecError(f"sources.abundances pure {iso!r}: its element is not normalised to data (an element in no "
                             "group is already a pure secondary)")
         pure_isotopes.append(f"{a}{SYMBOLS[z - 1]}")
-    rows = _norm_rows(m.group(4), groups) if m.group(4) else []
-    return usine_file(m.group(1), "sources.abundances"), groups, pure_isotopes, rows
+    rows = _norm_rows(m.group(5), groups) if m.group(5) else []
+    abund = {}
+    for item in (m.group(4) or "").split(",") if m.group(4) else []:
+        a = re.fullmatch(r"([A-Z][a-z]?)=(" + NUMBER + ")", item)
+        if not a or a.group(1) in abund:
+            raise SpecError(f"sources.abundances abund item {item!r}: expected '<element>=<abundance relative to the "
+                            "reference element>', each element once")
+        abund[a.group(1)] = float(a.group(2))
+    return usine_file(m.group(1), "sources.abundances"), groups, pure_isotopes, rows, abund
+
+
+INJECTION_BREAK_KEYS = {"R_break_gv", "delta_gamma", "s"}
+
+
+def _injection(inj: list, subs: list[str]) -> tuple[float, dict, dict | None]:
+    """(default slope, {element: slope} of items whose species_group is one element symbol, the injection break or
+    None) of sources.injection (cr-flux-fits N2 step 2). One item without an element group gives the slope of every
+    other primary; at most one break, the same for every item: {'R_break_gv', 'delta_gamma', 's'}, the source
+    spectrum times (1 + (Rig/R_break)^(delta_gamma/s))^s, so the slope is gamma below and gamma - delta_gamma above
+    the break (delta_gamma > 0 hardens). One item without a group and without breaks translates as before."""
+    default, per_z, breaks = [], {}, []
+    for item in inj:
+        if "gamma" not in item:
+            raise SpecError("sources.injection: every item needs gamma")
+        group = item.get("species_group")
+        if isinstance(group, str) and group in SYMBOLS:
+            if group in per_z:
+                raise SpecError(f"sources.injection: two items for species_group {group!r}")
+            per_z[group] = float(item["gamma"])
+        else:
+            default.append(float(item["gamma"]))
+        brk = item.get("breaks") or []
+        if not isinstance(brk, list) or len(brk) > 1 or any(not isinstance(b, dict) or set(b) != INJECTION_BREAK_KEYS
+                                                             for b in brk):
+            raise SpecError(f"sources.injection breaks: at most one object with exactly {sorted(INJECTION_BREAK_KEYS)}")
+        breaks.append(json.dumps(brk[0], sort_keys=True) if brk else None)
+    if len(default) != 1:
+        raise SpecError("sources.injection: exactly one item without an element species_group (the slope of every "
+                        "other primary)")
+    groups = [str(i["species_group"]) for i in inj if "species_group" in i]
+    if groups and not per_z:   # the note of one slope, as before 0.7.0
+        subs.append(f"sources.injection species_group {groups}: one slope for every primary of the network")
+    elif per_z and len(groups) > len(per_z):
+        subs.append(f"sources.injection species_group {[g for g in groups if g not in per_z]}: the slope of every "
+                    "primary without an item of its own")
+    if len(set(breaks)) != 1:
+        raise SpecError("sources.injection: one injection break shared by every item, or none")
+    brk = json.loads(breaks[0]) if breaks[0] else None
+    if brk is not None:
+        brk = {k: float(v) for k, v in brk.items()}
+        if brk["R_break_gv"] <= 0 or brk["s"] <= 0:
+            raise SpecError("sources.injection break: R_break_gv > 0 and s > 0")
+        subs.append(f"injection break: source spectrum times (1 + (Rig/{brk['R_break_gv']:.10g} GV)^("
+                    f"{brk['delta_gamma']:.10g}/{brk['s']:.10g}))^{brk['s']:.10g} for every primary (slope gamma "
+                    "below, gamma - delta_gamma above), written as the template BPLINJ of the initialisation file")
+    if per_z:
+        subs.append("injection slopes per element " + ", ".join(f"{z} {g:.10g}" for z, g in sorted(per_z.items()))
+                    + f", {default[0]:.10g} for every other primary (USINE alpha[PERZ:...])")
+    return default[0], per_z, brk
 
 
 def explicit_grid(grid: dict) -> dict:
@@ -581,7 +639,8 @@ def thin_disc_alfven_speed(v_a_halo: float, l_kpc: float, h_kpc: float, w: float
 
 def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int = POINTS_PER_DECADE,
               grid: dict | None = None, phi_gv: float = 0.0, production_modifiers: list | None = None,
-              tolerances: dict | None = None, write_digits: int | None = None) -> dict:
+              tolerances: dict | None = None, write_digits: int | None = None,
+              abundances: dict | None = None, extra_species: list | None = None) -> dict:
     """The run spec of one USINE run (pure data, no path). Items USINE expresses only approximately, and defaults the
     transport block leaves to the translator, are listed in 'substitutes'; items it cannot express raise SpecError.
     grid ({'n_points', 'ekn_min_gev', 'ekn_max_gev'}) replaces the derived energy grid. phi_gv > 0 asks USINE for the
@@ -742,24 +801,23 @@ def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int 
     inj = src.get("injection") or []
     if not isinstance(inj, list) or any(not isinstance(i, dict) or set(i) - INJECTION_KEYS for i in inj):
         raise SpecError(f"sources.injection: a list of objects with {sorted(INJECTION_KEYS)}")
-    gammas = {float(i["gamma"]) for i in inj if "gamma" in i}
+    if not inj or any("spectrum_variable" not in i for i in inj):
+        # cr-flux-fits N2 step 0 (r3 known issue 2): the variable the source spectrum is a density in is never
+        # defaulted (provider usine 0.7.0; earlier versions recorded kinetic_energy_per_nucleon as a default)
+        raise SpecError("sources.injection: every item must state spectrum_variable, one of "
+                        f"{sorted(SPECTRUM_VARIABLE_ETA_SHIFT)}; an unstated injection variable is refused, never "
+                        "defaulted")
     etas = {float(i["eta"]) for i in inj if "eta" in i}
-    if len(gammas) != 1 or len(etas) > 1 or any(i.get("breaks") for i in inj):
-        raise SpecError("sources.injection: one slope without breaks is translated; give one gamma (and at most one "
-                        "eta)")
-    gamma = gammas.pop()
+    if len(etas) > 1:
+        raise SpecError("sources.injection: at most one eta for every item")
     eta = etas.pop() if etas else 0.0
-    variables = {i["spectrum_variable"] for i in inj if "spectrum_variable" in i}
+    variables = {i["spectrum_variable"] for i in inj}
     if len(variables) > 1 or not variables <= set(SPECTRUM_VARIABLE_ETA_SHIFT):
         raise SpecError(f"sources.injection spectrum_variable {sorted(map(str, variables))}: one of "
                         f"{sorted(SPECTRUM_VARIABLE_ETA_SHIFT)} for every item")
-    variable = variables.pop() if variables else _given({}, "spectrum_variable", "sources.injection",
-                                                        DEFAULT_SPECTRUM_VARIABLE, defaults,
-                                                        " (USINE's POWERLAW is a density per E_k/n)")
+    variable = variables.pop()
     eta_s = eta + SPECTRUM_VARIABLE_ETA_SHIFT[variable]
-    groups = [str(i["species_group"]) for i in inj if "species_group" in i]
-    if groups:
-        subs.append(f"sources.injection species_group {groups}: one slope for every primary of the network")
+    gamma, alpha_per_z, inj_break = _injection(inj, subs)
     if "spatial" in src:
         subs.append(f"sources.spatial {src['spatial']!r}: not parsed; "
                     + ("uniform in r up to radius_kpc in the thin disc (template CST)" if model == "Model2DKisoVc"
@@ -813,6 +871,14 @@ def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int 
                     f"{1 - float(factor) / KPC_PER_MYR_PER_KM_S:.1e} below the IAU parsec and Julian year value "
                     f"{KPC_PER_MYR_PER_KM_S:.9e} used with the ILLUSTRATIVE sets")
     spec["source"] = {"gamma": gamma, "eta_s": eta_s, "spatial": "CST" if model == "Model2DKisoVc" else None}
+    if alpha_per_z or inj_break:   # N2 step 2: only then the source block carries the keys (earlier runs unchanged)
+        if not usine_xs:
+            raise SpecError("sources.injection: per-element slopes and injection breaks need USINE's own cross "
+                            "sections ('usine:' sets); the ILLUSTRATIVE sets translate one slope")
+        if alpha_per_z:
+            spec["source"]["alpha_per_z"] = alpha_per_z
+        if inj_break:
+            spec["source"]["break"] = inj_break
     subs.append(f"source spectrum dQ/dE_k/n = q beta^eta_s Rig^-{gamma:g} (USINE POWERLAW, eta_s = {eta_s:g}: "
                 f"spectrum_variable {variable!r} with eta {eta:g}"
                 + (", dRig/dE_k/n = (A/|Z|)/beta" if variable == "rigidity" else "") + ")"
@@ -833,6 +899,18 @@ def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int 
         subs.append(f"numbers written with {d} significant digits (defaults: 10 in the initialisation file, 7 in the "
                     "modified production table)")
     spec["production_modifiers"] = [production_modifier(m, spec) for m in (production_modifiers or [])]
+    if abundances or spec.get("source_abundances"):
+        _apply_abundances(spec, abundances or {}, subs)
+    if extra_species:   # N2 step 1: the isotopes of requested primary fluxes, tabulated beside the reader's set
+        if spec.get("mode") != "usine-inputs":
+            raise SpecError("primary fluxes need USINE's own cross sections ('usine:' sets)")
+        z_top, a_top = spec["network_top"]
+        bad = [x for x in extra_species if charge_and_mass(x)[0] > z_top
+               or (charge_and_mass(x)[0] == z_top and charge_and_mass(x)[1] > a_top)]
+        if bad:
+            raise SpecError(f"isotopes {bad} are above species.network_top")
+        spec["species"] = spec["species"] + sorted({x for x in extra_species if x not in spec["species"]},
+                                                   key=lambda x: (charge_and_mass(x)[0], charge_and_mass(x)[1]))
     for mod in spec["production_modifiers"]:
         subs.append(f"production cross section {mod['channel']} of {spec['usine_inputs']['production']} times "
                     f"{mod['norm']:.10g}, and below {mod['threshold_ekn_gev']:.10g} GeV/n times (E_k/n / "
@@ -1022,9 +1100,9 @@ def _usine_inputs(transport, xs_block, prod_name, inel_name, species_block, src,
     if "isotopic" not in species_block:
         subs.append("species.isotopic not given: USINE's network is isotopic")
     elements = list(SYMBOLS[:z_top])
-    data_file, groups, pure_isotopes, rows = _abundances(str(src.get("abundances", "")), elements)
+    data_file, groups, pure_isotopes, rows, abund = _abundances(str(src.get("abundances", "")), elements)
     normed = {e for g in groups for e in g[0]}
-    pure = [e for e in elements if e not in normed] + pure_isotopes
+    pure = [e for e in elements if e not in normed and e not in abund] + pure_isotopes
     n_h = dens["HI"] + dens["HII"] + 2.0 * dens["H2"]
     he = float(he_ratio) * n_h if he_ratio else 0.0
     targets = ["H", "He"] if he > 0 else ["H"]
@@ -1060,6 +1138,8 @@ def _usine_inputs(transport, xs_block, prod_name, inel_name, species_block, src,
             "cross_section_set": f"usine:{prod_file} + usine:{inel_file}",
             "beta_unstable": "chart" if transport.get("decay", {}).get("enabled") else [],
             "_late_notes": late}
+    if abund:   # N2 step 0/3: only with an abund: list, so a text without one translates as before
+        out["source_abundances"] = {"relative": dict(abund)}
     if rows:   # F1Cb: only with rows, so a text without them translates as before
         out["norm_rows"] = rows
         late[0] += (f"; normalisation rows {', '.join(r['element'] + ':' + r['experiment'] for r in rows)} written "
@@ -1102,6 +1182,111 @@ def _antiprotons(transport, xs_block, species_block, subs) -> dict | None:
                 f"tertiaries {files['pbar_tertiary']}" + ("" if not approximations else "; " + approximations[0]))
     return {"files": files, "parents": parents, "approximations": approximations,
             "note": "tertiaries " + ("off" if approximations else "on") + ", losses " + ", ".join(PBAR_LOSSES)}
+
+
+ABUNDANCE_NAME = re.compile(r"abund_([A-Z][a-z]?)")
+
+
+def _apply_abundances(spec: dict, point_abundances: dict, subs: list[str]) -> None:
+    """cr-flux-fits N2 steps 0 and 3: source abundances abund_<X> = Q_X / Q_R, the source abundance of element X (sum
+    of its isotopes) relative to the reference element R, from the text's 'abund:' list and the point's abund_<X>
+    (the point wins). With USINE's own inputs only, and only with exactly one normalisation group of one element (R):
+    USINE's NormList then scales every source by R's factor at its first attempt and only R's isotopes after it
+    (src/TUModelBase.cc NormaliseSrcAbundToCRDataUsingNormList, lines 1428-1520), and the fluxes are linear in the
+    sources, so Q_X / Q_R is kept to the normalisation tolerance EPS_NORMDATA. The isotopes of X share Q_X in their
+    solar-system proportions; the source values per isotope are written by fill_source_q from USINE's own
+    solar-system and FIP files (fixed elements: USINE's own kSSISOTABUND x kFIPBIAS values)."""
+    if spec.get("mode") != "usine-inputs":
+        raise SpecError("abund_<X>: source abundances as parameters need USINE's own inputs ('usine:' sets)")
+    groups = spec["norm_groups"]
+    if len(groups) != 1 or len(groups[0]["elements"]) != 1:
+        raise SpecError("abund_<X>: give exactly one normalisation group of one element, the reference element R "
+                        "(e.g. 'O:AMS02@...'); other groups would rescale the abundances")
+    ref = groups[0]["elements"][0]
+    rel = dict((spec.get("source_abundances") or {}).get("relative", {}))
+    for x, v in point_abundances.items():
+        rel[x] = float(v)
+    z_top = spec["network_top"][0]
+    for x, v in rel.items():
+        if x not in SYMBOLS[:z_top] or x == ref:
+            raise SpecError(f"abund_{x}: {x} is not a network element other than the reference element {ref}")
+        if not v > 0:
+            raise SpecError(f"abund_{x} = {v!r}: an abundance > 0")
+    spec["pure_secondaries"] = [e for e in spec["pure_secondaries"] if e not in rel]
+    spec["source_abundances"] = {"reference": ref, "relative": dict(sorted(rel.items(), key=lambda kv:
+                                                                           SYMBOLS.index(kv[0])))}
+    subs.append(f"source abundances relative to {ref} (normalised to data): "
+                + ", ".join(f"{x} {v:.10g}" for x, v in spec["source_abundances"]["relative"].items())
+                + "; every other source element at USINE's solar-system abundance times its FIP bias relative to "
+                f"{ref}; each element's isotopes in solar-system proportions; written per isotope (SpectAbundInit -)")
+
+
+def fip_bias(fip_ev: float) -> float:
+    """USINE V3.5's FIP bias (src/TUAtomProperties.cc lines 98-108, after Binns et al. 1989): 1 below 7 eV, 0.168
+    above 13.6 eV, exp(-0.27 (FIP - 7)) between."""
+    if fip_ev < 7.0:
+        return 1.0
+    if fip_ev > 13.6:
+        return 0.168
+    return math.exp(-0.27 * (fip_ev - 7.0))
+
+
+def solar_tables(data_dir: Path) -> tuple[dict, dict]:
+    """({isotope: solar-system abundance}, {element: FIP in eV}) read in place from USINE's inputs folder
+    (SOLAR_FILE column 3 of each isotope line, ATOMIC_FILE column 4); GPL-2.0 data, never copied."""
+    iso = {}
+    for line in (Path(data_dir) / SOLAR_FILE).read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) == 3 and not line.lstrip().startswith(("#", "-->")) and NUCLIDE.match(parts[0]):
+            iso[parts[0]] = float(parts[2])
+    fip = {}
+    for line in (Path(data_dir) / ATOMIC_FILE).read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) >= 4 and not line.lstrip().startswith("#") and parts[0].isdigit() and parts[1] in SYMBOLS:
+            fip[parts[1]] = float(parts[3])
+    return iso, fip
+
+
+def fill_source_q(spec: dict, data_dir: Path) -> None:
+    """spec['source_q'] = {isotope: source normalisation} for a run with source_abundances (N2): every isotope of a
+    source element (in the network, not a pure secondary) gets USINE's own initial value SS_iso x FIP(Z)
+    (kSSISOTABUND, kFIPBIAS; src/TUSrcMultiCRs.cc InitialiseSpectrumNorm), except the isotopes of an element X with
+    abund_X, which share abund_X x Q_R in their solar-system proportions (Q_R the sum over R's source isotopes)."""
+    sa = spec.get("source_abundances")
+    if not sa:
+        return
+    iso, fip = solar_tables(data_dir)
+    z_top, a_top = spec["network_top"]
+    pure = set(spec["pure_secondaries"])
+
+    def source_isotopes(el):
+        z = SYMBOLS.index(el) + 1
+        out = []
+        for name, v in iso.items():
+            a, sym = int(NUCLIDE.match(name).group(1)), NUCLIDE.match(name).group(2)
+            if sym == el and v > 0 and name not in pure and (z < z_top or a <= a_top):
+                out.append(name)
+        return sorted(out, key=lambda n: int(NUCLIDE.match(n).group(1)))
+
+    q = {}
+    sources = [e for e in SYMBOLS[:z_top] if e not in pure]
+    for el in sources:
+        if el not in fip:
+            raise SpecError(f"{ATOMIC_FILE}: no FIP for {el}")
+        for name in source_isotopes(el):
+            q[name] = iso[name] * fip_bias(fip[el])
+    ref = sa["reference"]
+    q_ref = sum(q[n] for n in source_isotopes(ref))
+    if not q_ref > 0:
+        raise SpecError(f"reference element {ref}: no source isotope with a solar-system abundance")
+    for el, rel in sa["relative"].items():
+        names = source_isotopes(el)
+        total = sum(iso[n] for n in names)
+        if not total > 0:
+            raise SpecError(f"abund_{el}: {el} has no source isotope with a solar-system abundance")
+        for n in names:
+            q[n] = rel * q_ref * iso[n] / total
+    spec["source_q"] = q
 
 
 def _eps(x: float) -> str:
@@ -1223,16 +1408,31 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
     lines += [f"{m} @ SrcPointLike @ {k} @ M=1 @ -" for k in ("Species", "SpectAbundInit", "SpectTempl",
                                                                "SpectValsPerCR", "SrcXPosition", "SrcYPosition",
                                                                "SrcZPosition", "TStart", "TStop")]
-    if native:
+    if native and spec.get("source_abundances"):   # N2: every source isotope's value written, no init flags
+        if not spec.get("source_q"):
+            raise SpecError("source abundances: the per-isotope values are computed from USINE's inputs folder "
+                            "(fill_source_q, at prepare); give HEP_USINE_DATA or --data-dir")
+        species_line, abund_line = "ALL", "-"
+        qvals = "".join(f",{n}={_fmt(v)}" for n, v in spec["source_q"].items())
+    elif native:
         species_line, abund_line, qvals = "ALL", "kSSISOTFRAC,kSSISOTABUND,kFIPBIAS", ""
     else:
         species_line, abund_line = ",".join(spec["parents"]), "-"
         qvals = "," + ",".join(f"{q}=1.e-5" for q in spec["parents"])
+    q_default = "0" if spec.get("source_abundances") else "1.e-5"
+    alpha = (f"alpha[PERZ:DEFAULT={_fmt(src['gamma'])}" + "".join(f",{z}={_fmt(g)}" for z, g in
+                                                                 sorted(src["alpha_per_z"].items(),
+                                                                        key=lambda kv: SYMBOLS.index(kv[0]))) + "]"
+             if src.get("alpha_per_z") else f"alpha[SHARED:{_fmt(src['gamma'])}]")
+    brk = src.get("break")
+    templ = "BPLINJ" if brk else "POWERLAW"
+    brk_vals = (f";Rbinj[SHARED:{_fmt(brk['R_break_gv'])}];dginj[SHARED:{_fmt(brk['delta_gamma'])}];"
+                f"sbinj[SHARED:{_fmt(brk['s'])}]" if brk else "")
     lines += [f"{m} @ SrcSteadyState @ Species @ M=1 @ ASTRO_STD|{species_line}",
               f"{m} @ SrcSteadyState @ SpectAbundInit @ M=1 @ ASTRO_STD|{abund_line}",
-              f"{m} @ SrcSteadyState @ SpectTempl @ M=1 @ ASTRO_STD|POWERLAW|q",
-              f"{m} @ SrcSteadyState @ SpectValsPerCR @ M=1 @ ASTRO_STD|q[PERCR:DEFAULT=1.e-5{qvals}];"
-              f"alpha[SHARED:{_fmt(src['gamma'])}];eta_s[SHARED:{_fmt(src['eta_s'])}]",
+              f"{m} @ SrcSteadyState @ SpectTempl @ M=1 @ ASTRO_STD|{templ}|q",
+              f"{m} @ SrcSteadyState @ SpectValsPerCR @ M=1 @ ASTRO_STD|q[PERCR:DEFAULT={q_default}{qvals}];"
+              f"{alpha};eta_s[SHARED:{_fmt(src['eta_s'])}]{brk_vals}",
               f"{m} @ SrcSteadyState @ SpatialTempl @ M=1 @ ASTRO_STD|{src['spatial'] or '-'}",
               f"{m} @ SrcSteadyState @ SpatialValsPerCR @ M=1 @ ASTRO_STD|-",
               f"{m} @ Transport @ ParNames @ M=0 @ {','.join(par_names)}",
@@ -1247,6 +1447,10 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
               "TemplSpectrum @ POWERLAW @ ParNames @ M=0 @ q,alpha,eta_s",
               "TemplSpectrum @ POWERLAW @ ParUnits @ M=0 @ (/GeV/n/m3/Myr),-,-",
               "TemplSpectrum @ POWERLAW @ Definition @ M=0 @ FORMULA|q*beta^(eta_s)*Rig^(-alpha)",
+              *(["TemplSpectrum @ BPLINJ @ ParNames @ M=0 @ q,alpha,eta_s,Rbinj,dginj,sbinj",
+                 "TemplSpectrum @ BPLINJ @ ParUnits @ M=0 @ (/GeV/n/m3/Myr),-,-,GV,-,-",
+                 "TemplSpectrum @ BPLINJ @ Definition @ M=0 @ "
+                 "FORMULA|q*beta^(eta_s)*Rig^(-alpha)*(1+(Rig/Rbinj)^(dginj/sbinj))^(sbinj)"] if brk else []),
               "TemplSpatialDist @ CST @ ParNames @ M=0 @ -", "TemplSpatialDist @ CST @ ParUnits @ M=0 @ -",
               "TemplSpatialDist @ CST @ Definition @ M=0 @ FORMULA|1",
               "UsineRun @ Calculation @ BC_ANTINUC_LE @ M=0 @ kD2NDLNEKN2_ZERO",
@@ -1413,6 +1617,7 @@ def usine_input_paths(spec: dict, data_dir) -> dict[str, Path]:
 def prepare(spec: dict, run_dir: Path, data_dir: Path) -> dict:
     """Write the run directory; the input files' sha256 (by name)."""
     usine_input_paths(spec, data_dir)
+    fill_source_q(spec, data_dir)
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     hashes = {}
@@ -1524,9 +1729,27 @@ def record(spec: dict, result: dict, binary: Path, environment: dict | None = No
                                 "output written, no USINE error or crash in the log); USINE V3.5 itself returns 1 on "
                                 "every path (usine_exit_status)",
             "output_hashes": result["outputs"],
+            "source_abundances": source_abundances_record(spec),
             "notes": result["notes"] + spec["substitutes"],
         },
     }
+
+
+def source_abundances_record(spec: dict) -> dict:
+    """The run's source abundances as the run record carries them (cr-flux-fits N2 step 0): the transport's
+    sources.abundances text, the normalisation groups, the pure secondaries, and with abund_<X> the reference
+    element, each abundance relative to it and the per-isotope source values written."""
+    out = {"text": str(((spec.get("transport") or {}).get("sources") or {}).get("abundances", "")),
+           "mode": spec.get("mode")}
+    if spec.get("mode") == "usine-inputs":
+        out.update(normalisation_groups=spec.get("norm_groups"), pure_secondaries=spec.get("pure_secondaries"))
+    else:
+        out.update(parents=spec.get("parents"), norm_points=spec.get("norm_points"))
+    if spec.get("source_abundances"):
+        out.update(reference=spec["source_abundances"]["reference"],
+                   abundances={f"abund_{x}": v for x, v in spec["source_abundances"]["relative"].items()},
+                   source_q=spec.get("source_q"))
+    return out
 
 
 def load_transport(path: Path) -> dict:

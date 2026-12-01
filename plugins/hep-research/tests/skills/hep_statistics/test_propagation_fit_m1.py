@@ -59,6 +59,11 @@ def legacy_tool(self, ekn, table, z, a, phi):
     return float(json.loads(proc.stdout)["flux_toa"])
 
 
+def legacy_nodes(self, nodes, table, z, a, phi):
+    """G1's tool call node by node, in place of the batched force field of N2 (escalation 65)."""
+    return [legacy_tool(self, e, table, z, a, phi) for e in nodes]
+
+
 @unittest.skipUnless(HAVE, "needs numpy and scipy")
 class M1Base(unittest.TestCase):
     @classmethod
@@ -120,7 +125,7 @@ class ForceFieldUnchanged(M1Base):
         import propagation_fit as pf
         spec = {"by": "fit"}
         switched, _, fs_new = self.values_at(spec, TRUTH, kind="modulating")
-        with mock.patch.object(pf.FitSideModulation, "_tool", legacy_tool):
+        with mock.patch.object(pf.FitSideModulation, "_force_field_nodes", legacy_nodes):
             legacy, _, _ = self.values_at(spec, TRUTH, kind="modulating")
         for name in ("bc", "c"):
             self.assertTrue(np.array_equal(switched[name], legacy[name]), (name, switched[name], legacy[name]))
@@ -135,7 +140,7 @@ class ForceFieldUnchanged(M1Base):
                           provider="g1-isotopic-toy-modulating")
         with mock.patch.dict(os.environ, {"G1_TOY_DECLARATION": "modulating"}):
             switched = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=200)
-            with mock.patch.object(pf.FitSideModulation, "_tool", legacy_tool):
+            with mock.patch.object(pf.FitSideModulation, "_force_field_nodes", legacy_nodes):
                 legacy = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=200)
         self.assertEqual(switched["status"], "ok", switched.get("reason"))
         self.assertEqual(legacy["status"], "ok", legacy.get("reason"))
