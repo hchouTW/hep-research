@@ -93,7 +93,7 @@
    "state": "gates-recorded",
    "worktree": "/dicos_ui_home/hsinyichou/hep-research-simcal-idmig",
    "branch": "simcal/id-migration",
-   "task_card_sha256": "dd34a25e665fe96570de391735a5dba619195d9742c3f875bccf2dc470a55b7b",
+   "task_card_sha256": "910010d45ba20018e3b7b3e922cf0d58e01b03b18b49cb2988bd56835e41aea6",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
    "blocked_on": [
     "tools/reference_inventory.py regeneration (hep-detector simulation-calibration/index.md changed; a generator, run by the lead)"

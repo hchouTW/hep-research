@@ -610,6 +610,13 @@
    "registered_at": "2026-12-01T12:09:04Z",
    "card_commit": "984de2e96",
    "reason": "eleventh registration: execution log only (H-SIMCAL-T8: item 3 at ac2ed5603, pass under A49); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "910010d45ba20018e3b7b3e922cf0d58e01b03b18b49cb2988bd56835e41aea6",
+   "registered_at": "2026-12-01T13:57:07Z",
+   "card_commit": "e62c633fa",
+   "reason": "twelfth registration: execution log only (lead: type-only fixes and T3 one-thread guard after campaign simcal-int-1); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
