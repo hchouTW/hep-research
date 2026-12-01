@@ -10338,3 +10338,47 @@ control (its 100k weighted template is now refused there with template-step-nois
 fails at the parent by assertion (converged).
 
 Passing checks show software consistency, not physical validity.
+
+## DC-H-KAPPA-SL (2026-12-01, E6): momentum_scale_fit.py cosmics lattices filled from a random sample (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE follow-up)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2; site storage read-only,
+so every record below was written under the session scratchpad (H-KAPPA-SL/ there). Parent records ran on a
+git-archive copy of f425532a5 (the follow-up's parent) with the fix's test file copied in; mutants on copies of the
+fix e8e1da3d2 with one change each (mutants/, chain2.sh, logs/). Statistic study, fixed before any fit toy
+(proto.py to proto4.py, proto*.json): the sign-change fraction of neighbouring cell second differences on 268
+full-precision and rounded exact lattices and 15610 sampled lattices; rule (exact: at least 50 pairs, at least half
+the cells with both neighbours, fraction at most 0.2): full-precision exact at most 0.034, sampled never exact
+(lowest 0.37); exact cells rounded to 6 or 4 digits reach 0.19 to 0.27, exact lattices with every 4th cell missing
+have no pairs, both taken as sampled (rounded Asimov cells then converge with a block, predicted scatter at most
+0.0003 of the limits, 12 fits). Fit toys at the V-H-KAPPA-WR verifier's settings through its in-process harness
+(vh.py, adapted; fm.py; fm_*.json): 2000 muons, a 0.01/TeV grid and steps 0.1 to 1.0 with two offsets, head and
+parent. Verifier's weighted 100k sample (seed 9001) in 0.001/TeV cells, 300 toys: parent 291 fine and 584 coarse
+fits converged (widths 1.55 +- 0.06, 1.53 +- 0.04, as the verifier); head 0 converged, all 875 refused with
+template-step-noise. Unweighted 100k (seed 9003), counts as weights: parent 297 and 523 (1.72 +- 0.07, 1.66 +- 0.05);
+head 1 converged (toy 100, step 0.3: 0.2513 +- 0.0186 against the dense scan's 0.2486 +- 0.0180, 0.15 of its
+error; pull 0.57), 819 refused; so no accepted fit lies beyond 3 reported errors from the dense scan, and one fit
+gives no width. Identical reports to the parent: exact template 3300 fits, unit-weight 100k 1650, common weight 0.5
+1650, weighted random 100k (seed 9001) 1650; exact variants (variants.py, 30 toys x 3 grids each): as written,
+shuffled, split rows, every 7th cell removed, scaled 1e-6, the test Asimov on 0.002, 0.01 and 0.025/TeV, and cells
+of two widths (not a lattice, refused as random entries as at the parent), 810 fits; the statistic on each regular
+part of the two-width lattice is at most 0.001 (exact). The binned samples' step noise equals the rows' (D ratios
+0.99 and 0.98).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise` (parent f425532a5, fix e8e1da3d2) | invariant (cells against the same sample as rows) + analytic (effective entries, compound Poisson) | fail (assertion: exit 0, converged) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sampled_lattice_variance_counts_empty_neighbours` | analytic (effective entries of sparse cells) | fail (assertion: converged) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 5 of 40 refused, width 3.74) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_not_taken_as_sampled` | property (exact lattices, with holes and scaled: not checked, unchanged) | pass | pass | no | E6 |
+
+Mutants (killed_by in the ledger): every lattice exact (revert) killed by the refusal, sparse and pulls tests; limit
+1.0 by the refusal and pulls tests; limit 0 by the exact-lattice property test, the lattice order test and the
+exact controls of the weighted and unweighted tests; cell variance d^2/60 by the refusal and pulls tests; a cell as
+one entry (its squared weight) by the refusal test; no variance on empty neighbours by the sparse test. Not killed:
+the triplet-fraction rule and the 50-pair minimum removed (no test sample changes class; ledger gap). The first
+oracle of the refusal test (test-side chi2 increments over +-0.06/TeV) failed its factor 1.6 for the unit-weight
+cells (57.8 against 35.6) while the rows branch predicts 35.9 for the same entries and gives the same increments; it
+was replaced by the rows invariant (ledger note). Module: tests.skills.hep_detector.test_momentum_scale_fit 52 OK at
+the docs head.
+
+Passing checks show software consistency, not physical validity.

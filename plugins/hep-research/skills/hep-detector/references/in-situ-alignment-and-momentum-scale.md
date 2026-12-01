@@ -227,12 +227,28 @@ numbers), and the same limits refuse it; `template_step_noise` then reports `wei
 fits that pass have pull widths about 1.21 at steps 0.1 to 1.0/TeV against 1.04 to 1.06 for an exact template, no
 better than without the check. The step model sums the inner edges only; for weights that fall with `|q/pT|` the outer
 edges add about a quarter of the step variance, so the check is lenient there. Unequal weights whose `q/pT` values all
-lie on one regular lattice are taken as an exact template and not checked: shifted by `kappa`, expected-value cells
-cross the edges at regular intervals, a fixed ripple rather than a random walk. A lattice of cells filled from a
-random sample (a fine histogram of simulated muons, weighted or with counts as weights) is affected and not checked:
-two 100k samples binned in 0.001/TeV cells converged with pull widths 1.53 to 1.72, so binning also bypasses the
-check of unit weights; use expected-value cells. An exact lattice written with pT to 5 to 8 significant digits, or
-with cells of two widths, is not recognised and is refused as random entries (write pT at full precision on one
+lie on one regular lattice are taken as an exact template and not checked only when the cells are shown to hold
+expected values: shifted by `kappa`, expected-value cells cross the edges at regular intervals, a fixed ripple rather
+than a random walk. A lattice of cells filled from a random sample (a fine histogram of simulated muons, weighted or
+with counts as weights) has the steps of the entries it holds; until H-KAPPA-SL it was taken as exact and not checked
+(two 100k samples in 0.001/TeV cells converged with pull widths 1.55 and 1.72, which also bypassed the check of unit
+weights). The tool now classifies the cells (rows on one lattice site summed) by their second differences
+`d_i = w_(i-1) - 2 w_i + w_(i+1)`: for an expected-value lattice they are the density's curvature and change sign
+between neighbours only at inflection points and features, while independent cell scatter makes neighbours change
+sign with probability 0.73. A lattice is exact when at least 50 neighbouring pairs exist, at least half its cells have
+both neighbours, and at most 0.2 of the pairs change sign; otherwise it is treated as sampled (fail-closed) and checked
+like random entries, each lattice site carrying the variance `d_i^2 / 6` (empty neighbours count as weight 0; the sum
+is the cells' compound-Poisson variance, and the curvature only adds to it). `template_step_noise` then reports
+`weights` "sampled lattice", `effective_entries` and a `lattice` block (spacing, cells, pairs, `sign_change_fraction`,
+the limits). The rule was fixed from toys before the fit study: full-precision exact lattices (spacings 0.0005 to
+0.1/TeV, seven shapes, totals 1e-6 to 1e12, shuffled, split, with holes) gave at most 0.034; 15610 sampled lattices
+(100 to 1e9 entries, four weight laws) were never exact, lowest 0.37. On the verifier's toys all 875 previously
+converged fits of the weighted binned sample and 819 of 820 of the unweighted one are refused (the one accepted lies
+0.15 of its error from a dense scan), while exact lattices, unit, common-weight and random weighted templates give
+reports identical to the parent. Exact cells written with 6 or fewer significant digits, with every 4th cell missing,
+or with fewer than about 55 cells are taken as sampled and checked; samples of about 1e10 to 1e11 or more entries on
+0.05 to 0.1/TeV cells are smooth enough to be taken as exact. An exact lattice written with pT to 5 to 8 significant
+digits, or with cells of two widths, is not recognised and is refused as random entries (write pT at full precision on one
 regular lattice). Known bias of the method (not corrected; the statistic
 is the source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean
 -0.071 and -0.052 at `kappa` = -0.2/TeV, -0.004 and +0.002 at 0, and +0.065 and +0.054 at +0.2 (two independent

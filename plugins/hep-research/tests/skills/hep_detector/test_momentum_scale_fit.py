@@ -1141,6 +1141,23 @@ class CosmicsTemplateSteps(_TempDirCase):
             self.assertLess(abs(math.log(noise["effective_entries"] / (sw * sw / sw2))), math.log(1.15),
                             (name, noise["effective_entries"], sw * sw / sw2))
 
+    def test_sparse_sampled_lattice_variance_counts_empty_neighbours(self):
+        """H-KAPPA-SL: a sample of 20000 muons (weights uniform in [0.5, 1.5]) in 0.0005/TeV cells holds about one
+        entry per cell or fewer, and the empty cells are not written. The cells' total variance is the sample's sum of
+        squared weights (compound Poisson), so effective_entries must be (sum w)^2 / sum w^2 of the sample within 15%;
+        it is only if the empty neighbours of the written cells count as cells of weight 0 (without them about 1.5
+        times too many). Converged fits are refused with weights 'sampled lattice'."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
+        rw = random.Random(1)
+        rows = [(q, pt, rw.uniform(0.5, 1.5)) for q, pt in cosmic_rows(20000, 5000)]
+        res, out = self.fit(d, self.binned_csv("t-sparse.csv", rows, 0.0005), grid(0.2, step=0.01, n=25))
+        self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], res.stdout[-800:])
+        noise = out["template_step_noise"]
+        self.assertEqual(noise["weights"], "sampled lattice")
+        sw, sw2 = sum(w for _, _, w in rows), sum(w * w for _, _, w in rows)
+        self.assertLess(abs(math.log(noise["effective_entries"] / (sw * sw / sw2))), math.log(1.15),
+                        (noise["effective_entries"], sw * sw / sw2))
+
     def test_sampled_lattice_pulls_over_toys(self):
         """H-KAPPA-SL: 40 toys (2000 muons, kappa 0.2), each against a fresh sample of 20000 muons with weights
         uniform in [0.5, 1.5] filled into 0.002/TeV cells, on a 0.01/TeV grid. General result: a correct error gives

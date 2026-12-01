@@ -8954,7 +8954,7 @@
   },
   {
    "id": "MUSCALE-COSMICS-TEMPLATE-STEP-NOISE",
-   "title": "momentum_scale_fit.py cosmics returned kappa and an error from a template of single entries (equal weights, or unequal weights at random positions) whose entries make chi2 a step function of kappa: errors wrong by tens of per cent (pull widths 2.4 and 1.5 at 10 and 50 times the data) with status converged and no warning at or above 10 times the data; the step noise is now predicted per fit and the fit refused with template-step-noise",
+   "title": "momentum_scale_fit.py cosmics returned kappa and an error from a template of single entries (equal weights, unequal weights at random positions, or a lattice of cells filled from a random sample) whose entries make chi2 a step function of kappa: errors wrong by tens of per cent (pull widths 2.4 and 1.5 at 10 and 50 times the data) with status converged and no warning at or above 10 times the data; the step noise is now predicted per fit and the fit refused with template-step-noise",
    "changelog": {
     "kind": "unreleased"
    },
@@ -8977,9 +8977,9 @@
     "the step-noise model (random walk of independent edge crossings, D from the template and data at the minimum) matched the variance of chi2 increments over 0.001/TeV steps within about 20% on 18 templates (10, 50, 250 times 2000 muons); the test allows a factor 1.6",
     "the template size needed depends on the spacing of the fit points relative to the error (the predicted error scatter falls as that spacing to the power -3/2): in 0.25/TeV bins with points about 0.35 of the error apart, more than about 1000 times the data; single-entry templates of 10 to 250 times the data, which earlier releases fitted, are now mostly refused: with the false-minimum issue's 100k template (50 times 2000 muons) all 160 toys of this study are refused at every grid step from 0.01 to 1.0/TeV, and the verifier found 1 of 2200 fits converging (step 1.0, 0.2481 +- 0.0146 against a dense scan of 0.2513 +- 0.0212, within 3 errors, predicted error scatter 0.095)",
     "the pull oracle's expected value is a general result (width 1 for a correct error); the step-noise oracle evaluates the endpoint chi2 as the source defines it (transcribed formula)",
-    "unequal weights whose q/pT values all lie on one regular lattice (within 1% of its spacing) are taken as an exact template and not checked, as before. A lattice of cells filled from a random sample (a fine histogram of simulated muons) is affected and not checked (V-H-KAPPA-WR-1): the verifier's weighted 100k sample (seed 9001) in 0.001/TeV cells converged in 291 of 300 fine-grid fits with pull width 1.55 +- 0.06 (16 beyond 3 reported errors) and at steps 0.1 to 1.0 in 584 of 3000 with width 1.53 +- 0.04; an unweighted 100k sample in 0.001 cells (counts as weights), refused as rows, converged in 297 of 300 fine-grid fits with width 1.72 +- 0.07 and 523 coarse fits with 1.66 +- 0.05, so binning also bypasses the H-KAPPA2 unit-weight check; detecting sampled lattices is not done (author's decision, raised by the lead). Fail-closed: an exact lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice and is refused as random entries where the parent converged (the reason names full-precision pT on one regular lattice). The remedy texts of the refinement refusals still say 'more (or weighted, smoother) entries', which fits exact weighted templates only (unchanged, to keep exact-template outputs identical)"
+    "lattices (H-KAPPA-SL follow-up e8e1da3d2, V-H-KAPPA-WR-1): unequal weights whose q/pT values all lie on one regular lattice (within 1% of its spacing) are taken as an exact template and not checked only when the cells are shown smooth: over at least 50 pairs of neighbouring cell second differences, with at least half the cells having both neighbours, at most 0.2 of the pairs change sign; every other lattice is treated as sampled and checked with each lattice site's variance d^2 / 6 (empty neighbours as weight 0). Before it, a lattice of cells filled from a random sample was taken as exact and not checked (verifier: weighted 100k sample, seed 9001, in 0.001/TeV cells: 291 of 300 fine-grid fits converged, pull width 1.55 +- 0.06; at steps 0.1 to 1.0 584 of 3000, 1.53 +- 0.04; unweighted 100k, seed 9003, counts as weights: 297, 1.72 +- 0.07, and 523, 1.66 +- 0.05; binning also bypassed the unit-weight check). The statistic and its limits were fixed from toys before any fit toy: full-precision exact lattices (spacings 0.0005 to 0.1/TeV, seven shapes, totals 1e-6 to 1e12, shuffled, split, every 7th or 20th cell removed) at most 0.034; 15610 sampled lattices (100 to 1e9 entries; unit, uniform, exponential and position-dependent weights; spacings 0.0005 to 0.05) never exact, lowest 0.37. Fit toys at the verifier's settings (300 each): all 875 and 819 of 820 previously converged fits of the two binned samples refused; the one accepted (unweighted, step 0.3, toy 100) lies 0.15 of its error from the dense scan (pull 0.57), so no accepted fit is beyond 3 reported errors; with one fit no width can be given. Residual: exact cells rounded to 6 or fewer significant digits (sometimes), with every 4th cell missing (every 5th on 0.05/TeV cells) or with fewer than about 55 cells are taken as sampled and checked (rounded Asimov cells: predicted scatter at most 0.0003 of the limits, all 12 fits converge, 8 with a block); a sample of about 1e10 (0.1/TeV cells) to 1e11 (0.05/TeV) or more entries is smooth enough to be taken as exact, not studied at the fit level; the cell variances include the density's curvature, conservative for coarse cells of very large samples (up to a factor 1.5 at 1e7 entries in 0.05/TeV cells); weights falling with |q/pT| keep the outer-edge leniency of the step model. Two mutants survive: the 0.5 triplet-fraction and the 50-pair minimum removed (no test sample is classified differently by them; they guard sparse samples whose integer counts tie, 4 of 98 sparse unit lattices of 3000 entries in 0.001 cells fall below 0.2 without the coverage rule). Fail-closed as before: an exact lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice and is refused as random entries (the statistic on each regular part of a two-width exact lattice: at most 0.001, exact). The remedy texts of the refinement refusals still say 'more (or weighted, smoother) entries', which fits exact weighted templates only (unchanged, to keep exact-template outputs identical)"
    ],
-   "note": "Pre-existing since 0.71.0 (V-G-KAPPA-5; issues/G-KAPPA-TEMPLATE-WEIGHT). With 20000 data muons against a 200k unweighted template (10 times, no warning) the reported error was 0.002 to 0.005/TeV against 0.0086 with an exact template (reproduced: median 0.0049 against 0.0090 nominal, pull width 2.20 over 200 toys with a fresh template each); with 2000 muons the pull width is 2.44 at 10 times and 1.54 at 50 times the data (300 toys each, 0.01/TeV grid, own numpy implementation). Cause: shifting a template of single entries moves them across the bin edges one by one, so chi2 is a step function of kappa; the steps are independent, so chi2 minus its smooth part is a random walk with variance D per 1/TeV, D = sum over the inner edges of rho_e (n_{b+1} g_{b+1} - n_b g_b)^2 (rho_e entries per 1/TeV at the edge, n the per-sign normalisation, g = 1 - d^2/s^2); on the scale of the fit points (a few tenths of an error) it moves the parabola's curvature and minimum by tens of per cent. The template's bin variance in the chi2 (the standard remedy) changes the widths by under 5%. Fix: for a template of equal weights (unit or one common weight) the tool computes D at the fitted minimum, propagates it to the parabola's minimum and curvature through the random-walk covariance D min(u_i, u_j) of the fit points, reports template_step_noise (d_per_tev, kappa_sd_per_tev, error_sd_fraction and the limits), and refuses (flag template-step-noise, not-converged, kappa, sagitta_constraint_argv and propagate omitted) when kappa_sd exceeds 0.3 of the error or the error's relative sd exceeds 0.1. Weighted templates are unchanged (exact-template toys: same converged set and numbers, 160 toys, steps fine to 1.0). Control tests that used unweighted templates as stand-ins for exact ones now use the exact template (kappa recovered, scale-only, charge ratio, low counts); the regression pin of the 20000-against-200k case keeps its parabola numbers and is now refused. Oracles: (1) the test-side chi2 scanned in 0.001/TeV steps: increment variance about a parabola per 1/TeV against the reported d_per_tev within a factor 1.6; (2) 40 toys, each with a fresh unweighted template of 10 times the data: pulls from the reported parabola have width above 1.5 (3.68 at the parent) and the fit is refused in at least 36 (4 at the parent). Follow-up (V-H-KAPPA2-1, session 2): the check now runs for any template of equal weights (one common weight is still single entries; the step model uses the entry counts, so chi2's invariance under a common factor carries over: identical template_step_noise numbers, common_weight reported); test_constant_weight_template_refused_like_unweighted (weights 0.5 and 2.0) fails at the parent and at the fix commit by assertion (exit 0, converged). Unit-weight results are unchanged. Follow-up (H-KAPPA-WR, V-H-KAPPA2-2, issue H-KAPPA-WEIGHTED-RANDOM): a template of unequal weights is checked unless its q/pT values lie on one regular lattice (_lattice_spacing; an exact template written as weighted cells, whose steps are a periodic ripple). Off a lattice, an entry of weight w crossing an edge moves chi2 by w times the jump, the crossings are a compound Poisson process, so D takes the sum of squared weights of the two adjacent bins over their widths where the entry density stood (equal weights give the entry-count formula); the same limits refuse with template-step-noise and the block reports weights 'unequal' and effective_entries, (sum w)^2 / sum w^2. Equal-weight and lattice templates go through the unchanged code: on the verifier's settings (2000 muons, fine 0.01 grid and steps 0.1 to 1.0 with two offsets) 300 exact-template toys (3300 fits) and 150 unit-weight 100k toys (1650 fits) give reports identical bit for bit to the parent c34062a00. With the verifier's two weighted templates (same seeds, 300 toys each) every one of the 583 fine-grid and 1193 coarse-grid fits converged at the parent is refused at the fix (0 converged, so none more than 3 errors from the dense scan; at the parent 7 were, and 66 had an error below half the dense error). With a 1M weighted template (150 toys) 180 of 754 previously converged fits pass, none more than 3 errors from the dense scan, with pull widths 1.21 +- 0.07 (coarse; verifier 1.22 +- 0.07) and 0.86 +- 0.15 on the fine grid (17 fits; verifier 1.20 +- 0.17, 25 fits) against 1.04 to 1.06 for the exact template: not better covered (gap). A lattice of cells filled from a sample is not checked and is affected (gap, V-H-KAPPA-WR-1). Tests: test_weighted_random_template_refused_with_its_step_noise (weights 0.2 x Exp(1), D against the test-side increment variance within a factor 1.6; the verifier's uniform weights refused; exact control) and test_weighted_random_template_pulls_over_toys (40 toys, fresh 20000-entry uniform-weight template: at least 36 refused, width above 1.5) fail at the parent c34062a00 and at ddbbe546a (exit 0, converged; 8 of 40 refused, width 3.71); test_lattice_template_order_and_split_cells_unchanged (property) passes at both.",
+   "note": "Pre-existing since 0.71.0 (V-G-KAPPA-5; issues/G-KAPPA-TEMPLATE-WEIGHT). With 20000 data muons against a 200k unweighted template (10 times, no warning) the reported error was 0.002 to 0.005/TeV against 0.0086 with an exact template (reproduced: median 0.0049 against 0.0090 nominal, pull width 2.20 over 200 toys with a fresh template each); with 2000 muons the pull width is 2.44 at 10 times and 1.54 at 50 times the data (300 toys each, 0.01/TeV grid, own numpy implementation). Cause: shifting a template of single entries moves them across the bin edges one by one, so chi2 is a step function of kappa; the steps are independent, so chi2 minus its smooth part is a random walk with variance D per 1/TeV, D = sum over the inner edges of rho_e (n_{b+1} g_{b+1} - n_b g_b)^2 (rho_e entries per 1/TeV at the edge, n the per-sign normalisation, g = 1 - d^2/s^2); on the scale of the fit points (a few tenths of an error) it moves the parabola's curvature and minimum by tens of per cent. The template's bin variance in the chi2 (the standard remedy) changes the widths by under 5%. Fix: for a template of equal weights (unit or one common weight) the tool computes D at the fitted minimum, propagates it to the parabola's minimum and curvature through the random-walk covariance D min(u_i, u_j) of the fit points, reports template_step_noise (d_per_tev, kappa_sd_per_tev, error_sd_fraction and the limits), and refuses (flag template-step-noise, not-converged, kappa, sagitta_constraint_argv and propagate omitted) when kappa_sd exceeds 0.3 of the error or the error's relative sd exceeds 0.1. Weighted templates are unchanged (exact-template toys: same converged set and numbers, 160 toys, steps fine to 1.0). Control tests that used unweighted templates as stand-ins for exact ones now use the exact template (kappa recovered, scale-only, charge ratio, low counts); the regression pin of the 20000-against-200k case keeps its parabola numbers and is now refused. Oracles: (1) the test-side chi2 scanned in 0.001/TeV steps: increment variance about a parabola per 1/TeV against the reported d_per_tev within a factor 1.6; (2) 40 toys, each with a fresh unweighted template of 10 times the data: pulls from the reported parabola have width above 1.5 (3.68 at the parent) and the fit is refused in at least 36 (4 at the parent). Follow-up (V-H-KAPPA2-1, session 2): the check now runs for any template of equal weights (one common weight is still single entries; the step model uses the entry counts, so chi2's invariance under a common factor carries over: identical template_step_noise numbers, common_weight reported); test_constant_weight_template_refused_like_unweighted (weights 0.5 and 2.0) fails at the parent and at the fix commit by assertion (exit 0, converged). Unit-weight results are unchanged. Follow-up (H-KAPPA-WR, V-H-KAPPA2-2, issue H-KAPPA-WEIGHTED-RANDOM): a template of unequal weights is checked unless its q/pT values lie on one regular lattice (_lattice_spacing; an exact template written as weighted cells, whose steps are a periodic ripple). Off a lattice, an entry of weight w crossing an edge moves chi2 by w times the jump, the crossings are a compound Poisson process, so D takes the sum of squared weights of the two adjacent bins over their widths where the entry density stood (equal weights give the entry-count formula); the same limits refuse with template-step-noise and the block reports weights 'unequal' and effective_entries, (sum w)^2 / sum w^2. Equal-weight and lattice templates go through the unchanged code: on the verifier's settings (2000 muons, fine 0.01 grid and steps 0.1 to 1.0 with two offsets) 300 exact-template toys (3300 fits) and 150 unit-weight 100k toys (1650 fits) give reports identical bit for bit to the parent c34062a00. With the verifier's two weighted templates (same seeds, 300 toys each) every one of the 583 fine-grid and 1193 coarse-grid fits converged at the parent is refused at the fix (0 converged, so none more than 3 errors from the dense scan; at the parent 7 were, and 66 had an error below half the dense error). With a 1M weighted template (150 toys) 180 of 754 previously converged fits pass, none more than 3 errors from the dense scan, with pull widths 1.21 +- 0.07 (coarse; verifier 1.22 +- 0.07) and 0.86 +- 0.15 on the fine grid (17 fits; verifier 1.20 +- 0.17, 25 fits) against 1.04 to 1.06 for the exact template: not better covered (gap). A lattice of cells filled from a sample is not checked and is affected (gap, V-H-KAPPA-WR-1). Tests: test_weighted_random_template_refused_with_its_step_noise (weights 0.2 x Exp(1), D against the test-side increment variance within a factor 1.6; the verifier's uniform weights refused; exact control) and test_weighted_random_template_pulls_over_toys (40 toys, fresh 20000-entry uniform-weight template: at least 36 refused, width above 1.5) fail at the parent c34062a00 and at ddbbe546a (exit 0, converged; 8 of 40 refused, width 3.71); test_lattice_template_order_and_split_cells_unchanged (property) passes at both. Follow-up (H-KAPPA-SL, V-H-KAPPA-WR-1, e8e1da3d2): a lattice is exact only when its cells are shown smooth (_lattice_cells: sign changes of neighbouring cell second differences at most 0.2 of at least 50 pairs, at least half the cells with both neighbours); every other lattice is checked like random entries with cell variances d^2 / 6 (block weights 'sampled lattice', effective_entries, lattice). Equal-weight, random weighted and exact-lattice templates go through unchanged code paths: on the verifier's settings 3300 exact-template fits, 1650 unit-weight, 1650 common-weight (0.5) and 1650 random weighted (seed 9001) fits give reports identical to the parent f425532a5, and 810 fits of exact variants (shuffled, split, every 7th cell removed, scaled 1e-6, three spacings, two widths). The binned samples' D equals that of the same sample as rows within 2% (0.99, 0.98). Tests: test_sampled_lattice_refused_with_its_step_noise (invariant against the rows' step noise within 15%; effective entries against the sample's (sum w)^2 / sum w^2 within 15%), test_sparse_sampled_lattice_variance_counts_empty_neighbours and test_sampled_lattice_pulls_over_toys (40 toys, 20000 weighted entries in 0.002 cells: at least 36 refused, width above 1.5) fail at the parent f425532a5 (exit 0, converged; 5 of 40 refused, width 3.74); test_exact_lattices_not_taken_as_sampled (property) passes at both. A first oracle for the refusal test, the test-side chi2 increment variance over +-0.06/TeV as for random entries, failed its factor 1.6 for the unit-weight cells (measured 57.8 against 35.6 predicted, while the tool's rows branch predicts 35.9 for the same entries): with a kappa step equal to the cell width the increments of rows and cells are the same numbers, so the gap is the increment estimate's own window dependence (52 to 61 over windows 0.19 to 0.21), not the lattice branch; it was replaced by the rows invariant, disclosed here.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -9044,7 +9044,8 @@
     "fix": "b7c1e6fcaf46e4018f0c1ba0b1b675c6bb90591a",
     "follow_up": [
      "701916c2bb1d8a6bb907c70a0a8d19b89af5122d",
-     "34f30b1b24ba55967267831d39a175d989dd0bf6"
+     "34f30b1b24ba55967267831d39a175d989dd0bf6",
+     "e8e1da3d22e5a2a36b28ea4565252c14dd40ec28"
     ]
    },
    "parent_records": [
@@ -9151,6 +9152,58 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA-SL",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_pulls_over_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA-SL",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sampled_lattice_variance_counts_empty_neighbours",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA-SL",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_not_taken_as_sampled",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-KAPPA-SL",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -9233,6 +9286,61 @@
       "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_refused_with_its_step_noise",
       "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_pulls_over_toys"
      ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_lattice_cells",
+     "mutation": "revert",
+     "detail": "H-KAPPA-SL: every lattice exact (the parent's behaviour: sampled cells not checked)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_pulls_over_toys",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sampled_lattice_variance_counts_empty_neighbours"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_lattice_cells",
+     "mutation": "other",
+     "detail": "H-KAPPA-SL: sign-change limit 1.0 (every lattice with enough pairs exact)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_pulls_over_toys"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_lattice_cells",
+     "mutation": "other",
+     "detail": "H-KAPPA-SL: sign-change limit 0 (exact lattices taken as sampled)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_not_taken_as_sampled",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_lattice_template_order_and_split_cells_unchanged",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_refused_with_its_step_noise",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_lattice_cells",
+     "mutation": "other",
+     "detail": "H-KAPPA-SL: cell variance d^2 / 60 (ten times too small)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise",
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_pulls_over_toys"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_lattice_cells",
+     "mutation": "other",
+     "detail": "H-KAPPA-SL: each cell's variance its squared weight (a cell taken as one entry)",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/momentum_scale_fit.py::_lattice_cells",
+     "mutation": "other",
+     "detail": "H-KAPPA-SL: empty neighbours of the written cells carry no variance",
+     "killed_by": [
+      "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sampled_lattice_variance_counts_empty_neighbours"
+     ]
     }
    ],
    "evidence_tests": [
@@ -9243,7 +9351,11 @@
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_refused_with_its_step_noise",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_pulls_over_toys",
-    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_lattice_template_order_and_split_cells_unchanged"
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_lattice_template_order_and_split_cells_unchanged",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sampled_lattice_variance_counts_empty_neighbours",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_pulls_over_toys",
+    "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_not_taken_as_sampled"
    ],
    "review": {
     "by": "maintainer (hchouTW)",

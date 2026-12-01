@@ -98,9 +98,10 @@ Subcommands:
       1.02 against 0.98). The template size needed depends on the spacing of the fit points relative to the error
       (the predicted error scatter falls as that spacing to the power -3/2): in 0.25/TeV bins, on fit points about
       0.35 of the error apart, more than about 1000 times the data. A template of unequal weights (H-KAPPA-WR,
-      V-H-KAPPA2-2) is checked the same way unless its q/pT values lie on one regular lattice (_lattice_spacing: an
-      exact, expected-value template written as weighted cells, whose regular steps are a fixed ripple, not a random
-      walk; not checked, as before). Off a lattice it is a weighted sample with randomly placed entries: each
+      V-H-KAPPA2-2) is checked the same way unless its q/pT values lie on one regular lattice (_lattice_spacing) whose
+      cells are shown to hold expected values (_lattice_cells, below: an exact template written as weighted cells,
+      whose regular steps are a fixed ripple, not a random walk; not checked, as before). Off a lattice it is a
+      weighted sample with randomly placed entries: each
       crossing moves chi2 by its entry's weight times the jump, so D takes the sum of squared weights per bin where
       the entry count stood (compound Poisson; equal weights give the formula above), and the same limits refuse
       the fit; "template_step_noise" then holds weights "unequal" and effective_entries, (sum w)^2 / sum w^2. Before
@@ -119,14 +120,42 @@ Subcommands:
       muons, 150 toys) the fits that pass have pull widths 1.21 +- 0.07 (unit) and 1.22 +- 0.07 (verifier,
       independent template) at steps 0.1 to 1.0/TeV and 0.86 +- 0.15 (17 fits) and 1.20 +- 0.17 (25 fits) on a
       0.01/TeV grid, against 1.04 to 1.06 for the exact template: not better covered than all fits without the check
-      (1.10 to 1.15), the own-curvature weakness of the error-scatter limit. A lattice of cells filled from a random
-      sample (a fine histogram of simulated muons) is taken as an exact template and NOT checked, and it is
-      affected: the verifier's two 100k samples binned in 0.001/TeV cells (weighted, and unweighted with the
-      counts as weights) converged with pull widths 1.53 to 1.72 (about 1.4 to 1.9 at most grid steps, up to 3.0 at the coarsest, where few fits converge), so binning
-      a sample also bypasses the check of unit weights; only expected-value cells are exact. Fail-closed: an exact
-      lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice
-      (LATTICE_TOLERANCE, 1% of the spacing) and is refused as random entries; write pT at full precision (9 or more
-      digits) on one regular lattice.
+      (1.10 to 1.15), the own-curvature weakness of the error-scatter limit. Sampled lattices (H-KAPPA-SL,
+      V-H-KAPPA-WR-1): a lattice of cells filled from a random sample (a fine histogram of simulated muons, weighted
+      or with counts as weights) has the steps of the entries it holds; until H-KAPPA-SL it was taken as exact and not
+      checked (the verifier's two 100k samples in 0.001/TeV cells converged with pull widths 1.55 and 1.72 on a
+      0.01/TeV grid, about 1.4 to 3.0 at grid steps 0.1 to 1.0), which also bypassed the check of unit weights. The
+      cells (rows on one lattice site summed) are now classified by the roughness of their weights: second differences
+      d_i = w_(i-1) - 2 w_i + w_(i+1) of an expected-value lattice are the density's curvature and change sign between
+      neighbours only at inflection points and features, while independent cell scatter makes neighbouring d change
+      sign with probability 0.73 (correlation -2/3). A lattice is exact when, over at least SMOOTH_PAIRS_MIN (50)
+      neighbouring pairs and with at least SMOOTH_TRIPLET_FRACTION_MIN (0.5) of its cells having both neighbours, the
+      sign-change fraction is at most SMOOTH_SIGN_CHANGE_MAX (0.2; a d below LATTICE_ROUNDING, 1e-9 of its cells'
+      weights, has no sign); every other lattice is treated as sampled (fail-closed). The rule was fixed from toys
+      before the fit study: full-precision exact lattices (spacings 0.0005 to 0.1/TeV; the cosmic Asimov shape,
+      Gaussian, box, ramp, flat, exponential, power law with a cut-off; totals 1e-6 to 1e12; shuffled, split rows,
+      every 7th or 20th cell removed) gave at most 0.034, and 15610 sampled lattices (100 to 1e9 entries, unit,
+      uniform, exponential and position-dependent weights, spacings 0.0005 to 0.05) were never exact, lowest fraction
+      0.37. A sampled lattice is checked like random entries, with each lattice site's variance d_i^2 / 6 (empty
+      neighbours count as cells of weight 0; E[d_i^2] = v_(i-1) + 4 v_i + v_(i+1), so the sum is the cells'
+      compound-Poisson variance whatever the weights, and the density's curvature only adds to it) in place of the sum
+      of squared weights; "template_step_noise" then holds weights "sampled lattice", effective_entries ((sum w)^2
+      over the summed variances) and "lattice" (spacing, cells, triplets, pairs, sign_change_fraction, the limits,
+      exact). On the verifier's settings (300 toys, 2000 muons, a 0.01/TeV grid and steps 0.1 to 1.0 with two offsets)
+      the 875 converged fits of the weighted binned sample and 819 of the 820 of the unweighted one are refused; the
+      one accepted fit (step 0.3) lies 0.15 of its error from a dense scan; the reported D of cells equals that of the
+      same sample as rows within 2%. Exact lattices give reports identical to the parent (3300 Asimov fits; 720 more
+      as written, shuffled, split, every 7th cell removed, scaled by 1e-6, and on three spacings), and so do unit,
+      common-weight and random weighted templates (4950 fits). Limits: exact cells rounded to 6 or fewer significant
+      digits (sometimes), with every 4th cell missing (every 5th on 0.05/TeV cells), or with fewer than 50
+      neighbouring pairs (about 55 cells or fewer) are taken as sampled and checked (fail-closed; Asimov cells rounded
+      to 6 or 4 digits: predicted scatter at most 0.0003 of the error and of itself; all 12 such fits converge, 8
+      with a block); a sample whose cells are smooth to the eye of the statistic, about 1e11 or more entries on
+      0.05/TeV cells or 1e10 on 0.1/TeV (finer cells stayed sampled up to the largest sample tried, 1e12), is taken as
+      exact and not checked: five million or more times a 2000-muon data set (not studied at the fit level).
+      Fail-closed: an exact lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not
+      one regular lattice (LATTICE_TOLERANCE, 1% of the spacing) and is refused as random entries; write pT at full
+      precision (9 or more digits) on one regular lattice.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
@@ -144,8 +173,8 @@ Subcommands:
 Statuses (a set: "status" plus "flags", together in "status_set"): converged or not-converged, with the flags
 unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
 coarse-kappa-grid (cosmics: the grid step exceeds half the error and the refinement failed; kappa not returned),
-template-step-noise (cosmics: a template of equal weights, or of unequal weights off a lattice, too small for chi2 to
-be smooth on the fit's scale; kappa not returned; a lattice of cells filled from a sample is not checked),
+template-step-noise (cosmics: a template of equal weights, of unequal weights off a lattice, or a lattice of cells
+filled from a sample, too small for chi2 to be smooth on the fit's scale; kappa not returned),
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -1139,7 +1168,7 @@ def _lattice_cells(tmpl, h):
     least SMOOTH_TRIPLET_FRACTION_MIN of the cells with both neighbours, fraction at most SMOOTH_SIGN_CHANGE_MAX;
     every other lattice is treated as sampled (fail-closed). Fixed from toys before the fit study (H-KAPPA-SL): full-
     precision exact lattices of spacing 0.0005 to 0.1/TeV (the cosmic Asimov shape, Gaussian, box, ramp, flat,
-    exponential, power law with a cut-off; totals 1e-6 to 1e12; shuffled, split rows, every 5th to 20th cell
+    exponential, power law with a cut-off; totals 1e-6 to 1e12; shuffled, split rows, every 7th or 20th cell
     removed) at most 0.034; 15610 sampled lattices (Poisson and compound-Poisson cells, unit, uniform, exponential and
     position-dependent weights, 100 to 1e9 entries, spacings 0.0005 to 0.05) never exact, lowest fraction 0.37 among
     those with enough pairs and cells. For a sampled lattice each lattice site (cells and their empty neighbours,
