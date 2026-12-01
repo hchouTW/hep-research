@@ -106,7 +106,7 @@ No section 8.7 row applies (a named task). Every input is `synthetic`.
   - Plan level (`simcal_chain.py`): the detector spec is not an input, so the efficiency is the plan's statement `node_binding.sensor_efficiency` {surface: [values]}. That field is documented in the `simcal_plan.json` `node_binding` description and in hep-detector `simulation-calibration/index.md`. A missing statement or a value other than 1 gives `binding.injection_optical_pde`; this level does not check the statement against the detector spec.
   - With `simcal_contract.py check --model-documents`, `pde_split.optical_injection_findings` reads the production spec. It applies only to a mid-chain injection from a black-box node into a node the declared PDE parameters act on, and only when the model entry gives neither an efficiency map nor a `mapping` and the split is fixed (V9). The classic split of section 6.7 keeps its physical production efficiency; other edges out of the simulation are judged at plan level. Without a declared PDE parameter on the target node, Q3 is judged at plan level only.
 - **Rewrite (V10-V12):** a fixture is ordered by its nested documents' citations. `rewrite.opening_unproven` keys on evidence of an opening: a kappa, a validated-in-scope grade, or a V state of passed or failed. `kappa` is recomputed over either plan-hash form.
-- **Rewrite (review V3, V4):** a result's `kappa` is recomputed in the form it was written in (`kappa_id`, or the kappa record); otherwise `rewrite.kappa_unknown`. A result that reports a validation (kappa or a non-empty `validation`) without a ledger in the set showing its opening is refused (`rewrite.opening_unproven`).
+- **Rewrite (V14):** a hash resolves to its top-level carrier before a nested copy in a fixture, and a citation whose new hash is already known (any carrier rewritten) no longer waits, so the order does not depend on file names.
 - **Q4 fix:** the start set and the 0.05 lnL margin follow the reproducer's emulation; the hep-detector `_bb_maximum` is the precedent.
 
 ## Open items (for the lead and the author)
@@ -205,3 +205,47 @@ Resolution (producer, rework 4):
 - **V11:** addressed in abcd4dd10, tested in 4932f3664.
 - **V12:** addressed in abcd4dd10, tested in 4932f3664.
 - **V13:** addressed in 342c0ded3 (`simcal_plan.json` description, hep-detector `index.md`) and in the ledger-draft note (`$WORK/out/H-SIMCAL-MIG/4/ledger-draft.json`).
+
+### Third fresh-context review (V-H-SIMCAL-MIG-3)
+
+**Third fresh-context review (E4.10) after rework 4 and approvals A46/A47, 2026-12-01, at ac2ed5603 (detached tree, clean before and after). Verdict: pass for what was judged; T8 (item 3) is pending and was not judged. V9 is resolved. The reviewer did not write the unit and was told not to read other evaluations beyond the second review's verdict and code; that instruction was neither observed nor enforced. This is a recorded review by one fresh-context reviewer, not a statement that the unit is correct.**
+
+Second-review findings:
+
+| # | Reviewer's result at ac2ed5603 |
+| --- | --- |
+| V9 | resolved. The classic-split counterexamples (both map modes, with and without `mapping`, every injection out of the simulation node except into the PDE node of a fixed split) give no `pde_split.optical_efficiency_not_one`, in the function and through the CLI. V1's case (dirc `tir`->`pde`, PDE parameter on `pde`, efficiency 0.25) is still caught at both levels; efficiency 1 gives neither finding. The 8 binding examples are unchanged. Limits of the narrowed rule: V15 |
+| V10 | resolved for the silent part: no rewrite returns ok with an old hash left (8 variants). The second review's own case is now refused with a false `rewrite.cycle`: V14 |
+| V11 | resolved: `{"V": "not-applicable"}` with its ledger is rewritten; a validated grade with an empty `validation` and no kappa is refused |
+| V12 | resolved: kappa over either plan-hash form is recomputed (6 forms, independent recomputation agrees) |
+| V13 | resolved: `simcal_plan.json` and hep-detector `index.md` describe `node_binding.sensor_efficiency`; the ledger-draft note names it |
+
+Approvals:
+
+| # | Reviewer's result |
+| --- | --- |
+| A46 | as approved. 0.72.x: 13 values of the variable other than 1 leave reading and stderr identical to unset; 1 turns the rule on. Under a simulated flip: only 0 reads unattested old-id files, with one `simcal.legacy_schema_id_opt_out` warning per id naming 0.74.0; unset and every other value refuse |
+| A47 | as approved. The 19 stubs and the shim print 0.74.0; README, `OWNERS.json`, naming map and test comments agree; nothing current claims removal in 0.73.0 except the wording in V16 |
+
+Gates:
+
+| # | Reviewer's result | Follows from the evidence? |
+| --- | --- | --- |
+| T1, T2 | capture environment: item 4 gives 48 of 55 with the same 7 rows and golden; item 2 fails on the same 5 files; A38 forms pass (24 of 24) | yes; unchanged from base (A45) |
+| T3 | capture environment: the flip test passes within 29 of 29; the A46 cases reproduced in separate processes | yes |
+| T4 | 29 of 29 (capture). The pre-rework code under the new tests gives 6 failures and 2 errors, one or more per finding V9 to V12 and for A46 | yes |
+| T5 | Q3 fires at 0.25 and not at 1 at both levels; no finding on the 8 examples or the classic split | yes |
+| T7 | four common checks exit 0; 3.9 grammar; timeouts. `reference_inventory --check` is stale, as recorded | yes |
+| T8 | **pending, not judged.** The 10 of 10 at d84fe3c41 predates the `pde_split.py` and `simcal_contract.py` changes | open |
+
+Findings:
+
+- **V14 (S4, inert), `core/simcal/migrate.py:397`.** When a fixture nests a plan identical to a top-level plan file that sorts after it, and its nested contract cites a contract or result of the set, the rewrite is refused with `rewrite.cycle` although no cycle exists (the hash index takes the first carrier in path order). The second review's V10 case is one such set; renaming the fixture makes it rewrite correctly. Safe and loud; the rewrite cannot write files in this release. To settle before `REWRITE_APPROVED`.
+- **V15 (minor), `core/simcal/pde_split.py:712`.** With the narrowed rule, a plan that states efficiency 1 against a spec at 0.25 is not contradicted by the model documents when the entry has `mapping`, the split varies with theta, or the PDE parameter does not list the target node. The gate record says so; hep-detector `index.md` l.48 states the check without these conditions.
+- **V16 (minor), `CHANGELOG.md:8`.** The Unreleased entry's title still says "the 0.73.0 removal of the old schema ids"; the gate record keeps the superseded V3/V4 sentence on `rewrite.opening_unproven` (l.109).
+
+Resolution (producer, follow-up H-SIMCAL-FOLLOW, branch `detector-content/h-unit/H-SIMCAL-FOLLOW` from ac2ed5603):
+- **V14:** addressed in 68b931363 (`migrate.py`: top-level carrier first; a citation whose new hash is known does not wait), tested in 68b931363 (`RealChain.test_nested_copy_of_a_top_level_plan`: the third review's shape, fixture named before and after `plan.json`, identical rewrite and hash map, no stale hash; it fails on ac2ed5603's code with the false `rewrite.cycle`). The reviewer's `code/v10.py` gives rewrite ok with no stale hash and `--check` open only in the ledger for all 8 variants (`$WORK/out/H-SIMCAL-FOLLOW/1/v10_fixed.log`). Issue H-SIMCAL-REWRITE-CYCLE closed.
+- **V15:** addressed in 04b7d638b (hep-detector `simulation-calibration/index.md` states the narrowed rule's conditions and the cases judged at plan level only).
+- **V16:** addressed in 04b7d638b (Unreleased title: rule on in 0.73.0 with a temporary opt-out, removal in 0.74.0 with `CORE_VERSION` 2.0.0) and in this record (the superseded V3/V4 rewrite sentence removed).
+- **Item 3 (T8) for this follow-up: not due.** `core/simcal/migrate.py` is read only by `contracts/migrate_simcal_ids.py` and its tests; no engine reading path that the earlier gates (phases 0-5) exercise imports it, and the rewrite it changes ships unused (`REWRITE_APPROVED` False, writing refused). The other changes are documentation. The item-3 rerun at the rework-4 head stays pending as recorded above; this follow-up does not add to it.
