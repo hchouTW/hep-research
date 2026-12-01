@@ -165,7 +165,7 @@ def old_id_refusal(doc) -> str | None:
         return None
     if not attested_only():
         return None
-    found: list = []
+    found = []
     _old_ids(doc, False, found)
     if not found:
         return None

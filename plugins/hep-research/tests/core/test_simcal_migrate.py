@@ -621,6 +621,9 @@ class GoldenAttestation(unittest.TestCase):
         import simcal_phase5_gates as G
         if G.environment() != CAPTURE_ENV:
             self.skipTest(f"T3 is judged in the capture environment {CAPTURE_ENV}, not {G.environment()}")
+        threads = {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")}
+        if any(t != "1" for t in threads.values()):      # the capture environment runs one BLAS thread (gate record)
+            self.skipTest(f"T3 is judged with one BLAS thread, not {threads}")
         golden = json.loads(GOLDEN.read_text())
         renamed = {"contract_check_accepted", "contract_check_rejected"}   # differ since 0.70.0 by script names (A38)
         saved = G.GOLDEN_ATTESTATION

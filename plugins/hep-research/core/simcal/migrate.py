@@ -30,6 +30,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from typing import cast
 
 from core.canonical import canonical_sha256, load_json_strict
 from core.simcal import legacy
@@ -482,7 +483,7 @@ def _reports_opening(result: dict) -> bool:
     """Evidence in a result that its validation data were opened (review V11): a kappa (written before any validation
     statistic), an own or effective grade validated-in-scope, or a V state passed or failed. "not-applicable" and the
     other V states do not count."""
-    grade = result.get("grade") if isinstance(result.get("grade"), dict) else {}
+    grade = cast(dict, result.get("grade") if isinstance(result.get("grade"), dict) else {})
     v = (result.get("validation") or {}).get("V") if isinstance(result.get("validation"), dict) else None
     return isinstance(result.get("kappa"), str) or "validated-in-scope" in (grade.get("own_grade"),
                                                                              grade.get("effective_grade")) \
@@ -576,8 +577,8 @@ def _new_kappa(kappa: str, old_doc: dict, rewritten: dict, hmap: dict, plan_alia
     fresh = None
     for p_old in plan_alias.get(old_doc.get("plan_sha256"), [old_doc.get("plan_sha256")]):   # both plan forms (V12)
         p_new = hmap.get(p_old, p_old)
-        if kappa == kappa_id(c_old, p_old, eng):
-            fresh = kappa_id(c_new, p_new, eng)
+        if kappa == kappa_id(cast(str, c_old), cast(str, p_old), eng):
+            fresh = kappa_id(cast(str, c_new), cast(str, p_new), eng)
         elif kappa == hashlib.sha256(f"{c_old}|{p_old}|{eng}".encode()).hexdigest():
             fresh = hashlib.sha256(f"{c_new}|{p_new}|{eng}".encode()).hexdigest()
         if fresh:

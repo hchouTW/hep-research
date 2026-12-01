@@ -51,7 +51,7 @@ EXIT = {"ok": 0, "written": 0, "refused": 1, "rejected": 2}
 
 def _emit(out: dict) -> int:
     print(json.dumps(out, indent=1, ensure_ascii=False))
-    return EXIT.get(out.get("status"), 2)
+    return EXIT.get(str(out.get("status")), 2)
 
 
 def _write(path: Path, value) -> None:

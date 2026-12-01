@@ -13,6 +13,7 @@ and the directed reachability condition (P4). Standard library only.
 from __future__ import annotations
 
 import re
+from typing import cast
 
 KERNELS = ("density", "deterministic", "black-box")
 NODE_KINDS = ("stage", "observation", "comparison")
@@ -515,8 +516,8 @@ def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
             continue
         keys = set()
         for n in par.get("nodes", []):
-            row = str((nb.get(n) or {}).get("table1"))
-            keys.add(f"{row}:{(nb.get(n) or {}).get('stage')}" if row == "2" else row)
+            row_s = str((nb.get(n) or {}).get("table1"))
+            keys.add(f"{row_s}:{(nb.get(n) or {}).get('stage')}" if row_s == "2" else row_s)
         reads = STAGE_READS.get(keys.pop()) if len(keys) == 1 else None
         for j, bd in enumerate(par.get("bindings") or []):
             m = _PIPE_VALUE.match(str(bd.get("pointer", ""))) if bd.get("document") == "response-pipeline" else None
@@ -525,7 +526,7 @@ def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
                                f"parameter g4sim's digitization reads from this stage ({', '.join(reads)}): the value "
                                "would be dropped, so the binding cannot constrain anything (section 11.4 Table 2)"))
     split = bool((plan.get("node_binding") or {}).get("pde_split"))
-    decl = contract.get("pde_split") if isinstance(contract.get("pde_split"), dict) else {}
+    decl = cast(dict, contract.get("pde_split") if isinstance(contract.get("pde_split"), dict) else {})
     for i, r in enumerate(contract.get("references", [])):
         e = r.get("edge") or {}
         if r.get("type") != "mid-chain-injection" or edge_kind(e) != "between":
