@@ -13713,6 +13713,67 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     - the configuration's refusals.
   - `_fisher_full` now builds on `_whitened_jacobian`, with the same values. The regression set is listed in the
     commit.
+- **Null fit: Fisher collected and the estimate recorded (escalation 72 (1)).**
+  - **Fisher.** Slurm 8093234 ran 14 of 14 chunks ok, with normalisation ≤ 2.2e-16 and no warnings. Record mode ended
+    with status failed, not converged (hessian_not_positive_definite, verdict_iteration_cap).
+  - **Estimate.** The best evaluated null point, at −2 ln L 468.8209 for 330 dof (p 7.3e-7). It is not converged.
+  - **Fisher σ, taken at the search point** (the estimate is at most 0.10σ from it):
+    γ_inj 0.0111, γ_inj_H 0.0121, γ_inj_He 0.0125; ln abund_H 0.0613, ln abund_He 0.0650, ln abund_C 0.0194,
+    ln abund_N 0.649; φ_2011_2018 0.038 GV, φ_2011_2021 0.0241 GV.
+  - The rigidity-scale nuisance is 0.816 ± 0.838.
+  - The jitter systematic (σ_eff ≈ 0.15) applies, and φ_2011_2018 is flagged.
+  - Record: `$CRFLUX_OUT/n2/fit-records/dprime-null.estimate.json`.
+- **N2-2 result (the toy rule above).**
+  - **Templates.** Slurm 8093397 ran 20 of 20 chunks ok, with normalisation ≤ 4.4e-16. break-toys then completed in
+    record mode with no further run: the break-jacobian points are the null Fisher points.
+  - **Design.** The design has 10 columns (9 coordinates and rigidity_scale). The projected fraction of each template
+    is 0.08–0.80; the softening (−0.2) templates keep the least.
+  - **Result.** **T_obs = 1.479** at R_b = 113.5 GV, δγ = +0.2. Over n = 10000 toys (seed 7044), **p = 0.308
+    (Z = 0.50)**. The toy T has median 0.64, 95% quantile 4.93 and 99% quantile 8.22, and is 0 in 16.2% of toys.
+  - **Cross-check.** The fit Δ of 1.278 gives p = 0.342, with a band of 0.315–0.372 for Δ ± 0.15.
+  - The local ½χ²₁ value at the best template, 0.112, is shown for comparison only. It is not the test.
+  - **Reading.** No significant injection break: the data are consistent with no break at p ≈ 0.3.
+  - **Caveats.** Both fits are not converged. The jitter enters each template and the observed Δ. The template shapes
+    are fixed at |δγ| = 0.2. The linear T peaks at 113 GV, while the joint fit's best point sits at the 2000 GV bound
+    with δγ 0.23; both effects are within the toy bulk.
+  - Result file: `$CRFLUX_OUT/n2/stages/null-break-toys/result.json`.
+- **Final state, dispatch 2 (resumption 42). Integration 8d136c178 merged (61defe6cf, never rebased; the
+  CHANGELOG.md and VALIDATION.md conflicts were append-only, and both sides are kept).**
+  - **ALL-1 recheck after the merge:** N1 39ad78840, H2 a62f94abd, F1C ef5c819e8, base a9f30bd71 and integration
+    8d136c178 are all ancestors of HEAD. The plan's N2-1 to N2-6 are at lines 861–866, unchanged.
+  - **Checks** (`$CRFLUX_OUT/n2/checks/final-r42`, run in sequence, with the load recorded before each part):
+    - `run_all_checks.py --part static`: 32 pass, 0 fail (host CLI checks included).
+    - `--part units`: 11152 tests, 1 failure, 580 skipped. The failure is
+      `tests.tools.test_crflux_job.SiteFileTests.test_offset_moves_the_index_and_is_bounded`.
+      - Caused by N2: its two live USINE cases in `test_cr_propagation.py` raise `crflux_job.py live_cases("usine")`
+        from 10 to 12, so `--case 6 --offset 4` is no longer out of range.
+      - The test passes on an export of integration 8d136c178.
+      - The fix (`--case 8 --offset 4`, expecting `--case 12`) is in a file N2 does not own. It is the same kind of
+        update the orchestrator made at P1's merge (escalation 33).
+    - `--part ams-optional`: only `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` fails.
+      This is the known base failure of escalation 29, the same as R3's record.
+    - `check_relocation.py`: the same two failures (the test_crflux_job case above and the escalation-29 base failure), from a relocated copy with spaces in its path; 11152 unit tests ran, 1 failed.
+    - `workflow_check.py acceptance`: exit 0. `gaps`: exit 0, no problems. `diff --work-package N2`: ok, 28 files,
+      0 problems. `check_layering`: ok. `check_naming`: 0 new findings.
+    - ALL-6: the WP diff against integration is about 357 KB in all, with no file over 2 MiB, and no home path, host
+      or user name added.
+  - **Acceptance (verbatim criteria in acceptance.json):**
+
+    | id | verdict | evidence |
+    |---|---|---|
+    | N2-1 | pass | USINE primary-flux PRV-1/PRV-2 on p, He, C and O (Slurm 8056891) |
+    | N2-2 | pass, with caveats | toy-calibrated, n = 10000 (not Wilks): T_obs 1.479, p 0.308; the inputs are not converged (escalations 70 and 72) |
+    | N2-3 | pass | `rigidity_scale` is one parameter shared by p, He, C and O (RigidityScaleNuisance test), with the widths H1 transcribed (escalation 58 rule) |
+    | N2-4 | **fail** | the joint fit is not converged (escalation 70). The free abund_X (H, He, C and N; design D, escalation 54) are reported with Gaussian intervals, not profile (escalation 72 (2)). Family table: D′ joint and D′ null, both not converged |
+    | N2-5 | pass | N2StepZero, positive and negative tests for both translators |
+    | N2-6 | pass | DRAGON2 isotopic-lis element sums within 1e-6 (8055500); PRV-1/PRV-2 (8056166) |
+    | ALL-1 | pass | the environment field above and this recheck |
+    | ALL-2 | pass | `workflow_check.py acceptance` exit 0 |
+    | ALL-3 | not met on the branch as it stands: 1 unit failure caused by N2, in a file N2 does not own (see the checks above); fixed by an orchestrator update at merge, as for escalation 33. Everything else passes, or fails identically on base (escalation 29) | see the checks above |
+    | ALL-4 | pass | check_naming 0 new findings; gaps exit 0 |
+    | ALL-5 | pass | check_layering ok; diff ok |
+    | ALL-6 | pass | see above |
+    | ALL-7 | pass | the report follows §0.8 |
 
 ## CRFLUX-R1 — 2026-11-29 (environment env-slurm)
 
