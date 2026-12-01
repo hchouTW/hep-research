@@ -1196,13 +1196,17 @@ def _lattice_cells(tmpl, h):
         i = int(round((x - ref) / h))
         cells[i] = cells.get(i, 0.0) + w
         where.setdefault(i, x)
-    signs = {}
+    signs, flat = {}, set()
     for i, b in cells.items():
         if i - 1 in cells and i + 1 in cells:
             a, c = cells[i - 1], cells[i + 1]
             d = a - 2.0 * b + c
             signs[i] = 0 if abs(d) <= LATTICE_ROUNDING * (a + 2.0 * b + c) else (1 if d > 0 else -1)
-    pairs = sum(1 for i in signs if i + 1 in signs)
+            if d == 0.0:
+                flat.add(i)
+    # a pair whose two second differences are both exactly 0 (a run of one repeated value: a plateau, or a floor
+    # or pedestal written into empty cells) is no evidence of smoothness and is not counted (V-H-KAPPA-SL-6)
+    pairs = sum(1 for i in signs if i + 1 in signs and not (i in flat and i + 1 in flat))
     changes = sum(1 for i, s in signs.items() if i + 1 in signs and s * signs[i + 1] < 0)
     fraction = changes / pairs if pairs else None
     exact = (pairs >= SMOOTH_PAIRS_MIN and len(signs) >= SMOOTH_TRIPLET_FRACTION_MIN * len(cells)
