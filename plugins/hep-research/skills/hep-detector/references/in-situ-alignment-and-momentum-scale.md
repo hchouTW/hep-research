@@ -241,9 +241,16 @@ samples' 1695 previously converged fits one is accepted, 0.15 of its error from 
 status, kappa and error and gain the block (1475 of 1673 previously converged fits on 25 templates, predicted kappa
 scatter at most 0.02 of the error on cells of 0.025/TeV or finer); fail-closed, refused now: cells with missing or
 zero cells inside the lattice (every 7th: 63 of 63), coarse cells whose curvature counts as scatter (0.05/TeV: 2 of
-20; 0.1 and 0.2: all) and coarse blocks of cells (5-cell blocks on 0.025/TeV: 36 of 48). An exact lattice written with
-pT to 5 to 8 significant digits, or with cells of two widths, is not recognised and is refused as random entries
-(write pT at full precision on one regular lattice). Known bias of the method (not corrected; the statistic
+20; 0.1 and 0.2: all) and coarse blocks of cells (5-cell blocks on 0.025/TeV: 36 of 48), a few plain 0.025/TeV fits
+through the error-scatter limit, and cuts, gaps, flat tops or boxes written into coarse exact cells; for a template of
+expected values the reason names finer cells as the remedy. Not detected: the check assumes independent cell scatter,
+so a sample smoothed (kernel or moving average), interpolated or rebinned onto a finer lattice before it is written
+passes it while its chi2 keeps the steps (one 100k sample at 2000 muons: pull widths 1.16 to 1.61 against 1.02 for an
+exact template); the sign is an `effective_entries` far above the sample's own (sum w)^2 / sum w^2 (1.2e6 to 8e9
+reported for about 92000 entries). Write the raw cells of a sample, never a smoothed or interpolated version. An exact
+lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not recognised and is refused as
+random entries (write pT at full precision on one regular lattice). Known bias of the method (not corrected; the
+statistic
 is the source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean
 -0.071 and -0.052 at `kappa` = -0.2/TeV, -0.004 and +0.002 at 0, and +0.065 and +0.054 at +0.2 (two independent
 implementations, 4000 toys per point each, each +- 0.016). Most of it is the error's dependence on `kappa` (0.034/TeV

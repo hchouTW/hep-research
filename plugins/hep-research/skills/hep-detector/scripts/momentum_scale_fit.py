@@ -139,13 +139,22 @@ Subcommands:
       25 exact templates (spacings 0.0005 to 0.25/TeV, shuffled, split rows, scaled, two resolutions, constant
       pedestals, a flat top, floored tails, block-constant cells), 1475 on 22 templates keep status, kappa and error
       and gain only the block (predicted kappa scatter at most 0.017 of the error on cells of 0.01/TeV or finer, 0.02
-      on 0.025); fail-closed, refused now: cells with every 7th cell missing or written as 0 (63 of 63; the missing
+      on 0.025; on 0.025/TeV cells a few fits are refused through the error-scatter limit, verifier V-H-KAPPA-SL-11: 6
+      of 458); fail-closed, refused now: cells with every 7th cell missing or written as 0 (63 of 63; the missing
       cells count as scatter of their full weight), coarse cells where d includes the curvature (0.05/TeV: 2 of 20;
-      0.1 and 0.2: 2 of 2 each) and coarse blocks (5-cell blocks on 0.025/TeV: 36 of 48). Model limits as for random
-      entries (outer edges; curvature adds to the variance, conservative). Fail-closed: an exact lattice written with
-      pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice (LATTICE_TOLERANCE, 1%
-      of the spacing) and is refused as random entries; write pT at full precision (9 or more digits) on one regular
-      lattice.
+      0.1 and 0.2: 2 of 2 each) coarse blocks (5-cell blocks on 0.025/TeV: 36 of 48), and cuts, gaps, flat tops or
+      boxes written into coarse exact cells (verifier: a cut or gaps on 0.005/TeV 4 of 4 and 2 of 11; a flat top or
+      box on 0.025/TeV 6 of 17 and 15 of 19); the reason then names finer cells as the remedy for a template of
+      expected values. Model limits as for random entries (outer edges; curvature adds to the variance, conservative).
+      Not detected (author's decision 2026-12-01: state the limit; a check on the scatter of chi2 itself is filed):
+      d^2 / 6 assumes independent cell scatter, so a sample smoothed (1-2-1, moving-average or Gaussian kernels),
+      interpolated or rebinned from coarser cells onto a finer lattice before it is written passes the check while its
+      chi2 keeps the random walk (verifier V-H-KAPPA-SL-10: one 100k sample on 0.001/TeV cells, 2000 muons, 150 toys:
+      147 to 381 converged fits per smoothing, pull widths 1.16 to 1.61, against 1.02 for an exact template; CLI
+      example 0.0549 +- 0.0310 against truth 0.0225). The sign: effective_entries far above the sample's own (sum w)^2
+      / sum w^2 (1.2e6 to 8e9 reported for about 92000 entries). Fail-closed: an exact lattice written with pT to 5 to
+      8 significant digits, or with cells of two widths, is not one regular lattice (LATTICE_TOLERANCE, 1% of the
+      spacing) and is refused as random entries; write pT at full precision (9 or more digits) on one regular lattice.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
@@ -1018,9 +1027,9 @@ def run_cosmics(args, found):
         what = (f"the template's lattice cells ({lattice:.4g}/TeV; cell variances from the second differences of "
                 "neighbouring cell weights, "
                 + (f"{noise['effective_entries']:.4g} effective entries)" if sv > 0 else "no scatter)"))
-        more = ("more entries per cell (the scatter falls as the square root of the effective entries); cells holding "
-                "expected values of a smooth density predict almost no scatter, while cells missing inside the lattice "
-                "or steps between blocks of cells count as scatter")
+        more = ("more entries per cell, if the cells were filled from a sample (the scatter falls as the square root "
+                "of the effective entries); for a template of expected values, finer cells without gaps (the curvature "
+                "of coarse cells, cuts, gaps and steps between blocks of cells count as scatter)")
     elif converged and noise is None and lattice is None:
         # unequal weights at random positions (a weighted simulated sample): the same steps, each of its entry's
         # weight, so their variance comes from the sum of squared weights (H-KAPPA-WR, V-H-KAPPA2-2)
@@ -1146,9 +1155,11 @@ def _lattice_cells(tmpl, h):
     E[d_i^2] = v_(i-1) + 4 v_i + v_(i+1) + c_i^2
     (c_i the density's curvature), so the sum is the cells' compound-Poisson variance (the sum of the entries' squared
     weights) whatever the weights, plus a non-negative curvature term; for expected-value cells only the curvature
-    term is left, so the predicted step noise of a smooth exact template is tiny. Every lattice is checked with it
-    (author's decision 2026-12-01: an earlier classification by the sign changes of d, used to skip the check, was
-    defeated by sparse cells on floors, pedestals and smooth underlays, V-H-KAPPA-SL-1, -6, -7). Returns
+    term is left, so the predicted step noise of a smooth exact template is tiny. The identity needs independent cell
+    scatter: cells smoothed, interpolated or rebinned onto a finer lattice before they are written share their scatter
+    and are not detected (V-H-KAPPA-SL-10; their effective_entries far exceed the sample's). Every lattice is checked
+    with it (author's decision 2026-12-01: an earlier classification by the sign changes of d, used to skip the
+    check, was defeated by sparse cells on floors, pedestals and smooth underlays, V-H-KAPPA-SL-1, -6, -7). Returns
     {"summary": {spacing_per_tev, cells, sites}, "variances": [(q/pT, variance)]}."""
     cells, where = {}, {}
     ref = None
