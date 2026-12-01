@@ -7,8 +7,8 @@ hashed as written, so its hash citations still resolve. This is the only module 
 
 From 0.73.0 an old id is read only for an attested document (A40, as amended by A46): `contracts/migrate_simcal_ids.py --attest` verifies
 old files and writes a `simcal-id-attestation/1` listing the canonical SHA-256 of each old-id document (and of the
-documents nested in it). The rule is off in 0.72.x (`ATTESTED_ONLY = False`, so every reader behaves as before); the
-0.73.0 release sets `ATTESTED_ONLY = True`, the one switch. When it is on, `is_schema` and `old_id_refusal` (called by
+documents nested in it). The rule was off in 0.72.x (`ATTESTED_ONLY = False`, every reader behaving as before); the
+0.73.0 release set `ATTESTED_ONLY = True`, the one switch. When it is on, `is_schema` and `old_id_refusal` (called by
 `core.simcal.io.load`) accept an old id only for a document whose own canonical SHA-256, or that of a document
 enclosing it, is attested by a file named in the environment variable `HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS` (paths
 separated by `os.pathsep`) or added with `add_attestation`. An attestation whose `attestation_sha256` does not recompute
@@ -29,8 +29,8 @@ import sys
 
 RULE_ON_IN = "0.73.0"      # the attested-only rule on by default (A40, A46)
 REMOVED_IN = "0.74.0"      # the opt-out and the old ids removed, CORE_VERSION 2.0.0 (A46)
-# The 0.73.0 switch (A40): False in 0.72.x (old ids read with the notice, as since 0.70.0); the 0.73.0 release sets True.
-ATTESTED_ONLY = False
+# The 0.73.0 switch (A40, A46): on since 0.73.0; HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 is the temporary opt-out (0.73.x).
+ATTESTED_ONLY = True
 ATTESTED_ONLY_ENV = "HEP_RESEARCH_SIMCAL_ATTESTED_ONLY"
 ATTESTATION_ENV = "HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS"
 ATTESTATION_SCHEMA = "simcal-id-attestation/1"
