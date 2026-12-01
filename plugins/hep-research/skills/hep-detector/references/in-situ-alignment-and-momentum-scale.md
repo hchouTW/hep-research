@@ -232,9 +232,13 @@ expected values: shifted by `kappa`, expected-value cells cross the edges at reg
 than a random walk. A lattice of cells filled from a random sample (a fine histogram of simulated muons, weighted or
 with counts as weights) has the steps of the entries it holds; until H-KAPPA-SL it was taken as exact and not checked
 (two 100k samples in 0.001/TeV cells converged with pull widths 1.55 and 1.72, which also bypassed the check of unit
-weights). The tool now classifies the cells (rows on one lattice site summed) by their second differences
+weights). The tool now classifies the cells (rows on one lattice site summed; a row of weight 0 is no cell, so a sparse
+sample written as a full histogram with its empty cells as rows of weight 0 is its non-empty cells: at e6395454f such
+a sample was taken as exact, its triplets of zeros having no sign, and converged with toy pull widths 3.6 to 4.9) by
+their second differences
 `d_i = w_(i-1) - 2 w_i + w_(i+1)`: for an expected-value lattice they are the density's curvature and change sign
-between neighbours only at inflection points and features, while independent cell scatter makes neighbours change
+between neighbours only at inflection points and features (structure on the scale of a few cells counts as scatter),
+while independent cell scatter makes neighbours change
 sign with probability 0.73. A lattice is exact when at least 50 neighbouring pairs exist, at least half its cells have
 both neighbours, and at most 0.2 of the pairs change sign; otherwise it is treated as sampled (fail-closed) and checked
 like random entries, each lattice site carrying the variance `d_i^2 / 6` (empty neighbours count as weight 0; the sum
@@ -245,9 +249,16 @@ the limits). The rule was fixed from toys before the fit study: full-precision e
 (100 to 1e9 entries, four weight laws) were never exact, lowest 0.37. On the verifier's toys all 875 previously
 converged fits of the weighted binned sample and 819 of 820 of the unweighted one are refused (the one accepted lies
 0.15 of its error from a dense scan), while exact lattices, unit, common-weight and random weighted templates give
-reports identical to the parent. Exact cells written with 6 or fewer significant digits, with every 4th cell missing,
-or with fewer than about 55 cells are taken as sampled and checked; samples of about 1e10 to 1e11 or more entries on
-0.05 to 0.1/TeV cells are smooth enough to be taken as exact. An exact lattice written with pT to 5 to 8 significant
+reports identical to the parent. Fail-closed limits: exact cells with every 4th (often every 5th) cell missing, at any
+spacing, or with fewer than about 55 cells are taken as sampled and refused (the missing cells enter the variance with
+their full weight); every 7th missing is exact, also when written as rows of weight 0, and so are cells that are truly 0
+beyond a cut. Exact cells with structure on the scale of a few cells (ripples of period below 12 cells, block factors
+over 10 cells or fewer), relative numerical noise of 1e-8 or more, weights rounded to 7 or fewer significant digits
+(sometimes) or stored as float32 are taken as sampled and checked: most converge with a block, some are refused. For
+the studied shape (resolution 0.2/TeV, `|q/pT|` up to 5/TeV) samples of about 1e10 (0.1/TeV cells) to 1e11 (0.05/TeV)
+or more entries are smooth enough to be taken as exact; for other shapes far fewer (1e7 entries on 0.025 to 0.05/TeV
+cells for narrower shapes), where the verifier found no harm at the fit level (such coarse cells behave as the exact
+lattice). An exact lattice written with pT to 5 to 8 significant
 digits, or with cells of two widths, is not recognised and is refused as random entries (write pT at full precision on one
 regular lattice). Known bias of the method (not corrected; the statistic
 is the source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean

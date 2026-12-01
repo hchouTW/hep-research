@@ -10381,4 +10381,23 @@ cells (57.8 against 35.6) while the rows branch predicts 35.9 for the same entri
 was replaced by the rows invariant (ledger note). Module: tests.skills.hep_detector.test_momentum_scale_fit 52 OK at
 the docs head.
 
+Rework (V-H-KAPPA-SL, fix cdfac4a0f; records in out/H-KAPPA-SL/2: code/, results/, logs/, mutants/): rows of weight
+0 are no cells. Statistic study (code/zero_rows.py, results/zero_rows.json; the threshold is unchanged): zero-filled
+full histograms of sparse samples (2000 to 100000 entries, 0.0015 to 0.77 entries per written cell, unit and uniform
+weights, 300 lattices) are exact in 0 at the fix and 200 at e6395454f (every one at 0.077 or fewer per cell); exact
+Asimov cells on 0.001 to 0.025/TeV with zero rows beyond the support to +-8/TeV, zero cells at a cut (|q/pT| < 0.1
+or > 4) and every 7th cell written as 0 are exact at the fix (the last was sampled at e6395454f).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_zero_filled_sparse_sample_is_sampled` (parent f425532a5, fix cdfac4a0f) | analytic (zero rows carry no cell) + exact control with zero rows | fail (assertion: converged; also at e6395454f) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_unit_cells_without_neighbours_are_sampled` | property (the triplet rule decides three seeded samples) | fail (assertion: converged; passes at e6395454f) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattice_with_a_linear_pedestal_not_sampled` | property (rounding-level second differences have no sign) | pass (also at e6395454f) | pass | no | E6 |
+
+Mutants on cdfac4a0f: zero rows as cells killed by the zero-filled test; triplet rule removed by the sparse-unit
+test; LATTICE_ROUNDING 0 by the pedestal test; rows of one site not summed by the split-row case of the refusal test.
+Not killed: the 50-pair minimum (no converged fit on 55 or fewer cells found), LATTICE_ROUNDING 1e-3, limits between
+0.02 and 0.5 (ledger gap). Module: tests.skills.hep_detector.test_momentum_scale_fit 55 OK at the rework head;
+tests/tools test_scifix_* 57 OK; check_naming (full clone, baseline compared): no new findings.
+
 Passing checks show software consistency, not physical validity.
