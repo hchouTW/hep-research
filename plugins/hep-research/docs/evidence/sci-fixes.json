@@ -9244,7 +9244,12 @@
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_refused_with_its_step_noise",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_pulls_over_toys",
     "tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_lattice_template_order_and_split_cells_unchanged"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-01",
+    "scope": "whole entry, with the stated gaps: fits the check accepts are not better covered (pull width about 1.21 against 1.04 for an exact template); lattices filled from a random sample are not checked (follow-up unit approved); lenient for weights falling with |q/pT| (inner edges only); exact lattices written with 5-8 significant digits are refused"
+   }
   },
   {
    "id": "CHK-AT-03-02",
