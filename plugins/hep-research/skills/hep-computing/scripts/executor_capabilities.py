@@ -286,12 +286,15 @@ LIVE_LEASE_REFUSAL = "not taken over; its holder renews or releases it with its 
 
 
 SPAWN_ACK_S = 120
+SPAWN_DRAIN_S = 5           # bound on reading what a killed child printed (a descendant may hold the pipe)
 
 
 def _spawn_until(script: str, args: list[str], acks: int) -> tuple[list[str], int]:
     """Start a writer, wait for `acks` acknowledgements on stdout, then SIGKILL it (a session dying mid-work). The
     wait is bounded by SPAWN_ACK_S whether or not the child prints: a child still alive and short of `acks` at the
-    deadline is killed and raises QualificationStuck; a child that exits early returns what it acknowledged."""
+    deadline is killed and raises QualificationStuck; a child that exits early returns what it acknowledged. poll()
+    has no descriptor-number limit (select() refuses fds >= 1024), and the drain after the kill is bounded too, since
+    a descendant of the child may still hold the pipe open."""
     proc = subprocess.Popen([sys.executable, "-B", "-c", script, *args], stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL)
     fd = proc.stdout.fileno()
@@ -302,31 +305,40 @@ def _spawn_until(script: str, args: list[str], acks: int) -> tuple[list[str], in
         seen.extend(line.split()[1].decode("utf-8", "replace") for line in complete.splitlines()
                     if line.startswith(b"ACK ") and len(line.split()) > 1)
 
-    try:
-        while len(seen) < acks and not eof:
-            left = deadline - time.monotonic()
+    poller = select.poll()
+    poller.register(fd, select.POLLIN | select.POLLHUP | select.POLLERR)
+
+    def drain(until: float, to_eof: bool) -> bool:
+        """Read until `acks` are seen (or, with to_eof, until end of file) or `until`; return True at end of file."""
+        nonlocal buf
+        while to_eof or len(seen) < acks:
+            left = until - time.monotonic()
             if left <= 0:
-                break
-            ready, _, _ = select.select([fd], [], [], left)
-            if not ready:
+                return False
+            if not poller.poll(max(1, int(left * 1000))):
                 continue                            # re-check the deadline
             chunk = os.read(fd, 65536)
             if not chunk:
-                eof = True
+                return True
             buf += chunk
             cut = buf.rfind(b"\n") + 1
             take(buf[:cut])
             buf = buf[cut:]
+        return False
+
+    try:
+        eof = drain(deadline, False)
         stuck = len(seen) < acks and not eof
+        stuck_seen = len(seen)
     finally:
         proc.kill()
     if not eof:
-        buf += proc.stdout.read()                   # acknowledgements printed before the kill landed
+        drain(time.monotonic() + SPAWN_DRAIN_S, True)   # acknowledgements printed before the kill landed
     take(buf)
     proc.stdout.close()
-    code = proc.wait()
+    code = proc.wait(timeout=SPAWN_DRAIN_S)
     if stuck:
-        raise QualificationStuck(f"a G5 fault-injection child acknowledged {len(seen)} of {acks} within "
+        raise QualificationStuck(f"a G5 fault-injection child acknowledged {stuck_seen} of {acks} within "
                                  f"{SPAWN_ACK_S} s")
     return seen, code
 

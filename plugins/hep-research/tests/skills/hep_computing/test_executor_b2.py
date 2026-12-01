@@ -412,6 +412,36 @@ class BoundedChildren(unittest.TestCase):
         seen, code = self.caps._spawn_until("print('ACK only', flush=True)", [], 3)   # ends early: not stuck
         self.assertEqual((seen, code), (["only"], 0))
 
+    def test_a_descendant_holding_the_pipe_does_not_extend_the_wait(self):
+        """V-H-EXEC V1: the drain after the kill is bounded too (a grandchild keeps the pipe open)."""
+        script = ("import subprocess, sys, time\n"
+                  "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
+                  "time.sleep(60)\n")
+        started = time.monotonic()
+        with mock.patch.object(self.caps, "SPAWN_ACK_S", 1), mock.patch.object(self.caps, "SPAWN_DRAIN_S", 1):
+            with self.assertRaises(self.caps.QualificationStuck):
+                self.caps._spawn_until(script, [], 1)
+        self.assertLess(time.monotonic() - started, 15)
+
+    def test_a_high_descriptor_number_is_accepted(self):
+        """V-H-EXEC V2: select() refuses fds >= 1024; the wait must not."""
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if hard != resource.RLIM_INFINITY and hard < 1200:
+            self.skipTest("the descriptor limit is below 1200")
+        if soft != resource.RLIM_INFINITY and soft < 1200:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (1200, hard))
+            self.addCleanup(resource.setrlimit, resource.RLIMIT_NOFILE, (soft, hard))
+        held = []
+        try:
+            while not held or held[-1] < 1100:
+                held.append(os.open(os.devnull, os.O_RDONLY))
+            seen, code = self.caps._spawn_until("print('ACK x', flush=True)", [], 1)
+        finally:
+            for fd in held:
+                os.close(fd)
+        self.assertEqual(seen, ["x"])
+
     def test_a_stuck_guarantee_fails_with_its_reason(self):
         def stuck(root):
             raise self.caps.QualificationStuck("control_layer.py exposure: RecordLockTimeout: ...")
