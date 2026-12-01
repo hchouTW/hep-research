@@ -220,6 +220,10 @@ RISE_RATIO_MAX = 4.0     # cosmics: the refined parabola may over-predict the ch
 LATTICE_TOLERANCE = 0.01   # cosmics: template q/pT within this fraction of h of a lattice of spacing h is one
 DUPLICATE_GAP = 1e-9       # cosmics: gaps below this fraction of the q/pT range are one value written twice
 LATTICE_MAX_CELLS = 10 ** 8  # cosmics: a finer lattice is not looked for (random entries are not a lattice)
+LATTICE_ROUNDING = 1e-9      # cosmics: a cell second difference below this fraction of its cells' weights has no sign
+SMOOTH_SIGN_CHANGE_MAX = 0.2  # cosmics: an exact lattice: neighbouring second differences change sign in at most this
+SMOOTH_PAIRS_MIN = 50        # cosmics: ... of at least this many pairs of neighbouring second differences
+SMOOTH_TRIPLET_FRACTION_MIN = 0.5  # cosmics: ... and at least this fraction of its cells has both neighbours
 CONVENTIONS = {
     "model": "q/pT_reco = (q/pT_true) / (1 + s) + delta",
     "correction": "pT_corr = pT / ((1 + s) (1 - q pT delta))",
@@ -982,7 +986,32 @@ def run_cosmics(args, found):
                      error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
         what = "the template's single entries (equal weights)"
         more = "more entries (the scatter falls as the square root of the template size)"
-    elif converged and _lattice_spacing([x for x, _, _ in tmpl]) is None:
+    lattice = _lattice_spacing([x for x, _, _ in tmpl]) if converged and noise is None else None
+    cells = _lattice_cells(tmpl, lattice) if lattice is not None else None
+    if cells is not None and not cells["exact"]:
+        # a lattice whose cells are not shown smooth: cells filled from a random sample (H-KAPPA-SL, V-H-KAPPA-WR-1);
+        # the same steps as randomly placed entries, each cell's variance from the second differences
+        sums_k, _ = _hist([(x + kappa, w) for x, w, _ in tmpl], edges)
+        squares_k, _ = _hist([(x + kappa, v) for x, v in cells["variances"]], edges)
+        par = report["parabola"]
+        noise = _step_noise(hd, sums_k, zero, edges, par["points"], par["a"], par["b"], step_var=squares_k)
+        sv = sum(v for _, v in cells["variances"])
+        noise.update(weights="sampled lattice", lattice=cells["summary"],
+                     effective_entries=sw_t * sw_t / sv if sv > 0 else None,
+                     kappa_sd_fraction_max=STEP_NOISE_KAPPA_MAX, error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
+        summ = cells["summary"]
+        why = (f"neighbouring second differences change sign in {summ['sign_change_fraction']:.2g} of "
+               f"{summ['pairs']} pairs, at most {SMOOTH_SIGN_CHANGE_MAX:g} for an exact template"
+               if summ["sign_change_fraction"] is not None and summ["pairs"] >= SMOOTH_PAIRS_MIN
+               and summ["triplets"] >= SMOOTH_TRIPLET_FRACTION_MIN * summ["cells"] else
+               f"too few cells with both neighbours ({summ['triplets']} of {summ['cells']}, {summ['pairs']} "
+               f"neighbouring pairs) to show the smooth cells of an exact template")
+        what = (f"the template's lattice cells ({summ['spacing_per_tev']:.4g}/TeV), taken as filled from a random "
+                f"sample ({why}; cell variances from those second differences, "
+                + (f"{noise['effective_entries']:.4g} effective entries)" if sv > 0 else "no scatter)"))
+        more = ("more entries per cell (the scatter falls as the square root of the effective entries); cells "
+                "holding expected values (smooth to 1e-9 of their weights) are taken as exact")
+    elif converged and noise is None and lattice is None:
         # unequal weights at random positions (a weighted simulated sample): the same steps, each of its entry's
         # weight, so their variance comes from the sum of squared weights (H-KAPPA-WR, V-H-KAPPA2-2)
         sums_k, _ = _hist([(x + kappa, w) for x, w, _ in tmpl], edges)
@@ -1097,6 +1126,57 @@ def _lattice_spacing(xs):
         if abs(r - round(r)) > LATTICE_TOLERANCE:
             return None
     return h
+
+
+def _lattice_cells(tmpl, h):
+    """Exact or sampled, for a template whose q/pT lie on a lattice of spacing h (H-KAPPA-SL, V-H-KAPPA-WR-1). The
+    cells (rows on one lattice site summed) of an exact (expected-value) template follow a smooth density: their
+    second differences d_i = w_(i-1) - 2 w_i + w_(i+1) are the curvature, which changes sign only at the density's
+    inflection points and features. Cells filled from a random sample add independent scatter, whose second
+    differences change sign between neighbours with probability 0.5 + asin(2/3)/pi = 0.73 (correlation -2/3). The
+    statistic: over neighbouring pairs of cells with both neighbours present, the fraction whose d change sign (a
+    d below LATTICE_ROUNDING of w_(i-1) + 2 w_i + w_(i+1) has no sign). Exact: at least SMOOTH_PAIRS_MIN pairs, at
+    least SMOOTH_TRIPLET_FRACTION_MIN of the cells with both neighbours, fraction at most SMOOTH_SIGN_CHANGE_MAX;
+    every other lattice is treated as sampled (fail-closed). Fixed from toys before the fit study (H-KAPPA-SL): full-
+    precision exact lattices of spacing 0.0005 to 0.1/TeV (the cosmic Asimov shape, Gaussian, box, ramp, flat,
+    exponential, power law with a cut-off; totals 1e-6 to 1e12; shuffled, split rows, every 5th to 20th cell
+    removed) at most 0.034; 15610 sampled lattices (Poisson and compound-Poisson cells, unit, uniform, exponential and
+    position-dependent weights, 100 to 1e9 entries, spacings 0.0005 to 0.05) never exact, lowest fraction 0.37 among
+    those with enough pairs and cells. For a sampled lattice each lattice site (cells and their empty neighbours,
+    empty sites weight 0) gets the variance d_i^2 / 6: E[d_i^2] = v_(i-1) + 4 v_i + v_(i+1), so the sum is the
+    cells' total variance (compound Poisson: the sum of squared entry weights) whatever the weights; the smooth
+    curvature only adds to it (conservative). Returns {"exact", "summary", "variances": [(q/pT, variance)]}."""
+    cells, where = {}, {}
+    ref = None
+    for x, w, _ in tmpl:
+        if ref is None:
+            ref = x
+        i = int(round((x - ref) / h))
+        cells[i] = cells.get(i, 0.0) + w
+        where.setdefault(i, x)
+    signs = {}
+    for i, b in cells.items():
+        if i - 1 in cells and i + 1 in cells:
+            a, c = cells[i - 1], cells[i + 1]
+            d = a - 2.0 * b + c
+            signs[i] = 0 if abs(d) <= LATTICE_ROUNDING * (a + 2.0 * b + c) else (1 if d > 0 else -1)
+    pairs = sum(1 for i in signs if i + 1 in signs)
+    changes = sum(1 for i, s in signs.items() if i + 1 in signs and s * signs[i + 1] < 0)
+    fraction = changes / pairs if pairs else None
+    exact = (pairs >= SMOOTH_PAIRS_MIN and len(signs) >= SMOOTH_TRIPLET_FRACTION_MIN * len(cells)
+             and fraction <= SMOOTH_SIGN_CHANGE_MAX)
+    summary = {"spacing_per_tev": h, "cells": len(cells), "triplets": len(signs), "pairs": pairs,
+               "sign_change_fraction": fraction, "sign_change_fraction_max": SMOOTH_SIGN_CHANGE_MAX,
+               "pairs_min": SMOOTH_PAIRS_MIN, "triplet_fraction_min": SMOOTH_TRIPLET_FRACTION_MIN,
+               "exact": exact}
+    variances = []
+    if not exact:
+        sites = sorted({j for i in cells for j in (i - 1, i, i + 1)})
+        for i in sites:
+            d = cells.get(i - 1, 0.0) - 2.0 * cells.get(i, 0.0) + cells.get(i + 1, 0.0)
+            if d != 0.0:
+                variances.append((where[i] if i in where else ref + i * h, d * d / 6.0))
+    return {"exact": exact, "summary": summary, "variances": variances}
 
 
 def _refine_remedy(cause):
