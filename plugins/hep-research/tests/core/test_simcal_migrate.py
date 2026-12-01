@@ -3,7 +3,7 @@ docs/dev/simulator-calibration/simcal-tasks/id-migration.md.
 
 - the attestation tool (contracts/migrate_simcal_ids.py, core/simcal/migrate.py) on the 0.69.0 files of
   tests/core/data/legacy-0.69/, on a real hash chain built here, and its negative controls;
-- the 0.73.0 reader rule (core/simcal/legacy.py ATTESTED_ONLY, off in 0.72.x) and the golden attestation (A41);
+- the 0.73.0 reader rule (core/simcal/legacy.py ATTESTED_ONLY, off below 0.73.0) and the golden attestation (A41);
 - the rewrite core behind --rewrite (unused until approved): bottom-up rehash, event records as written, id-migrated;
 - Q1-Q3 findings of core.simcal.chain.g4sim_findings on the hep-detector binding examples; Q4 the bb_fit start.
 Every input is synthetic."""
@@ -132,13 +132,54 @@ class Rule:
 
 
 class ReaderRule(unittest.TestCase):
-    def test_off_by_default_in_0_72(self):
-        self.assertFalse(legacy.ATTESTED_ONLY)                 # the 0.73.0 release flips this one switch
+    def test_switch_follows_the_release(self):
+        """The switch is the current release's (A40, A46): off below RULE_ON_IN, on from it (the plugin manifest's
+        version). Off: an unattested old-id file is read. On: it is refused without the variable, read with the
+        opt-out HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 (with its warning), and an attested one is read."""
+        import contextlib
+        import io as stdio
         self.assertEqual((legacy.RULE_ON_IN, legacy.REMOVED_IN), ("0.73.0", "0.74.0"))    # A46
-        os.environ.pop(legacy.ATTESTED_ONLY_ENV, None)
-        doc = json.loads((LEGACY / "contract.json").read_text())
-        self.assertIsNone(legacy.old_id_refusal(doc))
-        self.assertTrue(legacy.is_schema(json.loads((LEGACY / "fixture.json").read_text()), "simcal-fixture/1"))
+        manifest = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
+
+        def release(v):
+            return tuple(int(x) for x in re.match(r"(\d+)\.(\d+)\.(\d+)", v).groups())
+        rule_on = release(manifest["version"]) >= release(legacy.RULE_ON_IN)
+        self.assertEqual(legacy.ATTESTED_ONLY, rule_on, f"plugin {manifest['version']}, rule on from {legacy.RULE_ON_IN}")
+        f = LEGACY / "fixture.json"
+        doc = json.loads(f.read_text())
+        saved = os.environ.get(legacy.ATTESTED_ONLY_ENV)
+
+        def state(env):
+            if env is None:
+                os.environ.pop(legacy.ATTESTED_ONLY_ENV, None)
+            else:
+                os.environ[legacy.ATTESTED_ONLY_ENV] = env
+            for s in (legacy._attested, legacy._loaded_paths, legacy._opted_out_noticed, legacy._noticed):
+                s.clear()
+        try:
+            state(None)
+            if not rule_on:
+                self.assertIsNone(legacy.old_id_refusal(json.loads((LEGACY / "contract.json").read_text())))
+                self.assertTrue(legacy.is_schema(doc, "simcal-fixture/1"))
+                self.assertEqual(io.load(str(f)), doc)
+                return
+            self.assertTrue(legacy.attested_only())
+            with self.assertRaises(io.InputError):                                  # refused
+                io.load(str(f))
+            self.assertFalse(legacy.is_schema(doc, "simcal-fixture/1"))
+            state("0")                                                              # the opt-out (A46)
+            err = stdio.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(io.load(str(f)), doc)
+            self.assertTrue(err.getvalue().startswith("simcal.legacy_schema_id_opt_out: "), err.getvalue())
+            state(None)
+            with tempfile.TemporaryDirectory() as d:                                # attested: read
+                att = Path(d) / "att.json"
+                self.assertEqual(tool(f, "--attest", att)[0], 0)
+                self.assertGreater(legacy.add_attestation(str(att)), 0)
+                self.assertEqual(io.load(str(f)), doc)
+        finally:
+            state(saved)
 
     def test_rule_on_reads_old_ids_only_when_attested(self):
         with tempfile.TemporaryDirectory() as d:
