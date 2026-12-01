@@ -24,9 +24,9 @@ qualification record (Delivery §1.2 of the reconstruction v12.2 spec copy). The
   not provided by this executor: they are recorded as unsupported, never declared.
 The qualification record names the platform and the SHA-256 of the runner it tested and, for G5, the SHA-256 of
 every control-layer file it tested; a changed runner (or control layer, for G5) makes it stale. A child call that
-does not finish -- past its 600 s timeout, or a control-layer call refused because the task record's lock was not
-obtained in time (RecordLockTimeout) -- fails its guarantee with that reason as the last case; the later cases do not
-run.
+does not finish -- past its 600 s timeout, a G5 fault-injection child alive but short of its acknowledgements after
+120 s (printing or not), or a control-layer call refused because the task record's lock was not obtained in time
+(RecordLockTimeout) -- fails its guarantee with that reason as the last case; the later cases do not run.
 Usage:
   executor_capabilities.py qualify --out QUAL.json             run the tests, write the qualification record
   executor_capabilities.py declare --qualification QUAL.json --out DECL.json
@@ -54,6 +54,7 @@ import hashlib
 import json
 import os
 import platform
+import select
 import subprocess
 import sys
 import tempfile
@@ -279,25 +280,55 @@ time.sleep(600)
 # end before it runs out, which on a loaded host can take several seconds (a 3 s lease did not suffice); the
 # qualifier then waits until it has expired (test_executor_b2.G5LeaseWindow).
 G5_LEASE_S = 15.0
+# The refusal reason of a live lease (control_layer_support/lease.py acquire); the G5 case checks it, since a refusal
+# for the unsettled attempt alone (reconcile first) would also exit 1 with the live-lease refusal disabled.
+LIVE_LEASE_REFUSAL = "not taken over; its holder renews or releases it with its token"
+
+
+SPAWN_ACK_S = 120
 
 
 def _spawn_until(script: str, args: list[str], acks: int) -> tuple[list[str], int]:
-    """Start a writer, wait for `acks` acknowledgements on stdout, then SIGKILL it (a session dying mid-work)."""
+    """Start a writer, wait for `acks` acknowledgements on stdout, then SIGKILL it (a session dying mid-work). The
+    wait is bounded by SPAWN_ACK_S whether or not the child prints: a child still alive and short of `acks` at the
+    deadline is killed and raises QualificationStuck; a child that exits early returns what it acknowledged."""
     proc = subprocess.Popen([sys.executable, "-B", "-c", script, *args], stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL, text=True)
-    seen = []
-    deadline = time.monotonic() + 120
-    while len(seen) < acks and time.monotonic() < deadline:
-        line = proc.stdout.readline()
-        if not line:
-            break
-        if line.startswith("ACK "):
-            seen.append(line.split()[1])
-    proc.kill()
-    rest = proc.stdout.read()                      # acknowledgements printed before the kill landed
-    seen += [line.split()[1] for line in rest.splitlines() if line.startswith("ACK ")]
+                            stderr=subprocess.DEVNULL)
+    fd = proc.stdout.fileno()
+    buf, seen, eof = b"", [], False
+    deadline = time.monotonic() + SPAWN_ACK_S
+
+    def take(complete: bytes):
+        seen.extend(line.split()[1].decode("utf-8", "replace") for line in complete.splitlines()
+                    if line.startswith(b"ACK ") and len(line.split()) > 1)
+
+    try:
+        while len(seen) < acks and not eof:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                break
+            ready, _, _ = select.select([fd], [], [], left)
+            if not ready:
+                continue                            # re-check the deadline
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                eof = True
+            buf += chunk
+            cut = buf.rfind(b"\n") + 1
+            take(buf[:cut])
+            buf = buf[cut:]
+        stuck = len(seen) < acks and not eof
+    finally:
+        proc.kill()
+    if not eof:
+        buf += proc.stdout.read()                   # acknowledgements printed before the kill landed
+    take(buf)
     proc.stdout.close()
-    return seen, proc.wait()
+    code = proc.wait()
+    if stuck:
+        raise QualificationStuck(f"a G5 fault-injection child acknowledged {len(seen)} of {acks} within "
+                                 f"{SPAWN_ACK_S} s")
+    return seen, code
 
 
 def qualify_g5(root: Path) -> dict:
@@ -385,7 +416,8 @@ def _g5_cases(root: Path, case) -> None:
                                                str(root / "qual.json")], 1)
     old_token = tokens[0] if tokens else ""
     code, live = _ctl("lock", "acquire", "--task-log", log, "--owner", "s2")
-    case("the live lease of a killed owner is not taken over", code == 1 and bool(old_token), live.get("reason"))
+    case("the live lease of a killed owner is not taken over", code == 1 and bool(old_token)
+         and LIVE_LEASE_REFUSAL in str(live.get("reason")), live.get("reason"))
     head = _ctl("verify", "--task-log", log)[1].get("head")
     code, out = _ctl("exposure", "--task-log", log, "--sample", "CR", "--expect-head", head)
     case("a write by another owner is refused while that lease is live", code == 1, out.get("reason"))

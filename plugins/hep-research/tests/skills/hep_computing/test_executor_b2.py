@@ -2,8 +2,10 @@
 G1-G6 qualification tests with capability declarations refused at admission unless qualified (CAP-01, VAL-06,
 STATE-01 receipt fields). All inputs are SYNTHETIC."""
 import hashlib
+import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import contextlib
@@ -286,6 +288,62 @@ class G5LeaseWindow(unittest.TestCase):
         self.assertEqual(status, "pass", cases)
 
 
+# H-G5-LEASE-REFUSAL-UNDETECTED: the defect injected into a copy of the control layer -- lease.acquire no longer refuses
+# a live lease. The acquire is then still refused (exit 1) for the unsettled attempt the killed owner left, so only the
+# refusal reason tells the two apart.
+LIVE_LEASE_CHECK = """    if state["held"] and state["live"]:
+        raise LeaseRefused("""
+
+
+@needs("process_groups")
+class G5LiveLeaseReason(unittest.TestCase):
+    """The G5 case "the live lease of a killed owner is not taken over" checks the refusal reason, not exit 1 alone."""
+
+    def test_the_expected_reason_is_the_one_the_lease_gives(self):
+        if str(SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS))
+        import executor_capabilities as caps
+        from control_layer_support import lease
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / "task-log.jsonl"
+            lease.acquire(log, "s1", 60, [])
+            with self.assertRaises(lease.LeaseRefused) as live:
+                lease.acquire(log, "s2", 60, ["a3:reco"])
+        self.assertIn(caps.LIVE_LEASE_REFUSAL, str(live.exception))
+
+    def test_g5_fails_when_the_live_lease_refusal_is_disabled(self):
+        with tempfile.TemporaryDirectory() as d:
+            copy = Path(d) / "plugin"
+            scripts = copy / "skills" / "hep-computing" / "scripts"
+            shutil.copytree(SCRIPTS, scripts, ignore=shutil.ignore_patterns("__pycache__"))
+            for entry in PLUGIN.iterdir():                  # the rest of the plugin, as the scripts find it
+                if entry.name != "skills":
+                    (copy / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
+            lease_py = scripts / "control_layer_support" / "lease.py"
+            source = lease_py.read_text(encoding="utf-8")
+            self.assertEqual(source.count(LIVE_LEASE_CHECK), 1)
+            lease_py.write_text(source.replace(LIVE_LEASE_CHECK, LIVE_LEASE_CHECK.replace(
+                'state["live"]:', 'state["live"] and False:  # injected defect')), encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("executor_capabilities_defect",
+                                                          scripts / "executor_capabilities.py")
+            caps = importlib.util.module_from_spec(spec)
+            saved_path = list(sys.path)
+            try:
+                spec.loader.exec_module(caps)                         # it puts the copy's plugin root on sys.path
+            finally:
+                sys.path[:] = saved_path
+            self.assertEqual(caps.CONTROL, scripts / "control_layer.py")
+            (Path(d) / "g5").mkdir()
+            result = caps.qualify_g5(Path(d) / "g5")
+        cases = {c["case"]: c for c in result["cases"]}
+        live = cases["the live lease of a killed owner is not taken over"]
+        self.assertEqual(result["status"], "fail")
+        self.assertFalse(live["passed"], live)
+        self.assertIn("reconcile first", str(live["detail"]))      # still refused, for the unsettled attempt only
+        self.assertTrue(cases["the unknown attempts are reconciled from the receipts that prove their outcome"]
+                        ["passed"], result["cases"])                 # the copy runs: only the defect fails the case
+
+
 # G-FLOCK: every control_layer.py child waits at most G5_LOCK_WAIT_S for the record's flock (the 60 s default would
 # make the test slow); the module is the one control_layer.py then imports.
 SHORT_LOCK_WAIT_SITE = """import os, sys
@@ -330,6 +388,29 @@ class BoundedChildren(unittest.TestCase):
             with self.assertRaises(self.caps.QualificationStuck) as caught:
                 self.caps._child([sys.executable, "-B", "-c", "import time; time.sleep(30)"])
         self.assertIn("did not exit within 1 s", str(caught.exception))
+
+    def test_a_silent_fault_injection_child_is_bounded(self):
+        """_spawn_until's deadline holds for a live child that prints nothing (it used to block in readline)."""
+        started = time.monotonic()
+        with mock.patch.object(self.caps, "SPAWN_ACK_S", 1):
+            with self.assertRaises(self.caps.QualificationStuck) as caught:
+                self.caps._spawn_until("import time; time.sleep(60)", [], 1)
+        self.assertLess(time.monotonic() - started, 30)
+        self.assertIn("acknowledged 0 of 1 within 1 s", str(caught.exception))
+
+    def test_a_child_that_stops_short_of_its_acknowledgements_is_bounded(self):
+        script = "import time\nprint('ACK t0', flush=True)\nprint('noise', flush=True)\ntime.sleep(60)\n"
+        with mock.patch.object(self.caps, "SPAWN_ACK_S", 2):
+            with self.assertRaises(self.caps.QualificationStuck) as caught:
+                self.caps._spawn_until(script, [], 2)
+        self.assertIn("acknowledged 1 of 2", str(caught.exception))
+
+    def test_acknowledgements_are_collected_and_the_child_killed(self):
+        script = "import sys, time\nsys.stdout.write('ACK a\\nACK b\\n'); sys.stdout.flush()\ntime.sleep(60)\n"
+        seen, code = self.caps._spawn_until(script, [], 2)
+        self.assertEqual((seen, code), (["a", "b"], -9))
+        seen, code = self.caps._spawn_until("print('ACK only', flush=True)", [], 3)   # ends early: not stuck
+        self.assertEqual((seen, code), (["only"], 0))
 
     def test_a_stuck_guarantee_fails_with_its_reason(self):
         def stuck(root):
