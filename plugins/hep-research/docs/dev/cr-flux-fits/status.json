@@ -1,14 +1,14 @@
 {
   "schema": "crflux-status/1",
-  "cycle": 84,
-  "updated": "2026-12-01T13:10:40Z",
+  "cycle": 85,
+  "updated": "2026-12-01T21:45:57Z",
   "mode": "B",
   "totals": {
     "external_runs": {
       "F1C+F1Cb": 2896,
       "P2+R2": 0
     },
-    "jobs_submitted": 4768,
+    "jobs_submitted": 4983,
     "core_hours": 329.21,
     "reservations": [],
     "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -27,7 +27,8 @@
     "note_2026_11_30f": "+50 jobs (8067303, 8067371, 8067440, 8069427, 8069578; x10 each)",
     "note_2026_11_30g": "+10 jobs (8070531 x10); +10 (8070650); +10 (8070792); +10 (8070962); +32 (8071142); +200 (8071360); +201 (8072078); +201 (8072852); +132 (8074292)",
     "note_2026_12_01": "+169 jobs (8085248 x153, 8085461 x8, 8085881 x8); core-hours to the next sacct recount",
-    "note_2026_12_01b": "+364 jobs (8085891 x153, 8087057 x21, 8087026 x28, 8088202 x162)"
+    "note_2026_12_01b": "+364 jobs (8085891 x153, 8087057 x21, 8087026 x28, 8088202 x162)",
+    "note_2026_12_01c": "+215 jobs (8088719 x1, 8090211 x163, 8091602 x17, 8093234 x14, 8093397 x20); core-hours to the next sacct recount"
   },
   "work_packages": {
     "P0": {
@@ -1569,9 +1570,9 @@
       "report": "$CRFLUX_OUT/e1/report.md"
     },
     "N2": {
-      "state": "dispatched",
+      "state": "merged",
       "dispatches": 2,
-      "rework_rounds": 0,
+      "rework_rounds": 1,
       "resumptions": 1,
       "agents": {
         "worker": "ac2da841615ff8bf2",
@@ -1846,8 +1847,8 @@
         "worker_previous": "ad39fcf5d1e25409b (retired ~570k); a8055e5ea0b90ccb1 (retired 2026-11-30 ~390k after resumption 22 handover)"
       },
       "branch": "worktree-crflux-n2",
-      "merge_commit": null,
-      "runs_used": 1722,
+      "merge_commit": "08d0e8a87",
+      "runs_used": 1937,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -1870,11 +1871,13 @@
         "2026-11-30: worker handover at resumption 23 (fresh worker ac2da841615ff8bf2); told to diagnose slow GN convergence before stage 6",
         "2026-11-30: escalation 68 (D, opt-in moving force-field nodes) 81426b825/8a3cbb0f9; search-6 superseded (never requested); search restarted, msearch1 submitted 8070531 (10); 393/2700",
         "2026-12-01: resumed after CephFS EROFS outage; mrs1 collected; mrs2 8085248 (153) ok; null search0 r33 rejected (Gate F order), r34 8085461 (8) ok; null gate conditions corrected 8652a1e8f; null search1 8085881 (8) submitted; mrs3 (153) in approval",
-        "2026-12-01: mrs3 8085891, mrs4 8087057 (21), null-noise 8087026 (28), null-mverdict1 8088202 (162); joint RS failed at round cap → esc 70 (A); joint kkt (1) in approval"
+        "2026-12-01: mrs3 8085891, mrs4 8087057 (21), null-noise 8087026 (28), null-mverdict1 8088202 (162); joint RS failed at round cap → esc 70 (A); joint kkt (1) in approval",
+        "2026-12-01: joint kkt 8088719 (1), joint Fisher 8091602 (17), null mnewton11 8090211 (163; trial rejected) → esc 72 (maintainer: null stops at best point; Gaussian abund intervals); null Fisher 8093234 (14), N2-2 break templates 8093397 (20); 1937/2700 runs",
+        "2026-12-01 PARTIAL at 4f13bd865 (N2-4 fails, esc 70/72); esc 73: test_crflux_job update at merge; verifier REWORK (no done commit), physics REWORK (break formula one curvature: N2-2 restated as no significant hardening break); rework r43 text-only 38c219547, done 7df4deda1; rechecks PASS; merged 08d0e8a87 + test fix aaab3dfe4. N2-2 p 0.308 (toys n 10000)"
       ],
       "reason": null,
-      "base": "a9f30bd71",
-      "head": "8652a1e8f"
+      "base": "8d136c178",
+      "head": "7df4deda1"
     },
     "T1": {
       "state": "merged",
