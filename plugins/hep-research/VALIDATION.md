@@ -13882,6 +13882,11 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - **Verifier findings.** F1: the final commit `crflux(n2): done` follows. F2: the N2-4 row is corrected in place
     above. F3: the diff base is 8d136c178 (corrected in place above and in resume.json). ALL-7 becomes pass with the
     done commit.
+  - **Checks at 38c219547** (`$CRFLUX_OUT/n2/checks/final-r43`): `run_all_checks.py --part static` 32 pass, 0 fail
+    (naming and check_layering included); `workflow_check.py diff --work-package N2 --base 8d136c178` ok, 28 files,
+    0 problems; `acceptance` exit 0 (103 frozen entries, none added); `gaps` exit 0. No code changed, so the r42 units,
+    ams-optional and relocation results stand (ALL-3 met with the escalation-73 orchestrator update at merge).
+    **Status: PARTIAL**, N2-4 fails as decided in escalations 70 and 72; N2-2 passes as restated above.
 
 ## CRFLUX-R1 — 2026-11-29 (environment env-slurm)
 
