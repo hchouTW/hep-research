@@ -703,7 +703,12 @@
      ],
      "detail": "rank-normalization offsets (r - 1/2)/S instead of Blom's (r - 3/8)/(S + 1/4)"
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-01",
+    "scope": "whole entry, with the stated gaps: discrimination D1, below the S1 minimum (the analytic oracle test_ar1_bulk_ess passes on the parent bb0774f0, so it is not shown to catch the defect); the mutant record names the mutated rule, not the function"
+   }
   },
   {
    "id": "BAYES-T24-WBB",
@@ -10492,7 +10497,12 @@
     "tests/core/test_stats_bb_fit_maximum.py::BbFitMaximum::test_rate_matches_profile_scan",
     "tests/core/test_stats_bb_fit_maximum.py::BbFitMaximum::test_rate_matches_scipy_explicit_nuisance_fit",
     "tests/core/test_stats_bb_fit_maximum.py::BbFitMaximum::test_reported_yields_are_the_maximum"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-01",
+    "scope": "whole entry, with the stated gaps: C3 rests on oracles written for CHARGECONF-TEMPLATE-MAXIMUM, loaded unchanged, written with an AI assistant; C4 not claimed (four reproducer toys, no closed form); tolerances follow the fix's own start margin (a fit trapped by less than 0.05 in ln L is not detected); the mutant with only the floored naive start added survives (the equal-split start is not exercised by these toys)"
+   }
   }
  ],
  "documentation_fixes": [
