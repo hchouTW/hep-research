@@ -432,15 +432,15 @@ class RealChain(unittest.TestCase):
                 loaded = migrate.load_set([d], Path(d))
                 res = migrate.rewrite(loaded, migrate.verify(loaded))
             self.assertEqual(res["status"], "ok", (name, res.get("refusals")))
-            new = res["documents"]
-            stale = {h for doc in new.values() for h in re.findall(r"[0-9a-f]{64}", json.dumps(doc))
+            rewritten = res["documents"]
+            stale = {h for doc in rewritten.values() for h in re.findall(r"[0-9a-f]{64}", json.dumps(doc))
                      if res["hash_map"].get(h, h) != h}
             self.assertEqual(stale, set(), name)
-            self.assertEqual(new[name]["contract"]["upstream"][0]["result_sha256"],
-                             new["result.json"]["result_sha256"])
-            self.assertEqual(new[name]["contract"]["previous_version_sha256"],
-                             canonical_sha256(new["contract.json"]))
-            out[name] = (res["hash_map"], new.pop(name), new)
+            self.assertEqual(rewritten[name]["contract"]["upstream"][0]["result_sha256"],
+                             rewritten["result.json"]["result_sha256"])
+            self.assertEqual(rewritten[name]["contract"]["previous_version_sha256"],
+                             canonical_sha256(rewritten["contract.json"]))
+            out[name] = (res["hash_map"], rewritten.pop(name), rewritten)
         self.assertEqual(out["fx.json"], out["zfx.json"])
 
     def test_opening_evidence(self):                           # review V11
