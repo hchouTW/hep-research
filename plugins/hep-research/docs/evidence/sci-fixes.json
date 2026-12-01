@@ -9562,6 +9562,327 @@
     "date": "2026-11-30",
     "scope": "whole entry, with the stated gaps (the end-plane x/X0 is counted by convention, issue H-MS-ENDPLANE; the broken-lines kink coefficient is derived in the test)"
    }
+  },
+  {
+   "id": "SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ",
+   "title": "simcal_chain.py p4/candidates accepted a response-pipeline binding to a stage parameter that g4sim's digitization never reads (a typo, or saturation_pixels on a sensor stage) and gave it a rerun candidate; g4sim_findings now reports binding.parameter_not_read and the parameter gets no candidate",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "correctness C1 is below the S2 minimum C2: no independent oracle kind is recorded. The expected findings rest on the plugin's own specification (simulator-calibration Part B section 11.4, Table 1 and 2) and the author's decision A44, both internal (no located source in the scifix ledger), and the tests apply that rule to hand-made negatives; an exhaustive test over every Table 1 row pair or stage field would give C2",
+    "test_stage_reads_match_the_digitization pins chain.STAGE_READS to design_g4sim.SENSOR_FIELDS and to the fields job_from_documents reads: two modules of the plugin compared (a consistency check, not an oracle); it errors on the parent (STAGE_READS is new in the fix) and is not counted",
+    "simcal_contract.py check (contract level, no plan) still accepts the binding: the stage kind is known only from the plan's node binding",
+    "row 5e (electronics_external passes any parameter) and row-2 stages other than scintillation are not checked",
+    "agent reviews, not a sign-off: three fresh-context reviews V-H-SIMCAL-MIG-1 (rework: V1), -2 (rework: V9) and -3 (pass for what was judged) are recorded in docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
+    "the fix and follow-up commits are on simcal/id-migration, merged into main with a merge commit (hashes kept)"
+   ],
+   "note": "Q1 of the Stage B decisions (CHK-AU-16-11; A44). Rule: a theta/phi bound to /stages/<i>/parameters/<name>/value whose nodes are all Table 1 row 4b (a sensor stage) must name one of design_g4sim.SENSOR_FIELDS; nodes on row 2 with stage scintillation one of the scintillation stage's read fields. Row 5e not checked (electronics_external passes any parameter). Oracle: the field list g4sim's digitization job reads (design_g4sim.job_from_documents, response.sensor_response), pinned by test_stage_reads_match_the_digitization. Parent records: the evidence file copied into the fix's parent tree (the method, no adaptation); the regression test fails there by assertion, the examples' positive control passes on both. Local revert mutant MQ1 on the merged head killed (VALIDATION DC-H-SIMCAL-MIG).",
+   "independence": [],
+   "commits": {
+    "parent": "602af93e8e0f44e840ba7cd5d34793fe2bb983fc",
+    "fix": "17910504046cb514c322cc218570deae9902382c",
+    "follow_up": [
+     "4ebd22fcf72a12deb06a8054c0017398c4ede0a2"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q1_parameter_the_stage_never_reads",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-MIG",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_migrate.py::CheckerQuestions::test_stage_reads_match_the_digitization",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-MIG",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_migrate.py::CheckerQuestions::test_examples_unchanged",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-MIG",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "revert",
+     "detail": "MQ1 the Q1 check never fires (no stage field list for any parameter: the parent's behaviour)",
+     "killed_by": [
+      "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q1_parameter_the_stage_never_reads"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q1_parameter_the_stage_never_reads",
+    "tests/core/test_simcal_migrate.py::CheckerQuestions::test_stage_reads_match_the_digitization",
+    "tests/core/test_simcal_migrate.py::CheckerQuestions::test_examples_unchanged"
+   ]
+  },
+  {
+   "id": "SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3",
+   "title": "simcal_chain.py p4/candidates accepted a mid-chain injection reference before response stage 3 (e.g. quanta -> collection), where Part B section 11.4 says no hand-off exists; g4sim_findings now reports binding.injection_before_stage3",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "correctness C1 is below the S2 minimum C2: no independent oracle kind is recorded. The expected findings rest on the plugin's own specification (simulator-calibration Part B section 11.4, Table 1 and 2) and the author's decision A44, both internal (no located source in the scifix ledger), and the tests apply that rule to hand-made negatives; an exhaustive test over every Table 1 row pair or stage field would give C2",
+    "the test covers one refused edge (quanta -> collection, into row 3) and one allowed edge (collection -> pde under the PDE split); the other row pairs follow from the rule, untested",
+    "agent reviews, not a sign-off: three fresh-context reviews V-H-SIMCAL-MIG-1 (rework: V1), -2 (rework: V9) and -3 (pass for what was judged) are recorded in docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
+    "the fix and follow-up commits are on simcal/id-migration, merged into main with a merge commit (hashes kept)"
+   ],
+   "note": "Q2 (CHK-AU-21-03 note, CHK-AU-15-01; A44). Rule: an injection into a row-3 node, or into row 4a from a node other than row 3 or row 1; 3->4a (PDE split) and x->4b (injection_single_pe) unchanged; 1->2 (hits into quanta) allowed, being the recorded hit file's input. Parent records: the evidence file copied into the fix's parent tree; the test fails there by assertion. Local revert mutant MQ2 on the merged head killed (VALIDATION DC-H-SIMCAL-MIG).",
+   "independence": [],
+   "commits": {
+    "parent": "602af93e8e0f44e840ba7cd5d34793fe2bb983fc",
+    "fix": "17910504046cb514c322cc218570deae9902382c",
+    "follow_up": [
+     "4ebd22fcf72a12deb06a8054c0017398c4ede0a2"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q2_injection_before_stage3",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-MIG",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "revert",
+     "detail": "MQ2 the Q2 check never fires (the parent's behaviour)",
+     "killed_by": [
+      "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q2_injection_before_stage3"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q2_injection_before_stage3"
+   ]
+  },
+  {
+   "id": "SIMCAL-CHAIN-OPTICAL-PDE-EFFICIENCY-ONE",
+   "title": "on the full optical tracking path (DIRC/RICH tir -> pde, Table 1 row 1 to 4a) a known-photon-count injection was accepted without the sensor surfaces at efficiency 1; g4sim_findings now reports binding.injection_optical_pde unless the PDE split is declared on the sensor surfaces and the plan states their efficiency as 1 (node_binding.sensor_efficiency), and simcal_contract.py check --model-documents reports pde_split.optical_efficiency_not_one when, for an injection from the simulation into the PDE node of a fixed split given without an efficiency map or mapping, the production detector spec's sensor efficiency is not 1",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "correctness C1 is below the S2 minimum C2: no independent oracle kind is recorded. The expected findings rest on the plugin's own specification (simulator-calibration Part B section 11.4, Table 1 and 2) and the author's decision A44, both internal (no located source in the scifix ledger), and the tests apply that rule to hand-made negatives; an exhaustive test over every Table 1 row pair or stage field would give C2",
+    "the fix commit alone enforced a declaration, not efficiency 1 (review V1): test_q3_optical_path_needs_efficiency_one fails on it by assertion (the declared-split case gives no finding); follow-up b0bfbef2 (V1) completes it and 6dd17d8f (V9) narrows the model-documents rule; the records' fix column is the merged head",
+    "the plan-level statement node_binding.sensor_efficiency is not cross-checked against the detector spec by simcal_chain.py (no spec input); only simcal_contract.py --model-documents reads the spec",
+    "the model-documents rule needs a declared PDE parameter on the injection's target node; with none declared, Q3 is judged at plan level only",
+    "test_q3_classic_split_not_refused (V9's counterexample, no false finding) passes on the parent too: supporting only",
+    "agent reviews, not a sign-off: three fresh-context reviews V-H-SIMCAL-MIG-1 (rework: V1), -2 (rework: V9) and -3 (pass for what was judged) are recorded in docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
+    "the fix and follow-up commits are on simcal/id-migration, merged into main with a merge commit (hashes kept)"
+   ],
+   "note": "Q3 (CHK-AU-20-04 side note b; A44; reviews V1, V9, V13). Part B 11.4 full optical tracking path: the surface efficiency is set to 1 and this workflow thins photons.csv. Plan level (chain.g4sim_findings): the detector spec is not an input, so the efficiency is the plan's statement node_binding.sensor_efficiency {surface: [values]} (documented in the simcal_plan.json node_binding description and hep-detector simulation-calibration/index.md); missing or not 1 -> finding. Model documents (simcal_contract.py --model-documents -> pde_split.optical_injection_findings): only a mid-chain injection from a black-box node into a node the declared PDE parameters act on, when the entry gives no efficiency map and no mapping and the split is fixed (V9: the classic split keeps the physical efficiency in production; other edges out of the simulation are judged at plan level). Reviewer's 0.25 case: finding at both levels; efficiency 1: none; classic-split counterexample (transport->quanta, production 0.25, fixed or varies-with-theta, with or without mapping): none. Parent records: the evidence file copied into the fix's parent tree; the Q3 test fails there by assertion. Local revert mutant MQ3 on the merged head killed (VALIDATION DC-H-SIMCAL-MIG).",
+   "independence": [],
+   "commits": {
+    "parent": "602af93e8e0f44e840ba7cd5d34793fe2bb983fc",
+    "fix": "17910504046cb514c322cc218570deae9902382c",
+    "follow_up": [
+     "4ebd22fcf72a12deb06a8054c0017398c4ede0a2",
+     "b0bfbef26d796dcae093b50a96e020d51e51c424",
+     "e13aa35df18cd805bcfc4e04c23e5b9a03f77b27",
+     "6dd17d8f019024b86ae3e3e593e3d29928ac6f19",
+     "4932f3664659325d11ccadd2d5967d808b76550a",
+     "342c0ded38659f64b4d5e95858c2cc1cdfce6b7d"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q3_optical_path_needs_efficiency_one",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-MIG",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q3_classic_split_not_refused",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-MIG",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "revert",
+     "detail": "MQ3 the plan-level Q3 check never fires (the parent's behaviour)",
+     "killed_by": [
+      "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q3_optical_path_needs_efficiency_one"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q3_optical_path_needs_efficiency_one",
+    "tests/core/test_simcal_migrate.py::CheckerQuestions::test_q3_classic_split_not_refused"
+   ]
+  },
+  {
+   "id": "STATS-BB-FIT-TRAPPED-START",
+   "title": "template_fit.py bb-fit/bb-toys started the Barlow-Beeston fit at the naive fit's point; a naive fit stopped at the wrong-yield floor (about 1e6 events per bin) left the BB fit there with outcome converged and status ok (rate ~2e-7 against 0.01-0.05); the BB fit now also starts from the floored naive point and the equal split and keeps the deepest maximum (by more than 0.05 in lnL)",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "oracle_kinds": [
+    "closure",
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "correctness C1 is below the S1 minimum C3: the committed test checks the fitted rate against a window (0.03-0.07) around the injected truth 0.05 (a closure); the reproducer's independent oracle (the full Barlow-Beeston likelihood with explicit nuisances, scipy.optimize L-BFGS-B from 6 interior starts, not importing template_fit; H-SIMCAL-MIG round 1 q4/code/repro.py) is outside the repository and its values are not frozen in a test with tool and version, so it is not counted. A committed third-party oracle test would give C2; a second independent kind with an invariant test and a negative control C3",
+    "test_untrapped_fit_unchanged compares _fit_bb with the naive-start Barlow-Beeston fit (two functions of the module: a consistency check); it errors on the parent (_fit_bb is new in the fix) and is not counted",
+    "wbb-fit/wbb-toys (_fit_w_full started from the naive yields) and skills/hep-measurement/scripts/isotope_fraction.py share the start pattern: not reproduced, not changed",
+    "no maintainer sign-off yet (review): agent reviews, not a sign-off: three fresh-context reviews V-H-SIMCAL-MIG-1 (rework: V1), -2 (rework: V9) and -3 (pass for what was judged) are recorded in docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
+    "the fix and follow-up commits are on simcal/id-migration, merged into main with a merge commit (hashes kept)"
+   ],
+   "note": "Q4 (CHK-AT-08-01 against core/stats/template_fit.py; A44). Reproducer (out/H-SIMCAL-MIG/1/q4/code/repro.py; oracle: full BB likelihood with explicit nuisances, scipy L-BFGS-B, 6 interior starts, does not import template_fit; criterion 2dNLL > 0.1 with status ok fixed before running): before 9/30 toys off (5e5 c=0.01 1/5; 1e6 c=0.01 5/5; 1e6 c=0.05 3/5; 2dNLL 11.8-297), after 0/30 (2dNLL <= 0.004). Untrapped fits bit-identical (test; examples/analysis-to-paper byte comparison passes). Also rerun at the fix: tests/core/test_stats_template_fit.py and tests/examples/test_analysis_to_paper.py (byte comparison of the bb-fit output) pass. Parent records: the evidence file copied into the fix's parent tree; the trapped toy fails there by assertion (rate 1.78e-7). Local revert mutant MQ4 on the merged head killed (VALIDATION DC-H-SIMCAL-MIG).",
+   "independence": [],
+   "commits": {
+    "parent": "c70cb4da34d57e6c3cc0fb3fd5c79bd9d56152da",
+    "fix": "31ed47d8778e8550f5ec2bab066c049e794c3209",
+    "follow_up": [
+     "4ebd22fcf72a12deb06a8054c0017398c4ede0a2",
+     "08bff9f3d59c886ae45bd3af1f69d3c0941ebf64"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_migrate.py::BbFitStart::test_trapped_toy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-MIG",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_migrate.py::BbFitStart::test_untrapped_fit_unchanged",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-MIG",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/template_fit.py::_fit_bb",
+     "mutation": "revert",
+     "detail": "MQ4 _fit_bb returns the naive-start Barlow-Beeston fit only (the parent's bb_fit and bb_toys)",
+     "killed_by": [
+      "tests/core/test_simcal_migrate.py::BbFitStart::test_trapped_toy"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/core/test_simcal_migrate.py::BbFitStart::test_trapped_toy",
+    "tests/core/test_simcal_migrate.py::BbFitStart::test_untrapped_fit_unchanged"
+   ]
   }
  ],
  "documentation_fixes": [
