@@ -219,10 +219,15 @@ tool predicts that scatter from the template and data at the minimum (`template_
 passed fits with pull widths of 1.2 to 2.2 in toys, because the prediction uses the fit's own curvature. The template
 size this needs depends on how far apart the fit points are relative to the error (the predicted error scatter falls
 as that spacing to the power -3/2): in 0.25/TeV bins with points about 0.35 of the error apart, more than about 1000
-times the data; otherwise use an exact (expected-value) template. A template of unequal weights is taken as an
-expectation and not checked; a weighted simulated sample with randomly placed entries has the same steps and is
-affected (toys with two such 100k templates: pull widths about 1.5 on a 0.01/TeV grid, and a few converged fits
-several reported errors from a dense scan at coarser steps). Known bias of the method (not corrected; the statistic
+times the data; otherwise use an exact (expected-value) template. A weighted simulated sample (unequal weights at
+random positions) has the same steps, each scaled by its entry's weight, so the step variance takes the sum of
+squared weights per bin where the entry count stood (a compound Poisson process; equal weights give the same
+numbers), and the same limits refuse it; `template_step_noise` then reports `weights` "unequal" and
+`effective_entries`, (sum w)^2 / sum w^2, which sets the size needed (toys with two 100k templates of weights uniform in [0.5, 1.5], 2000 muons: every fit converged before the check, 1776 on a fine grid and at steps 0.1 to 1.0/TeV, with pull widths about 1.5 and 7 of them more than 3 reported errors from a dense scan, is now refused). Unequal weights whose `q/pT`
+values all lie on one regular lattice are taken as an exact template and not checked: shifted by `kappa` its cells
+cross the edges at regular intervals, a fixed ripple rather than a random walk. A lattice of cells filled from a
+random sample (a fine histogram of simulated muons) keeps its sampling noise and is not checked, and a lattice
+written with too few digits (beyond 1% of its spacing) is taken as random entries and checked. Known bias of the method (not corrected; the statistic
 is the source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean
 -0.071 and -0.052 at `kappa` = -0.2/TeV, -0.004 and +0.002 at 0, and +0.065 and +0.054 at +0.2 (two independent
 implementations, 4000 toys per point each, each +- 0.016). Most of it is the error's dependence on `kappa` (0.034/TeV

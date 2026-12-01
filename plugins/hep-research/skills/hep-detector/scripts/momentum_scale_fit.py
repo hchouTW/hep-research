@@ -106,8 +106,14 @@ Subcommands:
       the fit; "template_step_noise" then holds weights "unequal" and effective_entries, (sum w)^2 / sum w^2. Before
       this check, two 100k templates of weights uniform in [0.5, 1.5] (verifier, 300 toys each) gave pull widths 1.54
       and 1.52 on a 0.01/TeV grid, and at steps 0.1 to 1.0/TeV 7 of 1193 converged fits lay more than 3 reported
-      errors from a dense scan and 39 had an error below half of it. A lattice of cells filled from a random sample
-      (a fine histogram of simulated muons) keeps its sampling noise and is not checked.
+      errors from a dense scan and 39 had an error below half of it; with it, all 1776 such converged fits on the
+      same toys are refused (H-KAPPA-WR study: same templates, 300 toys each), while 3300 exact-template and 1650
+      unit-weight fits give reports identical to the parent's. The model D matched the variance of chi2
+      increments over 0.001/TeV steps within 10% on 96 templates (weights unit, uniform [0.5, 1.5], 0.2 x Exp(1) and
+      {0.2, 1.8}; 10 to 250 times 2000 muons), where the sum of weights or the entry count would be off by up to a
+      factor 2.7. A lattice of cells filled from a random sample (a fine histogram of simulated muons) keeps its
+      sampling noise and is not checked; a lattice written with too few digits (beyond LATTICE_TOLERANCE, 1% of the
+      spacing) is taken as random entries and checked.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
