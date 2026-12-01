@@ -415,6 +415,34 @@ class RealChain(unittest.TestCase):
                 rc, out = tool(d2, "--base", d2, "--check")
                 self.assertEqual({c["path"] for c in out["open_citations"]}, {"ledger.json"})
 
+    def test_nested_copy_of_a_top_level_plan(self):            # review V14: the third review's case
+        """A fixture nesting a plan and a release identical to top-level ones, whose nested contract cites a contract
+        and a result of the set: no false rewrite.cycle, and the rewrite does not depend on the fixture's file name
+        (fx.json sorts before plan.json, zfx.json after it: the rename control)."""
+        docs = chain_docs()
+        nested = copy.deepcopy(docs["down_contract.json"])
+        nested["previous_version_sha256"] = canonical_sha256(docs["contract.json"])
+        fixture = {"schema": "calibration-fixture/1", "fixture": "nested", "description": "synthetic",
+                   "status": "synthetic", "contract": nested, "plan": copy.deepcopy(docs["plan.json"]),
+                   "release": copy.deepcopy(docs["cal.json"])}
+        out = {}
+        for name in ("fx.json", "zfx.json"):
+            with tempfile.TemporaryDirectory() as d:
+                write(Path(d), {**docs, name: fixture})
+                loaded = migrate.load_set([d], Path(d))
+                res = migrate.rewrite(loaded, migrate.verify(loaded))
+            self.assertEqual(res["status"], "ok", (name, res.get("refusals")))
+            new = res["documents"]
+            stale = {h for doc in new.values() for h in re.findall(r"[0-9a-f]{64}", json.dumps(doc))
+                     if res["hash_map"].get(h, h) != h}
+            self.assertEqual(stale, set(), name)
+            self.assertEqual(new[name]["contract"]["upstream"][0]["result_sha256"],
+                             new["result.json"]["result_sha256"])
+            self.assertEqual(new[name]["contract"]["previous_version_sha256"],
+                             canonical_sha256(new["contract.json"]))
+            out[name] = (res["hash_map"], new.pop(name), new)
+        self.assertEqual(out["fx.json"], out["zfx.json"])
+
     def test_opening_evidence(self):                           # review V11
         docs = chain_docs()
         with tempfile.TemporaryDirectory() as d:                 # V not-applicable, ledger in the set: not refused

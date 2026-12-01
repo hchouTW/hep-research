@@ -391,8 +391,10 @@ def rewrite(docs: list, report: dict) -> dict:
             except (DependencyError, KeyError, TypeError):
                 pass
     # which documents change: old ids, and (transitively) everything citing a changing hash
+    # a hash -> the document carrying it: a top-level carrier before a nested copy (a fixture nesting a plan, release or
+    # contract identical to a top-level one), so that the order does not depend on file names (review V14)
     by_hash: dict = {}
-    for e in docs:
+    for e in sorted(docs, key=lambda x: bool(x["pointer"])):
         for h in identities(e):
             by_hash.setdefault(h, e)
     changing = {id(e) for e in top if e["old"] or (e["reads_as"] == "simcal-fixture/1" and _has_old(e["doc"]))}
@@ -438,7 +440,8 @@ def rewrite(docs: list, report: dict) -> dict:
         for e in pending:
             if id(e) in done:
                 continue
-            deps_ = [by_hash[h] for _, h, _ in cites(e) if h in by_hash]
+            # a citation whose new hash is already known (any carrier of it rewritten) no longer waits (review V14)
+            deps_ = [by_hash[h] for _, h, _ in cites(e) if h in by_hash and h not in hmap]
             if any(id(_top_of(d, top)) in changing and id(_top_of(d, top)) not in done and _top_of(d, top) is not e
                    for d in deps_):
                 continue
