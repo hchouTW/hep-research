@@ -636,7 +636,8 @@
     "tests/adapters/fixtures/cr_propagation/c2u/usine-family-study.json",
     "tests/adapters/fixtures/cr_propagation/c2uf/**",
     "tests/adapters/fixtures/cr_propagation/e2/emulator-model.json",
-    "tests/adapters/fixtures/cr_propagation/f1cb/translator-identity.json"
+    "tests/adapters/fixtures/cr_propagation/f1cb/translator-identity.json",
+    "tests/core/test_provider_g3.py"
    ],
    "acceptance": [
     "N2-1",
@@ -743,7 +744,8 @@
     "adapters/cr-propagation/assets/dragon2_*",
     "tests/adapters/test_cr_propagation.py",
     "tests/adapters/fixtures/cr_propagation/e2l/**",
-    "tests/adapters/fixtures/cr_propagation/dragon2/**"
+    "tests/adapters/fixtures/cr_propagation/dragon2/**",
+    "skills/hep-theory/references/cosmic-ray-propagation.md"
    ],
    "acceptance": [
     "E2-1",
@@ -751,7 +753,8 @@
    ],
    "fallback": "optional: `unavailable` when DRAGON2 lepton propagation is absent (D11)",
    "physics_review": false,
-   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)"
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "files_source": "2026-11-29 widened by the orchestrator (escalation 56, decisions.md addendum): one Tool-coverage sentence for dragon2-leptons (G2-1 test)"
   },
   {
    "id": "P2",
