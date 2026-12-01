@@ -12937,6 +12937,7 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
 
 **Dispatch 2 (escalation 54 answered: N2 cap 2700 runs; N2-5 by fixing the old configurations).**
 - Integration 02cc70fe2 merged into the branch (merge 5cf913e8b, no rebase). It is the diff base from here on.
+  *(r43 correction: after the 61defe6cf merge the diff base is integration 8d136c178.)*
 - **Provider versions.** usine 0.6.1 → 0.7.0 and dragon2 0.3.0 → 0.4.0, one bump each, covering steps 0–3. The adapter
   keeps 0.3.0. adapter.json's usine conformance result still names 0.6.1, so core/provider refuses the usine
   declaration until the 0.7.0 gate result is recorded. This is F1C's and F1Cb's interim state at their bumps.
@@ -12973,7 +12974,9 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     E2 owns DRAGON2's further development.
 - **Step 2.** Injection slopes per element (items with `species_group` "H", "He", …) and one injection break
   `{R_break_gv, delta_gamma, s}` shared by every item.
-  - The source spectrum is multiplied by (1 + (Rig/R_b)^(Δγ/s))^s. The slope is γ below the break and γ − Δγ above it.
+  - The source spectrum is multiplied by (1 + (Rig/R_b)^(Δγ/s))^s. For Δγ > 0 the slope is γ below the break and γ − Δγ
+    above it; for Δγ < 0 it is γ − Δγ below and γ above *(r43 correction: the earlier text gave the Δγ > 0 form for
+    both signs; with s > 0 the break is a hardening by |Δγ| for either sign, see "r43 review corrections")*.
   - The break is written as the template BPLINJ of the initialisation file. USINE's templates are FORMULA
     definitions (inputs/init.TEST.par lines 238–240).
   - The per-element slopes use USINE's `alpha[PERZ:...]` (init.TEST.par line 215).
@@ -13677,6 +13680,7 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - **Templates.** c_{b,s} is the whitened change of the prediction when δγ_inj = s and R_break_inj_gv = R_b at the
     null point (the multipliers at their profiled values), for:
     - s ∈ {−0.2, +0.2} (close to the joint estimate's 0.23, about 1.2σ; both signs of the two-sided domain [−1, 1]);
+      *(r43 correction: both signs give a hardening by 0.2, so the two sets are one family, not two curvatures)*
     - R_b on 10 log-spaced positions over the provider domain: 50, 75.3315, 113.497, 170.998, 257.63, 388.153,
       584.804, 881.083, 1327.47 and 2000 GV (2000 GV is where the joint fit's break sits).
     That is 20 provider points.
@@ -13727,12 +13731,14 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
   - **Templates.** Slurm 8093397 ran 20 of 20 chunks ok, with normalisation ≤ 4.4e-16. break-toys then completed in
     record mode with no further run: the break-jacobian points are the null Fisher points.
   - **Design.** The design has 10 columns (9 coordinates and rigidity_scale). The projected fraction of each template
-    is 0.08–0.80; the softening (−0.2) templates keep the least.
+    is 0.08–0.80; the δγ = −0.2 templates keep the least *(r43 correction: earlier "softening"; they are hardenings,
+    see "r43 review corrections")*.
   - **Result.** **T_obs = 1.479** at R_b = 113.5 GV, δγ = +0.2. Over n = 10000 toys (seed 7044), **p = 0.308
     (Z = 0.50)**. The toy T has median 0.64, 95% quantile 4.93 and 99% quantile 8.22, and is 0 in 16.2% of toys.
   - **Cross-check.** The fit Δ of 1.278 gives p = 0.342, with a band of 0.315–0.372 for Δ ± 0.15.
   - The local ½χ²₁ value at the best template, 0.112, is shown for comparison only. It is not the test.
-  - **Reading.** No significant injection break: the data are consistent with no break at p ≈ 0.3.
+  - **Reading.** No significant injection break: the data are consistent with no break at p ≈ 0.3. *(Restated in r43:
+    no significant hardening injection break; a softening was not tested.)*
   - **Caveats.** Both fits are not converged. The jitter enters each template and the observed Δ. The template shapes
     are fixed at |δγ| = 0.2. The linear T peaks at 113 GV, while the joint fit's best point sits at the 2000 GV bound
     with δγ 0.23; both effects are within the toy bulk.
@@ -13764,7 +13770,7 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     | N2-1 | pass | USINE primary-flux PRV-1/PRV-2 on p, He, C and O (Slurm 8056891) |
     | N2-2 | pass, with caveats | toy-calibrated, n = 10000 (not Wilks): T_obs 1.479, p 0.308; the inputs are not converged (escalations 70 and 72) |
     | N2-3 | pass | `rigidity_scale` is one parameter shared by p, He, C and O (RigidityScaleNuisance test), with the widths H1 transcribed (escalation 58 rule) |
-    | N2-4 | **fail** | the joint fit is not converged (escalation 70). The free abund_X (H, He, C and N; design D, escalation 54) are reported with Gaussian intervals, not profile (escalation 72 (2)). Family table: D′ joint and D′ null, both not converged |
+    | N2-4 | **fail** | the joint fit is not converged (escalation 70). The free abund_X (H, He, C and N; design D′, escalations 62 and 63; r43 correction of "design D, escalation 54") are reported with Gaussian intervals, not profile (escalation 72 (2)). Decided departures: transport held at BIG F1C-R16 through its Fisher covariance; abund_X above O fixed at BIG's source ratios. No test reads the fit's parameter list for abund_X. Family table: D′ joint and D′ null, both not converged; table and intervals in "r43 review corrections" |
     | N2-5 | pass | N2StepZero, positive and negative tests for both translators |
     | N2-6 | pass | DRAGON2 isotopic-lis element sums within 1e-6 (8055500); PRV-1/PRV-2 (8056166) |
     | ALL-1 | pass | the environment field above and this recheck |
@@ -13774,6 +13780,108 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     | ALL-5 | pass | check_layering ok; diff ok |
     | ALL-6 | pass | see above |
     | ALL-7 | pass | the report follows §0.8 |
+- **r43 review corrections (2026-12-01; verifier REWORK minor, physics review REWORK 1 blocking). Text only: no run, no
+  code, no number of a record changed. Budget 1937 of 2700.**
+  - **Injection-break sign (physics finding 1, blocking).** USINE 0.7.0's factor f = (1 + (R/R_b)^(δγ/s))^s with s > 0
+    (enforced by the translator) obeys f(−δγ) = (R/R_b)^(−δγ) · f(+δγ). Checked here to 4.4e-16 relative for |δγ| =
+    0.2, 0.5 and 1 over 1 GV–30 TV. For either sign the spectral index falls by |δγ| across R_b: a **hardening**.
+    - (γ, −d) and (γ + d, +d) are the same source spectrum; R_b^d goes into the O normalisation (the break and the
+      γ shift are shared by every element). The domain δγ ∈ [−1, 1] covers one family twice; a softening is not
+      representable.
+    - Slope convention corrected in place (Step 2 above). The translator's run-record note ("slope gamma below, gamma -
+      delta_gamma above", `usine_translate.py` injection-break note) is wrong for δγ < 0. It is not changed here, since
+      that would change `translation.json` and invalidate kept runs. **Known issue for the next usine version (restrict
+      δγ ≥ 0 or allow s < 0), CP1 notice, flagged to P2.**
+    - In N2-2 the δγ = −0.2 templates are the same hardening as +0.2 up to the nonlinear remainder of a 0.2 slope
+      change: projected fractions 0.08–0.26, corr(−0.2, +0.2) at 50 GV +0.87, effective rank of the 20 templates 5;
+      their z_obs (−0.6 to −2.56) are residual-curvature directions of the null misfit, not breaks.
+    - **N2-2 restated:** no significant *hardening* injection break (|δγ| = 0.2, R_b 50–2000 GV, s = 0.1) in addition to
+      the held diffusion break at 246.7 GV. The opposite curvature (a softening) is not representable by the provider
+      and was not tested. The p-value stays valid for the statistic as defined and is conservative: recomputed from the
+      stored template correlation (4×10⁵ Gaussian draws) p = 0.307 with all 20 templates, 0.256 with the +0.2
+      templates alone (physics reviewer: 0.307 and 0.254).
+  - **Joint estimate, D′ (physics 6; escalations 70 and 72 (2); not converged).** −2 ln L 467.54 for 328 dof
+    (p 6.2e-7). `$CRFLUX_OUT/n2/fit-records/dprime-joint.estimate.json`.
+
+    | parameter | estimate | σ Fisher | σ pooled RS |
+    |---|---|---|---|
+    | γ_inj | 2.3333 | 0.0112 | 0.0116 |
+    | γ_inj_H | 2.4422 | 0.0125 | 0.0134 |
+    | γ_inj_He | 2.3634 | 0.0127 | 0.0136 |
+    | R_break_inj_gv | 2000 (upper bound) | — (boundary_kkt +0.539) | — |
+    | δγ_inj | 0.230 | 0.169 (0.157 at R_b fixed) | 0.175 |
+    | φ_2011_2018 (GV) | 0.943 | 0.0404 | 0.0554 (ratio 1.37, flagged) |
+    | φ_2011_2021 (GV) | 0.615 | 0.0244 | 0.0249 |
+    | ν (rigidity scale) | 0.14 | 0.98 | — |
+
+    | abund_X | estimate | σ_ln Fisher | σ_ln pooled | 68% interval, Fisher with jitter (Gaussian, not profile) |
+    |---|---|---|---|---|
+    | abund_H | 78.09 | 0.0631 | 0.0660 | 73.11–83.41 |
+    | abund_He | 25.59 | 0.0655 | 0.0679 | 23.90–27.40 |
+    | abund_C | 0.7506 | 0.0195 | 0.0197 | 0.7355–0.7660 |
+    | abund_N | 0.0623 | 0.634 | 0.637 | 0.0321–0.1206 |
+
+    Fisher and pooled σ agree within 0.5–7.5% for every coordinate except φ_2011_2018. The Fisher σ are marginal over
+    ln R_break_inj_gv treated as a two-sided Gaussian at its bound (verifier F6). The estimate file's `best_fit` for
+    the `ln(...)` coordinates is the natural value; r43 adds that label (numbers unchanged).
+  - **abund_X convention (physics 4).** abund_X = Σq_X / Σq_O, q the coefficient of USINE's source dQ/dE_k/n =
+    q β^η R^(−γ_X) with η = −1: the source ratio at the pivot R = 1 GV with β^η divided out (the break factor is 1 there to
+    < 1e-8); isotopes in solar-system proportions. Since γ_inj_H − γ_inj = 0.109, H/O changes by 10^(−0.109) = 0.78 per
+    decade in R. Fisher correlations: ln abund_H with γ_inj_H +0.78 and with γ_inj −0.57; ln abund_He with γ_inj_He
+    +0.80 and with γ_inj −0.54; ln abund_C with γ_inj +0.48; ln abund_N with γ_inj +0.20.
+    - abund_Mg, Ne and Si (verifier F5): the record-mode warning "neither fitted nor fixed … keep the provider's own
+      default values" means only that the requests do not carry them. Every run writes the D′ values of the transport's
+      `abund:` list (Mg 0.2047119, Ne 0.1230488, Si 0.1896175; checked by the verifier in the null-Fisher run records).
+  - **Where the misfit is (physics 2).** Per-dataset χ² at the D′ estimate, recomputed in record mode from copies of the
+    caches (sum 467.5433, bit-identical total), and at the null estimate (468.8209):
+
+    | dataset | bins | χ² joint | χ² null |
+    |---|---|---|---|
+    | B/C 2016 | 67 | 82.5 | 82.5 |
+    | p | 72 | **247.0** | **247.5** |
+    | He | 68 | 61.8 | 62.3 |
+    | C | 66 | 44.8 | 45.2 |
+    | O | 66 | 31.4 | 30.7 |
+    | ν prior row | 1 | 0.02 | 0.64 |
+
+    The misfit is in p; the other four datasets give about 220 for 267 bins. φ_2011_2018 = 0.943 GV (p, He) against
+    φ_2011_2021 = 0.615 GV (C, O) and the held φ_2011_2016 = 0.766 GV, and it is the rough, flagged direction. It likely
+    absorbs the low-rigidity p and He mismatch of a pure power-law injection under held transport: it is an effective
+    parameter, not a heliospheric potential. CP1 notice; P2 (which uses the p and He LIS) is to be told.
+  - **Two R_b modes (physics 3).** q(R_b) along the +0.2 templates: 0.19, 1.18, **1.48 (113 GV)**, 0.95, 0.45, 0.31,
+    0.45, 0.78, 1.08, **1.22 (2000 GV)**. q(2000 GV) agrees with the nonlinear fit Δ = 1.278 at R_b = 2000 GV,
+    δγ = 0.23, which supports the linearisation there. The staged search started at R_b = 300 GV and followed the local
+    gradient up, so the at-bound D′ point is a local optimum in R_b, not shown to be global; the linear model has a
+    competing mode near 113 GV, higher by 0.26 (about the √2 × 0.15 jitter). Neither is significant. R_b at the bound
+    and δγ = 0.23 do not localise a break. This matters for the high-rigidity p LIS P2 inherits.
+  - **Held-transport limits, with direction (physics 5).**
+    - B/C 2016 is used twice: it fixes Σ (BIG's Fisher, F1C-R16) and enters the likelihood again with C + JΣJᵀ. The
+      effect is probably small (at held transport B/C constrains mostly abund_N and abund_C), and it is a D′ limit.
+    - The dropped cross-dataset correlations of JΣJᵀ: the transport error is common to every dataset. Treating it as
+      independent per dataset understates σ for parameters informed in common by several datasets (γ_inj, the common
+      slope level) and overstates σ for differences such as γ_inj_H − γ_inj. Size unquantified; it applies beside the
+      Gaussian intervals.
+  - **Rigidity scale (physics 10).** The remainder block sqrt(max(tab² − shift², 0)), which includes S60's field-map and
+    temperature term, is uncorrelated across datasets, so its p–He and C–O correlation is lost. B/C 2016 keeps its own
+    scale component, not tied to ν. ν is prior-dominated (0.14 ± 0.98 joint, 0.82 ± 0.84 null).
+  - **Jitter band on the fit Δ (physics 7, adopted).** Δ is a difference of two values each carrying about 0.15, so its
+    jitter is about √2 × 0.15 = 0.21: p over Δ ± 0.21 is 0.305–0.385 (recomputed; the earlier ±0.15 band 0.315–0.372 is
+    superseded). Both "best evaluated" values are minima over many noisy evaluations (about 1000 near the joint optimum,
+    742 null), so each is biased low by a different amount. The fit Δ has more freedom than T (free δγ, continuous
+    R_b), so its toy p of 0.342 is a lower bound. The toys assume e ~ N(0, I) while the null GOF is p 7.3e-7
+    (χ²/dof 1.42, mostly p): with isotropic excess scatter the true p would be larger, so "not significant" is robust.
+  - **Escalation 68 condition (physics 8).** The scratch prototype's "up to 70% for p" disagreement was a comparison
+    error: the scratch scan compared the moving scheme at the start point (its replay stopped at search 1) with the
+    current scheme at the search-5 point. At the same points the schemes agree to ≤ 3.1e-4 (p) and 3.1e-5 (B/C)
+    (resumption 23).
+  - **Further CP1 notices.** The 80-per-decade LIS grid is a numerical systematic of D′'s χ² (Richardson half-grid 8
+    under "moving"); its effect on the estimates is unquantified, now also listed in the estimate file. Residual
+    φ_2011_2018 structure remains under "moving" (CHANGELOG updated). Open: the p prediction is ¹H only; whether the AMS
+    proton tables count a Z = 1 sample including deuterons is not established; check against S01 or the proton PRL
+    before P2 uses the p LIS.
+  - **Verifier findings.** F1: the final commit `crflux(n2): done` follows. F2: the N2-4 row is corrected in place
+    above. F3: the diff base is 8d136c178 (corrected in place above and in resume.json). ALL-7 becomes pass with the
+    done commit.
 
 ## CRFLUX-R1 — 2026-11-29 (environment env-slurm)
 

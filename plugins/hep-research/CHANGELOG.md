@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux n2 (r43, text only): VALIDATION.md CRFLUX-N2 "r43 review corrections" restates N2-2 as no significant
+  hardening injection break (a softening was not tested), corrects the injection-break slope convention for δγ < 0,
+  and adds the D′ joint estimate table, the per-dataset χ² (the misfit is in p), the two R_b modes, the abund_X pivot,
+  the held-transport limits and the jitter band ±0.21 on the fit Δ. No code or number changed.
 - crflux n2: `propagation_fit.py break-toys` (cr-flux-fits N2-2): the break-presence test at a stated null point,
   calibrated by linear-Gaussian toys (not Wilks). Fixed finite break templates are projected off the null fit's linear
   design, each with an amplitude >= 0; T is their maximum q (Davies); p = (1 + #{T_i >= T_obs}) / (n + 1), n >= 1000.
@@ -17,8 +21,8 @@ Software checks establish contract consistency only, not physical validity.
 - crflux n2: `propagation_fit.py` gains `modulation.force_field_nodes` (escalation 68), opt-in. "lis" (the default)
   is G1's fit-side force field, unchanged. "moving" takes the top-of-atmosphere nodes at the LIS nodes shifted down by
   |Z|φ/A, so the tool reads the LIS at its own nodes and the bin integrals are C¹ in φ. That removes the slope jumps
-  that stalled N2's joint-fit search, and its stated interpolation error is tested. Only N2's D′ configuration
-  selects it.
+  that stalled N2's joint-fit search, and its stated interpolation error is tested; residual structure along
+  φ_2011_2018 remains (escalation 70). Only N2's D′ configuration selects it.
 - crflux n2: `propagation_fit.py` gains the nuisance kind `rigidity-scale` (cr-flux-fits N2 step 4, escalation 58).
   It is one standardised shift with prior N(0, 1), and each dataset carries its own width in TV^-1 (`widths_tv`). It is
   linearised as -(g + k)·w·R̃ per bin (k = 2 for a flux, 0 for a ratio) and profiled exactly. It is allowed for
@@ -37,6 +41,9 @@ Software checks establish contract consistency only, not physical validity.
   O, injection slopes per element and one injection break (`gamma_inj`, `gamma_inj_<X>`, `R_break_inj_gv`,
   `delta_gamma_inj`), and source abundances relative to the one element normalised to data (`abund_<X>`). DRAGON2
   serves C and O and the want item `isotopic-lis`. The usine declaration waits for its 0.7.0 conformance gate.
+  Known issue (r43, for the next provider version): with s > 0 the injection break (1 + (R/R_b)^(δγ/s))^s hardens the
+  spectrum by |δγ| for either sign of δγ, so δγ ∈ [−1, 1] covers one family twice and a softening is not
+  representable; the run-record note "slope gamma below, gamma - delta_gamma above" is wrong for δγ < 0.
 - crflux n2: dispatch 1 records N2's D7 run budget in VALIDATION.md CRFLUX-N2: expected 1822 and worst case 2654
   USINE plus DRAGON2 runs for the joint primary plus secondary fit under the Gate F rule. Both exceed the 1000
   ceiling, so this is escalated as `budget` and no campaign is frozen. Also recorded: the two rigidity-scale widths
