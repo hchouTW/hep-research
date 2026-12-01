@@ -10369,7 +10369,7 @@ part of the two-width lattice is at most 0.001 (exact). The binned samples' step
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise` (parent f425532a5, fix e8e1da3d2) | invariant (cells against the same sample as rows) + analytic (effective entries, compound Poisson) | fail (assertion: exit 0, converged) | pass | no | E6 (venv Python 3.13.2) |
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sampled_lattice_variance_counts_empty_neighbours` | analytic (effective entries of sparse cells) | fail (assertion: converged) | pass | no | E6 |
 | `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 5 of 40 refused, width 3.74) | pass | no | E6 |
-| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_not_taken_as_sampled` | property (exact lattices, with holes and scaled: not checked, unchanged) | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_pass_the_check` | property (exact lattices, with holes and scaled: not checked, unchanged) | pass | pass | no | E6 |
 
 Mutants (killed_by in the ledger): every lattice exact (revert) killed by the refusal, sparse and pulls tests; limit
 1.0 by the refusal and pulls tests; limit 0 by the exact-lattice property test, the lattice order test and the
@@ -10390,9 +10390,9 @@ or > 4) and every 7th cell written as 0 are exact at the fix (the last was sampl
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
-| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_zero_filled_sparse_sample_is_sampled` (parent f425532a5, fix cdfac4a0f) | analytic (zero rows carry no cell) + exact control with zero rows | fail (assertion: converged; also at e6395454f) | pass | no | E6 |
-| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_unit_cells_without_neighbours_are_sampled` | property (the triplet rule decides three seeded samples) | fail (assertion: converged; passes at e6395454f) | pass | no | E6 |
-| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattice_with_a_linear_pedestal_not_sampled` | property (rounding-level second differences have no sign) | pass (also at e6395454f) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_zero_filled_sparse_sample_refused` (parent f425532a5, fix cdfac4a0f) | analytic (zero rows carry no cell) + exact control with zero rows | fail (assertion: converged; also at e6395454f) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_unit_cells_refused` | property (the triplet rule decides three seeded samples) | fail (assertion: converged; passes at e6395454f) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattice_with_a_linear_pedestal_passes` | property (rounding-level second differences have no sign) | pass (also at e6395454f) | pass | no | E6 |
 
 Mutants on cdfac4a0f: zero rows as cells killed by the zero-filled test; triplet rule removed by the sparse-unit
 test; LATTICE_ROUNDING 0 by the pedestal test; rows of one site not summed by the split-row case of the refusal test.
@@ -10412,12 +10412,38 @@ identical; block-constant over 5 to 50 cells: every fit converged at the parent 
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
-| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sample_with_a_floor_or_pedestal_is_sampled` (parent f425532a5, fix f22d368b8) | analytic (runs of one value are no evidence) + exact control with a pedestal | fail (assertion: converged; also at 6581ed33c) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sample_with_a_floor_or_pedestal_refused` (parent f425532a5, fix f22d368b8) | analytic (runs of one value are no evidence) + exact control with a pedestal | fail (assertion: converged; also at 6581ed33c) | pass | no | E6 |
 
 Mutant: doubly-flat pairs counted again, killed by that test. The triplet-fraction mutant, killed at cdfac4a0f by
-test_sparse_unit_cells_without_neighbours_are_sampled, survives at f22d368b8: tied runs no longer count, so no
+test_sparse_unit_cells_refused, survives at f22d368b8: tied runs no longer count, so no
 sparse sample found is decided by that rule alone (fractions 0.43 or more over 1000 seeds); the test now asserts the
 refusal and the low triplet coverage (ledger gap). Module: test_momentum_scale_fit 56 OK at the rework
 head; tests/tools test_scifix_* 57 OK; check_naming (full clone): no new findings.
+
+Round 4 (V-H-KAPPA-SL-7, fix 84b9f7def, author's decision 2026-12-01 "Always check lattices"; records in
+out/H-KAPPA-SL/4: code/, results/, logs/, mutants/): the sign-change classification is removed and every lattice is
+checked with the d^2 / 6 cell variances. Toys (in-process harness against f425532a5): sparse full histograms of a fresh
+20000-entry sample in 0.00005/TeV cells on nine underlays (zero, floor 1e-6, pedestal 1e-3, jittered and alternating
+floors, linear and Gaussian pedestals, the sample plus an exact shape of 1% and 100%; code/sparse_toys.py, 40 toys x 3
+grids each): 0 of 1080 fits converged; the verifier's binned samples (seeds 9001, 9003; 300 toys, fine grid and steps
+0.1 to 1.0): 1694 of the 1695 fits that converged at f425532a5 refused, the one accepted 0.15 of its error from the
+dense scan. Exact templates (code/identity.py, results/identity_all.json; 25 templates, 30 toys x 4 grids, 3360 fits):
+of 1673 fits converged at f425532a5, 1475 on 22 templates keep status, kappa and error and gain only the block
+(predicted kappa scatter at most 0.017 of the error on 0.01/TeV cells or finer, 0.021 on 0.025); refused now: every
+7th cell missing or written as 0 (63 of 63 each), 0.05/TeV cells 2 of 20, 0.1 and 0.2/TeV 2 of 2 each, 5-cell blocks on
+0.025/TeV 36 of 48; two widths (not a lattice) identical in 120 of 120 fits.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sample_on_a_smooth_underlay_refused` (parent f425532a5, fix 84b9f7def) | analytic (cells count by their scatter) | fail (assertion: converged; also at d14b5d99c) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_pass_the_check` | property (exact lattices pass; holes refused) | fail (assertion: no block; also at d14b5d99c) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattice_with_a_linear_pedestal_passes` | property | fail (assertion: no block; also at d14b5d99c) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_lattice_template_order_and_split_cells_unchanged` | property | fail (assertion: no block; also at d14b5d99c) | pass | no | E6 |
+
+Tests renamed in this round (classification wording dropped; the tables above use the new names). Mutants on
+84b9f7def (ledger): lattices not checked, d^2/60, a cell as one entry, no empty-neighbour variance, rows not summed,
+no template a lattice, every template a lattice: all killed. The classifier mutants of rounds 1 to 3 are dropped from
+the ledger (their code is gone). Module: test_momentum_scale_fit 57 OK at the round-4 head; tests/tools
+test_scifix_* 57 OK; check_naming (full clone): no new findings; check_layering: no violations.
 
 Passing checks show software consistency, not physical validity.

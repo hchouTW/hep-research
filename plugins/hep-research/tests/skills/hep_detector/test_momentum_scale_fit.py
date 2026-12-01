@@ -907,6 +907,7 @@ class CosmicsTemplateSteps(_TempDirCase):
         """H-KAPPA-SL (always-check rule): an exact lattice is checked like any lattice and passes: block weights
         'lattice', predicted kappa scatter and error scatter far inside the limits (below a tenth of them)."""
         self.assertEqual(out["status_set"], ["converged"], msg)
+        self.assertIn("template_step_noise", out, msg)
         noise = out["template_step_noise"]
         self.assertEqual(noise["weights"], "lattice", msg)
         self.assertLess(noise["kappa_sd_per_tev"], 0.03 * out["kappa_uncertainty_per_tev"], (msg, noise))
