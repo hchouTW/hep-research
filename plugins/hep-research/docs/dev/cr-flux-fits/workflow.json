@@ -636,7 +636,8 @@
     "tests/adapters/fixtures/cr_propagation/c2u/usine-family-study.json",
     "tests/adapters/fixtures/cr_propagation/c2uf/**",
     "tests/adapters/fixtures/cr_propagation/e2/emulator-model.json",
-    "tests/adapters/fixtures/cr_propagation/f1cb/translator-identity.json"
+    "tests/adapters/fixtures/cr_propagation/f1cb/translator-identity.json",
+    "tests/core/test_provider_g3.py"
    ],
    "acceptance": [
     "N2-1",

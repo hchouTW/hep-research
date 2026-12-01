@@ -12846,6 +12846,1811 @@ Run directories: `$CRFLUX_OUT/f1cb/campaigns/{s1-pilot,s2-full,s3,s4}/usine-runs
    - The conformance gate at 0.6.1 tests the force-field modulation at its reference point only. It does not cover the rows path.
 8. **No claim is made** that BIG's χ² gap to the paper is, or is not, due to the C/O normalisation.
 
+## CRFLUX-N2 — 2026-11-29 (environment env-slurm)
+
+Work package N2, "Primary providers and hardening" (plan r15 card §N2, criteria N2-1 to N2-6 and ALL-1 to ALL-7),
+reopened by the maintainer on 2026-11-29 (decisions.md addendum). Dispatch 1.
+
+**Environment (ALL-1).** env-slurm (NSTCCore login node, mode B; compute only as approved Slurm campaigns, none
+requested in this dispatch).
+- Worktree `git rev-parse --show-toplevel`: `<toplevel>/.claude/worktrees/crflux-n2`; branch
+  `git branch --show-current`: `worktree-crflux-n2`; `git status --porcelain` empty at start.
+- D9 base exception: the branch starts at integration a9f30bd71, not at `main`.
+- Prerequisites, each `git merge-base --is-ancestor <merge> HEAD` true: N1 39ad78840, H2 a62f94abd, F1C ef5c819e8
+  (Gate F: every later run worktree descends from ef5c819e8).
+- Plan line numbers rechecked on this base: card §N2 at line 590, acceptance N2-1 to N2-6 at lines 861–866, §0.13 and
+  D7 as cited in the assignment.
+- Escalation 53 (orchestrator): `tests/skills/hep_statistics/test_modulation_series_fit_t2.py` belongs to R4 and is not
+  touched.
+
+**D7 run budget (first commit, before any external-code campaign).** The ceiling is 1000 USINE plus DRAGON2 runs
+(decisions.md addendum 2026-11-29). Every attempt counts. The count follows the Gate F rule as F1C declared it
+(F1C-R16/R18a: raised numerics, F1C's whitened-verdict pipeline judged per fit). Per-fit costs use F1C-R16's measured
+stage sizes: forward Jacobian n, noise points ≤ 32, at most 3 whitened stencils of 2n² + 1 runs (the trial counted with
+its stencil), and a Fisher stage of 2n (F1C-R16 budget table: BIG at n = 8 has 128 + 1 per stencil and 18 Fisher runs).
+
+Provider-side parameter set of the joint fit (the minimum the card implies; φ and `rigidity_scale` are fit-side and
+cost no run):
+- BIG's transport as F1C fitted it, without φ: D0, δ, V_c, R_break, delta_below, xs_norm and xs_slope of
+  12C+H→11B, with V_A held by F1C's declaration. That is 7 judged coordinates.
+- Injection (step 2): one slope for H and one for the heavier nuclei, plus the break rigidity and the slope change
+  of the injection break. That is 4.
+- Abundances (step 3, P14): `abund_H`, `abund_He` and `abund_C` relative to the reference element O. That is 3.
+- Total n = 14. The null fit without the injection break has n = 12.
+
+| Item | Expected | Worst case |
+|---|---|---|
+| Conformance gate at the new provider version (first request) plus PRV-1/PRV-2 live tests of the primary outputs (USINE) | 15 | 15 |
+| DRAGON2 `isotopic-lis` (N2-6): pilot, element-sum check, PRV-1/PRV-2 | 10 | 10 |
+| Pilot of the fit campaign kind | 1 | 1 |
+| Starting point of the joint fit: about 10 (expected) or 20 (worst) forward-difference iterations of n + 1 = 15 runs. No F1C point exists for the source parameters | 150 | 300 |
+| Joint fit with the break, n = 14: 14 + 32 + 2 or 3 × 393 + 28 | 860 | 1253 |
+| Null fit without the break, n = 12: 12 + 32 + 2 or 3 × 289 + 24 | 646 | 935 |
+| Break-presence toys, n ≥ 1000 (N2-2). The toys are refitted in the local linear-Gaussian model (0 runs). The break position is not identified under the null (Davies, P24), so the model response is needed at about 10 break positions × 14 Jacobian runs | 140 | 140 |
+| **Total** | **1822** | **2654** |
+
+Both totals are above the 1000 ceiling, so this is a `budget` escalation (D7). N2 stops before freezing any
+external-code campaign, and none is requested.
+
+The cost is driven by the stencil, which grows as 2n². Even a single joint fit alone (expected 860, plus its
+starting point) exceeds 1000 once the gate and the DRAGON2 runs are added.
+
+A reduced design under 1000 exists. It changes what "joint" means, so it is the maintainer's choice, not adopted here:
+- Hold the transport at BIG's F1C-R16 accepted point and enter it through its Fisher covariance, the "full
+  covariance" route that P2-1 also accepts. B/C stays in the likelihood.
+- Fit only the 7 source parameters.
+- Cost: worst case 26 + 1 + 160 + (7 + 20 + 3 × 99 + 14) + (5 + 20 + 3 × 51 + 10) + 70 = 782. Expected about 550.
+
+**Step 4 precondition (N2-3).** H1 transcribed the rigidity-scale width, so N2 does not stop at step 4: it is not in
+`unresolved_inputs`. The records give two values:
+- p and He (proton-flux-2021-review, helium-flux-2021-review; claim ams02:C64): 0.034 TV⁻¹, the absolute shift of
+  1/R over the first seven years;
+- C and O (carbon-flux-2023, oxygen-flux-2023; claim ams02:C171): 1/34 TV⁻¹. Its scope note says it is inferred
+  [I] to apply to those tables.
+
+One shared `rigidity_scale` therefore needs a declared choice when both species groups enter one fit: one width, or
+one standardized nuisance with per-dataset widths. This is recorded as an open item for step 4. Escalation 18
+applies: the H2 covariance must be built with `--exclude rigidity_scale` so that the term is not counted twice.
+
+**Step 0 finding (r3 known issue 2; recorded for the next dispatch, no code changed yet).**
+- Already in place since K3:
+  - `usine_translate._gas` refuses a density term without cm⁻³.
+  - `dragon2_translate.source_notes` refuses an untranslatable `sources.abundances` and records DRAGON2's own
+    abundances.
+- Still to do:
+  - Both translators record an unstated `spectrum_variable` as a default instead of refusing it. The card and N2-5
+    require a refusal.
+  - DRAGON2 does not check density units at all.
+  - Neither run record carries the abundance text or `abund_<X>` values as their own field.
+- Refusing an unstated injection variable changes the translation of transports outside N2's files. These carry
+  `injection` without `spectrum_variable`:
+  - `tests/adapters/fixtures/cr_propagation/b3/specs/*.json` (7 files), `c2u/usine-family-study.json`,
+    `c2uf/*.json` (3 files), `e2/emulator-model.json`, and `f1cb/translator-identity.json` (the F1Cb byte-identity
+    test);
+  - F1C's merged configurations, for example `$CRFLUX_OUT/f1c/configs/usine-0.6.0-raised/BIG-whitened.json`,
+    whose `sources.injection` has `eta -1` and no `spectrum_variable`. P2 builds on these.
+  - Within N2's files: `usine/specs/b1-slab-all-items.json` and `b1x-init-test.json`.
+- This is escalated as a rule conflict together with the budget, so that one decision covers both. Option (a): N2's
+  files are widened to those fixtures, and each one states `kinetic_energy_per_nucleon`, which translates to the same
+  initialisation file. Option (b): only the new provider version refuses, and transports recorded earlier keep their
+  recorded default.
+
+**Dispatch 2 (escalation 54 answered: N2 cap 2700 runs; N2-5 by fixing the old configurations).**
+- Integration 02cc70fe2 merged into the branch (merge 5cf913e8b, no rebase). It is the diff base from here on.
+  *(r43 correction: after the 61defe6cf merge the diff base is integration 8d136c178.)*
+- **Provider versions.** usine 0.6.1 → 0.7.0 and dragon2 0.3.0 → 0.4.0, one bump each, covering steps 0–3. The adapter
+  keeps 0.3.0. adapter.json's usine conformance result still names 0.6.1, so core/provider refuses the usine
+  declaration until the 0.7.0 gate result is recorded. This is F1C's and F1Cb's interim state at their bumps.
+- **Step 0 (N2-5).**
+  - Both translators now refuse an injection item without `spectrum_variable`. They never default it.
+  - DRAGON2 now refuses a gas density term without cm⁻³. USINE already refused it.
+  - Every USINE computational-run record carries `extension.source_abundances`: the text, the normalisation groups
+    and the pure secondaries. With abundance parameters it also carries the reference element, each `abund_<X>` and
+    the per-isotope source values written.
+  - A DRAGON2 point naming `abund_<X>` is refused, since the domain does not declare it (unknown-parameter). DRAGON2's
+    own abundances stay recorded as before.
+- **Fixtures (escalation 54).** Each injection item of `b3/specs/*.json` (7), `c2u/usine-family-study.json`,
+  `c2uf/usine-emulator-family-study.json`, `c2uf/usine-two-dataset-family-study.json`, `f1cb/translator-identity.json`
+  and `usine/specs/b1-slab-all-items.json`, `b1x-init-test.json` now states `kinetic_energy_per_nucleon`. Nothing
+  else changed.
+  - The USINE initialisation files stay byte-identical: F1Cb's identity test passes for all 9 configurations.
+  - The 0.7.0 spec equals the recorded 0.6.1 spec exactly (sha256) once the stated field is removed and the former
+    default note is restored. The point hash of the implicit form equals the recorded `point_hash_0.6.0`. The
+    implicit form is now refused.
+  - The family-study records' input hashes are checked on the implicit form, the form they were hashed with.
+- **Fixtures left unchanged, with the reason.** `e2/emulator-model.json` and `c2uf/emulator-model.json` are hashed
+  ml-artifact models. Their `model_hash` sits in `e2/emulator.ml-artifact.json` (outside N2's files) and
+  `c2uf/emulator.ml-artifact.json`, and the emulator never runs the translator. Editing them would break the hash
+  without changing any USINE input. The test that renders the model's transport states the field first and checks
+  that the same inputs result. F1C's run configurations under `$CRFLUX_OUT/f1c/configs/` are records and are not
+  rewritten. Configurations run at usine 0.7.0 must state the field.
+- **Step 1.**
+  - USINE serves the bin-averaged fluxes p (1H only, as in pbar/p), He, C and O, summing every isotope of the element
+    on the axis. They are served at lis, or at top-of-atmosphere with the declared per-isotope force field. The
+    isotopes these fluxes need are tabulated beside the reader's set.
+  - DRAGON2 serves C and O (unmodulated) and the want item `isotopic-lis`.
+  - DRAGON2 does not serve p and He. Its run network starts at the lightest observed isotope (Be for the ratios), and
+    its proton columns are not read. This is a deviation from "(and DRAGON2) p, He, C, O": N2's fits run on USINE, and
+    E2 owns DRAGON2's further development.
+- **Step 2.** Injection slopes per element (items with `species_group` "H", "He", …) and one injection break
+  `{R_break_gv, delta_gamma, s}` shared by every item.
+  - The source spectrum is multiplied by (1 + (Rig/R_b)^(Δγ/s))^s. For Δγ > 0 the slope is γ below the break and γ − Δγ
+    above it; for Δγ < 0 it is γ − Δγ below and γ above *(r43 correction: the earlier text gave the Δγ > 0 form for
+    both signs; with s > 0 the break is a hardening by |Δγ| for either sign, see "r43 review corrections")*.
+  - The break is written as the template BPLINJ of the initialisation file. USINE's templates are FORMULA
+    definitions (inputs/init.TEST.par lines 238–240).
+  - The per-element slopes use USINE's `alpha[PERZ:...]` (init.TEST.par line 215).
+  - Point parameters: `gamma_inj`, `gamma_inj_<X>`, `R_break_inj_gv` and `delta_gamma_inj`. One item without an
+    element group and no break renders exactly as before.
+- **Step 3 (abundances as parameters).** `abund_<X>` = Q_X / Q_R, the source abundance of element X (the sum over its
+  isotopes) relative to the reference element R.
+  - Only with USINE's own inputs, and only when exactly one normalisation group of one element (R) is given.
+  - USINE V3.5's NormList scales every source by R's factor at its first attempt and only R's isotopes afterwards
+    (src/TUModelBase.cc lines 1428–1520). The fluxes are linear in the sources, so Q_X / Q_R is kept to EPS_NORMDATA.
+  - Per-isotope values are written into `q[PERCR:...]` with `SpectAbundInit -`. Each element without `abund_<X>` gets
+    USINE's own kSSISOTABUND × kFIPBIAS value: the FIP bias formula of src/TUAtomProperties.cc lines 98–108 and the
+    data of inputs/solarsystem_abundances2003.dat and atomic_properties.dat, read in place. The isotopes of X share Q_X
+    in their solar-system proportions.
+  - The transport may fix further elements with `abund:<X>=<v>,...`. The point's values win.
+- **Offline tests** (`tests.adapters.test_cr_propagation`, new classes N2StepZero, N2PrimaryProviders and
+  N2Dragon2IsotopicLis: 9 tests, all pass):
+  - the step-0 refusals for both translators (N2-5 negative);
+  - abundances in the run record, and the exact ratios Σq_X / Σq_O = abund_X, computed on synthetic stand-in tables
+    (N2-5 positive);
+  - the abundance refusals, and the rendering of the per-element slopes and the break;
+  - the point parameters, the primary flux reader and the declaration;
+  - DRAGON2's isotopic_lis from the recorded D1_isotopic run summed into B/C, C and O. It equals the element outputs
+    within 1e-6 on both axes and passes the protocol's block checks (N2-6, offline part).
+- **Live criteria, committed before any run (R9).**
+  - `LiveUsineB1X.test_n2_abundances_injection_and_primary_fluxes` runs four USINE runs of B1X's transport, with O
+    the one element normalised (HEAO-3 at 10.6 GeV/n). Criteria:
+    - every run is ok;
+    - O is unchanged under abund_C 1 → 2 within 1e-6 at every node;
+    - C(abund_C = 2) / C(1) at the highest node lies in [1.9, 2.0];
+    - with the break, O(break) / O(none) is above 1.5 at the highest node and within 2% of 1 at 1 GeV/n;
+    - with gamma_H 2.4, the 1H ratio falls by more than 20% from 10 to 1000 GeV/n, and He is unchanged within 1e-6;
+    - the run record carries abund_C.
+  - `LiveDragon2.test_n2_isotopic_lis_sums_to_the_element_outputs`: one run through the entrypoint with lis and
+    isotopic-lis; the core response checks pass, and the sums equal the predictions within 1e-6 (N2-6).
+  - `Dragon2ProviderConformance`'s request now also asks for the C and O fluxes and isotopic-lis, so PRV-1 and PRV-2
+    cover the new outputs (N2-6).
+  - The USINE PRV-1/PRV-2 of the primary fluxes (N2-1) needs the 0.7.0 declaration and so follows the gate.
+
+**Dispatch 2, resumption 1 (2026-11-30).**
+- **Gate.** The usine 0.7.0 conformance gate passed: Slurm 8055449, 27 s, 2 USINE runs. Largest relative deviation
+  4.1681e-5 over 390 nodes (tolerance 1e-3), the same value as at 0.6.0 and 0.6.1. Recorded in `adapter.json`
+  (2468a09bb).
+- **Live pilots at 5d85a88b7, both passed against the criteria committed above.**
+  - `LiveUsineB1X.test_n2_abundances_injection_and_primary_fluxes`: Slurm 8055470, 6 USINE runs, 37 s. The USINE
+    prefix is unchanged.
+  - `LiveDragon2.test_n2_isotopic_lis_sums_to_the_element_outputs`: Slurm 8055500, 1 DRAGON2 run, 55 s. This is
+    N2-6's live element-sum check. The DRAGON2 folders are unchanged.
+  - Approver advisory: the DRAGON2 prefix guard detects a write but cannot prevent one, because the prefix is
+    group-writable.
+- **N2-1 criteria, committed before the run (R9).** `UsineProviderConformance.test_n2_primary_fluxes_pass_the_provider_conformance_checks`
+  runs C1's conformance checks on a request for B/C and the fluxes p, He, C and O, with want lis and isotopic-lis.
+  - The request uses B1X's transport at its own point, because the primaries need USINE's own cross sections.
+  - PRV-1: every check passes, and every response follows the response schema.
+  - PRV-2: the single shot equals serve.
+  - Every response that carries predictions has one ratio and four fluxes, in order.
+  - B1-PRV's own request is unchanged.
+- **check_naming** at 5d85a88b7 passes on the login node: 258 s at a 1-min load of 17–22. 0 new findings; the 992
+  violations are all known gaps, and none of the gaps is stale.
+- **Step 4 rule: the width of `rigidity_scale` (N2-3). Recorded before any fit, and reported to the orchestrator for
+  decisions.md.**
+  - **Primary-source check**, read-only D4/INSPIRE reads on 2026-11-30, at page level. Both ledger claims hold as
+    transcribed.
+    - ams02:C64, S01 (Phys. Rept. 894, 1, 2021; INSPIRE 1841796; file `https://inspirehep.net/files/802ee4f4581685d87d14465ee2315992`,
+      p. 11). The text reads: "Overall, the tracker rigidity scale was measured with an accuracy of ±0.034 TV⁻¹ (i.e.
+      quadratic sum of 0.033 TV⁻¹ and 0.011 TV⁻¹)". The 0.033 TV⁻¹ is the E/p shift accuracy after the time-dependent
+      correction over May 2011–May 2018. The 0.011 TV⁻¹ is the L1–L9 versus inner-tracker term.
+    - ams02:C171, S60 (PRL 130, 211002, 2023; INSPIRE 2662857; `https://inspirehep.net/api/literature?q=doi:10.1103/PhysRevLett.130.211002`,
+      publisher full text). The text reads: "There are two contributions to the systematic uncertainty on the rigidity
+      scale [28,30]. The first is due to time dependent residual tracker misalignment … It was found to be 1/34 TV⁻¹
+      [21]. The second … arises from the magnetic field map measurement and its temperature corrections [28]."
+      - The second term is not quantified.
+      - The paragraph sits in the sulfur analysis, over the data of May 19, 2011 to May 6, 2021.
+      - The ten-year C and O fluxes are cited only as Tables SVII and SVIII of the SM, which was not read. So C171's
+        scope over carbon-flux-2023 and oxygen-flux-2023 stays inferred [I], as H1 recorded.
+  - **Reading.** The two values are the same detector quantity, the absolute 1/R shift of the tracker.
+    - They come from different samples: 7 years (p and He review tables) and 10 years (C and O 2023 tables).
+    - They also have different compositions: a total of 0.034 TV⁻¹, against a misalignment term of 1/34 ≈ 0.0294 TV⁻¹
+      plus a second term that is not quantified.
+    - Neither paper gives a width for the other's tables.
+  - **Rule (recommended).** One parameter, `rigidity_scale` = ν, standardised with prior N(0, 1) and shared by every
+    species (fully correlated, as the card asks). Dataset d enters with its own transcribed width w_d, that is
+    1/R_true = 1/R_meas + ν·w_d:
+    - 0.034 TV⁻¹ for proton-flux-2021-review and helium-flux-2021-review (C64);
+    - 1/34 TV⁻¹ for carbon-flux-2023 and oxygen-flux-2023 (C171).
+  - **Why this rule.** It is still one parameter (N2-3's test). Each dataset carries exactly the width H1 transcribed
+    for it, and the executing agent supplies no width (step 4).
+  - **Rejected alternative: one width for every dataset.** Using 0.034 TV⁻¹ for C and O assigns a value that neither
+    source states for those tables. Using 1/34 TV⁻¹ for p and He understates their stated total.
+  - **Stated limits.**
+    - Full correlation between a 7-year and a 10-year shift is the card's assumption, not a measured statement.
+    - For C and O the width lacks S60's second, unquantified term.
+    - Escalation 18: the H2 covariance is used through its `@no-rigidity-scale` members.
+- **Step 4 design** (code not yet written; it follows the PRV results).
+  - The shift moves the measured-rigidity bins:
+    - R_true = R_m / (1 + ν·w·R_m);
+    - the measured flux is Φ(R_true)·(1 + ν·w·R_m)⁻².
+  - For a local logarithmic slope g = d ln(prediction)/d ln R, to first order in ν·w·R:
+    - a flux bin moves by the relative amount −(g + 2)·ν·w·R̃;
+    - a ratio of two fluxes on the same rigidity moves by −g·ν·w·R̃.
+  - The second-order term is about (γ − 2)(γ − 3)/2·(ν·w·R)². For γ ≈ 2.7 at 3 TV it is below 0.5% of the flux.
+  - The term is additive and couples to the bounded component multipliers of `propagation_fit.py`. It is therefore a
+    new nuisance kind with its own Jacobian, Fisher and toy handling, and needs no new provider runs.
+  - Planned cross-check, not a frozen criterion: at ν = 1, the linearised shift must reproduce the order of each
+    record's tabulated per-bin rigidity-scale column.
+
+**Dispatch 2, resumption 3 (2026-11-30).**
+- **N2-6 PRV: passed.** `live-dragon2-conformance-r2`, Slurm 8056166: all four `Dragon2ProviderConformance` cases
+  passed (0, 2 and 3 in about 205 s each; 1 in 0.4 s). The request includes the C and O fluxes and isotopic-lis. The
+  DRAGON2 folders are unchanged.
+- **N2-1 pilot: not run.** Slurm 8056200 stopped at a `NameError` (`run_conformance` was not imported) before any USINE
+  run, so 0 runs were used. The offline run had skipped the test.
+  - Fixed in 5eee16931. The method body was then dry-run offline with `run_conformance` stubbed.
+  - Refrozen as `live-usine-prv-n2-r2`; the criteria are unchanged.
+- **Step 4 code (escalation 58).** `propagation_fit.py` adds the nuisance kind `rigidity-scale`:
+  - Configuration: `{"name", "kind": "rigidity-scale", "widths_tv": {dataset: w}}`. It is one standardised ν with prior
+    N(0, 1) and aux 0; at most one per fit; rigidity-axis flux or ratio datasets with at least two bins.
+  - Its design column is −(g + k)·w_d·R̃·μ₀. Here μ₀ is the dataset's components summed with unit multipliers; g is the
+    gradient of ln μ₀ against ln R̃ at the bins' geometric centres; k is 2 for a flux and 0 for a ratio.
+  - It is profiled exactly together with the multipliers, with bounds of ±10 prior sigmas. The cross term with a
+    multiplier, (m − 1)·ν, is dropped (second order).
+  - It is used in the Fisher matrix, the toy truth and the response-model fits. It is exempt from the
+    not-decomposable and fit-side refusals, because it acts on the total prediction and owns no channel.
+  - The fit record gives `widths_tv` for this nuisance.
+- **Offline tests** (`tests/skills/hep_statistics/test_propagation_fit_n2.py`, 4 tests, pass):
+  - the configuration and its refusals;
+  - the column against the exact derivative of shifted bin averages of power laws, 10 GV–3 TV: within 5% (tolerance
+    declared here with the test), with the same sign everywhere. Measured: 2.3% for a flux, 4.2% for a ratio;
+  - ν profiled exactly with its prior (ν̂ = ν_true·I/(I + 1));
+  - the Fisher entry I + 1;
+  - the toy truth;
+  - the bounds, and that the shift is not a multiplier.
+- **Planned cross-check, against each record's tabulated per-bin `rigidity_scale` column: fails at the factor level.**
+  - Method: at ν = 1 with the record's own width, the slope g is taken from a degree-5 log-log polynomial of the data.
+  - Table: linearised relative shift against the tabulated relative error.
+
+    | Dataset | R̃ | g | linearised | tabulated |
+    |---|---|---|---|---|
+    | carbon-flux-2023 | 96 GV | −2.72 | 0.0021 | 0.0053 |
+    | carbon-flux-2023 | 310 GV | −2.68 | 0.0062 | 0.0099 |
+    | carbon-flux-2023 | 1.07 TV | −2.53 | 0.0168 | 0.0451 |
+    | carbon-flux-2023 | 2.07 TV | −2.34 | 0.0209 | 0.0564 |
+    | proton-flux-2021-review | 96 GV | −2.81 | 0.0027 | 0.0053 |
+    | proton-flux-2021-review | 310 GV | −2.75 | 0.0079 | 0.0099 |
+    | proton-flux-2021-review | 964 GV | −2.62 | 0.0202 | 0.0266 |
+    | proton-flux-2021-review | 1.43 TV | −2.53 | 0.0256 | 0.0390 |
+
+  - Below about 20 GV the table is non-zero, while the shift term vanishes where g ≈ −2.
+  - So the tabulated column holds more than the 1/R shift. It matches S60's second, unquantified term (field map and
+    temperature, a relative scale error), and possibly unfolding effects.
+  - With the `@no-rigidity-scale` covariance members (escalation 18), the escalation-58 nuisance alone would carry only
+    about 40–80% of the tabulated effect above 100 GV, and much less below.
+  - This is reported to the orchestrator as a decision item. No fit uses the nuisance until it is answered.
+
+**Dispatch 2, resumption 4 (2026-11-30).**
+- **N2-1: passed.** `live-usine-prv-n2-r2`, Slurm 8056891, 57 s on the node.
+  - `UsineProviderConformance.test_n2_primary_fluxes_pass_the_provider_conformance_checks` ran (1 test, 47.6 s) and
+    passed: PRV-1 and PRV-2 on B/C plus the p, He, C and O fluxes, with want lis and isotopic-lis.
+  - The USINE prefix is unchanged.
+- **Escalation 61.** `tests/core/test_provider_g3.py`: "dragon2" is removed from the provider lists of
+  `IsotopicLisWant.test_a_provider_without_it_refuses` and `DeclaredSemantics.test_old_style_declaration_validates_as_before`,
+  so they check the emulator only. The docstring that said "until N2" says so now. The module passes, 19 tests.
+- **Escalation 60 rule (recorded before any fit).**
+  - For every dataset the rigidity shift acts on, `propagation_fit.py` adds to that dataset's covariance the fully
+    correlated block r rᵀ, with r = sqrt(max(tab² − shift², 0)) per bin:
+    - tab is the |rigidity_scale| column of the measurement's own dataset record, given per dataset in the
+      nuisance's `tabulated` map, which is required;
+    - shift = |g + k|·w·R̃·y, evaluated once at the data. Here g is the slope of a local quadratic in ln y against
+      ln R̃ over the five nearest bins.
+  - Refusals:
+    - the dataset's covariance holds rigidity_scale, either as its own component or as a covariance file that keeps it
+      in its matrix (escalation 18);
+    - the covariance file lists no components, so the exclusion cannot be checked;
+    - the tabulated record's values or edges are not the dataset's.
+  - The summary (tab, shift, remainder) is kept in the dataset's `cov_info`.
+  - Offline tests (`test_propagation_fit_n2.py`, 3 more tests, 7 in all):
+    - the block is exactly r rᵀ;
+    - no double counting: with ν marginalised, the @no-rigidity-scale C + r rᵀ + d dᵀ has the nominal member's
+      variance wherever tab ≥ shift, and never less elsewhere;
+    - the refusals.
+- **Joint-fit budget (D7), derived before any joint-fit campaign.**
+  - N2-4 makes every `abund_<X>` of the network a free parameter.
+  - Cost per fit, the escalation-54 formula: n + 32 + iterations × (2n² + 1) + 2n runs. The starting point costs 10
+    (expected) to 20 (worst) forward-difference iterations of n + 1 runs. The null fit has n − 2 parameters. The
+    break-presence toys take 140 runs (escalation 54).
+
+    | Design | n | Expected total | Worst total |
+    |---|---|---|---|
+    | A. Full joint fit, network to Si-30 (B1X/BIG): 6 transport, 2 cross-section, 3 φ, 5 source, 10 abundances | 26 | 5636 | 8412 |
+    | B. Full joint fit, network to O-16: 6 + 2 + 3 + 5 + 4 abundances (H, He, C, N; O is the reference) | 20 | 3428 | 5088 |
+    | C. Reduced: transport held at BIG's F1C-R16 accepted point through its Fisher covariance (the escalation-54 option), network to Si-30: 5 source + 10 abundances + 3 φ | 18 | 2820 | 4172 |
+    | D. Reduced, network to O-16: 5 source + 4 abundances + 2 φ (the p/He and C/O periods) | 11 | 1196 | 1722 |
+
+  - 30 runs are already used against the cap of 2700. Only D fits.
+  - D's physics cost: B/C loses its parents heavier than O. Before D is adopted, the size of that loss would be measured
+    with one paired USINE run: BIG's point with the network to O-16 and to Si-30, 2 runs.
+  - Raised as a `budget` escalation. No joint-fit or toy campaign is frozen. The N2-2 toys need the joint fit's best
+    point, so they follow it.
+
+**Dispatch 2, resumption 5 (2026-11-30): escalation 62, design D. Rules recorded before any run.**
+- **Design D (the joint fit of N2-4).**
+  - Transport is held at BIG's F1C-R16 accepted point (F1C record r16-BIG-5: D0 2.6599e28 cm²/s, δ 0.50407,
+    V_A 69.138 km/s, V_c 2.0153 km/s, R_break 3.6206 GV, δ_below −0.20465, φ_2011_2016 0.76566 GV, xs_norm 1.13675,
+    xs_slope 0.17230). Its numerics are the raised ones, L 10 kpc, xs_threshold 8 GeV, η 1.
+  - The transport enters through BIG's Fisher covariance (F1C record r16-BIG-6).
+  - The network runs up to oxygen. The decision text says "O-16"; the run uses `network_top` O-18, because O-16 as
+    the top would drop 17O and 18O from the O flux and from the pure-secondary list.
+  - 11 free parameters:
+    - the source spectrum: `gamma_inj`, `gamma_inj_H`, `gamma_inj_He`, `R_break_inj_gv`, `delta_gamma_inj`;
+    - the abundances `abund_H`, `abund_He`, `abund_C`, `abund_N`, with O as the one element normalised to data;
+    - φ for the p/He period and φ for the C/O period.
+  - The cap stays at 2700.
+- **CP1 notice: departure from N2-4.** The frozen N2-4 text is unchanged. Design D departs from it in two ways:
+  - the transport is held, not fitted;
+  - the network ends at oxygen, so the B/C parents heavier than O are left out.
+  - The verifier judges N2-4 against design D as decided in escalation 62.
+- **Size check (escalation 62), before the joint fit.**
+  - Two USINE runs at BIG's accepted point at usine 0.7.0:
+    - one with the network up to oxygen (O-18, abundances `H,He:PAMELA@20;C,N,O:HEAO@10.6`);
+    - one to Si-30 (`…;C,N,O,F,Ne,Na,Mg,Al,Si:HEAO@10.6`).
+    - Both keep the pure secondaries 13C, 15N, 17O and 18O.
+  - Each run returns B/C on BIG's 67 bins and the C, O, p and He fluxes on the bins of their 2023 and 2021-review
+    tables.
+  - BIG's injection item now states `kinetic_energy_per_nucleon`, which 0.7.0 requires (escalation 54, option a).
+  - BIG's own recorded network ends at Fe-58. The decided pair compares oxygen with Si-30.
+  - **Recorded:** the largest relative change of B/C, C, O, p and He between the two runs, per observable and with the
+    bin where it occurs.
+  - **Rule, committed now:** if the largest relative B/C change over BIG's bins exceeds the smallest total relative
+    error of those B/C data, it is reported as a CP1 notice that design D's truncation is significant. The joint fit
+    is then frozen only after the orchestrator acknowledges it. Otherwise the joint fit follows directly.
+- **Size check result.** Slurm 8057442: 2 USINE runs, 6.0 s and 7.2 s, both ok. The USINE prefix is unchanged.
+  - The two initialisation files differ only in their NormList, as intended: oxygen network `C,N,O:HEAO`, Si-30
+    network `C,N,O,F,Ne,Na,Mg,Al,Si:HEAO`.
+  - The result is in `$CRFLUX_OUT/n2/campaigns/size-check-network/size-check-result.json`.
+
+    | Observable | Largest relative change (oxygen against Si-30) | Bin | Median change | Sign (oxygen network) |
+    |---|---|---|---|---|
+    | B/C | 0.0816 | 5.90–6.47 GV | 0.0784 | lower |
+    | C | 0.0297 | 1.3–3.3 TV | 0.0160 | higher |
+    | O | 0.0364 | 1.3–3.3 TV | 0.0192 | higher |
+    | p | < 1e-4 | — | — | — |
+    | He | 6e-4 | 2.97–3.29 GV | — | — |
+
+  - The smallest total relative error of BIG's B/C data is 0.0143, in the 18.0–19.5 GV bin (diagonal of the dataset's
+    covariance).
+  - **The rule applies:** the B/C change of 8.2% exceeds 1.4%. This is a CP1 notice that design D's truncation is
+    significant, and the joint fit is not frozen.
+  - BIG's own network ends at Fe-58, so the truncation from BIG's network is at least this large. BIG's Fisher
+    covariance, which design D uses for the transport, was computed with the Fe-58 network.
+
+**Dispatch 2, resumption 7 (2026-11-30): escalation 63, design D′. Rules recorded before any fit.**
+- **D′.** As design D (11 free parameters, worst 1722 runs, cap 2700), but on BIG's own network (Fe-58), so that the
+  held transport and BIG's Fisher covariance stay consistent.
+- **Fixed abundances of the elements heavier than O.** These are the element source ratios Q_X/Q_O of BIG's
+  data-normalised run at the accepted point.
+  - Source: F1C campaign r16-BIG-trial21, USINE run p3e52131edf58f2a7 (usine 0.6.0, raised numerics, network Fe-58,
+    NormList H,He:PAMELA@20;C,…,Fe:HEAO@10.6). File out/model_vals_pars.out, sha256 4ee4c1164bfe8cb5…adf4d; each
+    element's q_<isotope> values are summed.
+  - Copy: $CRFLUX_OUT/n2/dprime-fixed-abundances.json.
+  - Values (7 significant digits): F 0.0002495708, Ne 0.1230488, Na 0.007624312, Mg 0.2047119, Al 0.01822753, Si 0.1896175, P 0.00194089, S 0.02686472, Cl 0.001692451, Ar 0.003159174, K 0.0004999822, Ca 0.01161805, Sc 0.0003256422, Ti 0.001197148, V 6.850795e-05, Cr 0.004748196, Mn 0.006767173, Fe 0.2052723.
+  - Co and Ni have no source in that run; they are outside the network and are not listed.
+  - They enter as `abund:<X>=<v>` in `sources.abundances`: `data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6
+    pure:17O,18O abund:…`. The free abundances start at the same run's ratios: H 51.3259, He 20.83596, C 0.7839794,
+    N 0.05860537.
+- **CP1 notice: further departures from N2-4.** The frozen text is unchanged.
+  - The elements heavier than O are fixed, not free.
+  - The translator refuses `pure:` for an element outside the normalisation group. So 13C and 15N get a source in
+    solar-system proportions within C and N, where BIG had them as pure secondaries. This is a difference from BIG's
+    run of order the solar 13C/12C and 15N/14N fractions.
+- **Route of the joint fit (D′).**
+  - Modulation is fit-side (G1's force field on USINE's isotopic-lis). One USINE run per point then serves every
+    dataset. φ_2011_2018 (p and He, the review's seven years; C64 scope) and φ_2011_2021 (C and O, S60) cost no runs.
+  - B/C 2016 keeps BIG's φ_2011_2016, which is held with the transport.
+  - The held transport (D0, δ, V_c, R_break, δ_below, φ_2011_2016, xs_norm, xs_slope; V_A held, as in F1C) enters as
+    J Σ Jᵀ added to each dataset's covariance. Σ is BIG's Fisher covariance (F1C record r16-BIG-6). J is a central
+    difference at BIG's point with F1C's stated steps (D0 0.003 in ln D0, δ 0.0006, V_c 0.05 km/s, R_break 0.01 GV,
+    δ_below 0.005, xs_norm 0.002, xs_slope 0.001): 14 + 1 USINE runs, counted against the cap. φ_2011_2016 acts
+    fit-side, so its column costs no run. The source parameters stay at their starting values.
+- Jacobian campaign kind (approver, item 5): chunk size 1 makes this a new kind. Its centre point c0000 runs first as a pilot on edr2-al9_short_serial at the pilot defaults; c0001–c0014 are sized from it and requested afterwards (no extra runs).
+- **Jacobian (Slurm 8058036, 8058063): 15 of 15 runs ok.** Each run took 11–14 s, normalisation converged, and the
+  prefix is unchanged.
+  - J is taken on the fit-side modulated values at φ 0.7656634 GV, with `FitSideModulation.values` of
+    `propagation_fit.py`.
+  - Σ is the 8×8 block of inv(fisher_full) of F1C record r16-BIG-6, marginal over V_A. It reproduces the recorded
+    σ's exactly.
+  - J Σ Jᵀ is added to each fit-ready record as a covariance file that lists its components.
+  - Size, as median (largest) relative error, against the median data error:
+
+    | Dataset | Transport | Data |
+    |---|---|---|
+    | B/C | 2.4% (7.7%) | 2.6% |
+    | p | 4.0% (15.6%) | 1.0% |
+    | He | 2.8% (9.5%) | 1.3% |
+    | C | 2.7% (9.3%) | 2.4% |
+    | O | 2.0% (9.9%) | 2.9% |
+
+  - The held transport dominates the primaries' errors.
+  - The likelihood has no cross-dataset covariance, so the cross-dataset correlations of J Σ Jᵀ are left out. This
+    is a stated limit.
+- **The rigidity-scale nuisance accepts the H1 quantity names:** `differential-flux` is treated as a flux (k = 2) and
+  `fraction` as a ratio (k = 0).
+- **Offline record-mode dry run of the D′ configuration** (`$CRFLUX_OUT/n2/fit-records/dprime-joint.json`, with the
+  Jacobian's cache).
+  - B/C passes the comparison gate.
+  - p (and so He, C and O) is refused. The provider's fit-side modulated flux prediction and the H1 record differ in:
+    - quantity: `flux` against `differential-flux`;
+    - frame: none against `detector location`;
+    - level: top-of-atmosphere against `crflux:top-of-instrument`;
+    - phase-space fiducial flag: false against true;
+    - unit order: `m^-2 s^-1 sr^-1` against `m^-2 sr^-1 s^-1`.
+  - The gate (contracts/comparison/gate.py) can map level and unit by transformation, but neither quantity nor
+    frame. Its fiducial check also refuses an inclusive prediction for a fiducial measurement.
+  - F1C's B/C record is F1C's own, with no frame and fiducial false (acceptance- and cutoff-corrected), and passed.
+  - Raised to the orchestrator. No joint-fit campaign is frozen.
+- **Escalation 64 (recorded before any fit).**
+  - **Fiducial.** N2's own fit-ready records, not H1's, restate `phase_space.fiducial` as false, with F1C's
+    justification: the published fluxes are corrected for acceptance and for the geomagnetic cutoff, so no fiducial
+    restriction remains. The restatement is written into each record (`extension.n2_fit_ready.restated`). The H1
+    records are unchanged.
+  - **Quantity: not feasible as decided.** core/provider/protocol.py (G3) allows a declared quantity only from
+    ("flux", "ratio", "fraction") (`check_declaration`, lines 246–248). Every prediction must carry its declared
+    quantity (`check_response`, line 755). A usine 0.7.1 emitting `differential-flux` would fail its own PRV-1, so
+    the provider bump is not made.
+  - **Frame: reverted.** Stating the frame `detector location` in every fit-side modulated prediction makes the gate
+    refuse G1's and M1's fit-side tests on frame, because their records state no frame
+    (`test_propagation_fit_g1` 1 error, `test_propagation_fit_m1` 3 errors). The change is not committed.
+  - **Evidence for option (b).** Offline record-mode dry run on scratch copies of the fit-ready records
+    (`$CRFLUX_OUT/n2/configs/dry-b`). Each record restates quantity `flux`, gives no frame, has level
+    `top-of-instrument` and the provider's unit order. The gate plan adds a conventions mapping for
+    `ams02:rigidity_definition`.
+    - B/C, p, He, C and O all pass the gate.
+    - The fit then reaches its first stage (Jacobian), whose missing requests are 10 provider points.
+- **Record-mode fixes in `propagation_fit.py`.** In record mode, a stage whose points are not yet cached gives NaN
+  components.
+  - The rigidity shift passes NaN through instead of refusing.
+  - The profiled nuisances return NaN instead of entering `lstsq`.
+  - Both are tested in `test_propagation_fit_n2.py`.
+- **Escalation 64, corrected to option (b) (recorded before any fit).**
+  - N2's fit-ready records for p, He, C and O restate five fields. The H1 records are unchanged. Each justification
+    is written into the record (`extension.n2_fit_ready.restated`):
+    - quantity `flux`: the provider protocol's quantity for the same bin-averaged differential flux per GV;
+    - no frame, as F1C's B/C record: both sides are the flux at the instrument after the published corrections;
+    - level `top-of-instrument`, the target of the gate plan's one level identification;
+    - unit `m^-2 s^-1 sr^-1 GV^-1`: the same unit as H1's, in the provider's order;
+    - fiducial false: acceptance- and cutoff-corrected fluxes, F1C's justification.
+  - The gate plan adds a conventions mapping for `ams02:rigidity_definition`: R = pc/(Ze) in GV is the provider's
+    rigidity.
+  - Offline record-mode dry run of `$CRFLUX_OUT/n2/fit-records/dprime-joint.json` (with the Jacobian's cache): all
+    five datasets pass the comparison gate. The fit reaches its first stage (Jacobian), with 10 missing provider
+    points.
+  - Campaign `dprime-joint-s1`: those 10 points, through `provider-batch` with chunk size 1. This is the kind piloted
+    by Slurm 8058036.
+- **Joint fit, stage 1 (Jacobian), Slurm 8058729: 10 of 10 runs ok,** 11 s each on the node, each with
+  `[NORMALISATION DONE]`. USINE's final source-normalisation error per run (`out/usine.last_run.log`, 4th attempt) is
+  at most Max(Δq)/q = 2.2e-16 against the sought 1e-12, and no run logs "convergence not reached", so the
+  normalisation bound on −2 ln L is negligible for this stage. The ten cache entries were merged into the fit cache.
+- **Stage 2 (noise floor).** Record mode at the same start point reaches `noise-floor` with 32 missing provider points:
+  ±1 and ±2 stencil spacings (0.04 conditional sigma, `_noise_floor`) along the first eight interior coordinates
+  (`gamma_inj`, `gamma_inj_H`, `gamma_inj_He`, `R_break_inj_gv`, `delta_gamma_inj`, `abund_H`, `abund_He`, `abund_C`).
+  Campaign `dprime-joint-s2`: those 32 points through `provider-batch` with chunk size 1, the kind piloted by Slurm
+  8058036. The next stage (the whitened stencils) depends on the measured noise floor, so it is requested after.
+- **Stage 2 (noise floor), Slurm 8059133: 32 of 32 runs ok,** 31–32 s each on the node, at most 103 MB. Every run
+  logs `[NORMALISATION DONE]`, with a final Max(Δq)/q of at most 6.7e-16 and no "convergence not reached". The 32
+  entries were merged into the fit cache.
+- **Stage 3 (verdict iteration 1).** Record mode reaches `verdict-iteration-1`: the whitened stencil of 2n² + 1 points
+  with n = 11 judged coordinates (none held or at a bound), its centre already cached, so 242 provider points. All
+  242 are distinct, also after rounding to 9 significant digits. Campaign `dprime-joint-s3`: those points through
+  `provider-batch` with chunk size 1. The next stage (Newton trial or verdict) depends on this stencil.
+- **Stage 3 (verdict stencil), Slurm 8059829: 242 of 242 runs ok** (at most 91 s and 414 MB on the node), each with
+  `[NORMALISATION DONE]`, a final Max(Δq)/q of at most 6.7e-16 and no "convergence not reached". Merged into the fit
+  cache.
+- **Stage 4 record mode: diagnostics** (read by a scratch wrapper that logs the values the fit computes; the code is
+  unchanged): noise floor σ(−2 ln L) = 1.20e-6 (16 degrees of freedom), so the EDM threshold is the floor 1e-5;
+  whitened step factor 0.1 (the lower clip); −2 ln L at the start point 650.84.
+- **Escalation 65 (record-mode cost).** The fit-side force field was one tool subprocess per isotope and E_k/n node,
+  about 700 per provider point, each re-importing Python and NumPy, and every record-mode run re-evaluates all earlier
+  points: the stage-4 run needed about 5.5 h for 285 points. `propagation_fit.py` now calls the force field once per
+  isotope table and potential over all its nodes (`FitSideModulation._force_field_nodes`, through `_tool_grid`, the
+  path the other models already use). The tool evaluates each energy with the same `modulate_point` as the per-node
+  call, so the values are unchanged.
+  - Test (`test_propagation_fit_n2.py` `BatchedForceField`): for 12C, 17O and 1H tables at three potentials, the
+    batched values equal the per-node `_tool` values with exact float equality at every node; the memo answers a
+    repeat; one tool process serves all the nodes of a table.
+  - G1's and M1's tests patch the new hook: M1's force-field comparison is now the batched path against G1's original
+    per-node command line (bit for bit, as before); G1's spies read Z and A per batched call.
+  - `tool_calls` still counts force-field node evaluations, as in G1 and M1.
+  - Regression: `test_propagation_fit{,_g1,_g3,_m1,_n1,_n2,_p1}`, `tests.adapters.test_cr_propagation` (179) and
+    `tests.core.test_provider_g3` pass. `solar_modulation_models.py`, the run worktree and the frozen bundles are
+    unchanged; provider jobs do not use `propagation_fit.py`.
+- **Verdict iteration 1 at the start point (record mode, stage 4).** The whitened stencil gives a Hessian that is not
+  positive definite (eigenvalues −7.03 and −0.35; the other nine from 0.70 to 2.45), so no EDM is formed, with a
+  whitened gradient of norm about 13 (components up to 8.8). With −2 ln L = 650.84, the start point is far from a
+  minimum. The next stage is Newton trial 1.1 (244 points: the trial and its stencil); its point moves abund_H by +39%,
+  R_break_inj_gv by +20%, abund_N by −15% and gamma_inj_H by +3.2%. The configuration judges the start point with no
+  search before the verdict (`optimizer.search` "none"), while the joint-fit budget (D7 derivation above) counted
+  10–20 forward-difference iterations to reach a starting point. Raised as a decision; the optimizer settings are
+  unchanged.
+- **Escalation 66: staged Levenberg–Marquardt start search (recorded before any search campaign).**
+  `propagation_fit.py` adds `optimizer.search` "staged-lm" (`_staged_lm`), with `optimizer.search_stages` (default and
+  maximum 20). After the search, the fit runs the unchanged noise floor and F1C-R16 whitened verdict at the point
+  found. No convergence criterion and no verdict setting changes.
+  - **Method.** Residuals r and the forward-difference Jacobian J (the stated `parameters.<name>.step`, as the
+    Jacobian stage of "none") at the current point t; g = Jᵀr and A = JᵀJ (Gauss–Newton, −ln L = r·r/2). Trial
+    t_z = clip(t + s) with (A + λ diag(A)) s = −g (Marquardt scaling). Stage 0 is the start and its Jacobian (already
+    cached from stage 1). Stage k is one campaign: the trial and its own Jacobian. For D′ that is 10 provider points
+    (1 + 9 provider coordinates; the two φ are fit-side and cost no run).
+  - **LM damping.** λ = 1e-3 at the first trial, × 0.1 after an accepted trial and × 10 after a rejected one,
+    clipped to [1e-7, 1e7]. A trial is accepted when −2 ln L falls; a rejected trial is retaken from t.
+  - **Stopping rule.** Converged when the Gauss–Newton predicted decrease of −2 ln L, gᵀA⁺g, is at most 0.1. Failed
+    (`search-stalled`) after 6 rejected trials in a row. Failed (`search-stage-cap`) at the cap of 20 stages, which is
+    at most 200 provider points for D′. A failed search stops the fit with that reason: no noise floor, verdict or
+    Fisher stage is evaluated at its point, and the worker reports it.
+  - **Tests** (`test_propagation_fit_n2.py`):
+    - `StagedSearch`: convergence from a far start under the stop rule;
+    - an emulated record-mode replay, one stage per campaign with at most n + 1 points, ending bit for bit at the
+      direct search's point;
+    - the stalled and capped failures, with the λ sequence;
+    - the options and their refusals.
+    - `StagedSearchFit`: an end-to-end fit with G1's isotopic toy (fit-side force field), where the staged search and
+      then the whitened verdict converge at the truth.
+  - **The D′ configuration** `$CRFLUX_OUT/n2/fit-records/dprime-joint.json` now states `"search": "staged-lm"` and
+    `"search_stages": 20`; every other key is unchanged. The previous file is kept as `dprime-joint.search-none.json`.
+  - **dprime-joint-s4** (Newton trial 1.1 of the start-point verdict) is superseded and will not be requested.
+  - **Projected runs (CP1 notice).** 333 used. Joint fit (n = 11) at worst:
+    - 333 + 200 (search) + 32 (noise) + 731 (3 stencils, trials included) + 22 (Fisher) ≈ 1318;
+    - + 537 if the verdict falls back to the 3 response-surface rounds ((n+1)(n+2) + 2n + 1 = 179 each).
+  - **Null fit** (n − 2 = 9, 7 provider coordinates):
+    - 160 (search) + 32 + 489 + 18 ≈ 699;
+    - + 387 with the response surface.
+  - **N2-2 toys:** 140.
+  - **Projected worst case:** about 2157 without any response-surface round. This exceeds D′'s estimate of 1722 (CP1
+    notice) and stays within the cap of 2700. With the response surface in both fits it would be about 3081, above
+    the cap. No response-surface campaign is requested before that is reported.
+- **Staged search, stages 1–3 (Slurm 8067303, 8067371, 8067440; 30 runs, all ok, normalisation converged with
+  Max(Δq)/q ≤ 4.4e-16).** Every trial was accepted:
+
+  | Stage | −2 ln L before | λ | Predicted decrease | −2 ln L after |
+  |---|---|---|---|---|
+  | 1 | 650.84 | 1e-3 | 168.39 | 480.21 |
+  | 2 | 480.21 | 1e-4 | 10.39 | 470.15 |
+  | 3 | 470.15 | 1e-5 | 2.11 | 468.46 |
+
+- **R_break_inj_gv on the provider's domain bound.** The stage-3 trial is clipped at R_break_inj_gv = 2000 GV, the
+  upper end of usine 0.7.0's declared domain [50, 2000] GV. The D′ configuration sets no bound of its own.
+  - At the current point −2 ln L still falls toward larger R_break: the profiled slope is −0.44 per unit ln R_break.
+  - The Gauss–Newton σ of ln R_break is 1.49. δγ_inj = 0.112 with σ 0.112.
+  - So the injection break is not resolved within the AMS-02 rigidity range. The transport block's own high break at
+    246.7 GV already carries the hardening.
+  - The search's committed stop rule (gᵀA⁺g ≤ 0.1) counts the decrease the clipped coordinate cannot realise. At the
+    current point that is 1.637 with R_break free against 1.527 with it held at the bound, a gap of about 0.11, above
+    the threshold. So the search cannot meet its rule while the bound is active.
+  - F1C-R5 judges a bound coordinate by boundary_kkt in the verdict. No committed rule covers a search with an active
+    provider-domain bound, nor a free parameter whose minimum lies outside the provider's domain. Raised as a decision
+    (search-4 frozen, not requested).
+- **Escalation 67: projected staged search (recorded before any new search campaign).**
+  - **Activity test (exact).** At the current point t, with g = Jᵀr the gradient of −ln L, coordinate i is held
+    (KKT-active) exactly when t_i ≥ hi_i and g_i < 0, or t_i ≤ lo_i and g_i > 0. Every other coordinate is free.
+    A coordinate on a bound whose g_i is zero or points inward is released (`_active_bounds`). The test is
+    re-evaluated at every stage from that stage's J and r.
+  - **Projection.** The stop rule is g_Fᵀ A_FF⁺ g_F ≤ 0.1 over the free set F. The LM step solves
+    (A_FF + λ diag(A_FF)) s_F = −g_F with s = 0 on the held coordinates. The Jacobian keeps every column, so the
+    release test can be read. The damping, the rejection and stage limits and the acceptance rule are those of
+    escalation 66. With no coordinate on a bound the search is escalation 66's, point for point. Stages 1–3 replay
+    from the cache unchanged; at stage 4 R_break_inj_gv is held.
+  - **Tests** (`StagedSearch`):
+    - the activity test exactly (outward and inward at either bound, a zero gradient, just inside a bound);
+    - a toy whose minimum lies outside a bound: it converges with the coordinate held on the bound and stops by the
+      projected rule, where the unprojected rule is not met;
+    - the release case: a start on a bound with an inward gradient leaves the bound and converges at the interior
+      minimum;
+    - the record-mode replay of the bounded toy, bit for bit.
+  - **Reporting (CP1 notice).** The noise floor and the F1C-R16 verdict are unchanged. R_break_inj_gv on the provider
+    bound of 2000 GV is judged by boundary_kkt (F1C-R5) and reported as at-bound: "no injection break resolved within
+    the AMS-02 range". It gets no Gaussian σ, and its profile interval has a one-sided end marked "bound" (the C2-1
+    precedent). The D′ free set, the provider domain, the cap and the criteria are unchanged.
+  - **search-4** (frozen under the escalation-66 rule) is superseded: the projected rule changes its points. The new
+    stage is frozen as `dprime-joint-search4p`.
+  - **N2-2 and the null fit.** The null fit has no injection break (R_break_inj and δγ_inj removed), so it does not
+    depend on R_break. The committed toy design scans fixed break positions (Davies) and refits in the local
+    linear-Gaussian model; it does not need R_break to be interior. Its grid of break positions must include the
+    domain edge, 2000 GV, where the observed alternative lies. That grid is stated when the toys are frozen.
+- **Staged search, stages 4–5 (Slurm 8069427, 8069578; 20 runs, all ok, normalisation converged with
+  Max(Δq)/q ≤ 4.4e-16).** Both trials were accepted, with R_break_inj_gv held at the 2000 GV bound: 468.46 → 467.62
+  (predicted 1.527) and 467.62 → 467.44 (predicted 1.442). Realised over predicted fell to 0.55 and then 0.12.
+- **Diagnosis (read-only, from the cache; fit-side φ needs no provider run).** −2 ln L is continuous but not
+  differentiable in φ_2011_2018.
+  - A 241-point scan of ±0.03 GV at the stage-5 point shows 32 slope jumps of both signs, up to ±80 in
+    d(−2 ln L)/dφ (the GN slope is 49), and a ripple of RMS 0.13 with local minima.
+  - The cause is G1's fit-side force field. The top-of-atmosphere nodes are the LIS nodes, and the tool reads the
+    log-log interpolated LIS at E_k/n + |Z|φ/A, so a value's slope in φ jumps wherever that energy crosses an LIS node
+    (80 per decade).
+  - The largest jump is a change of 8.5e-4 per GV in d ln μ/dφ of one proton bin (about 5 GV). The small uncorrelated
+    errors of the p and He review fluxes amplify it under whitening.
+  - φ_2011_2021 (C/O) shows no jump; its curvature is 8728 against the GN value of 8662.
+  - The search's predicted decrease is then set by the cell slope of φ_2011_2018: 0.06–1.27 over ±0.004 GV.
+  - The other candidates were ruled out:
+    - forward-difference noise (gradient error about 6e-4);
+    - steps against curvature (provider steps 0.01–0.17 σ);
+    - bounded nuisance solves (0 of 208);
+    - the flattest direction (contribution 0.000).
+- **Escalation 68: opt-in C¹ fit-side force field (recorded before any new search campaign).**
+  `modulation.force_field_nodes`: "lis" (the default, G1's scheme, unchanged) or "moving", for the fit-side force
+  field only. Only N2's D′ configuration selects "moving". G1's, M1's and F1C's results and tests are unchanged at
+  the default.
+  - **Method.** "moving" takes the TOA nodes at E_LIS,j − |Z|φ/A. The tool (unchanged, through its tool contract)
+    reads the LIS at its own node j, so nothing is interpolated in φ.
+    - The first and last LIS nodes are left out, so that rounding never reads outside the table.
+    - The kept nodes run from the last at or below a bin range to the first at or above it; nothing is extrapolated.
+    - The bin integrals (the same power-law integral) run over these moving nodes. Their φ-derivative is the integral
+      of a piecewise-continuous function whose breaks move continuously, so they are C¹ in φ.
+  - **Why moving nodes rather than monotone-cubic interpolation.** Cubic interpolation of the LIS would change
+    `solar_modulation_models.py`, not N2's file and shared with M1. A cubic resampling inside the fit would leave
+    smaller corners in place. Moving nodes need no tool change, read only the provider's own LIS values, and remove
+    the corners outright.
+  - **Tests** (`test_propagation_fit_n2.py`, `MovingForceFieldNodes`):
+    - the default and the options with their refusals; the record states the scheme only when it is not the default;
+    - through the real tool, the moving nodes are exactly E_LIS,j − shift, with values equal to the force-field factor
+      times the LIS node value (relative 1e-12);
+    - **corner metric.** J(δ) = max |change of d ln I/dφ between adjacent φ intervals of width δ| for one bin
+      (2.0–2.2 GeV/n, φ 0.70–0.76 GV), with J(δ/4)/J(δ) ≤ 0.35 for 1H and 4He (measured: 0.250). A C¹ function gives
+      1/4; the "lis" scheme gives 0.89–0.99, which the test also asserts, so the metric sees corners;
+    - **bin-integral accuracy** against the exact force field of an analytic curved LIS, tabulated at 80 per decade,
+      for 1H, 4He, 12C, 16O, 10B and 11B (20 bins, 0.5–1000 GeV/n, φ 0.73 GV):
+      - every bin of both schemes lies within its **stated interpolation error**, defined as 3 × the Richardson
+        estimate |I − I(every other node)|/3. The measured true error over the estimate is at most 1.3 (moving) and
+        2.45 (lis);
+      - "moving" lies within 5e-4 relative (measured max 2.8e-4; lis 8.6e-5);
+    - **agreement.** |moving − lis| ≤ the sum of their stated errors, per bin, for 1H, 4He, 12C, 16O and for B/C as
+      (10B + 11B)/12C.
+  - **Real tables (scratch, cache only).** At the D′ start point and at the stage-5 point, the provider's LIS tables
+    were used with the Richardson half-grid estimate. Every bin of B/C (67), p (72), He (68), C (66) and O (66) agrees
+    within the stated error, with a largest ratio of 0.70. The largest differences are 3.1e-4 (p), 1.5e-4 (He),
+    7.6e-5 (C, O) and 3.1e-5 (B/C).
+  - **Stencil EDM floor in φ_2011_2018 at the stage-5 point.**
+    - Method: central differences with the verdict's step (h = 0.0036 GV, about 0.1 conditional σ) at 41 centres over
+      ±0.01 GV. The non-smooth part of g is the residual from sliding quadratic fits over ±h. The floor is
+      ½ (δg/2)² (A⁻¹)_φφ, with δg the RMS residual (a slope of −2 ln L).
+    - Result: "lis" 4.4e-4, 44× above the threshold of 1e-5; **"moving" 4.5e-7, 22× below.**
+  - **Regression at the default** (all pass):
+    - `test_propagation_fit{,_g1,_g3,_m1,_n1,_n2,_p1}` with `tests.core.test_provider_g3`: 166 OK, 3 skipped;
+    - `tests.examples.test_bc_propagation_fit`: 14 OK, 1 skipped;
+    - `tests.adapters.test_cr_propagation`: 179 OK, 17 skipped;
+    - check_naming: pass, 0 new findings (violated 992 = known gaps 992, stale 0).
+  - **CP1 notices.**
+    - F1C's fits (and G1's and M1's) used the C⁰ "lis" scheme. F1C's caveat about residual φ structure is this
+      mechanism at B/C's precision.
+    - With the p and He fluxes, −2 ln L depends on the provider's LIS grid well above 1. The Richardson half-grid test
+      moves it by 18 ("lis") and 8 ("moving") at the stage-5 point, against interpolation differences of at most about
+      1e-3 relative per bin.
+    - The 80-per-decade LIS grid (F1C-R13) is therefore a numerical systematic of D′'s χ². It is stated, not changed
+      here.
+  - **Restart.** `dprime-joint-search6` (frozen, never requested) is superseded. The D′ configuration
+    `$CRFLUX_OUT/n2/fit-records/dprime-joint.json` adds `"force_field_nodes": "moving"`; the previous file is kept as
+    `dprime-joint.c0-nodes.json`.
+    - The staged search restarts from the D′ start point under the unchanged escalation 66/67 rule, verdict, criteria,
+      cap and free set.
+    - Every cached provider point is reused: φ is fit-side, so only the search path changes.
+- **Verdict of the joint fit (moving nodes), iterations 1–3** (Slurm 8071360, 8072078, 8072852; 602 runs, all ok,
+  normalisation converged).
+  - EDM 0.0697 → 0.0153 → 1.35e-5 against the threshold of 1e-5; the Hessian was positive definite each time.
+  - Trials 1.1 and 2.1 were accepted, with realised over predicted 0.92 and 0.93 (−2 ln L 467.70 → 467.57 → 467.54).
+  - Iteration 3 missed by a factor of 1.35 (the approver's linear estimate of the EDM noise is about 1.7e-7, so the miss is about 20 times the noise), so verdict_iteration_cap applies and
+    the committed truncated response surface (F1C-R11) follows. Round 1 is 132 design points (dprime-joint-mrs1).
+- **Escalation 69 (1): on-disk cache of the fit-side force-field tables** (`fit --modulation-cache DIR`, off by
+  default; results unchanged).
+  - **Key.** Each batched tool call (one isotope table, one φ) is one entry. Its key is the cache format, the tool
+    digest, the node scheme, the LIS table digest, Z, A, the mass given to the tool, φ, and every TOA energy (as
+    repr).
+    - The tool digest is the sha256 of `solar_modulation_models.py`, `solar_modulation_force_field.py`,
+      `core/kinematics/relativistic.py`, `core/interpreter_guard.py`, `core/constants/*.py` and the Python version.
+  - **Entry.** The entry holds the key, the values (JSON floats, which read back bit for bit) and the sha256 of both.
+    - It is used only when its key equals the call's key, its checksum verifies and it holds one finite value per
+      node.
+    - Otherwise (absent, truncated, altered, short, foreign, not finite) the tool is called and the entry is
+      rewritten atomically (temporary file and rename).
+  - **Not recorded in fit results.** The cache statistics stay out of fit records, so results do not depend on the
+    cache. The cache lives outside the repository, under `$CRFLUX_OUT/n2/modulation-cache/`.
+  - **Tests** (`ForceFieldDiskCache`, 3 tests):
+    - values bit-identical with and without the cache, cold and warm, for both node schemes; a warm run makes no tool
+      call;
+    - a changed φ, node scheme, LIS table (a 1e-12 relative change) or tool digest misses;
+    - truncated, altered, one-short, foreign-key, NaN and empty entries are recomputed, with the same values and the
+      entry rewritten to the computed one.
+  - **Regression.** The escalation-65 set (`test_propagation_fit{,_g1,_g3,_m1,_n1,_n2,_p1}`,
+    `tests.examples.test_bc_propagation_fit`, `tests.core.test_provider_g3`, `tests.adapters.test_cr_propagation`)
+    gives 362 OK, 21 skipped. check_naming passes with 0 new findings, after renaming one local.
+  - **Record-mode time** (the D′ joint fit up to the response-surface round-1 barrier: 685 provider points, 9095
+    force-field calls). Every run reproduced `stages/mverdict-4/missing.json` byte for byte.
+    - Without the cache: 1100 s, of which 1022 s is tool processes.
+    - Cold cache: 2025 s, under concurrent load.
+    - Warm cache: 436 s under load; **86 s unloaded** (0 tool processes, 8.4 s cache reads, 31 s provider-cache reads).
+- **Escalation 69 (2): the null fit (no injection break), started in parallel. Rule recorded before its first
+  request.**
+  - **Design.** The committed n − 2 fit: D′ without R_break_inj_gv and delta_gamma_inj. That leaves 9 free parameters
+    (γ_inj, γ_inj_H, γ_inj_He, abund_H, abund_He, abund_C, abund_N, φ_2011_2018, φ_2011_2021); 7 are provider
+    coordinates.
+    - The break is removed by fixing delta_gamma_inj = 0. USINE's break factor (1 + (R/R_b)^(δγ/s))^s is then the
+      constant 2^s for every primary (`usine_translate.py`), which the abundance normalisation absorbs.
+    - R_break_inj_gv is then inert. It is fixed at 2000 GV, the joint fit's value, and enters only the provider
+      point.
+  - **Start point (a start-point choice only).** The joint fit's best evaluated point so far, Newton trial 2.1 (the
+    verdict-iteration-3 centre, −2 ln L 467.5433, moving nodes), without the break parameters:
+    - γ_inj 2.333314, γ_inj_H 2.442243, γ_inj_He 2.363435;
+    - abund_H 78.0948, abund_He 25.5904, abund_C 0.750631, abund_N 0.0622536;
+    - φ_2011_2018 0.942681 GV, φ_2011_2021 0.615098 GV.
+    - Full precision in `$CRFLUX_OUT/n2/fit-records/dprime-null.start.json`.
+  - **Configuration.** `$CRFLUX_OUT/n2/fit-records/dprime-null.json` is the D′ configuration with those two
+    parameters moved to `fixed`, the starts above, and the family `Dprime-null`. The node scheme ("moving"), the
+    staged search (escalations 66/67), the noise floor, the F1C-R16 verdict, its response-surface fallback, every
+    criterion, the cap and the steps are D′'s, unchanged.
+  - **Requests.** Its campaigns carry only its own points, named `dprime-null-*`, and are reproducible from its own
+    record mode.
+  - **Budget (restated).** 1057 used and 132 requested (joint response surface round 1).
+    - Joint fit with its response surface (about 460) and Fisher (about 22): about 1538.
+    - Null fit: search ≤ 20 × 8 + 8, noise 32, ≤ 3 stencils of 2·9² + 1 = 163, Fisher about 18. That is about 707.
+    - With the N2-2 toys (140), the projected total is about 2385.
+    - A null-fit response surface (n = 9: about 110 + 2 × 129 + 19 ≈ 387) would bring it to about 2772, above the cap.
+      N2 reports BLOCKED before any such request.
+- **Null fit: gate plan restated at its own start point (correction, before the null fit's second request).**
+  - The null configuration had copied D′'s `gate_plan.measurement_conditions.transport_substitutes` unchanged. D′
+    states them at D′'s start point (R_break_inj 300 GV, δγ_inj 0.15, γ 2.348466, abund_H 51.3259, …). The comparison
+    gate compares the start-point prediction's `parameter_point.transport_substitutes` exactly, so the null fit's
+    first complete record pass refused the start point as not comparable (lines 7, 8, 13 and 20: the injection
+    break, the injection slopes, the source spectrum and the source abundances).
+  - The rule is D′'s, applied to the null fit: the substitutes are those of the null start point, from the provider's
+    translation only (`usine_provider.transport_for` and `point_spec`, no run). They equal, line for line, the
+    substitutes that USINE provider 0.7.0 wrote for that point in its null-fit search-0 run.
+  - No criterion, limit, parameter, start value or requested point changes, and the gate still compares exactly. From
+    an empty provider cache, the corrected configuration reproduces the null-fit search-0 requests byte for byte.
+- **Escalation 70 (decided: option A): the D′ joint fit after its response-surface failure.**
+  - **Result as committed.** The truncated response surface (F1C-R11) reached its 3-round cap. The rounds gave:
+    - EDM 0.0441, 0.00468 and 0.00643;
+    - Mahalanobis 0.297, 0.097 and 0.113;
+    - checks χ² 1.06e10, 4.15e9 and 4.89e9, against q99 38.9.
+    The fit status is *failed* (verdict_iteration_cap, then response_surface round-cap). Nothing is reported as
+    converged.
+  - **boundary_kkt (F1C-R5).** R_break_inj_gv at its upper bound of 2000 GV passes: the outward derivative is +0.539.
+    It is reported as at-bound (no injection break resolved within the AMS-02 range).
+  - **Diagnosis** (read-only, from the cached points):
+    - −2 ln L carries jitter of about 0.10–0.15 per evaluation over moves of about 1σ. The quadratic, cubic and quartic
+      leave-one-out residuals are 0.23, 0.17 and 0.14.
+    - The jitter is mostly provider-side. Per-dataset quadratic residuals: B/C 0.097 (B/C does not use the fitted φ),
+      p 0.121, He 0.123, C 0.047, O 0.033. They are nearly uncorrelated, and no multiplier bound is active.
+    - Fit-side φ_2011_2018 structure remains despite escalation 68. The second difference along φ_2011_2018 changes
+      sign over ±0.04 GV, and the local curvature of the 0.5σ checks is about 0.
+    - The noise floor (7.1e-6) measures only small-step reproducibility. The mechanism of the provider-side jitter has
+      not been found.
+  - **Estimate.** The D′ estimate is the best evaluated point, Newton trial 2.1 (−2 ln L 467.5433), explicitly marked
+    not converged. Every response-surface centre and check lies 0.04–0.48 higher.
+  - **Uncertainties.**
+    - The pooled response-surface Hessian: one quadratic in round 1's whitened coordinates, centred at trial 2.1,
+      fitted to all 441 evaluated response-surface points. The covariance is 2 B A⁻¹ Bᵀ, with a jackknife over the
+      rounds. The whitened eigenvalues are 0.81–2.33, against 2 expected.
+    - These are cross-checked against the committed Fisher (`_fisher_full` at trial 2.1, the fit's next committed
+      stage).
+    - A stated jitter systematic of σ_eff ≈ 0.15 in −2 ln L: about 0.3σ on the location and about 0.08σ on interval
+      edges.
+    - φ_2011_2018 is flagged: its profile is locally flat near the minimum.
+  - No criterion, limit or rule changes.
+- **Escalation 72 (1) (maintainer): the null fit stops at its best evaluated point. Null-only rule, recorded before
+  the null Fisher freeze.**
+  - **Why.** Null verdict iteration 1 is not converged: the stencil Hessian is not positive definite (whitened
+    eigenvalue −0.590 along φ_2011_2018). Newton trial 1.1 was rejected (−2 ln L 468.8625 → 468.9703). Continuing
+    (trials 1.2–1.4 at 163 runs each) would bring the projected total to about 2580–2720 or more of the 2700 cap.
+  - **Configuration change (null fit only).** In `$CRFLUX_OUT/n2/fit-records/dprime-null.json`:
+    - `optimizer.verdict_iterations` goes from 3 to 1;
+    - `optimizer.response_surface` is removed.
+    Nothing else changes: parameters, starts, steps, gate plan, noise floor, criteria and thresholds stay as they were.
+    The previous configuration is kept unchanged as `fit-records/dprime-null.2026-12-01-pre-esc72.json`.
+  - **What record mode then does** (committed code, `_campaign_verdict` and `fit_family`):
+    - it replays the cached search, noise floor and verdict-iteration-1 stencil;
+    - verdict iteration 1 fails (hessian_not_positive_definite) and the cap is reached (verdict_iteration_cap);
+    - there is no response surface, and there is no coordinate at a bound, so no boundary_kkt point;
+    - `_fisher_full` then runs at the verdict's point, which is the search point (−2 ln L 468.8625), with the
+      noise-sized steps. That is the only new stage.
+    The fit's status stays *failed* (not converged).
+  - **Estimate (escalation 70 (A) treatment).** The null estimate is the best evaluated null point. Every evaluated
+    null point was checked read-only from the cache: the search stages, the noise floor, stencil 1, trial 1.1 and
+    stencil 2. The best is a stencil-1 point at **−2 ln L 468.8209**, 0.042 below the search point.
+    - Its offsets from the search point are at most about 0.1 Fisher σ (φ_2011_2018 +0.0038 GV; γ and abundance
+      offsets below 0.05σ).
+    - The Fisher uncertainties are computed at the search point, as the committed code does. The 0.1σ difference is
+      far below the jitter's location effect (about 0.3σ), and is stated with the result.
+    - Marked not converged. Same jitter systematic as the joint fit (σ_eff ≈ 0.15 in −2 ln L), and φ_2011_2018 is
+      flagged.
+  - **Superseded.** The frozen campaign dprime-null-mnewton12 (trial 1.2 and its stencil) is never requested. Its
+    campaign folder is left untouched.
+  - **N2-2's observed Δ.** It compares two non-converged estimates: 468.8209 − 467.5433 = 1.278, each value with
+    about ±0.15 of jitter. CP1 notice.
+  - No criterion, limit or threshold changes. The joint fit's configuration is not touched.
+- **N2-2 toy rule: the break-presence test (`propagation_fit.py break-toys`). Recorded before any toy freeze; the
+  orchestrator accepted the design in resumption 41.**
+  - **Why finite templates.** The injection break factor is (1 + (R/R_b)^(δγ/s))^s with s = 0.1. At δγ = 0 its
+    derivative in δγ is ½ ln(R/R_b) for every primary at every R. That lies in the span of the null fit's γ_inj,
+    γ_inj_H and γ_inj_He columns and the normalisations (which absorb the ln R_b part). A small-step column therefore
+    tests nothing, and the code refuses a template in that span (break-template-degenerate).
+  - **Null point.** The null fit's Fisher point: the verdict's point, i.e. the search point (−2 ln L 468.8625). It is
+    stated in fit coordinates, together with the noise-sized Fisher steps, exactly as `_fisher_full` receives them,
+    so the Jacobian points are the null Fisher points. The configuration is
+    `$CRFLUX_OUT/n2/fit-records/dprime-null.break-toys.json`.
+  - **Templates.** c_{b,s} is the whitened change of the prediction when δγ_inj = s and R_break_inj_gv = R_b at the
+    null point (the multipliers at their profiled values), for:
+    - s ∈ {−0.2, +0.2} (close to the joint estimate's 0.23, about 1.2σ; both signs of the two-sided domain [−1, 1]);
+      *(r43 correction: both signs give a hardening by 0.2, so the two sets are one family, not two curvatures)*
+    - R_b on 10 log-spaced positions over the provider domain: 50, 75.3315, 113.497, 170.998, 257.63, 388.153,
+      584.804, 881.083, 1327.47 and 2000 GV (2000 GV is where the joint fit's break sits).
+    That is 20 provider points.
+  - **Projection.** X is the null fit's linear design: the whitened Jacobian of its 9 free coordinates (central
+    differences at the Fisher points) and the rigidity-scale design with its prior row. Each template is projected
+    off the column space of X (SVD; directions with singular values below 1e-10 of the largest are dropped). A
+    template whose projected norm is at most 1e-8 of its norm is refused.
+  - **Statistic.** Each template has its own amplitude ≥ 0. For a whitened residual e, z_k = ĉ_k · e (ĉ_k the unit
+    projected template), q_k = max(0, z_k)², and **T = max over the 20 templates of q_k**. This is the Davies maximum:
+    R_b is not identified under the null.
+  - **Toy distribution.** Under the null, the whitened residual is e ~ N(0, I) (the full data covariance, the
+    rigidity-scale prior included), and the null parameters are refitted linearly (the projection). n = 10000
+    (N2-2 asks for at least 1000), drawn with numpy `default_rng(7044)` in batches of 2000. No provider run.
+  - **p-value.** p = (1 + #{T_i ≥ T_obs}) / (n + 1), also given as a one-sided Z. The local ½χ²₁ value at the best
+    template is printed for comparison only and labelled not the test.
+  - **Observed values.**
+    - **Primary:** the linear-model T_obs, from the profiled residual at the null point.
+    - **Cross-check:** the refitted Δ(−2 ln L) = 468.8209 − 467.5433 = 1.278 (the best evaluated null and joint
+      points), with its toy p-value and the band of p at Δ ± 0.15.
+  - **Caveats.**
+    - Both fits are not converged (escalations 70 and 72).
+    - The evaluation jitter (σ_eff ≈ 0.15 in −2 ln L over moves of about 1σ) enters each template and the observed
+      Δ. A template's shape error from jitter is not propagated into the toys.
+    - The model is linear in the null parameters and in each template's amplitude. The template shape is fixed at
+      |δγ| = 0.2, not refitted.
+  - **Code and tests.** `break-toys` with record-mode barriers break-templates, then break-jacobian. The tests are in
+    `tests/skills/hep_statistics/test_propagation_fit_n2_breaktoys.py`:
+    - one template gives ½δ₀ + ½χ²₁;
+    - null data give P(p ≤ α) ≈ α for α = 0.05, 0.1, 0.25 and 0.5;
+    - an injected break is recovered at its position with p < 1e-3;
+    - the first-order column is refused, and a δγ = 1e-4 template keeps less than 1e-3 of its norm;
+    - the amplitude is one-sided, and the seed reproduces the toys;
+    - in record mode the barriers come in order, with 1 + 6 and then 4 points;
+    - the configuration's refusals.
+  - `_fisher_full` now builds on `_whitened_jacobian`, with the same values. The regression set is listed in the
+    commit.
+- **Null fit: Fisher collected and the estimate recorded (escalation 72 (1)).**
+  - **Fisher.** Slurm 8093234 ran 14 of 14 chunks ok, with normalisation ≤ 2.2e-16 and no warnings. Record mode ended
+    with status failed, not converged (hessian_not_positive_definite, verdict_iteration_cap).
+  - **Estimate.** The best evaluated null point, at −2 ln L 468.8209 for 330 dof (p 7.3e-7). It is not converged.
+  - **Fisher σ, taken at the search point** (the estimate is at most 0.10σ from it):
+    γ_inj 0.0111, γ_inj_H 0.0121, γ_inj_He 0.0125; ln abund_H 0.0613, ln abund_He 0.0650, ln abund_C 0.0194,
+    ln abund_N 0.649; φ_2011_2018 0.038 GV, φ_2011_2021 0.0241 GV.
+  - The rigidity-scale nuisance is 0.816 ± 0.838.
+  - The jitter systematic (σ_eff ≈ 0.15) applies, and φ_2011_2018 is flagged.
+  - Record: `$CRFLUX_OUT/n2/fit-records/dprime-null.estimate.json`.
+- **N2-2 result (the toy rule above).**
+  - **Templates.** Slurm 8093397 ran 20 of 20 chunks ok, with normalisation ≤ 4.4e-16. break-toys then completed in
+    record mode with no further run: the break-jacobian points are the null Fisher points.
+  - **Design.** The design has 10 columns (9 coordinates and rigidity_scale). The projected fraction of each template
+    is 0.08–0.80; the δγ = −0.2 templates keep the least *(r43 correction: earlier "softening"; they are hardenings,
+    see "r43 review corrections")*.
+  - **Result.** **T_obs = 1.479** at R_b = 113.5 GV, δγ = +0.2. Over n = 10000 toys (seed 7044), **p = 0.308
+    (Z = 0.50)**. The toy T has median 0.64, 95% quantile 4.93 and 99% quantile 8.22, and is 0 in 16.2% of toys.
+  - **Cross-check.** The fit Δ of 1.278 gives p = 0.342, with a band of 0.315–0.372 for Δ ± 0.15.
+  - The local ½χ²₁ value at the best template, 0.112, is shown for comparison only. It is not the test.
+  - **Reading.** No significant injection break: the data are consistent with no break at p ≈ 0.3. *(Restated in r43:
+    no significant hardening injection break; a softening was not tested.)*
+  - **Caveats.** Both fits are not converged. The jitter enters each template and the observed Δ. The template shapes
+    are fixed at |δγ| = 0.2. The linear T peaks at 113 GV, while the joint fit's best point sits at the 2000 GV bound
+    with δγ 0.23; both effects are within the toy bulk.
+  - Result file: `$CRFLUX_OUT/n2/stages/null-break-toys/result.json`.
+- **Final state, dispatch 2 (resumption 42). Integration 8d136c178 merged (61defe6cf, never rebased; the
+  CHANGELOG.md and VALIDATION.md conflicts were append-only, and both sides are kept).**
+  - **ALL-1 recheck after the merge:** N1 39ad78840, H2 a62f94abd, F1C ef5c819e8, base a9f30bd71 and integration
+    8d136c178 are all ancestors of HEAD. The plan's N2-1 to N2-6 are at lines 861–866, unchanged.
+  - **Checks** (`$CRFLUX_OUT/n2/checks/final-r42`, run in sequence, with the load recorded before each part):
+    - `run_all_checks.py --part static`: 32 pass, 0 fail (host CLI checks included).
+    - `--part units`: 11152 tests, 1 failure, 580 skipped. The failure is
+      `tests.tools.test_crflux_job.SiteFileTests.test_offset_moves_the_index_and_is_bounded`.
+      - Caused by N2: its two live USINE cases in `test_cr_propagation.py` raise `crflux_job.py live_cases("usine")`
+        from 10 to 12, so `--case 6 --offset 4` is no longer out of range.
+      - The test passes on an export of integration 8d136c178.
+      - The fix (`--case 8 --offset 4`, expecting `--case 12`) is in a file N2 does not own. It is the same kind of
+        update the orchestrator made at P1's merge (escalation 33).
+    - `--part ams-optional`: only `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` fails.
+      This is the known base failure of escalation 29, the same as R3's record.
+    - `check_relocation.py`: the same two failures (the test_crflux_job case above and the escalation-29 base failure), from a relocated copy with spaces in its path; 11152 unit tests ran, 1 failed.
+    - `workflow_check.py acceptance`: exit 0. `gaps`: exit 0, no problems. `diff --work-package N2`: ok, 28 files,
+      0 problems. `check_layering`: ok. `check_naming`: 0 new findings.
+    - ALL-6: the WP diff against integration is about 357 KB in all, with no file over 2 MiB, and no home path, host
+      or user name added.
+  - **Acceptance (verbatim criteria in acceptance.json):**
+
+    | id | verdict | evidence |
+    |---|---|---|
+    | N2-1 | pass | USINE primary-flux PRV-1/PRV-2 on p, He, C and O (Slurm 8056891) |
+    | N2-2 | pass, with caveats | toy-calibrated, n = 10000 (not Wilks): T_obs 1.479, p 0.308; the inputs are not converged (escalations 70 and 72) |
+    | N2-3 | pass | `rigidity_scale` is one parameter shared by p, He, C and O (RigidityScaleNuisance test), with the widths H1 transcribed (escalation 58 rule) |
+    | N2-4 | **fail** | the joint fit is not converged (escalation 70). The free abund_X (H, He, C and N; design D′, escalations 62 and 63; r43 correction of "design D, escalation 54") are reported with Gaussian intervals, not profile (escalation 72 (2)). Decided departures: transport held at BIG F1C-R16 through its Fisher covariance; abund_X above O fixed at BIG's source ratios. No test reads the fit's parameter list for abund_X. Family table: D′ joint and D′ null, both not converged; table and intervals in "r43 review corrections" |
+    | N2-5 | pass | N2StepZero, positive and negative tests for both translators |
+    | N2-6 | pass | DRAGON2 isotopic-lis element sums within 1e-6 (8055500); PRV-1/PRV-2 (8056166) |
+    | ALL-1 | pass | the environment field above and this recheck |
+    | ALL-2 | pass | `workflow_check.py acceptance` exit 0 |
+    | ALL-3 | not met on the branch as it stands: 1 unit failure caused by N2, in a file N2 does not own (see the checks above); fixed by an orchestrator update at merge, as for escalation 33. Everything else passes, or fails identically on base (escalation 29) | see the checks above |
+    | ALL-4 | pass | check_naming 0 new findings; gaps exit 0 |
+    | ALL-5 | pass | check_layering ok; diff ok |
+    | ALL-6 | pass | see above |
+    | ALL-7 | pass | the report follows §0.8 |
+- **r43 review corrections (2026-12-01; verifier REWORK minor, physics review REWORK 1 blocking). Text only: no run, no
+  code, no number of a record changed. Budget 1937 of 2700.**
+  - **Injection-break sign (physics finding 1, blocking).** USINE 0.7.0's factor f = (1 + (R/R_b)^(δγ/s))^s with s > 0
+    (enforced by the translator) obeys f(−δγ) = (R/R_b)^(−δγ) · f(+δγ). Checked here to 4.4e-16 relative for |δγ| =
+    0.2, 0.5 and 1 over 1 GV–30 TV. For either sign the spectral index falls by |δγ| across R_b: a **hardening**.
+    - (γ, −d) and (γ + d, +d) are the same source spectrum; R_b^d goes into the O normalisation (the break and the
+      γ shift are shared by every element). The domain δγ ∈ [−1, 1] covers one family twice; a softening is not
+      representable.
+    - Slope convention corrected in place (Step 2 above). The translator's run-record note ("slope gamma below, gamma -
+      delta_gamma above", `usine_translate.py` injection-break note) is wrong for δγ < 0. It is not changed here, since
+      that would change `translation.json` and invalidate kept runs. **Known issue for the next usine version (restrict
+      δγ ≥ 0 or allow s < 0), CP1 notice, flagged to P2.**
+    - In N2-2 the δγ = −0.2 templates are the same hardening as +0.2 up to the nonlinear remainder of a 0.2 slope
+      change: projected fractions 0.08–0.26, corr(−0.2, +0.2) at 50 GV +0.87, effective rank of the 20 templates 5;
+      their z_obs (−0.6 to −2.56) are residual-curvature directions of the null misfit, not breaks.
+    - **N2-2 restated:** no significant *hardening* injection break (|δγ| = 0.2, R_b 50–2000 GV, s = 0.1) in addition to
+      the held diffusion break at 246.7 GV. The opposite curvature (a softening) is not representable by the provider
+      and was not tested. The p-value stays valid for the statistic as defined and is conservative: recomputed from the
+      stored template correlation (4×10⁵ Gaussian draws) p = 0.307 with all 20 templates, 0.256 with the +0.2
+      templates alone (physics reviewer: 0.307 and 0.254).
+  - **Joint estimate, D′ (physics 6; escalations 70 and 72 (2); not converged).** −2 ln L 467.54 for 328 dof
+    (p 6.2e-7). `$CRFLUX_OUT/n2/fit-records/dprime-joint.estimate.json`.
+
+    | parameter | estimate | σ Fisher | σ pooled RS |
+    |---|---|---|---|
+    | γ_inj | 2.3333 | 0.0112 | 0.0116 |
+    | γ_inj_H | 2.4422 | 0.0125 | 0.0134 |
+    | γ_inj_He | 2.3634 | 0.0127 | 0.0136 |
+    | R_break_inj_gv | 2000 (upper bound) | — (boundary_kkt +0.539) | — |
+    | δγ_inj | 0.230 | 0.169 (0.157 at R_b fixed) | 0.175 |
+    | φ_2011_2018 (GV) | 0.943 | 0.0404 | 0.0554 (ratio 1.37, flagged) |
+    | φ_2011_2021 (GV) | 0.615 | 0.0244 | 0.0249 |
+    | ν (rigidity scale) | 0.14 | 0.98 | — |
+
+    | abund_X | estimate | σ_ln Fisher | σ_ln pooled | 68% interval, Fisher with jitter (Gaussian, not profile) |
+    |---|---|---|---|---|
+    | abund_H | 78.09 | 0.0631 | 0.0660 | 73.11–83.41 |
+    | abund_He | 25.59 | 0.0655 | 0.0679 | 23.90–27.40 |
+    | abund_C | 0.7506 | 0.0195 | 0.0197 | 0.7355–0.7660 |
+    | abund_N | 0.0623 | 0.634 | 0.637 | 0.0321–0.1206 |
+
+    Fisher and pooled σ agree within 0.5–7.5% for every coordinate except φ_2011_2018. The Fisher σ are marginal over
+    ln R_break_inj_gv treated as a two-sided Gaussian at its bound (verifier F6). The estimate file's `best_fit` for
+    the `ln(...)` coordinates is the natural value; r43 adds that label (numbers unchanged).
+  - **abund_X convention (physics 4).** abund_X = Σq_X / Σq_O, q the coefficient of USINE's source dQ/dE_k/n =
+    q β^η R^(−γ_X) with η = −1: the source ratio at the pivot R = 1 GV with β^η divided out (the break factor is 1 there to
+    < 1e-8); isotopes in solar-system proportions. Since γ_inj_H − γ_inj = 0.109, H/O changes by 10^(−0.109) = 0.78 per
+    decade in R. Fisher correlations: ln abund_H with γ_inj_H +0.78 and with γ_inj −0.57; ln abund_He with γ_inj_He
+    +0.80 and with γ_inj −0.54; ln abund_C with γ_inj +0.48; ln abund_N with γ_inj +0.20.
+    - abund_Mg, Ne and Si (verifier F5): the record-mode warning "neither fitted nor fixed … keep the provider's own
+      default values" means only that the requests do not carry them. Every run writes the D′ values of the transport's
+      `abund:` list (Mg 0.2047119, Ne 0.1230488, Si 0.1896175; checked by the verifier in the null-Fisher run records).
+  - **Where the misfit is (physics 2).** Per-dataset χ² at the D′ estimate, recomputed in record mode from copies of the
+    caches (sum 467.5433, bit-identical total), and at the null estimate (468.8209):
+
+    | dataset | bins | χ² joint | χ² null |
+    |---|---|---|---|
+    | B/C 2016 | 67 | 82.5 | 82.5 |
+    | p | 72 | **247.0** | **247.5** |
+    | He | 68 | 61.8 | 62.3 |
+    | C | 66 | 44.8 | 45.2 |
+    | O | 66 | 31.4 | 30.7 |
+    | ν prior row | 1 | 0.02 | 0.64 |
+
+    The misfit is in p; the other four datasets give about 220 for 267 bins. φ_2011_2018 = 0.943 GV (p, He) against
+    φ_2011_2021 = 0.615 GV (C, O) and the held φ_2011_2016 = 0.766 GV, and it is the rough, flagged direction. It likely
+    absorbs the low-rigidity p and He mismatch of a pure power-law injection under held transport: it is an effective
+    parameter, not a heliospheric potential. CP1 notice; P2 (which uses the p and He LIS) is to be told.
+  - **Two R_b modes (physics 3).** q(R_b) along the +0.2 templates: 0.19, 1.18, **1.48 (113 GV)**, 0.95, 0.45, 0.31,
+    0.45, 0.78, 1.08, **1.22 (2000 GV)**. q(2000 GV) agrees with the nonlinear fit Δ = 1.278 at R_b = 2000 GV,
+    δγ = 0.23, which supports the linearisation there. The staged search started at R_b = 300 GV and followed the local
+    gradient up, so the at-bound D′ point is a local optimum in R_b, not shown to be global; the linear model has a
+    competing mode near 113 GV, higher by 0.26 (about the √2 × 0.15 jitter). Neither is significant. R_b at the bound
+    and δγ = 0.23 do not localise a break. This matters for the high-rigidity p LIS P2 inherits.
+  - **Held-transport limits, with direction (physics 5).**
+    - B/C 2016 is used twice: it fixes Σ (BIG's Fisher, F1C-R16) and enters the likelihood again with C + JΣJᵀ. The
+      effect is probably small (at held transport B/C constrains mostly abund_N and abund_C), and it is a D′ limit.
+    - The dropped cross-dataset correlations of JΣJᵀ: the transport error is common to every dataset. Treating it as
+      independent per dataset understates σ for parameters informed in common by several datasets (γ_inj, the common
+      slope level) and overstates σ for differences such as γ_inj_H − γ_inj. Size unquantified; it applies beside the
+      Gaussian intervals.
+  - **Rigidity scale (physics 10).** The remainder block sqrt(max(tab² − shift², 0)), which includes S60's field-map and
+    temperature term, is uncorrelated across datasets, so its p–He and C–O correlation is lost. B/C 2016 keeps its own
+    scale component, not tied to ν. ν is prior-dominated (0.14 ± 0.98 joint, 0.82 ± 0.84 null).
+  - **Jitter band on the fit Δ (physics 7, adopted).** Δ is a difference of two values each carrying about 0.15, so its
+    jitter is about √2 × 0.15 = 0.21: p over Δ ± 0.21 is 0.305–0.385 (recomputed; the earlier ±0.15 band 0.315–0.372 is
+    superseded). Both "best evaluated" values are minima over many noisy evaluations (about 1000 near the joint optimum,
+    742 null), so each is biased low by a different amount. The fit Δ has more freedom than T (free δγ, continuous
+    R_b), so its toy p of 0.342 is a lower bound. The toys assume e ~ N(0, I) while the null GOF is p 7.3e-7
+    (χ²/dof 1.42, mostly p): with isotropic excess scatter the true p would be larger, so "not significant" is robust.
+  - **Escalation 68 condition (physics 8).** The scratch prototype's "up to 70% for p" disagreement was a comparison
+    error: the scratch scan compared the moving scheme at the start point (its replay stopped at search 1) with the
+    current scheme at the search-5 point. At the same points the schemes agree to ≤ 3.1e-4 (p) and 3.1e-5 (B/C)
+    (resumption 23).
+  - **Further CP1 notices.** The 80-per-decade LIS grid is a numerical systematic of D′'s χ² (Richardson half-grid 8
+    under "moving"); its effect on the estimates is unquantified, now also listed in the estimate file. Residual
+    φ_2011_2018 structure remains under "moving" (CHANGELOG updated). Open: the p prediction is ¹H only; whether the AMS
+    proton tables count a Z = 1 sample including deuterons is not established; check against S01 or the proton PRL
+    before P2 uses the p LIS.
+  - **Verifier findings.** F1: the final commit `crflux(n2): done` follows. F2: the N2-4 row is corrected in place
+    above. F3: the diff base is 8d136c178 (corrected in place above and in resume.json). ALL-7 becomes pass with the
+    done commit.
+  - **Checks at 38c219547** (`$CRFLUX_OUT/n2/checks/final-r43`): `run_all_checks.py --part static` 32 pass, 0 fail
+    (naming and check_layering included); `workflow_check.py diff --work-package N2 --base 8d136c178` ok, 28 files,
+    0 problems; `acceptance` exit 0 (103 frozen entries, none added); `gaps` exit 0. No code changed, so the r42 units,
+    ams-optional and relocation results stand (ALL-3 met with the escalation-73 orchestrator update at merge).
+    **Status: PARTIAL**, N2-4 fails as decided in escalations 70 and 72; N2-2 passes as restated above.
+
+## CRFLUX-R1 — 2026-11-29 (environment env-slurm)
+
+WP R1 of cr-flux-fits (plan r15 §R, track R1; acceptance R-1 to R-4 and ALL-1 to ALL-7): reproduction of the
+review's smooth-break fit of the proton flux over 45 GV-1.8 TV (ams02:C78) from H1's transcription of the review's
+proton table (`profiles/experiments/ams-02/datasets/proton-flux-2021-review.json`, ams02:C217). Repo-only (D7, the
+2026-11-29 addendum): no external code runs. Python 3.13 (the campaign's py313 environment).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-r1` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-r1` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-11-29T11:09Z), base = integration a9f30bd71. Prerequisite merges H1 786959e41 and F1C ef5c819e8 are ancestors
+of HEAD (`git merge-base --is-ancestor`, both true; also F1Cb 0d8194d0c). D9 base exception: the branch starts at the
+integration HEAD, not `main`. Line numbers: the §R card cites no repository line numbers; the assignment's "§R about
+line 705" was rechecked (the heading is at line 705 of the English plan on this base). The English and Traditional
+Chinese R1 rows (target row and the three tolerance rows, lines 718 and 731-733 in both) agree.
+
+**Literature numbers (hep-citations).** Every number R1 uses comes from the experiment profile's public ledger, read
+at full text (ams02:S01, Phys. Rept. 894, 1; read level `full-text`), not re-opened: the functional form, fit range
+and published values (ams02:C78; its numbers were checked against the rendered page p. 44 on 2026-09-21 per the
+ledger note), the (fit)/(sys)/(sol) split (ams02:C79), and the table (ams02:C217, table-5.csv, SHA-256 0def879f...).
+The plan's R1 target row agrees with ams02:C78 digit for digit. No network read was made (D4 not used).
+[Rework 1 correction (verifier F2): this sentence is stale. One D4 network read was made later the same day and
+is logged under *Network read* below.]
+
+**Run budget (D7, derived before any fit).** R1 runs no external code (no USINE or DRAGON2 invocation): 0
+external-code runs against the 1000 ceiling. Gate F (approval item 8) applies to campaigns that fit through an
+external-code provider; R1 has none. The fit is a closed-form least-squares fit of 31 points (seconds of CPU), run
+in the worktree as the repo-only designation implies; no Slurm campaign is needed for it.
+
+**Tolerance rows (copied unchanged from plan §R, R9).**
+
+| Track | Quantity | Pass window | Reason |
+|---|---|---|---|
+| R1 | γ, Δγ, s, R0 (C78; published values in the R1 target row) | central values within 0.3 σ(fit); fit errors within a factor 0.8–1.25 of the published (fit) errors | same table, same function; the (fit) errors use statistics plus uncorrelated systematics (C79), so H1 must separate the uncorrelated part |
+| R1 | χ² | 25 for 26 dof, within ±2 | same data and error model |
+| R1 | fallback when H1 cannot separate the uncorrelated systematics | central values within 0.5 σ(fit), with the assumed split recorded; counts as a partial reproduction (no V1 credit) | the error model is then assumed, not reproduced |
+
+Target (plan §R R1 row, ams02:C78): γ = −2.853 (+0.002/−0.003)(fit) ± 0.003(sys) ± 0.007(sol), Δγ = 0.22
+(+0.03/−0.02)(fit), s = 0.09 (+0.03/−0.02)(fit), R0 = 331 (+51/−37)(fit) (+111/−96)(sys) ± 2(sol) GV, χ²/dof = 25/26.
+
+**Rule R1-R1 (committed before any fit, R9).**
+
+1. *Data.* The 31 bins of `proton-flux-2021-review.json` with lower edge ≥ 45 GV (45.1-48.5 GV to 1130-1800 GV);
+   31 points minus 5 free parameters = 26 dof, as C78. Status `observed` carried through.
+2. *Model: the review's own form, fitted directly (no conversion).* Φ(R) = C (R/45 GV)^γ [1 + (R/R0)^(Δγ/s)]^s with
+   the five free parameters C, γ, Δγ, s, R0 in the review's convention, so the fitted s is the review's s. The
+   mapping to `core/stats/broken_power_law.py` (exponent 1/s_core, positive indices, normalization at the break with
+   1/2) is recorded beside the result for reference only (s_core = s/Δγ). Predictions are bin averages
+   (1/ΔR) ∫ Φ dR over each bin (P19), Gauss-Legendre in ln R with 32 nodes per bin; the result is accepted only if
+   64 nodes change χ² by less than 1e-6.
+3. *Error model (C79, H1's reading).* (fit) errors are statistical plus uncorrelated systematic errors. H1's record
+   (`ams02:r1_uncorrelated_part`) identifies the uncorrelated systematic part by elimination as the `acceptance`
+   column ([I]: the table does not label it; unfolding and rigidity_scale are the correlated (sys) sources of C79).
+   R1 states and uses this reading: a diagonal covariance σ_i² = stat_i² + acceptance_i², labelled
+   `model-supplied` (C79 statement plus H1's reading; no correlations, none being part of (fit) by C79). The
+   correlated (sys) and the (sol) errors are not reproduced (not compared quantities).
+4. *Fit and convergence (the Gate F rule for a deterministic closed-form likelihood).* `covariance_fit.py fit
+   --allow-plugin` (datasets mode, binned plugin `tests/adapters/fixtures/cr_propagation/r1/review_smooth_break.py`).
+   K1's acceptance is EDM ≤ max(1e-5, σ_f) on −ln L; σ_f is measured here as the RMS of −ln L over 20 repeated
+   evaluations at points displaced by 1e-9 relative from the minimum minus their quadratic prediction (the
+   closed form has no tabulation noise, so σ_f is roundoff and the threshold is 1e-5). The verdict is computed in
+   whitened coordinates u = Lᵀ(t − t̂) (L the Cholesky factor of the Hessian of −ln L at the fitted point; EDM is
+   invariant), and needs a positive-definite Hessian. covariance_fit's own verdict (EDM ≤ 2e-5 on −2 ln L, the same
+   1e-5 on −ln L) must also pass. An unconverged fit is not compared (R-3).
+5. *Fit errors.* Profile-likelihood intervals at Δχ² = 1 for each of γ, Δγ, s, R0 (the other four parameters
+   refitted at each scan point with `fixed`), the crossing located by root finding on the profiled χ² to 1e-4 in
+   Δχ². Each side is compared with the published side as printed (no rounding allowance; the fitted value is not
+   rounded). For the 0.3 σ(fit) central-value window, σ is the published (fit) error on the side toward the
+   deviation (§R).
+6. *Verdict.* R-1 passes only if, for all four parameters, both the central-value window and the error factor
+   window (both sides) pass, and χ² lies in 23-27. The fallback row (0.5 σ) is evaluated and reported as well; it
+   decides only if the primary rows are judged inapplicable because the uncorrelated split is an inference, and then
+   gives a partial reproduction.
+7. *Attribution studies (no windows; R-4 and partial-reproduction attribution).* (a) the representative abscissa
+   R̃ of C79 (flux ∝ R^-2.7) instead of bin averages; (b) error model with statistical errors only; (c) error model
+   with statistical plus total systematic errors, diagonal; (d) normalization C compared with the printed 0.447
+   (not a compared quantity; the ledger advises against quoting its error).
+
+**Fit of record (rule R1-R1, 1-7), result before any further study.** Run 2026-11-29T11:12Z, `r1_fit.py --out
+$CRFLUX_OUT/r1/fits` (2 min CPU on the login node). Converged (whitened EDM 2.0e-11 on −ln L, σ_f 8.1e-13, threshold
+1e-5; covariance_fit EDM 1.9e-10 on −2 ln L; Hessian positive definite; 64 nodes change χ² by 1.6e-13). χ² = 6.08 for
+26 dof; γ = −2.8200, Δγ = 0.226, s = 0.116, R0 = 472 GV, C = 0.4216. γ misses by 16.5 σ(fit), every fit error is
+2.8-15 times the published one, and χ² misses 25 ± 2. The primary rows and the fallback row fail. Two causes are
+visible before any study: the χ² of 6 for 26 dof says the stat ⊕ acceptance errors are about twice the review's
+(fit) errors, and C = 0.4216 against the printed 0.447 with γ flatter by 0.033 is the pattern of a force-field
+demodulation that the review's (sol) error implies (C79: "(sol) is the uncertainty due to the variation of the solar
+potential [77]"; for PRL 114, ams02:C184 states the variation φ = 0.50 to 0.62 GV) but Eq. 12 does not show.
+[Rework 1 correction (physics review 1): the review states its own φ range as well. Ref. [77] of ams02:S01 says
+its fit used the force field and "varied the solar potential φ from 0.50 to 0.62 GV in the fit". Eq. 12 shows no
+modulation term, but the review's fit has one. Section 4 calls only the flux *time variations* negligible above
+45 GV.]
+
+**Rule R1-R1 (8), committed after the fit of record and before these studies (attribution only, no pass).**
+
+(a) *Solar modulation.* Eq. 12 as the LIS, modulated by the force field in the convention of
+`skills/hep-measurement/scripts/solar_modulation_force_field.py` (E_LIS = E_TOA + φ, Z = 1, proton mass 0.938272 GeV,
+Φ_TOA(R) = (p²/p_LIS²)(β_TOA/β_LIS) Φ_LIS(R_LIS)), bin averages, the fit-of-record error model, φ fixed in turn at
+0, 0.3, 0.4, 0.5, 0.55, 0.6, 0.62, 0.7, 0.8 and 1.0 GV (the review gives no central φ; 0.50-0.62 GV is C184's range for
+PRL 114, not the review's). Reported per φ: C, γ, Δγ, s, R0, χ². (b) *Error split.* The uncorrelated part taken as
+f × acceptance, with f the value that gives χ² = 25 at φ = 0, 0.50 and 0.62 GV; reported with the profile errors at
+that f. Neither study is a reproduction: φ and f are not published, and choosing them to match is an assumption.
+[Rework 1 correction (physics review 1): the parenthesis "the review gives no central φ; 0.50-0.62 GV is C184's
+range for PRL 114, not the review's" is wrong in its second half. The review gives no central φ, but 0.50-0.62 GV
+is also the review's own stated range (ref. [77] of ams02:S01: "varied the solar potential φ from 0.50 to 0.62
+GV in the fit"). The rule and its φ grid are unchanged. Study (a) therefore compares with the review's stated
+treatment over 0.50-0.62 GV, and it still does not fix a central φ.]
+
+**Network read (D4, via hep-citations).** `https://inspirehep.net/api/literature?q=doi:10.1016/j.physrep.2020.09.003`
+(INSPIRE record of ams02:S01 with its hosted full-text extraction), accessed 2026-11-29T11:15Z, read level
+`full-text` for Section 4 (pp. 43-44, Eqs. 11-13) and Table 5 (pp. 55-56). Result: the C78 numbers and the C79 split
+are as printed; Eq. 12 has no modulation term; the (sol) error is "the uncertainty due to the variation of the solar
+potential [77]" ([77] the force-field reference) with no φ value given; Table 5's column σacc is "the trigger and
+acceptance". The 31 fit-range rows of Table 5 (value and five error columns, 186 numbers) agree exactly with H1's
+CSV transcription. The text was kept in the WP's scratch only, not committed.
+[Rework 1 correction (physics review 1): "with no φ value given" is wrong. The reference list of the same
+full-text extraction, entry [77] after the p. 112 footer, reads: "R.A. Caballero-Lopez, H. Moraal, J. GeoPhys. Res.
+A 109 (2004) 01101; L. Gleeson, W. Axford, Astrophys. J. 154 (1968) 1011, We have also used recent data from the
+University of Oulu website and varied the solar potential φ from 0.50 to 0.62 GV in the fit." The worker re-read
+it on 2026-11-29 in its scratch copy of the 11:15Z read. No new network read was made. The physics reviewer's independent read
+(2026-11-29, about 12:17Z) gives the same text.]
+
+**Results (fixtures `tests/adapters/fixtures/cr_propagation/r1/fit-summary.json`, `attribution.json`).**
+
+| Quantity | Published (fit) | Fit of record (R1-R1) | Deviation | Error factors (+/−) | Window |
+|---|---|---|---|---|---|
+| γ | −2.853 (+0.002/−0.003) | −2.8200 (+0.0086/−0.0177) | 16.5 σ | 4.31 / 5.90 | fail |
+| Δγ | 0.22 (+0.03/−0.02) | 0.226 (+0.253/−0.058) | 0.22 σ | 8.42 / 2.89 | centre pass, errors fail |
+| s | 0.09 (+0.03/−0.02) | 0.116 (+0.305/−0.057) | 0.87 σ | 10.2 / 2.85 | fail |
+| R0 | 331 (+51/−37) GV | 472 (+766/−119) GV | 2.77 σ | 15.0 / 3.22 | fail |
+| χ² | 25 / 26 | 6.08 / 26 | −18.9 | | fail |
+| C (not compared) | 0.447 | 0.4216 | | | |
+
+Fallback row (0.5 σ): fails (γ, s, R0). R-1 is not met; R1 is a **partial reproduction** (card fallback, no V1 credit).
+
+*Attribution per cause (R-1, quantified):*
+
+- *Transcription:* none. 186 of 186 numbers agree with the printed Table 5.
+- *Numerics:* none. Whitened EDM 2.0e-11 (threshold 1e-5); 32 → 64 nodes change χ² by 1.6e-13. The representative
+  abscissa R̃ instead of bin averages (study a) moves γ by +1e-4, Δγ by −0.005, s by −0.004, R0 by −10 GV, χ² by −0.01:
+  the abscissa convention is not a cause.
+- *Code version, cross sections:* not applicable (closed form, no propagation code).
+- *Error model (covariance): the cause of the χ² miss and, through the rigidity profile of the uncorrelated part, of
+  most of the error miss.* [Rework 1: rewritten after study R1-R1 (9); physics review 2.] stat ⊕ acceptance gives
+  χ² = 6.1, so the review's uncorrelated part is not the whole σacc column (H1's [I] reading by elimination does not
+  hold as a reproduction). Statistical errors only give χ² = 187.6 (Hessian error on γ 0.0008); stat ⊕ total
+  systematic, diagonal, gives χ² = 1.36. With the uncorrelated part taken as f × σacc and f fixed by χ² = 25 (study
+  (8b): f = 0.455 at φ = 0), the centres barely move (γ −2.819, Δγ 0.219, s 0.107, R0 457 GV) and the profile errors
+  are still 1.6-2.6 times the published ones (γ +0.0044/−0.0060). That family keeps σacc's rigidity profile, which
+  dominates at low R (0.66 % at 45 GV against 0.05 % statistical) and de-weights the bins that fix γ. Other diagonal
+  profiles with χ² = 25 reproduce the size of the (fit) errors much better (study (9a), φ = 0). With σ = 2.74 σstat,
+  the profile error factors are γ 1.05/0.87, Δγ 1.13/1.14, s 0.92/0.86 and R0 1.42/1.27, so γ, Δγ and s are inside
+  0.8-1.25. With stat ⊕ 0.216 σsyst,total they are 1.44/1.25, 1.39/1.33, 1.22/1.06 and 1.71/1.40. The size of the
+  published (fit) errors can therefore be reached by a diagonal error model whose uncorrelated part has a
+  statistical-like profile. It cannot be reached by an f × σacc split. This closure holds at φ = 0; for φ ≠ 0 see the
+  unattributed remainder below.
+- *Solar modulation: the review's stated force-field term, left out of the fit of record.* [Rework 1: rewritten;
+  physics review 1 and 3, verifier F4 and F5.] Ref. [77] of ams02:S01 states that the review's fit used the force
+  field with φ varied from 0.50 to 0.62 GV; the review gives no central φ. Eq. 12 as an LIS through the force field
+  with the fit-of-record error model (study (8a)): γ steepens by about 0.0105 per 0.1 GV (linear fit over
+  0.3-0.62 GV: −2.8459 at 0.3 GV, −2.8556 at 0.4 GV, −2.8660 at 0.5 GV, −2.8794 at 0.62 GV), and C rises (0.4336,
+  0.4375, 0.4412, 0.4454). Over 0.4-0.62 GV, Δγ (0.28-0.32), s (0.18-0.23) and R0 (437-450 GV) move away from the
+  published values under that error model. Three direct checks support the force-field reading:
+  - *Published point* (study (9b), stat ⊕ σacc, 31 points). The published parameter set with C = 0.447 gives
+    χ² = 641 at φ = 0, 25.4 at 0.50 GV, 11.0 at 0.56 GV and 8.75 at 0.62 GV. The best-fit minimum under the same
+    error model is 4.7-4.9 over 0.50-0.62 GV (study (8a)). With the shape held, the best C is 0.4342, 0.4446, 0.4459 and 0.4471, against the printed 0.447.
+  - *(sol) cross-check* (study (9c)). Half the change of each parameter between 0.50 and 0.62 GV is: C 0.0021 (printed
+    0.003), γ 0.0067 (0.007), Δγ 0.0103 (0.01), s 0.0144 (0.01) and R0 3.7 GV (2).
+  - *Modulation with a statistical-like uncorrelated part* (study (9a)). At φ = 0.50 GV the pulls drop below 1 σ. With
+    σ = 2.14 σstat they are γ 0.41, Δγ 0.24, s 0.65 and R0 0.45. With stat ⊕ 0.170 σsyst,total they are 0.61, 0.27,
+    0.80 and 0.28. With stat ⊕ 0.240 σunf they are 0.26, 0.26, 0.72 and 0.32. C is 0.443 in each case. The f × σacc
+    family at φ = 0.50 GV still misses (f 0.387: γ 3.4 σ, Δγ 2.0 σ, s 3.0 σ, R0 1.8 σ).
+
+  The modulation term is thus the cause the records support for the γ and C misses, together with the profile of the
+  uncorrelated part. It is not a reproduction, because φ, k and the column are all chosen.
+- *Unattributed remainder.* [Rework 1: restated; physics review 3.] Two things remain unexplained:
+  - *The size of the γ (fit) error once φ ≠ 0.* In every diagonal treatment tried over 0.50-0.62 GV, the γ error
+    exceeds the published +0.002/−0.003. Profile factors are 1.94/1.70 (σ = 2.14 σstat, φ = 0.50 GV) up to 2.94/2.72
+    (stat ⊕ 0.163 σsyst,total, φ = 0.62 GV), and 3.97-4.79 for f × σacc. Hessian factors are 1.76 to 2.73 over the
+    stat, syst,total, unf and scale columns.
+  - *The central φ.* Of the φ values tried (0, 0.50, 0.56 and 0.62 GV), the γ pull is smallest at 0.50 GV for the
+    stat, syst,total, unf and scale columns. C reaches 0.445-0.448 only at 0.56-0.62 GV. The review states only the
+    range.
+
+  The fallback verdict does not change. The fit of record fails, and the uncorrelated split and the central φ are not
+  published.
+
+**Acceptance.**
+
+| Entry | Result | Evidence |
+|---|---|---|
+| R-1 | failed (partial reproduction with attribution) | table and attribution above; `fit-summary.json` `verdict` |
+| R-2 | passed | data `observed` (record status `observed, unvalidated`, carried in `fit-summary.json` `data.labels`); covariance labelled `model-supplied` (`error_model.label`) |
+| R-3 | passed | the fit of record converged under rule R1-R1 (4) (whitened EDM 2.0e-11, Hessian positive definite). Every study fit and every profile-point fit runs through `covariance_fit.fit_datasets`, which raises unless EDM ≤ 2e-5 on −2 ln L with a positive-definite Hessian. Each of them therefore converged by construction, since a study that completes has no failed fit. The recorded EDMs are those of the studies' best fits: ≤ 8.4e-9 (`attribution.json`) and ≤ 1.9e-9 (`shape-study.json`). Per-profile-point EDMs are not recorded [rework 1 wording, physics review 9] |
+| R-4 | passed | departures below |
+| ALL-1 | passed | environment field above |
+| ALL-2 | passed | `workflow_check.py acceptance`: 103 frozen entries, none added or changed; tolerance rows copied unchanged |
+| ALL-3 | passed (rework 1) | [Rework 1 correction (verifier F1): the original row said the unit modules were not run, because `rule_registry.py impact` names no test group for the changed paths, and that no unit module was affected. The second half was wrong: `tests.tools.test_subprocess_timeouts` scans `tests/**/*.py` and failed on `r1_fit.py`, fixed in d2c0aca7f.] All checks below ran at 8242f69e8 (integration c37b03d93 merged), on the login node with nice and threads pinned. `run_all_checks.py --part units --no-cli --jobs 4`: 11109 run, 0 failures, 0 errors, 577 skipped, 698 modules, 2187 s (`$CRFLUX_OUT/r1/checks/check-run-2026-11-30T043114Z.json`). `--part static --no-cli`: 30 pass, 0 fail, 2 skip (host CLI) (`check-run-2026-11-30T040809Z.json`). `tests.adapters.test_cr_propagation`: OK, 167 tests, 14 skipped; it hashes every fixture, including `shape-study.json`. `tests.tools.test_subprocess_timeouts`: OK. `check_naming`, `check_layering` and `check_wiring` exit 0. `check_relocation.py` was not run (no shipped file changed) |
+| ALL-4 | passed | `tools/check_naming.py` ok; `workflow_check.py gaps` no problems; no new parameter names in shipped code |
+| ALL-5 | passed | `tools/check_layering.py` ok; `workflow_check.py diff` ok (VALIDATION.md, CHANGELOG.md, fixtures r1/ only) |
+| ALL-6 | passed | fixtures 7 files, 73 KB in all (rework 1 added `r1_shape_study.py` and `shape-study.json`, 30 KB, the largest). A grep of every line the branch adds over integration finds no absolute private path (shared work file systems, the private TMPDIR, home or system temporary folders), and no user or host name |
+| ALL-7 | passed | report in `$CRFLUX_OUT/r1/report.md` |
+
+**Departures (R-4), each with its effect.**
+
+1. *Smoothness convention:* the review's s is fitted directly in Eq. 12's form, not through
+   `core/stats/broken_power_law.py` (whose s_core = s/Δγ = 0.512 at the fit of record). Effect: none on the compared
+   numbers; the mapping is in `fit-summary.json`.
+2. *Bin integrals (P19) versus the review's R̃ plotting abscissa:* the fit of record uses bin averages; the review does
+   not state its fit abscissa. Effect: study a, at most 10 GV on R0 and 0.005 on Δγ.
+3. *P16 (φ has meaning only for a given LIS):* the fit of record follows Eq. 12 with no modulation (the paper's form);
+   the force-field study uses Eq. 12 as an LIS only to attribute the (sol) treatment. No φ is reported as a result.
+   [Rework 1 correction (physics review 1): Eq. 12 is the printed form, but it is not the review's whole fit.
+   Ref. [77] states a force-field term with φ varied over 0.50-0.62 GV. **The fit of record therefore leaves out an
+   element of the review's stated fit, and that omission is an R-4 departure.** Its effect, from study (8a) with the
+   fit-of-record error model, φ = 0.50 / 0.62 GV against φ = 0: γ −0.046 / −0.059, Δγ +0.069 / +0.090,
+   s +0.085 / +0.114, R0 −27 / −35 GV, C +0.020 / +0.024, χ² 6.08 → 4.88 / 4.71. Rule R1-R1 (1-7) was frozen before
+   the fit (R9), so the fit of record is kept as it is.]
+4. *Error model:* diagonal (C79: (fit) errors exclude the correlated systematics), not an H2 covariance.
+5. *Execution:* the closed-form fits (2 + 5.5 min CPU, single thread) ran in the worktree on the login node, as the
+   repo-only designation of the 2026-11-29 addendum implies; no Slurm job, no external code, 0 of 1000 runs.
+   [Rework 1: the fit-of-record rerun (2 min) and the shape study R1-R1 (9) (17.6 min CPU, nice 10) also ran there,
+   for the reason given under the shape-study run.]
+
+**Open issues for CP1.** [Rework 1: rewritten; physics review 1, 4 and 11, verifier F3.]
+
+- (i) *Not published.* The review gives neither the size nor the rigidity profile of its uncorrelated systematic
+  part. It gives its solar-modulation treatment only as a range: ref. [77] of ams02:S01 states the force field,
+  data from the University of Oulu website (ref. [77]), and φ "varied ... from 0.50 to 0.62 GV in the fit", with no central φ. A
+  full reproduction needs the split and the central φ, for example from the authors.
+- (ii) *Note for H1's `ams02:r1_uncorrelated_part`.* The full acceptance column as the uncorrelated part gives
+  χ² 6.1/26 against 25/26, so the [I] reading by elimination is not the review's uncorrelated part. R1's tests
+  bracket that part: f × σacc (f about 0.38-0.45 over φ = 0-0.62 GV), k × σsyst,total (0.16-0.22) and k × σstat
+  (2.07-2.74). The record's modulation-related unresolved input should also cite the [77] note (φ 0.50-0.62 GV,
+  force field, data from the University of Oulu website (ref. [77])). [Review wording: "Oulu neutron-monitor data"
+  was an inference; ref. [77] says only "data from the University of Oulu website".]
+- (iii) *The plan's premise.* The plan's §R tolerance note says "a large miss can only come from the error model or
+  the transcription". For R1 this is incomplete: the review's stated force-field term is a third source.
+- (iv) *Ledger.* The C78 limitation in `profiles/experiments/ams-02/evidence/claims.json` reads "where solar
+  modulation is stated to be negligible". That is inaccurate. The review says the flux *time variations* due to
+  solar modulation are negligible above 45 GV, and ref. [77] puts a force-field term in the fit. A ledger correction,
+  and possibly a new claim for the [77] note, is suggested. Both files are outside R1's diff.
+
+**Rework 1 (2026-11-29 to 2026-11-30; verifier F1-F5, physics review findings 1-11). No new fit of record (R9); the verdict stands.**
+The fit driver gained `timeout=600` on its one subprocess call (verifier F1); the rerun of the fit of record
+(`$CRFLUX_OUT/r1/fits-rework1/`) is byte-identical to the committed `fit-summary.json` and to the first
+`fit-of-record.json`. Integration was merged (never rebased) at c37b03d93 in 7119ae566. The merge message names 3768912a7,
+but the integration ref was already at c37b03d93, which adds two orchestrator lines (escalation 58). The R4 and R3
+sections and changelog entries are kept whole after this section. Integration 8679dd4f2 was then merged in
+8021fbcc1. It adds one escalations line (59) and nothing that a check reads, so the checks at 8242f69e8 stand for
+the final commit. `workflow_check.py diff --work-package R1 --base 8679dd4f2`: ok, with no problems.
+
+**Rule R1-R1 (9), committed after the fit of record and before this study (attribution only, no pass).**
+Script `r1_shape_study.py`. (a) *Shape of the uncorrelated part.* For each column X of {σstat, σsyst,total, σacc,
+σunf, σscale}: σ = k σstat when X is σstat, else σ² = σstat² + k² σX²; k solved for χ² = 25 (26 dof); Eq. 12 as an
+LIS through the force field (convention of study (8a)) at φ fixed to 0, 0.50, 0.56 and 0.62 GV (0.50-0.62 GV is the
+review's stated range, ref. [77]). Reported: k, C, the four fitted parameters with pulls (σ = published (fit) error
+on the side toward the deviation), Hessian error factors against the mean published (fit) error, and profile
+(Δχ² = 1) error factors per side for σstat, σsyst,total and σacc at φ = 0, 0.50 and 0.62 GV. (b) *Published point.*
+The χ² of the published parameter set (C = 0.447, γ −2.853, Δγ 0.22, s 0.09, R0 331 GV), stat ⊕ σacc, 31 points,
+at each φ; and the best C with the published shape held. (c) *(sol) cross-check.* Half the change of each parameter
+between φ = 0.50 and 0.62 GV in study (8a) against the printed (sol) errors. k, the column and φ are chosen, so
+nothing here is a reproduction.
+
+**Shape study R1-R1 (9): run and results** (fixture `tests/adapters/fixtures/cr_propagation/r1/shape-study.json`).
+- *Run.* `r1_shape_study.py --out $CRFLUX_OUT/r1/fits-rework1`, on 2026-11-30 from 03:33Z to 03:51Z, on the login
+  node: nice 10, one thread (OMP, OpenBLAS, MKL and NumExpr pinned to 1), TMPDIR `<private TMPDIR>`, 17.6 min CPU,
+  1-min load 9 on 32 cores at start. Every one of its 20 best fits converged under `covariance_fit` (EDM ≤ 1.9e-9 on
+  −2 ln L), and so did each profile point (by construction, R-3).
+- *Where it ran, and why.* The login node, not a one-chunk Slurm pilot. The estimate was 30-60 min of CPU, so the job
+  would not reliably fit the 1 h pilot default. R1 is repo-only, closed form and single thread, with no external
+  code, like R1's earlier fits.
+- *What it does not change.* No external-code run (0 of 1000) and no Slurm job.
+
+| Column X (uncorrelated part) | φ (GV) | k | Pulls γ, Δγ, s, R0 (σ) | Hessian error factors γ, Δγ, s, R0 | Profile error factors (+/−) γ; Δγ; s; R0 | C |
+|---|---|---|---|---|---|---|
+| σstat (σ = k σstat) | 0 | 2.739 | 20.5, 2.34, 1.57, 0.91 | 0.92, 1.08, 0.85, 1.28 | 1.05/0.87; 1.13/1.14; 0.92/0.86; 1.42/1.27 | 0.4212 |
+| σstat | 0.50 | 2.138 | 0.41, 0.24, 0.65, 0.45 | 1.76, 1.24, 1.32, 1.11 | 1.94/1.70; 1.29/1.30; 1.44/1.35; 1.26/1.08 | 0.4428 |
+| σstat | 0.62 | 2.070 | 3.61, 0.83, 1.28, 0.38 | 2.14, 1.35, 1.56, 1.13 | 2.34/2.08; 1.42/1.42; 1.71/1.57; 1.30/1.09 | 0.4479 |
+| σsyst,total | 0 | 0.216 | 19.1, 2.16, 1.18, 0.85 | 1.30, 1.28, 1.07, 1.46 | 1.44/1.25; 1.39/1.33; 1.22/1.06; 1.71/1.40 | 0.4215 |
+| σsyst,total | 0.50 | 0.170 | 0.61, 0.27, 0.80, 0.28 | 2.31, 1.44, 1.58, 1.21 | 2.51/2.29; 1.54/1.48; 1.80/1.57; 1.44/1.15 | 0.4429 |
+| σsyst,total | 0.62 | 0.163 | 4.42, 0.80, 1.36, 0.17 | 2.73, 1.53, 1.81, 1.19 | 2.94/2.72; 1.66/1.58; 2.07/1.78; 1.44/1.12 | 0.4480 |
+| σacc | 0 | 0.455 | 17.0, 0.06, 0.58, 2.47 | 2.01, 1.64, 1.69, 2.02 | 2.19/2.00; 1.92/1.62; 2.07/1.60; 2.63/1.83 | 0.4216 |
+| σacc | 0.50 | 0.387 | 3.39, 2.02, 2.99, 1.79 | 3.79, 2.16, 2.89, 2.01 | 3.99/3.97; 2.59/2.10; 3.70/2.68; 2.83/1.75 | 0.4418 |
+| σacc | 0.62 | 0.376 | 7.63, 2.64, 3.79, 1.62 | 4.50, 2.36, 3.35, 2.02 | 4.68/4.79; 2.86/2.28; 4.39/3.08; 2.93/1.74 | 0.4463 |
+| σunf | 0 | 0.314 | 19.6, 2.19, 1.32, 0.87 | 1.14, 1.13, 0.94, 1.33 | | 0.4214 |
+| σunf | 0.50 | 0.240 | 0.26, 0.26, 0.72, 0.32 | 2.04, 1.28, 1.41, 1.11 | | 0.4429 |
+| σunf | 0.62 | 0.230 | 4.07, 0.79, 1.29, 0.22 | 2.42, 1.37, 1.62, 1.09 | | 0.4480 |
+| σscale | 0 | 0.431 | 20.0, 3.60, 2.27, 0.25 | 1.03, 1.21, 0.86, 1.28 | | 0.4215 |
+| σscale | 0.50 | 0.326 | 0.87, 1.07, 0.28, 0.71 | 1.84, 1.25, 1.21, 0.98 | | 0.4431 |
+| σscale | 0.62 | 0.312 | 3.06, 0.28, 0.30, 0.78 | 2.18, 1.33, 1.38, 0.97 | | 0.4484 |
+
+χ² = 25.000 in every row. Hessian factors are taken against the mean of the two published (fit) sides. The rows at
+φ = 0.56 GV, and the full values, are in the fixture. At φ = 0.56 GV the scale column gives pulls 1.21, 0.68, 0.05,
+0.74. Profile intervals for σ = 2.14 σstat at φ = 0.50 GV: γ −2.8522 (+0.0039/−0.0051), Δγ 0.227 (+0.039/−0.026),
+s 0.109 (+0.043/−0.027), R0 354 (+64/−40) GV. Studies (9b) and (9c) are quoted in the attribution above. 
+*Comparison with the physics reviewer's independent numbers (findings 2 and 3).*
+- k, the fitted values, the pulls and the profile intervals agree to the digits the reviewer printed, within one unit
+  of the last digit. For example, for stat ⊕ 0.170 σsyst,total at φ = 0.50 GV, R0 is +73.5 GV here against the
+  reviewer's +74.
+- The reviewer's "2.55 × σstat" is the added part. It gives the same total σ = √(1 + 2.55²) σstat = 2.74 σstat.
+- The Hessian factors differ by up to 0.2. Both use the same divisor, the mean of the two published sides; the
+  reviewer reproduces this record's numbers with it. The difference came from the reviewer's first Hessian estimate,
+  a finite-difference JᵀJ. This record's Hessians are consistent with its profile errors, and the per-side profile
+  factors are the comparable numbers. [Review wording, physics recheck note 5]
+
+## CRFLUX-R4 — 2026-11-29 (environment env-slurm)
+
+WP R4 of the cr-flux-fits campaign (`docs/dev/cr-flux-fits/cr-flux-fits-plan.md` r15, card §R, track R4): reproduction of the C90 e⁺/e⁻ polarity transition (Δt, ρ, τ_C90) from the 79-rotation S42 ratio table, with T2's C90 fit (step 2b) and, after escalation 53, its new per-bin stage-1 option.
+
+**Environment (ALL-1).** Login node of the D2 cluster (env-slurm, NSTCCore), Python 3.13 (the campaign interpreter), `TMPDIR` private (mode 700), threads pinned to 1 (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`). `git rev-parse --show-toplevel` = `<toplevel>/.claude/worktrees/crflux-r4`; branch `worktree-crflux-r4`; `git status --short` empty at start (dispatch 1, 2026-11-29). Base: integration a9f30bd71 at dispatch 1 (no commit made; BLOCKED, escalation 53); dispatch 2 merged integration cb4e833de (fast-forward, no rebase), the diff base until dispatch 3. Dispatch 3 merged integration 5861646d5 (merge commit b17ed8f85, no rebase; escalation 55), which is the diff base from then on, the base `workflow_check diff` and `check_naming` are run against. The plan is unchanged between cb4e833de and 5861646d5, so the line numbers below hold on both. D9 base exception: the WP branches from the integration HEAD, not from `main`; RC merges the latest `main`. Prerequisite merges are ancestors of HEAD (`git merge-base --is-ancestor`, exit 0 each): F1C ef5c819e8, F1Cb 0d8194d0c, T2 1317b1372. Line numbers: the assignment cites §R "about line 705"; on this base the §R heading is at line 705 of the English plan and of the Traditional Chinese twin (both 974 lines); the R4 target row is line 721 and its tolerance rows are lines 742–744 in both; the two say the same. R4 is repo-only (D7): 0 external-code runs, no campaign.
+
+**Tolerance rows (R9; copied unchanged from the plan §R, lines 742–744, before any fit).**
+
+| Track | Quantity | Pass window | Reason |
+|---|---|---|---|
+| R4 | Δt common to all energies (C90) | 830 days within ±15 days (0.5σ); its error within a factor 0.7–1.4 of 30 days | same ratio data and function; time-dependent correlations are not published (P23), so the error gets a wider factor |
+| R4 | ρ, τ of t_1/2(E) − t_rev | within 1 σ(stat) of the C90 values in the R4 target row: ρ = −0.33 ± 0.04, τ_C90 = 580 ± 19 days | only the statistical part is reproducible from the tables |
+| R4 | per-energy fits over the n_E bins in 1–21 GeV (four free parameters below 6 GeV; above, Δt fixed and t_1/2 from Eq. 18, as C90) | the number of bins whose χ² lies outside its central 95% interval is at most the 99% quantile of Bin(n_E, 0.05) (for example 4 for n_E = 20; computed with `scipy.stats.binom.ppf(0.99, n_E, 0.05)` once H1 has counted n_E), and the summed χ² is inside its central 99% interval | the paper reports χ²/dof of about 1; a rule of "95% of the bins" would fail a correct fit about 26% of the time at n_E = 20 |
+
+**Tool change (escalation 53; decisions.md addendum on integration cb4e833de).** R4's files were widened to `modulation_series_fit.py` and `test_modulation_series_fit_t2.py` for one change: the C90 configuration key `"stage1": "per-bin"` (`c90_fit(..., stage1="per-bin")`, `_c90_fit_per_bin`). It works in four steps:
+- Each of the 14 bins below 6 GeV is fitted on its own, with (R0_i, C_i, t_half_i, Δt_i) free. It uses the joint form's bounds and starts, and C90's Eq. (17).
+- Δt is the constant fit to the Δt_i weighted by 1/σ_i² (each bin's Hessian). Its σ is (Σ 1/σ_i²)^(-1/2). Its χ² for 13 dof is the energy-independence test.
+- Eq. (18) is fitted by GLS on the per-bin t_half_i. Their covariance is block-diagonal: the bins are independent, as the record's errors are.
+- Stage 3 is unchanged. The Δt error is propagated through the constant fit's weights, which form the first row of the linear map.
+
+The per-bin form is converged only when all four conditions hold:
+- every bin's fit succeeded;
+- every bin has EDM ≤ 1e-5, a positive-definite Hessian and no parameter on a bound;
+- stages 2 and 3 converge;
+- no bin was dropped.
+
+Stages 2 and 3 were moved, unchanged, into `_c90_stages_2_3`, which both forms call.
+
+The joint form is the default, used when the key is absent or set to `"joint"`. Its outputs are byte-identical to those before the change:
+- Commit 42046b326 recorded, from cb4e833de, the joint outputs of three synthetic runs as `tests/adapters/fixtures/cr_propagation/r4/c90_joint_golden.json` (sha256 02aaa2f4…53e4f6): the noise-free truth fit, three closure toys (seed 2611291, indices 0–2) and the Fisher prediction.
+- After the change, the same script reproduces that file byte for byte on the login node (`cmp`).
+- The test `C90PerBin.test_joint_form_is_unchanged` compares the joint outputs with the file: exact on this host, and to 1e-12 relative for a different BLAS.
+
+On the noise-free truth table, the per-bin form recovers the truth: Δt = 830.000, τ = 580.000, ρ = −0.33, χ² < 1e-10. Its Fisher σ(Δt) is 22.61 d, against 22.61 d for the joint form: the two coincide in the linear limit, as T2 expected.
+
+**Literature check (hep-citations; D4 network read).**
+- *Source read.* https://journals.aps.org/prl/pdf/10.1103/PhysRevLett.121.051102 (S42), read 2026-11-29 11:19Z, sha256 dd26392d…7edc (equal to T2's read). Read level: full text. The text was extracted from the content streams by a plain decoder. The mathematical glyphs do not decode, so S42's numbers were not read there; its procedure was.
+  - "The results of fitting Eq. (3) for each energy bin are shown in Fig. 4."
+  - "The parameters can only be determined at low energies, where the amplitude of the transition is large."
+  - "the transition [Δt] is independent of energy".
+  - Fig. 4(a): "the best-fit constant value of 830 days".
+  - Above 6 GeV, "we have fixed [Δt] to its average value of 830 days and we use the value of [t_1/2] calculated from Eq. (4)".
+  - Fig. 3: "The error bars are statistical".
+- *Numbers.* The numbers come from ledger claim ams02:C90 (S01, the Phys. Rept. review, full text, pp. 107 and 110 checked 2026-09-21, numeric quotation allowed):
+  - Δt = 830 ± 30 d, energy independent;
+  - ρ = −0.33 ± 0.04 (stat) (+0.08/−0.15) (syst);
+  - τ = 580 ± 19 (stat) ± 136 (syst) d;
+  - t_rev = 1 July 2013;
+  - Δ_80 = 4.39;
+  - 3871 ratios.
+
+  These equal the plan's R4 target row and tolerance rows.
+- *n_E.* n_E comes from ams02:C248 (the official table tables-smii.csv, 2026-11-22, the record's transcription source): n_E = 32 bins fully inside 1–21 GeV, 14 below 6 GeV and 18 above. 6.00 GeV is a bin edge. C90 does not say whether the straddling bin, 20.04–21.13 GeV, is included. R4 excludes it: only bins fully inside 1–21 GeV, the tool's rule.
+
+**Design (R9; committed before the closure check and before any fit to observed data).**
+- *Data.* `profiles/experiments/ams-02/datasets/positron-to-electron-ratio-br-2018.json`, status `observed` (and `unvalidated`, as H1 labels every transcription). These are the 79 S42 rotations, br2426–br2506 (2472 and 2473 missing), 49 bins in energy. This is the version C90 used (the table of PRL 121, 051102, 2018), not the 2025 rigidity tables.
+- *Error model.* Statistical and the total systematic are added in quadrature per point, uncorrelated (`RatioData`, as T2). No covariance is published (record: covariance absent; P23, R-2). This is a stated assumption, not a published correlation model. S42's figures show statistical errors, and the text read does not state the error model of the fits. As an attribution variant only, the fit is repeated with statistical errors alone. That variant is a derived copy of the record with the systematic component removed, written to `$CRFLUX_OUT/r4/` and not committed.
+- *Fits.* `modulation_series_fit.py c90-fit` with `{"status": "observed", "measurement": <record>, "stage1": "per-bin", "start": {"transition_days": 600, "t_half_days": 0, "c": 0.5}}`. These are T2's starts, never the target values, and t_rev = 2013-07-01. The joint form (no `stage1`) is run on the same data with the same start. The joint − per-bin differences in Δt, τ and ρ are R4's attribution of T2's departure; they do not enter the verdict.
+- *Verdict quantities.* All come from the per-bin form:
+  - Δt and σ(Δt) are `stage1.transition_days` and `transition_days_sigma`;
+  - ρ, τ and their σ (statistical, GLS) are `stage2`;
+  - the per-bin χ² values are `bins[].chi2` with `ndf_bin`: 75 for the 14 low bins, 77 for the 18 high bins. Their central 95% intervals are [52.94, 100.84] and [54.62, 103.16];
+  - the limit on bins outside that interval is `scipy.stats.binom.ppf(0.99, 32, 0.05)` = 5;
+  - the summed χ² has ndf 14 × 75 + 18 × 77 = 2436, and its central 99% interval is [2259.97, 2619.55].
+
+  The rows are judged as frozen above. The energy-independence χ² of the constant fit is reported with its p-value and has no window.
+- *Convergence (R-3).* This is a closed-form model with no external code, so F1C's noise-aware rule for provider fits has no noise to treat. Its noise-free limit is the tool's rule: every stage succeeded, EDM ≤ 1e-5 (EDM_TOL_BASE), a positive-definite Hessian and no parameter on a bound. If the fit has not converged, nothing is compared. There is no other start and no dropped bin; it is reported not-converged.
+- *Synthetic closure check of the per-bin path (login node, about 16 s; decisions.md escalation 53).*
+  - Setup: 100 toys, T2's truth (Δt 830, τ 580, ρ −0.33, `C90_TRUTH`), errors and start. Seed 2611291, indices 0–99: the same toys as T2's closure chunks c0000–c0003, so the joint form is compared toy by toy on the same draws.
+  - Pass conditions:
+    - at least 97 of 100 converge;
+    - for Δt, τ and ρ, |mean pull| ≤ 0.3 (3/√100), with pulls using each toy's σ;
+    - the SD of the Δt pull lies in [0.75, 1.25];
+    - the 13-dof constant-fit χ² of the converged toys passes a KS test against χ²(13) with p > 0.001.
+  - Also reported, with no window: per toy, Δt(per-bin) − Δt(joint).
+  - On failure: the per-bin path is not used for the verdict, and R4 stops and reports.
+
+**Closure check of the per-bin path (SYNTHETIC; login node, 16.5 s, 2026-11-29). Result: FAILED by the committed rule.** Script `$CRFLUX_OUT/r4/closure_check.py`, output `$CRFLUX_OUT/r4/r4-c90-perbin-closure.json` (sha256 c9f2e125…c83a).
+
+| Criterion | Result | Rule | Verdict |
+|---|---|---|---|
+| converged | 100 of 100 (joint 100 of 100) | ≥ 97 | pass |
+| mean pull Δt / τ / ρ | −0.745 / −0.119 / +0.047 | each \|·\| ≤ 0.3 | **fail (Δt)** |
+| SD of the Δt pull | 1.069 | [0.75, 1.25] | pass |
+| constant-fit χ² vs χ²(13), KS | mean 13.55, p = 0.568 | p > 0.001 | pass |
+
+Reported with no window:
+- Per toy, Δt(per-bin) − Δt(joint) has mean −11.7 d, SD 5.3 d, range −30.2 to −1.1 d (100 toys).
+- The mean σ(Δt) is 22.43 d (per-bin) against 22.53 d (joint).
+
+**Diagnosis (same 100 toys; `$CRFLUX_OUT/r4/closure_diag.py`, output `r4-c90-perbin-closure-diagnosis.json`, sha256 e4dc7556…ae47).**
+- The per-bin Δt_i are unbiased. Each bin's mean minus 830 d lies within about 2 MC errors of zero.
+- The unweighted mean of the Δt_i is off by +0.7 d. With weights fixed at their toy average, the offset is −0.8 d.
+- Each bin's Hessian σ_i is almost proportional to its own estimate: corr(Δt_i, σ_i) = 0.966–0.980 in all 14 bins. So the weights 1/σ_i², taken from each bin's own fit, favour the low fluctuations. The weighted constant is biased by −16.1 d, which is −0.72 σ(Δt).
+- This is a property of the estimator S42 describes: a best-fit constant of per-bin values weighted by their own errors, if the weights are the fits' errors. The text read does not say how S42 weighted the constant. It is not a coding error.
+- The joint form, which fits one Δt to all bins at once, does not have it. T2's closure measured a bias of −0.075σ over 600 toys.
+
+**Consequence (committed rule).** The per-bin path is not used for the verdict, and R4 stops and reports (escalation to the orchestrator). No fit to the observed data has been run in either form. The tool option and its tests stay: they are correct for the estimator as specified, and the closure records its bias.
+
+**Verdict basis after escalation 55 (decisions.md addendum on integration 5861646d5; committed before any fit to observed data; dispatch 3).**
+- *Basis.* R4 is judged on T2's **joint** C90 fit (`c90-fit` without `stage1`). It passed the synthetic closure test: T2-4, 600 toys, Δt bias −0.075σ.
+- *Per-bin fit.* The per-bin form gives no verdict. Its stop rule above is not overridden. It is run on the observed data for attribution only, and its result is reported with its closure bias: −0.745σ, about −16 d at the C90 truth.
+- *R-4 departure.* C90/S42 fit Eq. (3) per bin with Δt_i free and take the best-fit constant. R4 fits one Δt jointly over the 14 bins below 6 GeV. The effect is reported as the observed joint − per-bin difference in Δt, τ and ρ, beside the per-bin closure bias and T2's joint closure bias.
+- *Verdict quantities on the joint form.*
+  - Δt and σ(Δt): `stage1.transition_days` and `transition_days_sigma`. ρ, τ and their σ: `stage2`.
+  - Per-bin χ²: `bins[].chi2`, with `ndf_bin` 76 for the 14 low bins (3 own parameters plus the shared Δt) and 77 for the 18 high bins. Their central 95% intervals are [53.78, 101.99] and [54.62, 103.16].
+  - Bins outside that interval: at most `binom.ppf(0.99, 32, 0.05)` = 5.
+  - Summed χ²: ndf 1063 (stage 1, 14 × 79 − 43) + 1386 (stage 3, 18 × 77) = 2449. Its central 99% interval is [2272.49, 2633.03].
+  - The other items of the design above are unchanged: data, error model, starts, t_rev, n_E, the convergence rule and the frozen windows.
+- *Attribution runs.* None of these is a verdict.
+  - (1) The per-bin form on the same data.
+  - (2) Both forms on the statistical-only variant of the record: a derived copy with the `systematic_total` component removed, in `$CRFLUX_OUT/r4/`.
+  - The window comparison is reported for each, labelled attribution.
+
+**Observed fits (dispatch 3, 2026-11-29; login node, about 1 s each; status `observed`).** Configurations `$CRFLUX_OUT/r4/observed/cfg-*.json` and results `fit-*.json`. The judgement script is `$CRFLUX_OUT/r4/summarize_observed.py`, and its output is `r4-observed-summary.json` (sha256 5c3f0440…dc37). The verdict fit `fit-joint-full.json` has sha256 085442fa…9eb8.
+
+*Verdict: the joint form on the record's errors (stat ⊕ syst).* It converged:
+- stage 1 succeeded, EDM 1.1e-14, Hessian positive definite, no parameter on a bound;
+- stage 2 EDM 1.4e-17, Hessian positive definite;
+- stage 3 converged in all 18 bins, the largest EDM 5e-27.
+
+| Row (frozen) | Result | Window | Verdict |
+|---|---|---|---|
+| Δt common to all energies | 836.4 d | 830 ± 15 d | pass (+0.21σ) |
+| its error | 30.5 d, ratio 1.018 | 0.7–1.4 × 30 d | pass |
+| ρ | −0.3343 ± 0.0420 | −0.33 ± 0.04 | pass (−0.11σ) |
+| τ_C90 | 581.7 ± 18.6 d | 580 ± 19 d | pass (+0.09σ) |
+| bins with χ² outside the central 95% | 2 of 32: bins 21 (10.32–11.04 GeV, 50.4 for 77 dof) and 24 (12.59–13.41 GeV, 51.8 for 77 dof), both low | ≤ 5 | pass |
+| summed χ² | 2571.6 for 2449 dof | [2272.49, 2633.03] | pass |
+
+All rows of the R4 tolerance table pass, so R-1 is met on the escalation-55 basis. The stage-2 fit of Eq. (18) has χ² 17.4 for 12 dof. Stage 1's transition amplitude is C = 1.03 at 1.01–1.22 GeV, falling to 0.171 at 5.49–6.00 GeV, the lowest below 6 GeV, which is qualitatively C90's description: C is close to 1 at 1 GeV and decreases.
+
+*Attribution (no verdict).*
+
+| Fit | Δt (d) | σ(Δt) | τ (d) | ρ | Σχ² / ndf | Note |
+|---|---|---|---|---|---|---|
+| joint, stat ⊕ syst (verdict) | 836.35 | 30.54 | 581.70 ± 18.63 | −0.3343 ± 0.0420 | 2571.6 / 2449 | |
+| per-bin, stat ⊕ syst | 828.43 | 30.47 | 581.39 ± 19.61 | −0.3314 ± 0.0439 | 2566.8 / 2436 | constant-fit χ² 5.38 / 13, p = 0.966 (Δt_i consistent with energy independence) |
+| joint, stat only | 836.83 | 29.68 | 581.70 ± 18.21 | −0.3339 ± 0.0411 | 2638.1 / 2449 | Σχ² above the 99% interval; 3 bins outside |
+| per-bin, stat only | 829.04 | 29.60 | 581.27 ± 19.14 | −0.3307 ± 0.0429 | 2633.0 / 2436 | |
+
+- *Estimator (the R-4 departure).* Joint − per-bin on the observed data is +7.9 d in Δt, +0.3 d in τ, −0.003 in ρ and +0.08 d in σ(Δt).
+  - *At C90_TRUTH (R4's 100-toy closure; synthetic).* Per toy, per-bin − joint had mean −11.7 d (MC error 0.5 d), SD 5.3 d. On the same 100 toys the per-bin mean Δt pull is −0.745 (about −16.1 d) and the joint mean Δt pull is −0.224 (about −4.4 d). T2-4's −0.075σ is a different definition: the 600-toy mean bias divided by the mean σ (T2's mean pull there is −0.102). C90_TRUTH (C(E) = 1 − ln E / ln 20) has larger transition amplitudes than the data (σ(Δt) 22.5 d in the toys against 30.5 d observed), and the per-bin weighting bias grows with the relative error. So these toys understate the per-bin bias for these data.
+  - *At the observed joint best fit (the physics reviewer's rerun; synthetic; `$CRFLUX_OUT/r4/physics-review-checks/closure_at_observed_fit.py`, 400 toys, seed 7771; a 200-toy run with seed 20261130 agrees).* All biases are the mean of the toy estimates minus the truth. The per-bin Δt bias is −27.6 ± 2.0 d (−0.97σ), the joint Δt bias −3.4 ± 1.5 d (−0.14σ). The expected joint − per-bin difference has mean +24 d, median 19 d and 5% quantile 8.1 d (SD 25.7 d).
+  - The observed joint − per-bin of +7.9 d therefore lies in the lower 2–5% tail of the difference expected at the data's information level (2% of the 200 toys and 5% of the 400 lie at or below it). It is not the expected size. The joint bias at the observed point (about −3 d) supports the escalation-55 basis.
+  - Both forms are inside every Δt, ρ and τ window. The departure changes Δt by 0.26σ(published) and does not change any verdict.
+  - The joint pass shows agreement with C90 within the window. The per-bin 828.4 d, closer to C90's stated per-bin procedure, is nearer to 830 d (−1.6 d against +6.4 d). Neither is evidence that C90's 830 d is unbiased.
+- *Error model.* Removing the systematic component moves Δt by +0.5 d, τ by 0.0 d and ρ by +0.0004, and lowers σ(Δt) by 0.9 d. Only the χ² changes materially: the summed χ² rises by 66.5 and leaves its 99% interval.
+  - With the record's stat ⊕ syst errors, uncorrelated, the summed χ² is inside its window, but the stages differ: stage 1 (below 6 GeV) has χ²/ndf 1198.8/1063 = 1.128 (p = 0.002), stage 3 has 1372.8/1386 = 0.99 (p = 0.59), and the total 2571.6/2449 has p = 0.042. Statistical errors alone leave the window.
+  - Sensitivity: scaling σ(Δt) by √(χ²/ndf) of stage 1 gives 32.4 d (ratio 1.08), still inside 0.7–1.4.
+  - The C90 text read does not state its error model. This is a stated assumption.
+- *Departures listed for R-4.*
+  1. Joint Δt instead of the per-bin constant (above; escalation 55).
+  2. Stat ⊕ syst per point, uncorrelated, because no correlations are published (P23). The effect is above.
+  3. The 20.04–21.13 GeV bin, which straddles 21 GeV, is excluded (C248: C90 does not say). Its effect is zero on Δt, τ and ρ by construction (stage 3 is downstream of them); including the bin changes no row (physics reviewer, `coordinate_sensitivity.py`; `RatioData` takes a range argument).
+  4. E in Eq. (18) is each bin's geometric centre (T2's convention). C90 does not state its convention. Effect: τ ≤ 0.9 d and ρ ≤ 0.001 (arithmetic centre or a Lafferty–Wyatt point); Δt unchanged.
+  5. A rotation's time is its midpoint (T2's convention). Effect: using the rotation start instead moves τ by about ±13 d (0.7σ_stat) and ρ by about ∓0.010 (0.24σ_stat; −0.344 / −0.325); Δt is not affected by a uniform offset (physics reviewer, `coordinate_sensitivity.py`).
+- *R-2.* The data carry `observed` (and `unvalidated`, as H1 labels every transcription). No covariance is used: there is none `model-supplied` or third-party, and the uncorrelated errors are a scoped assumption. The stat-only copy is a derived attribution input, not committed.
+- *R-3.* The verdict fit and the three attribution fits all converged under the committed rule.
+
+**Checks (dispatch 3, at 718a39e33/cb5bb697e; the code is unchanged since c328fd399; logs in `$CRFLUX_OUT/r4/checks/d3/`).**
+- Every test module that imports `modulation_series_fit` passes, one module at a time on the login node:
+  - `test_modulation_series_fit_t2` 37 OK (32 T2 tests + 5 R4 tests);
+  - `test_modulation_series_fit` 17 OK;
+  - `tests.examples.test_modulation_series_fit` 4 OK;
+  - `test_cli_robustness` 10 OK.
+- `run_all_checks.py --part static --no-cli`: 30 pass, 2 skip (the host CLIs).
+- Dispatch 2 also ran these, all OK: `check_layering`, `check_naming --base cb4e833de`, `check_wiring`, `skill_scripts --check`, `reference_inventory --check`, `check_instruction_text`, `test_skill_scripts` and `test_reference_inventory`. `workflow_check diff --work-package R4`, `acceptance` and `gaps` are ok.
+- Not completed: the full `run_all_checks.py`, stopped after more than 60 min at a login-node load of about 110 with no result, and `check_relocation.py`, stopped by the campaign's safe stop on 2026-11-29. Both remain for ALL-3.
+
+**ALL-3 (dispatch 3, resumption 1, 2026-11-29/30, at f624485ea; login node, `--jobs 4`, TMPDIR `<private TMPDIR>/r4`, threads pinned; logs in `$CRFLUX_OUT/r4/checks/d3r/`).** Only this VALIDATION text changed after f624485ea.
+- `check_relocation.py --jobs 4` (22:34–23:39 UTC, 64.7 min, 1-min load 15 at start and up to about 31 during the run): exit 1; 31 pass, 2 fail, 1 skip (`codex-plugin-load`). Record `reloc/relocation-20261129T233859Z.json` (sha256 91023a95e2a51472…). Path with spaces, outside the repository, no symlinks, no file naming the source path, unrelated cwd: all hold.
+  - `unittest`: 11109 run, 10511 pass, 597 skip, 1 failure in 698 modules: `test_t04_evaluation_tasks.TimedOutIsIncomplete.test_a_script_past_the_deadline_is_stopped_and_incomplete` ("started" missing from run.log). The test gives its child script a deadline of 1 s, and under load the child did not print before it was stopped. This is a load-related timing flake: alone, the class passes 3 of 3 times on integration 5861646d5 and 3 of 3 times at f624485ea (load about 19), and it passes in the full in-tree run below. R4 does not touch the module or the code it tests.
+  - `ams_optional`: fails only in `tests_core`, at `test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` (`AssertionError: set() is not true`). This is the known G3 base defect that G1 reported: the test reads `profiles/experiments/ams-02/datasets`, which the no-AMS copy removes.
+- `run_all_checks.py --jobs 4` (23:40–00:51 UTC, 70.0 min, load 18 at start; it rose to about 52 mid-run from other users and fell to 8 by the end): exit 1; 33 pass, 1 fail, 0 skip. Record `full/check-run-2026-11-30T005055Z.json` (sha256 35671e455646bcce…, git_commit f624485ea).
+  - `unittest`: 11109 run, 10532 pass, 577 skip, 0 failures, 0 errors, 698 modules, all finished.
+  - The one failure is `ams_optional`, the same G3 test in `tests_core`. The other no-AMS parts pass: registry, path_b, path_c, the profile tests, tests_contracts, tests_hep_statistics, tests_hep_computing and tests_paths_b_c.
+- *Same failure on integration (escalation 29 precedent; `basecmp.log`).* Copies of 5861646d5 and f624485ea were checked out through a private index into TMPDIR, so the worktree index was untouched. With the AMS-02 profile present, the G3 test passes on both. With `profiles/experiments/ams-02` removed, it fails on both with the same `AssertionError: set() is not true`. `git diff 5861646d5 f624485ea` touches nothing under `tests/core/`, `profiles/` or `test_t04_evaluation_tasks.py`.
+- ALL-3 result: the G3 no-AMS failure is a base defect that fails the same way on integration 5861646d5 (escalation 29 precedent). The t04 failure is a load-related timing flake: it passes alone on both commits and in the full in-tree run. No R4 change fails a check.
+
+## CRFLUX-R3 — 2026-11-29 (environment env-slurm)
+
+WP R3 of cr-flux-fits (plan r15 §R, track R3; acceptance R-1 to R-4 and ALL-1 to ALL-7; reopened by the maintainer
+on 2026-11-29, decisions.md addendum): reproduction of the AMS positron diffuse-plus-source fit of PRL 122, 041102
+(2019) on its own table, with E1's closed-form model (`theory:cr-positron-phenomenology`) through
+`skills/hep-statistics/scripts/covariance_fit.py fit --allow-plugin`, under the error treatment the paper states.
+Python 3.13 (the campaign's py313 environment). The login node runs code, synthetic unit-level checks and static
+checks only; every fit to the observed table and every toy runs as a Slurm job (§0.13).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-r3` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-r3` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-11-29T11:13Z), base = integration a9f30bd71. Prerequisite merges E1 f83eae3f6, F1C ef5c819e8 (Gate F) and
+F1Cb 0d8194d0c are ancestors of HEAD (`git merge-base --is-ancestor`, all true). D9 base exception: the branch starts
+at the integration HEAD, not `main`. Plan line numbers rechecked on this base: the §R card starts at line 705 and the
+R3 tolerance rows are lines 739-741 of `docs/dev/cr-flux-fits/cr-flux-fits-plan.md`;
+`skills/hep-computing/references/batch-scheduling.md` lines 19-22 (the submission rule) and `VALIDATION.md` lines
+1484-1489 (the DRAGON2 diagnostic patch) hold the text the plan cites.
+
+**Tolerance rows (§R, copied unchanged; they may be tightened, never loosened).**
+
+| Track | Quantity | Pass window | Reason |
+|---|---|---|---|
+| R3 | C_d, γ_d, C_s, γ_s, φ, 1/E_s (C97) | each within 0.2 σ of the value in the R3 target row | same table, same function and range (0.5–1000 GeV) |
+| R3 | χ² | 50 for 68 dof, within ±2 | same error model (AMS's stated treatment, H1) |
+| R3 | significance of 1/E_s = 0 by AMS's contour method | 4.07σ within ±0.15σ | same method; the toy-calibrated significance is reported as a new result, with no window |
+
+The published values these rows compare with (§R R3 target row): C_d = (6.51 ± 0.14) × 10⁻², γ_d = −4.07 ± 0.06,
+C_s = (6.80 ± 0.15) × 10⁻⁵, γ_s = −2.58 ± 0.05, φ = 1.10 ± 0.03 GeV, 1/E_s = 1.23 ± 0.34 TeV⁻¹; 1/E_s = 0 at 4.07σ;
+χ²/dof = 50/68. σ is the published uncertainty of the compared quantity; for an asymmetric error, the side toward
+the deviation (all six published errors are symmetric).
+
+**Literature numbers (hep-citations).** Ledger first: eplus:C01, C03, C04, C05 (profile
+`theory:cr-positron-phenomenology`) and ams02:C24, C25, C35, C95, C97, C216 (experiment profile). Then the primary
+source, read at full text under D4 (each read below, read-only):
+- PRL 122, 041102 main text, the INSPIRE-hosted publisher file of record 1718083 (INSPIRE query
+  `doi:10.1103/PhysRevLett.122.041102`), https://inspirehep.net/files/9df1fdf637a21085e5f15c77706e0c99, accessed
+  2026-11-29 (CC BY 4.0), sha256 e8c64d42870b5efd61f1c36e0b21b4debc6d1af7ddb37481f17a81684cd89dac. Read: p. 041102-4
+  (five systematic sources; the 1% normalization error "is subtracted in quadrature from the total systematic error
+  for all the fits in this Letter"; the energy-scale error "is treated as an uncertainty of the bin boundaries"),
+  p. 041102-6 (Eq. 4, E1 = 7.0 GeV, E2 = 60.0 GeV, 1/E_s = 1.23 ± 0.34 TeV⁻¹, χ²/d.o.f. = 50/68), p. 041102-7 (the
+  6D-region method, steps of 0.01σ, 4.07σ; Fig. 4 and its insert).
+- PRL 122, 041102 Supplemental Material, https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.122.041102/SM-positron_1000-REV.pdf
+  (linked from https://journals.aps.org/prl/supplemental/10.1103/PhysRevLett.122.041102), accessed 2026-11-29, sha256
+  2d21221849904822d2bbde07f5d98d2ff069d712813bd862794eda9b5e1b5c01. Read: Table SI and its caption (the same 1%
+  sentence), Table SII (all six fit parameters, equal to the §R target row digit for digit), Fig. S6.
+- The official data table https://ams02.space/sites/default/files/publication/201901/table-si.csv, accessed
+  2026-11-29: sha256 597def2f824c952d0849879b7acde5ead16366d557b62fc0c353bb656b7ec50f, identical to the file H1
+  transcribed (ams02:C216), so the record's values are the table's.
+- Result: every number of the §R R3 row matches the primary source. Table SII is now read (E1's eplus:C03 noted it as
+  not opened); the profile ledger is not R3's file and is not edited, and this section is the record. The copies sit
+  in `$CRFLUX_OUT/r3/sources/` (not committed, ALL-6).
+
+**Run budget (D7, derived before any campaign).** R3 runs no external code: 0 external-code runs against the 1000
+ceiling. Its campaigns are bounded by core-hours (§0.13), at most **600 core-hours** for the WP:
+- `r3-data-pilot`: one chunk (the data reproduction, R3-R2 to R3-R7), limit 2 core-hours.
+- `r3-toys-pilot`: one chunk, toys 0-1999 (chunk size 2000), limit 2 core-hours; `r3-toys-check`: one chunk, toys
+  0-49 (R3-R9), limit 2 core-hours.
+- `r3-toys-full`: toys 2000-499999 in 249 chunks of 2000, resources from the pilot. Estimate: 0.31 s per toy
+  (synthetic, login node, `r3_campaign.py selftest`), so 500 000 toys ≈ 43 core-hours; ceiling 249 chunks × 2
+  attempts × at most 1 h = 498 core-hours.
+- Throttle share 100 (decisions.md 2026-11-29). Pilots on `edr2-al9_short_serial`, the full campaign on
+  `edr2-al9_moderate_serial` (edr1 nodes fail jobs). Gate F: every run worktree descends from ef5c819e8.
+
+**Rules committed before the first run (R9).**
+- *R3-R1 data and axis.* Dataset record `positron-flux-2019-v2` (PRL 122 Table SI, 74 energy bins 0.5-1000 GeV,
+  data 19 May 2011 to 12 November 2017, C24), the version the paper used, never a later one. Fitted on its energy
+  axis with bin averages of the model ((1/ΔE) ∫ Φ dE, 16-node Gauss-Legendre in ln E, E1's `positron_model.predict`).
+  The primary fit never reads E~ (P19).
+- *R3-R2 error model (R-2).* Per bin σ² = σ_stat² + σ_syst² − (0.01 Φ)², with σ_syst the tabulated total systematic
+  column and Φ the tabulated flux: the 1% correlated normalization error subtracted in quadrature (S02 p. 041102-4;
+  Table SI caption). Every bin keeps σ_syst > 0.01 Φ (smallest ratio 0.0115). The covariance is diagonal: the paper
+  states a χ² and no bin-to-bin correlation (assumption R3-A1). The energy-scale error does not enter the primary
+  fit: the paper treats it as an uncertainty of the bin boundaries and does not say it enters the fit. Label:
+  third-party, the reproduced paper's own stated treatment (not an H2 member).
+- *R3-R3 model and fit.* `positron_model.py predict`, parameters `C_d`, `gamma_d`, `C_s`, `gamma_s`,
+  `ehat_shift_gev`, `inv_E_s_per_gev` (N13), through the `covariance_fit.py fit --allow-plugin` command line. Start at
+  the target values. Bounds `inv_E_s_per_gev >= 0` (E1-R3) and `ehat_shift_gev >= -0.45` GeV, which keeps E + shift
+  > 0 at the 0.5 GeV edge and lies 50σ from the published value. Minimizer scales as E1. Before the fit, the start
+  point is gated against the record with E1's gate plan (`contracts/comparison/gate.py`, one declared
+  level-identification top-of-atmosphere -> `crflux:top-of-instrument`); a refusal stops the chunk.
+- *R3-R4 convergence (R-3; the Gate F rule for this fit).* The fit is closed form, with no provider noise, so the
+  F1C stencil verdict has nothing to judge. Each fit is judged on its own, as the declared default asks:
+  covariance_fit's verdict (EDM ≤ 2e-5 in −2 ln L, positive-definite Hessian on the parameters off their bounds),
+  and an independent second minimizer
+  (the driver's `Chi2.minimize`, L-BFGS-B from two starts with no Hessian) that must reach the free and the null χ²
+  within 1e-6. A fit that fails either check is `not-converged` and is not compared.
+- *R3-R5 significance by AMS's contour method (the compared quantity).* q = χ²(1/E_s = 0, the other five refitted)
+  − χ²_min. The smallest 6D region that reaches the plane 1/E_s = 0 has the threshold Δχ² = q. AMS's n-sigma 6D region
+  is read as Δχ² ≤ n², so Z_contour = √q. Basis (S02 p. 041102-7 and Fig. 4): the text gives "6D regions of 1σ
+  (68.26% C.L.), 2σ (95.54% C.L.), 3σ (99.74% C.L.), and 4σ (99.99% C.L.)". On the insert (rendered at 600 dpi), the
+  1σ region projects onto about 0.92-1.58 TeV⁻¹ (±0.33, the quoted ±0.34). The 2σ, 3σ and 4σ regions project onto
+  about 0.60-1.97, 0.30-2.37 and 0.0-2.8 TeV⁻¹, so their spacing is linear in n, as Δχ² = n² gives. χ²₆-quantile
+  thresholds would put the 1σ region at Δχ² = 7.04, projecting to about ±2.65 σ(1/E_s). This is a reading of a
+  figure; the D14 physics reviewer is asked to check it. The χ²₆ reading and the asymptotic boundary value
+  (Chernoff) are recorded with no window. Also recorded: the profile of 1/E_s over 0-3 TeV⁻¹ in steps of
+  0.05 TeV⁻¹ (the other five refitted) and its Δχ² = n² crossings for n = 1-4.
+- *R3-R6 attribution variants (no window; always computed, free and null).* A1: the 1% kept (σ² = σ_stat² +
+  σ_syst²). A2: the model evaluated at E~ instead of the bin average (attribution only, a departure from P19 used for
+  no compared number). A4: E1's energy-scale nuisance (E1-R4: N(0, 0.02²), shape 2.0/1.0/1.0/1.25 at
+  0.5/2/300/1000 GeV, linear in ln E) added to the R3 error model. A3: E1's H2-covariance fit (VALIDATION CRFLUX-E1:
+  χ² 72.87/68, q = 13.18, 1/E_s = 1.56 ± 0.50 TeV⁻¹) is cited, not rerun. Each variant reports its parameter shifts
+  from the primary in units of the published σ, its χ² and its √q.
+- *R3-R7 judgment (R-1).* The primary fit is judged against the three tolerance rows above, exactly as written. Any
+  row outside its window makes R3 a partial reproduction (R-1 failed), recorded with the quantified contribution of
+  each cause from R3-R6.
+- *R3-R8 toys (the new result, no window; P24).* 500 000 toys under the null of the R3 error model. Each chunk refits
+  the null to the data (covariance_fit, deterministic) as the generating point. Every toy draws y ~ N(μ_null,
+  diag σ²) from `numpy.random.default_rng([2611290, toy index])`, so a toy does not depend on its chunking. Each toy
+  is fitted by the second minimizer: the null from the generating point, and the free fit from the generating point
+  and from the published point, restarted from the null solution if its χ² lies above the null's (the null is a
+  feasible point of the free fit). q = max(χ²_null − χ²_free, 0). A toy fails only on a non-finite χ²; it needs no
+  Hessian. p = k/N with k the toys with q ≥ q_obs, Clopper-Pearson 95% interval, Z = Φ⁻¹(1 − p) one-sided; failed
+  toys are counted as exceeding (primary) and also excluded. More than 1% failed toys stops R3 (PARTIAL). The
+  Chernoff check (fraction q = 0 against 0.5; KS of the positive q against χ²₁; tail fractions at q = 1, 2.71, 4, 9
+  and 16) has no window.
+- *R3-R9 merge checks (§0.13).* Kind `r3-toys`: the toys 0-49 of `r3-toys-check` (one chunk of 50) must equal toys
+  0-49 of `r3-toys-pilot` in status exactly and in q within 1e-9 (`r3_campaign.py check`). The check toys repeat pilot
+  toys on purpose and are never counted twice (the summary refuses a repeated toy index). Kind `r3-data`: one chunk,
+  one process, so the merged result is the single-process result by construction.
+- *Departures from this plan's rules made to follow the paper (R-4), listed before the run.* (1) The error model is the paper's
+  (R3-R2), not an H2 model covariance (P22) and not E1-R2. (2) No energy-scale nuisance in the primary fit (E1-R4 and
+  E1-3 had one), since the paper treats the scale as bin-boundary uncertainty; its effect is A4. (3) The significance
+  compared is AMS's contour number, not a toy-calibrated one (P24); the toy value is the added result (R3-R8). (4) P19
+  is kept (bin averages); the paper does not say how it evaluated the model in a bin, and A2 measures the difference.
+
+**Dispatch 1 (2026-11-29): code checks before any run, and the pilots frozen (not submitted).**
+- *Synthetic selftest (`r3_campaign.py selftest`, login node, label synthetic, no observed value fitted).* The driver's
+  fast mean equals `positron_model.bin_average` within 4.4e-16 (relative). An Asimov table at the target point with
+  the R3 σ is refitted exactly: covariance_fit χ² = 0 with every parameter equal to the target, and the second
+  minimizer reaches χ² = 6e-27. On five seeded noise tables the second minimizer's free and null χ² equal
+  covariance_fit's within 6.3e-10 and 5.1e-11. Time per toy (two fits, three starts) 0.30 s on the loaded login node.
+- *Synthetic smoke test of every subcommand.* `data`, `toys`, `check` and `summarize` ran end to end on a seeded
+  synthetic table (the observed values replaced in memory). The gate is `comparable`, all three variants fit, the
+  second minimizer agrees, and `check` passes on overlapping toy ranges.
+- *Naming check.* The first driver commit gave four new findings in the driver (`wt`, `sc`, `data`, `--data`). They
+  are renamed in a5a565328 (`weights`, `param_scales`, `data_result`, `--data-result`).
+- *Pilots (one chunk each, edr2-al9_short_serial, D16 pilot defaults 1 CPU, 2000 MB, 01:00:00, 2 attempts, limits
+  2 jobs and 2 core-hours each), from run worktree `crflux-r3-run2` at 1f884d07a:* `r3-data-pilot` (kind r3-data, the
+  reproduction), `r3-toys-pilot` (kind r3-toys, toys 0-1999, toy seed 2611290) and `r3-toys-check` (toys 0-49, the
+  R3-R9 check). They are independent, so they are requested together. External-code runs: 0. Core-hours reserved:
+  6 of R3's 600.
+- *Frozen bundles (verify-bundle identical; `workflow_check.py diff` on the run worktree ok).* r3-data-pilot
+  26d2aeb4fd42 (config hash 9387efc4d31d), r3-toys-pilot c703d3e2ca7f (496d536f133f), r3-toys-check dc110ec2788e
+  (f7e0d7eff44b); chunk c0000 each. A first run worktree `crflux-r3-run1` (at 8acb1685b, before the naming fix) was
+  removed with its unfrozen plans and never used.
+
+**Resumption 1 (2026-11-29): the pilots, the reproduction on the observed table, and the R3-R9 check.**
+- *Pilots.* All three ran from `crflux-r3-run2` at 1f884d07a on one edr2 node (edr2-al9_short_serial). Each
+  completed on its first attempt with exit 0. `batch_campaign.py merge` reports each complete. For the two toy
+  campaigns the rule is `first` for `output.chunk_seed` and `output.toy_seed` (one chunk each), as E1 did.
+
+| Request | Slurm | Chunk | Elapsed | max RSS |
+|---|---|---|---|---|
+| r3-data-pilot | 8045117 | c0000, the reproduction | 21 s | 101 MB |
+| r3-toys-pilot | 8045118 | c0000, toys 0-1999 | 144 s | 100 MB |
+| r3-toys-check | 8045119 | c0000, toys 0-49 | 6 s | under 1 MB |
+
+  External-code runs: 0. Core-hours used: about 0.05 of R3's 600. Every chunk's `process` record shows affinity 1,
+  one thread, all thread variables 1, and system time 0.1 s. Toy pilot: user 138.8 s against a driver wall time of
+  139.1 s.
+- *Comparison gate (R3-R3).* The start point is `comparable` with the record through the one declared level
+  identification.
+- *Convergence (R3-R4, R-3).* Both primary fits converged: free EDM 3.6e-11 with no parameter at a bound, null EDM
+  4.2e-11. The second minimizer reaches the free and null χ² within 1.1e-13 and 4.3e-14.
+- *The reproduction (observed data, record status observed + unvalidated; covariance: the paper's stated treatment,
+  R3-R2).* All eight rows pass:
+
+| Quantity | R3 fit | Published (§R) | Deviation | Window | Result |
+|---|---|---|---|---|---|
+| C_d | (6.488 ± 0.112) × 10⁻² | (6.51 ± 0.14) × 10⁻² | −0.158 σ | 0.2 σ | pass |
+| γ_d | −4.0724 ± 0.0598 | −4.07 ± 0.06 | −0.039 σ | 0.2 σ | pass |
+| C_s | (6.798 ± 0.130) × 10⁻⁵ | (6.80 ± 0.15) × 10⁻⁵ | −0.012 σ | 0.2 σ | pass |
+| γ_s | −2.5799 ± 0.0517 | −2.58 ± 0.05 | +0.003 σ | 0.2 σ | pass |
+| φ (`ehat_shift_gev`) | 1.0945 ± 0.0297 GeV | 1.10 ± 0.03 GeV | −0.183 σ | 0.2 σ | pass |
+| 1/E_s | 1.218 ± 0.344 TeV⁻¹ | 1.23 ± 0.34 TeV⁻¹ | −0.036 σ | 0.2 σ | pass |
+| χ² | 50.50 for 68 dof | 50 for 68 dof | +0.50 | ±2 | pass |
+| Z, contour method (√q) | 4.003 | 4.07 | −0.067 | ±0.15 | pass |
+
+  - q = χ²_null − χ²_free = 66.533 − 50.505 = 16.03. Recorded readings with no window: χ²₆ thresholds give
+    Z6 = 2.47; the asymptotic boundary (Chernoff) value is p = 3.1e-5, Z = 4.00.
+  - Profile Δχ² of 1/E_s (TeV⁻¹): 0: 16.03, 0.2: 10.73, 0.4: 6.64, 0.6: 3.64, 0.8: 1.60, 1.0: 0.42, 1.2: 0.00,
+    1.4: 0.27, 1.6: 1.15, 1.8: 2.58, 2.0: 4.50, 2.4: 9.62, 2.8: 16.18.
+  - The Δχ² = n² intervals are 1σ [0.886, 1.572], 2σ [0.572, 1.952], 3σ [0.278, 2.357] and 4σ [0.001, 2.790]
+    TeV⁻¹. They agree with the Fig. 4 insert reading of R3-R5 (about 0.92-1.58, 0.60-1.97, 0.30-2.37, 0.0-2.8). This
+    is a consistency check of the reading, made after the fact, not part of the rule.
+  - The shape-parameter errors match the published ones (1/E_s 0.344 against 0.34, γ_d 0.060 against 0.06, γ_s
+    0.052 against 0.05, φ 0.030 against 0.03). The normalization errors do not: C_d 0.112 against 0.14 and C_s 0.130
+    against 0.15 are 20% and 13% below the published ones, and evaluating at E~ (A2) does not change them. A
+    candidate attribution from the physics review, not tested by R3: if AMS added the 1% normalization error back
+    to the normalization parameters, the errors would be 0.129 (C_d) and 0.147 (C_s), 0.92 and 0.98 of the
+    published ones. There is no error window for R3.
+- *Attribution variants (R3-R6; no window), shift from the primary fit in published σ:*
+  - A1, the 1% kept: χ² 35.21, q 16.85, √q 4.11. γ_d +0.64, γ_s +0.56, φ −0.61, 1/E_s +0.40. The 1% subtraction
+    is what brings χ² to 50: without it χ² is 35 against the published 50.
+  - A2, the model at E~: χ² 50.22, √q 4.08. Shifts at most 0.18 σ (C_d).
+    - Attribution (physics review): A2 reproduces the published values to within their rounding. Its deviations
+      are at most 0.11σ (φ), C_d moves from −0.158σ to +0.021σ, χ² is 50.22 and Z is 4.076. So AMS most likely
+      evaluated Eq. (4) at E~. That one choice accounts for the remaining offsets of the primary fit: the C_d
+      (−0.158σ) and φ (−0.183σ) margins, Z −0.067 and χ² +0.5.
+    - The primary fit stays the compared fit. Its bin average was committed before the run as departure (4), and
+      switching to E~ now would be a choice made after the result. Both conventions pass every row.
+  - A4, E1's energy-scale nuisance: χ² 50.34, √q 4.02, s = −0.0049 ± 0.0119 (pull −0.24). C_d shifts +0.53 σ, the
+    others at most 0.28 σ.
+  - A3, E1's H2-covariance fit (CRFLUX-E1): χ² 72.87, q 13.18. Set against the R3 numbers, this places E1's gap to
+    the published fit in the error model alone, as E1 concluded.
+- *R3-R9 check, kind r3-toys: pass.* Toys 0-49 of r3-toys-check equal toys 0-49 of r3-toys-pilot: 50 common toys,
+  max |dq| = 0 (tolerance 1e-9), the same statuses and the same generating point (`$CRFLUX_OUT/r3/r3-r9-check.json`).
+  The check toys are never counted in the p-value.
+- *Toy pilot (2000 toys, R3-R8).* No toy failed. The fraction with q = 0 is 0.504 (Chernoff 0.5). KS of the positive q
+  against χ²₁ gives p = 0.28. Tail fractions are 0.0495 at q ≥ 2.71 (Chernoff 0.0499) and 0.0225 at q ≥ 4 (0.0228).
+  No toy reaches q_obs = 16.03 (max 10.6).
+- *Full toy campaign (frozen, not submitted).* r3-toys-full from `crflux-r3-run2` at 1f884d07a, the same code as the
+  pilot, on edr2-al9_moderate_serial. Toys 2000-499999 in 249 chunks of 2000 (`--offset 2000`, toy seed 2611290);
+  the chunk size is the pilot's, so the campaign kind is unchanged. Resources from the pilot: 1 CPU, 1000 MB (10× the
+  100 MB RSS) and 00:15:00 (6.25× the 144 s elapsed). The wide margin covers co-location. Throttle 100, 2 attempts.
+  Limits: 498 jobs and 125 core-hours (249 × 2 × 15 min), within R3's 600-core-hour bound. Expected use is about
+  10 core-hours (0.07 s per toy). With the asymptotic p = 3.1e-5, about 16 of the 500 000 toys are expected to reach
+  q_obs.
+- *R3 status so far.* R-1: every row of the R3 tolerance table passes. R-3: both fits converged under R3-R4.
+  The toy-calibrated significance (the added result) waits for r3-toys-full.
+- *r3-toys-full bundle.* 46cd69d3b532 (config hash 1c1a14dc657c, manifest 1c5c89cac943), chunks c0000-c0248;
+  verify-bundle reports it identical.
+
+**Resumption 2 (2026-11-29): the full toy campaign and the toy-calibrated significance (R3-R8).**
+- *Campaign.* r3-toys-full ran as Slurm 8045260 from `crflux-r3-run2` at 1f884d07a on edr2-al9_moderate_serial (two
+  nodes). All 249 chunks completed on their first attempt.
+  - `batch_campaign.py merge` reports 249 of 249 chunks merged with no problems: 498 000 toys, indices 2000-499999.
+    The rules were `first` for the per-chunk strings and seeds (host, log and work folders, modules log, USINE home,
+    words, tool, generator, process, status) and `concat` for `output.toys` and `output.range`.
+  - Per chunk: elapsed 144-194 s, MaxRSS at most 106 MB.
+  - Every chunk's `process` record shows affinity 1 and one thread. User time 140-159 s (median 151), system time at
+    most 1.9 s.
+  - Core-hours 11.46 (orchestrator's sacct sum). R3 total: about 11.5 of the 600-core-hour bound. External-code
+    runs: 0.
+- *Toy set.* `r3_campaign.py summarize` ran over r3-toys-pilot (toys 0-1999) and r3-toys-full (toys 2000-499999)
+  only; r3-toys-check was not used. N = 500 000, indices contiguous, one generating point
+  (`$CRFLUX_OUT/r3/summary-full.json`). Failed toys: 0, so the primary reading (failed toys counted as exceeding) and
+  the reading with failed toys excluded are identical.
+- *Toy-calibrated significance of 1/E_s = 0 under the R3 error model (the added result, no window), q_obs = 16.03:*
+
+| Reading | k / N | p | Clopper-Pearson 95% | Z (one-sided) |
+|---|---|---|---|---|
+| toys (R3-R8) | 20 / 500 000 | 4.0e-5 | [2.44e-5, 6.18e-5] | 3.94 (3.84 at the upper end) |
+| asymptotic, 1-dof Chernoff (data fit) | | 3.1e-5 | | 4.00 |
+| AMS contour method, Δχ² = n² (compared, R3-R5) | | | | 4.00 (published 4.07) |
+| 6D region, χ²₆ thresholds (recorded) | | | | 2.47 |
+
+- *Chernoff check (no window).* The fraction of toys with q = 0 is 0.497 (Chernoff 0.5). KS of the positive q against
+  χ²₁ gives a statistic of 0.0050 and p = 5.8e-6: with about 250 000 positive values even a small departure is
+  resolved. Tail fractions, toy against Chernoff: 0.162 / 0.159 at q ≥ 1, 0.0511 / 0.0499 at q ≥ 2.71, 0.0232 /
+  0.0228 at q ≥ 4, 0.00137 / 0.00135 at q ≥ 9, and 4.2e-5 / 3.2e-5 at q ≥ 16.
+  - The departure from Chernoff is resolved in the bulk (q ≲ 4), in binomial sd at N = 500 000 (physics review): +5.8
+    at q ≥ 1, +3.9 at q ≥ 2.71, and −4.6 in the q = 0 fraction. The KS p-value reflects these.
+  - It is not resolved at the threshold. At q ≥ 16 the excess is +1.25 sd. Against the asymptotic expectation of 15.6
+    toys at q_obs, 20 or more occur with probability 0.16. The Clopper-Pearson Z interval [3.84, 4.06] contains 4.00.
+  - So the toy-calibrated (3.94σ) and asymptotic (4.00σ) values agree within the toy uncertainty. The cause of the
+    bulk departure, for example a non-asymptotic effect of the non-linear model near the boundary, is not
+    established.
+- *Not committed.* The toy summary and the merge records stay in `$CRFLUX_OUT/r3/` (ALL-6). The numbers above are
+  their record.
+- *ALL-3 (2026-11-29, not completed).* A full `run_all_checks.py --module-timeout 1800 --jobs 6` started at
+  0f78c3bef at 12:43Z. The login-node load average was 110-160. At the maintainer's campaign-wide stop request, the
+  run was stopped after 1 h 39 min, before it finished and with no result written. `check_relocation.py` was never
+  started. ALL-3 is therefore open. The per-commit checks that did run: `check_naming` pass, `check_layering` ok, and
+  `workflow_check.py` diff, acceptance and gaps ok.
+
+**Resumption 3 (2026-11-29/30): ALL-3 on the login node at f8d94d4ce.** TMPDIR `<private TMPDIR>/r3`,
+threads pinned to 1, `--jobs 4` (R4 ran its checks on the same node); 1-min load average 15-35 at the start of and
+during each run, never above 40.
+
+| Check | Result | Record |
+|---|---|---|
+| `run_all_checks.py --module-timeout 1800 --jobs 4`, 22:34Z-23:49Z | 33 pass, 1 fail, 0 skip. unittest pass: 11104 tests in 698 modules, 10527 passed, 577 skipped, 0 failures, 0 errors, every module finished. All profile suites, static checks, naming, layering and both host CLI checks pass. The one failure is `ams_optional` (below) | `$CRFLUX_OUT/r3/checks/all/check-run-2026-11-29T234928Z.json`, `checks/all.log` |
+| `check_relocation.py --jobs 4`, 23:53Z-01:01Z | relocated to a path with spaces under TMPDIR, outside the repository, no symlinks, no file naming the source path, a different working directory. 32 pass, 1 fail, 1 skip: unittest pass (11104 tests, 698 modules, 0 failures, 0 errors); `codex-plugin-load` skips in the copy, as in earlier relocation records; the same single `ams_optional` failure | `$CRFLUX_OUT/r3/checks/reloc/relocation-20261130T010128Z.json`, `checks/reloc.log` |
+| The `ams_optional` failure, on base | In both runs, `tests_core` fails only in `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted`, line 116, `AssertionError: set() is not true`. The test reads `profiles/experiments/ams-02/datasets`, which the no-AMS copy removes. It is the open escalation 29 (G3's file). With each commit checked out in full and `profiles/experiments/ams-02` removed, `python -m unittest tests.core.test_provider_g3` fails in exactly this way on base a9f30bd71 and on f8d94d4ce: 19 tests, 1 failure. It passes with the profile present (the unittest row above). R3's diff from base touches only CHANGELOG.md, VALIDATION.md and `tests/adapters/fixtures/cr_propagation/r3/r3_campaign.py` | `$CRFLUX_OUT/r3/checks/ams-optional-base.txt` |
+
+- *ALL-3: met.* The only failure is the known base failure of escalation 29, which R3 did not cause and does not
+  touch. Every R3 acceptance entry is now settled: R-1 to R-4 pass, and ALL-1 to ALL-7 are ok.
+
 ## CRFLUX-E2 — 2026-11-29 (environment env-slurm)
 
 WP E2 of cr-flux-fits (plan r15 §E2, P19, P20, P24, D7, D11; acceptance E2-1, E2-2 and ALL-1 to ALL-7), reopened

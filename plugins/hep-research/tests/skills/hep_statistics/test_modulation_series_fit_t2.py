@@ -515,6 +515,139 @@ class C90Fit(unittest.TestCase):
         with self.assertRaises(pf_tool.FitInputError):
             tool.run_c90_closure(dict(cfg, status="observed"), PLUGIN)
 
+R4_GOLDEN = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation" / "r4" / "c90_joint_golden.json"
+
+
+def _same(a, b, path="$"):
+    """Equal structure and non-float values; floats equal to 1e-12 relative (exactly equal on the host that wrote
+    the fixture, VALIDATION CRFLUX-R4; the tolerance only absorbs a different BLAS on another host)."""
+    if isinstance(a, float) or isinstance(b, float):
+        if not (isinstance(a, (int, float)) and isinstance(b, (int, float))):
+            return f"{path}: {a!r} vs {b!r}"
+        return None if a == b or abs(a - b) <= 1e-12 * max(abs(a), abs(b)) else f"{path}: {a!r} vs {b!r}"
+    if isinstance(a, dict) and isinstance(b, dict):
+        if set(a) != set(b):
+            return f"{path}: keys {sorted(set(a) ^ set(b))}"
+        for k in a:
+            r = _same(a[k], b[k], f"{path}.{k}")
+            if r:
+                return r
+        return None
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return f"{path}: length {len(a)} vs {len(b)}"
+        for i, (x, y) in enumerate(zip(a, b)):
+            r = _same(x, y, f"{path}[{i}]")
+            if r:
+                return r
+        return None
+    return None if a == b else f"{path}: {a!r} vs {b!r}"
+
+
+@NEEDS_AMS
+class C90PerBin(unittest.TestCase):
+    """R4 (escalation 53): the per-bin stage-1 option of the C90 fit, and the joint form left unchanged."""
+
+    @classmethod
+    def setUpClass(cls):
+        if np is None:
+            raise unittest.SkipTest("NumPy/SciPy missing")
+        cls.golden = json.loads(R4_GOLDEN.read_text())
+        cls.cfg = cls.golden["config"]
+        cls.table = tool._c90_data(cls.cfg, PLUGIN)
+        cls.truth = tool.c90_truth(cls.table, cls.cfg["truth"])
+        cls.d = copy.copy(cls.table)
+        cls.d.sigma = cls.table.sigma * (cls.truth["mean"] / cls.table.y)
+
+    def test_joint_form_is_unchanged(self):
+        # the outputs written at integration cb4e833de, before the option existed (no "stage1" key = joint)
+        f = tool.c90_fit(self.d, self.truth["mean"], {"transition_days": 600.0, "t_half_days": 0.0})
+        f.pop("linear_map")
+        now = {"noise_free_fit": f, "closure": tool.run_c90_closure(dict(self.cfg), PLUGIN),
+               "predict": tool.run_c90_predict(dict(self.cfg, n=1), PLUGIN)}
+        for k, v in now.items():
+            got = json.loads(json.dumps(pf_tool._jsonable(v), sort_keys=True))
+            self.assertIsNone(_same(got, self.golden[k], k))
+        explicit = tool.c90_fit(self.d, self.truth["mean"], {"transition_days": 600.0, "t_half_days": 0.0},
+                                stage1="joint")
+        explicit.pop("linear_map")
+        self.assertIsNone(_same(json.loads(json.dumps(pf_tool._jsonable(explicit), sort_keys=True)),
+                                self.golden["noise_free_fit"]))
+
+    def test_per_bin_recovers_the_noise_free_truth(self):
+        f = tool.c90_fit(self.d, self.truth["mean"], {"transition_days": 600.0, "t_half_days": 0.0},
+                         stage1="per-bin")
+        self.assertTrue(f["converged"], f.get("reason"))
+        s1 = f["stage1"]
+        self.assertEqual((s1["form"], s1["bins"], s1["bins_converged"]), ("per-bin", 14, 14))
+        low = [b for b in f["bins"] if b["stage"] == 1]
+        self.assertEqual(len(low), 14)
+        for b in low:
+            self.assertAlmostEqual(b["transition_days"], 830.0, delta=1e-3)
+            self.assertEqual(b["ndf_bin"], 79 - 4)
+        v = np.array([b["sigma"]["transition_days"] ** 2 for b in low])
+        self.assertAlmostEqual(s1["transition_days"], 830.0, delta=1e-3)
+        self.assertAlmostEqual(s1["transition_days_sigma"], float(np.sum(1 / v) ** -0.5), places=9)
+        np.testing.assert_allclose(s1["constant_fit"]["weights"], (1 / v) / np.sum(1 / v), rtol=1e-12)
+        self.assertLess(s1["constant_fit"]["chi2"], 1e-12)
+        self.assertEqual(s1["constant_fit"]["ndf"], 13)
+        self.assertAlmostEqual(f["stage2"]["tau_days"], 580.0, delta=1e-3)
+        self.assertAlmostEqual(f["stage2"]["rho"], -0.33, delta=1e-6)
+        self.assertAlmostEqual(f["shared"]["covariance"][0][0], s1["transition_days_sigma"] ** 2, places=6)
+        self.assertLess(f["chi2_total"], 1e-10)
+        for b in f["bins"]:
+            if b["stage"] == 3:
+                self.assertAlmostEqual(b["transition_days_fixed"], s1["transition_days"], places=9)
+                self.assertGreaterEqual(b["sigma"]["c"], b["sigma_conditional"]["c"])
+        C = tool.c90_covariance_of_pulls(f)
+        self.assertEqual(C.shape, (78, 78))
+        np.testing.assert_allclose(C, C.T, atol=1e-12)
+        self.assertGreater(np.linalg.eigvalsh(C).min(), 0)
+
+    def test_an_undetermined_bin_is_kept_with_its_weight(self):
+        y = self.truth["mean"].copy()
+        k = int(np.where(self.table.low)[0][0])
+        y[:, k] = y[0, k]                     # no transition in one bin: its Delta t and t_half are undetermined
+        f = tool.c90_fit(self.d, y, {"transition_days": 600.0, "t_half_days": 0.0}, stage1="per-bin")
+        self.assertEqual(f["stage1"]["bins"], 14)                      # no bin is dropped ...
+        self.assertLess(f["stage1"]["constant_fit"]["weights"][0], 1e-20)   # ... it enters with its own weight
+        self.assertAlmostEqual(f["stage1"]["transition_days"], 830.0, delta=1e-3)
+
+    def test_a_bin_that_does_not_converge_stops_the_fit(self):
+        saved = pf_tool.EDM_TOL_BASE
+        try:
+            pf_tool.EDM_TOL_BASE = -1.0       # no EDM passes: every bin's fit counts as not converged
+            f = tool.c90_fit(self.d, self.truth["mean"], {"transition_days": 600.0}, stage1="per-bin")
+        finally:
+            pf_tool.EDM_TOL_BASE = saved
+        self.assertFalse(f["converged"])
+        self.assertEqual(f["reason"], "stage-1-not-converged")
+        self.assertEqual(f["stage1"]["bins_converged"], 0)
+        self.assertIsNone(f["stage1"]["transition_days"])
+        self.assertNotIn("stage2", f)
+
+    def test_option_in_the_configurations(self):
+        with self.assertRaises(pf_tool.FitInputError):
+            tool.c90_fit(self.d, self.truth["mean"], stage1="per-energy")
+        with self.assertRaises(pf_tool.FitInputError):
+            tool.run_c90_fit({"status": "synthetic", "measurement": self.cfg["measurement"], "stage1": "x"}, PLUGIN)
+        out = tool.run_c90_closure(dict(self.cfg, n=2, stage1="per-bin"), PLUGIN)
+        self.assertEqual(out["stage1"], "per-bin")
+        for t in out["toys"]:
+            self.assertTrue(t["converged"], t.get("reason"))
+            self.assertEqual(len(t["transition_days_per_bin"]), 14)
+            self.assertGreaterEqual(t["constant_fit_chi2"], 0.0)
+            self.assertEqual(len(t["pulls"]), 78)
+        again = tool.run_c90_closure(dict(self.cfg, n=1, first=1, stage1="per-bin"), PLUGIN)
+        self.assertEqual(again["toys"][0]["pulls"], out["toys"][1]["pulls"])
+        fit = tool.run_c90_fit({"status": "synthetic", "measurement": self.cfg["measurement"],
+                                "stage1": "per-bin"}, PLUGIN)
+        self.assertEqual(fit["stage1"], "per-bin")
+        self.assertIn("stage 1 per bin", fit["procedure"])
+        joint = tool.run_c90_fit({"status": "synthetic", "measurement": self.cfg["measurement"]}, PLUGIN)
+        self.assertNotIn("stage1", joint)
+
+
 class KsPassProbability(unittest.TestCase):
     """No AMS-02 record needed (outside the C90Fit class and its NEEDS_AMS marker)."""
 

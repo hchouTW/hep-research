@@ -164,7 +164,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.348466,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"
@@ -339,7 +340,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.348466,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"
@@ -504,7 +506,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.360299,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"
@@ -677,7 +680,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.33381,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"
@@ -857,7 +861,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.348466,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"
@@ -1027,7 +1032,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.360299,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"
@@ -1197,7 +1203,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.360299,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"
@@ -1375,7 +1382,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.33381,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"
@@ -1553,7 +1561,8 @@
        "breaks": [],
        "eta": -1.0,
        "gamma": 2.33381,
-       "species_group": "all primaries"
+       "species_group": "all primaries",
+       "spectrum_variable": "kinetic_energy_per_nucleon"
       }
      ],
      "spatial": "thin disc (1D model)"

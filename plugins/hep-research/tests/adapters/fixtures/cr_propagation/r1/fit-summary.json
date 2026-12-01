@@ -1,0 +1,250 @@
+{
+ "status": "ok",
+ "wp": "R1",
+ "rule": "R1-R1 (VALIDATION.md CRFLUX-R1)",
+ "data": {
+  "record": "profiles/experiments/ams-02/datasets/proton-flux-2021-review.json",
+  "sha256": "35fcf48b2a9f39ada06b58770381ef24b70fd9466b056d02aa35551d314ba9d4",
+  "labels": [
+   "observed",
+   "unvalidated"
+  ],
+  "n_bins": 31,
+  "range_gv": [
+   45.1,
+   1800.0
+  ]
+ },
+ "error_model": {
+  "label": "model-supplied",
+  "definition": "diagonal, sigma^2 = statistical^2 + acceptance^2 (C79 (fit) = stat + uncorrelated sys; acceptance = uncorrelated part by H1's reading by elimination, [I])"
+ },
+ "model": {
+  "plugin": "tests/adapters/fixtures/cr_propagation/r1/review_smooth_break.py",
+  "function": "bin_average",
+  "form": "Phi = C (R/45 GV)^gamma [1 + (R/R0)^(dgamma/s)]^s (ams02:C78), bin averages, 32 GL nodes"
+ },
+ "command": "covariance_fit.py fit --input inputs/fit-of-record.json --allow-plugin",
+ "fit": {
+  "theta": {
+   "C": 0.42157667139315885,
+   "gamma": -2.819974061012185,
+   "dgamma": 0.22648172668061053,
+   "s": 0.11597207667051238,
+   "R0_gv": 472.0642020224778
+  },
+  "hessian_errors": {
+   "C": 0.0013212946536762574,
+   "gamma": 0.01116609670731421,
+   "dgamma": 0.08959927943437648,
+   "s": 0.09483374398228381,
+   "R0_gv": 195.92801021125769
+  },
+  "chi2": 6.079217028322812,
+  "dof": 26,
+  "p_value": 0.9999815286080715,
+  "covariance_fit_edm_m2lnl": 1.8569329950441216e-10,
+  "at_bound": [],
+  "cli_vs_function_max_abs_theta_diff": 0.0
+ },
+ "node_check": {
+  "chi2_32": 6.079217028322812,
+  "chi2_64": 6.079217028322969,
+  "passed": true
+ },
+ "convergence": {
+  "sigma_f_nll": 8.054693242547693e-13,
+  "threshold_nll": 1e-05,
+  "edm_whitened_nll": 2.0351147524154426e-11,
+  "converged": true,
+  "hessian_whitened_max_offdiag": 2.240296836930611e-05,
+  "hessian_whitened_diag": [
+   0.9999999951437744,
+   0.9999982575337185,
+   0.9999995376208659,
+   0.9999842064400966,
+   0.9999960789430773
+  ],
+  "variance_inflation": [
+   5.526229656692434,
+   121.552199919049,
+   107.37011527294568,
+   620.8985018131585,
+   280.4671852662637
+  ]
+ },
+ "profile_intervals": {
+  "gamma": {
+   "plus": 0.008611429318714503,
+   "plus_check_delta_chi2": 1.000000000219626,
+   "minus": 0.01770726254207622,
+   "minus_check_delta_chi2": 0.9999999982696757
+  },
+  "dgamma": {
+   "plus": 0.2525179041419586,
+   "plus_check_delta_chi2": 0.9999999999907656,
+   "minus": 0.057711849711793134,
+   "minus_check_delta_chi2": 0.999999999995957
+  },
+  "s": {
+   "plus": 0.3052467189863638,
+   "plus_check_delta_chi2": 0.9999999999160316,
+   "minus": 0.05691778233267228,
+   "minus_check_delta_chi2": 0.9999999999937641
+  },
+  "R0_gv": {
+   "plus": 765.5939982874254,
+   "plus_check_delta_chi2": 1.000000000010771,
+   "minus": 119.01978162661413,
+   "minus_check_delta_chi2": 0.9999999999996572
+  }
+ },
+ "comparison": {
+  "gamma": {
+   "fitted": -2.819974061012185,
+   "published": -2.853,
+   "deviation": 0.03302593898781536,
+   "sigma_side": 0.002,
+   "deviation_in_sigma": 16.51296949390768,
+   "central_within_0.3sigma": false,
+   "fallback_within_0.5sigma": false,
+   "error_plus": 0.008611429318714503,
+   "error_minus": 0.01770726254207622,
+   "published_plus": 0.002,
+   "published_minus": 0.003,
+   "factor_plus": 4.3057146593572515,
+   "factor_minus": 5.90242084735874,
+   "errors_within_0.8_1.25": false
+  },
+  "dgamma": {
+   "fitted": 0.22648172668061053,
+   "published": 0.22,
+   "deviation": 0.006481726680610533,
+   "sigma_side": 0.03,
+   "deviation_in_sigma": 0.21605755602035112,
+   "central_within_0.3sigma": true,
+   "fallback_within_0.5sigma": true,
+   "error_plus": 0.2525179041419586,
+   "error_minus": 0.057711849711793134,
+   "published_plus": 0.03,
+   "published_minus": 0.02,
+   "factor_plus": 8.417263471398622,
+   "factor_minus": 2.8855924855896564,
+   "errors_within_0.8_1.25": false
+  },
+  "s": {
+   "fitted": 0.11597207667051238,
+   "published": 0.09,
+   "deviation": 0.02597207667051238,
+   "sigma_side": 0.03,
+   "deviation_in_sigma": 0.8657358890170793,
+   "central_within_0.3sigma": false,
+   "fallback_within_0.5sigma": false,
+   "error_plus": 0.3052467189863638,
+   "error_minus": 0.05691778233267228,
+   "published_plus": 0.03,
+   "published_minus": 0.02,
+   "factor_plus": 10.174890632878794,
+   "factor_minus": 2.845889116633614,
+   "errors_within_0.8_1.25": false
+  },
+  "R0_gv": {
+   "fitted": 472.0642020224778,
+   "published": 331.0,
+   "deviation": 141.0642020224778,
+   "sigma_side": 51.0,
+   "deviation_in_sigma": 2.76596474553878,
+   "central_within_0.3sigma": false,
+   "fallback_within_0.5sigma": false,
+   "error_plus": 765.5939982874254,
+   "error_minus": 119.01978162661413,
+   "published_plus": 51.0,
+   "published_minus": 37.0,
+   "factor_plus": 15.011647025243635,
+   "factor_minus": 3.216750854773355,
+   "errors_within_0.8_1.25": false
+  },
+  "chi2": {
+   "fitted": 6.079217028322812,
+   "dof": 26,
+   "published": 25.0,
+   "published_dof": 26,
+   "within_2": false
+  }
+ },
+ "verdict": {
+  "primary_rows_pass": false,
+  "fallback_row_central_within_0.5sigma": false
+ },
+ "normalization_C": {
+  "fitted": 0.42157667139315885,
+  "printed": 0.447,
+  "note": "not a compared quantity; ams02:C78 advises against quoting its printed error"
+ },
+ "mapping_to_core_broken_power_law": {
+  "s_core = s/dgamma": 0.5120593099065283,
+  "note": "reference only; the fit is in the review's convention"
+ },
+ "studies": {
+  "a_representative_abscissa_R_tilde_index_-2.7": {
+   "theta": {
+    "C": 0.4216206876569138,
+    "gamma": -2.819871373208397,
+    "dgamma": 0.2213412609509838,
+    "s": 0.11223935779661,
+    "R0_gv": 461.87092083821415
+   },
+   "chi2": 6.066433293550435,
+   "dof": 26,
+   "edm": 1.5257844277225207e-09,
+   "at_bound": [],
+   "hessian_errors": {
+    "C": 0.0013149709127288198,
+    "gamma": 0.011026783911563972,
+    "dgamma": 0.08343092152093208,
+    "s": 0.08895223317956198,
+    "R0_gv": 181.05046627463176
+   }
+  },
+  "b_statistical_only": {
+   "theta": {
+    "C": 0.4211556595015394,
+    "gamma": -2.811953737402318,
+    "dgamma": 0.17311573774129455,
+    "s": 0.058560594578166064,
+    "R0_gv": 377.5843676859672
+   },
+   "chi2": 187.5536620437837,
+   "dof": 26,
+   "edm": 6.317454272432938e-10,
+   "at_bound": [],
+   "hessian_errors": {
+    "C": 0.00011934705951306724,
+    "gamma": 0.0008425840845659591,
+    "dgamma": 0.009845552945788795,
+    "s": 0.007725460808054396,
+    "R0_gv": 20.565313566752987
+   }
+  },
+  "c_statistical_plus_total_systematic_diagonal": {
+   "theta": {
+    "C": 0.42157352016023025,
+    "gamma": -2.815111436768905,
+    "dgamma": 0.1765893725980076,
+    "s": 0.0669074325743272,
+    "R0_gv": 372.01123705164287
+   },
+   "chi2": 1.3583474191543004,
+   "dof": 26,
+   "edm": 3.1562650474613634e-11,
+   "at_bound": [],
+   "hessian_errors": {
+    "C": 0.002160061683237993,
+    "gamma": 0.014502000102676193,
+    "dgamma": 0.14073721771662004,
+    "s": 0.11782925667799889,
+    "R0_gv": 279.4918144184373
+   }
+  }
+ }
+}

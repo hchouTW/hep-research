@@ -90,6 +90,8 @@ data at every tau and gives Delta chi2 = -2 ln L(reference) - -2 ln L(alternativ
 family-toys generates toys under one family and fits all three (toy calibration, non-nested). c90-fit, c90-closure,
 c90-predict: the C90 logistic fit of a per-rotation ratio record (R0, C, t_half per bin below 6 GeV with a common Delta
 t; above, Delta t fixed and t_half = tau (E/GeV)^rho, C90 Eq. 18, from the low bins; stage-3 errors propagated).
+Their configuration key "stage1": "per-bin" fits each low bin with its own Delta t instead and takes Delta t as the
+weighted constant of those (S42's own form; its chi2 tests energy independence); absent or "joint" keeps T2's form.
 hysteresis: a loop diagnostic from a fit result only (T2-3).
 
 Subcommands: fit --input CFG [--out DIR]; closure --input CFG [--out FILE]; gate, families, family-toys, c90-fit,
@@ -2233,7 +2235,7 @@ def _edm(g, H):
         return float("inf")
 
 
-def c90_fit(table: RatioData, y=None, start: dict | None = None) -> dict:
+def c90_fit(table: RatioData, y=None, start: dict | None = None, stage1: str = "joint") -> dict:
     """C90's procedure on one ratio table (values y, default the record's):
     stage 1, the bins below the split jointly: R0_i, C_i, t_half_i per bin and one common Delta t;
     stage 2, Eq. (18) t_half(E) - t_rev = tau (E/GeV)^rho fitted to the stage-1 t_half_i with their covariance (GLS);
@@ -2241,7 +2243,13 @@ def c90_fit(table: RatioData, y=None, start: dict | None = None) -> dict:
     Uncertainties: stage 1 from its Hessian; tau, rho from the GLS; stage 3 conditional (as C90, Delta t and t_half
     fixed) and propagated (adding the uncertainty of Delta t, tau and rho by the implicit-function derivative; used for
     pulls). Converged when every stage's optimizer succeeded, its EDM <= EDM_TOL_BASE and its Hessian is positive
-    definite; chi2 is reported in every case."""
+    definite; chi2 is reported in every case.
+    stage1 = "per-bin" replaces stage 1 by C90's own form (S42: Eq. (3) fitted per energy bin, Delta t the best-fit
+    constant of the per-bin values, Fig. 4a); see _c90_fit_per_bin. The default "joint" is T2's form, unchanged."""
+    if stage1 == "per-bin":
+        return _c90_fit_per_bin(table, y, start)
+    if stage1 != "joint":
+        raise _tools()[0].FitInputError('stage1: "joint" or "per-bin"')
     from scipy.optimize import least_squares
     pf_tool = _tools()[0]
     y = table.y if y is None else y
@@ -2312,10 +2320,118 @@ def c90_fit(table: RatioData, y=None, start: dict | None = None) -> dict:
         return out
     # stage 2: Eq. (18) by GLS on the stage-1 t_half
     th_idx = np.array([1 + 3 * k + 2 for k in range(nl)])
+    dt_row = np.zeros(cov1.shape[0])
+    dt_row[0] = 1.0
+    return _c90_stages_2_3(table, y, out, bins, cov1, th_idx, q1[:, 2], dt_hat, dt_row)
+
+
+def _c90_fit_per_bin(table: RatioData, y=None, start: dict | None = None) -> dict:
+    """C90's stage 1 as S42 states it (R4, escalation 53): each bin below the split fitted on its own with
+    (R0_i, C_i, t_half_i, Delta t_i) free (the joint form's bounds and starts); the common Delta t is the weighted
+    constant fit to the Delta t_i (weights 1 / sigma_i^2 from each bin's Hessian; the bins are independent, as the
+    record's errors are), whose chi2 against ndf = n - 1 is the energy-independence test; then stages 2 and 3 as in
+    the joint form, Eq. (18) by GLS on the per-bin t_half_i (a diagonal covariance: one block per bin) and the
+    Delta t error propagated through the constant fit's weights. Converged when every bin's fit succeeded, has
+    EDM <= EDM_TOL_BASE, a positive-definite Hessian and no parameter on a bound, and stages 2 and 3 converge; no
+    bin is dropped."""
+    from scipy.optimize import least_squares
+    pf_tool = _tools()[0]
+    y = table.y if y is None else y
+    s = table.sigma
+    t = table.t
+    lo_idx = np.where(table.low)[0]
+    nl = lo_idx.size
+    st = start or {}
+    dt0 = float(st.get("transition_days", 600.0))
+    th0 = float(st.get("t_half_days", 0.0))
+    c0 = float(st.get("c", 0.5))
+    r0_start = y[: min(10, y.shape[0])].mean(axis=0)
+    lb = np.array([1e-12, -np.inf, -3000.0, 1.0])
+    ub = np.array([np.inf, np.inf, 5000.0, 5000.0])
+    cov1 = np.zeros((4 * nl, 4 * nl))
+    pd_all, bins, per_bin, ok = True, [], [], True
+    chi2_low = np.zeros(nl)
+    for k, i in enumerate(lo_idx):
+        yi, si = y[:, i], s[:, i]
+
+        def res(p, yi=yi, si=si):
+            return (yi - c90_ratio(t, p[0], p[1], p[2], p[3])) / si
+
+        def jac(p, si=si):
+            return -_c90_jac(t, p[0], p[1], p[2], p[3]) / si[:, None]
+
+        f = least_squares(res, [r0_start[i], c0, th0, dt0], jac=jac, bounds=(lb, ub), method="trf", x_scale="jac",
+                          xtol=1e-14, ftol=1e-14, gtol=1e-12, max_nfev=2000)
+        J = jac(f.x)
+        H = J.T @ J
+        edm = _edm(J.T @ res(f.x), H)
+        try:
+            np.linalg.cholesky(H)
+            ci = np.linalg.inv(H)
+            pd = True
+        except np.linalg.LinAlgError:
+            ci, pd = np.full((4, 4), np.nan), False
+        at_b = bool(np.any(np.isclose(f.x, lb) | np.isclose(f.x, ub)))
+        conv_i = bool(f.success) and pd and edm <= pf_tool.EDM_TOL_BASE and not at_b
+        ok = ok and conv_i
+        pd_all = pd_all and pd
+        cov1[4 * k:4 * k + 4, 4 * k:4 * k + 4] = ci
+        chi2_low[k] = float(res(f.x) @ res(f.x))
+        sig = np.sqrt(np.diag(ci)) if pd else None
+        per_bin.append({"success": bool(f.success), "edm": edm, "positive_definite": pd, "at_bound": at_b,
+                        "converged": conv_i})
+        bins.append({"bin": int(i), "e_lo_gev": float(table.edges_lo[i]), "e_hi_gev": float(table.edges_hi[i]),
+                     "stage": 1, "stage1_form": "per-bin", "r0": float(f.x[0]), "c": float(f.x[1]),
+                     "t_half_days": float(f.x[2]), "transition_days": float(f.x[3]),
+                     "sigma": None if sig is None else {"r0": float(sig[0]), "c": float(sig[1]),
+                                                        "t_half_days": float(sig[2]),
+                                                        "transition_days": float(sig[3])},
+                     "chi2": chi2_low[k], "ndf_bin": int(t.size - 4), "edm": edm, "converged": conv_i})
+    out = {"stage1": {"form": "per-bin", "success": all(b["success"] for b in per_bin),
+                      "edm": max(b["edm"] for b in per_bin), "positive_definite": pd_all,
+                      "at_bound": any(b["at_bound"] for b in per_bin), "chi2": float(chi2_low.sum()),
+                      "ndf": int(nl * (t.size - 4)), "bins_converged": int(sum(b["converged"] for b in per_bin)),
+                      "bins": nl}}
+    out["bins"] = bins
+    if not (ok and pd_all):
+        out.update(converged=False, reason="stage-1-not-converged", chi2_total=float(chi2_low.sum()))
+        out["stage1"].update(transition_days=None, transition_days_sigma=None)
+        return out
+    dti = np.array([b["transition_days"] for b in bins])
+    vi = np.array([cov1[4 * k + 3, 4 * k + 3] for k in range(nl)])
+    w = (1.0 / vi) / np.sum(1.0 / vi)
+    dt_hat = float(w @ dti)
+    chi2_c = float(np.sum((dti - dt_hat) ** 2 / vi))
+    out["stage1"].update(transition_days=dt_hat, transition_days_sigma=float(math.sqrt(1.0 / np.sum(1.0 / vi))),
+                         constant_fit={"what": "weighted constant fit to the per-bin Delta t_i (S42 Fig. 4a); its "
+                                               "chi2 is the energy-independence test", "chi2": chi2_c,
+                                       "ndf": int(nl - 1), "p_value": float(stats.chi2.sf(chi2_c, nl - 1)),
+                                       "weights": w.tolist()})
+    dt_row = np.zeros(4 * nl)
+    dt_row[4 * np.arange(nl) + 3] = w
+    th_idx = 4 * np.arange(nl) + 2
+    th = np.array([b["t_half_days"] for b in bins])
+    res = _c90_stages_2_3(table, y, out, bins, cov1, th_idx, th, dt_hat, dt_row)
+    if "linear_map" in res:
+        res["linear_map"]["sel1"] = np.array([4 * k + j for k in range(nl) for j in range(3)])
+    return res
+
+
+def _c90_stages_2_3(table: RatioData, y, out: dict, bins: list, cov1, th_idx, th, dt_hat, dt_row) -> dict:
+    """Stages 2 and 3 of C90's procedure after a converged stage 1 (joint or per-bin): cov1 is the stage-1
+    covariance, th_idx the indices of the t_half_i in it, th their values, dt_hat the common Delta t and dt_row its
+    linear map from the stage-1 parameters (a unit vector for the joint form; the weights of the constant fit for
+    the per-bin form). The arithmetic is the joint form's, moved here unchanged (R4)."""
+    pf_tool = _tools()[0]
+    from scipy.optimize import least_squares
+    s = table.sigma
+    t = table.t
+    lo_idx = np.where(table.low)[0]
+    hi_idx = np.where(~table.low)[0]
+    nl = lo_idx.size
     S = cov1[np.ix_(th_idx, th_idx)]
     Lc = np.linalg.cholesky(S)
     E = table.energy[lo_idx]
-    th = q1[:, 2]
 
     def res2(p):
         return solve_triangular(Lc, th - p[0] * E ** p[1], lower=True)
@@ -2349,7 +2465,7 @@ def c90_fit(table: RatioData, y=None, start: dict | None = None) -> dict:
     Si = np.linalg.inv(S)
     A = cov2 @ K.T @ Si                                # (2 x nl)
     M = np.zeros((3, cov1.shape[0]))
-    M[0, 0] = 1.0
+    M[0] = dt_row
     M[1:, th_idx] = A
     cov_eta = M @ cov1 @ M.T
     out["shared"] = {"names": ["transition_days", "tau_days", "rho"], "values": [float(dt_hat), float(tau_hat),
@@ -2393,7 +2509,7 @@ def c90_fit(table: RatioData, y=None, start: dict | None = None) -> dict:
                      "sigma": {"r0": float(math.sqrt(tot[0, 0])), "c": float(math.sqrt(tot[1, 1]))},
                      "chi2": chi2_i, "ndf_bin": int(t.size - 2), "edm": edm3})
     out["stage3"] = {"chi2": chi2_hi, "ndf": int(t.size * hi_idx.size - 2 * hi_idx.size), "converged": hi_ok}
-    out["chi2_total"] = float(chi2_low.sum() + chi2_hi)
+    out["chi2_total"] = float(out["stage1"]["chi2"] + chi2_hi)
     out["converged"] = bool(hi_ok)
     if not hi_ok:
         out["reason"] = "stage-3-not-converged"
@@ -2419,9 +2535,12 @@ def c90_covariance_of_pulls(fit: dict) -> np.ndarray:
     rho)); bins above the split share only eta."""
     lm = fit["linear_map"]
     cov1, M, Gs, Hs = lm["cov1"], lm["M"], lm["G"], lm["H_inv"]
-    n1 = cov1.shape[0] - 1
+    sel1 = lm.get("sel1")      # per-bin form: the (R0, C, t_half) of each bin, without its Delta t_i
+    if sel1 is None:
+        n1 = cov1.shape[0] - 1
+        sel1 = np.arange(1, 1 + n1)
+    n1 = len(sel1)
     nh = len(Gs)
-    sel1 = np.arange(1, 1 + n1)
     size = n1 + 2 * nh
     C = np.zeros((size, size))
     C[:n1, :n1] = cov1[np.ix_(sel1, sel1)]
@@ -2464,24 +2583,45 @@ def _c90_data(cfg: dict, base: Path) -> RatioData:
     return RatioData(rec, cfg.get("t_rev", C90_T_REV))
 
 
+def _c90_stage1(cfg: dict) -> str:
+    """The configuration's "stage1" option: absent or "joint" (T2's form, the default) or "per-bin" (R4)."""
+    v = cfg.get("stage1", "joint")
+    if v not in ("joint", "per-bin"):
+        raise _tools()[0].FitInputError('stage1: "joint" or "per-bin"')
+    return v
+
+
+def _c90_mark(doc: dict, cfg: dict) -> dict:
+    """Records the per-bin option in a result; a joint-form result stays exactly as before the option existed."""
+    if "stage1" in cfg:
+        doc["stage1"] = cfg["stage1"]
+    if cfg.get("stage1") == "per-bin" and "procedure" in doc:
+        doc["procedure"] = ("C90 (Phys. Rept. review, Sec. 16, Eqs. 17-18; S42 Eqs. 3-4), read as three stages, "
+                            "stage 1 per bin with Delta t_i free and Delta t their weighted constant (S42 Fig. 4a); "
+                            "Delta_80 = 4.39")
+    return doc
+
+
 def run_c90_fit(cfg: dict, base: Path) -> dict:
     pf_tool = _tools()[0]
-    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start"], "c90 configuration")
+    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start", "stage1"], "c90 configuration")
     table = _c90_data(cfg, base)
-    fit = c90_fit(table, start=cfg.get("start"))
+    fit = c90_fit(table, start=cfg.get("start"), stage1=_c90_stage1(cfg))
     fit.pop("linear_map", None)
-    return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-fit", "status_label": cfg.get("status"),
-            "status": "ok" if fit["converged"] else "not-converged", "data": table.describe(),
-            "procedure": "C90 (Phys. Rept. review, Sec. 16, Eqs. 17-18; S42 Eqs. 3-4), read as three stages; "
-                         "Delta_80 = 4.39", "fit": fit}
+    return _c90_mark({"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-fit",
+                      "status_label": cfg.get("status"),
+                      "status": "ok" if fit["converged"] else "not-converged", "data": table.describe(),
+                      "procedure": "C90 (Phys. Rept. review, Sec. 16, Eqs. 17-18; S42 Eqs. 3-4), read as three stages; "
+                                   "Delta_80 = 4.39", "fit": fit}, cfg)
 
 
 def run_c90_closure(cfg: dict, base: Path) -> dict:
     """Synthetic closure of the C90 fit: toys y = R_true + sigma e (sigma the record's errors scaled to the truth)."""
     pf_tool = _tools()[0]
     from core.stats.toy_ensemble import toy_seed
-    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start", "truth", "n", "first", "seed"],
+    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start", "truth", "n", "first", "seed", "stage1"],
                         "c90 closure configuration")
+    form = _c90_stage1(cfg)
     if cfg.get("status") != "synthetic":
         raise pf_tool.FitInputError('c90-closure needs "status": "synthetic"')
     table = _c90_data(cfg, base)
@@ -2499,7 +2639,7 @@ def run_c90_closure(cfg: dict, base: Path) -> dict:
         tseed = toy_seed(seed, i)
         rng = np.random.default_rng(tseed)
         y = tr["mean"] + sig * rng.standard_normal(sig.shape)
-        f = c90_fit(toy_data, y, start)
+        f = c90_fit(toy_data, y, start, stage1=form)
         row = {"index": i, "seed": tseed, "converged": f["converged"], "reason": f.get("reason"),
                "chi2_total": f.get("chi2_total")}
         if f["converged"]:
@@ -2508,8 +2648,11 @@ def run_c90_closure(cfg: dict, base: Path) -> dict:
                        transition_days_sigma=f["stage1"]["transition_days_sigma"],
                        tau_days=f["stage2"]["tau_days"], rho=f["stage2"]["rho"], tau_rho_sigma=f["stage2"]["sigma"],
                        pulls=pulls.tolist(), stage1_edm=f["stage1"]["edm"])
+            if form == "per-bin":
+                row["constant_fit_chi2"] = f["stage1"]["constant_fit"]["chi2"]
+                row["transition_days_per_bin"] = [b["transition_days"] for b in f["bins"] if b["stage"] == 1]
         rows.append(row)
-    return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-closure", "status": "ok",
+    return _c90_mark({"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-closure", "status": "ok",
             "status_label": "synthetic", "data": table.describe(),
             "truth": {"transition_days": tr["transition_days"], "tau_days": tr["tau_days"], "rho": tr["rho"],
                       "bins": tbins, "rule": tr["rule"]},
@@ -2518,7 +2661,7 @@ def run_c90_closure(cfg: dict, base: Path) -> dict:
                       "t_half_days": float(start.get("t_half_days", 0.0)), "c": float(start.get("c", 0.5)),
                       "r0": "mean of the toy's first 10 rotations per bin"},
             "start_equals_truth": False, "errors": "the record's per-point errors scaled to the truth, uncorrelated",
-            "toys": rows}
+            "toys": rows}, cfg)
 
 
 def c90_pull_names(table: RatioData) -> list:
@@ -2547,13 +2690,14 @@ def run_c90_predict(cfg: dict, base: Path) -> dict:
     """Pre-toy (Fisher) prediction for the T2-4 KS clause: the linearized correlation of the per-bin pulls at the
     truth (a fit of the noise-free truth table gives the estimator's linear map) and the KS pass probability."""
     pf_tool = _tools()[0]
-    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start", "truth", "n", "first", "seed"],
+    cfg = pf_tool._keys(cfg, ["status", "measurement", "t_rev", "start", "truth", "n", "first", "seed", "stage1"],
                         "c90 closure configuration")
     table = _c90_data(cfg, base)
     tr = c90_truth(table, cfg.get("truth") or {})
     d2 = copy.copy(table)
     d2.sigma = table.sigma * (tr["mean"] / table.y)
-    f = c90_fit(d2, tr["mean"], {"transition_days": tr["transition_days"], "t_half_days": 0.0})
+    f = c90_fit(d2, tr["mean"], {"transition_days": tr["transition_days"], "t_half_days": 0.0},
+                stage1=_c90_stage1(cfg))
     if not f["converged"]:
         raise pf_tool.FitRefused("not-converged", "the noise-free truth table did not fit")
     C = c90_covariance_of_pulls(f)
@@ -2563,7 +2707,7 @@ def run_c90_predict(cfg: dict, base: Path) -> dict:
     names = c90_pull_names(table)
     nl = int(table.low.sum())
     within = [R[3 * k, 3 * k + 1] for k in range(nl)]
-    return {"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-predict", "status": "ok",
+    doc = {"tool": "modulation_series_fit.py", "label": LABEL, "command": "c90-predict", "status": "ok",
             "status_label": "synthetic", "data": table.describe(), "pulls": len(names),
             "fisher_transition_days_sigma": f["stage1"]["transition_days_sigma"],
             "correlation_summary": {"mean_offdiagonal": float(off.mean()), "mean_abs_offdiagonal": float(
@@ -2571,6 +2715,7 @@ def run_c90_predict(cfg: dict, base: Path) -> dict:
                 "first_eigenvalue_fraction": float(np.linalg.eigvalsh(R)[-1] / R.shape[0]),
                 "within_bin_r0_c_low": [float(x) for x in within]},
             "ks": ks_pass_probability(R, 4000, 2611271), "names": names, "correlation": R.tolist()}
+    return _c90_mark(doc, cfg)
 
 
 # ----------------------------------------------------------------------- T2 step 3: hysteresis from T1 output

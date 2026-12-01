@@ -16,6 +16,88 @@ Software checks establish contract consistency only, not physical validity.
 - crflux e2: provider `dragon2-leptons` 0.1.1: `NUMERICAL_TOLERANCE` 0.05 (placeholder) -> 0.5, set by rule E2-R2 (ii)
   from the Ekfactor resolution study (largest bin difference 0.436, e+ top bin); still labelled unvalidated (the
   vertical-step half is missing, and the secondary e+- depend on the E_k grid top). Requests stamped 0.1.0 are refused.
+- crflux n2 (r43, text only): VALIDATION.md CRFLUX-N2 "r43 review corrections" restates N2-2 as no significant
+  hardening injection break (a softening was not tested), corrects the injection-break slope convention for δγ < 0,
+  and adds the D′ joint estimate table, the per-dataset χ² (the misfit is in p), the two R_b modes, the abund_X pivot,
+  the held-transport limits and the jitter band ±0.21 on the fit Δ. No code or number changed.
+- crflux n2: `propagation_fit.py break-toys` (cr-flux-fits N2-2): the break-presence test at a stated null point,
+  calibrated by linear-Gaussian toys (not Wilks). Fixed finite break templates are projected off the null fit's linear
+  design, each with an amplitude >= 0; T is their maximum q (Davies); p = (1 + #{T_i >= T_obs}) / (n + 1), n >= 1000.
+  Record mode stops at break-templates, then break-jacobian. `_fisher_full` now builds on `_whitened_jacobian`
+  (same values).
+- crflux n2: `propagation_fit.py fit --modulation-cache DIR` (escalation 69) keeps the fit-side force-field tables on
+  disk between runs. Each entry is keyed by the tool digest, the node scheme, the LIS table digest, Z, A, the mass, φ
+  and the energies, and carries a checksum; an entry that does not verify is recomputed. Values are bit-identical with
+  and without it, and it is off by default.
+- crflux n2: `propagation_fit.py` gains `modulation.force_field_nodes` (escalation 68), opt-in. "lis" (the default)
+  is G1's fit-side force field, unchanged. "moving" takes the top-of-atmosphere nodes at the LIS nodes shifted down by
+  |Z|φ/A, so the tool reads the LIS at its own nodes and the bin integrals are C¹ in φ. That removes the slope jumps
+  that stalled N2's joint-fit search, and its stated interpolation error is tested; residual structure along
+  φ_2011_2018 remains (escalation 70). Only N2's D′ configuration selects it.
+- crflux n2: `propagation_fit.py` gains the nuisance kind `rigidity-scale` (cr-flux-fits N2 step 4, escalation 58).
+  It is one standardised shift with prior N(0, 1), and each dataset carries its own width in TV^-1 (`widths_tv`). It is
+  linearised as -(g + k)·w·R̃ per bin (k = 2 for a flux, 0 for a ratio) and profiled exactly. It is allowed for
+  providers that are not decomposable. VALIDATION.md CRFLUX-N2 records that this shift carries only part of the
+  tabulated AMS rigidity-scale columns. Escalation 60 then added this: the nuisance's `tabulated` records are
+  required, and the part the shift does not carry, sqrt(max(tab^2 - shift^2, 0)) at the data, is restored to each
+  dataset's covariance as one fully correlated block. A covariance that still holds rigidity_scale is refused.
+- crflux n2: usine 0.7.0 passed its conformance gate (largest deviation 4.17e-5 over 390 nodes), which is now
+  recorded in `adapter.json`. A new live test, `UsineProviderConformance.test_n2_primary_fluxes_pass_the_provider_conformance_checks`,
+  runs the PRV-1/PRV-2 checks on the primary fluxes p, He, C and O (N2-1). VALIDATION.md CRFLUX-N2 records the
+  rigidity_scale width rule: one standardised nuisance, with each dataset's own transcribed width.
+- crflux n2: providers `usine` 0.7.0 and `dragon2` 0.4.0 (cr-flux-fits N2, escalation 54). Step 0: both translators
+  refuse an injection item without `spectrum_variable` (never defaulted), DRAGON2 also refuses a gas density term
+  without cm^-3, and every USINE run record carries its source abundances. The old fixtures state
+  `kinetic_energy_per_nucleon`, so the same USINE inputs are rendered. USINE serves the primary fluxes p, He, C and
+  O, injection slopes per element and one injection break (`gamma_inj`, `gamma_inj_<X>`, `R_break_inj_gv`,
+  `delta_gamma_inj`), and source abundances relative to the one element normalised to data (`abund_<X>`). DRAGON2
+  serves C and O and the want item `isotopic-lis`. The usine declaration waits for its 0.7.0 conformance gate.
+  Known issue (r43, for the next provider version): with s > 0 the injection break (1 + (R/R_b)^(δγ/s))^s hardens the
+  spectrum by |δγ| for either sign of δγ, so δγ ∈ [−1, 1] covers one family twice and a softening is not
+  representable; the run-record note "slope gamma below, gamma - delta_gamma above" is wrong for δγ < 0.
+- crflux n2: dispatch 1 records N2's D7 run budget in VALIDATION.md CRFLUX-N2: expected 1822 and worst case 2654
+  USINE plus DRAGON2 runs for the joint primary plus secondary fit under the Gate F rule. Both exceed the 1000
+  ceiling, so this is escalated as `budget` and no campaign is frozen. Also recorded: the two rigidity-scale widths
+  H1 transcribed (step 4 does not stop), and the step-0 findings for the next dispatch. No code changed.
+- crflux r1: reproduction target R1 (cr-flux-fits plan r15 §R), partial with attribution (no V1 credit). The
+  review's smooth-break form Eq. 12 (ams02:C78) fitted directly to the review's proton table above 45 GV (31 bins,
+  H1's record, checked number for number against the printed Table 5) with `covariance_fit.py fit --allow-plugin`
+  and stat ⊕ σacc as the (fit) errors: converged, χ² 6.1/26, γ −2.820 against −2.853 (16.5 σ), R0 472 against 331
+  GV; errors 2.8-15 times the published ones. Attributed (rework 1, study R1-R1 (9)):
+  - *Error model.* The full σacc column is not the review's uncorrelated part (χ² 6.1). An f × σacc split
+    (f ≈ 0.38-0.45) keeps σacc's rigidity profile and leaves the errors 1.6-2.6 times too large. A
+    statistical-like profile (σ = 2.74 σstat at χ² = 25) brings the γ, Δγ and s profile errors inside 0.8-1.25.
+  - *Solar modulation.* The fit of record leaves out the force-field term that the review states in ref. [77]
+    (φ varied over 0.50-0.62 GV, no central φ). This is recorded as an R-4 departure. With it, the published
+    parameter set gives χ² 8.7 at φ = 0.62 GV against 641 at φ = 0, and the 0.50-0.62 GV slopes reproduce the
+    printed (sol) errors for γ and Δγ. At φ = 0.50 GV with a statistical-like uncorrelated part, all four pulls are
+    below 1 σ.
+  - *Unattributed remainder.* The γ (fit) error and the central φ. Over 0.50-0.62 GV the γ error is 1.7-2.9 times
+    the published value under the stat, syst,total, unf and scale profiles.
+  - *Records.* Fixtures and rules R1-R1 (1-9) are in `tests/adapters/fixtures/cr_propagation/r1/` and VALIDATION.md
+    CRFLUX-R1. No shipped code changed; no external code run.
+
+- crflux r4: `modulation_series_fit.py` C90 fit gains the configuration key `"stage1": "per-bin"` (cr-flux-fits R4,
+  escalation 53): each bin below 6 GeV is fitted with its own Delta t, Delta t is the weighted constant of those
+  (S42 Fig. 4a; its chi2 is the energy-independence test), Eq. (18) is fitted by GLS on the per-bin t_half, and stage 3
+  is unchanged with the Delta t error propagated. The joint form stays the default and its outputs are unchanged (a
+  test compares them with outputs recorded before the change). Known issue: the per-bin weighted constant is biased by
+  -0.72 sigma (-16 d) at the C90 truth and about -1 sigma (-28 d) at the observed fit (synthetic closures), because each
+  bin's Hessian error grows with its own Delta t estimate; the joint form, which does not weight by each bin's own
+  error, is biased by about -0.14 sigma at the observed fit. R4 (C90 e+/e- transition) is reproduced on the joint
+  form (escalation 55): Delta t = 836 +- 31 d, rho = -0.334 +- 0.042, tau = 582 +- 19 d from the S42 79-rotation table,
+  every tolerance row passing; the per-bin form (828 d) and statistical-only errors are reported as attribution
+  (VALIDATION CRFLUX-R4).
+- crflux r3: reproduction target R3 (cr-flux-fits plan r15 §R): the AMS positron diffuse-plus-source fit of PRL 122,
+  041102 refitted on its own table (`positron-flux-2019-v2`, data to 12 November 2017) with E1's model and
+  `covariance_fit.py`, under the paper's stated error treatment (statistical and total systematic errors in
+  quadrature, the correlated 1% normalization error subtracted; the diagonal covariance is R3's assumption, R3-A1).
+  New campaign driver
+  `tests/adapters/fixtures/cr_propagation/r3/r3_campaign.py` (data reproduction with the §R tolerance table and
+  attribution variants, null toys with a Hessian-free minimizer, summary, subset check, synthetic selftest; the toy
+  command's `--seed` is only recorded and seeds nothing; each toy is seeded by `--toy-seed` and its index). No shipped
+  code changes. Rules, tolerances and results: `VALIDATION.md` CRFLUX-R3.
+
 - crflux f1cb: provider `usine` 0.6.1 (cr-flux-fits F1Cb, escalation 52). `usine_translate.py` `sources.abundances`
   `data-normalised ...` may add rigidity groups (`<elements>:<experiment>@<R>GV`, USINE's `kR` NormList query) and
   normalisation rows (`rows:<element>|<experiment>|R|EKN|...`) that the translator writes into the run directory as a

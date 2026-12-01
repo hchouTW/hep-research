@@ -58,7 +58,12 @@ OBSERVABLES = {
     "Be/B": (["7Be", "9Be", "10Be"], ["10B", "11B"], ["beryllium", "boron"]),
     "pbar/p": (["1H-bar"], ["1H"], ["antiproton", "proton"]),  # cr-flux-fits P1; proton = 1H only
 }
-FLUXES = {"pbar": (["1H-bar"], ["antiproton"])}  # cr-flux-fits P1: bin-averaged flux observables
+FLUXES = {"pbar": (["1H-bar"], ["antiproton"]),  # cr-flux-fits P1: bin-averaged flux observables
+          # cr-flux-fits N2 step 1: primary fluxes, every isotope of the element summed on the axis (P3); the proton
+          # is 1H only, as in pbar/p (deuterons are a separate isotope of the network)
+          "p": (["1H"], ["proton"]), "He": (["3He", "4He"], ["helium"]),
+          "C": (["12C", "13C", "14C"], ["carbon"]), "O": (["16O", "17O", "18O"], ["oxygen"])}
+PRIMARY_FLUXES = ("p", "He", "C", "O")
 ANTIPROTON = "1H-bar"
 VARIABLE = {"ekn": ("kinetic_energy_per_nucleon", "GeV/n"), "rigidity": ("rigidity", "GV")}
 
@@ -405,20 +410,28 @@ def flux_prediction(observable: str, axis: str, edges: list[float], values: list
     var_name, unit = VARIABLE[axis]
     terms, _ = present(observable, run["species"])
     obs = base["observable"]
-    obs.update({"quantity": "flux", "species": [{"name": n, "charge_sign": "neg"} for n in FLUXES[observable][1]],
-                "process": (f"force-field modulated {observable} (USINE SolMod0DFF, phi = {mod['phi_gv']:.10g} GV, "
-                            "|Z|/A = 1)" if mod else f"unmodulated local interstellar {observable}")
+    primary = observable in PRIMARY_FLUXES
+    obs.update({"quantity": "flux",
+                "species": [{"name": n, "charge_sign": "pos" if primary else "neg"} for n in FLUXES[observable][1]],
+                "process": ((f"force-field modulated {observable} (USINE SolMod0DFF, phi = {mod['phi_gv']:.10g} GV, "
+                             + ("per isotope)" if primary else "|Z|/A = 1)")) if mod
+                            else f"unmodulated local interstellar {observable}")
                            + f" from a USINE V3.5 run ({run['model']}): bin average of {'+'.join(terms)} "
-                             "(secondary antiprotons with tertiaries and losses, theory:cr-secondary-antiprotons P21)"
+                           + ("(primary and secondary contributions of the element's isotopes, summed at equal "
+                              + ("rigidity" if axis == "rigidity" else "E/n") + ")" if primary else
+                              "(secondary antiprotons with tertiaries and losses, theory:cr-secondary-antiprotons P21)")
                            + (f"; antiproton production table {prod} (USINE's own table, not a set of "
-                              "theory:cr-secondary-antiprotons)" if (prod := (run.get("usine_inputs") or {})
-                                                                      .get("pbar_production")) else ""),
+                              "theory:cr-secondary-antiprotons)" if not primary and (prod := (run.get("usine_inputs")
+                                                                                              or {})
+                                                                                     .get("pbar_production")) else ""),
                 "unit": FLUX_AXIS_UNIT[axis],
                 "normalization": {"kind": "exposure", "value": "not-applicable",
                                   "convention": "absolute flux of the run, normalised by USINE to the primary data of "
                                                 "its norm list"}})
     obs["conventions"]["energy_variable"] = (f"{var_name} in {unit}: the bin integral of the flux divided by the bin "
-                                             "width (r3 P2), the antiproton mapped with |Z| = 1 and the proton mass")
+                                             "width (r3 P2), "
+                                             + ("each isotope mapped with its own Z and A (P3)" if primary else
+                                                "the antiproton mapped with |Z| = 1 and the proton mass"))
     base["values"] = {"edges": edges, "values": values, "unit": FLUX_AXIS_UNIT[axis]}
     base["allowed_transformations"] = ([t for t in base["allowed_transformations"] if not t.startswith("rebin")]
                                        + ["rebin (recompute the bin integrals from the run's tables)"])
