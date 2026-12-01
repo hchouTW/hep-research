@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: provider usine 0.8.0 (decisions.md escalation 74): a transport `dark_matter` block adds USINE's halo
+  source of antiprotons (NFW or Einasto profile, the channel spectrum of a declared `dm-channel-spectrum/1` table,
+  point parameters `dm_mass_gev` and `dm_sigmav_cm3_s`), in the 2D model only and refused in the 1D model; the
+  antiproton cross-section sets may name declared per-set USINE-format tables (`declared:<sha256>:<path>`), whose
+  digests the run record lists. Requests without either translate, render and record bit-identically to 0.7.0
+  (`tests/examples/test_pbar_dm_search.py`, reference digests from the 0.7.0 tree).
 - crflux p2: VALIDATION.md CRFLUX-P2 records the p̄ run-per-transport-point benchmark rule P2-R1 (four USINE p̄
   background runs at N2's D′ point: raised and default numerics, a small-step repeat, and the 2D model) and the
   finding that neither the basis nor the fallback dark-matter branch can run through P2's files: provider usine 0.7.0

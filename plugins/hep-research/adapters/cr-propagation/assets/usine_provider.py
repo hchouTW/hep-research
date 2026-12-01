@@ -90,6 +90,12 @@ Primary providers (provider 0.7.0, cr-flux-fits N2):
 - Step 3: abund_<X>, the source abundance of element X relative to the reference element, the one element the
   transport normalises to data (usine_translate.py _apply_abundances); the transport may fix others with
   'abund:<X>=<value>,...' in sources.abundances, and the point's values win.
+Dark matter and declared tables (provider 0.8.0, cr-flux-fits P2, decisions.md escalation 74): a transport with a
+dark_matter block (geometry cylinder-2d only, refused in slab-1d) adds USINE's halo source of antiprotons; a point
+sets its mass and annihilation rate with dm_mass_gev and dm_sigmav_cm3_s (declared parameters, so part of the point
+hash and the cache key); the antiproton cross-section sets may name declared per-set tables ('declared:<sha256>:<path>')
+whose digests the run record lists. A request without either translates and runs byte-identically to 0.7.0 (only the
+version, so the cache key, differs).
 Kept runs (HEP_USINE_RUN_DIR): a run folder already there for the point (this version's run name, or the name a
 version in REUSABLE_RUN_VERSIONS gave it, whose reader alone differs) is read again instead of running USINE when its
 translation.json equals the new translation and every output its computational-run record lists has that sha256;
@@ -143,7 +149,10 @@ NUMERICAL_TOLERANCE = 0.005
 RUN_TIMEOUT_S = 3600.0
 POINT_TARGETS = {"D0_cm2_s": ("diffusion", "D0_cm2_s"), "delta": ("diffusion", "delta"), "eta": ("diffusion", "eta"),
                  "L_kpc": ("geometry", "L_kpc"), "V_c_kms": ("convection", "V_c_kms"),
-                 "V_A_kms": ("reacceleration", "V_A_kms")}
+                 "V_A_kms": ("reacceleration", "V_A_kms"),
+                 # provider 0.8.0 (cr-flux-fits P2, escalation 74 (1)): the dark-matter halo source of a transport with
+                 # a dark_matter block (2D model only; usine_translate._dark_matter)
+                 "dm_mass_gev": ("dark_matter", "mass_gev"), "dm_sigmav_cm3_s": ("dark_matter", "sigmav_cm3_s")}
 DEFAULT_TRANSPORT = {
     "geometry": {"kind": "cylinder-2d", "L_kpc": 4.0, "radius_kpc": 20.0, "disc_halfwidth_pc": 100},
     "diffusion": {"form": "beta^eta (R/R0)^delta with smooth breaks", "D0_cm2_s": 3.0e28, "R0_gv": 1.0, "eta": 1.0,
@@ -228,6 +237,9 @@ def transport_for(request: dict, point: dict) -> tuple[dict, list[str]]:
     for name, value in point.items():
         if name in POINT_TARGETS:
             block, key = POINT_TARGETS[name]
+            if block == "dark_matter" and not isinstance(transport.get("dark_matter"), dict):
+                raise PointError(f"{name}: the transport has no dark_matter block (provider 0.8.0: a dark-matter "
+                                 "source is declared in the transport, 2D model only)")
             transport.setdefault(block, {})[key] = float(value)
         elif name in LOW_BREAK_TARGETS:
             lows = [b for b in breaks if isinstance(b, dict) and b.get("kind") == "low"]

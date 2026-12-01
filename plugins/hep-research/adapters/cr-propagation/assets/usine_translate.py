@@ -97,6 +97,16 @@ Transport block (contracts ext_theory_spec.transport, r3 5.4, canonical names) t
   (local_fluxes_<NAME>_Ekn_<model>_SolMod0DFF_phi<phi>GV.out) are written next to the unmodulated ones (r3 P4: per
   isotope, before any ratio).
 - tertiary chains, ghost nuclei, exotic primaries, antinuclei: off.
+- dark matter (cr-flux-fits P2, provider usine 0.8.0, escalation 74 (1)): an optional dark_matter block (halo_profile
+  'nfw' or 'einasto', rs_kpc, einasto_alpha, rho_sun_gev_cm3, r_sun_kpc, r_core_kpc, annihilation_factor, mass_gev,
+  sigmav_cm3_s, spectrum_file) adds the halo source DM_HALO of antiprotons, USINE IsPrimExotic on, in Model2DKisoVc
+  only (refused in the 1D model, which has no halo source); the channel spectrum is a declared table
+  (dm-channel-spectrum/1, dN/dlog10 x with x = E_k/m, one row per tabulated mass, no interpolation in mass), written
+  as a log-log interpolation formula (_dark_matter, _dm_lines). Without the block a run translates byte for byte as
+  in 0.7.0.
+- declared files (0.8.0, escalation 74 (2)): an antiproton_*_set may name a USINE-format table outside USINE's inputs
+  folder as 'declared:<sha256>:<absolute path>' (a per-set XS_ANTINUC table); its digest is checked when translated and
+  when run, and listed in the run record (input_manifest entries with declared true).
 Every item USINE does not express exactly, every transport field the translator does not use (family, free,
 sources.spatial, diffusion.form, ...) and every default it fills for a field left out is listed in the translation's
 'substitutes'; a key it does not know is refused (work package B1X, acceptance B1X-4).
@@ -276,6 +286,190 @@ def antinuc_min(spec: dict) -> float:
     return min(lo, PBAR_EKN_MIN_GEV) if spec.get("antiprotons") else lo
 
 
+# cr-flux-fits P2 (provider usine 0.8.0, decisions.md escalation 74 (1) and (2)): declared files outside USINE's inputs
+# folder, named 'declared:<sha256>:<absolute path>'; the digest is part of the transport text (so of the cache key),
+# is checked when the file is read and is listed in the run record (input_manifest, declared true)
+DECLARED_FILE = re.compile(r"declared:([0-9a-f]{64}):(/.+)")
+
+
+def declared_file(value, where: str) -> tuple[Path, str]:
+    """'declared:<sha256>:<absolute path>' -> (path, sha256), the file read and its digest checked (SpecError
+    otherwise: a missing file or another digest is never replaced)."""
+    m = DECLARED_FILE.fullmatch(str(value or ""))
+    if not m:
+        raise SpecError(f"{where} {value!r}: a declared file is 'declared:<sha256 hex, 64 lower-case digits>:"
+                        "<absolute path>'")
+    path = Path(m.group(2))
+    if not path.is_file():
+        raise SpecError(f"{where}: declared file {path} not found")
+    got = sha256(path)
+    if got != m.group(1):
+        raise SpecError(f"{where}: declared file {path} has sha256 {got}, the transport declares {m.group(1)}")
+    return path, got
+
+
+# Dark-matter halo source (escalation 74 (1)): USINE V3.5 adds halo (DM_xxx) sources to the solution only in
+# Model2DKisoVc (src/TUModel2DKisoVc.cc lines 272-285 and 1119-1133; Model1DKisoVc has no exotic term), so a
+# dark_matter block is refused in the 1D model. The source term is
+#   q(r, z, E_k) = annihilation_factor * <sigma v> * (rho_sun / m)^2 * (rho(R) / rho_sun)^2 * dN/dE_k,
+# R = max(sqrt(r^2 + z^2), r_core_kpc), rho normalised to rho_sun at r_sun_kpc; annihilation_factor has no default
+# (the self-conjugacy convention is the requester's, from its cited source). USINE reads the spatial factor as the
+# template DMHALO (dimensionless) and the rest as the spectrum template DMSPEC in (GeV/n m^3 Myr)^-1 (the unit USINE's
+# halo term requires, TUModel2DKisoVc.cc line 276), a function of Ekn (= E_k for the antiproton). USINE V3.5 cannot
+# read a template from a file (TUValsTXYZEGrid::SetClass is not written), so the channel spectrum of the declared table
+# is written as a piecewise log-log interpolation formula (a balanced tree of if(), zero outside the table's support).
+# USINE's halo Fourier-Bessel expansion (TUBesselQiSrc::CalculateAndStoreQiz) passes r in the coordinate slot t and z
+# in the slot y, while the disc sources pass r in x: the spatial formula uses sqrt(t^2 + x^2 + y^2 + z^2), which is the
+# spherical radius whichever slots carry r and z (the others are 0).
+DM_SOURCE = "DM_HALO"
+DM_KEYS = {"species", "halo_profile", "rs_kpc", "rho_sun_gev_cm3", "r_sun_kpc", "einasto_alpha", "r_core_kpc",
+           "spectrum_file", "annihilation_factor", "mass_gev", "sigmav_cm3_s"}
+DM_PROFILES = {"nfw": {"rs_kpc"}, "einasto": {"rs_kpc", "einasto_alpha"}}
+DM_SPECTRUM_FORMAT = "dm-channel-spectrum/1"
+DM_MASS_RTOL = 1e-9
+CM3_PER_M3 = 1.0e6
+
+
+def dm_shape(profile: str, rs: float, alpha, var: str) -> str:
+    """The halo shape rho(R) up to its normalisation, a formula of var (itself a formula of R)."""
+    if profile == "nfw":   # rho_s / ((R/r_s) (1 + R/r_s)^2)
+        return f"(1/(({var})/{rs!r}*(1+({var})/{rs!r})^2))"
+    return f"exp(-(2/{alpha!r})*((({var})/{rs!r})^{alpha!r}-1))"   # Einasto: rho_s exp(-(2/alpha)((R/r_s)^alpha - 1))
+
+
+def dm_shape_value(profile: str, rs: float, alpha, r: float) -> float:
+    if profile == "nfw":
+        return 1.0 / (r / rs * (1.0 + r / rs) ** 2)
+    return math.exp(-(2.0 / alpha) * ((r / rs) ** alpha - 1.0))
+
+
+def dm_spatial_formula(dm: dict, digits: int) -> str:
+    """(rho(R) / rho_sun)^2 with R = max(spherical radius, r_core_kpc): the DMHALO template."""
+    rr = f"max(sqrt(t^2+x^2+y^2+z^2),{float(dm['r_core_kpc']):.{digits}g})"
+    norm = dm_shape_value(dm["halo_profile"], dm["rs_kpc"], dm.get("einasto_alpha"), dm["r_sun_kpc"])
+    return f"({dm_shape(dm['halo_profile'], dm['rs_kpc'], dm.get('einasto_alpha'), rr)}/{norm:.{digits}g})^2"
+
+
+def dm_spectrum_formula(nodes: list, digits: int) -> str:
+    """q times the log-log interpolation of dN/dE_k between the nodes [(E_k, dN/dE_k)], 0 outside: a balanced tree of
+    if() on Ekn (depth about log2 of the number of nodes)."""
+    def f(x):
+        return f"{x:.{digits}g}"
+
+    def seg(i):   # node i to i+1: exp(a + b ln E_k)
+        (e0, y0), (e1, y1) = nodes[i], nodes[i + 1]
+        b = math.log(y1 / y0) / math.log(e1 / e0)
+        return f"exp({f(math.log(y0) - b * math.log(e0))}+{f(b)}*log(Ekn))"
+
+    def tree(lo, hi):   # segments lo .. hi - 1
+        if hi - lo == 1:
+            return seg(lo)
+        mid = (lo + hi) // 2
+        return f"if(Ekn<{f(nodes[mid][0])},{tree(lo, mid)},{tree(mid, hi)})"
+    return f"q*if(Ekn<{f(nodes[0][0])},0,if(Ekn>{f(nodes[-1][0])},0,{tree(0, len(nodes) - 1)}))"
+
+
+def dm_spectrum_value(nodes: list, ekn: float) -> float:
+    """The value dm_spectrum_formula encodes (without q), for tests."""
+    if ekn < nodes[0][0] or ekn > nodes[-1][0]:
+        return 0.0
+    for (e0, y0), (e1, y1) in zip(nodes, nodes[1:]):
+        if ekn <= e1:
+            b = math.log(y1 / y0) / math.log(e1 / e0)
+            return math.exp(math.log(y0) + b * math.log(ekn / e0))
+    return nodes[-1][1]
+
+
+def dm_spectrum_nodes(path: Path, mass: float, species: str) -> tuple[list, dict]:
+    """[(E_k in GeV, dN/dE_k in GeV^-1)] of the declared table's row at the mass (refused unless the table has that
+    mass: no interpolation in mass), with dN/dE_k = dN/dlog10 x / (E_k ln 10) and x = E_k / m; the support is the run of
+    positive values (a zero ends it, a gap inside it is refused)."""
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("format") != DM_SPECTRUM_FORMAT:
+        raise SpecError(f"dark_matter.spectrum_file: format {DM_SPECTRUM_FORMAT!r} expected")
+    if doc.get("species") != species:
+        raise SpecError(f"dark_matter.spectrum_file: species {doc.get('species')!r}, the source injects {species!r}")
+    if doc.get("x_definition") != "E_k/m":
+        raise SpecError("dark_matter.spectrum_file: x_definition must be 'E_k/m' (kinetic energy over the mass)")
+    masses, lx, rows = doc.get("masses_gev"), doc.get("log10x"), doc.get("dN_dlog10x")
+    if not (isinstance(masses, list) and isinstance(lx, list) and isinstance(rows, list) and masses
+            and len(rows) == len(masses) and all(isinstance(r, list) and len(r) == len(lx) for r in rows)
+            and len(lx) >= 2 and all(float(b) > float(a) for a, b in zip(lx, lx[1:]))):
+        raise SpecError("dark_matter.spectrum_file: masses_gev, an increasing log10x and one dN_dlog10x row per mass")
+    hits = [i for i, m in enumerate(masses) if abs(float(m) - mass) <= DM_MASS_RTOL * mass]
+    if len(hits) != 1:
+        raise SpecError(f"dark_matter.mass_gev {mass!r} is not a mass of the declared table (no interpolation in "
+                        f"mass); it has {len(masses)} masses from {min(masses)!r} to {max(masses)!r} GeV")
+    row = [float(v) for v in rows[hits[0]]]
+    pos = [i for i, v in enumerate(row) if v > 0 and math.isfinite(v)]
+    if len(pos) < 2 or pos != list(range(pos[0], pos[-1] + 1)):
+        raise SpecError("dark_matter.spectrum_file: the row at this mass needs at least two positive values without "
+                        "a gap")
+    nodes = []
+    for i in pos:
+        ek = mass * 10.0 ** float(lx[i])
+        nodes.append((ek, row[i] / (ek * math.log(10.0))))
+    return nodes, {k: doc[k] for k in ("channel", "source") if k in doc}
+
+
+def _dark_matter(transport: dict, model: str, antiprotons: bool, subs: list[str]) -> dict | None:
+    """The run's dark-matter halo source (provider 0.8.0), or None without a dark_matter block (the translation is
+    then the one of 0.7.0, byte for byte)."""
+    if "dark_matter" not in transport:
+        return None
+    dm = _block(transport, "dark_matter")
+    if model != "Model2DKisoVc":
+        raise SpecError("dark_matter: USINE V3.5 has halo (dark-matter) sources only in the 2D model Model2DKisoVc "
+                        "(src/TUModel2DKisoVc.cc; Model1DKisoVc has no exotic term): give geometry.kind 'cylinder-2d'; "
+                        "a dark-matter source is never dropped or approximated in the 1D model")
+    if not antiprotons:
+        raise SpecError("dark_matter: the halo source injects antiprotons; set species.antiprotons true")
+    if dm.get("species", ANTIPROTON) != ANTIPROTON:
+        raise SpecError(f"dark_matter.species {dm.get('species')!r}: only {ANTIPROTON!r}")
+    profile = dm.get("halo_profile")
+    if profile not in DM_PROFILES:
+        raise SpecError(f"dark_matter.halo_profile {profile!r}: one of {sorted(DM_PROFILES)}")
+    needed = {"halo_profile", "rho_sun_gev_cm3", "r_sun_kpc", "r_core_kpc", "spectrum_file", "annihilation_factor",
+              "mass_gev", "sigmav_cm3_s"} | DM_PROFILES[profile]
+    missing = sorted(needed - set(dm))
+    if missing:
+        raise SpecError(f"dark_matter: {missing} must be given (nothing is defaulted)")
+    extra = sorted(set(dm) - needed - {"species"})
+    if extra:
+        raise SpecError(f"dark_matter keys {extra} are not read with halo_profile {profile!r}")
+    out = {"source": DM_SOURCE, "species": ANTIPROTON, "halo_profile": profile}
+    for key in sorted(needed - {"halo_profile", "spectrum_file"}):
+        out[key] = _num(dm, key, "dark_matter")
+    for key in ("rs_kpc", "rho_sun_gev_cm3", "r_sun_kpc", "mass_gev", "annihilation_factor"):
+        if out[key] <= 0:
+            raise SpecError(f"dark_matter.{key} must be > 0")
+    if out["sigmav_cm3_s"] < 0 or out["r_core_kpc"] < 0:
+        raise SpecError("dark_matter.sigmav_cm3_s and dark_matter.r_core_kpc must be >= 0")
+    if profile == "nfw" and out["r_core_kpc"] <= 0:
+        raise SpecError("dark_matter.r_core_kpc must be > 0 with the NFW profile (rho diverges at R = 0, a node of "
+                        "USINE's integration grid)")
+    if profile == "einasto" and out["einasto_alpha"] <= 0:
+        raise SpecError("dark_matter.einasto_alpha must be > 0")
+    path, digest = declared_file(dm["spectrum_file"], "dark_matter.spectrum_file")
+    out["nodes"], meta = dm_spectrum_nodes(path, out["mass_gev"], ANTIPROTON)
+    out["spectrum_file"] = {"name": path.name, "sha256": digest, **meta}
+    rate = out["annihilation_factor"] * out["sigmav_cm3_s"] * (out["rho_sun_gev_cm3"] / out["mass_gev"]) ** 2
+    out["q_per_gev_m3_myr"] = rate * CM3_PER_M3 * MYR_S
+    subs.append(f"dark-matter halo source {DM_SOURCE} (antiprotons; USINE IsPrimExotic on, Model2DKisoVc): "
+                f"q = {out['annihilation_factor']:g} <sigma v> (rho_sun/m)^2 (rho(R)/rho_sun)^2 dN/dE_k with "
+                f"<sigma v> = {out['sigmav_cm3_s']:g} cm^3/s, m = {out['mass_gev']:g} GeV, rho_sun = "
+                f"{out['rho_sun_gev_cm3']:g} GeV/cm^3 at r_sun = {out['r_sun_kpc']:g} kpc, {profile} profile "
+                f"(r_s = {out['rs_kpc']:g} kpc" + (f", alpha = {out['einasto_alpha']:g}" if profile == "einasto" else "")
+                + f"), R = max(sqrt(r^2 + z^2), {out['r_core_kpc']:g} kpc); channel spectrum "
+                f"{out['spectrum_file'].get('channel', '?')!r} of the declared table {path.name} (sha256 "
+                f"{digest[:12]}...), {len(out['nodes'])} nodes, log-log interpolated, 0 outside "
+                f"[{out['nodes'][0][0]:.4g}, {out['nodes'][-1][0]:.4g}] GeV; normalisation q = "
+                f"{out['q_per_gev_m3_myr']:.6g} (GeV m^3 Myr)^-1"
+                + (f"; the observer is at {OBSERVER_KPC} kpc, not at r_sun" if out["r_sun_kpc"] != OBSERVER_KPC
+                   else ""))
+    return out
+
+
 def charge_and_mass(nuclide: str) -> tuple[int, int]:
     """'10Be' -> (4, 10); the antiproton '1H-bar' -> (-1, 1)."""
     if nuclide == ANTIPROTON:
@@ -366,6 +560,7 @@ TRANSPORT_KEYS = {
     "cross_sections": {"production_set", "inelastic_set", "ghost_threshold", "antiproton_production_set",
                        "antiproton_annihilating_set", "antiproton_non_annihilating_set", "antiproton_tertiary_set"},
     "species": {"network_top", "isotopic", "antiprotons", "pbar_tertiaries"},
+    "dark_matter": DM_KEYS,   # provider 0.8.0 (P2, escalation 74): only in the 2D model, _dark_matter
 }
 TOP_KEYS = set(TRANSPORT_KEYS) | {"losses", "family", "free"}
 BREAK_KEYS = {"low": {"kind", "R_break_gv", "delta_below", "s", "s_convention"},
@@ -844,6 +1039,12 @@ def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int 
     if mode.get("antiprotons") and not mode.get("approximations"):
         common["switches"]["IsTertiaries"] = True  # the antiproton tertiaries of the Tertiaries line (P21)
     spec = dict(common, **mode)
+    dark = _dark_matter(transport, model, bool(mode.get("antiprotons")), subs)
+    if dark:   # P2 (0.8.0): only then the spec carries the key and the exotic switch is on (no-DM runs unchanged)
+        spec["dark_matter"] = dark
+        spec["switches"]["IsPrimExotic"] = True
+        late[:] = [t.replace("ghost nuclei and exotic primaries off", f"ghost nuclei off; exotic primaries on (the "
+                             f"dark-matter halo source {DM_SOURCE})") for t in late]
     if v_a > 0 and reacc.get("zone", "thin-disc") == "whole-halo":
         if usine_xs:
             raise SpecError("reacceleration.zone whole-halo with USINE's own cross sections: the zone conversion needs "
@@ -1138,6 +1339,8 @@ def _usine_inputs(transport, xs_block, prod_name, inel_name, species_block, src,
             "cross_section_set": f"usine:{prod_file} + usine:{inel_file}",
             "beta_unstable": "chart" if transport.get("decay", {}).get("enabled") else [],
             "_late_notes": late}
+    if pbar and pbar["declared"]:
+        out["declared_inputs"] = pbar["declared"]
     if abund:   # N2 step 0/3: only with an abund: list, so a text without one translates as before
         out["source_abundances"] = {"relative": dict(abund)}
     if rows:   # F1Cb: only with rows, so a text without them translates as before
@@ -1156,9 +1359,16 @@ def _antiprotons(transport, xs_block, species_block, subs) -> dict | None:
     false, which is recorded as an approximation (P1-2)."""
     if not species_block.get("antiprotons"):
         return None
-    files = {}
+    files, declared = {}, {}
     for role, key in PBAR_KEYS.items():
         given = xs_block.get(key)
+        if given and str(given).startswith("declared:"):   # P2 (0.8.0, escalation 74 (2)): a per-set table
+            path, digest = declared_file(given, f"cross_sections.{key}")
+            declared[role] = {"path": str(path), "sha256": digest}
+            files[role] = f"declared {path.name} (sha256 {digest[:12]}...)"
+            subs.append(f"cross_sections.{key}: the declared USINE-format table {path.name} (sha256 {digest}), read in "
+                        "place outside USINE's inputs folder")
+            continue
         files[role] = usine_file(str(given), f"cross_sections.{key}") if given else PBAR_FILES[role]
         if not given:
             subs.append(f"cross_sections.{key} not given: USINE's {PBAR_FILES[role]}")
@@ -1180,7 +1390,8 @@ def _antiprotons(transport, xs_block, species_block, subs) -> dict | None:
                 f"production file's heavier projectiles are not used), production {files['pbar_production']}, "
                 f"annihilating {files['pbar_inelastic_ann']}, non-annihilating {files['pbar_inelastic_nonann']}, "
                 f"tertiaries {files['pbar_tertiary']}" + ("" if not approximations else "; " + approximations[0]))
-    return {"files": files, "parents": parents, "approximations": approximations,
+    return {"files": {r: f for r, f in files.items() if r not in declared}, "declared": declared,
+            "parents": parents, "approximations": approximations,
             "note": "tertiaries " + ("off" if approximations else "on") + ", losses " + ", ".join(PBAR_LOSSES)}
 
 
@@ -1352,10 +1563,12 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
         xs_lines = [f"Base @ XSections @ fProd @ M=1 @ {data_dir}/{ui['production']}",
                     f"Base @ XSections @ fTotInelAnn @ M=1 @ {data_dir}/{ui['inelastic']}"]
         if spec.get("antiprotons"):
-            xs_lines += [f"Base @ XSections @ fProd @ M=1 @ {data_dir}/{ui['pbar_production']}",
-                         f"Base @ XSections @ fTotInelAnn @ M=1 @ {data_dir}/{ui['pbar_inelastic_ann']}",
-                         f"Base @ XSections @ fTotInelNonAnn @ M=1 @ {data_dir}/{ui['pbar_inelastic_nonann']}",
-                         f"Base @ XSections @ fdSigdENAR @ M=1 @ {data_dir}/{ui['pbar_tertiary']}"]
+            dec = spec.get("declared_inputs") or {}
+            pb = {r: dec[r]["path"] if r in dec else f"{data_dir}/{ui[r]}" for r in PBAR_KEYS}
+            xs_lines += [f"Base @ XSections @ fProd @ M=1 @ {pb['pbar_production']}",
+                         f"Base @ XSections @ fTotInelAnn @ M=1 @ {pb['pbar_inelastic_ann']}",
+                         f"Base @ XSections @ fTotInelNonAnn @ M=1 @ {pb['pbar_inelastic_nonann']}",
+                         f"Base @ XSections @ fdSigdENAR @ M=1 @ {pb['pbar_tertiary']}"]
         if spec.get("production_modifiers"):
             xs_lines.insert(1, f"Base @ XSections @ fProd @ M=1 @ {run_dir}/{MODIFIED_PRODUCTION_FILE}")
     else:
@@ -1467,6 +1680,8 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
               "UsineRun @ Display @ FluxPowIndex @ M=0 @ 0",
               f"UsineRun @ Models @ Propagation @ M=1 @ {m}",
               "UsineRun @ Models @ SolarModulation @ M=1 @ SolMod0DFF"]
+    if spec.get("dark_matter"):   # P2 (0.8.0): the halo source beside ASTRO_STD and its two templates
+        lines = _dm_lines(lines, m, spec["dark_matter"], max(digits, 15))
     lines += [f"UsineRun @ OnOff @ {k} @ M=0 @ {'true' if v else 'false'}" for k, v in spec["switches"].items()]
     if native:
         files = {"usine.init.par": "\n".join(lines) + "\n"}
@@ -1489,6 +1704,29 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
                                            prod_rows),
             "xs_inelastic.dat": _xs_table("inelastic cross sections (mb) on H", inel_rows),
             "norm_points.dat": "\n".join(norm_rows) + "\n"}
+
+
+def _dm_lines(lines: list[str], m: str, dm: dict, digits: int) -> list[str]:
+    """lines with the dark-matter source DM_HALO written after each SrcSteadyState line of ASTRO_STD, and the
+    templates DMSPEC (spectrum, normalisation q) and DMHALO (spatial) after the CST template."""
+    src = dm["source"]
+    after = {"Species": f"{src}|1H-BAR", "SpectAbundInit": f"{src}|-", "SpectTempl": f"{src}|DMSPEC|q",
+             "SpectValsPerCR": f"{src}|q[SHARED:{dm['q_per_gev_m3_myr']:.{digits}g}]",
+             "SpatialTempl": f"{src}|DMHALO", "SpatialValsPerCR": f"{src}|-"}
+    templates = ["TemplSpectrum @ DMSPEC @ ParNames @ M=0 @ q",
+                 "TemplSpectrum @ DMSPEC @ ParUnits @ M=0 @ (/GeV/n/m3/Myr)",
+                 f"TemplSpectrum @ DMSPEC @ Definition @ M=0 @ FORMULA|{dm_spectrum_formula(dm['nodes'], digits)}",
+                 "TemplSpatialDist @ DMHALO @ ParNames @ M=0 @ -", "TemplSpatialDist @ DMHALO @ ParUnits @ M=0 @ -",
+                 f"TemplSpatialDist @ DMHALO @ Definition @ M=0 @ FORMULA|{dm_spatial_formula(dm, digits)}"]
+    out = []
+    for line in lines:
+        out.append(line)
+        for key, value in after.items():
+            if line.startswith(f"{m} @ SrcSteadyState @ {key} @ M=1 @ ASTRO_STD|"):
+                out.append(f"{m} @ SrcSteadyState @ {key} @ M=1 @ {value}")
+        if line == "TemplSpatialDist @ CST @ Definition @ M=0 @ FORMULA|1":
+            out.extend(templates)
+    return out
 
 
 def _ratios(spec: dict) -> list[str]:
@@ -1637,6 +1875,22 @@ def prepare_derived(spec: dict, run_dir: Path, data_dir: Path) -> dict:
     return {MODIFIED_PRODUCTION_FILE: sha256(path)}
 
 
+def declared_hashes(spec: dict) -> dict:
+    """P2 (0.8.0): the declared files of the run ('<DECLARED>/<file name>' -> sha256), hashed again where they lie and
+    checked against the digest the transport declares (SpecError otherwise); {} for a run without one."""
+    files = {r: d for r, d in (spec.get("declared_inputs") or {}).items()}
+    out = {}
+    for role, d in sorted(files.items()):
+        got = sha256(Path(d["path"]))
+        if got != d["sha256"]:
+            raise SpecError(f"declared {role} table {d['path']} changed: sha256 {got}, declared {d['sha256']}")
+        out[f"<DECLARED>/{Path(d['path']).name}"] = got
+    if spec.get("dark_matter"):   # converted into the DMSPEC formula at translation; listed with its digest
+        f = spec["dark_matter"]["spectrum_file"]
+        out[f"<DECLARED>/{f['name']}"] = f["sha256"]
+    return out
+
+
 def tool_home(binary: Path) -> Path:
     """USINE's installation folder (the value of USINE's variable USINE): the parent of bin/usine."""
     return Path(binary).resolve().parent.parent
@@ -1648,6 +1902,7 @@ def run_usine(spec: dict, run_dir: Path, binary: Path, data_dir: Path, timeout: 
     output exists and the log has no USINE error or crash."""
     read_in_place = {f"<TOOL_HOME>/inputs/{spec['usine_inputs'][role]}": sha256(path)
                      for role, path in usine_input_paths(spec, data_dir).items()}
+    declared = declared_hashes(spec)
     notes = check_half_lives(spec, data_dir)
     run_dir = Path(run_dir).resolve()
     inputs = prepare(spec, run_dir, data_dir)
@@ -1677,7 +1932,8 @@ def run_usine(spec: dict, run_dir: Path, binary: Path, data_dir: Path, timeout: 
           and (not spec.get("solar_modulation") or len(modulated) == len(spec["species"])))
     return {"ok": ok, "exit_status": code, "seconds": seconds, "inputs": inputs, "outputs": outputs,
             "command": command, "notes": notes, "log_tail": "" if ok else log_text[-800:],
-            "usine_inputs": read_in_place, "derived_inputs": derived}
+            "usine_inputs": read_in_place, "derived_inputs": derived,
+            **({"declared_inputs": declared} if declared else {})}
 
 
 INPUT_MANIFEST_NOTE = ("sha256 is of each file as run, with the absolute paths of the run directory and of USINE's "
@@ -1714,7 +1970,9 @@ def record(spec: dict, result: dict, binary: Path, environment: dict | None = No
                               + [{"path": p, "sha256": h, "read_in_place": True}
                                  for p, h in sorted(result.get("usine_inputs", {}).items())]
                               + [{"path": p, "sha256": h, "derived_from_usine_inputs": True}
-                                 for p, h in sorted(result.get("derived_inputs", {}).items())],
+                                 for p, h in sorted(result.get("derived_inputs", {}).items())]
+                              + [{"path": p, "sha256": h, "declared": True}
+                                 for p, h in sorted(result.get("declared_inputs", {}).items())],
             "input_manifest_note": INPUT_MANIFEST_NOTE,
             "tools": tools,
             "commands": [" ".join(command[:4]) + " '" + command[4] + "' " + " ".join(command[5:])],
