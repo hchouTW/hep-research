@@ -237,8 +237,11 @@ class RuleCases(unittest.TestCase):
         rc1, out1, _ = self.chain("new", rule_env(attested=False, rule="opt-out"))
         rc, out, err = self.chain("old", rule_env(attested=False, rule="opt-out"))
         self.assertEqual((rc, out), (rc1, out1))
-        if legacy.ATTESTED_ONLY:                      # 0.73.x: the temporary opt-out, a warning naming 0.74.0
-            self.assertEqual(notices(err, OPT_OUT), [("calibration-fixture/1", "simcal-fixture/1")])
+        if legacy.ATTESTED_ONLY:                      # 0.73.x: the temporary opt-out, one warning per old id (the
+            # fixture's and those of its nested contract, plan and release), naming 0.74.0
+            self.assertEqual(sorted(notices(err, OPT_OUT)), sorted(
+                (o, legacy.OLD_TO_NEW_ID[o]) for o in ("calibration-fixture/1", "calibration-contract/1",
+                                                       "calibration-plan/1", "calibration-data-release/1")))
             self.assertIn(legacy.REMOVED_IN, err)
         else:                                         # 0.72.x: 0 keeps the default (rule off), the notice only
             self.assertEqual(notices(err), [("calibration-fixture/1", "simcal-fixture/1")])
