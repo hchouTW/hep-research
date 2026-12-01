@@ -111,9 +111,22 @@ Subcommands:
       unit-weight fits give reports identical to the parent's. The model D matched the variance of chi2
       increments over 0.001/TeV steps within 10% on 96 templates (weights unit, uniform [0.5, 1.5], 0.2 x Exp(1) and
       {0.2, 1.8}; 10 to 250 times 2000 muons), where the sum of weights or the entry count would be off by up to a
-      factor 2.7. A lattice of cells filled from a random sample (a fine histogram of simulated muons) keeps its
-      sampling noise and is not checked; a lattice written with too few digits (beyond LATTICE_TOLERANCE, 1% of the
-      spacing) is taken as random entries and checked.
+      factor 2.7; those weights do not depend on q/pT. Model limit: D sums the inner edges only, but entries
+      crossing the two outer edges also step chi2; for weights falling with |q/pT| (e.g. 1/(0.2 + |q/pT|)) the outer
+      edges carry about a quarter of D, so the predicted D is 0.67 to 0.74 of the measured one and the check is
+      lenient there (verifier V-H-KAPPA-WR; for position-independent weights the outer edges add 1 to 3%). Passing
+      the check does not mean the error is right: with a 1M template of uniform [0.5, 1.5] weights (500 times 2000
+      muons, 150 toys) the fits that pass have pull widths 1.21 +- 0.07 (unit) and 1.22 +- 0.07 (verifier,
+      independent template) at steps 0.1 to 1.0/TeV and 0.86 +- 0.15 (17 fits) and 1.20 +- 0.17 (25 fits) on a
+      0.01/TeV grid, against 1.04 to 1.06 for the exact template: not better covered than all fits without the check
+      (1.10 to 1.15), the own-curvature weakness of the error-scatter limit. A lattice of cells filled from a random
+      sample (a fine histogram of simulated muons) is taken as an exact template and NOT checked, and it is
+      affected: the verifier's two 100k samples binned in 0.001/TeV cells (weighted, and unweighted with the
+      counts as weights) converged with pull widths 1.53 to 1.72 (about 1.5 to 1.7 at every grid step), so binning
+      a sample also bypasses the check of unit weights; only expected-value cells are exact. Fail-closed: an exact
+      lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice
+      (LATTICE_TOLERANCE, 1% of the spacing) and is refused as random entries; write pT at full precision (9 or more
+      digits) on one regular lattice.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
@@ -132,7 +145,7 @@ Statuses (a set: "status" plus "flags", together in "status_set"): converged or 
 unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
 coarse-kappa-grid (cosmics: the grid step exceeds half the error and the refinement failed; kappa not returned),
 template-step-noise (cosmics: a template of equal weights, or of unequal weights off a lattice, too small for chi2 to
-be smooth on the fit's scale; kappa not returned),
+be smooth on the fit's scale; kappa not returned; a lattice of cells filled from a sample is not checked),
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -981,7 +994,8 @@ def run_cosmics(args, found):
                      kappa_sd_fraction_max=STEP_NOISE_KAPPA_MAX, error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
         what = ("the template's randomly placed weighted entries (unequal weights, not on a lattice; step variance "
                 f"from the sum of squared weights, {noise['effective_entries']:.4g} effective entries)")
-        more = ("more entries (the scatter falls as the square root of the effective entries, (sum w)^2 / sum w^2)")
+        more = ("more entries (the scatter falls as the square root of the effective entries, (sum w)^2 / sum w^2; "
+                "an exact template is recognised only on one regular q/pT lattice written with pT at full precision)")
     if noise is not None:
         report["template_step_noise"] = noise
         if noise["kappa_sd_per_tev"] > STEP_NOISE_KAPPA_MAX * err or noise["error_sd_fraction"] > STEP_NOISE_ERROR_MAX:

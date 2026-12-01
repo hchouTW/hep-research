@@ -223,11 +223,17 @@ times the data; otherwise use an exact (expected-value) template. A weighted sim
 random positions) has the same steps, each scaled by its entry's weight, so the step variance takes the sum of
 squared weights per bin where the entry count stood (a compound Poisson process; equal weights give the same
 numbers), and the same limits refuse it; `template_step_noise` then reports `weights` "unequal" and
-`effective_entries`, (sum w)^2 / sum w^2, which sets the size needed (toys with two 100k templates of weights uniform in [0.5, 1.5], 2000 muons: every fit converged before the check, 1776 on a fine grid and at steps 0.1 to 1.0/TeV, with pull widths about 1.5 and 7 of them more than 3 reported errors from a dense scan, is now refused). Unequal weights whose `q/pT`
-values all lie on one regular lattice are taken as an exact template and not checked: shifted by `kappa` its cells
+`effective_entries`, (sum w)^2 / sum w^2, which sets the size needed (toys with two 100k templates of weights uniform in [0.5, 1.5], 2000 muons: every fit converged before the check, 1776 on a fine grid and at steps 0.1 to 1.0/TeV, with pull widths about 1.5 and 7 of them more than 3 reported errors from a dense scan, is now refused). Passing the check does not mean the error is right: with a 1M template of such weights (500 times the data) the
+fits that pass have pull widths about 1.21 at steps 0.1 to 1.0/TeV against 1.04 to 1.06 for an exact template, no
+better than without the check. The step model sums the inner edges only; for weights that fall with `|q/pT|` the outer
+edges add about a quarter of the step variance, so the check is lenient there. Unequal weights whose `q/pT` values all
+lie on one regular lattice are taken as an exact template and not checked: shifted by `kappa`, expected-value cells
 cross the edges at regular intervals, a fixed ripple rather than a random walk. A lattice of cells filled from a
-random sample (a fine histogram of simulated muons) keeps its sampling noise and is not checked, and a lattice
-written with too few digits (beyond 1% of its spacing) is taken as random entries and checked. Known bias of the method (not corrected; the statistic
+random sample (a fine histogram of simulated muons, weighted or with counts as weights) is affected and not checked:
+two 100k samples binned in 0.001/TeV cells converged with pull widths 1.53 to 1.72, so binning also bypasses the
+check of unit weights; use expected-value cells. An exact lattice written with pT to 5 to 8 significant digits, or
+with cells of two widths, is not recognised and is refused as random entries (write pT at full precision on one
+regular lattice). Known bias of the method (not corrected; the statistic
 is the source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean
 -0.071 and -0.052 at `kappa` = -0.2/TeV, -0.004 and +0.002 at 0, and +0.065 and +0.054 at +0.2 (two independent
 implementations, 4000 toys per point each, each +- 0.016). Most of it is the error's dependence on `kappa` (0.034/TeV
