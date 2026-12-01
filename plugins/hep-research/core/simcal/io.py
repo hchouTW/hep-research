@@ -34,7 +34,7 @@ def load(path: str):
         doc = load_json_strict(text)
     except ValueError as exc:
         raise InputError(f"{path} is not valid JSON: {exc}") from None
-    refusal = old_id_refusal(doc)       # None in 0.72.x (legacy.ATTESTED_ONLY off): the 0.73.0 rule, A40, A46
+    refusal = old_id_refusal(doc)       # None unless the 0.73.0 rule refuses (A40, A46)
     if refusal:
         raise InputError(f"{path}: {refusal}")
     return doc

@@ -238,7 +238,7 @@ class ReaderRule(unittest.TestCase):
                 self.assertTrue(legacy.is_schema({"schema": "simcal-fixture/1"}, "simcal-fixture/1"))  # new ids
 
     def test_a46_opt_out(self):
-        """A46: with the switch flipped (as the 0.73.0 release will), HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 reads an
+        """A46: with the switch on (as the 0.73.0 release set it), HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 reads an
         unattested old-id file with one warning per id naming 0.74.0; without it the file is refused; in 0.72.x the
         variable at 0 or any other value keeps the default (rule off), and 1 turns the rule on."""
         import contextlib
@@ -257,7 +257,7 @@ class ReaderRule(unittest.TestCase):
             legacy._opted_out_noticed.clear()
             legacy._noticed.clear()
         try:
-            legacy.ATTESTED_ONLY = True                       # the 0.73.0 flip, simulated
+            legacy.ATTESTED_ONLY = True                       # 0.73.x (the switch as released)
             state(None)
             with self.assertRaises(io.InputError):
                 io.load(str(f))

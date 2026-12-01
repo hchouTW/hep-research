@@ -9005,7 +9005,8 @@
    "id": "MUSCALE-COSMICS-KAPPA-FALSE-MINIMUM",
    "title": "momentum_scale_fit.py cosmics accepted a refinement that disagreed with the declared scan: on very coarse grids a local minimum far from the chi2 minimum (kappa > 1/TeV off, error 1e-4 to 2e-3/TeV), and near it a curvature from template steps (error 2 to 7 times too small), both status converged; an accepted round must now have its lowest chi2 within 1 of the declared scan's and must not over-predict the scanned rise at the bracketing declared points by more than 4, else coarse-kappa-grid",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.73.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -9167,7 +9168,8 @@
    "id": "MUSCALE-COSMICS-TEMPLATE-STEP-NOISE",
    "title": "momentum_scale_fit.py cosmics returned kappa and an error from a template of single entries (equal weights, unequal weights at random positions, or a lattice of cells filled from a random sample) whose entries make chi2 a step function of kappa: errors wrong by tens of per cent (pull widths 2.4 and 1.5 at 10 and 50 times the data) with status converged and no warning at or above 10 times the data; the step noise is now predicted per fit and the fit refused with template-step-noise",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.73.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -9663,7 +9665,8 @@
    "id": "CHK-AT-03-02",
    "title": "multiple_scattering.py counts only the material inside the measured span in the scattering term when the layers give positions, and flags listed out-of-span material otherwise",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.73.0"
    },
    "severity": "S1",
    "oracle_kinds": [
@@ -9882,7 +9885,8 @@
    "id": "SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ",
    "title": "simcal_chain.py p4/candidates accepted a response-pipeline binding to a stage parameter that g4sim's digitization never reads (a typo, or saturation_pixels on a sensor stage) and gave it a rerun candidate; g4sim_findings now reports binding.parameter_not_read and the parameter gets no candidate",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.73.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -10030,7 +10034,8 @@
    "id": "SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3",
    "title": "simcal_chain.py p4/candidates accepted a mid-chain injection reference before response stage 3 (e.g. quanta -> collection), where Part B section 11.4 says no hand-off exists; g4sim_findings now reports binding.injection_before_stage3",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.73.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -10132,7 +10137,8 @@
    "id": "SIMCAL-CHAIN-OPTICAL-PDE-EFFICIENCY-ONE",
    "title": "on the full optical tracking path (DIRC/RICH tir -> pde, Table 1 row 1 to 4a) a known-photon-count injection was accepted without the sensor surfaces at efficiency 1; g4sim_findings now reports binding.injection_optical_pde unless the PDE split is declared on the sensor surfaces and the plan states their efficiency as 1 (node_binding.sensor_efficiency), and simcal_contract.py check --model-documents reports pde_split.optical_efficiency_not_one when, for an injection from the simulation into the PDE node of a fixed split given without an efficiency map or mapping, the production detector spec's sensor efficiency is not 1",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.73.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -10268,7 +10274,8 @@
    "id": "STATS-BB-FIT-TRAPPED-START",
    "title": "template_fit.py bb-fit/bb-toys started the Barlow-Beeston fit at the naive fit's point; a naive fit stopped at the wrong-yield floor (about 1e6 events per bin) left the BB fit there with outcome converged and status ok (rate ~2e-7 against 0.01-0.05); the BB fit now also starts from the floored naive point and the equal split and keeps the deepest maximum (by more than 0.05 in lnL)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.73.0"
    },
    "severity": "S1",
    "oracle_kinds": [

@@ -10580,3 +10580,37 @@ renames. Module: test_momentum_scale_fit 57 OK; tests/tools test_scifix_* 57 OK;
 findings; check_layering: no violations (out/H-KAPPA-SL/5).
 
 Passing checks show software consistency, not physical validity.
+
+## 0.73.0 release check (2026-12-01, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `304f16ba` on `release/0.73.0`, with the attested-only switch `699d3feb` (approvals A40, A46) before it and
+the CHANGELOG bullet for the jobs of record `fdcf4a1c` after it, based on main `fcb76657` (PR #439 merged). Minor release:
+- the hep-detector content program, Stage H: KAPPA follow-ups, CHK-AT-03-02 and old S1 sign-offs (PR #435), jobs of
+  record for three adapters (PR #436), ledger work part 2 (PR #437), the simcal id migration and the Stage B checker
+  questions Q1-Q4 (PR #438), and ledger work part 3 (PR #439);
+- contracts 3.29.0 unchanged (two simcal sidecar schemas with their own versions; no artifact type, field, vocabulary
+  term, rule or capability changes); `CORE_VERSION` 1.17.0 (from 1.16.0); E2 (the regeneration on
+  `e2/regen-20261130`) is not in this release.
+
+What changed on the release branch:
+- `legacy.ATTESTED_ONLY = True`: old simcal schema ids are read only for attested files, with the temporary opt-out
+  `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0` in 0.73.x (A46); the notices, the naming map, the gate record and two tests follow;
+- version 0.73.0 in the same 14 files as 0.72.0; `CORE_VERSION` 1.17.0; adapter versions as in PR #436;
+- a CHANGELOG `0.73.0` section, made from the former `Unreleased` entries plus a bullet for the jobs of record; the
+  seven unreleased sci-fix ledger entries name release 0.73.0, and advisories SFA-2026-059 to SFA-2026-063 carry their
+  `fixed` 0.73.0 events; the reference inventory records the new version.
+
+No regeneration: committed outputs keep the versions that wrote them, and the release changes no committed result.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #439 at `2cb11dcd` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8097232 at `fdcf4a1c`, hpa-wn33 (AMD EPYC 9645, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6255 tracked files, full history): `run_all_checks.py --jobs 12` | 34 pass, 0 fail; units 11,649 run, 0 failures, 0 errors, 575 skipped, 716 modules, none unfinished (927 s) |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 0 fail, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.73.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).

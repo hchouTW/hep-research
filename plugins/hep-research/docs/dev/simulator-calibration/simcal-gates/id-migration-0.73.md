@@ -91,7 +91,7 @@ No section 8.7 row applies (a named task). Every input is `synthetic`.
 ## Readings recorded (routine engineering, A40-A44 do not dictate)
 
 - **Attested identity:** the canonical SHA-256 of the parsed document, which is what `is_schema` and `io.load` see. A whitespace-only change keeps it; any value change breaks it. The file SHA-256 is recorded too.
-- **The switch:** `legacy.ATTESTED_ONLY`. `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=1` can only turn it on. The 0.73.0 release flips the constant, and the harness already names the golden attestation to its CLI cases.
+- **The switch:** `legacy.ATTESTED_ONLY`. `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=1` can only turn it on. The 0.73.0 release flipped the constant, and the harness already names the golden attestation to its CLI cases.
 - **Closure:**
   - For an attestation, open citations are listed, not refused: nothing changes, so no citation breaks.
   - For a rewrite, an open citation is refused.
@@ -118,7 +118,7 @@ No section 8.7 row applies (a named task). Every input is `synthetic`.
 2. **Item 3 at 04bef0947: done** (10 of 10).
 3. **Advisories:** SFA-2026-062 (Q1-Q3, S2) and SFA-2026-063 (Q4, S1) in `advisory-drafts.json`. Ledger drafts are in `ledger-draft.json`.
 4. **For 0.73.0:**
-   - Flip `ATTESTED_ONLY`.
+   - Flip `ATTESTED_ONLY`: done with the 0.73.0 release commit (this commit sets `ATTESTED_ONLY = True`; prepared by H-SIMCAL-FLIP on top of the release-independent tests, which pass with the switch off and on).
    - Decide how mutable working states and appended event records are handled: re-attest after each write, or a writer that emits the new id.
    - Add `id-migrated` to `use.py` when the rewrite is approved.
 5. **Same start pattern, not tested:**

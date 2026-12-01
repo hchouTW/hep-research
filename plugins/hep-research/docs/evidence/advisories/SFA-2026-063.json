@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-063",
  "published": "2026-12-01T00:00:00Z",
- "modified": "2026-12-01T00:00:00Z",
+ "modified": "2026-12-01T12:00:00Z",
  "severity": "S1",
  "ledger": [
   "STATS-BB-FIT-TRAPPED-START"
@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.3.0"
+      },
+      {
+       "fixed": "0.73.0"
       }
      ]
     }

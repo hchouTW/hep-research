@@ -57,9 +57,9 @@ The existing files of the frozen package `docs/dev/simulator-calibration/` and t
   from a version payload in the set, a declared `release_sha256`, a T2 `registration_sha256`; every cited hash
   resolved in the set or listed as open; an old-looking id outside the map refused) and writes a
   `simcal-id-attestation/1` with each old-id document's canonical SHA-256; nothing is rewritten. Name the attestation
-  in `HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS` (paths separated by `os.pathsep`). The rule is off in 0.72.x
-  (`core/simcal/legacy.py` `ATTESTED_ONLY = False`); `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=1` turns it on early; the
-  0.73.0 release sets `ATTESTED_ONLY = True` (one switch), and then `legacy.is_schema` and `core.simcal.io.load` refuse an
+  in `HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS` (paths separated by `os.pathsep`). The rule was off in 0.72.x
+  (`core/simcal/legacy.py` `ATTESTED_ONLY = False`; `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=1` turned it on early); the
+  0.73.0 release set `ATTESTED_ONLY = True` (one switch), so `legacy.is_schema` and `core.simcal.io.load` refuse an
   unattested old id (`simcal.legacy_schema_id_unattested`, exit 2). In 0.73.x `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0` is a
   temporary opt-out (A46): unattested old-id files are read, with the warning `simcal.legacy_schema_id_opt_out` once
   per id; any other value keeps the default. 0.74.0 removes the opt-out and the old ids (`CORE_VERSION` 2.0.0; A46). A file written again after its attestation (an
