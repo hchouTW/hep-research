@@ -596,6 +596,13 @@
    "registered_at": "2026-12-01T08:41:46Z",
    "card_commit": "84d6e51a4",
    "reason": "ninth registration: execution log only (H-SIMCAL-FLIP part A: legacy-0.69 attestation, release-independent switch test); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "1a8fafcbc356b38d996437a72c2499f4f77c8e2abd4eb089770a7f1954007e5e",
+   "registered_at": "2026-12-01T11:42:49Z",
+   "card_commit": "254751298",
+   "reason": "tenth registration: execution log only (A48 supersedes the no-approval reading; review V-H-SIMCAL-FLIP F1, F4); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
