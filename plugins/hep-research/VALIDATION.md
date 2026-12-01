@@ -13531,3 +13531,64 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     - The staged search restarts from the D′ start point under the unchanged escalation 66/67 rule, verdict, criteria,
       cap and free set.
     - Every cached provider point is reused: φ is fit-side, so only the search path changes.
+- **Verdict of the joint fit (moving nodes), iterations 1–3** (Slurm 8071360, 8072078, 8072852; 602 runs, all ok,
+  normalisation converged).
+  - EDM 0.0697 → 0.0153 → 1.35e-5 against the threshold of 1e-5; the Hessian was positive definite each time.
+  - Trials 1.1 and 2.1 were accepted, with realised over predicted 0.92 and 0.93 (−2 ln L 467.70 → 467.57 → 467.54).
+  - Iteration 3 missed by a factor of 1.35 (the approver's linear estimate of the EDM noise is about 1.7e-7, so the miss is about 20 times the noise), so verdict_iteration_cap applies and
+    the committed truncated response surface (F1C-R11) follows. Round 1 is 132 design points (dprime-joint-mrs1).
+- **Escalation 69 (1): on-disk cache of the fit-side force-field tables** (`fit --modulation-cache DIR`, off by
+  default; results unchanged).
+  - **Key.** Each batched tool call (one isotope table, one φ) is one entry. Its key is the cache format, the tool
+    digest, the node scheme, the LIS table digest, Z, A, the mass given to the tool, φ, and every TOA energy (as
+    repr).
+    - The tool digest is the sha256 of `solar_modulation_models.py`, `solar_modulation_force_field.py`,
+      `core/kinematics/relativistic.py`, `core/interpreter_guard.py`, `core/constants/*.py` and the Python version.
+  - **Entry.** The entry holds the key, the values (JSON floats, which read back bit for bit) and the sha256 of both.
+    - It is used only when its key equals the call's key, its checksum verifies and it holds one finite value per
+      node.
+    - Otherwise (absent, truncated, altered, short, foreign, not finite) the tool is called and the entry is
+      rewritten atomically (temporary file and rename).
+  - **Not recorded in fit results.** The cache statistics stay out of fit records, so results do not depend on the
+    cache. The cache lives outside the repository, under `$CRFLUX_OUT/n2/modulation-cache/`.
+  - **Tests** (`ForceFieldDiskCache`, 3 tests):
+    - values bit-identical with and without the cache, cold and warm, for both node schemes; a warm run makes no tool
+      call;
+    - a changed φ, node scheme, LIS table (a 1e-12 relative change) or tool digest misses;
+    - truncated, altered, one-short, foreign-key, NaN and empty entries are recomputed, with the same values and the
+      entry rewritten to the computed one.
+  - **Regression.** The escalation-65 set (`test_propagation_fit{,_g1,_g3,_m1,_n1,_n2,_p1}`,
+    `tests.examples.test_bc_propagation_fit`, `tests.core.test_provider_g3`, `tests.adapters.test_cr_propagation`)
+    gives 362 OK, 21 skipped. check_naming passes with 0 new findings, after renaming one local.
+  - **Record-mode time** (the D′ joint fit up to the response-surface round-1 barrier: 685 provider points, 9095
+    force-field calls). Every run reproduced `stages/mverdict-4/missing.json` byte for byte.
+    - Without the cache: 1100 s, of which 1022 s is tool processes.
+    - Cold cache: 2025 s, under concurrent load.
+    - Warm cache: 436 s under load; **86 s unloaded** (0 tool processes, 8.4 s cache reads, 31 s provider-cache reads).
+- **Escalation 69 (2): the null fit (no injection break), started in parallel. Rule recorded before its first
+  request.**
+  - **Design.** The committed n − 2 fit: D′ without R_break_inj_gv and delta_gamma_inj. That leaves 9 free parameters
+    (γ_inj, γ_inj_H, γ_inj_He, abund_H, abund_He, abund_C, abund_N, φ_2011_2018, φ_2011_2021); 7 are provider
+    coordinates.
+    - The break is removed by fixing delta_gamma_inj = 0. USINE's break factor (1 + (R/R_b)^(δγ/s))^s is then the
+      constant 2^s for every primary (`usine_translate.py`), which the abundance normalisation absorbs.
+    - R_break_inj_gv is then inert. It is fixed at 2000 GV, the joint fit's value, and enters only the provider
+      point.
+  - **Start point (a start-point choice only).** The joint fit's best evaluated point so far, Newton trial 2.1 (the
+    verdict-iteration-3 centre, −2 ln L 467.5433, moving nodes), without the break parameters:
+    - γ_inj 2.333314, γ_inj_H 2.442243, γ_inj_He 2.363435;
+    - abund_H 78.0948, abund_He 25.5904, abund_C 0.750631, abund_N 0.0622536;
+    - φ_2011_2018 0.942681 GV, φ_2011_2021 0.615098 GV.
+    - Full precision in `$CRFLUX_OUT/n2/fit-records/dprime-null.start.json`.
+  - **Configuration.** `$CRFLUX_OUT/n2/fit-records/dprime-null.json` is the D′ configuration with those two
+    parameters moved to `fixed`, the starts above, and the family `Dprime-null`. The node scheme ("moving"), the
+    staged search (escalations 66/67), the noise floor, the F1C-R16 verdict, its response-surface fallback, every
+    criterion, the cap and the steps are D′'s, unchanged.
+  - **Requests.** Its campaigns carry only its own points, named `dprime-null-*`, and are reproducible from its own
+    record mode.
+  - **Budget (restated).** 1057 used and 132 requested (joint response surface round 1).
+    - Joint fit with its response surface (about 460) and Fisher (about 22): about 1538.
+    - Null fit: search ≤ 20 × 8 + 8, noise 32, ≤ 3 stencils of 2·9² + 1 = 163, Fisher about 18. That is about 707.
+    - With the N2-2 toys (140), the projected total is about 2385.
+    - A null-fit response surface (n = 9: about 110 + 2 × 129 + 19 ≈ 387) would bring it to about 2772, above the cap.
+      N2 reports BLOCKED before any such request.
