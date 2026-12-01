@@ -13603,3 +13603,33 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     substitutes that USINE provider 0.7.0 wrote for that point in its null-fit search-0 run.
   - No criterion, limit, parameter, start value or requested point changes, and the gate still compares exactly. From
     an empty provider cache, the corrected configuration reproduces the null-fit search-0 requests byte for byte.
+- **Escalation 70 (decided: option A): the D′ joint fit after its response-surface failure.**
+  - **Result as committed.** The truncated response surface (F1C-R11) reached its 3-round cap. The rounds gave:
+    - EDM 0.0441, 0.00468 and 0.00643;
+    - Mahalanobis 0.297, 0.097 and 0.113;
+    - checks χ² 1.06e10, 4.15e9 and 4.89e9, against q99 38.9.
+    The fit status is *failed* (verdict_iteration_cap, then response_surface round-cap). Nothing is reported as
+    converged.
+  - **boundary_kkt (F1C-R5).** R_break_inj_gv at its upper bound of 2000 GV passes: the outward derivative is +0.539.
+    It is reported as at-bound (no injection break resolved within the AMS-02 range).
+  - **Diagnosis** (read-only, from the cached points):
+    - −2 ln L carries jitter of about 0.10–0.15 per evaluation over moves of about 1σ. The quadratic, cubic and quartic
+      leave-one-out residuals are 0.23, 0.17 and 0.14.
+    - The jitter is mostly provider-side. Per-dataset quadratic residuals: B/C 0.097 (B/C does not use the fitted φ),
+      p 0.121, He 0.123, C 0.047, O 0.033. They are nearly uncorrelated, and no multiplier bound is active.
+    - Fit-side φ_2011_2018 structure remains despite escalation 68. The second difference along φ_2011_2018 changes
+      sign over ±0.04 GV, and the local curvature of the 0.5σ checks is about 0.
+    - The noise floor (7.1e-6) measures only small-step reproducibility. The mechanism of the provider-side jitter has
+      not been found.
+  - **Estimate.** The D′ estimate is the best evaluated point, Newton trial 2.1 (−2 ln L 467.5433), explicitly marked
+    not converged. Every response-surface centre and check lies 0.04–0.43 higher.
+  - **Uncertainties.**
+    - The pooled response-surface Hessian: one quadratic in round 1's whitened coordinates, centred at trial 2.1,
+      fitted to all 441 evaluated response-surface points. The covariance is 2 B A⁻¹ Bᵀ, with a jackknife over the
+      rounds. The whitened eigenvalues are 0.81–2.33, against 2 expected.
+    - These are cross-checked against the committed Fisher (`_fisher_full` at trial 2.1, the fit's next committed
+      stage).
+    - A stated jitter systematic of σ_eff ≈ 0.15 in −2 ln L: about 0.3σ on the location and about 0.08σ on interval
+      edges.
+    - φ_2011_2018 is flagged: its profile is locally flat near the minimum.
+  - No criterion, limit or rule changes.
