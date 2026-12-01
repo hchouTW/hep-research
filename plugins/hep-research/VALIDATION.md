@@ -13622,7 +13622,7 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     - The noise floor (7.1e-6) measures only small-step reproducibility. The mechanism of the provider-side jitter has
       not been found.
   - **Estimate.** The D′ estimate is the best evaluated point, Newton trial 2.1 (−2 ln L 467.5433), explicitly marked
-    not converged. Every response-surface centre and check lies 0.04–0.43 higher.
+    not converged. Every response-surface centre and check lies 0.04–0.48 higher.
   - **Uncertainties.**
     - The pooled response-surface Hessian: one quadratic in round 1's whitened coordinates, centred at trial 2.1,
       fitted to all 441 evaluated response-surface points. The covariance is 2 B A⁻¹ Bᵀ, with a jackknife over the
