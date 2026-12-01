@@ -13592,3 +13592,14 @@ applies: the H2 covariance must be built with `--exclude rigidity_scale` so that
     - With the N2-2 toys (140), the projected total is about 2385.
     - A null-fit response surface (n = 9: about 110 + 2 × 129 + 19 ≈ 387) would bring it to about 2772, above the cap.
       N2 reports BLOCKED before any such request.
+- **Null fit: gate plan restated at its own start point (correction, before the null fit's second request).**
+  - The null configuration had copied D′'s `gate_plan.measurement_conditions.transport_substitutes` unchanged. D′
+    states them at D′'s start point (R_break_inj 300 GV, δγ_inj 0.15, γ 2.348466, abund_H 51.3259, …). The comparison
+    gate compares the start-point prediction's `parameter_point.transport_substitutes` exactly, so the null fit's
+    first complete record pass refused the start point as not comparable (lines 7, 8, 13 and 20: the injection
+    break, the injection slopes, the source spectrum and the source abundances).
+  - The rule is D′'s, applied to the null fit: the substitutes are those of the null start point, from the provider's
+    translation only (`usine_provider.transport_for` and `point_spec`, no run). They equal, line for line, the
+    substitutes that USINE provider 0.7.0 wrote for that point in its null-fit search-0 run.
+  - No criterion, limit, parameter, start value or requested point changes, and the gate still compares exactly. From
+    an empty provider cache, the corrected configuration reproduces the null-fit search-0 requests byte for byte.
