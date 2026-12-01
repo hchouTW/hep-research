@@ -45,7 +45,10 @@ A known-photon-count injection between full optical tracking and the PDE (Table 
 `pde`) needs the sensor surfaces at efficiency 1 (§11.4, full optical tracking path). `simcal_chain.py` cannot read the
 detector spec, so the plan states it: `node_binding.pde_split: true`, the contract's `pde_split.sensor_surfaces`, and
 `node_binding.sensor_efficiency: {surface: [values]}`, all 1. This statement is not checked against the spec there.
-`simcal_contract.py check --model-documents` reads the production spec for that edge (`pde_split.optical_efficiency_not_one`).
+`simcal_contract.py check --model-documents` reads the production spec for that edge (`pde_split.optical_efficiency_not_one`),
+but only when a declared PDE parameter acts on the target node and the model entry gives neither an efficiency map nor a
+`mapping` with a fixed split. An entry with `mapping`, a `varies-with-theta` split, or a PDE parameter that does not list
+the target node is judged at plan level only: there the stated efficiency is not checked against the spec by any tool.
 
 `tests/core/test_simcal_specialization.py` completes each fragment with the synthetic fixture of
 `tests/core/simcal_fixtures.py` and runs `hep-statistics/scripts/simcal_contract.py check`, `hep-statistics/scripts/simcal_chain.py p4` and
