@@ -98,10 +98,9 @@ Subcommands:
       1.02 against 0.98). The template size needed depends on the spacing of the fit points relative to the error
       (the predicted error scatter falls as that spacing to the power -3/2): in 0.25/TeV bins, on fit points about
       0.35 of the error apart, more than about 1000 times the data. A template of unequal weights (H-KAPPA-WR,
-      V-H-KAPPA2-2) is checked the same way unless its q/pT values lie on one regular lattice (_lattice_spacing) whose
-      cells are shown to hold expected values (_lattice_cells, below: an exact template written as weighted cells,
-      whose regular steps are a fixed ripple, not a random walk; not checked, as before). Off a lattice it is a
-      weighted sample with randomly placed entries: each
+      V-H-KAPPA2-2) is checked the same way; on one regular q/pT lattice (_lattice_spacing) the cell variances come
+      from the cells' second differences (_lattice_cells, below). Off a lattice it is a weighted sample with randomly
+      placed entries: each
       crossing moves chi2 by its entry's weight times the jump, so D takes the sum of squared weights per bin where
       the entry count stood (compound Poisson; equal weights give the formula above), and the same limits refuse
       the fit; "template_step_noise" then holds weights "unequal" and effective_entries, (sum w)^2 / sum w^2. Before
@@ -109,9 +108,9 @@ Subcommands:
       and 1.52 on a 0.01/TeV grid, and at steps 0.1 to 1.0/TeV 7 of 1193 converged fits lay more than 3 reported
       errors from a dense scan and 39 had an error below half of it; with it, all 1776 such converged fits on the
       same toys are refused (H-KAPPA-WR study: same templates, 300 toys each), while 3300 exact-template and 1650
-      unit-weight fits give reports identical to the parent's. The model D matched the variance of chi2
-      increments over 0.001/TeV steps within 10% on 96 templates (weights unit, uniform [0.5, 1.5], 0.2 x Exp(1) and
-      {0.2, 1.8}; 10 to 250 times 2000 muons), where the sum of weights or the entry count would be off by up to a
+      unit-weight fits gave reports identical to the parent's at that follow-up. The model D matched the variance of
+      chi2 increments over 0.001/TeV steps within 10% on 96 templates (weights unit, uniform [0.5, 1.5], 0.2 x Exp(1)
+      and {0.2, 1.8}; 10 to 250 times 2000 muons), where the sum of weights or the entry count would be off by up to a
       factor 2.7; those weights do not depend on q/pT. Model limit: D sums the inner edges only, but entries
       crossing the two outer edges also step chi2; for weights falling with |q/pT| (e.g. 1/(0.2 + |q/pT|)) the outer
       edges carry about a quarter of D, so the predicted D is 0.67 to 0.74 of the measured one and the check is
@@ -120,59 +119,33 @@ Subcommands:
       muons, 150 toys) the fits that pass have pull widths 1.21 +- 0.07 (unit) and 1.22 +- 0.07 (verifier,
       independent template) at steps 0.1 to 1.0/TeV and 0.86 +- 0.15 (17 fits) and 1.20 +- 0.17 (25 fits) on a
       0.01/TeV grid, against 1.04 to 1.06 for the exact template: not better covered than all fits without the check
-      (1.10 to 1.15), the own-curvature weakness of the error-scatter limit. Sampled lattices (H-KAPPA-SL,
-      V-H-KAPPA-WR-1): a lattice of cells filled from a random sample (a fine histogram of simulated muons, weighted
-      or with counts as weights) has the steps of the entries it holds; until H-KAPPA-SL it was taken as exact and not
-      checked (the verifier's two 100k samples in 0.001/TeV cells converged with pull widths 1.55 and 1.72 on a
-      0.01/TeV grid, about 1.4 to 3.0 at grid steps 0.1 to 1.0), which also bypassed the check of unit weights. The
-      cells (rows on one lattice site summed; a row of weight 0 is no cell, V-H-KAPPA-SL-1: a sparse sample written as
-      a full histogram, empty cells as rows of weight 0, was taken as exact at e6395454f, its triplets of zeros having
-      no sign, and converged with toy pull widths 3.6 to 4.9; and a pair of neighbouring second differences that are
-      both exactly 0, a run of one repeated value, is no evidence of smoothness and is not counted, V-H-KAPPA-SL-6:
-      the same sample with its empty cells written as a floor of 1e-300 or 1e-6, or with a pedestal of 1e-3 in every
-      cell, was taken as exact at 6581ed33c and converged with toy pull widths 3.3 to 3.7) are now classified by the
-      roughness of their weights: second differences d_i = w_(i-1) - 2 w_i + w_(i+1) of an expected-value lattice are
-      the density's curvature and change sign between neighbours only at inflection points and features (structure on
-      the scale of a few cells counts as scatter, below), while independent cell scatter makes neighbouring d change
-      sign with probability 0.73 (correlation -2/3). A lattice is exact when, over at least SMOOTH_PAIRS_MIN (50)
-      neighbouring pairs and with at least SMOOTH_TRIPLET_FRACTION_MIN (0.5) of its cells having both neighbours, the
-      sign-change fraction is at most SMOOTH_SIGN_CHANGE_MAX (0.2; a d below LATTICE_ROUNDING, 1e-9 of its cells'
-      weights, has no sign); every other lattice is treated as sampled (fail-closed). The rule was fixed from toys
-      before the fit study: full-precision exact lattices (spacings 0.0005 to 0.1/TeV; the cosmic Asimov shape,
-      Gaussian, box, ramp, flat, exponential, power law with a cut-off; totals 1e-6 to 1e12; shuffled, split rows,
-      every 7th or 20th cell removed) gave at most 0.034, and 15610 sampled lattices (100 to 1e9 entries, unit,
-      uniform, exponential and position-dependent weights, spacings 0.0005 to 0.05) were never exact, lowest fraction
-      0.37. A sampled lattice is checked like random entries, with each lattice site's variance d_i^2 / 6 (empty
-      neighbours count as cells of weight 0; E[d_i^2] = v_(i-1) + 4 v_i + v_(i+1), so the sum is the cells'
-      compound-Poisson variance whatever the weights, and the density's curvature only adds to it) in place of the sum
-      of squared weights; "template_step_noise" then holds weights "sampled lattice", effective_entries ((sum w)^2
-      over the summed variances) and "lattice" (spacing, cells, triplets, pairs, sign_change_fraction, the limits,
-      exact). On the verifier's settings (300 toys, 2000 muons, a 0.01/TeV grid and steps 0.1 to 1.0 with two offsets)
-      the 875 converged fits of the weighted binned sample and 819 of the 820 of the unweighted one are refused; the
-      one accepted fit (step 0.3) lies 0.15 of its error from a dense scan; the reported D of cells equals that of the
-      same sample as rows within 2%. Exact lattices give reports identical to the parent (3300 Asimov fits; 720 more
-      as written, shuffled, split, every 7th cell removed, scaled by 1e-6, and on three spacings), and so do unit,
-      common-weight and random weighted templates (4950 fits). Limits (fail-closed): exact cells with every 4th cell
-      missing, often with every 5th (at the 0.5 triplet limit at any spacing; every 7th is exact, also when written as
-      rows of weight 0), or with fewer than 50 neighbouring pairs (about 55 cells or fewer), are taken as sampled and
-      refused, the missing cells entering d^2 / 6 with their full weight (verifier V-H-KAPPA-SL: every 5th missing
-      refused all 76 fits the parent converged). Plateaus, a constant pedestal under an exact shape and floored tails
-      stay exact (fits identical to f425532a5 on 540 fits), while a coarse exact histogram written block-constant on
-      the fine lattice (blocks of 5 to 50 cells) is taken as sampled: its steps are the only counted pairs (fraction
-      1/3); all its fits that converged at f425532a5 still converge, with a block (241 of 360). Exact cells with
-      structure on the scale of a few cells (a ripple of period below 12 cells, block-constant factors over 10 cells
-      or fewer), relative numerical noise of 1e-8 or more, weights rounded to 7 or fewer significant digits
-      (sometimes) or stored as float32 are taken as sampled and checked: most converge with a block (Asimov cells
-      rounded to 6 or 4 digits: predicted scatter at most 0.0003 of the error, all 12 fits converge, 8 with a block;
-      float32 and 7 digits below 0.004), some are refused (verifier: ripples and blocks, 11 of about 135 fits). A
-      sample whose cells are smooth to the eye of the statistic is taken as exact and not checked: for the studied
-      shape (resolution 0.2/TeV, |q/pT| up to 5/TeV) about 1e11 or more entries on 0.05/TeV cells or 1e10 on 0.1/TeV
-      (finer cells stayed sampled up to 1e12); for other shapes far fewer (verifier: 1e7 entries on 0.025 to 0.05/TeV
-      cells for a Gaussian of width 0.2 or a spectrum above 1 TeV), where the verifier found the same converged fits
-      and widths as with the exact cells (such coarse cells behave as the exact lattice). Fail-closed: an exact
-      lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice
-      (LATTICE_TOLERANCE, 1% of the spacing) and is refused as random entries; write pT at full precision (9 or more
-      digits) on one regular lattice.
+      (1.10 to 1.15), the own-curvature weakness of the error-scatter limit. Lattices (H-KAPPA-SL; author's decision
+      2026-12-01: every lattice is checked): a template whose q/pT lie on one regular lattice, as cells (rows on one
+      site summed), is checked with each lattice site's variance d_i^2 / 6, d_i = w_(i-1) - 2 w_i + w_(i+1) (empty
+      sites weight 0): for cells filled from a random sample E[d_i^2] = v_(i-1) + 4 v_i + v_(i+1) + c_i^2, so the sum
+      is the cells' compound-Poisson variance (the entries' squared weights) whatever the weights plus the density's
+      curvature c_i; expected-value cells leave only the curvature, so a smooth exact template predicts a tiny scatter
+      and passes. "template_step_noise" then holds weights "lattice", effective_entries ((sum w)^2 over the summed
+      variances) and "lattice" (spacing_per_tev, cells, sites). Until H-KAPPA-SL a lattice was taken as exact and not
+      checked (V-H-KAPPA-WR-1: the verifier's two 100k samples in 0.001/TeV cells converged with pull widths 1.55 and
+      1.72, bypassing also the check of unit weights); a classification by sign changes of d, used in between to skip
+      the check, was defeated by sparse samples written as full histograms on zero, floor, pedestal or smooth
+      underlays (V-H-KAPPA-SL-1, -6, -7: toy pull widths 2.8 to 4.9). Now, on the verifier's settings (2000 muons, a
+      0.01/TeV grid and steps 0.1 to 1.0), all those cases are refused: 1080 fits of nine underlays (zero, floor,
+      pedestal, jittered and alternating floors, linear and Gaussian pedestals, the sample plus an exact shape of 1%
+      and 100% of its weight; 40 toys each) give no converged fit; of the two binned samples all 875 and 819 of 820
+      fits that converged at f425532a5 are refused, the one accepted 0.15 of its error from a dense scan. The cells' D
+      equals that of the same sample as rows within 2%. Exact templates: of 1673 fits that converged at f425532a5 on
+      25 exact templates (spacings 0.0005 to 0.25/TeV, shuffled, split rows, scaled, two resolutions, constant
+      pedestals, a flat top, floored tails, block-constant cells), 1475 on 22 templates keep status, kappa and error
+      and gain only the block (predicted kappa scatter at most 0.017 of the error on cells of 0.01/TeV or finer, 0.02
+      on 0.025); fail-closed, refused now: cells with every 7th cell missing or written as 0 (63 of 63; the missing
+      cells count as scatter of their full weight), coarse cells where d includes the curvature (0.05/TeV: 2 of 20;
+      0.1 and 0.2: 2 of 2 each) and coarse blocks (5-cell blocks on 0.025/TeV: 36 of 48). Model limits as for random
+      entries (outer edges; curvature adds to the variance, conservative). Fail-closed: an exact lattice written with
+      pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice (LATTICE_TOLERANCE, 1%
+      of the spacing) and is refused as random entries; write pT at full precision (9 or more digits) on one regular
+      lattice.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
@@ -190,8 +163,8 @@ Subcommands:
 Statuses (a set: "status" plus "flags", together in "status_set"): converged or not-converged, with the flags
 unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
 coarse-kappa-grid (cosmics: the grid step exceeds half the error and the refinement failed; kappa not returned),
-template-step-noise (cosmics: a template of equal weights, of unequal weights off a lattice, or a lattice of cells
-filled from a sample, too small for chi2 to be smooth on the fit's scale; kappa not returned),
+template-step-noise (cosmics: a template of equal weights, of unequal weights off a lattice, or a lattice whose cells
+scatter, too small for chi2 to be smooth on the fit's scale; kappa not returned),
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -266,10 +239,6 @@ RISE_RATIO_MAX = 4.0     # cosmics: the refined parabola may over-predict the ch
 LATTICE_TOLERANCE = 0.01   # cosmics: template q/pT within this fraction of h of a lattice of spacing h is one
 DUPLICATE_GAP = 1e-9       # cosmics: gaps below this fraction of the q/pT range are one value written twice
 LATTICE_MAX_CELLS = 10 ** 8  # cosmics: a finer lattice is not looked for (random entries are not a lattice)
-LATTICE_ROUNDING = 1e-9      # cosmics: a cell second difference below this fraction of its cells' weights has no sign
-SMOOTH_SIGN_CHANGE_MAX = 0.2  # cosmics: an exact lattice: neighbouring second differences change sign in at most this
-SMOOTH_PAIRS_MIN = 50        # cosmics: ... of at least this many pairs of neighbouring second differences
-SMOOTH_TRIPLET_FRACTION_MIN = 0.5  # cosmics: ... and at least this fraction of its cells has both neighbours
 CONVENTIONS = {
     "model": "q/pT_reco = (q/pT_true) / (1 + s) + delta",
     "correction": "pT_corr = pT / ((1 + s) (1 - q pT delta))",
@@ -1033,30 +1002,25 @@ def run_cosmics(args, found):
         what = "the template's single entries (equal weights)"
         more = "more entries (the scatter falls as the square root of the template size)"
     lattice = _lattice_spacing([x for x, _, _ in tmpl]) if converged and noise is None else None
-    cells = _lattice_cells(tmpl, lattice) if lattice is not None else None
-    if cells is not None and not cells["exact"]:
-        # a lattice whose cells are not shown smooth: cells filled from a random sample (H-KAPPA-SL, V-H-KAPPA-WR-1);
-        # the same steps as randomly placed entries, each cell's variance from the second differences
+    if lattice is not None:
+        # every lattice is checked (H-KAPPA-SL, author's decision 2026-12-01): cells filled from a random sample have
+        # the steps of the entries they hold, each cell's variance from the second differences of the cell weights;
+        # expected-value cells give only their curvature, a tiny predicted scatter
+        cells = _lattice_cells(tmpl, lattice)
         sums_k, _ = _hist([(x + kappa, w) for x, w, _ in tmpl], edges)
         squares_k, _ = _hist([(x + kappa, v) for x, v in cells["variances"]], edges)
         par = report["parabola"]
         noise = _step_noise(hd, sums_k, zero, edges, par["points"], par["a"], par["b"], step_var=squares_k)
         sv = sum(v for _, v in cells["variances"])
-        noise.update(weights="sampled lattice", lattice=cells["summary"],
+        noise.update(weights="lattice", lattice=cells["summary"],
                      effective_entries=sw_t * sw_t / sv if sv > 0 else None,
                      kappa_sd_fraction_max=STEP_NOISE_KAPPA_MAX, error_sd_fraction_max=STEP_NOISE_ERROR_MAX)
-        summ = cells["summary"]
-        why = (f"neighbouring second differences change sign in {summ['sign_change_fraction']:.2g} of "
-               f"{summ['pairs']} pairs, at most {SMOOTH_SIGN_CHANGE_MAX:g} for an exact template"
-               if summ["sign_change_fraction"] is not None and summ["pairs"] >= SMOOTH_PAIRS_MIN
-               and summ["triplets"] >= SMOOTH_TRIPLET_FRACTION_MIN * summ["cells"] else
-               f"too few cells with both neighbours ({summ['triplets']} of {summ['cells']}, {summ['pairs']} "
-               f"neighbouring pairs) to show the smooth cells of an exact template")
-        what = (f"the template's lattice cells ({summ['spacing_per_tev']:.4g}/TeV), taken as filled from a random "
-                f"sample ({why}; cell variances from those second differences, "
+        what = (f"the template's lattice cells ({lattice:.4g}/TeV; cell variances from the second differences of "
+                "neighbouring cell weights, "
                 + (f"{noise['effective_entries']:.4g} effective entries)" if sv > 0 else "no scatter)"))
-        more = ("more entries per cell (the scatter falls as the square root of the effective entries); cells "
-                "holding expected values (smooth to 1e-9 of their weights) are taken as exact")
+        more = ("more entries per cell (the scatter falls as the square root of the effective entries); cells holding "
+                "expected values of a smooth density predict almost no scatter, while cells missing inside the lattice "
+                "or steps between blocks of cells count as scatter")
     elif converged and noise is None and lattice is None:
         # unequal weights at random positions (a weighted simulated sample): the same steps, each of its entry's
         # weight, so their variance comes from the sum of squared weights (H-KAPPA-WR, V-H-KAPPA2-2)
@@ -1150,9 +1114,9 @@ def _step_noise(hd, hs, zero, edges, xs, a, b, step_var=None):
 
 def _lattice_spacing(xs):
     """The spacing h when every template q/pT lies on one regular lattice (within LATTICE_TOLERANCE of h), else None.
-    An exact (expected-value) template written as weighted cells is such a lattice: shifted by kappa, its cells cross
-    each edge at regular intervals, so its steps are a periodic ripple of fixed size, not a random walk, and the step
-    noise of randomly placed entries does not apply (H-KAPPA-WR). h is the smallest gap between distinct values
+    An exact (expected-value) template written as weighted cells is such a lattice, and so is a sample filled into
+    cells; a lattice is checked with cell variances from second differences (_lattice_cells). h is the smallest gap
+    between distinct values
     (gaps below DUPLICATE_GAP of the range are equal values written with rounding), then refitted to the whole range;
     entries at random positions miss such a lattice."""
     v = sorted(set(xs))
@@ -1175,65 +1139,32 @@ def _lattice_spacing(xs):
 
 
 def _lattice_cells(tmpl, h):
-    """Exact or sampled, for a template whose q/pT lie on a lattice of spacing h (H-KAPPA-SL, V-H-KAPPA-WR-1). The
-    cells (rows on one lattice site summed) of an exact (expected-value) template follow a smooth density: their
-    second differences d_i = w_(i-1) - 2 w_i + w_(i+1) are the curvature, which changes sign only at the density's
-    inflection points and features. Cells filled from a random sample add independent scatter, whose second
-    differences change sign between neighbours with probability 0.5 + asin(2/3)/pi = 0.73 (correlation -2/3). The
-    statistic: over neighbouring pairs of cells with both neighbours present, the fraction whose d change sign (a
-    d below LATTICE_ROUNDING of w_(i-1) + 2 w_i + w_(i+1) has no sign). Exact: at least SMOOTH_PAIRS_MIN pairs, at
-    least SMOOTH_TRIPLET_FRACTION_MIN of the cells with both neighbours, fraction at most SMOOTH_SIGN_CHANGE_MAX;
-    every other lattice is treated as sampled (fail-closed). A row of weight 0 is no cell (an empty cell written out;
-    V-H-KAPPA-SL-1), so a sparse sample written as a full histogram is its non-empty cells; a pair whose two second
-    differences are both exactly 0 (a run of one repeated value: a plateau, or a floor or pedestal in empty cells) is
-    not counted (V-H-KAPPA-SL-6), so the cells that differ decide (a box shape and block-constant cells are then
-    taken as sampled; flat cells have equal weights and are checked as single entries). Fixed from toys before the
-    fit study (H-KAPPA-SL): full-precision exact lattices of spacing 0.0005 to 0.1/TeV (the cosmic Asimov shape,
-    Gaussian, box, ramp, flat, exponential, power law with a cut-off; totals 1e-6 to 1e12; shuffled, split rows,
-    every 7th or 20th cell removed) at most 0.034 (at most 0.07 with the V-H-KAPPA-SL-6 pair rule, box and flat
-    aside); 15610 sampled lattices (Poisson and compound-Poisson cells, unit, uniform, exponential and
-    position-dependent weights, 100 to 1e9 entries, spacings 0.0005 to 0.05) never exact, lowest fraction 0.37 among
-    those with enough pairs and cells. For a sampled lattice each lattice site (cells and their empty neighbours,
-    empty sites weight 0) gets the variance d_i^2 / 6: E[d_i^2] = v_(i-1) + 4 v_i + v_(i+1), so the sum is the
-    cells' total variance (compound Poisson: the sum of squared entry weights) whatever the weights; the smooth
-    curvature only adds to it (conservative). Returns {"exact", "summary", "variances": [(q/pT, variance)]}."""
+    """Cell variances of a template whose q/pT lie on a lattice of spacing h (H-KAPPA-SL, V-H-KAPPA-WR-1). Rows on
+    one lattice site are summed into a cell (a row of weight 0 is a cell of weight 0, the same as an empty site).
+    Each lattice site (the cells and their empty neighbours, weight 0) gets the variance d_i^2 / 6 of its second
+    difference d_i = w_(i-1) - 2 w_i + w_(i+1): for cells filled from a random sample
+    E[d_i^2] = v_(i-1) + 4 v_i + v_(i+1) + c_i^2
+    (c_i the density's curvature), so the sum is the cells' compound-Poisson variance (the sum of the entries' squared
+    weights) whatever the weights, plus a non-negative curvature term; for expected-value cells only the curvature
+    term is left, so the predicted step noise of a smooth exact template is tiny. Every lattice is checked with it
+    (author's decision 2026-12-01: an earlier classification by the sign changes of d, used to skip the check, was
+    defeated by sparse cells on floors, pedestals and smooth underlays, V-H-KAPPA-SL-1, -6, -7). Returns
+    {"summary": {spacing_per_tev, cells, sites}, "variances": [(q/pT, variance)]}."""
     cells, where = {}, {}
     ref = None
     for x, w, _ in tmpl:
         if ref is None:
             ref = x
-        if w == 0.0:   # a row of weight 0 is no cell: an empty cell written out (V-H-KAPPA-SL-1)
-            continue
         i = int(round((x - ref) / h))
         cells[i] = cells.get(i, 0.0) + w
         where.setdefault(i, x)
-    signs, flat = {}, set()
-    for i, b in cells.items():
-        if i - 1 in cells and i + 1 in cells:
-            a, c = cells[i - 1], cells[i + 1]
-            d = a - 2.0 * b + c
-            signs[i] = 0 if abs(d) <= LATTICE_ROUNDING * (a + 2.0 * b + c) else (1 if d > 0 else -1)
-            if d == 0.0:
-                flat.add(i)
-    # a pair whose two second differences are both exactly 0 (a run of one repeated value: a plateau, or a floor
-    # or pedestal written into empty cells) is no evidence of smoothness and is not counted (V-H-KAPPA-SL-6)
-    pairs = sum(1 for i in signs if i + 1 in signs and not (i in flat and i + 1 in flat))
-    changes = sum(1 for i, s in signs.items() if i + 1 in signs and s * signs[i + 1] < 0)
-    fraction = changes / pairs if pairs else None
-    exact = (pairs >= SMOOTH_PAIRS_MIN and len(signs) >= SMOOTH_TRIPLET_FRACTION_MIN * len(cells)
-             and fraction <= SMOOTH_SIGN_CHANGE_MAX)
-    summary = {"spacing_per_tev": h, "cells": len(cells), "triplets": len(signs), "pairs": pairs,
-               "sign_change_fraction": fraction, "sign_change_fraction_max": SMOOTH_SIGN_CHANGE_MAX,
-               "pairs_min": SMOOTH_PAIRS_MIN, "triplet_fraction_min": SMOOTH_TRIPLET_FRACTION_MIN,
-               "exact": exact}
     variances = []
-    if not exact:
-        sites = sorted({j for i in cells for j in (i - 1, i, i + 1)})
-        for i in sites:
-            d = cells.get(i - 1, 0.0) - 2.0 * cells.get(i, 0.0) + cells.get(i + 1, 0.0)
-            if d != 0.0:
-                variances.append((where[i] if i in where else ref + i * h, d * d / 6.0))
-    return {"exact": exact, "summary": summary, "variances": variances}
+    sites = sorted({j for i in cells for j in (i - 1, i, i + 1)})
+    for i in sites:
+        d = cells.get(i - 1, 0.0) - 2.0 * cells.get(i, 0.0) + cells.get(i + 1, 0.0)
+        if d != 0.0:
+            variances.append((where[i] if i in where else ref + i * h, d * d / 6.0))
+    return {"summary": {"spacing_per_tev": h, "cells": len(cells), "sites": len(sites)}, "variances": variances}
 
 
 def _refine_remedy(cause):

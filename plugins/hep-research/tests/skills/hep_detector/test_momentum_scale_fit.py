@@ -896,12 +896,21 @@ class CosmicsTemplateSteps(_TempDirCase):
     found the model within about 20% for 10, 50 and 250 times the data); (2) toys with a fresh unweighted template of
     10 times the data each: pulls (kappa - truth)/error from the reported parabola have a width far above 1 (general
     result: a correct error gives width 1), and the tool must refuse at least 90% of them. Control: the same data
-    with the exact template converge without the check (unequal weights on a lattice are taken as exact; one common
-    weight is still single entries and is checked; H-KAPPA-WR: unequal weights at random positions are checked with
-    the sum of squared weights)."""
+    with the exact template converge (H-KAPPA-SL: a lattice is checked with cell variances from second differences,
+    and the exact template passes with a tiny predicted scatter; one common weight is still single entries and is
+    checked; H-KAPPA-WR: unequal weights at random positions are checked with the sum of squared weights)."""
 
     def fit(self, data_csv, tmpl, kgrid):
         return run("cosmics", data_csv, "--template", tmpl, "--edges", *EDGES, "--kappa-grid", *kgrid)
+
+    def assert_lattice_passes(self, out, msg=None):
+        """H-KAPPA-SL (always-check rule): an exact lattice is checked like any lattice and passes: block weights
+        'lattice', predicted kappa scatter and error scatter far inside the limits (below a tenth of them)."""
+        self.assertEqual(out["status_set"], ["converged"], msg)
+        noise = out["template_step_noise"]
+        self.assertEqual(noise["weights"], "lattice", msg)
+        self.assertLess(noise["kappa_sd_per_tev"], 0.03 * out["kappa_uncertainty_per_tev"], (msg, noise))
+        self.assertLess(noise["error_sd_fraction"], 0.01, (msg, noise))
 
     def test_unweighted_template_refused_with_its_step_noise(self):
         data_muons = cosmic_rows(2000, 3000, kappa=0.2)
@@ -931,14 +940,14 @@ class CosmicsTemplateSteps(_TempDirCase):
         mean = sum(inc) / len(inc)
         d_emp = sum((x - mean) ** 2 for x in inc) / (len(inc) - 1) / 0.001
         self.assertLess(abs(math.log(noise["d_per_tev"] / d_emp)), math.log(1.6), (noise["d_per_tev"], d_emp))
-        # control: the exact template (unequal weights on a lattice) is not checked and converges
+        # control: the exact template (a lattice) passes the check and converges
         exact = self.work_dir / "exact.csv"
         exact.write_text("\n".join(["# status_labels: synthetic", "q,pt,weight"]
                                    + [f"{q},{pt!r},{w!r}" for q, pt, w in asimov_cosmic_template()]) + "\n",
                          encoding="utf-8")
         res, out = self.fit(d, exact, grid(0.2, step=0.01, n=25))
         self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
-        self.assertNotIn("template_step_noise", out)
+        self.assert_lattice_passes(out)
 
     def test_constant_weight_template_refused_like_unweighted(self):
         """V-H-KAPPA2-1: a template of single entries that carries one common weight (a normalisation, here 0.5 and
@@ -1036,10 +1045,10 @@ class CosmicsTemplateSteps(_TempDirCase):
         res, out = self.fit(d, self.weighted_csv("t-u.csv", noisy_weighted_rows()), kgrid)
         self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], res.stdout[-800:])
         self.assertEqual(out["template_step_noise"]["weights"], "unequal")
-        # control: the exact template, unequal weights on a lattice
+        # control: the exact template, a lattice: passes the check
         res, out = self.fit(d, self.weighted_csv("exact.csv", asimov_cosmic_template()), kgrid)
         self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
-        self.assertNotIn("template_step_noise", out)
+        self.assert_lattice_passes(out)
 
     def test_weighted_random_template_pulls_over_toys(self):
         """H-KAPPA-WR: 40 toys (2000 muons, kappa 0.2), each against a fresh template of 20000 random entries with
@@ -1069,9 +1078,8 @@ class CosmicsTemplateSteps(_TempDirCase):
 
     def test_lattice_template_order_and_split_cells_unchanged(self):
         """H-KAPPA-WR: an exact template is recognised as a lattice whatever its row order, and when each cell is
-        written as two rows of half its weight (equal values twice): no template_step_noise block, converged, kappa
-        and error within 1e-9 relative of the template as written (property; the lattice is not checked, as at the
-        parent)."""
+        written as two rows of half its weight (equal values twice): converged and passing the lattice check
+        (H-KAPPA-SL), kappa and error within 1e-9 relative of the template as written (property)."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3001, kappa=0.2))
         rows = asimov_cosmic_template()
         kgrid = grid(0.2, step=0.01, n=25)
@@ -1082,7 +1090,7 @@ class CosmicsTemplateSteps(_TempDirCase):
         for name, variant in (("shuffled", shuffled), ("split", split)):
             res, out = self.fit(d, self.weighted_csv(f"t-{name}.csv", variant), kgrid)
             self.assertEqual(out["status_set"], ["converged"], (name, res.stdout[-800:]))
-            self.assertNotIn("template_step_noise", out, name)
+            self.assert_lattice_passes(out, name)
             for key in ("kappa_per_tev", "kappa_uncertainty_per_tev"):
                 self.assertAlmostEqual(out[key] / ref[key], 1.0, delta=1e-9, msg=(name, key))
 
@@ -1104,7 +1112,7 @@ class CosmicsTemplateSteps(_TempDirCase):
         weights scatter like the entries they hold, so chi2 has the same steps. At the parent the cells were taken as
         an exact template and converged with no check (the verifier's binned samples: pull widths 1.55 and 1.72). Two
         samples: cosmic_rows(100000, 8) unweighted (cell weights are counts) and with weights 0.2 x Exp(1); both
-        refused with template-step-noise, block weights 'sampled lattice'. Oracles: (1) invariant: the cells carry
+        refused with template-step-noise, block weights 'lattice'. Oracles: (1) invariant: the cells carry
         the step noise of the entries they hold, so d_per_tev, kappa_sd_per_tev and error_sd_fraction are those the
         tool reports for the same sample written as rows (the H-KAPPA2 / H-KAPPA-WR branches, validated against the
         test-side chi2 increments) within 15%; with a kappa step equal to the cell width the test-side chi2 increments
@@ -1130,10 +1138,9 @@ class CosmicsTemplateSteps(_TempDirCase):
             self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], name)
             self.assertIsNone(out["kappa_per_tev"])
             noise = out["template_step_noise"]
-            self.assertEqual(noise["weights"], "sampled lattice", name)
-            self.assertFalse(noise["lattice"]["exact"], name)
+            self.assertEqual(noise["weights"], "lattice", name)
             reason = next(r for r in out["reasons"] if "step function of kappa" in r)
-            self.assertIn("filled from a random sample", reason)
+            self.assertIn("lattice cells", reason)
             for key in ("d_per_tev", "kappa_sd_per_tev", "error_sd_fraction"):
                 self.assertLess(abs(math.log(noise[key] / ref["template_step_noise"][key])), math.log(1.15),
                                 (name, key, noise[key], ref["template_step_noise"][key]))
@@ -1152,28 +1159,26 @@ class CosmicsTemplateSteps(_TempDirCase):
         entry per cell or fewer, and the empty cells are not written. The cells' total variance is the sample's sum of
         squared weights (compound Poisson), so effective_entries must be (sum w)^2 / sum w^2 of the sample within 15%;
         it is only if the empty neighbours of the written cells count as cells of weight 0 (without them about 1.5
-        times too many). Converged fits are refused with weights 'sampled lattice'."""
+        times too many). Converged fits are refused with weights 'lattice'."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
         rw = random.Random(1)
         rows = [(q, pt, rw.uniform(0.5, 1.5)) for q, pt in cosmic_rows(20000, 5000)]
         res, out = self.fit(d, self.binned_csv("t-sparse.csv", rows, 0.0005), grid(0.2, step=0.01, n=25))
         self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], res.stdout[-800:])
         noise = out["template_step_noise"]
-        self.assertEqual(noise["weights"], "sampled lattice")
+        self.assertEqual(noise["weights"], "lattice")
         sw, sw2 = sum(w for _, _, w in rows), sum(w * w for _, _, w in rows)
         self.assertLess(abs(math.log(noise["effective_entries"] / (sw * sw / sw2))), math.log(1.15),
                         (noise["effective_entries"], sw * sw / sw2))
 
-    def test_zero_filled_sparse_sample_is_sampled(self):
+    def test_zero_filled_sparse_sample_refused(self):
         """V-H-KAPPA-SL-1: a sparse sample written as a full histogram, every empty cell a row of weight 0 (20000
         muons in 0.00005/TeV cells over [-6.5, 6.5), 260000 rows, about 0.08 entries per row). At e6395454f the zero
-        rows counted as cells, triplets of zeros had no sign, and the sign-change fraction (about twice the entries
-        per cell) fell below 0.2: taken as exact and converged (verifier: 0.1559 +- 0.0258 against truth 0.12; toy
-        pull widths 3.6 to 4.9). A row of weight 0 is no cell, so these are the sample's non-empty cells, which are
-        sampled: unit and uniform [0.5, 1.5] weights are refused with weights 'sampled lattice'. Control: an exact
-        template whose cells are truly 0 beyond its support (the Asimov cells written out to +-8/TeV with rows of
-        weight 0) stays exact: converged, no block, kappa and error equal to the template without the zero rows
-        within 1e-12 relative."""
+        rows counted as cells and the classification of e6395454f took the lattice as exact (verifier: converged,
+        0.1559 +- 0.0258 against truth 0.12; toy pull widths 3.6 to 4.9). Every lattice is checked: unit and uniform
+        [0.5, 1.5] weights are refused with weights 'lattice'. Control: an exact template whose cells are truly 0
+        beyond its support (the Asimov cells written out to +-8/TeV with rows of weight 0) passes, kappa and error
+        equal to the template without the zero rows within 1e-12 relative."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
         kgrid = grid(0.2, step=0.01, n=25)
         cell, lo, ncell = 0.00005, -6.5, 260000
@@ -1190,7 +1195,7 @@ class CosmicsTemplateSteps(_TempDirCase):
                 rows.append((1 if x > 0 else -1, 1000.0 / abs(x), w))
             res, out = self.fit(d, self.weighted_csv(f"t-zero-{name}.csv", rows), kgrid)
             self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], (name, res.stdout[-800:]))
-            self.assertEqual(out["template_step_noise"]["weights"], "sampled lattice", name)
+            self.assertEqual(out["template_step_noise"]["weights"], "lattice", name)
         exact = asimov_cosmic_template(h=0.002)
         padded = list(exact)
         for k in range(1, 1001):
@@ -1199,19 +1204,18 @@ class CosmicsTemplateSteps(_TempDirCase):
         _, ref = self.fit(d, self.weighted_csv("t-exact.csv", exact), kgrid)
         res, out = self.fit(d, self.weighted_csv("t-exact-zeros.csv", padded), kgrid)
         self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
-        self.assertNotIn("template_step_noise", out)
+        self.assert_lattice_passes(out)
         for key in ("kappa_per_tev", "kappa_uncertainty_per_tev"):
             self.assertAlmostEqual(out[key] / ref[key], 1.0, delta=1e-12, msg=key)
 
-    def test_sparse_sample_with_a_floor_or_pedestal_is_sampled(self):
-        """V-H-KAPPA-SL-6: the sparse full histogram of test_zero_filled_sparse_sample_is_sampled (20000 muons,
+    def test_sparse_sample_with_a_floor_or_pedestal_refused(self):
+        """V-H-KAPPA-SL-6: the sparse full histogram of test_zero_filled_sparse_sample_refused (20000 muons,
         weights uniform in [0.5, 1.5], 0.00005/TeV cells) with its empty cells written as a small non-zero weight
         (1e-300 or 1e-6) or with a pedestal of 1e-3 added to every cell. Runs of equal fills have second differences
-        of exactly 0; at 6581ed33c the pairs of them counted as smooth, so the lattice was taken as exact and
-        converged (verifier: 0.1559 +- 0.0258 against truth 0.12; toy pull widths 3.26 to 3.71). A pair whose two
-        second differences are both exactly 0 is no evidence and is not counted, so the occupied cells decide: each
-        is refused with weights 'sampled lattice'. Control: the Asimov cells with a constant pedestal of 1e-3 of
-        their peak, written out to +-8/TeV, stay exact (converged, no block)."""
+        of exactly 0; at 6581ed33c they counted as smooth, so the lattice was taken as exact and converged (verifier:
+        0.1559 +- 0.0258 against truth 0.12; toy pull widths 3.26 to 3.71). Every lattice is checked: each is refused
+        with weights 'lattice'. Control: the Asimov cells with a constant pedestal of 1e-3 of their peak, written out
+        to +-8/TeV, pass the check."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
         kgrid = grid(0.2, step=0.01, n=25)
         cell, lo, ncell = 0.00005, -6.5, 260000
@@ -1231,7 +1235,7 @@ class CosmicsTemplateSteps(_TempDirCase):
                 rows.append((1 if x > 0 else -1, 1000.0 / abs(x), fill(w)))
             res, out = self.fit(d, self.weighted_csv("t-floor.csv", rows), kgrid)
             self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], (name, res.stdout[-800:]))
-            self.assertEqual(out["template_step_noise"]["weights"], "sampled lattice", name)
+            self.assertEqual(out["template_step_noise"]["weights"], "lattice", name)
         exact = asimov_cosmic_template(h=0.002)
         ped = 1e-3 * max(w for _, _, w in exact)
         rows = [(q, pt, w + ped) for q, pt, w in exact]
@@ -1240,29 +1244,25 @@ class CosmicsTemplateSteps(_TempDirCase):
                 rows.append((1 if x > 0 else -1, 1000.0 / abs(x), ped))
         res, out = self.fit(d, self.weighted_csv("t-exact-pedestal.csv", rows), kgrid)
         self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
-        self.assertNotIn("template_step_noise", out)
+        self.assert_lattice_passes(out)
 
-    def test_sparse_unit_cells_without_neighbours_are_sampled(self):
+    def test_sparse_unit_cells_refused(self):
         """V-H-KAPPA-SL-5: unit samples of 3000 muons in 0.001/TeV cells (empty cells not written) hold about one
-        entry per cell; few cells have both neighbours and integer counts tie (1, 1, 1). At 6581ed33c tied runs counted
-        as smooth pairs and three such samples (seeds 15, 42, 120: fraction 0.19, 0.16, 0.13) were refused only by the
-        triplet-fraction rule; since f22d368b8 tied runs are not counted (V-H-KAPPA-SL-6), the fraction of these
-        samples is above 0.2 as well (lowest 0.47 over 200 seeds with 50 or more pairs). They must be refused as
-        sampled, with fewer than half the cells having both neighbours. At the parent they converge."""
+        entry per cell; integer counts tie (1, 1, 1). Three such samples (seeds 15, 42, 120) looked smooth to the
+        sign-change classification of cdfac4a0f and were refused there only by its triplet rule. Every lattice is
+        checked: they are refused with weights 'lattice'. At the parent they converge."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
         for seed in (15, 42, 120):
             res, out = self.fit(d, self.binned_csv(f"t{seed}.csv", cosmic_rows(3000, seed), 0.001),
                                 grid(0.2, step=0.01, n=25))
             self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], (seed, res.stdout[-800:]))
-            lat = out["template_step_noise"]["lattice"]
-            self.assertFalse(lat["exact"], seed)
-            self.assertLess(lat["triplets"], 0.5 * lat["cells"], (seed, lat))
+            self.assertEqual(out["template_step_noise"]["weights"], "lattice", seed)
 
-    def test_exact_lattice_with_a_linear_pedestal_not_sampled(self):
-        """LATTICE_ROUNDING (V-H-KAPPA-SL-5): the Asimov cells on 0.002/TeV plus a small linear pedestal (0.02 (1 +
-        x/24) per cell over [-12, 12)/TeV, 0.24% of the template). Where only the pedestal is left, the second
-        differences are floating-point rounding (about 1e-17 of the cells), which must have no sign; with signs they
-        change at random and the exact template would be taken as sampled (fraction 0.39). Converged, no block."""
+    def test_exact_lattice_with_a_linear_pedestal_passes(self):
+        """H-KAPPA-SL (property): the Asimov cells on 0.002/TeV plus a small linear pedestal (0.02 (1 + x/24) per
+        cell over [-12, 12)/TeV, 0.24% of the template). Where only the pedestal is left, the second differences are
+        floating-point rounding (about 1e-17 of the cells) and add no measurable variance: the template passes the
+        lattice check and converges."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3001, kappa=0.2))
         h = 0.002
         cells = {round(q * 1000.0 / pt / h - 0.5): w for q, pt, w in asimov_cosmic_template(h=h)}
@@ -1272,7 +1272,7 @@ class CosmicsTemplateSteps(_TempDirCase):
             rows.append((1 if x > 0 else -1, 1000.0 / abs(x), cells.get(i, 0.0) + 0.02 * (1 + x / 24.0)))
         res, out = self.fit(d, self.weighted_csv("t-pedestal.csv", rows), grid(0.2, step=0.01, n=25))
         self.assertEqual(out["status_set"], ["converged"], res.stdout[-800:])
-        self.assertNotIn("template_step_noise", out)
+        self.assert_lattice_passes(out)
 
     def test_sampled_lattice_pulls_over_toys(self):
         """H-KAPPA-SL: 40 toys (2000 muons, kappa 0.2), each against a fresh sample of 20000 muons with weights
@@ -1301,30 +1301,62 @@ class CosmicsTemplateSteps(_TempDirCase):
         self.assertGreaterEqual(refused, 0.9 * n, (refused, width))
         self.assertGreater(width, 1.5, width)
 
-    def test_exact_lattices_not_taken_as_sampled(self):
-        """H-KAPPA-SL (property): exact (expected-value) lattices are not taken as sampled, so they are not checked
-        and their fits are those of the parent: the Asimov template on spacings 0.002 and 0.025/TeV, as written,
-        with every 7th cell removed, and with its total scaled by 1e-6 and 1e6 (the statistic does not depend on
-        the scale); converged, no template_step_noise block, kappa and error within 1e-9 relative of the template as
-        written where the cells are the same."""
+    def test_exact_lattices_pass_the_check(self):
+        """H-KAPPA-SL (property, always-check rule): exact (expected-value) lattices are checked like any lattice and
+        pass with a predicted scatter far inside the limits, their kappa and error those of the parent: the Asimov
+        template on spacings 0.002 and 0.025/TeV, as written and with its total scaled by 1e-6 and 1e6 (kappa and
+        error within 1e-9 relative of the template as written). Fail-closed: the same cells with every 7th cell
+        removed are refused (the missing cells count as scatter of their full weight; at the parent they converged)."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3001, kappa=0.2))
         kgrid = grid(0.2, step=0.01, n=25)
         for h in (0.002, 0.025):
             rows = asimov_cosmic_template(h=h)
             res, ref = self.fit(d, self.weighted_csv(f"t{h}.csv", rows), kgrid)
-            self.assertEqual(ref["status_set"], ["converged"], (h, res.stdout[-800:]))
-            self.assertNotIn("template_step_noise", ref, h)
+            self.assert_lattice_passes(ref, (h, res.stdout[-800:]))
             holes = [r for i, r in enumerate(rows) if i % 7]
             res, out = self.fit(d, self.weighted_csv(f"t{h}-holes.csv", holes), kgrid)
-            self.assertEqual(out["status_set"], ["converged"], (h, "holes", res.stdout[-800:]))
-            self.assertNotIn("template_step_noise", out, (h, "holes"))
+            self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"],
+                             (h, "holes", res.stdout[-800:]))
             for scale in (1e-6, 1e6):
                 res, out = self.fit(d, self.weighted_csv(f"t{h}-{scale}.csv", [(q, pt, w * scale) for q, pt, w in rows]),
                                     kgrid)
-                self.assertEqual(out["status_set"], ["converged"], (h, scale, res.stdout[-800:]))
-                self.assertNotIn("template_step_noise", out, (h, scale))
+                self.assert_lattice_passes(out, (h, scale))
                 for key in ("kappa_per_tev", "kappa_uncertainty_per_tev"):
                     self.assertAlmostEqual(out[key] / ref[key], 1.0, delta=1e-9, msg=(h, scale, key))
+
+    def test_sparse_sample_on_a_smooth_underlay_refused(self):
+        """V-H-KAPPA-SL-7: the sparse full histogram of the floor test (20000 muons, weights uniform in [0.5, 1.5],
+        0.00005/TeV cells) on underlays that are smooth but not one repeated value: a floor of 1e-6 with relative
+        jitter 1e-12, a linear pedestal 1e-3 (1 + x/13), and the sample plus a smooth exact cosmic shape of 1% of its
+        weight. At d14b5d99c each was taken as exact and converged (verifier: about 0.156 +- 0.025 against truth 0.12;
+        toy pull widths 2.84 to 3.09). Every lattice is checked, so the sample's cells count by their size: each is
+        refused with template-step-noise, block weights 'lattice'."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3000, kappa=0.2))
+        kgrid = grid(0.2, step=0.01, n=25)
+        cell, lo, ncell = 0.00005, -6.5, 260000
+        rw = random.Random(21)
+        sums = [0.0] * ncell
+        for q, pt in cosmic_rows(20000, 77):
+            i = math.floor((q * 1000.0 / pt - lo) / cell)
+            if 0 <= i < ncell:
+                sums[i] += rw.uniform(0.5, 1.5)
+        shape = {round(q * 1000.0 / pt / 0.002 - 0.5): w for q, pt, w in asimov_cosmic_template(h=0.002)}
+        total = sum(sums)
+        rj = random.Random(5)
+        underlays = (("jittered floor", lambda i, x, w: w if w > 0 else 1e-6 * (1 + 1e-12 * rj.random())),
+                     ("linear pedestal", lambda i, x, w: w + 1e-3 * (1 + x / 13.0)),
+                     ("plus 1% exact shape", lambda i, x, w: w + 0.01 * total * shape.get(math.floor(x / 0.002), 0.0)
+                      / 100000.0 * cell / 0.002))
+        for name, f in underlays:
+            rows = []
+            for i, w in enumerate(sums):
+                x = lo + (i + 0.5) * cell
+                v = f(i, x, w)
+                if v > 0:
+                    rows.append((1 if x > 0 else -1, 1000.0 / abs(x), v))
+            res, out = self.fit(d, self.weighted_csv("t-underlay.csv", rows), kgrid)
+            self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], (name, res.stdout[-800:]))
+            self.assertEqual(out["template_step_noise"]["weights"], "lattice", name)
 
 
 class CliAndLabels(_TempDirCase):
