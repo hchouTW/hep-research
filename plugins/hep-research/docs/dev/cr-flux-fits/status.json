@@ -1,7 +1,7 @@
 {
   "schema": "crflux-status/1",
-  "cycle": 85,
-  "updated": "2026-12-01T21:45:57Z",
+  "cycle": 86,
+  "updated": "2026-12-01T21:47:21Z",
   "mode": "B",
   "totals": {
     "external_runs": {
@@ -2085,15 +2085,16 @@
         "2026-11-29 e2l-pilot complete (8046826 COMPLETED 0:0, 30 s, 142 MB, attempt 1); DRAGON2 prefix and data fingerprints unchanged (before/after files in $CRFLUX_OUT/e2/); E2 resumed",
         "stopped 2026-11-29 (maintainer stable stop) after pilot 8046826 (1/77 runs); integration 28ba5f77e merged (ca1d9528c); worker was finishing its step at stop time, see e2/report.md and the branch; resume.json",
         "2026-11-30 resumed: e2l-grid rejected (item 5) → pilot c0036 crashed (DimZ 161, escalation 57) → pilots c0037 (sizing) and c0024 (DimZ probe); e2-reloc withdrawn (ALL-3 on login node)",
-        "2026-11-30 PARTIAL at 1f1c74aad: grid 24/38 pass, intermittent DRAGON2 crash and grid-top truncation (escalation 59, CP1); waits for N2 merge, then integration merge, ALL-3, done"
+        "2026-11-30 PARTIAL at 1f1c74aad: grid 24/38 pass, intermittent DRAGON2 crash and grid-top truncation (escalation 59, CP1); waits for N2 merge, then integration merge, ALL-3, done",
+        "2026-12-01 resumed: merge integration 27e791cb2 (after N2), ALL-3, done"
       ],
       "reason": null,
       "base": "a9f30bd71",
       "head": "8e0530d94"
     },
     "P2": {
-      "state": "pending",
-      "dispatches": 0,
+      "state": "dispatched",
+      "dispatches": 1,
       "rework_rounds": 0,
       "resumptions": 0,
       "agents": {},
@@ -2108,7 +2109,8 @@
         "2026-11-28 ended again: F1C blocked (escalation 47)",
         "2026-11-29 reason updated: F1C merged; left ended by the scope of the D10 answer; CP1 decides reopening",
         "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)",
-        "2026-11-29 waits on N2 (blocked, escalation 54)"
+        "2026-11-29 waits on N2 (blocked, escalation 54)",
+        "2026-12-01 dispatch 1 after N2 merged (assignment $CRFLUX_OUT/p2/assignment.md, context-after-n2.md; throttle share 300); first milestone: benchmark + budget escalation"
       ],
       "reason": null
     },
