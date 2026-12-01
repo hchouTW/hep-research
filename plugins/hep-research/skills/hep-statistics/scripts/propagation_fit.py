@@ -218,10 +218,26 @@ Configuration: {"lis": {"form": "spline", "species": {s: {"z", "a",
 {"bounds": {"phi_<period>_gv": [min, max]}}, "fixed": {name: value}, "optimizer": {"start": {...},
 "max_evaluations"}, "closure": {"truth", "n", "seed", "first"}, "status"}.
 
+Break-presence toys (cr-flux-fits N2-2; subcommand break-toys; rule in VALIDATION.md CRFLUX-N2): at a stated null point
+of a fit that fixes a break slope at 0 (the null fit's configuration, named by "fit"), fixed break templates (the
+slope set to each of break.slopes at each of break.positions_gv; one provider point each) are projected off the null
+fit's linear design (the whitened Jacobian of its free coordinates by central differences with jacobian_steps, the
+null fit's Fisher points, and the multiplier design with its prior rows); each template has its own amplitude >= 0;
+T = max over the templates of max(0, z)^2 (Davies: the break position is not identified under the null). Toys: e ~
+N(0, I) in the whitened space, n >= 1000 (default 10000) with numpy default_rng(seed); p = (1 + #{T_i >= T_obs}) / (n
++ 1); T_obs from the profiled residual at the point. A stated observed_fit_delta (a refitted Delta -2 ln L) gets its
+toy p-value as a cross-check. Record mode stops at break-templates, then break-jacobian. A template in the span of
+the null design (for example the slope -> 0 limit of a smooth break) is refused (break-template-degenerate).
+Configuration: {"fit", "family", "point_coordinates": {name: fit coordinate}, "jacobian_steps": {name: step},
+"break": {"slope", "position", "slopes", "positions_gv"}, "toys": {"n", "seed"}, "observed_fit_delta": {"value",
+"jitter"}}.
+
 Usage:
   python3 propagation_fit.py fit --input CONFIG.json --provider-registry REGISTRY.json [--cache-dir DIR]
       [--out DIR] [--max-evaluations 2000] [--allow-outside-validated-range] [--modulation-cache DIR]
   python3 propagation_fit.py spline-lis --input CONFIG.json [--out RESULT.json]
+  python3 propagation_fit.py break-toys --input TOYS.json --provider-registry REGISTRY.json [--cache-dir DIR]
+      [--out RESULT.json] [--modulation-cache DIR] [--record-missing FILE]
 The registry comes from tools/provider_registry.py --write; the cache (core/provider) keeps provider results between
 runs; --modulation-cache keeps the fit-side force-field tables between runs (escalation 69; same values);
 --max-evaluations caps the provider point evaluations of the run (status failed, reason evaluation-budget).
@@ -1657,6 +1673,18 @@ def _fisher_full(model, names, scales, t, fixed, nu, step=1e-4, bounds=None, ste
     the provider is never asked outside its domain). The difference step is parameters.<name>.step when stated, or
     steps (a noise-aware fit: the steps sized from the noise floor, the same points as its verdict)."""
     k = len(names)
+    J = _whitened_jacobian(model, names, scales, t, fixed, nu, step, bounds, steps)
+    F = J.T @ J
+    for j, n in enumerate(model.nuisances):
+        if n["prior_sigma"] is not None:
+            F[k + j, k + j] += 1.0 / n["prior_sigma"] ** 2
+    return F
+
+
+def _whitened_jacobian(model, names, scales, t, fixed, nu, step=1e-4, bounds=None, steps=None):
+    """The whitened data-row Jacobian behind _fisher_full: columns (transport fit coordinates, multipliers), rows the
+    datasets' bins whitened by their covariance; the same provider points as _fisher_full (break-toys, N2-2)."""
+    k = len(names)
     bounds = bounds or model.coords(names)[2]
     stated = list(steps) if steps is not None else (model.steps(names) or [None] * k)
     comps0 = model.ev.components(model.values(names, scales, t, fixed))
@@ -1681,12 +1709,7 @@ def _fisher_full(model, names, scales, t, fixed, nu, step=1e-4, bounds=None, ste
                  else comps0[ds.name].T @ model.assign[:, j])
             col.append(np.linalg.solve(ds.chol, d))
         cols.append(np.concatenate(col))
-    J = np.array(cols).T if cols else np.zeros((model.n_points(), 0))
-    F = J.T @ J
-    for j, n in enumerate(model.nuisances):
-        if n["prior_sigma"] is not None:
-            F[k + j, k + j] += 1.0 / n["prior_sigma"] ** 2
-    return F
+    return np.array(cols).T if cols else np.zeros((model.n_points(), 0))
 
 
 def _difference_jacobian(fun, steps, lo, hi):
@@ -2679,6 +2702,183 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
                           "matrix": Ffull.tolist()}
     out["_internal"] = {"names": names, "scales": scales, "bounds": bounds, "t_hat": t_hat, "nu": nu, "fixed": fixed,
                         "degenerate": degenerate, "cov_full": cov_full, "nll": nll, "Ffull": Ffull}
+    return out
+
+
+# --------------------------------------------------------------------------- break-presence toys (N2-2)
+BREAK_TOYS_DEFAULT_N = 10000         # VALIDATION.md CRFLUX-N2, N2-2 toy rule (N2-2 needs n >= 1000)
+BREAK_TOYS_MIN_N = 1000
+BREAK_RANK_RTOL = 1e-10              # singular values below this x the largest span no direction of the null design
+BREAK_DEGENERATE_RTOL = 1e-8         # a template whose projected norm is below this x its norm lies in the span
+
+
+def break_projection(X, templates):
+    """Templates projected off the column space of the null design X (rows: whitened residuals and prior rows).
+    Returns (unit projected templates as columns, projected norms, raw norms). A template inside the span (projected
+    norm <= BREAK_DEGENERATE_RTOL x its norm, or not finite) cannot be tested: FitRefused
+    break-template-degenerate."""
+    X = np.atleast_2d(np.asarray(X, dtype=float))
+    C = np.column_stack([np.asarray(c, dtype=float) for c in templates])
+    if X.shape[1]:
+        U, s, _ = np.linalg.svd(X, full_matrices=False)
+        Q = U[:, s > BREAK_RANK_RTOL * s[0]] if s.size and s[0] > 0 else np.zeros((X.shape[0], 0))
+        Ct = C - Q @ (Q.T @ C)
+    else:
+        Ct = C.copy()
+    raw = np.linalg.norm(C, axis=0)
+    proj = np.linalg.norm(Ct, axis=0)
+    bad = [i for i, (v, w) in enumerate(zip(proj, raw)) if not np.isfinite(v) or v <= BREAK_DEGENERATE_RTOL * w]
+    if bad:
+        raise FitRefused("break-template-degenerate", f"break templates {bad} lie in the span of the null design: "
+                         "they cannot be told from a null-parameter change and test nothing")
+    return Ct / proj, proj, raw
+
+
+def break_statistic(units, E):
+    """q_k = max(0, z_k)^2, z_k = u_k . e (each template's amplitude >= 0), and T = max_k q_k, for rows of E."""
+    Z = np.atleast_2d(np.asarray(E, dtype=float)) @ units
+    Q = np.maximum(Z, 0.0) ** 2
+    return Q.max(axis=1), Q, Z
+
+
+def break_toys_core(X, templates, e_obs, n, seed, batch=2000):
+    """N2-2 linear-Gaussian Davies test (VALIDATION.md CRFLUX-N2 toy rule). Under the null the whitened residual is
+    e ~ N(0, I) and the null parameters are refitted linearly (the projection off X); each template has its own
+    amplitude >= 0; T = max over templates of q. Toys: n draws of e from numpy default_rng(seed), in batches. p = (1 +
+    #{T_i >= T_obs}) / (n + 1). Returns the record and the sorted toy T values."""
+    units, proj, raw = break_projection(X, templates)
+    T_obs, Q_obs, Z_obs = break_statistic(units, np.asarray(e_obs, dtype=float)[None, :])
+    rng = np.random.default_rng(int(seed))
+    m = units.shape[0]
+    toys = []
+    left = int(n)
+    while left > 0:
+        k = min(batch, left)
+        toys.append(break_statistic(units, rng.standard_normal((k, m)))[0])
+        left -= k
+    T = np.sort(np.concatenate(toys))
+    t_obs = float(T_obs[0])
+    rec = {"T_obs": t_obs, "argmax": int(np.argmax(Q_obs[0])), "q_obs": Q_obs[0].tolist(), "z_obs": Z_obs[0].tolist(),
+           "p_value": break_p_value(T, t_obs), "projected_norm": proj.tolist(), "raw_norm": raw.tolist(),
+           "projected_fraction": (proj / raw).tolist(), "template_correlation": (units.T @ units).tolist(),
+           "toys": {"n": int(n), "seed": int(seed), "mean": float(T.mean()), "fraction_zero": float(np.mean(T == 0.0)),
+                    "quantiles": {q: float(np.quantile(T, float(q))) for q in ("0.5", "0.9", "0.95", "0.99", "0.999")}}}
+    return rec, T
+
+
+def break_p_value(T_sorted, t):
+    """p = (1 + #{T_i >= t}) / (n + 1) on the sorted toy values."""
+    n = len(T_sorted)
+    k = n - int(np.searchsorted(T_sorted, float(t), side="left"))
+    return (1 + k) / (n + 1)
+
+
+def _break_toys_cfg(doc, model, family, fixed_global) -> dict:
+    """Checks the break-toys configuration against the fit (names, domain, family)."""
+    d = _keys(doc, {"fit", "family", "point_coordinates", "jacobian_steps", "break", "toys", "observed_fit_delta",
+                    "note"}, "break-toys")
+    names, scales, bounds = model.coords(family["free"])
+    pc = _keys(d.get("point_coordinates"), names, "break-toys.point_coordinates")
+    js = _keys(d.get("jacobian_steps"), names, "break-toys.jacobian_steps")
+    if sorted(pc) != sorted(names) or sorted(js) != sorted(names):
+        raise FitInputError(f"break-toys: point_coordinates and jacobian_steps need every free parameter {names}")
+    t = [_num(pc[n], f"point_coordinates.{n}") for n in names]
+    for n, v, (lo, hi) in zip(names, t, bounds):
+        if not lo <= v <= hi:
+            raise FitInputError(f"break-toys: point_coordinates.{n} {v} is outside the provider domain")
+    steps = [_num(js[n], f"jacobian_steps.{n}") for n in names]
+    if any(h <= 0 for h in steps):
+        raise FitInputError("break-toys: jacobian_steps must be > 0")
+    b = _keys(d.get("break"), {"slope", "position", "slopes", "positions_gv"}, "break-toys.break")
+    slope, pos = b.get("slope"), b.get("position")
+    for nm in (slope, pos):
+        if nm not in model.domain or nm in names:
+            raise FitInputError(f"break-toys: {nm!r} must be a provider parameter fixed in the null fit (not free)")
+        if nm not in fixed_global and nm not in (family.get("fixed") or {}):
+            raise FitInputError(f"break-toys: {nm!r} must be fixed in the null fit")
+    slopes = [_num(v, "break.slopes") for v in (b.get("slopes") or [])]
+    positions = [_num(v, "break.positions_gv") for v in (b.get("positions_gv") or [])]
+    if not slopes or not positions or any(v == 0 for v in slopes):
+        raise FitInputError("break-toys: break.slopes (non-zero) and break.positions_gv must be non-empty")
+    for nm, vals in ((slope, slopes), (pos, positions)):
+        dom = model.domain[nm]
+        if any(not dom["min"] <= v <= dom["max"] for v in vals):
+            raise FitInputError(f"break-toys: a {nm} value is outside the provider domain [{dom['min']}, {dom['max']}]")
+    tc = _keys(d.get("toys") or {}, {"n", "seed"}, "break-toys.toys")
+    out = {"names": names, "scales": scales, "bounds": bounds, "t": t, "steps": steps, "slope": slope, "position": pos,
+           "slopes": slopes, "positions_gv": positions,
+           "n": _int(tc.get("n", BREAK_TOYS_DEFAULT_N), "toys.n", BREAK_TOYS_MIN_N, 10_000_000),
+           "seed": _int(tc.get("seed", 1), "toys.seed", 0, 2 ** 31), "observed_fit_delta": None}
+    if d.get("observed_fit_delta") is not None:
+        ofd = _keys(d["observed_fit_delta"], {"value", "jitter", "note"}, "break-toys.observed_fit_delta")
+        out["observed_fit_delta"] = {"value": _num(ofd.get("value"), "observed_fit_delta.value"),
+                                     "jitter": _num(ofd.get("jitter", 0.0), "observed_fit_delta.jitter"),
+                                     "note": ofd.get("note")}
+    return out
+
+
+def break_toys(model, family, fixed_global, doc) -> dict:
+    """N2-2 break-presence test, calibrated by linear-Gaussian toys (VALIDATION.md CRFLUX-N2 toy rule; not Wilks).
+
+    At the null point t (fit coordinates of the null family) with the break slope 0: templates c_{b,s} = the whitened
+    change of the prediction when the fixed break parameters are set to slope s and position R_b (one provider point
+    each), projected off the null linear design X = [J_theta | multiplier design; prior rows] (J_theta: central
+    differences with the stated steps, the points of the null fit's _fisher_full). Record mode stops at the barrier
+    break-templates (the templates' points), then break-jacobian (J_theta's points). The observed statistic uses the
+    profiled residual at t."""
+    cfg = _break_toys_cfg(doc, model, family, fixed_global)
+    if model.has_priors():
+        raise FitRefused("parameter-priors-not-supported", "break-toys: the null fit has parameter priors; the linear "
+                         "design would need their rows (not implemented)")
+    names, scales, t = cfg["names"], cfg["scales"], cfg["t"]
+    fixed = dict(fixed_global)
+    fixed.update(family.get("fixed") or {})
+    if float(fixed[cfg["slope"]]) != 0.0:
+        raise FitInputError(f"break-toys: the null fit must fix {cfg['slope']} at 0 (it fixes {fixed[cfg['slope']]})")
+    comps0 = model.ev.components(model.values(names, scales, t, fixed))
+    alts = []
+    for R in cfg["positions_gv"]:
+        for s in cfg["slopes"]:
+            f2 = dict(fixed)
+            f2.update({cfg["slope"]: s, cfg["position"]: R})
+            alts.append((R, s, model.ev.components(model.values(names, scales, t, f2))))
+    model.ev.barrier("break-templates")
+    r0, nu = model.profiled(comps0)
+    J = _whitened_jacobian(model, names, scales, list(t), fixed, nu, bounds=cfg["bounds"], steps=cfg["steps"])
+    model.ev.barrier("break-jacobian")
+    b, A = model.pieces(comps0)
+    rows = len(b)
+    mult = _multipliers(model, nu)
+    Jt = np.vstack([J[:, :len(names)], np.zeros((rows - J.shape[0], len(names)))])
+    X = np.hstack([Jt, A]) if model.n_nu else Jt
+    templates = []
+    for R, s, comps in alts:
+        col = [np.linalg.solve(ds.chol, (comps[ds.name] - comps0[ds.name]).T @ mult) for ds in model.datasets]
+        templates.append(np.concatenate(col + [np.zeros(rows - model.n_points())]))
+    rec, T = break_toys_core(X, templates, r0, cfg["n"], cfg["seed"])
+    out = {"status": "ok", "test": "N2-2 break presence: Davies maximum over fixed break templates, linear-Gaussian "
+                                   "toys (not Wilks)",
+           "family": family["name"], "null_point": dict(zip(names, map(float, t))),
+           "null_m2lnl_at_point": float(r0 @ r0), "nuisances_at_point": [float(v) for v in nu],
+           "break": {"slope": cfg["slope"], "position": cfg["position"], "slopes": cfg["slopes"],
+                     "positions_gv": cfg["positions_gv"]},
+           "templates": [{"position_gv": R, "slope": s, "q_obs": q, "z_obs": z, "projected_fraction": f}
+                         for (R, s, _), q, z, f in zip(alts, rec["q_obs"], rec["z_obs"], rec["projected_fraction"])],
+           "T_obs": rec["T_obs"], "T_obs_template": {"position_gv": alts[rec["argmax"]][0],
+                                                       "slope": alts[rec["argmax"]][1]},
+           "p_value": rec["p_value"], "z_one_sided": float(norm_dist.isf(rec["p_value"])),
+           "p_value_rule": "(1 + #{T_i >= T_obs}) / (n + 1)", "toys": rec["toys"],
+           "template_correlation": rec["template_correlation"], "design_rank_columns": int(X.shape[1]),
+           "wilks_local_reference": {"p": float(0.5 * chi2_dist.sf(rec["T_obs"], 1)),
+                                     "note": "1/2 chi2_1 at the best template only; NOT the test (Davies), shown for "
+                                             "comparison"}}
+    ofd = cfg["observed_fit_delta"]
+    if ofd is not None:
+        v, j = ofd["value"], ofd["jitter"]
+        out["observed_fit_delta"] = {"value": v, "jitter": j, "note": ofd["note"],
+                                     "p_value": break_p_value(T, v),
+                                     "p_band": [break_p_value(T, v + j), break_p_value(T, max(v - j, 0.0))],
+                                     "role": "cross-check of the primary linear-model T_obs"}
     return out
 
 
@@ -3838,7 +4038,8 @@ def _family(fams, name, what):
 
 
 def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, allow_outside=False,
-        out_dir: Path | None = None, cfg_ref="config", record_missing=False, modulation_cache=None) -> dict:
+        out_dir: Path | None = None, cfg_ref="config", record_missing=False, modulation_cache=None,
+        break_toys_cfg=None) -> dict:
     from core.provider.protocol import modulation_parameters, served_wants, uses_new_fields
     from core.provider.registry import RegistryError, load_registry, parse_registry
     from core.provider.runner import ProviderRunner
@@ -3904,7 +4105,7 @@ def run(cfg: dict, base: Path, registry, cache_dir=None, max_evaluations=2000, a
         return _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref,
                                 entry, domain, datasets, periods, declared, provider_modulates, fit_side,
                                 fixed_global, transport, opt, rm_cfg, ProviderRunner, uses_new_fields,
-                                record_missing=record_missing)
+                                record_missing=record_missing, break_toys_cfg=break_toys_cfg)
     finally:
         if fit_side is not None:
             fit_side.close()
@@ -4131,7 +4332,7 @@ def _modulation_path(spec, periods, provider_modulates, declared, declared_phi, 
 
 def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outside, out_dir, cfg_ref, entry, domain,
                      datasets, periods, declared, provider_modulates, fit_side, fixed_global, transport, opt, rm_cfg,
-                     ProviderRunner, uses_new_fields, record_missing=False) -> dict:
+                     ProviderRunner, uses_new_fields, record_missing=False, break_toys_cfg=None) -> dict:
     warnings = []
     labels = set()
     for ds in datasets:
@@ -4232,6 +4433,11 @@ def _run_with_runner(cfg, base, registry, cache_dir, max_evaluations, allow_outs
             _gate(ds, *ev.first_predictions[ds.name], cfg.get("gate_plan") or {}, entry, point_keys, run_ids,
                   uses_new_fields(entry.declaration))
             for ds in datasets]
+        if break_toys_cfg is not None:   # N2-2: the break-presence toys at a stated null point, no fit
+            fam = _family(families, break_toys_cfg.get("family", families[0]["name"]), "break-toys")
+            bt = break_toys(model, fam, fixed_global, break_toys_cfg)
+            return {"label": LABEL, "status": "ok", "provider": {"id": entry.provider_id, "version": entry.version},
+                    "gate": gates, "break_toys": bt, "warnings": warnings}
         fits = []
         for fam in families:
             fits.append(fit_family(model, fam, opt, fixed_global))
@@ -4967,6 +5173,16 @@ def main(argv=None) -> int:
     f.add_argument("--record-missing", metavar="FILE",
                    help="record mode (F1C): never call the provider; a stage that needs uncached points stops (exit 3, "
                         "status incomplete-cache) and FILE receives their requests for a batch campaign")
+    bt = sub.add_parser("break-toys", help="N2-2 break-presence test with linear-Gaussian toys at a null point")
+    bt.add_argument("--input", required=True, help="break-toys configuration JSON (its 'fit' names the null fit "
+                                                   "configuration, relative to it)")
+    bt.add_argument("--provider-registry", required=True)
+    bt.add_argument("--cache-dir")
+    bt.add_argument("--out", help="write the result JSON to this file as well")
+    bt.add_argument("--max-evaluations", type=int, default=2000)
+    bt.add_argument("--modulation-cache", metavar="DIR")
+    bt.add_argument("--record-missing", metavar="FILE", help="record mode, as for fit (barriers break-templates, "
+                                                             "then break-jacobian)")
     sp = sub.add_parser("spline-lis", help="shared spline LIS with fit-side force field, or its closure toys (N1)")
     sp.add_argument("--input", required=True, help="spline-lis configuration JSON (see the module docstring)")
     sp.add_argument("--out", help="write the result JSON to this file as well")
@@ -4982,11 +5198,25 @@ def main(argv=None) -> int:
     except (OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
         return 2
+    bt_cfg = None
+    if args.command == "break-toys":
+        bt_cfg = cfg
+        if not isinstance(bt_cfg, dict) or not isinstance(bt_cfg.get("fit"), str):
+            print(json.dumps({"status": "rejected", "error": "break-toys: 'fit' must name the null fit configuration"}))
+            return 2
+        path = (path.resolve().parent / bt_cfg["fit"])
+        try:
+            cfg = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(json.dumps({"status": "rejected", "error": f"cannot read {path}: {exc}"}))
+            return 2
     try:
         result = run(cfg, path.resolve().parent, args.provider_registry, cache_dir=args.cache_dir,
-                     max_evaluations=args.max_evaluations, allow_outside=args.allow_outside_validated_range,
-                     out_dir=Path(args.out) if args.out else None, cfg_ref=path.name,
-                     record_missing=bool(args.record_missing), modulation_cache=args.modulation_cache)
+                     max_evaluations=args.max_evaluations,
+                     allow_outside=getattr(args, "allow_outside_validated_range", False),
+                     out_dir=Path(args.out) if args.out and bt_cfg is None else None, cfg_ref=path.name,
+                     record_missing=bool(args.record_missing), modulation_cache=args.modulation_cache,
+                     break_toys_cfg=bt_cfg)
     except CacheIncomplete as exc:
         Path(args.record_missing).write_text(json.dumps({"stage": exc.stage, "requests": exc.requests}, indent=1)
                                              + "\n", encoding="utf-8")
@@ -5002,6 +5232,8 @@ def main(argv=None) -> int:
     except FitRefused as exc:
         print(json.dumps({"status": "failed", "reason": exc.reason, "detail": exc.detail, "label": LABEL}))
         return 1
+    if bt_cfg is not None and args.out:
+        Path(args.out).write_text(json.dumps(_jsonable(result), indent=1) + "\n", encoding="utf-8")
     print(json.dumps(_jsonable(result), indent=1))
     return 0 if result["status"] == "ok" else 1
 
