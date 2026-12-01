@@ -18,8 +18,10 @@ Method:
   layers to 1.7e8 for twelve); one precise layer among coarse ones was not refused at any ratio tried, up to 1e14;
   accepted results carry a relative rounding error of about eps / rho (eps = 2.2e-16 the double precision): up to
   about 2e-8 at the limit, about 1e-13 or less for rho >= 1e-3, the usual case; a point resolution whose 1/sigma^2
-  is not a positive finite double (sigma outside about 1e-154 m to 1e154 m) is rejected, and so, exit 2, is a
-  derived value that overflows a double, e.g. one precise layer among layers near 1e149 m); sigma(p_T)/p_T =
+  is not a positive finite double (sigma outside about 1e-154 m to 1e154 m), or whose sum over the layers exceeds the
+  double maximum (three equal layers below about 1.3e-154 m), is rejected, and so, exit 2, is a derived value that
+  overflows a double (e.g. one precise layer among layers near 1e149 m) or a denominator that underflows to zero
+  (e.g. lever arm below about 1e-162 m, beta or z B near the smallest double)); sigma(p_T)/p_T =
   sigma_k p_T / (0.299792458 z B) with p_T in GeV/c, B in T, lengths in m. The Gluckstern approximation sigma_k = (sigma_x/L^2) sqrt(720/(N+4)) (N equally spaced
   points over L) is reported for comparison, with the variance ratio exact/Gluckstern; for N = 3 the
   exact coefficient is 8 sqrt(3/2);
@@ -64,6 +66,7 @@ import argparse
 import json
 import math
 import sys
+import traceback
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
@@ -92,6 +95,16 @@ def _pos(x, name):
     if not math.isfinite(x) or x <= 0:
         raise InputError(f"{name} must be a finite number > 0")
     return x
+
+
+def _quotient(numerator, denominator, what):
+    """numerator / denominator, refused (InputError) when the denominator is zero: inputs at the edge of the
+    floating-point range can make a product of positive numbers underflow to 0. Otherwise exactly numerator /
+    denominator."""
+    if denominator == 0.0:
+        raise InputError(f"{what} cannot be computed: its denominator underflows to zero (inputs at the edge of the "
+                         "floating-point range); no result is given")
+    return numerator / denominator
 
 
 CONDITION_LIMIT = 1e-8  # smallest kept fraction of a fit column's norm (Gram-Schmidt); results lose about eps / it
@@ -134,16 +147,19 @@ def curvature_sigma(positions, sigmas_m):
     if len(positions) < 3 or len(set(positions)) < 3:
         raise InputError("give at least three distinct layer positions")
     ws = [1.0 / (sg * sg) if sg * sg > 0.0 else math.inf for sg in sigmas_m]
-    if not all(0.0 < w < math.inf for w in ws) or not math.fsum(ws) < math.inf:
+    try:  # math.fsum raises OverflowError (it does not return inf) when finite terms sum beyond the double maximum
+        wsum = math.fsum(ws) if all(0.0 < w < math.inf for w in ws) else math.inf
+        mean = math.fsum(w * x for w, x in zip(ws, positions)) / wsum if wsum < math.inf else math.inf
+    except OverflowError:
+        wsum = mean = math.inf
+    if not (wsum < math.inf and math.isfinite(mean)):
         raise InputError("a point resolution is outside the floating-point range of the fit: 1/sigma^2 must be a "
                          "positive finite double (sigma between about 1e-154 m and 1e154 m, sum of 1/sigma^2 finite)")
-    wsum = math.fsum(ws)
-    mean = math.fsum(w * x for w, x in zip(ws, positions)) / wsum
     half = (max(positions) - min(positions)) / 2.0
     roots = [math.sqrt(w / wsum) for w in ws]
     us = [(x - mean) / half for x in positions]
     r33 = _gram_schmidt_last_norm([roots, [r * u for r, u in zip(roots, us)], [r * u * u for r, u in zip(roots, us)]])
-    return 2.0 / (r33 * math.sqrt(wsum) * half * half)
+    return _quotient(2.0, r33 * math.sqrt(wsum) * half * half, "the curvature error (positions or resolutions)")
 
 
 def _beta(args, p):
@@ -189,22 +205,27 @@ def _momentum_results(args, z, sig, sk, lever, q, b, x0):
     n = len(z)
     sig_eff = (sum(1 / s ** 2 for s in sig) / n) ** -0.5
     g_coef = math.sqrt(720.0 / (n + 4))
-    sk_g = sig_eff * g_coef / lever ** 2
+    sk_g = _quotient(sig_eff * g_coef, lever ** 2, "the Gluckstern curvature error (lever arm squared)")
+    bend = K_FIELD * q * b
+    if bend == 0.0:
+        raise InputError("0.299792458 z B underflows to zero (--charge times --field-tesla at the edge of the "
+                         "floating-point range); no result is given")
     intrinsic = {"sigma_curvature_per_m": sk, "exact_coefficient": sk * lever ** 2 / sig_eff,
                  "gluckstern_coefficient": g_coef, "gluckstern_sigma_curvature_per_m": sk_g,
-                 "exact_over_gluckstern_variance": (sk / sk_g) ** 2,
-                 "slope_per_gev": sk / (K_FIELD * q * b), "gluckstern_slope_per_gev": sk_g / (K_FIELD * q * b),
+                 "exact_over_gluckstern_variance": _quotient(sk, sk_g, "the exact/Gluckstern variance ratio") ** 2,
+                 "slope_per_gev": sk / bend, "gluckstern_slope_per_gev": sk_g / bend,
                  "note": "Gluckstern assumes N equally spaced points over the lever arm; the exact fit uses the given positions"}
     points = []
     for p in args.pt:
         p = _pos(p, "--pt")
         beta = _beta(args, p)
-        intr = sk * p / (K_FIELD * q * b)
-        ms = PDG_MS * math.sqrt(x0) / (K_FIELD * beta * b * lever)
+        intr = sk * p / bend
+        ms = _quotient(PDG_MS * math.sqrt(x0), K_FIELD * beta * b * lever,
+                       "the scattering term (beta, field and lever arm)")
         points.append({"pt_gev": p, "beta": beta, "intrinsic_relative": intr, "scattering_relative": ms,
                        "scattering_relative_highland": ms * HIGHLAND / PDG_MS, "total_relative": math.hypot(intr, ms)})
-    mdr = K_FIELD * q * b / sk
-    ms1 = PDG_MS * math.sqrt(x0) / (K_FIELD * b * lever)  # at beta = 1
+    mdr = _quotient(bend, sk, "the maximum detectable rigidity (curvature error)")
+    ms1 = _quotient(PDG_MS * math.sqrt(x0), K_FIELD * b * lever, "the scattering term (field and lever arm)")  # beta = 1
     return {"n_layers": n, "lever_arm_m": lever, "intrinsic": intrinsic, "points": points,
             "mdr_intrinsic_gev": mdr, "mdr_total_gev_beta1": (math.sqrt(1 - ms1 ** 2) * mdr if ms1 < 1 else None),
             "scattering_convention": "PDG 0.016 GeV/c; the Highland form (0.0136 GeV) is scattering_relative_highland"}
@@ -217,7 +238,9 @@ def impact(args, defaults):
     th = math.radians(args.theta_deg)
     if not 0 < th < math.pi:
         raise InputError("--theta-deg must be in (0, 180)")
-    rows = [{"p_gev": p, "sigma_d0_um": math.hypot(a, b / (_pos(p, "--p-gev") * math.sin(th) ** 1.5))} for p in args.p_gev]
+    rows = [{"p_gev": p, "sigma_d0_um": math.hypot(a, _quotient(b, _pos(p, "--p-gev") * math.sin(th) ** 1.5,
+                                                                "the impact-parameter scattering term (p sin^(3/2) theta)"))}
+            for p in args.p_gev]
     return {"form": "sigma_d0 = a (+) b / (p sin^(3/2) theta)", "points": rows}
 
 
@@ -236,8 +259,9 @@ def scan(args, defaults):
             lever = _pos(lever, "--lever-arm-m")
             z = [lever * i / (n - 1) for i in range(n)]
             sk = curvature_sigma(z, [sig] * n)
-            intr = sk * p / (K_FIELD * q * b)
-            ms = PDG_MS * math.sqrt(n * args.x_over_x0_per_layer) / (K_FIELD * beta * b * lever)
+            intr = _quotient(sk * p, K_FIELD * q * b, "the intrinsic term (0.299792458 z B)")
+            ms = _quotient(PDG_MS * math.sqrt(n * args.x_over_x0_per_layer), K_FIELD * beta * b * lever,
+                           "the scattering term (beta, field and lever arm)")
             tot = math.hypot(intr, ms)
             grid.append({"n_layers": n, "lever_arm_m": lever, "intrinsic_relative": intr, "scattering_relative": ms,
                          "total_relative": tot, "meets": tot <= req})
@@ -288,6 +312,11 @@ def main(argv=None):
                "defaults_used": defaults, **res}
     except InputError as exc:
         out = {"status": "rejected", "status_label": args.status, "inputs": inputs, "error": str(exc)}
+    except (OverflowError, ZeroDivisionError) as exc:  # last resort; each known route has its own check above
+        where = traceback.extract_tb(exc.__traceback__)[-1]
+        out = {"status": "rejected", "status_label": args.status, "inputs": inputs,
+               "error": f"an input is outside the floating-point range of the {args.command} calculation "
+                        f"({type(exc).__name__} in {where.name}, line {where.lineno}); no result is given"}
     try:
         text = json.dumps(out, indent=2, allow_nan=False)
     except ValueError:
