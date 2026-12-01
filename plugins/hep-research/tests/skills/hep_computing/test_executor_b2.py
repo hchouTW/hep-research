@@ -379,7 +379,7 @@ class G5LiveLeaseReason(unittest.TestCase):
                 spec.loader.exec_module(caps)                         # it puts the copy's plugin root on sys.path
             finally:
                 sys.path[:] = saved_path
-            self.assertEqual(caps.CONTROL, scripts / "control_layer.py")
+            self.assertEqual(Path(caps.CONTROL).resolve(), (scripts / "control_layer.py").resolve())   # TMPDIR may be a symlink
             (Path(d) / "g5").mkdir()
             result = caps.qualify_g5(Path(d) / "g5")
         cases = {c["case"]: c for c in result["cases"]}
