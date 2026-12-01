@@ -9445,7 +9445,7 @@
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-01",
-    "scope": "whole entry, with the stated gaps: fits the check accepts are not better covered (pull width about 1.21 against 1.04 for an exact template); lattices filled from a random sample are not checked (follow-up unit approved); lenient for weights falling with |q/pT| (inner edges only); exact lattices written with 5-8 significant digits are refused"
+    "scope": "whole entry as amended by H-KAPPA-SL (re-signed; first signed at f425532a5), with the stated gaps: fits the check accepts are not better covered (pull width about 1.21 against 1.04 for an exact template); lenient for weights falling with |q/pT| (inner edges only); exact lattices written with 5-8 significant digits or cells of two widths are refused as random entries; fail-closed refusals of some exact lattice templates (cells missing or 0 inside, 0.05-0.2/TeV cells, coarse block-constant cells, cuts, gaps, flat tops or boxes in coarse cells, a few fits on 0.025/TeV cells); a sample smoothed, interpolated or rebinned onto a finer lattice before it is written is not detected (follow-up issue H-KAPPA-TEMPLATE-AGNOSTIC)"
    }
   },
   {
