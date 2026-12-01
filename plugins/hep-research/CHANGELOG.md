@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: VALIDATION.md CRFLUX-P2 records the p̄ run-per-transport-point benchmark rule P2-R1 (four USINE p̄
+  background runs at N2's D′ point: raised and default numerics, a small-step repeat, and the 2D model) and the
+  finding that neither the basis nor the fallback dark-matter branch can run through P2's files: provider usine 0.7.0
+  has no dark-matter source, and USINE V3.5 has halo sources only in its 2D model, not in the 1D model of BIG and SLIM.
 - crflux n2 (r43, text only): VALIDATION.md CRFLUX-N2 "r43 review corrections" restates N2-2 as no significant
   hardening injection break (a softening was not tested), corrects the injection-break slope convention for δγ < 0,
   and adds the D′ joint estimate table, the per-dataset χ² (the misfit is in p), the two R_b modes, the abund_X pivot,

@@ -14650,3 +14650,75 @@ during each run, never above 40.
 
 - *ALL-3: met.* The only failure is the known base failure of escalation 29, which R3 did not cause and does not
   touch. Every R3 acceptance entry is now settled: R-1 to R-4 pass, and ALL-1 to ALL-7 are ok.
+
+## CRFLUX-P2 — 2026-12-01 (environment env-slurm)
+
+Work package P2, "p̄/p fit and dark-matter search" (plan r15 card §P2, criteria P2-1 to P2-6 and ALL-1 to ALL-7),
+reopened by the maintainer on 2026-11-29 (decisions.md addendum) and dispatched after N2's merge. Dispatch 1.
+
+**Environment (ALL-1).** env-slurm (NSTCCore login node, mode B; compute only as approved Slurm campaigns).
+- Worktree (`git rev-parse --show-toplevel`): `<toplevel>/.claude/worktrees/crflux-p2`; branch
+  (`git branch --show-current`): `worktree-crflux-p2`; `git status` clean at start (2026-12-01).
+- Base: integration HEAD 27e791cb2 (D9 base exception: WPs branch from the integration HEAD, not `main`).
+- Prerequisite merge commits, each an ancestor of HEAD (`git merge-base --is-ancestor`, exit 0): P1 a19723f19,
+  H2 a62f94abd, N2 08d0e8a87, F1C ef5c819e8 (Gate F), M1 0646c7801.
+- Plan line numbers rechecked on this base: §P2 card line 627, physics rules P16–P25 lines 195–204, D7 line 260,
+  §0.13 line 414 (approval policy item 6 at line 430).
+
+**Inputs read before any design.**
+- *P1 (VALIDATION CRFLUX-P1, "Step 5 and P1-7").* No `usine-pbar-basis` declaration was built; P1-7 took its
+  run-count branch: one basis component per E_k/n node of the p̄ range per halo profile at 20 nodes per decade over
+  0.1–1e4 GeV/n, i.e. 100 runs per halo per transport point plus 1 background run; the direct (fallback) branch needs
+  1 run per dark-matter mass per transport point. Escalation 44 (open notice): the p̄ grid starts at 0.05 GeV below the
+  XS_ANTINUC tables (0.1 GeV), about 0.5% on the 1–2 GV bin. Rework 1 F5 ("not done, for P2, R2 and P25"): the
+  provider accepts only `usine:` production files, so the Winkler 2017 set and the K18 nuisance shifts cannot be
+  propagated through USINE without per-set USINE-format XS_ANTINUC tables. F7: no physics check of the propagated p̄.
+- *N2 (VALIDATION CRFLUX-N2; `$CRFLUX_OUT/n2/fit-records/dprime-joint.estimate.json`).* D′ joint estimate at Newton
+  trial 2.1, **not converged** (escalation 70 A): −2 ln L 467.5433 for 328 dof (p 6.2e-7), misfit localised to the
+  proton flux (χ² 247.0 for 72 bins); φ_2011_2018 0.943 GV is an effective parameter; R_break_inj_gv at the 2000 GV
+  bound (boundary_kkt, a local optimum); jitter systematic σ_eff ≈ 0.15 in −2 ln L; Fisher and pooled
+  response-surface uncertainties for gamma_inj, gamma_inj_H, gamma_inj_He, delta_gamma_inj, ln abund_H/He/C/N and the
+  two φ. Transport held at BIG's F1C-R16 point (r16-BIG-6) through its Fisher covariance. The point is item 0 of
+  `$CRFLUX_OUT/n2/campaigns/dprime-joint-mnewton21/requests.json` (asserted by gamma_inj and abund_H).
+
+**Branch decision (card step 4): neither branch can run through P2's files today.**
+- *Basis branch:* not available. P1 built no `usine-pbar-basis`, and `adapter.json` and `assets/usine_*` are not in
+  P2's `files` (workflow.json). The card then names the fallback branch.
+- *Fallback branch (direct runs per dark-matter mass):* also not available. Provider usine 0.7.0 has no dark-matter
+  (exotic) source: `usine_translate.py` sets `IsPrimExotic` false (line 763) and records "exotic primaries off"
+  (lines 1077, 1122). P2 cannot add one (`assets/usine_*` is not its file).
+- *USINE V3.5 itself (source read at the D16 prefix, commit fb53006d):* halo (exotic, `DM_xxx`) sources enter the
+  solution only in `Model2DKisoVc` (`src/TUModel2DKisoVc.cc` CalculateChargedCRs line 128 "(2b) Primary exotic
+  contributions (in halo)", lines 272–285, and Niz_WithoutParentBETA lines 1119–1133). `TUModel1DKisoVc.cc`
+  CalculateChargedCRs (lines 99–303) has no exotic term (only A(2) primary and A(3) β-radioactive parent). BIG and SLIM
+  (F1C, Gate F) are `slab-1d` → Model1DKisoVc. USINE's own notes list "Dark matter contributions for anti-nuclei and
+  positrons (in the 2D model)" on the V4.0 wish list (`doc/general_release4.0.rst` line 14), so even the 2D path is
+  not documented as complete for antinuclei in V3.5.
+- Consequence: the dark-matter part of P2 needs a decision outside P2's files (escalated; options in
+  `$CRFLUX_OUT/p2/report.md`). The background part (p̄, p̄/p, p, He from one USINE run per transport point and
+  cross-section set) is available now and is what the benchmark below measures.
+
+**Rule P2-R1: run-per-transport-point benchmark (r3 A4 style), committed before its campaign is frozen.**
+- *Purpose.* Measure, at N2's D′ point, what one background transport point costs: whether one USINE run returns
+  p̄/p, p̄, p and He together with the isotopic LIS at the F1C-R13 raised numerics (with antiprotons NBins is 553,
+  which is not of USINE's recommended 2^j + 1 form, F1C-R18a item 9), its wall time and peak memory, and three
+  differences that bear on the budget and on the dark-matter route.
+- *Campaign* `p2-bench-pbar` (kind provider-batch, chunk size 1, one USINE run per chunk; request list written by
+  `$CRFLUX_OUT/p2/scratch-tools/make_bench_requests.py`, sha256 3593d6e0…c636; requests.json sha256 2004526…e321):
+  - c0000 `bench-1d-raised`: BIG slab-1d transport and the D′ point, `species.antiprotons` true, raised numerics;
+  - c0001 `bench-1d-raised-rep`: as c0000 with D0_cm2_s × (1 + 1e-6), a distinct run (no kept-run reuse);
+  - c0002 `bench-1d-default`: as c0000 without `numerics_*` (translator defaults, 20 per decade, NBins 139);
+  - c0003 `bench-2d-raised`: as c0000 with geometry `cylinder-2d` (L 10 kpc, R 20 kpc, h 100 pc), the model USINE
+    V3.5 has halo sources in.
+  Observables: p̄/p and p̄ on the 2021-review p̄/p rigidity bins (1–525 GV), p and He on N2's bins; want `lis`,
+  `isotopic-lis`. Every item passes `protocol.check_request` and `request_refusal` offline, and translates offline.
+- *Recorded, no threshold (as A4):* per run, success, wall time (provider-batch `wall_s`), Slurm elapsed and MaxRSS,
+  NBins and grid; the largest and median |Δ|/value of p̄/p and p̄ over the bins for c0001 vs c0000 (small-step
+  reproducibility, cf. N2's provider-side jitter), c0002 vs c0000 (numerics), c0003 vs c0000 (1D vs 2D secondary p̄ at
+  the same transport). These are measurements for the budget and the route decision, not tests.
+- *Not a fit* (§0.13 item 8): nothing is minimised; the run worktree still descends from ef5c819e8.
+- *Runs (D7):* 4 runs, at most 8 with `max_attempts` 2, counted against the 5000 P2+R2 ceiling (approval item 6).
+  The one-chunk pilot c0000 is requested first; c0001–c0003 follow with resources from the pilot.
+- *Budget derivation.* The P2+R2 run budget is derived from this benchmark in a later commit and escalated as kind
+  `budget` before any production campaign; the counting formula and preliminary ranges per route are in
+  `$CRFLUX_OUT/p2/report.md`.
