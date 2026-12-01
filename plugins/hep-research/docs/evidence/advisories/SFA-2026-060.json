@@ -7,7 +7,7 @@
  "ledger": [
   "MUSCALE-COSMICS-TEMPLATE-STEP-NOISE"
  ],
- "summary": "momentum_scale_fit.py cosmics with a template of single entries (no weights, or one common weight) returned kappa and an error that the template's finite entries had moved: chi2 is a step function of kappa, so the error was wrong by tens of per cent and kappa scattered beyond it, with status converged and no warning for templates of 10 or more times the data. Weighted simulated templates with randomly placed, unequal weights have the same steps and are affected; the fixed version does not check them.",
+ "summary": "momentum_scale_fit.py cosmics with a template of single entries (no weights, one common weight, or a weighted simulated sample of unequal weights at random positions) returned kappa and an error that the template's finite entries had moved: chi2 is a step function of kappa, so the error was wrong by tens of per cent and kappa scattered beyond it, with status converged and no warning for templates of 10 or more times the data. The fix predicts that scatter and refuses the fit; weighted random templates are checked from a follow-up on (sum of squared weights).",
  "affected": [
   {
    "paths": [
@@ -37,8 +37,8 @@
    "propagate.inverse_offset",
    "a resonance fit that took --sagitta-constraint from these (its common sagitta)"
   ],
-  "bias": "synthetic toys, fresh template each: pull widths 2.4 (template 10 times the data) and 1.5 (50 times) for 2000 muons at a 0.01/TeV grid; 20000 muons against a 200k template: error median 0.0049 against 0.009/TeV, pull width 2.2; the sign of each shift is random; weighted templates with random unequal weights (100k entries, weights in [0.5, 1.5]): pull widths about 1.5 on a 0.01/TeV grid, not changed by the fix",
-  "trigger": "momentum_scale_fit.py cosmics with a --template of single entries (no weight column, or all weights equal) and fewer than about 1000 template muons per data muon in 0.25/TeV bins with fit points about 0.35 of the error apart (the fixed version reports template_step_noise and refuses when the predicted scatter is too large); also a weighted simulated template of unequal weights, which the fixed version does not check"
+  "bias": "synthetic toys, fresh template each: pull widths 2.4 (template 10 times the data) and 1.5 (50 times) for 2000 muons at a 0.01/TeV grid; 20000 muons against a 200k template: error median 0.0049 against 0.009/TeV, pull width 2.2; the sign of each shift is random; weighted templates with random unequal weights (100k entries, weights in [0.5, 1.5]): pull widths about 1.5 on a 0.01/TeV grid and, at steps 0.1 to 1.0/TeV, 7 of 1193 converged fits more than 3 reported errors from a dense scan (refused by the follow-up)",
+  "trigger": "momentum_scale_fit.py cosmics with a --template of single entries (no weight column, all weights equal, or unequal weights at random positions, a weighted simulated sample) and fewer than about 1000 template muons (effective entries, (sum w)^2 / sum w^2) per data muon in 0.25/TeV bins with fit points about 0.35 of the error apart; the fixed version reports template_step_noise and refuses when the predicted scatter is too large; an exact template of unequal weights on a regular q/pT lattice is not affected"
  },
  "applies_to": {
   "artifact_types": [],
@@ -46,12 +46,13 @@
    "producer": [
     "skills/hep-detector/scripts/momentum_scale_fit.py"
    ],
-   "how_to_recognize": "JSON of momentum_scale_fit.py cosmics (stdout or --out) without a 'template_step_noise' block, status converged, whose inputs.template_muons is below about 1000 times inputs.data_muons and whose template has equal weights (check the template CSV), and any output from a weighted simulated template of unequal weights; also resonance outputs whose constraint_used.source names a cosmics endpoint fit of such a run; no artifact records the run"
+   "how_to_recognize": "JSON of momentum_scale_fit.py cosmics (stdout or --out) without a 'template_step_noise' block, status converged, whose inputs.template_muons is below about 1000 times inputs.data_muons and whose template has equal weights or unequal weights at random positions (check the template CSV; unequal weights on a regular q/pT lattice are an exact template and not affected); also resonance outputs whose constraint_used.source names a cosmics endpoint fit of such a run; no artifact records the run"
   }
  },
- "remedy": "rerun cosmics with a version that has the fix and a template of more entries or an exact (expected-value) template; for a weighted simulated template of unequal weights the fixed version gives no check: use an exact template or one with many more entries; then rerun any resonance fit that took the old kappa as --sagitta-constraint",
+ "remedy": "rerun cosmics with a version that has the fix (for a weighted simulated template of unequal weights, one with the follow-up 34f30b1b2) and a template of more entries or an exact (expected-value) template; then rerun any resonance fit that took the old kappa as --sagitta-constraint",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/b7c1e6fcaf46e4018f0c1ba0b1b675c6bb90591a",
-  "https://github.com/hchouTW/hep-research/commit/701916c2bb1d8a6bb907c70a0a8d19b89af5122d"
+  "https://github.com/hchouTW/hep-research/commit/701916c2bb1d8a6bb907c70a0a8d19b89af5122d",
+  "https://github.com/hchouTW/hep-research/commit/34f30b1b24ba55967267831d39a175d989dd0bf6"
  ]
 }

@@ -10310,3 +10310,31 @@ Environment: the E6 node and file system, with the detector-content venv's Pytho
 | `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt` | invariant (24 seeded layouts, tool and broken-lines fit; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
 | `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see` | supporting only, not a parent record: reads the output key outside_span_x_over_x0 new in the fix, KeyError on the parent (not counted, V-H-MSORACLE-1 V1) | error | pass | no | E6 |
 | `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_negative_control_the_summed_budget_fails_the_broken_lines_fit` | negative control (pre-fix summed budget vs broken-lines ratio) | pass (not a parent record) | pass | no | E6 |
+
+## DC-H-KAPPA-WR (2026-11-30, E6): momentum_scale_fit.py cosmics step noise of weighted random templates (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE follow-up)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. Parent records ran on
+git-archive copies of c34062a00 (the follow-up's parent) and ddbbe546a (the entry's parent) with the fix's test file
+copied in; mutants on copies of the fix 34f30b1b2 with one change each (out/H-KAPPA-WR/1/run_on_tree.sh, mutants/,
+trees/*.log). Studies (out/H-KAPPA-WR/1/study): the step-variance model against measured chi2 increments
+(dcheck_w.json: 96 templates, four weight distributions, 10 to 250 times 2000 muons, predicted over measured 0.90
+to 1.09); toys at the V-H-KAPPA2 verifier's settings through an in-process harness checked against the CLI
+(check_harness.py; fm_w_*.json, fm_w_summary.json): the verifier's two 100k weighted templates (300 toys each), the
+exact template (300) and a unit-weight 100k template (150), each on a fine grid and steps 0.1 to 1.0/TeV, head and
+parent; and a 1M weighted template (150 toys, the parent result derived from the head's parabola, verified on the 100k sets): 180 of 754 previously converged fits pass, none more than 3 errors from the dense scan, pull widths of the passing fits 0.86 +- 0.15 (fine) and 1.21 +- 0.07 (coarse) against 1.04 to 1.05 exact, so passing fits are not better covered (ledger gap). Results of the 100k, exact and unit sets: reports bit-identical to the parent for the exact (3300 fits) and unit-weight (1650) templates; with the verifier's two weighted templates all 1776 previously converged fits refused. The 1M run and this unit's records were written under the session scratchpad while the site storage was read-only (H-KAPPA-WR/ there).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_refused_with_its_step_noise` (parent c34062a00, fix 34f30b1b2) | independent implementation (increment variance of the test-side chi2, weights 0.2 x Exp(1)) + exact-template control | fail (assertion: exit 0, converged; also at ddbbe546a) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 8 of 40 refused, width 3.71; also at ddbbe546a) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_lattice_template_order_and_split_cells_unchanged` | property (exact lattice in any row order or with split cells: unchanged, not checked) | pass | pass | no | E6 |
+
+Mutants (killed_by in the ledger): weighted templates never checked (revert) killed by both oracle tests; the sum of
+weights or the entry count in place of the sum of squared weights, each killed by the increment-variance test (log
+ratios 0.57 and 1.12 against the allowed 0.47); no template a lattice killed by the weighted test's exact control,
+the lattice property test, the unweighted test's exact control and the exact-template coverage test; every template a
+lattice killed by both oracle tests. Also changed: test_false_minimum_on_a_very_coarse_grid_refused's fine-grid
+control (its 100k weighted template is now refused there with template-step-noise; the parabola is compared), which
+fails at the parent by assertion (converged).
+
+Passing checks show software consistency, not physical validity.
