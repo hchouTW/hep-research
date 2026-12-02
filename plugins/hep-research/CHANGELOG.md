@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: provider `emulator-pbar` 0.1.0 (decisions.md escalation 74 (3), append-only adapter.json entry): a
+  p̄/p, p̄, p and He LIS emulator per family (quadratic in the whitened source coordinates plus a linear transport
+  Jacobian, in ln of each bin) with dark-matter templates linear in ⟨σv⟩ and transport. Training
+  (`assets/emulator_pbar_model.py`) implements rule P2-R5: the held-out set is the design's declared roles, the
+  accuracy rule is checked on it, and a failed model is refused. The provider refuses out-of-domain points with the
+  check_surrogate_domain.py rule. No model is shipped.
 - crflux p2: VALIDATION.md CRFLUX-P2 records the approved P2+R2 run cap (5000, option B), the fix of the rejected
   P2-R3 request list (provider_version 0.8.0, refrozen as p2-r3-dm-check-r2), rule P2-R4 (the first background
   design: transport Jacobian at the F1C-R16 points and the emulator source design, 135 runs) and rule P2-R5 (the

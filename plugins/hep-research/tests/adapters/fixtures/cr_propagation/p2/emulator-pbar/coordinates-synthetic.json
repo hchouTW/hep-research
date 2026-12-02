@@ -1,0 +1,261 @@
+{
+ "$comment": "SYNTHETIC coordinates spec for tests of emulator-pbar (BIG-like: 5 source coordinates, 6 whitened transport coordinates, V_A held at its point with steps of 1.37 km/s). Centres, sigmas and correlations are invented; not N2's or F1C's values.",
+ "blocks": [
+  {
+   "name": "source",
+   "kind": "source",
+   "parameters": [
+    "gamma_inj_H",
+    "gamma_inj_He",
+    "delta_gamma_inj",
+    "abund_H",
+    "abund_He"
+   ],
+   "transforms": [
+    "linear",
+    "linear",
+    "linear",
+    "log",
+    "log"
+   ],
+   "centre": [
+    2.35,
+    2.3,
+    0.15,
+    1000.0,
+    60.0
+   ],
+   "whitening": [
+    [
+     50.6501026711,
+     -1.3378458412,
+     -1.3734367639,
+     -4.5520114954,
+     -0.3420903489
+    ],
+    [
+     0.0,
+     50.0163105062,
+     -0.1883203084,
+     -0.7118305003,
+     0.1449601524
+    ],
+    [
+     0.0,
+     0.0,
+     20.2311527279,
+     -3.639443391,
+     2.4837715314
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     33.4087873952,
+     1.6830715407
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     25.0
+    ]
+   ],
+   "coordinates": [
+    "zS_gamma_inj_H",
+    "zS_gamma_inj_He",
+    "zS_delta_gamma_inj",
+    "zS_ln_abund_H",
+    "zS_ln_abund_He"
+   ]
+  },
+  {
+   "name": "transport",
+   "kind": "transport",
+   "parameters": [
+    "D0_cm2_s",
+    "delta",
+    "eta",
+    "V_c_kms",
+    "R_break_gv",
+    "delta_below"
+   ],
+   "transforms": [
+    "log",
+    "linear",
+    "linear",
+    "linear",
+    "linear",
+    "linear"
+   ],
+   "centre": [
+    3e+28,
+    0.45,
+    -0.5,
+    3.4,
+    4.5,
+    -0.2
+   ],
+   "whitening": [
+    [
+     10.3963947809,
+     -8.3334130303,
+     -0.6611959367,
+     0.0089881575,
+     0.1224829439,
+     0.6359790429
+    ],
+    [
+     0.0,
+     50.3810534596,
+     -0.0929038684,
+     -0.0058622487,
+     0.1616044879,
+     -0.8220691477
+    ],
+    [
+     0.0,
+     0.0,
+     3.3533992942,
+     -0.0001744028,
+     -0.2112950301,
+     -0.2785589672
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     0.1017434116,
+     -0.375067579,
+     0.0497496177
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     2.0001326706,
+     -0.1151846362
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     10.0
+    ]
+   ],
+   "coordinates": [
+    "zT_1",
+    "zT_2",
+    "zT_3",
+    "zT_4",
+    "zT_5",
+    "zT_6"
+   ]
+  },
+  {
+   "name": "alfven",
+   "kind": "transport",
+   "parameters": [
+    "V_A_kms"
+   ],
+   "transforms": [
+    "linear"
+   ],
+   "centre": [
+    10.0
+   ],
+   "whitening": [
+    [
+     0.7299270072992701
+    ]
+   ],
+   "coordinates": [
+    "zT_V_A"
+   ]
+  }
+ ],
+ "fixed": {
+  "L_kpc": 4.0,
+  "R_break_inj_gv": 2000.0
+ },
+ "domain": {
+  "box": {
+   "zS_gamma_inj_H": [
+    -3.0,
+    3.0
+   ],
+   "zS_gamma_inj_He": [
+    -3.0,
+    3.0
+   ],
+   "zS_delta_gamma_inj": [
+    -3.0,
+    3.0
+   ],
+   "zS_ln_abund_H": [
+    -3.0,
+    3.0
+   ],
+   "zS_ln_abund_He": [
+    -3.0,
+    3.0
+   ],
+   "zT_1": [
+    -3.0,
+    3.0
+   ],
+   "zT_2": [
+    -3.0,
+    3.0
+   ],
+   "zT_3": [
+    -3.0,
+    3.0
+   ],
+   "zT_4": [
+    -3.0,
+    3.0
+   ],
+   "zT_5": [
+    -3.0,
+    3.0
+   ],
+   "zT_6": [
+    -3.0,
+    3.0
+   ],
+   "zT_V_A": [
+    -2.0,
+    2.0
+   ]
+  },
+  "balls": [
+   {
+    "name": "transport",
+    "coordinates": [
+     "zT_1",
+     "zT_2",
+     "zT_3",
+     "zT_4",
+     "zT_5",
+     "zT_6"
+    ],
+    "radius": 2.0
+   }
+  ],
+  "parameters": {
+   "delta_gamma_inj": [
+    0.0,
+    1.0
+   ],
+   "V_c_kms": [
+    0.0,
+    100.0
+   ]
+  }
+ }
+}
