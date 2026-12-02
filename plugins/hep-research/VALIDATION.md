@@ -16134,3 +16134,13 @@ committed before any DM-design freeze; 2026-12-02).**
 - *Code (check_naming):* `p2_fit_driver.py` RouteMLikelihood.with_data names its copy `likelihood_copy` (was
   `new`), and the test is renamed `test_covariance_is_data_plus_j_sigma_j_transpose` (was `…_jt`). Behaviour is
   unchanged; test_p2_fit_driver passes 16 OK.
+
+**P2-R7 budget correction (2026-12-02; the P2-r23 approver's finding).** P2-R7's *Budget* line stated 3142 expected and
+4336 worst. It added only BIG's 4th TH point (+54) to the escalation-82 projection (3088/4282). SLIM's DM design has 12
+points (centre, 8 stencil, THx 0–2), and option B's DM line counted 11 (594 runs, not 648), so another +54 is due.
+- Corrected projection: **3196 expected, 4390 worst**, inside 5000. The per-request cap check is unchanged.
+- Derivation: `$CRFLUX_OUT/p2/scratch-tools/budget_p2r7.py` (sha256 f9f1d35e…3be7). Output
+  `$CRFLUX_OUT/p2/bench/budget-p2r7.json` (sha256 4f391573…f8cd).
+  - Base: budget-cross-terms.json, whose DM line is 1766 = Σ(dm_design + centre_only + combo_checks) of option B.
+  - It asserts that this line equals 1766, that SLIM 648 + 122 = 770 (= P2-r23), and that BIG 1134 + 122 = 1256.
+  - DM runs have no stage-cap term, so E and W move together (+108).
