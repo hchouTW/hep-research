@@ -113,7 +113,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 
 | Reference | Owner | KB | In SKILL.md | Cited by (files) | Other skills citing | Last commit |
 |---|---|---|---|---|---|---|
-| `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | unknown |
+| `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | ebb581365 2026-10-19 |
 | `academic-papers-guide.md` | hep-authoring | 13.4 | yes | 16 | hep-citations | 0bac705e5 2026-10-29 |
 | `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
 | `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 13.4 | yes | 13 | hep-citations, hep-measurement | ebb581365 2026-10-19 |
@@ -214,70 +214,70 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `task-authoring-guide.md` | hep-computing | 11.9 | yes | 9 | - | 338f8d78e 2026-10-19 |
 | `task-quality-checklist.md` | hep-computing | 3.0 | no | 4 | - | 351029c0b 2026-10-07 |
 | `validation-and-done.md` | hep-computing | 3.7 | yes | 7 | - | 9257d7b5d 2026-10-15 |
-| `calibration-and-alignment.md` | hep-detector | 23.2 | yes | 39 | hep-computing | 676356852 2026-11-19 |
+| `calibration-and-alignment.md` | hep-detector | 23.2 | yes | 39 | hep-computing | 628afa7c2 2026-11-23 |
 | `calibration-residual-propagation.md` | hep-detector | 2.7 | no | 5 | - | 676356852 2026-11-19 |
-| `calorimeter-cluster-reconstruction.md` | hep-detector | 24.6 | no | 3 | - | untracked |
-| `calorimetry-ecal-hcal.md` | hep-detector | 18.9 | yes | 19 | - | 1f69dc00c 2026-11-19 |
+| `calorimeter-cluster-reconstruction.md` | hep-detector | 24.6 | no | 3 | - | 814a7c19c 2026-11-23 |
+| `calorimetry-ecal-hcal.md` | hep-detector | 18.9 | yes | 19 | - | 705960c07 2026-11-20 |
 | `charge-confusion.md` | hep-detector | 13.6 | yes | 7 | - | d4db6a954 2026-11-18 |
-| `cherenkov-imaging-variants-and-photosensors.md` | hep-detector | 15.2 | no | 14 | hep-citations | 12a17d9f5 2026-11-19 |
-| `cherenkov-ring-reconstruction.md` | hep-detector | 25.4 | no | 4 | - | untracked |
+| `cherenkov-imaging-variants-and-photosensors.md` | hep-detector | 15.2 | no | 14 | hep-citations | 41c7572e9 2026-11-23 |
+| `cherenkov-ring-reconstruction.md` | hep-detector | 25.4 | no | 4 | - | 0cd4a47a6 2026-11-22 |
 | `core-detector-equations.md` | hep-detector | 11.3 | no | 8 | - | 69a051d88 2026-11-19 |
 | `cosmic-ray-spectrum-and-composition.md` | hep-detector | 11.7 | no | 14 | hep-citations, hep-measurement, hep-statistics | ebb581365 2026-10-19 |
 | `data-mc-validation-and-detector-systematics.md` | hep-detector | 12.9 | yes | 11 | - | 9257d7b5d 2026-10-15 |
 | `detector-case-studies-and-checklists.md` | hep-detector | 14.1 | no | 5 | - | ebb581365 2026-10-19 |
 | `detector-comparison-tables.md` | hep-detector | 17.9 | no | 6 | - | 00f3fe063 2026-11-19 |
-| `detector-design-principles.md` | hep-detector | 6.1 | yes | 5 | - | 97c6b0b5e 2026-10-24 |
+| `detector-design-principles.md` | hep-detector | 6.1 | yes | 5 | - | 4c00025d0 2026-11-23 |
 | `detector-glossary.md` | hep-detector | 6.1 | no | 6 | - | 229f4b462 2026-11-19 |
 | `detector-measurement-framework.md` | hep-detector | 15.3 | yes | 16 | hep-citations, hep-measurement | 229f4b462 2026-11-19 |
-| `detector-principles-bibliography-calibration.md` | hep-detector | 17.8 | no | 5 | - | untracked |
-| `detector-principles-bibliography-calorimetry.md` | hep-detector | 14.1 | no | 4 | - | untracked |
-| `detector-principles-bibliography-muon-systems.md` | hep-detector | 6.8 | no | 4 | - | untracked |
-| `detector-principles-bibliography-particle-identification.md` | hep-detector | 9.3 | no | 4 | - | untracked |
-| `detector-principles-bibliography-radiation.md` | hep-detector | 5.3 | no | 3 | - | untracked |
-| `detector-principles-bibliography-transition-radiation.md` | hep-detector | 6.9 | no | 3 | - | untracked |
-| `detector-principles-bibliography.md` | hep-detector | 35.3 | no | 18 | - | 6d2a2cefd 2026-11-18 |
+| `detector-principles-bibliography-calibration.md` | hep-detector | 17.8 | no | 5 | - | 31f4ec2cc 2026-11-23 |
+| `detector-principles-bibliography-calorimetry.md` | hep-detector | 14.1 | no | 4 | - | 11d23f2fa 2026-11-21 |
+| `detector-principles-bibliography-muon-systems.md` | hep-detector | 6.8 | no | 4 | - | e600ee966 2026-11-20 |
+| `detector-principles-bibliography-particle-identification.md` | hep-detector | 9.3 | no | 4 | - | 31f4ec2cc 2026-11-23 |
+| `detector-principles-bibliography-radiation.md` | hep-detector | 5.3 | no | 3 | - | 4c00025d0 2026-11-23 |
+| `detector-principles-bibliography-transition-radiation.md` | hep-detector | 6.9 | no | 3 | - | 31f4ec2cc 2026-11-23 |
+| `detector-principles-bibliography.md` | hep-detector | 35.3 | no | 18 | - | 50ff5856d 2026-11-23 |
 | `detector-principles-summary.md` | hep-detector | 14.5 | yes | 5 | - | a635b6398 2026-11-19 |
 | `detector-simulation.md` | hep-detector | 15.2 | yes | 19 | hep-ml, hep-theory | e661b3fde 2026-11-13 |
 | `detector-systems-overview.md` | hep-detector | 12.7 | no | 15 | hep-measurement | 9257d7b5d 2026-10-15 |
-| `dirc-and-time-of-propagation-reconstruction.md` | hep-detector | 14.6 | no | 4 | - | untracked |
+| `dirc-and-time-of-propagation-reconstruction.md` | hep-detector | 14.6 | no | 4 | - | 0cd4a47a6 2026-11-22 |
 | `dis-kinematic-reconstruction.md` | hep-detector | 12.0 | no | 6 | hep-theory | 28ad9ffa2 2026-11-12 |
-| `event-reconstruction.md` | hep-detector | 22.7 | no | 19 | hep-computing | 676356852 2026-11-19 |
-| `event-time-and-timing-association.md` | hep-detector | 24.3 | no | 3 | - | untracked |
+| `event-reconstruction.md` | hep-detector | 22.7 | no | 19 | hep-computing | 31f4ec2cc 2026-11-23 |
+| `event-time-and-timing-association.md` | hep-detector | 24.3 | no | 3 | - | fd8a47bba 2026-11-22 |
 | `extensive-air-showers.md` | hep-detector | 9.0 | yes | 13 | hep-citations | af7ad3bbf 2026-10-21 |
 | `frequency-and-scan-encoded-spectroscopy-reconstruction.md` | hep-detector | 24.6 | no | 2 | - | 81c8d4f67 2026-11-13 |
 | `front-end-calibration.md` | hep-detector | 6.0 | no | 5 | - | e2957da10 2026-10-25 |
 | `front-end-electronics-and-signal-processing.md` | hep-detector | 23.1 | yes | 19 | - | 9c12f2b64 2026-10-26 |
 | `front-end-waveform-processing.md` | hep-detector | 17.9 | no | 9 | - | 5466c16b1 2026-11-19 |
 | `gamma-ray-imaging-and-polarimetry-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | 81c8d4f67 2026-11-13 |
-| `gaseous-and-specialized-tracking-technologies.md` | hep-detector | 24.3 | no | 13 | hep-citations | 33da8094f 2026-11-19 |
-| `gaseous-tracker-distortions.md` | hep-detector | 24.6 | no | 2 | - | untracked |
-| `geant4-study-protocol.md` | hep-detector | 48.9 | no | 16 | hep-citations | 8841b8bd9 2026-11-19 |
+| `gaseous-and-specialized-tracking-technologies.md` | hep-detector | 24.3 | no | 13 | hep-citations | 4ed1d3c3e 2026-11-22 |
+| `gaseous-tracker-distortions.md` | hep-detector | 24.6 | no | 2 | - | adbf01c8e 2026-11-21 |
+| `geant4-study-protocol.md` | hep-detector | 48.9 | no | 16 | hep-citations | 43ee063e0 2026-11-19 |
 | `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | da7df3d16 2026-11-12 |
-| `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.6 | no | 3 | - | untracked |
-| `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 22.2 | no | 3 | - | untracked |
+| `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.6 | no | 3 | - | 0ceff6ed6 2026-11-21 |
+| `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 22.2 | no | 3 | - | 0ceff6ed6 2026-11-21 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
-| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 17.7 | no | 6 | - | untracked |
-| `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 9 | - | untracked |
+| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 17.7 | no | 6 | - | 9f1847f24 2026-11-20 |
+| `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 9 | - | 6e982c4a7 2026-11-20 |
 | `multimessenger-analysis.md` | hep-detector | 6.9 | no | 2 | - | 9257d7b5d 2026-10-15 |
-| `multisample-pid-and-reference-pdfs.md` | hep-detector | 26.3 | no | 6 | - | untracked |
-| `muon-systems.md` | hep-detector | 24.6 | no | 14 | hep-citations | 95d08cca0 2026-11-19 |
-| `neutrino-astronomy.md` | hep-detector | 11.7 | no | 19 | hep-statistics | 267d534a8 2026-10-30 |
+| `multisample-pid-and-reference-pdfs.md` | hep-detector | 26.3 | no | 6 | - | 0c50a294b 2026-11-20 |
+| `muon-systems.md` | hep-detector | 24.6 | no | 14 | hep-citations | 4a584b67a 2026-11-21 |
+| `neutrino-astronomy.md` | hep-detector | 11.7 | no | 19 | hep-statistics | 55a3cbf19 2026-11-22 |
 | `noble-liquid-neutrino-and-rare-event-detectors.md` | hep-detector | 24.5 | no | 21 | - | 81c8d4f67 2026-11-13 |
-| `non-collider-muon-detection.md` | hep-detector | 30.5 | no | 3 | - | untracked |
+| `non-collider-muon-detection.md` | hep-detector | 30.5 | no | 3 | - | 784bc53ab 2026-11-23 |
 | `nuclear-interactions-in-detector-material.md` | hep-detector | 6.2 | yes | 6 | hep-theory | c7cdc6dfc 2026-11-19 |
-| `particle-identification.md` | hep-detector | 19.8 | yes | 38 | hep-measurement | 3b8ad8d55 2026-11-19 |
-| `performance-metrics-and-residual-diagnostics.md` | hep-detector | 22.0 | no | 16 | - | ee1e2285f 2026-11-19 |
+| `particle-identification.md` | hep-detector | 19.8 | yes | 38 | hep-measurement | 1cf5e9857 2026-11-21 |
+| `performance-metrics-and-residual-diagnostics.md` | hep-detector | 22.0 | no | 16 | - | 55a3cbf19 2026-11-22 |
 | `photon-likelihood-reconstruction.md` | hep-detector | 18.2 | yes | 12 | - | 56c5fd5bd 2026-11-19 |
 | `physics-objects-jets-btagging-met.md` | hep-detector | 8.5 | no | 7 | hep-ml | 9257d7b5d 2026-10-15 |
-| `radiation-and-aging-effects.md` | hep-detector | 29.6 | no | 7 | - | untracked |
+| `radiation-and-aging-effects.md` | hep-detector | 29.6 | no | 7 | - | c19fc0ab4 2026-11-23 |
 | `readout-digitization-and-overlay.md` | hep-detector | 9.6 | no | 4 | - | e2957da10 2026-10-25 |
 | `reconstruction-method-contract.md` | hep-detector | 11.2 | no | 1 | - | e49501f26 2026-11-19 |
 | `reconstruction-performance-and-truth-matching.md` | hep-detector | 11.6 | yes | 15 | hep-computing | 5e3b104ef 2026-10-29 |
-| `resolution-shape-models.md` | hep-detector | 24.6 | no | 7 | - | untracked |
+| `resolution-shape-models.md` | hep-detector | 24.6 | no | 7 | - | d39242977 2026-11-21 |
 | `response-and-forward-folding.md` | hep-detector | 15.9 | yes | 18 | hep-computing, hep-measurement, hep-statistics | e03c03967 2026-10-22 |
 | `sensor-and-gas-transport-tools.md` | hep-detector | 25.4 | no | 4 | hep-computing | f035491a0 2026-11-02 |
-| `signal-formation-and-readout.md` | hep-detector | 21.5 | no | 15 | hep-citations | 41b98d0e5 2026-11-19 |
-| `silicon-hit-reconstruction.md` | hep-detector | 24.6 | no | 6 | - | untracked |
+| `signal-formation-and-readout.md` | hep-detector | 21.5 | no | 15 | hep-citations | 2c2cc05eb 2026-11-22 |
+| `silicon-hit-reconstruction.md` | hep-detector | 24.6 | no | 6 | - | 44a14cbc8 2026-11-21 |
 | `simulation-calibration/dirc.md` | hep-detector | 4.9 | no | 3 | - | 3867755f7 2026-11-19 |
 | `simulation-calibration/ecal.md` | hep-detector | 6.9 | no | 4 | - | 3cdcb6397 2026-11-19 |
 | `simulation-calibration/hcal.md` | hep-detector | 6.3 | no | 21 | - | 0dcbc0555 2026-11-19 |
@@ -287,14 +287,14 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `simulation-calibration/tof.md` | hep-detector | 7.2 | no | 3 | - | 3867755f7 2026-11-19 |
 | `simulation-calibration/tracker.md` | hep-detector | 6.4 | no | 3 | - | c5ccf1ae0 2026-11-19 |
 | `simulation-calibration/trd.md` | hep-detector | 4.7 | no | 3 | - | 3867755f7 2026-11-19 |
-| `space-based-direct-detection.md` | hep-detector | 21.1 | yes | 28 | hep-citations, hep-measurement, hep-statistics | c90b601b2 2026-10-22 |
+| `space-based-direct-detection.md` | hep-detector | 21.1 | yes | 28 | hep-citations, hep-measurement, hep-statistics | 5380f6240 2026-11-21 |
 | `system-design-workflow.md` | hep-detector | 30.6 | no | 5 | - | bbeb133f9 2026-10-25 |
 | `threshold-and-quantum-sensor-reconstruction.md` | hep-detector | 19.1 | no | 1 | - | 9359950e2 2026-11-12 |
 | `timestream-to-map-reconstruction.md` | hep-detector | 7.4 | no | 2 | - | 9359950e2 2026-11-12 |
-| `timing-detectors.md` | hep-detector | 24.9 | no | 15 | - | 1204d97c3 2026-11-19 |
-| `track-fit-extensions-and-material-mapping.md` | hep-detector | 25.8 | no | 3 | - | untracked |
-| `tracking-and-vertexing.md` | hep-detector | 23.3 | yes | 29 | hep-citations | 02b75980c 2026-11-19 |
-| `transition-radiation-detectors.md` | hep-detector | 30.8 | no | 3 | - | untracked |
+| `timing-detectors.md` | hep-detector | 24.9 | no | 15 | - | 5e311eea5 2026-11-23 |
+| `track-fit-extensions-and-material-mapping.md` | hep-detector | 25.8 | no | 3 | - | c4f27c00f 2026-11-23 |
+| `tracking-and-vertexing.md` | hep-detector | 23.3 | yes | 29 | hep-citations | 628afa7c2 2026-11-23 |
+| `transition-radiation-detectors.md` | hep-detector | 30.8 | no | 3 | - | 80698276b 2026-11-23 |
 | `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 17 | - | a1267715b 2026-10-25 |
 | `analysis-design.md` | hep-measurement | 16.4 | yes | 19 | hep-computing, hep-detector | 16214af17 2026-10-26 |
 | `analysis-validation.md` | hep-measurement | 4.4 | yes | 6 | hep-computing, hep-detector | 9257d7b5d 2026-10-15 |
@@ -379,7 +379,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
 | `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | e70b1a845 2026-10-23 |
 | `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 10 | - | afebe106d 2026-10-29 |
-| `cosmic-ray-propagation.md` | hep-theory | 24.9 | yes | 24 | hep-detector | 688abb0c2 2026-11-29 |
+| `cosmic-ray-propagation.md` | hep-theory | 25.1 | yes | 24 | hep-detector | 1745eaf3d 2026-12-02 |
 | `dark-matter-phenomenology.md` | hep-theory | 5.1 | yes | 7 | - | 98460703e 2026-10-17 |
 | `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | 10db758c8 2026-11-12 |
 | `dis-structure-functions.md` | hep-theory | 13.1 | no | 11 | - | 9648218d4 2026-10-23 |
