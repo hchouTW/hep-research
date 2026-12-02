@@ -15539,3 +15539,12 @@ P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these mo
   0.8.1. Collected with `batch_campaign.py status` and recorded in the usine `modulation.conformance.result` and the
   description. `provider_registry.py --check` ok; test_pbar_dm_search and test_emulator_pbar 58 OK. Runs used: 144
   of 5000.
+- *P2-R3 refrozen at 0.8.1 as `p2-r3-dm-check-r3` (rule P2-R3 unchanged).* Run worktree crflux-p2-run6 at 3e00811ed.
+  Generator `$CRFLUX_OUT/p2/scratch-tools/make_p2r3_requests.py` (sha256 039bb0d4…d6d7): provider_version 0.8.1,
+  asserted against the registry written by run6's own `provider_registry.py --write`. The generator then runs
+  `offline_check_requests.py` (sha256 1e24673a…42dd) at run6 and requires no problem. That check renders each DM
+  item's usine.init.par and requires that USINE's first-value source discovery finds both ASTRO_STD and DM_HALO.
+  The check flags all 7 DM items against the 0.8.0 code of run3 and passes at 3e00811ed. Requests sha256
+  b362a520…1f9a; bundle 849e77a2…34cc; config a2791cfc…8b47; verify-bundle identical, check-config ok, check-site
+  ok. The pilot (c0001) is requested; a pass needs a non-zero, positive, finite DM excess and "ASTRO=1, DM=1" in
+  USINE's log.
