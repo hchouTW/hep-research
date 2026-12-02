@@ -868,7 +868,9 @@ class FitSideModulation:
         """(E_k/n nodes, top-of-atmosphere flux) of one isotope covering [need_lo, need_hi] GeV/n at potential phi (a
         number: the force field) or at a model setting (a tuple, from setting(); M1)."""
         ekn, flux = [float(x) for x in iso["ekn"]], [float(y) for y in iso["flux"]]
-        z, a = int(iso["charge"]), int(iso["mass_number"])
+        # |Z|: an antinucleus (charge < 0, P2's 1H-bar) has its nucleus' mass and the same force-field shift; the
+        # charge sign reaches a charge-dependent model only through charge_sign (cr-flux-fits P2, rule P2-R6 stage A)
+        z, a = abs(int(iso["charge"])), int(iso["mass_number"])
         if isinstance(phi, tuple):
             return self._model_table(nuclide, iso, ekn, flux, z, a, phi, need_lo, need_hi, charge_sign)
         if phi == 0.0:
@@ -1113,7 +1115,7 @@ class FitSideModulation:
                 iso = isotopes.get(nuc)
                 if not isinstance(iso, dict):
                     raise FitRefused("invalid-response", f"isotopic_lis has no table for {nuc} ({ds.observable})")
-                e_edges = self.ekn_edges(ds.axis, ds.edges, int(iso["charge"]), int(iso["mass_number"]))
+                e_edges = self.ekn_edges(ds.axis, ds.edges, abs(int(iso["charge"])), int(iso["mass_number"]))
                 xs, ys = (self.toa_table(nuc, iso, phi, e_edges[0], e_edges[-1], signs[side]) if signs else
                           self.toa_table(nuc, iso, phi, e_edges[0], e_edges[-1]))
                 sums[side] += np.array([_loglog_integral(xs, ys, lo, hi) for lo, hi in zip(e_edges, e_edges[1:])])

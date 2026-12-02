@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: `propagation_fit.py` fit-side modulation accepts an antinucleus (the provider's 1H-bar, charge −1):
+  its mass and force-field shift use |Z|, so a fit-side p̄/p fit no longer fails on the antiproton's mass lookup;
+  nuclei are unchanged. VALIDATION.md CRFLUX-P2 records the stage-A details of rule P2-R6 for SLIM × cross-section
+  set 1 (fit-ready p̄/p record, SLIM route-M transport members, configuration, gate conditions and stop rule).
 - crflux p2: provider `emulator-pbar` 0.1.0 (decisions.md escalation 74 (3), append-only adapter.json entry): a
   p̄/p, p̄, p and He LIS emulator per family (quadratic in the whitened source coordinates plus a linear transport
   Jacobian, in ln of each bin) with dark-matter templates linear in ⟨σv⟩ and transport. Training
