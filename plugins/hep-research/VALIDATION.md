@@ -16144,3 +16144,44 @@ points (centre, 8 stencil, THx 0–2), and option B's DM line counted 11 (594 ru
   - Base: budget-cross-terms.json, whose DM line is 1766 = Σ(dm_design + centre_only + combo_checks) of option B.
   - It asserts that this line equals 1766, that SLIM 648 + 122 = 770 (= P2-r23), and that BIG 1134 + 122 = 1256.
   - DM runs have no stage-cap term, so E and W move together (+108).
+
+**Rule amendment to c27a4b1d4 (cross-section set 2 above 1 TeV; escalation 83 (a), 2026-12-02).**
+- *Why:* the set-2 pilot P2-r24 (Slurm 8117295, p2-sa-slim2-s0 c0000) failed its pass condition.
+  - The Winkler 2017 table is zero above antiproton T = 1000 GeV, the end of the published table.
+  - So the p̄ source is zero above 1 TeV/n. USINE's LIS there is a round-off tail, negative at 22 of 553 nodes (first
+    1080.9 GeV/n, −2.2e−13), and the response reader refused it (provider-error).
+  - The run read the declared table as designed. Its run is counted (1).
+- *Table:* `$CRFLUX_OUT/p2/scratch-tools/make_xs2_table_ext.py`, sha256 c2ddc401…43b1. Output
+  `$CRFLUX_OUT/p2/xs-tables/dSdEProd_pbar_1H4He+HHe_Winkler17ext.dat`, sha256 be8c6c1e…2a4f. Summary
+  xs2ext-table-summary.json.
+  - Inputs: the c27a4b1d4 table (sha256 156c7092…d7d, checked) and set 1's shipped
+    `XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat` (sha256 d6ec66b0…e96a, checked).
+  - The nodes T ≤ 1000 GeV are copied unchanged.
+  - Above that, for each block, target and projectile node: value = r · set1, with r = W17/set1 at the node
+    T = 1000 GeV. Rows with W17 = 0 at the edge (T′ outside 5.495–9.55e5 GeV/n) stay 0.
+  - r has median 0.981 (1H → p̄) and 0.773 (4He → p̄), and range 0.23–1.03. 178 rows are extended per block and
+    column, over 30 fragment nodes.
+- *Check (asserted in the generator on the written file):*
+  - the T ≤ 1000 GeV part is identical to the c27a4b1d4 table;
+  - all values are finite and ≥ 0;
+  - continuity: W/set1 is constant along every extended row (worst 4.9e−6 relative, the written precision);
+  - every fragment node up to the top of the grid (1e4 GeV, which covers USINE's p̄ node grid, top 1e4 GeV/n) is
+    non-zero in each block and column, and every extended row is non-zero wherever set 1 is;
+  - it reads back with published_sets.read_usine_table (loop order, T ≤ T′).
+- *Limit (CP1 notice):* above T = 1 TeV, set 2's shape is set 1's, scaled continuously at the edge. This is outside
+  the fitted p̄/p range (≤ 450 GV). It enters the fit only through the tertiary and propagation feed-down from above
+  1 TeV.
+- *Tools that embed the table:*
+  - make_stage_a_inputs_cfg.py is now cc0bd2e2…8605 (was 5320dfbe…31be; that copy is kept as
+    make_stage_a_inputs_cfg-c27a4b1d4.py).
+  - make_stage_b_design.py is now 20934ec1…8d74 (was 5cff4855…7f13; kept as make_stage_b_design-279899f47.py).
+  - Only XS2_TABLE and XS2_SHA256 change, so set 1 is unaffected.
+  - The regenerated stage-A records differ from the superseded ones (moved to fit-records/stage-a-<CONFIG>-w17cut)
+    only in stage-a.json, transport-<FAM>-block.json and inputs-log.json: the declared table's name and sha256.
+  - New stage-a.json: SLIM-xs2 9f758847…7617, BIG-xs2 e726c684…d9d1.
+- *Campaigns:* new names, because the old campaign folders hold the used pilot state.
+  - p2-sa-slim2x-s<k> uses seed 20261209000 + 100 k, and p2-sa-big2x-s<k> uses 20261210000 + 100 k.
+  - The run worktree is crflux-p2-run10. The job code is unchanged.
+- *Pilot:* p2-sa-slim2x-s0 c0000 at the D16 pilot defaults (edr2-al9_short_serial, 01:00:00, 2000 MB, 1 CPU).
+  - The pass condition is unchanged from c27a4b1d4.
+  - The rest of s0 (moderate, 00:15:00) and BIG × set 2 s0 follow only after the pilot passes.
