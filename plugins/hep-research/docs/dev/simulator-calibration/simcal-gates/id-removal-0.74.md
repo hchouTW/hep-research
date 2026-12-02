@@ -1,0 +1,87 @@
+# Simulator calibration gate record: the 0.74.0 removal of the old simcal ids, the opt-out, the shim and the stubs
+
+**State: blocked on item 3 (E7.3).** R1, R2, R3, R4 and R6 are recorded below; R1 and R2 are judged "unchanged from
+the 0.73.1 base" under A53 and A52. R5 (item 3, `prior_gates_rerun`) is due because `io.load` and the `is_schema` call
+sites are reading paths of every simcal script; its dispatch scripts are written and nothing is submitted. The
+fresh-context review (E4.10) has not run.
+
+- **Removed (A46, A47).** `core/simcal/legacy.py` with the attested-only rule, the attestation reader and the opt-out;
+  the alias package `core/calibration`; the 18 hep-statistics `calib_*.py` stubs; the geant4 adapter's
+  `g4sim_calib_eval.py` (adapter 0.19.0, A56). The six simcal schemas accept only the new id.
+- **Refusal (A51).** `core.simcal.io.load` refuses a document holding an old id at any depth (pattern match), exit 2,
+  `simcal.legacy_schema_id_removed`, naming 0.74.0, 0.73.x and `contracts/migrate_simcal_ids.py --check`.
+- **The tool stays (A50).** `contracts/migrate_simcal_ids.py` is unchanged in behaviour; the id table and the
+  attestation hash moved into `core/simcal/migrate.py`; the tool still writes the committed A41 and A48 attestations
+  byte for byte (tests below).
+- **Profiles (A54).** The 14 profiles declare core `>=1.0,<3.0` with a patch release each; the registry fixture
+  generator and fixtures follow. `CORE_VERSION` stays 1.18.0 here (A55); the 2.0.0 dry run passes (R6).
+
+| Field | Value |
+| --- | --- |
+| Task | task card `simcal-tasks/id-removal.md` (a named task, not a section 17 phase) |
+| Worktree | `/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074` (verified: toplevel, branch, separate worktree) |
+| Branch | `detector-content/h-unit/H-REMOVE074`, from `main` a324bd805 (release 0.73.1) |
+| Gate commit | `d1b22653aa85d2b8fa8654f3779bd39eb90648a7` (items 2 and 4, the capture-environment tests, the unit tests); later commits change only this record, the card's execution log, the registry and the status file |
+| Task-card SHA-256 (as registered before any judged run) | `b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3` (first registration, `card_commit` f1ab68e5d) |
+| Environment | Login host, `nice`, at most 4 processes. Items 2 and 4 and the A52 test: the capture environment (conda env `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread. Other tests: the task venv (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1). Item 3: Slurm `edr1-al9_short_serial` (dispatched, not submitted) |
+| Versions | hep-research 0.73.1 plus this branch; `CORE_VERSION` 1.18.0 (2.0.0 at the 0.74.0 release, A55); contracts 3.29.0 unchanged (A56); geant4 adapter 0.19.0 (A56); g4sim not run |
+| Approvals | A46, A47 (the removal); A50-A57 (the author's answers, recorded by the lead, 6e1a52e3f) |
+| Evidence folder | `$WORK/out/H-REMOVE074/2/` (`gates/`, `logs/`, `slurm/`), `$WORK` = `/ceph/sharedfs/work/AMS/hsinyichou/hep-detector-content` |
+| Date | 2026-12-02 |
+
+## Gates and thresholds (card "Thresholds and test designs")
+
+| Item | Threshold as registered | Observed | Verdict | Evidence |
+|---|---|---|---|---|
+| R1 `prior_gates_static` (phase-5 item 2) | passes by its rule, or fails exactly as at the 0.73.1 base (A45, A53) | fails by its literal rule on the same 5 rename-touched protected files as at base (`simcal_exhaustive.py`, `simcal_phase{1,2,3,4}_gates.py`); registry entries of phases 0-4 equal (0 differing) | unchanged from the 0.73.1 base (A53) | `gates/items24-d1b22653a.json` |
+| R2 `default_off_identity` (phase-5 item 4, A52) | 32 new-id cases byte-identical except exactly the inherited base differences; each of the 23 old-id cases exits 2 with the removal message naming one of its old ids | 27 of 32 new-id cases byte-identical; the 5 that differ (`p5base_evaluator_problem_standin`, `p5base_holdout_toy_detector`, `p5base_identify_p3_toy`, `p5base_toy_replica_paths`, `p5base_vmodel_columns_components`) are exactly the new-id cases that differ at the base (3418ced86, measured on a `git` export in the same environment); all 23 old-id cases differ, and each is refused (exit 2, status `rejected`, `simcal.legacy_schema_id_removed: <one of its old ids>`), with the A41 attestation named and without it | pass under A52, A53 | `gates/items24-d1b22653a.json`, `gates/item4-base-3418ced86.json`, `GoldenAttestation.test_0_74_refuses_the_23_cases` in `gates/a52-test.capture-env.log` and `gates/capture-env-tests-d1b22653a.log` |
+| R3 removal tests | every test passes; each negative control caught | `tests.core.test_simcal_compat` 12 tests and `tests.core.test_simcal_migrate` 27 tests (venv: 1 capture-environment skip); in the capture environment both pass with the A52 test run | pass | `logs/shard-core-*.log`, `gates/capture-env-tests-d1b22653a.log` |
+| R4 common checks | as registered | `check_layering`, `check_packaging`, `check_wiring --since hep-research--v0.73.1`, `check_retired_names`, `check_ownership`, `check_naming` (0 new findings, 0 stale), `skill_scripts --check`, `insert_interpreter_guard --check`, `reference_inventory --check`: exit 0. mypy (CI configuration, 196 files) and ruff on `core`, `contracts`: clean. Python 3.9 grammar of the 13 changed Python files: ok. `run_all_checks.py --part static --no-cli`: see the execution log | pass | `logs/` |
+| R5 `prior_gates_rerun` (phase-5 item 3) | each earlier item passes by its own rule at the gate commit, or fails exactly as at base (phase-4 `generic_layer`, A49, A53) | dispatched at the commit named in `slurm/dispatch.json`; not submitted (E7.3) | gap (waiting for the user's approval of each submission) | `slurm/` |
+| R6 `CORE_VERSION` 2.0.0 dry run | `tests.contracts` and the registry check pass under 2.0.0 (uncommitted) | in a copy of the tree with `CORE_VERSION = "2.0.0"`: `contracts/registry.py --strict-versions` ok (14 profiles); `tests.contracts` 2268 tests OK (45 skips), after the `incompatible_version` fixture was moved to core `>=99.0,<100.0` (the first dry run failed 14 tests that relied on `>=2.0,<3.0` being incompatible) | pass | `logs/registry-2.0.0-dryrun.json`, `logs/tests.contracts-2.0.0-dryrun.log` |
+
+## This task's tests
+
+| Test | Kind | Result |
+|---|---|---|
+| `test_simcal_compat.SchemaIds.test_schemas_accept_only_the_new_id` | negative: each 0.69.0 document fails `$.schema` validation; positive: its new-id copy passes | pass |
+| `test_simcal_compat.Refusal.test_removed_id_at_any_depth` | negative: top level, nested, in a list, pattern-only id; positive: new ids, non-id `schema` values, `calib-map-joint/1` | pass |
+| `test_simcal_compat.Refusal.test_load_refuses_with_guidance` | negative (message names the id, 0.74.0, 0.73.x, the tool) and positive (renamed file read) | pass |
+| `test_simcal_compat.OldFiles` (6 tests) | every script family refuses the 0.69.0 files (chain, contract, kernel check, propagate, emulator state, nested old plan); the 0.73.x variables change nothing; renamed files read | pass |
+| `test_simcal_compat.ToolData.test_attestation_is_the_tools_output` | positive: the tool still writes the A48 attestation byte for byte | pass |
+| `test_simcal_compat.Removed` (2 tests) | negative: no stub file; `core.calibration`, `core.calibration.use`, `g4sim_calib_eval` not importable | pass |
+| `test_simcal_migrate.RemovedReader` (3 tests) | negative: each 0.69.0 file refused, attested or not, with the variables at 0 or 1; positive: the tool keeps the 10-id table, `legacy.py` gone; V5 non-id values | pass |
+| `test_simcal_migrate.GoldenAttestation.test_attestation_is_the_tools_output` | positive: the A41 attestation is the tool's output | pass |
+| `test_simcal_migrate.GoldenAttestation.test_0_74_refuses_the_23_cases` | A52, capture environment only | pass |
+
+Other suites at the gate commit (venv unless named): `tests/core/test_simcal_*` 875 tests with
+`tests.skills.test_simcal_scripts`, one error (`test_simcal_toy.test_unknown_evaluator_is_incomplete`, an ordering
+artefact of running `test_simcal_g4sim_eval` first in one process; reproduced at the base, passes alone; not this
+task's); `tests.tools` 439 OK; `tests.contracts` 2268 OK; the CLI robustness, fuzz, guide and geant4 adapter tests 85 OK;
+all 14 profile suites OK. The full unittest suite was not run on the login host; item 3's `units` tasks and CI run it.
+
+## Readings recorded (routine engineering)
+
+- **New-id comparison.** The four former `is_schema` sites compare `doc.get("schema")` with the new id inline; no
+  helper module replaces `legacy.py`.
+- **Refusal pattern.** `^(calibration-[a-z0-9-]+|g4sim-calib-[a-z0-9-]+)/[0-9]+$` on `schema` values only, the same
+  pattern the tool uses for an "old-looking" id; a `schema` value that is not a string is never an id (review V5).
+- **The tool's output is unchanged.** The attestation's `note` still names `legacy.ATTESTED_ONLY` (the 0.73.x reader
+  it was written for); changing it would change the A41 and A48 attestations.
+- **Theory profile tests.** Five theory profiles pinned their own version 0.1.0 in a temporary project; after the A54
+  patch releases they read it from `profile.json`. Their committed artifacts and `make_artifacts.py` keep the 0.1.0
+  that wrote them.
+
+## Open items
+
+1. **R5, item 3 (E7.3):** the user's approval of each Slurm submission; then the merge (`--merge-rerun`) and this
+   record's R5 row.
+2. **Two committed example outputs record the old profile versions** (not covered by A54; outside the simcal gates):
+   `examples/eic-profile-routing/output/results.json` (`experiment:eic` 0.6.1) and
+   `examples/bc-propagation-fit/output/results.json` (`theory:cr-secondary-ratio` 0.1.0), with the pin of
+   `tests/examples/test_bc_propagation_fit.py`; 6 tests of `tests.examples` fail until they are regenerated. Item 3 is
+   not due for that change (examples only).
+3. **The fresh-context review (E4.10):** the lead's verifier.
+4. **Outside this repository:** the ams02-research companion releases core `>=1.0,<3.0` before 0.74.0 (A54).
+5. **For the release (A55):** `CORE_VERSION = "2.0.0"` in the 0.74.0 release commit; the VALIDATION section for this
+   unit and the geant4 adapter 0.19.0.

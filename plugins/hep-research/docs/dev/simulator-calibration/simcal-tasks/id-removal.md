@@ -158,6 +158,24 @@ Fixed before any run; never loosened.
   lead (6e1a52e3f).
 - 2026-12-02 session 2 started on the lead's brief: worktree verified (toplevel, branch, separate worktree) at
   6e1a52e3f; this card written and registered before any judged run.
+- 2026-12-02 implementation (commits 16392d57a to d1b22653a): the shim, stubs and old evaluator removed, geant4 0.19.0
+  (A47, A56); the old-id reader removed, `io.load` refusal by pattern, the tool's table and hash in `migrate.py` (A46,
+  A50, A51); removal tests; profiles `>=1.0,<3.0` with patch releases, fixture generator and fixtures (A54); the five
+  theory profile tests that pinned 0.1.0 read their version (README headers follow); naming map and CHANGELOG.
+- 2026-12-02 the first `CORE_VERSION` 2.0.0 dry run failed 14 contracts tests: the `incompatible_version` registry
+  fixture asked for core `>=2.0,<3.0`, which 2.0.0 satisfies; the generator now asks for `>=99.0,<100.0` (within A54's
+  "the fixture generator and its fixtures follow"). Second dry run: 2268 OK (R6).
+- 2026-12-02 gate items at d1b22653a in the capture environment: item 2 fails on the same 5 files as at base, item 4
+  differs on the 23 old-id cases (each refused with the removal message) and on the 5 `p5base_*` cases that differ at
+  base (measured at 3418ced86): R1, R2 pass under A53, A52. R3, R4, R6 pass. Item 3 is due (reading paths changed):
+  dispatched, not submitted (E7.3).
+- 2026-12-02 not covered by A54 (STOP, E7.1 for the lead or author): two committed example outputs record the old
+  profile versions (`eic-profile-routing`, `bc-propagation-fit`; 6 `tests.examples` failures until regenerated).
+- 2026-12-02 E8 report: task id-removal, state **blocked** (E7.3 item 3; the example outputs above); worktree
+  `/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074`, branch `detector-content/h-unit/H-REMOVE074`. Gates: R1, R2
+  unchanged from base (A52, A53); R3, R4, R6 pass; R5 gap (gate record `simcal-gates/id-removal-0.74.md`). No section
+  8.7 threshold; everything synthetic. Needed: the user's approval of each item-3 submission; a decision on the two
+  example outputs. Next: run item 3, merge it, the fresh-context review.
 
 ## Open Questions
 
