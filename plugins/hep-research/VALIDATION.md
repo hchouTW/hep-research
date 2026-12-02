@@ -15522,3 +15522,15 @@ P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these mo
   unchanged (bit-identity test OK). The c0001 result is wrong and is not used; campaign p2-r3-dm-check-r2 is
   closed. How the version is handled (keep 0.8.0 under the 2026-12-02 conditions, or 0.8.1 with a re-gate) is
   asked of the orchestrator. Runs used: 6 + 135 + 1 = 142 of 5000.
+- **Rule P2-R2 addendum: usine 0.8.1 and its conformance gate (orchestrator decision B, 2026-12-02; committed before
+  the freeze).** The DM-path fix 5d84d939f changes what a dark-matter request computes. A wrong DM result already
+  exists under provider version 0.8.0: c0001 of p2-r3-dm-check-r2 (Slurm 8100049), where USINE dropped the DM
+  source. It is invalid and never used (CP1 note). To keep run records and cache keys apart, the provider becomes
+  **0.8.1**. Requests without a DM block or a declared table render unchanged (bit-identity test). 0.8.0 is not in
+  REUSABLE_RUN_VERSIONS, so no 0.8.0 kept run is reused. The gate is rule P2-R2 at 0.8.1 (`crflux_job.py
+  conformance usine`, reference point, observables and the declared 1e-3 tolerance; 1 chunk, edr2-al9_short_serial,
+  1 CPU, 2000 MB, 01:00:00, max_attempts 1; 2 runs). Until its result is recorded in adapter.json, the registry
+  rejects usine 0.8.1 (`modulation.conformance.result.provider_version` 0.8.0 ≠ 0.8.1), so no 0.8.1 provider run
+  can execute. P2-R3 is therefore refrozen (as `p2-r3-dm-check-r3`, provider_version 0.8.1 asserted against the
+  registry) only from a commit that holds the recorded 0.8.1 result. Until then, the three test_cr_propagation
+  literals of escalation 75 read "0.8.1" at P2's merge, and registry-dependent tests fail.
