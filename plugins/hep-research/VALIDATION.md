@@ -15648,3 +15648,84 @@ P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these mo
   - *R2 inherits this route and its accuracy risk.* R2's share (476 expected, 1232 worst) is unchanged. A failure of
     the local accuracy for R2's configurations is R2's to report.
   - *Not a fit result by itself:* stage A is P2's null fit (§0.13 item 8 applies to the stages, not to the fit).
+
+**Rule P2-R6, stage A details for the feasibility pilot SLIM × cross-section set 1 (committed before its first
+freeze; 2026-12-02).**
+- *Fit-side antiproton fix (code, this commit).* `propagation_fit.py` FitSideModulation read the isotope's signed
+  charge for its mass and bin edges, so the provider's 1H-bar (charge −1) was refused by `nuclear_mass_gev` (nuclide
+  "1Og"): no fit-side p̄/p fit could run. It now uses |Z| in `toa_table` and for the bin edges: an antiproton has the
+  proton's mass and the force field depends on |Z|; a charge-dependent model still gets the sign through charge_sign.
+  Nuclei (Z > 0) are unchanged. Test `tests/skills/hep_statistics/test_propagation_fit_p2.py` (3 tests: equal 1H and
+  1H-bar tables give p̄/p = 1 and equal fluxes in both node schemes; modulation lowers the flux).
+- *Inputs* (`$CRFLUX_OUT/p2/scratch-tools/make_stage_a_inputs.py`, sha256 24fbad40…f954; output folder
+  `$CRFLUX_OUT/p2/fit-records/stage-a-SLIM-xs1/`, file digests in its `inputs-log.json`):
+  - *p̄/p fit-ready record* (comparison-gate route, escalation 64 (b), as N2): from H1's
+    `antiproton-to-proton-2021-review` (unchanged), restating: no frame; level `top-of-instrument`; fiducial false
+    (acceptance- and cutoff-corrected); `conventions.energy_variable` states the ratio of bin-integrated fluxes (Table
+    6 gives Φ_p̄/Φ_p of two fluxes averaged over the same bin, so the ratio equals the ratio of the bin integrals);
+    quantity `ratio` and unit `1` unchanged. Each justification is in `extension.p2_fit_ready.restated`.
+    Uncertainties: the data covariance (`build_covariance.py dataset`, statistical + systematic_total, 3f4640f8…a10f)
+    plus the route-M member below.
+  - *Period:* `2011_2018` for p̄/p, the label and φ of N2's p and He from the same review. Primary source read
+    2026-12-02T02:42Z (D4, read-only): `https://inspirehep.net/files/802ee4f4581685d87d14465ee2315992` (Phys. Rept.
+    894, ams02:S01; PDF sha256 a269dffc…c1d1), p. 45 and Table 6: the p̄ and p̄/p tables are based on 5.6 × 10⁵
+    antiprotons and Table 6 gives no data period; the review is "Results from the first seven years" (title). The
+    period is therefore the review's, as N2 took it for p and He: a stated limit. p̄/p shares φ_2011_2018 with p and
+    He.
+  - *p and He:* N2's fit-ready records, with N2's held-transport member (BIG, design D′) replaced by P2's SLIM
+    route-M member; the @no-rigidity-scale members and the tabulated `.h1.json` records copied byte for byte. The
+    rigidity-scale nuisance is N2's (p and He, 0.034 TV⁻¹); p̄/p is not in it, because its record has no
+    rigidity_scale column (only systematic_total, which already holds that part).
+  - *Route-M member (P2-1)* per dataset: J Σ_T Jᵀ = J_z J_zᵀ, J_z the central difference of the fit-side modulated
+    prediction (force field, moving nodes, φ_2011_2018 = 0.942680660556828 GV, the start value) between the
+    p2-bg-design-1 SLIM points ±e_k (h = 1 for all k, Slurm 8100040; usine 0.8.0 without a DM block, bit-identical to
+    0.8.1). That is J at the design centre, which is this fit's start point. Size (√diag / prediction): p̄/p 4.5%
+    median, 5.6% max; p 2.1%, 5.0%; He 1.6%, 3.3%. At the stage-A best point the stage-B stencil gives J again
+    (P2-R6); stage A keeps this J (stated).
+  - *Configuration* `stage-a.json` (sha256 d1e03d14…0d0a): usine 0.8.1; datasets p̄/p, p, He (2011_2018); free
+    gamma_inj_H, gamma_inj_He, delta_gamma_inj (linear), abund_H, abund_He (log) and phi_2011_2018_gv (fit-side, no
+    runs; bounds [0.2, 1.2] GV), with N2's stated steps (0.002, 0.002, 0.005, 0.002 in ln, 0.002 in ln, 0.001 GV);
+    start at N2's D′ point (trial 2.1) and SLIM's F1C transport point, i.e. exactly the SLIM `T centre` point of
+    p2-bg-design-1; fixed: gamma_inj, R_break_inj 2000 GV, abund_C, abund_N, the SLIM transport, the 12C→11B nuisances
+    and the raised numerics; shipped p̄ cross sections (set 1). optimizer.search `staged-lm`, search_stages 15.
+  - *Gate conditions* generated from usine 0.8.1's translator at this start point (29 transport_substitutes; equal
+    to those of the 0.8.0 run at the same point), never copied. Gate mappings for p̄/p and the fluxes as N2's.
+  - *Offline record-mode dry runs* (`$CRFLUX_OUT/p2/configs/stage-a/`): with an empty cache the record stops at
+    `search-0` with 6 points (the start and its 5 forward source steps); with a scratch cache holding only the start
+    point (from the 0.8.0 run, scratch folder `dry-gate`, never merged), p̄/p, p and He pass the comparison gate and
+    the record asks for the 5 forward points.
+- *Steps along fit coordinates.* `propagation_fit`'s staged search takes its forward differences along the fit
+  coordinates with the stated steps; it has no whitened-step option. The rule's "forward steps along the 5 whitened
+  source coordinates" is read as the 5 source coordinates; the run count per stage is unchanged (6: the trial and
+  its 5 forward points; φ costs no run).
+- *Stage script* `$CRFLUX_OUT/p2/scratch-tools/stage_a.py` (sha256 851db738…c7e): `P2FitDriver("SLIM", Σ_T prior,
+  runs_used)` first (require_transport_prior on the design record's Σ_T and the approved cap of run-cap.json; refused
+  means no request), then the record pass on the merged stage-A cache with `--modulation-cache`; it writes a request
+  only while the record stops in a `search-k` stage with k ≤ 15 and runs used + the stage's points ≤ 5000 (BLOCKED
+  otherwise).
+- *Stop and end of stage A.* The staged search's own stop rule (Gauss–Newton predicted decrease ≤ 0.1 in −2 ln L;
+  failed after 6 rejections in a row or at the 15-stage cap). No verdict stencil, noise or response-surface stage is
+  requested: once the record asks for anything other than a `search-k` stage, stage A ends at the search's point
+  (option B's verdicts are dropped, P2-R6). Its covariance Σ_loc for stage B is the inverse Fisher of the last
+  Jacobian over the 5 sources, φ and the rigidity shift profiled. If the search ends with δγ_inj < 0 (the provider
+  domain allows [−1, 1], but δγ < 0 is not a softening), P2 stops and reports before stage B.
+- *Campaigns* `p2-sa-slim1-s<k>`: provider-batch, chunk size 1, from run worktree crflux-p2-run7 (this commit),
+  edr2-al9_moderate_serial, 1 CPU, 2000 MB, 00:15:00 (1D run 7–23 s, 34 MB), max_attempts 2, seed 20261203000 + 100 k.
+  Not a new kind (the 1D no-DM provider-batch of p2-bg-design-1; usine 0.8.1 is bit-identical without a DM block),
+  so no pilot is proposed; the approver may take c0000 as one. Each stage's 6 runs are counted against the cap:
+  stage A expected 48, at most 90.
+
+**Rule P2-R3, amended by escalation 80 (maintainer, decisions.md 2026-12-02; CP1 notice).** The full P2-R3 runs
+(Slurm 8100422; pilot 8100328) failed the rule as written: (b) in 10 of 51 p̄ bins, (c) in 1 of 117 bins (below).
+The maintainer amended the rule. Committed here before the re-judgement; no new runs.
+- *(b), amended:* in every p̄ bin with (B − R)/R ≥ 1e-4 (R = c0003), |(C − R)/(B − R)/2 − 1| ≤ max(1e-5, b_i), with
+  the output-precision bound of USINE's 6-significant-digit tables
+  b_i = u (C_i + R_i)/(C_i − R_i) + u (B_i + R_i)/(B_i − R_i), u = 5e-6
+  (half a unit in the 6th significant digit, relative; propagated to first order through both differences; a bin
+  integral of rounded node values keeps the nodes' relative bound).
+- *(c), amended:* bins with x = K/M > 0.95 are excluded (the kinematic endpoint of the channel spectrum; M = 100 GeV,
+  so K > 95 GeV). Everything else in (c) is unchanged (|ratio − 1| ≤ 0.05 for 10 ≤ K ≤ 100 GeV).
+- *(a) and all other tolerances unchanged.*
+- *Limit (CP1 notice):* the linearity deviation in (b) is smooth and one-sided (−1e-5 to −2.15e-5 at 28.8–60.3 GV,
+  where B's excess is 1–14% of the background). It lies inside b_i, but it is not explained by rounding, which would
+  scatter in sign. It is stated as a limit of the DM templates' linearity in ⟨σv⟩ at the 2e-5 level.
