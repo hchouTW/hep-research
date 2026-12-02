@@ -617,6 +617,13 @@
    "registered_at": "2026-12-01T13:57:07Z",
    "card_commit": "e62c633fa",
    "reason": "twelfth registration: execution log only (lead: type-only fixes and T3 one-thread guard after campaign simcal-int-1); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3",
+   "registered_at": "2026-12-02T18:38:21Z",
+   "card_commit": "f1ab68e5d",
+   "reason": "first registration (the 0.74.0 removal: old ids, opt-out, shim, stubs; A46, A47, A50-A57), before any judged run; lint_task.py 0 errors"
   }
  ]
 }

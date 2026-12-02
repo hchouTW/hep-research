@@ -104,7 +104,7 @@
    "state": "in-progress",
    "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074",
    "branch": "detector-content/h-unit/H-REMOVE074",
-   "task_card_sha256": "",
+   "task_card_sha256": "b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-removal-0.74.md",
    "blocked_on": [],
    "note": "named task (A46, A47, A50-A57), not a section 17 phase: the 0.74.0 removal of the old simcal ids, the opt-out, the core.calibration shim and the stubs; CORE_VERSION 2.0.0 at the release (A55)"
