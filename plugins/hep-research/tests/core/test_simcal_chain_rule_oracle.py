@@ -162,7 +162,7 @@ def q3_refused(ref, split, surfaces, efficiency):
                    for s in surfaces)
 
 
-def single_pe_refused(ref):
+def into_sensor_refused(ref):
     e = ref["edge"]
     return ref["type"] == "mid-chain-injection" and set(e) == {"from", "to"} and NODES[e["to"]][0] == "4b"
 
@@ -278,11 +278,11 @@ class ExhaustiveIntoSensor(unittest.TestCase):
                     contract, plan = documents(references=refs, split=split, surfaces=surfaces, efficiency=eff)
                     got = flagged(chain.g4sim_findings(contract, plan), "binding.injection_single_pe",
                                   "$.references[")
-                    want = {f"$.references[{i}]" for i, r in enumerate(refs) if single_pe_refused(r)}
+                    want = {f"$.references[{i}]" for i, r in enumerate(refs) if into_sensor_refused(r)}
                     n += len(refs)
                     mismatches += [(split, surfaces, eff, refs[int(p[13:-1])]["edge"]) for p in sorted(got ^ want)]
         self.assertEqual(n, 156 * 2 * 2 * 2 * 4 * 2)
-        self.assertEqual(sum(single_pe_refused(r) for r in refs), 24)     # 12 sources into each of the 2 row-4b nodes
+        self.assertEqual(sum(into_sensor_refused(r) for r in refs), 24)     # 12 sources into each of the 2 row-4b nodes
         self.assertEqual(mismatches, [], mismatches[:5])
 
 
