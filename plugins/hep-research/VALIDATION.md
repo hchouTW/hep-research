@@ -10704,7 +10704,7 @@ expected value from a formula transcribed by the same assistant (transcription r
 third-party record (for example `numpy.polyfit` with weights, its covariance of the quadratic coefficient compared
 with the tool) could be added; whether it would count as a third-party definition is the maintainer's decision, so it
 is not recorded. Advisory SFA-2026-064 (introduced 0.14.0 at 6721da68; open range until the release that ships the
-fix). No maintainer sign-off yet (unsigned_s1). Committed outputs within a few metres of the origin with one shared
+fix). Maintainer sign-off 2026-12-02 (whole entry, with the stated gaps; the C3 relabel accepted). Committed outputs within a few metres of the origin with one shared
 resolution change in the last digits only (no status, verdict, rank or bound changes).
 
 E2 regeneration: `40925178` on E2 (macOS 27.2, Python 3.13.2, NumPy 2.5.3): the tracker examples, the contracts fixture
