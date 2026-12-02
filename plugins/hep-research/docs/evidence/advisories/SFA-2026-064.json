@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-064",
+ "published": "2026-12-02T00:00:00Z",
+ "modified": "2026-12-02T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "CHK-AT-02-02"
+ ],
+ "summary": "tracker_resolution.py momentum fitted the curvature from the raw layer positions, so its curvature error lost precision far from the coordinate origin: layer positions tens to hundreds of metres from the origin gave a wrong error with status ok, or a traceback.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/tracker_resolution.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "6721da689b2b7065c3904134e52669eeed96f9d0",
+    "fixed_commit": "03b58864d5f05b84ae57fe9ed01373b667b3c555",
+    "introduced_basis": "curvature_sigma builds the normal matrix of (1, x, x^2) from the raw positions and solves it by Cramer's rule in the script as first released (hep-research 0.14.0, commit 6721da68)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "sigma_curvature_per_m, the momentum-resolution terms and the MDR of tracker_resolution.py momentum",
+   "the tracker-resolution results evaluate_design.py takes from it through the tracker-resolution tool contract"
+  ],
+  "bias": "about 4 log10(offset/span) digits lost: 5 equally spaced layers over 1 m, 10 um, gave sigma_k 7 % too small at 100 m from the origin and 8.6 times too small at 300 m (status ok, exit 0), and an uncaught ValueError at 200 m; either sign is possible. Layouts within a few metres of the origin (every committed example) change only in the last digits (relative about 1e-14)",
+  "trigger": "momentum with --positions-m far from the origin compared with their span (offset/span of order 10 or more)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/tracker_resolution.py"
+   ],
+   "how_to_recognize": "JSON on stdout with intrinsic.sigma_curvature_per_m whose inputs list positions_m with a smallest absolute value well above their span"
+  }
+ },
+ "remedy": "rerun tracker_resolution.py momentum on a release that has the fix, or give the positions relative to a point inside the tracker (for example the first layer)",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/03b58864d5f05b84ae57fe9ed01373b667b3c555"
+ ]
+}
