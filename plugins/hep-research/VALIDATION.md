@@ -10927,8 +10927,8 @@ rework").** origin/main (6cf5867d2, PRs #443 and #444) merged first; CHANGELOG U
 - Commit messages: c67107d7e (was 4d49790d5) reworded with `git filter-branch --msg-filter` limited to the
   branch's own commits (`HEAD ^e7f088c15 ^origin/main`): "six predictions of four profiles" (cr-secondary-ratio's,
   also rewritten there, restored in the next commit) and the J16 bound (18 nonzero rows, largest 3.19e-08 kg); the
-  tree of every rewritten commit is the same before and after (the head at the rewrite: b5c7127b), main's commits and the merge's second parent (6cf5867d2)
-  untouched.
+  tree of every rewritten commit is the same before and after (the head at the rewrite: b5c7127b), main's commits
+  and the merge's second parent (6cf5867d2) untouched.
 - Theory derivation tests (dis-parton-model, drell-yan-lo, tmd-gaussian-lo) clear the switch on import: with it
   exported their test_versions_recorded failed in the static suite's profile runs.
 
