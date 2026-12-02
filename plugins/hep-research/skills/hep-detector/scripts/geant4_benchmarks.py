@@ -73,9 +73,15 @@ Detector benchmarks (CV-B2, element_sim and simreco runs) and their config keys,
 (worked configs: examples/design-minimal-spectrometer/live.py):
   field-propagation        element_spec, crossings (simroot dump CSV of a charged-geantino run), optional
                            reference_spec, tolerance_um (0.5), tolerance_ps (1.0)
+  field-propagation (g4sim: true)  ir (the run's geometry IR; its field is the scope key), primaries (the run's
+                           primaries CSV), crossings, field_tesla (uniform field along z; its sign sets the side of
+                           the bend), tolerance_um (0.5)
   material-definition      element_spec, geometry (evaluate_design.py geometry), realization (profile), run_record
                            (a geantino run; its effective-config tree gives Geant4's densities), csv and column_map
                            (that run's events and column map), tolerance_relative (0.01)
+  material-definition (g4sim: true)  geometry (the design geometry), detector (the detector-spec made from it),
+                           probe (the effective-config probe, with Geant4's radiation lengths), cells (the geantino
+                           run's scorer CSV), scorer (path), tolerance_relative (0.01); the study spec's materials
   reco-closure             reco_record (simreco, every tail source off), summary, pull_observable,
                            residual_observable, rigidity_GV, particle
   multiple-scattering-reference  element_spec (an isolated slab plus a thin downstream measuring plane, vacuum, no
@@ -88,7 +94,13 @@ Detector benchmarks (CV-B2, element_sim and simreco runs) and their config keys,
                            the control from it), else the control is not counted; control_rule (shift-window/1
                            default, declared-size/1 for new studies: see Control rules)
   field-propagation-muon, tof-beta  summary, observable, tolerance_absolute
-  tof-layer-consistency    summary, observable, tolerance_absolute, sigma_t_ps, width_tolerance_relative (0.1)
+  tof-layer-consistency    summary, observable, tolerance_absolute, sigma_t_ps, width_tolerance_relative (0.1);
+                           sigma_t_ps is the uncorrelated single-hit resolution of one layer, the same for both
+                           layers (simreco's tof.sigma_t_ps, one independent Gaussian per layer; give the value of
+                           the reco spec that made the summary), not a per-track or system resolution; the width
+                           expected is sqrt(2) sigma_t_ps, and a common-mode term (global clock, reference time)
+                           cancels in the difference and is not included (skills/hep-detector/references/
+                           timing-detectors.md, "Time-resolution budget: single hit")
   sampling-fraction        summary, active_observable, passive_observable, reference_value, reference_source,
                            window_relative (0.10)
   regression-comparison    summary_a, summary_b, observable, tolerance, tolerance_mode, m, version_a, version_b
@@ -128,7 +140,9 @@ Detector-level benchmarks (contracts CV-B2, Geant4 program B2.7; element_sim and
 declared-scope keys it covers): field-propagation (verification: charged geantinos of an element_sim run, from the
 crossings simroot dumped, against the analytic helix of core/simulation/helix.py; key field_configuration_sha256),
 material-definition (verification: independent material densities against Geant4's resolved ones and a geantino
-x/X0 scan against the candidate's declared layer_x_over_x0; keys geometry_sha256, realization_sha256), reco-closure
+x/X0 scan against the candidate's declared layer_x_over_x0; keys geometry_sha256, realization_sha256; with g4sim
+true, field-propagation compares with an inline helix and has no time check (no tolerance_ps), and
+material-definition checks Geant4's radiation length of the plane material, not densities), reco-closure
 (verification: simreco on charged geantinos at high rigidity, tail sources off: pull width 1 +- 3 sigma_MC, no bias;
 key reco_spec_sha256, the reco spec without tail sources, replicas and outputs), tof-beta and tof-layer-consistency
 (verification, bookkeeping), field-propagation-muon and sampling-fraction (sanity), multiple-scattering-reference
@@ -154,7 +168,8 @@ largest detection limit a caught control demonstrated, max(DL, |shift|). plan-co
 the +- injections for an expected shift of 1.25 x it (both factors provisional).
 Usage: geant4_benchmarks.py run --config CONFIG.json [--out OUT.json] [--status LABEL]
        geant4_benchmarks.py plan-controls --config CONFIG.json [--benchmark NAME] [--index N]
-       geant4_benchmarks.py scope-keys [--element-spec SPEC] [--reco-spec RECO] [--geometry G] [--realization P]
+       geant4_benchmarks.py scope-keys [--element-spec SPEC] [--ir IR] [--reco-spec RECO] [--geometry G]
+           [--realization P]
        geant4_benchmarks.py reference --study-spec SPEC.json --material NAME --particle P --energy-mev E [--thickness-mm T]
 Labels (Stage D input-label rule): every input read (config, study spec, summaries, CSVs, run records, column maps,
 dumps) contributes its sticky labels (contracts.validate.STICKY_STATUSES) from status_label, status_labels or status
@@ -1832,7 +1847,10 @@ def bench_tof_beta(b: dict, cfg_dir: Path) -> dict:
 
 def bench_tof_layer_consistency(b: dict, cfg_dir: Path) -> dict:
     """tof-layer-consistency (verification, bookkeeping): a station's two-layer time-difference residual has mean 0 and
-    width sqrt(2) sigma_t (both within the declared tolerances)."""
+    width sqrt(2) sigma_t (both within the declared tolerances). sigma_t (sigma_t_ps) is the uncorrelated single-hit
+    resolution of one layer, the same for both layers, as simreco's tof.sigma_t_ps (one independent Gaussian per
+    layer): give the value of the reco spec that made the summary, not a per-track or system resolution. A common-mode
+    term (global clock, reference time) cancels in the difference and is not included."""
     r = _summary_equivalence(b, cfg_dir, "two-layer time-difference residual (ps)", 0.0)
     want = math.sqrt(2) * float(b["sigma_t_ps"])
     rel = r["sd"] / want - 1
@@ -2487,7 +2505,7 @@ def cmd_scope_keys(args) -> tuple[str, dict]:
 
 
 def main(argv=None) -> int:
-    ap = JsonArgumentParser(description=__doc__.splitlines()[0])
+    ap = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
     p = sub.add_parser("run", help="run the benchmarks of a config")
     p.add_argument("--config", required=True)

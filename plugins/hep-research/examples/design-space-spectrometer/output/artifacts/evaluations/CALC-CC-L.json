@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "ams-like-v1-CALC-CC-L",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-L.json",
-   "sha256": "b8b77fc447b90c9de96a9f564e0b94d74c45f32cb6aa76d6d1e508b7ef9641e1",
+   "sha256": "a654ca2ba1afd8568ef8c0bcd93cf784941d119c014dc57739abb748540c6a4c",
    "artifact_type": "design-candidate",
    "artifact_id": "ams-like-v1-cand-L",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-CC-L.computational-run.json",
-   "sha256": "97cc22ce6ef539e8b57168fd4642235cba44b4eb5a0c390dd6e6260025001b0d",
+   "sha256": "f84bcdf62d9410e7494d06c0aae499b6410a06f3491326c6f8ce08d4c8b684d8",
    "artifact_type": "computational-run",
    "artifact_id": "ams-like-v1-CALC-CC-L-run",
    "status": [
@@ -37,7 +37,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-L.json",
-   "sha256": "f050c6f342359ccb3645467a1b51cf255f288eadb17dc3f5b2cc9f916e6cf42d",
+   "sha256": "fbf476d581a364aefae9720dd3c7240785874910c989db3d25a6a3edc9dbce07",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-L",
    "status": [
@@ -62,7 +62,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 6.4394109427811344e-06,
+  "value": 6.439410942780636e-06,
   "unit": "1",
   "run_ref": "runs/CALC-CC-L.computational-run.json",
   "parameter_refs": [],

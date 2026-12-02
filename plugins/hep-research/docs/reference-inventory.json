@@ -2677,6 +2677,7 @@
     "skills/hep-detector/scripts/check_geant4_study.py",
     "skills/hep-detector/scripts/geant4_benchmarks.py",
     "tests/contracts/test_f_s12_misc_tof_tail_sensitive.py",
+    "tests/skills/hep_detector/test_h_e2_g4bench_help_keys.py",
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [
@@ -3657,7 +3658,9 @@
     "skills/hep-detector/references/performance-metrics-and-residual-diagnostics.md",
     "skills/hep-detector/references/radiation-and-aging-effects.md",
     "skills/hep-detector/references/simulation-calibration/tof.md",
-    "skills/hep-detector/scripts/frontend_response.py"
+    "skills/hep-detector/scripts/frontend_response.py",
+    "skills/hep-detector/scripts/geant4_benchmarks.py",
+    "tests/skills/hep_detector/test_h_e2_g4bench_tof_sigma_t.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "ef0881a68 2026-11-29"

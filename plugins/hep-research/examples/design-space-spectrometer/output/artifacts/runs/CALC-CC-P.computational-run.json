@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "ams-like-v1-CALC-CC-P-run",
  "artifact_type": "computational-run",
  "objective": "detector system design: computational-run written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-P.json",
-   "sha256": "06a92dfb15a04bdfb8d1aec38625602bd6e7b52698b01c65ca3c0854fefce5f3",
+   "sha256": "1a1f6a80b6fa33fe08f16e38e88088e0e78edb34f3900a6c9392af34b51dfcf0",
    "artifact_type": "design-candidate",
    "artifact_id": "ams-like-v1-cand-P",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-P.json",
-   "sha256": "937f03661e171aceb11e49d9bf2f479b3f96d59e3a239436566d65623251b63c",
+   "sha256": "ff70da7d16d966e2659bea3a4a48e6d61b6583070e06bfa2a9eba748785f767c",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-P",
    "status": [
@@ -49,27 +49,27 @@
   "input_manifest": [
    {
     "path": "candidates/cand-P.json",
-    "sha256": "06a92dfb15a04bdfb8d1aec38625602bd6e7b52698b01c65ca3c0854fefce5f3"
+    "sha256": "1a1f6a80b6fa33fe08f16e38e88088e0e78edb34f3900a6c9392af34b51dfcf0"
    }
   ],
   "tools": [
    {
     "name": "charge-confusion-rate",
-    "version": "0.54.0"
+    "version": "0.73.0"
    }
   ],
   "commands": [
-   "python3 skills/hep-detector/scripts/charge_confusion_rate.py gaussian-core --edges 1000.0 2000.0 --sigma-inv-r 0.005663090414912533 --status synthetic"
+   "python3 skills/hep-detector/scripts/charge_confusion_rate.py gaussian-core --edges 1000.0 2000.0 --sigma-inv-r 0.005663090414912566 --status synthetic"
   ],
   "environment": {
    "python": "3.13.2",
-   "platform": "macOS-27.2"
+   "platform": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
   },
   "seeds": {},
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-CC-P.json": "5c7b4a2d4010c8ab19372904a7f5d92a40c033b52bd515b6654916204aafb122"
+   "outputs/CALC-CC-P.json": "1bbe43b3f38696bf18a296a09ff9bb9e264d0059f31fcfea0d86184905a72498"
   },
   "argv": [
    "python3",
@@ -79,12 +79,12 @@
    "1000.0",
    "2000.0",
    "--sigma-inv-r",
-   "0.005663090414912533",
+   "0.005663090414912566",
    "--status",
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/charge_confusion_rate.py": "8ba9e84638be1a5b7ee34b6c7b2c7ac72dd4afcf40a8faaa87da15dffa621aef"
+   "skills/hep-detector/scripts/charge_confusion_rate.py": "6ee0a93203f2f266304642a3ca9a96fb82cd3e3188ae32eb4eb6d97850f84b8e"
   }
  }
 }

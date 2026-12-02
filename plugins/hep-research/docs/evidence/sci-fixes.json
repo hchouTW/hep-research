@@ -10510,6 +10510,427 @@
     "date": "2026-12-01",
     "scope": "whole entry, with the stated gaps: C3 rests on oracles written for CHARGECONF-TEMPLATE-MAXIMUM, loaded unchanged, written with an AI assistant; C4 not claimed (four reproducer toys, no closed form); tolerances follow the fix's own start margin (a fit trapped by less than 0.05 in ln L is not detected); the mutant with only the floored naive start added survives (the equal-split start is not exercised by these toys)"
    }
+  },
+  {
+   "id": "CHK-AT-02-02",
+   "title": "tracker_resolution.py momentum centres and scales the layer positions and solves the curvature fit by an orthogonal factorisation, so the curvature error no longer depends on where the coordinate origin is (positions tens to hundreds of metres from the origin, or one layer about 1e4 or more times more precise than the others away from x = 0, gave a wrong error with status ok, or a traceback); only ill-conditioned fits are refused, with a message that names the cause",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "oracle_kinds": [
+    "analytic",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "transcription rule (reported, not enforced): the oracle formulas (the exact equal-spacing closed form, PDG RPP 2025 eq. (35.69)) and the exact rational oracle are written by the same assistant; no third-party implementation is run; every independence record computes its expected value from a formula transcribed into the test. Both counted kinds evaluate eq. (35.69) (scifix:C1301), and the rational oracle is the parent's algorithm (the normal matrix of (1, x, x^2)) in exact arithmetic",
+    "the independent-implementation record (test_basis_normalised_by_the_kept_norm) fails at the parent because of its resolution ratio 1e12, not its 1000 m offset: the parent returns 0.0 also with the layout moved to the origin ([0.1153, 0.1814, 0.7363] m, exact 4.9068e8 /m); the offset defect is discriminated by the analytic record alone",
+    "documented refusal limit (V-H-E2-1, V-H-E2-2): a column of the weighted QR keeps at most rho = 1e-8 of its norm after removing the earlier ones. Bisected against the exact rational value (out/H-E2/2/limit_study.json; verifier V-H-E2-2 logs/limits.txt): three equal-error layers 0, g, 1 refused for g below 6.7e-9 of the span; two precise layers among coarse ones: the ratio edge depends on where they sit (the first two of an even layout: 5.7e8 for three layers, 1.8e9 for four, 6.8e9 for six, 5.0e10 for twelve; the outer pair: 7.1e7, 8.9e7, 1.15e8, 1.7e8); one precise layer among coarse ones not refused at any ratio tried up to 1e14. Accepted values carry a relative error of about eps/rho (verifier: 1.8e-8 for rho 1e-8..1e-7, 1.2e-13 for rho 1e-3..1e-2, <= 1.2e-14 above), as the docstring now states",
+    "mutants rerun at the branch head (2026-12-02; TR-M1, TR-M2, TR-M3, TR-M4 and TR-M11 adapted to the head source): TR-M5 (one Gram-Schmidt pass instead of two) survives both files; the verifier found it numerically indistinguishable over 20000 layouts (equivalent in practice); kept as a stated guard. test_f_s12_tracker_resolution_origin.py kills only TR-M3 and TR-M4; every other killed mutant is killed by test_h_e2_tracker_resolution_conditioning.py alone (no centring, TR-M1, passes the translation tests). Verifier survivors also equivalent or rounding-only: half = 1 or span, fsum -> sum, CONDITION_LIMIT 1.5e-8 or 0.7e-8 (the tests pin the limit to a factor 2)",
+    "rounding-induced refusal at extreme offsets (V-H-E2-2-4): with one precise layer and positions far from the origin, the rounded weighted mean can make the u column fail the test although the exact kept fraction is of order one; seen only for ratio x offset/span >= 4.5e23 (lowest ratio 1.7e15 at offset/span 2.6e8). Refused, never wrong; not addressed",
+    "float range: since 050e7d048 a point resolution whose 1/sigma^2 is not a positive finite double (sigma outside about 1e-154 m to 1e154 m) is rejected with exit 2 (it raised ZeroDivisionError, exit 1). Until a9ca4f9ae the lower edge was incomplete: when each 1/sigma^2 is finite but their sum exceeds the double maximum (three equal layers at about 7.5e-155 m to 1.29e-154 m, e.g. --point-resolution-um 1e-148; wider with more layers), math.fsum raised OverflowError and momentum and scan exited 1 with a traceback (V-H-E2-OVF-1, present since 050e7d048); refused with exit 2 since a9ca4f9ae. A derived momentum value that overflows a double (one precise layer among layers near 1e149 m, e.g. --point-resolution-um 1 1e155 1e155, where the exact/Gluckstern variance ratio overflows; or --lever-arm-m 1e200) is rejected with exit 2 since 4355695ea (H-E2-OVERFLOW-MOMENTUM; it raised OverflowError, exit 1, no number printed). Denominators that underflow to zero (lever arm below about 1e-162 m, beta or 0.299792458 z B near the smallest double, the curvature error at positions about 1e-200 m apart, impact p sin^(3/2) theta, the scan terms) are rejected with exit 2 and a reason naming the quantity since a9ca4f9ae (V-H-E2-OVF-2; ZeroDivisionError, exit 1, at every earlier commit); main() also turns any remaining OverflowError or ZeroDivisionError into a refusal naming the function and line (none seen in the verifier's fuzz at a9ca4f9ae). The relative error of curvature_sigma up to 2.5e-6 at a resolution ratio of 1e159 (V-H-E2-2 second pass) was not re-measured; the verifier found accepted one-precise-layer results up to 2e154 um within 1.4e-15 of the exact rational value and every case from 5e154 um refused",
+    "committed outputs (design-collider-tracker, design-space-spectrometer, design-minimal-spectrometer, contracts fixture) change in the last digits only; regenerated on E2 in 4092517890da18dd32aabe9ab75143dd31f73134"
+   ],
+   "note": "detector-content Stage B (unit F-S12-tracker, kept on _old/F-S12-tracker-r1 as needs) brought to main by H-E2 (2026-11-30). curvature_sigma formed the normal matrix of (1, x, x^2) from the raw positions and inverted it by Cramer's rule, so it lost precision as the positions moved away from the origin: the median relative error of jittered five-layer equal layouts over 1 m (10 um) grows roughly as (offset/span)^6, about 1e-8 at offset/span 8, 4e-5 at 32 and 3 % at 100 (rerun at ba5ac6ea, 2026-12-02); 5 equally spaced layers over 1 m, 10 um, gave -7 % at 100 m and 8.6 times too small at 300 m through the CLI (status ok, exit 0) and an uncaught ValueError at 200 m (V CHK-AT-02-02 k1, k2). The same cancellation hits a layout at any origin with one layer much more precise than the rest and not at x = 0: positions 0, 0.5, 1 m with 1e6, 10, 1e6 um gave -98 % (status ok, exit 0); a resolution ratio of 1e3 changed the result by at most about 2e-5 in the layouts tried, and a precise layer at x = 0 is unaffected. Fix: u = (x - weighted mean) / half span; first (03b58864d) the weight-normalised normal matrix with a determinant test d > 1e-12, which refused well-conditioned layouts with one precise layer from ratio 616 (V-H-E2-1, S3, with the false message 'need three distinct positions'); then (0d722fb43) a modified Gram-Schmidt QR in two passes of the rows sqrt(w_i / sum w) (1, u, u^2), sigma_k = 2 / (R_33 sqrt(sum w) h^2), refused as ill-conditioned only when a column keeps at most 1e-8 of its norm, with its own message; fewer than three distinct positions keeps its message. Layouts within a few metres of the origin (every committed example and the scan subcommand) change only in the last digits (relative about 1e-14). Callers: the CLI (momentum, scan) and evaluate_design.py via the tracker-resolution tool contract. Session 3 (050e7d048, V-H-E2-2): float-range inputs rejected with exit 2; the refusal message states the kept fraction and the limit, not a ratio; the docstring states the eps/rho error law and the placement-dependent ratio edges. Values unchanged (tracker example replays identical to 0d722fb43). Follow-up H-E2-OVF (2126011da test, 4355695ea robust-fix; issue H-E2-OVERFLOW-MOMENTUM from the V-H-E2-2 second pass): an OverflowError from the derived momentum values is an InputError (exit 2, 'a derived result is outside the floating-point range'); formulas unchanged, tracker example replays differ from 050e7d048 only in the script hash and the sha256s citing it; tracker_resolution.py sha256 733eed1915ab2d98 -> f968062ecd21b075 (superseded by session 2). Follow-up H-E2-OVF session 2 (7c491e206 test, a9ca4f9ae robust-fix; verifier V-H-E2-OVF findings 1-2): sum of 1/sigma^2 above the double maximum and denominators underflowing to zero are refusals (exit 2) with their own reasons, plus a last-resort refusal in main(); formulas and evaluation order unchanged, tracker example replays differ from 050e7d048 only in the script hash and the sha256s citing it; tracker_resolution.py sha256 -> 7f986ae299cdba07. Lead fix 113609dd7 (V-H-E2-OVF-4, round 2): a non-finite weighted mean of the positions is refused naming the positions, not the resolutions; tracker_resolution.py sha256 -> be5cc7a7a1a96ff8. Original Stage B commits: tests 6498b2a56, fix d71c7df5b on detector-content/_old/F-S12-tracker-r1. Parent records ran at the entry's parent ba5ac6ea except for the tests added by a follow-up, which ran at that follow-up's parent: 44d4df7a7: test_verifier_cli_layout_is_accepted_and_exact, test_one_precise_layer_at_extreme_ratios_is_accepted_and_exact, test_nearly_coincident_positions_at_the_limit, test_two_precise_layers_at_the_resolution_ratio_limit, test_fewer_than_three_distinct_positions_has_its_own_message; 0d722fb43: test_outer_pair_message_states_the_measure_not_a_ratio, test_cli_resolution_beyond_the_float_range_is_rejected, test_weights_underflowing_against_a_precise_layer_are_rejected; 2126011da: test_derived_result_overflowing_the_float_range_is_rejected, test_lever_arm_overflowing_the_float_range_is_rejected; 7c491e206: test_ordinary_inputs_are_unchanged_by_the_guards, test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan, test_underflowing_denominators_are_refused (VALIDATION CHK-AT-02-02). test_basis_normalised_by_the_kept_norm (added in 5f27cdcd0) passes at 0d722fb43 and fails by assertion at ba5ac6ea; its record is the one at ba5ac6ea. test_verifier_cli_layout_is_accepted_and_exact passes at ba5ac6ea and fails at 44d4df7a7 (the first fix's over-refusal, V-H-E2-1): a regression record, not an independence record. test_position_beyond_the_float_range_names_the_position (added with the fix in 113609dd7) ran at a9ca4f9ae. E2 regeneration of the committed outputs: 4092517890da18dd32aabe9ab75143dd31f73134.",
+   "independence": [
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_equal_spacing_matches_the_closed_form_at_every_offset",
+     "basis": "locator",
+     "detail": "exact least-squares closed form for N equally spaced points, sigma_k = (sigma/L^2) sqrt(720 (N-1)^3 / ((N-2) N (N+1) (N+2))), the exact value that PDG RPP 2025 eq. (35.68) approximates (eq. (35.69) at equal spacing); offsets 0 to 1000 m, relative 1e-9",
+     "source_id": "scifix:S03",
+     "locator_id": [
+      "scifix:C10",
+      "scifix:C1301"
+     ],
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_basis_normalised_by_the_kept_norm",
+     "basis": "locator",
+     "detail": "exact rational value 4 (X^T W X)^-1_cc in fractions on the float inputs (the definition of the curvature variance, eq. (35.69) in moments about the origin) for one precise layer among two coarse ones, positions [1000.1153, 1000.1814, 1000.7363] m, sigmas [1e7, 1e-5, 1e7] m (resolution ratio 1e12): 490677942.55892223; the tool within 1e-12 (kills the mutant that normalises the basis by the column norm: 490643621.44)",
+     "source_id": "scifix:S03",
+     "locator_id": "scifix:C1301",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "ba5ac6ea390567a538411ad654f2d2091b2a385c",
+    "fix": "03b58864d5f05b84ae57fe9ed01373b667b3c555",
+    "follow_up": [
+     "1e132285123ce6561f6643667555acca515538aa",
+     "0d722fb439db2e17bccedd39428978bc1b71ad19",
+     "5f27cdcd0bcf9f3ff5aa21e3faa668bbc5d14236",
+     "050e7d048dace33a0c2e529c0eea0c18779b4e0f",
+     "2126011da9a0847c73f5b7869aae960990ca12a5",
+     "4355695eac2f6cd20be99f31aede7684fd5806bf",
+     "7c491e206ac1386ec5eefc4627697784f4bc1239",
+     "a9ca4f9ae23df3026e1ba8d0119403ec15a34c8d",
+     "113609dd7391ebc128cc8026813ae47499182dfa",
+     "4092517890da18dd32aabe9ab75143dd31f73134"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_equal_spacing_matches_the_closed_form_at_every_offset",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_unequal_layout_matches_the_pdg_fit_at_the_origin_after_any_translation",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_negative_control_the_pre_fix_algorithm_fails_far_from_the_origin",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_verifier_cli_layout_is_accepted_and_exact",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_one_precise_layer_at_extreme_ratios_is_accepted_and_exact",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_nearly_coincident_positions_at_the_limit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_two_precise_layers_at_the_resolution_ratio_limit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_fewer_than_three_distinct_positions_has_its_own_message",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_outer_pair_message_states_the_measure_not_a_ratio",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_basis_normalised_by_the_kept_norm",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_cli_resolution_beyond_the_float_range_is_rejected",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_weights_underflowing_against_a_precise_layer_are_rejected",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_derived_result_overflowing_the_float_range_is_rejected",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_lever_arm_overflowing_the_float_range_is_rejected",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_underflowing_denominators_are_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_ordinary_inputs_are_unchanged_by_the_guards",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_position_beyond_the_float_range_names_the_position",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CHK-AT-02-02",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M1: no centring (mean = 0) (pattern adapted to the head source); rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M2: centre on the unweighted midpoint instead of the weighted mean (pattern adapted to the head source); rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M3: the 1/h^2 back-transformation dropped (pattern adapted to the head source); rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py",
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M4: the weight normalisation not undone (no sqrt(sum w)) (pattern adapted to the head source); rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py",
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M6: conditioning limit loosened to 1e-12; rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M7: conditioning limit tightened to 1e-6; rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M8: conditioning test removed (only a zero norm fails, by division); rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M9: an absolute test on the kept norm (kept > 1e-6) instead of one relative to the column norm; rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M10: basis normalised by the column norm instead of the kept norm; rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_basis_normalised_by_the_kept_norm"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M11: the float-range check of the weights removed (pattern adapted to the head source); rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan"
+     ]
+    },
+    {
+     "function": "skills/hep-detector/scripts/tracker_resolution.py::curvature_sigma",
+     "mutation": "other",
+     "detail": "TR-M12: the refusal message quotes a resolution ratio again; rerun at the head 2026-12-02",
+     "killed_by": [
+      "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_outer_pair_message_states_the_measure_not_a_ratio"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_equal_spacing_matches_the_closed_form_at_every_offset",
+    "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_negative_control_the_pre_fix_algorithm_fails_far_from_the_origin",
+    "tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_unequal_layout_matches_the_pdg_fit_at_the_origin_after_any_translation",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_basis_normalised_by_the_kept_norm",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_fewer_than_three_distinct_positions_has_its_own_message",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_nearly_coincident_positions_at_the_limit",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_one_precise_layer_at_extreme_ratios_is_accepted_and_exact",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_outer_pair_message_states_the_measure_not_a_ratio",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_two_precise_layers_at_the_resolution_ratio_limit",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_verifier_cli_layout_is_accepted_and_exact",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_cli_resolution_beyond_the_float_range_is_rejected",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_derived_result_overflowing_the_float_range_is_rejected",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_lever_arm_overflowing_the_float_range_is_rejected",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_weights_underflowing_against_a_precise_layer_are_rejected",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_ordinary_inputs_are_unchanged_by_the_guards",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_position_beyond_the_float_range_names_the_position",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan",
+    "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_underflowing_denominators_are_refused"
+   ]
   }
  ],
  "documentation_fixes": [
@@ -13979,6 +14400,86 @@
     "binning and sample-size dependence not studied"
    ],
    "note": "fix commit daa579bc2d0d55a3525df6cd6c50646f001734bb (docs:), restated in 701916c2bb1d8a6bb907c70a0a8d19b89af5122d; this unit: Pearson pull mean -0.0708 +- 0.016 (kappa -0.2), -0.0041 +- 0.017 (0), +0.0649 +- 0.016 (+0.2), mean kappa shift -0.0011, -0.0002, +0.0009 (each +- 0.0005)/TeV, mean error 0.0290, 0.0342, 0.0291/TeV; verifier V-H-KAPPA2-1: pull means -0.052, +0.002, +0.054 +- 0.016, shifts -0.00054 +- 0.00046, +0.00011 +- 0.00055, +0.00054 +- 0.00047/TeV, d(error)/d(kappa) -+0.034, paired Pearson minus Poisson 0.018 +- 0.0015 sigma"
+  },
+  {
+   "id": "H-E2-G4BENCH-HELP-KEYS",
+   "title": "geant4_benchmarks.py --help prints the whole module docstring, with the detector benchmarks' config keys, as geant4-study-protocol.md says (CHK-AT-09-05)",
+   "severity": "doc",
+   "sources": [
+    {
+     "kind": "internal",
+     "citation": "skills/hep-detector/references/geant4-study-protocol.md",
+     "locator": "'The detector benchmarks' config keys are listed in `geant4_benchmarks.py --help`'",
+     "read": "2026-11-30"
+    },
+    {
+     "kind": "internal",
+     "citation": "skills/hep-detector/scripts/geant4_benchmarks.py",
+     "locator": "main(): JsonArgumentParser(description=...)",
+     "read": "2026-11-30"
+    }
+   ],
+   "gaps": [
+    "CHANGELOG.md and VALIDATION.md history lines that claimed --help listed the keys are not changed (history)"
+   ],
+   "note": "fix commit f08350589b6aff947138da405ee04554d34ed418 (fix:), test bbd654b77831ba7583f7f4fe62a6189d43f3926c (parent of the fix): description=__doc__ with RawDescriptionHelpFormatter; help text only, no computed value changes; the script sha256 recorded in geant4-thin-silicon and design-minimal-spectrometer outputs changes (E2 regeneration). Parent records and mutants in VALIDATION DC-H-E2 (parent bbd654b77, fix f08350589); E2 regeneration 4092517890da18dd32aabe9ab75143dd31f73134"
+  },
+  {
+   "id": "H-E2-G4BENCH-G4SIM-KEYS",
+   "title": "geant4_benchmarks.py docstring names the config keys of the g4sim field-propagation (ir, primaries, crossings, field_tesla, tolerance_um) and material-definition (geometry, detector, probe, cells, scorer, tolerance_relative) benchmarks, says what the g4sim path checks, and the scope-keys usage names --ir (CHK-AT-09-06)",
+   "severity": "doc",
+   "sources": [
+    {
+     "kind": "internal",
+     "citation": "skills/hep-detector/scripts/geant4_benchmarks.py",
+     "locator": "bench_field_g4sim, bench_material_g4sim, evaluate_detector g4sim routing, main() scope-keys options",
+     "read": "2026-11-30"
+    },
+    {
+     "kind": "internal",
+     "citation": "adapters/geant4/tests/g4proto/s5_gates/f4_study.py",
+     "locator": "the g4sim study configs (a real caller using these keys, per V CHK-AT-09-06)",
+     "read": "2026-11-30"
+    },
+    {
+     "kind": "internal",
+     "citation": "skills/hep-detector/references/geant4-study-protocol.md",
+     "locator": "the g4sim path description",
+     "read": "2026-11-30"
+    }
+   ],
+   "gaps": [],
+   "note": "fix commit 48d65911f1ac2da0e07edd7dd84245bb0074ac75 (fix:), test fc982912f7ffe5b43426e6bf0cfac1e2b15dd6ff (parent of the fix), follow-up test 44d4df7a70a785057aab0aabe66400586f61e31f (a key counts only as a list item; kills G4-M4, still fails at the parent). Docstring only; the CV-B2 narrative also says the g4sim field-propagation uses an inline helix with no time check and material-definition checks Geant4's radiation length, not densities (verifier note). E2 regeneration for the script hash. Parent records and mutants in VALIDATION DC-H-E2 (parent fc982912f, fix 48d65911f); E2 regeneration 4092517890da18dd32aabe9ab75143dd31f73134"
+  },
+  {
+   "id": "H-E2-G4BENCH-TOF-SIGMA-T",
+   "title": "geant4_benchmarks.py tof-layer-consistency: sigma_t_ps is the uncorrelated single-hit resolution of one layer, the same for both layers and equal to the reco spec's tof.sigma_t_ps; a common-mode term cancels and is not included (CHK-AT-09-07)",
+   "severity": "doc",
+   "sources": [
+    {
+     "kind": "internal",
+     "citation": "skills/hep-detector/references/timing-detectors.md",
+     "locator": "## Time-resolution budget: single hit (Clock row: the global part cancels in time differences within one event)",
+     "read": "2026-11-30"
+    },
+    {
+     "kind": "internal",
+     "citation": "adapters/geant4/assets/simreco/simreco.cc",
+     "locator": "TOF smearing: one independent Gaussian of tof.sigma_t_ps per layer, dt = tl[1] - tl[0] (V CHK-AT-09-07)",
+     "read": "2026-11-30"
+    },
+    {
+     "kind": "internal",
+     "citation": "examples/design-minimal-spectrometer/live.py",
+     "locator": "benchmark sigma_t_ps 100.0 entered separately from reco_spec(sigma_t)",
+     "read": "2026-11-30"
+    }
+   ],
+   "gaps": [
+    "the optional two-value form (sqrt(s1^2 + s2^2)) and a cross-check against the reco record's tof.sigma_t_ps are not implemented; the text asks for the reco spec's value instead (verifier amendment 1, documentation route)",
+    "the issue's needs text 'no recorded value uses this code path' is wrong (verifier): design-minimal-spectrometer ladder bench.results.json records this benchmark; the docstring change leaves it unchanged (expected 141.421 ps)"
+   ],
+   "note": "fix commit bbd0602a5cf0ceb87039a7fe9f0d2c0e25835abc (fix:), test 3d6bc4ba3c3da5641aaf796833f6f874e56373d3 (parent of the fix). Docstring only; the width rule sqrt(2) sigma_t_ps is unchanged and pinned by the test (mutant G4-M8 killed). E2 regeneration for the script hash. Parent records and mutants in VALIDATION DC-H-E2 (parent 3d6bc4ba3, fix bbd0602a5); E2 regeneration 4092517890da18dd32aabe9ab75143dd31f73134"
   }
  ],
  "superseded": [

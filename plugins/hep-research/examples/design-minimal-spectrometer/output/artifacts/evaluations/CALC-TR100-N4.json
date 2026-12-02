@@ -1,11 +1,11 @@
 {
- "contract_version": "3.23.0",
+ "contract_version": "3.29.0",
  "artifact_id": "j15-v1-CALC-TR100-N4",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.60.0",
-  "contracts": "3.23.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-N4.json",
-   "sha256": "d88c6b23e185d599365a49d0fcc06b7c4c7dde2be11a5609988760dafa91d899",
+   "sha256": "0431d9fdd4ed8f3064208d792dd9abf8a41165803f2b43ca1d551bafce290f07",
    "artifact_type": "design-candidate",
    "artifact_id": "j15-v1-cand-N4",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "candidates/cand-N6.json",
-   "sha256": "66f480302b5acb5c0fc575ea3a7eb67424ae91a1b80031fd812d43db2ff882c9",
+   "sha256": "6e6440c7f5346e04544c8030ed635918cfd78206881bd7285fb84c838560c7e5",
    "artifact_type": "design-candidate",
    "artifact_id": "j15-v1-cand-N6",
    "status": [
@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-TR100-N4.computational-run.json",
-   "sha256": "f71618a1c4b15665c44d0a3c76907276d16fbb5a3a6bc2476eda0340cb171588",
+   "sha256": "531297a1cef147fd3264a6a8401316b7c89c1522d1c23397016076108f0edb14",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-TR100-N4-run",
    "status": [
@@ -61,7 +61,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.0950222983947967,
+  "value": 0.09502229839479685,
   "unit": "1",
   "run_ref": "runs/CALC-TR100-N4.computational-run.json",
   "parameter_refs": [

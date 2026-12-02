@@ -15,43 +15,43 @@
  "artifacts": [
   {
    "ref": "candidates/cand-A.json",
-   "sha256": "7e5d393da1a5edb23e8760eec233d83c1cdedc0cb8534ada8b75257f04435bc2"
+   "sha256": "35bb63a9ff9d2811d3c0a4bf85cb70ecc2c2bf3ed2f38e55f0c80be31e302d57"
   },
   {
    "ref": "candidates/cand-B.json",
-   "sha256": "482c30d60d1ee6e4b26bd9d244afd380500db09dcae1773323503d5ad98ddd04"
+   "sha256": "0e3a7eba2f3cc27709d199898f33f6972577f70a58e43dd9d59f02701b227624"
   },
   {
    "ref": "evaluations/EST-HCAL-A.json",
-   "sha256": "621a9bd02731711d55e0076a226740f3e5275a9392216486d40a826853502b02"
+   "sha256": "bdb68516eda6d69455502f4eeb1c37cf7966887ab8eb051db8c1966d7a831ecf"
   },
   {
    "ref": "evaluations/EST-TRG-A.json",
-   "sha256": "2c0b0f75caa052afc7f1c946408cfc1199c7d08b7f9583fc2e3d1eba96996d9a"
+   "sha256": "68059ddb4b8e6b5082d798878883815838e45258b8abebf6ece4c750ff7f26e3"
   },
   {
    "ref": "evaluations/EST-PU-A.json",
-   "sha256": "317e924052b42d675a8174cb67dbf7ff7507d3e2d922fee928ba1f4b1e6aa9d8"
+   "sha256": "95ac50332697b6d126e8f9e56709ca070dbd9281c27d574797227e0c1c0eaf55"
   },
   {
    "ref": "evaluations/EST-CONT-A.json",
-   "sha256": "acd1833b9c28b87370ac0988138de4b8ddef68ee2a2b071015eced1435b67a52"
+   "sha256": "8a70d60501347df8db1cd99d3cf00286dd8b51330485ac2b9c36581bbd9918e7"
   },
   {
    "ref": "evaluations/EST-HCAL-B.json",
-   "sha256": "f9d29a2482b0317d6e42bda49d1adf8ba5d537892ef057b40cc12fc98340f15a"
+   "sha256": "b8b69d8125d402861c88711650415c53794d327549357b374a35e913b2a91cf8"
   },
   {
    "ref": "evaluations/EST-TRG-B.json",
-   "sha256": "45cf1733691a9a24dcaeccffcbbaf1fc21eb7489bf9b53afb14fa0614b595169"
+   "sha256": "78ab0ddd09ec057fd72e1f2534ffb23f3dbcc039697ee54e78aa7f3ec9b3bca9"
   },
   {
    "ref": "evaluations/EST-PU-B.json",
-   "sha256": "9943c1d589c2c834aed0940ba9a3924f179d1a296d654f6208b58b026f7097bd"
+   "sha256": "24a02e5f8e0e7b4a9a45392336586e39b021b1d08997db03614568776d6cd17a"
   },
   {
    "ref": "evaluations/EST-CONT-B.json",
-   "sha256": "a0019df91e07da14a9e11cc3d0fb2c7fdb218c4a6677df49ae09aa8176ddce91"
+   "sha256": "4307263ba9f38a602f3628a4078f4f62c3871a777e15754223088d5658dc896e"
   }
  ]
 }
