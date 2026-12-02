@@ -274,7 +274,10 @@ class ReviewFixes2Adaptation(ta.Base):
                 self.assertEqual(rep["exit_code"], 1)
 
 
-LINEAR_RATIO_LIMIT = 10.0  # CPU time for 4x the input: linear about 4, n log n about 5, quadratic about 16
+SIZE_FACTOR = 8  # the large input is this many times the small one
+LINEAR_RATIO_LIMIT = SIZE_FACTOR ** 1.5  # about 22.6; CPU time for 8x the input: linear about 8, n log n about 10,
+# quadratic about 64. A 4x step (limit 10 between 4 and 16) left too little margin: a CI runner measured a quadratic
+# scan at 8.5 and 9.76.
 RATIO_FLOOR_SECONDS = 0.01  # below this the smaller timing is mostly timer resolution
 
 
@@ -654,37 +657,39 @@ class ReviewFixes2ManuscriptBounds(Manuscript):
         self.assertEqual(code, 0, rep)
 
     def test_scan_time_is_linear_in_lines(self):
-        """Regression for a quadratic manuscript scan: 4x the lines must cost well under 16x the CPU time.
+        """Regression for a quadratic manuscript scan: 8x the lines must cost well under 64x the CPU time.
 
         Robust to machine load: the clock is this process's CPU time (time off the CPU on a busy machine does not
         count), each size is timed three times, interleaved, with the garbage collector off and the minimum kept, and
-        the bound is on the scaling ratio (linear about 4, quadratic about 16, limit 10), with only a generous absolute
-        ceiling.
+        the bound is on the scaling ratio (linear about 8, quadratic about 64, limit about 22.6), with only a generous
+        absolute ceiling.
         test_scaling_check_rejects_a_quadratic_scan shows that the same measurement fails a quadratic scan."""
         import check_manuscript as cm
         files = {}
-        for n in (10000, 40000):
+        for n in (10000, 10000 * SIZE_FACTOR):
             files[n] = self.write(f"m{n}.tex", "".join(f"\\cite{{k{i}}} \\label{{l{i}}} \\ref{{l{i}}}\n"
                                                        for i in range(n)))
         small, large = cpu_seconds_pair(lambda: cm.scan_files([files[10000]], []),
-                                        lambda: cm.scan_files([files[40000]], []))
-        self.assertLess(large, 60.0, "absolute ceiling (CPU seconds) for 40k lines; about 0.4 s on a laptop")
+                                        lambda: cm.scan_files([files[10000 * SIZE_FACTOR]], []))
+        self.assertLess(large, 120.0, "absolute ceiling (CPU seconds) for 80k lines; about 0.8 s on a laptop")
         self.assertLess(scaling_ratio(small, large), LINEAR_RATIO_LIMIT,
-                        f"10k lines {small:.3f} s, 40k lines {large:.3f} s CPU: not linear")
+                        f"10k lines {small:.3f} s, 80k lines {large:.3f} s CPU: not linear")
 
     def test_scaling_check_rejects_a_quadratic_scan(self):
         """The measurement above is a real regression test: a scan that rereads all earlier text for every line
-        (quadratic) gives a ratio near 16 for 4x the lines and fails the same limit.
+        (quadratic) gives a ratio near 64 for 8x the lines and fails the same limit.
 
         The rescan is a Python loop over the earlier lines, so its cost per step is interpreter work and the ratio
         stays near 16. A str.count over the earlier text ran at a byte rate that grew with the text on a CI runner
         (ratio 7.4: 0.047 s vs 0.351 s), which made this check flaky. With the sizes timed one after the other the
         Python loop still gave 8.5 on a CI runner (0.050 s vs 0.424 s: the small size, timed first, ran slow), so the
-        sizes are timed interleaved (cpu_seconds_pair); locally 13.6-15.9 one after the other, 15.4-15.8 interleaved."""
+        sizes are timed interleaved (cpu_seconds_pair); locally 13.6-15.9 one after the other, 15.4-15.8 interleaved.
+        Interleaved, CI runners still gave 8.5 and 9.76 against the old 4x step's limit of 10, so the step is now 8x:
+        locally 63.6-65.8 (1000 vs 8000 lines) against a limit of about 22.6."""
         def quadratic(n):
             lines = [f"\\cite{{k{i}}} \\label{{l{i}}} \\ref{{l{i}}}" for i in range(n)]
             return lambda: [sum(1 for earlier in lines[:i] if "\\ref" in earlier) for i in range(n)]
-        small, large = cpu_seconds_pair(quadratic(1500), quadratic(6000))
+        small, large = cpu_seconds_pair(quadratic(1000), quadratic(1000 * SIZE_FACTOR))
         self.assertGreater(scaling_ratio(small, large), LINEAR_RATIO_LIMIT, f"{small:.3f} s, {large:.3f} s")
 
     def test_cpu_clock_ignores_time_off_the_cpu(self):
