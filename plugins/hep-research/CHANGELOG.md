@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **hep-authoring manuscript scan-time test: 8x size step (tests only).** `test_scan_time_is_linear_in_lines` and its negative control `test_scaling_check_rejects_a_quadratic_scan` now time inputs 8 times apart (10k vs 80k lines; 1000 vs 8000 for the quadratic control) against a limit of 8^1.5 (about 22.6), not 4 times apart against 10: CI runners measured the quadratic control at 8.5 and 9.76, under the old limit. Measured with four copies running at once: linear 8.8-9.1, quadratic 60.7-64.6. No script changes.
+
 ## 0.73.0 (2026-12-01)
 
 Minor release (PRs #435, #436, #437, #438, #439); contracts 3.29.0 unchanged (two new simcal sidecar schemas,
