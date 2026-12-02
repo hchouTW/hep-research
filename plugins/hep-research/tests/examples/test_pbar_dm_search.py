@@ -136,6 +136,16 @@ class DarkMatterSource(unittest.TestCase):
                            ("SpatialTempl", "DM_HALO|DMHALO"), ("SpatialValsPerCR", "DM_HALO|-")):
             self.assertIn(f"{m} @ SrcSteadyState @ {key} @ M=1 @ {value}\n", text)
         self.assertIn("UsineRun @ OnOff @ IsPrimExotic @ M=0 @ true", text)
+        # USINE V3.5 collects a subgroup's source names from the FIRST value of each multi-valued parameter
+        # (TUModelBase::SetClass_ModelBaseDepMembers, TUInitParEntry::GetVal() = fVal[0]): both sources must be first
+        # somewhere, or one is silently dropped (P2-r7 pilot, Slurm 8100049: 'ASTRO=1, DM=0').
+        first = {}
+        for ln in text.splitlines():
+            if ln.startswith(f"{m} @ SrcSteadyState @ "):
+                key = ln.split(" @ ")[2]
+                first.setdefault(key, ln.split(" @ ")[4].split("|")[0])
+        self.assertEqual(set(first.values()), {"ASTRO_STD", "DM_HALO"}, first)
+        self.assertEqual(first["Species"], "DM_HALO")
         spectrum = re.search(r"TemplSpectrum @ DMSPEC @ Definition @ M=0 @ FORMULA\|(.*)\n", text).group(1)
         spatial = re.search(r"TemplSpatialDist @ DMHALO @ Definition @ M=0 @ FORMULA\|(.*)\n", text).group(1)
         qline = re.search(r"DM_HALO\|q\[SHARED:([^\]]+)\]", text).group(1)

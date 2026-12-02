@@ -1738,8 +1738,13 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
 
 
 def _dm_lines(lines: list[str], m: str, dm: dict, digits: int) -> list[str]:
-    """lines with the dark-matter source DM_HALO written after each SrcSteadyState line of ASTRO_STD, and the
-    templates DMSPEC (spectrum, normalisation q) and DMHALO (spatial) after the CST template."""
+    """lines with the dark-matter source DM_HALO written beside each SrcSteadyState line of ASTRO_STD, and the
+    templates DMSPEC (spectrum, normalisation q) and DMHALO (spatial) after the CST template.
+    USINE V3.5 (TUModelBase::SetClass_ModelBaseDepMembers) collects the source names of a subgroup from the FIRST
+    value of each multi-valued parameter only (TUInitParEntry::GetVal() is fVal[0]); each source is then built by
+    name from all values. So the Species line of DM_HALO is written BEFORE ASTRO_STD's (DM_HALO is found there) and
+    every other DM line after ASTRO_STD's (ASTRO_STD is found there). Written after all (P2-r7 pilot, Slurm
+    8100049), USINE logged 'ASTRO=1, DM=0' and dropped the dark-matter source."""
     src = dm["source"]
     after = {"Species": f"{src}|1H-BAR", "SpectAbundInit": f"{src}|-", "SpectTempl": f"{src}|DMSPEC|q",
              "SpectValsPerCR": f"{src}|q[SHARED:{dm['q_per_gev_m3_myr']:.{digits}g}]",
@@ -1751,10 +1756,16 @@ def _dm_lines(lines: list[str], m: str, dm: dict, digits: int) -> list[str]:
                  f"TemplSpatialDist @ DMHALO @ Definition @ M=0 @ FORMULA|{dm_spatial_formula(dm, digits)}"]
     out = []
     for line in lines:
-        out.append(line)
+        dm_line = None
         for key, value in after.items():
             if line.startswith(f"{m} @ SrcSteadyState @ {key} @ M=1 @ ASTRO_STD|"):
-                out.append(f"{m} @ SrcSteadyState @ {key} @ M=1 @ {value}")
+                dm_line = (key, f"{m} @ SrcSteadyState @ {key} @ M=1 @ {value}")
+        if dm_line and dm_line[0] == "Species":
+            out.extend([dm_line[1], line])
+        else:
+            out.append(line)
+            if dm_line:
+                out.append(dm_line[1])
         if line == "TemplSpatialDist @ CST @ Definition @ M=0 @ FORMULA|1":
             out.extend(templates)
     return out
