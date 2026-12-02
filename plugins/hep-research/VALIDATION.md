@@ -15933,3 +15933,47 @@ decisions.md 2026-12-02; committed before any freeze that relies on it).**
   - Resources as p2-sb-slim1: edr2 moderate serial, 1 CPU, 2000 MB, 00:15:00, max_attempts 2.
   - Frozen with `freeze_stage_b.sh` (sha256 4fc480a5…a07a; run worktree and registry are now arguments).
   - It is not a new kind (the same no-DM 1D provider-batch), so no pilot is proposed.
+
+**Resumption 8: P2-R6 addendum, SLIM × cross-section set 1. PASS under P2-R5 (unchanged).**
+- *Runs:* p2-sb-slim1x, Slurm 8116662, from run worktree crflux-p2-run9 at 9eea3db17.
+  - All 18 chunks were done on the 1st attempt, in 40–41 s and ≤ 227 MB, and returned ok.
+  - Normalisation completed in all 18, with no warnings and max eps 4.4e-16.
+  - Runs used: 252 of 5000.
+- *Training:* `stage_b.py` runs over p2-sb-slim1 and p2-sb-slim1x, then train and judge, all from
+  `$CRFLUX_OUT/p2/emulator/sb-slim1x/`.
+  - 60 runs; TH 0/1 and J 0/1 excluded and not read.
+  - runs.json 762155c1…bc46; model.json d7c954c2…f223 (accuracy.passed true; accuracy-rule sha256 unchanged);
+    judgement.json b4c25be7…a7b6.
+  - The independent judgement agrees with the model's own block.
+- *Result:* 13 of 13 held-out points pass (21.7% held out). Each value is the worst |emulator − direct| / σ_data;
+  each judged bin needs ≤ 0.1.
+
+  | role | points passing | worst deviation |
+  |---|---|---|
+  | SH | 7 of 7 | 0.022 σ (unchanged) |
+  | THx | 3 of 3 | 0.0084, 0.081 and 0.0068 σ |
+  | Jx | 3 of 3 | 0.058, 0.023 and 0.026 σ |
+
+  - The worst bin is THx 1, p bin 0: emulator 3930.75 against direct 3931.73, with σ_data 12.19.
+  - Margin: the worst point sits at 0.81 of the limit (stated).
+- *Consequence (escalation 79, 81):* the SLIM × set-1 local emulator is usable inside its box (CP1 notice: valid only
+  locally; null-fit quality as recorded). P2 proceeds to the next configurations.
+
+**Rule P2-R6 addendum, later configurations: generator and held-out curvature points (committed before any of
+their freezes).**
+- *Generator:* `$CRFLUX_OUT/p2/scratch-tools/make_stage_b_design.py`, sha256 0a8b9054…16ca.
+  - It takes an optional 6th argument CONFIG: BIG-xs1, SLIM-xs2 or BIG-xs2.
+  - With CONFIG, it writes the addendum's later-configuration design: cross points for every transport pair (BIG
+    includes V_A at 1.37 km/s), TH (SLIM 3, BIG 4), J 3, the seeds stated above, and `transport_curvature: all` and
+    `transport_cross: true`.
+  - Without CONFIG, it reproduces the frozen p2-sb-slim1 requests and record byte for byte (ff69ad97…, 84142dfb…).
+  - Cross-section set 2 is refused until its base request is defined; that comes with its stage A.
+- *BIG TC points:* at BIG's t0, e4+ at 2h leaves the provider domain; only about 0.51 of the way to 2h is feasible
+  (found in an offline dry run with a stand-in Σ_loc). P2-R6 as written would stop there.
+  - A TC point outside the domain is pulled toward the centre along its ray, to 0.98 × its feasible fraction. This
+    is the P2-R4 rule for every other design point, and the fraction is recorded in the label.
+  - TC points stay held out.
+  - Stated limit: e4+ then lies at about 1.02 h, next to its stencil point (f = 0.500 in the dry run), so it barely
+    tests the curvature on that side. The other three TC points stay at 2h.
+  - The dry run then gives 87 points, 18 held out, all inside the declared domain; convert-design and
+    declare-split pass.
