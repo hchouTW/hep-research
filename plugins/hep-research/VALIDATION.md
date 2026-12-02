@@ -10921,12 +10921,13 @@ rework").** origin/main (6cf5867d2, PRs #443 and #444) merged first; CHANGELOG U
   34 of 34 and design-collider-tracker 47 of 47 files stay byte-identical to the committed output, also with hypot
   perturbed (design-report.json's uncertainty_one_sided, which changed before this round, is now rounded). Without
   the switch (run.py with the switch disabled, against an unperturbed run without it) 11 of 34 design-space files
-  change and 0 of 47 collider-tracker files; the verifier reported 20 and 11 with its own emulation, which I could not
-  reproduce exactly (my emulation leaves a zero result unperturbed and does not touch sqrt or pow).
+  change and 0 of 47 collider-tracker files; with hypot perturbed as well 20 of 34 and 11 of 47 (the verifier's
+  round-1 figures; round 2 traced the difference to hypot). CPython implements math.hypot itself, so the first pair
+  is the realistic picture of another C library and the second a stress test; under the switch both give 0.
 - Commit messages: c67107d7e (was 4d49790d5) reworded with `git filter-branch --msg-filter` limited to the
   branch's own commits (`HEAD ^e7f088c15 ^origin/main`): "six predictions of four profiles" (cr-secondary-ratio's,
   also rewritten there, restored in the next commit) and the J16 bound (18 nonzero rows, largest 3.19e-08 kg); the
-  head's tree is the same before and after (b5c7127b), main's commits and the merge's second parent (6cf5867d2)
+  tree of every rewritten commit is the same before and after (the head at the rewrite: b5c7127b), main's commits and the merge's second parent (6cf5867d2)
   untouched.
 - Theory derivation tests (dis-parton-model, drell-yan-lo, tmd-gaussian-lo) clear the switch on import: with it
   exported their test_versions_recorded failed in the static suite's profile runs.

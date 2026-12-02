@@ -367,7 +367,8 @@ state the current contract. So a version bump needs no reference machine, and th
   record, work paths); `stats-benchmarks/published-likelihood-sbottom` needs pyhf and its pallet and still names the
   platform of its last run; `theory:cr-secondary-ratio`'s `make_artifacts.py` writes full precision even under the
   switch, because its provider test pins `bc-benchmark.prediction.json` at rel 1e-12 against a full-precision
-  recomputation (author decision 2026-12-02).
+  recomputation (author decision 2026-12-02). Regenerated on another host, that file moves in the last digits: do
+  not commit it for that alone.
 - Do not export `HEP_RESEARCH_REPRODUCIBLE` for test runs: set it only for the command that regenerates. The test
   package clears it on import (`tests/__init__.py`) and the tests that need it turn it on themselves, but scripts run
   outside that package (profile suites, ad hoc checks) would see it.
