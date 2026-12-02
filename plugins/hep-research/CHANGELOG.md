@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux e2: new cr-provider/1 provider `dragon2-leptons` 0.1.0 in `adapters/cr-propagation` (adapter 0.4.0;
+  cr-flux-fits plan r15 §E2). `assets/dragon2_leptons.py` runs DRAGON2 cd588707 with lepton propagation and energy
+  losses always on (ionization, Coulomb, bremsstrahlung, synchrotron, inverse Compton with DRAGON2's Klein-Nishina
+  kernel; a transport without synchrotron and inverse-compton is refused, P20) and reads local interstellar e+ and
+  e- fluxes and the positron fraction on the energy axis as bin integrals; secondary e+- from DRAGON2's p and He;
+  extra-source templates as model families (pulsar population through DRAGON2's extra component, dark-matter
+  annihilation into e+ e-; a single pulsar at a distance and age is refused), family table
+  `tests/adapters/fixtures/cr_propagation/e2l/family-table.json`. Labels synthetic and unvalidated.
+- crflux e2: provider `dragon2-leptons` 0.1.1: `NUMERICAL_TOLERANCE` 0.05 (placeholder) -> 0.5, set by rule E2-R2 (ii)
+  from the Ekfactor resolution study (largest bin difference 0.436, e+ top bin); still labelled unvalidated (the
+  vertical-step half is missing, and the secondary e+- depend on the E_k grid top). Requests stamped 0.1.0 are refused.
 - crflux n2 (r43, text only): VALIDATION.md CRFLUX-N2 "r43 review corrections" restates N2-2 as no significant
   hardening injection break (a softening was not tested), corrects the injection-break slope convention for δγ < 0,
   and adds the D′ joint estimate table, the per-dataset χ² (the misfit is in p), the two R_b modes, the abund_X pivot,

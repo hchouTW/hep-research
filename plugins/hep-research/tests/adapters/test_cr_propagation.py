@@ -2071,12 +2071,13 @@ class ProviderVersionMigration(unittest.TestCase):
     def test_versions(self):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
-        self.assertEqual(adapter["version"], "0.3.0")
+        self.assertEqual(adapter["version"], "0.4.0")   # cr-flux-fits E2: provider dragon2-leptons 0.1.0 added
         # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: P1 (antiprotons);
         # 0.6.0: F1C's 16-digit macro reading and the declared numerical settings (escalation 25); 0.6.1: F1Cb's
         # normalisation rows (escalation 52); 0.7.0: N2 (primary fluxes, injection, abundances, step-0 refusals);
-        # dragon2 0.4.0: N2 (C and O fluxes, isotopic-lis, step-0 refusals)
-        self.assertEqual(versions, {"usine": "0.7.0", "dragon2": "0.4.0", "emulator": "1.0.0"})
+        # dragon2 0.4.0: N2 (C and O fluxes, isotopic-lis, step-0 refusals); dragon2-leptons 0.1.1: E2 (rule E2-R2 (ii))
+        self.assertEqual(versions, {"usine": "0.7.0", "dragon2": "0.4.0", "dragon2-leptons": "0.1.1",
+                                    "emulator": "1.0.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -4156,3 +4157,188 @@ class N2Dragon2IsotopicLis(unittest.TestCase):
         self.assertFalse([n for n in decl["domain"] if n.startswith("abund_")])   # an abund_<X> point is refused
         from core.provider.protocol import check_declaration
         self.assertEqual(check_declaration(decl), [])
+
+
+# ---- cr-flux-fits E2: DRAGON2 lepton provider (assets/dragon2_leptons.py) ----
+import dragon2_leptons  # noqa: E402
+
+E2L_FIX = FIX / "e2l"
+LEPTON_FAKE_DRAGON2 = r"""#!{python}
+# SYNTHETIC stand-in for the DRAGON2 binary (E2 offline tests only): reads the XML named on the command line and
+# writes output/<name>.txt in DRAGON2's ASCII layout (dragon.cc 538-572) with power-law columns; not physics. It also
+# writes the XML's eloss_flag to output/<name>.flags.
+import math
+import re
+import sys
+from pathlib import Path
+
+xml = Path(sys.argv[1])
+text = xml.read_text(encoding="utf-8")
+name = xml.stem
+
+
+def val(tag):
+    return float(re.search(rf'<{{tag}} value="([^"]+)"', text).group(1))
+
+
+ek = []
+e = val("Ekmin")
+while e <= val("Ekmax") * (1 + 1e-9):
+    ek.append(e)
+    e *= val("Ekfactor")
+cols = {{"Pri_p": lambda x: 1e4 * x ** -2.8, "Sec_e-": lambda x: 2e-3 * x ** -3.5,
+        "Sec_e+": lambda x: 5e-3 * x ** -3.4, "Pri_e-": lambda x: 1e-1 * x ** -3.2}}
+if "<PropExtraComponent />" in text:
+    norm = val("ElNormFluxExtra") / (val("ElNormEnExtra_GeV") ** -2.5)
+    cols["Extra_e+"] = lambda x, n=norm: n * x ** -2.5
+if "<DarkMatter" in text:
+    m = val("Mass")
+    cols["DM_e-"] = cols["DM_e+"] = lambda x, m=m, s=val("SigmaV"): s / 3e-26 * 1e-6 * (x / m) * math.exp(-x / m)
+out = xml.parent / "output"
+out.mkdir(exist_ok=True)
+names = list(cols)
+lines = ["Energy [GeV] " + " ".join(names)]
+lines += [f"{{x:.6e}} " + " ".join(f"{{cols[n](x):.6e}}" for n in names) for x in ek]
+(out / f"{{name}}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+(out / f"{{name}}.flags").write_text(re.search(r'<eloss_flag value="([0-9])"', text).group(1), encoding="utf-8")
+"""
+LEPTON_POINT = {"D0_cm2_s": 3.7e28, "delta": 0.45, "L_kpc": 4.0, "C_s": 2.0e-6, "gamma_s": -2.3,
+                "inv_E_s_per_gev": 1.0e-3, "dm_mass_gev": 500.0, "sigma_v_cm3_s": 1.0e-25}
+
+
+def lepton_request(points, bins=((0.5, 2.0), (2.0, 10.0), (10.0, 100.0), (100.0, 1000.0))):
+    return {"protocol": "cr-provider/1", "provider": "dragon2-leptons",
+            "provider_version": dragon2_leptons.declaration()["version"], "points": points,
+            "observables": [{"id": oid, "axis": "energy", "unit": "GeV", "bins": [list(b) for b in bins]}
+                            for oid in ("e+", "e-", "e+/(e++e-)")], "want": ["lis"], "seed": None}
+
+
+class Dragon2LeptonsOffline(unittest.TestCase):
+    """E2-1 and E2-2 evidence that needs no DRAGON2: losses are always on and cannot be switched off (P20), the
+    declaration passes core/provider, every template of the family table maps to the provider's point names or is
+    refused, and with a synthetic DRAGON2 the fraction is the bin-integrated one and the amplitudes scale linearly
+    without a second run."""
+
+    def test_declaration_is_valid_and_names_are_canonical(self):
+        from core.provider.protocol import check_declaration
+        decl = dragon2_leptons.declaration()
+        self.assertEqual(check_declaration(decl), [])
+        self.assertEqual(set(decl["observables"]), set(dragon2_leptons.OBSERVABLES))
+        self.assertEqual(set(decl["domain"]), set(dragon2_leptons.TRANSPORT_POINT) | set(dragon2_leptons.EXTRA_POINT)
+                         | set(dragon2_leptons.DM_POINT))
+
+    def test_losses_are_on_and_required(self):
+        t = dragon2_leptons.transport_for({}, {})
+        xml = dragon2_leptons.render_xml(dragon2_leptons.lepton_spec(t, {}, "x", 2000.0))
+        self.assertIn('<eloss_flag value="1" />', xml)
+        self.assertIn("<PropLepton />", xml)
+        self.assertIn('<Gas type="Galprop" />', xml)
+        for losses in ([], ["ionization", "coulomb"], ["synchrotron"], ["inverse-compton", "bremsstrahlung"]):
+            with self.assertRaisesRegex(dragon2_run.SpecError, "P20"):
+                dragon2_leptons.transport_for({"transport": dict(dragon2_leptons.DEFAULT_TRANSPORT, losses=losses)}, {})
+        thin = dict(dragon2_leptons.DEFAULT_TRANSPORT, reacceleration={"V_A_kms": 20.0, "zone": "thin-disc"})
+        with self.assertRaisesRegex(dragon2_run.SpecError, "whole-halo"):
+            dragon2_leptons.transport_for({"transport": thin}, {})
+
+    def test_family_table_templates_map_to_the_provider(self):
+        table = json.loads((E2L_FIX / "family-table.json").read_text(encoding="utf-8"))
+        decl = dragon2_leptons.declaration()
+        names = set(decl["domain"])
+        self.assertEqual({f["template"] for f in table["families"]},
+                         {"secondary-only", "pulsar-population", "single-pulsar", "dm-annihilation-ee"})
+        for fam in table["families"]:
+            used = set(fam.get("free", [])) | set(fam.get("fixed", {}))
+            if fam["status"] == "refused":
+                self.assertTrue(fam["reason"])
+                self.assertFalse(used)
+            else:
+                self.assertLessEqual(used, names, fam["name"])
+        xml = dragon2_leptons.render_xml(dragon2_leptons.lepton_spec(dragon2_leptons.transport_for({}, {}),
+                                                                     dragon2_leptons.run_key({}, LEPTON_POINT),
+                                                                     "y", 2000.0))
+        self.assertIn('<alpha_0 value="2.3" />', xml)
+        self.assertIn('<CutoffRigExtra value="1000.0" />', xml)
+        self.assertIn('<EkDelta value="500.0" />', xml)
+
+    def test_synthetic_run_fraction_and_linear_amplitudes(self):
+        from core.provider.protocol import check_semantics
+        with tempfile.TemporaryDirectory() as td:
+            fake = Path(td) / "bin" / "DRAGON"
+            fake.parent.mkdir()
+            fake.write_text(LEPTON_FAKE_DRAGON2.format(python=sys.executable))
+            fake.chmod(0o755)
+            dragon_data = Path(td) / "dragon" / "data"
+            dragon_data.mkdir(parents=True)
+            (dragon_data / "README").write_text("synthetic")
+            (dragon_data.parent / "examples").mkdir()
+            (dragon_data.parent / "examples" / "BaseModel_DRAGONxsec.source.param").write_text("synthetic")
+            runs = Path(td) / "runs"
+            double = dict(LEPTON_POINT, C_s=4.0e-6, sigma_v_cm3_s=2.0e-25)
+            off = dict(LEPTON_POINT, C_s=0.0, sigma_v_cm3_s=0.0)
+            req, resp = Path(td) / "req.json", Path(td) / "resp.json"
+            request = lepton_request([LEPTON_POINT, double, off])
+            req.write_text(json.dumps(request))
+            env = dict(os.environ, HEP_DRAGON2_BIN=str(fake), HEP_DRAGON2_DATA=str(dragon_data), PYTHONDONTWRITEBYTECODE="1")
+            proc = subprocess.run([sys.executable, str(ADAPTER / "assets" / "dragon2_leptons.py"), "--request",
+                                   str(req), "--response", str(resp), "--run-dir", str(runs)],
+                                  capture_output=True, text=True, timeout=300, env=env)
+            doc = json.loads(resp.read_text())
+            self.assertEqual(proc.returncode, 0, json.dumps(doc)[:1500])
+            run_dirs = sorted(p.name for p in runs.iterdir())
+            flags = {p.read_text() for p in runs.glob("*/output/*.flags")}
+        self.assertEqual(len(run_dirs), 2)          # the doubled amplitudes reuse the first run
+        self.assertEqual(flags, {"1"})
+        decl = dragon2_leptons.declaration()
+        res = doc["results"]
+        for r in res:
+            self.assertEqual(r["status"], "ok")
+            self.assertEqual(check_semantics(r, request, decl), [])
+        pos = [r["predictions"][0]["values"]["values"] for r in res]
+        # e+ = secondary + extra + DM: doubling both amplitudes doubles (base - off) exactly
+        for a, b, c in zip(pos[0], pos[1], pos[2]):
+            self.assertAlmostEqual((b - c) / (a - c), 2.0, places=9)
+        frac = res[0]["predictions"][2]["values"]["values"]
+        widths = [hi - lo for lo, hi in request["observables"][0]["bins"]]
+        for f, p, e, w in zip(frac, pos[0], res[0]["predictions"][1]["values"]["values"], widths):
+            self.assertAlmostEqual(f, p * w / (p * w + e * w), places=12)
+
+    def test_request_list_item_with_study_numerics(self):
+        """e2l-grid chunks: item K of grid-requests.json, its grid numerics in the run (and in the run name)."""
+        grid = json.loads((E2L_FIX / "grid-requests.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(grid["items"]), 38)
+        # the committed list was run at 0.1.0 (e2l-grid); the current provider refuses another version, so the
+        # items are replayed with the current version stamped in
+        for item in grid["items"]:
+            item["request"]["provider_version"] = dragon2_leptons.declaration()["version"]
+        with tempfile.TemporaryDirectory() as td:
+            listing = Path(td) / "grid-requests.json"
+            listing.write_text(json.dumps(grid), encoding="utf-8")
+            fake = Path(td) / "bin" / "DRAGON"
+            fake.parent.mkdir()
+            fake.write_text(LEPTON_FAKE_DRAGON2.format(python=sys.executable))
+            fake.chmod(0o755)
+            dragon_data = Path(td) / "dragon" / "data"
+            dragon_data.mkdir(parents=True)
+            (dragon_data / "README").write_text("synthetic")
+            (dragon_data.parent / "examples").mkdir()
+            (dragon_data.parent / "examples" / "BaseModel_DRAGONxsec.source.param").write_text("synthetic")
+            env = dict(os.environ, HEP_DRAGON2_BIN=str(fake), HEP_DRAGON2_DATA=str(dragon_data),
+                       PYTHONDONTWRITEBYTECODE="1")
+            names = {}
+            for item in (36, 37):
+                work = Path(td) / f"w{item}"
+                proc = subprocess.run([sys.executable, str(ADAPTER / "assets" / "dragon2_leptons.py"), "--request-list",
+                                       str(listing), "--item", str(item), "--work", str(work)],
+                                      capture_output=True, text=True, timeout=300, env=env)
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertEqual(json.loads((work / "response.json").read_text())["status"], "ok")
+                run = next((work / "runs").iterdir())
+                names[item] = run.name
+                xml = (run / f"{run.name}.xml").read_text()
+                spec = json.loads((run / f"{run.name}.spec.json").read_text())
+                self.assertTrue(any("numerical study grid" in s for s in spec["substitutes"]))
+                if item == 36:
+                    self.assertIn('<DimZ value="161" />', xml)
+                else:
+                    self.assertIn('<Ekfactor value="1.1" />', xml)
+        self.assertNotEqual(names[36], names[37])

@@ -14650,3 +14650,331 @@ during each run, never above 40.
 
 - *ALL-3: met.* The only failure is the known base failure of escalation 29, which R3 did not cause and does not
   touch. Every R3 acceptance entry is now settled: R-1 to R-4 pass, and ALL-1 to ALL-7 are ok.
+
+## CRFLUX-E2 — 2026-11-29 (environment env-slurm)
+
+WP E2 of cr-flux-fits (plan r15 §E2, P19, P20, P24, D7, D11; acceptance E2-1, E2-2 and ALL-1 to ALL-7), reopened
+by the maintainer on 2026-11-29 (decisions.md addendum). Optional WP, verifier review only (`physics_review` false).
+Python 3.13 (the campaign's py313 environment); login node for code, unit tests and static checks only; every
+DRAGON2 run is a Slurm job through `tools/crflux_job.py` (§0.13).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-e2` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-e2` (`git branch --show-current`), `git status --porcelain` empty at start (2026-11-29),
+base = integration a9f30bd71. Prerequisite merges E1 f83eae3f6 and F1C ef5c819e8 are ancestors of HEAD
+(`git merge-base --is-ancestor`, both true). D9 base exception: the branch starts at the integration HEAD, not
+`main`. Plan line numbers rechecked on this base: §E2 at line 661 of the plan, §E1 at 644; the DRAGON2 source lines
+cited below were read in the ENV clone `sw/src/dragon2-cd588707` (D6, unpatched).
+
+**DRAGON2 lepton propagation is present (D11; card step 1).** DRAGON2 cd588707 propagates e+- when the XML has
+`<PropLepton />` (input.h 75, dragon.cc 276-301). With `eloss_flag` 1 a lepton (A = 0) gets ionization and Coulomb
+(particle.cc 150-151), bremsstrahlung, synchrotron and inverse-Compton losses (particle.cc 154-160). The
+inverse-Compton rate integrates the ISRF of `data/MilkyWay_DR0.5_DZ0.1_DPHI10_RMAX20_ZMAX5_galprop_format.fits.gz`
+(constants.h 157) against the kernel `e_loss_Compton` (eloss.cc 559-583), which is the full Klein-Nishina expression
+(the functions f1, f2 of eloss.h 96-118, documented there as Jones'), switching to its Thomson-side series only where
+gamma (nu gamma)^3 < 4e-5; synchrotron uses the energy density of the field model (eloss.cc 197-247). So P20's
+losses are available and E2 is not `unavailable`. These are code facts, read in the source; no literature number is
+used by E2 so far (hep-citations not needed; no network read, D4 not used).
+
+**Provider (card steps 1-3).** New provider `dragon2-leptons` 0.1.0 (`adapters/cr-propagation/assets/dragon2_leptons.py`,
+adapter `cr-propagation` 0.3.0 -> 0.4.0, the adapter minor consented in D3): one DRAGON2 run per shape point, local
+interstellar e+ and e- fluxes (bin-averaged) and the positron fraction e+/(e++e-) (bin-integrated, G3) on the energy
+axis (P19), bin integrals over E_k = E - m_e of DRAGON2's per-E_k columns (r3 P2). Losses are always on: a transport
+without synchrotron and inverse-compton is refused (E2-1). Secondary e+- come from DRAGON2's own propagated p and He on
+the Galprop gas with the Kamae production model (card step 2); their normalisation is DRAGON2's BaseModel proton
+normalisation and source.param abundances, not a fit to AMS p and He (a deviation, below). Templates (card step 3):
+the family table `tests/adapters/fixtures/cr_propagation/e2l/family-table.json` (E2-2), committed before any run:
+E2-secondary-only (null), E2-pulsar-population (DRAGON2 extra component: `C_s`, `gamma_s`, `inv_E_s_per_gev`),
+E2-single-pulsar (refused: distance and age need a time-dependent solution; DRAGON2 cd588707 is steady-state and its
+2D point source is a ring, sources.cc 289-303), E2-dm-annihilation-ee (`dm_mass_gev` scanned, `sigma_v_cm3_s`).
+Parameter names are the plan's canonical ones only (ALL-4). `C_s` and `sigma_v_cm3_s` scale the run's columns
+linearly, so they cost no run.
+
+**Run budget (D7, derived before any external-code campaign).** DRAGON2 lepton runs, every attempt counted:
+- pilot `e2l-pilot` (one chunk: the base transport with one pulsar shape and one DM mass in the same run,
+  `tests/adapters/fixtures/cr_propagation/e2l/pilot-request.json`), max_attempts 1: 1 run;
+- numerical resolution study (vertical step 0.1 -> 0.05 kpc, Ekfactor 1.2 -> 1.1 at the pilot point): 2 runs;
+- template grid: 4 values of gamma_s (-1.6, -1.9, -2.2, -2.5) x 3 of inv_E_s_per_gev (0, 1e-3, 3e-3 GeV^-1) = 12 run
+  shapes, each also carrying one of the 6 DM masses of the family table (the extra and DM columns are separate, so
+  one run serves both templates), at 3 transport points (the provider default and L_kpc 2 and 8 with D0_cm2_s scaled
+  by L): 36 runs;
+- with max_attempts 2 for all but the pilot: 1 + 2 x 38 = 77 runs;
+- reserve for card step 4 (a joint e+ e- fit, blocked below) if it is unblocked: 300 runs.
+Derived count 377 DRAGON2 runs, below the 1000 ceiling; no `budget` escalation. Throttle share 100 of D16's 500.
+
+**Card step 4 is blocked (reported, not worked around).** A joint e+ e- fit with charge-dependent modulation (M1)
+needs (a) fit-side modulation on the energy axis for leptons: `skills/hep-statistics/scripts/propagation_fit.py`
+serves fit-side modulation on the axes ekn and rigidity only and reads isotope tables per E_k/n with a mass number
+(`values`, `fit-side-axis`), and that file is not in E2's `files`; provider-side charge-sign modulation is excluded
+because core/provider refuses a point with two modulation parameters; (b) canonical names for the primary-electron
+injection and normalisation, which the plan's table does not have (ALL-4). Also open: P20's model alternatives for
+the local magnetic field have no field in the theory-spec transport block (contracts, G3/M1), so the provider fixes
+DRAGON2's Pshirkov field (B0disk 2e-6, B0halo 4e-6, B0turb 7.5e-6 G, DRAGON2's example values).
+
+**Rule E2-R1 (pilot `e2l-pilot`, committed before it runs).** One chunk, `crflux_job.py tool
+assets/dragon2_leptons.py --request tests/adapters/fixtures/cr_propagation/e2l/pilot-request.json --work CRFLUX_WORK`
+from the run worktree `crflux-e2-run2` at 1df2b84b7 (descends from F1C ef5c819e8; no likelihood is minimised, so
+approval item 8 does not apply), partition edr2-al9_short_serial, D16's pilot defaults (1 CPU, 2000 MB, 01:00:00),
+max_attempts 1: one DRAGON2 run (base transport, gamma_s -2.2, inv_E_s_per_gev 1e-3, dm_mass_gev 500; 12 bins
+0.5-1000 GeV). It passes when DRAGON2 exits 0, its log reports `ELOSS? 1` and builds the bremsstrahlung, synchrotron
+and inverse-Compton losses for the leptons, the response is ok with no `check_semantics` problem, and the columns
+Sec_e+, Sec_e-, Pri_e-, Extra_e+, DM_e+ and DM_e- are present and positive in the fitted range. Its wall time and peak
+memory set the resources of the later campaigns (§0.13); a timeout is a `resubmit` request with a raised time limit
+(counted against the budget above). E2-1 is judged from the code (refusal of a transport without synchrotron and
+inverse-compton, `eloss_flag` 1 in every XML; tests `Dragon2LeptonsOffline`) and from this run's log; no losses-off
+run is made (the provider cannot make one, by design).
+
+**Checks at dispatch 1 (login node).** `run_all_checks.py` (full, at 1df2b84b7, `--out
+$CRFLUX_OUT/e2/checks/full-1df2b84b7`): 32 pass, 2 fail. (1) unittest, 2 failures from E2: the CLI robustness
+inventory (fixed in b30e95373: `dragon2_leptons.py` listed in `MISSING_FILE_ARGS`), and
+`CrPropagationToolCoverageTests` for provider `dragon2-leptons`, which needs the provider named in the "Tool coverage"
+section of `skills/hep-theory/references/cosmic-ray-propagation.md`, a file outside E2's `files` and `common_files`
+(escalated as `rule-conflict`, not edited). (2) ams_optional `tests_core`: `test_provider_g3.test_labels_in_use_are_admitted`
+fails in the no-AMS copy because that copy has no AMS-02 dataset records to read Bartels labels from; E2 touches
+neither the test nor the records nor core/provider, so the failure does not come from E2's diff (a base rerun of the
+ams-optional part on the login node timed out at 1200 s and is not evidence either way). `check_naming.py` pass,
+`check_wiring.py` pass, `check_layering.py` ok, `workflow_check.py` diff, acceptance and gaps (base a9f30bd71) ok.
+`check_relocation.py` timed out on the login node (3000 s); to be run as a checks campaign at the next dispatch.
+
+**Escalation 56 (decisions.md addendum, integration 4cbeae193; merged into this branch at ca1d9528c from 28ba5f77e).**
+Card step 4 (the joint e+ e- fit) is out of E2's reach in this run: E2 ends PARTIAL with E2-1 and E2-2 judged on
+steps 1-3, and step 4 goes to CP1 as a notice; no lepton path is added to `propagation_fit.py` and no canonical name is
+created. The 300 runs reserved for step 4 are released: **E2's derived budget is now 77 DRAGON2 runs** (pilot 1,
+resolution 2, template grid 36, attempts counted: 1 + 2 x 38), cap 1000. `skills/hep-theory/references/cosmic-ray-propagation.md`
+joins E2's files for the one "Tool coverage" sentence that names `dragon2-leptons` (G2-1 test); nothing else there
+changes.
+
+**Pilot e2l-pilot (request e2l-pilot-s1, approved; submission s001, Slurm 8046826_0, COMPLETED 0:0 on attempt 1;
+job 30 s, MaxRSS 142 MB; DRAGON2 23.5 s; 1 of 77 runs used).** Outputs in `$CRFLUX_OUT/e2/campaigns/e2l-pilot/outputs/c0000/`
+(run `ldf392302230851df`, its computational-run record beside the run). The orchestrator's fingerprints of the DRAGON2
+prefix and of `src/dragon2-cd588707/data` before and after the run are equal
+(`$CRFLUX_OUT/e2/prefix-fingerprint-{before,after}.txt`). Rule E2-R1: **pass.** DRAGON2 exit 0; `dragon.log` line 73
+`ELOSS? 1`; for the leptons the log builds "Bremsstrahlung", "Synchrotron" and "Inverse Compton" (lines 1827-1868;
+the nuclei get bremsstrahlung only as the debug print, as particle.cc 153-160 has it); the response is ok and
+`check_semantics` returns no problem; Sec_e+, Sec_e-, Pri_e-, Extra_e+, DM_e+ and DM_e- are present and positive at
+every node in 0.4-1000 GeV (DM down to 2.1e-25 above the line). So **E2-1 is met on steps 1-3**: losses on, P20's
+synchrotron and Klein-Nishina inverse Compton applied to e+-. Observations (synthetic, unvalidated values; not
+physics results): the DM column falls about as E^-2 below the 500 GeV line and vanishes above it, the shape of a
+line cooled by losses rising as E^2; DRAGON2's Delta injection puts the whole line in the energy cell whose lower node
+is below EkDelta (spectrum.cc 266-268), so the line energy is quantised by the grid factor 1.2 (the Ekfactor study
+below bounds the effect on the bins).
+
+**Resources from the pilot (§0.13).** The e2l-grid runs are up to about 2x the pilot grid (L 8 kpc: DimZ 161 against
+81; dz 0.05: 161; Ekfactor 1.1: twice the energy nodes): time_limit 00:30:00 (more than 30 times the pilot's 30 s
+for a 2-4x larger grid), memory_mb 2000 (pilot defaults, 14x the 142 MB measured), 1 CPU.
+
+**Rule E2-R2 (campaign e2l-grid, committed before it is frozen).** 38 chunks, one DRAGON2 run each, chunk k =
+item k of `tests/adapters/fixtures/cr_propagation/e2l/grid-requests.json` (`dragon2_leptons.py --request-list ...
+--item {start} --work CRFLUX_WORK`): items 0-35 the template grid (transport points (D0_cm2_s, L_kpc) = (3.7e28, 4),
+(1.85e28, 2), (7.4e28, 8); gamma_s -1.6, -1.9, -2.2, -2.5; inv_E_s_per_gev 0, 1e-3, 3e-3 GeV^-1; DM masses 50, 100,
+200, 500, 1000, 2000 GeV cycled), items 36-37 the resolution study at the pilot point (vertical step 0.05 kpc;
+Ekfactor 1.1), max_attempts 2, edr2-al9_moderate_serial, throttle 38 (within E2's 100). Not a fit (no likelihood is
+minimised). After the campaign: (i) every chunk ok, its response ok with no `check_semantics` problem, and its six
+lepton columns positive in 0.4-1000 GeV, else the item is recorded failed with its reason; (ii) the provider's
+`NUMERICAL_TOLERANCE` is set from the resolution study as the largest relative difference over the 12 bins of e+, e-
+and the fraction between the pilot run and each of items 36 and 37, rounded up to one significant digit, and replaces
+the 0.05 placeholder in a provider version bump; if it is above 0.05 that is recorded and the provider stays labelled
+unvalidated (no tolerance is loosened, none was frozen for E2); (iii) the merged result of the 3-item subset 36, 37
+and 0 equals single-process rereads of those run folders (the merge check of §0.13, once for this kind).
+
+**Checks campaign `e2-reloc` (ALL-3, check_relocation).** `check_relocation.py` timed out on the login node
+(3000 s). It runs as two one-chunk pilots through `crflux_job.py tool tools/check_relocation.py --no-cli --part
+units` and `--part checks` from the run worktree (the addendum of 2026-11-27 withdrew sharded check campaigns because
+a bundle word cannot carry `K/N`, so the parts are whole), at D16's pilot defaults on edr2-al9_short_serial; the host
+CLI checks stay on the login node. Known limit: the job's TMPDIR is its scratch folder on CephFS, whose ACLs break the
+revocation tests (brief); such a failure is compared with the same part on the integration base before it is
+attributed.
+
+**Open item (approver note on e2l-pilot-s1).** `tools/crflux_job.py`'s tool mode guards the USINE prefix (its own
+home, listing and mtimes checked) but has no such guard for the DRAGON2 prefix; `dragon2_leptons.py` only links the
+data files read-only into its run folder and writes nothing under the prefix, and the orchestrator's before/after
+fingerprints showed the prefix unchanged for the pilot. `crflux_job.py` is not E2's file: recorded for CP1.
+
+**e2l-grid pilot (2026-11-30, required by approval item 5).** The approver rejected the full request e2l-grid-s1 on
+item 5 alone: the `--request-list ... --item {start}` template is a new campaign kind (new code in
+`dragon2_leptons.py` that has not run on a compute node), and the e2l-pilot's 30 s and 142 MB do not size the refined
+items 36 (vertical step 0.05 kpc, twice DimZ) and 37 (Ekfactor 1.1). The pilot is therefore chunk c0036 of the same
+frozen e2l-grid campaign (same bundle, same command template, chunk size 1), under its own configuration
+(edr2-al9_short_serial, D16 pilot defaults 1 CPU, 2000 MB, 01:00:00, max_attempts 1; `submit --pilot --chunks c0036`).
+Its wall time and peak memory size the full grid's resources. If its result is usable under E2-R2 (i), it counts as
+item 36, and the full request covers the other 37 chunks (`--chunks` without c0036; the merge still sees every chunk
+once) with max_attempts 2, so at most 74 runs. Budget: 1 (e2l-pilot) + 1 + 74 = 76 of the derived 77, cap 1000. If the
+pilot fails, c0036 is in the full request as well, and 1 + 1 + 76 = 78 exceeds 77; that is a budget question for the
+orchestrator, not a change to the rule.
+
+**e2l-grid pilot outcome (request e2l-grid-pilot-s1, Slurm 8055475_0, chunk c0036; 2 of 77 runs used).** The job
+completed in 5 s, but the DRAGON2 run did not: DRAGON2 exited with signal 11 (SIGSEGV) about 1.5 s in, and the
+provider returned `failed` (`provider-error`, "DRAGON2 exit -11, output missing"). The run's XML and source.param
+equal the e2l-pilot run's except `DimZ` 161 against 81 (vertical step 0.05 kpc). The two `dragon.log` files agree up
+to "spallation cross sections successfully read from file" (xsec.cc 99), apart from the z grid and the gas sums over
+the finer grid. The crash comes before the next flushed line (xsec.cc 178-179), which is in or after
+`TGalpropXSec::set_sigma_cc`/`sigtap_cc` (Fortran WNEWTR/crn6, fixed COMMON arrays) or the He loop. A static reading
+found no DimZ-sized fixed array on that path, so the cause is not identified; whether the crash is deterministic is not
+known. Under E2-R2 (i), item 36 is recorded failed with this reason. The pilot gives no resource sizing (DRAGON2 never
+reached propagation). The fingerprints of the DRAGON2 prefix and of the data folder are equal before and after the pilot
+(E2's script; 338 and 14 entries). Consequence for E2-R2: items 24-35 (L 8 kpc at dz 0.1 kpc) also have DimZ 161, so
+they risk the same crash. A provider failure is an output of a successful chunk, so `max_attempts` does not rerun it;
+a rerun of c0036 needs a reset by a person. Budget: 2 runs used; the other 37 chunks at max_attempts 2 reserve 74
+(76 of 77); one rerun of c0036 at max_attempts 1 makes 77; c0036 at max_attempts 2 would make 78 > 77. Reported as BLOCKED for an orchestrator decision; E2-R2 is not changed here.
+
+**Escalation 57 (decisions.md addendum 2026-11-30; written before these runs).** Two further one-chunk pilots of the
+e2l-grid kind run in the same campaign, each submitted on its own (`submit --pilot --chunks c0037`, `--chunks c0024`).
+Both use edr2-al9_short_serial at D16's pilot defaults (1 CPU, 2000 MB, 01:00:00), max_attempts 1 and throttle 1. They
+share one configuration, because the campaign's limits count every job of the campaign: max_total_jobs 3 and
+max_core_hours 3 cover c0036, c0037 and c0024, at one job and at most one core-hour each.
+- c0037 (item 37, DimZ 81, Ekfactor 1.1, about twice the energy nodes) sizes the full grid.
+- c0024 (item 24, L 8 kpc at dz 0.1 kpc, DimZ 161) tests whether the DRAGON2 crash of c0036 follows DimZ.
+Next steps:
+- The full grid runs on the remaining chunks at max_attempts 2, with resources sized from c0037.
+- If c0024 crashes too, the DimZ-161 items 24-36 are left out and recorded as DRAGON2 failures, with their evidence,
+  for CP1.
+- Rule E2-R2, its criteria and the budget of 77 are unchanged. The budget: 4 runs with these pilots; the full grid
+  without items 24-36 reserves 24 x 2 = 48 (52 in total), and with items 25-35 included 35 x 2 = 70 (74 in total).
+
+**Escalation-57 pilots: outcome (4 of 77 runs used).**
+- c0037 (item 37; Slurm 8055677_0, s002) completed in 48 s with MaxRSS 257 MB.
+- c0024 (item 24; Slurm 8055697_0, s003) completed in 62 s with MaxRSS 271-277 MB.
+
+Both pass E2-R2 (i). The DRAGON2 run exits 0, and the log reports `ELOSS? 1` and builds bremsstrahlung, synchrotron and
+inverse-Compton losses. The response is ok, `check_semantics` returns no problem, and Sec_e+, Sec_e-, Pri_e-, Extra_e+,
+DM_e+ and DM_e- are positive at every node in 0.4-1000 GeV (43 of 60 energy nodes for c0024, 82 of 109 for c0037).
+These are synthetic, unvalidated values.
+
+**The crash does not follow DimZ.** c0024 runs with DimZ 161 (L 8 kpc at dz 0.1 kpc). c0036, which crashed, also has
+DimZ 161, but with L 4 kpc at dz 0.05 kpc. So the crash depends on the vertical step, not on the number of z nodes.
+- No other input differs between c0036 and the e2l-pilot run.
+- DRAGON2's ISRF map has a 0.1 kpc z resolution (its file name has DZ0.1), which is one candidate. This is not
+  established, and the crash point is not identified.
+
+**Outcomes recorded.**
+- c0036 (item 36) is a DRAGON2 failure (SIGSEGV), not a grid result. The campaign state marks the chunk `done`
+  because its job ended 0:0, but its tool result is `failed`. It is recorded for CP1 with its evidence: the run
+  folder, `dragon.log`, and the response.
+- E2-R2 (ii) therefore has only the Ekfactor half of the resolution study (item 37 against the pilot run). The
+  vertical-step half is missing, and the tolerance derived from it will be recorded as covering the energy grid only.
+
+**DRAGON2 prefix fingerprint.** Equal before the pilots and after them (2026-11-30, E2's script: prefix and data, 338
+and 14 entries).
+
+**Full-grid sizing.** The heaviest pilot took 62 s and 277 MB. The full grid keeps 00:30:00 (about 29 times that time)
+and 2000 MB (about 7 times that memory), with 1 CPU, on edr2-al9_moderate_serial.
+
+**The full request.**
+- Chunks: c0000-c0023 and c0025-c0035 (35 chunks; c0024 and c0037 are already done, and c0036 stays failed).
+- max_attempts 2 and throttle 35.
+- The campaign-cumulative limits count the 3 pilot jobs: 73 jobs and 38 core-hours.
+- Budget: 4 + 70 = 74 of 77.
+
+**Campaign e2l-grid: outcome (request e2l-grid-full-s1, Slurm 8056085, submission s004, 35 chunks).** All 35 jobs
+completed 0:0, the longest in 62 s with MaxRSS 303 MB. One `status` poll collected them, and the campaign is complete:
+38 chunks, each done exactly once. DRAGON2 invocations: 39 in all (e2l-pilot 1, three e2l-grid pilots, 35 grid
+chunks). The approvals reserved 74 of the 77. The DRAGON2 prefix and data fingerprints after the grid equal those
+before it (E2's script; 338 and 14 entries).
+
+**E2-R2 (i): 24 of 38 items pass, 14 are recorded failed.** The judgment is per chunk with E2's worker script and covers
+the same checks as rule E2-R1: exit 0, `ELOSS? 1` and the three loss builds, response ok, `check_semantics` clean, and
+the six lepton columns positive at every node in 0.4-1000 GeV. Every item that ran to the end passes.
+
+The 14 failed items are 1, 3, 5, 7, 11, 17, 18, 26, 28, 30, 31, 32, 33 and 36. Each is a DRAGON2 SIGSEGV (exit -11)
+0.3-1.9 s into the run, and every `dragon.log` ends at the same line ("spallation cross sections successfully read",
+xsec.cc 99), so each crash lies in the same section, xsec.cc 100-179 (the TGalpropXSec Fortran setup or the He loop).
+The failures show no parameter pattern:
+- They hit all three transport points, all four gamma_s, all three inv_E_s_per_gev and all six DM masses.
+- Item 7 differs from the passing e2l-pilot run only by its DM mass, and item 37 passes with item 36's point.
+- One compute node ran both failing and passing chunks.
+
+So the crash is intermittent, at about 1 in 3 of the DRAGON2 invocations (15 of 41, counting c0036 and the two other
+pilots). It does not follow the vertical step. This withdraws the dz-0.05 attribution in the escalation-57 note above,
+which was drawn from one failure. The cause is not identified; recorded for CP1.
+
+Item 36 is recorded as the DRAGON2 failure of escalation 57. Under E2-R2 (i) the other 13 failed items are recorded
+failed with this reason.
+- A provider failure is an output of a successful chunk, so no attempt was retried.
+- A rerun of the 13 would cost 13 runs (52 invocations of the 77). It is not requested here: that needs a decision.
+
+**Reproducibility of the passing runs.** Sec_e+, Sec_e- and Pri_e- depend only on the transport point. They are bitwise
+identical (relative difference 0.0) up to 1000 GeV across every passing run with the same transport point and the same
+E_k grid top. That covers the e2l-pilot run and the L 4 items 0, 2, 4, 6, 8, 9, 10, and also items 12-16 and 19-22,
+24, 25, 27 and 34. Within each transport point, a run that completes therefore shows no sign of the corruption that
+crashes the others.
+
+**Found: the secondary e+- depend on the E_k grid top.** The provider sets the top at max(1.25 x the highest bin edge,
+1.25 x dm_mass_gev, 2000 GeV), and DRAGON2's Ekfactor grid puts the last node above that (4696 GeV here, 5635 GeV for
+dm_mass_gev 2000). The dm 2000 runs (items 23, 29, 35) give Sec_e+ and Sec_e- larger than their siblings by these
+amounts, while Pri_e- moves by at most 2e-4 below 1 TeV:
+
+| E_k | change in Sec_e+ / Sec_e- |
+|---|---|
+| 8 GeV | 1e-3 / 2e-3 |
+| 147 GeV | 6% / 9% |
+| 632 GeV | 29% / 43% |
+| 910 GeV | 39% (Sec_e-) |
+
+So the secondary production is truncated by the grid top, and the upper bins are not converged in it. This is a
+numerical defect of provider 0.1.0/0.1.1, recorded for CP1. It is not covered by rule E2-R2, no tolerance or criterion
+changes, and the provider stays labelled unvalidated.
+
+**E2-R2 (ii): Ekfactor half only.** The comparison is item 37 (Ekfactor 1.1) against the e2l-pilot run (Ekfactor 1.2)
+at the same point. The largest relative bin differences are:
+- e+: 0.436 (530-1000 GeV bin; at least 0.064 in every bin);
+- e-: 0.044;
+- positron fraction: 0.402.
+
+The vertical-step half is missing because item 36 failed. Item 37's E_k grid top is also lower (2954 against
+4696 GeV), so this difference mixes the energy step with the grid-top effect above, and in the top e+ bin with the
+quantised DM line. Rounded up to one significant digit, the tolerance is 0.5, above 0.05. Recorded as such:
+provider `dragon2-leptons` 0.1.1 sets `NUMERICAL_TOLERANCE` = 0.5 in place of the 0.05 placeholder and stays labelled
+unvalidated.
+
+**E2-R2 (iii).**
+- `batch_campaign.py merge` accepts all 38 chunks exactly once, c0036's failed tool result included. With the rules
+  exit_status=sum, words=concat and first for the strings, the merged exit_status is 14, the number of failed items.
+- The merged record holds tool metadata, not physics values. The physics check is therefore a single-process reread
+  of every passing chunk's DRAGON2 output with the provider's own reader, `scaled_columns` and `values_for`. It equals
+  each chunk's response values exactly (relative difference 0.0 over 36 bins in each of the 24 chunks; items 0, 24 and
+  37 among them).
+
+**Provider 0.1.1 tests.** Requests stamped 0.1.0 are refused by the entrypoint. `test_request_list_item_with_study_numerics`
+therefore replays the committed 0.1.0 list with the current version stamped in, and `ProviderVersionMigration` expects
+0.1.1. `tests.adapters.test_cr_propagation`: 172 tests OK (14 skipped, live). `check_naming` pass, `check_wiring` pass.
+
+**Integration merge after N2 (2026-12-01, dispatch 2).** Integration 27e791cb2 (N2 merged at 08d0e8a87) merged into
+this branch at 033762d8b, no rebase; 27e791cb2 is an ancestor of HEAD. Conflicts, resolved under the merge order (N2,
+then E2): `tests/adapters/test_cr_propagation.py` `ProviderVersionMigration.test_versions` takes N2's usine 0.7.0 and
+dragon2 0.4.0 and keeps dragon2-leptons 0.1.1; the N2 and E2 test blocks appended at the end of the file are both
+kept (N2 first); CHANGELOG.md and VALIDATION.md keep both sides. `adapter.json` merged without a conflict: adapter
+0.4.0 (E2's bump; N2 left 0.3.0), providers usine 0.7.0, dragon2 0.4.0, dragon2-leptons 0.1.1, emulator 1.0.0.
+`tests.adapters.test_cr_propagation` at the merge: 184 tests OK (17 skipped, live).
+
+**The recorded E2 runs stay valid at dragon2 0.4.0.** `dragon2_leptons.py` imports `dragon2_run` and
+`dragon2_to_prediction` only; N2 changed `dragon2_provider.py` and `dragon2_translate.py` (step-0 refusals,
+isotopic-lis, C and O fluxes) and neither of the two modules E2 uses, nor `dragon2_leptons.py`. The provider version
+`dragon2-leptons` 0.1.1 is unchanged by the merge, so the pilot (E2-R1) and the e2l-grid records (E2-R2) are not
+stale, and no rerun is needed.
+
+**ALL-3 after the merge (login node, at 033762d8b, `--jobs 4`, threads pinned to 1, private TMPDIR; `uptime` load
+below 2 at each start).** Records under `$CRFLUX_OUT/e2/checks/all3-033762d8b/`.
+
+| Check | Result | Record |
+| --- | --- | --- |
+| `run_all_checks.py --part static` | 32 pass, 0 fail, 0 skip (host CLI checks included; check_layering, naming, wiring pass) | `static/check-run-2026-12-01T215942Z.json` |
+| `run_all_checks.py --part units` | unittest pass: 11157 tests, 700 modules, 0 failures, 0 errors, 580 skipped | `units/check-run-2026-12-01T223553Z.json` |
+| `run_all_checks.py --part ams-optional` | fail, only in `tests_core`: `test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` (line 116, `AssertionError: set() is not true`) | `ams-optional/check-run-2026-12-01T225331Z.json` |
+| `check_relocation.py --jobs 4` (22:54Z-23:51Z) | path with spaces, outside the repository, no symlinks, no file naming the source path, unrelated cwd; 32 pass, 1 fail, 1 skip: unittest pass (11157 tests, 0 failures, 0 errors); `codex-plugin-load` skips in the copy as in earlier relocation records; the same single `ams_optional` failure | `reloc/relocation-20261201T235105Z.json` |
+| The `ams_optional` failure on base | It is escalation 29 (G3's test). With each commit checked out in full: `python -m unittest tests.core.test_provider_g3` passes (19 tests) with `profiles/experiments/ams-02` present and fails in exactly this test with it removed, on base 27e791cb2 and on 033762d8b alike. E2's diff from 27e791cb2 touches no file under `tests/core`, `core/provider` or `profiles` | `ams-optional-base.txt` |
+
+`workflow_check.py diff --work-package E2 --base 27e791cb2`: ok (12 files, all in E2's files or common_files);
+`acceptance`: ok (103 frozen entries, none added); `gaps --base 27e791cb2`: ok. ALL-6: the diff from 27e791cb2 adds
+no home path, host or user name and no run output; the largest added file is 106 kB and about 190 kB are added in
+total.
+
+**Acceptance (dispatch 2, final).**
+- E2-1 "Losses on (P20), or the provider labelled `unavailable`": met on card steps 1-3. Every completed DRAGON2
+  lepton run has ELOSS 1, with synchrotron, Klein-Nishina inverse Compton and bremsstrahlung built for e+- (E2-R1,
+  E2-R2 (i)); a transport without synchrotron and inverse Compton is refused.
+- E2-2 "Every extra-source template is in the family table": met (`tests/adapters/fixtures/cr_propagation/e2l/family-table.json`).
+- Card step 4 (joint e+ e- fit): not done, out of E2's reach by escalation 56; a CP1 notice. Escalation 59: the 13
+  intermittent DRAGON2 failures are not rerun; the crash and the E_k-top dependence of the secondary e+- are CP1
+  notices, and `dragon2-leptons` stays unvalidated.
+- ALL-1 met (environment field above); ALL-2 met (acceptance ok); ALL-3 met (the only failure is escalation 29,
+  identical on base); ALL-4 met (gaps ok, check_naming pass, no new canonical names); ALL-5 met (check_layering pass,
+  diff ok); ALL-6 met; ALL-7 met (report in the §0.8 format).

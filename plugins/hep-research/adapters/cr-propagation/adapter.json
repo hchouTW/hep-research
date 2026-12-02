@@ -1,6 +1,6 @@
 {
  "id": "adapter:cr-propagation",
- "version": "0.3.0",
+ "version": "0.4.0",
  "status": "proposed",
  "purpose": "Run a cosmic-ray propagation code from a JSON run spec in a recorded environment and turn each run into one grid-node prediction (representation grid, the node in parameter_point) that the comparison gate and covariance_fit.py model tabulated-grid consume unchanged; translate a transport block (contracts ext_theory_spec.transport) into a USINE V3.5 run with every inexpressible item recorded, read USINE's local-flux tables into ratios of bin integrals, and serve USINE as the cr-provider/1 provider 'usine'; translate a transport block into a DRAGON2 run with every inexpressible item recorded and serve DRAGON2 as the cr-provider/1 provider 'dragon2' (ratios of bin integrals on ekn or rigidity bins); serve the hep-ml Gaussian-process emulator of USINE B/C (E2) as provider 'emulator', refusing points outside its training domain; optional, required by no skill",
  "tools": [
@@ -34,7 +34,8 @@
   "assets/usine_provider.py",
   "assets/dragon2_provider.py",
   "assets/emulator_provider.py",
-  "assets/dragon2_translate.py"
+  "assets/dragon2_translate.py",
+  "assets/dragon2_leptons.py"
  ],
  "tests": [
   "../../tests/adapters/test_cr_propagation.py"
@@ -587,6 +588,133 @@
       "lis"
      ],
      "bin_semantics": "bin-averaged"
+    }
+   }
+  },
+  {
+   "id": "dragon2-leptons",
+   "entrypoint": "assets/dragon2_leptons.py",
+   "protocol": "cr-provider/1",
+   "version": "0.1.1",
+   "description": "cr-flux-fits E2: one DRAGON2 cd588707 lepton run per shape point (PropLepton, Zmin 1 to Zmax 2, eloss_flag 1: ionization, Coulomb, bremsstrahlung, synchrotron and inverse Compton with DRAGON2's Klein-Nishina kernel, plan rule P20), read into local interstellar e+ and e- fluxes (bin-averaged) and the positron fraction (bin-integrated) on the energy axis (E = E_k + m_e, bin integrals, r3 P2): secondary e+- from DRAGON2's own propagated p and He (Kamae), primary electrons at DRAGON2 BaseModel injection and normalisation, the pulsar-population template (DRAGON2 extra component, charge symmetric: C_s, gamma_s, inv_E_s_per_gev) and the dark-matter template (annihilation into an e+ e- line, Delta injection, NFW: dm_mass_gev, sigma_v_cm3_s); C_s and sigma_v_cm3_s scale the run's columns linearly (no run). Never modulates; not decomposable; labels synthetic and unvalidated; needs HEP_DRAGON2_BIN and HEP_DRAGON2_DATA. Refused: losses without synchrotron or inverse Compton, a single pulsar at a distance and age (steady-state 2D code), diffusion breaks, a thin-disc V_A (assets/dragon2_leptons.py; VALIDATION CRFLUX-E2)",
+   "domain": {
+    "D0_cm2_s": {
+     "min": 1e+28,
+     "max": 1e+29
+    },
+    "delta": {
+     "min": 0.3,
+     "max": 0.8
+    },
+    "L_kpc": {
+     "min": 2.0,
+     "max": 10.0
+    },
+    "V_c_kms": {
+     "min": 0.0,
+     "max": 30.0
+    },
+    "V_A_kms": {
+     "min": 0.0,
+     "max": 100.0
+    },
+    "C_s": {
+     "min": 0.0,
+     "max": 0.001
+    },
+    "gamma_s": {
+     "min": -3.5,
+     "max": -1.0
+    },
+    "inv_E_s_per_gev": {
+     "min": 0.0,
+     "max": 0.1
+    },
+    "dm_mass_gev": {
+     "min": 10.0,
+     "max": 5000.0
+    },
+    "sigma_v_cm3_s": {
+     "min": 0.0,
+     "max": 1e-21
+    }
+   },
+   "axis_ranges": {
+    "energy": {
+     "min": 0.5,
+     "max": 5000.0
+    }
+   },
+   "observables": [
+    "e+",
+    "e-",
+    "e+/(e++e-)"
+   ],
+   "axes": [
+    "energy"
+   ],
+   "decomposable": false,
+   "deterministic": true,
+   "output_units": {
+    "flux": "m^-2 s^-1 sr^-1 GeV^-1 (axis energy, GeV)",
+    "fraction": "1",
+    "energy": "GeV (total energy)"
+   },
+   "wants": [
+    "lis"
+   ],
+   "observable_semantics": {
+    "e+": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "positron",
+       "charge_sign": "pos"
+      }
+     ],
+     "axis": [
+      "energy"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "e-": {
+     "quantity": "flux",
+     "species": [
+      {
+       "name": "electron",
+       "charge_sign": "neg"
+      }
+     ],
+     "axis": [
+      "energy"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-averaged"
+    },
+    "e+/(e++e-)": {
+     "quantity": "fraction",
+     "species": [
+      {
+       "name": "positron",
+       "charge_sign": "pos"
+      },
+      {
+       "name": "electron",
+       "charge_sign": "neg"
+      }
+     ],
+     "axis": [
+      "energy"
+     ],
+     "level": [
+      "lis"
+     ],
+     "bin_semantics": "bin-integrated"
     }
    }
   },
