@@ -294,6 +294,31 @@ class DeclaredBytesUsedAreTheBytesHashed(unittest.TestCase):
             table.write_text("changed after the translation\n", encoding="utf-8")   # the copy USINE reads is unchanged
             self.assertEqual(hashlib.sha256(staged.read_bytes()).hexdigest(), hashes[f"<DECLARED>/{table.name}"])
 
+    def test_declared_table_with_source_abundances_records_after_run(self):
+        """Escalation 85 (pilot P2-r27): run_usine staged a copy of the spec and filled source_q only there, so
+        record() of the caller's spec raised. A stand-in binary (exit 0, no output) runs the real run_usine."""
+        root = os.environ.get("HEP_USINE_DATA")
+        if not root or not Path(root).is_dir():
+            self.skipTest("HEP_USINE_DATA not set: source_q needs USINE's solar-system tables")
+        with tempfile.TemporaryDirectory() as td:
+            table = Path(td) / "dSdEProd_pbar_set_W17.dat"
+            table.write_text("# SYNTHETIC stand-in for a per-set USINE-format table (adapter test)\n", encoding="utf-8")
+            req, pt = case("pbar-1d-raised")
+            req["transport"]["cross_sections"]["antiproton_production_set"] = declared(table)
+            spec = spec_of(req, pt)
+            self.assertTrue(spec.get("source_abundances"))
+            self.assertNotIn("source_q", spec)
+            binary = Path(td) / "bin" / "usine"
+            binary.parent.mkdir()
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o755)
+            result = tr.run_usine(spec, Path(td) / "run", binary, Path(root), timeout=60)
+            self.assertIn("source_q", spec)   # filled on the caller's spec, not only on the staged copy
+            self.assertEqual(spec["declared_inputs"]["pbar_production"]["path"], str(table.resolve()))
+            rec = tr.record(spec, result, binary)   # raised SpecError before the fix
+            self.assertIn({"path": f"<DECLARED>/{table.name}", "sha256": hashlib.sha256(table.read_bytes()).hexdigest(),
+                           "declared": True}, rec["extension"]["input_manifest"])
+
 
 class SpectrumSupportFloor(unittest.TestCase):
     """Published tables (PPPC 4 DM ID, CosmiXs) have isolated zeros far below 1 MeV (8-decimal rounding, Monte Carlo

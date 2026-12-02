@@ -1957,6 +1957,9 @@ def run_usine(spec: dict, run_dir: Path, binary: Path, data_dir: Path, timeout: 
                      for role, path in usine_input_paths(spec, data_dir).items()}
     run_dir = Path(run_dir).resolve()
     if spec.get("declared_inputs"):   # stage the checked bytes in the run directory; USINE reads that copy
+        # source_q is filled on the caller's spec first (escalation 85): record() re-renders the caller's spec, and a
+        # value filled only on the staged copy made a declared table with source_abundances fail after the run
+        fill_source_q(spec, data_dir)
         spec = copy.deepcopy(spec)
     declared = declared_hashes(spec, run_dir)
     notes = check_half_lives(spec, data_dir)
