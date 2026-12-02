@@ -22,6 +22,10 @@ Q3 (full optical tracking path): a mid-chain injection from row 1 into row 4a is
 declared (plan node_binding.pde_split and contract pde_split.sensor_surfaces non-empty) and the plan states every
 declared sensor surface's efficiency as a non-empty list of values each exactly 1 (exact rational comparison).
 Other edge forms (not exactly {from, to}) and other reference types are never refused by Q2 or Q3.
+Into row 4b (A58, issue H-SIMCAL-4B-SINGLE-PE; sci-fix SIMCAL-CHAIN-INJECTION-INTO-SENSOR): no hand-off exists before
+or inside response stage 3 (section 11.4, section 19 C5), so a mid-chain injection on an edge exactly {from, to} into a
+row-4b node is refused from every source row, whatever the PDE split or the stated sensor efficiency; nothing else
+gets binding.injection_single_pe.
 """
 import copy
 import itertools
@@ -158,6 +162,11 @@ def q3_refused(ref, split, surfaces, efficiency):
                    for s in surfaces)
 
 
+def single_pe_refused(ref):
+    e = ref["edge"]
+    return ref["type"] == "mid-chain-injection" and set(e) == {"from", "to"} and NODES[e["to"]][0] == "4b"
+
+
 # ---------------------------------------------------------------------------------------------- documents
 def documents(parameters=(), references=(), split=False, surfaces=None, efficiency=None):
     contract = {"simulator": "g4sim",
@@ -253,6 +262,27 @@ class ExhaustiveQ3(unittest.TestCase):
                     n += len(refs)
                     mismatches += [(split, surfaces, eff, refs[int(p[13:-1])]["edge"]) for p in sorted(got ^ want)]
         self.assertEqual(n, 156 * 2 * 2 * 2 * 4 * 13)
+        self.assertEqual(mismatches, [], mismatches[:5])
+
+
+class ExhaustiveIntoSensor(unittest.TestCase):
+    def test_every_injection_into_row_4b_is_refused(self):
+        """A58. Domain: every ordered pair of distinct nodes (156) x reference type (2) x edge form (2) x PDE split
+        in the plan (2) x declared sensor surfaces (absent or 3 lists) x stated efficiency (absent, or exactly 1 on
+        the surface): 9,984 references."""
+        refs = all_references()
+        mismatches, n = [], 0
+        for split in (False, True):
+            for surfaces in (None,) + SURFACES:
+                for eff in (None, {"pc": ["1"], "win": ["1"]}):
+                    contract, plan = documents(references=refs, split=split, surfaces=surfaces, efficiency=eff)
+                    got = flagged(chain.g4sim_findings(contract, plan), "binding.injection_single_pe",
+                                  "$.references[")
+                    want = {f"$.references[{i}]" for i, r in enumerate(refs) if single_pe_refused(r)}
+                    n += len(refs)
+                    mismatches += [(split, surfaces, eff, refs[int(p[13:-1])]["edge"]) for p in sorted(got ^ want)]
+        self.assertEqual(n, 156 * 2 * 2 * 2 * 4 * 2)
+        self.assertEqual(sum(single_pe_refused(r) for r in refs), 24)     # 12 sources into each of the 2 row-4b nodes
         self.assertEqual(mismatches, [], mismatches[:5])
 
 
