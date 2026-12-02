@@ -281,6 +281,50 @@ class TrainingAndAccuracy(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE, "numpy and scipy are needed")
+class TransportCurvatureP2R6(unittest.TestCase):
+    """Rule P2-R6: an optional diagonal transport curvature (spec transport_curvature), from the same three stencil
+    points, in the background and the DM templates; a P2-R5 spec (no key) gives the linear model unchanged."""
+
+    def spec_with(self, coords):
+        spec = copy.deepcopy(SPEC)
+        spec["transport_curvature"] = coords
+        return spec
+
+    def test_curvature_truth_recovered_when_declared(self):
+        truth = Truth(t_curv=0.03, dm_curv=0.2)
+        model = build(truth, spec=self.spec_with([T[0]]))[0]
+        self.assertTrue(model["accuracy"]["passed"], model["accuracy"]["background"]["worst"])
+        self.assertTrue(model["accuracy"]["dm"]["passed"])
+        rng = np.random.default_rng(5)
+        for _ in range(10):
+            z = pull_in({**{c: float(rng.uniform(-3, 3)) for c in S}, **{c: float(rng.uniform(-1, 1)) for c in T}})
+            got, want = epm.background_ln(model, z), truth.ln(z)
+            for oid in want:
+                np.testing.assert_allclose(got[oid], want[oid], rtol=0, atol=1e-8)
+
+    def test_undeclared_curvature_still_fails(self):
+        model = build(Truth(t_curv=0.03), dm=False, spec=self.spec_with([T[1]]))[0]
+        self.assertFalse(model["accuracy"]["passed"])
+
+    def test_no_key_is_the_p2r5_model(self):
+        model = build(Truth(), dm=False)[0]
+        self.assertNotIn("curvature", model["background"])
+        spec = self.spec_with([])
+        model2 = build(Truth(), dm=False, spec=spec)[0]
+        self.assertNotIn("curvature", model2["background"])
+
+    def test_bad_curvature_declarations_refused(self):
+        for bad in ([S[0]], ["nope"], [T[0], T[0]], "zT_e0"):
+            self.assertTrue(epm.check_coordinates(self.spec_with(bad)), bad)
+        self.assertEqual(epm.check_coordinates(self.spec_with([T[0]])), [])
+
+    def test_accuracy_rule_unchanged(self):
+        self.assertEqual(epm.BACKGROUND_MAX_SIGMA, 0.1)
+        self.assertEqual(epm.DM_MAX_RELATIVE, 0.05)
+        self.assertEqual(epm.HELD_OUT_MIN_FRACTION, 0.2)
+
+
+@unittest.skipUnless(HAVE, "numpy and scipy are needed")
 class Split(unittest.TestCase):
     def setUp(self):
         self.design = to_design(background_points())

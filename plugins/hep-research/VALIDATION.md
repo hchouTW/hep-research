@@ -15595,3 +15595,56 @@ P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these mo
 - *Consequence.* P2-6 (emulator) has no accepted model, and P2-2/P2-3 cannot use one. Two ways forward, each needing
   its own committed rule and requests within the cap: a narrower or re-centred source design, or a model with higher
   order in δγ and transport; or direct-run fits. The choice is reported to the orchestrator; nothing is decided here.
+- **Rule P2-R6: local emulators at each configuration's best point (escalation 79, orchestrator decision (d),
+  2026-12-02; committed before any run of this route).**
+  - *Why:* the global emulator failed P2-R5 (above). P2-R5's declared accuracy, held-out rule and on-failure rule are
+    unchanged, and each local emulator is judged against them on its own held-out set.
+  - *Configuration:* a propagation family (BIG, SLIM) × a P1 cross-section set: the P25 axes that change USINE runs.
+    The H2-covariance and modulation axes refit through the configuration's local emulator.
+  - *Stage A, the direct-run null fit:*
+    - Method: a staged Levenberg–Marquardt search with direct USINE runs, in the manner of N2 (propagation_fit.py
+      record-mode staged search, escalations 66/67).
+    - Stages: each stage is one provider-batch request with the centre and forward steps along the 5 whitened source
+      coordinates (6 runs), and the step is computed offline between stages.
+    - Data: p̄/p (2021 review), p and He (N2's fit-ready records), with N2's modulation and rigidity-scale treatment.
+    - Transport: held at the family's F1C point. Its route-M covariance J Σ_T Jᵀ enters the total covariance, J being
+      the family's stencil at the best point. `require_transport_prior` passes on Σ_T before any likelihood
+      (p2_fit_driver.py).
+    - Start point: N2's D′ point.
+    - Stop: the step-size and Δχ² tests of the staged search. Expected 8 stages, at most 15.
+  - *Stage B, the local design at the point stage A finds* (one request):
+    - Sources: z_S whitens Σ_loc, the stage-A fit's own covariance over the 5 sources (inverse Fisher from its last
+      Jacobian), with box |z_S,i| ≤ 2.5. Training: the centre, the 10 axial points at |z| = 2.5 and the 16 corners of
+      the 2^(5−1) fraction (E = ABCD) at |z_i| = 1.25. That is 27 points for the 21 coefficients, each pulled toward
+      the centre along its ray if it leaves the declared domain (δγ_inj ∈ [0, 1] and the provider's domain).
+      Held out (SH): 7 scrambled-Sobol points in the box (seed fixed in the generator before any output).
+    - Transport: the family stencil at the best point (centre and ±h along each eigen-direction of Σ_T, h = 1 unless
+      the step leaves the domain, as P2-R4; BIG adds V_A ±1.37 km/s). TH: 2 points (SLIM) or 4 (BIG) in the
+      ‖z_T‖ ≤ 2 ball. BIG adds e3 and e4 at ±2h as held-out transport points, and the model declares
+      `transport_curvature: [zT_e3, zT_e4]`: the diagonal second derivative from the same three stencil points, added
+      as ½ c Δz² (code and tests in this commit). SLIM declares none: its stencil curvature is ≤ 0.0032.
+    - J: 2 points.
+    - Totals: SLIM 46 runs (11 held out, 24%); BIG 56 (17 held out, 30%).
+  - *Accuracy and domain:* P2-R5 unchanged, with σ_data as in the resumption-5 targets (data covariance only). The
+    domain is the box above plus ‖z_T‖ ≤ 2, BIG |ΔV_A| ≤ 2.74 km/s and the declared parameter bounds. Points outside
+    are refused (`check_surrogate_domain.py`), never extrapolated.
+  - *Recentring:* a refit on the H2 or modulation axes whose best point leaves the box is refused. A new local design
+    centred there is a new request; one per configuration is counted in the worst case. A second leaves that refit
+    unreported and is reported.
+  - *Toys (P2-2):*
+    - Background-only toys run through the local emulator (`run_toys`).
+    - A toy whose fit leaves the box counts as failed, and so as exceeding the observed statistic.
+    - If the 2% stop fires, the global significance comes from Gross–Vitells on the observed q(m) scan, stated as such.
+  - *Dark matter:* the DM transport design of option B. For BIG, e3 and e4 add 4 transport points (4 × 54 = 216 runs)
+    and the templates carry the same declared curvature. The DM accuracy is unchanged (5% where the excess is ≥ 1% of
+    the background).
+  - *Option B's verdict stencils are dropped:* the local quadratic gives the source Hessian at the best point.
+  - *Staging:* the feasibility pilot is SLIM × cross-section set 1 (stage A, then stage B; 94 runs expected). If its
+    local emulator passes P2-R5, the other configurations follow without a further decision. If it fails, P2 stops
+    and reports. The remaining routes either exceed the cap or need the maintainer's decision on the accuracy.
+  - *Budget* (`$CRFLUX_OUT/p2/scratch-tools/budget_emulator_options.py`, bench/budget-emulator-options.json): the
+    projected P2+R2 total is 3005 expected and 4141 worst, against the cap 5000. Every request is checked against the
+    cap first (BLOCKED above it).
+  - *R2 inherits this route and its accuracy risk.* R2's share (476 expected, 1232 worst) is unchanged. A failure of
+    the local accuracy for R2's configurations is R2's to report.
+  - *Not a fit result by itself:* stage A is P2's null fit (§0.13 item 8 applies to the stages, not to the fit).

@@ -169,6 +169,12 @@ def check_coordinates(spec) -> list[str]:
     for key in dom.get("parameters") or {}:
         if key not in params:
             problems.append(f"domain.parameters: {key} is not a coordinate parameter")
+    curv = spec.get("transport_curvature", [])
+    tcoords = [c for b in spec["blocks"] if isinstance(b, dict) and b.get("kind") == "transport"
+               for c in b.get("coordinates") or []]
+    if not (isinstance(curv, list) and all(isinstance(c, str) for c in curv) and len(set(curv)) == len(curv)
+            and set(curv) <= set(tcoords)):
+        problems.append("transport_curvature: distinct transport coordinate names (rule P2-R6)")
     for j, ball in enumerate(dom.get("balls") or []):
         if not (isinstance(ball, dict) and isinstance(ball.get("name"), str) and ball.get("coordinates")
                 and set(ball["coordinates"]) <= set(coords) and _finite(ball.get("radius")) and ball["radius"] > 0):
@@ -289,7 +295,18 @@ def background_ln(model: dict, z: dict) -> dict:
         oid = obs["id"]
         out[oid] = [sum(a * f for a, f in zip(coef, phi)) + sum(j * d for j, d in zip(jac, dt))
                     for coef, jac in zip(bg["coefficients"][oid], bg["jacobian"][oid])]
+        _add_curvature(out[oid], bg, oid, dt)
     return out
+
+
+def _add_curvature(values: list, block: dict, oid: str, dt: list[float]) -> None:
+    """Add 0.5 c (dz)^2 along the block's declared curvature coordinates (rule P2-R6; none in a P2-R5 model)."""
+    curv = block.get("curvature") or {}
+    if not curv.get("coordinates"):
+        return
+    idx = [block["transport_coordinates"].index(c) for c in curv["coordinates"]]
+    for k, row in enumerate(curv["values"][oid]):
+        values[k] += 0.5 * sum(c * dt[i] * dt[i] for c, i in zip(row, idx))
 
 
 def background(model: dict, z: dict) -> dict:
@@ -309,9 +326,14 @@ def dm_excess(model: dict, template: dict, z: dict, sigmav: float) -> dict:
     dm = model["dm"]
     dt = [z[c] - c0 for c, c0 in zip(dm["transport_coordinates"], dm["centre_transport"])]
     scale = float(sigmav) / template["sigmav_ref_cm3_s"]
-    return {oid: [scale * (e0 + sum(j * d for j, d in zip(jac, dt)))
-                  for e0, jac in zip(template["centre"][oid], template["jacobian"][oid])]
-            for oid in template["centre"]}
+    out = {}
+    for oid in template["centre"]:
+        vals = [e0 + sum(j * d for j, d in zip(jac, dt)) for e0, jac in zip(template["centre"][oid],
+                                                                           template["jacobian"][oid])]
+        _add_curvature(vals, {"transport_coordinates": dm["transport_coordinates"],
+                              "curvature": template.get("curvature")}, oid, dt)
+        out[oid] = [scale * v for v in vals]
+    return out
 
 
 # ------------------------------------------------------------------------------------------ accuracy (stdlib)
@@ -509,6 +531,9 @@ def train_background(spec, targets: dict, design: dict, split: dict, runs: dict)
             curv.append(d2)
         jac = np.array(jac).T                                      # bins x transport
         y = np.array([ln[i] for i in fit_ids]) - dt @ jac.T         # points x bins
+        for jx, c in enumerate(transports):
+            if c in (spec.get("transport_curvature") or []):
+                y = y - 0.5 * np.outer(dt[:, jx] ** 2, np.array(curv[jx]))
         coef, *_ = np.linalg.lstsq(a, y, rcond=None)                # terms x bins
         coefficients[oid] = coef.T.tolist()
         jacobian[oid] = jac.tolist()
@@ -524,6 +549,14 @@ def train_background(spec, targets: dict, design: dict, split: dict, runs: dict)
                                                   for j, c in enumerate(transports)},
                                       "values": curvature},
              "training_ids": fit_ids + sorted(steps[c][s]["id"] for c in transports for s in (0, 2))}
+    curv_coords = list(spec.get("transport_curvature") or [])
+    if curv_coords:
+        ix = [transports.index(c) for c in curv_coords]
+        block["curvature"] = {"rule": "P2-R6: diagonal second derivative along these transport coordinates, from the "
+                                      "same three stencil points, added as 0.5 c (dz)^2",
+                              "coordinates": curv_coords,
+                              "values": {o["id"]: [[row[i] for i in ix] for row in curvature[o["id"]]]
+                                         for o in observables}}
     held_records = [{"id": p["id"], "params": p["params"],
                      "observables": {o["id"]: _vector(runs, p["id"], o["id"], len(o["edges"]) - 1, "observables")
                                      for o in observables}}
@@ -572,12 +605,20 @@ def train_dm(spec, design: dict, split: dict, runs: dict, templates_doc: dict, o
     for t in templates:
         ex = {pid: excess(pid, t["key"]) for pid in [centre["id"]] + [steps[c][i]["id"] for c in transports
                                                                       for i in (0, 2)]}
-        jac = {oid: [[three_point(ex[centre["id"]][oid][k], ex[steps[c][0]["id"]][oid][k],
-                                  ex[steps[c][2]["id"]][oid][k], steps[c][1], steps[c][3])[0] for c in transports]
+        d12 = {oid: [[three_point(ex[centre["id"]][oid][k], ex[steps[c][0]["id"]][oid][k],
+                                  ex[steps[c][2]["id"]][oid][k], steps[c][1], steps[c][3]) for c in transports]
                      for k in range(n)] for oid, n in nb.items()}
-        out.append({"key": t["key"], "halo": t.get("halo"), "channel": t.get("channel"),
-                    "mass_gev": float(t["mass_gev"]), "sigmav_ref_cm3_s": float(t["sigmav_ref_cm3_s"]),
-                    "centre": ex[centre["id"]], "jacobian": jac})
+        jac = {oid: [[d[0] for d in row] for row in rows] for oid, rows in d12.items()}
+        entry = {"key": t["key"], "halo": t.get("halo"), "channel": t.get("channel"),
+                 "mass_gev": float(t["mass_gev"]), "sigmav_ref_cm3_s": float(t["sigmav_ref_cm3_s"]),
+                 "centre": ex[centre["id"]], "jacobian": jac}
+        curv_coords = list(spec.get("transport_curvature") or [])
+        if curv_coords:
+            ix = [transports.index(c) for c in curv_coords]
+            entry["curvature"] = {"coordinates": curv_coords,
+                                  "values": {oid: [[row[i][1] for i in ix] for row in rows]
+                                             for oid, rows in d12.items()}}
+        out.append(entry)
     block = {"space": "linear (excess)", "transport_coordinates": transports,
              "centre_transport": [zc[c] for c in transports],
              "steps": {c: {"h_plus": steps[c][1], "h_minus": steps[c][3]} for c in transports},
