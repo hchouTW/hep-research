@@ -47,10 +47,11 @@ class ModuleTimeoutTests(unittest.TestCase):
         self.assertEqual(row["status"], "fail")
         self.assertEqual(row["reason"], "timed out after 2 s")
         self.assertLess(row["seconds"], 20)
-        ok = mod.run_module("tests.tools.test_reference_inventory", timeout=120)
+        ok = mod.run_module("tests.tools.passing_module_fixture", timeout=120)
         self.assertEqual(ok["status"], "pass")
         self.assertGreater(ok["counts"]["run"], 0)
         self.assertNotIn("tests.tools.sleeping_module_fixture", mod.test_modules())
+        self.assertNotIn("tests.tools.passing_module_fixture", mod.test_modules())
 
 
     def test_a_hanging_check_script_fails_without_aborting_the_run(self):
