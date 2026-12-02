@@ -16,6 +16,7 @@ PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(PLUGIN / "tests" / "contracts"))
 from contracts import design  # noqa: E402
+from core import repro  # noqa: E402
 from design_fixtures import NS, copy_fixture, derive, edit, param  # noqa: E402
 
 SCRIPTS = PLUGIN / "skills" / "hep-detector" / "scripts"
@@ -83,6 +84,12 @@ class PassThrough(Project):
         return ext, ev
 
     def test_resolution_and_composite(self):
+        # the fixture is written under HEP_RESEARCH_REPRODUCIBLE=1 (12 significant digits, core/repro.py), so the
+        # wrapper runs under it too: the same tool output, rounded before the charge confusion reads it
+        with repro.on():
+            self._resolution_and_composite()
+
+    def _resolution_and_composite(self):
         rc, out = self.ev("run", "--candidate", f"{NS}:cand-A", "--requirement", "REQ-TRK-001", "--id", "CALC-TRK-A2",
                           "--status", "synthetic")
         self.assertEqual(rc, 0, out)

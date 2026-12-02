@@ -49,21 +49,21 @@ def round_float(x: float) -> float:
     return float(f"{x:.{DIGITS}g}") if math.isfinite(x) else x
 
 
-def round_floats(obj):
-    """A copy of obj with every finite float rounded to DIGITS significant digits (module docstring); bool and int
+def round_floats(tree):
+    """A copy of tree with every finite float rounded to DIGITS significant digits (module docstring); bool and int
     are not floats here. Tuples come back as lists, as json writes them."""
-    if isinstance(obj, float):
-        return round_float(obj)
-    if isinstance(obj, dict):
-        return {k: round_floats(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [round_floats(v) for v in obj]
-    return obj
+    if isinstance(tree, float):
+        return round_float(tree)
+    if isinstance(tree, dict):
+        return {k: round_floats(v) for k, v in tree.items()}
+    if isinstance(tree, (list, tuple)):
+        return [round_floats(v) for v in tree]
+    return tree
 
 
-def maybe_round(obj):
-    """round_floats(obj) under the switch, else obj itself."""
-    return round_floats(obj) if reproducible() else obj
+def maybe_round(tree):
+    """round_floats(tree) under the switch, else tree itself."""
+    return round_floats(tree) if reproducible() else tree
 
 
 def environment(*, python: bool = True, platform: bool = True, **packages: str) -> dict:

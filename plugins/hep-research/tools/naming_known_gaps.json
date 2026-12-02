@@ -153,7 +153,6 @@
   "naming.common.forbidden|N1:examples/analysis-to-paper/run.py#main/data": 1,
   "naming.common.forbidden|N1:examples/analysis-to-paper/run.py#main/final": 1,
   "naming.common.forbidden|N1:examples/bc-fragmentation/run.py#main/tmp": 1,
-  "naming.common.forbidden|N1:examples/bc-propagation-fit/run.py#main/tmp": 1,
   "naming.common.forbidden|N1:examples/bc-propagation-fit/run.py#run/data": 1,
   "naming.common.forbidden|N1:examples/collider-angular/run.py#artifacts/data": 1,
   "naming.common.forbidden|N1:examples/collider-angular/run.py#custodian_mask/tmp": 1,

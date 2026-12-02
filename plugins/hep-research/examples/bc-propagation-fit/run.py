@@ -228,8 +228,8 @@ def _main(argv=None) -> int:
     if opts.keep:
         opts.keep.mkdir(parents=True, exist_ok=True)
         return run(opts, opts.keep)
-    with tempfile.TemporaryDirectory() as tmp:
-        return run(opts, Path(tmp))
+    with tempfile.TemporaryDirectory() as scratch:
+        return run(opts, Path(scratch))
 
 
 def run(opts, work: Path) -> int:

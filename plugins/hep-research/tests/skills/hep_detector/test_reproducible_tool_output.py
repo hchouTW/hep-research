@@ -47,9 +47,9 @@ def run(script: str, args: list, switch: bool) -> dict:
 class ToolsRoundUnderTheSwitch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory()
-        tmp = Path(cls.tmp.name)
-        (tmp / "model.json").write_text(json.dumps(SCALE_MODEL), encoding="utf-8")
+        cls.scratch = tempfile.TemporaryDirectory()
+        scratch = Path(cls.scratch.name)
+        (scratch / "model.json").write_text(json.dumps(SCALE_MODEL), encoding="utf-8")
         cls.cases = {
             "tracker_resolution.py": ["momentum", "--positions-m", 0, 0.37, 1.1, 2.0, "--point-resolution-um", 10,
                                       "--field-tesla", 0.14, "--x-over-x0", 0.08, "--charge", 1, "--mass-gev",
@@ -64,7 +64,7 @@ class ToolsRoundUnderTheSwitch(unittest.TestCase):
             "cherenkov_angle.py": ["--index", 1.05, "--species", "pi", "K", "--momentum", 10],
             "pid_separation_power.py": ["--mode", "tof", "--species", "pi", "K", "--momentum", 2.0, "--path", 1.2,
                                         "--time-resolution", 60],
-            "propagate_scale_distortion.py": ["response", tmp / "model.json", "--mode", "inverse-offset", "--delta",
+            "propagate_scale_distortion.py": ["response", scratch / "model.json", "--mode", "inverse-offset", "--delta",
                                               3.7e-4],
             "toy_spectrometer.py": ["resolution", ASSETS / "toy-spectrometer.fictional.json", "--species", "p",
                                     "--rigidity", 3.3, 77, 1000],
@@ -76,7 +76,7 @@ class ToolsRoundUnderTheSwitch(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls.tmp.cleanup()
+        cls.scratch.cleanup()
 
     def test_every_case_runs(self):
         for script in self.cases:
@@ -100,14 +100,14 @@ class ToolsRoundUnderTheSwitch(unittest.TestCase):
                 self.assertEqual(repro.round_floats(self.normal[script]), self.reproducible[script])
 
     def test_toy_spectrometer_names_no_numpy_version(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as scratch:
             args = ["generate", ASSETS / "toy-spectrometer.fictional.json", "--seed", 5, "--events-out",
-                    Path(tmp) / "e.csv", "--periods-out", Path(tmp) / "p.csv"]
+                    Path(scratch) / "e.csv", "--periods-out", Path(scratch) / "p.csv"]
             normal, rep = run("toy_spectrometer.py", args, False), run("toy_spectrometer.py", args, True)
             import numpy as np
             self.assertEqual(normal["environment"]["numpy"], np.__version__)
             self.assertEqual(rep["environment"]["numpy"], repro.NOT_RECORDED)
-            self.assertIn(f"numpy={repro.NOT_RECORDED};", (Path(tmp) / "e.csv").read_text(encoding="utf-8"))
+            self.assertIn(f"numpy={repro.NOT_RECORDED};", (Path(scratch) / "e.csv").read_text(encoding="utf-8"))
 
 
 class EvaluateDesignRunRecords(unittest.TestCase):
@@ -115,8 +115,8 @@ class EvaluateDesignRunRecords(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "tests" / "contracts"))
         from design_fixtures import copy_fixture
         for switch in (False, True):
-            with self.subTest(switch=switch), tempfile.TemporaryDirectory() as tmp:
-                b = copy_fixture(Path(tmp) / "p")
+            with self.subTest(switch=switch), tempfile.TemporaryDirectory() as scratch:
+                b = copy_fixture(Path(scratch) / "p")
                 env = {k: v for k, v in os.environ.items() if k != repro.VARIABLE}
                 if switch:
                     env[repro.VARIABLE] = "1"
@@ -126,14 +126,14 @@ class EvaluateDesignRunRecords(unittest.TestCase):
                 self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
                 run_doc = json.loads((b.art / "runs" / "CALC-X.computational-run.json").read_text(encoding="utf-8"))
                 envir = run_doc["extension"]["environment"]
-                output = json.loads((b.art / "outputs" / "CALC-X.json").read_text(encoding="utf-8"))
+                tool_doc = json.loads((b.art / "outputs" / "CALC-X.json").read_text(encoding="utf-8"))
                 if switch:
                     self.assertEqual(envir, {"python": "3", "platform": repro.NOT_RECORDED})
-                    self.assertTrue(all(x == repro.round_float(x) for x in floats(output)))
+                    self.assertTrue(all(x == repro.round_float(x) for x in floats(tool_doc)))
                 else:
                     import platform
                     self.assertEqual(envir["platform"], platform.platform(terse=True))
-                    self.assertTrue(any(x != repro.round_float(x) for x in floats(output)))
+                    self.assertTrue(any(x != repro.round_float(x) for x in floats(tool_doc)))
                 value = json.loads((b.art / "evaluations" / "CALC-X.json").read_text(encoding="utf-8"))
                 self.assertFalse(math.isnan(value["extension"]["value"]))
 
