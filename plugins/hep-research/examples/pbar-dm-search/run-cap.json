@@ -1,0 +1,12 @@
+{
+ "format": "pbar-dm-run-cap/1",
+ "unit": "one provider run (USINE), P2 and R2 together (plan D7)",
+ "provisional_cap": 5000,
+ "approved_cap": {
+  "runs": 5000,
+  "scope": "option B of P2's budget derivation (VALIDATION.md CRFLUX-P2): expected 2752, worst 4869; R2's share 476 expected, 1232 worst",
+  "approved_by": "maintainer",
+  "date": "2026-12-02",
+  "source": "docs/dev/cr-flux-fits/decisions.md, maintainer answer to escalation 76 (P2 budget, card step 4 and D7; selection 'B, cap 5000')"
+ }
+}
