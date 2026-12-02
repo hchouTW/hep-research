@@ -15506,3 +15506,19 @@ P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these mo
     provider or emulator call of the mass scan and the toys through `scan_limits` (`RunBudget(cap=5000,
     used=<runs used>)`, `scan_transport_points`, `run_toys`, `scan_masses`). Until then, only their tests exercise
     them.
+- *p2-bg-design-1 (request P2-r8, Slurm 8100040; collected).* 135 of 135 chunks done at the first attempt, 135 USINE
+  runs, every one passed. Wall time 8–23 s (median 12 s) on hpa-wn26. Normalisation: every run reached the sought
+  precision at the 4th attempt (largest final Max(Delta q)/q 6.7e-16), with no "convergence not reached", so the
+  F1Cb-style bound is 0. Collected with `batch_campaign.py status`
+  (`$CRFLUX_OUT/p2/batch/p2-bg-design-1-status-1.json`).
+- *P2-R3 pilot (request P2-r7, Slurm 8100049, c0001 = run B): ran, and FAILS the pilot judgement; no full request.*
+  COMPLETED 0:0, 376 s, MaxRSS 356 MB, status passed (1 USINE run). Normalisation reached at the 4th attempt
+  (4.4e-16), bound 0. The 200 2D tertiary-precision warnings of c0003 appear again. But the p̄ LIS equals the no-DM
+  c0003 run exactly in all 553 nodes. USINE logged "SrcSteadyState sources => 1 (ASTRO=1, DM=0)" and set ASTRO_STD
+  only: USINE V3.5 collects a subgroup's source names from the first value of each multi-valued parameter
+  (`TUModelBase::SetClass_ModelBaseDepMembers`; `TUInitParEntry::GetVal()` returns `fVal[0]`), and usine 0.8.0
+  wrote every DM_HALO line after ASTRO_STD's. Fixed in 5d84d939f (dark-matter path only): the DM_HALO Species line
+  is written first. A test emulates USINE's discovery and finds both sources; requests without a DM block render
+  unchanged (bit-identity test OK). The c0001 result is wrong and is not used; campaign p2-r3-dm-check-r2 is
+  closed. How the version is handled (keep 0.8.0 under the 2026-12-02 conditions, or 0.8.1 with a re-gate) is
+  asked of the orchestrator. Runs used: 6 + 135 + 1 = 142 of 5000.
