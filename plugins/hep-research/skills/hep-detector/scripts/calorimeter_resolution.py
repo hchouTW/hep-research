@@ -92,6 +92,7 @@ import argparse
 import bisect
 import json
 import math
+import os
 import random
 import re
 import sys
@@ -1857,6 +1858,15 @@ class _LabelRejection(ValueError):
 LABEL_KEYS = ('status', 'status_label', 'status_labels')
 
 
+def _maybe_round(doc):
+    """doc with its floats rounded to 12 significant digits under HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py), else
+    doc itself; the plugin core is imported only then, as for the labels."""
+    if os.environ.get("HEP_RESEARCH_REPRODUCIBLE") != "1":
+        return doc
+    from core import repro
+    return repro.round_floats(doc)
+
+
 def _label_vocabularies():
     """The repository's label vocabularies, imported, never copied (bin rule: contracts/validate.py STICKY_STATUSES,
     NOT_OBSERVED_STATUSES, UPGRADED; core/status.py ARTIFACT_LABELS, RUN_STATUSES, artifact_labels). The precedence
@@ -1975,7 +1985,8 @@ def _shape_fit_main(path, given_status):
     method = ('extended binned likelihood fit of a parametric line shape (resolution-shape-models.md, Tool hooks); '
               'saturated-model likelihood-ratio goodness of fit')
     try:
-        text = json.dumps({'status': run_status, **record, 'method': method, **result}, indent=2, allow_nan=False)
+        text = json.dumps(_maybe_round({'status': run_status, **record, 'method': method, **result}), indent=2,
+                          allow_nan=False)
     except ValueError:
         return _fail('result contains a non-finite number')
     print(text)
@@ -2065,13 +2076,14 @@ def main(argv=None):
                       'of sigma/E (no per-point uncertainties given)')
         if result['negative_squared_terms']:
             result['ok'] = False
-            text = json.dumps({'status': status, 'method': method, **result}, indent=2, allow_nan=False)
+            text = json.dumps(_maybe_round({'status': status, 'method': method, **result}), indent=2,
+                              allow_nan=False)
             print(text)
             print(f"calorimeter_resolution.py: error: {result['warnings'][0]}", file=sys.stderr)
             return 1
 
     try:
-        text = json.dumps({'status': status, 'method': method, **result}, indent=2, allow_nan=False)
+        text = json.dumps(_maybe_round({'status': status, 'method': method, **result}), indent=2, allow_nan=False)
     except ValueError:
         return _fail('result contains a non-finite number; check the input energies')
     print(text)

@@ -71,6 +71,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core import constants  # noqa: E402
+from core import repro  # noqa: E402
 
 DEFAULTS = {'path': 1.0, 'time_resolution': 60.0, 'material': 'silicon', 'relative_resolution': 0.06,
             'beta_resolution': 1e-3, 'threshold': 3.0, 'convention': 'single'}
@@ -552,7 +553,7 @@ def main(argv=None):
         inputs = {'mode': args.mode, 'species': list(args.species), input_variable: value,
                   **{name: getattr(args, name) for name in MODE_PARAMETERS[args.mode]},
                   'threshold': args.threshold, 'convention': args.convention}
-        text = json.dumps({
+        text = json.dumps(repro.maybe_round({
             'status': args.status,
             'inputs': inputs,
             'defaults_used': defaults_used,
@@ -563,7 +564,7 @@ def main(argv=None):
                      'if separation starts below threshold); separation can recover above it '
                      '(see below_threshold_intervals). dE/dx omits the density effect, so values '
                      'in the relativistic rise are optimistic.'),
-        }, indent=2, allow_nan=False)
+        }), indent=2, allow_nan=False)
     except (ValueError, OverflowError, ZeroDivisionError) as exc:
         message = str(exc)
         if 'JSON compliant' in message:

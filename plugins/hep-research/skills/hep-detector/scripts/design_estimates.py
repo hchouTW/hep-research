@@ -76,6 +76,7 @@ PLUGIN = Path(__file__).resolve().parents[3]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(PLUGIN))
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core import repro  # noqa: E402
 
 LABEL = "[General method]"
 _N = NormalDist()
@@ -381,8 +382,8 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "rejected", "status_label": args.status, "inputs": inputs, "error": err},
                          indent=1))
         return exit_code("rejected")
-    print(json.dumps({"status": "ok", "status_label": args.status, "inputs": inputs, "label": LABEL,
-                      "warnings": warnings, **result}, indent=1))
+    print(json.dumps(repro.maybe_round({"status": "ok", "status_label": args.status, "inputs": inputs,
+                                        "label": LABEL, "warnings": warnings, **result}), indent=1))
     return exit_code("ok")
 
 

@@ -73,6 +73,7 @@ sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core import constants  # noqa: E402
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core import repro  # noqa: E402
 
 LABEL = "[General method]"
 K_FIELD = constants.constant("speed_of_light").value * 1e-9  # GeV/c per (T m): p_T = K z B R
@@ -321,7 +322,7 @@ def main(argv=None):
                "error": f"an input is outside the floating-point range of the {args.command} calculation "
                         f"({type(exc).__name__} in {where.name}, line {where.lineno}); no result is given"}
     try:
-        text = json.dumps(out, indent=2, allow_nan=False)
+        text = json.dumps(repro.maybe_round(out), indent=2, allow_nan=False)
     except ValueError:
         out = {"status": "rejected", "status_label": args.status, "error": "a result is not finite"}
         text = json.dumps(out, indent=2)
