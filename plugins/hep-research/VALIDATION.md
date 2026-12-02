@@ -10707,29 +10707,30 @@ is not recorded. Advisory SFA-2026-064 (introduced 0.14.0 at 6721da68; open rang
 fix). No maintainer sign-off yet (unsigned_s1). Committed outputs within a few metres of the origin with one shared
 resolution change in the last digits only (no status, verdict, rank or bound changes).
 
-E2 regeneration: `40925178` on E2 (macOS 27.2, Python 3.13.2, NumPy E2NUMPY): the tracker examples, the contracts
-fixture `contracts/fixtures/design/spectrometer`, geant4-thin-silicon and design-minimal-spectrometer regenerated in
+E2 regeneration: `40925178` on E2 (macOS 27.2, Python 3.13.2, NumPy 2.5.3): the tracker examples, the contracts fixture
+`contracts/fixtures/design/spectrometer`, geant4-thin-silicon and design-minimal-spectrometer regenerated in
 maintenance.md order; `git diff --stat`: 175 files changed, 1006 insertions(+), 1006 deletions(-); PNG files changed: 0.
 The four test files that failed on the branch until the regeneration (`tests/examples/test_design_collider_tracker.py`,
 `test_design_space_spectrometer.py`, `test_geant4_thin_silicon.py`,
 `tests/skills/hep_detector/test_evaluate_design.py`), with `test_design_minimal_spectrometer.py` and
-`tests/contracts/test_design_contracts.py`: E2TESTS; `tools/run_all_checks.py`: E2RUNALL. In the Linux preview at
-cc7ff1d04 (run notes of 2026-12-02) 210 paired numeric values changed, the largest relative change 9.8e-13 (the
-fixture's charge-confusion lower bound 5.046649269738452e-55 -> 5.046649269733495e-55), all others about 1e-14. The same
-run also rewrites script hashes that were already stale in the committed outputs (scripts not changed here or changed
-earlier on main): tracker_resolution.py 58d9ee5e7e674e39 -> be5cc7a7a1a96ff8 (CALC-TRK run records of both tracker
-examples and the fixture), charge_confusion_rate.py 8ba9e84638be1a5b -> 6ee0a93203f2f266 (CALC-CC of
-design-space-spectrometer and the fixture) and calorimeter_resolution.py 72953ec410ec762c -> ca80826af348694e (CALC-ECAL
-of design-collider-tracker). Two differences from the expected diffs, both checked and accepted (H-E2, refreshed run
-notes 2026-12-02): (1) the regenerated records carry the plugin version 0.73.0 and contracts 3.29.0
-(design-minimal-spectrometer outputs were written at 0.60.0 / 3.23.0, the others at earlier versions) and the hashes
-covering them change: regeneration on a 0.73.0 tree writes these stamps, and at base 051928ebc on Linux the same example
-rewrites only them, so it is not a platform effect; (2) design-minimal-spectrometer values move in the last digits (for
-example 0.016554658859681815 -> 0.016554658859681985, 0.0950222983947967 -> 0.09502229839479685; CALC-CC-N*,
-CALC-CHAN-N*, candidates, design spec, requirements-baseline draft, results.json) because the example also calls
-`tracker_resolution.py`: this is CHK-AT-02-02 (the same values move on the unmerged branch 113609dd7 and not at base
-051928ebc, so main's `multiple_scattering.py` change CHK-AT-03-02 does not enter). The run records' `platform` field
-records the E2 macOS version (macOS-27.2), except design-space-spectrometer's (below).
+`tests/contracts/test_design_contracts.py`: 47 tests OK, 1 skipped (on E2); `tools/run_all_checks.py`: 31 pass, 3 fail
+on E2, from 5 unit-test failures that also fail at cc7ff1d04 without the regeneration (the author's check; not caused by
+it). In the Linux preview at cc7ff1d04 (run notes of 2026-12-02) 210 paired numeric values changed, the largest relative
+change 9.8e-13 (the fixture's charge-confusion lower bound 5.046649269738452e-55 -> 5.046649269733495e-55), all others
+about 1e-14. The same run also rewrites script hashes that were already stale in the committed outputs (scripts not
+changed here or changed earlier on main): tracker_resolution.py 58d9ee5e7e674e39 -> be5cc7a7a1a96ff8 (CALC-TRK run
+records of both tracker examples and the fixture), charge_confusion_rate.py 8ba9e84638be1a5b -> 6ee0a93203f2f266
+(CALC-CC of design-space-spectrometer and the fixture) and calorimeter_resolution.py 72953ec410ec762c ->
+ca80826af348694e (CALC-ECAL of design-collider-tracker). Two differences from the expected diffs, both checked and
+accepted (H-E2, refreshed run notes 2026-12-02): (1) the regenerated records carry the plugin version 0.73.0 and
+contracts 3.29.0 (design-minimal-spectrometer outputs were written at 0.60.0 / 3.23.0, the others at earlier versions)
+and the hashes covering them change: regeneration on a 0.73.0 tree writes these stamps, and at base 051928ebc on Linux
+the same example rewrites only them, so it is not a platform effect; (2) design-minimal-spectrometer values move in the
+last digits (for example 0.016554658859681815 -> 0.016554658859681985, 0.0950222983947967 -> 0.09502229839479685;
+CALC-CC-N*, CALC-CHAN-N*, candidates, design spec, requirements-baseline draft, results.json) because the example also
+calls `tracker_resolution.py`: this is CHK-AT-02-02 (the same values move on the unmerged branch 113609dd7 and not at
+base 051928ebc, so main's `multiple_scattering.py` change CHK-AT-03-02 does not enter). The run records' `platform`
+field records the E2 macOS version (macOS-27.2), except design-space-spectrometer's (below).
 design-space-spectrometer re-recorded on a glibc host (`6d930c37`, lead): its byte pin
 (`test_design_space_spectrometer.test_reproduces_committed_output`) runs only where `math.erfc` rounds like glibc
 2.34/2.39 (`tests/_platform.py` `recording_erfc`: NSTCCore EL9, GitHub ubuntu-24.04) and skips on macOS. On E2 two
@@ -10793,11 +10794,12 @@ by `test_h_e2_g4bench_tof_sigma_t.py`.
 | `tests/skills/hep_detector/test_h_e2_g4bench_tof_sigma_t.py::SigmaTIsDefined::test_linked_section_exists` | behavioral | pass | pass | no | E6 |
 | `tests/skills/hep_detector/test_h_e2_g4bench_tof_sigma_t.py::SigmaTIsDefined::test_expected_width_unchanged` | behavioral (width rule pinned; kills G4-M8) | pass | pass | no | E6 |
 
-E2 regeneration: `40925178` on E2 (macOS 27.2, Python 3.13.2, NumPy E2NUMPY), with CHK-AT-02-02's (section above): only
+E2 regeneration: `40925178` on E2 (macOS 27.2, Python 3.13.2, NumPy 2.5.3), with CHK-AT-02-02's (section above): only
 the geant4_benchmarks.py version and the hashes covering it change in geant4-thin-silicon's 7 study run records and
 design-minimal-spectrometer's 9 files, plus the two accepted differences recorded under CHK-AT-02-02 (version stamps
 0.73.0 / contracts 3.29.0; design-minimal-spectrometer last digits from CHK-AT-02-02); the ladder tof-layer-consistency
 width is unchanged. `git diff --stat`: 175 files changed, 1006 insertions(+), 1006 deletions(-); PNG files changed: 0;
 `tests/examples/test_geant4_thin_silicon.py` (failed on the branch by the recorded script version) and the other test
-files of the run: E2TESTS; `tools/run_all_checks.py`: E2RUNALL. The run records' `platform` field records the E2 macOS
-version (macOS-27.2).
+files of the run: 47 tests OK, 1 skipped (on E2); `tools/run_all_checks.py`: 31 pass, 3 fail on E2, from 5 unit-test
+failures that also fail at cc7ff1d04 without the regeneration (the author's check; not caused by it). The run records'
+`platform` field records the E2 macOS version (macOS-27.2).
