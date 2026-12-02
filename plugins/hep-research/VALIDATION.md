@@ -10697,15 +10697,15 @@ Grade: C3 D2: analytic (the closed form) and independent implementation (the exa
 equations in fractions, a different algorithm from the tool's QR), both with locator basis (scifix:S03, claims C10 and
 C1301), plus the translation invariant and the negative control; D2 from the two independence nodes, both failing at
 `ba5ac6ea`. The draft listed the translation test as an independent `invariant` kind and the exact rational tests as
-`analytic`; invariants are not independent kinds, so the translation test is evidence only and the exact rational
-record is counted as independent implementation (lead integration). Both counted kinds evaluate eq. (35.69)
-(scifix:C1301), the rational oracle is the parent's algorithm in exact arithmetic, and every record computes its
-expected value from a formula transcribed by the same assistant (transcription rule, reported, stated in gaps). A
-third-party record (for example `numpy.polyfit` with weights, its covariance of the quadratic coefficient compared
-with the tool) could be added; whether it would count as a third-party definition is the maintainer's decision, so it
-is not recorded. Advisory SFA-2026-064 (introduced 0.14.0 at 6721da68; open range until the release that ships the
-fix). Maintainer sign-off 2026-12-02 (whole entry, with the stated gaps; the C3 relabel accepted). Committed outputs within a few metres of the origin with one shared
-resolution change in the last digits only (no status, verdict, rank or bound changes).
+`analytic`; invariants are not independent kinds, so the translation test is evidence only and the exact rational record
+is counted as independent implementation (lead integration). Both counted kinds evaluate eq. (35.69) (scifix:C1301), the
+rational oracle is the parent's algorithm in exact arithmetic, and every record computes its expected value from a
+formula transcribed by the same assistant (transcription rule, reported, stated in gaps). A third-party record (for
+example `numpy.polyfit` with weights, its covariance of the quadratic coefficient compared with the tool) could be
+added; whether it would count as a third-party definition is the maintainer's decision, so it is not recorded. Advisory
+SFA-2026-064 (introduced 0.14.0 at 6721da68; open range until the release that ships the fix). Maintainer sign-off
+2026-12-02 (whole entry, with the stated gaps; the C3 relabel accepted). Committed outputs within a few metres of the
+origin with one shared resolution change in the last digits only (no status, verdict, rank or bound changes).
 
 E2 regeneration: `40925178` on E2 (macOS 27.2, Python 3.13.2, NumPy 2.5.3): the tracker examples, the contracts fixture
 `contracts/fixtures/design/spectrometer`, geant4-thin-silicon and design-minimal-spectrometer regenerated in
