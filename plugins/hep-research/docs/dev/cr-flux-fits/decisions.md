@@ -186,3 +186,4 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
     - (d) the emulator-pbar plan, with its declared accuracy committed before training;
     - the 1D background with the 2D DM excess, the 1D-to-2D ratio-scaled template as a systematic, and the unbounded 2D tertiary-precision warnings, all as CP1 notices.
   - P2-5's forced test stops at the cap. Any request that would push the projected P2+R2 total past 5000 is reported BLOCKED first. Not taken: A (cap about 9200), C (cap 4500, coarse masses), and holding P2.
+- 2026-12-02, maintainer: "raise the agent limit to 3". The orchestrator runs at most 3 concurrent agents (was 2 since 2026-11-29); the third slot goes first to approvers and verifiers so submissions are not delayed. No other change.
