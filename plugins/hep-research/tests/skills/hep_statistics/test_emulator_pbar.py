@@ -324,6 +324,126 @@ class TransportCurvatureP2R6(unittest.TestCase):
         self.assertEqual(epm.HELD_OUT_MIN_FRACTION, 0.2)
 
 
+class CrossTruth(Truth):
+    """Truth plus transport cross terms (and optional diagonal curvature, mixed third order) in ln y."""
+
+    def __init__(self, pairs, curv=(), mixed3=0.0, seed=1):
+        super().__init__(seed=seed)
+        self.pairs, self.curv, self.mixed3 = pairs, curv, mixed3
+
+    def ln(self, z):
+        out = super().ln(z)
+        extra = sum(c * z[a] * z[b] for a, b, c in self.pairs) + sum(c * z[a] ** 2 for a, c in self.curv)
+        extra += self.mixed3 * z[T[0]] ** 2 * z[T[1]]
+        return {k: v + extra for k, v in out.items()}
+
+
+def cross_points(pairs, signs=((1, 1),), prefix="BG X"):
+    """train-transport-cross points: +-1 along both coordinates of each pair (pulled in along the ray if needed)."""
+    pts = []
+    for a, b in pairs:
+        for sa, sb in signs:
+            pts.append({"id": f"{prefix} {a}|{b} {sa:+d}{sb:+d}", "role": "train-transport-cross",
+                        "z": pull_in({**ZERO, a: float(sa), b: float(sb)})})
+    return pts
+
+
+ALL_PAIRS = [(a, b) for i, a in enumerate(T) for b in T[i + 1:]]
+
+
+def cross_design(pairs=ALL_PAIRS, signs=((1, 1),), extra=(), n_th=8):
+    sten, _ = stencil("BG")
+    return to_design(sten + cross_points(pairs, signs) + list(extra)
+                     + random_points(n_th, 31, "BG TH", "heldout-transport", False, True)
+                     + random_points(41, 32, "BG S", "train-source", True, False)
+                     + random_points(11, 33, "BG SH", "heldout-source", True, False)
+                     + random_points(2, 34, "BG J", "heldout-joint", True, True))
+
+
+@unittest.skipUnless(HAVE, "numpy and scipy are needed")
+class TransportCrossP2R6Addendum(unittest.TestCase):
+    """Rule P2-R6 addendum (escalation 81): spec transport_cross makes the background's transport part a full
+    quadratic; c_ij from train-transport-cross points after the stencil's linear and diagonal terms."""
+
+    def spec_full(self, cross=True):
+        spec = copy.deepcopy(SPEC)
+        spec["transport_curvature"] = list(T)
+        spec["transport_cross"] = cross
+        return spec
+
+    TRUTH = dict(pairs=[(T[0], T[1], 0.02), (T[2], "zT_V_A", -0.015), (T[1], T[3], 0.01)], curv=[(T[0], 0.02)])
+
+    def test_full_transport_quadratic_recovered(self):
+        truth = CrossTruth(**self.TRUTH)
+        model = build(truth, dm=False, design=cross_design(), spec=self.spec_full())[0]
+        self.assertTrue(model["accuracy"]["passed"], model["accuracy"]["background"]["worst"])
+        self.assertEqual(len(model["background"]["cross"]["pairs"]), len(ALL_PAIRS))
+        rng = np.random.default_rng(8)
+        for _ in range(10):
+            v = rng.normal(size=len(BALL))
+            zt = dict(zip(BALL, (float(x) for x in v / np.linalg.norm(v) * 1.9 * rng.uniform() ** 0.25)))
+            z = pull_in({**{c: float(rng.uniform(-3, 3)) for c in S}, **zt, "zT_V_A": float(rng.uniform(-2, 2))})
+            got, want = epm.background_ln(model, z), truth.ln(z)
+            for oid in want:
+                np.testing.assert_allclose(got[oid], want[oid], rtol=0, atol=1e-8)
+        split = epm.declare_split(cross_design(), "background")
+        self.assertEqual(split["roles"]["train-transport-cross"], len(ALL_PAIRS))
+        self.assertTrue(all(i in model["background"]["training_ids"] for i in split["training"]))
+
+    def test_cross_truth_fails_with_diagonal_curvature_only(self):
+        truth = CrossTruth(**self.TRUTH)
+        model = build(truth, dm=False, design=cross_design(pairs=[]), spec=self.spec_full(cross=False))[0]
+        self.assertFalse(model["accuracy"]["passed"])
+
+    def test_symmetric_pair_cancels_mixed_third_order(self):
+        truth = CrossTruth(pairs=[], mixed3=0.01)
+        model = build(truth, dm=False, design=cross_design(signs=((1, 1), (-1, -1)), n_th=16), spec=self.spec_full())[0]
+        c01 = model["background"]["cross"]["pairs"].index([T[0], T[1]])
+        vals = [row[c01] for row in model["background"]["cross"]["values"]["p"]]
+        np.testing.assert_allclose(vals, 0.0, atol=1e-9)
+        one = build(truth, dm=False, design=cross_design(), spec=self.spec_full())[0]
+        self.assertGreater(abs(one["background"]["cross"]["values"]["p"][0][c01]), 1e-3)   # one-sided: contaminated
+
+    def test_refusals(self):
+        truth = CrossTruth(**self.TRUTH)
+        with self.assertRaisesRegex(epm.InputError, "transport_cross: true"):
+            build(truth, dm=False, design=cross_design(), spec=self.spec_full(cross=False))
+        with self.assertRaisesRegex(epm.InputError, "no train-transport-cross point"):
+            build(truth, dm=False, design=cross_design(pairs=ALL_PAIRS[1:]), spec=self.spec_full())
+        three = {"id": "BG X three", "role": "train-transport-cross",
+                 "z": pull_in({**ZERO, T[0]: 0.5, T[1]: 0.5, T[2]: 0.5})}
+        with self.assertRaisesRegex(epm.InputError, "exactly two"):
+            build(truth, dm=False, design=cross_design(extra=[three]), spec=self.spec_full())
+
+    def test_spec_and_design_checks(self):
+        bad = self.spec_full()
+        bad["transport_curvature"] = [T[0]]
+        self.assertTrue(epm.check_coordinates(bad))
+        bad["transport_cross"] = "yes"
+        self.assertTrue(epm.check_coordinates(bad))
+        self.assertEqual(epm.check_coordinates(self.spec_full()), [])
+        sten, _ = stencil("DM")
+        dm = to_design(sten + cross_points(ALL_PAIRS[:1]))
+        self.assertTrue(any("train-transport-cross" in x for x in epm.check_design(dm, "dm")))
+        self.assertNotIn("train-transport-cross", epm.declare_split(to_design(background_points()),
+                                                                      "background")["roles"])
+
+    def test_convert_design_reads_the_record_declaration(self):
+        rec = synthetic_record()
+        fam = rec["families"]["BIGLIKE"]
+        fam["transport_curvature"], fam["transport_cross"] = "all", True
+        spec, _ = epm.convert_design_record(rec, "BIGLIKE", {"V_A_kms": 10.0, "L_kpc": 4.0})
+        self.assertEqual(spec["transport_curvature"], epm.coordinate_names(spec, "transport"))
+        self.assertIs(spec["transport_cross"], True)
+        fam["transport_curvature"], fam["transport_cross"] = [3, 4], None
+        spec, _ = epm.convert_design_record(rec, "BIGLIKE", {"V_A_kms": 10.0, "L_kpc": 4.0})
+        self.assertEqual(spec["transport_curvature"], ["zT_e3", "zT_e4"])
+        self.assertNotIn("transport_cross", spec)
+        fam["transport_curvature"] = [9]
+        with self.assertRaises(epm.InputError):
+            epm.convert_design_record(rec, "BIGLIKE", {"V_A_kms": 10.0, "L_kpc": 4.0})
+
+
 @unittest.skipUnless(HAVE, "numpy and scipy are needed")
 class Split(unittest.TestCase):
     def setUp(self):

@@ -16,6 +16,12 @@ Model (per family BIG/SLIM and cross-section set; one model file each):
     the same transport point):
       excess(z_T, sigmav) = (sigmav / sigmav_ref) * (E0 + J_DM . (z_T - z_T0))
     linear in the transport coordinates (the same stencil construction) and exactly linear in <sigma v>.
+  options (rule P2-R6 and its addendum, escalation 81; absent in a P2-R5 model): spec transport_curvature adds the
+    stencil's diagonal second derivative 0.5 c_kk dz_k^2 along the named transport coordinates (background and DM);
+    spec transport_cross: true (needs transport_curvature on every transport coordinate) makes the background's
+    transport part a full quadratic, adding c_ij dz_i dz_j over every pair, fitted per pair from points of role
+    train-transport-cross that move exactly two transport coordinates (background designs only). A design record's
+    family may declare transport_curvature ('all' or eigen-direction indices) and transport_cross for convert-design.
 
 Declared accuracy (ACCURACY_RULE, fixed in this file before any training; a model trained under another rule is
 refused by the provider):
@@ -76,7 +82,9 @@ from core.provider.hashing import canonical_sha256  # noqa: E402
 
 FORMAT = "emulator-pbar/1"
 SPLIT_FORMAT = "emulator-pbar-split/1"
-ROLES = ("train-transport", "train-source", "heldout-transport", "heldout-source", "heldout-joint")  # P2-R4
+ROLES = ("train-transport", "train-source", "heldout-transport", "heldout-source", "heldout-joint",  # P2-R4
+         "train-transport-cross")                                                                    # P2-R6 addendum
+CROSS_ROLE = "train-transport-cross"
 KINDS = ("background", "dm")
 BLOCK_KINDS = ("source", "transport")
 TRANSFORMS = ("linear", "log")
@@ -175,6 +183,12 @@ def check_coordinates(spec) -> list[str]:
     if not (isinstance(curv, list) and all(isinstance(c, str) for c in curv) and len(set(curv)) == len(curv)
             and set(curv) <= set(tcoords)):
         problems.append("transport_curvature: distinct transport coordinate names (rule P2-R6)")
+    cross = spec.get("transport_cross", False)
+    if cross not in (True, False):
+        problems.append("transport_cross: true or false (rule P2-R6 addendum)")
+    elif cross and not (isinstance(curv, list) and set(curv) == set(tcoords)):
+        problems.append("transport_cross: true needs transport_curvature on every transport coordinate (the full "
+                        "transport quadratic, rule P2-R6 addendum)")
     for j, ball in enumerate(dom.get("balls") or []):
         if not (isinstance(ball, dict) and isinstance(ball.get("name"), str) and ball.get("coordinates")
                 and set(ball["coordinates"]) <= set(coords) and _finite(ball.get("radius")) and ball["radius"] > 0):
@@ -296,6 +310,7 @@ def background_ln(model: dict, z: dict) -> dict:
         out[oid] = [sum(a * f for a, f in zip(coef, phi)) + sum(j * d for j, d in zip(jac, dt))
                     for coef, jac in zip(bg["coefficients"][oid], bg["jacobian"][oid])]
         _add_curvature(out[oid], bg, oid, dt)
+        _add_cross(out[oid], bg, oid, dt)
     return out
 
 
@@ -307,6 +322,16 @@ def _add_curvature(values: list, block: dict, oid: str, dt: list[float]) -> None
     idx = [block["transport_coordinates"].index(c) for c in curv["coordinates"]]
     for k, row in enumerate(curv["values"][oid]):
         values[k] += 0.5 * sum(c * dt[i] * dt[i] for c, i in zip(row, idx))
+
+
+def _add_cross(values: list, block: dict, oid: str, dt: list[float]) -> None:
+    """Add c_ij dz_i dz_j over the block's transport pairs (rule P2-R6 addendum; none in other models)."""
+    cross = block.get("cross") or {}
+    if not cross.get("pairs"):
+        return
+    idx = [(block["transport_coordinates"].index(a), block["transport_coordinates"].index(b)) for a, b in cross["pairs"]]
+    for k, row in enumerate(cross["values"][oid]):
+        values[k] += sum(c * dt[i] * dt[j] for c, (i, j) in zip(row, idx))
 
 
 def background(model: dict, z: dict) -> dict:
@@ -414,6 +439,8 @@ def check_design(design, kind: str) -> list[str]:
         problems.append("exactly one point carries centre: true, and its role is train-transport")
     if kind == "dm" and any(isinstance(p, dict) and p.get("role") == "train-source" for p in design["points"]):
         problems.append("a dark-matter design has no train-source points")
+    if kind == "dm" and any(isinstance(p, dict) and p.get("role") == CROSS_ROLE for p in design["points"]):
+        problems.append("a dark-matter design has no train-transport-cross points (background only)")
     return problems
 
 
@@ -429,7 +456,8 @@ def declare_split(design: dict, kind: str) -> dict:
     if not held or len(held) < HELD_OUT_MIN_FRACTION * n_total:
         raise InputError(f"{len(held)} held-out points of {n_total}: the declared rule needs n_heldout >= "
                          f"{HELD_OUT_MIN_FRACTION:g} x n_total")
-    roles = {r: sum(p["role"] == r for p in pts) for r in ROLES}
+    roles = {r: sum(p["role"] == r for p in pts) for r in ROLES
+             if r != CROSS_ROLE or any(p["role"] == CROSS_ROLE for p in pts)}
     return {"format": SPLIT_FORMAT, "kind": kind, "design_sha256": canonical_sha256(design),
             "rule": ACCURACY_RULE["held_out"]["rule"], "held_out": held,
             "training": sorted(p["id"] for p in pts if not p["role"].startswith("heldout")),
@@ -557,11 +585,60 @@ def train_background(spec, targets: dict, design: dict, split: dict, runs: dict)
                               "coordinates": curv_coords,
                               "values": {o["id"]: [[row[i] for i in ix] for row in curvature[o["id"]]]
                                          for o in observables}}
+    cross_ids = sorted(p["id"] for p in design["points"] if p["role"] == CROSS_ROLE)
+    if cross_ids and not spec.get("transport_cross"):
+        raise InputError("train-transport-cross points need transport_cross: true in the coordinates spec")
+    if spec.get("transport_cross"):
+        block["cross"] = _train_cross(design, z, zc, transports, cross_ids, centre["id"], out_runs, observables,
+                                      jacobian, curvature)
+        block["training_ids"] = block["training_ids"] + cross_ids
+        block["curvature_diagnostic"]["note"] = ("second derivative of ln y along each transport coordinate from the "
+                                                 "same three points; with transport_cross the model uses all of them")
     held_records = [{"id": p["id"], "params": p["params"],
                      "observables": {o["id"]: _vector(runs, p["id"], o["id"], len(o["edges"]) - 1, "observables")
                                      for o in observables}}
                     for p in design["points"] if p["id"] in held]
     return block, held_records
+
+
+def _train_cross(design, z, zc, transports, cross_ids, centre_id, out_runs, observables, jacobian, curvature):
+    """Rule P2-R6 addendum: the transport cross terms c_ij of ln y. Each train-transport-cross point moves exactly two
+    transport coordinates (i, j) from the centre; its residual r = ln y - ln y(centre) - J.dz - 0.5 sum_k c_kk dz_k^2
+    (J and c_kk from the stencil) gives c_ij by least squares over the pair's points: c_ij = sum r dz_i dz_j / sum
+    (dz_i dz_j)^2 (with a symmetric pair +(a, b), -(a, b) the mixed third-order terms cancel). Every pair of transport
+    coordinates needs at least one point."""
+    import numpy as np
+
+    pairs = [(a, b) for i, a in enumerate(transports) for b in transports[i + 1:]]
+    by_pair: dict = {pr: [] for pr in pairs}
+    for pid in cross_ids:
+        moved = [c for c in zc if abs(z[pid][c] - zc[c]) > STEP_ATOL]
+        if len(moved) != 2 or not set(moved) <= set(transports):
+            raise InputError(f"train-transport-cross point {pid} must differ from the centre along exactly two "
+                             f"transport coordinates (moved: {moved})")
+        by_pair[tuple(c for c in transports if c in moved)].append(pid)
+    missing = [list(pr) for pr in pairs if not by_pair[pr]]
+    if missing:
+        raise InputError(f"no train-transport-cross point for the transport pairs {missing}")
+    values = {}
+    for o in observables:
+        oid = o["id"]
+        jac, curv = np.array(jacobian[oid]), np.array(curvature[oid])       # bins x transport
+        ln0 = np.log(out_runs[centre_id][oid])
+        cols = []
+        for a, b in pairs:
+            num, den = 0.0, 0.0
+            for pid in by_pair[(a, b)]:
+                dz = np.array([z[pid][c] - zc[c] for c in transports])
+                r = np.log(out_runs[pid][oid]) - ln0 - jac @ dz - 0.5 * curv @ (dz * dz)
+                w = dz[transports.index(a)] * dz[transports.index(b)]
+                num, den = num + r * w, den + w * w
+            cols.append(num / den)
+        values[oid] = np.array(cols).T.tolist()                            # bins x pairs
+    return {"rule": "P2-R6 addendum (escalation 81): full transport quadratic; c_ij dz_i dz_j over every pair, from "
+                    "the train-transport-cross points (least squares per pair) after the stencil's linear and "
+                    "diagonal terms", "pairs": [list(pr) for pr in pairs],
+            "points": {f"{a}|{b}": by_pair[(a, b)] for a, b in pairs}, "values": values}
 
 
 def train_dm(spec, design: dict, split: dict, runs: dict, templates_doc: dict, observables: list[dict]):
@@ -827,6 +904,17 @@ def convert_design_record(record: dict, family: str, fixed: dict | None = None,
             "blocks": blocks, "fixed": fixed,
             "domain": {"box": box, "balls": [{"name": "transport", "coordinates": t_coords, "radius": 2.0}],
                        "parameters": bounds}}
+    all_t = t_coords + (["zT_V_A"] if va else [])
+    curv = fam.get("transport_curvature")
+    if curv == "all":
+        spec["transport_curvature"] = all_t
+    elif curv is not None:
+        if not (isinstance(curv, list) and all(isinstance(k, int) and not isinstance(k, bool)
+                                               and 0 <= k < len(t_coords) for k in curv)):
+            raise InputError("transport_curvature in a record: 'all' or a list of transport eigen-direction indices")
+        spec["transport_curvature"] = [t_coords[k] for k in curv]
+    if fam.get("transport_cross") is not None:
+        spec["transport_cross"] = fam["transport_cross"]
     problems = check_coordinates(spec)
     if problems:
         raise InputError("; ".join(problems))

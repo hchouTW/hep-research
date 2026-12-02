@@ -15856,3 +15856,80 @@ The maintainer amended the rule. Committed here before the re-judgement; no new 
     transport cross terms.
 - *Consequence (P2-R6 staging):* the feasibility pilot fails, so P2 stops and reports. No other configuration is
   frozen. The source design and accuracy are unchanged.
+
+**Rule P2-R6 addendum: transport cross terms in the local design (escalation 81, maintainer decision (a),
+decisions.md 2026-12-02; committed before any freeze that relies on it).**
+- *Why:* the SLIM × set-1 local emulator failed P2-R5 at its transport held-out points (above). Route M's linear
+  transport misses the transport cross terms, and the diagonal curvature alone does not supply them.
+- *Accuracy unchanged:* P2-R5 as declared (0.1 σ_data per judged background bin at every held-out point, 5% for DM
+  where the excess is ≥ 1% of the background, ≥ 20% held out, no retraining on held-out points). The ball
+  (‖z_T‖ ≤ 2), the source box (|z_S| ≤ 2.5), σ_data (resumption-5 targets.json) and the domain rule are unchanged,
+  and no systematic is added.
+- *Model (code, this commit; `emulator_pbar_model.py`):* the background's transport part becomes a full quadratic
+  in z_T:
+  ln y = Q(z_S) + J·Δz_T + ½ Σ_k c_kk Δz_k² + Σ_{i<j} c_ij Δz_i Δz_j.
+  - J and c_kk come from the existing stencil (three-point formula; `transport_curvature` on every transport
+    coordinate, including V_A for BIG).
+  - c_ij comes from new points of role `train-transport-cross`, each moving exactly two transport coordinates.
+    Their residual after the stencil terms gives c_ij by least squares per pair. With the symmetric pair
+    ±(h_i e_i + h_j e_j), the mixed third-order terms cancel in c_ij.
+  - The spec key `transport_cross: true` requires curvature on every transport coordinate. A design record declares
+    `transport_curvature` ('all' or eigen-direction indices) and `transport_cross` for convert-design.
+  - Refused: cross points without the key; a pair without a point; a cross point moving other than two transport
+    coordinates; cross points in a DM design.
+  - Background only: the DM templates keep P2-R6's linear transport (plus BIG's e3/e4 curvature). Adding cross terms
+    to them for BIG would cost 2 × 15 × 54 = 1620 runs, which does not fit the cap. They are judged on their own
+    held-out set at 5%.
+  - A model without the key is unchanged (P2-R5/P2-R6 behaviour; the existing tests pass). The accuracy rule and
+    its sha256 are unchanged.
+  - Tests: `test_emulator_pbar.py` class TransportCrossP2R6Addendum, 6 tests. They cover exact recovery of a full
+    transport quadratic, failure with the diagonal curvature only, cancellation of the mixed third-order term by
+    the symmetric pair, the refusals, the spec and design checks, and convert-design reading the record.
+- *SLIM × set 1, the addendum design* (`$CRFLUX_OUT/p2/scratch-tools/make_stage_b_cross.py`, sha256
+  84242bff…94c7; usage `<registry> <out requests> <out design>`):
+  - It has the same centre and whitening as p2-sb-slim1 (record 84142dfb…13fb: s0, A_S, t0, A_T). The generator
+    asserts that it regenerates every one of the 46 frozen request points exactly.
+  - *Kept as before (runs of p2-sb-slim1 reused, roles unchanged; 42):* the centre, the 8 stencil points, the 26
+    source points (training) and the 7 SH points (held out). This is declared here before any new output.
+  - *Excluded (4):* TH 0, TH 1, J 0 and J 1. They are listed in the record's `excluded_labels` and are neither
+    training nor held out. `stage_b.py runs` never reads their outputs. There is no selection on them and no reuse.
+  - *New (18 runs):*
+    - 12 `train-transport-cross` points: ±(h_i e_i + h_j e_j) for the 6 pairs of the 4 eigen-directions, sources
+      at the centre (h = 1 for SLIM, so ‖z_T‖ = √2). A point outside the provider domain would be pulled along its
+      ray to 0.98 × its feasible fraction (recorded in its label); none is.
+    - Fresh held-out points with new seeds:
+      - THx: 3 points uniform in the ball, `default_rng(2026120452)`;
+      - Jx: 3 points, sources scrambled-Sobol in the box (seed 2026120453, infeasible ones skipped) and transport
+        uniform in the ball (`default_rng(2026120454)`).
+  - *Totals:* the design has 60 points with 13 held out (21.7%). The request has 18 runs: 12 more than one point per
+    pair would need, which buys the third-order cancellation; 4 more than the maintainer's 10–14 estimate.
+  - *Worst case:* 36 jobs, if every chunk takes its 2nd attempt (max_attempts 2).
+- *Collection and judgement* (`stage_b.py`, sha256 8c187c91…8e7c; tests `test_stage_b.py` sha256 31b8de3e…ef19, 7
+  OK, 4 of them new):
+  - `runs` takes the campaigns p2-sb-slim1 and p2-sb-slim1x. Every design point needs exactly one run; any other
+    label must be in `excluded_labels` and is not read.
+  - `train` and `judge` are as P2-R6 states, with the record's `transport_curvature: all` and
+    `transport_cross: true`.
+  - PASS means P2 proceeds per escalation 79. FAIL means P2 stops and reports BLOCKED to the maintainer (no
+    retraining, no new design).
+- *Later configurations* (SLIM × set 2, BIG × sets 1 and 2): their stage-B designs carry cross terms from the start.
+  - Points: the P2-R6 points plus ±(h_i e_i + h_j e_j) for every pair of transport coordinates. For BIG, V_A is a
+    transport coordinate here, at h = 1.37 km/s.
+  - Held-out points:
+    - SLIM: TH 3 and J 3;
+    - BIG: TH 4, TC 4 and J 3.
+  - Seeds (SH, TH, J-sources, J-transport):
+    - SLIM × set 2: 2026120461–2026120464;
+    - BIG × set 1: 2026120471–2026120474;
+    - BIG × set 2: 2026120481–2026120484.
+  - Sizes: SLIM 60 runs (13 held out, 21.7%); BIG 87 runs (18 held out, 20.7%). P2-R6 had SLIM 46 and BIG 56.
+- *Budget* (`$CRFLUX_OUT/p2/scratch-tools/budget_cross_terms.py`, sha256 34eb2009…879f; bench/budget-cross-terms.json):
+  - Basis: 234 runs used of the P2+R2 cap 5000. The DM lines, BIG's DM curvature runs and R2's share are unchanged.
+  - Projected P2+R2 total: 3088 expected and 4282 worst. P2-R6's projection was 3005 and 4141.
+  - The worst case takes stage A at 15 stages, one re-centred local design per configuration and this request at 2
+    attempts per chunk.
+  - Both are inside the cap. Every request is still checked against the cap first (BLOCKED above it).
+- *Campaign:* p2-sb-slim1x is provider-batch with chunk size 1, from run worktree crflux-p2-run9 at this commit.
+  - Resources as p2-sb-slim1: edr2 moderate serial, 1 CPU, 2000 MB, 00:15:00, max_attempts 2.
+  - Frozen with `freeze_stage_b.sh` (sha256 4fc480a5…a07a; run worktree and registry are now arguments).
+  - It is not a new kind (the same no-DM 1D provider-batch), so no pilot is proposed.
