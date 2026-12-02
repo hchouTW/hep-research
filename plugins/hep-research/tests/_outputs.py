@@ -26,7 +26,6 @@ def written_by_a_supported_contract(version: str, current: str) -> bool:
 # digits, no host details. Rounding makes the bytes the same on most hosts, not all: two C libraries whose last bits
 # differ can straddle a rounding boundary and write neighbouring 12-digit values. So a test compares numbers, not bytes.
 
-import fnmatch  # noqa: E402
 import math  # noqa: E402
 import re  # noqa: E402
 
@@ -35,20 +34,26 @@ _TOKEN = re.compile(r"(\s+|[,;:=()\[\]{}<>|\"'`])")
 
 
 def _number(x):
-    """x as a float when it is a JSON number (bool is not), else None."""
-    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+    """x when it is a JSON number (bool is not), else None; ints stay ints."""
+    return x if isinstance(x, (int, float)) and not isinstance(x, bool) else None
 
 
 def _token_number(t: str):
-    """t as a float when it is a printed float (a decimal point or an exponent; not inf or nan, not a digest or an
-    integer), else None."""
+    """t as a float when it is a printed float (a decimal point or an exponent) with a finite value; None for an
+    integer, a digest, a word, inf or nan, or a literal that overflows (12e45678)."""
     if (not t or len(t) > 32 or not any(c.isdigit() for c in t) or not any(c in ".eE" for c in t)
             or any(c.isalpha() and c not in "eE" for c in t)):
         return None
     try:
-        return float(t)
+        x = float(t)
     except ValueError:
         return None
+    return x if math.isfinite(x) else None
+
+
+def _twelve_digit(x: float) -> bool:
+    """x is exactly a 12-significant-digit value, as core/repro rounding writes it."""
+    return math.isfinite(x) and float(f"{x:.12g}") == x
 
 
 def _rounding_step(v: float) -> float:
@@ -57,30 +62,42 @@ def _rounding_step(v: float) -> float:
 
 
 def numbers_close(a: float, b: float, rel: float = REL, abs_tol: float = 0.0) -> bool:
-    """|a - b| within rel of the larger magnitude, abs_tol, or one rounding step at 12 significant digits (with
-    room for the binary representation of the two decimals; two steps fail)."""
+    """|a - b| within rel of the larger magnitude or abs_tol. When both a and b are 12-digit values (what a
+    reproducible run writes, core/repro.py) one step in the 12th significant digit is accepted as well (with room
+    for the binary representation of the two decimals; two steps fail): two hosts whose full-precision values
+    straddle a rounding boundary write neighbouring 12-digit values. Unrounded numbers keep a strict rel."""
     if a == b or (math.isnan(a) and math.isnan(b)):
         return True
     if not (math.isfinite(a) and math.isfinite(b)):
         return False
     big = max(abs(a), abs(b))
-    return abs(a - b) <= max(rel * big, abs_tol, 1.5 * _rounding_step(big))
+    step = 1.5 * _rounding_step(big) if _twelve_digit(a) and _twelve_digit(b) else 0.0
+    return abs(a - b) <= max(rel * big, abs_tol, step)
+
+
+def _pattern(pattern: str) -> re.Pattern:
+    """A path pattern: '*' any run of characters, '?' one character, everything else (brackets too) literal."""
+    return re.compile("".join(".*" if c == "*" else "." if c == "?" else re.escape(c) for c in pattern) + r"\Z")
 
 
 def _tolerance(path: str, rel: float, abs_tol: float, overrides) -> tuple[float, float]:
     for pattern, tol in (overrides or {}).items():
-        if fnmatch.fnmatchcase(path, pattern):
+        if _pattern(pattern).match(path):
             return tol.get("rel", rel), tol.get("abs", abs_tol)
     return rel, abs_tol
 
 
 def numeric_differences(fresh, committed, rel: float = REL, abs_tol: float = 0.0, overrides=None,
                         path: str = "$") -> list[str]:
-    """Every place where two JSON trees differ: structure (keys, lengths, types) and non-numeric values exactly;
-    numbers within rel (default 1e-12) of the larger magnitude, abs_tol, or one step in the 12th significant digit;
-    strings equal, or equal token by token where the differing tokens are both numbers within the same tolerance
-    (argv, commands and labels carry printed floats). overrides maps a path pattern (fnmatch on "$.key[0].key") to
-    {"rel": ..., "abs": ...}; the first match wins. An empty list means the trees agree."""
+    """Every place where two JSON trees differ (an empty list means they agree):
+    - structure (keys, lengths) and non-numeric values exactly; bool is not a number;
+    - two ints exactly; an int against a float is a type difference;
+    - two floats as numbers_close (rel, default 1e-12, abs_tol, and one 12th-digit step between two 12-digit values);
+    - strings equal, or equal token by token where each differing pair is two printed floats that are close the
+      same way (argv, commands and labels carry printed floats). Tokens compare by value, so the same number printed
+      differently agrees ("x=1e5" and "x=100000.0"): the comparison is of numbers, not of their formatting.
+    overrides maps a path pattern to {"rel": ..., "abs": ...}; the first match wins. Paths read "$.key[0].key"; in a
+    pattern '*' and '?' are wildcards and brackets are literal ("$.a[0].p" matches that path)."""
     r, a_tol = _tolerance(path, rel, abs_tol, overrides)
     if isinstance(fresh, dict) and isinstance(committed, dict):
         if set(fresh) != set(committed):
@@ -94,6 +111,10 @@ def numeric_differences(fresh, committed, rel: float = REL, abs_tol: float = 0.0
                 for d in numeric_differences(x, y, rel, abs_tol, overrides, f"{path}[{i}]")]
     x, y = _number(fresh), _number(committed)
     if x is not None and y is not None:
+        if type(x) is not type(y):
+            return [f"{path}: {fresh!r} != {committed!r} (int against float)"]
+        if isinstance(x, int):
+            return [] if x == y else [f"{path}: {fresh!r} != {committed!r}"]
         return [] if numbers_close(x, y, r, a_tol) else [f"{path}: {fresh!r} != {committed!r}"]
     if isinstance(fresh, str) and isinstance(committed, str):
         if fresh == committed:
@@ -122,5 +143,6 @@ def text_differences(fresh: str, committed: str, rel: float = REL, abs_tol: floa
 def json_file_differences(fresh_path, committed_path, **kw) -> list[str]:
     """numeric_differences of two JSON files (keyword arguments passed on)."""
     import json
-    fresh, committed = (json.loads(open(p, encoding="utf-8").read()) for p in (fresh_path, committed_path))
+    from pathlib import Path
+    fresh, committed = (json.loads(Path(p).read_text(encoding="utf-8")) for p in (fresh_path, committed_path))
     return numeric_differences(fresh, committed, **kw)

@@ -22,6 +22,13 @@ class Numbers(unittest.TestCase):
         self.assertFalse(numbers_close(1.00000000002, 1.0))
         self.assertTrue(numbers_close(9.99999999999e3, 9.99999999998e3))
 
+    def test_unrounded_numbers_keep_a_strict_relative_tolerance(self):
+        """The step applies only when both values are 12-digit values: an unrounded output keeps a true 1e-12."""
+        self.assertFalse(numbers_close(1.0 + 5e-12, 1.0))            # 1.000000000005 is not a 12-digit value
+        self.assertFalse(numbers_close(5.046649269748452e-55, 5.046649269733495e-55))  # 3e-12
+        self.assertFalse(numbers_close(1.00000000002, 1.0 + 1e-11 + 3e-13))  # one side unrounded: no step
+        self.assertTrue(numbers_close(1.0 + 4e-13, 1.0))
+
     def test_non_finite(self):
         self.assertTrue(numbers_close(float("inf"), float("inf")))
         self.assertFalse(numbers_close(float("inf"), 1e308))
@@ -61,6 +68,21 @@ class Trees(unittest.TestCase):
                 self.assertEqual(len(found), 1, found)
                 self.assertTrue(found[0].startswith(where), found)
 
+    def test_ints_compare_exactly_and_not_with_floats(self):
+        self.assertTrue(numeric_differences({"n": 2 ** 40}, {"n": 2 ** 40 + 1}))
+        self.assertEqual(numeric_differences({"n": 2 ** 40}, {"n": 2 ** 40}), [])
+        self.assertTrue(numeric_differences({"n": 3}, {"n": 3.0}))
+        self.assertTrue(numeric_differences({"n": 3.0}, {"n": 3}))
+
+    def test_overflowing_tokens_are_words(self):
+        self.assertTrue(numeric_differences({"s": "id 12e45678"}, {"s": "id 12e45679"}))
+        self.assertTrue(numeric_differences({"s": "x inf"}, {"s": "x 1e400"}))
+
+    def test_tokens_compare_by_value(self):
+        """Documented decision: the same number printed differently agrees; a different number does not."""
+        self.assertEqual(numeric_differences({"s": "x=1e5"}, {"s": "x=100000.0"}), [])
+        self.assertTrue(numeric_differences({"s": "x=1e5"}, {"s": "x=100001.0"}))
+
     def test_bool_is_not_a_number(self):
         self.assertTrue(numeric_differences({"a": True}, {"a": 1}))
         self.assertTrue(numeric_differences({"a": 1}, {"a": True}))
@@ -76,6 +98,12 @@ class Trees(unittest.TestCase):
         self.assertEqual(numeric_differences(a, b, overrides={"$.toys.*": {"rel": 0.05}}), [])
         self.assertTrue(numeric_differences({"fit": 1.01}, {"fit": 1.0}, overrides={"$.toys.*": {"rel": 0.05}}))
         self.assertEqual(numeric_differences({"z": 1e-15}, {"z": 0.0}, overrides={"$.z": {"abs": 1e-14}}), [])
+
+    def test_override_brackets_are_literal(self):
+        a, b = {"a": [{"p": 0.051}, {"p": 0.051}]}, {"a": [{"p": 0.05}, {"p": 0.05}]}
+        found = numeric_differences(a, b, overrides={"$.a[0].p": {"rel": 0.05}})
+        self.assertEqual(found, ["$.a[1].p: 0.051 != 0.05"])
+        self.assertEqual(numeric_differences(a, b, overrides={"$.a[?].p": {"rel": 0.05}}), [])
 
 
 class Text(unittest.TestCase):
