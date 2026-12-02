@@ -15,6 +15,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROFILE = HERE.parent
+if str(HERE.parents[3]) not in sys.path:  # the plugin root, for core.repro
+    sys.path.append(str(HERE.parents[3]))
+from core import repro  # noqa: E402
 PROFILE_ID, PROFILE_VERSION = "theory:heliospheric-modulation", "0.1.0"
 PLUGIN_VERSION, CONTRACTS = "0.73.0", "3.29.0"
 CREATED = "2026-10-15"
@@ -103,7 +106,7 @@ def main(argv=None) -> int:
     ap.add_argument("--check", action="store_true")
     opts = ap.parse_args(argv)
     doc = build()
-    text = json.dumps(doc, indent=1) + "\n"
+    text = json.dumps(repro.maybe_round(doc), indent=1) + "\n"  # 12 digits under HEP_RESEARCH_REPRODUCIBLE=1
     if opts.check:
         stored = json.loads(SPEC_PATH.read_text(encoding="utf-8")) if SPEC_PATH.exists() else None
         if stored:  # the version that wrote a file is not a result (docs/maintenance.md)

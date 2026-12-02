@@ -36,11 +36,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import platform
 import sys
 
 sys.dont_write_bytecode = True  # importing siblings or core leaves no __pycache__ (F-10)
 from pathlib import Path
+
+_PLUGIN = str(Path(__file__).resolve().parents[4])
+if _PLUGIN not in sys.path:  # the plugin root, for core.repro
+    sys.path.append(_PLUGIN)
+from core import repro  # noqa: E402
 
 try:
     import sympy as sp
@@ -212,7 +216,7 @@ def derive() -> dict:
                    "sivers_sign_change": "cited (time reversal, Trento Eq. 14), applied here"},
         "order": "leading order in alpha_s, leading power in k/Q for F_UU,T and the Sivers term, O(k/Q) for the Cahn "
                  "cos(phi_h) term; no TMD evolution",
-        "environment": {"python": platform.python_version(), "sympy": sp.__version__,
+        "environment": {**repro.environment(platform=False, sympy=sp.__version__),
                         "interpreter": "from skills/hep-computing/scripts/find_python.py"},
         "assumptions": [
             "Gaussian k_perp and p_perp dependence with flavour-independent constant widths (Eqs. 34-35)",
@@ -232,7 +236,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=None, help="write the derivation JSON here")
     opts = ap.parse_args(argv)
     out = derive()
-    text = json.dumps(out, indent=1) + "\n"
+    text = json.dumps(repro.maybe_round(out), indent=1) + "\n"  # 12 digits under HEP_RESEARCH_REPRODUCIBLE=1
     if opts.out:
         opts.out.write_text(text, encoding="utf-8")
     sys.stdout.write(text)

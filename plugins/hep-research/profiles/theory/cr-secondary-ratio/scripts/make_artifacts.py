@@ -19,6 +19,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROFILE = HERE.parent
+if str(HERE.parents[3]) not in sys.path:  # the plugin root, for core.repro
+    sys.path.append(str(HERE.parents[3]))
+from core import repro  # noqa: E402
 sys.path.insert(0, str(HERE))
 
 PROFILE_ID, PROFILE_VERSION = "theory:cr-secondary-ratio", "0.1.0"
@@ -187,7 +190,7 @@ def main(argv=None) -> int:
         return 2
     stale = []
     for path, doc in arts.items():
-        text = json.dumps(doc, indent=1) + "\n"
+        text = json.dumps(repro.maybe_round(doc), indent=1) + "\n"  # 12 digits under HEP_RESEARCH_REPRODUCIBLE=1
         target = (opts.out_dir / path.name) if opts.out_dir else path
         if opts.check:
             stored = json.loads(target.read_text(encoding="utf-8")) if target.exists() else None

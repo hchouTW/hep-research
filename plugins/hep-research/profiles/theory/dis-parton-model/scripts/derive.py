@@ -24,11 +24,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import platform
 import sys
 
 sys.dont_write_bytecode = True  # importing siblings or core leaves no __pycache__ (F-10)
 from pathlib import Path
+
+_PLUGIN = str(Path(__file__).resolve().parents[4])
+if _PLUGIN not in sys.path:  # the plugin root, for core.repro
+    sys.path.append(_PLUGIN)
+from core import repro  # noqa: E402
 
 try:
     import sympy as sp
@@ -162,7 +166,7 @@ def derive(cfg: dict | None = None) -> dict:
         "label": f"theory:dis-parton-model O(alpha_s) F_L (SymPy {sp.__version__})",
         "status": "perturbative-argument",
         "order": "F_L at O(alpha_s^1) (its leading order), F_2 at O(alpha_s^0); mu_R = mu_F = Q",
-        "environment": {"python": platform.python_version(), "sympy": sp.__version__,
+        "environment": {**repro.environment(platform=False, sympy=sp.__version__),
                         "interpreter": "from skills/hep-computing/scripts/find_python.py"},
         "assumptions": [
             "photon exchange only; massless quarks, n_f active flavours; target mass neglected (O(M^2/Q^2))",
@@ -186,7 +190,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=None, help="write the derivation JSON here")
     opts = ap.parse_args(argv)
     out = derive()
-    text = json.dumps(out, indent=1) + "\n"
+    text = json.dumps(repro.maybe_round(out), indent=1) + "\n"  # 12 digits under HEP_RESEARCH_REPRODUCIBLE=1
     if opts.out:
         opts.out.write_text(text, encoding="utf-8")
     sys.stdout.write(text)
