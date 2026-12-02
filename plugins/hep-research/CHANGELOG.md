@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **simcal toy test independent of the other test modules (tests only; issue H-SIMCAL-TOY-TEST-POLLUTION).**
+  `test_simcal_toy`'s `test_unknown_evaluator_is_incomplete` empties the evaluator registry for its own duration: run in
+  one process after `test_simcal_g4sim_eval`, which imports the Geant4 adapter's evaluator and so registers `g4sim`, it
+  failed with `KeyError: 'documents'` instead of `EvaluatorUnavailable`. CI and the campaigns run one process per module,
+  so it never showed there.
+
 ## 0.73.1 (2026-12-02)
 
 Patch release (PRs #441, #442, #443, #444, #445); contracts 3.29.0 unchanged (`contracts/design.py` reports the
