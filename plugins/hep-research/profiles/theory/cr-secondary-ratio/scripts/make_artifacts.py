@@ -187,6 +187,8 @@ def main(argv=None) -> int:
         return 2
     stale = []
     for path, doc in arts.items():
+        # full precision even under HEP_RESEARCH_REPRODUCIBLE=1 (H-XPLAT, author decision 2026-12-02):
+        # tests/test_provider.py pins bc-benchmark.prediction.json at rel 1e-12 against a full-precision recomputation
         text = json.dumps(doc, indent=1) + "\n"
         target = (opts.out_dir / path.name) if opts.out_dir else path
         if opts.check:
