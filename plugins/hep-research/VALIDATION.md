@@ -15820,6 +15820,8 @@ The maintainer amended the rule. Committed here before the re-judgement; no new 
   - P2-R6 has no fit-quality stop rule, so stage B proceeds.
   - Stated as a limit (CP1 notice): the SLIM × set-1 null fit describes p poorly, and the local emulator is valid
     only around this point.
+- *After convergence* the record-mode pass `stages-a/s6` stops at verdict-iteration-1 with 72 missing points: the
+  option-B verdict stencils. P2-R6 drops them; they are never requested (no campaign p2-sa-slim1-s6).
 - *Stage B frozen:* p2-sb-slim1, 46 runs, from run worktree crflux-p2-run8 at b5dc8970c.
   - Design record sha256 84142dfb…13fb; requests ff69ad97…4141. No point was pulled toward the centre, and all
     points are inside the declared domain.
