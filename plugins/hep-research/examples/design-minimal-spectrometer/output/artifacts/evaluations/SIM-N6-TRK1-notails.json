@@ -1,11 +1,11 @@
 {
- "contract_version": "3.23.0",
+ "contract_version": "3.29.0",
  "artifact_id": "j15-v1-SIM-N6-TRK1-notails",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.60.0",
-  "contracts": "3.23.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-N6.json",
-   "sha256": "66f480302b5acb5c0fc575ea3a7eb67424ae91a1b80031fd812d43db2ff882c9",
+   "sha256": "6e6440c7f5346e04544c8030ed635918cfd78206881bd7285fb84c838560c7e5",
    "artifact_type": "design-candidate",
    "artifact_id": "j15-v1-cand-N6",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "studies/N6-TRK1/study-notails.computational-run.json",
-   "sha256": "27b76334c7ee5071d44b31c66a5246aa98a50b4aeeceb8d99507afd6c92aaef1",
+   "sha256": "b702c7a561aa9c1e3d2ca83638b1927d5b8115438ae8abf9753bff1564fc036a",
    "artifact_type": "computational-run",
    "artifact_id": "j15-N6-TRK1-study-validated"
   }

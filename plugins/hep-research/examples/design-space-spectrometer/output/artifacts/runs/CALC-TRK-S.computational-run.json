@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "ams-like-v1-CALC-TRK-S-run",
  "artifact_type": "computational-run",
  "objective": "detector system design: computational-run written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-S.json",
-   "sha256": "9f9f842e866c6983e1b257215df73005ce693eef3a6503b3df0567602e2dedaf",
+   "sha256": "b8bd4b4687bcc1423ca148aa4ff8a3ab9375796674f3e2c4740a9b9d806465b6",
    "artifact_type": "design-candidate",
    "artifact_id": "ams-like-v1-cand-S",
    "status": [
@@ -40,13 +40,13 @@
   "input_manifest": [
    {
     "path": "candidates/cand-S.json",
-    "sha256": "9f9f842e866c6983e1b257215df73005ce693eef3a6503b3df0567602e2dedaf"
+    "sha256": "b8bd4b4687bcc1423ca148aa4ff8a3ab9375796674f3e2c4740a9b9d806465b6"
    }
   ],
   "tools": [
    {
     "name": "tracker-resolution",
-    "version": "0.54.0"
+    "version": "0.73.0"
    }
   ],
   "commands": [
@@ -60,7 +60,7 @@
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-TRK-S.json": "85e9a0cd40cf75b40c46f76ec0f89d355834b0c042c0a6d67a6204da751e212d"
+   "outputs/CALC-TRK-S.json": "f7ce176f2293fcbe2ee55fb1dffbcf902bc541b636b51a6e87fb6fee10cdbaa0"
   },
   "argv": [
    "python3",
@@ -92,7 +92,7 @@
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/tracker_resolution.py": "58d9ee5e7e674e399b9f9e9b7e37935aedd11db9f219f76272227d6e04ad2e4d"
+   "skills/hep-detector/scripts/tracker_resolution.py": "be5cc7a7a1a96ff8418e2e0c61e2e3d4709c51b14ddffb67dc5d2b2fe4ea9035"
   }
  }
 }

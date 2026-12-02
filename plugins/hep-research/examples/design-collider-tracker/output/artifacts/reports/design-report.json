@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "collider-tracker-v1-design-report",
  "artifact_type": "communication",
  "objective": "detector system design: communication written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "design-spec.v1.json",
-   "sha256": "25dbcc77f3b1f9ef247fd25feb49b8a5f5ff584fce395cf09f0e55f5c9cc8e14",
+   "sha256": "8d989f0735945bde35c81561be603722c5678db10c01a5d3864bc81ee5a17edc",
    "artifact_type": "design-spec",
    "artifact_id": "collider-tracker-v1-spec-v1",
    "status": [
@@ -27,7 +27,7 @@
   },
   {
    "ref": "evaluations/CALC-ECAL-A.json",
-   "sha256": "e8bb5b993a79c21cc6d6082558f5e5926c3ec02a3a07e943d438b35790fd3d41",
+   "sha256": "6fab9ab3c3234cb8c81937652d4183216c00319839c395a3c7621b7e1f98d2af",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-ECAL-A",
    "status": [
@@ -36,7 +36,7 @@
   },
   {
    "ref": "evaluations/CALC-ECAL-B.json",
-   "sha256": "e26f77c33c59cbbd74fff332a35ef8ccb70bea2219bf324c0f444ca7b277a033",
+   "sha256": "820094c417542274d2d5b257611c0ac4fa4c3eba88add873f7f6c8e562f116e7",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-ECAL-B",
    "status": [
@@ -45,7 +45,7 @@
   },
   {
    "ref": "evaluations/CALC-ECAL-P.json",
-   "sha256": "f3939c5c04e72d60e9c8d84020cf938d1d81a188e9bf9fa544ecc4b8d7a38427",
+   "sha256": "874facd836ca7ac613b504e9e77e6bbb4d5bab5d1ec361a1bb34b5835cb12dcb",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-ECAL-P",
    "status": [
@@ -54,7 +54,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-A.json",
-   "sha256": "819ec75cf8a43141903fde0bed0b8fc8f44a1f47f8c2d12a313e0f5fefbe973a",
+   "sha256": "82605ff77afd54521f6dedcb6f99e104c98f8c684a1698b1fada5cf26ce1d58f",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-MASS-A",
    "status": [
@@ -63,7 +63,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-B.json",
-   "sha256": "758758f08edbfd3440bd0a853ac56d5b8b0a425399a4da99d700350a07947411",
+   "sha256": "bc9b3934e8df539402947c365ab47457b3f50d6d39e698fd847184391e8e8a8f",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-MASS-B",
    "status": [
@@ -72,7 +72,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-P.json",
-   "sha256": "d1aa0f23502fcc5a0b81f2521bad09b4e524de56ae5f9e3d56cc71bc3bf0a5be",
+   "sha256": "e5accb4b2a7eeaf0872da8b047948c6cd8a831dd9df30f92fa9edeb837cf34ee",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-MASS-P",
    "status": [
@@ -81,7 +81,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-A.json",
-   "sha256": "b6b9121145f416fc894fda3f7b772303548a5d7f6968a941d74e8fdfe41373e1",
+   "sha256": "e918f7889837230cb153d3364e4485d6e87a3b91a96d20d0eef3bf6c4180bfff",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-TRK-A",
    "status": [
@@ -90,7 +90,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-B.json",
-   "sha256": "710a39ca496ab8011c1dbc79022fe805fc9f8f952884706faef65dc9caac081b",
+   "sha256": "304ba59587d9ed6acec04a9f05de4975caa627918a1a4b7ad37fcc62fc13b07e",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-TRK-B",
    "status": [
@@ -99,7 +99,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-P.json",
-   "sha256": "c1d45918dde310301e0d61a38796952998f62077498522cfea6d0abf81573c04",
+   "sha256": "8713a04de35ec2395cf13f95495a6015690b319b53ed1e2cfec1740676d8c1ab",
    "artifact_type": "design-evaluation",
    "artifact_id": "collider-tracker-v1-CALC-TRK-P",
    "status": [

@@ -12,7 +12,7 @@
     "bound": "estimate"
    },
    "F1 resolution 100 GV": {
-    "value": 0.087282143243663,
+    "value": 0.08728214324366337,
     "bound": "optimistic"
    },
    "F2 toy_spectrometer 100 GV": {
@@ -20,7 +20,7 @@
     "bound": "estimate"
    },
    "F1 resolution 500 GV": {
-    "value": 0.4269026094681686,
+    "value": 0.42690260946817055,
     "bound": "optimistic"
    },
    "F1 MDR intrinsic": {
@@ -32,7 +32,7 @@
     "bound": "estimate"
    },
    "F1 charge confusion 500 GV": {
-    "value": 0.009578681159629945,
+    "value": 0.00957868115963022,
     "bound": "optimistic"
    },
    "F1 acceptance 1 GV": {
@@ -68,7 +68,7 @@
     "bound": "estimate"
    },
    "F1 resolution 100 GV": {
-    "value": 0.0950222983947967,
+    "value": 0.09502229839479685,
     "bound": "optimistic"
    },
    "F2 toy_spectrometer 100 GV": {
@@ -76,7 +76,7 @@
     "bound": "estimate"
    },
    "F1 resolution 500 GV": {
-    "value": 0.46931717736101514,
+    "value": 0.4693171773610161,
     "bound": "optimistic"
    },
    "F1 MDR intrinsic": {
@@ -88,7 +88,7 @@
     "bound": "estimate"
    },
    "F1 charge confusion 500 GV": {
-    "value": 0.016554658859681815,
+    "value": 0.01655465885968199,
     "bound": "optimistic"
    },
    "F1 acceptance 1 GV": {
@@ -124,7 +124,7 @@
     "bound": "estimate"
    },
    "F1 resolution 100 GV": {
-    "value": 0.08165539986309821,
+    "value": 0.08165539986309876,
     "bound": "optimistic"
    },
    "F2 toy_spectrometer 100 GV": {
@@ -132,7 +132,7 @@
     "bound": "estimate"
    },
    "F1 resolution 500 GV": {
-    "value": 0.3946460116240801,
+    "value": 0.3946460116240829,
     "bound": "optimistic"
    },
    "F1 MDR intrinsic": {
@@ -144,7 +144,7 @@
     "bound": "estimate"
    },
    "F1 charge confusion 500 GV": {
-    "value": 0.0056397819503904755,
+    "value": 0.005639781950390763,
     "bound": "optimistic"
    },
    "F1 acceptance 1 GV": {

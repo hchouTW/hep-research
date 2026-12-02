@@ -34,12 +34,12 @@
  "n_layers": 9,
  "lever_arm_m": 1.0,
  "intrinsic": {
-  "sigma_curvature_per_m": 7.293476893416886e-05,
-  "exact_coefficient": 7.293476893416887,
+  "sigma_curvature_per_m": 7.293476893416828e-05,
+  "exact_coefficient": 7.293476893416829,
   "gluckstern_coefficient": 7.442084075352508,
   "gluckstern_sigma_curvature_per_m": 7.442084075352508e-05,
-  "exact_over_gluckstern_variance": 0.9604617604617756,
-  "slope_per_gev": 0.00048656840416024644,
+  "exact_over_gluckstern_variance": 0.9604617604617602,
+  "slope_per_gev": 0.00048656840416024254,
   "gluckstern_slope_per_gev": 0.000496482408196707,
   "note": "Gluckstern assumes N equally spaced points over the lever arm; the exact fit uses the given positions"
  },
@@ -47,13 +47,13 @@
   {
    "pt_gev": 1000.0,
    "beta": 0.999999559823035,
-   "intrinsic_relative": 0.48656840416024644,
+   "intrinsic_relative": 0.48656840416024255,
    "scattering_relative": 0.036976013745681734,
    "scattering_relative_highland": 0.03142961168382947,
-   "total_relative": 0.4879713490765311
+   "total_relative": 0.4879713490765272
   }
  ],
- "mdr_intrinsic_gev": 2055.2094863740062,
- "mdr_total_gev_beta1": 2053.804039552388,
+ "mdr_intrinsic_gev": 2055.2094863740226,
+ "mdr_total_gev_beta1": 2053.8040395524044,
  "scattering_convention": "PDG 0.016 GeV/c; the Highland form (0.0136 GeV) is scattering_relative_highland"
 }

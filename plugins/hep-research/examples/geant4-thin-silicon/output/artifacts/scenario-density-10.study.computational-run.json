@@ -5,7 +5,7 @@
   "experiments": [],
   "theory": []
  },
- "contract_version": "3.28.0",
+ "contract_version": "3.29.0",
  "extension": {
   "commands": [
    "check_geant4_study.py label --write"
@@ -306,7 +306,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "74fda69c4227d735"
+    "version": "0fce726f210282bf"
    }
   ]
  },
@@ -442,8 +442,8 @@
  ],
  "unresolved_inputs": [],
  "versions": {
-  "contracts": "3.28.0",
-  "plugin": "0.70.0",
+  "contracts": "3.29.0",
+  "plugin": "0.73.0",
   "profiles": {}
  }
 }

@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "ams-like-v1-design-report",
  "artifact_type": "communication",
  "objective": "detector system design: communication written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "design-spec.v1.json",
-   "sha256": "72c0bdb2929e493b58305823dbe568806382fba6ca32cf29e0f3ed80d042c1c1",
+   "sha256": "a388a738942a0e7a606400740513224685e8f0cf5b9bccefc0152a7404a6d673",
    "artifact_type": "design-spec",
    "artifact_id": "ams-like-v1-spec-v1",
    "status": [
@@ -27,7 +27,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-L.json",
-   "sha256": "331aa30466ceffec91eb97356568ba37102dc407aadac15f08eec86da6df9f97",
+   "sha256": "7fb15b8aea44cf981727c4f6f57dd8a396abdbc28973667af3dd33d4d2e66771",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-CC-L",
    "status": [
@@ -36,7 +36,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-P.json",
-   "sha256": "55bfb4f4a411f90708c1cedd06664e6c6705f279b88348ebcd99e115a56e23d7",
+   "sha256": "5ca979420f1624bec0bdd459547cf2d3e840d5dffee2ccd62cf3aca8fc13b296",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-CC-P",
    "status": [
@@ -45,7 +45,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-S.json",
-   "sha256": "9840c0d5a499cc4f7b05c78fbb6f7894cbd637dd714a08f9a6569ce21bd1bf53",
+   "sha256": "2d164c4306326b5015dc0cb1f4b586103a7a070f3714c960f9e0e7e581df474b",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-CC-S",
    "status": [
@@ -54,7 +54,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-L.json",
-   "sha256": "80fec501c0b8c2077760c1cf747cfa322cfab4c2d1801b85b28e9ace2b67167b",
+   "sha256": "0b6168296745b6be0dd566a5ef7af79be65c13a0d7dfe92d1695716a1192a73b",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-MASS-L",
    "status": [
@@ -63,7 +63,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-P.json",
-   "sha256": "ae24b81a84629b90dc26344239b56aa1f655abfed06c35f62e1b72e66562b5fe",
+   "sha256": "ee80116f47a8304d9c57dae3d02c73bcc5a298c94d519badd62bc4a974bcec68",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-MASS-P",
    "status": [
@@ -72,7 +72,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-S.json",
-   "sha256": "86669cac1b828c7c1747e39aac70d8c2e625bdf07984a61ff6421d491c1af0dc",
+   "sha256": "dc18a55b2d370156dbe07fb653acc27bb7f291a2603db60da39f02a4ac1dbdd1",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-MASS-S",
    "status": [
@@ -81,7 +81,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-L.json",
-   "sha256": "f050c6f342359ccb3645467a1b51cf255f288eadb17dc3f5b2cc9f916e6cf42d",
+   "sha256": "b0719c1f4020aa629f05432925270e4cb467771ed43778023bbf9d504ba3e652",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-L",
    "status": [
@@ -90,7 +90,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-P.json",
-   "sha256": "937f03661e171aceb11e49d9bf2f479b3f96d59e3a239436566d65623251b63c",
+   "sha256": "b82c15468ed43fd6d3df7fc5d3654dadf04a64646c46b1aaca63921858603319",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-P",
    "status": [
@@ -99,7 +99,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-S.json",
-   "sha256": "0c7fc35cfb9f0cc26d6d38ac63872526e36b482809b7d49628b21bb315055af1",
+   "sha256": "037c0befbe278782f2d8518d957dc3778c0224df6bc3f438ea10e139996f776a",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-S",
    "status": [

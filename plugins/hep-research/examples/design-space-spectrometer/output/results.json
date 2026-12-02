@@ -3,23 +3,23 @@
  "design_id": "ams-like-v1",
  "evaluations": {
   "cand-S": {
-   "resolution": 0.4394251686829922,
+   "resolution": 0.43942516868298875,
    "resolution_bound": "optimistic",
-   "charge_confusion": 0.011431975894302972,
+   "charge_confusion": 0.011431975894302435,
    "charge_confusion_bound": "optimistic",
    "mass_kg": 2400.0
   },
   "cand-L": {
-   "resolution": 0.22924454800949662,
+   "resolution": 0.22924454800949573,
    "resolution_bound": "optimistic",
-   "charge_confusion": 6.4394109427811344e-06,
+   "charge_confusion": 6.439410942780634e-06,
    "charge_confusion_bound": "optimistic",
    "mass_kg": 2395.0
   },
   "cand-P": {
-   "resolution": 5.663090414912533,
+   "resolution": 5.663090414912566,
    "resolution_bound": "optimistic",
-   "charge_confusion": 0.4299183552283904,
+   "charge_confusion": 0.42991835522839084,
    "charge_confusion_bound": "optimistic",
    "mass_kg": 2150.0
   }
