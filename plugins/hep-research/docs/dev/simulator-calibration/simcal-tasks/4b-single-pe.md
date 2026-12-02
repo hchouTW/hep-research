@@ -105,6 +105,9 @@ Fixed before any run; never loosened.
 
 - 2026-12-02 session 1 (H-SIMCAL-4B): worktree verified at a324bd805; the spec left 1 -> 4b with sensor efficiency 1 and the `photons.csv` thinning undecided; stopped (out/H-SIMCAL-4B/1/result.json).
 - 2026-12-02 session 2: A58 recorded by the lead (9ba4658b5): option (a), refuse every edge into 4b; new advisory SFA-2026-065.
+- 2026-12-02 card registered (44de3206, card_commit 8b6f2f993, registry 691d4dba9) before any judged run. Tests first (cabd3e800: 3 fail by assertion), fix cf52e5e43 (one condition), docs f67550d6f, ledger/advisory/VALIDATION/CHANGELOG 8f8cee638, helper rename 260215a7d (naming check), reference inventory regenerated ede9b4719 (droppable).
+- 2026-12-02 gates: T1/T2 unchanged from a324bd805 (A45 reading); T5 pass; T7 pass (static 30 pass, 2 skipped with --no-cli; contracts 2268 OK; scifix 57 OK; simcal 847 with one inherited order-dependent error in test_simcal_toy, reproduced at base). T8 dispatched, not submitted.
+- 2026-12-02 E8 report: task 4b-single-pe, state blocked on E7.3 (item 3 Slurm submission needs the user's approval); the worktree is frozen at the commit that adds the gate record `simcal-gates/4b-single-pe.md`. Next: submit `$WORK/out/H-SIMCAL-4B/2/slurm/submit.sh`, then `login.sh`; the lead's fresh review.
 
 ## Open Questions
 
