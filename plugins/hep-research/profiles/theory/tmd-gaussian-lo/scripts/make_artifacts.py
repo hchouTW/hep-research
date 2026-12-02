@@ -28,7 +28,7 @@ from core import repro  # noqa: E402
 sys.path.insert(0, str(HERE))
 
 PROFILE_ID, PROFILE_VERSION = "theory:tmd-gaussian-lo", "0.1.0"
-PLUGIN_VERSION, CONTRACTS = "0.73.0", "3.29.0"
+PLUGIN_VERSION, CONTRACTS = "0.73.1", "3.29.0"
 CREATED = "2026-10-23"
 SPEC_PATH = PROFILE / "derivations" / "theory-spec.json"
 PRED_DIR = PROFILE / "predictions"
