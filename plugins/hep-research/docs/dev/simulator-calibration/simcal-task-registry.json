@@ -617,6 +617,13 @@
    "registered_at": "2026-12-01T13:57:07Z",
    "card_commit": "e62c633fa",
    "reason": "twelfth registration: execution log only (lead: type-only fixes and T3 one-thread guard after campaign simcal-int-1); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "44de32067334fd3b6e726042abc3b51ff9336b022e837c4264a60efc31a04eec",
+   "registered_at": "2026-12-02T22:07:06Z",
+   "card_commit": "8b6f2f993",
+   "reason": "first registration, before any judged run: issue H-SIMCAL-4B-SINGLE-PE under A58 (every mid-chain injection into Table 1 row 4b refused); thresholds T1, T2, T5, T7, T8; lint_task.py 0 errors"
   }
  ]
 }
