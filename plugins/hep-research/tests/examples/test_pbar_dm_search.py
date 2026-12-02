@@ -19,6 +19,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 PLUGIN = Path(__file__).resolve().parents[2]
 ASSETS = PLUGIN / "adapters" / "cr-propagation" / "assets"
 FIX = PLUGIN / "tests" / "adapters" / "fixtures" / "cr_propagation" / "p2"
@@ -357,6 +359,224 @@ class ChannelTableConverter(unittest.TestCase):
                 self.assertEqual(meta["channel"], "b")
                 with self.assertRaises(SystemExit):
                     conv.convert(table, fmt, "W")
+
+
+
+class SemiAnalyticThinDiscSolution(unittest.TestCase):
+    """examples/pbar-dm-search/semi_analytic_2d.py, the independent solution of P2-R3 (c) (Barrau et al. 2002
+    eqs. 6-8, A.3, A.7; Donato et al. 2004 eqs. 14-17): its known limits, offline and SYNTHETIC (no USINE run)."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(PLUGIN / "examples" / "pbar-dm-search"))
+        try:
+            import semi_analytic_2d as sa
+        finally:
+            sys.path.pop(0)
+        cls.sa = sa
+        cls.halo = sa.Halo("nfw", 24.42, 0.3, 8.33, 0.1, 100.0, 3e-26, 0.5)
+        cls.flat = staticmethod(lambda e: 0.01 * np.ones_like(np.atleast_1d(e)))   # dN/dE_k 0.01 / GeV, SYNTHETIC
+
+    @staticmethod
+    def slab_density(q, K, V, L, h_gamma):
+        """Exact 1D slab N(0) for a uniform source q in |z| < L, N(L) = 0, convection V sign(z) (with its 2 V delta(z)
+        jump) and a thin-disc loss 2 h Gamma delta(z): K N'' - V N' = -q on 0 < z < L, -2K N'(0+) + 2(V + hG) N(0) = 0,
+        solved here by hand (N = a + b exp(Vz/K) + q z / V, or a + b z - q z^2 / 2K at V = 0)."""
+        if V == 0:
+            return q * L ** 2 / (2 * K) / (1 + h_gamma * L / K)
+        m = np.array([[-(V + h_gamma) / K, V / K - (V + h_gamma) / K], [1.0, math.exp(V * L / K)]])
+        a, b = np.linalg.solve(m, np.array([-q / V, -q * L / V]))
+        return a + b
+
+    def transport(self, **over):
+        kw = dict(K=lambda e: 0.3 * np.ones_like(np.atleast_1d(e)), vc_kpc_myr=0.01, L_kpc=10.0, R_kpc=20.0,
+                  h_kpc=0.1, n_cm3={"H": 0.9, "He": 0.1},
+                  sigma_ann=lambda e, t: {"H": 30.0, "He": 75.0}[t] * np.ones_like(np.atleast_1d(e)))
+        kw.update(over)
+        return self.sa.Transport(**kw)
+
+    def test_one_dimensional_slab_limit(self):
+        """R >> L, observer on the axis, uniform source: the Bessel sum equals the exact slab solution, with and
+        without convection and disc annihilation."""
+        sa = self.sa
+        K, L, R, h, n = 0.3, 4.0, 400.0, 0.1, 4000
+        zeta = sa.bessel_zeros(n)
+        qi = 2.0 / (zeta * sa.special.j1(zeta))          # Fourier-Bessel coefficients of 1 on [0, R]
+        z, wz = sa.vertical_grid(L)
+        for V, gamma in ((0.0, 0.0), (0.01, 0.0), (0.01, 0.05), (0.0, 0.05), (0.05, 0.2)):
+            with self.subTest(V=V, gamma=gamma):
+                got = sa.mode_density_z0(np.tile(qi, (len(z), 1)), z, wz, K, V, L, R, h, gamma).sum()
+                self.assertAlmostEqual(got / self.slab_density(1.0, K, V, L, h * gamma), 1.0, delta=1e-5)
+
+    def test_single_mode_against_a_numerical_boundary_value_solution(self):
+        """One Bessel mode with a non-uniform source: the closed form equals scipy's solve_bvp of
+        K N'' - V N' - K k^2 N = -q(z), N(L) = 0, -2K N'(0) + (2V + 2hG) N(0) = 0."""
+        from scipy.integrate import solve_bvp
+        sa = self.sa
+        K, V, L, R, h, gamma = 0.4, 0.02, 6.0, 20.0, 0.1, 0.03
+        k = sa.bessel_zeros(1)[0] / R
+        qz = lambda z: np.exp(-z / 1.5) + 0.2   # noqa: E731
+
+        def ode(z, y):
+            return np.vstack([y[1], (V * y[1] + K * k * k * y[0] - qz(z)) / K])
+
+        def bc(ya, yb):
+            return np.array([-2 * K * ya[1] + 2 * (V + h * gamma) * ya[0], yb[0]])
+        zz = np.linspace(0.0, L, 400)
+        sol = solve_bvp(ode, bc, zz, np.zeros((2, zz.size)), tol=1e-10, max_nodes=200000)
+        self.assertTrue(sol.success, sol.message)
+        z, wz = sa.vertical_grid(L)
+        got = sa.mode_density_z0(qz(z)[:, None], z, wz, K, V, L, R, h, gamma, 1)[0]
+        self.assertAlmostEqual(got / sol.sol(0.0)[0], 1.0, delta=1e-6)
+
+    def test_hankel_projection(self):
+        """Known transforms (J0(zeta_3 r/R) -> unit vector, 1 -> 2/(zeta J1(zeta))) and rho^2 reproduced at r_sun."""
+        sa = self.sa
+        R, n = 20.0, 100
+        zeta = sa.bessel_zeros(n)
+        unit = sa.hankel_coefficients(lambda r, z: sa.special.j0(zeta[2] * r / R), R, [0.0], n)[0]
+        self.assertTrue(np.allclose(unit, np.eye(n)[2], atol=1e-10))
+        one = sa.hankel_coefficients(lambda r, z: np.ones_like(r), R, [0.0], n)[0]
+        self.assertTrue(np.allclose(one, 2.0 / (zeta * sa.special.j1(zeta)), rtol=1e-10, atol=1e-12))
+        rc = self.halo.r_core_kpc
+        for z in (1.0, 2.0, 5.0):   # nearer the disc the cored cusp needs far more orders (not a flux quantity)
+            with self.subTest(z=z):
+                q = sa.hankel_coefficients(self.halo.rho2_rel, R, [z], n,
+                                           lambda zz: [math.sqrt(rc * rc - zz * zz)] if zz < rc else [])[0]
+                rsun = self.halo.r_sun_kpc
+                self.assertAlmostEqual(q @ sa.special.j0(zeta * rsun / R) / float(self.halo.rho2_rel(rsun, z)), 1.0,
+                                       delta=1e-4)
+        self.assertAlmostEqual(float(self.halo.rho2_rel(8.33, 0.0)), 1.0, places=12)
+        self.assertEqual(float(self.halo.rho2_rel(0.0, 0.0)), float(self.halo.rho2_rel(0.06, 0.08)))   # flat core
+
+    def test_bessel_order_convergence_and_quadrature(self):
+        """On the P2-R3 geometry (L 10, R 20, h 0.1 kpc, observer 8.3 kpc) 100 orders are within 2e-3 of 200, and
+        doubling the quadrature panels changes nothing at 1e-6 (checked with 50 orders)."""
+        sa = self.sa
+        tp = self.transport(vc_kpc_myr=2.0 * sa.KM_S_TO_KPC_MYR)
+        e = np.array([10.0, 100.0])
+        ex = sa.expand_halo(self.halo, 20.0, 10.0, 200)
+        f100 = sa.pbar_lis_flux(e, tp, self.halo, self.flat, 8.3, 100, ex)
+        f200 = sa.pbar_lis_flux(e, tp, self.halo, self.flat, 8.3, 200, ex)
+        self.assertTrue(np.all(np.abs(f100 / f200 - 1) < 2e-3), f100 / f200)
+        f50 = sa.pbar_lis_flux(e, tp, self.halo, self.flat, 8.3, 50, ex)
+        fine = sa.pbar_lis_flux(e, tp, self.halo, self.flat, 8.3, 50, n_lin_r=400, n_lin_z=100)
+        self.assertTrue(np.allclose(fine, f50, rtol=1e-6, atol=0), fine / f50)
+
+    def test_linear_in_sigmav_and_inverse_square_in_mass(self):
+        sa = self.sa
+        tp = self.transport()
+        e = np.array([20.0])
+        ex = sa.expand_halo(self.halo, 20.0, 10.0, 50)
+        base = sa.pbar_lis_flux(e, tp, self.halo, self.flat, 8.3, 50, ex)[0]
+        h2 = copy.copy(self.halo)
+        h2.sigmav_cm3_s *= 3.0
+        self.assertAlmostEqual(sa.pbar_lis_flux(e, tp, h2, self.flat, 8.3, 50, ex)[0] / base, 3.0, places=12)
+        h3 = copy.copy(self.halo)
+        h3.mass_gev *= 2.0   # same dN/dE_k: the source scales as 1/M^2
+        self.assertAlmostEqual(sa.pbar_lis_flux(e, tp, h3, self.flat, 8.3, 50, ex)[0] / base, 0.25, places=12)
+        h4 = copy.copy(self.halo)
+        h4.sigmav_cm3_s = 0.0
+        self.assertEqual(sa.pbar_lis_flux(e, tp, h4, self.flat, 8.3, 50, ex)[0], 0.0)
+
+    def test_units_end_to_end(self):
+        """q equals the provider's normalisation, and a uniform source in a wide cylinder (R/L = 10, V_c = 0, no
+        annihilation, observer on the axis) gives Phi = v/(4 pi) q dN/dE L^2 / (2K) in (GeV m^2 s sr)^-1."""
+        sa = self.sa
+        req, pt = case("pbar-2d-raised", dm_block())
+        q_prov = spec_of(req, pt)["dark_matter"]["q_per_gev_m3_myr"]
+        self.assertAlmostEqual(self.halo.q_norm_per_gev_m3_myr() / q_prov, 1.0, places=9)
+        uniform = copy.copy(self.halo)
+        uniform.rho2_rel = lambda r, z: np.ones_like(np.asarray(r, dtype=float))
+        K, L = 0.3, 4.0
+        tp = self.transport(vc_kpc_myr=0.0, sigma_ann=None, L_kpc=L, R_kpc=40.0)
+        e = np.array([10.0])
+        got = sa.pbar_lis_flux(e, tp, uniform, self.flat, 0.0, 400, n_lin_r=400)[0]
+        v = sa.beta_of(10.0) * 299792458.0
+        want = v / (4 * math.pi) * self.halo.q_norm_per_gev_m3_myr() * 0.01 * L ** 2 / (2 * K)
+        self.assertAlmostEqual(got / want, 1.0, delta=1e-4)
+
+    def test_compare_reads_a_provider_translation_and_judges_10_to_100_gev(self):
+        """compare on a translation.json written by the provider (P2-R3 point: V_A 0, no tertiaries), a SYNTHETIC
+        USINE-format cross-section table and SYNTHETIC D and E tables: within 5 % in 10-100 GeV passes whatever the
+        rest; one judged bin 7 % off fails."""
+        sa = self.sa
+        req, pt = case("pbar-2d-raised", dm_block())
+        spec = spec_of(req, pt)
+        spec["transport_pars"]["Va"] = 0.0
+        spec["switches"]["IsTertiaries"] = False
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            (td / "inputs" / "XS_ANTINUC").mkdir(parents=True)
+            grid = 0.1 * 1e4 ** (np.arange(21) / 20)
+            (td / "inputs" / "XS_ANTINUC" / "synthetic_ann.dat").write_text(
+                "# SYNTHETIC annihilating cross sections for tests\nsigma    mb       H,He\n0.1 1000 21\n\n1H-bar\n"
+                + "".join(f"{40 * e ** -0.4:.6e} {100 * e ** -0.4:.6e}\n" for e in grid), encoding="utf-8")
+            spec["usine_inputs"] = dict(spec["usine_inputs"], pbar_inelastic_ann="XS_ANTINUC/synthetic_ann.dat")
+            spec_e = {k: v for k, v in copy.deepcopy(spec).items() if k != "dark_matter"}
+            (td / "D.json").write_text(json.dumps(spec), encoding="utf-8")
+            (td / "E.json").write_text(json.dumps(spec_e), encoding="utf-8")
+            tp, halo, spectrum, r_obs, nb, notes = sa.inputs_from_translation(spec, td / "inputs")
+            self.assertEqual((tp.L_kpc, tp.R_kpc, tp.h_kpc, r_obs, nb), (10.0, 20.0, 0.1, 8.3, 100))
+            self.assertAlmostEqual(tp.n_cm3["H"], 0.9, places=12)
+            k_prov = fparser_eval(spec["K_formula"], **spec["transport_pars"], beta=sa.beta_of(50.0),
+                                  Rig=float(sa.momentum_gev(50.0)))
+            self.assertAlmostEqual(float(tp.K(50.0)) / k_prov, 1.0, places=12)
+            self.assertAlmostEqual(tp.sigma_ann(10.0, "He")[0] / (100 * 10 ** -0.4), 1.0, places=6)
+            nodes = spec["dark_matter"]["nodes"]
+            for ek, y in nodes[1:-1:7]:
+                self.assertAlmostEqual(float(spectrum(ek)[0]) / y, 1.0, places=12)
+            ekn = np.geomspace(1.0, 79.0, 13)   # the SYNTHETIC spectrum's support ends at 79.4 GeV
+            model = sa.pbar_lis_flux(ekn, tp, halo, spectrum, r_obs, nb)
+            background = 1e-2 * ekn ** -2.8
+            wobble = np.where((ekn >= 10) & (ekn <= 100), 1.0 + 0.03 * np.sin(ekn), 1.4)
+
+            def table(path, flux):
+                path.write_text("# USINE V3.5\n# Ekn [GeV/n]   TOA [GeV/n m^{2} s sr]^{-1}\n"
+                                + "".join(f"{e:.6e}    {f:.6e}\n" for e, f in zip(ekn, flux)), encoding="utf-8")
+            (td / "E" / "out").mkdir(parents=True)
+            (td / "D" / "out").mkdir(parents=True)
+            table(td / "E" / "out" / sa.LIS_PATTERN, background)
+            table(td / "D" / "out" / sa.LIS_PATTERN, background + model * wobble)
+            res = sa.compare(spec, td / "D", td / "E", td / "inputs", spec_e, convergence_factor=1)
+            self.assertEqual(res["verdict"], "pass", res["worst_judged_bin"])
+            self.assertEqual(res["n_judged_bins"], int(np.sum((ekn >= 10) & (ekn <= 100))))
+            self.assertTrue(all(res["preconditions"].values()))
+            self.assertFalse(all(r["within_tolerance"] for r in res["rows"]))   # outside 10-100 GeV: reported only
+            k_bad = int(np.argmax(ekn >= 10)) + 1
+            bad = np.where(np.arange(ekn.size) == k_bad, 1.07, wobble)
+            table(td / "D" / "out" / sa.LIS_PATTERN, background + model * bad)
+            res = sa.compare(spec, td / "D", td / "E", td / "inputs", spec_e, convergence_factor=1)
+            self.assertEqual(res["verdict"], "fail")
+            self.assertAlmostEqual(res["worst_judged_bin"]["ratio"], 1.07, places=4)
+            self.assertAlmostEqual(res["worst_judged_bin"]["ekn_gev"] / ekn[k_bad], 1.0, places=6)
+            ekn_all = ekn
+            ekn = np.append(ekn_all[:-1], 90.0)   # a judged bin beyond the support: no ratio, listed, fails
+            table(td / "E" / "out" / sa.LIS_PATTERN, np.ones(ekn.size))
+            table(td / "D" / "out" / sa.LIS_PATTERN, np.ones(ekn.size))
+            res = sa.compare(spec, td / "D", td / "E", td / "inputs", spec_e, convergence_factor=1)
+            self.assertEqual((res["verdict"], res["judged_bins_without_model_flux"]), ("fail", [90.0]))
+            ekn = ekn_all
+            spec_va = copy.deepcopy(spec)
+            spec_va["transport_pars"]["Va"] = 30.0
+            table(td / "E" / "out" / sa.LIS_PATTERN, background)
+            table(td / "D" / "out" / sa.LIS_PATTERN, background + model * wobble)
+            res = sa.compare(spec_va, td / "D", td / "E", td / "inputs", spec_e, convergence_factor=1)
+            self.assertEqual(res["verdict"], "fail")
+            self.assertFalse(res["preconditions"]["D: V_A = 0"])
+
+    def test_usine_donato01_table_is_read(self):
+        """With USINE's inputs folder: the run's annihilating table parses (first and last tabulated values)."""
+        root = os.environ.get("HEP_USINE_DATA")
+        if not (root and Path(root).is_dir()):
+            self.skipTest("HEP_USINE_DATA not set: USINE's Donato01 table not read")
+        xs = self.sa.read_usine_xs_table(Path(root) / "XS_ANTINUC" / "sigInelANN_pbar+HHe_Donato01.dat")
+        self.assertEqual(len(xs.ekn), 201)
+        self.assertAlmostEqual(xs.ekn[0], 0.1, places=12)
+        self.assertAlmostEqual(xs.ekn[-1], 1000.0, places=9)
+        self.assertEqual((xs.sigma_mb["H"][0], xs.sigma_mb["He"][0]), (100.96, 254.4032))
+        self.assertEqual(float(xs(0.05, "H")[0]), 0.0)
+        self.assertTrue(np.all(np.diff(xs(np.geomspace(0.1, 300.0, 50), "H")) < 0))
 
 
 if __name__ == "__main__":

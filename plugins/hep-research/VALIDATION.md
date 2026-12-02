@@ -15422,3 +15422,26 @@ campaign before the maintainer's answer.**
   - *On a fail:* the emulator is not used for that family and set; it is reported with the failing bins; no
     retraining on the held-out points; a new design is a new rule and a new request within the cap. Route M's linear
     form (TH points) failing is reported as a limit of P2-1's transport marginalisation.
+- *P2-R3 (c): the independent semi-analytic solution (committed before the verdict).*
+  `examples/pbar-dm-search/semi_analytic_2d.py` (no USINE call, no provider import), tests in class
+  `SemiAnalyticThinDiscSolution` of `tests/examples/test_pbar_dm_search.py` (28 tests OK with HEP_USINE_DATA set).
+  - *Source (hep-citations, INSPIRE looked up 2026-12-02; arXiv LaTeX source read for these sections):* Barrau,
+    Boudoul, Donato, Maurin, Salati, Taillet, A&A 388 (2002) 676, arXiv:astro-ph/0112486 (Barrau:2001ev), Sec. 4.2 and
+    App. A: eq. (4) the diffusion equation, eq. (6) S_i and A_i, eqs. (7)–(8) N_i(0), eq. (A.3) the Bessel coefficients
+    of the source, eq. (A.7) N_i(0) (equation numbers counted in the arXiv LaTeX). Cross-check: Donato, Fornengo,
+    Maurin, Salati, Taillet, PRD 69 (2004) 063501, arXiv:astro-ph/0306207 (Donato:2003xg), eqs. (10), (14)–(17), which
+    give the same N_i(0). Barrau's eq. (A.5) has a misprint (also noted in USINE's source) that does not affect (A.7).
+  - *Formula:* N(r_⊙, 0, E) = Σ_i N_i(0) J0(ζ_i r_⊙/R), N_i(0) = (2/A_i) ∫₀^L e^{−V_c z/2K} sinh(S_i(L−z)/2) /
+    sinh(S_i L/2) q_i(z) dz, S_i = √(V_c²/K² + 4ζ_i²/R²), A_i = 2hΓ + V_c + K S_i coth(S_i L/2), Γ = v(n_H σ_ann,H +
+    n_He σ_ann,He); q_i the Fourier–Bessel coefficients of q = f⟨σv⟩(ρ/M)² dN/dE_k with the translator's flat core;
+    Φ = βc N/4π. K(E), geometry, gas and the DM block are read from the run's translation.json; σ_ann from the
+    Donato01 annihilating table USINE uses (not re-derived; the table's own reference is Donato et al. ApJ 563 (2001)
+    172). No energy losses, reacceleration or tertiaries, so the comparison runs D and E have V_A = 0 and no tertiaries.
+  - *Tests of known limits:* the 1D slab limit (R/L = 100) against the exact slab solution (1e-5); one Bessel mode
+    against a numerical boundary-value solution with the disc jump (1e-6); Hankel projection of ρ² at r_⊙ (1e-4);
+    100 vs 200 Bessel orders (≤ 2e-3); exact linearity in ⟨σv⟩ and 1/M²; units end to end (1e-4); the `compare`
+    command's verdict and preconditions on synthetic tables.
+  - *Stated limit:* USINE writes the LIS with 6 significant digits; for D − E this alone bounds the error at about
+    0.05% at 10–30 GeV and up to 2.4% near 99 GeV (estimated with c0003 as a stand-in for E); `compare` reports the
+    bound per bin. Minor numerical differences (USINE's Simpson end intervals, its 1000-point radial grid, the year
+    definition) are below 1e-4 where estimated; the radial-grid effect of the 0.1 kpc core is not quantified.
