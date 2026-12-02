@@ -54,7 +54,13 @@ class RunCapReached(RuntimeError):
         super().__init__(f"run cap {cap} reached: {used} used, {what} needs {wanted} more")
 
 
-class BudgetRefused(ValueError):
+class ConfigurationError(ValueError):
+    """Inconsistent input or configuration (wrong shapes, a missing or refused cap): a programming or setup error, never
+    a failed fit. The fit and toy loops re-raise it instead of counting it as a restart or a failed toy (preverify S1).
+    A ValueError subclass, so callers that already catch ValueError at the top level are unchanged."""
+
+
+class BudgetRefused(ConfigurationError):
     """A derived budget that the recorded cap does not allow."""
 
 
@@ -194,6 +200,8 @@ def fit_mass_point(fit, mass, max_restarts: int = MAX_RESTARTS_PER_MASS) -> dict
     for attempt in range(max_restarts + 1):
         try:
             result = fit(mass, attempt)
+        except ConfigurationError:
+            raise
         except (FitFailed, ArithmeticError, ValueError) as exc:
             errors.append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
             continue
@@ -228,6 +236,8 @@ def run_toys(toy_statistic, n_toys: int, t_observed: float,
     for i in range(n_toys):
         try:
             t = toy_statistic(i)
+        except ConfigurationError:
+            raise
         except (FitFailed, ArithmeticError, ValueError):
             t = None
         n_run += 1

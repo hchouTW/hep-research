@@ -47,8 +47,9 @@ DELTA_CHI2_95_ONE_SIDED = 2.705543454095404   # chi2_1 quantile at 0.90 (one-sid
 DRIVER_VERSION = "1"
 
 
-class DriverError(ValueError):
-    """Inconsistent driver input (shapes, missing cap, ...)."""
+class DriverError(sl.ConfigurationError):
+    """Inconsistent driver input (shapes, missing cap, ...): re-raised by the fit and toy loops, never counted as a
+    failed fit (preverify S1)."""
 
 
 def plan_runs(n_points: int, halos: list, masses: list, branch: str, n_basis: int | None = None) -> int:
@@ -210,6 +211,8 @@ class RouteMLikelihood:
         try:
             res = least_squares(fun, x0, bounds=(lo, hi), method="trf", x_scale="jac", xtol=1e-12, ftol=1e-12,
                                 gtol=1e-12, max_nfev=2000 * x0.size)
+        except sl.ConfigurationError:
+            raise
         except (ArithmeticError, ValueError, np.linalg.LinAlgError) as exc:
             return {"converged": False, "error": f"{type(exc).__name__}: {exc}"}
         chi2 = float(2.0 * res.cost)

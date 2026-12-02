@@ -229,6 +229,39 @@ class RouteMStatistics(unittest.TestCase):
         self.assertEqual(rep["n_failed"], 3)            # more than 2% of 100
         self.assertEqual(rep["p_conservative"], 1.0)
 
+    def test_shape_error_propagates_not_restart_cap(self):
+        """Preverify S1: a forward model of the wrong shape is a configuration error, not a failed fit."""
+        b, e, cd, jac, y = linear_problem()
+
+        def lik_for_mass(mass):
+            return self.d.likelihood(y, cd, jac, lambda t, s: np.append(t[0] * b + s * e, 0.0))
+        with self.assertRaises(drv.DriverError):
+            lik_for_mass(10.0).fit([1.0])
+        with self.assertRaises(drv.DriverError):
+            self.d.mass_scan(lik_for_mass, [10.0, 20.0], [1.0])
+
+    def test_configuration_error_in_toys_propagates(self):
+        b, e, cd, jac, y = linear_problem(s_true=0.0)
+        lik = self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
+        original_with_data = lik.with_data
+
+        def wrong_shape_with_data(yt):                   # the data fit succeeds; every toy has a shape error
+            toy_likelihood = original_with_data(yt)
+            toy_likelihood.forward = lambda th, s: np.zeros(3)
+            return toy_likelihood
+        lik.with_data = wrong_shape_with_data
+        with self.assertRaises(drv.DriverError):
+            self.d.toys(lik, [1.0], n_toys=100, q0_observed=1.0, seed=3)
+
+    def test_loops_reraise_configuration_errors(self):
+        def refused(*_):
+            raise sl.BudgetRefused("cap")
+        with self.assertRaises(sl.BudgetRefused):
+            sl.fit_mass_point(refused, 10.0)
+        with self.assertRaises(sl.BudgetRefused):
+            sl.run_toys(refused, 10, 1.0)
+        self.assertTrue(issubclass(drv.DriverError, ValueError))   # top-level callers catching ValueError unchanged
+
 
 
 if __name__ == "__main__":
