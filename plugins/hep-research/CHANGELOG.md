@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **simcal: the 0.69.0 names are removed (approvals A46, A47, A50-A57; `CORE_VERSION` 2.0.0 with the 0.74.0 release, A55).** Files written by hep-research 0.69.0 and earlier under the `calibration-*/1` and `g4sim-calib-eval-state/1` schema ids are no longer read, attested or not: every `simcal_*.py` script refuses a document holding one at any depth (exit 2, `simcal.legacy_schema_id_removed`, naming 0.73.x and `contracts/migrate_simcal_ids.py --check`; A51), and the six simcal schemas accept only the `simcal-*/1` ids. `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY` and `HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS` have no effect; to read such a file use hep-research 0.73.x. A 0.69-era ledger or ask/tell state cannot be continued: start a new one. `contracts/migrate_simcal_ids.py` stays unchanged (`--check`; `--attest` writes the attestation 0.73.x reads; `--rewrite` still unused until approved; A50). Removed: `core/simcal/legacy.py`; the alias package `core.calibration` (import `core.simcal`); the 18 `skills/hep-statistics/scripts/calib_*.py` stubs (use `simcal_*.py`); `adapters/geant4/assets/g4sim_calib_eval.py` (use `g4sim_simcal_eval.py`; geant4 adapter 0.19.0, A56). Contracts 3.29.0 unchanged (A56). The 14 profiles accept core `>=1.0,<3.0` and take a patch release each (A54). The phase-5 identity gate is judged with its 32 new-id cases byte-identical and its 23 old-id cases refused (A52); golden unchanged.
+
 ## 0.73.1 (2026-12-02)
 
 Patch release (PRs #441, #442, #443, #444, #445); contracts 3.29.0 unchanged (`contracts/design.py` reports the
