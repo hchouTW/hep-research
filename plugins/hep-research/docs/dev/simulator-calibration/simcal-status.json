@@ -104,7 +104,7 @@
    "state": "blocked",
    "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074",
    "branch": "detector-content/h-unit/H-REMOVE074",
-   "task_card_sha256": "b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3",
+   "task_card_sha256": "696b981266d2ae167feb75cfca7c22c847392fa02399b83575e7fb93272feae6",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-removal-0.74.md",
    "blocked_on": [
     "E7.3: the user's approval of each item-3 (prior_gates_rerun) Slurm submission",

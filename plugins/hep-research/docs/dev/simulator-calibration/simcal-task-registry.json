@@ -624,6 +624,13 @@
    "registered_at": "2026-12-02T18:38:21Z",
    "card_commit": "f1ab68e5d",
    "reason": "first registration (the 0.74.0 removal: old ids, opt-out, shim, stubs; A46, A47, A50-A57), before any judged run; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "696b981266d2ae167feb75cfca7c22c847392fa02399b83575e7fb93272feae6",
+   "registered_at": "2026-12-02T19:43:07Z",
+   "card_commit": "32d6cc678",
+   "reason": "second registration: execution log only (implementation, gate items at d1b22653a, item 3 dispatched, the example outputs not covered by A54); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
