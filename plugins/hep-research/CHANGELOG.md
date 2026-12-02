@@ -9,6 +9,13 @@ Software checks establish contract consistency only, not physical validity.
   P2-R3 request list (provider_version 0.8.0, refrozen as p2-r3-dm-check-r2), rule P2-R4 (the first background
   design: transport Jacobian at the F1C-R16 points and the emulator source design, 135 runs) and rule P2-R5 (the
   declared accuracy and domain of `emulator-pbar`, committed before training).
+- crflux p2 (aux): `examples/pbar-dm-search/transport_prior_check.py` refuses a transport prior that is not a
+  family's full F1C-R16 covariance block or a joint fit: a missing constrained coordinate, missing or zero
+  off-diagonal terms, a block that differs from the F1C reference, or a Gaussian on δ alone (P2-1).
+  `examples/pbar-dm-search/scan_limits.py` holds the card's loop limits (at most 5 restarts per mass point; stop when
+  more than 2% of toys fail; failed toys counted as exceeding, and also excluded) and the run cap: it stops a scan at
+  the approved cap, in the basis and the fallback branch, and refuses a derived budget above 5000 unless the recorded
+  maintainer cap (`run-cap.json`, escalation 76) covers it (P2-4, P2-5). Tested with mock providers only.
 - crflux p2: VALIDATION.md CRFLUX-P2 records the 2D p̄ benchmark run (340 s, 0.4 GB; the 2D model is 20–32% lower
   in p̄/p than the 1D model at the same transport, the stated 1D-to-2D systematic) and the P2+R2 run-budget derivation
   (route M: transport through the full F1C-R16 covariance and its Jacobian; options A–C and J with expected and worst

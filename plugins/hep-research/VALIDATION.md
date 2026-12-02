@@ -15445,3 +15445,41 @@ campaign before the maintainer's answer.**
     0.05% at 10–30 GeV and up to 2.4% near 99 GeV (estimated with c0003 as a stand-in for E); `compare` reports the
     bound per bin. Minor numerical differences (USINE's Simpson end intervals, its 1000-point radial grid, the year
     definition) are below 1e-4 where estimated; the radial-grid effect of the 0.1 kpc core is not quantified.
+
+**CRFLUX-P2 aux: P2-1/P2-4/P2-5 tests and emulator-pbar** (helper worker, branch `worktree-crflux-p2-aux` from
+5a48f990d, 2026-12-02, environment env-slurm, login node, unit tests only; no provider run, no campaign). The
+emulator-pbar part was withdrawn by the orchestrator (the main P2 worker owns it); this block covers P2-1, P2-4 and
+P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these modules.
+- *P2-1, transport-prior refusal (route M, escalation 76 (b)).* `examples/pbar-dm-search/transport_prior_check.py`:
+  `transport_prior_problems(prior, family, reference=None)` and `require_transport_prior` (raises
+  `TransportPriorRefused`), plus a CLI (exit 0 accepted, 1 refused, 2 unreadable). Families as in rule P2-R4: BIG
+  constrained ln(D0_cm2_s), delta, V_c_kms, R_break_gv, delta_below with V_A_kms held (d_T 6); SLIM ln(D0_cm2_s),
+  delta, R_break_gv, delta_below (d_T 4). Accepted: kind `covariance` over exactly the constrained coordinates, square,
+  finite, symmetric (relative 1e-6), positive definite, every off-diagonal term present and non-zero, and, when the
+  F1C reference block is given (`covariance_from_fisher_full`: inv(fisher_full) restricted, the Σ_T of
+  p2-bg-design-1), equal to it within 1e-6 √(C_ii C_jj); or kind `joint-fit` with every constrained coordinate free.
+  Refused: a covariance lacking any constrained coordinate (each one tested for both families), one lacking its
+  off-diagonal terms (all zero, null, one pair zero, a sigma-only form, or an element altered against the reference),
+  a held (V_A) or unknown coordinate, and a Gaussian on δ alone in any form (kind gaussian, a `sigmas` map, a 1×1
+  covariance on delta). Zero is the "lacks" test because an inverse Fisher block has no exact zeros; the smallest F1C
+  correlation is SLIM δ×R_break, 0.01, which a correlation threshold would wrongly refuse.
+- *P2-4, loop limits.* `examples/pbar-dm-search/scan_limits.py`: `fit_mass_point`/`scan_masses` stop after 5 restarts
+  (6 attempts) and report the mass with reason `restart-cap`; `run_toys` stops as soon as the failed toys exceed 2% of
+  the planned toys (reason `toy-failure-limit`), counts a failed toy as exceeding the observed statistic
+  (`p_conservative`) and reports `p_failed_excluded` beside it. Forced-failure test with a mock whose fits always fail:
+  3 masses × exactly 6 attempts, all `restart-cap`; 1000 planned toys stop at the 21st failure (p_conservative 1, none
+  left when excluded). A 200-toy case with 4 failures (= 2%, not more) completes with both p-values checked; a 5th
+  failure stops it.
+- *P2-5, run cap.* `run-cap.json` (format pbar-dm-run-cap/1) records the provisional 5000 and the approved cap 5000,
+  approved_by maintainer, source decisions.md answer to escalation 76 (option B). `check_derived_budget` refuses a
+  derived budget above 5000 without a maintainer cap that covers it, and any budget above the approved cap; a cap not
+  approved by the maintainer or citing no escalation answer is not an approval. `RunBudget` charges runs before each
+  provider call; `scan_transport_points` stops with a report (status stopped, reason run-cap, the refused call, runs
+  used, runs not done) and, with preflight (default), reports a plan whose projected total passes the cap as blocked
+  before any run. Runs per transport point: basis branch 1 + n_halo × n_basis (masses from the basis, no run);
+  fallback 1 + n_halo × (1 + n_mass) (DM-off plus one DM-on run per mass). Forced tests with a counting mock provider
+  in both branches: a cap of 6 used + 1.5 transport points stops at point 1, never passes the cap, and every run made
+  was charged; preflight blocks with 0 runs; inside 5000 both branches complete. Derived 4869 (option B worst)
+  accepted, 9151 (option A worst) refused against the recorded cap, 5001 refused with no cap.
+- *Checks (TMPDIR private, threads pinned, Python 3.13):* `tests/skills/hep_statistics/test_pbar_dm_controls.py` 23
+  tests OK; the other checks are listed in the hand-back report.
