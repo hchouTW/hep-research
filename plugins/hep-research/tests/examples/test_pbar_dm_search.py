@@ -96,7 +96,7 @@ class NoDarkMatterBitIdentical(unittest.TestCase):
         self.assertNotIn("dark_matter", spec)
         self.assertNotIn("declared_inputs", spec)
 
-    def test_version_is_0_8_0_with_dm_domain(self):
+    def test_version_is_0_8_1_with_dm_domain(self):
         decl = prov.declaration()
         self.assertEqual(decl["version"], "0.8.1")
         self.assertEqual(decl["domain"]["dm_mass_gev"], {"min": 5.0, "max": 100000.0})
