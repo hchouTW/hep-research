@@ -10923,3 +10923,24 @@ rework").** origin/main (6cf5867d2, PRs #443 and #444) merged first; CHANGELOG U
   the switch (run.py with the switch disabled, against an unperturbed run without it) 11 of 34 design-space files
   change and 0 of 47 collider-tracker files; the verifier reported 20 and 11 with its own emulation, which I could not
   reproduce exactly (my emulation leaves a zero result unperturbed and does not touch sqrt or pow).
+- Commit messages: c67107d7e (was 4d49790d5) reworded with `git filter-branch --msg-filter` limited to the
+  branch's own commits (`HEAD ^e7f088c15 ^origin/main`): "six predictions of four profiles" (cr-secondary-ratio's,
+  also rewritten there, restored in the next commit) and the J16 bound (18 nonzero rows, largest 3.19e-08 kg); the
+  head's tree is the same before and after (b5c7127b), main's commits and the merge's second parent (6cf5867d2)
+  untouched.
+- Theory derivation tests (dis-parton-model, drell-yan-lo, tmd-gaussian-lo) clear the switch on import: with it
+  exported their test_versions_recorded failed in the static suite's profile runs.
+
+| Rework round 1 test run (E6, venv Python 3.13.2) | switch unset | `HEP_RESEARCH_REPRODUCIBLE=1` exported |
+|---|---|---|
+| tests/examples | 235 run, OK (25 skipped) | 235 run, OK (25 skipped) |
+| tests/contracts (gate verdict snapshot included) | 2268 run, OK (45 skipped) | 2268 run, OK (45 skipped) |
+| tests/skills/hep_detector | 1483 run, 1 failure: test_extract_names N11 (pre-existing on main) | the same |
+| tests/tools | 439 run, OK | 439 run, OK |
+| doc and ledger tests (test_repro, test_doc_consistency, test_reference_links, test_scifix_ledger, test_evidence_ledger) | 63 run, OK | 63 run, OK |
+| `tools/run_all_checks.py --part static --no-cli` | 30 pass, 2 skip (CLI) | 30 pass, 2 skip (after the profile-test fix; before it, 3 profile suites failed) |
+
+Regeneration byte identity (switch from run.py, caller's variable unset), two fresh runs each: design-space-spectrometer
+34, design-collider-tracker 47, design-minimal-spectrometer 184 (committed files only), design-search-j16 1,
+bc-propagation-fit 6, the design fixture 22 files: run 1 = run 2 = committed; ml-classifier-to-inference: run 1 =
+run 2, and equal to the committed files except the kept E2 PNG.
