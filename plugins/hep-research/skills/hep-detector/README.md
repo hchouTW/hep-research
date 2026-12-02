@@ -131,6 +131,12 @@ Script notes:
 - Environment variables:
   - `HEP_GEANT4_CONFIG`: required by `evaluate_design.py search` when `budget.geant4 > 0`; a JSON file naming `element_sim`, `simreco` and `build_record`.
   - `SOURCE_DATE_EPOCH`: when set, the created date of `evaluate_design.py` envelopes (reproducible reruns); else today.
+  - `HEP_RESEARCH_REPRODUCIBLE`: `1` turns on reproducible runs (`<plugin root>/core/repro.py`): the nine tools whose
+    output `evaluate_design.py` stores (`tracker_resolution.py`, `charge_confusion_rate.py`,
+    `calorimeter_resolution.py`, `design_estimates.py`, `multiple_scattering.py`, `propagate_scale_distortion.py`,
+    `cherenkov_angle.py`, `pid_separation_power.py`, `toy_spectrometer.py`) round their output floats to 12
+    significant digits, and run records name no host (python `"3"`, platform not recorded). Any other value, or
+    none, is a normal run: full precision and the real platform. The design examples set it.
 
 ## Operational constraints
 

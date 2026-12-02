@@ -105,7 +105,10 @@ jobs:
   checks:
     name: checks (Python ${{ matrix.python }}, ${{ matrix.part.name }})
     needs: plan
-    runs-on: ubuntu-24.04  # pinned: on ubuntu-26.04 test_design_space_spectrometer differs in one last digit (PR #404)
+    # pinned in PR #404 for test_design_space_spectrometer, whose byte pin differed in one last digit on ubuntu-26.04;
+    # it compares numerically since H-XPLAT (2026-12-02). Kept until a full run on ubuntu-26.04 shows no other test
+    # needs it (the photon-likelihood topology test skips off the recording hosts' erfc, tests/_platform.py).
+    runs-on: ubuntu-24.04
     # AMS optional: check_ams_optional.py on the full plan took 1189 s and over 1200 s on main (runs 43657072905,
     # 43653363099); its legs allow 1800 s for the check and 40 min for the job (main full-run fix round). Each of the
     # two shards should take about half; the limits stay until shard times are measured here.
