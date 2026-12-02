@@ -14936,3 +14936,45 @@ unvalidated.
 **Provider 0.1.1 tests.** Requests stamped 0.1.0 are refused by the entrypoint. `test_request_list_item_with_study_numerics`
 therefore replays the committed 0.1.0 list with the current version stamped in, and `ProviderVersionMigration` expects
 0.1.1. `tests.adapters.test_cr_propagation`: 172 tests OK (14 skipped, live). `check_naming` pass, `check_wiring` pass.
+
+**Integration merge after N2 (2026-12-01, dispatch 2).** Integration 27e791cb2 (N2 merged at 08d0e8a87) merged into
+this branch at 033762d8b, no rebase; 27e791cb2 is an ancestor of HEAD. Conflicts, resolved under the merge order (N2,
+then E2): `tests/adapters/test_cr_propagation.py` `ProviderVersionMigration.test_versions` takes N2's usine 0.7.0 and
+dragon2 0.4.0 and keeps dragon2-leptons 0.1.1; the N2 and E2 test blocks appended at the end of the file are both
+kept (N2 first); CHANGELOG.md and VALIDATION.md keep both sides. `adapter.json` merged without a conflict: adapter
+0.4.0 (E2's bump; N2 left 0.3.0), providers usine 0.7.0, dragon2 0.4.0, dragon2-leptons 0.1.1, emulator 1.0.0.
+`tests.adapters.test_cr_propagation` at the merge: 184 tests OK (17 skipped, live).
+
+**The recorded E2 runs stay valid at dragon2 0.4.0.** `dragon2_leptons.py` imports `dragon2_run` and
+`dragon2_to_prediction` only; N2 changed `dragon2_provider.py` and `dragon2_translate.py` (step-0 refusals,
+isotopic-lis, C and O fluxes) and neither of the two modules E2 uses, nor `dragon2_leptons.py`. The provider version
+`dragon2-leptons` 0.1.1 is unchanged by the merge, so the pilot (E2-R1) and the e2l-grid records (E2-R2) are not
+stale, and no rerun is needed.
+
+**ALL-3 after the merge (login node, at 033762d8b, `--jobs 4`, threads pinned to 1, private TMPDIR; `uptime` load
+below 2 at each start).** Records under `$CRFLUX_OUT/e2/checks/all3-033762d8b/`.
+
+| Check | Result | Record |
+| --- | --- | --- |
+| `run_all_checks.py --part static` | 32 pass, 0 fail, 0 skip (host CLI checks included; check_layering, naming, wiring pass) | `static/check-run-2026-12-01T215942Z.json` |
+| `run_all_checks.py --part units` | unittest pass: 11157 tests, 700 modules, 0 failures, 0 errors, 580 skipped | `units/check-run-2026-12-01T223553Z.json` |
+| `run_all_checks.py --part ams-optional` | fail, only in `tests_core`: `test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` (line 116, `AssertionError: set() is not true`) | `ams-optional/check-run-2026-12-01T225331Z.json` |
+| `check_relocation.py --jobs 4` (22:54Z-23:51Z) | path with spaces, outside the repository, no symlinks, no file naming the source path, unrelated cwd; 32 pass, 1 fail, 1 skip: unittest pass (11157 tests, 0 failures, 0 errors); `codex-plugin-load` skips in the copy as in earlier relocation records; the same single `ams_optional` failure | `reloc/relocation-20261201T235105Z.json` |
+| The `ams_optional` failure on base | It is escalation 29 (G3's test). With each commit checked out in full: `python -m unittest tests.core.test_provider_g3` passes (19 tests) with `profiles/experiments/ams-02` present and fails in exactly this test with it removed, on base 27e791cb2 and on 033762d8b alike. E2's diff from 27e791cb2 touches no file under `tests/core`, `core/provider` or `profiles` | `ams-optional-base.txt` |
+
+`workflow_check.py diff --work-package E2 --base 27e791cb2`: ok (12 files, all in E2's files or common_files);
+`acceptance`: ok (103 frozen entries, none added); `gaps --base 27e791cb2`: ok. ALL-6: the diff from 27e791cb2 adds
+no home path, host or user name and no run output; the largest added file is 106 kB and about 190 kB are added in
+total.
+
+**Acceptance (dispatch 2, final).**
+- E2-1 "Losses on (P20), or the provider labelled `unavailable`": met on card steps 1-3. Every completed DRAGON2
+  lepton run has ELOSS 1, with synchrotron, Klein-Nishina inverse Compton and bremsstrahlung built for e+- (E2-R1,
+  E2-R2 (i)); a transport without synchrotron and inverse Compton is refused.
+- E2-2 "Every extra-source template is in the family table": met (`tests/adapters/fixtures/cr_propagation/e2l/family-table.json`).
+- Card step 4 (joint e+ e- fit): not done, out of E2's reach by escalation 56; a CP1 notice. Escalation 59: the 13
+  intermittent DRAGON2 failures are not rerun; the crash and the E_k-top dependence of the secondary e+- are CP1
+  notices, and `dragon2-leptons` stays unvalidated.
+- ALL-1 met (environment field above); ALL-2 met (acceptance ok); ALL-3 met (the only failure is escalation 29,
+  identical on base); ALL-4 met (gaps ok, check_naming pass, no new canonical names); ALL-5 met (check_layering pass,
+  diff ok); ALL-6 met; ALL-7 met (report in the §0.8 format).
