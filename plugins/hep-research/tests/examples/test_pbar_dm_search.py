@@ -389,7 +389,7 @@ class SemiAnalyticThinDiscSolution(unittest.TestCase):
         return a + b
 
     def transport(self, **over):
-        kw = dict(K=lambda e: 0.3 * np.ones_like(np.atleast_1d(e)), vc_kpc_myr=0.01, L_kpc=10.0, R_kpc=20.0,
+        kw = dict(K=lambda e: 0.3 * np.ones_like(np.atleast_1d(e)), wind_kpc_myr=0.01, L_kpc=10.0, R_kpc=20.0,
                   h_kpc=0.1, n_cm3={"H": 0.9, "He": 0.1},
                   sigma_ann=lambda e, t: {"H": 30.0, "He": 75.0}[t] * np.ones_like(np.atleast_1d(e)))
         kw.update(over)
@@ -453,7 +453,7 @@ class SemiAnalyticThinDiscSolution(unittest.TestCase):
         """On the P2-R3 geometry (L 10, R 20, h 0.1 kpc, observer 8.3 kpc) 100 orders are within 2e-3 of 200, and
         doubling the quadrature panels changes nothing at 1e-6 (checked with 50 orders)."""
         sa = self.sa
-        tp = self.transport(vc_kpc_myr=2.0 * sa.KM_S_TO_KPC_MYR)
+        tp = self.transport(wind_kpc_myr=2.0 * sa.KM_S_TO_KPC_MYR)
         e = np.array([10.0, 100.0])
         ex = sa.expand_halo(self.halo, 20.0, 10.0, 200)
         f100 = sa.pbar_lis_flux(e, tp, self.halo, self.flat, 8.3, 100, ex)
@@ -489,7 +489,7 @@ class SemiAnalyticThinDiscSolution(unittest.TestCase):
         uniform = copy.copy(self.halo)
         uniform.rho2_rel = lambda r, z: np.ones_like(np.asarray(r, dtype=float))
         K, L = 0.3, 4.0
-        tp = self.transport(vc_kpc_myr=0.0, sigma_ann=None, L_kpc=L, R_kpc=40.0)
+        tp = self.transport(wind_kpc_myr=0.0, sigma_ann=None, L_kpc=L, R_kpc=40.0)
         e = np.array([10.0])
         got = sa.pbar_lis_flux(e, tp, uniform, self.flat, 0.0, 400, n_lin_r=400)[0]
         v = sa.beta_of(10.0) * 299792458.0

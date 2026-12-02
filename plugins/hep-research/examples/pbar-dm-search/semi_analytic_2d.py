@@ -191,7 +191,7 @@ def read_usine_xs_table(path: Path, species: str = "1H-bar") -> CrossSectionTabl
 class ChannelSpectrum:
     """dN/dE_k (GeV^-1) at one DM mass from a dm-channel-spectrum/1 table: dN/dlog10 x / (E_k ln 10), x = E_k / M,
     log-log between consecutive positive nodes, 0 outside them and on any interval touching a zero."""
-    ek: np.ndarray
+    kinetic_gev: np.ndarray
     dnde: np.ndarray
     sha256: str = ""
     channel: str = ""
@@ -199,13 +199,13 @@ class ChannelSpectrum:
     def __call__(self, ekn):
         x = np.atleast_1d(np.asarray(ekn, dtype=float))
         out = np.zeros_like(x)
-        j = np.searchsorted(self.ek, x, side="right") - 1
-        inside = (j >= 0) & (j < len(self.ek) - 1)
-        exact_last = x == self.ek[-1]
+        j = np.searchsorted(self.kinetic_gev, x, side="right") - 1
+        inside = (j >= 0) & (j < len(self.kinetic_gev) - 1)
+        exact_last = x == self.kinetic_gev[-1]
         jj = np.where(inside, j, 0)
         y0, y1 = self.dnde[jj], self.dnde[jj + 1]
         ok = inside & (y0 > 0) & (y1 > 0)
-        e0, e1 = self.ek[jj], self.ek[jj + 1]
+        e0, e1 = self.kinetic_gev[jj], self.kinetic_gev[jj + 1]
         with np.errstate(divide="ignore", invalid="ignore"):
             b = np.log(np.where(ok, y1 / y0, 1.0)) / np.log(e1 / e0)
             val = y0 * np.exp(b * np.log(x / e0))
@@ -224,15 +224,15 @@ def read_channel_spectrum(path: Path, mass_gev: float, rtol: float = 1e-9) -> Ch
     lx = np.asarray(doc["log10x"], dtype=float)
     row = np.asarray(doc["dN_dlog10x"][hits[0]], dtype=float)
     row = np.where(np.isfinite(row) & (row > 0), row, 0.0)
-    ek = mass_gev * 10.0 ** lx
-    return ChannelSpectrum(ek, row / (ek * math.log(10.0)), hashlib.sha256(raw).hexdigest(), doc.get("channel", ""))
+    kinetic_gev = mass_gev * 10.0 ** lx
+    return ChannelSpectrum(kinetic_gev, row / (kinetic_gev * math.log(10.0)), hashlib.sha256(raw).hexdigest(), doc.get("channel", ""))
 
 
 # --- halo -------------------------------------------------------------------------------------------------------
 @dataclass
 class Halo:
     profile: str                 # 'nfw' or 'einasto'
-    rs_kpc: float
+    scale_radius_kpc: float
     rho_sun_gev_cm3: float
     r_sun_kpc: float
     r_core_kpc: float
@@ -242,7 +242,7 @@ class Halo:
     einasto_alpha: float | None = None
 
     def shape(self, rsph):
-        x = np.asarray(rsph, dtype=float) / self.rs_kpc
+        x = np.asarray(rsph, dtype=float) / self.scale_radius_kpc
         if self.profile == "nfw":
             return 1.0 / (x * (1.0 + x) ** 2)
         if self.profile == "einasto":
@@ -264,7 +264,7 @@ class Halo:
 @dataclass
 class Transport:
     K: Callable                  # E_k [GeV] -> K [kpc^2/Myr]
-    vc_kpc_myr: float
+    wind_kpc_myr: float
     L_kpc: float
     R_kpc: float
     h_kpc: float
@@ -349,11 +349,11 @@ def mode_density_z0(qiz, z_nodes, z_weights, K, vc, L, R, h, gamma_ann, n_bessel
     zeta = bessel_zeros(n)
     S = np.sqrt((vc / K) ** 2 + 4.0 * zeta ** 2 / R ** 2)
     a = 0.5 * S
-    e2L = np.exp(-2.0 * a * L)
-    coth = (1.0 + e2L) / (1.0 - e2L)
+    exp_two_al = np.exp(-2.0 * a * L)
+    coth = (1.0 + exp_two_al) / (1.0 - exp_two_al)
     A = 2.0 * h * gamma_ann + vc + K * S * coth
     z = np.asarray(z_nodes)[:, None]
-    ratio = np.exp(-a[None, :] * z) * (1.0 - np.exp(-2.0 * a[None, :] * (L - z))) / (1.0 - e2L)[None, :]
+    ratio = np.exp(-a[None, :] * z) * (1.0 - np.exp(-2.0 * a[None, :] * (L - z))) / (1.0 - exp_two_al)[None, :]
     integrand = np.exp(-vc * z / (2.0 * K)) * ratio * qiz[:, :n]
     return 2.0 / A * (np.asarray(z_weights) @ integrand)
 
@@ -362,7 +362,7 @@ def mode_density_z0(qiz, z_nodes, z_weights, K, vc, L, R, h, gamma_ann, n_bessel
 class HaloExpansion:
     """The halo's rho^2 Fourier-Bessel coefficients on a z quadrature grid (energy independent)."""
     z: np.ndarray
-    wz: np.ndarray
+    weights_z: np.ndarray
     qiz: np.ndarray
     R: float
     L: float
@@ -371,12 +371,12 @@ class HaloExpansion:
 def expand_halo(halo: Halo, R: float, L: float, n_bessel: int, n_lin_r: int = 200, n_lin_z: int = 50,
                 order: int = 8) -> HaloExpansion:
     rc = halo.r_core_kpc
-    z, wz = vertical_grid(L, (rc,) if rc > 0 else (), n_lin_z, order)
+    z, weights_z = vertical_grid(L, (rc,) if rc > 0 else (), n_lin_z, order)
 
     def breaks(zz):
         return [math.sqrt(rc * rc - zz * zz)] if zz < rc else []
     qiz = hankel_coefficients(halo.rho2_rel, R, z, n_bessel, breaks, n_lin_r, order, r_inner=rc)
-    return HaloExpansion(z, wz, qiz, R, L)
+    return HaloExpansion(z, weights_z, qiz, R, L)
 
 
 def pbar_lis_flux(ekn, transport: Transport, halo: Halo, spectrum: Callable, r_obs_kpc: float, n_bessel: int,
@@ -392,7 +392,7 @@ def pbar_lis_flux(ekn, transport: Transport, halo: Halo, spectrum: Callable, r_o
     j0_obs = special.j0(zeta * r_obs_kpc / transport.R_kpc)
     K = np.asarray(transport.K(ekn), dtype=float) * np.ones_like(ekn)
     gam = transport.gamma_ann_per_myr(ekn)
-    spatial = np.array([mode_density_z0(expansion.qiz, expansion.z, expansion.wz, K[k], transport.vc_kpc_myr,
+    spatial = np.array([mode_density_z0(expansion.qiz, expansion.z, expansion.weights_z, K[k], transport.wind_kpc_myr,
                                         transport.L_kpc, transport.R_kpc, transport.h_kpc, gam[k], n_bessel) @ j0_obs
                         for k in range(len(ekn))])                  # Myr (the halo factor is dimensionless)
     density = halo.q_norm_per_gev_m3_myr() * np.asarray(spectrum(ekn)) * spatial          # (GeV m^3)^-1
@@ -436,7 +436,7 @@ def inputs_from_translation(tr: dict, usine_inputs: Path | None, spectrum_table:
         notes.append(f"annihilating cross sections {path.name} (sha256 {sigma.sha256[:12]}...)")
     else:
         notes.append("IsDestruction false: no annihilation")
-    transport = Transport(K=diffusion_from_translation(tr), vc_kpc_myr=float(pars.get("Vc", 0.0)) * KM_S_TO_KPC_MYR,
+    transport = Transport(K=diffusion_from_translation(tr), wind_kpc_myr=float(pars.get("Vc", 0.0)) * KM_S_TO_KPC_MYR,
                           L_kpc=float(geo["L"]), R_kpc=float(geo["R"]), h_kpc=float(geo["h"]), n_cm3=n,
                           sigma_ann=sigma, targets=list(tr.get("targets", ["H", "He"])))
     if float(geo.get("rhole", 0.0)) > 0:
@@ -505,11 +505,11 @@ def compare(tr_d: dict, run_d: Path, run_e: Path, usine_inputs: Path | None, tr_
     model = pbar_lis_flux(e_d, transport, halo, spectrum, r_obs, n_bessel, expansion)
     model_more = pbar_lis_flux(e_d, transport, halo, spectrum, r_obs, convergence_factor * n_bessel, expansion)
     rows = []
-    for k, ek in enumerate(e_d):
-        ek, excess, m = float(ek), float(f_d[k] - f_e[k]), float(model[k])
+    for k, kinetic_gev in enumerate(e_d):
+        kinetic_gev, excess, m = float(kinetic_gev), float(f_d[k] - f_e[k]), float(model[k])
         ratio = excess / m if m > 0 else float("nan")
-        judged_bin = bool(judged[0] <= ek <= judged[1])
-        rows.append({"ekn_gev": ek, "lis_D": float(f_d[k]), "lis_E": float(f_e[k]), "excess_D_minus_E": excess,
+        judged_bin = bool(judged[0] <= kinetic_gev <= judged[1])
+        rows.append({"ekn_gev": kinetic_gev, "lis_D": float(f_d[k]), "lis_E": float(f_e[k]), "excess_D_minus_E": excess,
                      "semi_analytic": m, "ratio": ratio,
                      "bessel_truncation_rel": float(model_more[k]) / m - 1.0 if m > 0 else float("nan"),
                      # bound on |delta (D - E)| / (D - E) from the tables' 6 significant digits (USINE writes %.5e)
@@ -571,7 +571,7 @@ def main(argv=None) -> int:
         transport, halo, spectrum, r_obs, nb, notes = inputs_from_translation(tr, inputs, a.spectrum_table)
         grid = np.array([1.0, 10.0, 100.0, 1000.0])
         desc = {"L_kpc": transport.L_kpc, "R_kpc": transport.R_kpc, "h_kpc": transport.h_kpc,
-                "vc_kpc_myr": transport.vc_kpc_myr, "n_cm3": transport.n_cm3, "observer_kpc": r_obs, "n_bessel": nb,
+                "wind_kpc_myr": transport.wind_kpc_myr, "n_cm3": transport.n_cm3, "observer_kpc": r_obs, "n_bessel": nb,
                 "ekn_gev": grid.tolist(), "K_kpc2_myr": transport.K(grid).tolist(),
                 "gamma_ann_per_myr": transport.gamma_ann_per_myr(grid).tolist(),
                 "halo": None if halo is None else halo.__dict__,

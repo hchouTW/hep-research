@@ -474,8 +474,8 @@ class DesignRecord(unittest.TestCase):
         self.assertFalse(model["accuracy"]["passed"])
 
     def test_command_line_convert_design(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            d = Path(tmp)
+        with tempfile.TemporaryDirectory() as scratch:
+            d = Path(scratch)
             (d / "rec.json").write_text(json.dumps(self.record), encoding="utf-8")
             (d / "fixed.json").write_text(json.dumps({"V_A_kms": 10.0, "L_kpc": 4.0}), encoding="utf-8")
             r = subprocess.run([sys.executable, "-I", str(MODEL_SCRIPT), "convert-design", "--record", str(d / "rec.json"),
@@ -524,9 +524,9 @@ class Domain(unittest.TestCase):
 
 
 def write_artifact(model: dict, folder: Path, name="model") -> Path:
-    data = (json.dumps(model, indent=1, sort_keys=True) + "\n").encode()
-    (folder / f"{name}.json").write_bytes(data)
-    summary = epm.run_summary(model, f"{name}.json", data)
+    model_bytes = (json.dumps(model, indent=1, sort_keys=True) + "\n").encode()
+    (folder / f"{name}.json").write_bytes(model_bytes)
+    summary = epm.run_summary(model, f"{name}.json", model_bytes)
     (folder / f"{name}.summary.json").write_text(json.dumps(summary), encoding="utf-8")
     out = folder / f"{name}.ml-artifact.json"
     res = subprocess.run([sys.executable, str(WRITE_ML), "--run-summary", str(folder / f"{name}.summary.json"),
@@ -686,8 +686,8 @@ class CommandLineTraining(unittest.TestCase):
     def test_declare_split_then_train(self):
         truth = Truth()
         _, design, split, runs, targets, dm = build(truth)
-        with tempfile.TemporaryDirectory() as tmp:
-            d = Path(tmp)
+        with tempfile.TemporaryDirectory() as scratch:
+            d = Path(scratch)
             files = {"coords.json": SPEC, "targets.json": targets, "design.json": design, "runs.json": runs,
                      "dm-design.json": dm[0], "dm-runs.json": dm[2], "templates.json": dm[3]}
             for name, doc in files.items():

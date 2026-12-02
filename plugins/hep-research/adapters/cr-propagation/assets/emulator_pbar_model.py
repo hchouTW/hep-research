@@ -706,7 +706,7 @@ def run_summary(model: dict, model_ref: str, model_bytes: bytes) -> dict:
 
 
 # ------------------------------------------------------------------------------------------ P2-R4 design records
-VA_AXIS = re.compile(r"^V_A_kms \(held, \+-([0-9.eE+-]+)\)$")
+HELD_AXIS_PATTERN = re.compile(r"^V_A_kms \(held, \+-([0-9.eE+-]+)\)$")
 LOG_NAME = re.compile(r"^ln\(([A-Za-z][A-Za-z0-9_]*)\)$")
 # P2-R4: delta_gamma_inj in [0, 1] (the usine injection break only hardens); with the provider's declared domain
 RECORD_PARAMETER_BOUNDS = {"delta_gamma_inj": [0.0, 1.0]}
@@ -740,8 +740,8 @@ def convert_design_record(record: dict, family: str, fixed: dict | None = None,
         decl = next(d for d in adapter["provider"] if d["id"] == "emulator-pbar")
         provider_domain = decl["domain"]
     t_names = list(fam["transport_coordinates"])
-    va = [n for n in t_names if VA_AXIS.match(n)]
-    t_names = [n for n in t_names if not VA_AXIS.match(n)]
+    va = [n for n in t_names if HELD_AXIS_PATTERN.match(n)]
+    t_names = [n for n in t_names if not HELD_AXIS_PATTERN.match(n)]
     t_par, s_par = _record_names(t_names), _record_names(list(fam["source_coordinates"]))
     a_t, a_s = np.array(fam["A_T"], float), np.array(fam["A_S"], float)
     if a_t.shape != (len(t_par),) * 2 or a_s.shape != (len(s_par),) * 2:
@@ -761,7 +761,7 @@ def convert_design_record(record: dict, family: str, fixed: dict | None = None,
     box = {**{c: [-3.0, 3.0] for c in s_coords + t_coords}}
     va_centre = None
     if va:
-        step = float(VA_AXIS.match(va[0]).group(1))
+        step = float(HELD_AXIS_PATTERN.match(va[0]).group(1))
         if "V_A_kms" not in fixed:
             raise InputError("the record has a V_A axis: give its centre as fixed V_A_kms")
         va_centre = float(fixed.pop("V_A_kms"))
@@ -812,9 +812,9 @@ def _load(path) -> object:
 
 
 def _write(path: Path, doc) -> bytes:
-    data = (json.dumps(doc, indent=1, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
-    Path(path).write_bytes(data)
-    return data
+    encoded = (json.dumps(doc, indent=1, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    Path(path).write_bytes(encoded)
+    return encoded
 
 
 def main(argv=None) -> int:
@@ -866,8 +866,8 @@ def main(argv=None) -> int:
                       _load(args.background_split), _load(args.background_runs), dm,
                       _load(args.transport) if args.transport else None, args.status or ["synthetic"])
         out_model = Path(args.out_model)
-        data = _write(out_model, model)
-        summary = run_summary(model, out_model.name, data)
+        model_bytes = _write(out_model, model)
+        summary = run_summary(model, out_model.name, model_bytes)
         _write(Path(args.out_summary), summary)
     except (InputError, KeyError, TypeError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": f"{type(exc).__name__}: {exc}"}))
