@@ -16203,3 +16203,41 @@ points (centre, 8 stencil, THx 0–2), and option B's DM line counted 11 (594 ru
   - The pilot is p2-sa-slim2y-s0 c0000 at the D16 pilot defaults, with the pass condition unchanged.
   - The rest of s0 and BIG × set 2 s0 are frozen from run12 only after that pilot passes.
   - The p2-sa-slim2x-s0 and p2-sa-big2x-s0 folders are left as they are. The latter was never requested.
+
+**Stage tooling archive (preverify S5, 2026-12-02).** The P2-R3 to P2-R7 judgements use scripts kept in
+`$CRFLUX_OUT/p2/scratch-tools`, not in the branch.
+- That folder is archived with the run outputs at CP1, together with `$CRFLUX_OUT/p2/{stages-a,emulator,designs,
+  fit-records,bench,xs-tables}`.
+- Its contents at this commit, by sha256 (first 8 and last 4 hex digits; a later change is recorded with its new
+  digest before any freeze that uses it):
+  - `analyse_bench.py` d6ee6287…910d
+  - `analyse_bench_2d.py` 5586833a…3e3b
+  - `budget_cross_terms.py` 34eb2009…879f
+  - `budget_emulator_options.py` 1b860098…68db
+  - `budget_p2r2.py` 1c3d841c…f84a
+  - `budget_p2r7.py` f9f1d35e…3be7
+  - `fit_quality.py` bc326da7…2d6d
+  - `judge_p2r3_amended.py` 879dec37…4ca5
+  - `judge_p2r3_full.py` ce5667d3…3004
+  - `judge_p2r3_pilot.py` 23f0f20c…2234
+  - `make_bench_requests.py` 3593d6e0…c636
+  - `make_dm_design.py` 5bbd3f63…d5a5
+  - `make_emulator_inputs.py` d9c1d1ce…eb76
+  - `make_p2_bg_design.py` b0b3256d…e21c
+  - `make_p2r3_requests.py` 039bb0d4…b6d7
+  - `make_stage_a_inputs.py` 24fbad40…f954
+  - `make_stage_a_inputs_cfg-c27a4b1d4.py` 5320dfbe…31be
+  - `make_stage_a_inputs_cfg.py` cc0bd2e2…8605
+  - `make_stage_b_cross.py` 84242bff…94c7
+  - `make_stage_b_design-279899f47.py` 5cff4855…7f13
+  - `make_stage_b_design.py` 20934ec1…8d74
+  - `make_xs2_table.py` 0c589c9c…9470
+  - `make_xs2_table_ext.py` c2ddc401…43b1
+  - `offline_check_requests.py` 1e24673a…42dd
+  - `sigma_loc.py` ed31f527…23e1
+  - `stage_a.py` 927ce099…6726
+  - `stage_b.py` 8c187c91…8e7c
+  - `test_stage_b.py` 31b8de3e…ef19
+  - `collect_stage_a.sh` 19ef59ff…70ab
+  - `freeze_stage_a.sh` 15504a3a…75eb
+  - `freeze_stage_b.sh` 96cbcaa6…1bb4
