@@ -198,3 +198,14 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
   - **First step:** a 94-run feasibility pilot on SLIM, cross-section set 1. If it passes, P2 proceeds. If it fails, the matter goes to the maintainer, because the remaining routes exceed the cap ((b) reduced, worst 5467; (c), worst 5325) or need a decision on the accuracy.
   - Not taken: (a) a global redesign (likely to fail again, by P2's estimate); (b) and (c) (worst case over the cap; P2-6 not met, or met only partly).
   - R2 inherits the route and its accuracy risk. No criterion, limit or cap change. CP1 notice: each result is valid only inside its local box.
+- 2026-12-02, maintainer, answering escalation 80 (P2-R3 DM physics check failed as written; selection "Amend the rule (Recommended)"). The P2-R3 full runs (Slurm 8100422, 7/7 ok; pilot 8100328) gave:
+  - **(a)** the zero source is exact: pass;
+  - **(b)** linearity fails 1e-5 in 10 of 51 p̄ bins (28.8–60.3 GV; worst −2.15e-5), all inside the rounding bound of USINE's 6-significant-digit output (1.2e-4 to 1.3e-3), but smooth and one-sided;
+  - **(c)** the semi-analytic check fails 1 of 117 bins: K = 98.8 GeV, x = K/M = 0.99, ratio 0.857, at the kinematic endpoint. The other bins are within 0.952–1.045.
+
+  **The rule is amended**, as a maintainer amendment and a CP1 notice:
+  - (b) is judged against the stated output-precision bound of USINE's 6-digit output per bin;
+  - (c) excludes the endpoint bins x = K/M > 0.95;
+  - the tolerances elsewhere are unchanged.
+
+  P2 commits the amended text with a dated reference to this decision, then re-judges P2-R3 from the existing runs (no new runs). If it passes, the DM search resumes. The unexplained one-sided deviation of about 2e-5 in (b) is stated as a limit. Reported but not judged: F/B 0.953, G/B median 0.990 (range 0.600–1.105), H/B 1.295.
