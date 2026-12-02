@@ -252,14 +252,20 @@ side of the minimum (on a lattice at whole cells, so that the steps of exact cel
 second differences at the fit-point spacing is measured about a smooth polynomial, and its one-sided bounds at 0.1%
 follow from the exact random-walk expectation and its degrees of freedom. When even the lower bound exceeds the step
 variance the template's model predicts, the model is taken as not holding and the upper bound is held against the
-same two limits (`template-step-noise`, the reason naming chi2). Toys: no refusal among 1964 fits on exact lattices of
-0.0005 to 0.025/TeV, 2 of 282 among templates the model describes; on smoothed, interpolated or rebinned samples (15
-variants, three grids; the verifier's sample with 150 toys and a fresh one with 60) 3002 of 3634 and 1273 of 1519
-previously converged fits are refused, and 3 of the 878 kept lie more than 3 reported errors from a dense scan (21
-at the parent; all from 0.01/TeV cells interpolated onto the lattice). Not covered: smoothing on the scale of the
-fit-point spacing or longer is seen only in part (a 0.02/TeV Gaussian kernel: nearly all fits kept, pull widths 1.15
-to 1.17 as before), and the fits kept of other smoothings have pull widths 1.35 to 2.5; exact cells of 0.05/TeV or
-coarser are refused (their chi2 at whole cells is not smooth over the scan). The sign of an undetected smoothing is an
+same two limits (`template-step-noise`, the reason naming chi2; adopted with the residual gap stated, author's
+decision 2026-12-02). Toys: no refusal among 1964 fits on exact lattices of 0.0005 to 0.025/TeV; templates the model
+describes lose 2 of 282 passing fits (0.7%, 95% interval 0.09 to 2.5%). One tightening followed a judged run and is
+disclosed: refusing on the lower bound left 2 fits beyond 3 reported errors from a dense scan on one sample (seed
+9101), so the rule became the model exclusion with the upper bound, judged again on a fresh sample (seed 9201) and the
+verifier's (seed 9001). On those smoothed, interpolated or rebinned samples (15 variants, three grids, 150 and 60
+toys) 3002 of 3634 and 1273 of 1519 previously converged fits are refused, and 3 of the 878 kept lie more than 3
+reported errors from a dense scan (21 at the parent). Residual gap: smoothing on the scale of the fit-point spacing or
+longer is seen only in part, since noise that smooth looks like the smooth chi2 on one curve (a 0.02/TeV Gaussian
+kernel: nearly all fits kept, pull widths 1.15 to 1.17 as before; 0.01/TeV cells interpolated or written as blocks on
+a finer lattice: 15 to 40 of 450 fits kept, pull widths 1.9 to 2.0, the 3 fits beyond 3 errors among them; the fits
+kept of other smoothings have pull widths 1.35 to 2.5); exact cells of 0.05/TeV or coarser are now refused (their chi2
+at whole cells is not smooth over the scan; 101 of 109 fits that passed the model, pull widths 0.9 to 1.4 before). The
+sign of an undetected smoothing is an
 `effective_entries` far above the sample's own (sum w)^2 / sum w^2. Write the raw cells of a sample, never a smoothed
 or interpolated version. An exact
 lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not recognised and is refused as

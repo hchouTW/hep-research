@@ -1448,6 +1448,54 @@ class CosmicsTemplateSteps(_TempDirCase):
                             (kind, rough["d_measured_per_tev"], d_rows))
             self.assertLess(noise["d_per_tev"], 0.01 * d_rows, (kind, noise["d_per_tev"], d_rows))
 
+    def test_chi2_roughness_numbers_reproduced(self):
+        """H-KAPPA-TA (independent implementation of the reported numbers): for the Gaussian-smoothed sample of
+        test_smoothed_sample_refused_by_the_chi2_roughness the test recomputes, from the block's own scan points
+        (window start, step, lag), (1) d_measured: the test-side chi2 (oracle_chi2) at those points, second
+        differences at the lag, a degree-6 polynomial removed by normal equations, sum of squares over tr(P C P) (C
+        the covariance of the second differences of a unit random walk, P the projection off the polynomial); (2)
+        dof = tr(P C P)^2 / tr((P C P)^2) (Satterthwaite); (3) the bounds d / q from the Wilson-Hilferty quantiles of
+        chi2_dof / dof at z = 3.09; (4) the propagated scatter is the upper bound's: the reported kappa and error
+        scatter over the model's, both from the same parabola, are sqrt(d_upper / d_model) (a random walk's scatter
+        grows as sqrt(D)). All within 1e-6 relative (1e-4 for d_measured, whose chi2 the two codes histogram
+        differently). At the parent there is no block."""
+        data_muons = cosmic_rows(2000, 3000, kappa=0.2)
+        d = muons_csv(self.work_dir / "d.csv", data_muons)
+        t, _ = self.smoothed_cells("gauss_2cells")
+        _, out = self.fit(d, t, grid(0.2, step=0.01, n=25))
+        rough, noise = out["chi2_roughness"], out["template_step_noise"]
+        rows = [(int(q), float(pt), float(w)) for q, pt, w in
+                (line.split(",") for line in t.read_text(encoding="utf-8").splitlines()[2:])]
+        step, lo = rough["step_per_tev"], rough["window_per_tev"][0]
+        m = int(round(rough["lag_per_tev"] / step))
+        ys = [oracle_chi2(data_muons, rows, lo + step * j) for j in range(rough["points"])]
+        dd = [ys[j + m] - 2 * ys[j] + ys[j - m] for j in range(m, len(ys) - m)]
+        n, deg = len(dd), 6
+        u = [2.0 * j / (n - 1) - 1.0 for j in range(n)]
+        xtx = [[sum(v ** (a + b) for v in u) for b in range(deg + 1)] for a in range(deg + 1)]
+        inv = [_solve(xtx, [1.0 if k == a else 0.0 for k in range(deg + 1)]) for a in range(deg + 1)]
+        proj = [[(1.0 if i == j else 0.0) - sum(u[i] ** a * inv[a][b] * u[j] ** b for a in range(deg + 1)
+                                               for b in range(deg + 1)) for j in range(n)] for i in range(n)]
+
+        def tri(k):
+            return step * max(0, m - abs(k))
+        cov = [[2 * tri(i - j) - tri(i - j + m) - tri(i - j - m) for j in range(n)] for i in range(n)]
+        pc = [[sum(proj[i][k] * cov[k][j] for k in range(n)) for j in range(n)] for i in range(n)]
+        pcp = [[sum(pc[i][k] * proj[k][j] for k in range(n)) for j in range(n)] for i in range(n)]
+        trace = sum(pcp[i][i] for i in range(n))
+        resid = [sum(proj[i][k] * dd[k] for k in range(n)) for i in range(n)]
+        d_test = sum(x * x for x in resid) / trace
+        dof = trace * trace / sum(x * x for row in pcp for x in row)
+        tt = 2.0 / (9.0 * dof)
+        upper, lower = (1 - tt + 3.09 * math.sqrt(tt)) ** 3, (1 - tt - 3.09 * math.sqrt(tt)) ** 3
+        self.assertAlmostEqual(rough["d_measured_per_tev"] / d_test, 1.0, delta=1e-4)
+        self.assertAlmostEqual(rough["dof"] / dof, 1.0, delta=1e-6)
+        self.assertAlmostEqual(rough["d_lower_per_tev"] / (rough["d_measured_per_tev"] / upper), 1.0, delta=1e-6)
+        self.assertAlmostEqual(rough["d_upper_per_tev"] / (rough["d_measured_per_tev"] / lower), 1.0, delta=1e-6)
+        expect = math.sqrt(rough["d_upper_per_tev"] / noise["d_per_tev"])
+        self.assertAlmostEqual(rough["kappa_sd_per_tev"] / noise["kappa_sd_per_tev"] / expect, 1.0, delta=1e-6)
+        self.assertAlmostEqual(rough["error_sd_fraction"] / noise["error_sd_fraction"] / expect, 1.0, delta=1e-6)
+
     def test_exact_lattices_unchanged_by_the_chi2_roughness(self):
         """H-KAPPA-TA (property): an exact (expected-value) lattice has a smooth chi2 at points a whole number of
         cells apart, so the measured roughness is far inside the limits and the fit keeps status, kappa and error

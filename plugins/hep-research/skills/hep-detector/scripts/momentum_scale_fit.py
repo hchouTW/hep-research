@@ -155,26 +155,31 @@ Subcommands:
       chi2 at ROUGH_SUBSTEPS (4) points per fit-point spacing L over kappa +- ROUGH_HALF_LAGS (12) L (on a lattice the
       points a whole number of cells apart, so that the deterministic steps of exact cells cancel; at least
       ROUGH_MIN_DOF residuals), second differences at lag L, a polynomial of degree ROUGH_DEGREE (6) removed;
-      d_measured is their mean square over its exact expectation for a unit random walk, with Satterthwaite degrees
-      of freedom and one-sided bounds at ROUGH_Z (3.09, 0.1%). When the lower bound exceeds the model's D
+      d_measured is their mean square over its exact expectation for a unit random walk, with Satterthwaite degrees of
+      freedom and one-sided bounds at ROUGH_Z (3.09, 0.1%). When the lower bound exceeds the model's D
       (model_excluded: the template's model does not hold), the upper bound is propagated like D and the same two
-      limits refuse the fit (template-step-noise, the reason naming chi2); otherwise the model's verdict stands. The
-      design and its constants were fixed on random walks and exact templates (H-KAPPA-TA study: d_measured unbiased
-      within 1% and its tail 0.10 to 0.25% at the bound on pure random walks of 9 to 53 degrees of freedom; 0 of 1964
-      fits that pass the model on exact lattices of 0.0005 to 0.025/TeV, grids 0.01 to 0.3/TeV, refused, the largest
-      upper-bound scatter 0.3 of a limit; templates the model describes, 200k rows to 4M-entry cells, 2 of 282 passing
-      fits refused). On smoothed, interpolated and rebinned samples (15 variants, grids 0.01, 0.1 and 0.3/TeV; the
-      verifier's sample, seed 9001, 150 toys, and a fresh one, seed 9201, 60 toys) 3002 of 3634 and 1273 of 1519
-      previously converged fits are refused; of the fits kept, 3 of 632 and 0 of 246 lie more than 3 reported errors
-      from a dense scan (14 and 7 at the parent; all 3 from 0.01/TeV cells interpolated onto the lattice). Not
-      covered: smoothing on the scale of the fit-point spacing or longer is seen only in part (a Gaussian kernel of
-      20 cells, 0.02/TeV: 379 of 381 and 146 of 151 fits kept, pull widths 1.17 and 1.15 as at the parent), and the
-      fits kept of 5-cell Gaussian, 0.01/TeV block or interpolated and 0.002/TeV smoothings (4 to 89 of 450, 2 to 37
-      of 180 per variant) have pull widths 1.35 to 2.5. Exact cells of 0.05/TeV or coarser, whose chi2 at whole
-      cells is not smooth over the window, are refused (101 of 109 that passed the model; pull widths 0.9 to 1.4
-      there before). The sign of an undetected smoothing remains an effective_entries far above the sample's own
-      (sum w)^2 / sum w^2 (1.2e6 to 8e9 reported for about 92000 entries). Fail-closed: an exact lattice written
-      with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice
+      limits refuse the fit (template-step-noise, the reason naming chi2); otherwise the model's verdict stands
+      (author's decision 2026-12-02: adopt and state the residual gap). The scan design and its constants were fixed
+      on random walks and exact templates (H-KAPPA-TA study: d_measured unbiased within 1% and its tail 0.10 to 0.25%
+      at the bound on pure random walks of 9 to 53 degrees of freedom; 0 of 1964 fits that pass the model on exact
+      lattices of 0.0005 to 0.025/TeV, grids 0.01 to 0.3/TeV, refused, the largest upper-bound scatter 0.3 of a
+      limit). One tightening followed a judged run and is disclosed: refusing on the lower bound's scatter left 2 fits
+      beyond 3 reported errors from a dense scan on a sample of seed 9101, so the rule became the model exclusion with
+      the upper bound, judged again on a fresh sample (seed 9201) and the verifier's (seed 9001). Price: templates the
+      model describes (200k rows to 4M-entry cells) lose 2 of 282 passing fits (0.7%, 95% interval 0.09 to 2.5%; 0 of
+      282 before the tightening). On smoothed, interpolated and rebinned samples (15 variants, grids 0.01, 0.1 and
+      0.3/TeV; the verifier's sample, seed 9001, 150 toys, and a fresh one, seed 9201, 60 toys) 3002 of 3634 and 1273
+      of 1519 previously converged fits are refused; of the fits kept, 3 of 632 and 0 of 246 lie more than 3 reported
+      errors from a dense scan (14 and 7 at the parent; all 3 from 0.01/TeV cells interpolated onto the lattice). Not
+      covered: smoothing on the scale of the fit-point spacing or longer is seen only in part (a Gaussian kernel of 20
+      cells, 0.02/TeV: 379 of 381 and 146 of 151 fits kept, pull widths 1.17 and 1.15 as at the parent), and the fits
+      kept of 5-cell Gaussian, 0.01/TeV block or interpolated and 0.002/TeV smoothings (4 to 89 of 450, 2 to 37 of 180
+      per variant) have pull widths 1.35 to 2.5 (noise smoother than the fit-point spacing looks like the smooth chi2
+      on one curve; a declared template kind would be needed to refuse such templates). Exact cells of 0.05/TeV or
+      coarser, whose chi2 at whole cells is not smooth over the window, are refused (101 of 109 that passed the model;
+      pull widths 0.9 to 1.4 there before). The sign of an undetected smoothing remains an effective_entries far above
+      the sample's own (sum w)^2 / sum w^2 (1.2e6 to 8e9 reported for about 92000 entries). Fail-closed: an exact
+      lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice
       (LATTICE_TOLERANCE, 1% of the spacing) and is refused as random entries; write pT at full precision (9 or more
       digits) on one regular lattice.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
