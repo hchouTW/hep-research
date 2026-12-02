@@ -1,0 +1,235 @@
+"""cr-flux-fits P2: the fit driver's bindings (examples/pbar-dm-search/p2_fit_driver.py), with mock providers and
+linear forward models only (no provider run).
+
+- P2-1: the transport prior is checked in the constructor, before any likelihood; a refused prior raises and the
+  provider is never called; a likelihood from an unchecked driver is refused.
+- P2-5: template scans go through scan_limits with the run-cap.json cap; a projected total above it raises before
+  any run; every run made is charged.
+- P2-4: the mass scan uses scan_masses (restart-cap after 6 attempts) and the toys run_toys (2% stop).
+- Statistics: route-M covariance C_data + J Sigma_T J^T; s_hat and the 95% upper limit of a linear model agree with
+  the closed form.
+"""
+import copy
+import math
+import sys
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[3]
+EXAMPLE = PLUGIN / "examples" / "pbar-dm-search"
+HERE = Path(__file__).resolve().parent
+for p in (EXAMPLE, HERE):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+try:
+    import numpy as np
+    import scipy  # noqa: F401
+    HAVE_DEPS = True
+except ImportError:  # pragma: no cover
+    HAVE_DEPS = False
+
+if HAVE_DEPS:
+    import p2_fit_driver as drv  # noqa: E402
+    import scan_limits as sl  # noqa: E402
+    import transport_prior_check as tpc  # noqa: E402
+    from test_pbar_dm_controls import SIGMA_T  # noqa: E402
+
+CAP_RECORD = {"format": "pbar-dm-run-cap/1", "provisional_cap": 5000,
+              "approved_cap": {"runs": 5000, "approved_by": "maintainer",
+                               "source": "decisions.md, maintainer answer to escalation 76"}}
+
+
+def prior(family="SLIM"):
+    return {"kind": "covariance", "family": family, "coordinates": list(tpc.FAMILIES[family]["constrained"]),
+            "matrix": copy.deepcopy(SIGMA_T[family]), "source": "test"}
+
+
+def fisher_full(family="SLIM"):
+    coords = list(tpc.FAMILIES[family]["constrained"])
+    return {"coordinates": coords, "matrix": np.linalg.inv(np.array(SIGMA_T[family])).tolist()}
+
+
+class CountingProvider:
+    """Fallback-branch mock: counts every call (each is one run)."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def background(self, point):
+        self.calls += 1
+        return 1.0
+
+    def dm_off(self, point, halo):
+        self.calls += 1
+        return 1.0
+
+    def dm_on(self, point, halo, mass):
+        self.calls += 1
+        return 2.0
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy and scipy are needed")
+class TransportPriorFirst(unittest.TestCase):
+    def test_full_block_accepted_against_reference(self):
+        for fam in ("BIG", "SLIM"):
+            d = drv.P2FitDriver(fam, prior(fam), runs_used=144, f1c_fisher_full=fisher_full(fam),
+                                run_cap_record=CAP_RECORD)
+            self.assertEqual(d.prior_check["status"], "passed")
+            self.assertTrue(d.prior_check["reference_compared"])
+
+    def test_refused_priors_raise_before_any_run(self):
+        bad = []
+        p = prior("SLIM")
+        p["matrix"] = np.diag(np.diag(np.array(p["matrix"]))).tolist()
+        bad.append(p)                                                   # off-diagonal terms dropped
+        bad.append({"kind": "gaussian", "family": "SLIM", "parameter": "delta", "mean": 0.5, "sigma": 0.01})
+        p = prior("BIG")
+        p["coordinates"], p["matrix"] = p["coordinates"][:4], [r[:4] for r in p["matrix"][:4]]
+        bad.append(p)                                                   # lacks delta_below
+        for b in bad:
+            prov = CountingProvider()
+            with self.assertRaises(tpc.TransportPriorRefused):
+                d = drv.P2FitDriver(b["family"], b, runs_used=144, run_cap_record=CAP_RECORD)
+                d.scan_templates(prov, [0], ["NFW"], [100.0], "fallback")
+            self.assertEqual(prov.calls, 0)
+
+    def test_altered_element_refused_against_reference(self):
+        p = prior("BIG")
+        p["matrix"][0][1] *= 1.01
+        p["matrix"][1][0] *= 1.01
+        with self.assertRaises(tpc.TransportPriorRefused):
+            drv.P2FitDriver("BIG", p, runs_used=0, f1c_fisher_full=fisher_full("BIG"), run_cap_record=CAP_RECORD)
+
+    def test_unchecked_driver_builds_no_likelihood(self):
+        d = object.__new__(drv.P2FitDriver)
+        d.prior = prior("SLIM")
+        with self.assertRaises(drv.DriverError):
+            d.likelihood([1.0], [[1.0]], [[0.0] * 4], lambda t, s: [1.0])
+
+    def test_no_approved_cap_no_driver(self):
+        rec = {"format": "pbar-dm-run-cap/1", "provisional_cap": 5000}
+        with self.assertRaises(drv.DriverError):
+            drv.P2FitDriver("SLIM", prior(), runs_used=0, run_cap_record=rec)
+
+    def test_default_cap_record_is_the_committed_one(self):
+        d = drv.P2FitDriver("SLIM", prior(), runs_used=144)
+        self.assertEqual(d.budget.cap, 5000)
+        self.assertEqual(d.budget.used, 144)
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy and scipy are needed")
+class RunCapThroughScanLimits(unittest.TestCase):
+    def test_projected_total_above_cap_raises_before_any_run(self):
+        prov = CountingProvider()
+        d = drv.P2FitDriver("SLIM", prior(), runs_used=4991, run_cap_record=CAP_RECORD)
+        with self.assertRaises(sl.BudgetRefused):
+            d.scan_templates(prov, [0, 1], ["NFW"], [10.0, 100.0, 1000.0], "fallback")   # 4991 + 2 x 5 > 5000
+        self.assertEqual(prov.calls, 0)
+
+    def test_inside_cap_every_run_charged(self):
+        prov = CountingProvider()
+        d = drv.P2FitDriver("SLIM", prior(), runs_used=144, run_cap_record=CAP_RECORD)
+        rep = d.scan_templates(prov, [0, 1, 2], ["NFW", "Einasto"], [10.0, 100.0], "fallback")
+        self.assertEqual(rep["status"], "completed")
+        self.assertEqual(prov.calls, 3 * (1 + 2 * 3))
+        self.assertEqual(d.budget.used, 144 + prov.calls)
+        self.assertEqual(sum(r for _, r in d.budget.charges), prov.calls)
+
+    def test_exactly_at_cap_completes(self):
+        prov = CountingProvider()
+        d = drv.P2FitDriver("SLIM", prior(), runs_used=5000 - 7, run_cap_record=CAP_RECORD)
+        rep = d.scan_templates(prov, [0], ["NFW", "Einasto"], [10.0, 100.0], "fallback")
+        self.assertEqual(rep["status"], "completed")
+        self.assertEqual(d.budget.used, 5000)
+
+
+def linear_problem(n=12, s_true=0.0, seed=1):
+    rng = np.random.default_rng(seed)
+    b = np.linspace(1.0, 2.0, n)
+    e = np.exp(-np.linspace(0, 3, n))
+    cd = np.diag((0.02 * b) ** 2)
+    jac = 0.01 * rng.standard_normal((n, 4))
+    y = 1.3 * b + s_true * e + 0.02 * b * rng.standard_normal(n)
+    return b, e, cd, jac, y
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy and scipy are needed")
+class RouteMStatistics(unittest.TestCase):
+    def setUp(self):
+        self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, run_cap_record=CAP_RECORD)
+
+    def test_covariance_is_data_plus_j_sigma_jt(self):
+        b, e, cd, jac, y = linear_problem()
+        lik = self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
+        np.testing.assert_allclose(lik.cov, cd + jac @ np.array(SIGMA_T["SLIM"]) @ jac.T, rtol=1e-14)
+
+    def test_jacobian_shape_checked(self):
+        b, e, cd, jac, y = linear_problem()
+        with self.assertRaises(drv.DriverError):
+            self.d.likelihood(y, cd, jac[:, :3], lambda t, s: t[0] * b + s * e)
+
+    def test_linear_model_limit_matches_closed_form(self):
+        b, e, cd, jac, y = linear_problem(s_true=0.05)
+        lik = self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
+        best = lik.fit([1.0])
+        self.assertTrue(best["converged"])
+        # closed form: GLS with design [b, e]
+        ci = np.linalg.inv(lik.cov)
+        x = np.column_stack([b, e])
+        f = x.T @ ci @ x
+        beta = np.linalg.solve(f, x.T @ ci @ y)
+        sig_s = math.sqrt(np.linalg.inv(f)[1, 1])
+        self.assertAlmostEqual(best["s"], beta[1], delta=1e-4 * max(1, abs(beta[1])) + 1e-4 * sig_s)
+        ul = lik.upper_limit(best, [1.0])
+        self.assertAlmostEqual(ul, beta[1] + math.sqrt(drv.DELTA_CHI2_95_ONE_SIDED) * sig_s, delta=2e-3 * sig_s + 1e-6)
+
+    def test_mass_scan_through_scan_masses(self):
+        b, e, cd, jac, y = linear_problem(s_true=0.0)
+        rep = self.d.mass_scan(lambda m: self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e * (100.0 / m)),
+                               [50.0, 100.0], [1.0])
+        self.assertEqual(rep["status"], "completed")
+        for p in rep["points"]:
+            self.assertEqual(p["status"], "ok")
+            self.assertGreater(p["result"]["s_upper_95"], 0)
+
+    def test_failing_fits_hit_restart_cap(self):
+        b, e, cd, jac, y = linear_problem()
+        calls = []
+
+        def bad_forward(t, s):
+            calls.append(1)
+            raise ValueError("forced failure")
+        rep = self.d.mass_scan(lambda m: self.d.likelihood(y, cd, jac, bad_forward), [10.0, 20.0], [1.0])
+        self.assertEqual(rep["status"], "limit-reached")
+        self.assertEqual(rep["restart_cap_hit"], [10.0, 20.0])
+        self.assertTrue(all(p["attempts"] == sl.MAX_RESTARTS_PER_MASS + 1 for p in rep["points"]))
+
+    def test_toys_through_run_toys(self):
+        b, e, cd, jac, y = linear_problem(s_true=0.0)
+        lik = self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
+        rep = self.d.toys(lik, [1.0], n_toys=30, q0_observed=1e9, seed=7)
+        self.assertEqual(rep["status"], "completed")
+        self.assertEqual(rep["n_run"], 30)
+        self.assertEqual(rep["n_exceeding"], 0)
+
+    def test_toys_stop_at_two_percent(self):
+        b, e, cd, jac, y = linear_problem(s_true=0.0)
+        lik = self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
+        original_with_data = lik.with_data
+
+        def failing_with_data(yt):                       # the data fit succeeds; every toy fit fails
+            t = original_with_data(yt)
+            t.forward = lambda th, s: (_ for _ in ()).throw(ValueError("forced toy failure"))
+            return t
+        lik.with_data = failing_with_data
+        rep = self.d.toys(lik, [1.0], n_toys=100, q0_observed=1.0, seed=3)
+        self.assertEqual(rep["status"], "stopped")
+        self.assertEqual(rep["reason"], "toy-failure-limit")
+        self.assertEqual(rep["n_failed"], 3)            # more than 2% of 100
+        self.assertEqual(rep["p_conservative"], 1.0)
+
+
+
+if __name__ == "__main__":
+    unittest.main()
