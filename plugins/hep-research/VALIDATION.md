@@ -14796,3 +14796,121 @@ reopened by the maintainer on 2026-11-29 (decisions.md addendum) and dispatched 
   P2-R1 2D point, run DM on and off at two ⟨σv⟩ values. Pass means all of: linearity of the p̄ excess in ⟨σv⟩ to
   1e-6; a zero-⟨σv⟩ run equal to the background; and the excess compared with an independent semi-analytic thin-disc
   2D calculation (`Ni_PrimContribInHalo` formulae) within a tolerance committed first.
+
+**Resumption 2 (2026-12-02): gate result, 1D bench, DM tables and rule P2-R3.**
+- *Gate P2-r4 (Slurm 8099635_0, hpa-wn29, short_serial).* COMPLETED 0:0, 45 s, MaxRSS 90 MB (batch step). `crflux_job.py
+  conformance usine` at the declared reference point: passed, largest relative deviation 4.1681e-5 over 390 nodes
+  (tolerance 1e-3), provider_version 0.8.0; collected with `batch_campaign.py status`. Recorded in the usine
+  `modulation.conformance.result` and description (21f356f2a), as 2468a09bb did at 0.7.0.
+- *Regression after the record (login node, threads pinned, TMPDIR private):* `tools/provider_registry.py --check` ok;
+  test_provider_g3 OK (19); propagation_fit, g1, g3, m1, n1, n2, n2_breaktoys, p1 OK; test_crflux_job OK (37);
+  test_pbar_dm_search OK; test_cr_propagation 179 tests, 3 failures, exactly the three `"0.7.0"` literals of
+  escalation 75 (test_numerics_change_the_cache_key, test_versions, test_declaration_serves_pbar_and_pbar_over_p),
+  which the orchestrator updates at P2's merge. check_naming pass; check_packaging ok; workflow_check diff ok.
+- *Code-safety notes of the P2-r4 approver, fixed (3026b3d80) before any run uses these paths.* The DM table is read
+  once and converted from the bytes whose digest is checked; a declared antiproton table is read once before the run,
+  checked, and those bytes are written into the run directory (`declared/<role>/<name>`), which `usine.init.par`
+  names, so USINE reads exactly the bytes the record lists. The same commit lets the DM spectrum support ignore zeros
+  outside the run's antiproton energies (`antinuc_min` to the grid top; recorded as `support_range_gev`, re-checked at
+  render), because the published tables have isolated zeros there (below). No version bump: no 0.8.0 run has used a
+  dark-matter block or a declared table, so no cached or kept output differs; requests without them are unchanged
+  (bit-identity test) and the gate does not use these paths. Tests: 20 in test_pbar_dm_search.
+- *1D bench c0001 and c0002 (request P2-r2, Slurm 8099650_0/_1, hpa-wn26, moderate_serial).* Both COMPLETED 0:0, 11 s
+  and 10 s; provider wall 7.3 s and 6.4 s (c0000: 7.7 s). Slurm MaxRSS 4.7 MB and 3.1 MB is not a measurement (the
+  accounting samples every 30 s; c0000's 34 MB is the usable figure). Normalisation: all three runs reach the sought
+  precision at the 4th attempt (final Max(Delta q)/q 2.2e-16, 2.2e-16 and 2.5e-14), no "convergence not reached"
+  warning, so the F1Cb-style log bound is 0. Comparison (`$CRFLUX_OUT/p2/bench/bench-1d.json`, scratch analyser
+  `$CRFLUX_OUT/p2/scratch-tools/analyse_bench.py`):
+  - c0001 vs c0000 (D0 × (1 + 1e-6)): d ln y / d ln D0 is −1.22 to −0.54 for p̄/p, −1.51 to −1.00 for p̄, −0.60 to
+    −0.29 for p and −0.40 to −0.15 for He, smooth over bins (largest second difference 0.044). Run-to-run noise at a
+    1e-6 step is therefore far below 1e-6 relative at this point (N2's jitter is at design-scale moves, not here);
+  - c0002 vs c0000 (default against raised numerics): largest |Δ|/value 2.6e-3 for p̄/p (RMS 1.1e-3), 2.3e-3 for p̄,
+    1.4e-3 for p and 9.4e-4 for He. The default grid is not used for fits (escalation 49).
+  c0003 (2D) is re-requested as a one-chunk pilot (below).
+- *Literature (hep-citations; D4 read, 2026-12-02T00:04:21Z).* `https://arxiv.org/e-print/1012.4515v4` (source,
+  sha256 0f1e8eff…8700), read at the page level:
+  - Sec. 3 (art.tex lines 709–714) defines x = K/M_DM, K the kinetic energy of the final-state particle; the Summary
+    item 1 (line 2174) writes "x = E/M_DM". The two disagree, so the table decides (below);
+  - halo parameters (lines 282–283, 298): NFW r_s 24.42 kpc; Einasto α 0.17, r_s 28.44 kpc; r_sun 8.33 kpc,
+    ρ_sun 0.3 GeV/cm³ (as recorded in resumption 1). Central smoothing (line 1196): PPPC replaces a divergent
+    profile below r_crit = 0.5 kpc keeping the number of annihilations, and cuts Einasto at r_crit/10.
+- *Downloads (maintainer consent 2026-12-01, read-only, no other host).* Kept unmodified and read-only in
+  `$CRFLUX_OUT/p2/dm-tables/raw/`:
+
+  | URL | accessed (UTC) | sha256 of the download |
+  |---|---|---|
+  | http://www.marcocirelli.net/PPPC4DMID.html | 2026-12-02T00:04:37Z | 1476c7a37a7409cdc37c31a12ec45e077c6acd4eccee33c39372f85e76640698 |
+  | http://www.marcocirelli.net/PPPC4DMID/AtProduction_antiprotons.dat.zip | 2026-12-02T00:04:54Z | d5ee5955fc0623e678d11356a26aa0407fd14094086284e3fc6cbf75459f1e4f |
+  | http://www.marcocirelli.net/PPPC4DMID/AtProductionNoEW_antiprotons.dat.zip | 2026-12-02T00:04:57Z | 6bdaafb0305f36f516f195d96936d9c0015d3e5af1866e142a6317063a909786 |
+  | https://github.com/ajueid/CosmiXs.git (shallow blobless clone, commit d865f6b31c87455bbc2a2b11fdd7b358868bf90d), `README.md` | 2026-12-02T00:05:31Z | 4fe31ebba86e1db7bfe3b96e46f39841c1989f8cbf35719312c304f39e6b7f88 |
+  | same clone, `Data/AtProduction-AntiP.dat` (git blob 4731d9c5f6c6…) | 2026-12-02T00:05:31Z | 891f3154870270ae0e82bd9245dc480b7b10ed1d57852da1d6483a6e3acf5c72 |
+
+  Extracted: `AtProduction_antiprotons.dat` sha256 b48afca4259ee05b293460e1bd85a545e419ef5f340b4056fd66d9bfce7c1624
+  (62 masses 5 GeV–100 TeV, 179 log10 x points, 28 channels); the NoEW table was downloaded but is not used. No code
+  from either source was run.
+- *x is K/M_DM (settled).* The PPPC website describes the tables as dN/dLog10 x per annihilation without defining x.
+  On the table: for M_DM = 100 GeV the bb̄ column is positive down to log10 x = −7.65, and for 1 TeV down to −8.4,
+  while x = E/M_DM ≥ m_p/M_DM would end at −2.03 and −3.03. So x = K/M_DM, as Sec. 3 defines it; the Summary's
+  "E/M_DM" is loose wording. CosmiXs README (line 79): "the fraction x -- defined as the kinetic energy divided by the
+  DM mass", spectrum dN/dlog10(x). Both match the provider's `x_definition` "E_k/m".
+- *Converted tables (`examples/pbar-dm-search/convert_dm_channel_table.py`, 917165ac3; values unchanged).* In
+  `$CRFLUX_OUT/p2/dm-tables/`, read-only:
+
+  | file | channel | masses | sha256 |
+  |---|---|---|---|
+  | pppc-pbar-b.json | PPPC b (bb̄) | 62 | 8ef31cca41663b38d6797555a83bf2a15008f8fecd978e9039fc5d1835918653 |
+  | pppc-pbar-W.json | PPPC W (W⁺W⁻) | 62 | 3ae66a0aff918210c4e597325b325e44cc371975fe2d8a17c98476e1641a368b |
+  | cosmixs-pbar-b.json | CosmiXs b | 64 | beeea17161e905a02174fc980fbbfd2010bd229f8108ea16acba8b3fbda1eefc |
+  | cosmixs-pbar-W.json | CosmiXs W | 64 | 0615da8df74c0ae10779f8363478cdc8d2d73808d785181b50e32702025be981 |
+
+  Every non-zero row of the four translates offline in a 2D request (P2-R1 2D point, support range 0.05–2512 GeV).
+  Isolated zeros sit at K < 1e-3 GeV (8-decimal rounding in PPPC, Monte Carlo statistics in CosmiXs) and in one
+  CosmiXs bb̄ row at K = 6.7 TeV (M 8 TeV); they are outside the run's antiproton energies and are cut, not
+  interpolated over. Multiplicity per annihilation (PPPC): bb̄ 10 GeV 0.30, 10 TeV 8.6; W⁺W⁻ 100 GeV 1.40, 1 TeV 1.95.
+  The PPPC grid's top point x = 1 is non-zero although K ≤ M_DM − m_p; it is kept as published (its value is below 3e-6 of
+  the row sum at 10, 100 and 1000 GeV) and named as a limit.
+- *Dark-matter template families (P2's choice, from PPPC Sec. 2).* Halo: NFW (r_s 24.42 kpc) and Einasto (α 0.17,
+  r_s 28.44 kpc), ρ_sun 0.3 GeV/cm³ at r_sun 8.33 kpc; annihilation_factor 1/2 (self-conjugate DM, PPPC eq. 11).
+  Channels: bb̄ and W⁺W⁻. Masses: the table's own grid (no interpolation in mass). Spectrum model: PPPC primary,
+  CosmiXs as the model alternative (a stated spectrum systematic).
+- *Core radius (P2's choice).* NFW r_core = 0.1 kpc; Einasto r_core = 0.05 kpc (PPPC's r_crit/10; Einasto is finite at
+  R = 0, so the cut changes little). Reason for 0.1 kpc: the translator's core is flat (ρ(R < r_c) = ρ(r_c)) and does
+  not keep the number of annihilations, as PPPC's smoothing does. For NFW it removes a fraction 0.0098 of the
+  annihilations inside 20 kpc at r_c = 0.1 kpc (0.0049 at 0.05, 0.048 at 0.5; numerical integral of ρ², scipy quad),
+  an upper bound on the effect at the Sun because propagation weights the Galactic centre down. 0.1 kpc is 5 steps of
+  USINE's radial integration grid (Rmax 20 kpc, Nr 1000, `qi_..._Rmax20.000kpc_Nr1000.dat`), so the core is resolved.
+  r_core 0.5 kpc (PPPC's r_crit) is run once as a stated systematic (P2-R3 run F).
+- **Rule P2-R3: dark-matter source physics check (committed before its campaign; no DM fit before it passes).**
+  - *Why:* the V3.5 halo path for antinuclei is unvalidated (resumption 1), and 0.8.0 adds its inputs.
+  - *Point:* the P2-R1 2D transport (c0003: cylinder-2d, L 10 kpc, R 20 kpc, h 0.1 kpc, BIG transport and N2's D′
+    point, raised numerics). DM block: PPPC bb̄, M 100 GeV, NFW r_s 24.42 kpc, r_core 0.1 kpc, ρ_sun 0.3 at 8.33 kpc,
+    annihilation_factor 0.5, the declared `pppc-pbar-b.json` (sha256 8ef31cca…8653).
+  - *Runs (one USINE run each; 8 runs, at most 16 with 2 attempts):* A ⟨σv⟩ 0; B 3e-26 cm³/s; C 6e-26; D and E the
+    comparison point (V_A = 0 and `species.pbar_tertiaries` false, all else as above) with DM at 3e-26 (D) and without
+    the DM block (E); F as B with r_core 0.5 kpc; G as B with `cosmixs-pbar-b.json`; H as B with Einasto (α 0.17,
+    r_s 28.44 kpc, r_core 0.05 kpc). The no-DM reference for A–C is c0003.
+  - *Pass means all of:*
+    (a) zero source: |A/c0003 − 1| ≤ 1e-6 in every p̄ and p̄/p bin;
+    (b) linearity: |(C − c0003)/(B − c0003)/2 − 1| ≤ 1e-5 in every p̄ bin where (B − c0003)/c0003 ≥ 1e-4;
+    (c) independent solution: the excess D − E of the p̄ LIS agrees with a semi-analytic steady-state 2D thin-disc
+    Bessel–Fourier solution (diffusion with the run's K(R) as written in translation.json, constant V_c away from the
+    disc, annihilation on H and He in the disc with USINE's Donato01 annihilating cross sections, no energy losses, no
+    reacceleration, no tertiaries; same ρ² with the same core, same channel spectrum, same normalisation q) to
+    |ratio − 1| ≤ 0.05 in every p̄ bin with 10 ≤ K ≤ 100 GeV. Below 10 GeV the energy losses USINE requires for
+    antiprotons make the two differ; that range is reported, not judged. The solution's formula is taken from a cited
+    source checked with hep-citations, and its code (in `examples/pbar-dm-search/`, with tests of its known limits) is
+    committed before the verdict.
+  - *Reported, not judged:* F/B (core), G/B (spectrum model), H/B (halo family) excess ratios per bin; B − c0003 against
+    the 1D background (the 1D-to-2D systematic of escalation 74 (1) uses c0003 vs c0000).
+  - *On a fail:* stop and report; no DM fit, R2 is told.
+  - *Not a fit* (§0.13 item 8). The campaign is frozen from a run worktree at a commit containing this rule, after the
+    c0003 pilot gives the 2D resources; it is new code (usine 0.8.0 DM path), so its first request is a one-chunk
+    pilot.
+- *c0003 as a pilot (P2-r3 was rejected on approval item 5).* Re-requested as `P2-r5-p2-bench-pbar-2d-pilot`: the
+  campaign's own pilot config `$CRFLUX_OUT/p2/batch/p2-bench-pbar.json` (config_sha256 b1f580eb…9734, D16 pilot defaults:
+  edr2-al9_short_serial, 1 CPU, 2000 MB, 01:00:00, max_attempts 2), bundle 0a771449…9cb2 (verify-bundle identical),
+  `submit --pilot --chunks c0003`, dry run after s002: s003, plan_digest
+  19dc524d1b4cae292df29f9e33548b51fc848a8930940316b50a5e0c25fe2dc0. If it times out or runs out of memory, a resubmit
+  request raises the resources from that recorded failure. Campaign limits 8 jobs / 8 core-h: used 3 jobs and
+  0.009 core-h, so a second 1 h attempt still fits.
+- *Runs so far (D7, P2+R2 ceiling 5000):* 5 used (bench 3, gate 2). Requested now: at most 2 (c0003 pilot).

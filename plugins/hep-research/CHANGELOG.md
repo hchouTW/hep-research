@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: provider usine 0.8.0 reads a declared file once and uses the bytes it hashed: the dark-matter
+  spectrum is converted from them, and a declared antiproton table is copied into the run directory for USINE; the
+  dark-matter spectrum support ignores zeros outside the run's antiproton energies. New
+  `examples/pbar-dm-search/convert_dm_channel_table.py` writes one channel of the PPPC 4 DM ID or CosmiXs antiproton
+  table (x = K/M_DM) as a `dm-channel-spectrum/1` file. VALIDATION.md CRFLUX-P2 records the usine 0.8.0 conformance
+  result, the downloads, the dark-matter template families and the DM physics check rule P2-R3.
 - crflux p2: provider usine 0.8.0 (decisions.md escalation 74): a transport `dark_matter` block adds USINE's halo
   source of antiprotons (NFW or Einasto profile, the channel spectrum of a declared `dm-channel-spectrum/1` table,
   point parameters `dm_mass_gev` and `dm_sigmav_cm3_s`), in the 2D model only and refused in the 1D model; the
