@@ -1360,6 +1360,118 @@ class CosmicsTemplateSteps(_TempDirCase):
             self.assertEqual(out["template_step_noise"]["weights"], "lattice", name)
 
 
+    def smoothed_cells(self, kind):
+        """H-KAPPA-TA: cosmic_rows(100000, 8) with weights uniform in [0.5, 1.5] (seed 11) filled into 0.001/TeV cells
+        and written after a Gaussian kernel of 2 cells ('gauss_2cells', +-8 cells) or as 0.01/TeV cells linearly
+        interpolated onto the 0.001/TeV lattice ('interpolated'); also returns the sample as rows."""
+        rw = random.Random(11)
+        sample = [(q, pt, rw.uniform(0.5, 1.5)) for q, pt in cosmic_rows(100000, 8)]
+        lo = -6.5
+
+        def fill(cell):
+            sums = {}
+            for q, pt, w in sample:
+                i = math.floor((q * 1000.0 / pt - lo) / cell)
+                sums[i] = sums.get(i, 0.0) + w
+            return sums
+        fine = fill(0.001)
+        first, last = min(fine) - 10, max(fine) + 10
+        if kind == "gauss_2cells":
+            kern = [math.exp(-0.5 * (r / 2.0) ** 2) for r in range(-8, 9)]
+            cells = {i: sum(k * fine.get(i + r - 8, 0.0) for r, k in enumerate(kern)) / sum(kern)
+                     for i in range(first, last + 1)}
+        else:
+            coarse = fill(0.01)
+            cells = {}
+            for i in range(first, last + 1):
+                u = (i + 0.5) / 10.0 - 0.5   # position in coarse-cell units, centres at integers
+                j = math.floor(u)
+                cells[i] = ((1.0 - (u - j)) * coarse.get(j, 0.0) + (u - j) * coarse.get(j + 1, 0.0)) / 10.0
+        rows = []
+        for i in sorted(cells):
+            x = lo + (i + 0.5) * 0.001
+            if cells[i] > 0:
+                rows.append((1 if x > 0 else -1, 1000.0 / abs(x), cells[i]))
+        return self.weighted_csv(f"t-{kind}.csv", rows), sample
+
+    def test_smoothed_sample_refused_by_the_chi2_roughness(self):
+        """H-KAPPA-TA (V-H-KAPPA-SL-10, issue H-KAPPA-TEMPLATE-AGNOSTIC): a sample smoothed or interpolated onto a
+        finer lattice before it is written shares its scatter between neighbouring cells, so the lattice check
+        (d^2 / 6, independent cells) sees a smooth template, while chi2 keeps the random walk of the entries on the
+        scale of the fit points. At the parent both converged (no chi2_roughness block). Now the step noise measured
+        on chi2 itself refuses them: template-step-noise, the lattice block itself within its limits (the model is
+        blind), the reason naming chi2. Oracles: (1) independent implementation: the test-side chi2 (oracle_chi2) at
+        kappa 0.001/TeV apart (whole cells) over +-0.12/TeV around the minimum, its second differences over 0.01/TeV
+        (the fit-point spacing), a cubic in kappa removed, mean square over 2 x 0.01 (a random walk of variance D
+        per 1/TeV gives 2 D L): the d_measured the tool reports, within a factor 1.6; (2) invariant: smoothing keeps the sample's random walk on scales longer than the kernel, so d_measured is
+        of the order of the step variance the tool predicts for the same sample written as rows (validated against
+        the chi2 increments since H-KAPPA2): between 0.2 and 2 times it (the interpolation from 0.01/TeV cells, as
+        long as the fit-point spacing, removes part of it: about 0.3), while the lattice block's own D is below a
+        hundredth of it. At the parent: 0.1945 +- 0.0300 and 0.1914 +- 0.0279/TeV, converged."""
+        data_muons = cosmic_rows(2000, 3000, kappa=0.2)
+        d = muons_csv(self.work_dir / "d.csv", data_muons)
+        kgrid = grid(0.2, step=0.01, n=25)
+        for kind in ("gauss_2cells", "interpolated"):
+            t, sample = self.smoothed_cells(kind)
+            res, out = self.fit(d, t, kgrid)
+            self.assertEqual(res.returncode, 1, (kind, res.stdout[-800:]))
+            self.assertEqual(out["status_set"], ["not-converged", "template-step-noise"], kind)
+            self.assertIsNone(out["kappa_per_tev"])
+            noise, rough = out["template_step_noise"], out["chi2_roughness"]
+            self.assertEqual(noise["weights"], "lattice", kind)
+            err = out["parabola"]["a"] ** -0.5
+            self.assertLessEqual(noise["kappa_sd_per_tev"], 0.3 * err, (kind, noise))
+            self.assertLessEqual(noise["error_sd_fraction"], 0.1, (kind, noise))
+            self.assertTrue(rough["model_excluded"], (kind, rough))
+            self.assertGreater(rough["d_lower_per_tev"], noise["d_per_tev"], (kind, rough))
+            self.assertTrue(rough["kappa_sd_per_tev"] > 0.3 * err or rough["error_sd_fraction"] > 0.1, (kind, rough))
+            self.assertTrue(any(r.startswith("chi2 itself is not smooth") for r in out["reasons"]), out["reasons"])
+            # oracle (1): test-side chi2 increments over the fit-point spacing
+            p = out["parabola"]
+            k0 = -p["b"] / (2 * p["a"])
+            rows = [(int(q), float(pt), float(w)) for q, pt, w in
+                    (line.split(",") for line in t.read_text(encoding="utf-8").splitlines()[2:])]
+            ks = [k0 + 0.001 * j for j in range(-120, 121)]
+            cs = [oracle_chi2(data_muons, rows, k) for k in ks]
+            d2 = [cs[i + 10] - 2 * cs[i] + cs[i - 10] for i in range(10, len(cs) - 10)]
+            u = [ks[i] - k0 for i in range(10, len(cs) - 10)]
+            m = [[sum(v ** (i + j) for v in u) for j in range(4)] for i in range(4)]
+            coef = _solve(m, [sum(c * v ** i for v, c in zip(u, d2)) for i in range(4)])
+            resid = [c - sum(coef[i] * v ** i for i in range(4)) for v, c in zip(u, d2)]
+            d_emp = sum(x * x for x in resid) / (len(resid) - 4) / (2 * 0.01)
+            self.assertLess(abs(math.log(rough["d_measured_per_tev"] / d_emp)), math.log(1.6),
+                            (kind, rough["d_measured_per_tev"], d_emp))
+            # oracle (2): the sample as rows
+            _, ref = self.fit(d, self.weighted_csv(f"r-{kind}.csv", sample), kgrid)
+            d_rows = ref["template_step_noise"]["d_per_tev"]
+            self.assertTrue(0.2 * d_rows < rough["d_measured_per_tev"] < 2.0 * d_rows,
+                            (kind, rough["d_measured_per_tev"], d_rows))
+            self.assertLess(noise["d_per_tev"], 0.01 * d_rows, (kind, noise["d_per_tev"], d_rows))
+
+    def test_exact_lattices_unchanged_by_the_chi2_roughness(self):
+        """H-KAPPA-TA (property): an exact (expected-value) lattice has a smooth chi2 at points a whole number of
+        cells apart, so the measured roughness is far inside the limits and the fit keeps status, kappa and error
+        (the parent's numbers: the check only adds the chi2_roughness block): the Asimov template on 0.002 and
+        0.025/TeV cells on a 0.01/TeV grid (not refined; on 0.025/TeV cells, coarser than the fit-point spacing, the
+        scan is widened at whole cells), and the 0.002/TeV cells on a 0.1/TeV grid (refined: fit points 0.2 of the
+        error apart, not a whole number of cells). The scatter from the measured roughness's upper bound is below half the
+        limits (kappa below 0.15 of the error, error below 0.05; at most 0.3 of them on 0.025/TeV cells in the
+        H-KAPPA-TA calibration, 1964 fits); the step a whole number of cells. At the parent there is no block."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3001, kappa=0.2))
+        for h in (0.002, 0.025):
+            t = self.weighted_csv(f"t{h}.csv", asimov_cosmic_template(h=h))
+            for kgrid in ((grid(0.2, step=0.01, n=25), grid(0.23, step=0.1, n=9)) if h == 0.002 else
+                          (grid(0.2, step=0.01, n=25),)):
+                res, out = self.fit(d, t, kgrid)
+                self.assert_lattice_passes(out, (h, kgrid[1] - kgrid[0], res.stdout[-800:]))
+                rough = out["chi2_roughness"]
+                err = out["kappa_uncertainty_per_tev"]
+                self.assertLess(rough["kappa_sd_per_tev"], 0.15 * err, (h, rough))
+                self.assertLess(rough["error_sd_fraction"], 0.05, (h, rough))
+                cells = rough["step_per_tev"] / h
+                self.assertAlmostEqual(cells, round(cells), delta=1e-6, msg=(h, rough))
+                self.assertGreaterEqual(round(cells), 1)
+
 class CliAndLabels(_TempDirCase):
     def pairs(self, labels=("synthetic",), extra=(), name="l.csv"):
         return pairs_csv(self.work_dir / name, make_pairs(400, 8, s=1e-3), labels=labels, extra=extra)
