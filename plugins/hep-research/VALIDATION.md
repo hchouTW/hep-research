@@ -15777,3 +15777,16 @@ The maintainer amended the rule. Committed here before the re-judgement; no new 
 - *Training and judgement:* `train --status unvalidated` on targets.json of resumption 5 (σ_data unchanged), and
   the held-out points are judged against P2-R5 unchanged. If the model fails, P2 stops and reports to the
   maintainer.
+- *Stage-B collection, training and judgement* (`$CRFLUX_OUT/p2/scratch-tools/stage_b.py`, sha256 ae8381a3…4b7e;
+  tests `test_stage_b.py`, 3 OK on a synthetic 46-point campaign: an exact quadratic passes, a cubic term fails at
+  the SH/J points while TH passes, a missing chunk output is refused).
+  - `runs`: one run per design label from every chunk. Each chunk must have passed, with provider usine at the
+    item's version, edges equal to the request bins, values finite and positive, quantity and species as requested,
+    and labels equal to the design record's points.
+  - `train`: convert-design (fixed from resumption 5's fixed-<FAMILY>.json), declare-split and `train --status
+    unvalidated`, all from the P2 worktree. The targets are resumption 5's targets.json, unchanged.
+  - `judge`: recomputes P2-R5 independently of the model's own accuracy block. At every held-out point and every
+    judged bin, |emulator − direct| ≤ 0.1 σ_data; the points must be inside the declared domain and at least 20% held
+    out. If the verdict disagrees with the model's block, the result is an error. Exit 0 PASS, 1 FAIL.
+  - The stage-B campaign is frozen from run worktree crflux-p2-run8 at b5dc8970c (`freeze_stage_b.sh`, as
+    freeze_stage_a.sh but run8 and its registry).
