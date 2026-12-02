@@ -10945,3 +10945,33 @@ Regeneration byte identity (switch from run.py, caller's variable unset), two fr
 34, design-collider-tracker 47, design-minimal-spectrometer 184 (committed files only), design-search-j16 1,
 bc-propagation-fit 6, the design fixture 22 files: run 1 = run 2 = committed; ml-classifier-to-inference: run 1 =
 run 2, and equal to the committed files except the kept E2 PNG.
+
+## 0.73.1 release check (2026-12-02, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `e70ce60c` on `release/0.73.1`, based on main `11754ca9` (PR #445 merged). Patch release (author decision
+2026-12-02, "0.73.1 now"):
+- PRs #441 (hep-authoring scan-time test), #442 (the E2 regeneration, with the CHK-AT-02-02 fix of
+  `tracker_resolution.py` and advisory SFA-2026-064), #443 (maintainer sign-off of CHK-AT-02-02), #444 (tests that
+  depended on the host or the checkout) and #445 (H-XPLAT, the `HEP_RESEARCH_REPRODUCIBLE=1` switch);
+- contracts 3.29.0 unchanged; `CORE_VERSION` 1.18.0 (from 1.17.0: the new module `core/repro.py`); adapters unchanged;
+  the 0.74.0 removals (A46, A47) are not in this release.
+
+What changed on the release branch: version 0.73.1 in the same 14 files as 0.73.0; `CORE_VERSION` 1.18.0; a CHANGELOG
+`0.73.1` section made from the former `Unreleased` entries; the sci-fix ledger entry CHK-AT-02-02 names release 0.73.1
+and advisory SFA-2026-064 carries its `fixed` 0.73.1 event. The release commit regenerates no committed output (PRs #442
+and #445 did).
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #445 at `de44d90b` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8116140 at `e70ce60c`, hpa-wn16 (AMD EPYC 9654, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6268 tracked files, full history): `run_all_checks.py --jobs 12` | 33 pass, 1 fail (`ams_optional`, below); units 11,711 run, 0 failures, 0 errors, 575 skipped, 725 modules, none unfinished |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 32 pass, 1 fail (`ams_optional`, below), 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+| the `ams_optional` failures: `tests_hep_computing`, one error each in `test_executor_b2` (run_all: `test_a_descendant_holding_the_pipe_does_not_extend_the_wait`, a 1 s wait; relocation: a 5 s `SPAWN_DRAIN_S` wait), a killed child outliving the wait while both checks ran on the node | timing on the loaded node, not the release: the release changes no hep-computing file |
+| reruns of `tests.skills.hep_computing.test_executor_b2` at `e70ce60c` (author: "Rerun on Slurm"): login host 3 runs; Slurm job 8119130 on hpa-wn06 ended by the node after 3 s before any test ran (no output), resubmitted as job 8119134 on hpa-wn16 (4 CPUs, node-local clone), 3 runs | login host 31 tests OK (2 skipped) x3; job 8119134 31 tests OK (2 skipped) x3 |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.73.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).

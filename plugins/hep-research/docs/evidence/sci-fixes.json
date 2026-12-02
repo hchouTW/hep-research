@@ -10515,7 +10515,8 @@
    "id": "CHK-AT-02-02",
    "title": "tracker_resolution.py momentum centres and scales the layer positions and solves the curvature fit by an orthogonal factorisation, so the curvature error no longer depends on where the coordinate origin is (positions tens to hundreds of metres from the origin, or one layer about 1e4 or more times more precise than the others away from x = 0, gave a wrong error with status ok, or a traceback); only ill-conditioned fits are refused, with a message that names the cause",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.73.1"
    },
    "severity": "S1",
    "oracle_kinds": [
