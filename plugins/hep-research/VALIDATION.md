@@ -10859,7 +10859,7 @@ sources' 18 run records (macOS 26.5), the Geant4 build record, `~/Workspace/...`
 writers, `stats-benchmarks/published-likelihood-sbottom` (pyhf not installed here; still names macOS 26.5), and
 past release manifests.
 
-`git diff --stat e7f088c15 36bf25a5e` (the code, test and regeneration commits; 36bf25a5e was a4bda4e2c before the message rewrite): 216 files, +2235 -1361; code and
+`git diff --stat e7f088c15 36bf25a5e` (the code, test and regeneration commits; 36bf25a5e was a4bda4e2c before the message rewrite): 211 files, +2129 -1355; code and
 tests 30 files (+751 -56); regenerated outputs 166 files: design-minimal-spectrometer 81, design-space-spectrometer
 26, design-collider-tracker 26, fixture 18, theory 9 (six predictions, three derivations), bc-propagation-fit 3,
 ml-classifier-to-inference 2, design-search-j16 1; the rest are run.py, derive.py and make_artifacts.py.
