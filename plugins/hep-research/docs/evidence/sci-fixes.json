@@ -10930,7 +10930,12 @@
     "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_position_beyond_the_float_range_names_the_position",
     "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan",
     "tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_underflowing_denominators_are_refused"
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-02",
+    "scope": "whole entry, with the stated gaps: C3 rests on two transcribed-formula kinds that both evaluate eq. (35.69) (the analytic equal-spacing closed form and the exact-rational solve, counted as independent-implementation), written by the same assistant, no third-party implementation run (a numpy.polyfit record is not added); the independent-implementation record fails at the parent because of its resolution ratio, so the offset defect is discriminated by the analytic record alone; the documented refusal limit (rho = 1e-8) and rounding-induced refusals at extreme offsets; mutant TR-M5 survives (judged equivalent); float-range rejection; committed outputs change in the last digits only"
+   }
   }
  ],
  "documentation_fixes": [
