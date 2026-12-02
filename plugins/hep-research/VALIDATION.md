@@ -16051,3 +16051,84 @@ steps, start at N2's D′ point, optimizer, stop rule, Σ_loc, the δγ_inj < 0 
 - *Stops (per pipeline; the others continue, escalation 82):* δγ_inj < 0 at the end of stage A, the 15-stage cap, or
   a P2-R5 failure stops that configuration and is reported at once. Each null fit's quality is reported as a CP1
   notice and stops nothing.
+
+**Rule P2-R6 addendum, later configurations: stage-B tooling for set 2 and per configuration (committed before any of
+their stage-B freezes; 2026-12-02).**
+- *Generator* `make_stage_b_design.py`, sha256 5cff4855…7f13 (was 0a8b9054…16ca).
+  - CONFIG SLIM-xs2 and BIG-xs2 are accepted: the base item gains `antiproton_production_set` of set 2, the same
+    declared Winkler 2017 table as stage A (sha256 156c7092…d7d), and its transport must equal the stage-A s0
+    request's (asserted).
+  - With CONFIG, every non-source parameter of the base point must equal the configuration's own stage-A s0 point
+    (campaign p2-sa-<slim|big><1|2>-s0; asserted). Before, only SLIM was checked.
+  - The rest is unchanged. Without CONFIG it still reproduces p2-sb-slim1 byte for byte (ff69ad97…, 84142dfb…).
+    BIG-xs1 output is identical to the 0a8b9054 generator's on the same inputs (checked with a stand-in Σ_loc).
+  - Dry runs with a stand-in Σ_loc: SLIM-xs2 60 points (13 held out); BIG-xs1 and BIG-xs2 87 (18 held out), each
+    with TC e4+ pulled to f = 0.500.
+- *Σ_loc* `sigma_loc.py`, sha256 ed31f527…23e1: an optional CONFIG argument. It uses stage_a.py's inputs, registry
+  and caches for that configuration; the default (SLIM-xs1) is unchanged.
+- *Freeze* `freeze_stage_b.sh`, sha256 1a01ca33…6f09: two optional arguments, the base batch config and the
+  throttle cap. The defaults are unchanged (p2-bg-design-1, 50).
+
+**Rule P2-R7: the dark-matter template design (option B of escalation 76, P2-R6 "Dark matter"; escalation 82;
+committed before any DM-design freeze; 2026-12-02).**
+- *When:* a family's design is frozen only after two conditions hold:
+  - the background local emulator of its cross-section set-1 configuration has passed P2-R5 (SLIM × set 1 passed,
+    fe5a649ac; BIG × set 1 is pending);
+  - P2-R3 has passed (amended, escalation 80).
+- *One design per family, at set 1:*
+  - Its points are the stage-B transport points of the family's set-1 configuration.
+  - **Cross-section set 2 reuses set 1's DM templates** (escalation 82, P2-R7 item 2). This is a stated limit and a
+    CP1 notice. The DM source does not depend on the p̄ production table; the propagation losses and the
+    annihilating and tertiary tables are the same in both sets. Set 2's background comes from its own local
+    emulator.
+- *Model:* the dark-matter block of `emulator_pbar_model.py`, unchanged:
+  excess(z_T, ⟨σv⟩) = (⟨σv⟩/⟨σv⟩_ref)(E0 + J_DM·(z_T − z_T0)).
+  - The excess is the 2D DM-on run minus the 2D DM-off run at the same point.
+  - Transport enters linearly. BIG adds the declared e3/e4 diagonal curvature (`transport_curvature: [3, 4]`).
+  - There are no cross terms: escalation 82 noted them for BIG (+1620 runs) but did not apply them, and the P2-R6
+    addendum covers the background only.
+  - The 1D background with the 2D excess and the ratio-scaled template systematic are as approved (CP1 notices).
+- *Points:* sources at the stage-A point s0 (z_S = 0). Every point of role train-transport or heldout-transport in
+  the stage-B record is used, except its excluded_labels.
+  - SLIM (record p2-sb-slim1x): the centre, the 8 stencil points and THx 0–2. That is 12 points, 3 held out (25%);
+    the superseded TH 0/1 are not used.
+  - BIG (record of p2-sb-big1): the centre, 10 stencil points, V_A ±1.37 km/s, TH 0–3 and TC e3±/e4± (e4+ pulled,
+    see above). That is 21 points, 8 held out (38%).
+- *Runs per point:* 1 DM-off 2D run plus 53 DM-on 2D runs. The DM-on runs use bb̄, NFW (r_s 24.42 kpc, r_core
+  0.1 kpc, ρ_⊙ 0.3 GeV/cm³ at 8.33 kpc), annihilation factor ½, the PPPC table pppc-pbar-b.json (sha256
+  8ef31cca…8653) at its 53 masses in 10 GeV–10 TeV, and ⟨σv⟩_ref 3e-26 cm³/s (P2-R3's block B).
+  - Templates: one per mass, keyed `bb-nfw-M<m>`.
+  - 2D geometry: P2-R3 c0003 (cylinder-2d, L 10 kpc, R 20 kpc, h 100 pc). Only the geometry and the DM block change
+    from the stage-B 1D item.
+- *Centre only* (at `T centre`, no transport derivative; CP1 limit already accepted). These are not emulated and are
+  used at the best transport point:
+  - Einasto bb̄ (α 0.17, r_s 28.44 kpc, r_core 0.05 kpc), 53 masses;
+  - NFW W⁺W⁻ (pppc-pbar-W.json), 43 masses (M ≥ 90 GeV);
+  - CosmiXs bb̄ and NFW with r_core 0.5 kpc, each on the 13-mass grid (10, 20, 30, 50, 100, 200, 300, 500, 1e3, 2e3,
+    3e3, 5e3, 1e4 GeV).
+  - That is 122 DM-on runs per family.
+- *Accuracy:* unchanged (ACCURACY_RULE dm): |emulator − direct|/direct ≤ 0.05 in every bin where the direct excess is
+  ≥ 1% of the DM-off background at that point. A template never tested at any held-out point fails. It is judged on
+  the held-out transport points; a failure stops that family's DM search and is reported (no retraining).
+- *Mass scan:* the 53 template masses only (the provider refuses other masses).
+- *Generator* `$CRFLUX_OUT/p2/scratch-tools/make_dm_design.py`, sha256 5bbd3f63…d5a5, usage
+  `<FAMILY> <stage-B design> <registry> <run worktree plugin root> <out requests> <out design> <stage-B
+  requests…>`.
+  - Asserted: the totals (SLIM 770 = 12 × 54 + 122; BIG 1256 = 21 × 54 + 122), no duplicate run, provider_version
+    equal to the registry's, and offline_check_requests on the run worktree with no problem and every DM item checked
+    (DM_HALO registered).
+  - SLIM dry run against run10's registry: 770 items, 758 with DM, all checked, no problem. The record passes
+    `convert-design` and `declare-split --kind dm` (12 points, 3 held out).
+- *Campaigns:* p2-dm-slim1 and p2-dm-big1.
+  - Provider-batch with chunk size 1, frozen with `freeze_stage_b.sh <campaign> <seed> <run worktree> <registry>
+    p2-r3-dm-check-r3-full 100`: edr2-al9_moderate_serial, 1 CPU, 2000 MB, 00:30:00 (P2-R3 full runs took 371–521 s
+    and ≤ 367 MB), max_attempts 2, throttle 100.
+  - Seeds: SLIM 20261207000, BIG 20261208000.
+  - No pilot is proposed: this is the kind of P2-R3's full runs (2D DM provider-batch at usine 0.8.1). The approver
+    may take c0000 as one.
+- *Budget:* inside option B's dm_design and centre_only lines. SLIM is 648 + 122; BIG is 864 + 216 + 122 + 54 (its 4th
+  TH). The projection is 3142 expected and 4336 worst, inside 5000. Each request is checked against the cap first
+  (BLOCKED above it).
+- *Code (check_naming):* `p2_fit_driver.py` RouteMLikelihood.with_data names its copy `likelihood_copy` (was
+  `new`), and the test is renamed `test_covariance_is_data_plus_j_sigma_j_transpose` (was `…_jt`). Behaviour is
+  unchanged; test_p2_fit_driver passes 16 OK.

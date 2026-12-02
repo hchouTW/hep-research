@@ -166,11 +166,11 @@ class RouteMLikelihood:
         self.chol = np.linalg.cholesky(self.cov)
 
     def with_data(self, y):
-        new = object.__new__(RouteMLikelihood)
-        new.__dict__.update(self.__dict__)
+        likelihood_copy = object.__new__(RouteMLikelihood)
+        likelihood_copy.__dict__.update(self.__dict__)
         import numpy as np
-        new.y = np.asarray(y, dtype=float)
-        return new
+        likelihood_copy.y = np.asarray(y, dtype=float)
+        return likelihood_copy
 
     def predict(self, theta, s):
         import numpy as np

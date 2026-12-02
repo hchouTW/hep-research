@@ -159,7 +159,7 @@ class RouteMStatistics(unittest.TestCase):
     def setUp(self):
         self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, run_cap_record=CAP_RECORD)
 
-    def test_covariance_is_data_plus_j_sigma_jt(self):
+    def test_covariance_is_data_plus_j_sigma_j_transpose(self):
         b, e, cd, jac, y = linear_problem()
         lik = self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
         np.testing.assert_allclose(lik.cov, cd + jac @ np.array(SIGMA_T["SLIM"]) @ jac.T, rtol=1e-14)
