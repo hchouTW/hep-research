@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests._outputs import json_file_differences
+
 PLUGIN = Path(__file__).resolve().parents[2]
 try:
     import numpy  # noqa: F401
@@ -48,8 +50,9 @@ class _Example:
         self.assertTrue(all(self.r["pass"].values()))
 
     def test_reproduces_committed_output(self):
-        committed = (self.script.parent / "output" / "results.json").read_bytes()
-        self.assertEqual((Path(self.tmp.name) / "results.json").read_bytes(), committed)
+        """Numerically (tests/_outputs.py: structure and words exact, numbers within 1e-12 relative)."""
+        self.assertEqual(json_file_differences(Path(self.tmp.name) / "results.json",
+                                               self.script.parent / "output" / "results.json"), [])
 
     def test_synthetic_everywhere(self):
         self.assertIn("SYNTHETIC", self.r["label"])

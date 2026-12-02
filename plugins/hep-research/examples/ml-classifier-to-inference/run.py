@@ -65,6 +65,7 @@ from contracts.identity import plugin_release  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
 from contracts.vocab import Vocabulary  # noqa: E402
 from core.stats.likelihood_limits import _load_shape, _ShapeModel  # noqa: E402
+from core import repro  # noqa: E402
 
 PROFILE = json.loads((PROFILE_DIR / "profile.json").read_text(encoding="utf-8"))
 PLUGIN_VERSION = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
@@ -446,7 +447,7 @@ def write_ml_artifact(out: Path, created: str) -> tuple[int, dict]:
 
 
 # ----------------------------------------------------------------------------- main
-def main(argv=None) -> int:
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--seed", type=int, default=20261013)
     ap.add_argument("--toys", type=int, default=1000)
@@ -497,7 +498,7 @@ def main(argv=None) -> int:
         (work / "model.json").write_text(json.dumps(model, indent=1) + "\n")
         score_raw = numpy_scorer(model)
         model_info = {k: model[k] for k in ("type", "iterations", "converged", "l2")}
-        environment = {"framework": f"numpy {np.__version__}", "device": "cpu", "precision": "fp64",
+        environment = {"framework": f"numpy {repro.host_value(np.__version__)}", "device": "cpu", "precision": "fp64",
                        "seeds": {"simulation_and_split": a.seed, "pseudo_data": a.seed + 1, "toys": a.seed + 3,
                                  "domain_shift": a.seed + 4}}
     s_val, s_test = score_raw(x[va]), score_raw(x[te])
@@ -634,6 +635,7 @@ def main(argv=None) -> int:
     if ml_doc is not None:  # bind the illustrative profile, then revalidate what is kept
         ml_doc["bindings"]["experiments"] = [{"profile": PROFILE["id"], "version": PROFILE["version"]}]
         ml_doc["versions"]["profiles"] = {PROFILE["id"]: PROFILE["version"]}
+        ml_doc = repro.maybe_round(ml_doc)  # before the sha256 the statistical-result records
         ml_path.write_text(json.dumps(ml_doc, indent=1) + "\n")
     ml_rep = validate_artifact(ml_doc, vocab) if ml_doc else None
 
@@ -647,6 +649,7 @@ def main(argv=None) -> int:
     ml_sha = hashlib.sha256(ml_path.read_bytes()).hexdigest() if ml_doc else ""
     stat = stat_artifact(fit, asimov, toy, ml_doc or {"artifact_id": "", "contract_version": "", "status": []},
                          "artifacts/ml_artifact.json", ml_sha, gof, a.created)
+    stat = repro.maybe_round(stat)
     (out / "artifacts" / "statistical_result.json").write_text(json.dumps(stat, indent=1) + "\n")
     stat_rep = validate_artifact(stat, vocab)
     contract = {"ml_artifact": {"ok": bool(ml_rep and ml_rep.ok), "errors": [f.message for f in ml_rep.errors] if ml_rep else ["not written"],
@@ -811,6 +814,13 @@ def write_report(out: Path, r: dict) -> None:
         "", "Figure: `scores_and_calibration.png`. Artifacts: `artifacts/ml_artifact.json`, "
         "`artifacts/statistical_result.json` (status `synthetic`).", ""]
     (out / "report.md").write_text("\n".join(lines))
+
+
+def main(argv=None) -> int:
+    """_main under HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py): floats rounded to 12 significant digits and no host
+    details in what the run writes, so the committed output regenerates on any platform; restored afterwards."""
+    with repro.on():
+        return _main(argv)
 
 
 if __name__ == "__main__":

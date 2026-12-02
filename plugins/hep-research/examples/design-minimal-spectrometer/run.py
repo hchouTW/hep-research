@@ -41,6 +41,7 @@ PLUGIN = HERE.parents[1]
 sys.path.insert(0, str(PLUGIN))
 from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts.design import derive  # noqa: E402
+from core import repro  # noqa: E402
 
 PLUGIN_VERSION = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
 EVAL = PLUGIN / "skills" / "hep-detector" / "scripts" / "evaluate_design.py"
@@ -430,7 +431,7 @@ def criteria(evals: dict, rows: dict, full: dict) -> dict:
     }
 
 
-def main(argv=None) -> int:
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=HERE / "output")
     args = ap.parse_args(argv)
@@ -449,6 +450,13 @@ def main(argv=None) -> int:
     (args.out / "results.json").write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"pass": passed, "out": str(args.out)}, indent=1))
     return 0 if all(passed.values()) else 1
+
+
+def main(argv=None) -> int:
+    """_main under HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py): floats rounded to 12 significant digits and no host
+    details in what the run writes, so the committed output regenerates on any platform; restored afterwards."""
+    with repro.on():
+        return _main(argv)
 
 
 if __name__ == "__main__":

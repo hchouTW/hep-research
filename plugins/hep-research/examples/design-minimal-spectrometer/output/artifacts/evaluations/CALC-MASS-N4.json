@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-MASS-N4.computational-run.json",
-   "sha256": "270c9ff7914b19a00ef225f96787929ffc0122dc6a930f608dfa797a48606855",
+   "sha256": "8e7ebc48ee35c479b4bcd4a97a34a3890c4f1b364fbd9bc0a74241c6a281622d",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-MASS-N4-run",
    "status": [

@@ -306,7 +306,7 @@ that code writes, or says that no field can show it. Artifacts older than 3.5.0 
 
 ## Rerunning comparisons and examples
 
-Each example writes byte-reproducible output with its seed and tolerances; run `python3 examples/<name>/run.py`
+Each example writes reproducible output with its seed and tolerances; run `python3 examples/<name>/run.py`
 from the plugin root (each takes `--help`; the seeds are in each `output/report.md`). The researcher journey each one exercises:
 
 | Example | Journey |
@@ -346,13 +346,39 @@ older than the contracts within the same major version, never newer. A contracts
 state the current contract. So a version bump needs no reference machine, and the tests pass on macOS and Linux. Regenerate only when a change alters a committed result: rerun the six
 `profiles/theory/*/scripts/make_artifacts.py` and the affected examples, in the order of the table above
 (`qed-prediction` before `published-comparison`).
-- Run them in the environment that produced the committed outputs (E2, `~/.venvs/hep-research-e2`). Other machines
-  differ at rounding level even with the CI lock's package versions (macOS arm64 against Linux x86_64), and run
-  records name the platform and NumPy version.
+- Run them on any machine with `HEP_RESEARCH_REPRODUCIBLE=1` (`core/repro.py`; author decision 2026-12-02, H-XPLAT).
+  Under the switch the hep-detector design tools (the nine whose stdout `evaluate_design.py` stores), the example
+  writers that recorded a host or full-precision floats (`bc-propagation-fit`, `ml-classifier-to-inference`), the
+  theory `make_artifacts.py` and the `derive.py` that record an environment, and `tests/contracts/design_fixtures.py`
+  round floats to 12 significant digits before they are used, written or hashed, and record no host (python `"3"`,
+  platform and package versions `"reproducible run (not recorded)"`). The example `run.py` scripts that depend on it
+  turn it on themselves (`repro.on()`); for the theory scripts set it on the command line. A normal run (switch
+  unset) keeps full precision and the real platform: nothing changes for users.
+- Rounding gives the same bytes on most hosts, not on every one: two C libraries whose last bits straddle a rounding
+  boundary write neighbouring 12-digit values. So `tests/examples/` compares numerically (`tests/_outputs.py`
+  `numeric_differences`: structure, words and integers exact, floats within 1e-12 relative, plus one step in the
+  12th digit only when both are 12-digit values (unrounded outputs keep a true 1e-12), printed floats inside strings
+  token by token; a test keeps its own looser tolerance where it states one), and the
+  same-host determinism tests (the sha256 of two fresh runs) stay byte for byte.
+- Exceptions, kept as they are: the job-of-record examples `reconstruction-tracking`, `reconstruction-calorimetry`
+  and `reconstruction-photon-likelihood` (their `run.py`, tests, the adapter assets their record tests pin and the
+  `%.17g` T07 writers) replay what their jobs wrote and keep their byte pins; `recorded/` folders are replayed, never
+  re-recorded, and keep the host strings they were recorded with (the J16 sources' run records, the Geant4 build
+  record, work paths); `stats-benchmarks/published-likelihood-sbottom` needs pyhf and its pallet and still names the
+  platform of its last run; `theory:cr-secondary-ratio`'s `make_artifacts.py` writes full precision even under the
+  switch, because its provider test pins `bc-benchmark.prediction.json` at rel 1e-12 against a full-precision
+  recomputation (author decision 2026-12-02). Regenerated on another host, that file moves in the last digits: do
+  not commit it for that alone.
+- Do not export `HEP_RESEARCH_REPRODUCIBLE` for test runs: set it only for the command that regenerates. The test
+  package clears it on import (`tests/__init__.py`) and the tests that need it turn it on themselves, but scripts run
+  outside that package (profile suites, ad hoc checks) would see it.
+- The (1 +- 1e-12) margins of `contracts/design.py` are smaller than one rounding step (up to 5e-12 relative); why
+  none is crossed by the committed examples, and which check a future tool could flip, is in `core/repro.py`.
 - Accept the diff only if every changed line is explained by the change, and no PNG changed without a reason.
 - The same applies between releases to a script whose code hash is recorded in committed outputs (for example
   `check_geant4_study.py` in the `geant4-thin-silicon`, `design-minimal-spectrometer` and `design-search-j16` study
-  records): regenerate those examples in E2 with the change.
+  records, or a design tool in the design examples and the design fixture): regenerate those examples with the
+  change, under the switch.
 - Run `tools/check_relocation.py` with `TMPDIR` on a local disk with no `.git` or `hep-research.project.json` above
   it: on a network home, temporary-folder cleanup and the sticky-directory test fail, and the name extractors refuse a
   folder inside a project.

@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-TR500-N4.computational-run.json",
-   "sha256": "2d64caa1d38cbf796c343761baeac977824ecbfd711c09bba99d84a6e318c6c3",
+   "sha256": "141567dd0061b6c2477e060082bc3242693aeb492633c2d794d6893d45618123",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-TR500-N4-run",
    "status": [
@@ -61,7 +61,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.4693171773610161,
+  "value": 0.469317177361,
   "unit": "1",
   "run_ref": "runs/CALC-TR500-N4.computational-run.json",
   "parameter_refs": [

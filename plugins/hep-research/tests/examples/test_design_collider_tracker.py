@@ -12,6 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests._outputs import json_file_differences
+
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "design-collider-tracker" / "run.py"
 
@@ -38,8 +40,9 @@ class DesignColliderTracker(unittest.TestCase):
         self.assertTrue(all(self.r["pass"].values()), self.r["pass"])
 
     def test_reproduces_committed_output(self):
-        committed = (SCRIPT.parent / "output" / "results.json").read_bytes()
-        self.assertEqual((self.out / "results.json").read_bytes(), committed)
+        """Numerically (tests/_outputs.py): the committed output was written with HEP_RESEARCH_REPRODUCIBLE=1."""
+        self.assertEqual(json_file_differences(self.out / "results.json", SCRIPT.parent / "output" / "results.json"),
+                         [])
 
     def test_unavailable_are_listed_in_the_report(self):
         md = (self.out / "artifacts" / "reports" / "design-report.md").read_text(encoding="utf-8")

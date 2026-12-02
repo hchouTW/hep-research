@@ -10803,3 +10803,145 @@ width is unchanged. `git diff --stat`: 175 files changed, 1006 insertions(+), 10
 files of the run: 47 tests OK, 1 skipped (on E2); `tools/run_all_checks.py`: 31 pass, 3 fail on E2, from 5 unit-test
 failures that also fail at cc7ff1d04 without the regeneration (the author's check; not caused by it). The run records'
 `platform` field records the E2 macOS version (macOS-27.2).
+
+## DC-H-XPLAT (2026-12-02, E6): committed outputs reproducible across platforms (HEP_RESEARCH_REPRODUCIBLE=1)
+
+Author decisions (2026-12-02): "yes, do it after the E2 PR, with rounding"; rounding "Only in reproducible runs
+(Recommended)"; job-of-record pinned files "Leave them out (Recommended)".
+
+**What changed.** `core/repro.py`: one switch, `HEP_RESEARCH_REPRODUCIBLE` (on only when exactly `1`),
+`round_floats` (finite floats to 12 significant digits; ints, bools, strings, non-finite values unchanged),
+`environment()` (python `"3"` and every other host field `"reproducible run (not recorded)"` under the switch, the
+real values otherwise) and `on()` (an example's `main()` runs under it and restores the variable). Under the switch:
+the nine hep-detector tools whose stdout `evaluate_design.py` stores and hashes round their output before printing
+(so the file, its hash, the value read from it and the in-process search agree); `evaluate_design.py` run records
+(five sites) name no host; `toy_spectrometer.py` names no NumPy version; `bc-propagation-fit` and
+`ml-classifier-to-inference` record no versions and round their artifacts before hashing them; the six theory
+`make_artifacts.py` and the `derive.py` of dis-parton-model, drell-yan-lo and tmd-gaussian-lo round what they write;
+`tests/contracts/design_fixtures.py` rebuilds the fixture under the switch. Normal runs are unchanged
+(`tests/skills/hep_detector/test_reproducible_tool_output.py`: without the switch the output equals the old full
+precision and the switch changes it only by rounding). Not rounded, with reasons: `evaluate_design.py`'s own writer
+(decoded search genomes and candidates must keep the digests the recorded search names), argv tokens (built from
+rounded tool values by exact arithmetic), `check_geant4_study.py` and `geant4_benchmarks.py` (their stdout is not
+stored by `evaluate_design.py`, they hash in-memory documents, their outputs name no host).
+
+**Tests compare numerically.** `tests/_outputs.py` `numeric_differences`: structure and non-numeric values exact,
+numbers within 1e-12 relative (or abs, per-path overrides) or one step in the 12th significant digit (two C
+libraries can straddle a rounding boundary), printed floats inside strings token by token; negative controls in
+`tests/tools/test_numeric_comparator.py`. Byte pins replaced in test_design_space_spectrometer (recording_erfc gate
+dropped), test_design_collider_tracker, test_bc_fragmentation, test_detector_resolution_and_recasting,
+test_multi_era_fit, test_ml_classifier_to_inference, test_pbar_p_curvature_offset, test_analysis_to_paper
+(numbers.tex token by token; main.tex prints no number and stays byte for byte) and test_eic_profile_routing. New
+`tests/contracts/test_design_reproducible.py`: a fresh fixture build under the switch reproduces the committed
+fixture, and the normal and reproducible builds derive the same verdicts, codes, screening, comparison basis and
+ranking (numbers within 1e-9: the Gaussian-core charge confusion, an erfc tail, changes by about z^2 times the
+rounding of its upstream resolution, 1.6e-10 at the fixture's 5.05e-55). `test_evaluate_design.py`
+PassThrough.test_resolution_and_composite runs under the switch, as the fixture it compares with was written.
+
+**Regeneration** (E6: Linux 5.14.0 EL9 x86_64, glibc 2.34, venv Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1, SymPy
+1.14.0), once, theory first: six predictions of four profiles (rounding only; the theory-specs changed only in writer
+versions and were left as written; cr-secondary-ratio's bc-benchmark prediction was left as written because its
+provider test pins it at rel 1e-12 against a full-precision recomputation), three derivations (environment; the
+dis-parton-model Gauss-Legendre relative errors are machine-epsilon noise, 1e-15 absolute, and differ from E2's: that
+derivation.json is not byte-stable across hosts for those rows; no test compares them numerically),
+ml-classifier-to-inference (E2 macOS BLAS to E6: calibration temperature and ECE up to 5.7e-9 relative, inside the
+test's 1e-7; framework "numpy 2.5.3" -> "numpy reproducible run (not recorded)"; its PNG kept as committed),
+bc-propagation-fit (minimizer results move between E2 and E6 inside the test's own tolerances; the asimov
+degenerate direction's condition_number_log10 16.2 -> null is the E2 -> E6 host change: e7f088c15's code, switch
+unset, gives the same null on E6), design-space-spectrometer, design-collider-tracker (previously written on macOS 27.2),
+design-minimal-spectrometer, design-search-j16 (search_minus_official became the recorded full-precision search
+value minus the rounded official value, all 18 rows nonzero, the largest 3.19e-08 kg (example B cand-F1037); it was
+0.0; rework round 1 below rounds the search value first) and the design fixture. Every
+other change is 12-digit rounding (largest 1.6e-10 relative, the erfc tails), checked file by file against the
+previous commit at 1e-9 after removing digests, environment and writer versions. No verdict moved. Left as they are:
+the reconstruction job-of-record examples and their pinned assets, `recorded/` folders (host strings in the J16
+sources' 18 run records (macOS 26.5), the Geant4 build record, `~/Workspace/...` work paths), the `%.17g` T07
+writers, `stats-benchmarks/published-likelihood-sbottom` (pyhf not installed here; still names macOS 26.5), and
+past release manifests.
+
+`git diff --stat e7f088c15 36bf25a5e` (the code, test and regeneration commits; 36bf25a5e was a4bda4e2c before the message rewrite): 211 files, +2129 -1355; code and
+tests 30 files (+751 -56); regenerated outputs 166 files: design-minimal-spectrometer 81, design-space-spectrometer
+26, design-collider-tracker 26, fixture 18, theory 9 (six predictions, three derivations), bc-propagation-fit 3,
+ml-classifier-to-inference 2, design-search-j16 1; the rest are run.py, derive.py and make_artifacts.py.
+
+**Reruns.** Every regenerated example, the fixture and the dis-parton-model derivation run twice more on E6 under
+the switch: run 1 and run 2 byte-identical, and both byte-identical to the committed files (ml-classifier-to-inference:
+all but the kept E2 PNG). The six `make_artifacts.py --check` pass. **Cross-environment check**: the miniconda `ml`
+environment (NumPy 2.2.2, SciPy 1.16.1; the same interpreter binary as the venv, whose python3 resolves to the ml
+environment's python3.13, and the same system glibc 2.34 libm; the design tools use no NumPy, so for the design
+examples this checks only that nothing else in the environment enters; no other libm was available here): design-space-spectrometer 34 of 34 files and design-collider-tracker 47 of 47 byte-identical to the
+committed output, the design fixture 22 of 22; ml-classifier-to-inference and bc-propagation-fit differ beyond 1e-12
+(BLAS and minimizer differences with NumPy 2.2.2) and pass their tests' own tolerances (ml artifacts 1e-7,
+bc-propagation-fit's comparator); results.json of ml-classifier-to-inference identical.
+
+| Test run (E6, venv Python 3.13.2) | Result |
+|---|---|
+| `python -m unittest discover -s tests/examples -t .` | 235 run, OK (25 skipped) |
+| `python -m unittest discover -s tests/contracts -t .` (includes test_gate_verdict_snapshot, test_design_reproducible) | 2268 run, 1 failure: test_input_inspector survey invariants read the untracked, git-ignored `design-search-j16/output/A` work folder left by the in-place regeneration; passes after removing it (OK) |
+| `python -m unittest discover -s tests/skills/hep_detector -t .` | 1483 run, 2 failures: PassThrough.test_resolution_and_composite (fixed: runs under the switch, then 16 of 16 OK); test_extract_names N11 fails identically at e7f088c15 (pre-existing, not touched) |
+| `python -m unittest discover -s tests/tools -t .` | 434 run, OK |
+| `tests.core.test_repro`, `tests.contracts.test_gate_verdict_snapshot` | OK; no gate verdict moved |
+| `tools/run_all_checks.py --part static --no-cli` | first run: naming (new generic names, fixed; stale known gap `bc-propagation-fit/run.py#main/tmp` removed) and profile-tests cr-secondary-ratio (the bc-benchmark pin, prediction restored) failed; rerun after the fixes: 29 pass, 2 skip (CLI), packaging_scan failed on a broken VALIDATION.md edit of mine (fixed) and passes rerun alone (`check_packaging.py --scan-only` ok) |
+| doc and ledger tests (test_doc_consistency, test_reference_links, test_scifix_ledger, test_ci_plan, test_pyproject, test_numeric_comparator, test_outputs_keep_their_version, test_evidence_ledger) | 106 run, OK |
+
+**Rework round 1 (2026-12-02, after an independent verification; author decisions 2026-12-02 "agree, do the
+rework").** origin/main (6cf5867d2, PRs #443 and #444) merged first; CHANGELOG Unreleased keeps both bullets.
+- Comparator (`tests/_outputs.py`): the one-step allowance in the 12th digit applies only when both numbers are
+  12-digit values (`round_float(x) == x`), else a strict rel 1e-12, so the unrounded outputs (multi-era-fit,
+  pbar-p-curvature-offset, bc-fragmentation, eic-profile-routing, analysis-to-paper) keep a true 1e-12. Two ints
+  compare exactly; an int against a float is a type difference; a token that overflows to inf is a word; override
+  patterns take brackets literally; tokens compare by value ("x=1e5" agrees with "x=100000.0", decided and
+  documented); files are closed. Negative controls for every branch (`tests/tools/test_numeric_comparator.py`, 14).
+- `theory:cr-secondary-ratio` `make_artifacts.py` writes full precision under the switch (its provider test pins
+  `bc-benchmark.prediction.json` at rel 1e-12); named as an exception in `docs/maintenance.md`.
+- `evaluate_design.search_minus_official` rounds the recorded search value under the switch before subtracting;
+  J16 `results.json` keeps `figure_of_merit` and `official_value` per diagnostic row, and `test_design_search_j16`
+  compares `search_minus_official` within 1e-9 of |official_value| (that key only). New values: the 15 mass,
+  resolution and calorimeter rows are 0.0; the three charge-confusion rows are -1.3e-11, -8.8e-11 and 4.7e-10 of
+  their official values (erfc of a rounded upstream).
+- `contracts/design.py` reports the comparison basis `uncertainty_one_sided` rounded under the switch (k = z(cl)
+  and hypot are libm-dependent in the last bits); `holds` still uses the unrounded value, so no verdict can move.
+  design-space-spectrometer, design-collider-tracker and design-minimal-spectrometer change in design-report.json
+  only, design-search-j16 in results.json; regenerated under the switch; criteria pass; the fixture rebuilds
+  unchanged.
+- Rounding moves a value by up to 5e-12 relative (observed 5.12e-12, CALC-CC-N8; the earlier "5e-13" in
+  `test_design_reproducible.py` was wrong). The (1 +- 1e-12) margins of `contracts/design.py` (:1514, :1563,
+  :1811, :1860) are smaller than one step: `core/repro.py` records, from instrumenting derive over the fixture and
+  every design project (J16 A and B included), that :1514 is reached only in design-minimal-spectrometer (closest
+  25 % from its minimum; the F4 qualification check before it 5.8 %), :1563 in no project, and :1811 and :1860
+  read numbers the switch never rounds; a future tool printing an uncertainty exactly at the minimum ratio could
+  flip :1514 (J16 A's finalist mass evaluations sit at 0.25 (1 + 1.4e-12) and 0.25 (1 + 3.9e-12)).
+- `tests/__init__.py` clears `HEP_RESEARCH_REPRODUCIBLE` on import, so the suite no longer depends on the caller's
+  environment; `docs/maintenance.md` says not to export it for test runs.
+- `test_evaluate_design` uses the shared `numbers_close` for the charge-confusion pass-through.
+- CI pin comment: test_photon_likelihood_topology runs only where `recording_erfc()` holds (glibc 2.34 / 2.39), so
+  removing the ubuntu-24.04 pin would skip it silently.
+- **One-ulp libm emulation** (reproduced here; a sitecustomize on PYTHONPATH makes math.erfc, erf, exp, log, log10,
+  atan, sin and cos return one ulp above, in run.py and every subprocess): under the switch design-space-spectrometer
+  34 of 34 and design-collider-tracker 47 of 47 files stay byte-identical to the committed output, also with hypot
+  perturbed (design-report.json's uncertainty_one_sided, which changed before this round, is now rounded). Without
+  the switch (run.py with the switch disabled, against an unperturbed run without it) 11 of 34 design-space files
+  change and 0 of 47 collider-tracker files; with hypot perturbed as well 20 of 34 and 11 of 47 (the verifier's
+  round-1 figures; round 2 traced the difference to hypot). CPython implements math.hypot itself, so the first pair
+  is the realistic picture of another C library and the second a stress test; under the switch both give 0.
+- Commit messages: c67107d7e (was 4d49790d5) reworded with `git filter-branch --msg-filter` limited to the
+  branch's own commits (`HEAD ^e7f088c15 ^origin/main`): "six predictions of four profiles" (cr-secondary-ratio's,
+  also rewritten there, restored in the next commit) and the J16 bound (18 nonzero rows, largest 3.19e-08 kg); the
+  tree of every rewritten commit is the same before and after (the head at the rewrite: b5c7127b), main's commits
+  and the merge's second parent (6cf5867d2) untouched.
+- Theory derivation tests (dis-parton-model, drell-yan-lo, tmd-gaussian-lo) clear the switch on import: with it
+  exported their test_versions_recorded failed in the static suite's profile runs.
+
+| Rework round 1 test run (E6, venv Python 3.13.2) | switch unset | `HEP_RESEARCH_REPRODUCIBLE=1` exported |
+|---|---|---|
+| tests/examples | 235 run, OK (25 skipped) | 235 run, OK (25 skipped) |
+| tests/contracts (gate verdict snapshot included) | 2268 run, OK (45 skipped) | 2268 run, OK (45 skipped) |
+| tests/skills/hep_detector | 1483 run, 1 failure: test_extract_names N11 (pre-existing on main) | the same |
+| tests/tools | 439 run, OK | 439 run, OK |
+| doc and ledger tests (test_repro, test_doc_consistency, test_reference_links, test_scifix_ledger, test_evidence_ledger) | 63 run, OK | 63 run, OK |
+| `tools/run_all_checks.py --part static --no-cli` | 30 pass, 2 skip (CLI) | 30 pass, 2 skip (after the profile-test fix; before it, 3 profile suites failed) |
+
+Regeneration byte identity (switch from run.py, caller's variable unset), two fresh runs each: design-space-spectrometer
+34, design-collider-tracker 47, design-minimal-spectrometer 184 (committed files only), design-search-j16 1,
+bc-propagation-fit 6, the design fixture 22 files: run 1 = run 2 = committed; ml-classifier-to-inference: run 1 =
+run 2, and equal to the committed files except the kept E2 PNG.

@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-SLA10-N4.computational-run.json",
-   "sha256": "c7b9d7a5a5c1f409e3e0dc8a34cf73a47d1198e08581157576cca7d103488e35",
+   "sha256": "8616802f6f7cf9c21a49f21849f8f76dd93e16abe8064868f13294477ebd2555",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-SLA10-N4-run",
    "status": [
@@ -62,7 +62,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.001495667310470862,
+  "value": 0.00149566731047,
   "unit": "m2 sr",
   "run_ref": "runs/CALC-SLA10-N4.computational-run.json",
   "parameter_refs": [

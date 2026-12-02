@@ -1,5 +1,5 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "synthetic-j9-signal-strength",
  "artifact_type": "statistical-result",
  "required_capabilities": [
@@ -16,8 +16,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -36,8 +36,8 @@
    "ref": "artifacts/ml_artifact.json",
    "artifact_type": "ml-artifact",
    "artifact_id": "synthetic-j9-classifier",
-   "sha256": "09cc7b80e0f64d4bccfda5aee264ce4d5cb452b23f02b386c9b403ded40eec1e",
-   "version": "3.18.0",
+   "sha256": "45cb9c83b6efcff3cbb8bee2cc95d0cf7f4dfdd618a8a9d8f5c4eb09792ca472",
+   "version": "3.29.0",
    "status": [
     "synthetic"
    ]
@@ -86,18 +86,18 @@
   },
   "goodness_of_fit": {
    "statistic": "saturated-model -2 ln lambda",
-   "p_value": 0.8012791544725114,
+   "p_value": 0.801279154473,
    "calibration": "asymptotic"
   },
   "fit_status": "converged",
   "results": {
-   "mu_hat": 1.3310355700916248,
+   "mu_hat": 1.33103557009,
    "interval_68": [
-    1.053984459543275,
-    1.6243287047652113
+    1.05398445954,
+    1.62432870477
    ],
    "data": "pseudo-data (SYNTHETIC)",
-   "asimov_mu_hat": 1.0000000000000004,
+   "asimov_mu_hat": 1.0,
    "ref": "results.json#fit"
   }
  }

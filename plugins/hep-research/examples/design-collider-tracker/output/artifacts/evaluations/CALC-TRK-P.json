@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-TRK-P.computational-run.json",
-   "sha256": "ae82ca28d8d24a069dddf5dfbf96aadd1c0209e7baf30e6e60537cab23b6d35b",
+   "sha256": "aab2b97788b91ee9df648d1f04c91d899c311f4419cdc33a716eaf5861a9a39b",
    "artifact_type": "computational-run",
    "artifact_id": "collider-tracker-v1-CALC-TRK-P-run",
    "status": [
@@ -51,7 +51,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.09128772337758397,
+  "value": 0.0912877233776,
   "unit": "1",
   "run_ref": "runs/CALC-TRK-P.computational-run.json",
   "parameter_refs": [

@@ -53,8 +53,8 @@
    "python3 skills/hep-detector/scripts/design_estimates.py budget-sum --estimates 2000.0 150.0 --uncertainties 100.0 7.5 --rule linear --status synthetic"
   ],
   "environment": {
-   "python": "3.13.2",
-   "platform": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
   },
   "seeds": {},
   "tolerances": {},
@@ -78,7 +78,7 @@
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/design_estimates.py": "d19bdd515e4e646f6e139c36b69e3e5bd26effcb0de6f64786795e2dce1ba1a5"
+   "skills/hep-detector/scripts/design_estimates.py": "0ae70da9589dbb5ee963c6366f3e10065fa1f8bec0d330e319707c71b85a025b"
   }
  }
 }

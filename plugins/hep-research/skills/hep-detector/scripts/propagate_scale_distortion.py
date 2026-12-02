@@ -70,6 +70,7 @@ sys.dont_write_bytecode = True  # sibling imports leave no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from contracts.schema import validate  # noqa: E402
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core import repro  # noqa: E402
 
 WARN_QXD = 0.3
 MODES = ("scale", "inverse-offset", "resolution", "plugin")
@@ -559,7 +560,7 @@ def main(argv=None):
     except (OverflowError, ZeroDivisionError) as exc:
         result = {"status": "rejected", "status_label": args.status, "error": f"numerical range: {exc}"}
     try:
-        text = json.dumps(result, indent=2, allow_nan=False)
+        text = json.dumps(repro.maybe_round(result), indent=2, allow_nan=False)
     except ValueError:
         result = {"status": "rejected", "status_label": args.status,
                   "error": "a result is not finite; the inputs are outside the representable range"}

@@ -31,13 +31,13 @@
  },
  "label": "[General method]",
  "warnings": [],
- "acceptance_m2sr": 0.0014705710557623146,
- "acceptance_uncertainty_m2sr": 6.1029263638280214e-05,
- "statistical_m2sr": 5.347466061801941e-05,
- "tolerance_term_m2sr": 2.941142111524629e-05,
+ "acceptance_m2sr": 0.00147057105576,
+ "acceptance_uncertainty_m2sr": 6.10292636383e-05,
+ "statistical_m2sr": 5.3474660618e-05,
+ "tolerance_term_m2sr": 2.94114211152e-05,
  "accepted": 745,
  "samples": 50000,
  "seed": 1,
- "bending_radius_m": 66.71281903963042,
+ "bending_radius_m": 66.7128190396,
  "uncertainty_meaning": "one standard deviation: binomial statistics and the aperture-radius tolerance (2 dr / r of the smallest aperture) in quadrature"
 }

@@ -99,6 +99,7 @@ class JsonArgumentParser(argparse.ArgumentParser):
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pid_separation_power import resolve_species  # noqa: E402
+from core import repro  # noqa: E402
 
 # PDG Highland constant, in GeV; see <plugin root>/skills/hep-citations/references/primary-sources-and-version-checks.md.
 HIGHLAND_MEV = 13.6
@@ -486,13 +487,13 @@ def main(argv=None):
     except (ValueError, TypeError, OverflowError, ZeroDivisionError) as exc:
         return _fail(str(exc))
     try:
-        text = json.dumps({
+        text = json.dumps(repro.maybe_round({
             'status': status,
             'method': 'PDG Highland scattering with Gluckstern intrinsic term',
             **result,
             'note': ('Design-level estimate assuming equally spaced measuring layers and a '
                      'uniform field; it does not replace a full track fit.'),
-        }, indent=2, allow_nan=False)
+        }), indent=2, allow_nan=False)
     except ValueError:
         return _fail('result contains a non-finite number; the inputs are outside the range '
                      'where this estimate is representable in floating point')

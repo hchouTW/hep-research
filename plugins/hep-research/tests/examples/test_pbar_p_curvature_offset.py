@@ -12,6 +12,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests._outputs import json_file_differences
+
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "pbar-p-curvature-offset" / "run.py"
 try:
@@ -49,9 +51,10 @@ class PbarPCurvatureOffsetExample(unittest.TestCase):
         self.assertGreater(abs(fit["delta_hat"]) / fit["delta_error"], 5.0)
 
     def test_reproduces_committed_output(self):
+        """Numerically (tests/_outputs.py: structure and words exact, numbers within 1e-12 relative)."""
         for name in ("results.json", "systematics_ledger.json"):
-            committed = (SCRIPT.parent / "output" / name).read_bytes()
-            self.assertEqual((Path(self.tmp.name) / name).read_bytes(), committed, name)
+            self.assertEqual(json_file_differences(Path(self.tmp.name) / name, SCRIPT.parent / "output" / name), [],
+                             name)
 
     def test_synthetic_labels(self):
         self.assertIn("SYNTHETIC", self.r["label"])

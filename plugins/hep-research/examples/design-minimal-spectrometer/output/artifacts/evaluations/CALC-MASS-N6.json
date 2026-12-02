@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-MASS-N6.computational-run.json",
-   "sha256": "57e33a8665d12b1c2d13a5bd5175266993e9a1e8632a4968143e59e3d2edeb6b",
+   "sha256": "77ffd6ae52a524f317e2d6b02cec0ffcd163dd489aa98affaed235db115bb18a",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-MASS-N6-run",
    "status": [

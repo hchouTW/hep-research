@@ -8,8 +8,8 @@
  },
  "order": "cross section at O(alpha^2 alpha_s^0); lambda, nu at O(alpha_s) (single emission, phi1 = 0 cited)",
  "environment": {
-  "python": "3.13.2",
-  "sympy": "1.14.0",
+  "python": "3",
+  "sympy": "reproducible run (not recorded)",
   "interpreter": "from skills/hep-computing/scripts/find_python.py"
  },
  "assumptions": [

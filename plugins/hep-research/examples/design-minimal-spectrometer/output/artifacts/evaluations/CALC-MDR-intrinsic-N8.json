@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-MDR-intrinsic-N8.computational-run.json",
-   "sha256": "47cb835a1fbdbcbfd5381634afb04c60b2cc0b1bcf90f95c79563e5c7885f784",
+   "sha256": "13963a9c097f79d4265a3eb1037dde23d143dbc63acfe5a6e47c82b54978850f",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-MDR-intrinsic-N8-run",
    "status": [
@@ -61,7 +61,7 @@
   },
   "bound": "estimate",
   "fidelity": "F1",
-  "value": 1238.497276962759,
+  "value": 1238.49727696,
   "unit": "GV",
   "run_ref": "runs/CALC-MDR-intrinsic-N8.computational-run.json",
   "parameter_refs": [
@@ -81,8 +81,8 @@
    "in_domain": true
   },
   "uncertainty": {
-   "minus": 148.61967323553108,
-   "plus": 148.61967323553108,
+   "minus": 148.6196732352,
+   "plus": 148.6196732352,
    "coverage": 0.6827,
    "interval": "central",
    "distribution": "gaussian"

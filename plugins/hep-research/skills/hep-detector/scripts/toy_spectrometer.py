@@ -69,6 +69,7 @@ sys.dont_write_bytecode = True  # sibling imports leave no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import exit_code  # noqa: E402
+from core import repro  # noqa: E402
 from multiple_scattering import intrinsic_resolution_slope, scattering_resolution_term  # noqa: E402
 
 LABEL = "synthetic"
@@ -370,7 +371,8 @@ def cmd_generate(args):
 
     names = np.array([m["name"] for m in models])
     sp_names = np.array([s["name"] for s in species])
-    comment = (f"# synthetic: toy_spectrometer.py seed={args.seed} config_sha256={sha} numpy={np.__version__}; "
+    comment = (f"# synthetic: toy_spectrometer.py seed={args.seed} config_sha256={sha} "
+               f"numpy={repro.host_value(np.__version__)}; "
                "not real data")
     cols = [_strings(np, np.arange(n), "%d"), _strings(np, period, "%d"), names[era].tolist(), _strings(np, time_s),
             sp_names[sp].tolist(), _strings(np, z, "%d"), _strings(np, mass_number, "%d"), _strings(np, rigidity),
@@ -392,7 +394,7 @@ def cmd_generate(args):
             "eras": [_public(m) for m in models],
             "outputs": {"events": str(events_out), "events_sha256": events_sha,
                         "periods": str(periods_out), "periods_sha256": periods_sha},
-            "environment": {"numpy": np.__version__, "bit_generator": "PCG64"},
+            "environment": {"numpy": repro.host_value(np.__version__), "bit_generator": "PCG64"},
             "note": "Synthetic data from a fictional or user-declared configuration; not a detector simulation."}
 
 
@@ -416,7 +418,7 @@ def main(argv=None):
         result = {"status": "rejected", "status_label": LABEL, "error": str(exc)}
     except OSError as exc:
         result = {"status": "rejected", "status_label": LABEL, "error": f"cannot write output: {exc}"}
-    print(json.dumps(result, indent=2, allow_nan=False))
+    print(json.dumps(repro.maybe_round(result), indent=2, allow_nan=False))
     return exit_code(result["status"])
 
 

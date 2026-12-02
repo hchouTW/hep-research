@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests._outputs import without_writer_versions
+from tests._outputs import json_file_differences, numeric_differences, text_differences, without_writer_versions
 
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "analysis-to-paper" / "run.py"
@@ -83,20 +83,21 @@ class AnalysisToPaper(unittest.TestCase):
         # digest in a tree identical to its release manifest (CI after a release). It is not compared, nor are the
         # sha256 hashes of artifacts that carry it (record provenance, numbers.tex), nor the plugin version that wrote
         # the artifact; every value is.
+        # JSON numerically and the rendered numbers token by token (tests/_outputs.py); main.tex prints no number
+        # (it \input-s numbers.tex), so it stays byte for byte.
         out = SCRIPT.parent / "output"
-        for rel in ("results.json", "draft/main.tex"):
-            with self.subTest(file=rel):
-                self.assertEqual((Path(self.tmp.name) / rel).read_bytes(), (out / rel).read_bytes())
+        self.assertEqual(json_file_differences(Path(self.tmp.name) / "results.json", out / "results.json"), [])
+        self.assertEqual((Path(self.tmp.name) / "draft/main.tex").read_bytes(), (out / "draft/main.tex").read_bytes())
         for rel in ("artifacts/signal_strength.json", "artifacts/selected_mass.json",
                     "artifacts/signal_strength_record.json"):
             with self.subTest(file=rel):
                 a, b = (_without_release(without_writer_versions(json.loads((d / rel).read_text(encoding="utf-8"))))
                         for d in (Path(self.tmp.name), out))
-                self.assertEqual(a, b)
+                self.assertEqual(numeric_differences(a, b), [])
         sha = re.compile(r"sha256 [0-9a-f]{64}")
         a, b = (sha.sub("sha256 <hash>", (d / "draft/numbers.tex").read_text(encoding="utf-8"))
                 for d in (Path(self.tmp.name), out))
-        self.assertEqual(a, b)
+        self.assertEqual(text_differences(a, b), [])
 
     def test_synthetic_everywhere(self):
         self.assertIn("SYNTHETIC", self.r["label"])

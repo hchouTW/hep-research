@@ -27,7 +27,7 @@
   },
   {
    "ref": "runs/CALC-TRK-A.computational-run.json",
-   "sha256": "2910e8bc63319cc47ec3428210f07b095ee43c94e403dc04b06a2c1bc762167d",
+   "sha256": "1ba0aa77ca0fa565be8fc5b1289f0ea7d2874a07f9432b4cb79333993b9ffd29",
    "artifact_type": "computational-run",
    "artifact_id": "spectrometer-demo-CALC-TRK-A",
    "status": [
@@ -50,7 +50,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.4879713490765272,
+  "value": 0.487971349077,
   "unit": "1",
   "run_ref": "runs/CALC-TRK-A.computational-run.json",
   "parameter_refs": [

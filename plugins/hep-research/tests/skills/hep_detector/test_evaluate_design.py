@@ -16,6 +16,8 @@ PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(PLUGIN / "tests" / "contracts"))
 from contracts import design  # noqa: E402
+from core import repro  # noqa: E402
+from tests._outputs import numbers_close  # noqa: E402
 from design_fixtures import NS, copy_fixture, derive, edit, param  # noqa: E402
 
 SCRIPTS = PLUGIN / "skills" / "hep-detector" / "scripts"
@@ -83,6 +85,12 @@ class PassThrough(Project):
         return ext, ev
 
     def test_resolution_and_composite(self):
+        # the fixture is written under HEP_RESEARCH_REPRODUCIBLE=1 (12 significant digits, core/repro.py), so the
+        # wrapper runs under it too: the same tool output, rounded before the charge confusion reads it
+        with repro.on():
+            self._resolution_and_composite()
+
+    def _resolution_and_composite(self):
         rc, out = self.ev("run", "--candidate", f"{NS}:cand-A", "--requirement", "REQ-TRK-001", "--id", "CALC-TRK-A2",
                           "--status", "synthetic")
         self.assertEqual(rc, 0, out)
@@ -94,9 +102,8 @@ class PassThrough(Project):
                           "--upstream", "evaluations/CALC-TRK-A2.json", "--status", "synthetic")
         self.assertEqual(rc, 0, out)
         ext, _ = self.assert_passthrough(out["evaluation"], "charge-confusion-rate")
-        # the fixture was generated on another platform: libm may differ in the last digit
-        self.assertTrue(math.isclose(ext["value"], self.b.read("evaluations/CALC-CC-A.json")["extension"]["value"],
-                                     rel_tol=1e-12))
+        # the fixture may come from another platform: both are 12-digit values, which may differ by one rounding step
+        self.assertTrue(numbers_close(ext["value"], self.b.read("evaluations/CALC-CC-A.json")["extension"]["value"]))
 
     def test_below_crossover_estimate_passes_through(self):
         rc, out = self.ev("run", "--candidate", f"{NS}:cand-A", "--figure-of-merit", "momentum-resolution-core",

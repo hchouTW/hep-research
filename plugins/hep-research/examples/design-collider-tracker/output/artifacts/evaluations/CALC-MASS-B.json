@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-MASS-B.computational-run.json",
-   "sha256": "1bfcadb45e7c0d161189472ef292e36fc32ba356ba4b2f878a8a5550e855386f",
+   "sha256": "36b0cf7ce215f3677ae07e188d1910d3345594d304dcafb89990e767628d8bd0",
    "artifact_type": "computational-run",
    "artifact_id": "collider-tracker-v1-CALC-MASS-B-run",
    "status": [

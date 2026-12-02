@@ -71,6 +71,7 @@ from contracts.schema import validate  # noqa: E402
 from contracts.validate import (GEANT4_QUALIFICATION, SEARCH_SEED_RULE_FROM, SEARCH_SUMMARY_FROM, STICKY_STATUSES, _at_least, qualification_missing, qualification_reference,  # noqa: E402
                                 validate_artifact)
 from core.simulation.seeds import seed_uniqueness_problems  # noqa: E402
+from core import repro  # noqa: E402
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT_DIR = PLUGIN_ROOT / "contracts" / "tool_contracts"
@@ -2032,7 +2033,9 @@ def comparison_basis(proj: Project, spec: dict, groups: dict) -> dict:
         ok = diff + k * sig <= basis["tolerance_relative"] * ref
         holds &= ok
         pairs.append({"candidates": [groups[a], groups[b]], "evaluations": [used_eval[a], used_eval[b]],
-                      "difference": diff, "uncertainty_one_sided": k * sig,
+                      # reported rounded under HEP_RESEARCH_REPRODUCIBLE=1 (k = z(cl) and hypot are libm-dependent
+                      # in the last bits); the decision above uses the unrounded value either way
+                      "difference": diff, "uncertainty_one_sided": repro.maybe_round(k * sig),
                       "item_level": ia is not None and ib is not None,
                       "shared_items": [r.split(".", 2)[2] for r in shared],
                       "tolerance": basis["tolerance_relative"] * ref, "holds": ok})

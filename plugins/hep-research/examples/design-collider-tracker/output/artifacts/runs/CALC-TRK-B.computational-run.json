@@ -53,14 +53,14 @@
    "python3 skills/hep-detector/scripts/tracker_resolution.py momentum --positions-m 0.1 0.211111 0.322222 0.433333 0.544444 0.655556 0.766667 0.877778 0.988889 1.1 --point-resolution-um 20.0 --field-tesla 2.0 --x-over-x0 0.3 --charge 1 --mass-gev 0.1056583755 --pt 100.0 --status synthetic"
   ],
   "environment": {
-   "python": "3.13.2",
-   "platform": "macOS-27.2"
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
   },
   "seeds": {},
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-TRK-B.json": "3440efd0a067609343eb8f9f1c4eb578bec0bfc68a46a993397aeea2cbdfa309"
+   "outputs/CALC-TRK-B.json": "4f359376d2031cbd9d8195b7b617ab375a72c95162215ce06b7ade64ab0170e2"
   },
   "argv": [
    "python3",
@@ -93,7 +93,7 @@
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/tracker_resolution.py": "be5cc7a7a1a96ff8418e2e0c61e2e3d4709c51b14ddffb67dc5d2b2fe4ea9035"
+   "skills/hep-detector/scripts/tracker_resolution.py": "b608c424c30e189a14d9d3ad3990467a638f8669a91c5ae828c67c20f09c9740"
   }
  }
 }

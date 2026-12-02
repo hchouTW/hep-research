@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-TRK-S.computational-run.json",
-   "sha256": "a996052eb96b3a8e64a53d4510e4f53699359b9b2a2543388d329b591b581ce1",
+   "sha256": "f51a5a145617773b8f1e5520aedc3e881ef558878e08de586ef5d741165a6f26",
    "artifact_type": "computational-run",
    "artifact_id": "ams-like-v1-CALC-TRK-S-run",
    "status": [
@@ -51,7 +51,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.43942516868298875,
+  "value": 0.439425168683,
   "unit": "1",
   "run_ref": "runs/CALC-TRK-S.computational-run.json",
   "parameter_refs": [

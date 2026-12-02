@@ -1,5 +1,5 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "tmdg-prediction-sidis-fuut",
  "artifact_type": "prediction",
  "objective": "SIDIS F_UU,T and Cahn ratio versus P_hT in the Gaussian ansatz (synthetic collinear inputs)",
@@ -13,8 +13,8 @@
   ]
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "profiles": {
    "theory:tmd-gaussian-lo": "0.1.0"
   }
@@ -140,50 +140,50 @@
   },
   "expression": "F_UU,T = x sum e_q^2 f_q(x) D_q(z) exp(-P_hT^2/<P_T^2>)/(pi <P_T^2>), <P_T^2> = <p_perp^2> + z^2 <k_perp^2>; Cahn ratio [1 + (1-y)^2 - 4 (2-y) sqrt(1-y) <k_perp^2> z P_hT cos(phi_h)/(<P_T^2> Q)]/[1 + (1-y)^2]",
   "point_values": {
-   "PT2_width_gev2": 0.24000000000000002,
-   "collinear_F_UU_T": 0.01566666666666667,
+   "PT2_width_gev2": 0.24,
+   "collinear_F_UU_T": 0.0156666666667,
    "rows": [
     {
      "PhT_gev": 0.0,
-     "F_UU_T": 0.020778562014775227,
-     "F_UU_T_quadrature": 0.020778562014775237,
+     "F_UU_T": 0.0207785620148,
+     "F_UU_T_quadrature": 0.0207785620148,
      "cahn_ratio": 1.0
     },
     {
      "PhT_gev": 0.1,
-     "F_UU_T": 0.01993057761846081,
-     "F_UU_T_quadrature": 0.019930577618460812,
-     "cahn_ratio": 0.9292893218813452
+     "F_UU_T": 0.0199305776185,
+     "F_UU_T_quadrature": 0.0199305776185,
+     "cahn_ratio": 0.929289321881
     },
     {
      "PhT_gev": 0.2,
-     "F_UU_T": 0.017588673015013524,
-     "F_UU_T_quadrature": 0.017588673015013535,
-     "cahn_ratio": 0.8585786437626904
+     "F_UU_T": 0.017588673015,
+     "F_UU_T_quadrature": 0.017588673015,
+     "cahn_ratio": 0.858578643763
     },
     {
      "PhT_gev": 0.4,
-     "F_UU_T": 0.010668069447265947,
-     "F_UU_T_quadrature": 0.010668069447265949,
-     "cahn_ratio": 0.717157287525381
+     "F_UU_T": 0.0106680694473,
+     "F_UU_T_quadrature": 0.0106680694473,
+     "cahn_ratio": 0.717157287525
     },
     {
      "PhT_gev": 0.6,
-     "F_UU_T": 0.004636323870010878,
-     "F_UU_T_quadrature": 0.004636323870010878,
-     "cahn_ratio": 0.5757359312880714
+     "F_UU_T": 0.00463632387001,
+     "F_UU_T_quadrature": 0.00463632387001,
+     "cahn_ratio": 0.575735931288
     },
     {
      "PhT_gev": 0.8,
-     "F_UU_T": 0.0014437662002335907,
-     "F_UU_T_quadrature": 0.0014437662002335914,
-     "cahn_ratio": 0.43431457505076193
+     "F_UU_T": 0.00144376620023,
+     "F_UU_T_quadrature": 0.00144376620023,
+     "cahn_ratio": 0.434314575051
     },
     {
      "PhT_gev": 1.0,
-     "F_UU_T": 0.0003221477834750114,
-     "F_UU_T_quadrature": 0.00032214778347501127,
-     "cahn_ratio": 0.2928932188134524
+     "F_UU_T": 0.000322147783475,
+     "F_UU_T_quadrature": 0.000322147783475,
+     "cahn_ratio": 0.292893218813
     }
    ],
    "checks": {

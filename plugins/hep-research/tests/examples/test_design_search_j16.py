@@ -16,8 +16,17 @@ HERE = PLUGIN / "examples" / "design-search-j16"
 
 
 def differences(a, b, path="$"):
+    """Numbers within rel 1e-9 (abs 1e-12), except search_minus_official: the recorded full-precision search value
+    rounded to 12 digits minus the official value, which for the Gaussian-core charge confusion is erfc of a rounded
+    upstream resolution and so moves with that rounding (about 5e-10 of the official value on E6; the mass,
+    resolution and calorimeter rows are exactly 0). It is compared within 1e-9 of |official_value|."""
     if isinstance(a, dict) and isinstance(b, dict):
         out = [f"{path}: keys {sorted(set(a) ^ set(b))}"] if set(a) != set(b) else []
+        if isinstance(a.get("search_minus_official"), float) and isinstance(b.get("official_value"), (int, float)):
+            x, y = a["search_minus_official"], b.get("search_minus_official")
+            if not (isinstance(y, (int, float)) and abs(x - y) <= 1e-9 * abs(b["official_value"]) + 1e-300):
+                out.append(f"{path}.search_minus_official: {x!r} != {y!r}")
+            a, b = ({k: v for k, v in d.items() if k != "search_minus_official"} for d in (a, b))
         return out + [d for k in set(a) & set(b) for d in differences(a[k], b[k], f"{path}.{k}")]
     if isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):

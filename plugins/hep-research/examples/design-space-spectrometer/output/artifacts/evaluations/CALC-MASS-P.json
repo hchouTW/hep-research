@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-MASS-P.computational-run.json",
-   "sha256": "91111a920dba6723b6fea6b459b7b3ffd43850ebcf03975bf8aa007cb6792a93",
+   "sha256": "6387d39fc15543e0c039d4b641ae606b80370fe7d10339fb5b063a1d9cdd97f2",
    "artifact_type": "computational-run",
    "artifact_id": "ams-like-v1-CALC-MASS-P-run",
    "status": [

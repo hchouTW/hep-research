@@ -253,6 +253,21 @@
    ],
    "source": "new in this plugin (cross-platform task, PR 1a)"
   },
+  "repro": {
+   "steward": "hep-computing",
+   "status": "implemented",
+   "purpose": "Reproducible runs (H-XPLAT): the HEP_RESEARCH_REPRODUCIBLE=1 switch, rounding of floats to 12 significant digits and the host-neutral environment block of run records, so committed outputs regenerate on any platform; normal runs unchanged",
+   "files": [
+    "repro"
+   ],
+   "consumers": [
+    "skills/hep-detector/scripts",
+    "examples",
+    "profiles/theory",
+    "tests"
+   ],
+   "source": "new in this plugin (H-XPLAT, 2026-12-02); standard library only"
+  },
   "canonical": {
    "steward": "hep-computing",
    "status": "implemented",

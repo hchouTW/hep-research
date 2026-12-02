@@ -82,7 +82,9 @@ Subcommands:
   rendering. --omit EVALUATION hides an evaluation from the rendering only: it stays in the aggregation and is listed
   as omitted (AGG-06, AGG-07). Verdicts are never written by hand.
 Decision records live outside the artifacts_dir (--decisions). This script does not import adapters/geant4. The
-envelopes' created date is SOURCE_DATE_EPOCH when that is set (reproducible reruns), else today.
+envelopes' created date is SOURCE_DATE_EPOCH when that is set (reproducible reruns), else today. Under
+HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py) run records name no host (environment python "3", platform not recorded)
+and the tools it runs round their output floats to 12 significant digits before they are stored, hashed or used.
 Output JSON: status (ok, failed, rejected), status_label (--status of run and budget, else unvalidated), and the
 subcommand's fields.
 Exit codes: 0 ok; 1 the tool failed, gave no value, or the evaluation has a design error (nothing written); for search,
@@ -131,7 +133,6 @@ import hashlib
 import json
 import math
 import os
-import platform
 import re
 import subprocess
 import sys
@@ -144,6 +145,7 @@ from contracts import CONTRACTS_VERSION, design  # noqa: E402
 from contracts.identity import plugin_release  # noqa: E402
 from contracts.validate import STICKY_STATUSES  # noqa: E402
 from core.status import ARTIFACT_LABELS  # noqa: E402
+from core import repro  # noqa: E402
 
 BUDGET_FOMS = {"mass": "mass-budget", "power": "power-budget", "channel_count": "channel-count-budget",
                "data_rate": "data-rate-budget"}
@@ -439,7 +441,7 @@ def run_evaluation(args, digest_only: bool = False) -> dict:
     run_inputs = base_inputs + [w.input_ref(r) for r in up_rels] + extra_inputs
     run_ext = {"input_manifest": manifest, "tools": [{"name": contract["tool_id"], "version": plugin_version()}],
                "commands": [" ".join(argv)],
-               "environment": {"python": platform.python_version(), "platform": platform.platform(terse=True)},
+               "environment": repro.environment(),
                "seeds": {}, "tolerances": {}, "exit_status": proc.returncode,
                "output_hashes": {out_rel: sha256(proj.root / out_rel)}, "argv": argv,
                "script_sha256": {contract["entry"]: sha256(PLUGIN / contract["entry"])}}
@@ -817,7 +819,7 @@ def calibration(args) -> dict:
                    {"path": args.model, "sha256": model_in["sha256"]}],
                "tools": [{"name": "propagate_scale_distortion", "version": plugin_version()}],
                "commands": [" ".join(argv)],
-               "environment": {"python": platform.python_version(), "platform": platform.platform(terse=True)},
+               "environment": repro.environment(),
                "seeds": {}, "tolerances": {}, "exit_status": 0, "output_hashes": {out_rel: sha256(proj.root / out_rel)},
                "argv": argv, "script_sha256": {script: sha256(PLUGIN / script)}, "parameter_digest": digest}
     ns = args.candidate.split(":", 1)[0]
@@ -940,7 +942,7 @@ def scan(args) -> dict:
                        "(AGG-08); expand a point into a candidate to evaluate and compare it"}
     ext = {"input_manifest": [{"path": r, "sha256": sha256(proj.root / r)} for r in chain_rels],
            "tools": [{"name": "evaluate_design.scan", "version": plugin_version()}], "commands": [" ".join(argv)],
-           "environment": {"python": platform.python_version(), "platform": platform.platform(terse=True)},
+           "environment": repro.environment(),
            "seeds": {}, "tolerances": {}, "exit_status": 0, "output_hashes": {}, "argv": argv,
            "script_sha256": {script: sha256(PLUGIN / script)}, "scan_summary": summary}
     ns_id = args.candidate.split(":", 1)[0]
@@ -2067,7 +2069,7 @@ def search_design(args) -> dict:
            "tools": [{"name": "evaluate_design.search", "version": plugin_version()}]
            + [{"name": Path(e).stem, "version": plugin_version()} for e in used_tools],
            "commands": [" ".join(argv)],
-           "environment": {"python": platform.python_version(), "platform": platform.platform(terse=True)},
+           "environment": repro.environment(),
            "seeds": {"optimizer": opt["seed"]}, "tolerances": {"consistency_relative": CONSISTENCY_TOL},
            "exit_status": 0, "output_hashes": output_hashes, "argv": argv,
            "script_sha256": {p: sha256(PLUGIN / p) for p in [script, *lib, *used_tools]},
@@ -2266,7 +2268,7 @@ def search_diagnose(args) -> dict:
     argv = ["python3", "skills/hep-detector/scripts/evaluate_design.py", "search", "--diagnose", args.diagnose]
     ext = {"input_manifest": [{"path": i["ref"], "sha256": i["sha256"]} for i in inputs],
            "tools": [{"name": "evaluate_design.search_diagnose", "version": plugin_version()}],
-           "commands": [" ".join(argv)], "environment": {"python": platform.python_version()}, "seeds": {},
+           "commands": [" ".join(argv)], "environment": repro.environment(platform=False), "seeds": {},
            "tolerances": {}, "exit_status": 0, "output_hashes": {}, "argv": argv,
            "search_diagnostic": {"search": proj.rel(run_path), "rows": rows,
                                  "note": "search values minus official evaluations: a diagnostic of the winner's "
@@ -2593,7 +2595,9 @@ def report(args) -> dict:
 def search_minus_official(proj: design.Project) -> list[dict]:
     """Section C.4.6: for each candidate expanded from a search finalist, its search value minus the official
     evaluation of the same figure of merit and denominator (a diagnostic of the winner's curse and of model
-    differences; it decides nothing)."""
+    differences; it decides nothing). Under HEP_RESEARCH_REPRODUCIBLE=1 the search value is rounded to 12 digits
+    before the subtraction, as the official value was by its tool, so a recorded full-precision search value does not
+    show its rounding as a difference (search_value itself is reported as recorded)."""
     out = []
     for cid, cpath in sorted(proj.candidates.items()):
         doc = proj.docs[cpath]
@@ -2624,7 +2628,8 @@ def search_minus_official(proj: design.Project) -> list[dict]:
                         out.append({"candidate": cid, "search": m.group(1), "point": int(m.group(2)),
                                     "figure_of_merit": t["figure_of_merit"], "search_level": level,
                                     "search_value": value, "evaluation": ev.eid, "fidelity": ev.fidelity,
-                                    "official_value": ext["value"], "search_minus_official": value - ext["value"],
+                                    "official_value": ext["value"],
+                                    "search_minus_official": repro.maybe_round(value) - ext["value"],
                                     # an F4 evaluation of a study that was not re-issued validated-in-scope decides
                                     # nothing (fidelity.insufficient); the diagnostic keeps that visible
                                     **({"f4_qualified": not getattr(ev, "f4_unqualified", False)}

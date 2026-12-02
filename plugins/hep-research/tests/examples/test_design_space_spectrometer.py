@@ -16,7 +16,7 @@ PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "design-space-spectrometer" / "run.py"
 sys.path.insert(0, str(PLUGIN))
 from contracts.design import derive  # noqa: E402
-from tests._platform import RECORDING_ERFC_REASON, recording_erfc  # noqa: E402
+from tests._outputs import json_file_differences  # noqa: E402
 
 
 class DesignSpaceSpectrometer(unittest.TestCase):
@@ -40,13 +40,12 @@ class DesignSpaceSpectrometer(unittest.TestCase):
         self.assertEqual(self.code, 0, self.r["pass"])
         self.assertTrue(all(self.r["pass"].values()), self.r["pass"])
 
-    @unittest.skipUnless(recording_erfc(), RECORDING_ERFC_REASON)
     def test_reproduces_committed_output(self):
-        """Byte for byte: the charge confusion is 0.5 erfc(z / sqrt 2) (charge_confusion_rate.py gaussian-core), whose last bit
-        is the C library's. On ubuntu-26.04 cand-L's is one ulp above the committed 6.4394109427811344e-06 (main's full runs from
-        PR #405 on). Every other test here runs on any C library."""
-        committed = (SCRIPT.parent / "output" / "results.json").read_bytes()
-        self.assertEqual((self.out / "results.json").read_bytes(), committed)
+        """Numerically (tests/_outputs.py): the charge confusion is 0.5 erfc(z / sqrt 2) (charge_confusion_rate.py
+        gaussian-core), whose last bit is the C library's (ubuntu-26.04's erfc is correctly rounded, glibc 2.34's is
+        not); the run writes it rounded to 12 digits (HEP_RESEARCH_REPRODUCIBLE=1), so any C library reproduces it."""
+        self.assertEqual(json_file_differences(self.out / "results.json", SCRIPT.parent / "output" / "results.json"),
+                         [])
 
     def test_reproduces_the_m0_verdicts(self):
         m0 = derive(PLUGIN / "contracts" / "fixtures" / "design" / "spectrometer" / "artifacts")

@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests._outputs import without_writer_versions
+from tests._outputs import json_file_differences, without_writer_versions
 
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "ml-classifier-to-inference" / "run.py"
@@ -121,8 +121,9 @@ class J9MlToInferenceTests(unittest.TestCase):
         self.assertEqual(self.r["trainer"], "numpy")
 
     def test_reproduces_committed_output(self):
-        committed = (SCRIPT.parent / "output" / "results.json").read_bytes()
-        self.assertEqual((self.out / "results.json").read_bytes(), committed)
+        """Numerically (tests/_outputs.py: structure and words exact, numbers within 1e-12 relative)."""
+        self.assertEqual(json_file_differences(self.out / "results.json", SCRIPT.parent / "output" / "results.json"),
+                         [])
 
     def test_committed_artifacts_match_within_tolerance(self):
         """ML-K13: the committed ml_artifact.json and statistical_result.json, not only the rounded results.json, are
