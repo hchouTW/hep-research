@@ -356,15 +356,23 @@ state the current contract. So a version bump needs no reference machine, and th
   unset) keeps full precision and the real platform: nothing changes for users.
 - Rounding gives the same bytes on most hosts, not on every one: two C libraries whose last bits straddle a rounding
   boundary write neighbouring 12-digit values. So `tests/examples/` compares numerically (`tests/_outputs.py`
-  `numeric_differences`: structure and words exact, numbers within 1e-12 relative or one step in the 12th digit,
-  printed floats inside strings token by token; a test keeps its own looser tolerance where it states one), and the
+  `numeric_differences`: structure, words and integers exact, floats within 1e-12 relative, plus one step in the
+  12th digit only when both are 12-digit values (unrounded outputs keep a true 1e-12), printed floats inside strings
+  token by token; a test keeps its own looser tolerance where it states one), and the
   same-host determinism tests (the sha256 of two fresh runs) stay byte for byte.
 - Exceptions, kept as they are: the job-of-record examples `reconstruction-tracking`, `reconstruction-calorimetry`
   and `reconstruction-photon-likelihood` (their `run.py`, tests, the adapter assets their record tests pin and the
   `%.17g` T07 writers) replay what their jobs wrote and keep their byte pins; `recorded/` folders are replayed, never
   re-recorded, and keep the host strings they were recorded with (the J16 sources' run records, the Geant4 build
   record, work paths); `stats-benchmarks/published-likelihood-sbottom` needs pyhf and its pallet and still names the
-  platform of its last run.
+  platform of its last run; `theory:cr-secondary-ratio`'s `make_artifacts.py` writes full precision even under the
+  switch, because its provider test pins `bc-benchmark.prediction.json` at rel 1e-12 against a full-precision
+  recomputation (author decision 2026-12-02).
+- Do not export `HEP_RESEARCH_REPRODUCIBLE` for test runs: set it only for the command that regenerates. The test
+  package clears it on import (`tests/__init__.py`) and the tests that need it turn it on themselves, but scripts run
+  outside that package (profile suites, ad hoc checks) would see it.
+- The (1 +- 1e-12) margins of `contracts/design.py` are smaller than one rounding step (up to 5e-12 relative); why
+  none is crossed by the committed examples, and which check a future tool could flip, is in `core/repro.py`.
 - Accept the diff only if every changed line is explained by the change, and no PNG changed without a reason.
 - The same applies between releases to a script whose code hash is recorded in committed outputs (for example
   `check_geant4_study.py` in the `geant4-thin-silicon`, `design-minimal-spectrometer` and `design-search-j16` study
