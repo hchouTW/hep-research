@@ -15242,3 +15242,103 @@ reopened by the maintainer on 2026-11-29 (decisions.md addendum) and dispatched 
   request raises the resources from that recorded failure. Campaign limits 8 jobs / 8 core-h: used 3 jobs and
   0.009 core-h, so a second 1 h attempt still fits.
 - *Runs so far (D7, P2+R2 ceiling 5000):* 5 used (bench 3, gate 2). Requested now: at most 2 (c0003 pilot).
+
+**Resumption 3 (2026-12-02): the 2D bench, the integration merge and the P2+R2 run budget.**
+- *2D bench c0003 (request P2-r5, Slurm 8099779_0, hpa-wn33, edr2-al9_short_serial).* COMPLETED 0:0 at the first
+  attempt; Slurm elapsed 343 s, provider wall 338 s (44 times the 1D run's 7.7 s); MaxRSS 382 MB (batch step; a real
+  reading, the job outlived the 30 s accounting sample). Collected with `batch_campaign.py status`
+  (`$CRFLUX_OUT/p2/batch/p2-bench-pbar-status-3.json`); the campaign is complete (4 of 4 chunks).
+  - Normalisation log: sought precision reached at the 4th attempt, final Max(Delta q)/q 4.4e-16, no "convergence not
+    reached" warning; the F1Cb-style bound is 0, as for c0000–c0002.
+  - Caveat, 2D only: the log has 200 warnings "Precision eps=0.000000 (for tertiary numerical integration) not reached
+    for 1H-BAR for all Ekn in range [2.512e+03,3.162e-01]" (`TUModel2DKisoVc.cc` line 929 prints it per Bessel
+    order with eps in `%f`, so the printed 0.000000 is the 1e-9 tertiary precision; the message names
+    TUModel1DKisoVc but comes from the 2D code). Each tertiary iteration itself converges ("reached after 4
+    iterations"). The 1D runs have no such warning. Its effect is not bounded by this run; it bears only on the 2D
+    runs (the dark-matter component and R2), below a few GeV where tertiaries matter, and is carried as a stated
+    limit of the 2D runs.
+  - Resources for 2D runs from this pilot: 1 CPU, 2000 MB, 00:30:00 (five times the measured time).
+- *1D-to-2D difference at the same transport (c0003 / c0000 − 1; the stated systematic of escalation 74 (1)).*
+  Scratch analyser `$CRFLUX_OUT/p2/scratch-tools/analyse_bench_2d.py` (sha256 5586833a…3e5b), output
+  `$CRFLUX_OUT/p2/bench/bench-2d.json` (sha256 51036892…4e94). The 2D model is lower in every bin:
+
+  | observable | bins | range of 2D/1D − 1 | at 10 GV | at 100 GV | largest |
+  |---|---|---|---|---|---|
+  | p̄/p | 58 (1–525 GV) | −0.195 to −0.323 | −0.227 | −0.247 | −0.323 at 1 GV |
+  | p̄ | 58 | −0.261 to −0.364 | −0.301 | −0.320 | −0.364 at 1 GV |
+  | p | 72 | −0.061 to −0.104 | −0.096 | −0.097 | −0.104 at 1130 GV |
+  | He | 68 | −0.024 to −0.102 | −0.062 | −0.088 | −0.102 at 1800 GV |
+
+  Reading: at fixed K0, δ and L the 2D model's radial boundary (R 20 kpc) and radial source distribution remove
+  10% of p and 30% of p̄ (abundances are point parameters here, so nothing is renormalised). Above 2 GV the p̄/p shift
+  is nearly flat (−0.205 to −0.248, a 4% tilt); below 2 GV it reaches −0.32. This is large compared with the p̄/p data
+  errors (a few %), so a 1D transport point is not the 2D-equivalent point. Consequences for P2:
+  - the background (p̄/p, p̄, p, He) stays 1D (BIG, SLIM), consistent with B/C (F1C) and N2;
+  - the DM component is the 2D excess (DM on − DM off, both 2D at the 1D transport point), nominal as decided;
+  - stated systematic: the ratio-scaled template (2D excess × p̄_1D / p̄_2D, bin by bin), which treats the geometry
+    loss as common to secondary and DM p̄. It costs no run (the 2D DM-off run exists at every DM design point). On the
+    present bench it changes the DM normalisation by 26–36% (about 4% in shape above 2 GV): mostly a rescaling of
+    ⟨σv⟩, little effect on local significance. Both are reported; the ⟨σv⟩ values carry it.
+- *Integration merge (2b681038c).* Integration 9fbb50002 (E2 merged at ba2d67dd7) merged into the branch, never a
+  rebase. adapter.json merged without conflict: adapter 0.4.0 and `dragon2-leptons` 0.1.1 from integration, usine
+  0.8.0 from P2. `tests/adapters/test_cr_propagation.py` is integration's (usine literal "0.7.0", escalation 75).
+  CHANGELOG and VALIDATION: both sides kept. Regression after the merge (login node, threads pinned, TMPDIR private,
+  HEP_USINE_DATA set): `provider_registry.py --check` ok (usine 0.8.0, dragon2 0.4.0, dragon2-leptons 0.1.1,
+  emulator 1.0.0); all eight propagation_fit modules OK; test_provider_g3 OK (19); test_crflux_job OK (37);
+  test_pbar_dm_search OK (20, none skipped); test_cr_propagation 184 tests, 3 failures, exactly the escalation-75
+  literals (test_versions, test_declaration_serves_pbar_and_pbar_over_p, test_numerics_change_the_cache_key).
+
+**Run budget for P2 and R2 (card step 4, D7), derived from the benchmark. Escalated as kind `budget`; no production
+campaign before the maintainer's answer.**
+- *Arithmetic:* `$CRFLUX_OUT/p2/scratch-tools/budget_p2r2.py` (sha256 1c3d841c…f84a), output
+  `$CRFLUX_OUT/p2/bench/budget-p2r2.json` (sha256 3aa2bf19…aa09). Unit: one USINE run (D7).
+- *Facts from the benchmark used:* one 1D run returns p̄/p, p̄, p and He (c0000); a DM template needs 2D runs, and
+  the DM excess at a transport point is a DM-on run minus one DM-off 2D run (linearity in ⟨σv⟩ to be shown by P2-R3);
+  small-step noise is far below 1e-6 (c0001), so central differences at 1σ are usable; 1D run 7–8 s, 2D run 340 s and
+  0.4 GB, so core-hours (at most about 400 for any option below) and memory do not bind; runs do.
+- *Transport route for P2-1 (route M).* Transport held at each family's F1C-R16 point (BIG r16-BIG-6, SLIM
+  r17-SLIM-final), its full Fisher covariance block of the provider transport coordinates (as N2's design D′ uses
+  for BIG) propagated to every prediction through the Jacobian (central differences at ±1σ of each whitened
+  coordinate, 2 d_T + 1 runs, at the start and again at the best point). This is the card's "prior with the full
+  covariance of the C2 posterior", marginalised in its linear form; it is never a Gaussian on δ alone, and a test in
+  propagation_fit refuses a transport covariance that does not cover every constrained transport coordinate of the
+  family with its off-diagonal terms (P2-1). The linear form is checked by held-out direct runs at random points of
+  the ±2σ transport ball. BIG's V_A has no Fisher σ (unconstrained in F1C); as in N2's 8×8 block it is held at its
+  point and not marginalised, and its Jacobian column (step: the F1C reviewer's conditional σ, 1.37 km/s) is computed
+  and reported; it is counted in d_T. Route J (transport free with that prior, joint fit) costs about 22 000 runs
+  (below): not proposed.
+- *Source coordinates (step 1).* Five free: gamma_inj_H, gamma_inj_He, delta_gamma_inj, ln abund_H, ln abund_He,
+  starting at N2's D′ point (trial 2.1), N2's Fisher matrix as the design scale; R_break_inj fixed at its 2000 GV
+  bound (stated); p and He data in P2's likelihood through N2's fit-ready records (escalation 64 (b)), gate conditions
+  generated at P2's own start point.
+- *Counting (per family f, d_T = 6 for BIG and 4 for SLIM, d_S = 5):*
+  - background design per cross-section set: 2(2 d_T + 1) Jacobian runs + (d_S + 1)(d_S + 2) = 42 quadratic-design
+    runs + 9 held out (at least 20%); X = 2 cross-section sets with runs (the shipped set and one declared per-set
+    table, escalation 74 (2));
+  - verdicts (nominal combination): the committed whitened stencil 2n² + 1 = 51 for the background-only fit and for
+    the best-mass DM fit; worst case 3 verdict iterations each plus the F1C-R11 response-surface fallback (3 rounds of
+    42);
+  - DM design: (2 d_T + 1) points plus 20% held out (BIG 16, SLIM 11), each with 1 DM-off 2D run plus one DM-on 2D
+    run per (halo, channel, mass) in the design; centre-only templates at the best transport point;
+  - P25 combinations: 8 per family (2 cross-section sets × 2 covariance models × 2 modulation models), each best point
+    checked by direct runs (1 background, 3 DM);
+  - P2-R3: 8 runs (at most 16); used so far: 6 (bench 4, gate 2);
+  - toys, restarts and the P2-4 and P2-5 forced tests: through the emulator or a mock provider, no runs;
+  - worst case: verdicts at the cap and 10% of runs retried once. The hard bound with every run retried (max_attempts
+    2) is listed too; approval item 6 reserves it per campaign, not for the whole budget.
+- *R2's share (Setup 1, all 2D):* d = 4 free transport coordinates (K0, δ, η, V_a; L 4 kpc and V_c 0 fixed; φ0, φ1
+  fit-side): 30 + 6 held-out design runs; verdicts for the two no-DM fits (with and without correlations) and the two
+  best-mass DM fits (DM on and off), 198 expected (954 at the cap); bb̄ DM design 11 points × (1 + masses). With the
+  13-mass grid plus the 8 PPPC masses in 60–150 GeV (21 masses, dense where Setup 1's m_DM lies): 476 expected,
+  1232 worst. With all 53 PPPC masses: 828 and 1584.
+- *Options (totals include the 6 used, P2-R3 and R2 at 21 masses):*
+
+  | option | DM templates | P2 expected / worst | total expected | total worst | hard bound |
+  |---|---|---|---|---|---|
+  | A full | bb̄ (53 masses) and W⁺W⁻ (43, M ≥ 90 GeV), NFW and Einasto over the design | 6155 / 7067 | 6645 | 9151 | 16620 |
+  | B bb̄ over the design | bb̄ 53 masses, NFW over the design; Einasto bb̄ and NFW W⁺W⁻ (full grids) at the best transport point only; CosmiXs and r_core 0.5 kpc on the 13-mass grid at that point | 2262 / 3174 | 2752 | 4869 | 8834 |
+  | C reduced grid | bb̄ 13 and W⁺W⁻ 9 masses, NFW and Einasto over the design | 1863 / 2775 | 2353 | 4430 | 8036 |
+  | J joint route | as A with transport free (quadratic designs in 11 and 9 dimensions) | 21972 / 25192 | 22462 | 29089 | 52870 |
+
+  The 13-mass grid is 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000 and 10000 GeV (W⁺W⁻ from 100 GeV).
+  Each further cross-section set adds 77 (BIG) + 69 (SLIM) = 146 runs.

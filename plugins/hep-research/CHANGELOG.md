@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: VALIDATION.md CRFLUX-P2 records the 2D p̄ benchmark run (340 s, 0.4 GB; the 2D model is 20–32% lower
+  in p̄/p than the 1D model at the same transport, the stated 1D-to-2D systematic) and the P2+R2 run-budget derivation
+  (route M: transport through the full F1C-R16 covariance and its Jacobian; options A–C and J with expected and worst
+  run counts), escalated as kind budget.
 - crflux p2: provider usine 0.8.0 reads a declared file once and uses the bytes it hashed: the dark-matter
   spectrum is converted from them, and a declared antiproton table is copied into the run directory for USINE; the
   dark-matter spectrum support ignores zeros outside the run's antiproton energies. New
