@@ -79,7 +79,8 @@
   "G3",
   "P1",
   "N2",
-  "E2"
+  "E2",
+  "P2"
  ],
  "common_files": [
   "CHANGELOG.md",
@@ -783,7 +784,9 @@
     "examples/pbar-dm-search/**",
     "tests/examples/test_pbar_dm_search.py",
     "profiles/theory/cr-secondary-antiprotons/**",
-    "tests/adapters/fixtures/cr_propagation/p2/**"
+    "tests/adapters/fixtures/cr_propagation/p2/**",
+    "adapters/cr-propagation/assets/usine_*",
+    "adapters/cr-propagation/adapter.json"
    ],
    "acceptance": [
     "P2-1",
@@ -802,7 +805,7 @@
      "condition": "P1's report records the DRAGON2 fallback"
     }
    ],
-   "note": "adapter.json is not P2's (§0.5); declaring provider emulator-pbar there is escalation 1 (rule-conflict)"
+   "note": "adapter.json is not P2's (§0.5); declaring provider emulator-pbar there is escalation 1 (rule-conflict); escalation 74 (2026-12-01): files widened to assets/usine_* and adapter.json (append-only entries) for usine 0.8.0 (2D DM halo sources, per-set XS_ANTINUC) and the emulator-pbar provider entry"
   },
   {
    "id": "T2",

@@ -16,7 +16,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-ml | 43 | 208 | 0 |
 | hep-review | 10 | 34 | 0 |
 | hep-statistics | 14 | 213 | 0 |
-| hep-theory | 31 | 249 | 0 |
+| hep-theory | 31 | 250 | 0 |
 
 ## Overlapping pairs
 
@@ -379,7 +379,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
 | `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | e70b1a845 2026-10-23 |
 | `cosmic-ray-phenomenology.md` | hep-theory | 24.6 | yes | 10 | - | afebe106d 2026-10-29 |
-| `cosmic-ray-propagation.md` | hep-theory | 24.5 | yes | 24 | hep-detector | de9b2fa5b 2026-11-28 |
+| `cosmic-ray-propagation.md` | hep-theory | 24.9 | yes | 24 | hep-detector | 688abb0c2 2026-11-29 |
 | `dark-matter-phenomenology.md` | hep-theory | 5.1 | yes | 7 | - | 98460703e 2026-10-17 |
 | `dis-kinematics.md` | hep-theory | 6.2 | yes | 9 | hep-detector | 10db758c8 2026-11-12 |
 | `dis-structure-functions.md` | hep-theory | 13.1 | no | 11 | - | 9648218d4 2026-10-23 |

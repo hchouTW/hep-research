@@ -1,0 +1,18 @@
+{
+ "format": "crflux-e2-family-table/1",
+ "note": "cr-flux-fits E2 extra-source templates as model families (plan card E2 step 3, acceptance E2-2), in the families form of propagation_fit.py ({name, free, fixed}) plus template, status and reason; provider dragon2-leptons 0.1.0 (adapters/cr-propagation/assets/dragon2_leptons.py). Every family shares the transport point and the fixed DRAGON2 BaseModel primary electrons, protons and helium. Committed before any DRAGON2 lepton run (VALIDATION CRFLUX-E2). A source-term test (C_s = 0 or sigma_v_cm3_s = 0 as the null) is a Davies problem (gamma_s, inv_E_s_per_gev or dm_mass_gev are not identifiable under it) and a boundary (Chernoff) problem; it is toy-calibrated (P24), never read with Wilks.",
+ "families": [
+  {"name": "E2-secondary-only", "template": "secondary-only", "status": "expressible",
+   "free": [], "fixed": {"C_s": 0.0, "sigma_v_cm3_s": 0.0},
+   "notes": "secondary e+- from DRAGON2's propagated p and He on the Galprop gas (Kamae) plus primary electrons; the null of every extra-source test"},
+  {"name": "E2-pulsar-population", "template": "pulsar-population", "status": "expressible",
+   "free": ["C_s", "gamma_s", "inv_E_s_per_gev"], "fixed": {"sigma_v_cm3_s": 0.0},
+   "notes": "DRAGON2 extra component: a charge-symmetric e+- population with the GiguereKaspi radial distribution, injection p^gamma_s exp(-E_k inv_E_s_per_gev), C_s its per-sign LIS flux at 60 GeV; a smooth population of steady sources, not individual pulsars; inv_E_s_per_gev = 0 is the no-cutoff boundary"},
+  {"name": "E2-single-pulsar", "template": "single-pulsar", "status": "refused",
+   "free": [], "fixed": {},
+   "reason": "a single pulsar with its injection index, cutoff, distance and age needs a time-dependent (burst or finite-age) solution at a given position; DRAGON2 cd588707 solves the steady state, and its 2D PointSource is a ring at the source radius (sources.cc 289-303); no canonical parameter names exist for distance and age either. Not approximated"},
+  {"name": "E2-dm-annihilation-ee", "template": "dm-annihilation-ee", "status": "expressible",
+   "free": ["sigma_v_cm3_s"], "fixed": {"C_s": 0.0}, "scan": {"dm_mass_gev": [50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0]},
+   "notes": "dark-matter annihilation into an e+ e- line (DRAGON2 Delta injection at EkDelta = dm_mass_gev), NFW profile, local density 0.41 GeV cm^-3 (DRAGON2 example values, a recorded choice); the mass is scanned (look-elsewhere: P24), sigma_v_cm3_s >= 0 is a boundary; other channels (DRAGON2 SelfTable needs one injection table per channel and mass, only mumu at 1000 GeV ships) and decay are not offered"}
+ ]
+}
