@@ -83,7 +83,7 @@
   "selected": 12
  },
  "fixture": "t07-telescope-clean/1",
- "quality_claim": "none: counts the programs wrote, not an efficiency (K09 at Freeze B)",
+ "quality_claim": "none: counts the programs wrote, not an efficiency (T07 failed at attempt 1, final)",
  "recorded_sha256": {
   "find.product": "3eefd5744e2d2b62e93c3068780fde153db4ca6291c199756948c668b589a23c",
   "find.record": "911e4e7159309e6bcda6bd5862c8ecac45a48c3c3fccc9081245bf0470a17d03",

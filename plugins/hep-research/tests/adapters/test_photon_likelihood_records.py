@@ -1,5 +1,5 @@
-"""adapters/photon-likelihood, D3 stage 5 of T09, renewed in D4 build E1: the adapter's records agree with one another and claim no more
-than the jobs ran.
+"""adapters/photon-likelihood, D3 stage 5 of T09, renewed in D4 build E1 and by the post-freeze job A: the adapter's records agree with
+one another and claim no more than the jobs ran.
 
 It reads files only; no recipe, fixture or job runs here. The records are:
 - `adapters/photon-likelihood/adapter.json`: version, status, the tool's status and tested versions, environment, status rule;
@@ -13,19 +13,21 @@ What is checked:
   likelihood and the plugin's own earlier outputs, with no reference output from outside the plugin.
 - The tested versions are the ones the jobs of record logged, and the VALIDATION section states each of them.
 - adapter.json, the VALIDATION section, the matrix row and the close-out name one and the same job of record for the declared version:
-  the D4 E1 job for adapter 0.3.0 (T07's ruling M3: a job's ID cannot sit in a file of its own manifest, so the records name the job, and
-  after a PASS the coordinator writes "job <ID>, the D4 E1 job" into each), the earlier job of record (job 7578442, the D3 stage 5 job,
-  adapter 0.2.0) and the T09 stage 4 chain (jobs 7575617, 7576269, 7576270) as the latest run of the strata.
+  the post-freeze job A for adapter 0.3.1 (T07's ruling M3: a job's ID cannot sit in a file of its own manifest, so the records name the
+  job, and after a PASS the coordinator writes "job <ID>, the post-freeze job A" into each), the earlier jobs of record (job 7584387, the
+  D4 E1 job, adapter 0.3.0; job 7578442, the D3 stage 5 job, adapter 0.2.0) and the T09 stage 4 chain (jobs 7575617, 7576269, 7576270)
+  as the latest run of the strata.
 - Every declared test module, every asset `adapter.json` lists, and the example's `run.py` have the SHA-256 pinned below: for the stage
   1 to 4 files the values of job 7575617's manifest (`SOURCES.sha256` `0c4e5c9c...`, 822 files), for the example and its test the values
   of the D3 stage 5 job's manifest (job 7578442), for the files D4 build E1 changes or adds the values of the D4 E1 job's manifest, and
   for the files the PR #411 CI fix round changed, the values of job 7655492's manifest (a237d5a7…), but for
   `tests/adapters/test_photon_likelihood_topology.py`, changed again in the main full-run fix round after PR #411, the value of job
-  7658281's manifest (e86bfafe…). One changed byte in any of them makes this test fail, until a new job of record runs the changed
+  7658281's manifest (e86bfafe…); for the files the recorded post-freeze changes of 2026-11-30 changed or added (photon_likelihood.py,
+  the example's run.py, test_photon_likelihood_stated_text.py), the values of job 8062865's manifest (692b818b…). One changed byte in any of them makes this test fail, until a new job of record runs the changed
   files and the pins and the record are renewed. Exempt: this module and the records it reads (`adapter.json`, `VALIDATION.md`,
   `docs/capability-matrix.md`, `t09-closeout.md`). A file declared later without a pin fails too.
-- The VALIDATION table's test counts equal the test methods each declared module defines now; the modules the D4 E1 job runs first
-  (the negative-check module and this one) are named as the D4 E1 job's until its ID is written.
+- The VALIDATION table's test counts equal the test methods each declared module defines now; the module the post-freeze job A runs
+  first (test_photon_likelihood_stated_text.py) is named as that job's until its ID is written.
 - The close-out's statuses are the four status words, every row not met says what would close it, its summary counts are its rows'
   counts, every part of the sheet has a row, and the rows the D3 stage 5 brief names are there with the status the rules give.
 - No absolute host path in these records.
@@ -52,11 +54,11 @@ HOST_PATH = re.compile(r"/ceph|/var/tmp|/tmp/|/dicos|/home/|/sharedfs")  # a nod
 THIS_MODULE = "tests/adapters/test_photon_likelihood_records.py"
 EXAMPLE_TEST = "tests/examples/test_reconstruction_photon_likelihood.py"
 EXAMPLE_RUN = "examples/reconstruction-photon-likelihood/run.py"
-NEGATIVE_MODULE = "tests/adapters/test_photon_likelihood_negative.py"
-JOB_NAME = "the D4 E1 job"                 # the job of record for the declared version (adapter 0.3.0)
-JOB_PATTERN = r"the\s+D4\s+E1\s+job"
-PENDING_MODULES = (THIS_MODULE, NEGATIVE_MODULE)
-EARLIER_RUNS = ("7578442", "7575617", "7576269", "7576270")   # the D3 stage 5 job (adapter 0.2.0) and the T09 stage 4 chain
+JOB_NAME = "the post-freeze job A"         # the job of record for the declared version (adapter 0.3.1; decisions.md, Job A)
+JOB_PATTERN = r"the\s+post-freeze\s+job\s+A"
+PENDING_MODULES = ("tests/adapters/test_photon_likelihood_stated_text.py",)
+# The D4 E1 job (adapter 0.3.0), the D3 stage 5 job (adapter 0.2.0) and the T09 stage 4 chain.
+EARLIER_RUNS = ("7584387", "7578442", "7575617", "7576269", "7576270")
 # The tool's tested versions, as job 7575617's receipt prints them ("Python 3.13.18", "numpy 2.4.6 scipy 1.17.1").
 TOOL_VERSIONS = (("Python 3.13.18", "NumPy 2.4.6", "SciPy 1.17.1"),)
 # The SHA-256 of each declared test module and adapter.json asset, and of the example's run.py (paths from the plugin root): the stage 1
@@ -66,6 +68,8 @@ TOOL_VERSIONS = (("Python 3.13.18", "NumPy 2.4.6", "SciPy 1.17.1"),)
 # CI fix round changed (test_photon_likelihood_time.py, test_photon_likelihood_topology.py, the example's test and run.py), the values of job
 # 7655492's manifest (a237d5a7…); for test_photon_likelihood_topology.py, changed again in the main full-run fix round after PR #411
 # (the TwoSourceHarness skip condition needs recording_erfc()), the value of job 7658281's manifest (e86bfafe…).
+# For the files the recorded post-freeze changes of 2026-11-30 changed or added (decisions.md, "Recorded post-freeze changes, Job A"), the
+# values job 8062865 ran (its manifest 692b818b…, at 42d97e38; the job's RAN-SHA256 lines).
 JOB_OF_RECORD_PINS: dict = {
     "adapters/photon-likelihood/assets/fixture_tools/t09_fixed_points.py": "652af9311ec9ef51c1a7d2da715180e134264314b715b3b86efde48170ee1081",
     "adapters/photon-likelihood/assets/fixture_tools/t09_fixture_files.py": "20640f670329b249c3f81317976f8e5ddaeea9957f7c2a7d50c88359d184f4ed",
@@ -88,15 +92,16 @@ JOB_OF_RECORD_PINS: dict = {
     "adapters/photon-likelihood/assets/light_recipe/readout.py": "605debd51cb66dc266e16b56be08df7ef28479df577476d2ad531ea805d205ce",
     "adapters/photon-likelihood/assets/light_recipe/single_photon.py": "dad0238dafeecdfb5ee75e884f540930f3ad512606b06dd6305d7e75beb8b889",
     "adapters/photon-likelihood/assets/light_recipe/topology.py": "79dc45a9b800936dd3f8288ffbca040fa6ed0487eb38da55d290be8ee8ae802e",
-    "adapters/photon-likelihood/assets/photon_likelihood.py": "8a4f4fd0e0f24231b56177693defa53c6514f578ded5ba46636c320562df07a6",
+    "adapters/photon-likelihood/assets/photon_likelihood.py": "a8e4cb672e6eda1909672bf328fe0ac278e29911e503bf2194992340d87daa7b",
     "adapters/photon-likelihood/assets/t09-multistart-1.budget.json": "70220b7ddf1679d01d4a9c5397d1fdf124c6f0bd8ed4dca562d9c18e04180307",
     "adapters/photon-likelihood/assets/t09-sphere-1-single-photon.configuration.json": "5aa052431facfd18c07e05d479b67fcfb717df4e3cd410c781f9d69a29daad98",
     "adapters/photon-likelihood/assets/t09-sphere-1.configuration.json": "ce4f430756f8ea0be1ab1b08eb638f9c38bf305968aa2d6d4e743d5fc68a1508",
     "adapters/photon-likelihood/assets/t09-topology-2.budget.json": "104262a1bfb0f5403a075884d9acd5f5ccbf1fc012d5237b578297f4d98ed7df",
-    "examples/reconstruction-photon-likelihood/run.py": "01d1597c971684810356be337cd370498cf967b131140a770d23c8c3fab1c8f3",
+    "examples/reconstruction-photon-likelihood/run.py": "8c2e127c4506b06867feddb5c4db53ed12741b8f082bf360853f9e6028092a3f",
     "tests/adapters/test_photon_likelihood.py": "4a84003147fa7ad2b3e41b9ebb32ce4dcf2a2a9b40b67426ca3928b31f7b2472",
     "tests/adapters/test_photon_likelihood_multistart.py": "f77444ede6b99af7ab05337e2d0e5c5d1c7a342c69cb3d29b7279bce9f3da214",
     "tests/adapters/test_photon_likelihood_negative.py": "58b0fec0ad352d67b38491b5aab70f9eee81da4113f94ececef15b2dfb14c049",
+    "tests/adapters/test_photon_likelihood_stated_text.py": "1e48029edc890061858e99e0f74886c6ded30cd2822c08fab42327e286c7fe06",
     "tests/adapters/test_photon_likelihood_time.py": "41acddee43e0f102262dfdf9e4b92d74a6f4f41ac4d8dc4c64707db7829d569e",
     "tests/adapters/test_photon_likelihood_topology.py": "9145bd6614cec0d520bc9999f70d0e745f7a6daceb40c9a6cf8b517a1a0666b2",
     "tests/examples/test_reconstruction_photon_likelihood.py": "fe47323b1d9a7529147ad912734d8b2f9dd4c9e54818c5c1bc2b5c496e11504d",
@@ -361,18 +366,10 @@ class CloseOut(unittest.TestCase):
         self.assertIn(f"`{record['status']}`", self.text)
 
 
-# The recorded post-D4 change (2026-11-13, D4 closed): the held bytecode line, "sys.dont_write_bytecode = True" before the first plugin or
-# sibling import (as adapters/geant4/assets/g4sim_run.py), so tests/skills/test_no_bytecode passes. The file at this digest is the bytes the job
-# of record ran plus that one line, and nothing else: job_of_record_digest removes the line before comparing with its pin.
-POST_D4_LINE = b"sys.dont_write_bytecode = True\n"
-POST_D4_CHANGES = {"adapters/photon-likelihood/assets/photon_likelihood.py": "532260bd261dff01aed4a2455ce391da7e365563a8ee4f68d1632b1088978608"}
-
-
+# The recorded post-D4 change (2026-11-13, the held bytecode line) was read here as the job-of-record bytes plus that one line
+# (POST_D4_CHANGES). Retired 2026-11-30: job 8062865 ran photon_likelihood.py with the line in it, so its pin is the file's own digest.
 def job_of_record_digest(path: str, file_bytes: bytes) -> str:
-    """The SHA-256 of the bytes the job of record ran, read from a file's current bytes: its own digest, or, for a file of POST_D4_CHANGES at
-    its recorded digest, the digest of the file with the one post-D4 line removed."""
-    if path in POST_D4_CHANGES and hashlib.sha256(file_bytes).hexdigest() == POST_D4_CHANGES[path] and file_bytes.count(POST_D4_LINE) == 1:
-        file_bytes = file_bytes.replace(POST_D4_LINE, b"", 1)
+    """The SHA-256 of the bytes the job of record ran: the file's own digest (no recorded change is read back any more)."""
     return hashlib.sha256(file_bytes).hexdigest()
 
 
@@ -387,18 +384,8 @@ class CodeAsTheJobOfRecordRanIt(unittest.TestCase):
         for path in self.pinned_files():
             with self.subTest(path=path):
                 self.assertIn(path, JOB_OF_RECORD_PINS, f"{path} is declared but has no pin from the job of record")
-                digest = job_of_record_digest(path, (ROOT / path).read_bytes())   # the recorded post-D4 change only
+                digest = job_of_record_digest(path, (ROOT / path).read_bytes())
                 self.assertEqual(digest, JOB_OF_RECORD_PINS[path], f"{path} differs from the bytes the job of record ran")
-        # The recorded post-D4 change (the held bytecode line, released after D4): the file at its recorded digest is the bytes the job of
-        # record ran plus that one line; any other change, or the line at another digest, is never read as those bytes.
-        post_d4 = "adapters/photon-likelihood/assets/photon_likelihood.py"
-        file_bytes = (ROOT / post_d4).read_bytes()
-        self.assertEqual(hashlib.sha256(file_bytes).hexdigest(), POST_D4_CHANGES[post_d4])
-        self.assertEqual(file_bytes.count(POST_D4_LINE), 1)
-        self.assertEqual(job_of_record_digest(post_d4, file_bytes), JOB_OF_RECORD_PINS[post_d4])
-        for changed in (file_bytes + b"# another change\n", file_bytes.replace(POST_D4_LINE, POST_D4_LINE * 2)):
-            self.assertNotEqual(job_of_record_digest(post_d4, changed), JOB_OF_RECORD_PINS[post_d4])
-        self.assertEqual(sorted(POST_D4_CHANGES), ["adapters/photon-likelihood/assets/photon_likelihood.py"])
 
     def test_no_pin_is_left_for_a_file_no_longer_declared(self):
         self.assertEqual(sorted(set(JOB_OF_RECORD_PINS) - set(self.pinned_files())), [])

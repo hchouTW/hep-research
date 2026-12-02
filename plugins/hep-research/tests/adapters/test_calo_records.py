@@ -13,8 +13,9 @@ What is checked:
 - The tested versions are the ones the job of record logged, and the VALIDATION section states each of them.
 - adapter.json, the VALIDATION section, the matrix row and the close-out name one and the same job of record for the declared version.
 - Every declared test module and every asset `adapter.json` lists has the SHA-256 that job 7557963's manifest (`SOURCES.sha256`
-  `c176ffb4...`, 820 files) gives it, and for the files the PR #411 CI fix round changed, the values of job 7655492's manifest
-  (a237d5a7…), pinned below. One changed byte in any of them makes this test fail, until a new job of record
+  `c176ffb4...`, 820 files) gives it, for the files the PR #411 CI fix round changed, the values of job 7655492's manifest
+  (a237d5a7…), and for the files the recorded post-freeze changes of 2026-11-30 changed or added (calo_cluster.py, clustering.py,
+  product.py, test_calo_product_id.py, test_calo_stated_text.py), the values of job 8062865's manifest (692b818b…), pinned below. One changed byte in any of them makes this test fail, until a new job of record
   runs the changed files and the pins and the record are renewed. Exempt: this module (it ran in no job, and the section says so) and the
   records it reads (`adapter.json`, `VALIDATION.md`, `docs/capability-matrix.md`, `t08-closeout.md`, `t08-scenarios.md`), which this
   stage changes. A file declared later without a pin fails too.
@@ -52,16 +53,18 @@ TOOL_VERSIONS = (
 )
 # The SHA-256 of each declared test module and adapter.json asset in job 7557963's manifest (SOURCES.sha256 c176ffb4..., paths from the
 # plugin root). D2 stage 5 fix round 1 (review M4): the job of record ran these bytes; the records claim no change since. For the files the
-# PR #411 CI fix round changed (test_calo_cluster.py, the example's test), the values of job 7655492's manifest (a237d5a7…).
+# PR #411 CI fix round changed (test_calo_cluster.py, the example's test), the values of job 7655492's manifest (a237d5a7…). For the files the
+# recorded post-freeze changes of 2026-11-30 changed or added (decisions.md, "Recorded post-freeze changes, Job A"), the values job 8062865
+# ran (its manifest 692b818b…, at 42d97e38; the job's RAN-SHA256 lines): calo_cluster.py, clustering.py, product.py and the two new modules.
 JOB_OF_RECORD_PINS = {
-    "adapters/calo-cluster/assets/calo_cluster.py": "31b362e5dd84e889363a4f6c63475cb7e01af4d7722cd600a132ac36c9b19ec9",
+    "adapters/calo-cluster/assets/calo_cluster.py": "5011548e095126abec19a22c494edb4a146a8fa35d75eb295f9c95def37ec8e1",
     "adapters/calo-cluster/assets/calo_recipe/__init__.py": "a0e23ddcfa478f2fa3922c554f1b2448f721faf4d8a0261ed26ed9f41941e683",
     "adapters/calo-cluster/assets/calo_recipe/cell_chain.py": "7a7c7ee5a1b713aa3de08ae9af4c3dbfcd3bec66748e78fc5cb924adeeccbc5d",
     "adapters/calo-cluster/assets/calo_recipe/cell_input.py": "b09a2e9c541682790dfa0ec9d344d10e680d3480671f4c9c6d3fd1ad8facf768",
-    "adapters/calo-cluster/assets/calo_recipe/clustering.py": "f59c804245d7e7295878fa5276438e3165f8c099d84ec4f80554d46883b066d5",
+    "adapters/calo-cluster/assets/calo_recipe/clustering.py": "f5bb836b077d3be1e70417789ba56142e2543a6afcdce9f90cc968b1688f54a5",
     "adapters/calo-cluster/assets/calo_recipe/configuration.py": "5e28a4b67f6ebc90faf2d12431a5c7d5dfecdfc39e2f0267063395b782af68ec",
     "adapters/calo-cluster/assets/calo_recipe/gain_payload.py": "3ef05a562096e3530c04adeaedb57874958a8e35d49df3d12f8e38dc8169bea1",
-    "adapters/calo-cluster/assets/calo_recipe/product.py": "73c2414c0cde4f56e77fb42df6a4b9abdf652dd004154beedd10f90871e78f69",
+    "adapters/calo-cluster/assets/calo_recipe/product.py": "2f42319e0f2569c308c1258dbe607c5f8f857eba397711d57bb9a620d51faa71",
     "adapters/calo-cluster/assets/calo_recipe/profile.py": "a732993a4065d3922d70822f7444aaaf4b69921624fa858e3d37ca60d099d3b1",
     "adapters/calo-cluster/assets/calo_recipe/recalibration.py": "a3a73ed578c6e6bf81043568d49fb9f708d0e436cb175d84cbfdefda7e321fc1",
     "adapters/calo-cluster/assets/fixture_tools/t08_cai.py": "5fa071d8a9f4392d03704913b353783d04b9f6e84191134438e6f77643e3e225",
@@ -73,7 +76,9 @@ JOB_OF_RECORD_PINS = {
     "adapters/calo-cluster/assets/zdcsim-prototype-v2.configuration.json": "b82b08db784151d4754bb5b53b1bdeae5c1b67c036cd755447475a25ec2f9e1f",
     "tests/adapters/test_calo_cai.py": "f1c4e9061065f902f0ff6f845431a1453e48068b422598d215a3361ebdf5e67f",
     "tests/adapters/test_calo_cluster.py": "d7fa15c502ff0d5c3e36109b268337073eaa8987fdf62a97f6bdf3a4a716734b",
+    "tests/adapters/test_calo_product_id.py": "b6db7e54867c5559277003b73823dc32d2429445ff4fb161f10774c4ef62365d",
     "tests/adapters/test_calo_scenarios.py": "78ccdc815727a1dd4b0139e404db8833651b8ea092363f09ee09c0e85ce83490",
+    "tests/adapters/test_calo_stated_text.py": "c7c6735cbabdc187c7e91c6471d88e421ff4fd21d9565b62155fc8175b1c5229",
     "tests/adapters/test_calo_zdcsim.py": "66088e8fc43dffee9cbd60b163d8ba50bab7d31f38d9ac579df292319eb2c8c8",
     "tests/adapters/test_calo_zdcsim_root.py": "853eafe49bbe4710ad9c8f85c67aecae28a5ea9785bd9b3c806cb05e37c99f6d",
     "tests/examples/test_reconstruction_calorimetry.py": "e5f9996b3f4cdec3f7e2d194a0ad5a19f37cc009ea91553c4a0a92635975986a",
@@ -283,41 +288,23 @@ class CloseOut(unittest.TestCase):
         self.assertIn(f"`{record['status']}`", self.text)
 
 
-# The recorded post-D4 change (2026-11-13, D4 closed): the held bytecode line, "sys.dont_write_bytecode = True" before the first plugin or
-# sibling import (as adapters/geant4/assets/g4sim_run.py), so tests/skills/test_no_bytecode passes. The file at this digest is the bytes the job
-# of record ran plus that one line, and nothing else: job_of_record_digest removes the line before comparing with its pin.
-POST_D4_LINE = b"sys.dont_write_bytecode = True\n"
-POST_D4_CHANGES = {"adapters/calo-cluster/assets/calo_cluster.py": "4119bf47dfb68a33c0568c79a48be86b520fb36d03935547f94405680aaddf18"}
-
-
+# The recorded post-D4 change (2026-11-13, the held bytecode line) was read here as the job-of-record bytes plus that one line
+# (POST_D4_CHANGES). Retired 2026-11-30: job 8062865 ran calo_cluster.py with the line in it, so its pin is the file's own digest.
 def job_of_record_digest(path: str, file_bytes: bytes) -> str:
-    """The SHA-256 of the bytes the job of record ran, read from a file's current bytes: its own digest, or, for a file of POST_D4_CHANGES at
-    its recorded digest, the digest of the file with the one post-D4 line removed."""
-    if path in POST_D4_CHANGES and hashlib.sha256(file_bytes).hexdigest() == POST_D4_CHANGES[path] and file_bytes.count(POST_D4_LINE) == 1:
-        file_bytes = file_bytes.replace(POST_D4_LINE, b"", 1)
+    """The SHA-256 of the bytes the job of record ran: the file's own digest (no recorded change is read back any more)."""
     return hashlib.sha256(file_bytes).hexdigest()
 
 
 class CodeAsTheJobOfRecordRanIt(unittest.TestCase):
-    def test_every_declared_module_and_asset_has_the_bytes_job_7557963_ran(self):
+    def test_every_declared_module_and_asset_has_the_bytes_the_jobs_of_record_ran(self):
         record = declaration()
         declared = ["adapters/calo-cluster/" + asset for asset in record["assets"]]
         declared += [listed[len("../../"):] for listed in record["tests"] if listed != "../../" + THIS_MODULE]
         for path in declared:
             with self.subTest(path=path):
                 self.assertIn(path, JOB_OF_RECORD_PINS, f"{path} is declared but has no pin from the job of record")
-                digest = job_of_record_digest(path, (ROOT / path).read_bytes())   # the recorded post-D4 change only
-                self.assertEqual(digest, JOB_OF_RECORD_PINS[path], f"{path} differs from the bytes job 7557963 ran")
-        # The recorded post-D4 change (the held bytecode line, released after D4): the file at its recorded digest is the bytes job 7557963
-        # ran plus that one line; any other change, or the line at another digest, is never read as those bytes.
-        post_d4 = "adapters/calo-cluster/assets/calo_cluster.py"
-        file_bytes = (ROOT / post_d4).read_bytes()
-        self.assertEqual(hashlib.sha256(file_bytes).hexdigest(), POST_D4_CHANGES[post_d4])
-        self.assertEqual(file_bytes.count(POST_D4_LINE), 1)
-        self.assertEqual(job_of_record_digest(post_d4, file_bytes), JOB_OF_RECORD_PINS[post_d4])
-        for changed in (file_bytes + b"# another change\n", file_bytes.replace(POST_D4_LINE, POST_D4_LINE * 2)):
-            self.assertNotEqual(job_of_record_digest(post_d4, changed), JOB_OF_RECORD_PINS[post_d4])
-        self.assertEqual(sorted(POST_D4_CHANGES), ["adapters/calo-cluster/assets/calo_cluster.py"])
+                digest = job_of_record_digest(path, (ROOT / path).read_bytes())
+                self.assertEqual(digest, JOB_OF_RECORD_PINS[path], f"{path} differs from the bytes the job of record ran")
 
     def test_no_pin_is_left_for_a_file_no_longer_declared(self):
         record = declaration()

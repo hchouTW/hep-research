@@ -1,0 +1,535 @@
+{
+ "schema": "simcal-id-attestation/1",
+ "tool": "contracts/migrate_simcal_ids.py",
+ "tool_version": "1.0.0",
+ "id_map": {
+  "calibration-ask-tell/1": "simcal-ask-tell/1",
+  "calibration-contract/1": "simcal-contract/1",
+  "calibration-data-release/1": "simcal-data-release/1",
+  "calibration-decisions/1": "simcal-decisions/1",
+  "calibration-fixture/1": "simcal-fixture/1",
+  "calibration-identity-equivalence/1": "simcal-identity-equivalence/1",
+  "calibration-ledger/1": "simcal-ledger/1",
+  "calibration-plan/1": "simcal-plan/1",
+  "calibration-result/1": "simcal-result/1",
+  "g4sim-calib-eval-state/1": "g4sim-simcal-eval-state/1"
+ },
+ "documents": [
+  {
+   "path": "chain_ecal_candidates/ecal.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "54ba373b111768cecb366b46b5ccbecbc49cb84f8551607d0050e3acbab37c7e",
+   "file_sha256": "8db93305ad17bce46283537a4d10722ee512cf0f44215bde60319f83ae690478",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "chain_ecal_p4/ecal.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "54ba373b111768cecb366b46b5ccbecbc49cb84f8551607d0050e3acbab37c7e",
+   "file_sha256": "8db93305ad17bce46283537a4d10722ee512cf0f44215bde60319f83ae690478",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "chain_rich_candidates/rich.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "a5a360bdc7d52547da261c36cb23594db3da9466898450bbdd249f321eb8dff5",
+   "file_sha256": "920fbbcedea7ac09e1226a428d53aadadd0377e03def20820c24cd67e61fe1c2",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "chain_rich_p4/rich.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "a5a360bdc7d52547da261c36cb23594db3da9466898450bbdd249f321eb8dff5",
+   "file_sha256": "920fbbcedea7ac09e1226a428d53aadadd0377e03def20820c24cd67e61fe1c2",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "chain_subgraph_p4_failed/sub.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "6c59ac63efdfeda33a699f93a5aea0dfa6f28f0bc0a403eabd84130de77dfa30",
+   "file_sha256": "08910e6f1650660b3c0751481670a56668798868d3338183b752bdb88bcb9848",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "chain_tracker_candidates/tracker.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "f87ed479c794bbc9d77acfed8a4addaf064da9e538c9345fcaa889c8a761664a",
+   "file_sha256": "525e4bcda3da5e69c8b7509ada4d1750b431601d9c95dd1947e50974fadae01f",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "chain_tracker_p4/tracker.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "f87ed479c794bbc9d77acfed8a4addaf064da9e538c9345fcaa889c8a761664a",
+   "file_sha256": "525e4bcda3da5e69c8b7509ada4d1750b431601d9c95dd1947e50974fadae01f",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contract_check_accepted/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "028a2d8cbb7420df3f61ac00ff0aabb519c34b664f9e7f7212b7899d7438d0b0",
+   "file_sha256": "62a1833faf33dc3102607f0d86a112065dda3933307abe7ad7df5ff8c7205d11",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contract_check_accepted/cal.json",
+   "pointer": "",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "ca5474541662e1df0e9647088d5560989aeced8329444c4eac86cfbc386850c0",
+   "file_sha256": "313755927f85bc3cab08039ceabe0e39f081d88b8add1f8238282ca95ea33297",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contract_check_accepted/val.json",
+   "pointer": "",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "af591b376a031d499f7c199fcaa52b7731e97f39369b45e2792ae0c91310e209",
+   "file_sha256": "ddcbdc5c6afd870bb281da0a81898f07b93ed3ff02187a415ce34bcec9d704fb",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contract_check_rejected/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "44e0e66a50e056c0927c5d4da8a1468e7d1663fa625301aa69fc2b5937bff968",
+   "file_sha256": "4456c2d9e3fddfb2704538af467d5d0a18e02d83579318c422135c70f8fb933a",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contract_check_rejected/cal.json",
+   "pointer": "",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "ca5474541662e1df0e9647088d5560989aeced8329444c4eac86cfbc386850c0",
+   "file_sha256": "313755927f85bc3cab08039ceabe0e39f081d88b8add1f8238282ca95ea33297",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contract_check_rejected/val.json",
+   "pointer": "",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "af591b376a031d499f7c199fcaa52b7731e97f39369b45e2792ae0c91310e209",
+   "file_sha256": "ddcbdc5c6afd870bb281da0a81898f07b93ed3ff02187a415ce34bcec9d704fb",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contrib_resolution_ess/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "a7a0b87c7e0a1ecfd13d7860fba4a56cab70b6d5b117d9187ab5a0f3c01db29a",
+   "file_sha256": "d19705607dbd3c6914a02adf322923f48d78a41826dcf1095c4285bf0f847d3d",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contrib_resolution_ess/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "9dd0feff2efb352cc7fd09982b548bbebdc63f7ba0e818f86526eddb0eb6bbea",
+   "file_sha256": "936941259dd0ecb73c451d448ac16b4592ab9c86ebd8a99f64eeec32a5dc16fb",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contrib_variance/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "3dec6c787760489c59a56593529e0246ea81bf150f577ed9a28b3cf141ea56cd",
+   "file_sha256": "acca0357e5e00658f8c3ca46e428365411b50d2d03509aa1ce0b7bd8c524b4a4",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contrib_variance/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "7ccc1995d2131a8514bb8545e16773947112cdade44622a01cbac5419b849f01",
+   "file_sha256": "341299d3fba4de590a48510d98ff4cab53a690d6357d028998ca04a06a71c7fe",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_linearize/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "67920eb2b77549d65eff180138fd1a9ce4eb323058875f020cb369d1b005c336",
+   "file_sha256": "6287f6468b6924cd32fd1fb06a84b2ab5a6be10cf96343539c2dd539c95e21c1",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_linearize/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "b715b3ad48eda44d7ff24736116c5083e2a0b47cfb3cabbbc851f87653c4af21",
+   "file_sha256": "47adfa2e63eccc8628247404d7e6c0eafe63edc9c9acd111eea8bfe50d50990a",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_methods_poisson/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "9ad9eab7f01a34e03fcb65fcc4c7a2d84b60036517625328fa0e18aae17fe454",
+   "file_sha256": "074f3c3dbe767b9b8c982f1ec5297cd324b4ebd933223eb18ce4ff3d5598cd9b",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_methods_poisson/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "c95a903ed3d49526585a963c1cfd894d8a595a45a8f96fe62a3d1d2372a75021",
+   "file_sha256": "0cd1ed42e3d995bdb37cb16fbf9cd275545ebda1d9228dd1699218ecdd348739",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_p2/fx.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "01bc45b1235c418c6e03f77deda97fb8eff7223698d5867ad229e3a87c77a7b8",
+   "file_sha256": "53852efa3e0cddb1178bf5359647bd36ebe7189e7a7f2d63b0176b598494a699",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_p2/fx.json",
+   "pointer": "/contract",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "b27ec1e23b7134ab68cf1da0c05618ef1387b32c1c97f4793fea3d52587e3a92",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_p2/fx.json",
+   "pointer": "/plan",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "f273e2e2b5b9a364b96636a819d8091abe44a3e4ad92787cf96bf6dc13763fb5",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_p2/fx.json",
+   "pointer": "/release",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_p5_declared_failed/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "67920eb2b77549d65eff180138fd1a9ce4eb323058875f020cb369d1b005c336",
+   "file_sha256": "6287f6468b6924cd32fd1fb06a84b2ab5a6be10cf96343539c2dd539c95e21c1",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_p5_declared_failed/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "6864a1da970ae7bb16fbde454040236e43d0f37439d54e6a5615c1a39875005a",
+   "file_sha256": "c51e85ef8922011d5871a6a3e373b52c1aa3541ac4cffb4070e940a2df518d98",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_p5_final_method/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "67920eb2b77549d65eff180138fd1a9ce4eb323058875f020cb369d1b005c336",
+   "file_sha256": "6287f6468b6924cd32fd1fb06a84b2ab5a6be10cf96343539c2dd539c95e21c1",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_p5_final_method/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "6864a1da970ae7bb16fbde454040236e43d0f37439d54e6a5615c1a39875005a",
+   "file_sha256": "c51e85ef8922011d5871a6a3e373b52c1aa3541ac4cffb4070e940a2df518d98",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_points/fx.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "01bc45b1235c418c6e03f77deda97fb8eff7223698d5867ad229e3a87c77a7b8",
+   "file_sha256": "53852efa3e0cddb1178bf5359647bd36ebe7189e7a7f2d63b0176b598494a699",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_points/fx.json",
+   "pointer": "/contract",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "b27ec1e23b7134ab68cf1da0c05618ef1387b32c1c97f4793fea3d52587e3a92",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_points/fx.json",
+   "pointer": "/plan",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "f273e2e2b5b9a364b96636a819d8091abe44a3e4ad92787cf96bf6dc13763fb5",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_points/fx.json",
+   "pointer": "/release",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_support_missing/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "fd7fd8195ecfb6f33880a684e103658bee87ac90a4248da98e74c116476690f1",
+   "file_sha256": "448274080f7427bca88e324b5d12ef9c6b770d2e67e71084b7d0bbb35d8b55e3",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "design_support_missing/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "0c38f4357a24d489cfbd7a0d85fafbaa9b0012cd78bc9be3e9f5453922b85775",
+   "file_sha256": "67472590b17a6e07b99f8ef5f0f4b49a1cd989d377df1f94323dcc2401fee394",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "kernel_p0_failed/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "fd7fd8195ecfb6f33880a684e103658bee87ac90a4248da98e74c116476690f1",
+   "file_sha256": "448274080f7427bca88e324b5d12ef9c6b770d2e67e71084b7d0bbb35d8b55e3",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "kernel_p0_failed/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "0c38f4357a24d489cfbd7a0d85fafbaa9b0012cd78bc9be3e9f5453922b85775",
+   "file_sha256": "67472590b17a6e07b99f8ef5f0f4b49a1cd989d377df1f94323dcc2401fee394",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "kernel_p0_passed/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "fd7fd8195ecfb6f33880a684e103658bee87ac90a4248da98e74c116476690f1",
+   "file_sha256": "448274080f7427bca88e324b5d12ef9c6b770d2e67e71084b7d0bbb35d8b55e3",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "kernel_p0_passed/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "eade6cd3ea323f923f4fab7b3a9f0d79602056c85d00382d39e9d5e119aea64b",
+   "file_sha256": "2d69791a9b968aa142a8013aeb2b02510ca2b77a37f88032669c546050746232",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "likelihood_layout/fx.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "01bc45b1235c418c6e03f77deda97fb8eff7223698d5867ad229e3a87c77a7b8",
+   "file_sha256": "53852efa3e0cddb1178bf5359647bd36ebe7189e7a7f2d63b0176b598494a699",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "likelihood_layout/fx.json",
+   "pointer": "/contract",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "b27ec1e23b7134ab68cf1da0c05618ef1387b32c1c97f4793fea3d52587e3a92",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "likelihood_layout/fx.json",
+   "pointer": "/plan",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "f273e2e2b5b9a364b96636a819d8091abe44a3e4ad92787cf96bf6dc13763fb5",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "likelihood_layout/fx.json",
+   "pointer": "/release",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "propagate_g4sim_snapshot/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "d41b1e97d89f10831dc948b6dd0e37bf659124bab504e9102a4e41ce83b9e15c",
+   "file_sha256": "6e7cb043b95cbd3ee7008590a6dd9e5a3b185e0bad3cd8c6c695b329958b6cba",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "propagate_g4sim_snapshot/r.json",
+   "pointer": "",
+   "schema": "calibration-result/1",
+   "reads_as": "simcal-result/1",
+   "doc_sha256": "c787397ab705c7e501afd4300bbb03f3443aaa1e4ad1fabd809aac799bed1429",
+   "file_sha256": "a88905f04adb308ab4f586140dd415eeedce36597e318539de760fd731730055",
+   "checks": [
+    "result_sha256"
+   ],
+   "validation_opened": false
+  },
+  {
+   "path": "reweight_weights/c.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "67920eb2b77549d65eff180138fd1a9ce4eb323058875f020cb369d1b005c336",
+   "file_sha256": "6287f6468b6924cd32fd1fb06a84b2ab5a6be10cf96343539c2dd539c95e21c1",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "reweight_weights/p.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "6864a1da970ae7bb16fbde454040236e43d0f37439d54e6a5615c1a39875005a",
+   "file_sha256": "c51e85ef8922011d5871a6a3e373b52c1aa3541ac4cffb4070e940a2df518d98",
+   "checks": [],
+   "validation_opened": false
+  }
+ ],
+ "open_citations": [
+  {
+   "path": "propagate_g4sim_snapshot/c.json",
+   "field": "data.calibration_releases[0]",
+   "sha256": "cb952e8d60d78c1f8ad11a8d840c2becf5d55f3928210b2d1dc5bea749bacbb3",
+   "cites": "simcal-data-release/1",
+   "resolved_to": null
+  },
+  {
+   "path": "propagate_g4sim_snapshot/c.json",
+   "field": "data.validation_releases[0]",
+   "sha256": "a89352903b6608c023c912107645a3d8ae8051d44517af48cba53cfd95312d43",
+   "cites": "simcal-data-release/1",
+   "resolved_to": null
+  },
+  {
+   "path": "propagate_g4sim_snapshot/r.json",
+   "field": "contract_sha256",
+   "sha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "cites": "simcal-contract/1",
+   "resolved_to": null
+  },
+  {
+   "path": "propagate_g4sim_snapshot/r.json",
+   "field": "contract_versions[0]",
+   "sha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "cites": "simcal-contract/1",
+   "resolved_to": null
+  },
+  {
+   "path": "propagate_g4sim_snapshot/r.json",
+   "field": "data_sha256[0]",
+   "sha256": "cb952e8d60d78c1f8ad11a8d840c2becf5d55f3928210b2d1dc5bea749bacbb3",
+   "cites": "simcal-data-release/1",
+   "resolved_to": null
+  },
+  {
+   "path": "propagate_g4sim_snapshot/r.json",
+   "field": "data_sha256[1]",
+   "sha256": "a89352903b6608c023c912107645a3d8ae8051d44517af48cba53cfd95312d43",
+   "cites": "simcal-data-release/1",
+   "resolved_to": null
+  },
+  {
+   "path": "propagate_g4sim_snapshot/r.json",
+   "field": "plan_sha256",
+   "sha256": "148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940",
+   "cites": "simcal-plan/1",
+   "resolved_to": null
+  }
+ ],
+ "note": "the documents are read as written: no id or hash is rewritten (A40); from 0.73.0 an old id is read only for a document listed here (legacy.ATTESTED_ONLY)",
+ "attestation_sha256": "745669139207ca0506eda94d26694ac5b901de0eb1e9ddf0251b38b3d60ad3aa"
+}

@@ -199,11 +199,67 @@ per fit, against that fit's own error: a grid at most half its fitted error is n
 change, but a noisy template can shrink the error until a 0.01/TeV grid is refined. When the refinement fails the
 flag `coarse-kappa-grid` is set and `kappa` is not returned; the failures are a flat window (`chi2` range over the
 refined points below 0.1, against 0.64 expected), no minimum among the refined points, a refined minimum outside
-the declared grid, a shifted template empty on one side, and no accepted round. When `chi2` is not smooth on the
-scale of a refined error (finite template entries) the remedy names a larger or weighted template first, then the
-grid step. Modes follow the rule
-above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the run. **Negative
-controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
+the declared grid, a shifted template empty on one side, no accepted round, and an accepted round whose lowest
+`chi2` exceeds the declared scan's lowest by more than 1 (a local minimum away from the `chi2` minimum: on a very
+coarse grid the five-point parabola can land where `chi2` is thousands and locally rough, and successive small
+windows there are self-consistent), and an accepted round whose parabola predicts, at both declared points next to
+its minimum, a `chi2` rise over 4 times the scanned rise (an error more than a factor 2 too small, a curvature made
+by the steps a finite template leaves in `chi2`; the `refinement` block reports these ratios as `scan_check`). When
+`chi2` is not smooth on the scale of a refined error (a flat or minimum-less window after the first round, or the
+rise-ratio refusal: finite template entries) the remedy names a larger or exact template first, then the grid step;
+for the other failures, among them no accepted round within the 4, it names the grid step first (a grid at most half
+the error is used as given), then the template. A template of single entries (equal weights: all 1, or one common
+weight such as a normalisation) makes `chi2` a step function of `kappa`: each entry that crosses a bin edge moves it,
+and the steps add like a random walk, so on the scale of the fit points they scatter `kappa` and make the error wrong
+by tens of per cent (synthetic toys, 2000 muons on a 0.01/TeV grid: pull widths 2.4 and 1.5 for templates of 10 and
+50 times the data; adding the template's Poisson variance to the denominator barely helps). For such a template the
+tool predicts that scatter from the template and data at the minimum (`template_step_noise`) and refuses with
+`template-step-noise` when the predicted `kappa` scatter exceeds 0.3 of the error or the error's own scatter exceeds
+10%. The 10% limit is strict near its edge (refused fits there can cover as well as passing ones) but looser limits
+passed fits with pull widths of 1.2 to 2.2 in toys, because the prediction uses the fit's own curvature. The template
+size this needs depends on how far apart the fit points are relative to the error (the predicted error scatter falls
+as that spacing to the power -3/2): in 0.25/TeV bins with points about 0.35 of the error apart, more than about 1000
+times the data; otherwise use an exact (expected-value) template. A weighted simulated sample (unequal weights at
+random positions) has the same steps, each scaled by its entry's weight, so the step variance takes the sum of
+squared weights per bin where the entry count stood (a compound Poisson process; equal weights give the same
+numbers), and the same limits refuse it; `template_step_noise` then reports `weights` "unequal" and
+`effective_entries`, (sum w)^2 / sum w^2, which sets the size needed (toys with two 100k templates of weights uniform in [0.5, 1.5], 2000 muons: every fit converged before the check, 1776 on a fine grid and at steps 0.1 to 1.0/TeV, with pull widths about 1.5 and 7 of them more than 3 reported errors from a dense scan, is now refused). Passing the check does not mean the error is right: with a 1M template of such weights (500 times the data) the
+fits that pass have pull widths about 1.21 at steps 0.1 to 1.0/TeV against 1.04 to 1.06 for an exact template, no
+better than without the check. The step model sums the inner edges only; for weights that fall with `|q/pT|` the outer
+edges add about a quarter of the step variance, so the check is lenient there. Every template whose `q/pT` values lie
+on one regular lattice is checked too (H-KAPPA-SL; author's decision 2026-12-01): rows on one lattice site are summed
+into a cell, and each lattice site gets the variance `d_i^2 / 6` of its second difference `d_i = w_(i-1) - 2 w_i +
+w_(i+1)` (empty sites weight 0). For cells filled from a random sample (a fine histogram of simulated muons, weighted
+or with counts as weights, sparse or written with zeros, floors, pedestals or a smooth underlay) the sum is the cells'
+compound-Poisson variance plus the density's curvature; expected-value cells leave only the curvature, so a smooth
+exact template predicts a tiny scatter and passes. `template_step_noise` then reports `weights` "lattice",
+`effective_entries` and `lattice` (spacing, cells, sites). Until H-KAPPA-SL lattices were not checked (two 100k
+samples in 0.001/TeV cells converged with pull widths 1.55 and 1.72), and a sign-change classification used in between
+to skip the check was defeated by sparse samples on floors, pedestals and smooth underlays (pull widths 2.8 to 4.9).
+On the verifier's settings all such cases are now refused (1080 fits of nine underlays, none converged; of the binned
+samples' 1695 previously converged fits one is accepted, 0.15 of its error from a dense scan). Exact templates keep
+status, kappa and error and gain the block (1475 of 1673 previously converged fits on 25 templates, predicted kappa
+scatter at most 0.02 of the error on cells of 0.025/TeV or finer); fail-closed, refused now: cells with missing or
+zero cells inside the lattice (every 7th: 63 of 63), coarse cells whose curvature counts as scatter (0.05/TeV: 2 of
+20; 0.1 and 0.2: all) and coarse blocks of cells (5-cell blocks on 0.025/TeV: 36 of 48), a few plain 0.025/TeV fits
+through the error-scatter limit, and cuts, gaps, flat tops or boxes written into coarse exact cells; for a template of
+expected values the reason names finer cells as the remedy. Not detected: the check assumes independent cell scatter,
+so a sample smoothed (kernel or moving average), interpolated or rebinned onto a finer lattice before it is written
+passes it while its chi2 keeps the steps (one 100k sample at 2000 muons: pull widths 1.16 to 1.61 against 1.02 for an
+exact template); the sign is an `effective_entries` far above the sample's own (sum w)^2 / sum w^2 (1.2e6 to 8e9
+reported for about 92000 entries). Write the raw cells of a sample, never a smoothed or interpolated version. An exact
+lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not recognised and is refused as
+random entries (write pT at full precision on one regular lattice). Known bias of the method (not corrected; the
+statistic
+is the source's): with an exact template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero, mean
+-0.071 and -0.052 at `kappa` = -0.2/TeV, -0.004 and +0.002 at 0, and +0.065 and +0.054 at +0.2 (two independent
+implementations, 4000 toys per point each, each +- 0.016). Most of it is the error's dependence on `kappa` (0.034/TeV
+at 0 against 0.029 at +-0.2, so a pull divided by the error at the fitted `kappa` leans outward by about 0.03); a
+shift of `kappa` itself is not established (0.0005 to 0.0011/TeV outward, each +- 0.0005: 0.02 to 0.04 standard
+deviations). Below the 0.02 c/TeV the source assigns from its pseudo-experiments (arXiv:1206.4071, sec. 6.2.2, PDF p.
+39); other samples and binnings can differ.
+Modes follow the rule above, with tolerances for `s` and `delta` and the eigenvalue fraction declared before the
+run. **Negative controls:** (1) pairs of equal leg `pT` with an injected common `delta` and no constraint must return
 `unconstrained-mode` naming `global-sagitta` and no `delta` value, and a flag on the scale fails the control; with
 the constraint the same input is `converged` with `delta` recovered; (2) cosmics with only a scale injected give
 `kappa` compatible with zero and the scale not measured; (3) a data charge ratio of 1.3 against a template of 1.0

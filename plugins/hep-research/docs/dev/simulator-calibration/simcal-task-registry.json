@@ -533,6 +533,90 @@
    "registered_at": "2026-11-14T19:36:07Z",
    "card_commit": "3ecb86b4b",
    "reason": "gate run 3 (A33): G4L list +4 negatives, identity 55 cases, before it runs"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "2b00fed515b69d438372cc5d3c6707db8730f60713a4762b868eb0f8f4b053f7",
+   "registered_at": "2026-11-30T08:38:58Z",
+   "card_commit": "5ea23fce4",
+   "reason": "first registration (id migration and checker questions Q1-Q4; A40-A44), before any judged run; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "c449bea794ca327a1e19652867f6ec70456feead27a6f3c5e2ab19eb6bab40b7",
+   "registered_at": "2026-11-30T09:15:49Z",
+   "card_commit": "5b62d6903",
+   "reason": "second registration: execution log and E8 report appended after the gate items; scope, thresholds T1-T8 and test designs unchanged (the diff from 2b00fed5 is the Execution log section only); lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "666456fd2e71cf2cb49a0bba4144bfbc14dfb88a390558a8da66e900bf034104",
+   "registered_at": "2026-11-30T13:59:47Z",
+   "card_commit": "9a29d6b23",
+   "reason": "third registration: execution log only (registration error noted, item 3 result, A45 as relayed); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "e63614b1d315068cf4abd62361f7580b6ac1140e9e808304daf5a8f19d122bec",
+   "registered_at": "2026-11-30T14:55:52Z",
+   "card_commit": "64f781790",
+   "reason": "fourth registration: execution log only (A45 recorded, rework 2 after review V-H-SIMCAL-MIG-1); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "90523bd1ce361c3f61ce62f50c7a475739c5bdd3135e2db699ca8919bfae24d6",
+   "registered_at": "2026-11-30T22:52:33Z",
+   "card_commit": "1169d6b2a",
+   "reason": "fifth registration: execution log only (item 3 at the rework head); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "70269fa663bd406b3bc2b0e50cb89f622dc9881670756c8c2fdd4fa02dd405af",
+   "registered_at": "2026-11-30T23:10:12Z",
+   "card_commit": "17292e196",
+   "reason": "sixth registration: execution log only (A46 step 3); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "ac881f96e5164c9b8884f3e63acd8326d7f324f9c98917280177bffc40f366fd",
+   "registered_at": "2026-11-30T23:39:21Z",
+   "card_commit": "514736dab",
+   "reason": "seventh registration: execution log only (A47; rework 4 after review V-H-SIMCAL-MIG-2); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "7d864b10845d53c4cd882ba53e75b66598d07dbdd1a8e2d3a7721228f9c1c4d8",
+   "registered_at": "2026-12-01T08:23:30Z",
+   "card_commit": "ee01ff973",
+   "reason": "eighth registration: execution log only (follow-up H-SIMCAL-FOLLOW after review V-H-SIMCAL-MIG-3, V14-V16); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "9e7617e4cac576e98190ac3c506ec25b94611bcb84dc67aea60f0d2f03bc71e7",
+   "registered_at": "2026-12-01T08:41:46Z",
+   "card_commit": "84d6e51a4",
+   "reason": "ninth registration: execution log only (H-SIMCAL-FLIP part A: legacy-0.69 attestation, release-independent switch test); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "1a8fafcbc356b38d996437a72c2499f4f77c8e2abd4eb089770a7f1954007e5e",
+   "registered_at": "2026-12-01T11:42:49Z",
+   "card_commit": "254751298",
+   "reason": "tenth registration: execution log only (A48 supersedes the no-approval reading; review V-H-SIMCAL-FLIP F1, F4); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "dd34a25e665fe96570de391735a5dba619195d9742c3f875bccf2dc470a55b7b",
+   "registered_at": "2026-12-01T12:09:04Z",
+   "card_commit": "984de2e96",
+   "reason": "eleventh registration: execution log only (H-SIMCAL-T8: item 3 at ac2ed5603, pass under A49); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-migration.md",
+   "sha256": "910010d45ba20018e3b7b3e922cf0d58e01b03b18b49cb2988bd56835e41aea6",
+   "registered_at": "2026-12-01T13:57:07Z",
+   "card_commit": "e62c633fa",
+   "reason": "twelfth registration: execution log only (lead: type-only fixes and T3 one-thread guard after campaign simcal-int-1); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }

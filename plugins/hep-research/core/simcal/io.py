@@ -12,7 +12,7 @@ from typing import Any
 from pathlib import Path
 
 from core.canonical import load_json_strict
-from core.simcal.legacy import is_schema
+from core.simcal.legacy import is_schema, old_id_refusal
 
 EXIT = {"ok": 0, "accepted": 0, "passed": 0, "written": 0, "not-applicable": 0, "synthetic": 0,
         "no-testable-direction": 0,                     # a decision: no direction to test (section 9.4)
@@ -31,9 +31,13 @@ def load(path: str):
     except OSError as exc:
         raise InputError(f"cannot read {path}: {exc.strerror or exc}") from None
     try:
-        return load_json_strict(text)
+        doc = load_json_strict(text)
     except ValueError as exc:
         raise InputError(f"{path} is not valid JSON: {exc}") from None
+    refusal = old_id_refusal(doc)       # None unless the 0.73.0 rule refuses (A40, A46)
+    if refusal:
+        raise InputError(f"{path}: {refusal}")
+    return doc
 
 
 

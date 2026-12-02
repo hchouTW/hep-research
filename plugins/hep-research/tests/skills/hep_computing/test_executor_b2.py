@@ -2,8 +2,10 @@
 G1-G6 qualification tests with capability declarations refused at admission unless qualified (CAP-01, VAL-06,
 STATE-01 receipt fields). All inputs are SYNTHETIC."""
 import hashlib
+import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import contextlib
@@ -23,6 +25,7 @@ from core import hostcaps  # noqa: E402
 from tests._platform import needs  # noqa: E402
 
 HAS_PROC = hostcaps.proc_fs()  # G2 needs /proc to see processes that left the group
+SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
 
 
 def sha(b: bytes) -> str:
@@ -246,25 +249,58 @@ if os.environ.get("G5_SLOW_START") and os.path.exists("/proc/self/cmdline"):
         if os.path.exists(argv[argv.index("--task-log") + 1] + ".lease.json"):
             time.sleep(float(os.environ["G5_SLOW_START"]))
 """
+G5_SLOW_START_S = 1.5
+# control-layer calls on the leased log up to the check that the lease is still live, each G5_SLOW_START_S late
+G5_DELAYED_CALLS = 6
+# the cases that time the delayed calls against the lease; any other failing case is a failure on any host
+G5_TIMED_CASES = {"the live lease of a killed owner is not taken over",
+                  "a write by another owner is refused while that lease is live",
+                  "the owner's name alone does not release the lease (no release-then-acquire bypass)",
+                  "the live-lease checks above ran while the lease was live"}
+G5_LEASE_HEADROOM = 0.8  # the delayed calls must fit in this fraction of the lease for the host to time it
+
+
+def control_layer_call_seconds(caps, calls: int = 3) -> float:
+    """The slowest of `calls` control-layer children on this host now (a task log without a lease: no injected delay).
+    On a packed batch node with the tree on a network file system one call took over a second (campaigns h-ledger-1,
+    h-jor-1, 2026-11-30); on the login host 0.14 s at load 41."""
+    with tempfile.TemporaryDirectory() as d:
+        log = Path(d) / "hep-research-artifacts" / "probe" / "task-log" / "task-log.jsonl"
+        caps._ctl("init", "--task-log", log)
+        worst = 0.0
+        for _ in range(calls):
+            start = time.monotonic()
+            caps._ctl("lock", "status", "--task-log", log)
+            worst = max(worst, time.monotonic() - start)
+    return worst
+
+
+def caps_module():
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    import executor_capabilities as caps
+    return caps
 
 
 @needs("process_groups")
+@unittest.skipUnless(SLOW, "slow (two G5 qualifications with injected delays, about 75 s on the login host; the "
+                           "default tier qualifies G5 in Capabilities): set HEP_SLOW_TESTS=1")
 class G5LeaseWindow(unittest.TestCase):
     """The G5 takeover case holds when the live-lease checks are slow (a loaded host), reproduced deterministically by
     a start-up delay injected into the control-layer calls on the leased task log; with the pre-fix 3 s lease the same
-    run fails as it did on a loaded host."""
+    run fails as it did on a loaded host. The positive case needs a host that can time the lease: when the delayed
+    calls plus the measured call time do not fit in the lease with headroom, before or after a failing run, it is
+    skipped with the measured seconds (a host too loaded to tell a slow lease check from a broken one)."""
 
     def qualify_g5(self, lease_s=None):
-        if str(SCRIPTS) not in sys.path:
-            sys.path.insert(0, str(SCRIPTS))
-        import executor_capabilities as caps
+        caps = caps_module()
         saved_env, saved_lease = dict(os.environ), caps.G5_LEASE_S
         with tempfile.TemporaryDirectory() as d:
             site = Path(d) / "site"
             site.mkdir()
             (site / "sitecustomize.py").write_text(SLOW_LEASE_SITE, encoding="utf-8")
             (Path(d) / "g5").mkdir()
-            os.environ.update(PYTHONPATH=str(site), G5_SLOW_START="1.5")
+            os.environ.update(PYTHONPATH=str(site), G5_SLOW_START=str(G5_SLOW_START_S))
             try:
                 if lease_s is not None:
                     caps.G5_LEASE_S = lease_s
@@ -275,6 +311,15 @@ class G5LeaseWindow(unittest.TestCase):
                 os.environ.update(saved_env)
         return {c["case"]: c["passed"] for c in result["cases"]}, result["status"]
 
+    def skip_unless_the_host_can_time_the_lease(self, when: str):
+        caps = caps_module()
+        call_s = control_layer_call_seconds(caps)
+        need = G5_DELAYED_CALLS * (G5_SLOW_START_S + call_s)
+        if need > G5_LEASE_HEADROOM * caps.G5_LEASE_S:
+            self.skipTest(f"host too loaded to time the {caps.G5_LEASE_S:g} s lease ({when}): a control-layer call "
+                          f"took {call_s:.2f} s, so the {G5_DELAYED_CALLS} calls delayed by {G5_SLOW_START_S:g} s need "
+                          f"about {need:.1f} s, over {G5_LEASE_HEADROOM:g} of the lease")
+
     def test_slow_live_lease_checks_with_a_3_s_lease_fail(self):
         cases, status = self.qualify_g5(lease_s=3.0)                     # negative control: the pre-fix lease
         self.assertEqual(status, "fail", cases)
@@ -282,8 +327,69 @@ class G5LeaseWindow(unittest.TestCase):
         self.assertFalse(cases["a write by another owner is refused while that lease is live"], cases)  # the pre-fix failure
 
     def test_slow_live_lease_checks_pass(self):
+        self.skip_unless_the_host_can_time_the_lease("before the run")
         cases, status = self.qualify_g5()
+        failed = {name for name, passed in cases.items() if not passed}
+        if failed and failed <= G5_TIMED_CASES:                           # load may have risen during the run
+            self.skip_unless_the_host_can_time_the_lease(f"after the run, which failed {sorted(failed)}")
         self.assertEqual(status, "pass", cases)
+
+
+# H-G5-LEASE-REFUSAL-UNDETECTED: the defect injected into a copy of the control layer -- lease.acquire no longer refuses
+# a live lease. The acquire is then still refused (exit 1) for the unsettled attempt the killed owner left, so only the
+# refusal reason tells the two apart.
+LIVE_LEASE_CHECK = """    if state["held"] and state["live"]:
+        raise LeaseRefused("""
+
+
+@needs("process_groups")
+class G5LiveLeaseReason(unittest.TestCase):
+    """The G5 case "the live lease of a killed owner is not taken over" checks the refusal reason, not exit 1 alone."""
+
+    def test_the_expected_reason_is_the_one_the_lease_gives(self):
+        if str(SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS))
+        import executor_capabilities as caps
+        from control_layer_support import lease
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / "task-log.jsonl"
+            lease.acquire(log, "s1", 60, [])
+            with self.assertRaises(lease.LeaseRefused) as live:
+                lease.acquire(log, "s2", 60, ["a3:reco"])
+        self.assertIn(caps.LIVE_LEASE_REFUSAL, str(live.exception))
+
+    def test_g5_fails_when_the_live_lease_refusal_is_disabled(self):
+        with tempfile.TemporaryDirectory() as d:
+            copy = Path(d) / "plugin"
+            scripts = copy / "skills" / "hep-computing" / "scripts"
+            shutil.copytree(SCRIPTS, scripts, ignore=shutil.ignore_patterns("__pycache__"))
+            for entry in PLUGIN.iterdir():                  # the rest of the plugin, as the scripts find it
+                if entry.name != "skills":
+                    (copy / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
+            lease_py = scripts / "control_layer_support" / "lease.py"
+            source = lease_py.read_text(encoding="utf-8")
+            self.assertEqual(source.count(LIVE_LEASE_CHECK), 1)
+            lease_py.write_text(source.replace(LIVE_LEASE_CHECK, LIVE_LEASE_CHECK.replace(
+                'state["live"]:', 'state["live"] and False:  # injected defect')), encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("executor_capabilities_defect",
+                                                          scripts / "executor_capabilities.py")
+            caps = importlib.util.module_from_spec(spec)
+            saved_path = list(sys.path)
+            try:
+                spec.loader.exec_module(caps)                         # it puts the copy's plugin root on sys.path
+            finally:
+                sys.path[:] = saved_path
+            # TMPDIR may be a symlink (hostile-paths CI), so compare resolved paths
+            self.assertEqual(Path(caps.CONTROL).resolve(), (scripts / "control_layer.py").resolve())
+            (Path(d) / "g5").mkdir()
+            result = caps.qualify_g5(Path(d) / "g5")
+        cases = {c["case"]: c for c in result["cases"]}
+        live = cases["the live lease of a killed owner is not taken over"]
+        self.assertEqual(result["status"], "fail")
+        self.assertFalse(live["passed"], live)
+        self.assertIn("reconcile first", str(live["detail"]))      # still refused, for the unsettled attempt only
+        self.assertTrue(cases["the unknown attempts are reconciled from the receipts that prove their outcome"]
+                        ["passed"], result["cases"])                 # the copy runs: only the defect fails the case
 
 
 # G-FLOCK: every control_layer.py child waits at most G5_LOCK_WAIT_S for the record's flock (the 60 s default would
@@ -330,6 +436,59 @@ class BoundedChildren(unittest.TestCase):
             with self.assertRaises(self.caps.QualificationStuck) as caught:
                 self.caps._child([sys.executable, "-B", "-c", "import time; time.sleep(30)"])
         self.assertIn("did not exit within 1 s", str(caught.exception))
+
+    def test_a_silent_fault_injection_child_is_bounded(self):
+        """_spawn_until's deadline holds for a live child that prints nothing (it used to block in readline)."""
+        started = time.monotonic()
+        with mock.patch.object(self.caps, "SPAWN_ACK_S", 1):
+            with self.assertRaises(self.caps.QualificationStuck) as caught:
+                self.caps._spawn_until("import time; time.sleep(60)", [], 1)
+        self.assertLess(time.monotonic() - started, 30)
+        self.assertIn("acknowledged 0 of 1 within 1 s", str(caught.exception))
+
+    def test_a_child_that_stops_short_of_its_acknowledgements_is_bounded(self):
+        script = "import time\nprint('ACK t0', flush=True)\nprint('noise', flush=True)\ntime.sleep(60)\n"
+        with mock.patch.object(self.caps, "SPAWN_ACK_S", 2):
+            with self.assertRaises(self.caps.QualificationStuck) as caught:
+                self.caps._spawn_until(script, [], 2)
+        self.assertIn("acknowledged 1 of 2", str(caught.exception))
+
+    def test_acknowledgements_are_collected_and_the_child_killed(self):
+        script = "import sys, time\nsys.stdout.write('ACK a\\nACK b\\n'); sys.stdout.flush()\ntime.sleep(60)\n"
+        seen, code = self.caps._spawn_until(script, [], 2)
+        self.assertEqual((seen, code), (["a", "b"], -9))
+        seen, code = self.caps._spawn_until("print('ACK only', flush=True)", [], 3)   # ends early: not stuck
+        self.assertEqual((seen, code), (["only"], 0))
+
+    def test_a_descendant_holding_the_pipe_does_not_extend_the_wait(self):
+        """V-H-EXEC V1: the drain after the kill is bounded too (a grandchild keeps the pipe open)."""
+        script = ("import subprocess, sys, time\n"
+                  "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
+                  "time.sleep(60)\n")
+        started = time.monotonic()
+        with mock.patch.object(self.caps, "SPAWN_ACK_S", 1), mock.patch.object(self.caps, "SPAWN_DRAIN_S", 1):
+            with self.assertRaises(self.caps.QualificationStuck):
+                self.caps._spawn_until(script, [], 1)
+        self.assertLess(time.monotonic() - started, 15)
+
+    def test_a_high_descriptor_number_is_accepted(self):
+        """V-H-EXEC V2: select() refuses fds >= 1024; the wait must not."""
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if hard != resource.RLIM_INFINITY and hard < 1200:
+            self.skipTest("the descriptor limit is below 1200")
+        if soft != resource.RLIM_INFINITY and soft < 1200:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (1200, hard))
+            self.addCleanup(resource.setrlimit, resource.RLIMIT_NOFILE, (soft, hard))
+        held = []
+        try:
+            while not held or held[-1] < 1100:
+                held.append(os.open(os.devnull, os.O_RDONLY))
+            seen, code = self.caps._spawn_until("print('ACK x', flush=True)", [], 1)
+        finally:
+            for fd in held:
+                os.close(fd)
+        self.assertEqual(seen, ["x"])
 
     def test_a_stuck_guarantee_fails_with_its_reason(self):
         def stuck(root):

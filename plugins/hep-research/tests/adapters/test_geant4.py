@@ -235,7 +235,7 @@ class Declaration(unittest.TestCase):
         # under simreco/ and simreco_spec.py; 0.6.0: g4sim/Geant4FromConfig.cmake (registered installations);
         # 0.17.0: geant4_run.py scan steps declare the executable and build record as native_inputs (PR #411);
         # 0.17.1: build and build-sim judge their inputs before checking for cmake; 0.18.0: the g4sim evaluator is
-        # g4sim_simcal_eval.py (simcal rename; the old name is a deprecated alias until 0.73.0)
+        # g4sim_simcal_eval.py (simcal rename; the old name is a deprecated alias until 0.74.0)
         self.assertEqual(doc["version"], "0.18.0")
         on_disk = {f"assets/{p.relative_to(ASSETS)}" for d in ("g4sim", "schemas", "element_sim", "simroot", "simreco")
                    for p in (ASSETS / d).iterdir() if p.is_file()}

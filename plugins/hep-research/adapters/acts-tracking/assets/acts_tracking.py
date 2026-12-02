@@ -3,8 +3,10 @@
 no physics and no fit lives here. The programs are built from assets/native by CMake against ACTS 48.2.0.
 
 The folder of the built programs comes from --build-dir or HEP_ACTS_TRACKING_BUILD. A missing program is a failed result with
-its reason, never a fallback (docs/adapter-authoring.md, Honesty rules). Output: one JSON object on stdout, with the status, the
-reason and the exact command run. Exit 0 ok, 1 program failed, 2 invalid input, 3 program missing (core/status.py).
+its reason, never a fallback (docs/adapter-authoring.md, Honesty rules). Output: one JSON object on stdout for every run that passes
+argument parsing, with the status, the reason and the command run, when a program was started. Argument errors exit 2 with argparse's
+message on stderr and nothing on stdout; --help prints usage and exits 0. Exit 0 ok, 1 program failed, 2 invalid input, 3 program
+missing (core/status.py).
 
 D1 stage 10: refit forwards --alignment-payload and find --r33-outputs, each only when given, as the programs take them. The wrapper
 checks that a named input file exists and reads none: the driver is the one reader of an alignment payload and of its rules, and the
@@ -41,7 +43,8 @@ def report(operation: str, status: str, reason: str, exit_code: int, **fields) -
 
 
 def report_finished(operation: str, fields: dict) -> int:
-    """A refit or a search stays ok with some failed tracks, which it counts; with no track fitted the operation failed."""
+    """A refit or a search stays ok with some failed tracks, which it counts; with every track failed (tracks > 0 and failed == tracks) the
+    operation failed; with no track at all (tracks 0, as from an empty hit-set file or a search that selects nothing) it is ok and reports tracks 0."""
     try:
         summary = json.loads(fields["program_stdout"])
     except ValueError:

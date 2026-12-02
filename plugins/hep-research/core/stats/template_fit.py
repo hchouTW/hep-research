@@ -328,11 +328,33 @@ def _overall(result: dict, diags, comparison=None) -> dict:
     return result
 
 
+# A44 Q4 (CHK-AT-08-01 reproduced against bb_fit): a naive fit trapped at a yield floor starts the Barlow-Beeston fit
+# where Nelder-Mead's relative tolerance stops it (|lnL| ~ 1e6), with outcome converged. The BB fit is also run from
+# the naive point floored at 1% of the equal share and from the equal split; another start replaces the naive-start
+# fit only when its lnL is higher by more than BB_START_MARGIN (2 dlnL > 0.1), so a fit that was not trapped is
+# unchanged bit for bit.
+BB_START_MARGIN = 0.05
+
+
+def _fit_bb(counts, m, mc, yn):
+    """The Barlow-Beeston fit from the naive result yn, and from two more starts when they reach a deeper maximum."""
+    best = _fit_yields_full(counts, m, mc, "bb", yn)
+    k, total = len(m), max(sum(counts), 1.0)
+    floor = 0.01 * total / k
+    for start in ([max(v, floor) for v in yn], [total / k] * k):
+        if start == list(yn):
+            continue
+        cand = _fit_yields_full(counts, m, mc, "bb", start)
+        if cand[3].get("outcome") not in FAILED_OUTCOMES and cand[2] > best[2] + BB_START_MARGIN:
+            best = cand
+    return best
+
+
 def bb_fit(doc: dict) -> dict:
     guard("core.stats.template_fit.bb_fit")
     names, data, m, mc = _load(doc)
     yn, cn, lln, dn = _fit_yields_full(data, m, mc, "naive")
-    yb, cb, llb, db = _fit_yields_full(data, m, mc, "bb", yn)
+    yb, cb, llb, db = _fit_bb(data, m, mc, yn)
     rn, rb = _report(names, yn, cn, dn), _report(names, yb, cb, db)
     infl = {nme: (rb[nme]["error"] / rn[nme]["error"] if rb[nme]["error"] and rn[nme]["error"] else None) for nme in names}
     return _overall({"label": LABEL, "method": "multi-template extended Poisson fit: naive versus full Barlow-Beeston",
@@ -376,7 +398,7 @@ def bb_toys(doc: dict, toys: int, seed: int) -> dict:
             skipped += 1
             continue
         yn, cn, _, dn = _fit_yields_full(dt, mt, mc, "naive")
-        yb, cb, _, db = _fit_yields_full(dt, mt, mc, "bb", yn)
+        yb, cb, _, db = _fit_bb(dt, mt, mc, yn)
         # each fit is scored on the toys where it succeeded: a naive fit that is infeasible (data in a bin without MC)
         # must not remove the toy from the Barlow-Beeston sample, or the toys that need Barlow-Beeston most are dropped
         for kind, y, c, dg in (("naive", yn, cn, dn), ("barlow_beeston", yb, cb, db)):
