@@ -96,6 +96,9 @@ sets its mass and annihilation rate with dm_mass_gev and dm_sigmav_cm3_s (declar
 hash and the cache key); the antiproton cross-section sets may name declared per-set tables ('declared:<sha256>:<path>')
 whose digests the run record lists. A request without either translates and runs byte-identically to 0.7.0 (only the
 version, so the cache key, differs).
+0.8.1 (cr-flux-fits P2, decisions.md escalation 78): the DM_HALO Species line is written before ASTRO_STD's so USINE
+registers the source; 0.8.0 DM results are invalid and 0.8.0 is not in REUSABLE_RUN_VERSIONS. With a declared table
+and data-normalised source abundances, source_q is filled on the caller's spec before staging (escalation 85).
 Kept runs (HEP_USINE_RUN_DIR): a run folder already there for the point (this version's run name, or the name a
 version in REUSABLE_RUN_VERSIONS gave it, whose reader alone differs) is read again instead of running USINE when its
 translation.json equals the new translation and every output its computational-run record lists has that sha256;

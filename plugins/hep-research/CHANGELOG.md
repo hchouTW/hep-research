@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: provider usine 0.8.1 (decisions.md escalation 78): the DM_HALO Species line is written before
+  ASTRO_STD's (5d84d939f), so USINE V3.5 registers the dark-matter source; 0.8.0 DM results are invalid and 0.8.0 is
+  not in REUSABLE_RUN_VERSIONS (bump afdee85b8, conformance re-run). Requests without a dark_matter block are
+  bit-identical to 0.8.0. A declared antiproton table with data-normalised source abundances now records after the
+  run (escalation 85, 1472bb6e6: source_q filled on the caller's spec). Provider `emulator-pbar` 0.1.0 is the P2
+  local emulator of p̄/p, p and He (rules P2-R4 to P2-R6; held-out accuracy P2-R5).
 - crflux p2: `propagation_fit.py` fit-side modulation accepts an antinucleus (the provider's 1H-bar, charge −1):
   its mass and force-field shift use |Z|, so a fit-side p̄/p fit no longer fails on the antiproton's mass lookup;
   nuclei are unchanged. VALIDATION.md CRFLUX-P2 records the stage-A details of rule P2-R6 for SLIM × cross-section
