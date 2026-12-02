@@ -1,7 +1,7 @@
 {
   "schema": "crflux-status/1",
-  "cycle": 88,
-  "updated": "2026-12-02T00:28:21Z",
+  "cycle": 89,
+  "updated": "2026-12-02T00:56:05Z",
   "mode": "B",
   "totals": {
     "external_runs": {
@@ -29,7 +29,8 @@
     "note_2026_12_01": "+169 jobs (8085248 x153, 8085461 x8, 8085881 x8); core-hours to the next sacct recount",
     "note_2026_12_01b": "+364 jobs (8085891 x153, 8087057 x21, 8087026 x28, 8088202 x162)",
     "note_2026_12_01c": "+215 jobs (8088719 x1, 8090211 x163, 8091602 x17, 8093234 x14, 8093397 x20); core-hours to the next sacct recount",
-    "note_2026_12_02": "+6 jobs (P2: 8099222, 8099635, 8099650 x2, 8099779; E2 none)"
+    "note_2026_12_02": "+6 jobs (P2: 8099222, 8099635, 8099650 x2, 8099779; E2 none)",
+    "external_runs_cap_P2+R2": 5000
   },
   "work_packages": {
     "P0": {
@@ -2102,7 +2103,7 @@
       "agents": {},
       "branch": null,
       "merge_commit": null,
-      "runs_used": 7,
+      "runs_used": 6,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -2113,7 +2114,8 @@
         "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)",
         "2026-11-29 waits on N2 (blocked, escalation 54)",
         "2026-12-01 dispatch 1 after N2 merged (assignment $CRFLUX_OUT/p2/assignment.md, context-after-n2.md; throttle share 300); first milestone: benchmark + budget escalation",
-        "2026-12-02: esc 74/75; DM-table consent; usine 0.8.0 gate PASS 8099635 (21f356f2a); bench c0000 8099222, c0001-2 8099650; 2D pilot c0003 8099779 (P2-r3 full rejected, item 5); 7 runs incl. 2D attempts reserve; next: budget escalation to maintainer"
+        "2026-12-02: esc 74/75; DM-table consent; usine 0.8.0 gate PASS 8099635 (21f356f2a); bench c0000 8099222, c0001-2 8099650; 2D pilot c0003 8099779 (P2-r3 full rejected, item 5); 7 runs incl. 2D attempts reserve; next: budget escalation to maintainer",
+        "2026-12-02: c0003 2D bench collected (343 s, 382 MB); budget escalation 76 answered by the maintainer: option B, P2+R2 cap 5000 (exp 2752, worst 4869); P2-r6 DM-check pilot rejected (provider_version 0.7.0 in requests)"
       ],
       "reason": null
     },
