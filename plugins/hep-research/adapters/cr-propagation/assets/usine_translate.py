@@ -292,9 +292,10 @@ def antinuc_min(spec: dict) -> float:
 DECLARED_FILE = re.compile(r"declared:([0-9a-f]{64}):(/.+)")
 
 
-def declared_file(value, where: str) -> tuple[Path, str]:
-    """'declared:<sha256>:<absolute path>' -> (path, sha256), the file read and its digest checked (SpecError
-    otherwise: a missing file or another digest is never replaced)."""
+def declared_bytes(value, where: str) -> tuple[Path, str, bytes]:
+    """'declared:<sha256>:<absolute path>' -> (path, sha256, content): the file is read once and the digest is of
+    exactly the bytes returned, so a file changed after the check is never used unchecked (SpecError otherwise: a
+    missing file or another digest is never replaced)."""
     m = DECLARED_FILE.fullmatch(str(value or ""))
     if not m:
         raise SpecError(f"{where} {value!r}: a declared file is 'declared:<sha256 hex, 64 lower-case digits>:"
@@ -302,9 +303,16 @@ def declared_file(value, where: str) -> tuple[Path, str]:
     path = Path(m.group(2))
     if not path.is_file():
         raise SpecError(f"{where}: declared file {path} not found")
-    got = sha256(path)
+    content = path.read_bytes()
+    got = hashlib.sha256(content).hexdigest()
     if got != m.group(1):
         raise SpecError(f"{where}: declared file {path} has sha256 {got}, the transport declares {m.group(1)}")
+    return path, got, content
+
+
+def declared_file(value, where: str) -> tuple[Path, str]:
+    """'declared:<sha256>:<absolute path>' -> (path, sha256), the file read and its digest checked (declared_bytes)."""
+    path, got, _ = declared_bytes(value, where)
     return path, got
 
 
@@ -380,11 +388,16 @@ def dm_spectrum_value(nodes: list, ekn: float) -> float:
     return nodes[-1][1]
 
 
-def dm_spectrum_nodes(path: Path, mass: float, species: str) -> tuple[list, dict]:
+def dm_spectrum_nodes(source, mass: float, species: str, floor_gev: float = 0.0,
+                      ceiling_gev: float = math.inf) -> tuple[list, dict]:
     """[(E_k in GeV, dN/dE_k in GeV^-1)] of the declared table's row at the mass (refused unless the table has that
     mass: no interpolation in mass), with dN/dE_k = dN/dlog10 x / (E_k ln 10) and x = E_k / m; the support is the run of
-    positive values (a zero ends it, a gap inside it is refused)."""
-    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    positive values (a zero ends it, a gap inside it is refused). Zeros outside [floor_gev, ceiling_gev] (the run's
+    antiproton E_k range: the run never evaluates the spectrum there) are not a gap: the support then starts after the
+    last zero below floor_gev and ends before the first zero above ceiling_gev, and the meta says so (published tables
+    have such zeros from rounding or Monte Carlo statistics, far below 1 MeV or near x = 1). source is the table's bytes (as hashed by declared_bytes) or, for tests, its path."""
+    content = source if isinstance(source, bytes) else Path(source).read_bytes()
+    doc = json.loads(content.decode("utf-8"))
     if not isinstance(doc, dict) or doc.get("format") != DM_SPECTRUM_FORMAT:
         raise SpecError(f"dark_matter.spectrum_file: format {DM_SPECTRUM_FORMAT!r} expected")
     if doc.get("species") != species:
@@ -401,18 +414,30 @@ def dm_spectrum_nodes(path: Path, mass: float, species: str) -> tuple[list, dict
         raise SpecError(f"dark_matter.mass_gev {mass!r} is not a mass of the declared table (no interpolation in "
                         f"mass); it has {len(masses)} masses from {min(masses)!r} to {max(masses)!r} GeV")
     row = [float(v) for v in rows[hits[0]]]
-    pos = [i for i, v in enumerate(row) if v > 0 and math.isfinite(v)]
+    zeros = [i for i, v in enumerate(row) if not (v > 0 and math.isfinite(v))]
+    below = [i for i in zeros if mass * 10.0 ** float(lx[i]) < floor_gev]
+    above = [i for i in zeros if mass * 10.0 ** float(lx[i]) > ceiling_gev]
+    start, stop = (below[-1] + 1 if below else 0), (above[0] if above else len(row))
+    pos = [i for i, v in enumerate(row) if start <= i < stop and v > 0 and math.isfinite(v)]
     if len(pos) < 2 or pos != list(range(pos[0], pos[-1] + 1)):
         raise SpecError("dark_matter.spectrum_file: the row at this mass needs at least two positive values without "
-                        "a gap")
+                        f"a gap at E_k in [{floor_gev:g}, {ceiling_gev:g}] GeV (the run's antiproton energies)")
     nodes = []
     for i in pos:
         ek = mass * 10.0 ** float(lx[i])
         nodes.append((ek, row[i] / (ek * math.log(10.0))))
-    return nodes, {k: doc[k] for k in ("channel", "source") if k in doc}
+    meta = {k: doc[k] for k in ("channel", "source") if k in doc}
+    unused = [i for i, v in enumerate(row) if v > 0 and math.isfinite(v) and not pos[0] <= i <= pos[-1]]
+    if unused:
+        meta["support_note"] = (f"{len(unused)} positive table values outside the support [{nodes[0][0]:.4g}, "
+                                f"{nodes[-1][0]:.4g}] GeV, separated from it by a zero outside the run's antiproton "
+                                f"energies [{floor_gev:g}, {ceiling_gev:g}] GeV, are not used: the run never evaluates "
+                                "them")
+    return nodes, meta
 
 
-def _dark_matter(transport: dict, model: str, antiprotons: bool, subs: list[str]) -> dict | None:
+def _dark_matter(transport: dict, model: str, antiprotons: bool, subs: list[str],
+                 floor_gev: float = 0.0, ceiling_gev: float = math.inf) -> dict | None:
     """The run's dark-matter halo source (provider 0.8.0), or None without a dark_matter block (the translation is
     then the one of 0.7.0, byte for byte)."""
     if "dark_matter" not in transport:
@@ -450,8 +475,9 @@ def _dark_matter(transport: dict, model: str, antiprotons: bool, subs: list[str]
                         "USINE's integration grid)")
     if profile == "einasto" and out["einasto_alpha"] <= 0:
         raise SpecError("dark_matter.einasto_alpha must be > 0")
-    path, digest = declared_file(dm["spectrum_file"], "dark_matter.spectrum_file")
-    out["nodes"], meta = dm_spectrum_nodes(path, out["mass_gev"], ANTIPROTON)
+    path, digest, content = declared_bytes(dm["spectrum_file"], "dark_matter.spectrum_file")
+    out["nodes"], meta = dm_spectrum_nodes(content, out["mass_gev"], ANTIPROTON, floor_gev, ceiling_gev)   # hashed bytes
+    out["support_range_gev"] = [floor_gev, ceiling_gev]
     out["spectrum_file"] = {"name": path.name, "sha256": digest, **meta}
     rate = out["annihilation_factor"] * out["sigmav_cm3_s"] * (out["rho_sun_gev_cm3"] / out["mass_gev"]) ** 2
     out["q_per_gev_m3_myr"] = rate * CM3_PER_M3 * MYR_S
@@ -1039,7 +1065,8 @@ def translate(transport: dict, name: str, ekn_range_gev, points_per_decade: int 
     if mode.get("antiprotons") and not mode.get("approximations"):
         common["switches"]["IsTertiaries"] = True  # the antiproton tertiaries of the Tertiaries line (P21)
     spec = dict(common, **mode)
-    dark = _dark_matter(transport, model, bool(mode.get("antiprotons")), subs)
+    dark = (_dark_matter(transport, model, bool(mode.get("antiprotons")), subs, antinuc_min(spec),
+                         spec["energy_grid"]["ekn_max_gev"]) if "dark_matter" in transport else None)
     if dark:   # P2 (0.8.0): only then the spec carries the key and the exotic switch is on (no-DM runs unchanged)
         spec["dark_matter"] = dark
         spec["switches"]["IsPrimExotic"] = True
@@ -1681,6 +1708,10 @@ def render(spec: dict, data_dir: str, run_dir: str) -> dict[str, str]:
               f"UsineRun @ Models @ Propagation @ M=1 @ {m}",
               "UsineRun @ Models @ SolarModulation @ M=1 @ SolMod0DFF"]
     if spec.get("dark_matter"):   # P2 (0.8.0): the halo source beside ASTRO_STD and its two templates
+        lo, hi = spec["dark_matter"]["support_range_gev"]   # the support was cut for the run's antiproton energies
+        if antinuc_min(spec) < lo or spec["energy_grid"]["ekn_max_gev"] > hi:
+            raise SpecError("dark_matter: the antiproton grid now extends beyond the energies the spectrum support "
+                            "was read for; translate again")
         lines = _dm_lines(lines, m, spec["dark_matter"], max(digits, 15))
     lines += [f"UsineRun @ OnOff @ {k} @ M=0 @ {'true' if v else 'false'}" for k, v in spec["switches"].items()]
     if native:
@@ -1875,16 +1906,27 @@ def prepare_derived(spec: dict, run_dir: Path, data_dir: Path) -> dict:
     return {MODIFIED_PRODUCTION_FILE: sha256(path)}
 
 
-def declared_hashes(spec: dict) -> dict:
-    """P2 (0.8.0): the declared files of the run ('<DECLARED>/<file name>' -> sha256), hashed again where they lie and
-    checked against the digest the transport declares (SpecError otherwise); {} for a run without one."""
+DECLARED_DIR = "declared"
+
+
+def declared_hashes(spec: dict, run_dir: Path | None = None) -> dict:
+    """P2 (0.8.0): the declared files of the run ('<DECLARED>/<file name>' -> sha256), read once where they lie and
+    checked against the digest the transport declares (SpecError otherwise); {} for a run without one. With run_dir,
+    the checked bytes are also written to <run_dir>/declared/<role>/<file name> and spec's declared_inputs paths point
+    there, so USINE reads exactly the bytes whose digest the record lists (no check-then-use window)."""
     files = {r: d for r, d in (spec.get("declared_inputs") or {}).items()}
     out = {}
     for role, d in sorted(files.items()):
-        got = sha256(Path(d["path"]))
+        content = Path(d["path"]).read_bytes()
+        got = hashlib.sha256(content).hexdigest()
         if got != d["sha256"]:
             raise SpecError(f"declared {role} table {d['path']} changed: sha256 {got}, declared {d['sha256']}")
         out[f"<DECLARED>/{Path(d['path']).name}"] = got
+        if run_dir is not None:
+            staged = Path(run_dir).resolve() / DECLARED_DIR / role / Path(d["path"]).name
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            staged.write_bytes(content)
+            d["path"] = str(staged)
     if spec.get("dark_matter"):   # converted into the DMSPEC formula at translation; listed with its digest
         f = spec["dark_matter"]["spectrum_file"]
         out[f"<DECLARED>/{f['name']}"] = f["sha256"]
@@ -1902,9 +1944,11 @@ def run_usine(spec: dict, run_dir: Path, binary: Path, data_dir: Path, timeout: 
     output exists and the log has no USINE error or crash."""
     read_in_place = {f"<TOOL_HOME>/inputs/{spec['usine_inputs'][role]}": sha256(path)
                      for role, path in usine_input_paths(spec, data_dir).items()}
-    declared = declared_hashes(spec)
-    notes = check_half_lives(spec, data_dir)
     run_dir = Path(run_dir).resolve()
+    if spec.get("declared_inputs"):   # stage the checked bytes in the run directory; USINE reads that copy
+        spec = copy.deepcopy(spec)
+    declared = declared_hashes(spec, run_dir)
+    notes = check_half_lives(spec, data_dir)
     inputs = prepare(spec, run_dir, data_dir)
     derived = prepare_derived(spec, run_dir, data_dir)
     out = run_dir / "out"

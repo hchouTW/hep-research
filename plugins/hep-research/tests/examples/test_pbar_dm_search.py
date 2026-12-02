@@ -237,5 +237,94 @@ class DeclaredAntiprotonTables(unittest.TestCase):
                          {f"<DECLARED>/{TABLE.name}": hashlib.sha256(TABLE.read_bytes()).hexdigest()})
 
 
+class DeclaredBytesUsedAreTheBytesHashed(unittest.TestCase):
+    """The approver's code-safety notes on 0.8.0 (P2-r4): no check-then-use window for a declared file."""
+
+    def test_dm_spectrum_converted_from_the_hashed_bytes(self):
+        path, digest, table_bytes = tr.declared_bytes(declared(TABLE), "t")
+        self.assertEqual(hashlib.sha256(table_bytes).hexdigest(), digest)
+        self.assertEqual(tr.dm_spectrum_nodes(table_bytes, 100.0, "1H-bar"), tr.dm_spectrum_nodes(TABLE, 100.0, "1H-bar"))
+        with tempfile.TemporaryDirectory() as td:   # the translation never reads the table a second time
+            table = Path(td) / TABLE.name
+            table.write_bytes(TABLE.read_bytes())
+            req, pt = case("pbar-2d-raised", dm_block(spectrum_file=declared(table)))
+            real = tr.dm_spectrum_nodes
+            calls = []
+            tr.dm_spectrum_nodes = lambda src, *a: (calls.append(type(src)), real(src, *a))[1]
+            try:
+                spec = spec_of(req, pt)
+            finally:
+                tr.dm_spectrum_nodes = real
+            self.assertTrue(calls)
+            self.assertEqual(set(calls), {bytes})   # every conversion uses the bytes declared_bytes hashed
+            self.assertEqual(spec["dark_matter"]["spectrum_file"]["sha256"], hashlib.sha256(table.read_bytes()).hexdigest())
+
+    def test_declared_table_staged_into_the_run_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            table = Path(td) / "dSdEProd_pbar_set_W17.dat"
+            table.write_text("# SYNTHETIC stand-in for a per-set USINE-format table (adapter test)\n", encoding="utf-8")
+            req, pt = case("pbar-1d-raised")
+            req["transport"]["cross_sections"]["antiproton_production_set"] = declared(table)
+            spec = spec_of(req, pt)
+            before = copy.deepcopy(spec)
+            run_dir = Path(td) / "run"
+            staged_spec = copy.deepcopy(spec)
+            hashes = tr.declared_hashes(staged_spec, run_dir)
+            self.assertEqual(spec, before)
+            staged = run_dir.resolve() / "declared" / "pbar_production" / table.name
+            self.assertEqual(staged_spec["declared_inputs"]["pbar_production"]["path"], str(staged))
+            self.assertEqual(staged.read_bytes(), table.read_bytes())
+            self.assertEqual(hashes, {f"<DECLARED>/{table.name}": hashlib.sha256(table.read_bytes()).hexdigest()})
+            staged_spec["source_q"] = {"1H": 1.0}
+            text = tr.render(staged_spec, "<TOOL_HOME>/inputs", str(run_dir.resolve()))["usine.init.par"]
+            self.assertIn(f"Base @ XSections @ fProd @ M=1 @ {staged}\n", text)
+            self.assertNotIn(str(table.resolve()) + "\n", text)
+            table.write_text("changed after the translation\n", encoding="utf-8")   # the copy USINE reads is unchanged
+            self.assertEqual(hashlib.sha256(staged.read_bytes()).hexdigest(), hashes[f"<DECLARED>/{table.name}"])
+
+
+class SpectrumSupportFloor(unittest.TestCase):
+    """Published tables (PPPC 4 DM ID, CosmiXs) have isolated zeros far below 1 MeV (8-decimal rounding, Monte Carlo
+    statistics). A zero below the run's lowest antiproton energy is not a gap; one above it still is."""
+
+    @staticmethod
+    def table(row):
+        lx = [-6.0 + 0.5 * i for i in range(len(row))]   # E_k = 100 GeV x: 1e-4 GeV, 3.2e-4 GeV, ...
+        return json.dumps({"format": "dm-channel-spectrum/1", "species": "1H-bar", "x_definition": "E_k/m",
+                           "masses_gev": [100.0], "log10x": lx, "dN_dlog10x": [row]}).encode()
+
+    def test_zero_below_the_floor_is_cut_and_noted(self):
+        table_bytes = self.table([1e-8, 0.0, 1e-6, 1e-4, 1e-2, 0.5, 0.3, 0.01, 0.0])   # zero at E_k = 3.2e-4 GeV
+        with self.assertRaisesRegex(tr.SpecError, "without a gap"):
+            tr.dm_spectrum_nodes(table_bytes, 100.0, "1H-bar")   # default floor 0: strict
+        nodes, meta = tr.dm_spectrum_nodes(table_bytes, 100.0, "1H-bar", 0.05)
+        self.assertAlmostEqual(nodes[0][0], 100.0 * 10 ** -5.0, places=12)
+        self.assertEqual(len(nodes), 6)
+        self.assertIn("not used", meta["support_note"])
+
+    def test_zero_above_the_floor_is_still_a_gap(self):
+        table_bytes = self.table([1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-2, 0.0, 0.3, 0.01])   # zero at E_k = 0.1 GeV
+        with self.assertRaisesRegex(tr.SpecError, "without a gap at E_k in \\[0.05, inf\\] GeV"):
+            tr.dm_spectrum_nodes(table_bytes, 100.0, "1H-bar", 0.05)
+
+    def test_zero_above_the_ceiling_ends_the_support(self):
+        table_bytes = self.table([1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.1, 0.5, 0.6, 0.4, 0.0, 0.01])   # 0 at 31.6 GeV
+        with self.assertRaisesRegex(tr.SpecError, "without a gap"):
+            tr.dm_spectrum_nodes(table_bytes, 100.0, "1H-bar", 0.0, 50.0)
+        nodes, meta = tr.dm_spectrum_nodes(table_bytes, 100.0, "1H-bar", 0.0, 20.0)
+        self.assertAlmostEqual(nodes[-1][0], 10.0, places=12)
+        self.assertIn("1 positive table values outside the support", meta["support_note"])
+
+    def test_translation_uses_the_run_grid_floor(self):
+        req, pt = case("pbar-2d-raised", dm_block())
+        spec = spec_of(req, pt)
+        self.assertEqual(spec["dark_matter"]["support_range_gev"],
+                         [tr.antinuc_min(spec), spec["energy_grid"]["ekn_max_gev"]])
+        spec["source_q"] = {"1H": 1.0}
+        spec["energy_grid"] = dict(spec["energy_grid"], ekn_min_gev=spec["dark_matter"]["support_range_gev"][0] / 10)
+        with self.assertRaisesRegex(tr.SpecError, "translate again"):
+            tr.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")
+
+
 if __name__ == "__main__":
     unittest.main()
