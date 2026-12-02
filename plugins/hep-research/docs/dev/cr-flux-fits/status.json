@@ -1,7 +1,7 @@
 {
   "schema": "crflux-status/1",
-  "cycle": 86,
-  "updated": "2026-12-01T21:47:21Z",
+  "cycle": 87,
+  "updated": "2026-12-02T00:24:14Z",
   "mode": "B",
   "totals": {
     "external_runs": {
@@ -2002,7 +2002,7 @@
       "head": "84d7ef42d"
     },
     "E2": {
-      "state": "partial-waiting",
+      "state": "merged",
       "dispatches": 1,
       "rework_rounds": 0,
       "resumptions": 2,
@@ -2069,8 +2069,8 @@
         }
       },
       "branch": "worktree-crflux-e2",
-      "merge_commit": null,
-      "runs_used": 41,
+      "merge_commit": "ba2d67dd7",
+      "runs_used": 39,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -2086,11 +2086,12 @@
         "stopped 2026-11-29 (maintainer stable stop) after pilot 8046826 (1/77 runs); integration 28ba5f77e merged (ca1d9528c); worker was finishing its step at stop time, see e2/report.md and the branch; resume.json",
         "2026-11-30 resumed: e2l-grid rejected (item 5) → pilot c0036 crashed (DimZ 161, escalation 57) → pilots c0037 (sizing) and c0024 (DimZ probe); e2-reloc withdrawn (ALL-3 on login node)",
         "2026-11-30 PARTIAL at 1f1c74aad: grid 24/38 pass, intermittent DRAGON2 crash and grid-top truncation (escalation 59, CP1); waits for N2 merge, then integration merge, ALL-3, done",
-        "2026-12-01 resumed: merge integration 27e791cb2 (after N2), ALL-3, done"
+        "2026-12-01 resumed: merge integration 27e791cb2 (after N2), ALL-3, done",
+        "2026-12-02 done PARTIAL at 107846e0c (merged integration 27e791cb2 at 033762d8b; ALL-3 only esc 29); verifier PASS ($CRFLUX_OUT/e2/verify.md; minor: VALIDATION crash rate \"15 of 41\" should be 14 of 39; e2l-pilot bundle frozen 32 s before E2-R1 commit; CP1 wording: crash and axis_ranges/deterministic in adapter.json); merged ba2d67dd7; post-merge test_cr_propagation+crflux_job+provider_registry+cli_robustness 242 OK/17 skip"
       ],
       "reason": null,
       "base": "a9f30bd71",
-      "head": "8e0530d94"
+      "head": "107846e0c"
     },
     "P2": {
       "state": "dispatched",
