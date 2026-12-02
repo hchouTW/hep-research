@@ -11,6 +11,20 @@ ints, bools, strings, None and non-finite floats are left as they are. Round bef
 hashed, never after: a later read of the written file then gives the same value and the same digests.
 environment() is the host block of a run record: the real values normally, a fixed host-neutral value under the
 switch. Standard library only.
+
+Rounding moves a value by up to 5e-12 relative (half a unit in the 12th digit at mantissa 1.0; observed 5.12e-12).
+Margins: contracts/design.py compares with (1 +- 1e-12) margins, smaller than one rounding step. None is crossed by the
+committed examples (H-XPLAT, 2026-12-02), for these reasons per site:
+- design.py:1514 (an evaluation's relative uncertainty against the adequacy minimum): value and uncertainty come
+  from tool output and are rounded separately, so their ratio can move by about 1e-11. In the committed projects the
+  check is reached only in design-minimal-spectrometer, where the closest uncertainty is 25 % from its minimum (and
+  the F4 qualification check before it 5.8 %). J16 A's finalist mass evaluations sit at 0.25 (1 + 1.4e-12) and
+  0.25 (1 + 3.9e-12) of their values but meet no nonzero minimum at this check. A future tool that prints an uncertainty exactly
+  at the minimum ratio could flip it under the switch.
+- design.py:1563 (an upstream value within the requirement's denominator tolerance): reached in no committed project.
+- design.py:1811 (an allocation closing on its target) and design.py:1860 (a budget uncertainty against its
+  minimum): both read design-spec and candidate numbers (hand-written, or regenerated budgets of expanded
+  candidates), which the switch never rounds.
 """
 from __future__ import annotations
 

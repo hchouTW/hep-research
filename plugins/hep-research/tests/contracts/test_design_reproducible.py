@@ -4,10 +4,11 @@
 - Rounding the tool outputs to 12 significant digits moves no verdict and no margin: contracts/design.py derives the
   same project from a normal build and from a reproducible one (results, codes, screening, comparison basis, ranking
   identical; numbers within 1e-9 relative: the Gaussian-core charge confusion is 0.5 erfc(z / sqrt 2), whose relative
-  change is about z^2 times that of its upstream resolution, so the at most 5e-13 rounding of the resolution moves
-  the fixture's 5.05e-55 (z near 15.6) by 1.6e-10 relative). The checks with a
-  (1 +- 1e-12) margin in contracts/design.py compare quantities that rounding cannot move across them here: the
-  derived verdicts are the evidence.
+  change is about z^2 times that of its upstream resolution; rounding to 12 significant digits moves a value by up to
+  5e-12 relative (observed 5.12e-12, design-minimal-spectrometer CALC-CC-N8), and here the resolution's rounding
+  moves the fixture's 5.05e-55 (z near 15.6) by 1.6e-10 relative). The (1 +- 1e-12) margins of contracts/design.py
+  are smaller than one rounding step; why none is crossed today is recorded in core/repro.py ("Margins"), and the
+  derived verdicts here are the evidence.
 """
 import json
 import sys
