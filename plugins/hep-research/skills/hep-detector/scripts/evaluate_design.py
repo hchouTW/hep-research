@@ -2595,7 +2595,9 @@ def report(args) -> dict:
 def search_minus_official(proj: design.Project) -> list[dict]:
     """Section C.4.6: for each candidate expanded from a search finalist, its search value minus the official
     evaluation of the same figure of merit and denominator (a diagnostic of the winner's curse and of model
-    differences; it decides nothing)."""
+    differences; it decides nothing). Under HEP_RESEARCH_REPRODUCIBLE=1 the search value is rounded to 12 digits
+    before the subtraction, as the official value was by its tool, so a recorded full-precision search value does not
+    show its rounding as a difference (search_value itself is reported as recorded)."""
     out = []
     for cid, cpath in sorted(proj.candidates.items()):
         doc = proj.docs[cpath]
@@ -2626,7 +2628,8 @@ def search_minus_official(proj: design.Project) -> list[dict]:
                         out.append({"candidate": cid, "search": m.group(1), "point": int(m.group(2)),
                                     "figure_of_merit": t["figure_of_merit"], "search_level": level,
                                     "search_value": value, "evaluation": ev.eid, "fidelity": ev.fidelity,
-                                    "official_value": ext["value"], "search_minus_official": value - ext["value"],
+                                    "official_value": ext["value"],
+                                    "search_minus_official": repro.maybe_round(value) - ext["value"],
                                     # an F4 evaluation of a study that was not re-issued validated-in-scope decides
                                     # nothing (fidelity.insufficient); the diagnostic keeps that visible
                                     **({"f4_qualified": not getattr(ev, "f4_unqualified", False)}

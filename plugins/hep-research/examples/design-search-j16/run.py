@@ -245,8 +245,9 @@ def run_example(name: str, src: Path, out: Path, spec_fn, ns: str, sid: str, req
             "comparison_basis": {k: full["comparison_basis"].get(k) for k in ("declared", "holds", "reason")},
             "ranking": {"status": full["ranking"]["status"], "reasons": full["ranking"].get("reasons", [])},
             "gate_flags": full["gate_flags"], "errors": [(e["code"], e["path"]) for e in full["errors"]],
-            "diagnostic": [{k: r[k] for k in ("candidate", "search_level", "fidelity", "search_minus_official",
-                                              "f4_qualified") if k in r} for r in diag["rows"]],
+            "diagnostic": [{k: r[k] for k in ("candidate", "figure_of_merit", "search_level", "fidelity",
+                                              "official_value", "search_minus_official", "f4_qualified") if k in r}
+                           for r in diag["rows"]],
             "report": rep.get("report")}
 
 

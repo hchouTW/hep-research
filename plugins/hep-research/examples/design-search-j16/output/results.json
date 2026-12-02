@@ -24,56 +24,74 @@
    {
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0461235692313,
     "search_level": "F1",
-    "search_minus_official": 4.5900783174346316e-14
+    "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 6924.86437592,
     "search_level": "F1",
-    "search_minus_official": -6.521077011711895e-10
+    "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
+    "figure_of_merit": "charge-confusion-rate",
+    "official_value": 1.55407838207e-104,
     "search_level": "F1",
-    "search_minus_official": 7.315725778635975e-114
+    "search_minus_official": 7.299999957388155e-114
    },
    {
     "candidate": "ams-like-v1:cand-F937",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.260314015614,
     "search_level": "F1",
-    "search_minus_official": -2.2420953982305036e-13
+    "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F937",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 1411.42121529,
     "search_level": "F1",
-    "search_minus_official": 1.4122178981779143e-09
+    "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F937",
     "fidelity": "F1",
+    "figure_of_merit": "charge-confusion-rate",
+    "official_value": 6.11388183827e-05,
     "search_level": "F1",
-    "search_minus_official": -7.977830635691463e-16
+    "search_minus_official": -7.999921254955855e-16
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0618341667345,
     "search_level": "F1",
-    "search_minus_official": -2.0441981440910695e-14
+    "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 5089.07855546,
     "search_level": "F1",
-    "search_minus_official": 4.81122697237879e-09
+    "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
+    "figure_of_merit": "charge-confusion-rate",
+    "official_value": 3.95520803999e-59,
     "search_level": "F1",
-    "search_minus_official": -3.4789725848575326e-69
+    "search_minus_official": -3.5000022770933235e-69
    }
   ],
   "errors": [],
@@ -209,56 +227,74 @@
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0622328795179,
     "search_level": "F1",
-    "search_minus_official": 2.7255975254547593e-14
+    "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
+    "figure_of_merit": "calorimeter-energy-resolution",
+    "official_value": 0.00701381602728,
     "search_level": "F1",
-    "search_minus_official": 1.601149768326593e-15
+    "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 21011.4013132,
     "search_level": "F1",
-    "search_minus_official": 3.189779818058014e-08
+    "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0396848350124,
     "search_level": "F1",
-    "search_minus_official": -4.123090757701675e-14
+    "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
+    "figure_of_merit": "calorimeter-energy-resolution",
+    "official_value": 0.00700014463036,
     "search_level": "F1",
-    "search_minus_official": 3.611694276983712e-15
+    "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 24505.8583089,
     "search_level": "F1",
-    "search_minus_official": -1.280568540096283e-09
+    "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0242161963827,
     "search_level": "F1",
-    "search_minus_official": -4.355543703482567e-14
+    "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
+    "figure_of_merit": "calorimeter-energy-resolution",
+    "official_value": 0.00702892070573,
     "search_level": "F1",
-    "search_minus_official": 4.4868622706140115e-15
+    "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 34867.0328059,
     "search_level": "F1",
-    "search_minus_official": -2.325396053493023e-08
+    "search_minus_official": 0.0
    }
   ],
   "errors": [],

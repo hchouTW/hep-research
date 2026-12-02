@@ -917,7 +917,7 @@
        "ams-like-v1:CALC-MASS-S"
       ],
       "difference": 5.0,
-      "uncertainty_one_sided": 46.233628726298946,
+      "uncertainty_one_sided": 46.2336287263,
       "item_level": true,
       "shared_items": [
        "DES-MAG-001"

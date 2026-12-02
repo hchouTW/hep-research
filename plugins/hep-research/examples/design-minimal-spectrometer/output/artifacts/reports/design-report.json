@@ -2237,7 +2237,7 @@
        "j15-v1:CALC-MASS-N4"
       ],
       "difference": 6.0,
-      "uncertainty_one_sided": 7.1167249111277355,
+      "uncertainty_one_sided": 7.11672491113,
       "item_level": true,
       "shared_items": [
        "DES-CAL-001",
@@ -2261,7 +2261,7 @@
        "j15-v1:CALC-MASS-N8"
       ],
       "difference": 6.0,
-      "uncertainty_one_sided": 9.86912176170883,
+      "uncertainty_one_sided": 9.86912176171,
       "item_level": true,
       "shared_items": [
        "DES-CAL-001",
@@ -2285,7 +2285,7 @@
        "j15-v1:CALC-MASS-N8"
       ],
       "difference": 12.0,
-      "uncertainty_one_sided": 8.82721085496137,
+      "uncertainty_one_sided": 8.82721085496,
       "item_level": true,
       "shared_items": [
        "DES-CAL-001",
