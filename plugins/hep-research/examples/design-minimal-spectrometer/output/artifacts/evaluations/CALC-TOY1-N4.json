@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-TOY1-N4.computational-run.json",
-   "sha256": "48f3ee76b51cfadf0d740da919c820ec9793ce739804d33c38a0b87aaf56a1af",
+   "sha256": "a3cfe129d4296c52e9a5c942d2a62071a0d8d144018e8f430fa9aa2bb627aa72",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-TOY1-N4-run",
    "status": [
@@ -61,7 +61,7 @@
   },
   "bound": "estimate",
   "fidelity": "F2",
-  "value": 0.01762720312698775,
+  "value": 0.017627203127,
   "unit": "1",
   "run_ref": "runs/CALC-TOY1-N4.computational-run.json",
   "parameter_refs": [
@@ -82,8 +82,8 @@
    "in_domain": true
   },
   "uncertainty": {
-   "minus": 0.004406800781746938,
-   "plus": 0.004406800781746938,
+   "minus": 0.00440680078175,
+   "plus": 0.00440680078175,
    "coverage": 0.6827,
    "interval": "central",
    "distribution": "gaussian"

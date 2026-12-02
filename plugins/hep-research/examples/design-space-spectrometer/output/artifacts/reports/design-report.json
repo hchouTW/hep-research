@@ -27,7 +27,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-L.json",
-   "sha256": "532aa48f1e6e31ed10bc37f99f4352c965eeaa92149a74ae8ee61b82f587163f",
+   "sha256": "3a3d8f6367622e75192727619d576b171c63ada075c252c5bf255ee1c04b8030",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-CC-L",
    "status": [
@@ -36,7 +36,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-P.json",
-   "sha256": "12aa215c930a3cadd1db01c1771c315879c5959578c46884822568e662ad48a0",
+   "sha256": "e51b4a773b03e37336f89dbee52b5203822d2a706cd5b460ef662ffb265b0d76",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-CC-P",
    "status": [
@@ -45,7 +45,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-S.json",
-   "sha256": "23c25453d475b4c5e0e78a91ee97bb322fb15c83f93c8c18e52a110857a5f10f",
+   "sha256": "8a39fa872b12acc08fed301d577583b45c3376ecbb9a6c6f486089b9e3b7921e",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-CC-S",
    "status": [
@@ -54,7 +54,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-L.json",
-   "sha256": "d4569b46ab535e517f08cf30cc45f62e0514c6bfab4f8e0801eac63f033c01bf",
+   "sha256": "8cb7f7c665ee80412606a973d6b422e9ddcd68c99633a5da14faea9be4b1c045",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-MASS-L",
    "status": [
@@ -63,7 +63,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-P.json",
-   "sha256": "37090571d7c24303fc6498972d71bf55c37551bdab93f26e41ce02bae2be9fce",
+   "sha256": "7956e6da5dd2d8a162e3d97080576901cb05d890195e9c92c77f624b49d4ddd6",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-MASS-P",
    "status": [
@@ -72,7 +72,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-S.json",
-   "sha256": "1f2dea8d972243232647fe4b43ced6c42030e9b7bca384e1fbf3bb0c746cafb3",
+   "sha256": "c90f24e299447e4c455b70de66253a36959eeea66bf5b0043da984554bf8c8f6",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-MASS-S",
    "status": [
@@ -81,7 +81,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-L.json",
-   "sha256": "fbf476d581a364aefae9720dd3c7240785874910c989db3d25a6a3edc9dbce07",
+   "sha256": "e94ca6186fc4462611bfc4d53988f64d94d9f6447a70341ca895a2d9b979709a",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-L",
    "status": [
@@ -90,7 +90,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-P.json",
-   "sha256": "ff70da7d16d966e2659bea3a4a48e6d61b6583070e06bfa2a9eba748785f767c",
+   "sha256": "ba131ed6b014ba33f8d12200c68dbe25a6b558cab8e3b3e4e8fefc333331fcff",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-P",
    "status": [
@@ -99,7 +99,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-S.json",
-   "sha256": "bd3314a1960a87543ac2db32003c607b8fc26ac72704fa6dc027bda61a98d775",
+   "sha256": "3c42b248eb99ffbc958d2d4add837e856829322fb0011e82e0a2b893a76cc504",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-S",
    "status": [

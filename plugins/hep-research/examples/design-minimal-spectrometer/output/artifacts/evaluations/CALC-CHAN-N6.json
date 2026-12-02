@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-CHAN-N6.computational-run.json",
-   "sha256": "ee9a8ffb71fc973f62b92993e6d7fc966c5d3d6967a7e44fbe5bb91d9fa9d1b5",
+   "sha256": "631e8fba00a3fa96c654f211cda2c598f42b052a02b180a1421299a3caea39b3",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-CHAN-N6-run",
    "status": [

@@ -3,16 +3,16 @@
  "design_id": "collider-tracker-v1",
  "evaluations": {
   "cand-A": {
-   "resolution": 0.014096342606949861,
-   "ecal": 0.005723635208501674
+   "resolution": 0.0140963426069,
+   "ecal": 0.0057236352085
   },
   "cand-B": {
-   "resolution": 0.027688752751034714,
-   "ecal": 0.009539392014169458
+   "resolution": 0.027688752751,
+   "ecal": 0.00953939201417
   },
   "cand-P": {
-   "resolution": 0.09128772337758397,
-   "ecal": 0.009539392014169458
+   "resolution": 0.0912877233776,
+   "ecal": 0.00953939201417
   }
  },
  "verdicts": {

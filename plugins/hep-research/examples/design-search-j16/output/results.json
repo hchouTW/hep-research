@@ -25,55 +25,55 @@
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 4.5900783174346316e-14
    },
    {
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -6.521077011711895e-10
    },
    {
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 7.315725778635975e-114
    },
    {
     "candidate": "ams-like-v1:cand-F937",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -2.2420953982305036e-13
    },
    {
     "candidate": "ams-like-v1:cand-F937",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 1.4122178981779143e-09
    },
    {
     "candidate": "ams-like-v1:cand-F937",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -7.977830635691463e-16
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -2.0441981440910695e-14
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 4.81122697237879e-09
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -3.4789725848575326e-69
    }
   ],
   "errors": [],
@@ -81,31 +81,31 @@
    {
     "candidate": "ams-like-v1:cand-F937",
     "index": 937,
-    "mass_kg": 1411.4212152914122,
+    "mass_kg": 1411.42121529,
     "topology": "DES-MAG-001:bending+DES-TRK-001:tracking[N=7]",
     "values": {
-     "REQ-CC-001": 6.113881838190221e-05,
-     "REQ-TRK-001": 0.2603140156137758
+     "REQ-CC-001": 6.11388183827e-05,
+     "REQ-TRK-001": 0.260314015614
     }
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "index": 961,
-    "mass_kg": 5089.078555464811,
+    "mass_kg": 5089.07855546,
     "topology": "DES-MAG-001:bending+DES-TOF-S01:tof+DES-TRK-001:tracking[N=9]",
     "values": {
-     "REQ-CC-001": 3.955208039642103e-59,
-     "REQ-TRK-001": 0.061834166734479556
+     "REQ-CC-001": 3.95520803999e-59,
+     "REQ-TRK-001": 0.0618341667345
     }
    },
    {
     "candidate": "ams-like-v1:cand-F1047",
     "index": 1047,
-    "mass_kg": 6924.864375919348,
+    "mass_kg": 6924.86437592,
     "topology": "DES-MAG-001:bending+DES-TRK-001:tracking[N=9]",
     "values": {
-     "REQ-CC-001": 1.5540783828015726e-104,
-     "REQ-TRK-001": 0.046123569231345904
+     "REQ-CC-001": 1.55407838207e-104,
+     "REQ-TRK-001": 0.0461235692313
     }
    }
   ],
@@ -210,55 +210,55 @@
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 2.7255975254547593e-14
    },
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 1.601149768326593e-15
    },
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 3.189779818058014e-08
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -4.123090757701675e-14
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 3.611694276983712e-15
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -1.280568540096283e-09
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -4.355543703482567e-14
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": 4.4868622706140115e-15
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -2.325396053493023e-08
    }
   ],
   "errors": [],
@@ -266,31 +266,31 @@
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "index": 959,
-    "mass_kg": 34867.03280587675,
+    "mass_kg": 34867.0328059,
     "topology": "DES-ECAL-001:calorimetry-em+DES-MAG-001:bending+DES-TRK-001:tracking[N=10]",
     "values": {
-     "REQ-ECAL-001": 0.007028920705734487,
-     "REQ-TRK-001": 0.024216196382656444
+     "REQ-ECAL-001": 0.00702892070573,
+     "REQ-TRK-001": 0.0242161963827
     }
    },
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "index": 1037,
-    "mass_kg": 21011.401313231898,
+    "mass_kg": 21011.4013132,
     "topology": "DES-ECAL-001:calorimetry-em+DES-MAG-001:bending+DES-TRK-001:tracking[N=8]",
     "values": {
-     "REQ-ECAL-001": 0.007013816027281601,
-     "REQ-TRK-001": 0.062232879517927255
+     "REQ-ECAL-001": 0.00701381602728,
+     "REQ-TRK-001": 0.0622328795179
     }
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "index": 1061,
-    "mass_kg": 24505.858308898718,
+    "mass_kg": 24505.8583089,
     "topology": "DES-ECAL-001:calorimetry-em+DES-MAG-001:bending+DES-TRK-001:tracking[N=13]",
     "values": {
-     "REQ-ECAL-001": 0.007000144630363612,
-     "REQ-TRK-001": 0.03968483501235877
+     "REQ-ECAL-001": 0.00700014463036,
+     "REQ-TRK-001": 0.0396848350124
     }
    }
   ],

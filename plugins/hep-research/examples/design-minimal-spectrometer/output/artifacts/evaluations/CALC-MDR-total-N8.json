@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-MDR-total-N8.computational-run.json",
-   "sha256": "59b9f378eccb46a76598abf67e3e065aba5004a68094a68a7d3f7739ec14cdb0",
+   "sha256": "680b129b69c417e891e886ced2413680d8bdeeff0fda56fcefd1827af9a2f859",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-MDR-total-N8-run",
    "status": [
@@ -61,7 +61,7 @@
   },
   "bound": "estimate",
   "fidelity": "F1",
-  "value": 1238.2932492491884,
+  "value": 1238.29324925,
   "unit": "GV",
   "run_ref": "runs/CALC-MDR-total-N8.computational-run.json",
   "parameter_refs": [
@@ -81,8 +81,8 @@
    "in_domain": true
   },
   "uncertainty": {
-   "minus": 148.59518990990261,
-   "plus": 148.59518990990261,
+   "minus": 148.59518991,
+   "plus": 148.59518991,
    "coverage": 0.6827,
    "interval": "central",
    "distribution": "gaussian"

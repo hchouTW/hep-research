@@ -27,7 +27,7 @@
   },
   {
    "ref": "runs/CALC-CC-P.computational-run.json",
-   "sha256": "e3a1720919ca425a9ee847ae09de2025ea2369874255444b13c1d6a8d0995981",
+   "sha256": "346c76fddd647ba15dbcfcdd72e72b0a40b091ffc9b6dd5414a64d4e3311839b",
    "artifact_type": "computational-run",
    "artifact_id": "spectrometer-demo-CALC-CC-P",
    "status": [
@@ -36,7 +36,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-P.json",
-   "sha256": "b2bddd09ad5065c93013861988a5db5aa682b908e07453cae1a2ae6d66bd5913",
+   "sha256": "479503800b9d0df42906f1eabcc7db2e2f46eb68ead891d42ada8c5c4d8cfc13",
    "artifact_type": "design-evaluation",
    "artifact_id": "spectrometer-demo-CALC-TRK-P",
    "status": [
@@ -61,7 +61,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.4373378938660817,
+  "value": 0.437337893866,
   "unit": "1",
   "run_ref": "runs/CALC-CC-P.computational-run.json",
   "parameter_refs": []

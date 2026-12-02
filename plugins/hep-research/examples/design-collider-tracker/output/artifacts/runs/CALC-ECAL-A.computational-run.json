@@ -53,14 +53,14 @@
    "python3 skills/hep-detector/scripts/calorimeter_resolution.py --evaluate --stochastic 0.03 --noise 0.12 --constant 0.003 --energy 50.0 --status synthetic"
   ],
   "environment": {
-   "python": "3.13.2",
-   "platform": "macOS-27.2"
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
   },
   "seeds": {},
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-ECAL-A.json": "82bf21eab1e804191709a1d2b352e1a7862a118390ce6d7b3f04ec96b85c6c6e"
+   "outputs/CALC-ECAL-A.json": "51f75d3ec546cb79c47e2c7a11b855097614d58fe32e910e0aab523ab4633d2c"
   },
   "argv": [
    "python3",
@@ -78,7 +78,7 @@
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/calorimeter_resolution.py": "ca80826af348694ee3e84a37f14ac9ae91acd8081fcbe6677e14a77d019c32fb"
+   "skills/hep-detector/scripts/calorimeter_resolution.py": "bf363a0133b262cf6737fe795653d31295a4253898269004ffb0e9c880345ea3"
   }
  }
 }

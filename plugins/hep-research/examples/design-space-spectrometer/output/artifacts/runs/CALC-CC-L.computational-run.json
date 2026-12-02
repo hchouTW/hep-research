@@ -28,7 +28,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-L.json",
-   "sha256": "fbf476d581a364aefae9720dd3c7240785874910c989db3d25a6a3edc9dbce07",
+   "sha256": "e94ca6186fc4462611bfc4d53988f64d94d9f6447a70341ca895a2d9b979709a",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-L",
    "status": [
@@ -59,17 +59,17 @@
    }
   ],
   "commands": [
-   "python3 skills/hep-detector/scripts/charge_confusion_rate.py gaussian-core --edges 1000.0 2000.0 --sigma-inv-r 0.00022924454800949572 --status synthetic"
+   "python3 skills/hep-detector/scripts/charge_confusion_rate.py gaussian-core --edges 1000.0 2000.0 --sigma-inv-r 0.000229244548009 --status synthetic"
   ],
   "environment": {
-   "python": "3.13.2",
-   "platform": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
   },
   "seeds": {},
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-CC-L.json": "c45d94c536463a6cc763b6688a9fcc9f9bccb7c92c0cad74ef58674bff3d2535"
+   "outputs/CALC-CC-L.json": "379189c62ea2ecea80b16c88ef2a9c7faaf3cdac58f4b5b7b36435a1bc3f7d1a"
   },
   "argv": [
    "python3",
@@ -79,12 +79,12 @@
    "1000.0",
    "2000.0",
    "--sigma-inv-r",
-   "0.00022924454800949572",
+   "0.000229244548009",
    "--status",
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/charge_confusion_rate.py": "6ee0a93203f2f266304642a3ca9a96fb82cd3e3188ae32eb4eb6d97850f84b8e"
+   "skills/hep-detector/scripts/charge_confusion_rate.py": "150deef7ec96e16c8c3f06c2f36a743ccd7f8147c5eef59c81eb8184f6f72178"
   }
  }
 }

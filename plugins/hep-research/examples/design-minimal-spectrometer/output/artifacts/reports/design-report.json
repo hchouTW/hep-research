@@ -27,7 +27,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-N4.json",
-   "sha256": "5ca3ade8f60d94bace9136723af6528ca6fe972ec05fd5d89c352293f52c5b30",
+   "sha256": "db7ebecc43756d91b820442108920d4e552f6f5a27c864905873dc2d8fd2830b",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CC-N4",
    "status": [
@@ -36,7 +36,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-N6.json",
-   "sha256": "b5d1cfa722cb4c259e5c1d3755c168ade0af1fda70479aeaccacb37054dd360c",
+   "sha256": "5ad25ab262bb421ed59f0eae210b46e01a06f6c2541edc4301e294c43f13cbf0",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CC-N6",
    "status": [
@@ -45,7 +45,7 @@
   },
   {
    "ref": "evaluations/CALC-CC-N8.json",
-   "sha256": "668f9267b253ec6842fcdf92305689d67430708b8142622ca60a61dc30140252",
+   "sha256": "7626258c66c591f138335cd628bd66e788f786fe2e1d3eb3e50e0ea6dab3cede",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CC-N8",
    "status": [
@@ -54,7 +54,7 @@
   },
   {
    "ref": "evaluations/CALC-CHAN-N4.json",
-   "sha256": "1e6aa709dd4c4f69b43b420910b15964affdb46da3cc9e4c907a3451798957a6",
+   "sha256": "dc20e76aae810ae513c2741aa9ecdecc3f6011e85b7d97670a50259d7a633ea2",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CHAN-N4",
    "status": [
@@ -63,7 +63,7 @@
   },
   {
    "ref": "evaluations/CALC-CHAN-N6.json",
-   "sha256": "3eeb2173b9e8fc65fe806573a057ef29692eb8218ea2f6d95fb0ccff58bf3cc1",
+   "sha256": "7fffd9c4b12b0c597e2a56285fd57f545034271bc57f84aaa89fabcc22e14eaa",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CHAN-N6",
    "status": [
@@ -72,7 +72,7 @@
   },
   {
    "ref": "evaluations/CALC-CHAN-N8.json",
-   "sha256": "2f743baccb9d7161cab25d0a101d962d97008ed3b0b2cbef8943c840499d9c83",
+   "sha256": "d19bb571366ef9718ef0ec7dd6a3b5550bdec528c6c48262677a13d8762f5728",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-CHAN-N8",
    "status": [
@@ -81,7 +81,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-N4.json",
-   "sha256": "2215a55c090e0b73f0b756502635023a56a9e88e3c7e7c804a80efb6c25477d0",
+   "sha256": "af7f321e2833a90d18c873514e651bc3f445b4dd8e320d8eb3d19341ed3f91f2",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-MASS-N4",
    "status": [
@@ -90,7 +90,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-N6.json",
-   "sha256": "734c4c8b769cf7e0445cff482c290a9c920f023b32d9aea1806859ca44913f21",
+   "sha256": "f73b268443abf9cbdf6d190f9ee1c31e5a289f92da6c62070b1fca73748c4220",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-MASS-N6",
    "status": [
@@ -99,7 +99,7 @@
   },
   {
    "ref": "evaluations/CALC-MASS-N8.json",
-   "sha256": "1f9076693546e32d8327d700d8f76a93fb96383656f588ec87b80af7b8717334",
+   "sha256": "3c97f1330cd2746300d485f5924284a291405568f1d89b9176af4b3340d1999a",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-MASS-N8",
    "status": [
@@ -108,7 +108,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY1-N4.json",
-   "sha256": "8858140106851ca17faa09cde538405152d45bf7163fbf29de74d3afb49dca4e",
+   "sha256": "55bcc2d4c98ef116452111f90435390148769a633d69237572f830f1fc58a646",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY1-N4",
    "status": [
@@ -117,7 +117,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY1-N6.json",
-   "sha256": "70f5187ae70aea917fb59a677476a795656310e87236f347764cb77cdc2792d6",
+   "sha256": "36f1a89324c2e9fb11ef7504cd81fece6fc8bd7e4d9116785e363c8fe5d7e6c4",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY1-N6",
    "status": [
@@ -126,7 +126,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY1-N8.json",
-   "sha256": "8bc1bbeb2aee0776a8ef5e120c721bbb4391564fb5be3e9d68f991c7bff42e8c",
+   "sha256": "01a6e5805e20c05418794fe82c64d7e2a369504206e2ebd8e73559ce750c2f08",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY1-N8",
    "status": [
@@ -135,7 +135,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY100-N4.json",
-   "sha256": "e47decdc05c7d87bee5f94979a678e88994045cbbe48d86d98c70337219bec1d",
+   "sha256": "83e30ed48b96d76905286d3f70b31ea3e128986bfeab44a48679c9058f7bc23f",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY100-N4",
    "status": [
@@ -144,7 +144,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY100-N6.json",
-   "sha256": "3e78ee7669606b3acc8ca4aeef8017c021ef799d8d03602c9b193b0819798b42",
+   "sha256": "c1398ff3620414472d90d3801bdb3a4a560842fd903f1cf3f3c403cc7c31f577",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY100-N6",
    "status": [
@@ -153,7 +153,7 @@
   },
   {
    "ref": "evaluations/CALC-TOY100-N8.json",
-   "sha256": "1d35caa2b18919f23a91abec1bd57cd76005e92f631b707dc6b88f6c5bb22dcf",
+   "sha256": "65567d7391c2ba43b0d5c532b205d2558bcbf747ec49f5861014c56b782c5017",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TOY100-N8",
    "status": [
@@ -162,7 +162,7 @@
   },
   {
    "ref": "evaluations/CALC-TR1-N4.json",
-   "sha256": "d962841b840cf1bcc26284f229b84adbe9bbb3cea406f4fbdbd1956016f6ae02",
+   "sha256": "30479b370b3a4583c83352eb49560e0d8a97334de9f95c1e7c42c926a461b31b",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR1-N4",
    "status": [
@@ -171,7 +171,7 @@
   },
   {
    "ref": "evaluations/CALC-TR1-N6.json",
-   "sha256": "1ba6c50771f7941dffcde1cc9932e5386bee5c2a2857b4b05d539ecdc14b13c4",
+   "sha256": "59feff7145a139fc6922e41a52fa9b0994736730eed9239476e1696387ca52d5",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR1-N6",
    "status": [
@@ -180,7 +180,7 @@
   },
   {
    "ref": "evaluations/CALC-TR1-N8.json",
-   "sha256": "aadd68deb0bc5f68e68bad9a4d040a070877b9737f1e58fc8615cd9e4710e570",
+   "sha256": "95e5c854ba59033d2419c78eb71af81ee855ab2a8fc7bdad1dfa4a9c439dfd0e",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR1-N8",
    "status": [
@@ -189,7 +189,7 @@
   },
   {
    "ref": "evaluations/CALC-TR100-N4.json",
-   "sha256": "300d2f64fa72cffaec8b07771a5905757e207f3023ec9eec7f06385dc5377897",
+   "sha256": "095b7aeb486241d25df91f022f95665ba4140e4fedf1bab5effa7c618be311e7",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR100-N4",
    "status": [
@@ -198,7 +198,7 @@
   },
   {
    "ref": "evaluations/CALC-TR100-N6.json",
-   "sha256": "5a777f6bc2c6a38c1b42cb7142568e4f7052a6ea0996c39b2d8f3c0e2384638f",
+   "sha256": "baba1c0eaad3433b12f6e21e4d0b16169a3cc8be0a94619348c8186bae0db685",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR100-N6",
    "status": [
@@ -207,7 +207,7 @@
   },
   {
    "ref": "evaluations/CALC-TR100-N8.json",
-   "sha256": "7278771fd65884c6c0ae365bb6a295980734a4fcab17624261ec3e9ac8e75e79",
+   "sha256": "534d356e3d6f913f1527303f74585aac980950acbe98b6f40d4765196654f34d",
    "artifact_type": "design-evaluation",
    "artifact_id": "j15-v1-CALC-TR100-N8",
    "status": [

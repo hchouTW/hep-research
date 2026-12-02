@@ -24,18 +24,18 @@
       "point_resolution_eff_um": 10.0,
       "field_tesla": 0.5,
       "lever_arm_m": 0.8,
-      "total_x_over_x0": 0.0192102454642476,
-      "a_per_gv": 0.0008844953762811313,
-      "b": 0.01571899121465633,
+      "total_x_over_x0": 0.0192102454642,
+      "a_per_gv": 0.000884495376281,
+      "b": 0.0157189912147,
       "charge_layers": 6
     }
   ],
   "points": [
     {
       "rigidity_gv": 100.0,
-      "beta": 0.9999559851805561,
-      "sigma_inv_rigidity_per_gv": 0.0008983556725385114,
-      "relative_resolution": 0.08983556725385114,
+      "beta": 0.999955985181,
+      "sigma_inv_rigidity_per_gv": 0.000898355672539,
+      "relative_resolution": 0.0898355672539,
       "dominant_term": "intrinsic"
     }
   ]

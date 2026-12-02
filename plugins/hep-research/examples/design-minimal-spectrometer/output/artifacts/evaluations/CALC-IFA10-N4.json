@@ -38,7 +38,7 @@
   },
   {
    "ref": "runs/CALC-IFA10-N4.computational-run.json",
-   "sha256": "ad81fcef9f0b3041147bf4225f478dce161d922ca863fe70e18a015018441859",
+   "sha256": "d985a862a24620e7207878299a7c769950641ab0d8d81c9eed865ae515d20aa3",
    "artifact_type": "computational-run",
    "artifact_id": "j15-v1-CALC-IFA10-N4-run",
    "status": [
@@ -62,7 +62,7 @@
   },
   "bound": "estimate",
   "fidelity": "F2",
-  "value": 0.0014705710557623146,
+  "value": 0.00147057105576,
   "unit": "m2 sr",
   "run_ref": "runs/CALC-IFA10-N4.computational-run.json",
   "parameter_refs": [
@@ -82,8 +82,8 @@
    "in_domain": true
   },
   "uncertainty": {
-   "minus": 6.1029263638280214e-05,
-   "plus": 6.1029263638280214e-05,
+   "minus": 6.10292636383e-05,
+   "plus": 6.10292636383e-05,
    "coverage": 0.6827,
    "interval": "central",
    "distribution": "gaussian"

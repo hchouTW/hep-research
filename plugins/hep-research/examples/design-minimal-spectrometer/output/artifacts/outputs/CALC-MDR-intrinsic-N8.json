@@ -4,7 +4,7 @@
   "name": null,
   "layers": 9,
   "measuring_layers": 8,
-  "total_x_over_x0": 0.025613660618996798,
+  "total_x_over_x0": 0.025613660619,
   "highland_validity": {
     "range_x_over_x0": [
       0.001,
@@ -12,26 +12,26 @@
     ],
     "inside": true
   },
-  "beta": 0.9999559851804368,
+  "beta": 0.99995598518,
   "beta_source": "derived from rigidity, charge and mass",
   "mass_gev": 0.93827208943,
   "charge_number": 1,
-  "scattering_angle_rad": 1.8735685267315145e-05,
+  "scattering_angle_rad": 1.87356852673e-05,
   "rigidity_gv": 100.0,
-  "scattering_term": 0.01815152655450848,
-  "intrinsic_term": 0.08074301159969925,
+  "scattering_term": 0.0181515265545,
+  "intrinsic_term": 0.0807430115997,
   "intrinsic_coefficient": {
-    "gluckstern": 7.745966692414834,
-    "exact_equal_spacing": 7.560864148142503,
-    "exact_over_gluckstern_variance": 0.9527777777777776,
+    "gluckstern": 7.74596669241,
+    "exact_equal_spacing": 7.56086414814,
+    "exact_over_gluckstern_variance": 0.952777777778,
     "used": "gluckstern"
   },
-  "total_relative_resolution": 0.08275815270079555,
+  "total_relative_resolution": 0.0827581527008,
   "dominant_term": "intrinsic",
-  "crossover_rigidity_gv": 22.499165408433022,
-  "maximum_detectable_rigidity_gv": 1238.2932492491884,
+  "crossover_rigidity_gv": 22.4991654084,
+  "maximum_detectable_rigidity_gv": 1238.29324925,
   "mdr_definition": "rigidity where the total sigma(R)/R reaches 1 (scattering and intrinsic terms)",
-  "mdr_intrinsic_only_gv": 1238.497276962759,
+  "mdr_intrinsic_only_gv": 1238.49727696,
   "warnings": [
     "8 measuring layers: the Gluckstern term (stated for N >= 10) overstates the intrinsic term by 2.4% against the exact fit of 8 equally spaced points (intrinsic_coefficient); for the actual layer positions use tracker_resolution.py momentum"
   ],

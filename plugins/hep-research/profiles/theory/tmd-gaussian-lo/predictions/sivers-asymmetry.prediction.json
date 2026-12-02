@@ -1,5 +1,5 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "tmdg-prediction-sivers-asymmetry",
  "artifact_type": "prediction",
  "objective": "SIDIS Sivers asymmetry versus P_hT and the Sivers function in SIDIS and Drell-Yan (opposite sign), Gaussian model, synthetic N_q",
@@ -13,8 +13,8 @@
   ]
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "profiles": {
    "theory:tmd-gaussian-lo": "0.1.0"
   }
@@ -158,77 +158,77 @@
     },
     {
      "PhT_gev": 0.1,
-     "A_UT_sin_phih_minus_phiS": 0.015572287723130932
+     "A_UT_sin_phih_minus_phiS": 0.0155722877231
     },
     {
      "PhT_gev": 0.2,
-     "A_UT_sin_phih_minus_phiS": 0.030860463436825466
+     "A_UT_sin_phih_minus_phiS": 0.0308604634368
     },
     {
      "PhT_gev": 0.4,
-     "A_UT_sin_phih_minus_phiS": 0.05949939552653678
+     "A_UT_sin_phih_minus_phiS": 0.0594993955265
     },
     {
      "PhT_gev": 0.6,
-     "A_UT_sin_phih_minus_phiS": 0.0839596597341929
+     "A_UT_sin_phih_minus_phiS": 0.0839596597342
     },
     {
      "PhT_gev": 0.8,
-     "A_UT_sin_phih_minus_phiS": 0.10276920725816119
+     "A_UT_sin_phih_minus_phiS": 0.102769207258
     },
     {
      "PhT_gev": 1.0,
-     "A_UT_sin_phih_minus_phiS": 0.11508357973458215
+     "A_UT_sin_phih_minus_phiS": 0.115083579735
     }
    ],
    "sivers_function": [
     {
      "flavour": "u",
      "k_gev": 0.1,
-     "Delta_N_f_SIDIS": 0.16645164552846484,
-     "Delta_N_f_DY": -0.16645164552846484
+     "Delta_N_f_SIDIS": 0.166451645528,
+     "Delta_N_f_DY": -0.166451645528
     },
     {
      "flavour": "u",
      "k_gev": 0.3,
-     "Delta_N_f_SIDIS": 0.29035227188806445,
-     "Delta_N_f_DY": -0.29035227188806445
+     "Delta_N_f_SIDIS": 0.290352271888,
+     "Delta_N_f_DY": -0.290352271888
     },
     {
      "flavour": "u",
      "k_gev": 0.5,
-     "Delta_N_f_SIDIS": 0.16360845369111457,
-     "Delta_N_f_DY": -0.16360845369111457
+     "Delta_N_f_SIDIS": 0.163608453691,
+     "Delta_N_f_DY": -0.163608453691
     },
     {
      "flavour": "u",
      "k_gev": 0.8,
-     "Delta_N_f_SIDIS": 0.018618326506362613,
-     "Delta_N_f_DY": -0.018618326506362613
+     "Delta_N_f_SIDIS": 0.0186183265064,
+     "Delta_N_f_DY": -0.0186183265064
     },
     {
      "flavour": "d",
      "k_gev": 0.1,
-     "Delta_N_f_SIDIS": -0.09709679322493782,
-     "Delta_N_f_DY": 0.09709679322493782
+     "Delta_N_f_SIDIS": -0.0970967932249,
+     "Delta_N_f_DY": 0.0970967932249
     },
     {
      "flavour": "d",
      "k_gev": 0.3,
-     "Delta_N_f_SIDIS": -0.16937215860137092,
-     "Delta_N_f_DY": 0.16937215860137092
+     "Delta_N_f_SIDIS": -0.169372158601,
+     "Delta_N_f_DY": 0.169372158601
     },
     {
      "flavour": "d",
      "k_gev": 0.5,
-     "Delta_N_f_SIDIS": -0.09543826465315015,
-     "Delta_N_f_DY": 0.09543826465315015
+     "Delta_N_f_SIDIS": -0.0954382646532,
+     "Delta_N_f_DY": 0.0954382646532
     },
     {
      "flavour": "d",
      "k_gev": 0.8,
-     "Delta_N_f_SIDIS": -0.010860690462044856,
-     "Delta_N_f_DY": 0.010860690462044856
+     "Delta_N_f_SIDIS": -0.010860690462,
+     "Delta_N_f_DY": 0.010860690462
     },
     {
      "flavour": "ubar",

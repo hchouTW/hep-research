@@ -7,8 +7,8 @@
  },
  "order": "leading order in alpha_s, leading power in k/Q for F_UU,T and the Sivers term, O(k/Q) for the Cahn cos(phi_h) term; no TMD evolution",
  "environment": {
-  "python": "3.13.2",
-  "sympy": "1.14.0",
+  "python": "3",
+  "sympy": "reproducible run (not recorded)",
   "interpreter": "from skills/hep-computing/scripts/find_python.py"
  },
  "assumptions": [

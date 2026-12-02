@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-ECAL-A.computational-run.json",
-   "sha256": "938b44df23e4484f3f273df25c5b9c3eae7c5940a60f58a446e6fe586ccfbb48",
+   "sha256": "fc9799f98460e42da70ce96c20fcccaecd143f3cd717955082837f6b2fff27ee",
    "artifact_type": "computational-run",
    "artifact_id": "collider-tracker-v1-CALC-ECAL-A-run",
    "status": [
@@ -51,7 +51,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.005723635208501674,
+  "value": 0.0057236352085,
   "unit": "1",
   "run_ref": "runs/CALC-ECAL-A.computational-run.json",
   "parameter_refs": [
