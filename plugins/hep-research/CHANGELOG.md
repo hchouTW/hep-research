@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **simcal checker: every mid-chain injection into Table 1 row 4b is refused (A58; issue H-SIMCAL-4B-SINGLE-PE; sci-fix SIMCAL-CHAIN-INJECTION-INTO-SENSOR S2, advisory SFA-2026-065).** `core/simcal/chain.py` `g4sim_findings` (and so `simcal_chain.py p4` and `candidates`) gave `binding.injection_single_pe` only for an injection from rows 2, 3 or 4a into the row-4b sensor node; one from row 0 or 1 (for example the RICH radiator -> sensor edge of full optical tracking), from another 4b node, or a backward edge from 5e, 5r or 6-7 was accepted silently (a wrong verdict). Part B section 11.4 and section 19 (C5): no hand-off exists before or inside response stage 3. Every such edge is now refused, also under the PDE split with sensor efficiency 1; 4b -> 5e (the 3->4 hand-off) stays legal. The hep-detector RICH and DIRC pages and the RICH binding example's note now say that only the known-photon-count reference (1 -> 4a, A44 Q3) becomes declarable with sensor efficiency 1 and the `photons.csv` thinning. The binding examples have no such reference and are unchanged in verdict. Introduced in 0.67.0.
+
 ## 0.73.1 (2026-12-02)
 
 Patch release (PRs #441, #442, #443, #444, #445); contracts 3.29.0 unchanged (`contracts/design.py` reports the
