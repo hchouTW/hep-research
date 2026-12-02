@@ -15483,3 +15483,26 @@ P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these mo
   accepted, 9151 (option A worst) refused against the recorded cap, 5001 refused with no cap.
 - *Checks (TMPDIR private, threads pinned, Python 3.13):* `tests/skills/hep_statistics/test_pbar_dm_controls.py` 23
   tests OK; the other checks are listed in the hand-back report.
+- *emulator-pbar (50d5fc377) and escalation 77 (1745eaf3d).* `assets/emulator_pbar_model.py` implements rule P2-R5
+  as written: the held-out set is the design's declared roles, with n_heldout ≥ 0.2 × n_total; a model that fails is
+  refused by the provider. `convert_design_record` applied to `$CRFLUX_OUT/p2/designs/p2-bg-design-1.design.json`
+  (with V_A centre 69.138 km/s for BIG; V_A = V_c = 0 fixed for SLIM) reproduces every request point of p2-bg-design-1
+  exactly. Held out: BIG 16 of 70, SLIM 15 of 65. Every point is inside the training domain. One interpretation was
+  added and is stated in the code: a DM template with no bin where the excess is ≥ 1% of the background is untested,
+  and it fails. Escalation 77 widened P2's files to the missing-dependency ARGS entry and one Tool-coverage sentence;
+  test_cli_robustness is a common file. Tests: test_emulator_pbar 30, test_cli_robustness and
+  test_adapter_missing_dependency 12, all OK. check_naming passes after 2130cb258.
+- *Helper branch merged (eda43e435, worktree-crflux-p2-aux at 485ee75be; no rebase).* It brings
+  `examples/pbar-dm-search/transport_prior_check.py` (P2-1), `scan_limits.py` and `run-cap.json` (P2-4, P2-5) and 23
+  tests (test_pbar_dm_controls, OK after the merge).
+  - *P2-1 on the real inputs:* Σ_T of both families in the p2-bg-design-1 design record passes
+    `require_transport_prior` against the F1C records (r16-BIG-6, r17-SLIM-final): status passed, no problems.
+  - *Reading of "stop when more than 2% of toys fail":* the denominator is the planned number of toys. `run_toys`
+    stops as soon as the failed count exceeds 0.02 × n_planned. A fixed denominator keeps the rule from firing on the
+    first few toys, and the stop can come no later than under a reading based on the toys run so far. Failed toys count
+    as exceeding T_obs; the p-value with them excluded is reported too.
+  - *Binding (committed rule):* the P2 fit driver, written before the first P2 fit and after p2-bg-design-1, calls
+    `require_transport_prior` on each family's transport input before any likelihood is built. It also routes every
+    provider or emulator call of the mass scan and the toys through `scan_limits` (`RunBudget(cap=5000,
+    used=<runs used>)`, `scan_transport_points`, `run_toys`, `scan_masses`). Until then, only their tests exercise
+    them.
