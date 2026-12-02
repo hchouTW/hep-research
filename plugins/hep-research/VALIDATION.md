@@ -15548,3 +15548,50 @@ P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these mo
   b362a520…1f9a; bundle 849e77a2…34cc; config a2791cfc…8b47; verify-bundle identical, check-config ok, check-site
   ok. The pilot (c0001) is requested; a pass needs a non-zero, positive, finite DM excess and "ASTRO=1, DM=1" in
   USINE's log.
+
+**Resumption 5 (2026-12-02): emulator-pbar training on p2-bg-design-1 (rule P2-R5).**
+- *Inputs.* The runs are the 135 collected p2-bg-design-1 responses (usine 0.8.0, 1D, no DM block). 0.8.1 changes
+  only the DM path, and the no-DM translation is bit-identical (bit-identity test), so the runs are valid for the
+  background at 0.8.1.
+  - Built by `$CRFLUX_OUT/p2/scratch-tools/make_emulator_inputs.py` (sha256 d9c1d1ce…eb76). Chunk cNNNN is request
+    item NNNN, and its label is the design id. The script checks: every chunk passed; the provider is usine; the
+    edges equal the request bins; the values are finite and positive; the quantity and species match.
+  - Targets (`targets.json`, 47c216a0…4177): the request bins of p̄/p, p̄, p and He.
+  - σ_data is the square root of the diagonal of the data covariance:
+    - p̄/p from `build_covariance.py dataset` on `antiproton-to-proton-2021-review.json`, with no component excluded
+      (the record has statistical and systematic_total only): `$CRFLUX_OUT/p2/fit-records/antiproton-to-proton-2021-review.cov.json`
+      (3f4640f8…a10f, validator pass);
+    - p and He from N2's fit-ready `@no-rigidity-scale` members;
+    - p̄: null, reported only.
+  - N2's held-transport member (J Σ Jᵀ of D′) is not added: P2 replaces it with its own route-M transport. Leaving it
+    out makes σ_data smaller, so the reading is the stricter one.
+  - Designs come from `convert-design` (BIG fixed V_A 69.13808760138936; SLIM fixed V_A = V_c = 0). Splits come from
+    `declare-split` (BIG 16/70, SLIM 15/65 held out). `train --status unvalidated`.
+- *Result: FAIL for both families. The emulator is not used (rule P2-R5, "on a fail"). There was no retraining on
+  held-out points, and the rule is unchanged.*
+  - BIG: 0 of 16 held-out points pass. The worst deviation is 132 σ_data (p, bin 0, point J 0). By role:
+    - TH 3.2–40 σ;
+    - SH 0.29–4.1 σ;
+    - J 5.2 and 132 σ;
+    - largest relative errors: TH 6.8%, J 21% (p̄).
+  - SLIM: 0 of 15 pass. The worst deviation is 4.0 σ_data (p, bin 0, TH 0). By role:
+    - TH 0.73 and 4.0 σ;
+    - SH 0.19–2.6 σ;
+    - J 0.27 and 0.50 σ.
+  - Each judged bin needs ≤ 0.1 σ_data. σ_data/LIS is 0.11–3.6% for p, 0.33–5.2% for He and 3.5–133% for p̄/p.
+  - Model files: `$CRFLUX_OUT/p2/emulator/bg-1/model-{BIG,SLIM}.json` (c22fe6c1…fc33, 9672abfb…c944), with
+    accuracy.passed false, so the provider refuses them. Run summaries: bc79dfbb…c463, 1c7e3cf2…4bf0.
+  - Per-point, per-role and per-observable record with the domain record (training_domain of every feature):
+    `accuracy-summary.json` (c94d5655…983f).
+- *Cause (diagnosed on the training points, not used to change anything).* The training points themselves keep ln
+  residuals of about 2% (p, He, p̄/p), and these residuals are smooth in rigidity. In the whitened source basis
+  (Σ_S = 4 × N2's Fisher block, |z_S| ≤ 3), the coordinates move δγ_inj from 0.23 up to about 1 (for example SLIM
+  axial24: z on ln abund_He only, δγ 0.98). At R_break_inj 2000 GV this makes ln y non-quadratic in the top bins (p
+  −1.9% at 1130–1800 GV) and through the whole spectrum by mixing.
+  - For BIG, transport is also strongly nonlinear along the V_c-dominated directions e3 and e4. The ln-curvature from
+    the stencil reaches 0.082 and 0.146; for e0–e2 and V_A it is below 0.006.
+  - Route M's linear form therefore fails for BIG (TH points). Rule P2-R5 records this as a limit of P2-1's transport
+    marginalisation. For SLIM, TH fails at the 4 σ level, and only on p at low rigidity.
+- *Consequence.* P2-6 (emulator) has no accepted model, and P2-2/P2-3 cannot use one. Two ways forward, each needing
+  its own committed rule and requests within the cap: a narrower or re-centred source design, or a model with higher
+  order in δγ and transport; or direct-run fits. The choice is reported to the orchestrator; nothing is decided here.
