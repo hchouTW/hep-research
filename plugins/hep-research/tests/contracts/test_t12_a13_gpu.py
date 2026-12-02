@@ -382,8 +382,10 @@ class CommandLine(unittest.TestCase):
             self.assertEqual((code, summary["status"]), (0, "passed"), summary)
             record = json.loads((folder / "run" / "run.json").read_text())
             self.assertEqual(record["quality"]["status"], "passed")
-            self.assertEqual(set(record["released"]), {"process_to_import", "device_init", "reading", "host_to_device", "compute_first",
-                                                       "compute_warm", "device_to_host", "checks"})
+            # process_to_import needs the launch time: --launched-at or /proc (Linux); without either (macOS) it is left out
+            launch_known = {"process_to_import"} if a13._process_start() is not None else set()
+            self.assertEqual(set(record["released"]), launch_known | {"device_init", "reading", "host_to_device", "compute_first",
+                                                                      "compute_warm", "device_to_host", "checks"})
             self.assertEqual(len(record["released"]["compute_warm"]), 2)
             self.assertEqual(record["denominators"], {"attempted": 1, "succeeded": 1, "failed": {}})
             self.assertEqual(record["execution_fields"]["backend"], "gpu-subchain")

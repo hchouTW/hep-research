@@ -1675,7 +1675,7 @@ class RereviewFindings(Scratch):
 
     def test_tracked_profile_and_example_files_keep_the_survey_invariants(self):
         """Minor 9: invariants, not counts. Three facts, or the container alone, or none and only for want of a profile's vocabulary."""
-        found = sorted(path for top in ("profiles", "examples") for path in (ROOT / top).rglob("*.json"))[::4]
+        found = sorted(_tracked_json(("profiles", "examples")))[::4]
         self.assertGreater(len(found), 100)
         stopped_for_vocabulary = 0
         for path in found:
@@ -1687,6 +1687,19 @@ class RereviewFindings(Scratch):
                 self.assertEqual(record["stop_reason"], "vocab.unknown_term", path.name)
                 stopped_for_vocabulary += 1
         self.assertLess(stopped_for_vocabulary, len(found) / 10)
+
+
+def _tracked_json(tops):
+    """The committed JSON files under tops: git ls-files in a checkout, so an untracked output left in examples/ (a
+    live.py or run.py run, over the probe budget) does not shift the sample; every file on disk outside a checkout."""
+    try:
+        listed = subprocess.run(["git", "ls-files", "-z", "--", *tops], cwd=ROOT, capture_output=True, check=True,
+                                timeout=60).stdout.decode("utf-8").split("\0")
+    except (OSError, subprocess.SubprocessError):
+        listed = None
+    if listed and any(listed):
+        return [ROOT / name for name in listed if name.endswith(".json") and (ROOT / name).is_file()]
+    return [path for top in tops for path in (ROOT / top).rglob("*.json")]
 
 
 class FindingsFixedOneByOne(Scratch):
