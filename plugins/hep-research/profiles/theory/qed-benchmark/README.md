@@ -1,6 +1,6 @@
 # QED benchmark profile
 
-Profile `theory:qed-benchmark`, version 1.0.0. A small, fully checked theory domain: tree-level e+e- -> mu+mu-
+Profile `theory:qed-benchmark`, version 1.0.1. A small, fully checked theory domain: tree-level e+e- -> mu+mu-
 through one s-channel photon, with point-like fermions, unpolarized beams and alpha = e^2/(4 pi). It needs no
 experiment profile and holds no detector, data or blinding content.
 

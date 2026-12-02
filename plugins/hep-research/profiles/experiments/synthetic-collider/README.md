@@ -1,6 +1,6 @@
 # Synthetic collider profile
 
-Profile `experiment:synthetic-collider`, version 1.0.0. **Illustrative and synthetic**: an invented e+e- collider
+Profile `experiment:synthetic-collider`, version 1.0.1. **Illustrative and synthetic**: an invented e+e- collider
 detector at fixed sqrt(s). Its event generator, efficiency, resolution and luminosity describe no real experiment,
 and nothing here is a physics result.
 
