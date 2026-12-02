@@ -15826,3 +15826,33 @@ The maintainer amended the rule. Committed here before the re-judgement; no new 
   - Design record sha256 84142dfb…13fb; requests ff69ad97…4141. No point was pulled toward the centre, and all
     points are inside the declared domain.
   - Config 3a64d0ac…1973; bundle 47c48147…9aed (verify-bundle identical).
+
+**Resumption 7: P2-R6 stage B for SLIM × cross-section set 1. FAIL under P2-R5 (unchanged); P2 stops and reports
+(escalation 79: the decision goes to the maintainer).**
+- *Runs:* p2-sb-slim1, Slurm 8104846. All 46 chunks were done on the 1st attempt, in ≤ 24 s and ≤ 216 MB, and
+  returned ok. Normalisation completed in all 46, with no warnings and max eps 4.4e-16. Runs used: 234 of 5000.
+- *Training:* `stage_b.py` runs/train/judge (`$CRFLUX_OUT/p2/emulator/sb-slim1/`).
+  - runs.json f25798a4…4804; model.json 536b1361…ac27 (accuracy.passed false, so the provider refuses it);
+    judgement.json 83970f87…ff00.
+  - The independent judgement agrees with the model's own accuracy block.
+  - 8 of 11 held-out points pass (24% held out).
+- *By role* (max |emulator − direct| / σ_data; each judged bin needs ≤ 0.1):
+
+  | role | points passing | worst deviation | where |
+  |---|---|---|---|
+  | SH (sources) | 7 of 7 | 0.022 σ | – |
+  | TH (transport) | 0 of 2 | 0.174 and 0.190 σ | p, bins 0–1 |
+  | J (joint) | 1 of 2 | 0.216 σ | J 0, p, bin 0 |
+
+  - The worst bin is the lowest-rigidity p bin: emulator 3912.98 against direct 3910.35, σ_data 12.19 (0.067%
+    relative).
+  - TH 0 fails in 9 p bins and 1 He bin; TH 1 in 6 p bins and 2 He bins. The largest relative error at any held-out
+    point is 0.16%.
+  - p̄/p passes everywhere (≤ 0.013 σ).
+- *Cause:* the local source quadratic is accurate. The failure is the linear transport part of route M at
+  ‖z_T‖ ≤ 2, for p and He at low rigidity, where σ_data/y is about 0.3%.
+  - As a diagnostic only (not used, nothing retrained), adding the stencil's diagonal transport curvature does not
+    fix it. TH 0 goes 0.174 → 0.126, TH 1 0.190 → 0.503, J 0 0.216 → 0.205. The non-linearity is in the
+    transport cross terms.
+- *Consequence (P2-R6 staging):* the feasibility pilot fails, so P2 stops and reports. No other configuration is
+  frozen. The source design and accuracy are unchanged.
