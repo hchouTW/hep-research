@@ -15534,3 +15534,8 @@ P2-5 only. Nothing here touches `propagation_fit.py`; P2's driver calls these mo
   can execute. P2-R3 is therefore refrozen (as `p2-r3-dm-check-r3`, provider_version 0.8.1 asserted against the
   registry) only from a commit that holds the recorded 0.8.1 result. Until then, the three test_cr_propagation
   literals of escalation 75 read "0.8.1" at P2's merge, and registry-dependent tests fail.
+- *Gate P2-r9 (Slurm 8100274, hpa-wn28, short_serial).* COMPLETED 0:0, 31 s, MaxRSS 57 MB. `crflux_job.py conformance
+  usine` at 0.8.1: passed, largest relative deviation 4.1681e-5 over 390 nodes (tolerance 1e-3), provider_version
+  0.8.1. Collected with `batch_campaign.py status` and recorded in the usine `modulation.conformance.result` and the
+  description. `provider_registry.py --check` ok; test_pbar_dm_search and test_emulator_pbar 58 OK. Runs used: 144
+  of 5000.
