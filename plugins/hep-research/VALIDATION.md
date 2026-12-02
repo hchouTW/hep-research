@@ -16185,3 +16185,21 @@ points (centre, 8 stencil, THx 0–2), and option B's DM line counted 11 (594 ru
 - *Pilot:* p2-sa-slim2x-s0 c0000 at the D16 pilot defaults (edr2-al9_short_serial, 01:00:00, 2000 MB, 1 CPU).
   - The pass condition is unchanged from c27a4b1d4.
   - The rest of s0 (moderate, 00:15:00) and BIG × set 2 s0 follow only after the pilot passes.
+
+**Escalation 85 (2026-12-02): declared table with source abundances; xs2 campaigns re-frozen at run12.**
+- *Wording fix to the escalation-83 amendment above:* 178 rows are extended per block, i.e. **89 per target
+  column**, not 178 per block and column.
+- *Pilot P2-r27* (Slurm 8117692, p2-sa-slim2x-s0 c0000) failed after USINE had run. USINE read the extended table,
+  and the run reached the record step.
+  - The failure was a SpecError in record(): run_usine filled source_q only on its staged copy of the spec.
+  - The fix is 1472bb6e6. There is no usine version bump, and runs without declared inputs are bit-identical.
+  - Regression test: test_declared_table_with_source_abundances_records_after_run.
+  - Runs used: 1.
+- *Campaigns:*
+  - Run worktree crflux-p2-run12 at this commit; its registry is written by tools/provider_registry.py.
+  - SLIM × set 2 continues as p2-sa-slim2y-s<k>, seed 20261212000 + 100 k. BIG × set 2 continues as
+    p2-sa-big2y-s<k>, seed 20261213000 + 100 k.
+  - The requests are recorded again from the escalation-83 records (stage-a.json 9f758847… and e726c684…).
+  - The pilot is p2-sa-slim2y-s0 c0000 at the D16 pilot defaults, with the pass condition unchanged.
+  - The rest of s0 and BIG × set 2 s0 are frozen from run12 only after that pilot passes.
+  - The p2-sa-slim2x-s0 and p2-sa-big2x-s0 folders are left as they are. The latter was never requested.
