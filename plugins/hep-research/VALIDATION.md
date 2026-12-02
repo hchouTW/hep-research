@@ -15790,3 +15790,37 @@ The maintainer amended the rule. Committed here before the re-judgement; no new 
     out. If the verdict disagrees with the model's block, the result is an error. Exit 0 PASS, 1 FAIL.
   - The stage-B campaign is frozen from run worktree crflux-p2-run8 at b5dc8970c (`freeze_stage_b.sh`, as
     freeze_stage_a.sh but run8 and its registry).
+
+**Resumption 7 (2026-12-02): P2-R6 stage A for SLIM × cross-section set 1 (record).**
+- *Stages:* s0–s5 (Slurm 8100861, 8103458, 8103626, 8103871, 8104091, 8104330). Each stage had 6 runs. All 36 runs
+  finished on the 1st attempt in 11–37 s, used at most 233 MB, and returned ok. Normalisation completed in every
+  run, with no "convergence not reached" warnings and max eps 4.4e-16. The results were merged into the stage-A
+  cache. Runs used: 188 of 5000; stage A used 36 of its 90 runs.
+- *Search:* converged after 5 stages, all trials accepted. −2 ln L went 2001.61 → 909.06 → 871.27 → 870.45 →
+  870.12 → 869.98, and the predicted decrease at the end was 0.0035, below the stop value of 0.1. No coordinate
+  was held at a bound.
+- *Best point:* γ_inj_H 2.35047, γ_inj_He 2.29067, δγ_inj 0.44772 (≥ 0, so stage B proceeds), abund_H 51.783,
+  abund_He 19.008, φ_2011_2018 0.56995 GV (start 0.94268).
+- *Σ_loc* (`sigma_loc.py`; `$CRFLUX_OUT/p2/stages-a/sigma-loc-SLIM-xs1.json`, sha256 c5435796…5edc):
+  - σ = 0.0081, 0.0073, 0.083, 0.037 and 0.031 in the fit coordinates; σ_φ 0.011 GV;
+  - Fisher condition number 787;
+  - corr(γ_H, ln abund_H) = corr(γ_He, ln abund_He) = 0.90.
+- *Fit quality* (`$CRFLUX_OUT/p2/scratch-tools/fit_quality.py`, sha256 bc326da7…2d6d; output
+  fit-quality-SLIM-xs1.json, 81297a65…8cfc): χ² 869.98 over 199 rows.
+
+  | dataset | χ² | bins |
+  |---|---|---|
+  | p̄/p | 142.7 | 58 |
+  | p | 643.6 | 72 |
+  | He | 81.8 | 68 |
+  | rigidity-scale prior | 1.8 | 1 |
+
+  The p flux dominates: N2's BIG fit had 247/72 for p. With SLIM transport held at its F1C point, the fit-side φ
+  moves to 0.57 GV.
+  - P2-R6 has no fit-quality stop rule, so stage B proceeds.
+  - Stated as a limit (CP1 notice): the SLIM × set-1 null fit describes p poorly, and the local emulator is valid
+    only around this point.
+- *Stage B frozen:* p2-sb-slim1, 46 runs, from run worktree crflux-p2-run8 at b5dc8970c.
+  - Design record sha256 84142dfb…13fb; requests ff69ad97…4141. No point was pulled toward the centre, and all
+    points are inside the declared domain.
+  - Config 3a64d0ac…1973; bundle 47c48147…9aed (verify-bundle identical).
