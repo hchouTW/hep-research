@@ -22,8 +22,8 @@
     2000.0
    ],
    "sigma_inv_r": 0.00022924454800949572,
-   "lower_bound_at_low_edge": 6.439410942780634e-06,
-   "lower_bound_at_high_edge": 0.01458886263269862
+   "lower_bound_at_low_edge": 6.439410942780636e-06,
+   "lower_bound_at_high_edge": 0.014588862632698622
   }
  ],
  "estimate": null,

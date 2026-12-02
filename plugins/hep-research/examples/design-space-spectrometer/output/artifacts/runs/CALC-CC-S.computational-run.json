@@ -28,7 +28,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-S.json",
-   "sha256": "037c0befbe278782f2d8518d957dc3778c0224df6bc3f438ea10e139996f776a",
+   "sha256": "bd3314a1960a87543ac2db32003c607b8fc26ac72704fa6dc027bda61a98d775",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-S",
    "status": [
@@ -63,13 +63,13 @@
   ],
   "environment": {
    "python": "3.13.2",
-   "platform": "macOS-27.2"
+   "platform": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34"
   },
   "seeds": {},
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-CC-S.json": "9fdb26930790f3d0d7b105ce3e6373f40e45984a2c5d7f3bed5b7e672c082cdb"
+   "outputs/CALC-CC-S.json": "4ac98459b0c1fa08e86f11d77d89dfb0be3d0f85356c286fe2e6f3376945ef14"
   },
   "argv": [
    "python3",

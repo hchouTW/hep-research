@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-CC-S.computational-run.json",
-   "sha256": "e6815c90d5d9ad18aa8a57c72c134408661396832e9ea113fa7a2b6de5d0b9b5",
+   "sha256": "f22823e1eb560734389a8a3af69b024744dd58f1dfb41760513b142323739ff1",
    "artifact_type": "computational-run",
    "artifact_id": "ams-like-v1-CALC-CC-S-run",
    "status": [
@@ -37,7 +37,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-S.json",
-   "sha256": "037c0befbe278782f2d8518d957dc3778c0224df6bc3f438ea10e139996f776a",
+   "sha256": "bd3314a1960a87543ac2db32003c607b8fc26ac72704fa6dc027bda61a98d775",
    "artifact_type": "design-evaluation",
    "artifact_id": "ams-like-v1-CALC-TRK-S",
    "status": [
@@ -62,7 +62,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.011431975894302435,
+  "value": 0.011431975894302436,
   "unit": "1",
   "run_ref": "runs/CALC-CC-S.computational-run.json",
   "parameter_refs": [],
