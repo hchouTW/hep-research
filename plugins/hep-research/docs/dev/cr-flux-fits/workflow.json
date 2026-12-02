@@ -786,7 +786,9 @@
     "profiles/theory/cr-secondary-antiprotons/**",
     "tests/adapters/fixtures/cr_propagation/p2/**",
     "adapters/cr-propagation/assets/usine_*",
-    "adapters/cr-propagation/adapter.json"
+    "adapters/cr-propagation/adapter.json",
+    "tests/adapters/test_adapter_missing_dependency.py",
+    "skills/hep-theory/references/cosmic-ray-propagation.md"
    ],
    "acceptance": [
     "P2-1",
@@ -805,7 +807,7 @@
      "condition": "P1's report records the DRAGON2 fallback"
     }
    ],
-   "note": "adapter.json is not P2's (§0.5); declaring provider emulator-pbar there is escalation 1 (rule-conflict); escalation 74 (2026-12-01): files widened to assets/usine_* and adapter.json (append-only entries) for usine 0.8.0 (2D DM halo sources, per-set XS_ANTINUC) and the emulator-pbar provider entry"
+   "note": "adapter.json is not P2's (§0.5); declaring provider emulator-pbar there is escalation 1 (rule-conflict); escalation 74 (2026-12-01): files widened to assets/usine_* and adapter.json (append-only entries) for usine 0.8.0 (2D DM halo sources, per-set XS_ANTINUC) and the emulator-pbar provider entry; escalation 77 (2026-12-02): test_adapter_missing_dependency.py (emulator_pbar ARGS entry) and cosmic-ray-propagation.md (one Tool-coverage sentence)"
   },
   {
    "id": "T2",
