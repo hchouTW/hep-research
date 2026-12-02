@@ -15342,3 +15342,83 @@ campaign before the maintainer's answer.**
 
   The 13-mass grid is 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000 and 10000 GeV (W⁺W⁻ from 100 GeV).
   Each further cross-section set adds 77 (BIG) + 69 (SLIM) = 146 runs.
+
+**Resumption 4 (2026-12-02): the approved cap, the P2-r6 fix, and rules P2-R4 and P2-R5.**
+- *Approved run cap (decisions.md, maintainer answer to escalation 76).* P2+R2 cap **5000** runs, scope **option B**
+  of the derivation above (expected 2752, worst 4869; R2's share 476 expected, 1232 worst). bb̄ at all 53 PPPC masses
+  with NFW over the transport design; Einasto bb̄ and NFW W⁺W⁻ on their full grids at the best transport point only;
+  CosmiXs and r_core 0.5 kpc on the 13-mass grid at that point. Routes (a) N2 p/He by the same fit (N2's limits and
+  a p-covariance ×1.85 systematic), (b) P2-1 by route M with a refusal test, (c) the DM families, (d) the emulator-pbar
+  plan with its declared accuracy committed before training (rule P2-R5 below), the 1D background with the 2D DM
+  excess, the ratio-scaled template systematic and the 2D tertiary-precision warnings: accepted as proposed (CP1
+  notices). Limit (CP1): the W⁺W⁻ and Einasto templates carry no transport covariance. P2 reports BLOCKED before any
+  request whose projected P2+R2 total exceeds 5000; P2-5's forced test stops at this cap. Used so far: 6 runs.
+- *P2-r6 rejected (approval item 3).* The P2-R3 request generator copied the bench base item, so all 8 items named
+  provider_version 0.7.0 while the run tree registers usine 0.8.0 (`core/provider/runner.py` evaluate() refuses with
+  provider-version-mismatch before any run). Fixed in the scratch generator
+  `$CRFLUX_OUT/p2/scratch-tools/make_p2r3_requests.py` (sha256 da24df96…e6b): provider_version 0.8.0, and an assertion
+  that every item's provider_version equals the version in the registry written by the run worktree's own
+  `tools/provider_registry.py --write` (a registry with usine 0.7.0 makes it fail; checked). Regenerated as a new
+  campaign `p2-r3-dm-check-r2` (the rejected `p2-r3-dm-check` is left as it is, never requested): requests sha256
+  2efad51c…3d, items equal to the rejected list except provider_version; frozen from run worktree crflux-p2-run3
+  (d202ce60e, unchanged): bundle 36a78d4c…906, config a22ad10e…b35, verify-bundle identical, check-config ok,
+  check-site ok. Offline (no USINE) with `$CRFLUX_OUT/p2/scratch-tools/offline_check_requests.py` (sha256
+  7f4ca519…45b) at run3: check_request, request_refusal, point_refusal and the usine translation pass for all 8 items.
+  Rule P2-R3 is unchanged.
+- **Rule P2-R4: first background design campaign `p2-bg-design-1` (1D, no DM; committed before its freeze).**
+  - *Why:* route M needs the transport Jacobian at the start point of each family, and the emulator-pbar background
+    needs a source design (escalation 76 (b), (d)). It does not depend on P2-R3 (no DM block).
+  - *Generator:* `$CRFLUX_OUT/p2/scratch-tools/make_p2_bg_design.py` (sha256 b0b3256d…e21c) writes the request list
+    (sha256 e183201b…69f5, 135 items, one USINE run each) and the design record
+    `$CRFLUX_OUT/p2/designs/p2-bg-design-1.design.json` (sha256 f4f4ec43…3631: Σ_T, Σ_S, whitening matrices, every
+    point's z and role).
+  - *Start point:* sources at N2's D′ estimate (Newton trial 2.1; R_break_inj 2000 GV fixed, the heavier abundances
+    and gamma_inj at N2's values); transport at BIG's F1C-R16 point (r16-BIG-6) and SLIM's (r17-SLIM-final, its
+    transport block with V_A = V_c = 0); shipped cross-section set; raised numerics; base item 0 of the P2-R1 bench
+    (which is BIG at exactly these values). The 12C→11B nuisances keep each family's F1C values (no effect on p̄, p, He).
+  - *Transport (T, route M):* Σ_T is the block of inv(fisher_full) of the family's F1C record over its constrained
+    provider coordinates (BIG: ln D0, δ, V_c, R_break, δ_below; SLIM: ln D0, δ, R_break, δ_below), marginal over V_A,
+    φ and the 12C→11B nuisances, as N2's design D′; it reproduces the recorded σ's (checked in the generator). Points:
+    the centre and ±h along each eigen-direction of Σ_T, h = 1 unless the step leaves the provider's declared domain,
+    then 0.98 × the feasible fraction (BIG direction 4, the V_c-dominated one: h₊ = 0.333, because V_c ≥ 0 and V_c
+    is 0.34 σ above 0). BIG adds V_A ±1.37 km/s (held; its column reported). Runs: BIG 13, SLIM 9 (2 d_T + 1).
+  - *Transport held out (TH):* ceil(0.2 (2 d_T + 1)) points (BIG 3, SLIM 2), uniform in the ‖z_T‖ ≤ 2 ball inside the
+    declared domain (BIG ΔV_A uniform in ±2.74 km/s), sources at the centre. They check route M's linear form.
+  - *Sources (S):* z_S whitens Σ_S = 4 × the block of inv(fisher_full) of N2's D′ result (stages/mrs-7) over
+    gamma_inj_H, gamma_inj_He, delta_gamma_inj, ln abund_H, ln abund_He (twice N2's marginal Fisher σ, so that the
+    ×1.85 p-covariance systematic and the SLIM family's shift stay inside |z_S| ≤ 3; if a fit leaves it the emulator
+    refuses, and a re-centred design is a new rule and request). Domain: |z_S,i| ≤ 3, delta_gamma_inj in [0, 1] (the
+    usine injection break only hardens, context-after-n2: δγ < 0 is not a softening, so P2 bounds δγ ≥ 0, 1.4 σ below
+    N2's value), and the declared domain. Training: the 16 corners of the 2^(5−1) fraction (E = ABCD) and the 10 axial
+    points at |z| = 3, pulled toward the centre along their ray to 0.98 × the feasible fraction when outside (recorded
+    in each label; 18 of 26 are pulled, by δγ ≥ 0), plus 15 scrambled-Sobol points (seed 2026120211) in the domain.
+    Held out (SH): 11 scrambled-Sobol points (seed 2026120212). Transport at the centre.
+  - *Joint held out (J):* 2 per family, sources as SH (seed 2026120213) and transport as TH: they check the additive
+    form of the emulator.
+  - *Totals:* BIG 70 runs (13 T, 3 TH, 41 S, 11 SH, 2 J), SLIM 65 (9, 2, 41, 11, 2); held out 16/70 and 15/65 (≥ 20%).
+    The roles are fixed in the design record before any output exists.
+  - *Campaign:* `p2-bg-design-1`, provider-batch, chunk size 1, edr2-al9_moderate_serial, 1 CPU, 2000 MB, 00:15:00
+    (bench: 1D run 7–11 s, 34 MB), max_attempts 2, at most 270 runs. Not a new kind (the 1D provider-batch runs of
+    P2-R1 at 0.7.0; usine 0.8.0 without a DM block is bit-identical to 0.7.0 and its gate passed), so no pilot is
+    proposed; the approver may ask for c0000 as one. Offline at the freeze tree, all 135 items pass check_request,
+    request_refusal, point_refusal and the usine translation.
+  - *Budget:* used 6 + P2-R3 at most 16 + this at most 270 = 292 worst, far below 5000; inside option B's background
+    design line (expected 77 BIG + 69 SLIM per cross-section set, Jacobians at start and best point).
+  - *Not a fit* (§0.13 item 8): no minimisation; the outputs feed rule P2-R5 and the route-M covariance J Σ_T Jᵀ.
+- **Rule P2-R5: declared accuracy of `emulator-pbar` (committed before any training; escalation 76 (d)).**
+  - *Model (background, per family and cross-section set):* in the logarithm of each bin's prediction (p̄/p, p̄, p, He
+    on the data bins), a full quadratic in z_S (21 coefficients, least squares on the S points and the centre) plus a
+    linear term in z_T (and ΔV_A for BIG) whose coefficients are the three-point derivatives at the centre from the T
+    points (unequal steps allowed); the diagonal curvature along each transport direction is reported as a diagnostic
+    and not used. *DM template:* the DM excess is linear in ⟨σv⟩ (shown by P2-R3) and linear in z_T; its design comes
+    with the DM campaigns' own rule.
+  - *Held out:* the TH, SH and J points of P2-R4 (and ≥ 20% of any later design), chosen before outputs, never used
+    in training or in choosing the model.
+  - *Accuracy (pass needs every bin of every held-out point):* background |emulator − direct| ≤ 0.1 σ_data, σ_data the
+    square root of the diagonal of the fit-ready record's total covariance in that bin (p̄/p, p, He; the p̄ flux is
+    reported); DM |emulator − direct| / direct ≤ 5% in every bin where the direct excess is ≥ 1% of the background.
+  - *Domain:* |z_S,i| ≤ 3, δγ in [0, 1], ‖z_T‖ ≤ 2 (BIG |ΔV_A| ≤ 2.74 km/s), inside the declared provider domain; any
+    other point is refused (`check_surrogate_domain.py`, P2-6), never extrapolated.
+  - *On a fail:* the emulator is not used for that family and set; it is reported with the failing bins; no
+    retraining on the held-out points; a new design is a new rule and a new request within the cap. Route M's linear
+    form (TH points) failing is reported as a limit of P2-1's transport marginalisation.

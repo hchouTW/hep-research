@@ -5,6 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: VALIDATION.md CRFLUX-P2 records the approved P2+R2 run cap (5000, option B), the fix of the rejected
+  P2-R3 request list (provider_version 0.8.0, refrozen as p2-r3-dm-check-r2), rule P2-R4 (the first background
+  design: transport Jacobian at the F1C-R16 points and the emulator source design, 135 runs) and rule P2-R5 (the
+  declared accuracy and domain of `emulator-pbar`, committed before training).
 - crflux p2: VALIDATION.md CRFLUX-P2 records the 2D p̄ benchmark run (340 s, 0.4 GB; the 2D model is 20–32% lower
   in p̄/p than the 1D model at the same transport, the stated 1D-to-2D systematic) and the P2+R2 run-budget derivation
   (route M: transport through the full F1C-R16 covariance and its Jacobian; options A–C and J with expected and worst
