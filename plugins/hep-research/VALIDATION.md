@@ -15977,3 +15977,77 @@ their freezes).**
     tests the curvature on that side. The other three TC points stay at 2h.
   - The dry run then gives 87 points, 18 held out, all inside the declared domain; convert-design and
     declare-split pass.
+
+**Rule P2-R6, stage A details for the later configurations SLIM × set 2, BIG × set 1 and BIG × set 2 (escalation 82;
+committed before their first freeze; 2026-12-02).** The three pipelines run in parallel. Everything not stated here is
+as in the stage-A details of the SLIM × set-1 pilot above (data, modulation, rigidity scale, free coordinates and
+steps, start at N2's D′ point, optimizer, stop rule, Σ_loc, the δγ_inj < 0 stop, at most 15 stages).
+- *Cross-section set 2 (P25 axis; escalation 74 (2)).* Set 1 is USINE's shipped production table
+  (`XS_ANTINUC/dSdEProd_pbar_1Hto30Si+HHe_Boudaud19.dat`, the K18 II-B tabulation). Set 2 is Winkler 2017
+  (arXiv:1701.04866; profile set `winkler2017`, crpb:S03; Setup 1's set), the second set P2 named in its first
+  reports.
+  - *Table* (`$CRFLUX_OUT/p2/scratch-tools/make_xs2_table.py`, sha256 0c589c9c…9470; output
+    `$CRFLUX_OUT/p2/xs-tables/dSdEProd_pbar_1H4He+HHe_Winkler17.dat`, sha256 156c7092…d7d; summary
+    `xs2-table-summary.json` beside it). Values: the profile's own reading, `published_sets.read_w17_tables` (the four
+    ancillary files' sha256 checked) and `w17_dsigma` (bilinear in (ln T′, ln T) of ln dσ/dT, zero outside the table
+    or at a zero corner), evaluated at the nodes of the shipped table (projectile 1–1e7 GeV/n, 211 log nodes; fragment
+    0.1–1e4 GeV, 151; loop order 2; columns H, He; mb/GeV). Channels: `1H -> 1H-bar` (H: pp, He: pHe) and
+    `4He -> 1H-bar` (H: Hep, He: HeHe), the only parents of 1H-bar the provider declares. Read back with
+    `published_sets.read_usine_table` (loop order and T ≤ T′ checked); every node equals `w17_dsigma` to the printed
+    6 digits (asserted).
+  - *Use:* `cross_sections.antiproton_production_set = 'declared:<sha256>:<absolute path>'` (usine ≥ 0.8.0; the
+    digest is checked at translation and at run and listed in the run record). The annihilating, non-annihilating
+    and tertiary tables stay USINE's (Donato01, Duperray05): the set axis varies the production cross sections only.
+  - *Comparison with set 1 at the same nodes* (antiproton 1–450 GeV; median, 5–95%): pp 0.97 (0.95–0.98) at
+    T′ = 100–1e4 GeV/n and 0.96 above; pHe 0.98; Hep 0.98; HeHe 0.75 (0.71–0.76); at T′ = 10–100 GeV/n the ratio
+    spreads 0.33–1.45 (near threshold, where the two parametrisations differ most). Recorded, not a criterion.
+  - *Limits (stated):* zero outside the published table (T′ < 5.495 or > 9.55e5 GeV/n; T < 0.01 or > 1000 GeV),
+    so production by projectiles above 9.55e5 GeV/n and antiprotons above 1 TeV are missing (both far outside the
+    fitted range's weight); the nuclear tables are read per nucleon (approximation F10 of xs-winkler2017.json); the
+    set's flux-level covariance (57 AMS-02 2016 bins) is not propagated.
+  - *Base request of set 2:* the family's `T centre` item of p2-bg-design-1 with that one key added to the transport's
+    cross_sections; nothing else changes. Stage A of set 2 holds this transport block (`transport-<FAMILY>-block.json`
+    of its inputs), and stage B's base is the same item with the same key.
+  - *New kind:* no declared production table has run yet. P2 proposes chunk c0000 of p2-sa-slim2-s0 as the pilot
+    (pass: chunk ok, the run record lists the declared table with its sha256, the USINE log reads it, the p̄/p
+    prediction is finite and positive). BIG × set 2 s0 follows the pilot's pass.
+- *BIG × set 1 and set 2: route-M member over the 5 BIG eigen-directions.*
+  - J_z along the 5 whitened directions of p2-bg-design-1 (Σ_T over ln D0, δ, V_c, R_break, δ_below of F1C
+    r16-BIG-6), from the design's BIG T points (Slurm 8100040). The steps are unequal (e4+ h = 0.3332, the others 1),
+    so J is the three-point first derivative at the centre, J = [h₋² (y₊ − y₀) + h₊² (y₀ − y₋)] / (h₊ h₋ (h₊ + h₋)),
+    second-order accurate; for equal steps it is (y₊ − y₋)/2h (SLIM's formula, reproduced exactly). The member is
+    J_z J_zᵀ = J Σ_T Jᵀ.
+  - *V_A:* held at its F1C point (69.138 km/s) and **not** in Σ_T. F1C gives it no Fisher σ; P2-R4,
+    `transport_prior_check.py` (which refuses V_A in the prior) and N2's 8×8 block treat it the same way. Its
+    Jacobian column from the V_A ±1.37 km/s points is reported, not added: 1.37 km/s moves p̄/p by at most 0.98%
+    (median 0.03%), p by 0.86% (0.11%) and He by 0.84% (0.11%). Stage B still carries V_A as an emulator
+    coordinate (±1.37 km/s, |ΔV_A| ≤ 2.74 km/s), as P2-R6 states.
+  - Member size (√diag / prediction, median and max): p̄/p 6.7%, 17.3%; p 3.8%, 22.9%; He 3.1%, 9.3% (SLIM: 4.5/5.6,
+    2.1/5.0, 1.6/3.3%).
+  - p and He: N2's held-transport member (BIG, design D′) is replaced by P2's BIG route-M member, so all three
+    datasets carry the same construction (as for SLIM). Start: N2's D′ point, which is exactly the BIG `T centre`
+    point of p2-bg-design-1.
+- *Set 2 uses set 1's transport Jacobian in stage A* (no set-2 stencil exists before stage B; stated). Stage B
+  computes J again from the set-2 stencil at the stage-A point, as P2-R6 states.
+- *Inputs* (`$CRFLUX_OUT/p2/scratch-tools/make_stage_a_inputs_cfg.py`, sha256 5320dfbe…31be; usage
+  `<plugin root> <registry> <CONFIG> [<dest>]`; folders `fit-records/stage-a-<CONFIG>/`): with CONFIG SLIM-xs1 it
+  reproduces the 14 files of the pilot's folder byte for byte (only inputs-log.json's script digest differs).
+  Gate conditions are generated at each start point: BIG × set 1 has 29 substitutes, equal to the 0.8.0 run's; set 2
+  differs only in the two antiproton-production lines (the declared table). Configurations (sha256 at this commit,
+  against usine 0.8.1): SLIM-xs2 a1e52116…eb32, BIG-xs1 18ff6cec…c85c, BIG-xs2 aa9e9b11…77d9. They are
+  regenerated from the run worktree's registry before the freeze and must be identical.
+- *Dry runs (offline):* each configuration in record mode on an empty cache stops at `search-0` with 6 points (the
+  start and its 5 forward source steps); set-2 points carry the declared table; BIG points V_A 69.138 km/s. The BIG
+  prior passes `transport_prior_check.py`.
+- *Stage tooling:* `stage_a.py` (sha256 927ce099…6726) takes an optional 5th argument CONFIG (default SLIM-xs1,
+  unchanged): inputs `fit-records/stage-a-<CONFIG>`, caches `fit-cache-stage-a-<CONFIG>` and
+  `modulation-cache-stage-a-<CONFIG>` (one per configuration), the registry `configs/stage-a/registry-<CONFIG>.json`,
+  and P2FitDriver(<FAMILY>, its prior) first. `freeze_stage_a.sh` (sha256 15504a3a…75eb) takes the run worktree and
+  registry as optional arguments (default run7, unchanged).
+- *Campaigns:* p2-sa-slim2-s<k>, p2-sa-big1-s<k>, p2-sa-big2-s<k>; seeds 20261204000, 20261205000 and 20261206000
+  + 100 k. Provider-batch, chunk size 1, from run worktree crflux-p2-run10 (this commit), resources as the pilot's
+  (edr2 moderate serial, 1 CPU, 2000 MB, 00:15:00, max_attempts 2). 6 runs per stage, inside the escalation-82
+  projection (stage A per configuration expected 48, at most 90). Each request is checked against the cap first.
+- *Stops (per pipeline; the others continue, escalation 82):* δγ_inj < 0 at the end of stage A, the 15-stage cap, or
+  a P2-R5 failure stops that configuration and is reported at once. Each null fit's quality is reported as a CP1
+  notice and stops nothing.
