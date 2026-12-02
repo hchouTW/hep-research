@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1416462,
+   "bytes": 1417997,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2787,8 +2787,8 @@
   {
    "path": "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
    "owner": "hep-detector",
-   "bytes": 29293,
-   "lines": 293,
+   "bytes": 30828,
+   "lines": 307,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",

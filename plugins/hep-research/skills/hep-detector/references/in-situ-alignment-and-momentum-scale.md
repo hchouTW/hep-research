@@ -243,11 +243,25 @@ scatter at most 0.02 of the error on cells of 0.025/TeV or finer); fail-closed, 
 zero cells inside the lattice (every 7th: 63 of 63), coarse cells whose curvature counts as scatter (0.05/TeV: 2 of
 20; 0.1 and 0.2: all) and coarse blocks of cells (5-cell blocks on 0.025/TeV: 36 of 48), a few plain 0.025/TeV fits
 through the error-scatter limit, and cuts, gaps, flat tops or boxes written into coarse exact cells; for a template of
-expected values the reason names finer cells as the remedy. Not detected: the check assumes independent cell scatter,
+expected values the reason names finer cells as the remedy. The lattice check assumes independent cell scatter,
 so a sample smoothed (kernel or moving average), interpolated or rebinned onto a finer lattice before it is written
-passes it while its chi2 keeps the steps (one 100k sample at 2000 muons: pull widths 1.16 to 1.61 against 1.02 for an
-exact template); the sign is an `effective_entries` far above the sample's own (sum w)^2 / sum w^2 (1.2e6 to 8e9
-reported for about 92000 entries). Write the raw cells of a sample, never a smoothed or interpolated version. An exact
+passed it while its chi2 kept the steps (one 100k sample at 2000 muons: pull widths 1.16 to 1.61 against 1.02 for an
+exact template). Every fit that passes the model check is now also checked on chi2 itself, whatever made the template
+(H-KAPPA-TA; block `chi2_roughness`): chi2 is scanned at four points per fit-point spacing over 12 spacings either
+side of the minimum (on a lattice at whole cells, so that the steps of exact cells cancel), the variance of its
+second differences at the fit-point spacing is measured about a smooth polynomial, and its one-sided bounds at 0.1%
+follow from the exact random-walk expectation and its degrees of freedom. When even the lower bound exceeds the step
+variance the template's model predicts, the model is taken as not holding and the upper bound is held against the
+same two limits (`template-step-noise`, the reason naming chi2). Toys: no refusal among 1964 fits on exact lattices of
+0.0005 to 0.025/TeV, 2 of 282 among templates the model describes; on smoothed, interpolated or rebinned samples (15
+variants, three grids; the verifier's sample with 150 toys and a fresh one with 60) 3002 of 3634 and 1273 of 1519
+previously converged fits are refused, and 3 of the 878 kept lie more than 3 reported errors from a dense scan (21
+at the parent; all from 0.01/TeV cells interpolated onto the lattice). Not covered: smoothing on the scale of the
+fit-point spacing or longer is seen only in part (a 0.02/TeV Gaussian kernel: nearly all fits kept, pull widths 1.15
+to 1.17 as before), and the fits kept of other smoothings have pull widths 1.35 to 2.5; exact cells of 0.05/TeV or
+coarser are refused (their chi2 at whole cells is not smooth over the scan). The sign of an undetected smoothing is an
+`effective_entries` far above the sample's own (sum w)^2 / sum w^2. Write the raw cells of a sample, never a smoothed
+or interpolated version. An exact
 lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not recognised and is refused as
 random entries (write pT at full precision on one regular lattice). Known bias of the method (not corrected; the
 statistic
