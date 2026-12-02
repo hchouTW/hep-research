@@ -326,5 +326,38 @@ class SpectrumSupportFloor(unittest.TestCase):
             tr.render(spec, "<TOOL_HOME>/inputs", "<RUN_DIR>")
 
 
+class ChannelTableConverter(unittest.TestCase):
+    """examples/pbar-dm-search/convert_dm_channel_table.py on SYNTHETIC tables in the PPPC 4 DM ID and CosmiXs
+    layouts (no published numbers): the published values pass through unchanged and the provider reads the result."""
+
+    def test_both_layouts(self):
+        sys.path.insert(0, str(PLUGIN / "examples" / "pbar-dm-search"))
+        try:
+            import convert_dm_channel_table as conv
+        finally:
+            sys.path.pop(0)
+        lx = [-3.0, -2.0, -1.0, 0.0]
+        vals = {10.0: [0.01, 0.2, 0.3, 0.001], 100.0: [0.02, 0.4, 0.5, 0.002]}
+        layouts = {
+            "pppc": ("   mDM      Log[10,x]   q     b\n",
+                     lambda m, x, v: f"   {m:g}   {x}   0.5   {v:.8f}\n"),
+            "cosmixs": ("#DM     Log10[x]   dNdLog10x[q]   dNdLog10x[b]\n",
+                        lambda m, x, v: f"{m:e} {x:e} 5.0e-01 {v:e}\n"),
+        }
+        with tempfile.TemporaryDirectory() as td:
+            for fmt, (head, line) in layouts.items():
+                table = Path(td) / f"{fmt}.dat"
+                table.write_text(head + "".join(line(m, x, v) for m, row in vals.items() for x, v in zip(lx, row)),
+                                 encoding="utf-8")
+                doc = conv.convert(table, fmt, "b")
+                self.assertEqual((doc["masses_gev"], doc["log10x"], doc["x_definition"]), ([10.0, 100.0], lx, "E_k/m"))
+                self.assertEqual(doc["dN_dlog10x"], [vals[10.0], vals[100.0]])
+                nodes, meta = tr.dm_spectrum_nodes(json.dumps(doc).encode(), 100.0, "1H-bar")
+                self.assertAlmostEqual(nodes[1][1], 0.4 / (1.0 * math.log(10.0)), places=12)
+                self.assertEqual(meta["channel"], "b")
+                with self.assertRaises(SystemExit):
+                    conv.convert(table, fmt, "W")
+
+
 if __name__ == "__main__":
     unittest.main()
