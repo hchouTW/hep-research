@@ -7,7 +7,7 @@
  "ledger": [
   "CHK-AT-02-02"
  ],
- "summary": "tracker_resolution.py momentum fitted the curvature from the raw layer positions, so its curvature error lost precision far from the coordinate origin: layer positions tens to hundreds of metres from the origin gave a wrong error with status ok, or a traceback.",
+ "summary": "tracker_resolution.py momentum fitted the curvature from the raw layer positions, so its curvature error lost precision when the positions were far from the coordinate origin compared with their span, or when one layer was much more precise than the others and not at x = 0: such layouts gave a wrong error with status ok, or a traceback.",
  "affected": [
   {
    "paths": [
@@ -35,8 +35,8 @@
    "sigma_curvature_per_m, the momentum-resolution terms and the MDR of tracker_resolution.py momentum",
    "the tracker-resolution results evaluate_design.py takes from it through the tracker-resolution tool contract"
   ],
-  "bias": "about 4 log10(offset/span) digits lost: 5 equally spaced layers over 1 m, 10 um, gave sigma_k 7 % too small at 100 m from the origin and 8.6 times too small at 300 m (status ok, exit 0), and an uncaught ValueError at 200 m; either sign is possible. Layouts within a few metres of the origin (every committed example) change only in the last digits (relative about 1e-14)",
-  "trigger": "momentum with --positions-m far from the origin compared with their span (offset/span of order 10 or more)"
+  "bias": "far from the origin, the median relative error of jittered five-layer equal layouts over 1 m (10 um) grows roughly as (offset/span)^6: about 1e-8 at offset/span 8, 4e-5 at 32, 3 % at 100; 5 equally spaced layers over 1 m, 10 um, gave sigma_k 7 % too small at 100 m and 8.6 times too small at 300 m (status ok, exit 0), and an uncaught ValueError at 200 m. At any origin, one layer much more precise than the rest and not at x = 0: positions 0, 0.5, 1 m with 1e6, 10, 1e6 um gave sigma_k 98 % too small (status ok, exit 0); a ratio of 1e3 changed it by at most about 2e-5 in the layouts tried. Either sign is possible. Layouts within a few metres of the origin with one shared resolution (every committed example) change only in the last digits (relative about 1e-14)",
+  "trigger": "momentum with --positions-m far from the origin compared with their span (offset/span about 8 or more for a 1e-8 error, about 30 or more for 1e-5), or with --point-resolution-um values differing by a factor of about 1e4 or more where the most precise layer is not at position 0"
  },
  "applies_to": {
   "artifact_types": [],
@@ -44,11 +44,12 @@
    "producer": [
     "skills/hep-detector/scripts/tracker_resolution.py"
    ],
-   "how_to_recognize": "JSON on stdout with intrinsic.sigma_curvature_per_m whose inputs list positions_m with a smallest absolute value well above their span"
+   "how_to_recognize": "JSON on stdout with intrinsic.sigma_curvature_per_m whose inputs list positions_m with a smallest absolute value well above their span, or point_resolution_um values differing by a factor of about 1e4 or more with the most precise layer's position not 0"
   }
  },
- "remedy": "rerun tracker_resolution.py momentum on a release that has the fix, or give the positions relative to a point inside the tracker (for example the first layer)",
+ "remedy": "rerun tracker_resolution.py momentum on a release that has the fix, or give the positions relative to the most precise layer (that layer at position 0; with one shared resolution, any layer)",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/03b58864d5f05b84ae57fe9ed01373b667b3c555"
+  "https://github.com/hchouTW/hep-research/commit/03b58864d5f05b84ae57fe9ed01373b667b3c555",
+  "https://github.com/hchouTW/hep-research/commit/0d722fb439db2e17bccedd39428978bc1b71ad19"
  ]
 }

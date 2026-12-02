@@ -10615,37 +10615,54 @@ Release manifest: `release-manifests/0.73.0.json` is generated from a `git archi
 release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
 on that export (`verify`: identical).
 
-## CHK-AT-02-02 (2026-11-30 to 2026-12-02, detector-content Stage B unit F-S12-tracker, brought to main by H-E2 and H-E2-OVF): tracker_resolution.py curvature error far from the origin (sci-fix, S1)
+## CHK-AT-02-02 (2026-11-30 to 2026-12-02, detector-content Stage B unit F-S12-tracker, brought to main by H-E2 and H-E2-OVF): tracker_resolution.py curvature error far from the origin or with one much more precise layer (sci-fix, S1)
 
 `curvature_sigma` formed the normal matrix of (1, x, x^2) from the raw positions and solved it by Cramer's rule, so it
-lost about 4 log10(offset/span) digits: 5 equally spaced layers over 1 m, 10 um, gave sigma_k 7 % too small at 100 m
-and 8.6 times too small at 300 m (status ok, exit 0) and an uncaught ValueError at 200 m. Defect since 0.14.0
-(6721da68). Tests-only commit `ba5ac6ea` (the entry's parent), fix `03b58864` (centre and scale the positions);
-follow-ups `1e132285` (test) and `0d722fb4` (two-pass modified Gram-Schmidt QR, scale-free conditioning test,
-V-H-E2-1: the first fix refused well-conditioned layouts with one precise layer from ratio 616), `5f27cdcd` (test) and
-`050e7d04` (float-range rejection, error law and ratio edges documented, V-H-E2-2), H-E2-OVF `2126011d`, `4355695e`,
-`7c491e20`, `a9ca4f9a` (overflow and underflow routes refused with exit 2, V-H-E2-OVF-1, -2) and the lead's
-`113609dd` (V-H-E2-OVF-4). Cherry-picked from `6498b2a5` (tests) and `d71c7df5` (fix) on
-`detector-content/_old/F-S12-tracker-r1`. Oracles: the exact least-squares closed form for N equally spaced points (the
-value PDG RPP 2025 eq. (35.68) approximates; eq. (35.69) at equal spacing), eq. (35.69) itself (translation
+lost precision in two ways, both with status ok and exit 0. Far from the origin: the median relative error of jittered
+five-layer equal layouts over 1 m (10 um, 200 layouts each, the function at `ba5ac6ea` against the exact rational
+value, rerun 2026-12-02) is 4.9e-13 at offset/span 1, 1.1e-8 at 8, 6.2e-7 at 16, 1.9e-5 at 30, 4.4e-5 at 32, 2.5e-3
+at 64, 2.9e-2 at 100 and 0.16 at 128, roughly (offset/span)^6 (the verifier's independent run: 3.6e-13, 1.1e-8,
+6.1e-7, 3.8e-5, 1.8e-3, 0.11 at 1, 8, 16, 32, 64, 128); through the CLI, 5 equally spaced layers over 1 m, 10 um, gave
+sigma_k 7 % too small at 100 m and 8.6 times too small at 300 m, and an uncaught ValueError at 200 m (reproduced). At
+any origin, one layer much more precise than the rest and not at x = 0 (CLI at `ba5ac6ea`, reproducing the verifier):
+positions 0.1153, 0.1814, 0.7363 m with 1e5, 10, 1e5 um: +2.4 %; 0, 0.5, 1 m with 1e6, 10, 1e6 um: -98 %; 0 to 1 m
+in steps of 0.2 with 10 um at 0.6 m and 1e5 um elsewhere: +289 %; resolution ratio 1e3 in the first and third
+layouts: 7.4e-7 and 2.0e-5; the precise layer at x = 0 (0, 0.5, 1 m with 10, 1e6, 1e6 um): exact. Positions given
+relative to the most precise layer (the advisory's remedy) give each of these one-precise-layer cases within 2e-15 at
+`ba5ac6ea`.
+Defect since 0.14.0 (6721da68). Tests-only commit `ba5ac6ea` (the entry's parent), fix `03b58864` (centre and scale
+the positions); follow-ups `1e132285` (test) and `0d722fb4` (two-pass modified Gram-Schmidt QR, scale-free
+conditioning test, V-H-E2-1: the first fix refused well-conditioned layouts with one precise layer from ratio 616),
+`5f27cdcd` (test) and `050e7d04` (float-range rejection, error law and ratio edges documented, V-H-E2-2), H-E2-OVF
+`2126011d`, `4355695e`, `7c491e20`, `a9ca4f9a` (overflow and underflow routes refused with exit 2, V-H-E2-OVF-1, -2)
+and the lead's `113609dd` (V-H-E2-OVF-4). Cherry-picked from `6498b2a5` (tests) and `d71c7df5` (fix) on
+`detector-content/_old/F-S12-tracker-r1`. Oracles: the exact least-squares closed form for N equally spaced points
+(the value PDG RPP 2025 eq. (35.68) approximates; eq. (35.69) at equal spacing), eq. (35.69) itself (translation
 invariance) and the exact rational value 4 (X^T W X)^-1_cc (fractions on the float inputs); all transcribed by the
 same assistant (gap). Evidence files `tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py` and
 `tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py`; tolerances in the test files.
 
-Parent records: each evidence file copied into a checkout of the parent (the method, no adaptation). A test added
-by a follow-up ran at that follow-up's parent (column "Parent commit"), as its defect is the one that follow-up
-fixed; `test_basis_normalised_by_the_kept_norm` (added in `5f27cdcd`, it guards mutant TR-M10) passes at its
-follow-up's parent `0d722fb4` and was rerun at the entry's parent `ba5ac6ea` on 2026-12-02 (E6, the detector-content
-venv's Python 3.13.2), where it fails by assertion (relative error 1.0); the ledger record is the one at `ba5ac6ea`.
-`test_verifier_cli_layout_is_accepted_and_exact` passes at `ba5ac6ea` (it pins the first fix's false refusal, V-H-E2-1)
-and fails at `44d4df7a`, the first fix's tree. Fix column: the branch head.
+Parent records: each evidence file copied into a checkout of the parent (the method, no adaptation). A test added by
+a follow-up ran at that follow-up's parent (column "Parent commit"), as its defect is the one that follow-up fixed.
+`test_basis_normalised_by_the_kept_norm` (added in `5f27cdcd`, it guards mutant TR-M10) passes at its follow-up's
+parent `0d722fb4` and was rerun at the entry's parent `ba5ac6ea` on 2026-12-02 (E6, the detector-content venv's
+Python 3.13.2), where it fails by assertion (relative error 1.0: the parent returns 0.0); the ledger record is the one
+at `ba5ac6ea`. It fails there because of its resolution ratio 1e12, not its 1000 m offset: the parent also returns 0.0
+with the layout moved to the origin (0.1153, 0.1814, 0.7363 m; exact 4.9068e8 /m), so the offset defect is
+discriminated by the analytic record alone (gap). `test_verifier_cli_layout_is_accepted_and_exact` passes at
+`ba5ac6ea` and fails at `44d4df7a`, the first fix's tree (it pins the first fix's false refusal, V-H-E2-1): a
+regression record, not an independence record. Its oracle (exact rational value, within 1e-12) covers the verifier's
+six-layer CLI layout (5 um and 10000 um); one precise layer among coarse ones at ratios 1e3, 1e6, 1e10 (within 1e-9)
+and layouts placed by the exact scale-free measure at 2x the documented limit (within 1e-6; at 0.5x refused) are in
+the same test. `test_position_beyond_the_float_range_names_the_position` was added with its fix in `113609dd` and ran
+at `a9ca4f9a` (the same file copied in). Fix column: the branch head.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|---|
 | `test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_equal_spacing_matches_the_closed_form_at_every_offset` | analytic (locator: closed form, RPP 2025 eq. 35.69, transcribed) | `ba5ac6ea` | fail (assertion) | pass | no | E6 |
 | `test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_unequal_layout_matches_the_pdg_fit_at_the_origin_after_any_translation` | invariant (RPP 2025 eq. 35.69 at the origin, transcribed; not counted) | `ba5ac6ea` | fail (assertion) | pass | no | E6 |
 | `test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_negative_control_the_pre_fix_algorithm_fails_far_from_the_origin` | negative control (pre-fix algorithm emulated) | `ba5ac6ea` | pass | pass | no | E6 |
-| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_verifier_cli_layout_is_accepted_and_exact` | independent implementation (locator: exact rational value, eq. 35.69) | `44d4df7a` | fail (assertion) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_verifier_cli_layout_is_accepted_and_exact` | behavioral (regression test; exact rational value, not counted) | `44d4df7a` | fail (assertion) | pass | no | E6 |
 | `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_one_precise_layer_at_extreme_ratios_is_accepted_and_exact` | analytic (regression test) | `44d4df7a` | fail (error) | pass | no | E6 |
 | `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_nearly_coincident_positions_at_the_limit` | behavioral (regression test) | `44d4df7a` | fail (error) | pass | no | E6 |
 | `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_two_precise_layers_at_the_resolution_ratio_limit` | behavioral (regression test) | `44d4df7a` | fail (error) | pass | no | E6 |
@@ -10656,38 +10673,57 @@ and fails at `44d4df7a`, the first fix's tree. Fix column: the branch head.
 | `test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_weights_underflowing_against_a_precise_layer_are_rejected` | behavioral (regression test) | `0d722fb4` | fail (error) | pass | no | E6 |
 | `test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_derived_result_overflowing_the_float_range_is_rejected` | behavioral (regression test) | `2126011d` (script as at `050e7d04`) | fail (error: traceback, no JSON) | pass | no | E6 |
 | `test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_lever_arm_overflowing_the_float_range_is_rejected` | behavioral (regression test) | `2126011d` (script as at `050e7d04`) | fail (error: traceback, no JSON) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_ordinary_inputs_are_unchanged_by_the_guards` | behavioral (positive control) | `7c491e20` (script as at `4355695e`) | pass | pass | no | E6 |
 | `test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan` | behavioral (regression test) | `7c491e20` (script as at `4355695e`) | fail (assertion: traceback, exit 1) | pass | no | E6 |
 | `test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_underflowing_denominators_are_refused` | behavioral (regression test) | `7c491e20` (script as at `4355695e`) | fail (assertion: ZeroDivisionError, exit 1) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_position_beyond_the_float_range_names_the_position` | behavioral (regression test) | `a9ca4f9a` | fail (assertion: the resolutions blamed) | pass | no | E6 |
 
-Local mutants of `curvature_sigma` (H-E2 session 3, run against both evidence files): TR-M1 (no centring), TR-M2
-(centre on the unweighted midpoint), TR-M3 (the 1/h^2 back-transformation dropped), TR-M4 (no sqrt(sum w)), TR-M6
-(limit loosened to 1e-12), TR-M7 (tightened to 1e-6), TR-M8 (conditioning test removed), TR-M9 (an absolute test on
-the kept norm), TR-M11 (float-range check removed) and TR-M12 (message quotes a ratio again) killed by the two files;
-TR-M10 (basis normalised by the column norm) killed by `test_basis_normalised_by_the_kept_norm`; TR-M5 (one
-Gram-Schmidt pass instead of two) survives, numerically indistinguishable over 20000 layouts (verifier), kept as a
-stated guard. No mutant is a revert (the pre-fix algorithm is emulated by the negative control instead).
+Local mutants of `curvature_sigma`, rerun at the branch head on 2026-12-02 (E6), each file run separately; the
+session-3 runner (`out/H-E2/3/code/mutants.py`) no longer matches the head source for TR-M1 and TR-M2 (the mean line
+now sits in a try block with a guard), TR-M3 and TR-M4 (the return now goes through `_quotient`) and TR-M11 (the
+weight check is now `if not wsum < math.inf`), so those five were adapted to the same edits of the head code
+(TR-M11: that check made `if False`). Killed by `test_f_s12_tracker_resolution_origin.py`: TR-M3 (the 1/h^2
+back-transformation dropped) and TR-M4 (no sqrt(sum w)) only. Killed by `test_h_e2_tracker_resolution_conditioning.py`:
+TR-M1 (no centring), TR-M2 (centre on the unweighted midpoint), TR-M3, TR-M4, TR-M6 (limit loosened to 1e-12), TR-M7
+(tightened to 1e-6), TR-M8 (conditioning test removed), TR-M9 (an absolute test on the kept norm), TR-M10 (basis
+normalised by the column norm; only by `test_basis_normalised_by_the_kept_norm`), TR-M11 (only by
+`test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan`) and TR-M12 (message quotes a ratio
+again; only by `test_outer_pair_message_states_the_measure_not_a_ratio`). TR-M1 and TR-M2 pass the translation tests.
+TR-M5 (one Gram-Schmidt pass instead of two) survives both files, numerically indistinguishable over 20000 layouts
+(verifier), kept as a stated guard (gaps). No mutant is a revert (the pre-fix algorithm is emulated by the negative
+control instead).
 
 Grade: C3 D2: analytic (the closed form) and independent implementation (the exact rational solve of the normal
 equations in fractions, a different algorithm from the tool's QR), both with locator basis (scifix:S03, claims C10 and
-C1301), plus the translation invariant and the negative control. The draft listed the translation test as an
-independent `invariant` kind and the exact rational tests as `analytic`; invariants are not independent kinds, so the
-translation test is evidence only and the exact rational records are counted as independent implementation (lead
-integration). Every record computes its expected value from a formula transcribed by the same assistant (transcription
-rule, reported, stated in gaps). Mutant TR-M5 survives and is not a ledger mutant (gaps). Advisory SFA-2026-064
-(introduced 0.14.0 at 6721da68; open range until the release that ships the fix). No maintainer sign-off yet
-(unsigned_s1). Committed outputs within a few metres of the origin change in the last digits only (relative about
-1e-14; no status, verdict, rank or bound changes).
+C1301), plus the translation invariant and the negative control; D2 from the two independence nodes, both failing at
+`ba5ac6ea`. The draft listed the translation test as an independent `invariant` kind and the exact rational tests as
+`analytic`; invariants are not independent kinds, so the translation test is evidence only and the exact rational
+record is counted as independent implementation (lead integration). Both counted kinds evaluate eq. (35.69)
+(scifix:C1301), the rational oracle is the parent's algorithm in exact arithmetic, and every record computes its
+expected value from a formula transcribed by the same assistant (transcription rule, reported, stated in gaps). A
+third-party record (for example `numpy.polyfit` with weights, its covariance of the quadratic coefficient compared
+with the tool) could be added; whether it would count as a third-party definition is the maintainer's decision, so it
+is not recorded. Advisory SFA-2026-064 (introduced 0.14.0 at 6721da68; open range until the release that ships the
+fix). No maintainer sign-off yet (unsigned_s1). Committed outputs within a few metres of the origin with one shared
+resolution change in the last digits only (no status, verdict, rank or bound changes).
 
 E2 regeneration: E2COMMIT on E2 (E2PLATFORM, NumPy E2NUMPY): the tracker examples, the contracts fixture
 `contracts/fixtures/design/spectrometer`, geant4-thin-silicon and design-minimal-spectrometer regenerated in
-maintenance.md order; `git diff --stat`: E2DIFFSTAT; no PNG changed. The four test files that failed on the branch
-until the regeneration (`tests/examples/test_design_collider_tracker.py`, `test_design_space_spectrometer.py`,
-`test_geant4_thin_silicon.py`, `tests/skills/hep_detector/test_evaluate_design.py`) now pass, with
-`test_design_minimal_spectrometer.py` and `tests/contracts/test_design_contracts.py`; `tools/run_all_checks.py`:
-E2RUNALL. Two differences from the expected diffs, both checked and accepted (H-E2, refreshed run notes 2026-12-02):
-(1) the regenerated records carry the plugin version 0.73.0 and contracts 3.29.0 (design-minimal-spectrometer outputs
-were written at 0.60.0 / 3.23.0, the others at earlier versions) and the hashes covering them change: regeneration on
-a 0.73.0 tree writes these stamps, and at base 051928ebc on Linux the same example rewrites only them, so it is not a
+maintenance.md order; `git diff --stat`: E2DIFFSTAT; PNG files changed: E2PNG. The four test files that failed on the
+branch until the regeneration (`tests/examples/test_design_collider_tracker.py`, `test_design_space_spectrometer.py`,
+`test_geant4_thin_silicon.py`, `tests/skills/hep_detector/test_evaluate_design.py`), with
+`test_design_minimal_spectrometer.py` and `tests/contracts/test_design_contracts.py`: E2TESTS;
+`tools/run_all_checks.py`: E2RUNALL. In the Linux preview at cc7ff1d04 (run notes of 2026-12-02) 210 paired numeric
+values changed, the largest relative change 9.8e-13 (the fixture's charge-confusion lower bound 5.046649269738452e-55
+-> 5.046649269733495e-55), all others about 1e-14. The same run also rewrites script hashes that were already stale
+in the committed outputs (scripts not changed here or changed earlier on main): tracker_resolution.py
+58d9ee5e7e674e39 -> be5cc7a7a1a96ff8 (CALC-TRK run records of both tracker examples and the fixture),
+charge_confusion_rate.py 8ba9e84638be1a5b -> 6ee0a93203f2f266 (CALC-CC of design-space-spectrometer and the fixture)
+and calorimeter_resolution.py 72953ec410ec762c -> ca80826af348694e (CALC-ECAL of design-collider-tracker). Two
+differences from the expected diffs, both checked and accepted (H-E2, refreshed run notes 2026-12-02): (1) the
+regenerated records carry the plugin version 0.73.0 and contracts 3.29.0 (design-minimal-spectrometer outputs were
+written at 0.60.0 / 3.23.0, the others at earlier versions) and the hashes covering them change: regeneration on a
+0.73.0 tree writes these stamps, and at base 051928ebc on Linux the same example rewrites only them, so it is not a
 platform effect; (2) design-minimal-spectrometer values move in the last digits (for example 0.016554658859681815 ->
 0.016554658859681985, 0.0950222983947967 -> 0.09502229839479685; CALC-CC-N*, CALC-CHAN-N*, candidates, design spec,
 requirements-baseline draft, results.json) because the example also calls `tracker_resolution.py`: this is
@@ -10699,8 +10735,9 @@ version (E2PLATFORM).
 
 Three documentation fixes in `skills/hep-detector/scripts/geant4_benchmarks.py` (ledger `documentation_fixes`
 H-E2-G4BENCH-HELP-KEYS, H-E2-G4BENCH-G4SIM-KEYS, H-E2-G4BENCH-TOF-SIGMA-T; internal sources only). No computed value
-changes; the script sha256 recorded in the geant4-thin-silicon and design-minimal-spectrometer outputs changes
-(74fda69c4227d735 -> 0fce726f210282bf), hence the E2 regeneration. Parent records: each test file copied into a
+changes; the script sha256 recorded in the outputs changes, hence the E2 regeneration: geant4-thin-silicon records
+74fda69c4227d735 (main's previous version) and design-minimal-spectrometer 7e391dc5e2029750 (already stale), both
+-> 0fce726f210282bf. Parent records: each test file copied into a
 checkout of the fix's parent (the method, no adaptation); environment E6.
 
 **H-E2-G4BENCH-HELP-KEYS** (CHK-AT-09-05; test `bbd654b7`, fix `f0835058`): `--help` prints the whole module docstring
@@ -10748,6 +10785,7 @@ E2 regeneration: E2COMMIT on E2 (E2PLATFORM, NumPy E2NUMPY), with CHK-AT-02-02's
 geant4_benchmarks.py version and the hashes covering it change in geant4-thin-silicon's 7 study run records and
 design-minimal-spectrometer's 9 files, plus the two accepted differences recorded under CHK-AT-02-02 (version stamps
 0.73.0 / contracts 3.29.0; design-minimal-spectrometer last digits from CHK-AT-02-02); the ladder tof-layer-consistency
-width is unchanged. `git diff --stat`: E2DIFFSTAT; `tests/examples/test_geant4_thin_silicon.py` (failed on the branch
-by the recorded script version) now passes; `tools/run_all_checks.py`: E2RUNALL. The run records' `platform` field
-records the E2 macOS version (E2PLATFORM).
+width is unchanged. `git diff --stat`: E2DIFFSTAT; PNG files changed: E2PNG;
+`tests/examples/test_geant4_thin_silicon.py` (failed on the branch by the recorded script version) and the other test
+files of the run: E2TESTS;
+`tools/run_all_checks.py`: E2RUNALL. The run records' `platform` field records the E2 macOS version (E2PLATFORM).
