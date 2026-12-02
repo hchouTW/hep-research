@@ -172,8 +172,8 @@ class TransportPriorRefusal(unittest.TestCase):
 
     def test_cli(self):
         script = EXAMPLE / "transport_prior_check.py"
-        with tempfile.TemporaryDirectory() as tmp:
-            good, bad = Path(tmp) / "good.json", Path(tmp) / "bad.json"
+        with tempfile.TemporaryDirectory() as scratch:
+            good, bad = Path(scratch) / "good.json", Path(scratch) / "bad.json"
             good.write_text(json.dumps(self.full("BIG")), encoding="utf-8")
             bad.write_text(json.dumps({"kind": "covariance", "family": "BIG", "coordinates": ["delta"],
                                        "matrix": [[0.0017]]}), encoding="utf-8")
@@ -181,7 +181,7 @@ class TransportPriorRefusal(unittest.TestCase):
                 out = subprocess.run([sys.executable, str(script), str(path)], capture_output=True, text=True)
                 self.assertEqual(out.returncode, code, out.stderr)
                 self.assertEqual(json.loads(out.stdout)["status"], status)
-            out = subprocess.run([sys.executable, str(script), str(Path(tmp) / "absent.json")], capture_output=True,
+            out = subprocess.run([sys.executable, str(script), str(Path(scratch) / "absent.json")], capture_output=True,
                                  text=True)
             self.assertEqual(out.returncode, 2)
 
@@ -366,8 +366,8 @@ class RunCap(unittest.TestCase):
         self.assertEqual(sl.require_derived_budget(9151, raised)["approved_cap"], 9200)
 
     def test_run_cap_record_validation(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "cap.json"
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "cap.json"
             path.write_text(json.dumps({"format": "pbar-dm-run-cap/1", "provisional_cap": 6000}), encoding="utf-8")
             with self.assertRaises(ValueError):
                 sl.load_run_cap(path)
