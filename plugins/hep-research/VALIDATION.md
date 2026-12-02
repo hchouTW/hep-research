@@ -15729,3 +15729,51 @@ The maintainer amended the rule. Committed here before the re-judgement; no new 
 - *Limit (CP1 notice):* the linearity deviation in (b) is smooth and one-sided (−1e-5 to −2.15e-5 at 28.8–60.3 GV,
   where B's excess is 1–14% of the background). It lies inside b_i, but it is not explained by rounding, which would
   scatter in sign. It is stated as a limit of the DM templates' linearity in ⟨σv⟩ at the 2e-5 level.
+
+**Rule P2-R6, stage A covariance and stage B design generator (committed before any stage-B freeze; 2026-12-02).**
+- *Σ_loc* (`$CRFLUX_OUT/p2/scratch-tools/sigma_loc.py`, sha256 e6593078…3775). It runs the stage-A configuration in
+  record mode on the merged stage-A cache, with `propagation_fit._staged_lm` wrapped. When the search returns at
+  its stop rule, the wrapper takes the point t and its last Jacobian J. J is made of forward differences with the
+  stated steps, all of them cached by the stages, so no point is ever sent. The wrapper then stops the fit before
+  any verdict point.
+  - F = JᵀJ over the 6 free coordinates. The rigidity-scale nuisance is already profiled inside the residuals.
+  - Σ_loc is the 5×5 source block of F⁻¹, so φ is profiled. Its coordinates are γ_inj_H, γ_inj_He, δγ_inj,
+    ln abund_H and ln abund_He.
+  - A failed search writes its record and gives no Σ_loc. δγ_inj < 0 is flagged; P2 then stops and reports.
+- *Stage-B generator* (`$CRFLUX_OUT/p2/scratch-tools/make_stage_b_design.py`, sha256 4d068b6e…c4f;
+  usage `<FAMILY> <sigma_loc.json> <registry> <out requests> <out design>`).
+  - Base request: the item labelled `<FAMILY> T centre` of p2-bg-design-1. It has observables p̄/p, p̄, p and He,
+    the family's transport, the raised numerics and the shipped cross sections (set 1). provider_version is set
+    from the run worktree's registry (asserted).
+  - For SLIM, every non-source parameter of the base point must equal the stage-A s0 request point (asserted).
+  - Transport: P2-R4's t0, Σ_T and A_T for the family. Stage A held transport exactly there.
+  - Sources: θ_S = s0 + A_S z_S around the stage-A point s0, with A_S = V √w from eigh(Σ_loc).
+  - The points and their roles are as P2-R6 states:
+    - centre;
+    - transport stencil ±h e_k, with h = 1 unless the domain shortens it (0.98 × the feasible fraction);
+    - BIG only: V_A ±1.37 km/s;
+    - TH (SLIM 2, BIG 4), in the ball ‖z_T‖ ≤ 2;
+    - BIG only: e3 and e4 at ±2h, held out;
+    - 10 axial points at |z_S| = 2.5;
+    - 16 corners (E = ABCD) at 1.25;
+    - 7 scrambled-Sobol SH points in the box |z_S| ≤ 2.5;
+    - 2 J points.
+  - An axial or corner point outside δγ_inj ∈ [0, 1] or the provider domain is pulled along its ray to 0.98 × its
+    feasible fraction, and the fraction is recorded in its label. A random point outside is skipped.
+  - Seeds, fixed here before any stage-B output:
+    - SLIM: SH 2026120331, TH 2026120332, J 2026120333;
+    - BIG: SH 2026120341, TH 2026120342, J 2026120343.
+  - Asserted totals: SLIM 46 (11 held out), BIG 56 (17 held out).
+- *Source box in the model (code, this commit).* The design record declares `source_box: 2.5`. `convert-design`
+  (emulator_pbar_model.py) then sets the source coordinates' box to |z_S| ≤ 2.5 (default 3, as before; values in
+  (0, 3]). Transport keeps |z_T| ≤ 3 and the ball ‖z_T‖ ≤ 2, so points outside the local box are refused (test
+  `test_declared_source_box_of_a_local_design`).
+- *Offline dry run* with a stand-in Σ_loc (N2's Fisher block at the design centre):
+  - 46 items, 11 held out;
+  - one axial point pulled (δγ_inj ≥ 0);
+  - convert-design, declare-split and the domain check pass;
+  - offline_check_requests finds no problem.
+  - Not a request.
+- *Training and judgement:* `train --status unvalidated` on targets.json of resumption 5 (σ_data unchanged), and
+  the held-out points are judged against P2-R5 unchanged. If the model fails, P2 stops and reports to the
+  maintainer.

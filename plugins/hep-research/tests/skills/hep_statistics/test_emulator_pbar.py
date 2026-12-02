@@ -517,6 +517,32 @@ class DesignRecord(unittest.TestCase):
         self.assertEqual(failed, ["BIGLIKE J 0", "BIGLIKE J 1"])
         self.assertFalse(model["accuracy"]["passed"])
 
+    def test_declared_source_box_of_a_local_design(self):
+        """P2-R6: a local design record declares its source box (2.5); transport keeps |z| <= 3 and the ball."""
+        rec = copy.deepcopy(self.record)
+        fam = rec["families"]["BIGLIKE"]
+        fam["source_box"] = 2.5
+        fam["points"] = [p for p in fam["points"] if max(abs(x) for x in p["z_S"]) <= 2.5]
+        spec, design = epm.convert_design_record(rec, "BIGLIKE", {"V_A_kms": 10.0, "L_kpc": 4.0})
+        for c in self.s:
+            self.assertEqual(spec["domain"]["box"][c], [-2.5, 2.5])
+        for c in self.t[:5]:
+            self.assertEqual(spec["domain"]["box"][c], [-3.0, 3.0])
+        centre = next(p for p in design["points"] if p.get("centre"))
+        blk = spec["blocks"][0]
+        a = np.linalg.inv(np.array(blk["whitening"]))[:, 0]          # du = a gives dz = e_0
+        for f in (2.4, 2.6):
+            p = dict(centre["params"])
+            for k, (n, t) in enumerate(zip(blk["parameters"], blk["transforms"])):
+                u = (math.log(p[n]) if t == "log" else p[n]) + f * a[k]
+                p[n] = math.exp(u) if t == "log" else u
+            self.assertAlmostEqual(epm.to_coordinates(spec, p)[self.s[0]], f, places=9)
+            self.assertEqual(self.s[0] in epm.domain_status(spec, p)[1], f > 2.5)
+        for bad in (0.0, 3.5, True, "2.5"):
+            fam["source_box"] = bad
+            with self.assertRaises(epm.InputError):
+                epm.convert_design_record(rec, "BIGLIKE", {"V_A_kms": 10.0, "L_kpc": 4.0})
+
     def test_command_line_convert_design(self):
         with tempfile.TemporaryDirectory() as scratch:
             d = Path(scratch)

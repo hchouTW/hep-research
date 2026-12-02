@@ -767,7 +767,8 @@ def convert_design_record(record: dict, family: str, fixed: dict | None = None,
     (A A^T = Sigma) around t0 / s0 (u = ln x for 'ln(x)' coordinates); the spec stores W = A^-1. A transport name
     'V_A_kms (held, +-s)' is its own transport block with W = 1/s around fixed['V_A_kms'] (removed from fixed) and box
     |z| <= 2 (|Delta V_A| <= 2 s); the eigen-coordinates of the transport block have box |z| <= 3 and the ball ||z_T|| <=
-    2; the source coordinates |z| <= 3; the coordinate parameters are bounded by the provider's declared domain
+    2; the source coordinates |z| <= 3, or |z| <= the family's 'source_box' when the record declares one (P2-R6: a
+    local design's box, 2.5); the coordinate parameters are bounded by the provider's declared domain
     (emulator-pbar in adapter.json unless given) and RECORD_PARAMETER_BOUNDS. Ids are the record's labels, roles its
     roles; the point with every z zero and role train-transport is the centre."""
     import numpy as np
@@ -799,7 +800,10 @@ def convert_design_record(record: dict, family: str, fixed: dict | None = None,
         {"name": "transport", "kind": "transport", "parameters": [n for n, _ in t_par],
          "transforms": [t for _, t in t_par], "centre": physical(t_par, fam["t0"]),
          "whitening": np.linalg.inv(a_t).tolist(), "coordinates": t_coords}]
-    box = {**{c: [-3.0, 3.0] for c in s_coords + t_coords}}
+    s_box = fam.get("source_box", 3.0)
+    if isinstance(s_box, bool) or not isinstance(s_box, (int, float)) or not 0.0 < s_box <= 3.0:
+        raise InputError("source_box must be a number in (0, 3] (the source coordinates' box |z| <= source_box)")
+    box = {**{c: [-float(s_box), float(s_box)] for c in s_coords}, **{c: [-3.0, 3.0] for c in t_coords}}
     va_centre = None
     if va:
         step = float(HELD_AXIS_PATTERN.match(va[0]).group(1))
