@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **momentum_scale_fit.py cosmics checks the step noise on chi2 itself (H-KAPPA-TA; sci-fix MUSCALE-COSMICS-TEMPLATE-STEP-NOISE follow-up, advisory SFA-2026-060; issue H-KAPPA-TEMPLATE-AGNOSTIC).** Every fit that passes the template-step-noise model is also checked on chi2, whatever made the template: second differences of chi2 at the fit-point spacing (on a lattice at whole cells) are measured about a smooth polynomial; when their lower bound (0.1%) exceeds the model's step variance, the upper bound is held against the same limits and the fit is refused with `template-step-noise` (reason naming chi2). New report block `chi2_roughness` on every converged cosmics fit (otherwise outputs on the existing tests are unchanged). Newly refused: most samples smoothed, interpolated or rebinned onto a finer lattice before they are written (3002 of 3634 and 1273 of 1519 previously converged fits on two toy samples), exact cells of 0.05/TeV or coarser, and about 0.7% of fits on templates the model describes. Not covered: smoothing on the scale of the fit-point spacing or longer (kept fits there have pull widths 1.15 to 2.5; 3 of 878 kept fits lie more than 3 errors from a dense scan). One tightening of the rule after a judged run is disclosed in the ledger and VALIDATION (DC-H-KAPPA-TA).
+
 ## 0.73.1 (2026-12-02)
 
 Patch release (PRs #441, #442, #443, #444, #445); contracts 3.29.0 unchanged (`contracts/design.py` reports the

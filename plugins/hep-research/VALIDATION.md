@@ -10581,6 +10581,50 @@ findings; check_layering: no violations (out/H-KAPPA-SL/5).
 
 Passing checks show software consistency, not physical validity.
 
+## DC-H-KAPPA-TA (2026-12-02, E6): momentum_scale_fit.py cosmics step noise measured on chi2 itself (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE follow-up, issue H-KAPPA-TEMPLATE-AGNOSTIC)
+
+Author's decision 2026-12-02: adopt the check and state the residual gap (option A of the unit's stop report).
+Environment: the E6 node, the detector-content venv's Python 3.13.2. Records under
+out/H-KAPPA-TA/1/study (harness h.py, in process on run_cosmics; brown.py, cal.py, judge.py, v2off.py, ident.py,
+mut.py, atparent.py and their JSON and logs). Parent a324bd805 (a copy of its script beside the head's for the
+parent and identity runs, removed before committing); fix 414eb40cf, tests and docs 20ab4e683.
+
+Design fixed before judging, on random walks and exact templates only: pure random walks through the operator (7
+configurations, 2000 to 4000 walks each, seeds 20261202+): d_measured / D 0.995 to 1.008, scatter as Satterthwaite,
+the lower bound above D in 0.10 to 0.25% (target 0.1%). Exact Asimov lattices 0.0005 to 0.05/TeV, 100 data toys
+(seeds 8100000+k), grids 0.01, 0.02, 0.1 and 0.3/TeV: of the fits that pass the model on cells of 0.025/TeV or finer,
+0 of 1964 refused (largest upper-bound scatter 0.30 of a limit); 0.05/TeV cells 101 of 109 refused (fail-closed).
+Two changes were made on these controls before any judged run (whole-cell scan points on lattices; polynomial degree
+3 -> 6). Templates the model describes (200k weighted rows against 400 muons, 1M unit rows, 4M uniform-weight and 2M
+exponential-weight samples in 0.0005/TeV cells; 60 toys): 2 of 282 passing fits refused (0.7%, 95% interval 0.09 to
+2.5%). Post-judging tightening, disclosed: the first rule (refuse when the lower bound's scatter exceeds the limits)
+judged on a 100k sample of seed 9101 (60 toys) left 2 kept fits beyond 3 reported errors from the dense scan; the
+rule became the model exclusion with the upper bound and was judged again on a fresh sample (seed 9201, toy seeds
+7500000+k, 60 toys) and on the verifier's round-4 sample (seed 9001, toy seeds 7300000+k, 150 toys), 15 variants
+each (the verifier's r4s set plus cubic interpolation from 0.005 and 0.01/TeV cells and 1-2-1 and 3-cell Gaussian
+smoothing of 0.002/TeV cells), grids 0.01, 0.1, 0.3/TeV; dense-scan oracle as the verifier's. Seed 9001: 3634 fits
+converged at the parent (14 beyond 3 errors from the dense scan), 3002 refused, 632 kept, 3 beyond (0.01/TeV cells
+interpolated linearly 1 and cubically 2); seed 9201: 1519, 1273, 246, 0 (parent 7). Kept pull widths: 0.02/TeV
+Gaussian kernel 1.17 +- 0.04 (379 of 381) and 1.15 +- 0.07 (146 of 151), as at the parent; other variants 1.35 to 2.5
+on 2 to 89 kept fits; the remaining variants keep 0 or 1. Identity: every CLI call of the a324bd805 test module (57
+tests, all pass on head; 778 calls) run through both scripts: 777 identical apart from the added chi2_roughness block
+(on the 519 converged cosmics fits; none newly refused), the other a resonance rejection with exit 2 at both (stderr
+differs). A pre-existing ArithmeticError of _refine_kappa (_solve3) was met on one smoothed toy (the CLI rejects with
+exit 2; unchanged).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_smoothed_sample_refused_by_the_chi2_roughness` (parent a324bd805, fix 414eb40cf) | independent implementation (test-side chi2 second differences, factor 1.6) + invariant (rows model D, 0.2 to 2 times) | fail (assertion: exit 0, converged 0.1945 +- 0.0300) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_unchanged_by_the_chi2_roughness` | property (exact lattices keep their fit; scatter below half the limits; whole-cell steps) | fail (error: no chi2_roughness block) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_chi2_roughness_numbers_reproduced` (fix 20ab4e683) | independent implementation (d_measured 1e-4, dof, bounds and propagated scatter 1e-6) | fail (error: no chi2_roughness block) | pass | no | E6 |
+
+Mutants (killed_by in the ledger), all 8 killed: the check never refuses (revert) by the smoothed test; no whole-cell
+points by the exact test; degree 3 by the exact and numbers tests; lag 4 spacings by the smoothed and exact tests; the
+model never excluded by the smoothed test; the lower bound propagated and the expectation without the polynomial
+removal by the numbers test; d_measured x100 by the smoothed and numbers tests. Modules: test_momentum_scale_fit
+(60 tests), test_hep_detector_audit, test_script_guards, test_cli_robustness, tests.tools.test_scifix_*, and
+run_all_checks --part static --no-cli at the docs head (counts in the unit's result.json).
+
 ## 0.73.0 release check (2026-12-01, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
 
 Release commit `304f16ba` on `release/0.73.0`, with the attested-only switch `699d3feb` (approvals A40, A46) before it and
