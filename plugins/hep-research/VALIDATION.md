@@ -16066,8 +16066,10 @@ their stage-B freezes; 2026-12-02).**
     with TC e4+ pulled to f = 0.500.
 - *Σ_loc* `sigma_loc.py`, sha256 ed31f527…23e1: an optional CONFIG argument. It uses stage_a.py's inputs, registry
   and caches for that configuration; the default (SLIM-xs1) is unchanged.
-- *Freeze* `freeze_stage_b.sh`, sha256 1a01ca33…6f09: two optional arguments, the base batch config and the
-  throttle cap. The defaults are unchanged (p2-bg-design-1, 50).
+- *Freeze* `freeze_stage_b.sh`, sha256 96cbcaa6…1bb4 (1a01ca33…6f09 at 279899f47, which refused the DM base config
+  whose campaign folder name differs from the config name; never used to freeze): two optional arguments, the base
+  batch config and the throttle cap. The campaign folder is the base config's parent folder plus the campaign name.
+  The defaults are unchanged (p2-bg-design-1, 50).
 
 **Rule P2-R7: the dark-matter template design (option B of escalation 76, P2-R6 "Dark matter"; escalation 82;
 committed before any DM-design freeze; 2026-12-02).**
