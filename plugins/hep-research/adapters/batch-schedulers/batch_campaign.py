@@ -42,7 +42,9 @@ A configured 'limits' section stops a submission or reset that would exceed it (
                                                          ...) needs a --rule (sum, min, max, first, concat)
   report   --config C --out ARTIFACT.json [--label synthetic ...] [--objective TEXT] [--rule KEY=RULE ...]
            writes a computational-run artifact (status 'failed' unless the merge is complete)
-The config file (see batch_config.py) lives in your project; campaign_dir is relative to the config's folder.
+The config file (see batch_config.py) lives in your project; campaign_dir is relative to the config's folder. Every
+command takes --partition-nodes FILE (a site file listing each partition's nodes): slurm.exclude_nodes is then refused
+unless each name is a node of the campaign's partition (a partition the file does not list is checked by pattern only).
 Exit codes: 0 done / complete, 1 incomplete, failed or blocked chunks, 2 refused (configuration or usage).
 """
 from __future__ import annotations
@@ -91,10 +93,11 @@ def executor_for(cfg: dict, env=None):
     return HTCondorExecutor(cfg, env)
 
 
-def load_config(path: Path, example: bool = False) -> tuple[dict, Path]:
+def load_config(path: Path, example: bool = False, partition_nodes: Path | None = None) -> tuple[dict, Path]:
     text = sys.stdin.read() if str(path) in ("-", "/dev/stdin") else path.read_text(encoding="utf-8")
     cfg = json.loads(text)
-    errs = batch_config.validate(cfg, example=example)
+    nodes = batch_config.load_partition_nodes(partition_nodes) if partition_nodes is not None else None
+    errs = batch_config.validate(cfg, example=example, partition_nodes=nodes)
     if errs:
         raise RefusedConfig(errs)
     base = Path.cwd() if str(path) in ("-", "/dev/stdin") else path.resolve().parent
@@ -165,6 +168,9 @@ def main(argv=None, env=None, sleep=None) -> int:
                  "cancel", "merge", "report", "clear-orphans", "freeze", "verify-bundle"):
         s = sub.add_parser(name)
         s.add_argument("--config", type=Path, required=True)
+        s.add_argument("--partition-nodes", dest="partition_nodes", type=Path,
+                       help="site file {format: batch-partition-nodes/1, partitions: {name: [node, ...]}}: "
+                            "slurm.exclude_nodes must name nodes of the campaign's partition when it is listed")
         if name == "check-config":
             s.add_argument("--example", action="store_true", help="accept placeholders (only for the shipped example)")
         if name == "plan":
@@ -216,7 +222,7 @@ def main(argv=None, env=None, sleep=None) -> int:
         return code
 
     try:
-        cfg, cdir = load_config(args.config, example=getattr(args, "example", False))
+        cfg, cdir = load_config(args.config, example=getattr(args, "example", False), partition_nodes=args.partition_nodes)
         if args.cmd == "check-config":
             return emit({"ok": True, "config_sha256": batch_config.config_hash(cfg)}, 0)
         ex = executor_for(cfg, env)

@@ -8,7 +8,10 @@ One JSON file per campaign, kept in the user's project (never in the plugin):
                   ("[D-]HH:MM:SS") required for slurm, optional for htcondor (there it only sizes
                   limits.max_core_hours and must agree with a MaxRuntime site attribute); other keys optional
                   (omitted means the site default applies)
-  slurm           {"partition" (required), "account", "qos", "constraint", "gres"}  required for slurm
+  slurm           {"partition" (required), "account", "qos", "constraint", "gres",   required for slurm
+                   "exclude_nodes" (list of at most 8 distinct node names, rendered as one
+                   --exclude line when non-empty; with a partition-nodes site file that lists the
+                   campaign's partition, every name must be one of its nodes)}
   htcondor        {"universe" ("vanilla" | "container", required), "container_image" (required for container),
                    "file_transfer" ("shared-filesystem" | "transfer", required), "requirements",
                    "transfer_input_files", "schedd" (a host name, or "caller" for the shell's
@@ -35,6 +38,15 @@ the shipped example with example=True. Strings are rendered into job files, so t
 template braces, and names (partition, account, qos, job_name, universe, gres) use a strict character set (X01).
 worker_python and transfer_input_files must be absolute paths without '..' (X13). Refusals carry a named code:
 config.missing_key, config.unknown_key, config.bad_value, config.placeholder. Standard library only.
+
+A configuration without slurm.exclude_nodes renders, hashes and digests exactly as before the key existed: the key is
+optional, adds nothing to the job file when absent or empty, and the configuration hash is the hash of the JSON as
+written.
+
+Partition-nodes site file (optional, passed as --partition-nodes to batch_campaign.py; site facts, kept in the user's
+project like the configuration):
+  {"format": "batch-partition-nodes/1", "partitions": {"<partition>": ["<node>", ...], ...}}
+A partition it does not list is not checked beyond the node-name pattern.
 """
 from __future__ import annotations
 
@@ -57,7 +69,11 @@ NAME = re.compile(r"^[A-Za-z0-9_.:+@-]{1,128}$")  # partition, account, qos, job
 UNSAFE = re.compile(r"[\x00-\x1f\x7f]|\{\{|\}\}")  # control characters (a newline adds a job-file line) or template braces
 CONSTRAINT = re.compile(r"^[A-Za-z0-9_.:+@&|!()\[\]*,-]{1,256}$")  # no whitespace: one #SBATCH line holds one option
 RESOURCES = {"cpus", "memory_mb", "disk_mb", "gpus", "time_limit"}
-SLURM = {"partition", "account", "qos", "constraint", "gres"}
+SLURM = {"partition", "account", "qos", "constraint", "gres", "exclude_nodes"}
+# one Slurm node name: letters, digits and inner hyphens (no dots, brackets or commas, so no host-list expressions)
+NODE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+MAX_EXCLUDE = 8
+PARTITION_NODES_FORMAT = "batch-partition-nodes/1"
 HTCONDOR = {"universe", "container_image", "file_transfer", "requirements", "transfer_input_files", "schedd", "site_attributes"}
 SCHEDD = re.compile(r"^(caller|[A-Za-z0-9][A-Za-z0-9.-]{0,253})$")  # one host name, or the caller's _condor_SCHEDD_HOST
 ATTR = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")  # a ClassAd attribute name, rendered as "+Name = value"
@@ -70,7 +86,27 @@ def is_placeholder(v) -> bool:
     return isinstance(v, str) and bool(PLACEHOLDER.match(v))
 
 
-def validate(cfg, example: bool = False) -> list[dict]:
+def load_partition_nodes(path) -> dict[str, list[str]]:
+    """The partition-nodes site file as {partition: [node, ...]}; ValueError names what is wrong with it."""
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("format") != PARTITION_NODES_FORMAT or set(doc) != {"format", "partitions"}:
+        raise ValueError(f"partition-nodes file {path}: must be {{'format': '{PARTITION_NODES_FORMAT}', 'partitions': {{...}}}}")
+    parts = doc["partitions"]
+    if not isinstance(parts, dict):
+        raise ValueError(f"partition-nodes file {path}: 'partitions' must be an object")
+    out = {}
+    for name, nodes in parts.items():
+        if not NAME.fullmatch(name) or not isinstance(nodes, list) or not nodes \
+                or not all(isinstance(n, str) and NODE.fullmatch(n) for n in nodes) or len(set(nodes)) != len(nodes):
+            raise ValueError(f"partition-nodes file {path}: partition {name!r} must map to a non-empty list of distinct "
+                             f"node names matching {NODE.pattern}")
+        out[name] = list(nodes)
+    return out
+
+
+def validate(cfg, example: bool = False, partition_nodes: dict | None = None) -> list[dict]:
+    """Named refusals of a configuration; partition_nodes ({partition: [node, ...]}, from load_partition_nodes) lets
+    slurm.exclude_nodes be checked against the campaign partition's nodes."""
     errs: list[dict] = []
 
     def add(code, key, msg):
@@ -108,6 +144,26 @@ def validate(cfg, example: bool = False) -> list[dict]:
     def abs_path(v, key):
         if not isinstance(v, str) or not v.startswith("/") or ".." in v.split("/") or UNSAFE.search(v) or "," in v:
             add("config.bad_value", key, "must be an absolute path without '..', commas or control characters")
+
+    def exclude_nodes(nodes, partition):
+        key = "slurm.exclude_nodes"
+        if not isinstance(nodes, list):
+            add("config.bad_value", key, "must be a list of node names")
+            return
+        if len(nodes) > MAX_EXCLUDE:
+            add("config.bad_value", key, f"at most {MAX_EXCLUDE} nodes, got {len(nodes)}")
+        known = (partition_nodes or {}).get(partition) if isinstance(partition, str) else None
+        seen = set()
+        for i, n in enumerate(nodes):
+            k = f"{key}[{i}]"
+            if not isinstance(n, str) or not NODE.fullmatch(n):
+                add("config.bad_value", k, f"a node name matches {NODE.pattern}, got {n!r}")
+            elif n in seen:
+                add("config.bad_value", k, f"duplicate node {n!r}")
+            elif known is not None and n not in known:
+                add("config.bad_value", k, f"node {n!r} is not in partition {partition!r} (partition-nodes site file)")
+            if isinstance(n, str):
+                seen.add(n)
 
     if not isinstance(cfg, dict):
         return [{"code": "config.bad_value", "key": "", "message": "the configuration must be a JSON object"}]
@@ -164,8 +220,10 @@ def validate(cfg, example: bool = False) -> list[dict]:
         check_keys(s, SLURM, "slurm.")
         if "partition" not in s:
             add("config.missing_key", "slurm.partition", "required: the site's partition name")
-        for k in SLURM:
+        for k in sorted(SLURM - {"exclude_nodes"}):
             text(s, k, "slurm.", CONSTRAINT if k == "constraint" else NAME)
+        if "exclude_nodes" in s and not placeholder(s["exclude_nodes"], "slurm.exclude_nodes"):
+            exclude_nodes(s["exclude_nodes"], s.get("partition"))
         if "time_limit" not in res:
             add("config.missing_key", "resources.time_limit", "required for slurm: the walltime, sized from a pilot")
     if backend == "htcondor":
