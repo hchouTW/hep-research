@@ -16321,3 +16321,44 @@ freeze).**
   and totals are unchanged.
   - Offline dry run with a stand-in Σ_loc (SLIM × xs1's), registry run12: 60 items (13 held out), roles 9/12/3/26/7/3,
     all items declaring be8c6c1e. Not a request.
+
+**Lane dm: rule P2-R8, the global (look-elsewhere) significance of P2-2 (preverify S2; committed before any P2-2 fit
+or toy; 2026-12-03).**
+- *Local significance* at each scanned mass m: q0(m) = χ²_min(s = 0) − χ²_min(s ≥ 0), profiled over θ, from
+  `P2FitDriver.mass_scan`. Z_local(m) = √q0(m) (half-χ²₁ under the s = 0 boundary, Chernoff, P24). The best mass m̂
+  is the argmax. Background-only toys at m̂ (`P2FitDriver.toys`) give its toy-calibrated local p beside Z_local.
+- *Look-elsewhere set:* the full mass grid of one template set (one halo × channel: the 53 masses of `bb-nfw`, or
+  the grid of a centre-only set). Halo, channel and the P25 axes are not scanned. They are model choices,
+  tabulated per P2-3, each with its own global significance. Under P25, a preference needs a global significance
+  of at least 3σ in every surviving combination.
+- *Global statistic:* t_glob = max_m q0(m) over that grid. The observed t_glob needs every mass point converged: a
+  mass at restart-cap in the observed scan blocks the global result, which is reported, not computed.
+- *Global toys* (`P2FitDriver.global_toys`, through `scan_limits.run_toys`):
+  - Each toy is drawn once: y_t = μ0 + L z_t, with μ0 = forward(θ̂0, 0) from the background-only fit to the data,
+    L the Cholesky factor of C = C_data + J Σ_T J^T, and z_t ~ N(0, 1) from one seeded generator.
+  - The same y_t is refitted at every mass of the grid: one null fit (s = 0, which does not depend on m), then the
+    s ≥ 0 fit at each mass, each with at most 5 restarts (`fit_mass_point`, P2-4). t_glob,toy = max_m q0,t(m).
+  - The likelihoods of the grid must share the data, the covariance and the s = 0 prediction. The driver checks
+    this before any toy and refuses otherwise (ConfigurationError, not a failed toy).
+  - A toy fails when any of its fits fails at any mass. It also fails when, with `bounds` given (the emulator box),
+    any fitted θ lies within 1e-6 of the box width of a box face, i.e. the fit would have left the box (P2-R6). The
+    s ≥ 0 bound is physical, not a box face. A failed toy counts as exceeding t_glob (conservative); the p-value
+    with failed toys excluded is reported beside it.
+  - The 2 % failed-toy stop of P2-4 applies to the planned count.
+  - p_global = (n_exceeding + n_failed)/n_run and Z_global = Φ⁻¹(1 − p_global), one-sided. With no exceeding and
+    no failed toy, p_global < 1/n_run is reported as a bound.
+  - The planned toy count is fixed in the fit record before the toys run. It is at least 10/p for the p it must
+    resolve: 7500 for 3σ.
+- *Fallback, only after the 2 % stop (escalation 79, P2-R6):* Gross–Vitells on the observed q0(m) scan, stated as
+  such (Gross and Vitells, Eur. Phys. J. C 70 (2010) 525, arXiv:1005.1891; INSPIRE checked 2026-12-03):
+  - p_global ≈ ½ P(χ²₁ > u) + N(u0) exp(−(u − u0)/2), with u = t_glob. Their bound uses s = 1 degree of freedom,
+    and the s ≥ 0 boundary halves the local term.
+  - N(u0) is the number of upcrossings of the level u0 = 0.5 by q0(m) along the mass grid in increasing mass
+    order. It is counted on the observed scan, a single realisation: this is stated as a limit.
+- *What is reported for P2-2:* per template set, Z_local(m) on the whole grid, m̂, Z_local(m̂) and its toy p, t_glob,
+  p_global and Z_global, the method (toys, or Gross–Vitells after the stop), n_planned, n_run, n_failed and both
+  p-values. These are repeated with the BIG-shifted background (P2-BIG-C) when the global significance is quoted.
+- *Code and tests:* `p2_fit_driver.py` `global_toys` and `scan_limits.gross_vitells`. They are tested on a linear
+  closed-form model: one mass gives the local result exactly; the global p is ≥ the local p and ≤ the Bonferroni
+  bound; the shared toys come from one draw; a box-face fit, a failed mass and the 2 % stop are each tested; and
+  Gross–Vitells is checked against hand values.
