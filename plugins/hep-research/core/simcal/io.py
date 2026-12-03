@@ -28,14 +28,14 @@ class InputError(ValueError):
 # The schema ids of hep-research 0.69.0 and earlier (`calibration-*/1`, `g4sim-calib-eval-state/1`), no longer read
 # since 0.74.0 (A46): matched by pattern, so no reader holds the old table (A51; the migration tool keeps it in
 # core/simcal/migrate.py, A50)
-REMOVED_ID = re.compile(r"^(calibration-[a-z0-9-]+|g4sim-calib-[a-z0-9-]+)/[0-9]+$")
+REMOVED_ID = re.compile(r"(calibration-[a-z0-9-]+|g4sim-calib-[a-z0-9-]+)/[0-9]+")      # whole value (fullmatch)
 
 
 def removed_id(doc, path: str = "$") -> tuple[str, str] | None:
     """(path, id) of the first `schema` value inside `doc`, at any depth, that is a removed 0.69.0 id; else None."""
     if isinstance(doc, dict):
         got = doc.get("schema")
-        if isinstance(got, str) and REMOVED_ID.match(got):
+        if isinstance(got, str) and REMOVED_ID.fullmatch(got):
             return path, got
         items = [(f"{path}.{k}", v) for k, v in doc.items()]
     elif isinstance(doc, list):

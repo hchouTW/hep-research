@@ -99,7 +99,8 @@ class Refusal(unittest.TestCase):
                          ("$[0].x[0]", "g4sim-calib-eval-state/1"))
         self.assertEqual(io.removed_id({"schema": "calibration-other/1"}), ("$", "calibration-other/1"))  # pattern
         for doc in ({"schema": "simcal-fixture/1"}, {"schema": "calib-map-joint/1"}, {"schema": ["calibration-plan/1"]},
-                    {"note": "calibration-plan/1"}, "calibration-plan/1", None, [1, 2]):
+                    {"note": "calibration-plan/1"}, "calibration-plan/1", None, [1, 2],
+                    {"schema": "calibration-plan/1\n"}, {"schema": " calibration-plan/1"}):   # review F7: whole value
             self.assertIsNone(io.removed_id(doc), doc)
 
     def test_load_refuses_with_guidance(self):
