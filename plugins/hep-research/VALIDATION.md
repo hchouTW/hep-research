@@ -16751,3 +16751,34 @@ before the re-judgement; 2026-12-03).**
 - *Consequence:* the SLIM DM emulator `emulator/dm-slim1/model.json` is validated for P2-2/P2-3 on all 53 bb̄-NFW
   masses, the P2-R8/P2-R9 trials set. Its status flag in the model file stays `unvalidated`, as written by `train`.
   This record is the validation.
+
+**Lane dm: P2-r32 collected (p2-dm-slim1 resubmit, Slurm 8154733) and escalation 91 (2026-12-03).**
+- *Outcome:* 50 of the 52 a02 chunks are done. The campaign stands at 768 done and 2 failed. Status record:
+  `batch/p2-dm-slim1-status-2.json`, from `batch_campaign status` with the retry configuration, run from run11.
+- *Checks:* all 768 done chunks pass (718 a01 and 50 a02), with the same criteria as the first collection: 0
+  "convergence not reached", max Max(Δq)/q 2.2e-16, USINE DM count 1 in all 756 DM items and 0 in all 12 DM-off
+  items.
+  - The checker is `lanes/dm/check_dm_chunks.py`, now sha256 e7c27206…5750. It reads the response named by the
+    chunk's latest attempt record, because a retried chunk keeps its a01 folder. The check criteria are otherwise
+    unchanged.
+  - Record: `lanes/dm/p2-dm-slim1-collect2.json` (ee9ec393…731b).
+- *Elapsed time of the a02 chunks (median / max):* W⁺W⁻-NFW 472/476 s, bb̄-CosmiXs-NFW 457/462 s, bb̄-Einasto 469/484 s,
+  and bb̄-NFW core 0.5 kpc 461/483 s. The core-0.5 set had never been measured before.
+- *The 2 failures:* c0690 and c0691 (centre-only bb̄-Einasto M1700 and M2000) failed on hpa-wn30 again.
+  - In the runner's protected-mode probe, a stat of the campaign's absent `hep-research.project.json` returned
+    EACCES on that node. Elsewhere it is ENOENT. Exit 1 after 2 s and 13 s; USINE never started.
+  - Attempts were exhausted (max_attempts 2, max_resets 0).
+  - *Escalation 91 (maintainer):* a new 2-run campaign, `p2-dm-slim1-r2` (request P2-r39).
+    - Its two items are byte-identical to items 690 and 691 of p2-dm-slim1, item seeds included. The requests file
+      is sha256 5ed90c5b…000b.
+    - New campaign seed 20261207100. Run11 at 279899f47, 01:00:00, 2000 MB, max_attempts 2. Bundle 3ab381f1…80b9,
+      verify-bundle identical.
+    - The limits of p2-dm-slim1 are unchanged and there is no node exclusion.
+- *What the 52 feed:* all are centre-only chunks at SLIM T centre.
+  - They give the P2-3 local-significance and limit lines of bb̄-Einasto, W⁺W⁻-NFW, bb̄-CosmiXs-NFW and bb̄-NFW core
+    0.5. These sit outside the 53-mass bb̄-NFW global claim (P2-R9 trials set), so their P2-2 centre lines are local
+    only.
+  - Under P2-R9, transport is held at the best point. A centre-only template is read at T centre, which is a stated
+    limit if SLIM's null best point leaves the centre.
+  - The bb̄-Einasto line lacks M1700 and M2000 until P2-r39 is collected.
+- The P2-r32 reservation is removed from `lanes/reserved.json`, and P2-r39's (2 runs, worst 4) is added.
