@@ -16698,3 +16698,26 @@ B3.2, B4 and S8; committed before any BIG DM freeze or fit; 2026-12-03).**
   normalisation done, USINE DM count 1 on DM-on and 0 on DM-off). Each DM-on request must equal the DM-off request
   apart from the dark_matter block. E must be ≥ 0 in every p̄ bin, up to the 6-digit output precision, and a
   negative bin beyond that is reported.
+
+**Lane dm: escalation 90, the maintainer's amendment of the DM bin selection (CP1 notice; committed as rule text
+before the re-judgement; 2026-12-03).**
+- *Amendment (P2-R5 DM rule as applied to P2-R7's templates; like escalation 80):* a template is *untested* when, at
+  ⟨σv⟩_ref, no held-out bin of p̄/p or p̄ has a direct excess ≥ 1 % of DM-off. An untested template is judged on the
+  bins where its direct excess at 10 × ⟨σv⟩_ref is ≥ 1 % of DM-off, i.e. where the excess at ⟨σv⟩_ref is ≥ 0.1 % of
+  DM-off. In those bins it needs |emulator − direct| / direct ≤ 5 %, with both evaluated at 10 × ⟨σv⟩_ref.
+  - Emulator and direct excess are both exactly linear in ⟨σv⟩ (P2-R3 (b), amended), so the relative error does not
+    change. Only the bin selection does.
+  - A template that has at least one bin at ⟨σv⟩_ref keeps the original selection. A template still without a bin at
+    10 × ⟨σv⟩_ref fails.
+  - Unchanged: the 5 % tolerance, the held-out points (THx 0–2, ≥ 20 %), the observables (p̄/p and p̄), and the
+    trained model (`emulator/dm-slim1/model.json`, sha256 86b0218c…3112). No retraining and no new runs.
+- *What is recorded:*
+  - the original judgement, recomputed, which must equal `dm-judgement.json` (29dfa38e…7ff9) and the model's own
+    accuracy block;
+  - the amended judgement;
+  - for both, the linear-only variant (template curvature removed) reported beside it. Per the curvature amendment
+    (dd29fb34c), the verdict is that of the model as trained, which carries the shared SLIM spec's diagonal
+    transport curvature rather than P2-R7's "transport enters linearly".
+- *Tool:* a new `judge-esc90` command of `$CRFLUX_OUT/p2/lanes/dm/dm_stage.py` writes
+  `emulator/dm-slim1/dm-judgement-esc90.json`. `dm-judgement.json` is not rewritten. The tool's new sha256 and the
+  result follow in the next entry.
