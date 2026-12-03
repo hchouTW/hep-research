@@ -1,6 +1,6 @@
 # AMS-02 profile
 
-Profile `experiment:ams-02`, version 2.0.0. It adds knowledge of the Alpha Magnetic Spectrometer on the ISS to the
+Profile `experiment:ams-02`, version 2.2.1. It adds knowledge of the Alpha Magnetic Spectrometer on the ISS to the
 core skills (`hep-measurement`, `hep-detector`, `hep-statistics`, `hep-theory`, `hep-citations`, `hep-authoring`,
 `hep-computing`). It is never an entry point: a skill reads it when you name AMS-02 or your project config lists it.
 Not endorsed by the AMS Collaboration.
@@ -47,7 +47,7 @@ Name AMS-02 in a request, or pin the profile in `hep-research.project.json` at y
 
 ```json
 {"schema_version": "1.0.0", "plugin_version": ">=0.3,<1.0",
- "experiments": [{"profile": "experiment:ams-02", "version": "2.0.0"}]}
+ "experiments": [{"profile": "experiment:ams-02", "version": "2.2.1"}]}
 ```
 
 Networked scripts (`scripts/fetch_papers.py`: INSPIRE-HEP, arXiv, OpenAlex and the publisher or repository hosts its PDF

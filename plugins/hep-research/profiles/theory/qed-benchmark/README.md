@@ -49,7 +49,7 @@ Or pin it in `hep-research.project.json` at your project root:
 
 ```json
 {"schema_version": "1.0.0", "plugin_version": ">=0.1,<1.0",
- "theory": [{"profile": "theory:qed-benchmark", "version": "1.0.0"}]}
+ "theory": [{"profile": "theory:qed-benchmark", "version": "1.0.1"}]}
 ```
 
 Never present the derivation as a formal proof, or numerical agreement as proof.
