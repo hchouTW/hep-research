@@ -16531,3 +16531,26 @@ alike, and amends P2-R8 where stated.**
     masses whose expected excess lies mostly below 10 GV (bb̄ M ≲ 50 GeV) are modulation-dominated.
   - The 2D tertiary-precision warnings (about 200 per 2D run) are unbounded until a two-run check (tertiary eps
     1e-9 against 1e-7 on one DM-on/DM-off pair) is requested and judged. Until then this is a stated limit.
+
+**Lane dm: VALIDATION catch-up (review S9, S10; 2026-12-03).**
+- *P2-R3 re-judged under the escalation-80 amendment: PASS.* Record `$CRFLUX_OUT/p2/bench/p2-r3-amended-judgement.json`,
+  sha256 eb24761a…f14bda44.
+  - (b) 51/51 bins within max(1e-5, the 6-digit bound); worst −2.15e-5 against a bound of 3.8e-5.
+  - (c) 114/114 bins within 0.992–1.044, with the endpoint bins x > 0.95 excluded.
+  - The one-sided deviation of about 2e-5 is a stated limit.
+- *BIG × xs1 stage A converged at s2* (P2-r21, r25 and r26; Slurm 8117263, 8117289 and 8117581).
+  - Fit quality, record `stages-a/fit-quality-BIG-xs1.json` 2e0b7f29…6f73e07b: χ² 457.79/199 (p̄/p 118.8/58, p
+    282.9/72, He 55.2/68).
+  - φ 0.827 ± 0.029 GV; δγ_inj 0.175.
+  - These are provenance only: P2-R9 refits the null in its own likelihood.
+- *BIG × xs1 stage B fails P2-R5* (P2-r28, Slurm 8117837, 87/87 ok). Held out 0/18; SH 0.25–8.1 σ_data; TC up to
+  37.9 σ_data. Judgement `emulator/sb-big1/judgement.json` 4d1d5a8d…39b14e39. The source diagnosis is
+  `lanes/big/diag_sb_big1_source.json` a11a2268…5a22b190 (lane big, P2-BIG-C).
+- *Escalations 86–89 as applied here:*
+  - 86 (a) was superseded by 87 (c): there is no BIG emulator.
+  - 88: BIG's DM scan uses direct runs (lane bigdm), with transport held at BIG's best point and no truncated box.
+    This supersedes P2-BIG-C's background-shift systematic as the way BIG enters DM results.
+  - 89: rules P2-R9 (this lane) and the S items above.
+- *P2-R7 is amended to SLIM only (escalations 87 and 88):* there is no BIG emulator DM design (p2-dm-big1). BIG's
+  points, its 1256-run total and its budget lines in P2-R7 no longer apply. Set-2 reuse of set-1 templates stands.
+  The review (N3) notes that the reuse is exact for the excess.
