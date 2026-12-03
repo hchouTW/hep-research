@@ -16834,3 +16834,30 @@ BIG × xs1 direct-run store and the source Jacobian at the stage-A point (2026-1
     base config p2-bg-design-1 (moderate, 2000 MB, 00:15:00, max_attempts 2).
   - Then `stage_b.py` train and judge under the **unchanged** P2-R5. Fail: the pipeline stops and goes to the
     maintainer. Pass: SLIM × xs2's DM reuses the set-1 templates (escalation 82, P2-R7 item 2).
+
+**Lane dm: escalation 93, the P2-R9 forward model amended (maintainer, variant (c); decisions.md ca0481ab8;
+committed as rule text before the code and the check; 2026-12-03).**
+- *Why:* the modulation check of P2-R9 as written failed. 27 runs × φ 0.4/0.6/0.9 against propagation_fit's
+  node-level force field gave worst He 0.78σ, p 0.49σ and p̄/p 0.11σ (`lanes/dm/p2r9-modcheck-as-written.json`,
+  8d780093…). There were two causes:
+  - The bin values placed at the bin centres miss the in-bin curvature: up to 1e-3 relative at φ = 0, and 1.4 % in
+    the top p bin.
+  - Single-species He, where 3He (1–10 % of He, A/Z = 1.5) gives −0.8 % at low R.
+- *Amended forward model (replaces P2-R9's interpolant and its He clause; everything else in P2-R9 stands):*
+  - The LIS of each species is a **natural cubic spline in (ln R, ln J)** with knots at the geometric bin centres.
+    The knot values are solved so that the **16-point Gauss–Legendre bin average (in ln R) of the spline equals each
+    LIS bin value**: bin-average preserving, by fixed-point iteration to |Δ ln| ≤ 1e-12 or 200 steps, else refused.
+    Outside the first and last knot the spline's natural (linear in ln–ln) continuation is used.
+  - **He = 3He + 4He.** Each part is a bin-average-preserving spline of f₃·He and (1 − f₃)·He. Each is modulated with
+    its own A and |Z| = 2 (3He: A = 3; 4He: A = 4; masses from core.constants.physical), and the two are summed per bin.
+    f₃ is the 3He fraction of the He LIS bin averages, from an isotopic_lis.
+    - *SLIM (option (i)):* f₃ per He bin from the SLIM T-centre DM-off run, as a fixed input. No retraining.
+      **Before any fit**, f₃ is checked on the source-varied stage-B points, and the check is recorded. The
+      criterion is that the fixed f₃ changes no modulated He bin by more than 0.05 σ_data at φ 0.4/0.6/0.9 against
+      the point's own f₃.
+    - *BIG (lane bigdm):* each direct run uses its own isotopic_lis.
+  - p and p̄ (A = 1) and the ratio formed after modulation are as before.
+- *Check (unchanged tolerance 0.05 σ_data):* the full check on the 27 runs × 3 φ is recorded with the amended code.
+  For the method check, each run uses its own f₃. A failure stops the fits and is reported.
+- The variant was previewed on the same runs before this text (lanes/dm/p2r9-modcheck-candidate-spline.json: worst
+  p 0.041σ, He 0.015σ, p̄/p 0.009σ). The recorded check is the one with the committed code.
