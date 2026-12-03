@@ -61,7 +61,7 @@ with the opt-out line. `submitted.txt` lists the job ids only.
 
 V-H-SIMCAL-4B round 1 stopped incomplete (`$WORK/out/V-H-SIMCAL-4B/1/verdict.json`). F2-F6 were addressed in
 session 4 (`$WORK/out/H-SIMCAL-4B/4/result.json`); F1 (an approval row for the author's instruction of 2026-12-03)
-is closed: the author approved the Appendix E part and the Part B edits as written on 2026-12-03 (A64). Pending: a new fresh-context review.
+is closed: the author approved the Appendix E part and the Part B edits as written on 2026-12-03 (A64). Fresh-context review V-H-SIMCAL-4B round 2 (`$WORK/out/V-H-SIMCAL-4B/2/verdict.json`): CONFIRMED apart from F1 (now closed by A64); its minors N1 (test for an unbound source node, 0ffffd133) and N2 (CHANGELOG note on SFA-2026-062, 0b415e9a9) are fixed; notes N3-N7 recorded there.
 
 ## Open items
 
