@@ -28,7 +28,7 @@ is recorded under "Review V-H-REMOVE074" and its test runs under "Test coverage"
 | Task-card SHA-256 (as registered before any judged run) | `b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3` (first registration, `card_commit` f1ab68e5d) |
 | Environment | Login host, `nice`, at most 4 processes. Items 2 and 4 and the A52 test: the capture environment (conda env `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread. Other tests: the task venv (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1). Item 3: Slurm `edr1-al9_short_serial`, node Python 3.13.18, submitted with the author's approval (jobs 8131810-8131815); phase 4 and the merge on the login host by the lead |
 | Versions | hep-research 0.73.1 plus this branch; `CORE_VERSION` 1.18.0 (2.0.0 at the 0.74.0 release, A55); contracts 3.29.0 unchanged (A56); geant4 adapter 0.19.0 (A56); g4sim not run |
-| Approvals | A46, A47 (the removal); A50-A57 (the author's answers, recorded by the lead, 6e1a52e3f); A59 (item 3, phase-3 part E, 54958baf5); A61 (extends A59 to phase-3 unit task 1, 25e659a42) |
+| Approvals | A46, A47 (the removal); A50-A57 (the author's answers, recorded by the lead, 6e1a52e3f); A59 (item 3, phase-3 part E, 54958baf5); A61 (extends A59 to phase-3 unit task 1, 25e659a42); A62 (regenerate the two example outputs) and A63 (the provider keeps its own version 0.1.0), c918057da |
 | Evidence folder | `$WORK/out/H-REMOVE074/2/` (`gates/`, `logs/`, `slurm/`), `$WORK` = `/ceph/sharedfs/work/AMS/hsinyichou/hep-detector-content` |
 | Date | 2026-12-02 (R1-R4, R6); 2026-12-03 (R5, A59, A61; review-1 rework) |
 
@@ -67,8 +67,9 @@ all 14 profile suites OK. These runs and item 3 did not cover the whole suite: i
 
 - **New-id comparison.** The four former `is_schema` sites compare `doc.get("schema")` with the new id inline; no
   helper module replaces `legacy.py`.
-- **Refusal pattern.** `^(calibration-[a-z0-9-]+|g4sim-calib-[a-z0-9-]+)/[0-9]+$` on `schema` values only, the same
-  pattern the tool uses for an "old-looking" id; a `schema` value that is not a string is never an id (review V5).
+- **Refusal pattern.** `(calibration-[a-z0-9-]+|g4sim-calib-[a-z0-9-]+)/[0-9]+`, applied with `fullmatch` (the whole
+  value; since review F7, `core/simcal/io.py`) on `schema` values only, the same pattern the tool uses for an
+  "old-looking" id; a `schema` value that is not a string is never an id (review V5).
 - **The tool's output is unchanged.** The attestation's `note` still names `legacy.ATTESTED_ONLY` (the 0.73.x reader
   it was written for); changing it would change the A41 and A48 attestations.
 - **Theory profile tests.** Five theory profiles pinned their own version 0.1.0 in a temporary project; after the A54
@@ -104,7 +105,7 @@ Follow-ups found during the rework (not findings of the review):
   `tests/contracts/make_fixtures.py` (its error is the binding, not the version), the provider pins 0.1.0 (A63), and
   dated docs/dev records.
 - **`tests.core.test_provider_conformance_mixin`** built its requests from the profile version, so after A63 the
-  conforming classes were judged failing (3 failures at 1f0f36193, 0 at base): it now requests the declaration's own
+  conforming classes were judged failing (3 failures at 161743cfb, 0 at base): it now requests the declaration's own
   version (5430c9f63); 2 tests OK. The same pattern as F1/F2, found only by the full-suite run.
 - **Left for the lead:** the eic `plugin_version` and bc-propagation-fit `combined_sha256` writer fields of the A62
   outputs (not this task's change; the lead leans to the next full regeneration).
@@ -112,13 +113,15 @@ Follow-ups found during the rework (not findings of the review):
 ## Test coverage
 
 Full unit suite (`tools/run_all_checks.py --part units --jobs 4`, one process per module, 600 s per module, venv
-Python 3.13.2, login host, `nice`), head 1f0f36193 and base a324bd805 (an exported tree of the merge-base, not a git
-checkout) run side by side; logs and JSON summaries in `$WORK/out/H-REMOVE074/5/logs/`:
+Python 3.13.2, login host, `nice`), head 161743cfb and base a324bd805 (an exported tree of the merge-base, not a git
+checkout) run side by side. The head run's JSON records `git_commit` 161743cfb; its log files are named after
+1f0f36193, which differs from 161743cfb only in `evals/behavior/cases` (outside the plugin tree tested); logs and
+JSON summaries in `$WORK/out/H-REMOVE074/5/logs/`:
 
 | Tree | Modules | Tests run | Failures | Errors | Skipped | Modules not finished (600 s) |
 |---|---|---|---|---|---|---|
 | base a324bd805 | 725 | 11692 | 0 | 0 | 584 | 1 (`tests.core.test_simcal_vmodel_infer`) |
-| head 1f0f36193 | 725 | 11680 | 3 | 0 | 577 | 2 (`tests.core.test_simcal_vmodel_infer`, `tests.examples.test_design_minimal_spectrometer`) |
+| head 161743cfb | 725 | 11680 | 3 | 0 | 577 | 2 (`tests.core.test_simcal_vmodel_infer`, `tests.examples.test_design_minimal_spectrometer`) |
 
 Every difference between the two runs:
 
@@ -152,9 +155,11 @@ checks, `--no-cli`), the 14 profile suites included; `check_naming.py` alone: pa
    `examples/bc-propagation-fit/output/results.json`): the author chose to regenerate both under
    `HEP_RESEARCH_REPRODUCIBLE=1`; `tests/examples/test_bc_propagation_fit.py` reads the profile version. Recorded in the
    card's execution log. Item 3 is not due for it (examples and one example test only).
-3. **The fresh-context review (E4.10):** review 1 (V-H-REMOVE074) returned rework, addressed below; the second fresh
-   review is the lead's verifier.
+3. **The fresh-context review (E4.10):** review 1 (V-H-REMOVE074) returned rework, addressed above ("Review
+   V-H-REMOVE074"); the second fresh review is the lead's verifier.
 4. **Outside this repository:** the ams02-research companion releases core `>=1.0,<3.0` before 0.74.0 (A54).
 5. **For the release (A55):** `CORE_VERSION = "2.0.0"` in the 0.74.0 release commit; the VALIDATION section for this
    unit and the geant4 adapter 0.19.0; the release notes say the phase-3 Geant4 gate cannot be rerun from the recorded
    products after 0.74.0 (A59, A61).
+6. **The third regenerated example output** (`ml-classifier-to-inference`, 862ae47c1, review V-H-REMOVE074 round 2,
+   N3): the regeneration awaits an approval row from the author (a new row or an extension of A62).
