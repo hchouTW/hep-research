@@ -217,6 +217,13 @@ Fixed before any run; never loosened.
   a git checkout. The behaviour eval cases now pin qed-benchmark 1.0.1 (3 places) and ams-02 2.2.1 (2 places, stale
   2.0.0 before this branch) (161743cfb). Gate record: sections "Review V-H-REMOVE074" and "Test coverage" added.
   The static checks run after this registration; their results are in the gate record ("Test coverage").
+- 2026-12-03 fresh review V-H-REMOVE074 round 2: confirmed, minor findings N1-N4 and notes N5-N7. Post-review
+  record fixes (db2074980): the CHANGELOG bullet lists the 14 profile versions old -> new (N1, checked against
+  profile.json at a324bd805 and at head); gate record: A62, A63 in the Approvals row, the refusal pattern in its
+  fullmatch form, open item 3 "above", the head full-suite run labelled 161743cfb (its JSON's `git_commit`; differs
+  from 1f0f36193, the log files' name, only in `evals/`) (N2); the status note lists all approvals (N4). N3 (no
+  approval row for the ml-classifier-to-inference regeneration) is the author's decision: open item 6 of the gate
+  record says it awaits an approval row from the author; no row recorded here.
 
 ## Open Questions
 
