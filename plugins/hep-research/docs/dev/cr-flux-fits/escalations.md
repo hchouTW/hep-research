@@ -98,3 +98,4 @@ Orchestrator only (§0.9). One row per item.
 | 91 | 2026-12-03 | P2 | limits | P2-r32 chunks c0690/c0691 failed again on hpa-wn30 (PermissionError before USINE), attempts exhausted, max_resets 0 | — | — | maintainer: new 2-run campaign; no limit change (decisions.md) | closed |
 | 92 | 2026-12-03 | P2 | maintainer decision | hpa-wn30 kills P2 jobs repeatedly (12-02 stall, 12-03 PermissionError, P2-r40 signal 53) | resubmits/new campaigns | — | maintainer: add exclude_nodes to the batch tool (decisions.md) | open (tool change) |
 | 93 | 2026-12-03 | P2 | maintainer decision | P2-R9 modulation check fails as written (He 0.78 σ, p 0.49 σ) | variants tried | R2 | maintainer: amend to bin-average-preserving spline + 3He/4He, tolerance unchanged (decisions.md) | closed |
+| 94 | 2026-12-03 | P2 | limits | P2-r42 rejected: failed chunks need a reset, max_resets 0 (hpa-wn30 again) | — | — | escalation-91 precedent applied: new 2-run campaign (decisions.md) | closed |
