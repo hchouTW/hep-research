@@ -631,6 +631,13 @@
    "registered_at": "2026-12-02T22:39:34Z",
    "card_commit": "2aa4ba5c5",
    "reason": "second registration: execution log only (gates T1, T2, T5, T7 recorded; T8 dispatched); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "217bc64d9895a48d32069b212fa4b0c7ae8f136a7c62e3df7857a5c6385a4c65",
+   "registered_at": "2026-12-03T02:22:17Z",
+   "card_commit": "9441d3403",
+   "reason": "third registration: execution log only (T8 recorded under A58 and A60); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
