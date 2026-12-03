@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1418614,
+   "bytes": 1418934,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2787,8 +2787,8 @@
   {
    "path": "skills/hep-detector/references/in-situ-alignment-and-momentum-scale.md",
    "owner": "hep-detector",
-   "bytes": 31445,
-   "lines": 313,
+   "bytes": 31765,
+   "lines": 316,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/detector-principles-bibliography-calibration.md",
@@ -2803,7 +2803,7 @@
     "tests/skills/hep_detector/test_t_align_alignment_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "20ab4e683 2026-12-02"
+   "last_commit": "f097df807 2026-12-03"
   },
   {
    "path": "skills/hep-detector/references/in-situ-calibration-methods.md",
