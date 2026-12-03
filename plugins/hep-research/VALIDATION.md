@@ -16241,3 +16241,66 @@ points (centre, 8 stencil, THx 0–2), and option B's DM line counted 11 (594 ru
   - `collect_stage_a.sh` 19ef59ff…70ab
   - `freeze_stage_a.sh` 15504a3a…75eb
   - `freeze_stage_b.sh` 96cbcaa6…1bb4
+
+**Lane big: rule P2-BIG-C, BIG is a stated limit, not emulable under P2-R5 (escalation 86 fallback (c), applied under
+escalation 87, maintainer 2026-12-03; committed before any P2-2/P2-3 fit relies on it).**
+- *Scope:* the BIG propagation family, both cross-section sets. No BIG local emulator is trained or used, there is no
+  BIG DM design, and the BIG × xs1 stage-B addendum of escalation 86 (a) is neither generated nor run. BIG × xs2
+  stage A still runs, but only for its null fit (lane xs2). P2-R5 and its accuracy are unchanged.
+- *Evidence 1, the judgement:* p2-sb-big1 (P2-r28, Slurm 8117837, 87/87 ok) fails P2-R5. 0 of 18 held-out points
+  pass. The worst is 37.9 σ_data (TC e3+ 2h, p bin 3); `$CRFLUX_OUT/p2/emulator/sb-big1/judgement.json` sha256
+  4d1d5a8d…4e39, model e7f60bfb…e379, runs 1ae73011…b1fc.
+- *Evidence 2, a source diagnostic* (lane big, read-only on those outputs; no training, judgement or run):
+  `$CRFLUX_OUT/p2/lanes/big/diag_sb_big1_source.py` (sha256 838e120e…b714) and its output
+  `diag_sb_big1_source.json` (a11a2268…b22b190). BIG's source response is not quadratic over its |z_S| ≤ 2.5 box.
+  - All 7 SH points fail, at 0.25–8.1 σ_data. Transport sits at the centre there, so the transport terms are zero.
+  - The committed model misses its own centre training run by 3.68 σ_data (p bin 0, +0.47 %). It misses He bin 1 by
+    1.17 σ_data and p̄/p by 0.16 σ_data.
+  - A quadratic refit on the 26 train-source points alone fits them within 0.67 σ_data. It misses the centre and the
+    SH points by up to 15.1 σ_data (p), 4.6 (He) and 0.46 (p̄/p).
+  - BIG's Σ_loc is 1.3–1.8× SLIM's (√diag 0.0105, 0.0127, 0.121, 0.047, 0.055 against 0.0081, 0.0073, 0.083,
+    0.037, 0.031). The δγ_inj edge of the box reaches 0.
+- *Why (a) was not run:* (a) changed only the transport part (cubic and e3·e4 terms, the |z| ≤ 1 e3/e4 box). It kept
+  the 26 source points and the source box, so Q(z_S) would have been identical.
+  - Every fresh TH/TC point (z_S = 0) would carry the 3.7 σ_data centre miss.
+  - Fresh SH points would fail as before.
+  - Its failure was **predicted, not judged**.
+  - A source box small enough to pass, |z_S| ≲ 0.5 (an estimate from cubic scaling), would make the emulator
+    useless for the fits and toys.
+- *P2-2 and P2-3 DM results come from SLIM*, per cross-section set: SLIM's local background emulator (xs1 passed
+  P2-R5, fe5a649ac; xs2 under its own judgement) and the SLIM DM templates of P2-R7 (set 2 reuses set 1's,
+  escalation 82). CP1 notice: the DM results are for SLIM transport only; BIG enters only as the systematic below.
+- *BIG family systematic (how P2-2/P2-3 apply it).* For cross-section set k:
+  - *Inputs:* two existing direct runs on the data bins (p̄/p, p, He; the p̄ flux is reported).
+    - y_B: BIG at its own stage-A best point. For xs1 this is `BIG T centre` of p2-sb-big1 (stage-A s2 point,
+      −2lnL 457.79). For xs2 it is the centre run of the converged BIG × xs2 stage A.
+    - y_S: SLIM at its own stage-A best point (xs1: `SLIM T centre` of p2-sb-slim1; xs2: the SLIM × xs2 stage-B
+      centre).
+    - The offset is δ_k = ln y_B − ln y_S, per observable and bin.
+  - *Shifted background:* ln b(θ) = ln b_SLIM(θ) + δ_k on all three observables, with θ the SLIM emulator
+    coordinates as in the nominal fit. The DM templates, data, covariance (including SLIM's route-M member), mass
+    grid, halo/channel set and statistic are all unchanged.
+  - *Procedure:* repeat the complete nominal P2-2 and P2-3 fits with the shifted background (the null fit, the q(m)
+    scan, the upper limits; the toys only if the P2-2 global significance is quoted). The SLIM domain rule
+    applies: a refit that leaves the box is refused and reported, never extrapolated.
+  - *Quoted result:* per set, halo, channel and mass, the signed shift Δ = shifted − nominal of the 95 % CL ⟨σv⟩
+    upper limit (P2-3). P2-2 also gets the shifts of the local significance at the best mass, of the best mass
+    itself, and of the global significance if quoted. The shifted fit's null −2lnL is reported beside the
+    nominal one.
+  - These shifts are quoted separately as "propagation family (BIG)". They are not added to the statistical
+    interval and not profiled (one alternative family, no prior on it).
+  - If BIG × xs2 stage A does not converge, the xs2 systematic is quoted from δ_1 and stated as such.
+  - *Stated limits:* δ is the difference of the two families' best fits at fixed points. It does not include BIG's
+    own source or transport freedom, or BIG's DM propagation. BIG's null-fit quality is carried as a CP1 notice
+    (xs1: p̄/p 118.8/58, p 282.9/72, He 55.2/68).
+- *CP1 (escalation 86): BIG's transport profiling* is not done at all, since no BIG emulator exists. This replaces
+  the "±1 σ along e3/e4" limit that (a) would have stated.
+- *Budget* (`$CRFLUX_OUT/p2/scratch-tools/budget_big_c.py`, sha256 d2d5c3e8…2013; bench/budget-big-c.json,
+  e23d7ec0…1771). Base: budget-p2r7.json, 3196 expected and 4390 worst. Dropped lines:
+  - BIG-xs2 stage-B local design: 87 E, 174 W;
+  - BIG-xs1 re-centred local design: 87 W (p2-sb-big1's 87 are spent and stay counted);
+  - BIG DM (21 × 54 = 1134 templates, plus 122 centre_only and 32 combo checks): 1288;
+  - BIG × xs2 DM and the (a) addendum were never in the projection.
+  - Added: 2 W, for the xs2 best-point runs if they are missing.
+  - New projected P2+R2 total: **1821 expected and 2843 worst** against the cap 5000. The run basis is unchanged;
+    BIG-xs2 stage A and R2's share (476/1232) are unchanged.
