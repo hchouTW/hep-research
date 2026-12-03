@@ -16304,3 +16304,20 @@ escalation 87, maintainer 2026-12-03; committed before any P2-2/P2-3 fit relies 
   - Added: 2 W, for the xs2 best-point runs if they are missing.
   - New projected P2+R2 total: **1821 expected and 2843 worst** against the cap 5000. The run basis is unchanged;
     BIG-xs2 stage A and R2's share (476/1232) are unchanged.
+
+**Lane xs2: SLIM × xs2 pilot passes; stage-B generator hash for set 2 (2026-12-03; committed before any xs2 stage-B
+freeze).**
+- *P2-r29 pilot* (p2-sa-slim2y-s0 c0000, Slurm 8153244, run12 f2f97fa31) **passes** its committed pass condition.
+  The chunk ran on its first attempt (40 s, 702 MB) and its result is ok. The run record names the declared table
+  `dSdEProd_pbar_1H4He+HHe_Winkler17ext.dat`, sha256 be8c6c1e…2a4f, and the staged copy has the same digest. The USINE
+  log reads that file, normalisation is done (Max(Δq)/q 2.2e-16) with no convergence warning, and p̄/p is finite and
+  positive in all 58 bins. Requested next: P2-r30 (c0001–c0005, config 64f1cc8e…) and P2-r31 (p2-sa-big2y-s0, seed
+  20261213000, run12, config e9ee3460…, requests f12bb639…).
+- *`make_stage_b_design.py` is now 5ead11a1…e0d7* (was 20934ec1…8d74, which is kept as
+  `make_stage_b_design-873b8fe45.py`). The only change is which stage-A s0 campaign the set-2 base is asserted against:
+  BIG-xs1 → p2-sa-big1-s0 (unchanged), SLIM-xs2 → p2-sa-slim2y-s0, BIG-xs2 → p2-sa-big2y-s0. The old code read
+  p2-sa-slim2-s0, a dead campaign whose items declare the cut table 156c7092. Its transport therefore differs from the
+  extended-table base, and the generator's own assertion would have refused every set-2 design. Points, seeds, roles
+  and totals are unchanged.
+  - Offline dry run with a stand-in Σ_loc (SLIM × xs1's), registry run12: 60 items (13 held out), roles 9/12/3/26/7/3,
+    all items declaring be8c6c1e. Not a request.
