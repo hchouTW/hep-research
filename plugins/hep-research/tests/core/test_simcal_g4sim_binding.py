@@ -182,6 +182,19 @@ class Refusals(unittest.TestCase):
         self.assertEqual(single_pe(c, p), want)
         self.assertNotIn(f"$.references[{len(pairs) - 1}]", single_pe(c, p))   # control: 4b -> 5e
 
+    def test_a58_injection_from_an_unbound_source_into_the_sensor_row_is_refused(self):
+        """A58 refuses on the target row alone: a source node the plan does not bind (no node_binding entry, so no
+        Table 1 row) -> sensor (row 4b) is refused as well (SFA-2026-065 trigger; review V-H-SIMCAL-4B round 2,
+        N1)."""
+        c = G.contract()
+        c["stage_graph"]["nodes"].append({"id": "unbound_src", "kernel": "density", "kind": "stage"})
+        p = G.plan()
+        self.assertNotIn("unbound_src", p["node_binding"]["nodes"])
+        c["references"] = [{"id": "r0", "type": "mid-chain-injection", "edge": {"from": "unbound_src", "to": "sensor"},
+                            "observation": "module"}]
+        self.assertIn("$.references[0]", {f["path"] for f in chain.g4sim_findings(c, p)
+                                          if f["code"] == "binding.injection_single_pe"})
+
     def test_a58_rich_radiator_to_sensor_is_refused(self):
         """The RICH binding example (full optical tracking): a single-photoelectron reference on its radiator
         (row 1) -> sensor (row 4b) edge is refused (A58); the example as shipped has no finding (control)."""
