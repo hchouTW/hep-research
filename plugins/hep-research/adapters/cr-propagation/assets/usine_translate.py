@@ -475,6 +475,9 @@ def _dark_matter(transport: dict, model: str, antiprotons: bool, subs: list[str]
                         "USINE's integration grid)")
     if profile == "einasto" and out["einasto_alpha"] <= 0:
         raise SpecError("dark_matter.einasto_alpha must be > 0")
+    if out["r_core_kpc"] >= out["r_sun_kpc"]:   # preverify N5: the normalisation at r_sun has no core clamp
+        raise SpecError("dark_matter.r_core_kpc must be < r_sun_kpc (rho is normalised to rho_sun at r_sun outside "
+                        "the core)")
     path, digest, content = declared_bytes(dm["spectrum_file"], "dark_matter.spectrum_file")
     out["nodes"], meta = dm_spectrum_nodes(content, out["mass_gev"], ANTIPROTON, floor_gev, ceiling_gev)   # hashed bytes
     out["support_range_gev"] = [floor_gev, ceiling_gev]
@@ -1755,11 +1758,14 @@ def _dm_lines(lines: list[str], m: str, dm: dict, digits: int) -> list[str]:
                  "TemplSpatialDist @ DMHALO @ ParNames @ M=0 @ -", "TemplSpatialDist @ DMHALO @ ParUnits @ M=0 @ -",
                  f"TemplSpatialDist @ DMHALO @ Definition @ M=0 @ FORMULA|{dm_spatial_formula(dm, digits)}"]
     out = []
+    found = dict.fromkeys(after, 0)
+    templates_inserted = 0
     for line in lines:
         dm_line = None
         for key, value in after.items():
             if line.startswith(f"{m} @ SrcSteadyState @ {key} @ M=1 @ ASTRO_STD|"):
                 dm_line = (key, f"{m} @ SrcSteadyState @ {key} @ M=1 @ {value}")
+                found[key] += 1
         if dm_line and dm_line[0] == "Species":
             out.extend([dm_line[1], line])
         else:
@@ -1768,7 +1774,26 @@ def _dm_lines(lines: list[str], m: str, dm: dict, digits: int) -> list[str]:
                 out.append(dm_line[1])
         if line == "TemplSpatialDist @ CST @ Definition @ M=0 @ FORMULA|1":
             out.extend(templates)
+            templates_inserted += 1
+    # preverify S3: a template change must not drop the dark-matter source silently (escalation 78, P2-r7 pilot)
+    bad = {k: n for k, n in found.items() if n != 1}
+    if bad or templates_inserted != 1:
+        raise SpecError(f"dark_matter: the {m} template does not take the {src} source as written: ASTRO_STD lines "
+                        f"matched {bad or 'once each'}, DMSPEC/DMHALO templates inserted {templates_inserted} times "
+                        "(each must be exactly once)")
     return out
+
+
+DM_SOURCE_COUNT = re.compile(r"\(ASTRO=(\d+), DM=(\d+)\)")
+USINE_RUN_LOG = "usine.last_run.log"
+
+
+def dm_sources_registered(log_text: str) -> tuple[bool, list]:
+    """Preverify S3: USINE's own count of the steady-state sources it registered, from its run log ('=> 2 (ASTRO=1,
+    DM=1)' in out/usine.last_run.log). True only if the count is there and every count has DM >= 1 (the P2-r7 pilot,
+    which dropped the source, logged 'ASTRO=1, DM=0')."""
+    counts = [(int(a), int(d)) for a, d in DM_SOURCE_COUNT.findall(log_text)]
+    return bool(counts) and all(d >= 1 for _, d in counts), counts
 
 
 def _ratios(spec: dict) -> list[str]:
@@ -1932,7 +1957,11 @@ def declared_hashes(spec: dict, run_dir: Path | None = None) -> dict:
         got = hashlib.sha256(content).hexdigest()
         if got != d["sha256"]:
             raise SpecError(f"declared {role} table {d['path']} changed: sha256 {got}, declared {d['sha256']}")
-        out[f"<DECLARED>/{Path(d['path']).name}"] = got
+        key = f"<DECLARED>/{Path(d['path']).name}"
+        if key in out:   # preverify N4: the record keys by file name; two tables of one name would overwrite
+            raise SpecError(f"declared {role} table {d['path']}: another declared table has the file name "
+                            f"{Path(d['path']).name}; give the tables distinct names")
+        out[key] = got
         if run_dir is not None:
             staged = Path(run_dir).resolve() / DECLARED_DIR / role / Path(d["path"]).name
             staged.parent.mkdir(parents=True, exist_ok=True)
@@ -1940,6 +1969,8 @@ def declared_hashes(spec: dict, run_dir: Path | None = None) -> dict:
             d["path"] = str(staged)
     if spec.get("dark_matter"):   # converted into the DMSPEC formula at translation; listed with its digest
         f = spec["dark_matter"]["spectrum_file"]
+        if f"<DECLARED>/{f['name']}" in out:   # preverify N4
+            raise SpecError(f"dark_matter.spectrum_file {f['name']}: a declared table has the same file name")
         out[f"<DECLARED>/{f['name']}"] = f["sha256"]
     return out
 
@@ -1988,8 +2019,17 @@ def run_usine(spec: dict, run_dir: Path, binary: Path, data_dir: Path, timeout: 
         outputs[f"out/{path.name}"] = sha256(path)
     ok = (not crashed and code != -1 and len(outputs) == len(expected_outputs(spec)) + len(modulated)
           and (not spec.get("solar_modulation") or len(modulated) == len(spec["species"])))
+    tail = log_text[-800:]
+    if spec.get("dark_matter"):   # preverify S3: the run is not ok unless USINE registered the DM source
+        run_log = out / USINE_RUN_LOG
+        dm_ok, counts = dm_sources_registered(run_log.read_text(encoding="utf-8", errors="replace")
+                                              if run_log.is_file() else "")
+        if not dm_ok:
+            ok = False
+            tail = (f"dark-matter source not registered by USINE: source counts {counts or 'absent'} in "
+                    f"out/{USINE_RUN_LOG} (need DM >= 1)\n") + tail
     return {"ok": ok, "exit_status": code, "seconds": seconds, "inputs": inputs, "outputs": outputs,
-            "command": command, "notes": notes, "log_tail": "" if ok else log_text[-800:],
+            "command": command, "notes": notes, "log_tail": "" if ok else tail,
             "usine_inputs": read_in_place, "derived_inputs": derived,
             **({"declared_inputs": declared} if declared else {})}
 

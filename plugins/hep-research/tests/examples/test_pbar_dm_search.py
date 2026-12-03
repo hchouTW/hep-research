@@ -211,6 +211,95 @@ class DarkMatterSource(unittest.TestCase):
             spec_of(req, pt)
 
 
+class DarkMatterSourceGuard(unittest.TestCase):
+    """Preverify S3 (escalation 78): the DM source cannot be dropped silently, at translation (_dm_lines) or at run
+    time (run_usine reads USINE's own source count). N4: declared files of one name refused. N5: r_core < r_sun."""
+
+    M = "Model2DKisoVc"
+    KEYS = ("Species", "SpectAbundInit", "SpectTempl", "SpectValsPerCR", "SpatialTempl", "SpatialValsPerCR")
+
+    def dm(self):
+        req, pt = case("pbar-2d-raised", dm_block())
+        return spec_of(req, pt)["dark_matter"]
+
+    def lines(self, drop=(), twice=(), cst=True):
+        out = []
+        for k in self.KEYS:
+            if k in drop:
+                continue
+            out.append(f"{self.M} @ SrcSteadyState @ {k} @ M=1 @ ASTRO_STD|x")
+            if k in twice:
+                out.append(f"{self.M} @ SrcSteadyState @ {k} @ M=1 @ ASTRO_STD|y")
+        if cst:
+            out.append("TemplSpatialDist @ CST @ Definition @ M=0 @ FORMULA|1")
+        return out
+
+    def test_complete_template_takes_every_line(self):
+        out = tr._dm_lines(self.lines(), self.M, self.dm(), 8)
+        self.assertEqual(sum(1 for ln in out if " @ M=1 @ DM_HALO|" in ln), 6)
+        self.assertEqual(sum(1 for ln in out if ln.startswith("TemplSpatialDist @ DMHALO @ Definition")), 1)
+
+    def test_missing_or_repeated_anchor_refused(self):
+        for label, kw in (("no SpatialValsPerCR", {"drop": ("SpatialValsPerCR",)}),
+                          ("no Species", {"drop": ("Species",)}),
+                          ("SpectTempl twice", {"twice": ("SpectTempl",)}),
+                          ("no CST template", {"cst": False})):
+            with self.subTest(label):
+                with self.assertRaisesRegex(tr.SpecError, "exactly once"):
+                    tr._dm_lines(self.lines(**kw), self.M, self.dm(), 8)
+
+    def test_source_count_from_the_usine_log(self):
+        self.assertEqual(tr.dm_sources_registered("x\n => 2 (ASTRO=1, DM=1)\n"), (True, [(1, 1)]))
+        self.assertEqual(tr.dm_sources_registered(" => 1 (ASTRO=1, DM=0)\n"), (False, [(1, 0)]))
+        self.assertEqual(tr.dm_sources_registered("no count here"), (False, []))
+
+    def stand_in(self, td, spec, dm_count):
+        """A stand-in binary that writes every expected output and USINE's run log with the given DM count."""
+        names = " ".join(f"'{n}'" for n in tr.expected_outputs(spec))
+        binary = Path(td) / "bin" / "usine"
+        binary.parent.mkdir(exist_ok=True)
+        binary.write_text("#!/bin/sh\nmkdir -p \"$3\"\ncd \"$3\" || exit 1\nfor f in " + names + "; do : > \"$f\"; done\n"
+                          f"echo ' => {1 + dm_count} (ASTRO=1, DM={dm_count})' > {tr.USINE_RUN_LOG}\nexit 0\n",
+                          encoding="utf-8")
+        binary.chmod(0o755)
+        return binary
+
+    def test_run_not_ok_when_usine_drops_the_source(self):
+        root = os.environ.get("HEP_USINE_DATA")
+        if not root or not Path(root).is_dir():
+            self.skipTest("HEP_USINE_DATA not set: prepare needs USINE's inputs folder")
+        req, pt = case("pbar-2d-raised", dm_block())
+        for count, want in ((1, True), (0, False)):
+            with self.subTest(dm_count=count), tempfile.TemporaryDirectory() as td:
+                spec = spec_of(req, pt)
+                result = tr.run_usine(spec, Path(td) / "run", self.stand_in(td, spec, count), Path(root), timeout=60)
+                self.assertEqual(result["ok"], want, result["log_tail"][:300])
+                if not want:
+                    self.assertIn("dark-matter source not registered", result["log_tail"])
+
+    def test_declared_files_of_one_name_refused(self):
+        with tempfile.TemporaryDirectory() as td:
+            entries = {}
+            for role, sub in (("pbar_production", "a"), ("pbar_tertiary", "b")):
+                p = Path(td) / sub / "table.dat"
+                p.parent.mkdir()
+                p.write_text(f"# SYNTHETIC {sub}\n", encoding="utf-8")
+                entries[role] = {"path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+            with self.assertRaisesRegex(tr.SpecError, "same file name|another declared table"):
+                tr.declared_hashes({"declared_inputs": entries})
+            del entries["pbar_tertiary"]
+            self.assertEqual(len(tr.declared_hashes({"declared_inputs": entries})), 1)
+
+    def test_core_inside_r_sun(self):
+        for r_core in (8.33, 9.0):
+            with self.subTest(r_core=r_core):
+                req, pt = case("pbar-2d-raised", dm_block(r_core_kpc=r_core))
+                with self.assertRaisesRegex(tr.SpecError, "r_core_kpc must be < r_sun_kpc"):
+                    spec_of(req, pt)
+        req, pt = case("pbar-2d-raised", dm_block(r_core_kpc=0.5))   # the centre-only core of P2-R7
+        self.assertEqual(spec_of(req, pt)["dark_matter"]["r_core_kpc"], 0.5)
+
+
 class DeclaredAntiprotonTables(unittest.TestCase):
 
     def test_declared_production_table_rendered_digested_and_recorded(self):
