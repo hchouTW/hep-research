@@ -617,6 +617,55 @@
    "registered_at": "2026-12-01T13:57:07Z",
    "card_commit": "e62c633fa",
    "reason": "twelfth registration: execution log only (lead: type-only fixes and T3 one-thread guard after campaign simcal-int-1); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "44de32067334fd3b6e726042abc3b51ff9336b022e837c4264a60efc31a04eec",
+   "registered_at": "2026-12-02T22:07:06Z",
+   "card_commit": "8b6f2f993",
+   "reason": "first registration, before any judged run: issue H-SIMCAL-4B-SINGLE-PE under A58 (every mid-chain injection into Table 1 row 4b refused); thresholds T1, T2, T5, T7, T8; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "206dd19a5c1f4d2edbacc4f3c2fa67e57568cee197f9054880b09fbe87f922ca",
+   "registered_at": "2026-12-02T22:39:34Z",
+   "card_commit": "2aa4ba5c5",
+   "reason": "second registration: execution log only (gates T1, T2, T5, T7 recorded; T8 dispatched); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "217bc64d9895a48d32069b212fa4b0c7ae8f136a7c62e3df7857a5c6385a4c65",
+   "registered_at": "2026-12-03T02:22:17Z",
+   "card_commit": "9441d3403",
+   "reason": "third registration: execution log only (T8 recorded under A58 and A60); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "f54000c1cb982be59c07facb358f59bff3ee17ef69cd381bf37970dd67dfe0f5",
+   "registered_at": "2026-12-03T03:14:27Z",
+   "card_commit": "35b85cc81",
+   "reason": "fourth registration: scope item added at the author's instruction of 2026-12-03 (the Appendix E part for Part B line 2807, A58; documentation, no gate run judges it) and the execution log; thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "ba157f247f449b52a8ff3d9ba32cb7249a5520442193ef90f60d4b7f625ab499",
+   "registered_at": "2026-12-03T08:28:15Z",
+   "card_commit": "79cb27348",
+   "reason": "fifth registration: execution log (session 4, rework after review V-H-SIMCAL-4B round 1: F2-F6) and open questions (F1 left for the author; the external package left unchanged); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "b4e41915f7fbd484154da23b64ff7bd3bf1a7f7b5b9ae209309190aebf6b9da7",
+   "registered_at": "2026-12-03T09:24:32Z",
+   "card_commit": "9101a5d2c",
+   "reason": "sixth registration: execution log only (session 5, post-review commits after review V-H-SIMCAL-4B round 2: N1 one test case added after the gates at the reviewer's recommendation, N2 CHANGELOG sentence); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "24faac89d30a3c0972f4a16bfa47fac9845b6d551d596bf777e4213a963e9a94",
+   "registered_at": "2026-12-03T21:59:37Z",
+   "card_commit": "bb63d4322",
+   "reason": "seventh registration: execution log (session 6: the author's approval A64 recorded, closing review V-H-SIMCAL-4B F1), open questions (F1 closed) and references (A60, A64); scope, thresholds and test designs unchanged; no judged run follows; lint_task.py 0 errors"
   }
  ]
 }

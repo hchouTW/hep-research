@@ -487,7 +487,8 @@ def _optical_pde_unmet(split: bool, decl: dict, plan: dict) -> str | None:
 def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
     """Plan-level rules of section 11.4: Table 1 objects and kernel properties of the bound nodes; no injection
     reference with a known photon count between light collection and PDE (edge 3/4a) unless the PDE split of section
-    6.7 is declared, and no single-photoelectron injection (edge into 4b: no hand-off before stage 3, section 19);
+    6.7 is declared, and no single-photoelectron injection (any edge into 4b, A58: no hand-off before or inside
+    stage 3, section 19);
     a misaligned geometry has no recorded run (D83 (7)), and a plan that varies alignment applies an overlay at every
     design point, the nominal one included (D86). A44: a pipeline binding names a parameter its stage reads (Q1); no
     mid-chain injection before response stage 3 (Q2); a known-photon-count injection after full optical tracking (row
@@ -547,9 +548,9 @@ def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
             out.append(_bf("injection_light_pde", f"$.references[{i}]", "an injection reference with a known photon "
                            "count between light collection and PDE needs the PDE split of section 6.7: on the "
                            "efficiency-map path epsilon_c combines them (section 11.4)"))
-        if b == "4b" and a in ("2", "3", "4a"):
+        if b == "4b":                                                # A58: from every row
             out.append(_bf("injection_single_pe", f"$.references[{i}]", "no single-photoelectron injection reference: "
-                           "no hand-off exists before response stage 3 (section 11.4, section 19)"))
+                           "no hand-off exists before or inside response stage 3 (section 11.4, section 19)"))
     aligned = [p["name"] for p in contract.get("parameters", []) if p.get("role") in ("theta", "phi")
                and any(b.get("document") == "alignment-overlay" for b in p.get("bindings", []))]
     if aligned:

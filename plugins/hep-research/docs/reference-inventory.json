@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1416462,
+   "bytes": 1416749,
    "uncited": 0
   },
   "hep-measurement": {
@@ -3297,8 +3297,8 @@
   {
    "path": "skills/hep-detector/references/simulation-calibration/dirc.md",
    "owner": "hep-detector",
-   "bytes": 4912,
-   "lines": 83,
+   "bytes": 5054,
+   "lines": 84,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
@@ -3306,7 +3306,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "3867755f7 2026-11-19"
+   "last_commit": "f67550d6f 2026-12-02"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/ecal.md",
@@ -3498,8 +3498,8 @@
   {
    "path": "skills/hep-detector/references/simulation-calibration/rich.md",
    "owner": "hep-detector",
-   "bytes": 5391,
-   "lines": 86,
+   "bytes": 5536,
+   "lines": 88,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
@@ -3507,7 +3507,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "f67550d6f 2026-12-02"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/tof.md",
@@ -6071,9 +6071,9 @@
   {
    "a": "skills/hep-detector/references/simulation-calibration/dirc.md",
    "b": "skills/hep-detector/references/simulation-calibration/rich.md",
-   "jaccard": 0.097,
-   "containment": 0.187,
-   "shared_shingles": 130
+   "jaccard": 0.095,
+   "containment": 0.183,
+   "shared_shingles": 132
   }
  ],
  "name_groups": {

@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-065",
+ "published": "2026-12-02T00:00:00Z",
+ "modified": "2026-12-03T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SIMCAL-CHAIN-INJECTION-INTO-SENSOR"
+ ],
+ "summary": "simcal_chain.py candidates (core/simcal/chain.py g4sim_findings, through g4sim_candidates) accepted a single-photoelectron (mid-chain) injection reference into the Table 1 row-4b sensor node from rows 0, 1 and 4b and from the backward rows 5e, 5r and 6-7, for example on the RICH radiator -> sensor edge of full optical tracking; Part B section 11.4 and section 19 say no hand-off exists before or inside response stage 3, so such a reference cannot be declared (A58). Only edges from rows 2, 3 and 4a were refused. simcal_chain.py p4 does not read the plan or call g4sim_findings (P4 is decided from the DAG, Part B section 11.4) and is unchanged.",
+ "affected": [
+  {
+   "paths": [
+    "core/simcal/chain.py",
+    "skills/hep-statistics/scripts/simcal_chain.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.67.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f4603c8cf1157b2fd92e48013c019c13919dfc46",
+    "fixed_commit": "cf52e5e43550bec0d25e97839248c28767f07703",
+    "fixed_basis": "fixed in cf52e5e43550bec0d25e97839248c28767f07703 on detector-content/h-unit/H-SIMCAL-4B, not yet released"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "simcal_chain.py candidates parameters and status"
+  ],
+  "bias": "a verdict, not a number: passed/ok where the reference should be refused",
+  "trigger": "a g4sim contract with a mid-chain-injection reference whose edge ends in a node bound to Table 1 row 4b and starts in a node bound to row 0, 1, 4b, 5e, 5r or 6-7, or in a node the plan does not bind; none of the shipped binding examples has one"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/simcal/chain.py",
+    "skills/hep-statistics/scripts/simcal_chain.py"
+   ],
+   "how_to_recognize": "simcal_chain.py candidates output (status ok) of a g4sim contract with a mid-chain-injection reference whose edge {from, to} ends in a node with plan node_binding table1 4b and starts in a node with table1 0, 1, 4b, 5e, 5r or 6-7 or with no node_binding entry (for example radiator -> sensor on the RICH full optical tracking path)"
+  }
+ },
+ "remedy": "rerun simcal_chain.py candidates with the fixed version; remove the reference it reports (a single-photoelectron spectrum cannot be injected on g4sim's response pipeline)",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/cf52e5e43550bec0d25e97839248c28767f07703"
+ ]
+}
