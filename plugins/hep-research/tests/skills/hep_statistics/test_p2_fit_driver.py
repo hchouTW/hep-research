@@ -157,7 +157,18 @@ def linear_problem(n=12, s_true=0.0, seed=1):
 @unittest.skipUnless(HAVE_DEPS, "numpy and scipy are needed")
 class RouteMStatistics(unittest.TestCase):
     def setUp(self):
-        self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, run_cap_record=CAP_RECORD)
+        self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, f1c_fisher_full=fisher_full(),
+                                 run_cap_record=CAP_RECORD)
+
+    def test_route_m_likelihood_needs_the_reference(self):
+        """Preverify S6: without f1c_fisher_full the driver is only the P2-1 gate and the cap; no route-M likelihood."""
+        gate = drv.P2FitDriver("SLIM", prior(), runs_used=144, run_cap_record=CAP_RECORD)
+        self.assertFalse(gate.prior_check["reference_compared"])
+        b, e, cd, jac, y = linear_problem()
+        with self.assertRaisesRegex(drv.DriverError, "F1C reference block"):
+            gate.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
+        self.assertTrue(self.d.prior_check["reference_compared"])
+        self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
 
     def test_covariance_is_data_plus_j_sigma_j_transpose(self):
         b, e, cd, jac, y = linear_problem()
@@ -272,7 +283,8 @@ class GlobalSignificance(unittest.TestCase):
     """Rule P2-R8 (preverify S2): global toys of max_m q0(m) on shared draws; Gross-Vitells only after the 2% stop."""
 
     def setUp(self):
-        self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, run_cap_record=CAP_RECORD)
+        self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, f1c_fisher_full=fisher_full(),
+                                 run_cap_record=CAP_RECORD)
         self.b, _, self.cd, self.jac, self.y = linear_problem(s_true=0.0, seed=4)
         self.n = self.b.size
 

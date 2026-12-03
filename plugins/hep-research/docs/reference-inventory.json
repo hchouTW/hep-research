@@ -45,7 +45,7 @@
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 249735,
+   "bytes": 249718,
    "uncited": 0
   }
  },
@@ -5511,7 +5511,7 @@
   {
    "path": "skills/hep-theory/references/cosmic-ray-propagation.md",
    "owner": "hep-theory",
-   "bytes": 25113,
+   "bytes": 25096,
    "lines": 277,
    "linked_from_skill_md": true,
    "cited_by": [

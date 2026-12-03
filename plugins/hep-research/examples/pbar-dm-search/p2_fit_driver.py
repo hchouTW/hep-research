@@ -6,7 +6,9 @@ The binding, enforced in this file:
   1. P2-1: `require_transport_prior` (transport_prior_check.py) is called on the family's transport input, against
      the family's F1C reference block when its record is given, in the constructor, before any likelihood exists.
      A refused prior raises TransportPriorRefused and no driver (so no likelihood) is created. Every likelihood the
-     driver builds asserts that the check passed for the same prior object.
+     driver builds asserts that the check passed for the same prior object, and a route-M (covariance) likelihood is
+     refused unless the prior was compared against the F1C block (f1c_fisher_full given; preverify S6). A driver
+     built without it serves only the P2-1 gate and the run cap (stage A's use, see VALIDATION).
   2. P2-5: every provider or emulator call of the template scan goes through scan_limits.scan_transport_points with a
      RunBudget(cap=<the maintainer-approved cap of run-cap.json>, used=<runs used, P2 and R2 together>). The planned
      total is checked with require_derived_budget before any run (BLOCKED above the cap), and scan_transport_points
@@ -97,6 +99,10 @@ class P2FitDriver:
         """The route-M Gaussian likelihood (see the module docstring). Only from a driver whose prior passed."""
         if getattr(self, "_prior_checked", None) != id(self.prior):
             raise DriverError("the transport prior was not checked (P2-1): no likelihood")
+        if self.prior.get("kind") == "covariance" and not self.prior_check["reference_compared"]:
+            # preverify S6: route M's Sigma_T is the family's F1C-R16 block, compared, never only a valid matrix
+            raise DriverError("route M needs the family's F1C reference block: construct the driver with "
+                              "f1c_fisher_full so the prior is compared against it (P2-1, preverify S6)")
         return RouteMLikelihood(y, data_covariance, transport_jacobian, self.prior, forward)
 
     # ------------------------------------------------------------------------------------- mass scan and toys

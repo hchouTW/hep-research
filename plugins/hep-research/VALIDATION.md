@@ -16362,3 +16362,59 @@ or toy; 2026-12-03).**
   closed-form model: one mass gives the local result exactly; the global p is ≥ the local p and ≤ the Bonferroni
   bound; the shared toys come from one draw; a box-face fit, a failed mass and the 2 % stop are each tested; and
   Gross–Vitells is checked against hand values.
+
+**Lane dm: DM SLIM collection, preverify S3, S6, N3–N5, and the DM template training procedure (2026-12-03).**
+- *p2-dm-slim1 (P2-r23, Slurm 8117299; run11 at 279899f47):* batch status gives 718 done, 29 timeout and 23 lost.
+  The 22 lost outputs that were unreadable were quarantined by the batch tool.
+  - *Done chunks:* all 718 pass `$CRFLUX_OUT/p2/lanes/dm/check_dm_chunks.py` (sha256 c732ce2e…7d58): response
+    ok/ok, p̄ LIS finite and > 0, USINE normalisation done, 0 "convergence not reached", max Max(Δq)/q 2.2e-16, and
+    USINE source count DM = 1 in all 706 DM items and DM = 0 in all 12 DM-off items.
+  - *Cause of the 52:* a filesystem-client stall on one compute node, about 11:37–11:46Z. Every failed chunk ran
+    there. The 29 timeouts stopped after USINE wrote its source files. The 23 lost chunks ended in 74–137 s with
+    NUL-filled outputs. It was not item-dependent: elapsed time is flat by mass, channel and transport point (median
+    440 s, max 548 s; max RSS 447 MB). Evidence: `$CRFLUX_OUT/p2/lanes/dm/p2-dm-slim1-collect1.json` (467d76f8…42d1).
+  - *Retry:* P2-r32, a `resubmit` of the 52 chunks (s002, attempt a02, 01:00:00). The bundle is unchanged
+    (5feebf9c…fa2d), re-frozen with the retry configuration.
+  - *What is complete:* all 52 are centre-only chunks. The emulated `bb-nfw` design (12 points × 54 runs) is complete
+    and is trained now. The centre-only sets wait for P2-r32.
+- *S3 (job-side; commit 19703c78b):*
+  - `_dm_lines` raises SpecError unless each of its six ASTRO_STD anchors matched exactly once and the
+    DMSPEC/DMHALO templates were inserted once.
+  - `run_usine` marks a dark-matter run not ok unless USINE's `out/usine.last_run.log` reports a source count with
+    DM ≥ 1. The P2-r7 pilot logged "ASTRO=1, DM=0" there. The count is not in the stdout log.
+  - *No version bump, by my reading (the orchestrator decides under the escalation-78 rule):* only refusals are
+    added. The outputs and records of every valid run are unchanged: the no-DM bit identity passes, and
+    test_cr_propagation shows the same 3 escalation-75 literals.
+  - Later DM campaigns run from the new run worktree `crflux-p2-run-dm-1` at 19703c78b (site from run11, check-site
+    ok) and need a pilot. Campaigns already frozen keep their run worktrees.
+- *N4:* `declared_hashes` refuses two declared files (or a declared table and the DM spectrum file) with one file
+  name. I chose this over re-keying, which would change the records of valid runs.
+- *N5:* `r_core_kpc ≥ r_sun_kpc` is refused. The values in use are 0.05, 0.1 and 0.5 kpc.
+- *S6 (approach: mandatory where the route-M likelihood is built):* `P2FitDriver.likelihood()` refuses a covariance
+  prior unless the constructor compared it against the family's F1C block (`f1c_fisher_full` given;
+  `prior_check.reference_compared` true). The module API of transport_prior_check is unchanged. Every P2-2/P2-3 fit
+  builds its likelihood through the driver, so the comparison is now mandatory there.
+  - *Why stage A is exempt:* `stage_a.py` (unchanged, sha256 as in the S5 table) uses the driver only as the P2-1
+    gate and the run cap. Its likelihood is propagation_fit's, from the stage-A configuration, and it never calls
+    `likelihood()`.
+  - *Stage-A evidence:* its six prior files (`fit-records/stage-a-{SLIM,BIG}-*/transport-prior-*.json`) were checked
+    on 2026-12-03 against `inv(fisher_full)` of F1C r17-SLIM-final and r16-BIG-6 with
+    `transport_prior_problems(prior, family, reference)`. Coordinates are equal, the matrices bit-identical (max
+    relative difference 0) and there are no problems.
+- *N3:* the second edit to `cosmic-ray-propagation.md` (the modulation paragraph) is reverted to the integration
+  text. Only the escalation-77 Tool-coverage sentence remains. docs/reference-inventory is regenerated and
+  `--check` passes.
+- *DM template training and judgement procedure (P2-R7; committed before the training):*
+  `$CRFLUX_OUT/p2/lanes/dm/dm_stage.py`, sha256 8ef202a7…bbcd.
+  - `runs` reads every point's DM-off chunk and its 53 `bb-nfw` DM-on chunks with the stage-B checks. It also checks
+    that the DM-on request carries the template's mass and ⟨σv⟩_ref, and that it equals the DM-off request apart
+    from the dark_matter block.
+  - Output: `emulator/dm-slim1/dm-runs.json`, 12 points and 648 chunks, sha256 97c03af3…69ab.
+  - `train` runs convert-design of the DM record, whose coordinates must equal sb-slim1x's, then declare-split
+    `--kind dm` (THx 0–2 held out, 25 %).
+  - It then calls `emulator_pbar_model.py train` with the sb-slim1x background inputs and the DM inputs. The
+    observables with an excess are p̄/p and p̄, and the 53 templates come from the record. The background block must
+    equal sb-slim1x's model.
+  - `judge` recomputes the unchanged DM accuracy independently: ≤ 5 % where the direct excess is ≥ 1 % of DM-off,
+    and an untested template fails. It must agree with the model's own block. A FAIL stops SLIM's DM search and goes
+    to the maintainer; there is no retraining.
