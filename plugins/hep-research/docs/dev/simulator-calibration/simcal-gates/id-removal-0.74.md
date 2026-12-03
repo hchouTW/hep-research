@@ -1,9 +1,10 @@
 # Simulator calibration gate record: the 0.74.0 removal of the old simcal ids, the opt-out, the shim and the stubs
 
-**State: blocked on item 3 (E7.3).** R1, R2, R3, R4 and R6 are recorded below; R1 and R2 are judged "unchanged from
-the 0.73.1 base" under A53 and A52. R5 (item 3, `prior_gates_rerun`) is due because `io.load` and the `is_schema` call
-sites are reading paths of every simcal script; its dispatch scripts are written and nothing is submitted. The
-fresh-context review (E4.10) has not run.
+**State: gates recorded.** R1-R6 are recorded below. R1 and R2 are judged "unchanged from the 0.73.1 base" under A53
+and A52. R5 (item 3, `prior_gates_rerun`) ran at 0c0e3b277 (Slurm jobs 8131810-8131815): every item passes except the
+phase-4 gate (its `generic_layer` literal failure on 342c0ded3 only, as at base: A53) and phase-3 part E (its 10
+`zdc_fit_g4` tasks each refused with the removal message for the recorded Geant4 products' state files, which carry
+`g4sim-calib-eval-state/1`: A59). The fresh-context review (E4.10) has not run.
 
 - **Removed (A46, A47).** `core/simcal/legacy.py` with the attested-only rule, the attestation reader and the opt-out;
   the alias package `core/calibration`; the 18 hep-statistics `calib_*.py` stubs; the geant4 adapter's
@@ -25,7 +26,7 @@ fresh-context review (E4.10) has not run.
 | Task-card SHA-256 (as registered before any judged run) | `b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3` (first registration, `card_commit` f1ab68e5d) |
 | Environment | Login host, `nice`, at most 4 processes. Items 2 and 4 and the A52 test: the capture environment (conda env `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread. Other tests: the task venv (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1). Item 3: Slurm `edr1-al9_short_serial` (dispatched, not submitted) |
 | Versions | hep-research 0.73.1 plus this branch; `CORE_VERSION` 1.18.0 (2.0.0 at the 0.74.0 release, A55); contracts 3.29.0 unchanged (A56); geant4 adapter 0.19.0 (A56); g4sim not run |
-| Approvals | A46, A47 (the removal); A50-A57 (the author's answers, recorded by the lead, 6e1a52e3f) |
+| Approvals | A46, A47 (the removal); A50-A57 (the author's answers, recorded by the lead, 6e1a52e3f); A59 (item 3, phase-3 part E, 54958baf5) |
 | Evidence folder | `$WORK/out/H-REMOVE074/2/` (`gates/`, `logs/`, `slurm/`), `$WORK` = `/ceph/sharedfs/work/AMS/hsinyichou/hep-detector-content` |
 | Date | 2026-12-02 |
 
@@ -37,7 +38,7 @@ fresh-context review (E4.10) has not run.
 | R2 `default_off_identity` (phase-5 item 4, A52) | 32 new-id cases byte-identical except exactly the inherited base differences; each of the 23 old-id cases exits 2 with the removal message naming one of its old ids | 27 of 32 new-id cases byte-identical; the 5 that differ (`p5base_evaluator_problem_standin`, `p5base_holdout_toy_detector`, `p5base_identify_p3_toy`, `p5base_toy_replica_paths`, `p5base_vmodel_columns_components`) are exactly the new-id cases that differ at the base (3418ced86, measured on a `git` export in the same environment); all 23 old-id cases differ, and each is refused (exit 2, status `rejected`, `simcal.legacy_schema_id_removed: <one of its old ids>`), with the A41 attestation named and without it | pass under A52, A53 | `gates/items24-d1b22653a.json`, `gates/item4-base-3418ced86.json`, `GoldenAttestation.test_0_74_refuses_the_23_cases` in `gates/a52-test.capture-env.log` and `gates/capture-env-tests-d1b22653a.log` |
 | R3 removal tests | every test passes; each negative control caught | `tests.core.test_simcal_compat` 12 tests and `tests.core.test_simcal_migrate` 27 tests (venv: 1 capture-environment skip); in the capture environment both pass with the A52 test run | pass | `logs/shard-core-*.log`, `gates/capture-env-tests-d1b22653a.log` |
 | R4 common checks | as registered | `check_layering`, `check_packaging`, `check_wiring --since hep-research--v0.73.1`, `check_retired_names`, `check_ownership`, `check_naming` (0 new findings, 0 stale), `skill_scripts --check`, `insert_interpreter_guard --check`, `reference_inventory --check`: exit 0. mypy (CI configuration, 196 files) and ruff on `core`, `contracts`: clean. Python 3.9 grammar of the 13 changed Python files: ok. `run_all_checks.py --part static --no-cli`: see the execution log | pass | `logs/` |
-| R5 `prior_gates_rerun` (phase-5 item 3) | each earlier item passes by its own rule at the gate commit, or fails exactly as at base (phase-4 `generic_layer`, A49, A53) | dispatched at the commit named in `slurm/dispatch.json`; not submitted (E7.3) | gap (waiting for the user's approval of each submission) | `slurm/` |
+| R5 `prior_gates_rerun` (phase-5 item 3) | each earlier item passes by its own rule at the gate commit, or fails exactly as at base (phase-4 `generic_layer`, A49, A53); A59: the 10 phase-3 part E `zdc_fit_g4` tasks each refused with the removal message | at 0c0e3b277 (clean; submitted with the author's approval, node exclusions): p0 (8131810), misc (8131811, `--mem=64000M`), p2g1 (8131812), p3 (8131813, 8131814, 8131815); phase 4 and the merge on the login host (`login.sh`, by the lead). p0 Appendix C, p0 named, p0 fixtures, p1 gates 1 and 2, p2 gates 1, 2 and 3: pass. Phase-4 gate: `contrib_negatives` and `g4sim_binding` pass; `generic_layer` 11 of 11 tests pass and fails by its literal rule only on 342c0ded3 (`contracts/schemas/simcal_plan.json`), 1 of 57 commits, as at base. Phase-3 part E: `missing_gate_families` `zdc_fit_g4`: 10; tasks 8131815_0-9 each stop with `simcal.legacy_schema_id_removed: g4sim-calib-eval-state/1 at $` for `simcal-p3/zdc-fixture/state/nominal.json` (checked in each of the 10 logs; no other task log carries the message); the recorded `merged-E.json` differs only in `zdc_fit_g4` `passing`/`reps` (40 -> 0) | pass under A53 (phase 4) and A59 (phase-3 part E); the products stay unchanged, and the phase-3 Geant4 gate can no longer be rerun from them after 0.74.0 (A59) | `$WORK/out/H-REMOVE074/2/slurm/`: `submitted.txt`, `login.log`, `p4/gate.json`, `rerun-merged.json`, `p3/logs/task_8131815_{0..9}.log` |
 | R6 `CORE_VERSION` 2.0.0 dry run | `tests.contracts` and the registry check pass under 2.0.0 (uncommitted) | in a copy of the tree with `CORE_VERSION = "2.0.0"`: `contracts/registry.py --strict-versions` ok (14 profiles); `tests.contracts` 2268 tests OK (45 skips), after the `incompatible_version` fixture was moved to core `>=99.0,<100.0` (the first dry run failed 14 tests that relied on `>=2.0,<3.0` being incompatible) | pass | `logs/registry-2.0.0-dryrun.json`, `logs/tests.contracts-2.0.0-dryrun.log` |
 
 ## This task's tests
@@ -74,14 +75,13 @@ all 14 profile suites OK. The full unittest suite was not run on the login host;
 
 ## Open items
 
-1. **R5, item 3 (E7.3):** the user's approval of each Slurm submission; then the merge (`--merge-rerun`) and this
-   record's R5 row.
-2. **Two committed example outputs record the old profile versions** (not covered by A54; outside the simcal gates):
-   `examples/eic-profile-routing/output/results.json` (`experiment:eic` 0.6.1) and
-   `examples/bc-propagation-fit/output/results.json` (`theory:cr-secondary-ratio` 0.1.0), with the pin of
-   `tests/examples/test_bc_propagation_fit.py`; 6 tests of `tests.examples` fail until they are regenerated. Item 3 is
-   not due for that change (examples only).
+1. **R5, item 3:** done (above).
+2. **The two committed example outputs** (`examples/eic-profile-routing/output/results.json`,
+   `examples/bc-propagation-fit/output/results.json`): the author chose to regenerate both under
+   `HEP_RESEARCH_REPRODUCIBLE=1`; `tests/examples/test_bc_propagation_fit.py` reads the profile version. Recorded in the
+   card's execution log. Item 3 is not due for it (examples and one example test only).
 3. **The fresh-context review (E4.10):** the lead's verifier.
 4. **Outside this repository:** the ams02-research companion releases core `>=1.0,<3.0` before 0.74.0 (A54).
 5. **For the release (A55):** `CORE_VERSION = "2.0.0"` in the 0.74.0 release commit; the VALIDATION section for this
-   unit and the geant4 adapter 0.19.0.
+   unit and the geant4 adapter 0.19.0; the release notes say the phase-3 Geant4 gate cannot be rerun from the recorded
+   products after 0.74.0 (A59).

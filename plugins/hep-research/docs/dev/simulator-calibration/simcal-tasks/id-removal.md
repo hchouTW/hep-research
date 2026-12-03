@@ -176,6 +176,19 @@ Fixed before any run; never loosened.
   unchanged from base (A52, A53); R3, R4, R6 pass; R5 gap (gate record `simcal-gates/id-removal-0.74.md`). No section
   8.7 threshold; everything synthetic. Needed: the user's approval of each item-3 submission; a decision on the two
   example outputs. Next: run item 3, merge it, the fresh-context review.
+- 2026-12-03 item 3 (R5) at 0c0e3b277, submitted with the author's approval (jobs 8131810-8131815; node exclusions),
+  phase 4 and the merge by the lead (`login.sh`). Every item passes except the phase-4 gate (`generic_layer` literal
+  failure on 342c0ded3 only, its 11 tests pass: A53) and phase-3 part E (the 10 `zdc_fit_g4` tasks 8131815_0-9 each
+  refused with `simcal.legacy_schema_id_removed: g4sim-calib-eval-state/1` for the recorded products'
+  zdc-fixture state file nominal.json, outside the repository; checked in the 10 logs, no other log carries it).
+  The author judged the latter as expected: A59 (recorded by the lead, 54958baf5). R5 passes under A53 and A59.
+- 2026-12-03 the author's decision on the example outputs ("Regenerate both"): both regenerated under
+  `HEP_RESEARCH_REPRODUCIBLE=1`. Besides `profile.version` (and the eic report's line that prints it), two writer
+  fields move that this task did not cause: eic `plugin_version` (0.66.0 -> 0.73.1) and bc-propagation-fit
+  `combined_sha256` (the node artifacts carry `make_artifacts.PLUGIN_VERSION`, 0.73.0 at the last regeneration
+  c67107d7e, 0.73.1 now); both are excluded from the reproduction tests. Committed: the `profile.version` fields and
+  the eic report line only; the writer fields are left as they were, reported to the lead.
+  `tests/examples/test_bc_propagation_fit.py` reads the profile version. State: gates-recorded; next, the review.
 
 ## Open Questions
 
