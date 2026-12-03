@@ -16861,3 +16861,18 @@ committed as rule text before the code and the check; 2026-12-03).**
   For the method check, each run uses its own f₃. A failure stops the fits and is reported.
 - The variant was previewed on the same runs before this text (lanes/dm/p2r9-modcheck-candidate-spline.json: worst
   p 0.041σ, He 0.015σ, p̄/p 0.009σ). The recorded check is the one with the committed code.
+
+**Lane xs2: BIG × xs2 stage A converged (2026-12-04).**
+- *Stage A* (P2-R6; p2-sa-big2y-s0…s3, Slurm 8154306, 8154621, 8155096, 8155325; s3's c0002/c0003 were lost on
+  hpa-wn30 (signal 53, the payload never started) and were rerun unchanged as p2-sa-big2y-s3-r2, Slurm 8155684,
+  under escalation 94; the merge by point hash added exactly those 2). 24 good runs, all ok, normalisation done, no
+  convergence warning. The staged LM search **converged** after 3 stages: −2lnL 489.59 → 469.82 → 469.52 → 469.28,
+  last predicted decrease 0.085 < 0.1, no coordinate at a bound. Record mode at s4 stops at verdict-iteration-1
+  (verdict stencils, dropped by P2-R6; never requested).
+  - Best point (transport held at BIG's P2-R4 t0): γ_inj,H 2.40331, γ_inj,He 2.35375, δγ_inj 0.15783 (≥ 0),
+    abund_H 66.964, abund_He 24.600, φ_2011–2018 0.81878 GV (σ 0.029). √diag Σ_loc: 0.0107, 0.0129, 0.117, 0.0472,
+    0.0557. `$CRFLUX_OUT/p2/stages-a/sigma-loc-BIG-xs2.json` sha256 f534dffc…fc1e.
+  - *Fit quality (CP1 notice):* p̄/p 128.6/58, p 284.8/72, He 55.0/68, other rows 0.85/1; total 469.3/199
+    (`stages-a/fit-quality-BIG-xs2.json` d7e03a75…a9f8). BIG × xs1 for comparison: 118.8/58, 282.9/72, 55.2/68,
+    total 457.8.
+  - No BIG × xs2 stage B (P2-BIG-C, P2-R10). The best point and Σ_loc go to lane bigdm for the BIG × xs2 null refit.
