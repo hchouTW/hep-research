@@ -16418,3 +16418,14 @@ or toy; 2026-12-03).**
   - `judge` recomputes the unchanged DM accuracy independently: ≤ 5 % where the direct excess is ≥ 1 % of DM-off,
     and an untested template fails. It must agree with the model's own block. A FAIL stops SLIM's DM search and goes
     to the maintainer; there is no retraining.
+- *Amendment before the training (2026-12-03): DM transport curvature.* The trained model has one coordinate spec,
+  sb-slim1x's, which declares `transport_curvature` on all four SLIM directions and `transport_cross` (the
+  escalation-81 addendum; background only). `train_dm` therefore gives each DM template the diagonal second
+  derivative of the same three stencil points. That is quadratic interpolation through the same training runs:
+  no new run, and no held-out information.
+  - P2-R7's "transport enters linearly" was written before the addendum applied to SLIM.
+  - **The P2-R5 DM verdict is the one of the model as trained**, which is what the provider evaluates. A linear-only
+    variant (curvature removed) is reported beside it and never replaces the verdict.
+  - The DM and background coordinate specs are compared without `source_record`, `transport_curvature` and
+    `transport_cross`. Their blocks are identical.
+  - `dm_stage.py` is now sha256 6d7c4339…ab2b. Only that comparison changed.
