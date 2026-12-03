@@ -90,6 +90,7 @@
  ],
  "provider": {
   "id": "cr-secondary-ratio-closed-form",
+  "version": "0.1.0",
   "entrypoint": "scripts/provider.py",
   "protocol": "cr-provider/1",
   "description": "closed-form B/C of the 1D thin-disc diffusion model (ILLUSTRATIVE inputs), bin-averaged in ln(E/n) (crsr:bin_average), with one component per production channel",
