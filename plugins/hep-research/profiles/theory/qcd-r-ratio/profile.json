@@ -1,7 +1,7 @@
 {
  "id": "theory:qcd-r-ratio",
  "kind": "theory-domain",
- "version": "1.0.0",
+ "version": "1.0.1",
  "scope": "Second theory domain beyond tree level: R(e+e- -> hadrons) with massless QCD corrections through alpha_s^4 (PDG eqs. 9.7-9.9), the renormalization-scale dependence derived from the RGE (PDG eq. 9.3), alpha_s(m_Z) from PDG Table 1.1, and three separate uncertainty objects (scale envelope, truncation estimate, parametric alpha_s). Validity: photon exchange only, n_f = 5 massless quarks, Q well above the b threshold and well below m_Z.",
  "exclusions": [
   "Z exchange, gamma-Z interference and QED corrections",
@@ -10,7 +10,7 @@
   "Claims of formal proof or of coverage of the scale envelope"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=2.0,<4.0"
  },
  "related_skills": [

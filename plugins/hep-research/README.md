@@ -91,8 +91,8 @@ is the folder that holds this README (in an install, the host's copy of the plug
 {
  "schema_version": "1.0.0",
  "plugin_version": ">=0.3,<1.0",
- "experiments": [{"profile": "experiment:ams-02", "version": "2.0.0"}],
- "theory": [{"profile": "theory:qed-benchmark", "version": "1.0.0"}]
+ "experiments": [{"profile": "experiment:ams-02", "version": "2.2.1"}],
+ "theory": [{"profile": "theory:qed-benchmark", "version": "1.0.1"}]
 }
 ```
 

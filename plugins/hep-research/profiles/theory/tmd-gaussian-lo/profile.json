@@ -1,7 +1,7 @@
 {
  "id": "theory:tmd-gaussian-lo",
  "kind": "theory-domain",
- "version": "0.1.0",
+ "version": "0.1.1",
  "scope": "Gaussian-ansatz TMD distribution and fragmentation functions at leading order without evolution: SIDIS F_UU,T(x, z, P_hT) with <P_T^2> = <p_perp^2> + z^2 <k_perp^2> in the conventions of Anselmino et al. and of Bacchetta et al. (z^2-normalized D_1), its collinear integral, the Cahn cos(phi_h) term at O(k/Q), the Sivers asymmetry A_UT^sin(phi_h - phi_S) in the Gaussian Sivers model (Anselmino et al. Eqs. 64-67, re-derived in SymPy and checked against Bacchetta et al. Eq. 4.11 with the Trento relation), the Drell-Yan q_T shape with <q_T^2> = <k1^2> + <k2^2>, and the SIDIS -> Drell-Yan Sivers sign change (Trento Eq. 14, cited). Physics status heuristic-argument: the Gaussian ansatz with constant widths is a model.",
  "exclusions": [
   "TMD evolution, the soft factor, b-space formalisms and matching to collinear factorization at large P_hT",
@@ -11,7 +11,7 @@
   "Any experiment, detector, data or blinding field; no comparison with measurements"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=3.10,<4.0"
  },
  "related_skills": [

@@ -1,5 +1,5 @@
 {
- "description": "simcal id migration (A40, option (c)): the attestation written by contracts/migrate_simcal_ids.py --attest. It lists the verified old-id documents (hep-research 0.69.0 and earlier) by their canonical SHA-256, which the 0.73.0 reader rule (core/simcal/legacy.py ATTESTED_ONLY) checks; nothing is rewritten. attestation_sha256 is the canonical SHA-256 of the attestation without that field.",
+ "description": "simcal id migration (A40, option (c)): the attestation written by contracts/migrate_simcal_ids.py --attest. It lists the verified old-id documents (hep-research 0.69.0 and earlier) by their canonical SHA-256, which the attested-only reader rule of hep-research 0.73.x checked (0.74.0 reads no old id, A46, A51; the tool still writes the attestation for 0.73.x readers, A50); nothing is rewritten. attestation_sha256 is the canonical SHA-256 of the attestation without that field.",
  "type": "object",
  "required": [
   "schema",

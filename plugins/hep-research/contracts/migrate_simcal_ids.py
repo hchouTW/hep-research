@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Verify simcal files written under the old schema ids (hep-research 0.69.0 and earlier) and attest them (A40-A43).
 
-The old ids (`calibration-*/1`, `g4sim-calib-eval-state/1`; core/simcal/legacy.py) are read with a notice until 0.72.x.
-From 0.73.0 they are read only for attested documents (in 0.73.x HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 is a
-temporary opt-out; 0.74.0 removes the old ids, A46). This tool never rewrites a file in place:
+The old ids (`calibration-*/1`, `g4sim-calib-eval-state/1`; the table in core/simcal/migrate.py) were read with a notice
+until 0.72.x and only for attested documents in 0.73.x (HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 a temporary opt-out); 0.74.0
+no longer reads them (A46, A51), and this tool stays unchanged to verify such files and attest them for 0.73.x (A50).
+This tool never rewrites a file in place:
 
   --check            verify only: every document's own hashes recompute (result_sha256, version_id from a version
                      payload in the set, a declared release_sha256, a T2 registration_sha256); every cited hash is
