@@ -5,7 +5,8 @@ and A52. R5 (item 3, `prior_gates_rerun`) ran at 0c0e3b277 (Slurm jobs 8131810-8
 phase-4 gate (its `generic_layer` literal failure on 342c0ded3 only, as at base: A53) and phase-3 part E, where every
 reader of the recorded Geant4 products is refused with the removal message (their state files carry
 `g4sim-calib-eval-state/1`): the 10 `zdc_fit_g4` tasks (A59) and 5 tests of unit task 1 `g4sim_zdc_positive` (A61,
-which extends A59). The fresh-context review (E4.10) has not run.
+which extends A59). The first fresh-context review (E4.10, V-H-REMOVE074) returned rework (F1-F8); the rework
+is recorded under "Review V-H-REMOVE074" and its test runs under "Test coverage"; the second fresh review is next.
 
 - **Removed (A46, A47).** `core/simcal/legacy.py` with the attested-only rule, the attestation reader and the opt-out;
   the alias package `core/calibration`; the 18 hep-statistics `calib_*.py` stubs; the geant4 adapter's
@@ -74,6 +75,76 @@ all 14 profile suites OK. These runs and item 3 did not cover the whole suite: i
   patch releases they read it from `profile.json`. Their committed artifacts and `make_artifacts.py` keep the 0.1.0
   that wrote them.
 
+## Review V-H-REMOVE074
+
+The first fresh-context review (verdict `rework`, findings F1-F8; the review records are the lead's and are not edited
+here). The rework, in order of the findings:
+
+| Finding | Severity | Resolution | Commit |
+|---|---|---|---|
+| F1 the closed-form provider's version moved with the profile patch (0.1.0 -> 0.1.1) | S2 | the author chose (a): the provider declaration keeps its own `"version": "0.1.0"` (A63, recorded by the lead in c918057da); `tests.skills.hep_statistics.test_propagation_fit` 54 OK (3 skips); `examples/propagation-fit/run.py` at its default toys rc 0, all six criteria true; the provider registry lists 0.1.0, as the hv1-request fixtures name | 8bb664c41 |
+| F2 `test_cr_propagation` pinned the profile at 0.1.0 | S2 | the project pins read `profile.json`; `tests.adapters.test_cr_propagation` 128 OK (12 skips) | 8bb664c41 |
+| F3 ml-classifier-to-inference outputs bound synthetic-collider 1.0.0 | S2 | the four profile-version fields and the cited sha256 of the edited `ml_artifact.json` updated (regenerated under `HEP_RESEARCH_REPRODUCIBLE=1`; the moving writer fields `versions.plugin` and the PNG not committed), the same kind of follow-up as A62; the module 10 OK | 862ae47c1 |
+| F4 the test statement was not supported | S3 | the statement now says what ran; the full suite was run at head and base (see "Test coverage") | 0c25e1c7f, this section |
+| F5 the "Regenerate both" decision had no approval row | S3 | recorded by the lead as A62 (with A63 for F1) in c918057da | c918057da (lead) |
+| F6 four record inaccuracies | minor | header, Environment, Date, R4 and R5 sentences corrected | 0c25e1c7f |
+| F7 (a) the refusal pattern matched a trailing newline | minor | the pattern is applied with `fullmatch`; tests for a trailing newline and a leading space. (b) a RecursionError beyond about 990 levels of nesting: identical at base (inherited), left and noted | 3bda88d25 |
+| F8 stale wording | minor | `simcal_id_attestation.json` description no longer names `legacy.py` (description only; contracts version unchanged; no specialization file in that commit); CHANGELOG bullet adds A59/A61, A62/A63, the exact profile pins that must move, and the tool's changed docstring | 22e0312fc, 158004fe8 |
+
+Follow-ups found during the rework (not findings of the review):
+
+- **Repository-wide pin search** (every tracked file; each of the 14 profile ids with its old version within 150
+  characters): project pins in five READMEs updated (22e0312fc); the behaviour eval cases in the repository `evals/`
+  (`l2_execution.json`: `l2-th-qed-conventions`, `l2-th-benchmark-source` pin qed-benchmark 1.0.0, and both
+  `l2-meas-ams-numbers` cases pin ams-02 2.0.0, stale before this branch; `l3_composition.json`:
+  `l3-theory-vs-published`, qed-benchmark 1.0.0) now pin 1.0.1 and 2.2.1 (161743cfb; `run.py validate` 0 errors,
+  `evals/behavior/tests` 55 OK). Left as records of the version that wrote them: committed example artifacts, the
+  theory profiles' derivations, predictions and `make_artifacts.py`, the synthetic-collider dataset, the cr_propagation
+  cost/runs fixtures, the invalid `theory_experiment_binding` contract fixture and its generator line in
+  `tests/contracts/make_fixtures.py` (its error is the binding, not the version), the provider pins 0.1.0 (A63), and
+  dated docs/dev records.
+- **`tests.core.test_provider_conformance_mixin`** built its requests from the profile version, so after A63 the
+  conforming classes were judged failing (3 failures at 1f0f36193, 0 at base): it now requests the declaration's own
+  version (5430c9f63); 2 tests OK. The same pattern as F1/F2, found only by the full-suite run.
+- **Left for the lead:** the eic `plugin_version` and bc-propagation-fit `combined_sha256` writer fields of the A62
+  outputs (not this task's change; the lead leans to the next full regeneration).
+
+## Test coverage
+
+Full unit suite (`tools/run_all_checks.py --part units --jobs 4`, one process per module, 600 s per module, venv
+Python 3.13.2, login host, `nice`), head 1f0f36193 and base a324bd805 (an exported tree of the merge-base, not a git
+checkout) run side by side; logs and JSON summaries in `$WORK/out/H-REMOVE074/5/logs/`:
+
+| Tree | Modules | Tests run | Failures | Errors | Skipped | Modules not finished (600 s) |
+|---|---|---|---|---|---|---|
+| base a324bd805 | 725 | 11692 | 0 | 0 | 584 | 1 (`tests.core.test_simcal_vmodel_infer`) |
+| head 1f0f36193 | 725 | 11680 | 3 | 0 | 577 | 2 (`tests.core.test_simcal_vmodel_infer`, `tests.examples.test_design_minimal_spectrometer`) |
+
+Every difference between the two runs:
+
+- `tests.core.test_provider_conformance_mixin`: 3 failures at head, 0 at base; fixed in 5430c9f63 (above), then 2 OK.
+- `tests.core.test_simcal_compat` 14 -> 12 tests and `tests.core.test_simcal_migrate` 31 -> 27 tests (migrate: 1 skip
+  on each side, a different test; at head the A52 test, judged in the capture environment): this task's removals.
+- Skips only at base (8): 7 need a git checkout or the repository around the plugin (`test_companion_independence` 4,
+  `test_check_packaging_size` 1, `test_simcal_phase5_gates` 2), absent from the exported base tree; 1 is the base's
+  0.73 capture-environment test of `test_simcal_migrate`, removed at head.
+- `tests.core.test_simcal_vmodel_infer` timed out at both (600 s, load average up to about 60 from other users); run
+  alone: head 19 OK (2 skips) and base 19 OK (2 skips), 861 s each.
+- `tests.examples.test_design_minimal_spectrometer` (not touched by this branch) passed at base in 267 s and timed out
+  at head in the same run; run alone at head: 6 OK in 822 s (load about 60); head and base side by side at a lower
+  load: 6 OK each, 104 s and 103 s. The timeouts follow the host load, not the branch.
+- All other modules have equal counts and status. By group at head: `tests.contracts` 102 modules, 2268 tests OK (45
+  skips); `tests.tools` 34 modules, 439 OK; the simcal modules (`tests/core/test_simcal_*` and
+  `tests.skills.test_simcal_scripts`, 50 modules) 856 tests, 0 failures (11 skips; `vmodel_infer` as above);
+  `tests.examples` 28 modules, 229 tests, 0 failures (`design_minimal_spectrometer` as above).
+
+Static checks at bcf3d8faf (the fifth registration; logs in `$WORK/out/H-REMOVE074/5/logs/`):
+`run_all_checks.py --part static --no-cli --jobs 2 --module-timeout 1500`: 30 pass, 0 fail, 2 skip (the two host CLI
+checks, `--no-cli`), the 14 profile suites included; `check_naming.py` alone: pass, 0 new findings, 0 stale (135 s);
+`check_wiring.py --since hep-research--v0.73.1`: exit 0; ruff on `core` and `contracts` (the CI scope): clean; mypy
+(CI configuration, 196 files): no issues. ruff on all 22 changed Python files reports 9 line-length findings in
+`tests/contracts/make_registry_fixtures.py`, outside the CI scope and identical at base.
+
 ## Open items
 
 1. **R5, item 3:** done (above).
@@ -81,7 +152,8 @@ all 14 profile suites OK. These runs and item 3 did not cover the whole suite: i
    `examples/bc-propagation-fit/output/results.json`): the author chose to regenerate both under
    `HEP_RESEARCH_REPRODUCIBLE=1`; `tests/examples/test_bc_propagation_fit.py` reads the profile version. Recorded in the
    card's execution log. Item 3 is not due for it (examples and one example test only).
-3. **The fresh-context review (E4.10):** the lead's verifier.
+3. **The fresh-context review (E4.10):** review 1 (V-H-REMOVE074) returned rework, addressed below; the second fresh
+   review is the lead's verifier.
 4. **Outside this repository:** the ams02-research companion releases core `>=1.0,<3.0` before 0.74.0 (A54).
 5. **For the release (A55):** `CORE_VERSION = "2.0.0"` in the 0.74.0 release commit; the VALIDATION section for this
    unit and the geant4 adapter 0.19.0; the release notes say the phase-3 Geant4 gate cannot be rerun from the recorded
