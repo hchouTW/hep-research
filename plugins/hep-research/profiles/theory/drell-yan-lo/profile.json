@@ -1,7 +1,7 @@
 {
  "id": "theory:drell-yan-lo",
  "kind": "theory-domain",
- "version": "0.1.0",
+ "version": "0.1.1",
  "scope": "LO Drell-Yan cross section d2sigma/dM dy for photon exchange, derived from PDG Eqs. 51.3 and 51.40 (analytic derivation, Jacobian checked numerically on synthetic toy densities), and the lepton angular coefficients lambda, nu at O(alpha_s) in the quark-axis picture of Peng, Chang, McClellan and Teryaev (Eqs. 1-10): Eq. 5 and Eqs. 6-7 reproduced in SymPy, the Lam-Tung relation 1 - lambda - 2 nu = 0 for a coplanar quark axis (perturbative argument at O(alpha_s), coplanarity cited), and the per-channel closed forms checked against the published Eq. 10.",
  "exclusions": [
   "Z exchange and gamma-Z interference (a = 0); W production",
@@ -11,7 +11,7 @@
   "Any experiment, detector, data or blinding field"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=3.10,<4.0"
  },
  "related_skills": [

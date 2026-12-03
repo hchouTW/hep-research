@@ -1,9 +1,10 @@
 """The simcal id migration (A40-A43) and the Stage B checker questions Q1-Q4 (A44); task card
-docs/dev/simulator-calibration/simcal-tasks/id-migration.md.
+docs/dev/simulator-calibration/simcal-tasks/id-migration.md; the 0.74.0 removal, simcal-tasks/id-removal.md.
 
 - the attestation tool (contracts/migrate_simcal_ids.py, core/simcal/migrate.py) on the 0.69.0 files of
   tests/core/data/legacy-0.69/, on a real hash chain built here, and its negative controls;
-- the 0.73.0 reader rule (core/simcal/legacy.py ATTESTED_ONLY, off below 0.73.0) and the golden attestation (A41);
+- since 0.74.0 (A46, A50-A52) no reader accepts an old id: io.load refuses them, the tool keeps the id table, and the
+  23 old-id golden cases are refused; the golden attestation (A41) is still the tool's output;
 - the rewrite core behind --rewrite (unused until approved): bottom-up rehash, event records as written, id-migrated;
 - Q1-Q3 findings of core.simcal.chain.g4sim_findings on the hep-detector binding examples; Q4 the bb_fit start.
 Every input is synthetic."""
@@ -26,7 +27,7 @@ sys.path.insert(0, str(ROOT / "tests" / "core"))
 import simcal_fixtures as F  # noqa: E402
 from contracts.schema import validate  # noqa: E402
 from core.canonical import canonical_sha256  # noqa: E402
-from core.simcal import chain, design_g4sim, io, legacy, migrate  # noqa: E402
+from core.simcal import chain, design_g4sim, io, migrate  # noqa: E402
 from core.simcal.data_release import release_hash  # noqa: E402
 from core.simcal.deps import finalize_result, version_id  # noqa: E402
 
@@ -49,8 +50,8 @@ def old(doc):
     """A document as 0.69.0 wrote it: every schema id replaced by its old id."""
     if isinstance(doc, dict):
         out = {k: old(v) for k, v in doc.items()}
-        if out.get("schema") in legacy.NEW_TO_OLD_ID:
-            out["schema"] = legacy.NEW_TO_OLD_ID[out["schema"]]
+        if out.get("schema") in migrate.NEW_TO_OLD_ID:
+            out["schema"] = migrate.NEW_TO_OLD_ID[out["schema"]]
         return out
     if isinstance(doc, list):
         return [old(v) for v in doc]
@@ -107,220 +108,51 @@ def chain_docs(opened: bool = True) -> dict:
             "payload_down.json": payload2, "ledger.json": ledger}
 
 
-class Rule:
-    """The 0.73.0 rule on (through its environment variable), with the given attestation files; state reset."""
+class RemovedReader(unittest.TestCase):
+    """Since 0.74.0 no reader accepts an old id (A46, A51): io.load refuses every 0.69.0 file, attested or not and
+    whatever the 0.73.x variables say; the tool still verifies and attests them (A50)."""
 
-    def __init__(self, *paths):
-        self.paths = [str(p) for p in paths]
-
-    def __enter__(self):
-        self.saved = {k: os.environ.get(k) for k in (legacy.ATTESTED_ONLY_ENV, legacy.ATTESTATION_ENV)}
-        os.environ[legacy.ATTESTED_ONLY_ENV] = "1"
-        os.environ[legacy.ATTESTATION_ENV] = os.pathsep.join(self.paths)
-        legacy._attested.clear()
-        legacy._loaded_paths.clear()
-        return self
-
-    def __exit__(self, *exc):
-        for k, v in self.saved.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
-        legacy._attested.clear()
-        legacy._loaded_paths.clear()
-
-
-RULE_VARIABLES = (legacy.ATTESTED_ONLY_ENV, legacy.ATTESTATION_ENV)
-
-
-def reset_rule_state():
-    for state in (legacy._attested, legacy._loaded_paths, legacy._opted_out_noticed, legacy._noticed):
-        state.clear()
-
-
-class ReaderRule(unittest.TestCase):
-    """In-process rule tests: the caller's rule variables (HEP_RESEARCH_SIMCAL_ATTESTED_ONLY,
-    HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS) are removed for each test and restored after it (review F1)."""
-
-    def setUp(self):
-        saved = {k: os.environ.pop(k, None) for k in RULE_VARIABLES}
-        reset_rule_state()
-
-        def restore():
-            for k, v in saved.items():
-                if v is None:
-                    os.environ.pop(k, None)
-                else:
-                    os.environ[k] = v
-            reset_rule_state()
-        self.addCleanup(restore)
-
-    def test_independent_of_the_callers_rule_variables(self):
-        """The two in-process switch tests pass whatever rule variables the caller exports (review F1): an
-        attestation (the committed legacy-0.69 one, as the CHANGELOG tells users to name), a missing attestation
-        path, and the rule variable at 0 or 1."""
-        names = [f"tests.core.test_simcal_migrate.ReaderRule.{t}"
-                 for t in ("test_switch_follows_the_release", "test_a46_opt_out")]
-        base = {k: v for k, v in os.environ.items() if k not in RULE_VARIABLES}
-        for exported in ({legacy.ATTESTATION_ENV: str(ROOT / "tests" / "core" / "data" / "legacy-0.69.attestation.json")},
-                         {legacy.ATTESTATION_ENV: str(ROOT / "no-such-attestation.json")},
-                         {legacy.ATTESTED_ONLY_ENV: "0"}, {legacy.ATTESTED_ONLY_ENV: "1"}):
-            res = subprocess.run([sys.executable, "-B", "-m", "unittest", *names], cwd=ROOT, capture_output=True,
-                                 text=True, timeout=300, env=dict(base, **exported))
-            self.assertEqual(res.returncode, 0, (exported, res.stderr[-2000:]))
-
-    def test_switch_follows_the_release(self):
-        """The switch is the current release's (A40, A46): off below RULE_ON_IN, on from it (the plugin manifest's
-        version). Off: an unattested old-id file is read. On: it is refused without the variable, read with the
-        opt-out HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 (with its warning), and an attested one is read."""
-        import contextlib
-        import io as stdio
-        self.assertEqual((legacy.RULE_ON_IN, legacy.REMOVED_IN), ("0.73.0", "0.74.0"))    # A46
-        manifest = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
-
-        def release(v):
-            return tuple(int(x) for x in re.match(r"(\d+)\.(\d+)\.(\d+)", v).groups())
-        rule_on = release(manifest["version"]) >= release(legacy.RULE_ON_IN)
-        self.assertEqual(legacy.ATTESTED_ONLY, rule_on, f"plugin {manifest['version']}, rule on from {legacy.RULE_ON_IN}")
-        f = LEGACY / "fixture.json"
-        doc = json.loads(f.read_text())
-        saved = os.environ.get(legacy.ATTESTED_ONLY_ENV)
-
-        def state(env):
-            if env is None:
-                os.environ.pop(legacy.ATTESTED_ONLY_ENV, None)
-            else:
-                os.environ[legacy.ATTESTED_ONLY_ENV] = env
-            for s in (legacy._attested, legacy._loaded_paths, legacy._opted_out_noticed, legacy._noticed):
-                s.clear()
-        try:
-            state(None)
-            if not rule_on:
-                self.assertIsNone(legacy.old_id_refusal(json.loads((LEGACY / "contract.json").read_text())))
-                self.assertTrue(legacy.is_schema(doc, "simcal-fixture/1"))
-                self.assertEqual(io.load(str(f)), doc)
-                return
-            self.assertTrue(legacy.attested_only())
-            with self.assertRaises(io.InputError):                                  # refused
-                io.load(str(f))
-            self.assertFalse(legacy.is_schema(doc, "simcal-fixture/1"))
-            state("0")                                                              # the opt-out (A46)
-            err = stdio.StringIO()
-            with contextlib.redirect_stderr(err):
-                self.assertEqual(io.load(str(f)), doc)
-            self.assertTrue(err.getvalue().startswith("simcal.legacy_schema_id_opt_out: "), err.getvalue())
-            state(None)
-            with tempfile.TemporaryDirectory() as d:                                # attested: read
-                att = Path(d) / "att.json"
-                self.assertEqual(tool(f, "--attest", att)[0], 0)
-                self.assertGreater(legacy.add_attestation(str(att)), 0)
-                self.assertEqual(io.load(str(f)), doc)
-        finally:
-            state(saved)
-
-    def test_rule_on_reads_old_ids_only_when_attested(self):
+    def test_old_ids_refused_attested_or_not(self):
         with tempfile.TemporaryDirectory() as d:
             att = Path(d) / "att.json"
             rc, out = tool(LEGACY, "--base", LEGACY, "--attest", att)
             self.assertEqual((rc, out["status"]), (0, "written"), out)
             self.assertFalse(validate(json.loads(att.read_text()), "simcal_id_attestation.json").errors)
-            fixture = json.loads((LEGACY / "fixture.json").read_text())
-            with Rule():                                         # on, nothing attested: refused
-                self.assertFalse(legacy.is_schema(fixture, "simcal-fixture/1"))
-                self.assertIn("simcal.legacy_schema_id_unattested", legacy.old_id_refusal(fixture))
-                with self.assertRaises(io.InputError):
-                    io.load(str(LEGACY / "fixture.json"))
-            with Rule(att):                                      # on, attested: read as before
-                self.assertTrue(legacy.is_schema(fixture, "simcal-fixture/1"))
-                for f in sorted(LEGACY.glob("*.json")):
-                    self.assertEqual(io.load(str(f)), json.loads(f.read_text()), f.name)
-                self.assertTrue(legacy.is_schema({"schema": "simcal-fixture/1"}, "simcal-fixture/1"))  # new ids
+            names = ("HEP_RESEARCH_SIMCAL_ATTESTED_ONLY", "HEP_RESEARCH_SIMCAL_ID_ATTESTATIONS")
+            saved = {k: os.environ.get(k) for k in names}
+            try:
+                for env in ({}, {names[0]: "0", names[1]: str(att)}, {names[0]: "1", names[1]: str(att)}):
+                    for k in names:
+                        os.environ.pop(k, None)
+                    os.environ.update(env)
+                    for f in sorted(LEGACY.glob("*.json")):
+                        if not OLD_ID.search(f.read_text()):
+                            continue                         # snapshot_template.json carries no simcal id
+                        with self.assertRaises(io.InputError, msg=(f.name, env)) as cm:
+                            io.load(str(f))
+                        self.assertIn("simcal.legacy_schema_id_removed: ", str(cm.exception))
+            finally:
+                for k, v in saved.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
 
-    def test_a46_opt_out(self):
-        """A46: with the switch on (as the 0.73.0 release set it), HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0 reads an
-        unattested old-id file with one warning per id naming 0.74.0; without it the file is refused; in 0.72.x the
-        variable at 0 or any other value keeps the default (rule off), and 1 turns the rule on."""
-        import contextlib
-        import io as stdio
-        f = LEGACY / "fixture.json"
-        doc = json.loads(f.read_text())
-        saved = (legacy.ATTESTED_ONLY, os.environ.get(legacy.ATTESTED_ONLY_ENV))
-
-        def state(env):
-            if env is None:
-                os.environ.pop(legacy.ATTESTED_ONLY_ENV, None)
-            else:
-                os.environ[legacy.ATTESTED_ONLY_ENV] = env
-            legacy._attested.clear()
-            legacy._loaded_paths.clear()
-            legacy._opted_out_noticed.clear()
-            legacy._noticed.clear()
-        try:
-            legacy.ATTESTED_ONLY = True                       # 0.73.x (the switch as released)
-            state(None)
-            with self.assertRaises(io.InputError):
-                io.load(str(f))
-            self.assertFalse(legacy.is_schema(doc, "simcal-fixture/1"))
-            for other in ("", "yes", "2"):                    # not an opt-out: the default (rule on)
-                state(other)
-                self.assertIsNotNone(legacy.old_id_refusal(doc), other)
-            state("0")
-            err = stdio.StringIO()
-            with contextlib.redirect_stderr(err):
-                self.assertEqual(io.load(str(f)), doc)
-                self.assertEqual(io.load(str(f)), doc)
-                self.assertTrue(legacy.is_schema(doc, "simcal-fixture/1"))
-            lines = err.getvalue().splitlines()
-            self.assertTrue(lines and all(x.startswith("simcal.legacy_schema_id_opt_out: ") and "0.74.0" in x
-                                          for x in lines), lines)
-            self.assertEqual(len(lines), len(set(lines)))   # once per id
-            legacy.ATTESTED_ONLY = False                      # 0.72.x
-            for env in (None, "0", "yes"):
-                state(env)
-                self.assertFalse(legacy.attested_only(), env)
-                self.assertIsNone(legacy.old_id_refusal(doc), env)
-            state("1")
-            self.assertTrue(legacy.attested_only())
-            self.assertIsNotNone(legacy.old_id_refusal(doc))
-        finally:
-            legacy.ATTESTED_ONLY = saved[0]
-            state(saved[1])
-
-    def test_byte_modified_attested_file_is_refused(self):     # negative control
-        with tempfile.TemporaryDirectory() as d:
-            att, f = Path(d) / "att.json", Path(d) / "contract.json"
-            f.write_text((LEGACY / "contract.json").read_text())
-            self.assertEqual(tool(f, "--attest", att)[0], 0)
-            doc = json.loads(f.read_text())
-            doc["series"] = str(doc.get("series")) + "-edited"
-            f.write_text(json.dumps(doc))
-            with Rule(att):
-                self.assertIsNotNone(legacy.old_id_refusal(doc))
-                with self.assertRaises(io.InputError):
-                    io.load(str(f))
+    def test_the_tool_keeps_the_id_table(self):                # A50
+        self.assertEqual(len(migrate.OLD_TO_NEW_ID), 10)
+        self.assertEqual({migrate.NEW_TO_OLD_ID[n] for n in migrate.OLD_TO_NEW_ID.values()}, set(migrate.OLD_TO_NEW_ID))
+        for old_id in migrate.OLD_TO_NEW_ID:
+            self.assertEqual(io.removed_id({"schema": old_id}), ("$", old_id))
+        self.assertFalse((ROOT / "core" / "simcal" / "legacy.py").exists())
 
     def test_schema_values_that_are_not_ids(self):              # review V5
         docs = [{"schema": "simcal-plan/1", "x": {"schema": ["a"]}}, {"a": [{"schema": {"type": "object"}}]},
                 {"schema": []}]
-        with Rule():
-            for doc in docs:
-                self.assertIsNone(legacy.old_id_refusal(doc))
-                self.assertFalse(legacy.is_schema(doc, "simcal-fixture/1"))
+        for doc in docs:
+            self.assertIsNone(io.removed_id(doc))
         with tempfile.TemporaryDirectory() as d:
             write(Path(d), {f"x{i}.json": doc for i, doc in enumerate(docs)})
             self.assertEqual(tool(d, "--check")[0], 0)
-
-    def test_tampered_attestation_is_ignored(self):            # negative control
-        with tempfile.TemporaryDirectory() as d:
-            att = Path(d) / "att.json"
-            self.assertEqual(tool(LEGACY / "contract.json", "--attest", att)[0], 0)
-            a = json.loads(att.read_text())
-            a["documents"].append(dict(a["documents"][0], doc_sha256="0" * 64))
-            att.write_text(json.dumps(a))
-            with Rule(att):
-                self.assertEqual(legacy.add_attestation(a), 0)
-                self.assertIsNotNone(legacy.old_id_refusal(json.loads((LEGACY / "contract.json").read_text())))
 
 
 class Tool(unittest.TestCase):
@@ -615,36 +447,32 @@ class GoldenAttestation(unittest.TestCase):
         self.assertFalse(validate(doc, "simcal_id_attestation.json").errors)
         self.assertEqual({d["path"].split("/")[0] for d in doc["documents"]}, set(cases))
 
-    def test_0_73_flip_keeps_the_23_cases(self):
-        """T3 (judged only in the capture environment): under the rule with the attestation the 23 cases give the
-        golden's bytes; without it (negative control) every one differs."""
+    def test_0_74_refuses_the_23_cases(self):
+        """A52 (judged only in the capture environment, one BLAS thread): from 0.74.0 each of the 23 old-id cases is
+        refused with the removal message naming one of its old ids (exit 2), the A41 attestation named or not; the
+        other 32 cases are judged by item 4 itself."""
         import simcal_phase5_gates as G
         if G.environment() != CAPTURE_ENV:
-            self.skipTest(f"T3 is judged in the capture environment {CAPTURE_ENV}, not {G.environment()}")
+            self.skipTest(f"A52 is judged in the capture environment {CAPTURE_ENV}, not {G.environment()}")
         threads = {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")}
         if any(t != "1" for t in threads.values()):      # the capture environment runs one BLAS thread (gate record)
-            self.skipTest(f"T3 is judged with one BLAS thread, not {threads}")
+            self.skipTest(f"A52 is judged with one BLAS thread, not {threads}")
         golden = json.loads(GOLDEN.read_text())
-        renamed = {"contract_check_accepted", "contract_check_rejected"}   # differ since 0.70.0 by script names (A38)
         saved = G.GOLDEN_ATTESTATION
-        with Rule():
-            try:
-                for cid in self.old_cases(golden):
-                    case = golden["cases"][cid]
-                    G.GOLDEN_ATTESTATION = saved
-                    if cid in renamed:                   # judged by exit code and the refusal only
-                        now = G.run_case(case)
-                        self.assertEqual(now["returncode"], case["golden"]["returncode"], cid)
-                        self.assertNotIn("legacy_schema_id_unattested", now["stdout"], cid)
-                        G.GOLDEN_ATTESTATION = Path("/nonexistent")
-                        self.assertIn("legacy_schema_id_unattested", G.run_case(case)["stdout"], cid)
-                        continue
-                    self.assertTrue(G.compare_case(case["golden"], G.run_case(case))["identical"], cid)
-                    G.GOLDEN_ATTESTATION = Path("/nonexistent")
-                    self.assertFalse(G.compare_case(case["golden"], G.run_case(case))["identical"], cid)
-            finally:
-                G.GOLDEN_ATTESTATION = saved
-
+        try:
+            for cid in self.old_cases(golden):
+                case = golden["cases"][cid]
+                ids = set(OLD_ID.findall("".join(v if isinstance(v, str) else json.dumps(v)
+                                                 for v in case["files"].values())))
+                for attestation in (saved, Path("/nonexistent")):
+                    G.GOLDEN_ATTESTATION = attestation
+                    now = G.run_case(case)
+                    out = json.loads(now["stdout"])
+                    self.assertEqual((now["returncode"], out["status"]), (2, "rejected"), cid)
+                    m = re.search(r"simcal\.legacy_schema_id_removed: (\S+) at ", out["error"])
+                    self.assertTrue(m and m.group(1) in ids, (cid, out["error"][:300]))
+        finally:
+            G.GOLDEN_ATTESTATION = saved
 
 def example(name):
     d = json.loads((EXAMPLES / f"{name}.binding.example.json").read_text())

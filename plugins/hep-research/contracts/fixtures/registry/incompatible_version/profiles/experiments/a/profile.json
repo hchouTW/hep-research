@@ -5,7 +5,7 @@
  "scope": "structural fixture",
  "exclusions": [],
  "compatible": {
-  "core": ">=2.0,<3.0",
+  "core": ">=99.0,<100.0",
   "contracts": ">=2.0,<4.0"
  },
  "related_skills": [

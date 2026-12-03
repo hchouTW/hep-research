@@ -1,6 +1,6 @@
 # Gaussian TMD profile
 
-Profile `theory:tmd-gaussian-lo`, version 0.1.0. It needs no experiment profile and holds no detector, data or
+Profile `theory:tmd-gaussian-lo`, version 0.1.1. It needs no experiment profile and holds no detector, data or
 blinding content.
 
 It covers Gaussian-ansatz transverse-momentum-dependent distributions and fragmentation functions at leading order,

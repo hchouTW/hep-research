@@ -370,13 +370,12 @@ def _module_imports(path: Path) -> set[str]:
 class DependencyMarkers(unittest.TestCase):
     """STH-T2.8: every skill script that imports NumPy or SciPy at module level carries the matching '(needs ...)'
     marker in the guide's Skill scripts list, and no marker claims more or less. A list may also group the names that
-    need a library after '; with NumPy: ' (the simcal line, 0.70.0). The deprecated calib_*.py stubs (removed in
-    0.74.0) are not skill scripts and are not listed."""
+    need a library after '; with NumPy: ' (the simcal line, 0.70.0)."""
 
     def test_markers_match_imports(self):
         text = GUIDE.read_text(encoding="utf-8")
         section = text[text.index("## Skill scripts"):text.index("## Not implemented")]
-        for path in sorted(p for p in SC.glob("*.py") if not p.name.startswith("calib_")):
+        for path in sorted(SC.glob("*.py")):
             with self.subTest(path.name):
                 need = _module_imports(path)
                 m = re.search(re.escape(f"`{path.name}`") + r"(?: \(needs ([^)]*)\))?", section)

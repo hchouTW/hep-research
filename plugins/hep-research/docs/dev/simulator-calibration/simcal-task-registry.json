@@ -619,6 +619,20 @@
    "reason": "twelfth registration: execution log only (lead: type-only fixes and T3 one-thread guard after campaign simcal-int-1); scope, thresholds T1-T8 and test designs unchanged; lint_task.py 0 errors"
   },
   {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3",
+   "registered_at": "2026-12-02T18:38:21Z",
+   "card_commit": "f1ab68e5d",
+   "reason": "first registration (the 0.74.0 removal: old ids, opt-out, shim, stubs; A46, A47, A50-A57), before any judged run; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "696b981266d2ae167feb75cfca7c22c847392fa02399b83575e7fb93272feae6",
+   "registered_at": "2026-12-02T19:43:07Z",
+   "card_commit": "32d6cc678",
+   "reason": "second registration: execution log only (implementation, gate items at d1b22653a, item 3 dispatched, the example outputs not covered by A54); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
    "card": "simcal-tasks/4b-single-pe.md",
    "sha256": "44de32067334fd3b6e726042abc3b51ff9336b022e837c4264a60efc31a04eec",
    "registered_at": "2026-12-02T22:07:06Z",
@@ -631,6 +645,20 @@
    "registered_at": "2026-12-02T22:39:34Z",
    "card_commit": "2aa4ba5c5",
    "reason": "second registration: execution log only (gates T1, T2, T5, T7 recorded; T8 dispatched); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "45326a978868bba394be7c451507a507ecb21056124426ffa0fc295c0c55fa01",
+   "registered_at": "2026-12-03T01:19:35Z",
+   "card_commit": "0625159b4",
+   "reason": "third registration: execution log only (item 3 at 0c0e3b277 under A53 and A59; the example outputs per the author's decision); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "e6eaa4ca2cf5478ae80dceb9181ba0dc1f23740c4f6f7202dbe4f1af74776c61",
+   "registered_at": "2026-12-03T02:08:16Z",
+   "card_commit": "6faf63afa",
+   "reason": "fourth registration: execution log only (A61 extends A59 to phase-3 unit task 1); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
   },
   {
    "card": "simcal-tasks/4b-single-pe.md",
@@ -659,6 +687,27 @@
    "registered_at": "2026-12-03T09:24:32Z",
    "card_commit": "9101a5d2c",
    "reason": "sixth registration: execution log only (session 5, post-review commits after review V-H-SIMCAL-4B round 2: N1 one test case added after the gates at the reviewer's recommendation, N2 CHANGELOG sentence); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "c6e9efb3de45559151a167333a5c7007ce47281e7f512e1d643dc0db05a2455e",
+   "registered_at": "2026-12-03T09:33:11Z",
+   "card_commit": "bb03955d4",
+   "reason": "fifth registration: execution log only (review V-H-REMOVE074 rework: F1-F8 under A62/A63, the full unit suite at head and base, the provider-conformance mixin test, the behaviour eval pins; one line rewrapped); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "2332604bf115a5956f3c498d61fc14b9e2e42f2c0bc9a117c886910545b3a4b2",
+   "registered_at": "2026-12-03T10:14:37Z",
+   "card_commit": "e6e1873ca",
+   "reason": "sixth registration: execution log only (review V-H-REMOVE074 round 2 confirmed; post-review record fixes N1, N2, N4; N3 left to the author); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "b423a796ed40abb3b1b57e53d5cb5db6e6c1c4210e4d83dda5bdedf90712b428",
+   "registered_at": "2026-12-03T21:57:44Z",
+   "card_commit": "8624f832c",
+   "reason": "seventh registration: execution log only (A65 recorded: the author approves the ml-classifier-to-inference regeneration, review V-H-REMOVE074 round 2 N3); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
   },
   {
    "card": "simcal-tasks/4b-single-pe.md",

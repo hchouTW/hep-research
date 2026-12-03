@@ -1,6 +1,6 @@
 # QCD R-ratio profile
 
-Profile `theory:qcd-r-ratio`, version 1.0.0. The second theory domain after `theory:qed-benchmark`, and the first
+Profile `theory:qcd-r-ratio`, version 1.0.1. The second theory domain after `theory:qed-benchmark`, and the first
 beyond tree level: R = sigma(e+e- -> hadrons) / sigma(e+e- -> mu+mu-) with massless QCD corrections through
 alpha_s^4, as given in the PDG QCD review (eqs. 9.7-9.9), its renormalization-scale dependence derived from the RGE
 (eq. 9.3), and alpha_s(m_Z) from PDG Table 1.1. It needs no experiment profile and holds no detector, data or

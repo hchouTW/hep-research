@@ -1,7 +1,7 @@
 """The simcal id migration (A40-A43; task card docs/dev/simulator-calibration/simcal-tasks/id-migration.md; owner
 contracts/migrate_simcal_ids.py).
 
-Files written by hep-research 0.69.0 and earlier carry the old schema ids of core/simcal/legacy.py. Four kinds of them
+Files written by hep-research 0.69.0 and earlier carry the old schema ids (OLD_TO_NEW_ID below). Four kinds of them
 (contract, plan, data release, result) carry a hash that covers the `schema` field, and other files cite those hashes,
 so an id cannot be rewritten in place. A40 chose: attest now, rewrite later.
 
@@ -13,7 +13,7 @@ so an id cannot be rewritten in place. A40 chose: attest now, rewrite later.
   cites is resolved inside the set or listed as open; an old-looking id outside the map is unknown. A ledger with a
   validation read records `validation_opened`, and so do the contracts and results it ties to that opening (A42).
 - `attest(report)`: the `simcal-id-attestation/1` of the verified old-id documents: their canonical SHA-256 (what
-  legacy.is_schema and io.load check under the 0.73.0 rule) and file SHA-256; nothing is rewritten.
+  hep-research 0.73.x reads under its attested-only rule) and file SHA-256; nothing is rewritten.
 - `rewrite(docs, report)`: the verifying core of option (a), unused until the author approves it (A40): refused on any
   refusal of `verify`, on an open citation or on a result without its payload; then bottom-up (releases, plans,
   contracts, payloads, results; citations through the hash map), event records (ledger, decisions, T2) left as written
@@ -21,7 +21,9 @@ so an id cannot be rewritten in place. A40 chose: attest now, rewrite later.
   and the record says its lock is attested only by the record (A42); grade and uses are kept (A43). The caller writes
   files only when REWRITE_APPROVED is True.
 
-Standard library only (plus core.canonical, core.simcal.legacy, data_release and deps for the hash rules).
+Standard library only (plus core.canonical, data_release and deps for the hash rules). Since 0.74.0 no reader accepts an
+old id (A46, A51): this module holds the only copy of the id table and the attestation hash (A50), so the tool works
+unchanged on files of hep-research 0.69.0 and earlier.
 """
 from __future__ import annotations
 
@@ -33,7 +35,6 @@ from pathlib import Path
 from typing import cast
 
 from core.canonical import canonical_sha256, load_json_strict
-from core.simcal import legacy
 from core.simcal.data_release import DataError, release_hash
 from core.simcal.deps import DependencyError, version_id
 
@@ -46,6 +47,23 @@ _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _OLD_LOOKING = re.compile(r"^(calibration-[a-z0-9-]+|g4sim-calib-[a-z0-9-]+)/[0-9]+$")
 PAYLOAD_KEYS = ("contract_sha256", "data_sha256", "plan_sha256", "engine_version", "parent_versions", "values")
 EVENT_RECORDS = ("simcal-ledger/1", "simcal-decisions/1", "simcal-identity-equivalence/1")
+ATTESTATION_SCHEMA = "simcal-id-attestation/1"
+
+# old id -> new id (the 9 simcal schema ids written or read by code, and the g4sim evaluator's state); moved here from
+# core/simcal/legacy.py when 0.74.0 removed it (A46, A50), unchanged
+OLD_TO_NEW_ID = {
+    "calibration-contract/1": "simcal-contract/1",
+    "calibration-data-release/1": "simcal-data-release/1",
+    "calibration-fixture/1": "simcal-fixture/1",
+    "calibration-ledger/1": "simcal-ledger/1",
+    "calibration-plan/1": "simcal-plan/1",
+    "calibration-result/1": "simcal-result/1",
+    "calibration-identity-equivalence/1": "simcal-identity-equivalence/1",
+    "calibration-decisions/1": "simcal-decisions/1",
+    "calibration-ask-tell/1": "simcal-ask-tell/1",
+    "g4sim-calib-eval-state/1": "g4sim-simcal-eval-state/1",
+}
+NEW_TO_OLD_ID = {new_id: old_id for old_id, new_id in OLD_TO_NEW_ID.items()}
 
 
 class MigrationError(ValueError):
@@ -54,6 +72,18 @@ class MigrationError(ValueError):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
+
+
+def doc_sha256(doc) -> str:
+    """The canonical SHA-256 of a parsed document (json.dumps with sort_keys, compact separators, ensure_ascii=False,
+    UTF-8), as the 0.73.x reader computes it for an attested document."""
+    text = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def attestation_body_sha256(att: dict) -> str:
+    """The self-hash of an attestation: its canonical SHA-256 without the `attestation_sha256` field."""
+    return doc_sha256({k: v for k, v in att.items() if k != "attestation_sha256"})
 
 
 def file_sha256(path: Path) -> str:
@@ -67,16 +97,16 @@ def plan_hash_forms(plan: dict) -> set:
 
 
 def _is_old(schema) -> bool:
-    return isinstance(schema, str) and schema in legacy.OLD_TO_NEW_ID
+    return isinstance(schema, str) and schema in OLD_TO_NEW_ID
 
 
 def reads_as(schema) -> str | None:
     """The current id a document is read as (its own id, or the new id of an old one); None when not simcal."""
     if not isinstance(schema, str):
         return None
-    if schema in legacy.OLD_TO_NEW_ID:
-        return legacy.OLD_TO_NEW_ID[schema]
-    if schema in legacy.NEW_TO_OLD_ID:
+    if schema in OLD_TO_NEW_ID:
+        return OLD_TO_NEW_ID[schema]
+    if schema in NEW_TO_OLD_ID:
         return schema
     return None
 
@@ -267,9 +297,9 @@ def verify(docs: list) -> dict:
     for e in docs:
         s = e["schema"]
         where = e["path"] + (e["pointer"] or "")
-        if isinstance(s, str) and _OLD_LOOKING.match(s) and s not in legacy.OLD_TO_NEW_ID:
+        if isinstance(s, str) and _OLD_LOOKING.match(s) and s not in OLD_TO_NEW_ID:
             unknown.append({"code": "id.unknown", "path": where,
-                            "message": f"{s} looks like an old simcal id but is not one of {sorted(legacy.OLD_TO_NEW_ID)}"})
+                            "message": f"{s} looks like an old simcal id but is not one of {sorted(OLD_TO_NEW_ID)}"})
             continue
         if e["reads_as"] is None and not e["payload"]:
             continue                                         # not a simcal document: neutral, never attested
@@ -308,12 +338,12 @@ def attest(report: dict) -> dict:
                     "doc_sha256": f["doc_sha256"], **({"file_sha256": f["file_sha256"]} if f["file_sha256"] else {}),
                     "checks": f["checks"], "validation_opened": f["validation_opened"]}
                    for f in report["files"] if f["old_id"]), key=lambda d: (d["path"], d["pointer"]))
-    att = {"schema": legacy.ATTESTATION_SCHEMA, "tool": TOOL, "tool_version": TOOL_VERSION,
-           "id_map": dict(sorted(legacy.OLD_TO_NEW_ID.items())), "documents": docs,
+    att = {"schema": ATTESTATION_SCHEMA, "tool": TOOL, "tool_version": TOOL_VERSION,
+           "id_map": dict(sorted(OLD_TO_NEW_ID.items())), "documents": docs,
            "open_citations": report["open_citations"],
            "note": "the documents are read as written: no id or hash is rewritten (A40); from 0.73.0 an old id is read "
                    "only for a document listed here (legacy.ATTESTED_ONLY)"}
-    att["attestation_sha256"] = legacy.attestation_body_sha256(att)
+    att["attestation_sha256"] = attestation_body_sha256(att)
     return att
 
 
@@ -323,7 +353,7 @@ def _renamed(value):
     if isinstance(value, dict):
         out = {k: _renamed(v) for k, v in value.items()}
         if _is_old(out.get("schema")):
-            out["schema"] = legacy.OLD_TO_NEW_ID[out["schema"]]
+            out["schema"] = OLD_TO_NEW_ID[out["schema"]]
         return out
     if isinstance(value, list):
         return [_renamed(v) for v in value]
@@ -464,7 +494,7 @@ def rewrite(docs: list, report: dict) -> dict:
                                                       if id(e) not in done]}
     events = sorted(e["path"] for e in top if e["reads_as"] in EVENT_RECORDS)
     record = {"schema": MIGRATION_SCHEMA, "tool": TOOL, "tool_version": TOOL_VERSION,
-              "id_map": dict(sorted(legacy.OLD_TO_NEW_ID.items())),
+              "id_map": dict(sorted(OLD_TO_NEW_ID.items())),
               "files": [{"path": p, **v["row"]} for p, v in sorted(new_docs.items())],
               "hash_map": dict(sorted(hmap.items())),
               "event_records_as_written": events,
@@ -516,7 +546,7 @@ def _top_of(e, top):
 def _rewrite_one(e: dict, hmap: dict, new_docs: dict, payload_of: dict, report: dict, plan_alias: dict) -> None:
     kind, old_doc = e["reads_as"], e["doc"]
     opened = any(f["path"] == e["path"] and f["pointer"] == "" and f["validation_opened"] for f in report["files"])
-    row = {"schema_old": e["schema"], "schema_new": legacy.OLD_TO_NEW_ID.get(e["schema"], e["schema"]),
+    row = {"schema_old": e["schema"], "schema_new": OLD_TO_NEW_ID.get(e["schema"], e["schema"]),
            "file_sha256_old": e["file_sha256"], "doc_sha256_old": e["doc_sha256"]}
     if e["payload"]:
         rewritten = _remap_fields(old_doc, "", True, hmap)

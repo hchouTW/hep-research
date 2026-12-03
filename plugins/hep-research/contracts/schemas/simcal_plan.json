@@ -8,7 +8,7 @@
  "additionalProperties": false,
  "properties": {
   "schema": {
-   "enum": ["simcal-plan/1", "calibration-plan/1"]
+   "enum": ["simcal-plan/1"]
   },
   "kernels": {
    "type": "object"

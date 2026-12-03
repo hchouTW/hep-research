@@ -1,7 +1,7 @@
 {
  "id": "theory:qed-benchmark",
  "kind": "theory-domain",
- "version": "1.0.0",
+ "version": "1.0.1",
  "scope": "Benchmark theory domain: tree-level e+e- -> mu+mu- through one s-channel photon (point-like fermions, unpolarized beams, alpha = e^2/(4 pi)), differential and integrated cross sections with a SymPy derivation from Dirac matrices and a reference read from the PDG review (eqs. 51.2, 51.3). Validity: sqrt(s) well above the muon mass and well below the Z mass; no radiative corrections.",
  "exclusions": [
   "Z exchange and gamma-Z interference",
@@ -10,7 +10,7 @@
   "Claims of formal proof: the derivation is an analytic derivation checked with SymPy"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=2.0,<4.0"
  },
  "related_skills": [
