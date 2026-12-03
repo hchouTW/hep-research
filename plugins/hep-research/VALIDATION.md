@@ -16554,3 +16554,147 @@ alike, and amends P2-R8 where stated.**
 - *P2-R7 is amended to SLIM only (escalations 87 and 88):* there is no BIG emulator DM design (p2-dm-big1). BIG's
   points, its 1256-run total and its budget lines in P2-R7 no longer apply. Set-2 reuse of set-1 templates stands.
   The review (N3) notes that the reuse is exact for the excess.
+
+**Lane bigdm: rule P2-R10, BIG's dark-matter scan by direct USINE runs (escalation 88, maintainer 2026-12-03; review
+B3.2, B4 and S8; committed before any BIG DM freeze or fit; 2026-12-03).**
+- *Supersession:* this rule replaces P2-BIG-C's background-shift systematic (417c5e44b) as the way BIG enters the
+  P2-2 and P2-3 dark-matter results. The offset δ_k and the "propagation family (BIG)" shifts of P2-BIG-C are no
+  longer computed for DM results. BIG gets its own DM fit, from direct runs, in the P2-R9 likelihood. The rest of
+  P2-BIG-C stands: there is no BIG emulator, BIG fails P2-R5, and there is no BIG stage B.
+- *Likelihood:* P2-R9 (lane dm, f8414c434), unchanged, with BIG's own covariance C = C_data + J Σ_T Jᵀ + C_xs.
+  - C_xs is P2-R9's W17 flux-level member (escalation 89 B1). b is BIG's null DM-off p̄/p, and the DM term is not
+    scaled by it.
+  - The forward model is P2-R9's fit-side bin-level modulation: p̄_bg + s·E and p are modulated separately, and a
+    ratio is never modulated. The DM term enters on the p̄ flux only.
+  - Statistic, Δχ² = 2.71 limits, Chernoff, toys, the trials set (53 bb̄-NFW masses), the interpretation rules and
+    the stated conventions are all P2-R9's.
+- *Transport (review B4):* held at BIG's F1C point, V_A 69.138 km/s (the p2-sb-big1 `BIG T centre` transport).
+  - There is no transport coordinate and no truncated box or ball.
+  - The route-M member J Σ_T Jᵀ is built over the whole data vector, so p̄/p, p and He share one transport
+    uncertainty.
+  - Σ_T is F1C r16-BIG-6's block over ln D0, δ, V_c, R_break and δ_below, compared through `f1c_fisher_full` (S6).
+    V_A is not in Σ_T (as stage A).
+  - J is the derivative of the modulated data-level DM-off prediction along the 5 whitened directions. It uses the
+    three-point formula of the BIG stage-A rule (unequal steps, e4+ h = 0.3332, the others h = 1).
+  - *Starting J:* for xs1, J comes at no cost from the p2-sb-big1 stencil, which sits at the stage-A s2 point
+    (`BIG T e0± … e4±` and `BIG T centre`). For xs2 there is no BIG stage B, so a new 10-run stencil is needed: the
+    same directions and steps, at BIG × xs2's converged stage-A point.
+  - *Iteration (P2-R9):*
+    - J is re-modulated at each refit's φ, which costs no run.
+    - A new 10-run stencil at the current null θ̂0 is requested only when θ̂0's sources lie more than 0.25 from the
+      stencil's sources, in Σ_loc-whitened units (‖z_S‖).
+    - P2-R9's 1 % stop and its limit of 3 recomputations apply. Any recomputation that needs runs counts toward the
+      3.
+- *DM templates (exact construction):* 2D DM-on minus 2D DM-off at one point: the `BIG T centre` item of
+  p2-sb-big1, which has the stage-A s2 sources and the 2D geometry of P2-R3 c0003. P2-R7's DM blocks are used
+  unchanged.
+  - *Linearity in ⟨σv⟩:* at fixed transport, p̄ transport is linear and the DM source is ∝ ⟨σv⟩. P2-R3 (b),
+    amended, confirms this to 2e-5, which is a stated limit (the review's N2 agrees). So one DM-on run per channel,
+    halo and mass, plus one DM-off run, gives the template at any s.
+  - *No dependence on the cosmic-ray sources or on the production table:* the DM source term ρ²⟨σv⟩ dN/dE/2m² and
+    the p̄ losses and tertiaries do not involve the p or He injection, nor the p̄ production table. So E does not
+    depend on θ_S or on the cross-section set. The DM-off run cancels the secondary exactly.
+    - The xs1 templates therefore serve every source point and BIG × xs2. This is P2-R7's set-2 reuse, which the
+      review's N3 calls exact.
+  - *Run set, P2-R7's full set at BIG's centre:*
+    - 1 DM-off;
+    - bb̄-NFW at the 53 PPPC masses (the P2-R9 trials set);
+    - Einasto bb̄ at 53 masses;
+    - NFW W⁺W⁻ at 43 masses (M ≥ 90 GeV);
+    - CosmiXs bb̄-NFW and NFW with r_core 0.5 kpc, each at the 13 masses.
+    - That makes 176 2D runs. No subset is taken, because BIG may become the headline (below) and then needs the
+      same trials set and the same reported sets as SLIM.
+  - The ratio-scaled variant (× p̄_1D/p̄_2D) uses `BIG T centre` (1D, existing) and the DM-off run.
+- *Source profiling: linear source Jacobians from direct runs, checked by direct runs.* θ is (γ_H, γ_He, δγ_inj,
+  ln abund_H, ln abund_He), plus φ and the rigidity scale fit-side. There is no source box.
+  - *Null refit in the P2-R9 likelihood:* a staged Levenberg–Marquardt search with direct 1D runs, started at the
+    stage-A best point.
+    - Every 1D run of this rule uses the p2-sb-big1 base item, whose observables are p̄/p, p̄, p and He. For xs2 it adds the set-2 production key, as make_stage_b_design.py does for BIG-xs2. The
+      stage-A cache has no p̄ bins, so stage 1 re-runs the 5 forward steps at the stage-A point. Its centre is the
+      existing `BIG T centre`.
+    - Each stage is one request: the trial point and its 5 forward source steps (stage A's steps), 6 runs. φ and the
+      rigidity scale cost no run.
+    - Stop rule: stage A's (predicted decrease ≤ 0.1 in −2 ln L). The cap is 6 stages per cross-section set, J
+      recomputations included; beyond that, stop and report.
+    - The null's last Jacobian J_S at θ̂0 is the source Jacobian of every DM hypothesis.
+  - *DM hypotheses h* (template set × mass): ln y(θ) = ln y(θ̂0) + J_S (θ − θ̂0) for the p̄, p and He LIS bins of
+    the 1D runs. The p̄ flux adds s·E_h, and the result is modulated per P2-R9. ŝ, q0(m) and the upper limit s_up
+    are profiled over θ and the fit-side parameters. No USINE run is needed per hypothesis.
+  - *Checks: 23 direct 1D runs per cross-section set,* each at a profiled source point of the linear model:
+    - s_up at the 13-grid masses of bb̄-NFW (13 runs);
+    - ŝ and s_up at the best mass m̂ of each of the 5 template sets (10 runs; a point equal to θ̂0 is not re-run).
+    - A check passes when two conditions hold:
+      - the direct and the linear prediction, modulated at that fit's φ, agree within P2-R5's accuracy (≤ 0.1
+        σ_data in every judged p̄/p, p and He bin);
+      - and |χ²_direct − χ²_linear| ≤ 0.1 at that (θ, s).
+  - *Domain of the linear model:* r_acc is the largest ‖z_S‖ (Σ_loc-whitened distance from θ̂0) among the passed
+    checks. A hypothesis must be refined if a check of it failed, or if its profiled point at ŝ or at s_up lies
+    beyond r_acc.
+  - *Refinement:* the same staged search with direct runs, for that hypothesis at its s. The source model is then
+    re-linearised at the direct point, and ŝ, q0 and s_up are recomputed and checked.
+    - At most 3 stages (18 runs) per hypothesis and at most 8 hypotheses per cross-section set.
+    - If more is needed: stop, report to the maintainer, and send no further runs for that set.
+    - No hypothesis is extrapolated, and none is bounded.
+  - *Toys (P2-R9, P2-R8):* toys use the linear source model at θ̂0, with no bound and no USINE run. The fraction of
+    toy fits beyond r_acc is reported; their statistic is kept, as P2-R9 keeps face fits.
+- *P25 survival (escalation 89 S2):* judged on the family axis with P2-R9's comparison. Each family's
+  −2 ln L = χ² + ln det C is taken in its own P2-R9 likelihood, with the same C_data and C_xs; Δ(−2 ln L) is
+  toy-calibrated and the family survives at p > 0.05.
+  - BIG's value comes from its direct-run null.
+  - If SLIM does not survive, BIG's direct-run result is the P2-2/P2-3 headline, with "transport not profiled"
+    stated, and SLIM's emulator result is shown alongside.
+  - If both survive, both are tabulated per P25.
+- *Cross-section sets:*
+  - xs1 now.
+  - xs2 when BIG × xs2 stage A has converged (lane xs2, p2-sa-big2y-s<k>). Its null refit, J stencil and checks
+    are its own, and its templates are xs1's.
+  - If that stage A does not converge, there is no BIG × xs2 DM result, and this is stated.
+- *Stated limits:*
+  - Transport is not profiled (held at F1C; route-M linearised at the best point; e3/e4 ln-curvature 0.08 and
+    0.15 per unit z², P2-R5).
+  - The DM template's own transport dependence is not in J (J is the DM-off derivative, as in P2-R9 for SLIM).
+  - The background is 1D and the excess 2D (CP1, as P2-R7).
+  - L is 10 kpc.
+  - Linearity in ⟨σv⟩ holds to 2e-5.
+  - BIG's source response is linear only inside r_acc (P2-BIG-C found it not quadratic over |z_S| ≤ 2.5).
+- *Run count (exact), xs1 / xs2:*
+
+| item | xs1 E / W | xs2 E / W |
+|---|---|---|
+| 2D templates | 176 / 176 | 0 / 0 (reuse) |
+| starting J stencil | 0 / 0 | 10 / 10 |
+| J recomputations | 10 / 30 | 10 / 30 |
+| null refit stages | 12 / 36 | 12 / 36 |
+| checks | 23 / 23 | 23 / 23 |
+| refinements | 0 / 144 | 0 / 144 |
+| **total** | **221 / 409** | **55 / 243** |
+
+  - The lane's total is **276 expected and 652 worst** in runs.
+  - The worst counts every stage and recomputation cap reached and 8 refinements per set. Slurm retries are
+    counted per request in `lanes/reserved.json` (chunks × max_attempts).
+  - Projection: 1821/2843 (P2-BIG-C) + 276/652 = **2097 expected and 3495 worst**, against the cap 5000. Each
+    request is checked against the cap first.
+- *Campaign 1, p2-dm-big1d (BIG × xs1 templates):*
+  - Generator `$CRFLUX_OUT/p2/lanes/bigdm/make_bigdm_design.py`, sha256 9ff88cc8…57da. Usage: `<p2-sb-big1
+    requests.json> <registry> <run worktree plugin root> <out requests.json>`.
+  - It asserts:
+    - 176 items, 175 with DM;
+    - the base sources equal to sigma-loc-BIG-xs1's best point;
+    - no duplicate;
+    - provider_version equal to the registry's;
+    - offline_check_requests with no problem, every DM item checked.
+  - Chunk c0000 is bb̄-NFW M100 (DM-on), and c0001 is DM-off.
+  - It runs from run worktree `crflux-p2-run-bigdm-1` at this commit, which holds the S3 guard (19703c78b) in its
+    job code. So a pilot is needed:
+    - c0000 at edr2-al9_short_serial, 01:00:00, 2000 MB, 1 CPU, throttle 1.
+    - Pass: chunk ok, response ok, USINE's last_run log with a DM source count ≥ 1, p̄ LIS finite and > 0,
+      normalisation done, and no "convergence not reached".
+  - Then c0001–c0175: edr2-al9_moderate_serial, 1 CPU, 2000 MB, 00:30:00, max_attempts 2, throttle 100.
+  - Provider-batch, chunk size 1, seed 20261214000, frozen with `freeze_stage_b.sh` and the base config
+    p2-r3-dm-check-r3-full.
+  - The later requests of this rule (null stages, stencils, checks, refinements) are 1D no-DM runs of the stage-A
+    kind. They need no pilot, and each is frozen with its points recorded before it is sent.
+- *Collection and template checks:* lane dm's `check_dm_chunks.py` checks apply (response ok, LIS finite and > 0,
+  normalisation done, USINE DM count 1 on DM-on and 0 on DM-off). Each DM-on request must equal the DM-off request
+  apart from the dark_matter block. E must be ≥ 0 in every p̄ bin, up to the 6-digit output precision, and a
+  negative bin beyond that is reported.
