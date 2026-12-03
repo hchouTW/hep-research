@@ -16988,3 +16988,72 @@ reference corrected to the 1D T-centre run), C_xs mapped, and P2-r39 collected (
 - *Consequence (escalation 82, P2-R7 item 2):* SLIM × xs2's DM uses the set-1 SLIM DM templates (emulator/dm-slim1,
   judged 53/53 under the escalation-90 amendment) with this background emulator; CP1 notice: set 2 reuses set 1's
   DM templates.
+
+**Lane dm: P2-R9 made concrete for the SLIM fits, rule text before the code, the fits and any toy (2026-12-04).
+Nothing in P2-R8, P2-R9, escalation 93 or P2-R10 is relaxed; the items below fix what those rules leave open.**
+- *Correction to the P2-R9 code (885d06438) before any fit:* `SplineLIS` continued the end cubic pieces of scipy's
+  natural spline outside the first and last knot. Escalation 93's text says the natural *linear* (ln–ln)
+  continuation. The code is brought to the text: outside the end knots the spline is continued linearly with its
+  end slopes. The escalation-93 modulation check and the SLIM f₃ check are rerun with the corrected code, tolerance
+  unchanged; a failure stops the fits and is reported. The fixed-point solve is unchanged (same steps and stop);
+  it is only evaluated through a cached spline basis, which gives the same numbers to rounding (tested).
+- *Rigidity scale, "profiled as in stage A" (P2-R9 Data vector):*
+  - One standardised shift ν, prior N(0, 1), shared by p and He with widths w = 0.034 TV⁻¹ each (the records'
+    `ams02:scale_uncertainty`; stage A's `widths_tv`). p̄/p is not shifted (as stage A).
+  - Forward model: μ_d(ν) = μ_d + ν · [−(g + 2) w R̃ μ_d] for d = p, He, with g = d ln μ_d / d ln R̃ by
+    `numpy.gradient` of the prediction at the bin geometric centres R̃ (propagation_fit `rigidity_shift`, first order,
+    stage A's form).
+  - C_data for p and He: the H2 `@no-rigidity-scale` member plus the escalation-60 remainder r rᵀ,
+    r = √max(tab² − shift², 0), tab the `.h1.json` record's rigidity_scale column and shift
+    `propagation_fit.rigidity_shift_at_data` at the data. p̄/p: its `.cov.json`. Block-diagonal across datasets.
+  - The likelihood gets one pseudo-row (ν − a)/1, a = 0 for the data. ν is bounded to [−10, 10]
+    (propagation_fit RIGIDITY_SHIFT_BOUNDS).
+  - *Toys:* y_t ~ N(μ0, C) as before, and the auxiliary a_t ~ N(ν̂0, 1), the auxiliary measurement's pdf at the
+    generating point θ̂0 (this is what P2-R9's "centre drawn from its prior" means for a toy generated at θ̂0). The
+    y draws keep P2-R8's seeded generator; a_t comes from a second generator seeded with (seed, 1).
+- *Parameters and bounds (SLIM):* θ = (z_S, φ, ν), z_S the emulator's whitened source coordinates. Bounds:
+  |z_S,i| ≤ 2.5 (P2-R9), φ in [0.2, 1.2] GV (stage A), ν in [−10, 10]. A fitted value on any of these bounds is a
+  face in the sense of P2-R9. s ≥ 0 is physical, not a face. Transport is held at the emulator's transport centre,
+  the F1C SLIM point (z_T = 0); it is never a fit coordinate.
+- *J and C_xs at the null best point (P2-R9):* J_z is the central difference ±1 along each whitened transport
+  direction of the emulator, of the full modulated data-level DM-off prediction (ν included) at θ; J = J_z W with W
+  the emulator's transport whitening (z_T = W (x − x0)). The script checks |W Σ_T Wᵀ − 1| < 1e-6, so J Σ_T Jᵀ =
+  J_z J_zᵀ. C_xs is recomputed with J, with b the modulated background p̄/p at the same θ.
+  - Start: z_S = 0 (the emulator source centre, which is stage A's best point), stage A's φ̂, ν = 0. Then
+    `iterate_jacobian`: at most 3 recomputations, stop at 1 % of a column's maximum. Otherwise stop and report;
+    no fit result is used.
+  - C is then fixed for every fit and toy of that family × set (null, every mass and channel, limits).
+- *Goodness of fit reported for the null (and for each DM best fit):*
+  - Joint: χ² = rᵀC⁻¹r + (ν − a)², over 199 rows (58 + 72 + 68 + 1). Free parameters: 7 for the null (5 z_S, φ, ν),
+    8 with s. ndof = 199 − 7 = 192 (null) and 191 (DM). p from χ²_ndof.
+  - Per dataset and per p̄/p range: the marginal χ²_d = r_dᵀ (C_dd)⁻¹ r_d, with C_dd the dataset's (or range's)
+    diagonal block of the full C (C_data + J Σ_T Jᵀ + C_xs), over its n_d bins and with p from χ²_(n_d). This is
+    exact for the block's own marginal and does not depend on the ordering of a Cholesky factor. p̄/p ranges by bin
+    edges: 1–8.48 GV (20 bins), 8.48–41.9 GV (20), 41.9–525 GV (18).
+  - *The p̄/p goodness-of-fit threshold of P2-R9's interpretation rule (p ≥ 0.01)* is judged on the marginal p̄/p
+    χ² over 58 bins of the DM best fit. The "conditional on a background model that fails goodness of fit" label
+    uses the same statistic of the null.
+  - Stage A's χ² stay provenance only.
+- *Templates (P2-R9 Templates):* E is the p̄ LIS excess at ⟨σv⟩_ref = 3e-26 cm³/s, added as s·E to the p̄ LIS
+  before modulation; s = ⟨σv⟩/⟨σv⟩_ref.
+  - bb̄-NFW (53 masses, the global set): the dm-slim1 emulator template at z_T = 0 (its E0 `pbar`), model 86b0218c…,
+    judged under escalation 90 (dm-judgement-esc90.json 3391692f…).
+  - Centre-only sets (bb̄-Einasto 53, W⁺W⁻-NFW 43, bb̄-CosmiXs-NFW 13, bb̄-NFW core 0.5 kpc 13; local only): the
+    direct 2D runs of p2-dm-slim1 (and p2-dm-slim1-r2 for items 690, 691), E = p̄(DM-on) − p̄(DM-off), both at
+    'SLIM T centre'. The script checks that this construction reproduces the emulator's E0 for the bb̄-NFW masses
+    to 1e-6 relative where E ≥ 1e-3 of the DM-off p̄ (else it stops and reports).
+  - Ratio-scaled variant beside the nominal: E × p̄_1D/p̄_2D per bin, p̄_1D the p2-sb-slim1 'SLIM T centre' run,
+    p̄_2D the p2-dm-slim1 DM-off run (one fixed factor, used for xs1 and xs2).
+- *Mass scan and limits:* `P2FitDriver.mass_scan` per template set, from θ̂0, s_max = 1e4. Local q0(m), Z = √q0,
+  m̂ = argmax; the 95 % CL upper limit s_95 × 3e-26 cm³/s. All P2-R9 interpretation labels are attached in the
+  record. A data fit on a face: that set's significance and limits are not computed (P2-R9).
+- *SLIM × xs2:* background `emulator/sb-slim2y/model.json` (db3a136e…, PASS 13/13), set-1 DM templates
+  (escalation 82). f₃ from the 1D T-centre run of that emulator's design, p2-sb-slim2y 'SLIM T centre', checked
+  before its fit on that design's source-varied points with escalation 93's criterion (0.05 σ_data at φ
+  0.4/0.6/0.9); a failure stops the xs2 fits. C_data, Σ_T and the C_xs map are the same files as xs1's (sha256
+  equal).
+- *Global toys:* the count is fixed in the fit record before any toy runs, at least 7500 (P2-R8). Toys use the
+  driver unchanged otherwise (face clause of P2-R9, 2 % stop, Gross–Vitells fallback).
+- *P25 family table:* −2 ln L = χ² (joint, with the pseudo-row) + ln det C at each family × set's null best fit in
+  its own P2-R9 likelihood. No survival statement is made until Δ(−2 ln L) is toy-calibrated (P25, P2-R9); the toy
+  calibration rule is written before those toys.
