@@ -104,7 +104,7 @@
    "state": "gates-recorded",
    "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074",
    "branch": "detector-content/h-unit/H-REMOVE074",
-   "task_card_sha256": "2332604bf115a5956f3c498d61fc14b9e2e42f2c0bc9a117c886910545b3a4b2",
+   "task_card_sha256": "b423a796ed40abb3b1b57e53d5cb5db6e6c1c4210e4d83dda5bdedf90712b428",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-removal-0.74.md",
    "blocked_on": [],
    "note": "named task (A46, A47, A50-A57, A59, A61, A62, A63, A65), not a section 17 phase: the 0.74.0 removal of the old simcal ids, the opt-out, the core.calibration shim and the stubs; CORE_VERSION 2.0.0 at the release (A55); R1, R2 unchanged from base (A52, A53); R3, R4, R6 pass; R5 item 3 at 0c0e3b277 (jobs 8131810-8131815) passes under A53, A59 and A61; fresh review 1 (V-H-REMOVE074) rework done (A62, A63; full unit suite and static checks recorded); fresh review 2 (V-H-REMOVE074 round 2) CONFIRMED, minor findings N1-N4 addressed (N3 by A65)"

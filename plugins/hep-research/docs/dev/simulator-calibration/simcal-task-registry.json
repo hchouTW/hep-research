@@ -659,6 +659,13 @@
    "registered_at": "2026-12-03T10:14:37Z",
    "card_commit": "e6e1873ca",
    "reason": "sixth registration: execution log only (review V-H-REMOVE074 round 2 confirmed; post-review record fixes N1, N2, N4; N3 left to the author); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "b423a796ed40abb3b1b57e53d5cb5db6e6c1c4210e4d83dda5bdedf90712b428",
+   "registered_at": "2026-12-03T21:57:44Z",
+   "card_commit": "8624f832c",
+   "reason": "seventh registration: execution log only (A65 recorded: the author approves the ml-classifier-to-inference regeneration, review V-H-REMOVE074 round 2 N3); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
