@@ -61,7 +61,7 @@ with the opt-out line. `submitted.txt` lists the job ids only.
 
 V-H-SIMCAL-4B round 1 stopped incomplete (`$WORK/out/V-H-SIMCAL-4B/1/verdict.json`). F2-F6 were addressed in
 session 4 (`$WORK/out/H-SIMCAL-4B/4/result.json`); F1 (an approval row for the author's instruction of 2026-12-03)
-is the author's. Pending: a new fresh-context review.
+is closed: the author approved the Appendix E part and the Part B edits as written on 2026-12-03 (A64). Pending: a new fresh-context review.
 
 ## Open items
 
@@ -71,8 +71,9 @@ is the author's. Pending: a new fresh-context review.
 - Part B line 2807: the Appendix E part "Author decision of 2026-12-02 (injections into 4b; A58)" (items 727-731;
   Part B lines 3, 38, 2803, 2807 edited in place) was written on 2026-12-03 by the lead's session on the author's
   behalf, at the author's instruction of 2026-12-03 ("do "Still open for you""); `tools/restore_spec.py` expects
-  2ec7cf5b... (354409b5... before review F4 replaced the plugin ids 5e, 5r on line 2803). It is pending: no approval
-  row in `simcal-approvals.md` records that instruction and scope yet (review V-H-SIMCAL-4B F1, the author's to
-  decide), and it has had no independent verification.
+  e2f4365c... since the part's preamble cites A64 (2ec7cf5b... for the text the author approved; 354409b5... before
+  review F4 replaced the plugin ids 5e, 5r on line 2803). Approved by the author on 2026-12-03 (A64, closing review
+  V-H-SIMCAL-4B F1), as written: the parenthesis of line 2803 that leaves out rows 2 and 3 stays unchanged. It has had
+  no independent verification.
 - Later issue (not this task): edges that skip stage 3 into rows 5e or 5r get no finding.
 - Inherited: `test_simcal_toy` `test_unknown_evaluator_is_incomplete` depends on the test order (fixed on main by #447; this branch does not merge it).
