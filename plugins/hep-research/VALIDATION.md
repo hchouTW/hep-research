@@ -10999,3 +10999,6 @@ Local mutants on the fix, run against the three tests: MS1 (revert: rows 2, 3, 4
 (row 1 -> 4b exempt) killed by all three; MS3 (row 4b -> 4b exempt) killed by the exhaustive and the regression test.
 Grades: C2 (one exhaustive oracle from the plugin's own specification and A58) and D3 (parent records plus a killed
 revert mutant). Logs: `$WORK/out/H-SIMCAL-4B/2/gates/` (`parent-cabd3e800.log`, `tests-at-fix.log`, `mutants.log`).
+Rerun 2026-12-03 (session 4): the three tests fail by assertion on a full checkout of cabd3e800 and pass on one of
+cf52e5e43 alone; ten mutants of the head's condition against four simcal modules (40 tests): nine killed, M9 (a
+source node the plan does not bind exempt) survives, because no test has such a source (`$WORK/out/H-SIMCAL-4B/4/`).

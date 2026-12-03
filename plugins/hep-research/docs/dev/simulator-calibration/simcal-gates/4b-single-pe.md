@@ -39,6 +39,13 @@ Note on T7: the first static run at 8f8cee638 failed two checks: `naming` (a new
 260215a7d) and `reference_inventory` (stale after the rich.md and dirc.md edits, regenerated in ede9b4719; the
 regeneration is droppable if the lead regenerates at merge). The rerun is recorded in `run_all_checks-static-2.log`.
 
+Note on T8 and A60 (review V-H-SIMCAL-4B F6): the A60 row was committed (c2e9e938a, 2026-12-03 02:21 UTC) after
+both opt-out jobs had run: 8137552 (tasks 27164-27173, 01:18-01:24 UTC and later) and 8138872 (task 1, 02:04-02:17
+UTC). The row records the author's decision after the fact; whether it preceded each submission is not shown by the
+tree. `p3-optout.sbatch` keeps its template header `--array=16-122`; the logs show what ran: array 0-9 with offset
+27164 (`task_8137552_0.log` to `_9.log`) and array index 1 with offset 0 (`task_8138872_1.log`), both at dead2ba6
+with the opt-out line. `submitted.txt` lists the job ids only.
+
 ## This task's tests
 
 | Test | Kind | Result |
@@ -48,16 +55,24 @@ regeneration is droppable if the lead regenerates at merge). The rerun is record
 | `test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused` | exhaustive oracle, 9,984 references | 0 mismatches |
 | `test_simcal_g4sim_binding.py::Refusals::test_single_photoelectron_injection` | existing (4a -> 4b) | pass, unchanged |
 | Mutants MS1 (revert), MS2 (1 -> 4b exempt), MS3 (4b -> 4b exempt) | negative controls of the tests | all killed |
+| Mutants rerun 2026-12-03 (session 4, head d17daddb7, 4 modules, 40 tests): MS1-MS3, M4 (0 -> 4b exempt), M5 (5e/5r/6-7 -> 4b exempt), M6 (exempt under the PDE split), M7 (also refuse into 5e), M8 (also refuse out of 4b), M9 (unbound source exempt), M10 (rule removed) | negative controls | 9 of 10 killed; M9 survives: no test has a source node the plan does not bind (the head refuses it, as the advisory says) |
 
 ## Review (E4.10)
 
-Pending: the lead's fresh-context review.
+V-H-SIMCAL-4B round 1 stopped incomplete (`$WORK/out/V-H-SIMCAL-4B/1/verdict.json`). F2-F6 were addressed in
+session 4 (`$WORK/out/H-SIMCAL-4B/4/result.json`); F1 (an approval row for the author's instruction of 2026-12-03)
+is the author's. Pending: a new fresh-context review.
 
 ## Open items
 
 - The recorded phase-3 G4 products (`/ceph/sharedfs/work/AMS/hsinyichou/simcal-p3`) carry 0.69.0 ids and have no
   attestation. Under 0.74.0, which removes the opt-out (A46, A47), item 3 cannot read them until they are attested.
   This is a release-wide item, not this task's.
-- Part B line 2807 goes to the author for an Appendix E note (A58).
+- Part B line 2807: the Appendix E part "Author decision of 2026-12-02 (injections into 4b; A58)" (items 727-731;
+  Part B lines 3, 38, 2803, 2807 edited in place) was written on 2026-12-03 by the lead's session on the author's
+  behalf, at the author's instruction of 2026-12-03 ("do "Still open for you""); `tools/restore_spec.py` expects
+  2ec7cf5b... (354409b5... before review F4 replaced the plugin ids 5e, 5r on line 2803). It is pending: no approval
+  row in `simcal-approvals.md` records that instruction and scope yet (review V-H-SIMCAL-4B F1, the author's to
+  decide), and it has had no independent verification.
 - Later issue (not this task): edges that skip stage 3 into rows 5e or 5r get no finding.
 - Inherited: `test_simcal_toy` `test_unknown_evaluator_is_incomplete` depends on the test order (fixed on main by #447; this branch does not merge it).
