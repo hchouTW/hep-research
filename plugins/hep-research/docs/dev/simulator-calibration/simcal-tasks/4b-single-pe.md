@@ -33,12 +33,13 @@ passing as judged under A45.
 - [ ] Docs: hep-detector `simulation-calibration/rich.md`, `dirc.md`, `rich.binding.example.json` note (A58 wording); CHANGELOG Unreleased bullet.
 - [ ] Sci-fix ledger entry SIMCAL-CHAIN-INJECTION-INTO-SENSOR (S2, changelog unreleased) and new advisory `docs/evidence/advisories/SFA-2026-065.json`.
 - [ ] Gate record `docs/dev/simulator-calibration/simcal-gates/4b-single-pe.md` (new; E6).
+- [ ] Added 2026-12-03 at the author's instruction: an Appendix E part for Part B line 2807 (A58), lines edited in place, `tools/restore_spec.py` EXPECTED updated.
 - [ ] Item 3 (`prior_gates_rerun`) dispatch scripts written; submission only with the user's approval (E7.3).
 
 ### Out of Scope
 
 - Edges that skip stage 3 into rows 5e or 5r (rows 0-4a -> 5e/5r, 4b -> 5r): a later issue.
-- Editing Part B (line 2807 goes to the author for an Appendix E note), goldens, protected harnesses, earlier cards or gate records.
+- Editing Part B beyond the Appendix E part for line 2807 that the author instructed on 2026-12-03 (A58); goldens, protected harnesses, earlier cards or gate records.
 - Submitting Slurm jobs, pushing, opening pull requests.
 
 ## Repository Context
@@ -110,10 +111,11 @@ Fixed before any run; never loosened.
 - 2026-12-02 E8 report: task 4b-single-pe, state blocked on E7.3 (item 3 Slurm submission needs the user's approval); the worktree is frozen at the commit that adds the gate record `simcal-gates/4b-single-pe.md`. Next: submit `$WORK/out/H-SIMCAL-4B/2/slurm/submit.sh`, then `login.sh`; the lead's fresh review.
 - 2026-12-03 item 3 (T8) at the frozen commit dead2ba60, every submission approved by the user: arrays 8133188-8133193. The phase-3 Geant4-product tasks (10 `zdc_fit_g4`, unit task 1) were refused with `simcal.legacy_schema_id_unattested`, because the recorded products carry 0.69.0 ids and were never attested. A60 (recorded by the lead, c2e9e938a): rerun with `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0`, jobs 8137552 and 8138872, COMPLETED. Final merge (`login-3.log`): every item passes; p3 part E has 0 numeric leaves differing. The phase-4 gate fails only by `generic_layer`'s literal rule through the inherited 342c0ded3 (A49); judged unchanged from base under A58's A45 reading. Main (#447, the toy test-order fix) not merged: not needed for this task's tests.
 - 2026-12-03 E8 report: task 4b-single-pe, state gates-recorded; gate record `simcal-gates/4b-single-pe.md`. Next: the lead's fresh review (E4.10).
+- 2026-12-03 Part B line 2807 (author's instruction of 2026-12-03, “do "Still open for you"”): a new Appendix E part "Author decision of 2026-12-02 (injections into 4b; A58)", written on the author's behalf (items 727-731: lines 3, 38, 2803, 2807 edited in place; line count 4177 unchanged). `tools/restore_spec.py` now expects 354409b5… (was eb56a985…); the `simcal-task.md` version row says so. The decision index is unchanged when regenerated. No test pins the Part B hash; the phase-0 card's log keeps its historical eb56a985 (protected).
 
 ## Open Questions
 
-- Part B line 2807 ("Without that, neither injection reference can be declared on this path"): for the author's Appendix E note (A58).
+- Part B line 2807: done in the Appendix E part of 2026-12-02 (A58), written on the author's behalf; its independent verification is pending.
 
 ## References
 
