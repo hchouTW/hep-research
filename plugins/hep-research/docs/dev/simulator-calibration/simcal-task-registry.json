@@ -645,6 +645,13 @@
    "registered_at": "2026-12-03T02:08:16Z",
    "card_commit": "6faf63afa",
    "reason": "fourth registration: execution log only (A61 extends A59 to phase-3 unit task 1); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "c6e9efb3de45559151a167333a5c7007ce47281e7f512e1d643dc0db05a2455e",
+   "registered_at": "2026-12-03T09:33:11Z",
+   "card_commit": "bb03955d4",
+   "reason": "fifth registration: execution log only (review V-H-REMOVE074 rework: F1-F8 under A62/A63, the full unit suite at head and base, the provider-conformance mixin test, the behaviour eval pins; one line rewrapped); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
