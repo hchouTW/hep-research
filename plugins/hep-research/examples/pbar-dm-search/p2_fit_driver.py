@@ -28,6 +28,9 @@ bindings, not the physics of the prediction.
 Statistic and limits at one mass: q(s) = chi2_min(s) - chi2_min (profiled over theta, s_hat >= 0); the one-sided 95%
 upper limit is the s where q(s) = 2.71 above s_hat (found by bracketing and bisection); the discovery statistic is
 q0 = chi2_min(s = 0) - chi2_min. Toys draw y ~ N(forward(theta_hat_0, 0), C) and refit (q0 per toy).
+Global significance (rule P2-R8, preverify S2): global_toys draws each toy once, refits it at every mass of the
+grid and records max_m q0(m) (failed fits or box-face fits fail the toy); after the 2% stop, Gross-Vitells on the
+observed scan (scan_limits.gross_vitells), stated as such.
 
 Exit: a library (no CLI); P2's stage scripts import it. Requires numpy and scipy. No provider run in this file.
 """
@@ -139,6 +142,95 @@ class P2FitDriver:
         rep = sl.run_toys(stat, n_toys, q0_observed)
         rep["seed"] = seed
         self.reports.append({"step": "toys", "status": rep["status"], "n_failed": rep["n_failed"]})
+        return rep
+
+    def global_toys(self, lik_for_mass, masses, theta0, n_toys: int, observed_scan: dict, seed: int,
+                    bounds=None) -> dict:
+        """Rule P2-R8: the global (look-elsewhere) significance of t_glob = max_m q0(m) over one template set's mass
+        grid. Each background-only toy is drawn once and refitted at every mass (one null fit, then the s >= 0 fit
+        per mass, each with the P2-4 restarts); a failed fit at any mass, or a fitted theta on a face of `bounds`
+        (the emulator box), fails the toy. Through scan_limits.run_toys (2% stop); after the stop, Gross-Vitells on
+        the observed scan, stated as such. observed_scan is mass_scan's report over the same masses."""
+        import numpy as np
+        from scipy.stats import norm
+
+        masses = list(masses)
+        obs_masses = [p["mass"] for p in observed_scan.get("points", [])]
+        if obs_masses != masses:
+            raise DriverError(f"the observed scan's masses {obs_masses} are not the grid {masses}")
+        base = {"masses": masses, "seed": seed, "n_planned": n_toys, "rule": "P2-R8"}
+        if observed_scan.get("restart_cap_hit"):
+            rep = dict(base, status="blocked", reason="observed-scan-incomplete",
+                       message=f"mass points {observed_scan['restart_cap_hit']} hit restart-cap in the observed scan: "
+                               "no global significance (rule P2-R8)")
+            self.reports.append({"step": "global-toys", "status": "blocked"})
+            return rep
+        q_obs = [float(p["result"]["q0"]) for p in observed_scan["points"]]
+        t_obs = max(q_obs)
+        liks = [lik_for_mass(m) for m in masses]
+        ref = liks[0]
+        null = sl.fit_mass_point(lambda _m, a: ref.fit(theta0, attempt=a, bounds=bounds, s_fixed=0.0), masses[0])
+        if null["status"] != "ok":
+            raise sl.FitFailed("the background-only fit to the data did not converge: no toys")
+        theta_null = null["result"]["theta"]
+        mu0 = ref.predict(theta_null, 0.0)
+        for m, lik in zip(masses[1:], liks[1:]):
+            if not (np.array_equal(lik.y, ref.y) and np.allclose(lik.cov, ref.cov, rtol=1e-12, atol=0.0)
+                    and np.allclose(lik.predict(theta_null, 0.0), mu0, rtol=1e-12, atol=0.0)):
+                raise DriverError(f"mass {m}: the likelihoods of the grid must share the data, the covariance and the "
+                                  "s = 0 prediction (rule P2-R8)")
+        lo_hi = None
+        if bounds is not None:
+            lo_hi = [(b[0], b[1]) for b in bounds]
+
+        def on_face(theta) -> bool:
+            if lo_hi is None:
+                return False
+            for x, (lo, hi) in zip(theta, lo_hi):
+                if lo is None or hi is None:
+                    tol = 1e-6 * max(abs(x), 1.0)
+                else:
+                    tol = 1e-6 * (hi - lo)
+                if (lo is not None and x - lo <= tol) or (hi is not None and hi - x <= tol):
+                    return True
+            return False
+
+        rng = np.random.default_rng(seed)
+        draws = rng.standard_normal((n_toys, mu0.size))
+        toy_max, toy_argmax = [], []
+
+        def stat(i):
+            yt = mu0 + ref.chol @ draws[i]
+            toy_liks = [lik.with_data(yt) for lik in liks]
+            n = sl.fit_mass_point(lambda _m, a: toy_liks[0].fit(theta_null, attempt=a, bounds=bounds, s_fixed=0.0),
+                                  masses[0])
+            if n["status"] != "ok" or on_face(n["result"]["theta"]):
+                return None
+            chi2_null, start = n["result"]["chi2"], n["result"]["theta"]
+            qs = []
+            for m, t in zip(masses, toy_liks):
+                b = sl.fit_mass_point(lambda _m, a, t=t: t.fit(start, attempt=a, bounds=bounds), m)
+                if b["status"] != "ok" or on_face(b["result"]["theta"]):
+                    return None
+                qs.append(max(0.0, chi2_null - b["result"]["chi2"]))
+            k = int(np.argmax(qs))
+            toy_max.append(qs[k])
+            toy_argmax.append(masses[k])
+            return qs[k]
+        rep = sl.run_toys(stat, n_toys, t_obs)
+        rep.update(base, t_observed=t_obs, q0_observed=q_obs, best_mass=masses[int(np.argmax(q_obs))],
+                   z_local_best=math.sqrt(t_obs), toy_t_glob=toy_max, toy_best_mass=toy_argmax)
+        if rep["status"] == "completed":
+            p = rep["p_conservative"]
+            bound = rep["n_exceeding"] == 0 and rep["n_failed"] == 0
+            rep.update(method="toys", p_global=p if not bound else 1.0 / rep["n_run"], p_global_is_bound=bound,
+                       z_global=float(norm.isf(p if not bound else 1.0 / rep["n_run"])))
+        else:
+            gv = sl.gross_vitells(q_obs)
+            rep.update(method="gross-vitells", gross_vitells=gv, p_global=gv["p_global"], p_global_is_bound=False,
+                       z_global=float(norm.isf(gv["p_global"])) if gv["p_global"] < 1 else 0.0)
+        self.reports.append({"step": "global-toys", "status": rep["status"], "method": rep["method"],
+                             "n_failed": rep["n_failed"]})
         return rep
 
 

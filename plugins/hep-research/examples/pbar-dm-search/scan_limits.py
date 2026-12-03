@@ -263,3 +263,30 @@ def run_toys(toy_statistic, n_toys: int, t_observed: float,
     else:
         report.update(status="completed", reason=None)
     return report
+
+
+# --------------------------------------------------------------------------------------------- look-elsewhere fallback
+GV_REFERENCE_LEVEL = 0.5
+
+
+def upcrossings(values, level: float) -> int:
+    """Number of upcrossings of level by the sequence (values[i] <= level < values[i+1])."""
+    return sum(1 for a, b in zip(values, values[1:]) if a <= level < b)
+
+
+def gross_vitells(q_scan, u0: float = GV_REFERENCE_LEVEL) -> dict:
+    """Rule P2-R8 fallback (only after the 2% toy stop): the Gross-Vitells global p-value of t = max q0(m) from the
+    observed scan q_scan (q0 at each mass, in increasing mass order), for one degree of freedom with the s >= 0
+    boundary halving the local term (Gross and Vitells, Eur. Phys. J. C 70 (2010) 525, arXiv:1005.1891):
+        p_global ~= 1/2 P(chi2_1 > u) + N(u0) exp(-(u - u0)/2),   u = max q0,
+    N(u0) the upcrossings of u0 counted on this one scan (a single realisation: a stated limit). Capped at 1."""
+    q = [float(v) for v in q_scan]
+    if not q or not all(math.isfinite(v) and v >= 0 for v in q):
+        raise ConfigurationError("q_scan must be a non-empty list of finite q0 >= 0")
+    u = max(q)
+    n_u0 = upcrossings(q, u0)
+    p_local = 0.5 * math.erfc(math.sqrt(u / 2.0))
+    p = p_local + n_u0 * math.exp(-(u - u0) / 2.0)
+    return {"method": "gross-vitells", "t_observed": u, "u0": u0, "upcrossings_u0": n_u0, "p_local": p_local,
+            "p_global": min(1.0, p), "note": "Gross-Vitells on the observed q0(m) scan, used only after the 2% toy "
+            "stop (rule P2-R8, escalation 79); N(u0) from a single realisation"}

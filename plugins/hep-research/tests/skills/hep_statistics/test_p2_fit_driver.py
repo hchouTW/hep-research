@@ -263,6 +263,126 @@ class RouteMStatistics(unittest.TestCase):
         self.assertTrue(issubclass(drv.DriverError, ValueError))   # top-level callers catching ValueError unchanged
 
 
+def template(n, k):
+    return np.exp(-k * np.linspace(0, 3, n))
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy and scipy are needed")
+class GlobalSignificance(unittest.TestCase):
+    """Rule P2-R8 (preverify S2): global toys of max_m q0(m) on shared draws; Gross-Vitells only after the 2% stop."""
+
+    def setUp(self):
+        self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, run_cap_record=CAP_RECORD)
+        self.b, _, self.cd, self.jac, self.y = linear_problem(s_true=0.0, seed=4)
+        self.n = self.b.size
+
+    def lik_for(self, ks):
+        def lik_for_mass(m):
+            e = template(self.n, ks[m])
+            return self.d.likelihood(self.y, self.cd, self.jac, lambda t, s, e=e: t[0] * self.b + s * e)
+        return lik_for_mass
+
+    def scan(self, ks, masses):
+        return self.d.mass_scan(self.lik_for(ks), masses, [1.0])
+
+    def test_one_mass_equals_local_toys(self):
+        ks = {10.0: 1.0}
+        obs = self.scan(ks, [10.0])
+        g = self.d.global_toys(self.lik_for(ks), [10.0], [1.0], n_toys=60, observed_scan=obs, seed=11)
+        loc = self.d.toys(self.lik_for(ks)(10.0), [1.0], n_toys=60, q0_observed=g["t_observed"], seed=11)
+        self.assertEqual(g["status"], "completed")
+        self.assertEqual(g["method"], "toys")
+        self.assertEqual(g["n_exceeding"], loc["n_exceeding"])
+        self.assertEqual(g["p_conservative"], loc["p_conservative"])
+
+    def test_identical_templates_share_the_draw(self):
+        """Every mass refits the same toy: identical templates give max_m q0 = q0 of one mass, toy by toy."""
+        one = self.d.global_toys(self.lik_for({1.0: 1.0}), [1.0], [1.0], 40, self.scan({1.0: 1.0}, [1.0]), seed=5)
+        ks = {1.0: 1.0, 2.0: 1.0, 3.0: 1.0}
+        three = self.d.global_toys(self.lik_for(ks), [1.0, 2.0, 3.0], [1.0], 40, self.scan(ks, [1.0, 2.0, 3.0]),
+                                   seed=5)
+        np.testing.assert_allclose(three["toy_t_glob"], one["toy_t_glob"], rtol=1e-6, atol=1e-8)
+
+    def test_global_between_local_and_bonferroni(self):
+        ks = {m: k for m, k in zip([1.0, 2.0, 3.0, 4.0, 5.0], [0.2, 0.8, 1.6, 3.0, 6.0])}
+        masses = sorted(ks)
+        obs = self.scan(ks, masses)
+        t = 2.0                                              # a fixed level: P(max_m q0 >= t) from the toys
+        g = self.d.global_toys(self.lik_for(ks), masses, [1.0], 400, obs, seed=21)
+        self.assertEqual(g["n_failed"], 0)
+        p_glob = sum(1 for v in g["toy_t_glob"] if v >= t) / len(g["toy_t_glob"])
+        p_loc = 0.5 * math.erfc(math.sqrt(t / 2))          # half-chi2_1 tail
+        sd = math.sqrt(p_loc * (1 - p_loc) / 400)
+        self.assertGreater(p_glob, p_loc)                    # look-elsewhere: more than one mass
+        self.assertLessEqual(p_glob, len(masses) * p_loc + 3 * sd)
+
+    def test_box_face_fails_the_toy(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        obs = self.scan(ks, [1.0, 2.0])
+        free = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 10, obs, seed=2)
+        self.assertEqual(free["n_failed"], 0)
+        null = self.lik_for(ks)(1.0).fit([1.0], s_fixed=0.0)["theta"][0]
+        g = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 100, obs, seed=2,
+                               bounds=[(null - 1e-5, null + 1e-5)])
+        self.assertEqual(g["status"], "stopped")
+        self.assertEqual(g["reason"], "toy-failure-limit")
+        self.assertEqual(g["method"], "gross-vitells")
+
+    def test_failed_mass_fails_the_toy_and_falls_back(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        obs = self.scan(ks, [1.0, 2.0])
+        good = self.lik_for(ks)
+
+        def lik_for_mass(m):
+            lik = good(m)
+            if m == 2.0:
+                original = lik.with_data
+
+                def failing(yt):
+                    toy_likelihood = original(yt)
+                    toy_likelihood.forward = lambda th, s: (_ for _ in ()).throw(ValueError("forced failure"))
+                    return toy_likelihood
+                lik.with_data = failing
+            return lik
+        g = self.d.global_toys(lik_for_mass, [1.0, 2.0], [1.0], 100, obs, seed=3)
+        self.assertEqual(g["status"], "stopped")
+        self.assertEqual(g["n_failed"], 3)
+        self.assertEqual(g["p_conservative"], 1.0)
+        self.assertEqual(g["method"], "gross-vitells")
+        self.assertEqual(g["gross_vitells"]["t_observed"], g["t_observed"])
+
+    def test_blocked_when_observed_scan_incomplete(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        obs = dict(self.scan(ks, [1.0, 2.0]), restart_cap_hit=[2.0])
+        g = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 10, obs, seed=1)
+        self.assertEqual(g["status"], "blocked")
+        self.assertEqual(g["reason"], "observed-scan-incomplete")
+
+    def test_grid_must_share_background(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        obs = self.scan(ks, [1.0, 2.0])
+        good = self.lik_for(ks)
+
+        def lik_for_mass(m):
+            if m == 2.0:
+                return self.d.likelihood(self.y, self.cd, self.jac, lambda t, s: 1.01 * t[0] * self.b + s * self.b)
+            return good(m)
+        with self.assertRaises(drv.DriverError):
+            self.d.global_toys(lik_for_mass, [1.0, 2.0], [1.0], 10, obs, seed=1)
+        with self.assertRaises(drv.DriverError):
+            self.d.global_toys(good, [1.0, 3.0], [1.0], 10, obs, seed=1)
+
+    def test_gross_vitells_hand_values(self):
+        gv = sl.gross_vitells([0.0, 1.0, 0.0, 2.0, 0.2, 3.0])
+        self.assertEqual(gv["upcrossings_u0"], 3)
+        p_loc = 0.5 * math.erfc(math.sqrt(1.5))
+        self.assertAlmostEqual(gv["p_local"], p_loc, places=15)
+        self.assertAlmostEqual(gv["p_global"], min(1.0, p_loc + 3 * math.exp(-1.25)), places=15)
+        gv2 = sl.gross_vitells([0.0, 25.0, 0.0])
+        self.assertAlmostEqual(gv2["p_global"], 0.5 * math.erfc(math.sqrt(12.5)) + math.exp(-12.25), places=18)
+        with self.assertRaises(sl.ConfigurationError):
+            sl.gross_vitells([])
+
 
 if __name__ == "__main__":
     unittest.main()
