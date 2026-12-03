@@ -175,6 +175,21 @@ class RouteMStatistics(unittest.TestCase):
         lik = self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e)
         np.testing.assert_allclose(lik.cov, cd + jac @ np.array(SIGMA_T["SLIM"]) @ jac.T, rtol=1e-14)
 
+    def test_extra_member_and_log_det(self):
+        """Rule P2-R9: C = C_data + J Sigma_T J^T + C_xs, and the family statistic chi2 + ln det C."""
+        b, e, cd, jac, y = linear_problem()
+        cx = 1e-4 * np.outer(b, b)
+        lik = self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e, extra_covariance=cx)
+        np.testing.assert_allclose(lik.cov, cd + jac @ np.array(SIGMA_T["SLIM"]) @ jac.T + cx, rtol=1e-14)
+        self.assertAlmostEqual(lik.log_det, float(np.linalg.slogdet(lik.cov)[1]), places=9)
+        self.assertAlmostEqual(lik.minus_two_log_likelihood([1.3], 0.0), lik.chi2([1.3], 0.0) + lik.log_det, places=12)
+        with self.assertRaises(drv.DriverError):
+            self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e, extra_covariance=cx[:-1, :-1])
+        bad = cx.copy()
+        bad[0, 1] += 1.0
+        with self.assertRaises(drv.DriverError):
+            self.d.likelihood(y, cd, jac, lambda t, s: t[0] * b + s * e, extra_covariance=bad)
+
     def test_jacobian_shape_checked(self):
         b, e, cd, jac, y = linear_problem()
         with self.assertRaises(drv.DriverError):
@@ -328,17 +343,34 @@ class GlobalSignificance(unittest.TestCase):
         self.assertGreater(p_glob, p_loc)                    # look-elsewhere: more than one mass
         self.assertLessEqual(p_glob, len(masses) * p_loc + 3 * sd)
 
-    def test_box_face_fails_the_toy(self):
+    def test_box_face_toy_is_kept(self):
+        """Rule P2-R9 (review S1) amends P2-R8: a toy fit on a box face keeps its bounded statistic and is counted."""
         ks = {1.0: 1.0, 2.0: 2.0}
-        obs = self.scan(ks, [1.0, 2.0])
-        free = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 10, obs, seed=2)
-        self.assertEqual(free["n_failed"], 0)
         null = self.lik_for(ks)(1.0).fit([1.0], s_fixed=0.0)["theta"][0]
-        g = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 100, obs, seed=2,
-                               bounds=[(null - 1e-5, null + 1e-5)])
-        self.assertEqual(g["status"], "stopped")
-        self.assertEqual(g["reason"], "toy-failure-limit")
-        self.assertEqual(g["method"], "gross-vitells")
+        bounds = [(null - 0.008, null + 0.008)]            # the data fits are inside, many toy fits reach a face
+        obs = self.d.mass_scan(self.lik_for(ks), [1.0, 2.0], [1.0], bounds=bounds)
+        g = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 100, obs, seed=2, bounds=bounds)
+        self.assertEqual(g["status"], "completed")
+        self.assertEqual(g["method"], "toys")
+        self.assertEqual(g["n_failed"], 0)
+        self.assertGreater(g["n_face"], 0)
+        self.assertEqual(len(g["toy_t_glob"]), g["n_run"])     # face toys carry their statistic
+        self.assertEqual(sum(g["toy_on_face"]), g["n_face"])
+        self.assertAlmostEqual(g["face_fraction"], g["n_face"] / g["n_run"])
+        free = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 100, self.scan(ks, [1.0, 2.0]), seed=2)
+        self.assertEqual(free["n_face"], 0)
+
+    def test_data_fit_on_face_is_not_computed(self):
+        """Rule P2-R9: a data fit on a face gives no significance for the set (not a failed toy, no toys run)."""
+        ks = {1.0: 1.0, 2.0: 2.0}
+        null = self.lik_for(ks)(1.0).fit([1.0], s_fixed=0.0)["theta"][0]
+        bounds = [(null - 0.002, null + 0.002)]
+        obs = self.d.mass_scan(self.lik_for(ks), [1.0, 2.0], [1.0], bounds=bounds)
+        g = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 100, obs, seed=2, bounds=bounds)
+        self.assertEqual(g["status"], "not-computed")
+        self.assertEqual(g["reason"], "data-fit-on-face")
+        self.assertTrue(g["data_face_masses"])
+        self.assertNotIn("n_run", g)
 
     def test_failed_mass_fails_the_toy_and_falls_back(self):
         ks = {1.0: 1.0, 2.0: 2.0}
