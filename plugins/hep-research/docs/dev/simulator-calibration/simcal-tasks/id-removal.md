@@ -204,10 +204,19 @@ Fixed before any run; never loosened.
   on regeneration and are left); F7 the refusal matches the whole value; F8 schema description and CHANGELOG bullet;
   F4/F6 gate record wording. Repo-wide search for the 14 old profile versions: example project pins in five READMEs
   updated; committed artifacts that only record the version that wrote them left; the behaviour eval cases
-  `l2_execution.json` and `l3_composition.json` (repository `evals/`, outside the plugin) pin qed-benchmark 1.0.0, listed for the lead; dated records in
-  docs/dev left. WIP: the full unit suite (`run_all_checks.py --part units`) was started at 0c25e1c7f and stopped on
-  the author's request before it finished; the static checks of the rework, its re-registration and the second fresh
-  review are not done.
+  `l2_execution.json` and `l3_composition.json` (repository `evals/`, outside the plugin) pin qed-benchmark 1.0.0,
+  listed for the lead; dated records in docs/dev left. WIP: the full unit suite (`run_all_checks.py --part units`)
+  was started at 0c25e1c7f and stopped on the author's request before it finished; the static checks of the rework,
+  its re-registration and the second fresh review are not done.
+- 2026-12-03 rework, session 5. Full unit suite (`run_all_checks.py --part units --jobs 4`) at 1f0f36193 and at the
+  base a324bd805 (exported tree) side by side: base 11692 tests, 0 failures; head 11680 tests, 3 failures, all in
+  `tests.core.test_provider_conformance_mixin`, which built its requests from the profile version (the F1/F2 pattern
+  after A63); it now requests the declaration's own version (5430c9f63), 2 OK. Two modules ran past 600 s under
+  load from other users and pass alone (`test_simcal_vmodel_infer` at both trees; `test_design_minimal_spectrometer`,
+  not touched by this branch, at head); every other difference is this task's removals or base-tree skips that need
+  a git checkout. The behaviour eval cases now pin qed-benchmark 1.0.1 (3 places) and ams-02 2.2.1 (2 places, stale
+  2.0.0 before this branch) (161743cfb). Gate record: sections "Review V-H-REMOVE074" and "Test coverage" added.
+  The static checks run after this registration; their results are in the gate record ("Test coverage").
 
 ## Open Questions
 
