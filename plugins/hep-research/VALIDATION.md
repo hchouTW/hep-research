@@ -16782,3 +16782,32 @@ before the re-judgement; 2026-12-03).**
     limit if SLIM's null best point leaves the centre.
   - The bb̄-Einasto line lacks M1700 and M2000 until P2-r39 is collected.
 - The P2-r32 reservation is removed from `lanes/reserved.json`, and P2-r39's (2 runs, worst 4) is added.
+
+**Lane bigdm: P2-R10 null refit stage 1 collected (P2-r38, p2-bigdm-null1-s1, Slurm 8155215), generator hashes, the
+BIG × xs1 direct-run store and the source Jacobian at the stage-A point (2026-12-03).**
+- *Generator of record of P2-r38 (approver note):* `$CRFLUX_OUT/p2/lanes/bigdm/make_bigdm_1d.py` mode `null-s1`,
+  sha256 797b2018e332be78e78f8f9fdfe397e516a9a8981d50ced691bc00edf6b34278. Its requests.json is b2aed77f…ff6e3.
+  Any later mode of this script gets a new hash, which is committed here before the first freeze that uses it.
+- *Collection:* 5/5 chunks done in one attempt, exit 0. Each chunk was checked by `$CRFLUX_OUT/p2/lanes/bigdm/bigdm_runs.py`
+  (sha256 ec8ffd0d…f5af2a) `merge`, and passed every check:
+  - the attempt passed, with one usine 0.8.1 response of status ok;
+  - edges equal the request bins, and values are finite and > 0 for p̄/p, p̄, p and He;
+  - quantity and species are as requested;
+  - the response's parameter point equals the requested point in every key;
+  - USINE's last_run log has NORMALISATION DONE and no "convergence not reached".
+- Each run differs from p2-sb-big1's `BIG T centre` only in its own source coordinate, by stage A's step: γ_H and γ_He
+  +0.002, δγ_inj +0.005, abund_H and abund_He ×1.002 (ln step 0.002). The reservation is removed.
+- *Store:* `$CRFLUX_OUT/p2/emulator/bigdm-xs1/runs.json`, sha256 dfb4d687…2109d, 16 runs.
+  - 11 come from p2-sb-big1 (`BIG T centre` and `BIG T e0±…e4±`). Values are from runs.json 1ae73011…1fc, points from
+    its requests.json, and each response hash was re-checked against its chunk.
+  - The other 5 are the stage-1 runs.
+- *Source Jacobian J_S at the stage-A s2 point:* `bigdm_runs.py source-jacobian`, giving
+  `emulator/bigdm-xs1/source-jacobian-s1.json`, sha256 ddec2925…7505a.
+  - It is d ln y_LIS / dθ_S on the p̄/p, p̄, p and He LIS bins, by forward differences, with
+    θ_S = (γ_H, γ_He, δγ_inj, ln abund_H, ln abund_He).
+  - Sanity: ∂ ln p/∂ ln abund_H = 1 and ∂ ln He/∂ ln abund_H = 0 exactly. ∂ ln He/∂ ln abund_He is 0.96–0.99, the rest
+    being secondary ³He.
+  - This is the LIS-level J_S. Modulation and the data-level J follow P2-R9's fit-side forward model.
+- *Next (P2-R10):* stage 2, the LM trial point of the null in the P2-R9 likelihood plus its 5 forward steps. It waits
+  for lane dm's P2-R9 code to be committed: the bin-level modulation with its validation, and the C_xs mapping with its
+  sha256. No BIG fit is run before then.
