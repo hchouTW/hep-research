@@ -16721,3 +16721,33 @@ before the re-judgement; 2026-12-03).**
 - *Tool:* a new `judge-esc90` command of `$CRFLUX_OUT/p2/lanes/dm/dm_stage.py` writes
   `emulator/dm-slim1/dm-judgement-esc90.json`. `dm-judgement.json` is not rewritten. The tool's new sha256 and the
   result follow in the next entry.
+
+**Lane dm: escalation 90 re-judgement of the SLIM DM templates: PASS 53/53 under the amendment (CP1 notice;
+2026-12-03).**
+- *Tool:* `$CRFLUX_OUT/p2/lanes/dm/dm_stage.py` `judge-esc90`, sha256 9f94ca2e…569e. Its `runs`, `train` and `judge`
+  are unchanged from 6d7c4339…ab2b. The model is unchanged (86b0218c…3112); there was no retraining.
+- *Record:* `emulator/dm-slim1/dm-judgement-esc90.json`, sha256 3391692f…5763. `dm-judgement.json` (29dfa38e…7ff9)
+  is kept as is.
+- *Original judgement (P2-R5 as written), recomputed:* FAIL, 48/53. It equals `dm-judgement.json` template by
+  template and agrees with the model's own accuracy block. M6000–M10000 fail only as untested. The worst tested error
+  is 0.84 % (M1500, THx 1, p̄ bin 0).
+- *Amended judgement (escalation 90):* **PASS, 53/53.** Only M6000–M10000 are judged at 10 × ⟨σv⟩_ref. Their bins and
+  worst errors are:
+
+  | template | bins | worst error |
+  |---|---|---|
+  | M6000 | 142 | 0.082 % |
+  | M7000 | 124 | 0.077 % |
+  | M8000 | 108 | 0.072 % |
+  | M9000 | 96 | 0.069 % |
+  | M10000 | 84 | 0.065 % |
+
+  The other 48 templates keep their original bins. The worst over all 53 is 0.84 %, against the 5 % tolerance.
+- *Linear-only variant (template curvature removed; reported, not the verdict, per dd29fb34c):* also 48/53 under the
+  original rule and 53/53 under the amendment. The worst error is 2.35 %. For M6000–M10000 it is 0.13–0.18 %.
+- *Note carried with the result:* the DM templates carry the shared SLIM spec's diagonal transport curvature, not
+  P2-R7's "transport enters linearly". This was fixed before training (dd29fb34c). The verdict is that of the model
+  as trained, which is what the provider evaluates.
+- *Consequence:* the SLIM DM emulator `emulator/dm-slim1/model.json` is validated for P2-2/P2-3 on all 53 bb̄-NFW
+  masses, the P2-R8/P2-R9 trials set. Its status flag in the model file stays `unvalidated`, as written by `train`.
+  This record is the validation.
