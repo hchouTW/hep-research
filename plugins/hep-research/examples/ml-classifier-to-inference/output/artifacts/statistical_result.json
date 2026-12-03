@@ -10,7 +10,7 @@
   "experiments": [
    {
     "profile": "experiment:synthetic-collider",
-    "version": "1.0.0"
+    "version": "1.0.1"
    }
   ],
   "theory": []
@@ -23,7 +23,7 @@
    "digest": "unknown"
   },
   "profiles": {
-   "experiment:synthetic-collider": "1.0.0"
+   "experiment:synthetic-collider": "1.0.1"
   }
  },
  "provenance": {
@@ -36,7 +36,7 @@
    "ref": "artifacts/ml_artifact.json",
    "artifact_type": "ml-artifact",
    "artifact_id": "synthetic-j9-classifier",
-   "sha256": "45cb9c83b6efcff3cbb8bee2cc95d0cf7f4dfdd618a8a9d8f5c4eb09792ca472",
+   "sha256": "2afb4a85ef49fcf89cf2cd6f9dc585da3566ef49f24ec223f95dea6c5c33bb73",
    "version": "3.29.0",
    "status": [
     "synthetic"
