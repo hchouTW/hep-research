@@ -6,6 +6,11 @@ Software checks establish contract consistency only, not physical validity.
 ## Unreleased
 
 - **simcal checker: every mid-chain injection into Table 1 row 4b is refused (A58; issue H-SIMCAL-4B-SINGLE-PE; sci-fix SIMCAL-CHAIN-INJECTION-INTO-SENSOR S2, advisory SFA-2026-065).** `core/simcal/chain.py` `g4sim_findings` (and so `simcal_chain.py candidates`; `p4` is decided from the DAG alone and is unchanged) gave `binding.injection_single_pe` only for an injection from rows 2, 3 or 4a into the row-4b sensor node; one from row 0 or 1 (for example the RICH radiator -> sensor edge of full optical tracking), from another 4b node, or a backward edge from 5e, 5r or 6-7 was accepted silently (a wrong verdict). Part B section 11.4 and section 19 (C5): no hand-off exists before or inside response stage 3. Every such edge is now refused, also under the PDE split with sensor efficiency 1; 4b -> 5e (the 3->4 hand-off) stays legal. The hep-detector RICH and DIRC pages and the RICH binding example's note now say that only the known-photon-count reference (1 -> 4a, A44 Q3) becomes declarable with sensor efficiency 1 and the `photons.csv` thinning. The binding examples have no such reference and are unchanged in verdict. Introduced in 0.67.0. Advisory SFA-2026-062 (published with 0.73.0) and its two ledger titles (SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ, SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3) are corrected to name `simcal_chain.py candidates` only, not `p4` (`p4` takes no plan and was never affected); the released 0.73.0 entry below is left as history.
+- **simcal toy test independent of the other test modules (tests only; issue H-SIMCAL-TOY-TEST-POLLUTION).**
+  `test_simcal_toy`'s `test_unknown_evaluator_is_incomplete` empties the evaluator registry for its own duration: run in
+  one process after `test_simcal_g4sim_eval`, which imports the Geant4 adapter's evaluator and so registers `g4sim`, it
+  failed with `KeyError: 'documents'` instead of `EvaluatorUnavailable`. CI and the campaigns run one process per module,
+  so it never showed there.
 
 ## 0.73.1 (2026-12-02)
 

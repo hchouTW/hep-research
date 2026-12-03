@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -102,7 +103,9 @@ class ToyDetector(unittest.TestCase):
         self.assertTrue(np.all(np.abs(a["pred"][:2] - b["pred"][:2]) < 5 * sd[:2]))
 
     def test_unknown_evaluator_is_incomplete(self):
-        with self.assertRaises(E.EvaluatorUnavailable):
+        # Without the Geant4 adapter's evaluator imported, core knows no "g4sim" evaluator. Another test module in the
+        # same process may have imported it (it registers itself), so the registry is emptied for this test only.
+        with mock.patch.dict(E._REGISTERED, clear=True), self.assertRaises(E.EvaluatorUnavailable):
             E.make({"evaluator": {"kind": "g4sim"}})
 
 
