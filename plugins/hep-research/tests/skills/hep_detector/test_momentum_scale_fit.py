@@ -1401,13 +1401,16 @@ class CosmicsTemplateSteps(_TempDirCase):
         scale of the fit points. At the parent both converged (no chi2_roughness block). Now the step noise measured
         on chi2 itself refuses them: template-step-noise, the lattice block itself within its limits (the model is
         blind), the reason naming chi2. Oracles: (1) independent implementation: the test-side chi2 (oracle_chi2) at
-        kappa 0.001/TeV apart (whole cells) over +-0.12/TeV around the minimum, its second differences over 0.01/TeV
-        (the fit-point spacing), a cubic in kappa removed, mean square over 2 x 0.01 (a random walk of variance D
-        per 1/TeV gives 2 D L): the d_measured the tool reports, within a factor 1.6; (2) invariant: smoothing keeps the sample's random walk on scales longer than the kernel, so d_measured is
-        of the order of the step variance the tool predicts for the same sample written as rows (validated against
-        the chi2 increments since H-KAPPA2): between 0.2 and 2 times it (the interpolation from 0.01/TeV cells, as
-        long as the fit-point spacing, removes part of it: about 0.3), while the lattice block's own D is below a
-        hundredth of it. At the parent: 0.1945 +- 0.0300 and 0.1914 +- 0.0279/TeV, converged."""
+        kappa 0.001/TeV apart (whole cells) over the block's window around the minimum, its second differences over
+        0.01/TeV (the fit-point spacing), a cubic in kappa removed, mean square over 2 x 0.01 (a random walk of
+        variance D per 1/TeV gives 2 D L), referred to the minimum by the block's window_over_minimum (checked in
+        test_chi2_roughness_numbers_reproduced): the d_measured the tool reports, within a factor 1.6; (2) invariant: smoothing keeps
+        the sample's random walk on scales longer than the kernel, so d_measured is of the order of the step variance
+        the tool predicts for the same sample written as rows (validated against
+        the chi2 increments since H-KAPPA2): between 0.2 and 2 times it for the Gaussian kernel (the interpolation
+        from 0.01/TeV cells, as long as the fit-point spacing, removes most of it: about 0.1, still over 100 times
+        the lattice model's D, and that fit is refused by the error-scatter limit alone), while the lattice block's
+        own D is below a hundredth of it. At the parent: 0.1945 +- 0.0300 and 0.1914 +- 0.0279/TeV, converged."""
         data_muons = cosmic_rows(2000, 3000, kappa=0.2)
         d = muons_csv(self.work_dir / "d.csv", data_muons)
         kgrid = grid(0.2, step=0.01, n=25)
@@ -1431,21 +1434,27 @@ class CosmicsTemplateSteps(_TempDirCase):
             k0 = -p["b"] / (2 * p["a"])
             rows = [(int(q), float(pt), float(w)) for q, pt, w in
                     (line.split(",") for line in t.read_text(encoding="utf-8").splitlines()[2:])]
-            ks = [k0 + 0.001 * j for j in range(-120, 121)]
+            n_half = int(round((rough["window_per_tev"][1] - rough["window_per_tev"][0]) / 0.002))
+            ks = [k0 + 0.001 * j for j in range(-n_half, n_half + 1)]
             cs = [oracle_chi2(data_muons, rows, k) for k in ks]
             d2 = [cs[i + 10] - 2 * cs[i] + cs[i - 10] for i in range(10, len(cs) - 10)]
             u = [ks[i] - k0 for i in range(10, len(cs) - 10)]
             m = [[sum(v ** (i + j) for v in u) for j in range(4)] for i in range(4)]
             coef = _solve(m, [sum(c * v ** i for v, c in zip(u, d2)) for i in range(4)])
             resid = [c - sum(coef[i] * v ** i for i in range(4)) for v, c in zip(u, d2)]
-            d_emp = sum(x * x for x in resid) / (len(resid) - 4) / (2 * 0.01)
+            d_emp = sum(x * x for x in resid) / (len(resid) - 4) / (2 * 0.01) / rough["window_over_minimum"]
             self.assertLess(abs(math.log(rough["d_measured_per_tev"] / d_emp)), math.log(1.6),
                             (kind, rough["d_measured_per_tev"], d_emp))
             # oracle (2): the sample as rows
             _, ref = self.fit(d, self.weighted_csv(f"r-{kind}.csv", sample), kgrid)
             d_rows = ref["template_step_noise"]["d_per_tev"]
-            self.assertTrue(0.2 * d_rows < rough["d_measured_per_tev"] < 2.0 * d_rows,
-                            (kind, rough["d_measured_per_tev"], d_rows))
+            if kind == "gauss_2cells":
+                self.assertTrue(0.2 * d_rows < rough["d_measured_per_tev"] < 2.0 * d_rows,
+                                (kind, rough["d_measured_per_tev"], d_rows))
+            else:   # the error limit alone refuses it (the kappa scatter is inside its limit)
+                self.assertLessEqual(rough["kappa_sd_per_tev"], 0.3 * err, (kind, rough))
+                self.assertGreater(rough["error_sd_fraction"], 0.1, (kind, rough))
+                self.assertGreater(rough["d_measured_per_tev"], 100 * noise["d_per_tev"], (kind, rough))
             self.assertLess(noise["d_per_tev"], 0.01 * d_rows, (kind, noise["d_per_tev"], d_rows))
 
     def test_chi2_roughness_numbers_reproduced(self):
@@ -1453,7 +1462,9 @@ class CosmicsTemplateSteps(_TempDirCase):
         test_smoothed_sample_refused_by_the_chi2_roughness the test recomputes, from the block's own scan points
         (window start, step, lag), (1) d_measured: the test-side chi2 (oracle_chi2) at those points, second
         differences at the lag, a degree-6 polynomial removed by normal equations, sum of squares over tr(P C P) (C
-        the covariance of the second differences of a unit random walk, P the projection off the polynomial); (2)
+        the covariance of the second differences of a unit random walk, P the projection off the polynomial),
+        referred to the minimum by the walk shape (the step variance of a walk following the template's weight, at
+        the window's lag points over its value at the minimum: window_over_minimum, 1e-4); (2)
         dof = tr(P C P)^2 / tr((P C P)^2) (Satterthwaite); (3) the bounds d / q from the Wilson-Hilferty quantiles of
         chi2_dof / dof at z = 3.09; (4) the propagated scatter is the upper bound's: the reported kappa and error
         scatter over the model's, both from the same parabola, are sqrt(d_upper / d_model) (a random walk's scatter
@@ -1485,6 +1496,33 @@ class CosmicsTemplateSteps(_TempDirCase):
         trace = sum(pcp[i][i] for i in range(n))
         resid = [sum(proj[i][k] * dd[k] for k in range(n)) for i in range(n)]
         d_test = sum(x * x for x in resid) / trace
+        # the walk shape: D of a walk whose step variance follows the template's weight, at kappa and at the lag
+        # points of the window (transcribed: sum over inner edges of the edge density times the squared jump of
+        # n g, g = 1 - d^2 / s^2, n the per-sign normalisation)
+        zero = EDGES.index(0.0)
+        hd = [0.0] * (len(EDGES) - 1)
+        for q, pt in data_muons:
+            x = q * 1000.0 / pt
+            if EDGES[0] <= x < EDGES[-1]:
+                hd[bisect.bisect_right(EDGES, x) - 1] += 1.0
+
+        def walk(k):
+            hs = [0.0] * (len(EDGES) - 1)
+            for q, pt, w in rows:
+                x = q * 1000.0 / pt + k
+                if EDGES[0] <= x < EDGES[-1]:
+                    hs[bisect.bisect_right(EDGES, x) - 1] += w
+            norm = [sum(hd[:zero]) / sum(hs[:zero]) if b < zero else sum(hd[zero:]) / sum(hs[zero:])
+                    for b in range(len(hs))]
+            ng = [norm[b] * (1.0 - hd[b] ** 2 / (hs[b] * norm[b]) ** 2) if hs[b] > 0 else 0.0 for b in range(len(hs))]
+            return sum((hs[e - 1] + hs[e]) / (EDGES[e + 1] - EDGES[e - 1]) * (ng[e] - ng[e - 1]) ** 2
+                       for e in range(1, len(hs)))
+        half = (rough["points"] - 1) // 2
+        k0 = lo + step * half
+        at = [walk(k0 + step * j) for j in range(-half + m, half - m + 1, m)]
+        ratio = sum(at) / len(at) / walk(k0)
+        self.assertAlmostEqual(rough["window_over_minimum"] / ratio, 1.0, delta=1e-4)
+        d_test /= ratio
         dof = trace * trace / sum(x * x for row in pcp for x in row)
         tt = 2.0 / (9.0 * dof)
         upper, lower = (1 - tt + 3.09 * math.sqrt(tt)) ** 3, (1 - tt - 3.09 * math.sqrt(tt)) ** 3
@@ -1496,14 +1534,35 @@ class CosmicsTemplateSteps(_TempDirCase):
         self.assertAlmostEqual(rough["kappa_sd_per_tev"] / noise["kappa_sd_per_tev"] / expect, 1.0, delta=1e-6)
         self.assertAlmostEqual(rough["error_sd_fraction"] / noise["error_sd_fraction"] / expect, 1.0, delta=1e-6)
 
+    def test_good_random_template_on_a_coarse_grid_kept(self):
+        """H-KAPPA-TA rework (V-H-KAPPA-TA-1): a good random template (cosmic_rows(2000000, 77), counts in 0.0005/TeV
+        cells, 5000 times the data) on grids of 0.025 and 0.03/TeV (not refined: steps about 0.4 of the error) passes
+        the model, and the chi2 check keeps it: the scan reaches at most 3 errors (plus a step), and the step
+        variance it measures there is referred to the minimum, so the model is not excluded; status converged,
+        kappa within 3 errors of the injected 0.2. At a2a5ab800 the scan spanned +-12 grid steps (+-4.5 errors),
+        where the steps of chi2 are larger than at the minimum, and both fits were refused with template-step-noise
+        (the reason naming chi2)."""
+        d = muons_csv(self.work_dir / "d.csv", cosmic_rows(400, 3102, kappa=0.2))
+        t = self.binned_csv("t.csv", cosmic_rows(2000000, 77), 0.0005)
+        for step in (0.025, 0.03):
+            res, out = self.fit(d, t, grid(0.2, step=step, n=25))
+            self.assertEqual(out["status_set"], ["converged"], (step, res.stdout[-800:]))
+            self.assertFalse(out["refinement"]["refined"], step)
+            rough = out["chi2_roughness"]
+            err = out["kappa_uncertainty_per_tev"]
+            self.assertFalse(rough["model_excluded"], (step, rough))
+            self.assertLessEqual(rough["window_per_tev"][1] - out["kappa_per_tev"], 3 * err + rough["step_per_tev"],
+                                 (step, rough))
+            self.assertLess(abs(out["kappa_per_tev"] - 0.2), 3 * err, (step, out["kappa_per_tev"], err))
+
     def test_exact_lattices_unchanged_by_the_chi2_roughness(self):
         """H-KAPPA-TA (property): an exact (expected-value) lattice has a smooth chi2 at points a whole number of
         cells apart, so the measured roughness is far inside the limits and the fit keeps status, kappa and error
         (the parent's numbers: the check only adds the chi2_roughness block): the Asimov template on 0.002 and
         0.025/TeV cells on a 0.01/TeV grid (not refined; on 0.025/TeV cells, coarser than the fit-point spacing, the
         scan is widened at whole cells), and the 0.002/TeV cells on a 0.1/TeV grid (refined: fit points 0.2 of the
-        error apart, not a whole number of cells). The scatter from the measured roughness's upper bound is below half the
-        limits (kappa below 0.15 of the error, error below 0.05; at most 0.3 of them on 0.025/TeV cells in the
+        error apart, not a whole number of cells). The scatter from the measured roughness's upper bound is below half
+        the limits (kappa below 0.15 of the error, error below 0.05; at most 0.3 of them on 0.025/TeV cells in the
         H-KAPPA-TA calibration, 1964 fits); the step a whole number of cells. At the parent there is no block."""
         d = muons_csv(self.work_dir / "d.csv", cosmic_rows(2000, 3001, kappa=0.2))
         for h in (0.002, 0.025):
