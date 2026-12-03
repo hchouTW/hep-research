@@ -17057,3 +17057,38 @@ Nothing in P2-R8, P2-R9, escalation 93 or P2-R10 is relaxed; the items below fix
 - *P25 family table:* −2 ln L = χ² (joint, with the pseudo-row) + ln det C at each family × set's null best fit in
   its own P2-R9 likelihood. No survival statement is made until Δ(−2 ln L) is toy-calibrated (P25, P2-R9); the toy
   calibration rule is written before those toys.
+
+**Lane bigdm: BIG's direct-run DM templates built (P2-r45, Slurm 8156170, with pilot P2-r36), BIG × xs2 start
+collected (P2-r46, Slurm 8156507), and the stores updated for escalation 93 (2026-12-03).**
+- *p2-dm-big1d:* 176/176 done, each in one attempt (s001 pilot c0000, s002 c0001–c0175).
+  - Elapsed: median 499 s, max 552 s. MaxRSS ≤ 367 MB.
+  - 69 chunks ran on hpa-wn30, and none of them failed. The status record is `lanes/bigdm/p2-dm-big1d-status.json`
+    (5573e4f5…).
+- *Templates:* `lanes/bigdm/bigdm_templates.py` (sha256 45057056…018d) wrote `emulator/dm-big1d/templates.json`
+  (sha256 95b29a07…af215). It exited 0 with 0 problems.
+  - Every chunk passed every P2-R10 collection check:
+    - response ok, edges, finite > 0;
+    - NORMALISATION DONE, converged;
+    - the S3 guard's DM source count: 1 on DM-on, 0 on DM-off;
+    - each DM-on request equals DM-off apart from dark_matter, at ⟨σv⟩_ref 3e-26;
+    - E ≥ −1e-5 (on + off) in every p̄ bin.
+  - The 175 templates are P2-R7's full set at `BIG T centre`: bb̄-NFW 53, Einasto bb̄ 53, W⁺W⁻-NFW 43, CosmiXs 13,
+    core 0.5 13. They serve xs1 and xs2 (P2-R10).
+  - The ratio scale p̄_1D/p̄_2D is 1.35–1.57. This is P2-R9's direction: the raw 2D excess is the conservative nominal.
+  - E = 0 in the p̄ bins above the DM mass.
+  - The tool's per-chunk reading was tested on the pilot and on 49 real chunks mid-run before it was relied on.
+- *p2-bigdm-xs2-start:* 16/16 done, each in one attempt (hpa-wn27, hpa-wn31). Status record b793462c….
+  - `bigdm_runs.py` (sha256 41122dd0…ab31) runs with sb-big1 seeding skipped for xs2, and passed every check.
+  - Store: `emulator/bigdm-xs2/runs.json`, e1938c5e…7013.
+  - J_S at BIG × xs2's stage-A point: `emulator/bigdm-xs2/source-jacobian-s1.json`, 7417ec79…c50e.
+  - Sanity checks, comparing BIG × xs2 with BIG × xs1:
+    - centre: p and He agree within 1.5 %, and p̄/p differs by −7 % to +4 % (the cross-section set);
+    - the transport response ln(e±/centre) agrees within 0.4 %;
+    - J_S is close.
+- *Escalation 93 (lane dm, b3965ce12; BIG He = ³He + ⁴He with each run's own ³He fraction):* both stores now keep each
+  run's isotopic_lis (1H, 1H-bar, ³He, ⁴He; 553 E_k/n nodes, finite and > 0, checked).
+  - The xs1 store `emulator/bigdm-xs1/runs.json` moves from dfb4d687… to afe35c4c…7dd7, with its observables unchanged.
+  - Its J_S was re-written with the new store hash as 4de82b66…ede6, with identical values.
+- *Reservations:* P2-r45's and P2-r46's are removed. Lane bigdm now holds no reservation.
+- *Next:* the null LM stage 2 for both sets is computed in the amended P2-R9 likelihood. It waits for lane dm's code
+  and its recorded modulation check.
