@@ -11,7 +11,7 @@
  "additionalProperties": false,
  "properties": {
   "schema": {
-   "enum": ["simcal-data-release/1", "calibration-data-release/1"]
+   "enum": ["simcal-data-release/1"]
   },
   "status": {
    "type": "array",

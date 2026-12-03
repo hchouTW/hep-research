@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1419158,
+   "bytes": 1419445,
    "uncited": 0
   },
   "hep-measurement": {
@@ -2803,7 +2803,7 @@
     "tests/skills/hep_detector/test_t_align_alignment_solver.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f097df807 2026-12-03"
+   "last_commit": "772fe3eca 2026-12-03"
   },
   {
    "path": "skills/hep-detector/references/in-situ-calibration-methods.md",
@@ -3297,8 +3297,8 @@
   {
    "path": "skills/hep-detector/references/simulation-calibration/dirc.md",
    "owner": "hep-detector",
-   "bytes": 4912,
-   "lines": 83,
+   "bytes": 5054,
+   "lines": 84,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/dirc-and-time-of-propagation-reconstruction.md",
@@ -3498,8 +3498,8 @@
   {
    "path": "skills/hep-detector/references/simulation-calibration/rich.md",
    "owner": "hep-detector",
-   "bytes": 5391,
-   "lines": 86,
+   "bytes": 5536,
+   "lines": 88,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/cherenkov-ring-reconstruction.md",
@@ -6071,9 +6071,9 @@
   {
    "a": "skills/hep-detector/references/simulation-calibration/dirc.md",
    "b": "skills/hep-detector/references/simulation-calibration/rich.md",
-   "jaccard": 0.097,
-   "containment": 0.187,
-   "shared_shingles": 130
+   "jaccard": 0.095,
+   "containment": 0.183,
+   "shared_shingles": 132
   }
  ],
  "name_groups": {

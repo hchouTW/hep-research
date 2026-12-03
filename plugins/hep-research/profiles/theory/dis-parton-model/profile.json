@@ -1,7 +1,7 @@
 {
  "id": "theory:dis-parton-model",
  "kind": "theory-domain",
- "version": "0.1.0",
+ "version": "0.1.1",
  "scope": "LO quark-parton-model F_2 for photon exchange (PDG Eq. 18.18) and the O(alpha_s) longitudinal structure function F_L from the LO coefficient functions of Moch, Vermaseren and Vogt (Eqs. 1-3), rewritten in the Altarelli-Martinelli form by a SymPy change of variables (perturbative argument at O(alpha_s), mu_R = mu_F = Q). SYNTHETIC ONLY: no published F_L value was read, so the numerical work is demonstrated on synthetic toy densities with an analytic closed-form check, not on a published benchmark.",
  "exclusions": [
   "Any published or measured F_L or F_2 value; no comparison with data",
@@ -11,7 +11,7 @@
   "Any experiment, detector, data or blinding field"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=3.10,<4.0"
  },
  "related_skills": [

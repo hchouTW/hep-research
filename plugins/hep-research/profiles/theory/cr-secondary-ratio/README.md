@@ -1,6 +1,6 @@
 # Cosmic-ray secondary ratio profile
 
-Profile `theory:cr-secondary-ratio`, version 0.1.0: the first narrow cosmic-ray propagation domain. It predicts the
+Profile `theory:cr-secondary-ratio`, version 0.1.1: the first narrow cosmic-ray propagation domain. It predicts the
 stable secondary-to-primary ratio B/C (boron from carbon and oxygen) in a weighted-slab (leaky-box) model and in a
 1D diffusion-halo model with a thin disc (pure diffusion, and closed forms with convection and decay), derives that the two agree for an escape grammage
 lambda_esc = n_H m_H h v L / D, and records the consequence: B/C constrains D0/L, not D0 and L separately. It needs

@@ -11044,3 +11044,30 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.73.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
 release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
 on that export (`verify`: identical).
+
+## DC-H-SIMCAL-4B (2026-12-02, E6): simcal checker refuses every mid-chain injection into Table 1 row 4b (A58)
+
+Environment: the E6 login node, the detector-content venv's Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1; gate items 2
+and 4 in the capture environment (conda `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, one BLAS thread). Task card
+`docs/dev/simulator-calibration/simcal-tasks/4b-single-pe.md`, gate record `simcal-gates/4b-single-pe.md`.
+
+Issue H-SIMCAL-4B-SINGLE-PE (V-H-SIMCAL-EVID V2): `core/simcal/chain.py` `g4sim_findings` gave
+`binding.injection_single_pe` only for rows 2, 3, 4a -> 4b. The author decided A58: every edge into 4b is refused
+(Part B section 11.4, section 19 C5: no hand-off before or inside response stage 3), with no exception for 1 -> 4b on
+the full optical tracking path. The tests were committed first (cabd3e800, the fix's parent) and the fix is cf52e5e43. Parent
+records ran on a full checkout of cabd3e800 (every tracked file of the plugin, tests included), the fix and the head in the
+worktree.
+
+| Evidence test (file::Class::method) | Entry | Oracle kind | Parent commit result | Fix commit result | Environment |
+|---|---|---|---|---|---|
+| `test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused` | SIMCAL-CHAIN-INJECTION-INTO-SENSOR | exhaustive (9,984 references) | fail (assertion: 0, 1, 4b, 5e, 5r, 6-7 -> 4b unflagged) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a58_every_injection_into_the_sensor_row_is_refused` | SIMCAL-CHAIN-INJECTION-INTO-SENSOR | behavioral (regression test; 4b -> 5e control) | fail (assertion) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a58_rich_radiator_to_sensor_is_refused` | SIMCAL-CHAIN-INJECTION-INTO-SENSOR | behavioral (the RICH example's radiator -> sensor edge) | fail (assertion) | pass | E6 |
+
+Local mutants on the fix, run against the three tests: MS1 (revert: rows 2, 3, 4a only) killed by all three; MS2
+(row 1 -> 4b exempt) killed by all three; MS3 (row 4b -> 4b exempt) killed by the exhaustive and the regression test.
+Grades: C2 (one exhaustive oracle from the plugin's own specification and A58) and D3 (parent records plus a killed
+revert mutant). Logs: `$WORK/out/H-SIMCAL-4B/2/gates/` (`parent-cabd3e800.log`, `tests-at-fix.log`, `mutants.log`).
+Rerun 2026-12-03 (session 4): the three tests fail by assertion on a full checkout of cabd3e800 and pass on one of
+cf52e5e43 alone; ten mutants of the head's condition against four simcal modules (40 tests): nine killed, M9 (a
+source node the plan does not bind exempt) survives, because no test has such a source (`$WORK/out/H-SIMCAL-4B/4/`).

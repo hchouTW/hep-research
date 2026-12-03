@@ -10051,7 +10051,7 @@
   },
   {
    "id": "SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ",
-   "title": "simcal_chain.py p4/candidates accepted a response-pipeline binding to a stage parameter that g4sim's digitization never reads (a typo, or saturation_pixels on a sensor stage) and gave it a rerun candidate; g4sim_findings now reports binding.parameter_not_read and the parameter gets no candidate",
+   "title": "simcal_chain.py candidates accepted a response-pipeline binding to a stage parameter that g4sim's digitization never reads (a typo, or saturation_pixels on a sensor stage) and gave it a rerun candidate; g4sim_findings now reports binding.parameter_not_read and the parameter gets no candidate",
    "changelog": {
     "kind": "release",
     "release": "0.73.0"
@@ -10200,7 +10200,7 @@
   },
   {
    "id": "SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3",
-   "title": "simcal_chain.py p4/candidates accepted a mid-chain injection reference before response stage 3 (e.g. quanta -> collection), where Part B section 11.4 says no hand-off exists; g4sim_findings now reports binding.injection_before_stage3",
+   "title": "simcal_chain.py candidates accepted a mid-chain injection reference before response stage 3 (e.g. quanta -> collection), where Part B section 11.4 says no hand-off exists; g4sim_findings now reports binding.injection_before_stage3",
    "changelog": {
     "kind": "release",
     "release": "0.73.0"
@@ -11105,6 +11105,135 @@
     "date": "2026-12-02",
     "scope": "whole entry, with the stated gaps: C3 rests on two transcribed-formula kinds that both evaluate eq. (35.69) (the analytic equal-spacing closed form and the exact-rational solve, counted as independent-implementation), written by the same assistant, no third-party implementation run (a numpy.polyfit record is not added); the independent-implementation record fails at the parent because of its resolution ratio, so the offset defect is discriminated by the analytic record alone; the documented refusal limit (rho = 1e-8) and rounding-induced refusals at extreme offsets; mutant TR-M5 survives (judged equivalent); float-range rejection; committed outputs change in the last digits only"
    }
+  },
+  {
+   "id": "SIMCAL-CHAIN-INJECTION-INTO-SENSOR",
+   "title": "simcal_chain.py candidates accepted a mid-chain injection reference into Table 1 row 4b from rows 0, 1, 4b and the backward rows 5e, 5r, 6-7 (e.g. the RICH radiator -> sensor edge), where Part B section 11.4 and section 19 say no hand-off exists before or inside response stage 3; g4sim_findings now reports binding.injection_single_pe for every edge into 4b (A58)",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C2 rests on one exhaustive record (basis exhaustive): its reference rule is a second reading of the plugin's own specification (Part B section 11.4, section 19 C5) and the author's decision A58, written by an AI assistant like the fix; no external source states the rule (none located), so C3 is not claimed; the domain is synthetic node sets, not every contract the checker accepts",
+    "Part B line 2807 ('Without that, neither injection reference can be declared on this path') reads as allowing a single-photoelectron reference on the full optical tracking path with the photons.csv thinning; the author decided otherwise (A58); the line was rewritten in an Appendix E part written on 2026-12-03 on the author's behalf at the author's instruction, approved by the author as written on 2026-12-03 (A64); pending an independent verification",
+    "agent review only: the fresh-context review (E4.10) V-H-SIMCAL-4B round 2 CONFIRMED the fix (apart from F1, closed by A64); it is an AI review, not an independent verification",
+    "the fix commit is on detector-content/h-unit/H-SIMCAL-4B, to be merged with a merge commit (hashes kept)"
+   ],
+   "note": "Issue H-SIMCAL-4B-SINGLE-PE (found by V-H-SIMCAL-EVID V2; A58). Rule: a mid-chain injection with an edge exactly {from, to} into a row-4b node is refused from every source row, also under the PDE split with sensor efficiency 1; 2/3/4a -> 4b were refused before and are unchanged; 4b -> 5e (the 3->4 hand-off) stays legal. Parent records: the fix's parent cabd3e800 holds the tests (committed first); they fail there by assertion. Local mutants on the fix: MS1 (revert to rows 2, 3, 4a), MS2 (1 -> 4b exempt, option b of the author's question), MS3 (4b -> 4b exempt), all killed (VALIDATION DC-H-SIMCAL-4B). Introduced with the node binding in f4603c8cf (0.67.0).",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused",
+     "basis": "exhaustive",
+     "detail": "every injection reference of an edge domain, 9,984 references: every ordered pair of 13 synthetic nodes covering every Table 1 row, two of them row 4b (156) x reference type mid-chain-injection or known-input x edge form exactly {from, to} or with an extra key x PDE split in the plan or not x declared sensor surfaces (absent or 3 lists) x stated sensor efficiency (absent or exactly 1). Expected verdicts from a reference rule written in the test from Part B section 11.4, section 19 C5 and A58 (refused: a mid-chain injection with edge exactly {from, to} into a row-4b node; nothing else gets the code) without reading chain.py",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "cabd3e8007b7790cc29259eb7f2094da0fda2c91",
+    "fix": "cf52e5e43550bec0d25e97839248c28767f07703",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_every_injection_into_the_sensor_row_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-4B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_rich_radiator_to_sensor_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-4B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-4B",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "revert",
+     "detail": "MS1 the single-photoelectron check fires only for rows 2, 3, 4a -> 4b (the parent's behaviour)",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_every_injection_into_the_sensor_row_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_rich_radiator_to_sensor_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "MS2 row 1 -> 4b exempt (the full optical tracking reading the author declined)",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_every_injection_into_the_sensor_row_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_rich_radiator_to_sensor_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "MS3 row 4b -> 4b exempt (a hand-off inside stage 3)",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_every_injection_into_the_sensor_row_is_refused"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused",
+    "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_every_injection_into_the_sensor_row_is_refused",
+    "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_rich_radiator_to_sensor_is_refused"
+   ]
   }
  ],
  "documentation_fixes": [
