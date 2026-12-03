@@ -6,6 +6,11 @@ Software checks establish contract consistency only, not physical validity.
 ## Unreleased
 
 - **momentum_scale_fit.py cosmics checks the step noise on chi2 itself (H-KAPPA-TA; sci-fix MUSCALE-COSMICS-TEMPLATE-STEP-NOISE follow-up, advisory SFA-2026-060; issue H-KAPPA-TEMPLATE-AGNOSTIC).** Every fit that passes the template-step-noise model is also checked on chi2, whatever made the template: second differences of chi2 at the fit-point spacing (on a lattice at whole cells), within at most 3 fitted errors of the minimum and referred to it, are measured about a smooth polynomial; when their lower bound (0.1%) exceeds the model's step variance, the upper bound is held against the same limits and the fit is refused with `template-step-noise` (reason naming chi2). New report block `chi2_roughness` on every converged cosmics fit (otherwise outputs on the existing tests are unchanged). Newly refused: most samples smoothed, interpolated or rebinned onto a finer lattice before they are written (76 to 83% of previously converged toy fits on eight samples), exact templates with cells coarse for the resolution, sites on the bin edges, hard cuts or holes, and about 0.1% of fits on good random templates (1 of 1129). Not covered: smoothing longer than the fit-point spacing (kept fits there have pull widths 1.17 to 2.6; more data keep more), rows jittered by 0.01/TeV (about half kept) or more (nearly all kept). The rule was changed twice after judged runs or review (disclosed in the ledger and VALIDATION DC-H-KAPPA-TA).
+- **simcal toy test independent of the other test modules (tests only; issue H-SIMCAL-TOY-TEST-POLLUTION).**
+  `test_simcal_toy`'s `test_unknown_evaluator_is_incomplete` empties the evaluator registry for its own duration: run in
+  one process after `test_simcal_g4sim_eval`, which imports the Geant4 adapter's evaluator and so registers `g4sim`, it
+  failed with `KeyError: 'documents'` instead of `EvaluatorUnavailable`. CI and the campaigns run one process per module,
+  so it never showed there.
 
 ## 0.73.1 (2026-12-02)
 
