@@ -638,6 +638,13 @@
    "registered_at": "2026-12-03T02:22:17Z",
    "card_commit": "9441d3403",
    "reason": "third registration: execution log only (T8 recorded under A58 and A60); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "f54000c1cb982be59c07facb358f59bff3ee17ef69cd381bf37970dd67dfe0f5",
+   "registered_at": "2026-12-03T03:14:27Z",
+   "card_commit": "35b85cc81",
+   "reason": "fourth registration: scope item added at the author's instruction of 2026-12-03 (the Appendix E part for Part B line 2807, A58; documentation, no gate run judges it) and the execution log; thresholds and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
