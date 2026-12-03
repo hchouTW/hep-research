@@ -9883,7 +9883,7 @@
   },
   {
    "id": "SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ",
-   "title": "simcal_chain.py p4/candidates accepted a response-pipeline binding to a stage parameter that g4sim's digitization never reads (a typo, or saturation_pixels on a sensor stage) and gave it a rerun candidate; g4sim_findings now reports binding.parameter_not_read and the parameter gets no candidate",
+   "title": "simcal_chain.py candidates accepted a response-pipeline binding to a stage parameter that g4sim's digitization never reads (a typo, or saturation_pixels on a sensor stage) and gave it a rerun candidate; g4sim_findings now reports binding.parameter_not_read and the parameter gets no candidate",
    "changelog": {
     "kind": "release",
     "release": "0.73.0"
@@ -10032,7 +10032,7 @@
   },
   {
    "id": "SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3",
-   "title": "simcal_chain.py p4/candidates accepted a mid-chain injection reference before response stage 3 (e.g. quanta -> collection), where Part B section 11.4 says no hand-off exists; g4sim_findings now reports binding.injection_before_stage3",
+   "title": "simcal_chain.py candidates accepted a mid-chain injection reference before response stage 3 (e.g. quanta -> collection), where Part B section 11.4 says no hand-off exists; g4sim_findings now reports binding.injection_before_stage3",
    "changelog": {
     "kind": "release",
     "release": "0.73.0"
@@ -10940,7 +10940,7 @@
   },
   {
    "id": "SIMCAL-CHAIN-INJECTION-INTO-SENSOR",
-   "title": "simcal_chain.py p4/candidates accepted a mid-chain injection reference into Table 1 row 4b from rows 0, 1, 4b and the backward rows 5e, 5r, 6-7 (e.g. the RICH radiator -> sensor edge), where Part B section 11.4 and section 19 say no hand-off exists before or inside response stage 3; g4sim_findings now reports binding.injection_single_pe for every edge into 4b (A58)",
+   "title": "simcal_chain.py candidates accepted a mid-chain injection reference into Table 1 row 4b from rows 0, 1, 4b and the backward rows 5e, 5r, 6-7 (e.g. the RICH radiator -> sensor edge), where Part B section 11.4 and section 19 say no hand-off exists before or inside response stage 3; g4sim_findings now reports binding.injection_single_pe for every edge into 4b (A58)",
    "changelog": {
     "kind": "unreleased"
    },
@@ -10954,7 +10954,7 @@
    "negative_control_emulates_pre_fix": false,
    "gaps": [
     "C2 rests on one exhaustive record (basis exhaustive): its reference rule is a second reading of the plugin's own specification (Part B section 11.4, section 19 C5) and the author's decision A58, written by an AI assistant like the fix; no external source states the rule (none located), so C3 is not claimed; the domain is synthetic node sets, not every contract the checker accepts",
-    "Part B line 2807 ('Without that, neither injection reference can be declared on this path') reads as allowing a single-photoelectron reference on the full optical tracking path with the photons.csv thinning; the author decided otherwise (A58) and the line goes to the author's Appendix E note",
+    "Part B line 2807 ('Without that, neither injection reference can be declared on this path') reads as allowing a single-photoelectron reference on the full optical tracking path with the photons.csv thinning; the author decided otherwise (A58); the line was rewritten in an Appendix E part written on 2026-12-03 on the author's behalf at the author's instruction, pending the author's approval row and an independent verification",
     "agent review pending: the fresh-context review (E4.10) of task 4b-single-pe is the lead's",
     "the fix commit is on detector-content/h-unit/H-SIMCAL-4B, to be merged with a merge commit (hashes kept)"
    ],
