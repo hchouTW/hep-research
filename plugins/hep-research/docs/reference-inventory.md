@@ -10,7 +10,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 |---|---|---|---|
 | hep-authoring | 49 | 359 | 0 |
 | hep-citations | 11 | 84 | 0 |
-| hep-computing | 41 | 405 | 0 |
+| hep-computing | 41 | 406 | 0 |
 | hep-detector | 82 | 1387 | 0 |
 | hep-measurement | 12 | 125 | 0 |
 | hep-ml | 43 | 208 | 0 |
@@ -178,7 +178,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `analysis-data-pipelines.md` | hep-computing | 12.6 | yes | 11 | hep-measurement | 5dbb8c4de 2026-10-26 |
 | `analysis-workflows.md` | hep-computing | 9.1 | yes | 7 | - | 7eda91a27 2026-11-13 |
 | `bash-balanced-design-guidelines.md` | hep-computing | 7.6 | yes | 3 | - | 8eefac0ff 2026-10-13 |
-| `batch-scheduling.md` | hep-computing | 31.7 | yes | 17 | - | 0aebec946 2026-10-29 |
+| `batch-scheduling.md` | hep-computing | 33.0 | yes | 17 | - | 0aebec946 2026-10-29 |
 | `batch-site-cern-htcondor.md` | hep-computing | 11.2 | no | 2 | - | 6815df4ba 2026-10-10 |
 | `batch-site-nstccore-slurm.md` | hep-computing | 11.7 | no | 1 | - | 746f13aad 2026-10-15 |
 | `cmake-and-build.md` | hep-computing | 2.9 | yes | 6 | - | fe8f71ef3 2026-10-13 |

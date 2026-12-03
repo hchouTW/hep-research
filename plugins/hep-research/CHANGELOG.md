@@ -5,6 +5,13 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
+  distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
+  so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes
+  `--partition-nodes FILE` (format `batch-partition-nodes/1`): a name outside the campaign's partition is then refused
+  (`config.bad_value`); a partition the file does not list is checked by pattern only. A configuration without the key
+  renders the same job file and gives the same configuration hash and `plan_digest` as before (pinned in
+  `tests/adapters/test_batch_slurm.py`); approved and running campaigns are unaffected.
 - crflux e2: new cr-provider/1 provider `dragon2-leptons` 0.1.0 in `adapters/cr-propagation` (adapter 0.4.0;
   cr-flux-fits plan r15 §E2). `assets/dragon2_leptons.py` runs DRAGON2 cd588707 with lepton propagation and energy
   losses always on (ionization, Coulomb, bremsstrahlung, synchrotron, inverse Compton with DRAGON2's Klein-Nishina

@@ -1,6 +1,6 @@
 {
  "id": "adapter:batch-schedulers",
- "version": "0.1.0",
+ "version": "0.2.0",
  "status": "demonstrated-on-synthetic-data",
  "purpose": "Run manifest-partitioned work as Slurm job arrays or HTCondor clusters with duplicate-safe collection, bounded explicit resubmission and provenance",
  "tools": [
