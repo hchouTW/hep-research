@@ -189,6 +189,11 @@ Fixed before any run; never loosened.
   c67107d7e, 0.73.1 now); both are excluded from the reproduction tests. Committed: the `profile.version` fields and
   the eic report line only; the writer fields are left as they were, reported to the lead.
   `tests/examples/test_bc_propagation_fit.py` reads the profile version. State: gates-recorded; next, the review.
+- 2026-12-03 the lead found that A59 was incomplete: phase-3 unit task 1 (`units|g4sim_zdc_positive`) also reads the
+  recorded products, and its 5 Geant4-product tests are refused. The author extended A59: A61 (recorded in this
+  worktree, 25e659a42, the lead's text). Checked from the task's output: 35 tests, 30 passed, the 5 of A61 errors each
+  with the removal message; no other task output has a non-passing outcome. My session-3 check had read only the logs.
+  R5 passes under A53, A59 and A61.
 
 ## Open Questions
 
