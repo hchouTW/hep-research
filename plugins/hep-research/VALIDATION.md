@@ -16876,3 +16876,37 @@ committed as rule text before the code and the check; 2026-12-03).**
     (`stages-a/fit-quality-BIG-xs2.json` d7e03a75…a9f8). BIG × xs1 for comparison: 118.8/58, 282.9/72, 55.2/68,
     total 457.8.
   - No BIG × xs2 stage B (P2-BIG-C, P2-R10). The best point and Σ_loc go to lane bigdm for the BIG × xs2 null refit.
+
+**Lane bigdm: BIG × xs2 null refit started under P2-R10 (BIG × xs2 stage A converged, lane xs2 ca6546209), generator
+hash before the freeze, and P2-r36's pilot (2026-12-03).**
+- *Generator:* `$CRFLUX_OUT/p2/lanes/bigdm/make_bigdm_1d.py`, sha256
+  e79092e2e0336d73670b5dca34266f2b9969c33324b7d6b444df2114e508111f. It has three modes:
+  - `null-s1`, unchanged: it regenerates P2-r38's requests b2aed77f… byte for byte.
+  - `stage`: one later stage, the trial point and its 5 forward source steps; optional `xs2`.
+  - `xs2-start`: below.
+- *Correction to the previous entry:* stage A's abundance step is ×e^0.002 (ln step 0.002), not ×1.002.
+- *BIG × xs2 first request (`xs2-start`, 16 runs):* the rule's xs2 starting stencil (10) plus null stage 1 (6).
+  - *Base:* p2-sb-big1 `BIG T centre` plus the set-2 production key `declared:be8c6c1e…:dSdEProd_pbar_1H4He+HHe_Winkler17ext.dat`.
+    This is make_stage_b_design.py's key, and the table's sha256 is re-checked.
+  - *Centre:* p2-sa-big2y-s3 point 0, the converged point (−2lnL 469.28; γ_H 2.40331, γ_He 2.35375, δγ_inj 0.15783,
+    abund_H 66.9638, abund_He 24.6000).
+  - *What the generator asserts:*
+    - stage A's transport block, including the set-2 key, equals the base;
+    - every non-source parameter equals P2-R4's BIG t0, which is the transport of p2-sb-big1's stencil;
+    - s3 points 1–5 equal the centre plus stage A's steps.
+  - The centre is re-run because the stage-A cache has no p̄ flux bins.
+  - *Stencil:* p2-sb-big1's 10 `BIG T e<k>± h=…` transport points (e4+ h = 0.3332, the others h = 1) with the xs2
+    sources. These are the same directions and steps, at the same transport point.
+  - The templates are xs1's (P2-R10).
+- *Fit-side tool (not yet run on data):* `bigdm_fit.py`, sha256 e628dc42…b171. It holds:
+  - the linear source LIS model;
+  - the route-M unequal-step three-point J, with the W Σ_T Wᵀ = 1 check;
+  - a record-mode staged LM with stage A's constants and P2-R10's 6-stage cap;
+  - ‖z_S‖.
+  Its self-test passes. Its data-model hook refuses until lane dm's P2-R9 likelihood, as amended by escalation 93, is
+  committed.
+- *P2-r36 pilot (Slurm 8155375, c0000 bb̄-NFW M100):* PASS on every committed condition.
+  - Done in 1 attempt, 453 s, MaxRSS 362 MB, on hpa-wn25.
+  - USINE log "(ASTRO=1, DM=1)", NORMALISATION DONE, converged.
+  - The 553-node 1H-bar LIS and all 256 bins are finite and > 0.
+  - The full run c0001–c0175 was sent as P2-r45 (dry run s002, plan_digest a6f713b7…).
