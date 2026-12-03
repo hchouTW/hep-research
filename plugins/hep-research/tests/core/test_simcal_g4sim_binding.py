@@ -6,6 +6,7 @@ fixtures, derives a candidate for every parameter)."""
 from __future__ import annotations
 
 import copy
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -155,6 +156,55 @@ class Refusals(unittest.TestCase):
         c["references"].append({"id": "spe", "type": "mid-chain-injection", "edge": {"from": "pde", "to": "sensor"},
                                 "observation": "module", "conversion": {"relation": "spe charge", "parameters": []}})
         self.assert_refused(c, "binding.injection_single_pe")
+
+    def test_a58_every_injection_into_the_sensor_row_is_refused(self):
+        """A58 (issue H-SIMCAL-4B-SINGLE-PE): no hand-off exists before or inside response stage 3 (Part B section
+        11.4, section 19 C5), so a mid-chain injection into a row-4b node is refused from every source row: 0, 1
+        (also with the PDE split and sensor efficiency 1), 4b and the backward edges; 2, 3 and 4a -> 4b stay
+        refused; 4b -> 5e (the 3->4 hand-off) stays legal."""
+        c = G.contract()
+        c["stage_graph"]["nodes"].append({"id": "sensor_b", "kernel": "density", "kind": "stage"})
+        p = G.plan()
+        p["node_binding"]["nodes"]["sensor_b"] = dict(p["node_binding"]["nodes"]["sensor"])
+        pairs = [(a, "sensor") for a in ("source", "transport", "quanta", "collection", "pde", "sensor_b",
+                                          "electronics", "readout", "reco")] + [("sensor", "electronics")]
+        c["references"] = [{"id": f"r{i}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
+                            "observation": "module"} for i, (a, b) in enumerate(pairs)]
+
+        def single_pe(contract, plan):
+            return {f["path"] for f in chain.g4sim_findings(contract, plan)
+                    if f["code"] == "binding.injection_single_pe"}
+        want = {f"$.references[{i}]" for i, (_, b) in enumerate(pairs) if b == "sensor"}
+        self.assertEqual(single_pe(c, p), want)
+        p["node_binding"]["pde_split"] = True                     # the A44 Q3 conditions do not admit 1 -> 4b
+        p["node_binding"]["sensor_efficiency"] = {"pc": ["1"]}
+        c["pde_split"] = {"parameters": [], "sensor_surfaces": ["pc"], "model": "scale"}
+        self.assertEqual(single_pe(c, p), want)
+        self.assertNotIn(f"$.references[{len(pairs) - 1}]", single_pe(c, p))   # control: 4b -> 5e
+
+    def test_a58_injection_from_an_unbound_source_into_the_sensor_row_is_refused(self):
+        """A58 refuses on the target row alone: a source node the plan does not bind (no node_binding entry, so no
+        Table 1 row) -> sensor (row 4b) is refused as well (SFA-2026-065 trigger; review V-H-SIMCAL-4B round 2,
+        N1)."""
+        c = G.contract()
+        c["stage_graph"]["nodes"].append({"id": "unbound_src", "kernel": "density", "kind": "stage"})
+        p = G.plan()
+        self.assertNotIn("unbound_src", p["node_binding"]["nodes"])
+        c["references"] = [{"id": "r0", "type": "mid-chain-injection", "edge": {"from": "unbound_src", "to": "sensor"},
+                            "observation": "module"}]
+        self.assertIn("$.references[0]", {f["path"] for f in chain.g4sim_findings(c, p)
+                                          if f["code"] == "binding.injection_single_pe"})
+
+    def test_a58_rich_radiator_to_sensor_is_refused(self):
+        """The RICH binding example (full optical tracking): a single-photoelectron reference on its radiator
+        (row 1) -> sensor (row 4b) edge is refused (A58); the example as shipped has no finding (control)."""
+        d = json.loads((ROOT / "skills/hep-detector/assets/simulation-calibration/rich.binding.example.json")
+                       .read_text())
+        c, p = copy.deepcopy(d["contract_fragment"]), d["plan"]
+        self.assertNotIn("binding.injection_single_pe", {f["code"] for f in chain.g4sim_findings(c, p)})
+        c.setdefault("references", []).append({"id": "spe", "type": "mid-chain-injection",
+                                               "edge": {"from": "radiator", "to": "sensor"}, "observation": "ring"})
+        self.assertIn("binding.injection_single_pe", {f["code"] for f in chain.g4sim_findings(c, p)})
 
     def test_misalignment(self):
         """D86 and D83 (7): an overlay at every design point, the nominal included; a misaligned geometry has no
