@@ -17092,3 +17092,32 @@ collected (P2-r46, Slurm 8156507), and the stores updated for escalation 93 (202
 - *Reservations:* P2-r45's and P2-r46's are removed. Lane bigdm now holds no reservation.
 - *Next:* the null LM stage 2 for both sets is computed in the amended P2-R9 likelihood. It waits for lane dm's code
   and its recorded modulation check.
+
+**Lane bigdm: escalation 95 (a), the point set of BIG's own P2-R9 modulation check, committed before the recorded
+check (maintainer 2026-12-04; tolerance unchanged at 0.05 σ_data; CP1 notice).**
+- *Point set: the runs a BIG fit can use (34 runs now).* Labels as in each campaign's requests.json; the script asserts
+  each label before it runs.
+  - xs1 centre and route-M stencil, p2-sb-big1: c0000 `BIG T centre`; c0001–c0010 `BIG T e0+ h=1.0000`,
+    `BIG T e0- h=1.0000`, … , `BIG T e3- h=1.0000`, `BIG T e4+ h=0.3332`, `BIG T e4- h=1.0000` (P2-R10's three-point
+    stencil, h = 1 except e4+).
+  - xs1 null stage 1, p2-bigdm-null1-s1: c0000–c0004 `BIG null-s1 forward gamma_inj_H`, `… gamma_inj_He`,
+    `… delta_gamma_inj`, `… abund_H`, `… abund_He`.
+  - xs2 centre, stage 1 and stencil, p2-bigdm-xs2-start: c0000 `BIG2 null-s1 centre`; c0001–c0005
+    `BIG2 null-s1 forward <the same 5>`; c0006–c0015 `BIG2 T e0+ h=1.0000` … `BIG2 T e4+ h=0.3332`,
+    `BIG2 T e4- h=1.0000`.
+  - The 2D DM pair, p2-dm-big1d: c0000 `BIG T centre | bb-nfw M100` (DM-on) and c0001 `BIG T centre | DM-off`.
+  - *Later runs:* every chunk of each later P2-R10 1D campaign (null stages, J stencils, the 23 linear-model checks
+    per set, refinements) joins the set when it is collected (`--add <campaign>`), and is checked before any fit
+    uses it. A failure on a fit-used run stops the BIG fits and is reported.
+  - *Not in the set:* p2-sb-big1 `BIG T V_A+`, `BIG T V_A-` (V_A is not in Σ_T), `BIG TH 0`–`3` and `BIG TC …`
+    (stage-B emulator runs, abandoned under P2-BIG-C). No BIG fit uses them.
+- *Script:* `lanes/bigdm/check_modulation_big.py`, sha256 f771af9d…9f57: lane dm's method unchanged (bin-level
+  `modulated_observables` with each run's own `helium3_fraction` against `node_level_reference` on the run's 553-node
+  isotopic_lis), φ 0.4/0.6/0.9 GV, σ_data from `fit-records/stage-a-BIG-xs1`, pass ≤ 0.05 σ_data in every bin.
+- *Stated limit (CP1), from the preview:* `lanes/bigdm/modcheck-big-preview.json` (44 runs, lane dm's uncommitted
+  working copy p2_likelihood 71adcca6…; script c9983ed4…; kept as the record) fails at 0.066 σ_data at
+  `BIG TC e3+ 2h f=1.000`, p bin 1, φ 0.4; next `BIG TH 3` 0.0485 σ. The bin-level model's accuracy degrades at strong
+  low-R break curvature at φ = 0.4, below BIG's fitted φ ≈ 0.82. In the same preview every run of the set above is
+  ≤ 0.038 σ_data (`BIG T e3+ h=1.0000`, p, φ 0.4).
+- *Next:* the recorded check on lane dm's committed P2-R9 code, in a fresh run worktree at HEAD; result recorded
+  here before any BIG fit.
