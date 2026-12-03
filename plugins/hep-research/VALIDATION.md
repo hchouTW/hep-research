@@ -16811,3 +16811,26 @@ BIG × xs1 direct-run store and the source Jacobian at the stage-A point (2026-1
 - *Next (P2-R10):* stage 2, the LM trial point of the null in the P2-R9 likelihood plus its 5 forward steps. It waits
   for lane dm's P2-R9 code to be committed: the bin-level modulation with its validation, and the C_xs mapping with its
   sha256. No BIG fit is run before then.
+
+**Lane xs2: SLIM × xs2 stage A converged; stage-B design p2-sb-slim2y (2026-12-04; committed before its freeze).**
+- *Stage A* (P2-R6; p2-sa-slim2y-s0…s3, Slurm 8153244/8154305, 8154651, 8155166, 8155376; 24 runs, all ok on the first
+  attempt, normalisation done, no convergence warning). The staged LM search **converged** after 3 stages: −2lnL
+  2094.40 → 949.23 → 903.78 → 903.56, last predicted decrease 0.020 < 0.1, no coordinate at a bound. Record mode at s4
+  stops at verdict-iteration-1 (72 verdict-stencil points, dropped by P2-R6 as for SLIM × xs1 s6; never requested).
+  - Best point: γ_inj,H 2.32842, γ_inj,He 2.27460, δγ_inj 0.42310 (≥ 0), abund_H 46.102, abund_He 17.501,
+    φ_2011–2018 0.52613 GV. √diag Σ_loc: 0.00807, 0.00734, 0.0820, 0.0373, 0.0317.
+  - `$CRFLUX_OUT/p2/stages-a/sigma-loc-SLIM-xs2.json` sha256 b3c43138…dd7b19 (sigma_loc.py ed31f527…).
+  - *Fit quality (CP1 notice):* p̄/p 157.6/58, p 664.7/72, He 77.0/68, other rows 4.3/1; total 903.6/199
+    (`stages-a/fit-quality-SLIM-xs2.json` d537e64b…8152). Set 1 for comparison: 142.7/58, 643.6/72, 81.8/68, total
+    870.0. The p misfit is the N2 inheritance already carried as a stated limit; set 2 is 33.6 worse in total, 14.9 of
+    it in p̄/p.
+- *Stage B, cross terms from the start* (P2-R6 addendum, escalation 81): `make_stage_b_design.py` 5ead11a1…e0d7
+  (6014cc7ef), `SLIM <sigma-loc-SLIM-xs2.json> registry-run12.json … SLIM-xs2`: 60 items, 13 held out, roles
+  train-transport 9, train-transport-cross 12, heldout-transport 3, train-source 26, heldout-source 7, heldout-joint
+  3; no point pulled; every item declares the extended table be8c6c1e; addendum seeds 2026120461–64.
+  - Campaign **p2-sb-slim2y**, requests sha256 753671fd…4054, design record `designs/p2-sb-slim2y.design.json`
+    8241abd8…fc0b. Provider-batch, chunk size 1, plan seed **20261215000**, frozen with `freeze_stage_b.sh` from
+    run worktree crflux-p2-run12 (f2f97fa31, escalation-85 fix; same job kind as the passed P2-r29 pilot) with the
+    base config p2-bg-design-1 (moderate, 2000 MB, 00:15:00, max_attempts 2).
+  - Then `stage_b.py` train and judge under the **unchanged** P2-R5. Fail: the pipeline stops and goes to the
+    maintainer. Pass: SLIM × xs2's DM reuses the set-1 templates (escalation 82, P2-R7 item 2).
