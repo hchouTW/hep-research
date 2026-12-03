@@ -16429,3 +16429,105 @@ or toy; 2026-12-03).**
   - The DM and background coordinate specs are compared without `source_record`, `transport_curvature` and
     `transport_cross`. Their blocks are identical.
   - `dm_stage.py` is now sha256 6d7c4339…ab2b. Only that comparison changed.
+
+**Lane dm: rule P2-R9, the one likelihood of P2-2 and P2-3 (escalation 89 B1, B2 and review S1, S2; escalation 88;
+committed before any DM fit or toy; 2026-12-03). It applies to SLIM (emulator) and BIG (direct runs, lane bigdm)
+alike, and amends P2-R8 where stated.**
+- *Data vector:* y = (p̄/p 58 bins, p 72, He 68), the stage-A datasets and their fit-ready covariances, fitted
+  jointly.
+  - The p̄ flux is predicted and reported, never fitted, so it is not double counted with p̄/p.
+  - The rigidity-scale nuisance is profiled as in stage A.
+- *Covariance (one matrix per family and cross-section set; fixed for all fits and toys of that family and set):*
+  C = C_data + J Σ_T Jᵀ + C_xs.
+  - *C_data:* block-diagonal, each dataset's own fit-ready covariance.
+  - *J Σ_T Jᵀ:* the route-M transport member over the WHOLE vector. Its cross-dataset blocks are kept, so p̄/p, p
+    and He share one transport uncertainty (review B2 (i); stage A's per-dataset members are not reused).
+  - *Σ_T:* the family's F1C block. It is compared through `f1c_fisher_full` (S6), so the driver refuses it
+    otherwise.
+  - *J:* the derivative of the modulated data-level prediction with respect to the Σ_T coordinates, at the
+    family's null best point of THIS likelihood.
+    - SLIM: central differences of the emulator ± 1 in each whitened transport direction (inside its training
+      stencil).
+    - BIG: direct-run central differences at BIG's stage-A point (lane bigdm).
+    - J is iterated: start at the stage-A point and fit the null; recompute J at the new θ̂0 (φ included) and refit.
+      Stop when no element of J changes by more than 1 % of its column's maximum, at most 3 times; otherwise stop
+      and report.
+  - *Transport is held at the best point; it is not profiled as a coordinate.* There is no truncated transport box
+    or ball (review B4, escalation 88), and transport is not counted twice. Stated limit: the transport response is
+    linearised at the best point.
+  - *C_xs, the p̄ production cross-section uncertainty (B1; P21 hep-theory prescription):* W17's published
+    flux-level relative covariance (the profile's `xs-winkler2017.json` `flux_cross_section_covariance`, files
+    sha256 4f455663…5040 and a7dc4841…2353). The member is C_xs,ij = s_i s_j ρ_ij b_i b_j on the p̄/p block only;
+    b is the background (secondary, DM-off) p̄/p of the null best fit. The DM term is not scaled by it.
+    - *Why the covariance and not the norm/tilt nuisances:* the profile states that the five parameter
+      nuisances (norm 6 %, c8, c9, c10, hyperon) are listed for reference only and have no implementation on the
+      table set. Its `nuisance_note` makes the flux-level covariance the complete published form of this set's
+      uncertainty. A norm-plus-tilt pair would be an invented, under-correlated stand-in.
+    - *Mapping and stated limits:*
+      - s(R) is interpolated linearly in ln R at our bin centres, and ρ bilinearly in (ln R_i, ln R_j), from W17's
+        57 PRL-117 bin centres. Above W17's last centre the edge values are held (our 330–525 GV bin).
+      - The relative covariance is taken as independent of propagation and modulation, as the paper states. p is a
+        primary, so p̄/p carries the relative p̄ uncertainty.
+      - The same C_xs is used for cross-section set 1 (Boudaud19, K18 II-B), whose own parameter shifts cannot be
+        propagated through USINE (P1 F5). The two sets' 3–4 % central difference stays the P25 set axis.
+      - The mapping script and the mapped matrix are committed with their sha256 before the first fit.
+- *Forward model and modulation (B2 (iii)):* emulated (or direct-run) LIS bins are modulated fit-side, per species,
+  in the force field with one φ (profiled) and |Z|.
+  - p and p̄ use A/Z = 1. He is a single 4He-like species (A/Z = 2); stated limit: 3He is not separate.
+  - The LIS is the log-log interpolant in rigidity of the bin values. The modulated bin value is its bin average by
+    16-point Gauss–Legendre in ln R. Above the top bin the last two bins' log-log slope is continued.
+  - p̄/p = M[p̄_bg + p̄_DM] / M[p], where M[p] is evaluated on the p̄/p bins from the p LIS interpolant. **A ratio is
+    never modulated (P17).**
+  - The DM term enters on the p̄ flux only (the `pbar` excess templates). The `pbar/p` excess templates are not used
+    in fits (review S11).
+  - *Validation before any fit:* check this bin-level modulation against `propagation_fit`'s node-level force field
+    on the same runs' 553-node isotopic LIS.
+    - Points: the stage-B centre, THx 0–2 and the 12 DM design points (DM-off and bb-nfw M100 DM-on).
+    - φ values: 0.4, 0.6 and 0.9 GV.
+    - Tolerance: |bin − node| ≤ 0.05 σ_data in every judged bin (half of P2-R5's 0.1).
+    - A failure stops the fits and is reported; there is no change of tolerance.
+- *Parameters:*
+  - θ: the source coordinates (γ_H, γ_He, δγ_inj, abund_H, abund_He), φ and the rigidity scale.
+  - s = ⟨σv⟩/⟨σv⟩_ref ≥ 0 at one mass.
+  - SLIM's θ fits are bounded by the emulator box |z_S| ≤ 2.5, so the emulator is never evaluated outside its
+    domain.
+- *Statistics:* χ² = rᵀC⁻¹r, r = y − forward(θ, s), the `P2FitDriver` route-M likelihood.
+  - **The null fit (s = 0) in this likelihood is the reported null and its goodness of fit**, per dataset and per
+    rigidity range (1–8.5, 8.5–42, 42–525 GV for p̄/p). Stage A's 870.0 and 457.8 stay provenance only (review S3).
+  - q0(m) and the 95 % CL upper limit (Δχ² = 2.71 above ŝ, one-sided profile likelihood, no CLs) follow P2-R8 and
+    the driver. Chernoff ½χ²₁ applies locally.
+- *Toys (amends P2-R8; review S1):* each toy is y_t ~ N(μ0, C), with μ0 the null best fit.
+  - Because C contains the transport and cross-section members, the toys are unconditional in those auxiliaries:
+    marginal, so randomised. The rigidity-scale auxiliary is randomised by drawing its centre from its prior.
+  - **A toy fit on a face of the source box is not a failed toy.** Its bounded statistic is kept. The statistic of
+    the data and of every toy is the same bounded-fit q0 (or max_m q0), so the toy calibration of that statistic is
+    exact and exits no longer cap the global p. The fraction of toys with a face fit is reported.
+  - If the DATA fit (null or best DM fit at any scanned mass) lies on a face, the significance and the limits of
+    that template set are not computed and are reported, and a re-centred design is a new request (P2-R6).
+  - Failed toys (a non-converged fit after the P2-4 restarts) still count as exceeding, and the 2 % stop and the
+    Gross–Vitells fallback of P2-R8 still apply to them.
+- *Trials set (B2 (vi)):* the global significance is over the 53 bb̄-NFW masses only. Einasto, W⁺W⁻, CosmiXs and the
+  0.5 kpc core are reported with local significance and limits, outside the global claim.
+- *Templates (B2 (vii)):* the nominal is the raw 2D excess. The ratio-scaled variant (× p̄_1D/p̄_2D) is reported
+  beside it.
+  - Direction (review S5): a 2D refit to B/C would lower K0 and raise the DM flux. So the nominal most likely
+    underestimates the DM flux: its limits are conservative and its significance understated.
+- *Family comparison on the P25 propagation axis (review S2):* each family's −2 ln L = χ² + ln det C is evaluated in
+  its own P2-R9 likelihood, with the same C_data and C_xs and its own J Σ_T Jᵀ. Δ(−2 ln L) is toy-calibrated (P25,
+  p > 0.05 to survive). χ² alone is not compared across families.
+- *Interpretation (escalation 88; review B3):*
+  - P25 survival is judged in this likelihood. If SLIM does not survive, BIG's direct-run result is the headline,
+    with "transport not profiled" stated, and SLIM's emulator result is shown alongside.
+  - No excess is called a preference unless all three of these hold:
+    - its global significance is ≥ 3σ in every surviving combination (P25);
+    - the DM fit's p̄/p goodness of fit has p ≥ 0.01, a threshold fixed here;
+    - the excess persists with C_xs included.
+  - Every limit from a family whose null p̄/p fit has p < 0.01 is labelled "conditional on a background model that
+    fails goodness of fit (p = …)".
+- *Stated conventions and limits (review S4–S7, N5):*
+  - ⟨σv⟩ is conditional on L = 10 kpc (R2 uses 4 kpc).
+  - ρ_⊙ = 0.3 GeV/cm³ at r_⊙ = 8.33 kpc (PPPC); limits scale as ρ_⊙⁻².
+  - One force-field φ covers 2011–2018 across the 2012–2014 polarity reversal (an approximation, P1 step 4). DM
+    masses whose expected excess lies mostly below 10 GV (bb̄ M ≲ 50 GeV) are modulation-dominated.
+  - The 2D tertiary-precision warnings (about 200 per 2D run) are unbounded until a two-run check (tertiary eps
+    1e-9 against 1e-7 on one DM-on/DM-off pair) is requested and judged. Until then this is a stated limit.
