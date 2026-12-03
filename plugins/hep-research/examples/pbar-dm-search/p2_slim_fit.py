@@ -1,0 +1,524 @@
+#!/usr/bin/env python3
+"""The SLIM fits of P2-2 and P2-3 in the P2-R9 likelihood (cr-flux-fits P2; VALIDATION.md CRFLUX-P2, rule P2-R9 and the
+rule text "P2-R9 made concrete for the SLIM fits", 2026-12-04). No provider run: the LIS comes from the committed SLIM
+emulators, the centre-only DM templates from the direct runs already collected.
+
+Chain: emulator LIS bins at (z_S, z_T = 0) -> p2_likelihood.JointDataModel (escalation 93 modulation, rigidity shift
+on p and He, nu pseudo-row) -> p2_fit_driver route-M likelihood with C = C_data + J Sigma_T J^T + C_xs, J and C_xs at
+the null best point by p2_likelihood.iterate_jacobian.
+  theta = (z_S[5], phi, nu); bounds |z_S| <= 2.5, phi in [0.2, 1.2] GV, nu in [-10, 10]; s = <sigma v>/<sigma v>_ref.
+  J_z: central differences +/- 1 along each whitened transport direction of the emulator (DM-off, nu included);
+  J = J_z W (W the emulator's transport whitening, W Sigma_T W^T = 1 checked).
+
+Sets (--set): xs1 = background of emulator/dm-slim1/model.json (sb-slim1x), f3 from p2-sb-slim1 'SLIM T centre';
+xs2 = emulator/sb-slim2y/model.json, f3 from p2-sb-slim2y 'SLIM T centre'. Both use the set-1 DM templates
+(escalation 82), the stage-A SLIM fit-records' data and covariances, F1C r17-SLIM-final's fisher_full (S6) and the W17
+C_xs map. Paths are under $CRFLUX_OUT/p2 (and $CRFLUX_OUT/f1c).
+
+usage:
+  p2_slim_fit.py null --set xs1|xs2 --out NULL.json
+      the null fit with the J iteration; goodness of fit per dataset and range; chi2 + ln det C. Exit 0 converged,
+      1 stopped (J iteration not converged, a fit failed, or the null on a face), 2 bad input.
+  p2_slim_fit.py scan --null NULL.json --templates bb-nfw | centre:<prefix> [--variant nominal|ratio-scaled]
+                      [--masses M1,M2,...] --out SCAN.json
+      P2FitDriver.mass_scan over the template set (local q0, Z, s_95 and <sigma v>_95, the DM best fit's goodness of
+      fit), with the P2-R9 interpretation labels. <prefix> is a centre-only label of p2-dm-slim1 (bb-einasto, WW-nfw,
+      bb-cosmixs-nfw, bb-nfw-core0.5). Exit 0 done, 1 not computed (a data fit on a face or restart-cap), 2 bad input.
+  p2_slim_fit.py he3-check --set xs2 --out CHECK.json
+      escalation 93's f3 check on the set's own source-varied stage-B points (0.05 sigma_data at phi 0.4/0.6/0.9).
+      Exit 0 PASS, 1 FAIL.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import hashlib
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PLUGIN = HERE.parents[1]
+for _p in (str(HERE), str(PLUGIN / "adapters" / "cr-propagation" / "assets")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import numpy as np  # noqa: E402
+
+import emulator_pbar_model as epm  # noqa: E402
+import p2_fit_driver as drv  # noqa: E402
+import p2_likelihood as pl  # noqa: E402
+
+FORMAT = "p2-slim-fit/1"
+SIGMAV_REF = 3e-26
+Z_S_BOX = 2.5
+S_MAX = 1e4
+GOF_THRESHOLD = 0.01            # P2-R9 interpretation: the DM fit's pbar/p goodness of fit p >= 0.01
+E0_CHECK_RTOL, E0_CHECK_MIN_FRACTION = 1e-6, 1e-3
+SETS = {
+    "xs1": {"background": "emulator/dm-slim1/model.json", "f3_campaign": "p2-sb-slim1", "records": "stage-a-SLIM-xs1",
+            "stage_a": "stages-a/sigma-loc-SLIM-xs1.json"},
+    "xs2": {"background": "emulator/sb-slim2y/model.json", "f3_campaign": "p2-sb-slim2y",
+            "records": "stage-a-SLIM-xs2", "stage_a": "stages-a/sigma-loc-SLIM-xs2.json"},
+}
+DM_MODEL = "emulator/dm-slim1/model.json"
+DM_JUDGEMENT = "emulator/dm-slim1/dm-judgement-esc90.json"
+DM_CAMPAIGNS = ("p2-dm-slim1", "p2-dm-slim1-r2")
+RECORDS_XS1 = "stage-a-SLIM-xs1"
+CROSS_SECTION_MAP = "fit-records/xs_member-w17/xs_member-w17-pbar-p-2021.json"
+PRIOR = "fit-records/stage-a-SLIM-xs1/transport-prior-SLIM.json"
+F1C_RESULT = "f1c/record/r17-SLIM-final/result.json"
+T_CENTRE = "SLIM T centre"
+SPECIES_KEY = {("antiproton", "proton"): "pbar/p", ("antiproton",): "pbar", ("proton",): "p", ("helium",): "He"}
+
+
+class FitStop(RuntimeError):
+    """A stop of the rule (reported, exit 1)."""
+
+
+def sha(path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def roots() -> tuple[Path, Path]:
+    out = os.environ.get("CRFLUX_OUT")
+    if not out:
+        raise SystemExit("CRFLUX_OUT is not set")
+    return Path(out), Path(out) / "p2"
+
+
+# ------------------------------------------------------------------------------------------------ inputs
+def response(p2: Path, campaign: str, k: int) -> dict:
+    """The provider response of chunk k (its latest attempt), as lanes/dm/check_modulation.py."""
+    att = sorted(glob.glob(str(p2 / f"campaigns/{campaign}/outputs/c{k:04d}/c{k:04d}-a[0-9][0-9].json")))
+    if not att:
+        raise FitStop(f"{campaign} c{k:04d}: no output")
+    rec = json.loads(Path(att[-1]).read_text())["result"]["records"][0]["records"][0]
+    return json.loads(Path(rec["response"]).read_text())["results"][0]
+
+
+def predictions(resp: dict) -> dict:
+    out = {}
+    for p in resp["predictions"]:
+        key = SPECIES_KEY[tuple(s["name"] for s in p["observable"]["species"])]
+        if p["observable"]["bin_semantics"] != "bin-averaged":
+            raise FitStop(f"{key}: not bin-averaged")
+        out[key] = p["values"]
+    return out
+
+
+def labels(p2: Path, campaign: str) -> list:
+    return json.loads((p2 / f"campaigns/{campaign}/requests.json").read_text())["labels"]
+
+
+def helium3_reference(p2: Path, campaign: str, he_edges) -> tuple:
+    lab = labels(p2, campaign)
+    k = lab.index(T_CENTRE)
+    r = response(p2, campaign, k)
+    e = predictions(r)["He"]["edges"]
+    if not np.allclose(e, he_edges, rtol=1e-12, atol=0):
+        raise FitStop(f"{campaign} T centre: He edges differ from the data's")
+    return pl.helium3_fraction(r["isotopic_lis"], e), {"campaign": campaign, "chunk": f"c{k:04d}", "label": T_CENTRE}
+
+
+class SlimEmulator:
+    """Background LIS bins of a SLIM emulator at (z_S, z_T)."""
+
+    def __init__(self, model: dict):
+        self.m = model
+        bg = model["background"]
+        self.src, self.tr = bg["source_coordinates"], bg["transport_coordinates"]
+        self.edges = {o["id"]: o["edges"] for o in bg["observables"]}
+        blocks = {b["kind"]: b for b in model["coordinates"]["blocks"]}
+        self.source_block, self.transport_block = blocks["source"], blocks["transport"]
+
+    def lis(self, z_s, z_t=None) -> dict:
+        z = dict(zip(self.src, map(float, z_s)))
+        z.update(dict(zip(self.tr, map(float, z_t if z_t is not None else [0.0] * len(self.tr)))))
+        b = epm.background(self.m, z)
+        return {"pbar": np.asarray(b["pbar"]), "p": np.asarray(b["p"]), "He": np.asarray(b["He"])}
+
+    def physical(self, z_s) -> dict:
+        """The source parameters of z_S (z = W (u - c), u ln for a log parameter), transport at its centre."""
+        out = {}
+        for blk, z in ((self.source_block, np.asarray(z_s, dtype=float)),
+                       (self.transport_block, np.zeros(len(self.tr)))):
+            u = np.linalg.solve(np.asarray(blk["whitening"], dtype=float), z)
+            for p, t, c, du in zip(blk["parameters"], blk["transforms"], blk["centre"], u):
+                out[p] = float(math.exp(math.log(c) + du) if t == "log" else c + du)
+        out.update({k: float(v) for k, v in (self.m["coordinates"].get("fixed") or {}).items()})
+        return out
+
+
+def dm_templates(p2: Path, which: str, variant: str, edges_pbar) -> tuple[dict, dict]:
+    """{mass: E (pbar LIS excess at <sigma v>_ref on the pbar/p edges)} and provenance."""
+    dm_model = json.loads((p2 / DM_MODEL).read_text())
+    lab = labels(p2, DM_CAMPAIGNS[0])
+    off_k = lab.index(f"{T_CENTRE} | DM-off")
+    off = predictions(response(p2, DM_CAMPAIGNS[0], off_k))["pbar"]
+    if not np.allclose(off["edges"], edges_pbar, rtol=1e-12, atol=0):
+        raise FitStop("DM-off pbar edges differ from the data's pbar/p edges")
+    off_v = np.asarray(off["values"], dtype=float)
+    r2_items = set()
+    r2_labels = labels(p2, DM_CAMPAIGNS[1]) if (p2 / f"campaigns/{DM_CAMPAIGNS[1]}/requests.json").exists() else []
+
+    def direct(label):
+        if label in r2_labels:
+            r2_items.add(label)
+            return np.asarray(predictions(response(p2, DM_CAMPAIGNS[1], r2_labels.index(label)))["pbar"]["values"])
+        return np.asarray(predictions(response(p2, DM_CAMPAIGNS[0], lab.index(label)))["pbar"]["values"])
+
+    out, prov = {}, {"source": None, "dm_model_sha256": sha(p2 / DM_MODEL), "variant": variant}
+    if which == "bb-nfw":
+        jud = json.loads((p2 / DM_JUDGEMENT).read_text())
+        prov.update(source="dm-slim1 emulator E0 at z_T = 0", judgement_sha256=sha(p2 / DM_JUDGEMENT),
+                    judgement_verdict=jud.get("verdict") or jud.get("status"))
+        worst = 0.0
+        for t in dm_model["dm"]["templates"]:
+            if t["sigmav_ref_cm3_s"] != SIGMAV_REF:
+                raise FitStop(f"{t['key']}: sigmav_ref {t['sigmav_ref_cm3_s']}")
+            e0 = np.asarray(t["centre"]["pbar"], dtype=float)
+            # the direct construction reproduces E0 (rule text 2026-12-04)
+            d = direct(f"{T_CENTRE} | bb-nfw M{t['mass_gev']:g}") - off_v
+            sel = np.abs(d) >= E0_CHECK_MIN_FRACTION * off_v
+            if np.any(sel):
+                worst = max(worst, float(np.max(np.abs(e0[sel] / d[sel] - 1))))
+            out[float(t["mass_gev"])] = e0
+        prov["e0_vs_direct_worst_rel"] = worst
+        if worst > E0_CHECK_RTOL:
+            raise FitStop(f"emulator E0 differs from DM-on - DM-off by {worst:.3g} relative (> {E0_CHECK_RTOL})")
+    elif which.startswith("centre:"):
+        prefix = f"{T_CENTRE} | centre-only {which.split(':', 1)[1]} M"
+        hits = [x for x in lab if x.startswith(prefix)]
+        if not hits:
+            raise FitStop(f"no centre-only label starts with {prefix!r}")
+        for x in hits:
+            out[float(x[len(prefix):])] = direct(x) - off_v
+        prov.update(source="direct 2D runs: pbar(DM-on) - pbar(DM-off) at SLIM T centre", labels=len(hits),
+                    from_r2=sorted(r2_items))
+    else:
+        raise FitStop(f"templates {which!r}")
+    if variant == "ratio-scaled":
+        lab1 = labels(p2, "p2-sb-slim1")
+        one_d = np.asarray(predictions(response(p2, "p2-sb-slim1", lab1.index(T_CENTRE)))["pbar"]["values"])
+        factor = one_d / off_v
+        out = {m: e * factor for m, e in out.items()}
+        prov["ratio_scale_factor"] = {"min": float(factor.min()), "max": float(factor.max()),
+                                      "from": "p2-sb-slim1 'SLIM T centre' pbar / p2-dm-slim1 DM-off pbar"}
+    elif variant != "nominal":
+        raise FitStop(f"variant {variant!r}")
+    return dict(sorted(out.items())), prov
+
+
+class SlimFit:
+    """Everything one SLIM family x set needs: data, emulator, data model, driver, bounds."""
+
+    def __init__(self, set_name: str):
+        self.out_root, self.p2 = roots()
+        cfg = SETS[set_name]
+        self.set_name = set_name
+        self.files = {}
+        rec_dir = self.p2 / "fit-records" / cfg["records"]
+        self.joint = pl.load_joint_data(rec_dir)
+        if cfg["records"] != RECORDS_XS1:
+            ref = pl.load_joint_data(self.p2 / "fit-records" / RECORDS_XS1)
+            if ref["files"] != self.joint["files"]:
+                raise FitStop("xs2 data records differ from xs1's (the rule needs the same files)")
+        self.files.update({f"records/{k}": v for k, v in self.joint["files"].items()})
+        model_path = self.p2 / cfg["background"]
+        self.emu = SlimEmulator(json.loads(model_path.read_text()))
+        self.files["background_model"] = sha(model_path)
+        for name, key in (("pbar/p", "pbar"), ("p", "p"), ("He", "He")):
+            if not np.allclose(self.emu.edges[key], self.joint["edges"][name], rtol=1e-12, atol=0):
+                raise FitStop(f"emulator {key} edges differ from the data's {name} edges")
+        self.f3, self.f3_ref = helium3_reference(self.p2, cfg["f3_campaign"], self.joint["edges"]["He"])
+        sa = json.loads((self.p2 / cfg["stage_a"]).read_text())
+        self.phi_stage_a = float(sa["best_fit_natural"]["phi_2011_2018_gv"])
+        self.files["stage_a"] = sha(self.p2 / cfg["stage_a"])
+        self.model = pl.JointDataModel(self.joint, self.f3, phi_start=self.phi_stage_a)
+        prior = json.loads((self.p2 / PRIOR).read_text())
+        f1c = json.loads((self.out_root / F1C_RESULT).read_text())["fits"][0]["fisher_full"]
+        self.driver = drv.P2FitDriver("SLIM", prior, runs_used=0, f1c_fisher_full=f1c)
+        self.sigma_t = np.asarray(self.driver.prior["matrix"], dtype=float)
+        if list(self.driver.prior["coordinates"]) != ["ln(D0_cm2_s)", "delta", "R_break_gv", "delta_below"] or \
+                self.emu.transport_block["parameters"] != ["D0_cm2_s", "delta", "R_break_gv", "delta_below"] or \
+                self.emu.transport_block["transforms"] != ["log", "linear", "linear", "linear"]:
+            raise FitStop("transport coordinates of the prior and the emulator differ")
+        self.whitening = np.asarray(self.emu.transport_block["whitening"], dtype=float)
+        self.cross_section_map = json.loads((self.p2 / CROSS_SECTION_MAP).read_text())
+        self.files.update(prior=sha(self.p2 / PRIOR), f1c_result=sha(self.out_root / F1C_RESULT),
+                          cross_section_map=sha(self.p2 / CROSS_SECTION_MAP))
+        self.n_src = len(self.emu.src)
+        self.bounds = [(-Z_S_BOX, Z_S_BOX)] * self.n_src + list(pl.JointDataModel.fit_side_bounds)
+        self.nu_index = self.n_src + 1
+        self.constraints = [{"index": self.nu_index, "centre": 0.0, "sigma": 1.0, "name": "rigidity_scale"}]
+
+    # forward pieces
+    def predict(self, theta, s=0.0, e=None, z_t=None):
+        th = np.asarray(theta, dtype=float)
+        return self.model.predict(self.emu.lis(th[:self.n_src], z_t), th[self.n_src:], e, s)
+
+    def forward(self, e=None):
+        return lambda theta, s: self.predict(theta, s, e)
+
+    def jacobian_x(self, theta):
+        cols = []
+        for k in range(len(self.emu.tr)):
+            zt = np.zeros(len(self.emu.tr))
+            zt[k] = 1.0
+            cols.append((self.predict(theta, z_t=zt) - self.predict(theta, z_t=-zt)) / 2.0)
+        return pl.transport_jacobian_from_whitened(np.column_stack(cols), self.whitening, self.sigma_t)
+
+    def background_ratio(self, theta):
+        th = np.asarray(theta, dtype=float)
+        return self.model.observables(self.emu.lis(th[:self.n_src]), th[self.n_src:])["pbar/p"]
+
+    def xs_member(self, theta):
+        idx = self.joint["names"].index("pbar/p")
+        return pl.embed_block(pl.cross_section_member(self.cross_section_map, self.background_ratio(theta)),
+                              self.joint["sizes"], idx)
+
+    def likelihood(self, jac, xs_member, e=None):
+        return self.driver.likelihood(self.joint["y"], self.joint["c_data"], jac, self.forward(e),
+                                      extra_covariance=xs_member, constraints=self.constraints)
+
+    def on_face(self, theta) -> list:
+        out = []
+        for i, (x, (lo, hi)) in enumerate(zip(theta, self.bounds)):
+            tol = 1e-6 * (hi - lo)
+            if x - lo <= tol or hi - x <= tol:
+                out.append(i)
+        return out
+
+    def theta_names(self) -> list:
+        return list(self.emu.src) + list(pl.JointDataModel.FIT_SIDE)
+
+    def gof(self, lik, theta, s, e=None, n_free=7):
+        th = np.asarray(theta, dtype=float)
+        r = self.joint["y"] - self.predict(th, s, e)
+        return pl.marginal_gof(r, lik.cov, self.joint, n_free=n_free,
+                               constraint_rows=[(th[self.nu_index] - c["centre"]) / c["sigma"]
+                                                for c in lik.constraints])
+
+
+def provenance(extra: dict) -> dict:
+    return {"script_sha256": sha(Path(__file__)), "p2_likelihood_sha256": sha(HERE / "p2_likelihood.py"),
+            "p2_fit_driver_sha256": sha(HERE / "p2_fit_driver.py"), "driver_version": drv.DRIVER_VERSION,
+            "emulator_pbar_model_sha256": sha(Path(epm.__file__)), **extra}
+
+
+# ------------------------------------------------------------------------------------------------ null
+def run_null(set_name: str) -> tuple[dict, int]:
+    f = SlimFit(set_name)
+    theta_start = [0.0] * f.n_src + [f.phi_stage_a, 0.0]
+    cache = {}
+
+    def jacobian_at(theta):
+        key = tuple(np.round(np.asarray(theta, dtype=float), 15))
+        j = f.jacobian_x(theta)
+        cache[key] = (j, f.xs_member(theta))
+        cache["last_point"] = list(map(float, theta))
+        return j
+
+    def fit_null(j, start):
+        key = tuple(np.round(np.asarray(start, dtype=float), 15))
+        _j, cx = cache[key]
+        lik = f.likelihood(j, cx)
+        res = fit_with_restarts(lik, start, f.bounds)
+        res["jacobian_point"] = list(map(float, start))
+        return res
+
+    it = pl.iterate_jacobian(jacobian_at, fit_null, theta_start)
+    fit = it["fit"]
+    doc = {"format": FORMAT, "kind": "null", "set": set_name, "family": "SLIM",
+           "rule": "P2-R9 as made concrete 2026-12-04 (VALIDATION, lane dm)", "theta_names": f.theta_names(),
+           "bounds": f.bounds, "theta_start": theta_start, "f3_reference": f.f3_ref, "f3": f.f3.tolist(),
+           "jacobian_iteration": {"status": it["status"], "iterations": it.get("iterations"),
+                                  "history": it["history"], "message": it.get("message")},
+           "files": f.files}
+    if it["status"] != "converged":
+        doc.update(status="stopped", reason=f"J iteration {it['status']}")
+        return dict(doc, provenance=provenance({})), 1
+    j_point = fit["jacobian_point"]
+    jac, cx = cache[tuple(np.round(np.asarray(j_point, dtype=float), 15))]
+    lik = f.likelihood(jac, cx)
+    theta = np.asarray(fit["theta"], dtype=float)
+    chi2 = lik.chi2(theta, 0.0)
+    face = f.on_face(theta)
+    gof = f.gof(lik, theta, 0.0)
+    dom = epm.domain_status(f.emu.m["coordinates"], f.emu.physical(theta[:f.n_src]))
+    p_pbar = gof["datasets"]["pbar/p"]["p"]
+    doc.update(
+        status="converged" if not face else "data-fit-on-face", face_coordinates=[f.theta_names()[i] for i in face],
+        theta=theta.tolist(), physical=f.emu.physical(theta[:f.n_src]), phi_gv=float(theta[f.n_src]),
+        rigidity_scale=float(theta[f.nu_index]), chi2=chi2, fit=fit, gof=gof,
+        log_det_c=lik.log_det, minus_two_log_likelihood=chi2 + lik.log_det,
+        emulator_domain={"status": dom[0], "outside": dom[1]},
+        jacobian_point=j_point, jacobian=jac.tolist(), cxs_background_ratio=f.background_ratio(j_point).tolist(),
+        covariance_sha256=hashlib.sha256(np.ascontiguousarray(lik.cov).tobytes()).hexdigest(),
+        interpretation={"null_pbar_p_gof_p": p_pbar, "label_conditional": bool(p_pbar < GOF_THRESHOLD),
+                        "label": (f"conditional on a background model that fails goodness of fit (p = {p_pbar:.2g})"
+                                  if p_pbar < GOF_THRESHOLD else None)})
+    return dict(doc, provenance=provenance({})), (0 if not face else 1)
+
+
+def fit_with_restarts(lik, start, bounds, s_fixed=0.0):
+    """The null fit with the P2-4 restarts (scan_limits.fit_mass_point)."""
+    import scan_limits as sl
+    r = sl.fit_mass_point(lambda _m, a: lik.fit(start, attempt=a, bounds=bounds, s_fixed=s_fixed), 0.0)
+    if r["status"] != "ok":
+        return {"converged": False, "status": r["status"]}
+    return dict(r["result"], attempts=r.get("attempts"))
+
+
+# ------------------------------------------------------------------------------------------------ scan
+def rebuild(null_doc: dict) -> tuple[SlimFit, object, np.ndarray, np.ndarray, np.ndarray]:
+    f = SlimFit(null_doc["set"])
+    if f.files != null_doc["files"]:
+        raise FitStop("input files changed since the null record")
+    jac = np.asarray(null_doc["jacobian"], dtype=float)
+    cx = f.xs_member(null_doc["jacobian_point"])
+    lik = f.likelihood(jac, cx)
+    h = hashlib.sha256(np.ascontiguousarray(lik.cov).tobytes()).hexdigest()
+    if h != null_doc["covariance_sha256"]:
+        raise FitStop("the rebuilt covariance differs from the null record's")
+    return f, lik, jac, cx, np.asarray(null_doc["theta"], dtype=float)
+
+
+def run_scan(null_path: Path, which: str, variant: str, masses_opt) -> tuple[dict, int]:
+    null_doc = json.loads(null_path.read_text())
+    if null_doc.get("status") != "converged":
+        raise FitStop(f"null record status {null_doc.get('status')!r}: no scan")
+    f, lik0, jac, cx, theta0 = rebuild(null_doc)
+    temps, prov = dm_templates(f.p2, which, variant, f.joint["edges"]["pbar/p"])
+    masses = sorted(temps) if not masses_opt else [float(m) for m in masses_opt.split(",")]
+    liks = {m: f.likelihood(jac, cx, temps[m]) for m in masses}
+    rep = f.driver.mass_scan(lambda m: liks[m], masses, theta0.tolist(), bounds=f.bounds, s_max=S_MAX)
+    rows, data_face = [], []
+    p_null = null_doc["gof"]["datasets"]["pbar/p"]["p"]
+    for pt in rep["points"]:
+        m = pt["mass"]
+        row = {"mass_gev": m, "status": pt["status"], "attempts": pt.get("attempts")}
+        if pt["status"] == "ok":
+            res = pt["result"]
+            best, null = res["best"], res["null"]
+            faces = f.on_face(best["theta"]) + f.on_face(null["theta"])
+            if faces:
+                data_face.append(m)
+            g = f.gof(liks[m], best["theta"], best["s"], temps[m], n_free=8)
+            row.update(q0=res["q0"], z_local=math.sqrt(res["q0"]), s_hat=best["s"],
+                       sigmav_hat_cm3_s=best["s"] * SIGMAV_REF, s_95=res["s_upper_95"],
+                       sigmav_95_cm3_s=res["s_upper_95"] * SIGMAV_REF, chi2_best=best["chi2"], chi2_null=null["chi2"],
+                       theta_best=best["theta"], face=bool(faces), gof_best={
+                           "pbar/p": g["datasets"]["pbar/p"], "joint": g["joint"], "ranges": g["ranges"]},
+                       pbar_p_gof_ok=bool(g["datasets"]["pbar/p"]["p"] >= GOF_THRESHOLD))
+        rows.append(row)
+    ok = [r for r in rows if r["status"] == "ok"]
+    status = "done"
+    if rep.get("restart_cap_hit"):
+        status = "not-computed"
+    if data_face:
+        status = "not-computed"
+    best = max(ok, key=lambda r: r["q0"]) if ok else None
+    doc = {"format": FORMAT, "kind": "scan", "set": null_doc["set"], "family": "SLIM", "templates": which,
+           "variant": variant, "template_provenance": prov, "null_record": str(null_path),
+           "null_record_sha256": sha(null_path), "status": status, "data_face_masses": data_face,
+           "restart_cap_hit": rep.get("restart_cap_hit"), "points": rows,
+           "best_mass_gev": best["mass_gev"] if best else None, "q0_max": best["q0"] if best else None,
+           "z_local_max": best["z_local"] if best else None,
+           "trials_set": "global (P2-R8/P2-R9)" if which == "bb-nfw" else "local only (outside the global claim)",
+           "interpretation": {
+               "null_pbar_p_gof_p": p_null,
+               "limits_label": (f"conditional on a background model that fails goodness of fit (p = {p_null:.2g})"
+                                if p_null < GOF_THRESHOLD else None),
+               "preference_possible": "only with global >= 3 sigma in every surviving combination, the DM fit's "
+                                      "pbar/p GOF p >= 0.01, and C_xs included (P2-R9); no global significance here",
+           },
+           "observed_scan_for_global_toys": {"points": [{"mass": p["mass"], "status": p["status"],
+                                                         "result": p.get("result")} for p in rep["points"]],
+                                             "restart_cap_hit": rep.get("restart_cap_hit")}}
+    if status != "done":
+        doc["message"] = ("a data fit on a face of the box or a restart-cap mass: no significance or limits for this "
+                          "template set (P2-R9); a re-centred design would be a new request")
+    return dict(doc, provenance=provenance({})), (0 if status == "done" else 1)
+
+
+# ------------------------------------------------------------------------------------------------ he3 check
+def run_helium3_check(set_name: str) -> tuple[dict, int]:
+    f = SlimFit(set_name)
+    camp = SETS[set_name]["f3_campaign"]
+    lab = labels(f.p2, camp)
+    reruns = {}
+    r2 = f.p2 / f"campaigns/{camp}-r2/requests.json"
+    if r2.exists():
+        reruns = {x: i for i, x in enumerate(json.loads(r2.read_text())["labels"])}
+    sig = np.sqrt(np.diag(f.joint["c_data"]))[sum(f.joint["sizes"][:2]):]
+    rows, worst = [], {"dev": -1.0}
+    pts = [(k, x) for k, x in enumerate(lab) if x == T_CENTRE or x.startswith("SLIM S ") or x.startswith("SLIM SH ")]
+    for k, x in pts:
+        r = response(f.p2, f"{camp}-r2", reruns[x]) if x in reruns else response(f.p2, camp, k)
+        he = predictions(r)["He"]
+        v = np.asarray(he["values"], dtype=float)
+        f3 = pl.helium3_fraction(r["isotopic_lis"], he["edges"])
+        row = {"label": x, "f3_max_rel_diff": float(np.max(np.abs(f3 / f.f3 - 1)))}
+        for phi in (0.4, 0.6, 0.9):
+            d = np.abs(pl.modulate_helium(he["edges"], v, f.f3, phi) - pl.modulate_helium(he["edges"], v, f3, phi)) / sig
+            i = int(d.argmax())
+            row[f"phi{phi}"] = {"max_dev_sigma": float(d[i]), "bin": i}
+            if d[i] > worst["dev"]:
+                worst = {"dev": float(d[i]), "label": x, "phi": phi, "bin": i}
+        rows.append(row)
+    ok = worst["dev"] <= 0.05
+    doc = {"format": FORMAT, "kind": "he3-check", "set": set_name, "rule": "escalation 93 SLIM option (i) with the "
+           "2026-12-04 xs2 reference: fixed f3 from the set's 1D T-centre run, <= 0.05 sigma_data at phi 0.4/0.6/0.9 "
+           "on the set's source-varied stage-B points", "reference": f.f3_ref, "verdict": "PASS" if ok else "FAIL",
+           "points": len(rows), "worst": worst, "rows": rows}
+    return dict(doc, provenance=provenance({})), (0 if ok else 1)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("null")
+    a.add_argument("--set", choices=sorted(SETS), required=True)
+    a.add_argument("--out", required=True)
+    b = sub.add_parser("scan")
+    b.add_argument("--null", required=True)
+    b.add_argument("--templates", required=True)
+    b.add_argument("--variant", default="nominal", choices=("nominal", "ratio-scaled"))
+    b.add_argument("--masses")
+    b.add_argument("--out", required=True)
+    c = sub.add_parser("he3-check")
+    c.add_argument("--set", choices=sorted(SETS), required=True)
+    c.add_argument("--out", required=True)
+    args = ap.parse_args(argv)
+    try:
+        if args.cmd == "null":
+            doc, code = run_null(args.set)
+        elif args.cmd == "scan":
+            doc, code = run_scan(Path(args.null), args.templates, args.variant, args.masses)
+        else:
+            doc, code = run_helium3_check(args.set)
+    except FitStop as exc:
+        print(json.dumps({"status": "stopped", "reason": str(exc)}))
+        return 1
+    except (OSError, KeyError, ValueError) as exc:
+        print(json.dumps({"status": "failed", "error": f"{type(exc).__name__}: {exc}"}))
+        return 2
+    Path(args.out).write_text(json.dumps(doc, indent=1) + "\n")
+    summary = {k: doc.get(k) for k in ("kind", "set", "status", "verdict", "chi2", "minus_two_log_likelihood",
+                                       "best_mass_gev", "z_local_max", "worst") if k in doc}
+    if doc.get("kind") == "null":
+        summary["gof"] = {k: (round(v["chi2"], 2), v["n"], v["p"]) for k, v in
+                          list(doc["gof"]["datasets"].items()) + list(doc["gof"]["ranges"].items())} \
+            if "gof" in doc else None
+        summary["joint"] = doc.get("gof", {}).get("joint")
+    summary["out_sha256"] = sha(args.out)
+    print(json.dumps(summary))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

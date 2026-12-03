@@ -6,7 +6,8 @@ same functions. The statistics and bindings stay in p2_fit_driver.py.
   1. Fit-side force-field modulation of LIS bins (P2-R9 "Forward model and modulation", as amended by escalation 93):
        - the LIS of one species is a natural cubic spline in (ln R, ln J) with knots at the geometric bin centres,
          whose knot values are solved so that its 16-point Gauss-Legendre bin average equals each LIS bin value
-         (bin-average preserving; SplineLIS); outside the end knots the natural (linear) continuation;
+         (bin-average preserving; SplineLIS); outside the end knots the natural linear (ln-ln) continuation with
+         the end slopes (corrected 2026-12-04: the first code continued the end cubic pieces);
        - force field with one phi and |Z| (Gleeson and Axford 1968): E' = E + |Z| phi on the nucleus' total energy;
          per unit rigidity J_TOA(R) = J_LIS(R') (p/p')^2 (beta/beta'), the phase-space factor of
          skills/hep-measurement/scripts/solar_modulation_force_field.py times dE/dR = |Z| beta;
@@ -27,6 +28,14 @@ same functions. The statistics and bindings stay in p2_fit_driver.py.
      member kept), and the J iteration at the null best point (at most 3 recomputations, 1 % of each column's
      maximum).
   4. The family statistic -2 ln L = chi2 + ln det C (P25 propagation axis, review S2).
+  5. The joint data model (rule text of 2026-12-04, "P2-R9 made concrete for the SLIM fits"): load_joint_data (y,
+     edges and block-diagonal C_data from a stage-A fit-records folder: pbar/p .cov.json; p and He the H2
+     @no-rigidity-scale member plus the escalation-60 remainder), the rigidity-scale nuisance of stage A
+     (rigidity_shift_derivative: -(g + 2) w R~ mu on p and He, one standardised nu with prior N(0, 1)),
+     JointDataModel (fit-side phi and nu, forward model from LIS bins, C = C_data + J Sigma_T J^T + C_xs, whitened
+     residual with the nu pseudo-row; SLIM and lane bigdm's BIG share it), transport_jacobian_from_whitened
+     (J = J_z W, W Sigma_T W^T = 1 checked) and marginal_gof (per dataset and range r_d^T C_dd^-1 r_d; joint chi2 with
+     ndof = rows - free parameters).
 
 CLI (standard library + numpy):
   p2_likelihood.py map-cxs --w17-dir DIR --profile-model xs-winkler2017.json --edges R0,R1,... | --dataset fit.json
@@ -106,33 +115,96 @@ class LogLogLIS:
 class SplineLIS:
     """Bin-average-preserving natural cubic spline in (ln R, ln J) (escalation 93): knots at the geometric bin
     centres, knot values solved by fixed-point iteration so that the n-point Gauss-Legendre bin average (ln R) of the
-    spline equals each bin value, to |delta ln| <= SPLINE_TOL within SPLINE_MAX_STEPS steps (refused otherwise)."""
+    spline equals each bin value, to |delta ln| <= SPLINE_TOL within SPLINE_MAX_STEPS steps (refused otherwise).
+    Outside the first and last knot the natural linear (ln-ln) continuation with the end slopes (escalation 93 text;
+    corrected 2026-12-04, the first code continued the end cubic pieces). The fixed-point steps are evaluated through
+    a cached cardinal-spline basis at the Gauss-Legendre nodes of the LIS's own bins (_self_basis)."""
 
     def __init__(self, edges, values, n: int = GAUSS_LEGENDRE_POINTS):
         np = _np()
         base = LogLogLIS(edges, values)           # the same input checks
         self.edges, self.log_rigidity = base.edges, base.log_rigidity
+        bq, r, half, width, w = _self_basis(tuple(float(x) for x in self.edges), n)
         target = base.log_flux.copy()
-        self.log_flux = target.copy()
-        self._make()
+        y = target.copy()
+        nb = target.size
         for step in range(1, SPLINE_MAX_STEPS + 1):
-            d = target - np.log(bin_average(self, self.edges, n))
-            self.log_flux = self.log_flux + d
-            self._make()
+            vals = np.exp(bq @ y).reshape(nb, n)
+            avg = half * ((vals * r) @ w) / width
+            d = target - np.log(avg)
+            y = y + d
             if float(np.max(np.abs(d))) <= SPLINE_TOL:
                 self.steps = step
                 break
         else:
             raise LikelihoodInputError(f"bin-average-preserving spline: no convergence in {SPLINE_MAX_STEPS} steps "
                                        f"(last change {float(np.max(np.abs(d))):.3g})")
+        self.log_flux = y
+        self._make()
 
     def _make(self):
         from scipy.interpolate import CubicSpline
-        self._cs = CubicSpline(self.log_rigidity, self.log_flux, bc_type="natural", extrapolate=True)
+        x = self.log_rigidity
+        self._cs = CubicSpline(x, self.log_flux, bc_type="natural", extrapolate=True)
+        self._slope_lo = float(self._cs(x[0], 1))
+        self._slope_hi = float(self._cs(x[-1], 1))
+
+    def log_value(self, lr):
+        np = _np()
+        lr = np.asarray(lr, dtype=float)
+        x = self.log_rigidity
+        out = self._cs(np.clip(lr, x[0], x[-1]))
+        lo, hi = lr < x[0], lr > x[-1]
+        if np.any(lo):
+            out = np.where(lo, self.log_flux[0] + self._slope_lo * (lr - x[0]), out)
+        if np.any(hi):
+            out = np.where(hi, self.log_flux[-1] + self._slope_hi * (lr - x[-1]), out)
+        return out
 
     def __call__(self, r):
         np = _np()
-        return np.exp(self._cs(np.log(np.asarray(r, dtype=float))))
+        return np.exp(self.log_value(np.log(np.asarray(r, dtype=float))))
+
+
+_BASIS_CACHE: dict = {}
+
+
+def spline_basis(knots, lr):
+    """The natural cubic spline in ln R with the given knots as a linear map of its knot values, evaluated at ln R
+    points lr, with the linear continuation outside the end knots: a (len(lr), len(knots)) matrix B, so that the
+    spline through knot values y is B @ y (SplineLIS's spline)."""
+    np = _np()
+    from scipy.interpolate import CubicSpline
+    key = ("cardinal", tuple(float(k) for k in knots))
+    if key not in _BASIS_CACHE:
+        x = np.asarray(key[1])
+        cs = CubicSpline(x, np.eye(x.size), bc_type="natural", extrapolate=True)
+        _BASIS_CACHE[key] = (x, cs, cs(x[0], 1), cs(x[-1], 1))
+    x, cs, d_lo, d_hi = _BASIS_CACHE[key]
+    lr = np.asarray(lr, dtype=float)
+    b = cs(np.clip(lr, x[0], x[-1]))
+    lo, hi = lr < x[0], lr > x[-1]
+    if np.any(lo):
+        b[lo] += np.outer(lr[lo] - x[0], d_lo)
+    if np.any(hi):
+        b[hi] += np.outer(lr[hi] - x[-1], d_hi)
+    return b
+
+
+def _self_basis(edges: tuple, n: int):
+    """Cached pieces of SplineLIS's fixed-point step on its own bins: the basis at the n Gauss-Legendre nodes of every
+    bin (in ln R), the node rigidities, the half widths in ln R, the bin widths and the weights."""
+    np = _np()
+    key = ("self", edges, n)
+    if key not in _BASIS_CACHE:
+        e = np.asarray(edges, dtype=float)
+        x, w = _leggauss(n)
+        a, b = np.log(e[:-1]), np.log(e[1:])
+        half, mid = 0.5 * (b - a), 0.5 * (b + a)
+        lr = mid[:, None] + half[:, None] * x[None, :]
+        knots = 0.5 * (np.log(e[:-1]) + np.log(e[1:]))
+        _BASIS_CACHE[key] = (spline_basis(knots, lr.ravel()), np.exp(lr), half, e[1:] - e[:-1], w)
+    return _BASIS_CACHE[key]
 
 
 def force_field_rigidity(lis, r, phi: float, z: int, mass: float):
@@ -151,10 +223,17 @@ def force_field_rigidity(lis, r, phi: float, z: int, mass: float):
     return lis(r2) * (p / p2) ** 2 * ((p / e) / (p2 / e2))
 
 
+def _leggauss(n: int):
+    key = ("leggauss", n)
+    if key not in _BASIS_CACHE:
+        _BASIS_CACHE[key] = _np().polynomial.legendre.leggauss(n)
+    return _BASIS_CACHE[key]
+
+
 def bin_average(func, edges, n: int = GAUSS_LEGENDRE_POINTS):
     """Bin averages of func(R) over each [lo, hi] by n-point Gauss-Legendre in ln R."""
     np = _np()
-    x, w = np.polynomial.legendre.leggauss(n)
+    x, w = _leggauss(n)
     e = np.asarray(edges, dtype=float)
     a, b = np.log(e[:-1]), np.log(e[1:])
     half, mid = 0.5 * (b - a), 0.5 * (b + a)
@@ -428,6 +507,217 @@ def family_comparison(entries: dict) -> dict:
         v["delta_minus_two_log_likelihood"] = v["minus_two_log_likelihood"] - rows[best]["minus_two_log_likelihood"]
     return {"best": best, "families": rows,
             "note": "Delta(-2 ln L) is toy-calibrated before any survival statement (P25, rule P2-R9)"}
+
+
+# ------------------------------------------------------------------------------------------------ 5. joint data model
+# The data vector of P2-R9 and the rule text of 2026-12-04 ("P2-R9 made concrete for the SLIM fits"): pbar/p, p, He,
+# the rigidity-scale nuisance as stage A (N2 step 4, escalations 58 and 60), marginal goodness of fit.
+JOINT_DATASETS = (("pbar/p", "antiproton-to-proton-2021-review", "ratio"),
+                  ("p", "proton-flux-2021-review", "flux"),
+                  ("He", "helium-flux-2021-review", "flux"))
+RIGIDITY_SHIFT_K = {"flux": 2.0, "ratio": 0.0}
+RIGIDITY_SCALE_BOUNDS = (-10.0, 10.0)     # propagation_fit RIGIDITY_SHIFT_BOUNDS (prior sigmas)
+PHI_BOUNDS = (0.2, 1.2)                   # stage A's modulation bounds (GV)
+GOF_RANGES = {"pbar/p": ((1.0, 8.48), (8.48, 41.9), (41.9, 525.0))}
+
+
+def rigidity_shift_derivative(mu, edges, width_tv: float, quantity: str):
+    """d mu / d nu at nu = 0 for the standardised rigidity shift: -(g + k) w R~ mu, g = d ln mu / d ln R~ by
+    numpy.gradient at the bin geometric centres R~ (propagation_fit's rigidity_shift; k = 2 for a flux, 0 for a ratio;
+    w in TV^-1)."""
+    np = _np()
+    mu = np.asarray(mu, dtype=float)
+    e = np.asarray(edges, dtype=float)
+    r = np.sqrt(e[:-1] * e[1:])
+    if mu.shape != r.shape or not np.all(np.isfinite(mu)) or np.any(mu <= 0):
+        raise LikelihoodInputError("rigidity shift: a positive finite prediction in every bin is needed")
+    g = np.gradient(np.log(mu), np.log(r))
+    return -(g + RIGIDITY_SHIFT_K[quantity]) * (float(width_tv) / 1000.0) * r * mu
+
+
+def _sha(path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def load_joint_data(records_dir) -> dict:
+    """The joint data vector and C_data of P2-R9 from a stage-A fit-records folder: y and edges from each
+    '<stem>.fit.json'; C_data block-diagonal: pbar/p its '<stem>.cov.json', p and He the H2 '@no-rigidity-scale'
+    member (rigidity_scale must be out of its matrix) plus the escalation-60 remainder r r^T,
+    r = sqrt(max(tab^2 - shift^2, 0)) from the '<stem>.h1.json' rigidity_scale column and
+    propagation_fit.rigidity_shift_at_data; widths from the records' ams02:scale_uncertainty (TV^-1)."""
+    np = _np()
+    import propagation_fit as pf
+    d = Path(records_dir)
+    names, ys, edges, sizes, blocks, files, widths, remainder, quantity = [], [], {}, [], [], {}, {}, {}, {}
+    for name, stem, q in JOINT_DATASETS:
+        fit = json.loads((d / f"{stem}.fit.json").read_text())
+        table = fit["extension"]["data"]
+        y = np.asarray(table["values"], dtype=float)
+        e = [float(x) for x in table["edges"]]
+        files[f"{stem}.fit.json"] = _sha(d / f"{stem}.fit.json")
+        if q == "ratio":
+            cov_path = d / f"{stem}.cov.json"
+            cov = np.asarray(json.loads(cov_path.read_text())["matrix"], dtype=float)
+            files[cov_path.name] = _sha(cov_path)
+        else:
+            cov_path = d / f"{stem}@no-rigidity-scale.json"
+            member = json.loads(cov_path.read_text())
+            if any(c.get("name") == "rigidity_scale" and c.get("in_matrix") is not False
+                   for c in member.get("components") or []):
+                raise LikelihoodInputError(f"{cov_path.name}: rigidity_scale is in its matrix")
+            cov = np.asarray(member["matrix"], dtype=float)
+            h1_path = d / f"{stem}.h1.json"
+            h1 = json.loads(h1_path.read_text())["extension"]
+            hd = h1["data"]
+            if not (np.allclose(hd["values"], y, rtol=1e-12, atol=0) and np.allclose(hd["edges"], e, rtol=1e-12, atol=0)):
+                raise LikelihoodInputError(f"{h1_path.name}: values or edges are not the fit record's")
+            col = [u for u in hd["uncertainties"] if u.get("name") == "rigidity_scale"]
+            if len(col) != 1 or len(col[0]["values"]) != y.size:
+                raise LikelihoodInputError(f"{h1_path.name}: one rigidity_scale column with {y.size} values needed")
+            scale = h1["ams02:scale_uncertainty"]
+            if scale.get("kind") != "rigidity-scale" or scale.get("unit") != "TV^-1":
+                raise LikelihoodInputError(f"{h1_path.name}: ams02:scale_uncertainty is not a rigidity scale in TV^-1")
+            widths[name] = float(scale["value"])
+            tab = np.abs(np.asarray(col[0]["values"], dtype=float))
+            shift = pf.rigidity_shift_at_data(y, e, widths[name], q)
+            rem = np.sqrt(np.maximum(tab ** 2 - shift ** 2, 0.0))
+            cov = cov + np.outer(rem, rem)
+            remainder[name] = rem.tolist()
+            files[cov_path.name] = _sha(cov_path)
+            files[h1_path.name] = _sha(h1_path)
+        if cov.shape != (y.size, y.size):
+            raise LikelihoodInputError(f"{stem}: covariance {cov.shape} for {y.size} bins")
+        names.append(name)
+        ys.append(y)
+        edges[name] = e
+        sizes.append(int(y.size))
+        blocks.append(cov)
+        quantity[name] = q
+    return {"names": names, "y": np.concatenate(ys), "edges": edges, "sizes": sizes, "c_data": block_diag(blocks),
+            "widths_tv": widths, "quantity": quantity, "rigidity_remainder": remainder, "files": files,
+            "records_dir": str(d)}
+
+
+def transport_jacobian_from_whitened(j_z, whitening, sigma_t, tol: float = 1e-6):
+    """J in the prior's coordinates from J_z per unit whitened transport coordinate, z = W (x - x0): J = J_z W.
+    Checks |W Sigma_T W^T - 1| < tol (then J Sigma_T J^T = J_z J_z^T)."""
+    np = _np()
+    w = np.asarray(whitening, dtype=float)
+    st = np.asarray(sigma_t, dtype=float)
+    dev = float(np.max(np.abs(w @ st @ w.T - np.eye(st.shape[0]))))
+    if dev >= tol:
+        raise LikelihoodInputError(f"W Sigma_T W^T differs from 1 by {dev:.3g}: the whitening is not Sigma_T's")
+    return np.asarray(j_z, dtype=float) @ w
+
+
+def marginal_gof(residual, cov, joint: dict, n_free: int | None = None, constraint_rows=()) -> dict:
+    """Goodness of fit of the 2026-12-04 rule: per dataset and per range the marginal chi2 r_d^T (C_dd)^-1 r_d over
+    its n_d bins (p from chi2_(n_d)); joint chi2 = r^T C^-1 r + sum(constraint rows^2) over all rows, ndof = rows -
+    n_free."""
+    np = _np()
+    from scipy.stats import chi2 as chi2_dist
+    r = np.asarray(residual, dtype=float)
+    c = np.asarray(cov, dtype=float)
+
+    def one(idx):
+        sub = c[np.ix_(idx, idx)]
+        x = float(r[idx] @ np.linalg.solve(sub, r[idx]))
+        return {"chi2": x, "n": int(len(idx)), "p": float(chi2_dist.sf(x, len(idx)))}
+    out, k = {"datasets": {}, "ranges": {}}, 0
+    for name, n in zip(joint["names"], joint["sizes"]):
+        idx = list(range(k, k + n))
+        out["datasets"][name] = one(idx)
+        e = joint["edges"][name]
+        for lo, hi in GOF_RANGES.get(name, ()):
+            sel = [k + i for i in range(n) if e[i] >= lo * (1 - 1e-9) and e[i + 1] <= hi * (1 + 1e-9)]
+            if sel:
+                out["ranges"][f"{name} {lo:g}-{hi:g} GV"] = one(sel)
+        k += n
+    data_chi2 = float(r @ np.linalg.solve(c, r))
+    rows = [float(x) for x in constraint_rows]
+    total = data_chi2 + sum(x * x for x in rows)
+    n_rows = r.size + len(rows)
+    out["joint"] = {"chi2": total, "data_chi2": data_chi2, "constraint_chi2": total - data_chi2, "rows": n_rows}
+    if n_free is not None:
+        nd = n_rows - int(n_free)
+        out["joint"].update(n_free=int(n_free), ndof=nd, p=float(chi2_dist.sf(total, nd)))
+    return out
+
+
+class JointDataModel:
+    """The P2-R9 data side shared by SLIM (emulator LIS) and BIG (direct-run LIS, lane bigdm): fit-side coordinates
+    (phi, rigidity scale nu), the forward model from LIS bins (escalation 93 modulation, then the rigidity shift on p
+    and He), the covariance C = C_data + J Sigma_T J^T + C_xs and the whitened residual with the nu pseudo-row.
+      lis: {"pbar": pbar LIS on the pbar/p edges, "p", "He"} (+ optional "helium3_binstion" overriding the model's f3);
+      fit_side: (phi, nu); dm_pbar, s: the DM excess of the pbar LIS at <sigma v>_ref and its strength.
+    The interface lane bigdm's bigdm_fit.DataModel expects: n_fit_side, fit_side_start, fit_side_steps,
+    fit_side_bounds, y, predict(lis, fit_side), whitened(lis, fit_side)."""
+
+    FIT_SIDE = ("phi_2011_2018_gv", "rigidity_scale")
+    n_fit_side = 2
+    fit_side_steps = (1e-3, 1e-2)
+    fit_side_bounds = [PHI_BOUNDS, RIGIDITY_SCALE_BOUNDS]
+
+    def __init__(self, joint: dict, helium3_bins, phi_start: float, covariance=None, aux: float = 0.0):
+        np = _np()
+        self.joint = joint
+        self.y = np.asarray(joint["y"], dtype=float)
+        self.helium3_bins = np.asarray(helium3_bins, dtype=float)
+        self.fit_side_start = [float(phi_start), 0.0]
+        self.aux = float(aux)
+        self.cov = self.chol = None
+        if covariance is not None:
+            self.set_covariance(covariance)
+
+    @property
+    def edges(self) -> dict:
+        return self.joint["edges"]
+
+    def observables(self, lis: dict, fit_side, dm_pbar=None, s: float = 0.0) -> dict:
+        np = _np()
+        phi, nu = float(fit_side[0]), float(fit_side[1])
+        f3 = lis.get("helium3_binstion", self.helium3_bins)
+        out = modulated_observables(lis, self.edges, phi, f3, dm_pbar, s)
+        for name in ("p", "He"):
+            if name in self.joint["widths_tv"]:
+                d = rigidity_shift_derivative(out[name], self.edges[name], self.joint["widths_tv"][name], "flux")
+                out[name] = out[name] + nu * d
+        return {k: np.asarray(v, dtype=float) for k, v in out.items()}
+
+    def vector(self, obs: dict):
+        np = _np()
+        return np.concatenate([obs[n] for n in self.joint["names"]])
+
+    def predict(self, lis: dict, fit_side, dm_pbar=None, s: float = 0.0):
+        return self.vector(self.observables(lis, fit_side, dm_pbar, s))
+
+    def covariance(self, j_x, sigma_t, background_ratio, cxs_map):
+        """C = C_data + J Sigma_T J^T + C_xs (C_xs on the pbar/p block, b the background pbar/p)."""
+        np = _np()
+        j = np.asarray(j_x, dtype=float)
+        st = np.asarray(sigma_t, dtype=float)
+        idx = self.joint["names"].index("pbar/p")
+        cxs = embed_block(cross_section_member(cxs_map, background_ratio), self.joint["sizes"], idx)
+        return self.joint["c_data"] + j @ st @ j.T + cxs
+
+    def set_covariance(self, cov):
+        np = _np()
+        c = np.asarray(cov, dtype=float)
+        if c.shape != (self.y.size, self.y.size):
+            raise LikelihoodInputError(f"covariance {c.shape} for {self.y.size} bins")
+        self.cov = c
+        self.chol = np.linalg.cholesky(c)
+        return self
+
+    def whitened(self, lis: dict, fit_side, dm_pbar=None, s: float = 0.0, y=None, aux: float | None = None):
+        np = _np()
+        from scipy.linalg import solve_triangular
+        if self.chol is None:
+            raise LikelihoodInputError("no covariance set (set_covariance)")
+        yy = self.y if y is None else np.asarray(y, dtype=float)
+        r = solve_triangular(self.chol, yy - self.predict(lis, fit_side, dm_pbar, s), lower=True)
+        a = self.aux if aux is None else float(aux)
+        return np.append(r, float(fit_side[1]) - a)
 
 
 # ------------------------------------------------------------------------------------------------ CLI

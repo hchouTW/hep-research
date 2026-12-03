@@ -9,6 +9,11 @@
   symmetric with a unit diagonal; files whose sha256 differ from the profile are refused; the member is s s rho b b.
 - J iteration: a constant J converges at the first recomputation; a J that keeps changing stops after 3 and reports.
 - Family statistic: chi2 + ln det C; the comparison reports differences to the best family.
+- 2026-12-04 rule ("P2-R9 made concrete for the SLIM fits"): the spline continues linearly outside its end knots and
+  its cached basis gives the spline itself; the rigidity shift is -(g + k) w R~ mu (exact on a power law, equal in size
+  to propagation_fit's shift at the data); the joint data loader builds block-diagonal C_data with the escalation-60
+  remainder and refuses a member that keeps rigidity_scale; the marginal goodness of fit per dataset and range; the
+  joint data model's forward model, nu shift, covariance and pseudo-row; J from whitened transport coordinates.
 """
 import hashlib
 import json
@@ -257,6 +262,181 @@ class JacobianAndFamily(unittest.TestCase):
         self.assertEqual(cmp["best"], "BIG")
         self.assertAlmostEqual(cmp["families"]["SLIM"]["delta_minus_two_log_likelihood"], 435.0)
         self.assertEqual(cmp["families"]["BIG"]["delta_minus_two_log_likelihood"], 0.0)
+
+
+def _record(values, edges, columns=None, scale=None):
+    table = {"values": list(map(float, values)), "edges": list(map(float, edges)),
+            "uncertainties": [{"name": k, "values": list(map(float, v))} for k, v in (columns or {}).items()]}
+    ext = {"data": table}
+    if scale is not None:
+        ext["ams02:scale_uncertainty"] = {"kind": "rigidity-scale", "value": scale, "unit": "TV^-1"}
+    return {"extension": ext}
+
+
+def write_joint_records(folder: Path, keep_rigidity_in_matrix=False):
+    """Synthetic stage-A fit-records folder: pbar/p 6 bins, p 8, He 7 (power laws)."""
+    out = {}
+    for name, stem, q in pl.JOINT_DATASETS:
+        n = {"pbar/p": 6, "p": 8, "He": 7}[name]
+        e = np.geomspace(1.0 if name != "He" else 2.0, 500.0, n + 1)
+        r = np.sqrt(e[:-1] * e[1:])
+        y = 2e-4 * r ** -0.1 if q == "ratio" else 1e4 * r ** -2.8
+        (folder / f"{stem}.fit.json").write_text(json.dumps(_record(y, e)))
+        cov = np.diag((0.03 * y) ** 2)
+        if q == "ratio":
+            (folder / f"{stem}.cov.json").write_text(json.dumps({"matrix": cov.tolist()}))
+        else:
+            comps = [{"name": "statistical", "in_matrix": True},
+                     {"name": "rigidity_scale", "in_matrix": keep_rigidity_in_matrix}]
+            (folder / f"{stem}@no-rigidity-scale.json").write_text(json.dumps({"matrix": cov.tolist(),
+                                                                              "components": comps}))
+            tab = 0.02 * y
+            (folder / f"{stem}.h1.json").write_text(json.dumps(_record(y, e, {"statistical": 0.01 * y,
+                                                                             "rigidity_scale": tab}, 0.034)))
+        out[name] = (y, e, cov)
+    return out
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy is needed")
+class SplineContinuationAndBasis(unittest.TestCase):
+    def test_linear_continuation_outside_end_knots(self):
+        e = power_edges(1.0, 100.0, 12)
+        r = np.sqrt(np.array(e[:-1]) * np.array(e[1:]))
+        v = 50.0 * r ** -2.7 * (1 + 0.3 * np.sin(np.log(r)))
+        s = pl.SplineLIS(e, v)
+        x = s.log_rigidity
+        for side, pts in (("lo", x[0] - np.array([0.1, 0.2, 0.3])), ("hi", x[-1] + np.array([0.1, 0.2, 0.3]))):
+            lv = s.log_value(pts)
+            self.assertAlmostEqual(lv[2] - 2 * lv[1] + lv[0], 0.0, places=12, msg=side)
+        # continuous with the spline and with its end slope
+        h = 1e-6
+        self.assertAlmostEqual(float(s.log_value(x[-1] + h) - s.log_value(x[-1] - h)) / (2 * h),
+                               float(s._cs(x[-1], 1)), places=5)
+
+    def test_basis_is_the_spline(self):
+        e = power_edges(1.0, 100.0, 10)
+        r = np.sqrt(np.array(e[:-1]) * np.array(e[1:]))
+        s = pl.SplineLIS(e, 3.0 * r ** -2.5 * (1 + 0.2 * np.cos(2 * np.log(r))))
+        lr = np.linspace(s.log_rigidity[0] - 0.5, s.log_rigidity[-1] + 0.5, 37)
+        np.testing.assert_allclose(pl.spline_basis(s.log_rigidity, lr) @ s.log_flux, s.log_value(lr), rtol=0,
+                                   atol=1e-12)
+
+    def test_bin_averages_reproduced(self):
+        e = power_edges(1.0, 300.0, 15)
+        r = np.sqrt(np.array(e[:-1]) * np.array(e[1:]))
+        v = 7.0 * r ** -3.0 * (1 + 0.5 * np.exp(-r / 5))
+        s = pl.SplineLIS(e, v)
+        np.testing.assert_allclose(pl.bin_average(s, e), v, rtol=1e-11)
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy is needed")
+class RigidityScale(unittest.TestCase):
+    def test_power_law_derivative(self):
+        e = power_edges(1.0, 1000.0, 20)
+        r = np.sqrt(np.array(e[:-1]) * np.array(e[1:]))
+        for gamma in (2.8, 0.1):
+            mu = 5.0 * r ** -gamma
+            d = pl.rigidity_shift_derivative(mu, e, 0.034, "flux")
+            np.testing.assert_allclose(d, -(2.0 - gamma) * 0.034e-3 * r * mu, rtol=1e-10)
+            d = pl.rigidity_shift_derivative(mu, e, 0.034, "ratio")
+            np.testing.assert_allclose(d, gamma * 0.034e-3 * r * mu, rtol=1e-10)
+
+    def test_size_equals_propagation_fit_shift_at_data(self):
+        import propagation_fit as pf
+        e = power_edges(1.0, 1000.0, 20)
+        r = np.sqrt(np.array(e[:-1]) * np.array(e[1:]))
+        mu = 5.0 * r ** -2.7
+        np.testing.assert_allclose(np.abs(pl.rigidity_shift_derivative(mu, e, 0.034, "flux")),
+                                   pf.rigidity_shift_at_data(mu, e, 0.034, "flux"), rtol=1e-9)
+
+    def test_nonpositive_prediction_refused(self):
+        with self.assertRaises(pl.LikelihoodInputError):
+            pl.rigidity_shift_derivative([1.0, -1.0, 2.0], [1, 2, 3, 4], 0.034, "flux")
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy is needed")
+class JointData(unittest.TestCase):
+    def test_loader_blocks_and_remainder(self):
+        import propagation_fit as pf
+        with tempfile.TemporaryDirectory() as folder:
+            recs = write_joint_records(Path(folder))
+            d = pl.load_joint_data(folder)
+        self.assertEqual(d["names"], ["pbar/p", "p", "He"])
+        self.assertEqual(d["sizes"], [6, 8, 7])
+        self.assertEqual(d["widths_tv"], {"p": 0.034, "He": 0.034})
+        np.testing.assert_allclose(d["c_data"][:6, :6], recs["pbar/p"][2])
+        for name, sl_ in (("p", slice(6, 14)), ("He", slice(14, 21))):
+            y, e, cov = recs[name]
+            shift = pf.rigidity_shift_at_data(y, e, 0.034, "flux")
+            rem = np.sqrt(np.maximum((0.02 * y) ** 2 - shift ** 2, 0.0))
+            np.testing.assert_allclose(d["c_data"][sl_, sl_], cov + np.outer(rem, rem), rtol=1e-12)
+        self.assertEqual(float(np.abs(d["c_data"][:6, 6:]).max()), 0.0)
+
+    def test_member_keeping_rigidity_scale_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            write_joint_records(Path(folder), keep_rigidity_in_matrix=True)
+            with self.assertRaisesRegex(pl.LikelihoodInputError, "rigidity_scale"):
+                pl.load_joint_data(folder)
+
+    def test_marginal_gof(self):
+        joint = {"names": ["pbar/p", "p"], "sizes": [4, 3],
+                "edges": {"pbar/p": [1.0, 5.0, 8.48, 20.0, 41.9], "p": [1.0, 2.0, 3.0, 4.0]}}
+        r = np.array([1.0, 2.0, -1.0, 0.5, 3.0, 0.0, -2.0])
+        g = pl.marginal_gof(r, np.eye(7), joint, n_free=2, constraint_rows=[0.5])
+        self.assertAlmostEqual(g["datasets"]["pbar/p"]["chi2"], 1 + 4 + 1 + 0.25)
+        self.assertAlmostEqual(g["datasets"]["p"]["chi2"], 13.0)
+        self.assertEqual(g["ranges"]["pbar/p 1-8.48 GV"]["n"], 2)
+        self.assertAlmostEqual(g["ranges"]["pbar/p 8.48-41.9 GV"]["chi2"], 1.25)
+        self.assertAlmostEqual(g["joint"]["chi2"], 6.25 + 13.0 + 0.25)
+        self.assertEqual(g["joint"]["rows"], 8)
+        self.assertEqual(g["joint"]["ndof"], 6)
+        # the marginal uses the dataset's block of the full C
+        c = np.eye(7)
+        c[0, 4] = c[4, 0] = 0.5
+        g2 = pl.marginal_gof(r, c, joint)
+        self.assertAlmostEqual(g2["datasets"]["pbar/p"]["chi2"], 6.25)
+
+    def test_data_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            write_joint_records(Path(folder))
+            d = pl.load_joint_data(folder)
+        e = d["edges"]
+        rr = {k: np.sqrt(np.array(v[:-1]) * np.array(v[1:])) for k, v in e.items()}
+        lis = {"pbar": 2.0 * rr["pbar/p"] ** -2.9, "p": 1.2e4 * rr["p"] ** -2.8, "He": 2e3 * rr["He"] ** -2.7}
+        f3 = np.full(7, 0.1)
+        dm = pl.JointDataModel(d, f3, phi_start=0.6)
+        base = pl.modulated_observables(lis, e, 0.6, f3)
+        v0 = dm.predict(lis, (0.6, 0.0))
+        np.testing.assert_allclose(v0, np.concatenate([base["pbar/p"], base["p"], base["He"]]), rtol=1e-14)
+        v1 = dm.predict(lis, (0.6, 1.5))
+        dp = pl.rigidity_shift_derivative(base["p"], e["p"], 0.034, "flux")
+        np.testing.assert_allclose(v1[6:14], base["p"] + 1.5 * dp, rtol=1e-13)
+        np.testing.assert_array_equal(v1[:6], v0[:6])                       # pbar/p is not shifted
+        # covariance: C_xs on the pbar/p block only
+        cxs_map = {"s": [0.1] * 6, "rho": np.eye(6).tolist()}
+        j = 1e-3 * np.ones((21, 4))
+        st = np.eye(4)
+        c = dm.covariance(j, st, base["pbar/p"], cxs_map)
+        want = d["c_data"] + j @ j.T + pl.embed_block(np.diag((0.1 * base["pbar/p"]) ** 2), d["sizes"], 0)
+        np.testing.assert_allclose(c, want, rtol=1e-12, atol=0)
+        np.testing.assert_allclose(c[6:, 6:], (d["c_data"] + j @ j.T)[6:, 6:], rtol=1e-12, atol=0)
+        dm.set_covariance(c)
+        w = dm.whitened(lis, (0.6, 0.7))
+        self.assertEqual(w.size, 22)
+        self.assertAlmostEqual(w[-1], 0.7)
+        self.assertAlmostEqual(dm.whitened(lis, (0.6, 0.7), aux=0.2)[-1], 0.5)
+        # a DM term enters the pbar flux before modulation
+        v_dm = dm.predict(lis, (0.6, 0.0), dm_pbar=0.1 * lis["pbar"], s=2.0)
+        np.testing.assert_allclose(v_dm[:6], 1.2 * v0[:6], rtol=1e-9)
+
+    def test_transport_jacobian_from_whitened(self):
+        a = np.array([[2.0, 0.3], [0.3, 0.5]])
+        w = np.linalg.inv(np.linalg.cholesky(a))
+        jz = np.array([[1.0, 2.0], [0.5, -1.0], [3.0, 0.0]])
+        jx = pl.transport_jacobian_from_whitened(jz, w, a)
+        np.testing.assert_allclose(jx @ a @ jx.T, jz @ jz.T, rtol=1e-12)
+        with self.assertRaises(pl.LikelihoodInputError):
+            pl.transport_jacobian_from_whitened(jz, np.eye(2), a)
 
 
 if __name__ == "__main__":

@@ -38,6 +38,12 @@ face of the box is kept with its bounded statistic and counted (n_face). A data 
 fit at any mass) means no significance for that template set (status not-computed). After the 2% stop of failed
 toys, Gross-Vitells on the observed scan (scan_limits.gross_vitells), stated as such.
 
+Gaussian constraints (DRIVER_VERSION 3; rule P2-R9 as made concrete on 2026-12-04): likelihood(...,
+constraints=[{"index", "centre", "sigma", "name"}]) adds one pseudo-row (theta[index] - centre) / sigma per entry to the
+whitened residual (the rigidity scale nu, centre a = 0 for the data). In toys and global toys each auxiliary centre is
+drawn as a_t ~ N(theta_hat_0[index], sigma) (the auxiliary pdf at the generating point) from a second generator
+seeded with (seed, 1); the y draws are P2-R8's, unchanged.
+
 Exit: a library (no CLI); P2's stage scripts import it. Requires numpy and scipy. No provider run in this file.
 """
 from __future__ import annotations
@@ -53,7 +59,8 @@ import scan_limits as sl  # noqa: E402
 import transport_prior_check as tpc  # noqa: E402
 
 DELTA_CHI2_95_ONE_SIDED = 2.705543454095404   # chi2_1 quantile at 0.90 (one-sided 95% limit)
-DRIVER_VERSION = "2"   # 2: rule P2-R9 (face fits kept, C_extra, ln det C)
+DRIVER_VERSION = "3"   # 2: rule P2-R9 (face fits kept, C_extra, ln det C); 3: Gaussian constraints on theta
+#                         (the rigidity scale, P2-R9 as made concrete 2026-12-04) with their auxiliaries drawn in toys
 
 
 class DriverError(sl.ConfigurationError):
@@ -99,16 +106,18 @@ class P2FitDriver:
         return rep
 
     # ------------------------------------------------------------------------------------- likelihood
-    def likelihood(self, y, data_covariance, transport_jacobian, forward, extra_covariance=None):
+    def likelihood(self, y, data_covariance, transport_jacobian, forward, extra_covariance=None, constraints=None):
         """The route-M Gaussian likelihood (see the module docstring). Only from a driver whose prior passed.
-        extra_covariance: a fixed member added to C (rule P2-R9: C_xs embedded in the joint vector)."""
+        extra_covariance: a fixed member added to C (rule P2-R9: C_xs embedded in the joint vector); constraints:
+        Gaussian pseudo-rows on theta (the rigidity scale)."""
         if getattr(self, "_prior_checked", None) != id(self.prior):
             raise DriverError("the transport prior was not checked (P2-1): no likelihood")
         if self.prior.get("kind") == "covariance" and not self.prior_check["reference_compared"]:
             # preverify S6: route M's Sigma_T is the family's F1C-R16 block, compared, never only a valid matrix
             raise DriverError("route M needs the family's F1C reference block: construct the driver with "
                               "f1c_fisher_full so the prior is compared against it (P2-1, preverify S6)")
-        return RouteMLikelihood(y, data_covariance, transport_jacobian, self.prior, forward, extra_covariance)
+        return RouteMLikelihood(y, data_covariance, transport_jacobian, self.prior, forward, extra_covariance,
+                                constraints)
 
     # ------------------------------------------------------------------------------------- mass scan and toys
     def mass_scan(self, lik_for_mass, masses, theta0, bounds=None, s_max: float = 1e4) -> dict:
@@ -141,10 +150,11 @@ class P2FitDriver:
         mu0 = lik.predict(null["theta"], 0.0)
         rng = np.random.default_rng(seed)
         draws = rng.standard_normal((n_toys, mu0.size))
+        aux = lik.toy_constraint_centres(null["theta"], n_toys, seed)
 
         def stat(i):
             yt = mu0 + lik.chol @ draws[i]
-            t = lik.with_data(yt)
+            t = lik.with_data(yt) if aux[i] is None else lik.with_data(yt, aux[i])
             b = t.fit(null["theta"], bounds=bounds)
             n = t.fit(null["theta"], bounds=bounds, s_fixed=0.0)
             if not (b["converged"] and n["converged"]):
@@ -217,16 +227,18 @@ class P2FitDriver:
         mu0 = ref.predict(theta_null, 0.0)
         for m, lik in zip(masses[1:], liks[1:]):
             if not (np.array_equal(lik.y, ref.y) and np.allclose(lik.cov, ref.cov, rtol=1e-12, atol=0.0)
+                    and lik.constraints == ref.constraints
                     and np.allclose(lik.predict(theta_null, 0.0), mu0, rtol=1e-12, atol=0.0)):
                 raise DriverError(f"mass {m}: the likelihoods of the grid must share the data, the covariance and the "
                                   "s = 0 prediction (rule P2-R8)")
         rng = np.random.default_rng(seed)
         draws = rng.standard_normal((n_toys, mu0.size))
+        aux = ref.toy_constraint_centres(theta_null, n_toys, seed)
         toy_max, toy_argmax, toy_face = [], [], []
 
         def stat(i):
             yt = mu0 + ref.chol @ draws[i]
-            toy_liks = [lik.with_data(yt) for lik in liks]
+            toy_liks = [lik.with_data(yt) if aux[i] is None else lik.with_data(yt, aux[i]) for lik in liks]
             n = sl.fit_mass_point(lambda _m, a: toy_liks[0].fit(theta_null, attempt=a, bounds=bounds, s_fixed=0.0),
                                   masses[0])
             if n["status"] != "ok":
@@ -265,9 +277,11 @@ class P2FitDriver:
 
 
 class RouteMLikelihood:
-    """chi2(theta, s) with C = C_data + J Sigma_T J^T [+ C_extra] (Sigma_T the checked prior's matrix)."""
+    """chi2(theta, s) with C = C_data + J Sigma_T J^T [+ C_extra] (Sigma_T the checked prior's matrix), plus one
+    Gaussian pseudo-row per constraint."""
 
-    def __init__(self, y, data_covariance, transport_jacobian, prior: dict, forward, extra_covariance=None):
+    def __init__(self, y, data_covariance, transport_jacobian, prior: dict, forward, extra_covariance=None,
+                 constraints=None):
         import numpy as np
 
         self.y = np.asarray(y, dtype=float)
@@ -298,13 +312,39 @@ class RouteMLikelihood:
         except np.linalg.LinAlgError:
             raise DriverError("the covariance C is not positive definite") from None
         self.log_det = float(2.0 * np.sum(np.log(np.diag(self.chol))))
+        self.constraints = []
+        for k, c in enumerate(constraints or []):
+            idx, centre, sigma = c.get("index"), c.get("centre"), c.get("sigma")
+            if (not isinstance(idx, int) or isinstance(idx, bool) or idx < 0 or not isinstance(centre, (int, float))
+                    or not isinstance(sigma, (int, float)) or not (math.isfinite(centre) and math.isfinite(sigma))
+                    or sigma <= 0):
+                raise DriverError(f"constraint {k}: an integer index >= 0, a finite centre and a sigma > 0 are needed")
+            self.constraints.append({"index": idx, "centre": float(centre), "sigma": float(sigma),
+                                     "name": str(c.get("name", f"constraint{k}"))})
 
-    def with_data(self, y):
+    def with_data(self, y, constraint_centres=None):
+        """A copy with data y and, if given, new constraint centres (one per constraint, the toys' auxiliaries)."""
         likelihood_copy = object.__new__(RouteMLikelihood)
         likelihood_copy.__dict__.update(self.__dict__)
         import numpy as np
         likelihood_copy.y = np.asarray(y, dtype=float)
+        if constraint_centres is not None:
+            cc = [float(x) for x in np.atleast_1d(constraint_centres)]
+            if len(cc) != len(self.constraints):
+                raise DriverError(f"{len(cc)} constraint centres for {len(self.constraints)} constraints")
+            likelihood_copy.constraints = [dict(c, centre=x) for c, x in zip(self.constraints, cc)]
         return likelihood_copy
+
+    def toy_constraint_centres(self, theta_true, n_toys: int, seed: int):
+        """(n_toys, n_constraints) auxiliary centres a_t ~ N(theta_true[index], sigma), generator seeded (seed, 1);
+        a list of None when there is no constraint."""
+        import numpy as np
+        if not self.constraints:
+            return [None] * n_toys
+        rng = np.random.default_rng([int(seed), 1])
+        mean = np.array([float(theta_true[c["index"]]) for c in self.constraints])
+        sig = np.array([c["sigma"] for c in self.constraints])
+        return mean + sig * rng.standard_normal((n_toys, len(self.constraints)))
 
     def predict(self, theta, s):
         import numpy as np
@@ -322,8 +362,12 @@ class RouteMLikelihood:
         return self.chi2(theta, s) + self.log_det
 
     def whitened(self, theta, s):
+        import numpy as np
         from scipy.linalg import solve_triangular
-        return solve_triangular(self.chol, self.y - self.predict(theta, s), lower=True)
+        r = solve_triangular(self.chol, self.y - self.predict(theta, s), lower=True)
+        if not self.constraints:
+            return r
+        return np.concatenate([r, [(float(theta[c["index"]]) - c["centre"]) / c["sigma"] for c in self.constraints]])
 
     def fit(self, theta0, attempt: int = 0, bounds=None, s_fixed: float | None = None, s0: float = 0.1) -> dict:
         """Minimise chi2 over theta (and s >= 0 unless fixed) by scipy least_squares (trust-region reflective) on the
@@ -357,7 +401,7 @@ class RouteMLikelihood:
         theta = res.x[:-1] if s_fixed is None else res.x
         s = float(res.x[-1]) if s_fixed is None else float(s_fixed)
         return {"converged": bool(ok), "chi2": chi2, "theta": theta.tolist(), "s": s, "ndof": self.y.size,
-                "message": str(res.message)}
+                "rows": self.y.size + len(self.constraints), "nfev": int(res.nfev), "message": str(res.message)}
 
     def upper_limit(self, best: dict, theta0, bounds=None, s_max: float = 1e4, attempt: int = 0,
                     tol: float = 1e-4) -> float | None:

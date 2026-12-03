@@ -8,6 +8,10 @@ linear forward models only (no provider run).
 - P2-4: the mass scan uses scan_masses (restart-cap after 6 attempts) and the toys run_toys (2% stop).
 - Statistics: route-M covariance C_data + J Sigma_T J^T; s_hat and the 95% upper limit of a linear model agree with
   the closed form.
+- Gaussian constraints (DRIVER_VERSION 3, the rigidity scale of rule P2-R9 as made concrete 2026-12-04): one
+  pseudo-row per constraint; the fit of a linear model with a constraint matches the closed form with the
+  auxiliary row; toys draw the auxiliaries around theta_hat_0 from a second generator without changing the y draws;
+  the global toys refuse a grid whose constraints differ.
 """
 import copy
 import math
@@ -426,6 +430,95 @@ class GlobalSignificance(unittest.TestCase):
         self.assertAlmostEqual(gv2["p_global"], 0.5 * math.erfc(math.sqrt(12.5)) + math.exp(-12.25), places=18)
         with self.assertRaises(sl.ConfigurationError):
             sl.gross_vitells([])
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy and scipy are needed")
+class GaussianConstraints(unittest.TestCase):
+    """DRIVER_VERSION 3: Gaussian pseudo-rows on theta (the rigidity scale) and their auxiliaries in toys."""
+
+    def setUp(self):
+        self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, f1c_fisher_full=fisher_full(),
+                                 run_cap_record=CAP_RECORD)
+        self.b, self.e, self.cd, self.jac, self.y = linear_problem(s_true=0.0, seed=7)
+        self.k = np.linspace(-1.0, 1.0, self.b.size) * 0.02 * self.b      # d mu / d nu
+
+    def forward(self, t, s):
+        return t[0] * self.b + t[1] * self.k + s * self.e
+
+    def lik(self, centre=0.0, sigma=1.0):
+        return self.d.likelihood(self.y, self.cd, self.jac, self.forward,
+                                 constraints=[{"index": 1, "centre": centre, "sigma": sigma, "name": "nu"}])
+
+    def test_pseudo_row_in_chi2(self):
+        lik = self.lik(centre=0.3, sigma=2.0)
+        free = self.d.likelihood(self.y, self.cd, self.jac, self.forward)
+        t = [1.2, 0.9]
+        self.assertAlmostEqual(lik.chi2(t, 0.0), free.chi2(t, 0.0) + ((0.9 - 0.3) / 2.0) ** 2, places=10)
+        self.assertEqual(lik.whitened(t, 0.0).size, self.y.size + 1)
+
+    def test_fit_matches_closed_form_with_auxiliary_row(self):
+        lik = self.lik(centre=0.4, sigma=0.5)
+        best = lik.fit([1.0, 0.0], s_fixed=0.0)
+        self.assertTrue(best["converged"])
+        self.assertEqual(best["rows"], self.y.size + 1)
+        ci = np.linalg.inv(lik.cov)
+        x = np.column_stack([self.b, self.k])
+        f = x.T @ ci @ x + np.diag([0.0, 1.0 / 0.25])
+        rhs = x.T @ ci @ self.y + np.array([0.0, 0.4 / 0.25])
+        beta = np.linalg.solve(f, rhs)
+        np.testing.assert_allclose(best["theta"], beta, rtol=1e-6, atol=1e-8)
+
+    def test_with_data_sets_centres_and_checks_count(self):
+        lik = self.lik()
+        c = lik.with_data(self.y, [0.7])
+        self.assertEqual(c.constraints[0]["centre"], 0.7)
+        self.assertEqual(lik.constraints[0]["centre"], 0.0)
+        with self.assertRaises(drv.DriverError):
+            lik.with_data(self.y, [0.1, 0.2])
+
+    def test_bad_constraint_refused(self):
+        for bad in ({"index": 1, "centre": 0.0, "sigma": 0.0}, {"index": -1, "centre": 0.0, "sigma": 1.0},
+                    {"index": 1, "centre": float("nan"), "sigma": 1.0}, {"index": True, "centre": 0.0, "sigma": 1.0}):
+            with self.assertRaises(drv.DriverError):
+                self.d.likelihood(self.y, self.cd, self.jac, self.forward, constraints=[bad])
+
+    def test_toy_auxiliaries_around_the_generating_point(self):
+        lik = self.lik(sigma=0.5)
+        a = lik.toy_constraint_centres([1.0, 0.8], 4000, seed=9)
+        self.assertEqual(a.shape, (4000, 1))
+        self.assertAlmostEqual(float(a.mean()), 0.8, delta=4 * 0.5 / math.sqrt(4000))
+        self.assertAlmostEqual(float(a.std()), 0.5, delta=0.03)
+        np.testing.assert_array_equal(a, lik.toy_constraint_centres([1.0, 0.8], 4000, seed=9))
+        # the y draws (P2-R8's generator) do not depend on the auxiliary generator
+        self.assertFalse(np.allclose(a[:5, 0] - 0.8, 0.5 * np.random.default_rng(9).standard_normal(5)))
+
+    def test_toys_use_the_auxiliaries(self):
+        lik = self.lik()
+        seen = []
+        orig = lik.with_data
+
+        def spy(y, centres=None):
+            seen.append(None if centres is None else float(np.atleast_1d(centres)[0]))
+            return orig(y, centres)
+        lik.with_data = spy
+        rep = self.d.toys(lik, [1.0, 0.0], n_toys=20, q0_observed=1.0, seed=3)
+        self.assertEqual(rep["status"], "completed")
+        null = lik.fit([1.0, 0.0], s_fixed=0.0)
+        want = lik.toy_constraint_centres(null["theta"], 20, 3)[:, 0]
+        np.testing.assert_allclose(seen, want, rtol=1e-9, atol=1e-12)
+
+    def test_global_toys_with_constraints_and_grid_check(self):
+        def lik_for(m):
+            return self.lik()
+        masses = [1.0, 2.0]
+        obs = self.d.mass_scan(lik_for, masses, [1.0, 0.0])
+        g = self.d.global_toys(lik_for, masses, [1.0, 0.0], n_toys=10, observed_scan=obs, seed=2)
+        self.assertEqual(g["status"], "completed")
+
+        def mixed(m):
+            return self.lik(centre=0.0 if m == 1.0 else 0.5)
+        with self.assertRaises(drv.DriverError):
+            self.d.global_toys(mixed, masses, [1.0, 0.0], n_toys=10, observed_scan=obs, seed=2)
 
 
 if __name__ == "__main__":
