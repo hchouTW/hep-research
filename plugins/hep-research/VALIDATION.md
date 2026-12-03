@@ -16910,3 +16910,14 @@ hash before the freeze, and P2-r36's pilot (2026-12-03).**
   - USINE log "(ASTRO=1, DM=1)", NORMALISATION DONE, converged.
   - The 553-node 1H-bar LIS and all 256 bins are finite and > 0.
   - The full run c0001–c0175 was sent as P2-r45 (dry run s002, plan_digest a6f713b7…).
+
+**Lane xs2: p2-sb-slim2y collected 59/60; c0007 rerun; `stage_b.py` reads a rerun campaign (2026-12-04; committed
+before training).**
+- P2-r43 (p2-sb-slim2y, Slurm 8155771): 59/60 done on the first attempt, ok, normalisation done, no convergence
+  warning. c0007 (`SLIM T e3+ h=1.0000`) FAILED on hpa-wn30 (signal 53, 3 s, no logs, empty output): the payload
+  never started. As in escalation 94, item 7 is copied unchanged (canonical JSON identical) into the 1-run campaign
+  **p2-sb-slim2y-r2** (requests 0def843b…da6d, seed 20261215010, run12, freeze_stage_b.sh; config c600e3eb…).
+- *`stage_b.py` is now c9b0bb60…4a1e* (was 8c187c91…8e7c, kept as `stage_b-250f0594d.py`). The only change: a
+  label may appear in two campaigns when the items are identical, and exactly one of them must have an output
+  (otherwise it refuses). Training and judgement are unchanged. `test_stage_b.py` still passes, 7/7.
+  - Stage B is then read as `stage_b.py runs campaigns/p2-sb-slim2y,campaigns/p2-sb-slim2y-r2 …`.
