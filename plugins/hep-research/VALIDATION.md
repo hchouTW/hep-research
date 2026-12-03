@@ -16921,3 +16921,57 @@ before training).**
   label may appear in two campaigns when the items are identical, and exactly one of them must have an output
   (otherwise it refuses). Training and judgement are unchanged. `test_stage_b.py` still passes, 7/7.
   - Stage B is then read as `stage_b.py runs campaigns/p2-sb-slim2y,campaigns/p2-sb-slim2y-r2 …`.
+
+**Lane dm: P2-R9 code (885d06438), the escalation 93 modulation check (PASS), the SLIM 3He-fraction check (PASS,
+reference corrected to the 1D T-centre run), C_xs mapped, and P2-r39 collected (2026-12-03).**
+- *Code (examples/pbar-dm-search; tests in test_p2_likelihood.py and test_p2_fit_driver.py; check_naming and
+  reference_inventory --check pass):*
+  - `p2_likelihood.py` (sha256 4a9d833a…7656), shared by SLIM and BIG and family-agnostic:
+    - the escalation 93 forward model: `SplineLIS`, `modulate_helium`, `helium3_fraction`, `modulated_observables`;
+    - `node_level_reference`, propagation_fit's node-level path;
+    - the W17 mapping (`read_w17`, `map_cross_section_covariance`, `cross_section_member`, CLI `map-cxs`);
+    - `iterate_jacobian` (at most 3 recomputations, 1 % of a column's maximum) and `jacobian_central`;
+    - `family_minus_two_log_likelihood` and `family_comparison` (χ² + ln det C).
+  - `p2_fit_driver.py` (sha256 9dc0da2a…6d09, DRIVER_VERSION 2):
+    - `likelihood(..., extra_covariance=C_xs)`;
+    - `RouteMLikelihood.log_det` and `.minus_two_log_likelihood`;
+    - `global_toys` keeps face fits, as P2-R9 amends P2-R8 (review S1). A toy fit on a box face keeps its bounded
+      statistic and is counted in `n_face` and `face_fraction`. A data fit on a face (the null, or the best fit at
+      any mass) gives status `not-computed`, reason `data-fit-on-face`. `test_box_face_fails_the_toy` is replaced
+      by `test_box_face_toy_is_kept` and `test_data_fit_on_face_is_not_computed`.
+- *Modulation check, forward model of escalation 93 (27 runs × φ 0.4/0.6/0.9, each run's own f₃; tolerance
+  0.05 σ_data): PASS.*
+  - Worst: p 0.041σ (bin 1, THx 2, φ 0.4), He 0.015σ, p̄/p 0.009σ. No bin is over the tolerance; the largest
+    relative difference is 4.7e-4.
+  - Record `lanes/dm/p2r9-modcheck-esc93.json` (ba890d89…3e04), from `lanes/dm/check_modulation.py`
+    (04bcac49…13ad).
+  - The failing check of P2-R9 as written (`p2r9-modcheck-as-written.json`, 8d780093…) was made with a pre-amendment
+    version of p2_likelihood.py (sha256 in the record), which was not committed. That version is superseded.
+- *SLIM 3He fraction (escalation 93 option (i)): reference corrected, then PASS.*
+  - The escalation-93 rule text above named the T-centre *DM-off* run. That run is 2D, from the DM campaign's P2-R3
+    geometry. The SLIM background emulator (sb-slim1x), whose He LIS bins the fits use, is trained on 1D runs.
+  - At T centre, the 1D and 2D runs differ in f₃ by about 33 %. Against the 2D reference, every 1D stage-B point
+    fails, including the 1D T-centre run itself: 0.11σ, record `p2r9-he3-fraction-check-2d-ref.json`
+    (658f696d…54f).
+  - **Correction (the maintainer's "SLIM T-centre runs", made concrete before any fit):** f₃ is taken from the 1D
+    T-centre run of the background geometry, p2-sb-slim1 c0000 'SLIM T centre'.
+  - Check on the 34 runs (the T centre and the 33 source-varied stage-B points: S axial0–9, S corner10–25, SH 0–6)
+    at φ 0.4/0.6/0.9: **PASS**, worst 0.0056σ. f₃ varies by at most 5.6 % relative across the source points.
+    Record `lanes/dm/p2r9-he3-fraction-check.json` (3c0697e2…48e5), from `check_he3_fraction.py` (453b90b5…d610).
+  - BIG's direct runs use their own isotopic_lis (lane bigdm).
+- *C_xs mapped onto the 58 p̄/p bins (P2-R9; committed by sha256 before any fit):*
+  - Record `$CRFLUX_OUT/p2/fit-records/cxs-w17/cxs-w17-pbar-p-2021.json`, sha256 a370a625…0bd7, written by
+    `p2_likelihood.py map-cxs` from W17's ancillary files. Their sha256 match the profile (4f455663…5040 and
+    a7dc4841…2353).
+  - Our bins 1–250 GV coincide with W17's PRL-117 bins. Only the top bin (330–525 GV) holds W17's last value
+    (s = 0.0717).
+  - The mapped ρ has min eigenvalue −4.3e-15, PSD to rounding; C stays positive definite through C_data. SLIM and
+    BIG share the p̄/p edges, so one map serves both.
+- *J at the null best point:* `iterate_jacobian` is in place. Its first use is the P2-2/P2-3 SLIM fit preparation
+  (null fit in the P2-R9 likelihood), which records J, the iterations and θ̂0.
+- *P2-r39 collected (p2-dm-slim1-r2, Slurm 8155438):* 2/2 done at a01 (461 s and 447 s, hpa-wn27), and both pass
+  check_dm_chunks.
+  - Record `lanes/dm/p2-dm-slim1-r2-collect1.json` (6396aa21…c15b).
+  - Following the approver, items 690 and 691 are taken only from p2-dm-slim1-r2. p2-dm-slim1 c0690 and c0691 stay
+    counted as failed.
+  - The bb̄-Einasto centre line is now complete. The reservation is removed.
