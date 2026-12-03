@@ -6,7 +6,8 @@ phase-4 gate (its `generic_layer` literal failure on 342c0ded3 only, as at base:
 reader of the recorded Geant4 products is refused with the removal message (their state files carry
 `g4sim-calib-eval-state/1`): the 10 `zdc_fit_g4` tasks (A59) and 5 tests of unit task 1 `g4sim_zdc_positive` (A61,
 which extends A59). The first fresh-context review (E4.10, V-H-REMOVE074) returned rework (F1-F8); the rework
-is recorded under "Review V-H-REMOVE074" and its test runs under "Test coverage"; the second fresh review is next.
+is recorded under "Review V-H-REMOVE074" and its test runs under "Test coverage"; the second fresh review (round 2)
+CONFIRMED, its minor findings N1-N4 addressed (N3 by A65).
 
 - **Removed (A46, A47).** `core/simcal/legacy.py` with the attested-only rule, the attestation reader and the opt-out;
   the alias package `core/calibration`; the 18 hep-statistics `calib_*.py` stubs; the geant4 adapter's
@@ -28,7 +29,7 @@ is recorded under "Review V-H-REMOVE074" and its test runs under "Test coverage"
 | Task-card SHA-256 (as registered before any judged run) | `b21755f8035a95d77df4a4a7250a8b56f6dae257474378f4ab4a1a7762583fe3` (first registration, `card_commit` f1ab68e5d) |
 | Environment | Login host, `nice`, at most 4 processes. Items 2 and 4 and the A52 test: the capture environment (conda env `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread. Other tests: the task venv (Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1). Item 3: Slurm `edr1-al9_short_serial`, node Python 3.13.18, submitted with the author's approval (jobs 8131810-8131815); phase 4 and the merge on the login host by the lead |
 | Versions | hep-research 0.73.1 plus this branch; `CORE_VERSION` 1.18.0 (2.0.0 at the 0.74.0 release, A55); contracts 3.29.0 unchanged (A56); geant4 adapter 0.19.0 (A56); g4sim not run |
-| Approvals | A46, A47 (the removal); A50-A57 (the author's answers, recorded by the lead, 6e1a52e3f); A59 (item 3, phase-3 part E, 54958baf5); A61 (extends A59 to phase-3 unit task 1, 25e659a42); A62 (regenerate the two example outputs) and A63 (the provider keeps its own version 0.1.0), c918057da |
+| Approvals | A46, A47 (the removal); A50-A57 (the author's answers, recorded by the lead, 6e1a52e3f); A59 (item 3, phase-3 part E, 54958baf5); A61 (extends A59 to phase-3 unit task 1, 25e659a42); A62 (regenerate the two example outputs) and A63 (the provider keeps its own version 0.1.0), c918057da; A65 (the third regenerated example output, ml-classifier-to-inference, review round 2 N3) |
 | Evidence folder | `$WORK/out/H-REMOVE074/2/` (`gates/`, `logs/`, `slurm/`), `$WORK` = `/ceph/sharedfs/work/AMS/hsinyichou/hep-detector-content` |
 | Date | 2026-12-02 (R1-R4, R6); 2026-12-03 (R5, A59, A61; review-1 rework) |
 
@@ -156,10 +157,10 @@ checks, `--no-cli`), the 14 profile suites included; `check_naming.py` alone: pa
    `HEP_RESEARCH_REPRODUCIBLE=1`; `tests/examples/test_bc_propagation_fit.py` reads the profile version. Recorded in the
    card's execution log. Item 3 is not due for it (examples and one example test only).
 3. **The fresh-context review (E4.10):** review 1 (V-H-REMOVE074) returned rework, addressed above ("Review
-   V-H-REMOVE074"); the second fresh review is the lead's verifier.
+   V-H-REMOVE074"); the second fresh review (round 2) CONFIRMED, minor findings N1-N4 addressed (N3 by A65).
 4. **Outside this repository:** the ams02-research companion releases core `>=1.0,<3.0` before 0.74.0 (A54).
 5. **For the release (A55):** `CORE_VERSION = "2.0.0"` in the 0.74.0 release commit; the VALIDATION section for this
    unit and the geant4 adapter 0.19.0; the release notes say the phase-3 Geant4 gate cannot be rerun from the recorded
    products after 0.74.0 (A59, A61).
 6. **The third regenerated example output** (`ml-classifier-to-inference`, 862ae47c1, review V-H-REMOVE074 round 2,
-   N3): the regeneration awaits an approval row from the author (a new row or an extension of A62).
+   N3): closed: the author approved the regeneration under synthetic-collider 1.0.1 on 2026-12-03 (A65).

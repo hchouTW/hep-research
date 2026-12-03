@@ -224,6 +224,10 @@ Fixed before any run; never loosened.
   from 1f0f36193, the log files' name, only in `evals/`) (N2); the status note lists all approvals (N4). N3 (no
   approval row for the ml-classifier-to-inference regeneration) is the author's decision: open item 6 of the gate
   record says it awaits an approval row from the author; no row recorded here.
+- 2026-12-03 the author approved the ml-classifier-to-inference regeneration under synthetic-collider 1.0.1 (N3):
+  A65, recorded in `simcal-approvals.md` (the author's answer quoted). Gate record: open item 6 closed citing A65; A65
+  in the Approvals row; the state paragraph and open item 3 say review 2 CONFIRMED. Status note and CHANGELOG bullet
+  list A65; the status note no longer says the second fresh review is next.
 
 ## Open Questions
 
