@@ -16975,3 +16975,16 @@ reference corrected to the 1D T-centre run), C_xs mapped, and P2-r39 collected (
   - Following the approver, items 690 and 691 are taken only from p2-dm-slim1-r2. p2-dm-slim1 c0690 and c0691 stay
     counted as failed.
   - The bb̄-Einasto centre line is now complete. The reservation is removed.
+
+**Lane xs2: SLIM × xs2 local emulator PASSES P2-R5 (2026-12-04).**
+- Runs: P2-r43 p2-sb-slim2y (Slurm 8155771, 59/60) plus P2-r47 p2-sb-slim2y-r2 (Slurm 8156505, c0007 rerun
+  unchanged, ok, normalisation done, the extended table read). `stage_b.py` c9b0bb60 `runs` gives 60 runs, each label
+  read from exactly one campaign: `emulator/sb-slim2y/runs.json` cc22c09f…12bf.
+- `stage_b.py train` (emulator_pbar_model.py of crflux-p2, transport_cross true; targets bg-1 47c216a0…, fixed
+  fixed-SLIM.json): model db3a136e…f750. The judgement under the **unchanged** P2-R5 is a **PASS**: 13/13 held out
+  (21.7 %), TH 3/3 (worst 0.0093 σ_data), SH 7/7 (0.037), J 3/3 (0.021); the worst is SH 3, He bin 64, 0.37 of the
+  0.1 σ_data limit, and it agrees with the model's own accuracy block. `emulator/sb-slim2y/judgement.json`
+  da0d8761…d3d1.
+- *Consequence (escalation 82, P2-R7 item 2):* SLIM × xs2's DM uses the set-1 SLIM DM templates (emulator/dm-slim1,
+  judged 53/53 under the escalation-90 amendment) with this background emulator; CP1 notice: set 2 reuses set 1's
+  DM templates.
