@@ -638,6 +638,13 @@
    "registered_at": "2026-12-03T01:19:35Z",
    "card_commit": "0625159b4",
    "reason": "third registration: execution log only (item 3 at 0c0e3b277 under A53 and A59; the example outputs per the author's decision); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "e6eaa4ca2cf5478ae80dceb9181ba0dc1f23740c4f6f7202dbe4f1af74776c61",
+   "registered_at": "2026-12-03T02:08:16Z",
+   "card_commit": "6faf63afa",
+   "reason": "fourth registration: execution log only (A61 extends A59 to phase-3 unit task 1); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
