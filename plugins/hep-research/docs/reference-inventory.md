@@ -254,7 +254,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.5 | no | 5 | - | 1121f8582 2026-11-29 |
 | `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 24.0 | no | 4 | - | ef0881a68 2026-11-29 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
-| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 31.8 | no | 10 | - | f097df807 2026-12-03 |
+| `in-situ-alignment-and-momentum-scale.md` | hep-detector | 32.0 | no | 10 | - | f097df807 2026-12-03 |
 | `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 11 | - | a11144ef5 2026-11-29 |
 | `multimessenger-analysis.md` | hep-detector | 6.9 | no | 2 | - | 9257d7b5d 2026-10-15 |
 | `multisample-pid-and-reference-pdfs.md` | hep-detector | 27.2 | no | 6 | - | 1121f8582 2026-11-29 |

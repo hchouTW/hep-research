@@ -170,24 +170,27 @@ Subcommands:
       model's D at the minimum; on non-refined grids that refused 2 to 32% of good random fits (V-H-KAPPA-TA-1), hence
       the 3-error limit and the reference to the minimum; before that, a rule refusing on the lower bound's scatter
       was tightened to the model exclusion after a judged run (seed 9101). Judged (fresh: seed 9301 and the
-      calibration seeds; 9201 judged the previous version, 9001 is the verifier's sample and 9101 the earlier judged
-      one; 15 smoothed, interpolated or rebinned variants, grids 0.01, 0.1 and 0.3/TeV, 2000 muons): 1157 of 1446,
-      1264 of 1519, 2993 of 3634, 1249 of 1540 and, unit weights (seed 9003), 1738 of 2170 previously converged fits
-      refused; 17 to 20% kept; kept fits more than 3 reported errors from a dense scan 0, 0, 3, 1 and 2 (6, 7, 14, 3
-      and 2 at the parent), and more than 3 errors from the truth 4, 20, 22, 12 and 47 (the dense scan shares the
-      template). Residual gap: the measurement sees noise on the scale of the fit-point spacing, 0.2 of the fitted
-      error after a refinement, so smoothing longer than that is seen only in part and the detectable smoothing length
-      shrinks with the error: kept fits have pull widths 1.17 to 2.6 at 2000 muons (a 0.02/TeV Gaussian kernel 1.17 to
-      1.23, nearly all kept); at 20000 muons 435 of 581 are kept (pull widths 1.05 to 2.5); rows off a lattice with
-      0.01 or 0.03/TeV jitter keep about half (pull widths 1.5 to 1.6; 400 muons). Exact templates newly refused
-      (fail-closed): cells coarse for the resolution (0.05/TeV cells: 1 of 46; 0.025/TeV cells with a 0.05/TeV
-      resolution: 20 of 32), lattices whose sites lie on the bin edges (no q/pT = 0 site; 0.005, 0.01 and 0.025/TeV: 2
-      of 90, 13 of 64, 9 of 26), a hard cut (|q/pT| < 4.6 on 0.005/TeV cells: 14 of 15, pull width 6.3 before) and a
-      0.1/TeV hole (38 of 98, pull widths 1.6 to 2.3 before). The sign of an undetected smoothing remains an
-      effective_entries far above the sample's own (sum w)^2 / sum w^2. Fail-closed: an exact lattice written with pT
-      to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice (LATTICE_TOLERANCE, 1% of
-      the spacing) and is refused as random entries; write pT at full precision (9 or more digits) on one regular
-      lattice.
+      calibration seeds; not fresh: 9201 judged the previous version, 9101 the first rule, and 9001, 9003 (unit
+      weights), the 20000-muon and the jitter sets are the round-1 verifier's configurations, whose results with the
+      previous version were known; 15 smoothed, interpolated or rebinned variants, grids 0.01, 0.1 and 0.3/TeV, 2000
+      muons): 1157 of 1446, 1264 of 1519, 2993 of 3634, 1249 of 1540 and, unit weights (seed 9003), 1738 of 2170
+      previously converged fits refused; 17 to 20% kept (verifier V-H-KAPPA-TA round 2, own fresh samples: 76 to 83%
+      refused); kept fits more than 3 reported errors from a dense scan 0, 0, 3, 1 and 2 (6, 7, 14, 3 and 2 at the
+      parent), and more than 3 errors from the truth 4, 20, 22, 12 and 47 (the dense scan shares the template; the
+      share depends on the sample, up to about a fifth of the kept fits: 17 of 90 on the verifier's own-law sample).
+      Residual gap: the measurement sees noise on the scale of the fit-point spacing, 0.2 of the fitted error after a
+      refinement, so smoothing longer than that is seen only in part and the detectable smoothing length shrinks with
+      the error: kept fits have pull widths 1.17 to 2.6 at 2000 muons (a 0.02/TeV Gaussian kernel 1.17 to 1.23, nearly
+      all kept); at 20000 muons 435 of 581 are kept (pull widths 1.05 to 2.5); rows off a lattice keep about half
+      their fits at 0.01/TeV jitter and nearly all at 0.02/TeV or more (pull widths 1.5 to 1.6; 400 muons). Exact
+      templates newly refused (fail-closed): cells coarse for the resolution (0.05/TeV cells: 1 of 46; 0.025/TeV cells
+      with a 0.05/TeV resolution: 20 of 32), lattices whose sites lie on the bin edges (no q/pT = 0 site; 0.005, 0.01
+      and 0.025/TeV: 2 of 90, 13 of 64, 9 of 26), a hard cut (|q/pT| < 4.6 on 0.005/TeV cells: 14 of 15, pull width
+      6.3 before) and a 0.1/TeV hole (38 of 98, pull widths 1.6 to 2.3 before). The sign of an undetected smoothing
+      remains an effective_entries far above the sample's own (sum w)^2 / sum w^2. Fail-closed: an exact lattice
+      written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice
+      (LATTICE_TOLERANCE, 1% of the spacing) and is refused as random entries; write pT at full precision (9 or more
+      digits) on one regular lattice.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000

@@ -259,16 +259,18 @@ muons, grid steps 0.0125 to 0.03/TeV and refined grids) lose 1 of 1129 passing f
 0.5%), exact lattices of 0.0005 to 0.025/TeV none of 786. Disclosed history: a first version scanned 12 spacings and
 compared with the model at the minimum, which refused 2 to 32% of good random fits on grids that are not refined
 (V-H-KAPPA-TA-1); before that one tightening followed a judged run (seed 9101). Judged on five smoothed, interpolated
-or rebinned samples (one fresh; 15 variants, three grids, 2000 muons): 80 to 83% of the previously converged fits are
-refused; of the kept, 0 to 3 per sample lie more than 3 reported errors from a dense scan (2 to 14 at the parent) and
-4 to 47 more than 3 errors from the truth. Residual gap: the check sees noise on the scale of the fit-point spacing
-(0.2 of the error after a refinement), so smoothing longer than that is seen only in part and the detectable length
-shrinks with the error: kept fits have pull widths 1.17 to 2.6 at 2000 muons (a 0.02/TeV Gaussian kernel: nearly all
-kept, 1.17 to 1.23), at 20000 muons three quarters of the fits are kept (pull widths 1.05 to 2.5), and rows off a
-lattice with 0.01/TeV or more jitter keep about half. Exact templates newly refused (fail-closed): cells coarse for
-the resolution (0.05/TeV cells; 0.025/TeV cells with a 0.05/TeV resolution), lattices whose sites lie on the bin edges
-(no q/pT = 0 site: 2 to 35% of their fits), hard cuts and holes inside the template. The sign of an undetected
-smoothing is an `effective_entries` far above the sample's own (sum w)^2 / sum w^2. Write the raw cells of a sample,
+or rebinned samples (one fresh; the others judged an earlier version or are the round-1 verifier's; 15 variants, three
+grids, 2000 muons): 80 to 83% of the previously converged fits are refused (76 to 83% on the round-2 verifier's own
+fresh samples); of the kept, 0 to 3 per sample lie more than 3 reported errors from a dense scan (2 to 14 at the
+parent) and 4 to 47 more than 3 errors from the truth (up to about a fifth of the kept fits, depending on the sample).
+Residual gap: the check sees noise on the scale of the fit-point spacing (0.2 of the error after a refinement), so
+smoothing longer than that is seen only in part and the detectable length shrinks with the error: kept fits have pull
+widths 1.17 to 2.6 at 2000 muons (a 0.02/TeV Gaussian kernel: nearly all kept, 1.17 to 1.23), at 20000 muons three
+quarters of the fits are kept (pull widths 1.05 to 2.5), and rows off a lattice keep about half their fits at 0.01/TeV
+jitter and nearly all at 0.02/TeV or more. Exact templates newly refused (fail-closed): cells coarse for the
+resolution (0.05/TeV cells; 0.025/TeV cells with a 0.05/TeV resolution), lattices whose sites lie on the bin edges (no
+q/pT = 0 site: 2 to 35% of their fits), hard cuts and holes inside the template. The sign of an undetected smoothing
+is an `effective_entries` far above the sample's own (sum w)^2 / sum w^2. Write the raw cells of a sample,
 never a smoothed
 or interpolated version. An exact
 lattice written with pT to 5 to 8 significant digits, or with cells of two widths, is not recognised and is refused as

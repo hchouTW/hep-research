@@ -10607,23 +10607,31 @@ bounds 6 to 52%); window over minimum D 1.02 to 1.14 (median). 250k weighted row
 model, none refused. Exact lattices (cal.py, data seeds 8700000+k, 40 toys, grids 0.01, 0.02, 0.1, 0.3/TeV): 0 of
 786 on 0.0005 to 0.025/TeV cells, 1 of 46 on 0.05/TeV cells; first study (seeds 8100000+k, 100 toys) 0 of 1964.
 
-Judged (judge.py: 15 smoothed, interpolated or rebinned variants of a 100k sample on 0.001/TeV cells, grids 0.01,
-0.1, 0.3/TeV, 2000 muons; dense-scan oracle chi2 every 0.002/TeV, iterated cubic). Fresh: seed 9301 (toys 7600000+k,
-60) and the calibration seeds; seed 9201 judged the previous version; 9001 is the verifier's sample (judged only
-with the previous version; the first rule's run on it failed on a pre-existing _solve3 error and gave no result);
-9101 judged the first rule. Previously converged fits refused / kept / kept beyond 3 errors from the dense scan
-(parent) / kept beyond 3 errors from the truth: 9301 1157 / 289 / 0 (6) / 4; 9201 1264 / 255 / 0 (7) / 20; 9001 (150
-toys) 2993 / 641 / 3 (14) / 22; 9101 1249 / 291 / 1 (3) / 12; 9003 with unit weights (90 toys) 1738 / 432 / 2 (2) /
-47. Kept pull widths 1.17 to 2.6 (0.02/TeV Gaussian kernel 1.17 to 1.23). 20000 muons (seed 9001, 36 toys): 146 of
-581 refused, 435 kept (pull widths 1.05 to 2.5), 1 beyond 3 errors from the dense scan (2). Rows off a lattice
-(jitter.py: a 60k sample written 8 times with Gaussian jitter, 400 muons, grids 0.02 and 0.1/TeV, 40 toys): jitter
-0 and 0.002/TeV refused, 0.01 and 0.03/TeV about half kept (pull widths 1.54 and 1.64); 61 of 134 kept overall.
-Exact templates newly refused (exact2.py, 30 toys, data seeds 8800000+k): 0.025/TeV cells with a 0.05/TeV resolution
-20 of 32 (0.01/TeV cells 0 of 65); sites on the bin edges 0.005, 0.01, 0.025/TeV: 2 of 90, 13 of 64, 9 of 26; a hard
-cut at |q/pT| = 4.6 on 0.005/TeV cells 14 of 15; a 0.1/TeV hole in 0.001/TeV cells 38 of 98; 0.03 and 0.04/TeV
-cells converge too rarely at the parent to count (4 fits, none refused). Identity at 414eb40cf: every CLI call of
-the a324bd805 test module (57 tests, 778 calls) through both scripts: 777 identical apart from the added block, the
-other a resonance rejection with exit 2 at both; f097df807 changes only the chi2_roughness numbers and verdicts.
+Judged (judge.py: 15 smoothed, interpolated or rebinned variants of a 100k sample on 0.001/TeV cells, grids 0.01, 0.1,
+0.3/TeV, 2000 muons; dense-scan oracle chi2 every 0.002/TeV, iterated cubic). Fresh: seed 9301 (toys 7600000+k, 60)
+and the calibration seeds. Not fresh: seed 9201 judged the previous version; 9101 judged the first rule; 9001 (judged
+only with the previous version; the first rule's run on it failed on a pre-existing _solve3 error and gave no result),
+9003 with unit weights, the 20000-muon set and the jitter set are the round-1 verifier's configurations, whose results
+with the previous version were known before the rework; the calibration configuration is the one round 1 reported
+failing, on new seeds. Previously converged fits refused / kept / kept beyond 3 errors from the dense scan (parent) /
+kept beyond 3 errors from the truth: 9301 1157 / 289 / 0 (6) / 4; 9201 1264 / 255 / 0 (7) / 20; 9001 (150 toys) 2993 /
+641 / 3 (14) / 22; 9101 1249 / 291 / 1 (3) / 12; 9003 with unit weights (90 toys) 1738 / 432 / 2 (2) / 47. Kept pull
+widths 1.17 to 2.6 (0.02/TeV Gaussian kernel 1.17 to 1.23). 20000 muons (seed 9001, 36 toys): 146 of 581 refused, 435
+kept (pull widths 1.05 to 2.5), 1 beyond 3 errors from the dense scan (2). Rows off a lattice (jitter.py: a 60k sample
+written 8 times with Gaussian jitter, 400 muons, grids 0.02 and 0.1/TeV, 40 toys): jitter 0 and 0.002/TeV refused,
+0.01 and 0.03/TeV kept in part (pull widths 1.54 and 1.64); 61 of 134 kept overall (the round-2 verifier: about half
+kept at 0.01/TeV, nearly all at 0.02 to 0.03/TeV). Exact templates newly refused (exact2.py, 30 toys, data seeds
+8800000+k): 0.025/TeV cells with a 0.05/TeV resolution 20 of 32 (0.01/TeV cells 0 of 65); sites on the bin edges
+0.005, 0.01, 0.025/TeV: 2 of 90, 13 of 64, 9 of 26; a hard cut at |q/pT| = 4.6 on 0.005/TeV cells 14 of 15; a 0.1/TeV
+hole in 0.001/TeV cells 38 of 98; 0.03 and 0.04/TeV cells converge too rarely at the parent to count (4 fits, none
+refused). Identity at 414eb40cf: every CLI call of the a324bd805 test module (57 tests, 778 calls) through both
+scripts: 777 identical apart from the added block, the other a resonance rejection with exit 2 at both; f097df807
+changes only the chi2_roughness numbers and verdicts.
+
+Verifier V-H-KAPPA-TA round 2 (confirmed; out/V-H-KAPPA-TA/2/verdict.json): good random templates, a fresh
+template per toy, 5 of 2759 refused (0.18%, 95% 0.06 to 0.42%; compatible with 1 of 1129); own fresh smoothed samples
+76.3 to 83.1% refused (seeds 52001 to 52003 and 9001 rerun); on its own-law sample (seed 52003) 17 of 90 kept fits lie
+more than 3 errors from the truth (19%, above the 11% of seed 9003 here), so the share depends on the sample.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
@@ -10637,7 +10645,8 @@ degree 3 (smoothed, numbers); lag 4 spacings (smoothed, coarse-grid); model neve
 propagated, expectation without the polynomial removal, no reference to the minimum (numbers); error-scatter limit
 dropped (smoothed); scan not limited to 3 errors (smoothed, coarse-grid); d_measured x100 (smoothed, numbers,
 coarse-grid). Not killed, justified: the kappa-scatter limit dropped (never refuses alone in 8693 refusals of the
-judged toys) and the unscannable branch made to converge (unreachable by input). Modules: test_momentum_scale_fit,
+judged toys; round 2 shows it cannot bind before the error limit for the fit's 5- and 9-point layouts) and the
+unscannable branch made to converge (no input found). Modules: test_momentum_scale_fit,
 test_hep_detector_audit, test_script_guards, test_cli_robustness, tests.tools.test_scifix_*, and run_all_checks
 --part static --no-cli at the docs head (counts in the unit's result.json).
 

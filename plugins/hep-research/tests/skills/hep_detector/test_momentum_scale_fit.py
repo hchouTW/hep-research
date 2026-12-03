@@ -1404,7 +1404,8 @@ class CosmicsTemplateSteps(_TempDirCase):
         kappa 0.001/TeV apart (whole cells) over the block's window around the minimum, its second differences over
         0.01/TeV (the fit-point spacing), a cubic in kappa removed, mean square over 2 x 0.01 (a random walk of
         variance D per 1/TeV gives 2 D L), referred to the minimum by the block's window_over_minimum (checked in
-        test_chi2_roughness_numbers_reproduced): the d_measured the tool reports, within a factor 1.6; (2) invariant: smoothing keeps
+        test_chi2_roughness_numbers_reproduced): the d_measured the tool reports, within a factor 1.6; (2) invariant:
+        smoothing keeps
         the sample's random walk on scales longer than the kernel, so d_measured is of the order of the step variance
         the tool predicts for the same sample written as rows (validated against
         the chi2 increments since H-KAPPA2): between 0.2 and 2 times it for the Gaussian kernel (the interpolation
