@@ -194,6 +194,20 @@ Fixed before any run; never loosened.
   worktree, 25e659a42, the lead's text). Checked from the task's output: 35 tests, 30 passed, the 5 of A61 errors each
   with the removal message; no other task output has a non-passing outcome. My session-3 check had read only the logs.
   R5 passes under A53, A59 and A61.
+- 2026-12-03 fresh review V-H-REMOVE074 (verdict rework, F1-F8); A62 (the "Regenerate both" decision, recorded late)
+  and A63 (the provider keeps 0.1.0) recorded by the lead (c918057da). Rework, commits 8bb664c41 to 0c25e1c7f: F1 the
+  closed-form provider declares its own version 0.1.0 (A63): `test_propagation_fit` 54 OK, the propagation-fit
+  example passes every criterion at its default toys, the provider registry lists 0.1.0 as the hv1-request fixtures
+  name; F2 the cr_propagation test pins read the profile version (128 OK); F3 the ml-classifier-to-inference outputs
+  record synthetic-collider 1.0.1, the same A54/A62 kind of follow-up as the two outputs of A62 (only the profile
+  version fields and the cited sha256 of the edited ml_artifact.json committed; versions.plugin and the PNG also move
+  on regeneration and are left); F7 the refusal matches the whole value; F8 schema description and CHANGELOG bullet;
+  F4/F6 gate record wording. Repo-wide search for the 14 old profile versions: example project pins in five READMEs
+  updated; committed artifacts that only record the version that wrote them left; the behaviour eval cases
+  `l2_execution.json` and `l3_composition.json` (repository `evals/`, outside the plugin) pin qed-benchmark 1.0.0, listed for the lead; dated records in
+  docs/dev left. WIP: the full unit suite (`run_all_checks.py --part units`) was started at 0c25e1c7f and stopped on
+  the author's request before it finished; the static checks of the rework, its re-registration and the second fresh
+  review are not done.
 
 ## Open Questions
 
