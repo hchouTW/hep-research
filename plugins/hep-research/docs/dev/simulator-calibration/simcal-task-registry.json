@@ -652,6 +652,13 @@
    "registered_at": "2026-12-03T09:33:11Z",
    "card_commit": "bb03955d4",
    "reason": "fifth registration: execution log only (review V-H-REMOVE074 rework: F1-F8 under A62/A63, the full unit suite at head and base, the provider-conformance mixin test, the behaviour eval pins; one line rewrapped); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/id-removal.md",
+   "sha256": "2332604bf115a5956f3c498d61fc14b9e2e42f2c0bc9a117c886910545b3a4b2",
+   "registered_at": "2026-12-03T10:14:37Z",
+   "card_commit": "e6e1873ca",
+   "reason": "sixth registration: execution log only (review V-H-REMOVE074 round 2 confirmed; post-review record fixes N1, N2, N4; N3 left to the author); scope, thresholds R1-R6 and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
