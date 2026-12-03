@@ -659,6 +659,13 @@
    "registered_at": "2026-12-03T09:24:32Z",
    "card_commit": "9101a5d2c",
    "reason": "sixth registration: execution log only (session 5, post-review commits after review V-H-SIMCAL-4B round 2: N1 one test case added after the gates at the reviewer's recommendation, N2 CHANGELOG sentence); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/4b-single-pe.md",
+   "sha256": "24faac89d30a3c0972f4a16bfa47fac9845b6d551d596bf777e4213a963e9a94",
+   "registered_at": "2026-12-03T21:59:37Z",
+   "card_commit": "bb63d4322",
+   "reason": "seventh registration: execution log (session 6: the author's approval A64 recorded, closing review V-H-SIMCAL-4B F1), open questions (F1 closed) and references (A60, A64); scope, thresholds and test designs unchanged; no judged run follows; lint_task.py 0 errors"
   }
  ]
 }
