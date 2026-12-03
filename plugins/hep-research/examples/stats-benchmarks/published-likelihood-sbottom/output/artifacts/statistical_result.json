@@ -1,12 +1,12 @@
 {
- "contract_version": "2.2.0",
+ "contract_version": "3.29.0",
  "bindings": {
   "experiments": [],
   "theory": []
  },
  "versions": {
-  "plugin": "0.21.0",
-  "contracts": "2.2.0",
+  "plugin": "0.73.1",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -63,22 +63,22 @@
    "method": "not studied; CLs over-covers by design"
   },
   "expected": {
-   "median": 5.1350258383117335,
+   "median": 5.13502561864,
    "band_1sigma": [
-    3.4314549407250112,
-    7.910181594950525
+    3.43145472854,
+    7.91018140198
    ],
    "band_2sigma": [
-    2.4315197316423527,
-    11.912789154830808
+    2.43151955283,
+    11.9127890173
    ],
    "method": "asimov"
   },
   "fit_status": "converged",
   "results": {
-   "S95_observed": 4.875722588506896,
-   "CLb_at_S95_observed": 0.45128968408936976,
-   "p0": 0.49968969912493844,
+   "S95_observed": 4.87572251588,
+   "CLb_at_S95_observed": 0.451289713433,
+   "p0": 0.499689039859,
    "cl": 0.95,
    "comparison_ref": "results.json#asymptotic.comparison"
   }

@@ -5,6 +5,15 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **sbottom example regenerates on Linux under the reproducible switch (`published-likelihood-sbottom`).**
+  `run.py` writes through `core.repro` (no host details, floats to 12 digits) and brackets the upper limit from
+  S = 1e-9 with CLs(0) = 1 in the scan: at S = 0 the asymptotic CLs is 0/0, NaN on Linux, which stopped the root search.
+  Outputs regenerated with 5,000 toys (Slurm job 8153899; pyhf 0.7.6, NumPy 2.4.6, SciPy 1.17.1). Every verdict and
+  comparison status is unchanged. Asymptotic values are within 2e-7 relative of the previous (macOS) run. With the
+  same seeds, the toy counts are identical except CLb at S = 9.5 (2573 vs 2560 of 5000). The observed toy limit and
+  its MC range are unchanged; the expected -2 sigma toy limit is 3.212 (was 3.222). `docs/maintenance.md` no longer
+  lists the example as an exception.
+
 - **simcal toy test independent of the other test modules (tests only; issue H-SIMCAL-TOY-TEST-POLLUTION).**
   `test_simcal_toy`'s `test_unknown_evaluator_is_incomplete` empties the evaluator registry for its own duration: run in
   one process after `test_simcal_g4sim_eval`, which imports the Geant4 adapter's evaluator and so registers `g4sim`, it
