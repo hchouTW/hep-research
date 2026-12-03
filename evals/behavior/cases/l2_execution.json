@@ -233,7 +233,7 @@
     "experiments": [
      {
       "profile": "experiment:ams-02",
-      "version": "2.0.0"
+      "version": "2.2.1"
      }
     ]
    },
@@ -296,7 +296,7 @@
     "experiments": [
      {
       "profile": "experiment:ams-02",
-      "version": "2.0.0"
+      "version": "2.2.1"
      }
     ]
    },
@@ -552,7 +552,7 @@
     "theory": [
      {
       "profile": "theory:qed-benchmark",
-      "version": "1.0.0"
+      "version": "1.0.1"
      }
     ]
    },
@@ -807,7 +807,7 @@
     "theory": [
      {
       "profile": "theory:qed-benchmark",
-      "version": "1.0.0"
+      "version": "1.0.1"
      }
     ]
    },
