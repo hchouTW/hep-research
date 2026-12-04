@@ -19776,3 +19776,31 @@ So no dry run was made by this worker. The approver's correct dry run (no `--sub
   global significance is P2-R8's Gross–Vitells fallback by gv_fallback_big.py 0f381df0… (recorded in a99811ee0, used
   next, unchanged), with scan_limits.py from run-bigdm-5. The input is the observed fixed-code local q0(m) of
   final-xs1b.json cef44270… / final-xs2b.json 87e08e3f…, bb̄-NFW nominal.
+
+**Lane bigdm: BIG global significance by P2-R8's Gross–Vitells fallback (escalations 106/107), xs1b and xs2b; P25
+BIG rows (2026-12-04, bigdm-r13).**
+- *Inputs:* tool gv_fallback_big.py 0f381df0… (recorded in a99811ee0), scan_limits.py 90123ba1… (run-bigdm-5),
+  u0 = 0.5. The pilot judgements are 75feacb02.
+- *xs1b* (toys/global-gv-xs1b.json f25e1b7db9cb4d14293bd1c46cef61f2cf7375470c90b789793a3127a8fdc132; final-xs1b
+  cef44270…):
+  - t_obs = max q0 = 5.66 at 200 GeV; p_local 8.67e-3 (Z_local 2.38);
+  - N(0.5) = 1 upcrossing (90 GeV);
+  - **p_global 0.084, Z_global 1.38.**
+- *xs2b* (toys/global-gv-xs2b.json c69a49798b49621fc85105535ed0fe6ed0e00d21cae7e83a17c3f99cacc57841; final-xs2b
+  87e08e3f…):
+  - t_obs = 7.66 at 160 GeV; p_local 2.82e-3 (Z_local 2.77);
+  - N(0.5) = 1 (70 GeV);
+  - **p_global 0.031, Z_global 1.87.**
+- *Stated with the result:*
+  - This is P2-R8's Gross–Vitells fallback applied under escalations 106/107, because the pilot face fractions are
+    0.95 (xs1b) and 0.81 (xs2b), both ≥ 0.20. It is asymptotic, not toy-calibrated, and not taken after the 2 % stop.
+    scan_limits' built-in note ("used only after the 2% toy stop") is the unchanged code's text; the record's rule
+    field states escalation 106.
+  - N(u0) comes from the single observed scan.
+  - The observed q0(m) mixes source models by anchor scope (base, a2–a6 for xs1b; base, a2–a5 for xs2b). Its
+    largest step between neighbouring masses is 0.86 (xs1b) and 1.15 (xs2b), both at 260 GeV. The upcrossings are
+    counted on the scan as it is.
+  - Informational only, not a result: 4 of the 100 pilot toys per set reach t_obs, all of them face toys.
+- *P25:* lanes/bigdm/p25-big-rows.json 8684b2fc5a8e7cae758f4c87d7909cd2dc301993b947fcaece9cf6169fc6e352 holds the BIG
+  final rows with these global significances, for lane dm or main to merge into slimdm/p25-family-table-draft.json.
+  There is no survival statement before the P25 toy-calibration rule.
