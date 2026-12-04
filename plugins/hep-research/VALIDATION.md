@@ -17567,3 +17567,35 @@ stay recorded; no SLIM stage-B emulator is used for any DM result.
   kept in `null/superseded/`.
 - *Default path:* unchanged. spec-xs1-c0/xs2-c0 regenerate identically, apart from the pinned store hash (the
   stores have grown).
+
+**Lane bigdm: stencil recomputation 1 collected; new searches c1; null stage 3 requests (written before their
+freezes, 2026-12-04).**
+- *Runs:* p2-bigdm-null1-st1 (P2-r55, Slurm 8159291) and p2-bigdm-xs2-st1 (P2-r56, 8159302): 20/20 done at the first
+  attempt, ≤ 22 s each. Nodes hpa-wn25–29, never hpa-wn30. The watchers' scontrol captures are in
+  `lanes/bigdm/watch-<id>/`. Reservations removed.
+- *Stores:* xs1 840a4dec… and xs2 29b32572…, 32 runs each. Old entries are unchanged, and the previous stores are
+  kept as runs-c273f07e.json and runs-beffd4ea.json.
+- *Modulation check:* `--add` on the s2 and st1 campaigns gives PASS on 66 runs. The worst is 0.0389 σ (`BIG st1 T
+  e3+`, p bin 1, φ 0.4). Record modcheck-big-add-st1.json 8dc15c96….
+- *New specs (make_bigdm_spec.py 400c0d60…, e5738d12e; 2 threads):*
+  - spec-xs1-c1.json 98fe8316…: centre `BIG s2 trial`, stencil `BIG st1 T …`.
+  - spec-xs2-c1.json 740e76d7…: centre `BIG xs2-s2 trial`, stencil `BIG xs2-st1 T …`.
+  - In both, J, C_xs and the fit-side start are at the accepted (φ, ν).
+- *New search states (lm-start at the accepted point; its source steps are the stage-2 forward runs):*
+  state-xs1-c1.json and state-xs2-c1.json.
+  - With the new C, −2 ln L at the same point is 438.55 (xs1) and 448.09 (xs2). Values from different specs are not
+    compared, because C = C_data + J Σ_T Jᵀ + C_xs changed with J.
+- *lm-next:*
+  - Predicted decrease 0.458 (xs1) and 0.690 (xs2), so a stage is needed. Nothing is held at a bound.
+  - Trials: points-xs1-s3.json a0bf4646… and points-xs2-xs2-s3.json b3cce770….
+  - (φ, ν) = (0.890, 0.474) for xs1 and (0.894, 0.474) for xs2.
+  - ‖z_S‖ from the new stencil is 0.62 (xs1) and 0.79 (xs2); from stage A it is 2.11 and 2.16.
+  - Note: points-xs1-s3.json now holds this c1 proposal. The superseded c0 proposal of c0ab67c90 is still in
+    state-xs1.json `pending`.
+- *Stage count (P2-R10 cap 6 per set, recomputations included):* 2 used so far (stage 2 and stencil 1); stage 3
+  will be the third. Recomputations used: 1 of 3.
+- *Requests (make_bigdm_1d.py 6257f655…, mode `stage`):*
+  - p2-bigdm-null1-s3: requests c932eeb8…368c, seed 20261214700 (k = 7).
+  - p2-bigdm-xs2-s3 (with the xs2 key): requests 46a4d563…4fc1, seed 20261214800 (k = 8).
+  - 6 items each; the offline check finds no problems.
+- *Budget:* 6 runs, 12 worst per set (24 in all), within the null-stage line of 12/36.
