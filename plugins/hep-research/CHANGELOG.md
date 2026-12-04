@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **simcal checker: mid-chain injections into node 5 only on a stage hand-off, and every injection endpoint bound (A66; issue H-SIMCAL-EDGES; sci-fixes SIMCAL-CHAIN-INJECTION-INTO-NODE5 and SIMCAL-CHAIN-INJECTION-UNBOUND-NODE, S2; advisory SFA-2026-066).** `core/simcal/chain.py` `g4sim_findings` (and so `simcal_chain.py candidates`) gave no finding for a mid-chain injection into the electronics (Table 1 row 5e) or readout (5r) node, and none for an injection whose `from` or `to` node has no Table 1 row in the plan's node binding: both were accepted silently (a wrong verdict). Part B section 11.4 and section 19 (C5): the only hand-offs are stages 3->4 (4b -> 5e) and 4->5 (5e -> 5r). Every other edge into 5e or 5r (from rows 0, 1, 2, 3, 4a; 4b -> 5r; 5e -> 5e; 5r -> 5r; 5r -> 5e; backward from 6-7) now gets `binding.injection_without_handoff`, and an endpoint with no `node_binding` entry, no `table1` or a `table1` that is not a row, whatever the node kind, gets `binding.injection_node_unbound`. The test pulse 4b -> 5e and 5e -> 5r stay legal; edges into 6-7 are unchanged. The hep-detector simulation-calibration index lists the rule. The binding examples have no such reference and are unchanged in verdict. `simcal_chain.py p4` is unchanged. Introduced in 0.67.0.
+
 ## 0.74.0 (2026-12-04)
 
 Minor release (PRs #447, #448, #449, #450, #451); contracts 3.29.0 unchanged (approval A56: the six simcal schemas,

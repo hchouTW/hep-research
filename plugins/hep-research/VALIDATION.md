@@ -11104,3 +11104,34 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.74.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
 release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
 on that export (`verify`: identical).
+
+## DC-H-SIMCAL-EDGES (2026-12-04, E6): simcal checker refuses injections into node 5 off the hand-offs and injections with an unbound endpoint (A66)
+
+Environment: the E6 login node, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread; gate items 2
+and 4 in the same capture environment. Task card `docs/dev/simulator-calibration/simcal-tasks/simcal-edges.md`, gate
+record `simcal-gates/simcal-edges.md`.
+
+Issue H-SIMCAL-EDGES (later-issue list of `simcal-gates/4b-single-pe.md`; review V-H-SIMCAL-4B round 2 N3):
+`core/simcal/chain.py` `g4sim_findings` judged a mid-chain injection only by a target row 3, 4a or 4b. The author
+decided A66: into row 5e only from 4b and into row 5r only from 5e (the stage 3->4 and 4->5 hand-offs; Part B line
+2802, section 19 C5), finding `binding.injection_without_handoff`; an endpoint with no Table 1 row, whatever its kind,
+finding `binding.injection_node_unbound`. The tests were committed first (196224a18, the fix's parent) and the fix is
+11e0241ac. Parent records ran in the worktree at 196224a18 (clean), the fix records at a later head whose `core/` and
+`tests/` equal the fix's.
+
+| Evidence test (file::Class::method) | Entry | Oracle kind | Parent commit result | Fix commit result | Environment |
+|---|---|---|---|---|---|
+| `test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused` | SIMCAL-CHAIN-INJECTION-INTO-NODE5 | exhaustive (2,312 references) | fail (assertion: 62 references unflagged) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs` | SIMCAL-CHAIN-INJECTION-INTO-NODE5 | behavioral (16 refused edges; 4b -> 5e and 5e -> 5r controls) | fail (assertion) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a66_tracker_test_pulse_stays_legal` | SIMCAL-CHAIN-INJECTION-INTO-NODE5 | behavioral (the tracker example: preamp -> electronics legal, sharing -> electronics refused) | fail (assertion) | pass | E6 |
+| `test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused` | SIMCAL-CHAIN-INJECTION-UNBOUND-NODE | exhaustive (2,312 references) | fail (assertion: 186 references unflagged) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused` | SIMCAL-CHAIN-INJECTION-UNBOUND-NODE | behavioral (no entry, no table1, table1 "9", an observation node; a bound control) | fail (assertion) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a66_rich_sensor_binding_removed_is_refused` | SIMCAL-CHAIN-INJECTION-UNBOUND-NODE | behavioral (the review N3 reproduction on the RICH example) | fail (assertion) | pass | E6 |
+
+Local mutants on the fix, run against the two test modules: 17 of 17 killed. Q1: revert, rule removed, 4b -> 5r
+exempt, 5e -> 5e, 5r -> 5r, 5r -> 5e and 6-7 exempt, rows 0-2 only, unbound source into node 5 exempt (killed by the
+exhaustive class alone), only without the PDE split, 4b -> 5e refused too. Q2: revert, unbound target exempt, unbound
+source exempt, table1 "9" counted as bound, an entry without table1 counted as bound, an observation endpoint exempt
+(killed by the behavioural test alone). Grades: C2 (one exhaustive oracle per entry from the plugin's own
+specification and A66) and D3 (parent records plus a killed revert mutant). Logs: `$WORK/out/H-SIMCAL-EDGES/2/gates/`
+(`parent-196224a18.log`, `tests-at-fix.log`, `mutants.log`, `mutants.py`).

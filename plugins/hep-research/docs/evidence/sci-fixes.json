@@ -11235,6 +11235,336 @@
     "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_every_injection_into_the_sensor_row_is_refused",
     "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a58_rich_radiator_to_sensor_is_refused"
    ]
+  },
+  {
+   "id": "SIMCAL-CHAIN-INJECTION-INTO-NODE5",
+   "title": "simcal_chain.py candidates accepted a mid-chain injection reference into Table 1 row 5e or 5r on an edge with no stage hand-off (rows 0, 1, 2, 3, 4a into 5e/5r, 4b -> 5r, 5e -> 5e, 5r -> 5r, 5r -> 5e and the backward edges from 6-7), where Part B section 11.4 and section 19 say the only hand-offs are stages 3->4 and 4->5; g4sim_findings now reports binding.injection_without_handoff for every edge into 5e not from 4b and into 5r not from 5e (A66)",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C2 rests on one exhaustive record (basis exhaustive): its reference rule is a second reading of the plugin's own specification (Part B line 2802, section 7.1 line 1469, section 19 line 3739 and C5) and the author's decision A66, written by an AI assistant like the fix; no external source states the rule (none located), so C3 is not claimed; the domain is synthetic node sets, not every contract the checker accepts",
+    "Part B is not edited (A66 Q3): Appendix E line 986 still records edges into node 5 as 'for a later issue' with no pointer to A66",
+    "edges into row 6-7 are out of scope (A66; five binding examples go 5e -> 6-7 with no 5r node)",
+    "agent review pending: the fresh-context review (E4.10) of task simcal-edges is the lead's",
+    "the fix commit is on detector-content/h-unit/H-SIMCAL-EDGES, to be merged with a merge commit (hashes kept)"
+   ],
+   "note": "Issue H-SIMCAL-EDGES gap 1 (later-issue list of simcal-gates/4b-single-pe.md; Appendix E line 986; A66 Q1). Rule: a mid-chain injection with an edge exactly {from, to} into a row-5e node is refused unless its source row is 4b, and into a row-5r node unless its source row is 5e, whatever the PDE split; an unbound source into node 5 is refused too. Parent records: the fix's parent 196224a18 holds the tests (committed first); they fail there by assertion. Local mutants on the fix (VALIDATION DC-H-SIMCAL-EDGES): revert, 4b -> 5r exempt, same-row and backward exemptions, rows 0-2 only, unbound source exempt, only without the PDE split, 4b -> 5e refused too: all killed. Introduced with the node binding in f4603c8cf (0.67.0), confirmed with git log -S.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+     "basis": "exhaustive",
+     "detail": "every injection reference of an edge domain: every ordered pair of 17 synthetic nodes, self-loops included (289): the 13 nodes of the existing domain covering every Table 1 row plus a node with no node_binding entry, an entry without table1, table1 '9' and the JSON number 1 (row 1) x reference type mid-chain-injection or known-input x edge form exactly {from, to} or with an extra key x PDE split declared or not: 2,312 references. Expected verdicts from a reference rule written in the test from Part B line 2802, section 19 C5 and A66 (refused: a mid-chain injection with edge exactly {from, to} into a row-5e node from a row other than 4b, or into a row-5r node from a row other than 5e; nothing else gets the code) without reading chain.py",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "196224a1831bf7e2dcc0d254e167e158fbc68b86",
+    "fix": "11e0241ac47a0c6d3546fc0c985e31f7bc2f3e09",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-EDGES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-EDGES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_tracker_test_pulse_stays_legal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-EDGES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "revert",
+     "detail": "the parent's behaviour: no rule with target 5e or 5r",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_tracker_test_pulse_stays_legal"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "4b -> 5r exempt (option c of the author's question skips stage 4)",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "5e -> 5e, 5r -> 5r or 5r -> 5e exempt (three mutants: a hand-off inside a stage or backward)",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "backward edges from 6-7 exempt",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "only rows 0, 1, 2 refused (a minimal skip-stage-3 reading)",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_tracker_test_pulse_stays_legal"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "an unbound source into node 5 exempt",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "refused only without the PDE split",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "4b -> 5e (the test pulse on the 3->4 hand-off) refused too",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_tracker_test_pulse_stays_legal"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused",
+    "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs",
+    "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_tracker_test_pulse_stays_legal"
+   ]
+  },
+  {
+   "id": "SIMCAL-CHAIN-INJECTION-UNBOUND-NODE",
+   "title": "simcal_chain.py candidates accepted a mid-chain injection reference whose from or to node has no Table 1 row in the plan's node binding (no node_binding entry, no table1, or a table1 that is not a Table 1 row), e.g. the RICH radiator -> sensor edge with the sensor's entry removed, which no other rule saw; g4sim_findings now reports binding.injection_node_unbound for such a reference, whatever the node kind (A66)",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C2 rests on one exhaustive record (basis exhaustive): its reference rule is a second reading of the plugin's own specification (Part B section 3.1 line 653, section 11.4 Table 1) and the author's decision A66, written by an AI assistant like the fix; no external source states the rule (none located), so C3 is not claimed; the domain is synthetic node sets of kind stage, so the 'whatever the node kind' part rests on the behavioural test alone",
+    "a table1 given as the JSON number 1 counts as row 1, as the existing binding.table1 check of the plan reads it (routine engineering, task card execution log)",
+    "agent review pending: the fresh-context review (E4.10) of task simcal-edges is the lead's",
+    "the fix commit is on detector-content/h-unit/H-SIMCAL-EDGES, to be merged with a merge commit (hashes kept)"
+   ],
+   "note": "Issue H-SIMCAL-EDGES gap 2 (review V-H-SIMCAL-4B round 2 note N3; A66 Q2). Rule: a mid-chain injection with an edge exactly {from, to} whose from or to node has no node_binding entry, an entry without table1, or a table1 that names no Table 1 row is refused, whatever the node kind, alongside any other rule that fires (for example A58 on an unbound source into 4b). Parent records: the fix's parent 196224a18 holds the tests; they fail there by assertion. Local mutants (VALIDATION DC-H-SIMCAL-EDGES): revert, unbound target exempt, unbound source exempt, invalid table1 counted as bound, entry without table1 counted as bound, observation endpoint exempt: all killed. Introduced with the node binding in f4603c8cf (0.67.0), confirmed with git log -S.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused",
+     "basis": "exhaustive",
+     "detail": "every injection reference of an edge domain: every ordered pair of 17 synthetic nodes, self-loops included (289): the 13 nodes of the existing domain covering every Table 1 row plus a node with no node_binding entry, an entry without table1, table1 '9' and the JSON number 1 (row 1) x reference type mid-chain-injection or known-input x edge form exactly {from, to} or with an extra key x PDE split declared or not: 2,312 references. Expected verdicts from a reference rule written in the test from Part B section 3.1, section 11.4 Table 1 and A66 (refused: a mid-chain injection with edge exactly {from, to} whose from or to node has no Table 1 row; nothing else gets the code) without reading chain.py",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "196224a1831bf7e2dcc0d254e167e158fbc68b86",
+    "fix": "11e0241ac47a0c6d3546fc0c985e31f7bc2f3e09",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-EDGES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-EDGES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_rich_sensor_binding_removed_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DC-H-SIMCAL-EDGES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "revert",
+     "detail": "the parent's behaviour: no rule on an unbound endpoint",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_rich_sensor_binding_removed_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "an unbound target exempt (option c of the author's question: source only)",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_rich_sensor_binding_removed_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "an unbound source exempt",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "a table1 that is not a Table 1 row ('9') counted as bound",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "an entry without table1 counted as bound (only a missing entry refused)",
+     "killed_by": [
+      "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused",
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "an observation endpoint exempt (option b of the author's question)",
+     "killed_by": [
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/core/test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused",
+    "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused",
+    "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_rich_sensor_binding_removed_is_refused"
+   ]
   }
  ],
  "documentation_fixes": [

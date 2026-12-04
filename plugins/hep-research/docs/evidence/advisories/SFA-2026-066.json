@@ -1,0 +1,56 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-066",
+ "published": "2026-12-04T00:00:00Z",
+ "modified": "2026-12-04T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SIMCAL-CHAIN-INJECTION-INTO-NODE5",
+  "SIMCAL-CHAIN-INJECTION-UNBOUND-NODE"
+ ],
+ "summary": "simcal_chain.py candidates (core/simcal/chain.py g4sim_findings, through g4sim_candidates) returned status ok for two kinds of mid-chain injection reference that the evaluator cannot place (A66). (1) An injection into the Table 1 row-5e (electronics) or row-5r (readout) node on an edge with no stage hand-off: from rows 0, 1, 2, 3 or 4a, 4b -> 5r, 5e -> 5e, 5r -> 5r, 5r -> 5e, or a backward edge from 6-7; Part B section 11.4 and section 19 say the only hand-offs are stages 3->4 (4b -> 5e) and 4->5 (5e -> 5r). (2) An injection whose from or to node has no Table 1 row in the plan's node binding (no entry, no table1, or a table1 that is not a row), for example the RICH radiator -> sensor edge with the sensor's entry removed. Both are now refused (binding.injection_without_handoff, binding.injection_node_unbound); 4b -> 5e and 5e -> 5r stay legal. simcal_chain.py p4 does not read the plan or call g4sim_findings and is unchanged.",
+ "affected": [
+  {
+   "paths": [
+    "core/simcal/chain.py",
+    "skills/hep-statistics/scripts/simcal_chain.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.67.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f4603c8cf1157b2fd92e48013c019c13919dfc46",
+    "fixed_commit": "11e0241ac47a0c6d3546fc0c985e31f7bc2f3e09",
+    "fixed_basis": "fixed in 11e0241ac47a0c6d3546fc0c985e31f7bc2f3e09 on detector-content/h-unit/H-SIMCAL-EDGES, not yet released"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "simcal_chain.py candidates parameters and status"
+  ],
+  "bias": "a verdict, not a number: ok where the reference should be refused",
+  "trigger": "a g4sim contract with a mid-chain-injection reference whose edge {from, to} ends in a node bound to Table 1 row 5e and starts in a node not bound to row 4b, or ends in a node bound to row 5r and starts in a node not bound to row 5e, or has an endpoint with no node_binding entry, no table1 or a table1 that is not a Table 1 row; none of the shipped binding examples has one"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/simcal/chain.py",
+    "skills/hep-statistics/scripts/simcal_chain.py"
+   ],
+   "how_to_recognize": "simcal_chain.py candidates output (status ok) of a g4sim contract with a mid-chain-injection reference whose edge {from, to} ends in a node with plan node_binding table1 5e from a node whose table1 is not 4b, or in a node with table1 5r from a node whose table1 is not 5e, or whose from or to node has no node_binding entry or table1 (for example radiator -> sensor on the RICH example with the sensor's entry removed)"
+  }
+ },
+ "remedy": "rerun simcal_chain.py candidates with the fixed version; move the reference it reports onto a hand-off edge (4b -> 5e or 5e -> 5r), bind both of its nodes to their Table 1 rows, or remove it",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/11e0241ac47a0c6d3546fc0c985e31f7bc2f3e09"
+ ]
+}
