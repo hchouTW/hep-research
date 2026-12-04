@@ -19962,3 +19962,9 @@ sha256 6565cbdeacca0b69e4329b7072e0497966fe02147073120eb001d400ec4fe807 (stdlib;
 - *Combinations:* a combination survives if all its verdicts survive, fails if any fails, and is undetermined
   otherwise.
 - *Also reported:* the P25 preference test, and P2-R9's headline consequence.
+
+**Lane dm: P2-3 local-lines formatter recorded before use (2026-12-04, dm-r16).** `lanes/dm/slimdm/p23_lines.py` sha256
+00f6d62fca38f23550dfc433e0eea09c354ebfaa6111e7e03ad3713cae85fca6. It reads the four anchor finals, checking their
+hashes, and prints a markdown table to stdout.
+- *Deviation, stated:* an uncommitted inline version of the same read-only computation was run once before this
+  record. Its output is not used. The table in the next entry comes from this recorded file.
