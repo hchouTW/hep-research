@@ -243,8 +243,8 @@ class Refusals(unittest.TestCase):
         for a, b in (("preamp", "electronics"), ("electronics", "hits"), ("sharing", "electronics")):
             refs.append({"id": f"inj_{a}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
                          "observation": "hits"})
-        new = [f for f in chain.g4sim_findings(c, p) if f not in base]
-        self.assertEqual([(f["code"], f["path"]) for f in new],
+        added = [f for f in chain.g4sim_findings(c, p) if f not in base]
+        self.assertEqual([(f["code"], f["path"]) for f in added],
                          [("binding.injection_without_handoff", f"$.references[{k + 2}]")])
 
     def test_a66_unbound_endpoint_is_refused(self):
