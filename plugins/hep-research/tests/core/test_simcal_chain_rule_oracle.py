@@ -26,6 +26,16 @@ Into row 4b (A58, issue H-SIMCAL-4B-SINGLE-PE; sci-fix SIMCAL-CHAIN-INJECTION-IN
 or inside response stage 3 (section 11.4, section 19 C5), so a mid-chain injection on an edge exactly {from, to} into a
 row-4b node is refused from every source row, whatever the PDE split or the stated sensor efficiency; nothing else
 gets binding.injection_single_pe.
+Into node 5 and unbound endpoints (A66, issue H-SIMCAL-EDGES; sci-fixes SIMCAL-CHAIN-INJECTION-INTO-NODE5 and
+SIMCAL-CHAIN-INJECTION-UNBOUND-NODE), judged on their own node domain EDGE_NODES so the classes above keep theirs:
+the only stage hand-offs are 3->4 and 4->5 (Part B line 2802, section 7.1 line 1469, section 19 line 3739 and C5),
+which in Table 1 rows are 4b -> 5e and 5e -> 5r; so a mid-chain injection on an edge exactly {from, to} into a row-5e
+node is refused unless its source row is 4b, and into a row-5r node unless its source row is 5e
+(binding.injection_without_handoff), whatever the PDE split. A mid-chain injection on such an edge whose from or to
+node has no Table 1 row (no node_binding entry, an entry without table1, or a table1 that names no Table 1 row; the
+JSON number 1 names row 1, as the binding.table1 check of the plan reads it) is refused whatever the node kind
+(binding.injection_node_unbound, Part B section 3.1 line 653 and section 11.4: the plan binds the g4sim object each
+node maps to). Nothing else gets either code.
 """
 import copy
 import itertools
@@ -283,6 +293,87 @@ class ExhaustiveIntoSensor(unittest.TestCase):
                     mismatches += [(split, surfaces, eff, refs[int(p[13:-1])]["edge"]) for p in sorted(got ^ want)]
         self.assertEqual(n, 156 * 2 * 2 * 2 * 4 * 2)
         self.assertEqual(sum(into_sensor_refused(r) for r in refs), 24)     # 12 sources into each of the 2 row-4b nodes
+        self.assertEqual(mismatches, [], mismatches[:5])
+
+
+# ------------------------------------------------- A66: into node 5 and unbound endpoints, on their own node domain
+# node id -> its node_binding entry (None: no entry); the 13 bound nodes of NODES plus four that name no row or row 1
+TABLE1_ROWS = ("0", "1", "2", "3", "4a", "4b", "5e", "5r", "6-7")      # Part B section 11.4 Table 1
+EDGE_NODES = {n: {"table1": row} for n, (row, _) in NODES.items()}
+EDGE_NODES.update({"nx": None, "nnt": {}, "n9": {"table1": "9"}, "nint": {"table1": 1}})
+
+
+def edge_row(node):
+    entry = EDGE_NODES[node]
+    if entry is None or "table1" not in entry:
+        return None
+    return str(entry["table1"]) if str(entry["table1"]) in TABLE1_ROWS else None
+
+
+def _between_injection(ref):
+    return ref["type"] == "mid-chain-injection" and set(ref["edge"]) == {"from", "to"}
+
+
+def without_handoff_refused(ref):
+    if not _between_injection(ref):
+        return False
+    a, b = edge_row(ref["edge"]["from"]), edge_row(ref["edge"]["to"])
+    return (b == "5e" and a != "4b") or (b == "5r" and a != "5e")
+
+
+def unbound_endpoint_refused(ref):
+    return _between_injection(ref) and None in (edge_row(ref["edge"]["from"]), edge_row(ref["edge"]["to"]))
+
+
+def edge_documents(references, split):
+    contract = {"simulator": "g4sim", "stage_graph": {"nodes": [{"id": n, "kind": "stage", "kernel": "density"}
+                                                                for n in EDGE_NODES], "edges": []},
+                "parameters": [], "references": list(references)}
+    nodes = {n: dict(entry, recording="column", stored=["hits"]) for n, entry in EDGE_NODES.items()
+             if entry is not None}
+    plan = {"schema": "simcal-plan/1", "kernels": {}, "node_binding": {"nodes": nodes, "pde_split": split},
+            "design_points": [{"theta": {}}]}
+    if split:
+        contract["pde_split"] = {"parameters": [], "sensor_surfaces": ["pc"], "model": "scale"}
+    return contract, plan
+
+
+def edge_references():
+    refs = []
+    for a, b in itertools.product(EDGE_NODES, repeat=2):
+        for t in REF_TYPES:
+            refs.append({"id": f"r{len(refs)}", "type": t, "edge": {"from": a, "to": b}})
+            refs.append({"id": f"r{len(refs)}", "type": t, "edge": {"from": a, "to": b, "via": "x"}})
+    return refs
+
+
+def edge_mismatches(code, rule):
+    refs, mismatches, n = edge_references(), [], 0
+    for split in (False, True):
+        contract, plan = edge_documents(refs, split)
+        got = flagged(chain.g4sim_findings(contract, plan), code, "$.references[")
+        want = {f"$.references[{i}]" for i, r in enumerate(refs) if rule(r)}
+        n += len(refs)
+        mismatches += [(split, refs[int(p[13:-1])]["edge"]) for p in sorted(got ^ want)]
+    return refs, n, mismatches
+
+
+class ExhaustiveIntoNode5(unittest.TestCase):
+    def test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused(self):
+        """A66 Q1. Domain: every ordered pair of EDGE_NODES, self-loops included (289) x reference type (2) x edge
+        form (2) x PDE split declared or not (2): 2,312 references."""
+        refs, n, mismatches = edge_mismatches("binding.injection_without_handoff", without_handoff_refused)
+        self.assertEqual(n, 17 * 17 * 2 * 2 * 2)
+        self.assertEqual(sum(without_handoff_refused(r) for r in refs), 15 + 16)   # into n5e: not 4b; into n5r: not 5e
+        self.assertEqual(mismatches, [], mismatches[:5])
+
+
+class ExhaustiveUnboundEndpoint(unittest.TestCase):
+    def test_every_injection_with_an_endpoint_of_no_table1_row_is_refused(self):
+        """A66 Q2. Domain as ExhaustiveIntoNode5: 2,312 references; nx, nnt and n9 have no Table 1 row."""
+        refs, n, mismatches = edge_mismatches("binding.injection_node_unbound", unbound_endpoint_refused)
+        self.assertEqual(n, 17 * 17 * 2 * 2 * 2)
+        self.assertEqual(sum(unbound_endpoint_refused(r) for r in refs), 17 * 17 - 14 * 14)
         self.assertEqual(mismatches, [], mismatches[:5])
 
 

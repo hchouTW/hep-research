@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1419445,
+   "bytes": 1419852,
    "uncited": 0
   },
   "hep-measurement": {
@@ -3358,8 +3358,8 @@
   {
    "path": "skills/hep-detector/references/simulation-calibration/index.md",
    "owner": "hep-detector",
-   "bytes": 7490,
-   "lines": 93,
+   "bytes": 7897,
+   "lines": 97,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/fixtures/projects/local_profile/local-profiles/exp-local/profile.json",

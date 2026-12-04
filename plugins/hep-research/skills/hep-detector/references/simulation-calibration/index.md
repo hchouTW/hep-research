@@ -80,6 +80,10 @@ parameters it could not bind and why.
 - No field for TTS or the effective light speed (TOF, DIRC); the scintillation emission time has detector-spec fields
   (scintillation component `rise_ns`, `decay_ns`) but no Table 2 row (TOF); no SiPM saturation stage (HCAL); no
   single-photoelectron injection before response stage 3 (ECAL).
+- A mid-chain injection into node 5 is declarable only on a g4sim hand-off: sensor (4b) → electronics (5e, stages
+  3→4) or electronics (5e) → readout (5r, stages 4→5); `simcal_chain.py` refuses every other edge into 5e or 5r
+  (`binding.injection_without_handoff`), and an injection whose `from` or `to` node has no Table 1 row in the plan's
+  node binding (`binding.injection_node_unbound`; A66).
 - No run-card field for cross-section scaling or hadronic-model internal parameters: the hadronic model is a discrete
   model M (HCAL).
 - simreco (`adapters/geant4/assets/simreco/`) forms each TOF layer time as the true crossing time plus one Gaussian

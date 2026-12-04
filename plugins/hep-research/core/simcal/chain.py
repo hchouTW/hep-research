@@ -488,7 +488,8 @@ def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
     """Plan-level rules of section 11.4: Table 1 objects and kernel properties of the bound nodes; no injection
     reference with a known photon count between light collection and PDE (edge 3/4a) unless the PDE split of section
     6.7 is declared, and no single-photoelectron injection (any edge into 4b, A58: no hand-off before or inside
-    stage 3, section 19);
+    stage 3, section 19); A66: an injection into node 5 only on a hand-off, 4b -> 5e or 5e -> 5r (stages 3->4 and
+    4->5, section 11.4, section 19 C5), and none with an endpoint the plan binds to no Table 1 row (section 3.1);
     a misaligned geometry has no recorded run (D83 (7)), and a plan that varies alignment applies an overlay at every
     design point, the nominal one included (D86). A44: a pipeline binding names a parameter its stage reads (Q1); no
     mid-chain injection before response stage 3 (Q2); a known-photon-count injection after full optical tracking (row
@@ -551,6 +552,14 @@ def g4sim_findings(contract: dict, plan: dict) -> list[dict]:
         if b == "4b":                                                # A58: from every row
             out.append(_bf("injection_single_pe", f"$.references[{i}]", "no single-photoelectron injection reference: "
                            "no hand-off exists before or inside response stage 3 (section 11.4, section 19)"))
+        if (b == "5e" and a != "4b") or (b == "5r" and a != "5e"):  # A66 Q1: the 3->4 and 4->5 hand-offs only
+            out.append(_bf("injection_without_handoff", f"$.references[{i}]", "an injection into node 5 lies on a "
+                           "stage hand-off: 4b -> 5e (stage 3->4) or 5e -> 5r (stage 4->5); no other edge into "
+                           "electronics or readout has one (section 11.4, section 19)"))
+        if a not in TABLE1 or b not in TABLE1:                       # A66 Q2: both endpoints, any kind
+            out.append(_bf("injection_node_unbound", f"$.references[{i}]", "an injection endpoint the plan binds to "
+                           "no Table 1 row (no node_binding entry or table1): the evaluator has no g4sim object to "
+                           "inject at (section 3.1, section 11.4 Table 1)"))
     aligned = [p["name"] for p in contract.get("parameters", []) if p.get("role") in ("theta", "phi")
                and any(b.get("document") == "alignment-overlay" for b in p.get("bindings", []))]
     if aligned:
