@@ -17873,3 +17873,39 @@ requests at the accepted points; explicit per-set cap ledger (written before the
   null/points-xs2-xs2-s4.json … xs2` from the c2 lm-next proposal (points acdf48b7…, predicted decrease 0.141,
   δγ_inj 0.1748); requests_sha256 2a862424…, offline check 0 problems; freeze_bigdm.sh 9c7ab044… on
   crflux-p2-run-bigdm-1 at 23663342b (exclude_nodes hpa-wn30, --partition-nodes). Reserved 12.
+
+**Lane dm: escalation 100, rule text: P2-R10 profiles every hypothesis inside the provider's declared domain δγ_inj ≥ 0
+(SLIM and BIG alike; maintainer 2026-12-04, "Enforce provider domain δγ≥0"; rule text before any code, scan or
+request; CP1 notice: a rule change after a result, by the maintainer).**
+- *What changes.* P2-R10's "No hypothesis is extrapolated, and none is bounded" (23663342b) and the SLIM addendum's "with
+  no source bound" / "No hypothesis is extrapolated or bounded" (c0ee9bdd0) now read, for δγ_inj only: **every P2-R10
+  profile fit is constrained to δγ_inj ≥ 0**, the lower end of the provider's declared domain (δγ_inj ∈ [0, 1], P2-R5).
+  This covers the null, the ŝ and s = 0 fits of q0, every profile fit of the upper-limit search (s_up), the 23 check
+  points, the refinements' staged searches, and the toys. The rest of the declared box stays as declared: the other
+  four source coordinates of the linear model have no bound, and φ and ν keep P2-R9's bounds.
+- *Not a face.* A fit with δγ_inj on 0 is kept, with its bounded statistic; it does not make a scan `not-computed`.
+  A fit with φ or ν on its bound is still a face (P2-R9). A profiled point with δγ_inj > 1 (the declared domain's upper
+  end, not imposed as a bound) is a stop and report.
+- *Flag.* "At the bound" means δγ_inj ≤ 1e-6. Each scan row records δγ_inj, and whether it is at the bound, for the
+  ŝ fit, the s = 0 fit and the profiled point at s_up. run_scan now refits the s_up profile itself, as upper_limit
+  evaluates it: start θ_best, the row's attempt, s_fixed = s_95, and |χ²(s_up) − χ²_best − 2.71| ≤ 0.01 required. A
+  limit reached with δγ_inj at the bound is flagged `limit_at_domain_bound` and carries that flag into every table
+  and the P25 inputs.
+- *Toys.* The committed driver's face test counts a one-sided bound as a face, so a toy fit with δγ_inj on 0 is counted
+  in `n_face` / `face_fraction`. It is kept with its bounded statistic, as P2-R9 keeps face fits, and reported as
+  "face or δγ_inj domain bound". A data fit with δγ_inj on 0 (the null, or a bb̄-NFW ŝ or s = 0 fit) would make the
+  driver's global toys `not-computed`. If that happens, it is a stop and report.
+- *Superseded for any result (kept recorded):* the scans of aee807cea and the check points checks-xs1d.json 6943c457…
+  and checks-xs2d.json f288c4e5…. The nulls are refit under the bound. θ̂0 has δγ_inj 0.283 (xs1d) and 0.264 (xs2d),
+  inside the domain, so the fit is expected to be unchanged. Then the scans (run_scans chain), then the 23 check
+  points per set. No check point may have δγ_inj < 0 (stop otherwise).
+- *Unchanged:* checks, r_acc, refinement (≤ 3 stages × ≤ 8 hypotheses per set), the stop and report beyond the cap,
+  and the toy rule (913d728c8 as re-pointed by c0ee9bdd0). A mass that still needs a refinement beyond the cap is
+  reported as **not computed** (a stated limit, escalation 100). The caps are not raised.
+- *BIG (lane bigdm):* the same bound applies in BIG's P2-R10 fit path, for every hypothesis. Lane dm passes it on
+  through resume.json `rules_for_other_lanes`.
+- *Code (committed with tests, and its hash recorded here before any use):* `examples/pbar-dm-search/p2_slim_fit.py`.
+  For the direct sets xs1d/xs2d the bound on delta_gamma_inj is (0, None). `on_face` ignores the domain bound, and a
+  new `at_domain_bound` reports it. The null and scan records carry the flags and the s_up θ. The work runs in a new
+  run worktree, crflux-p2-run-dm-4, at that commit. The lane tools slimdm_checkpoints.py (c940144a…) and
+  slimdm_checkjudge.py (6e065f38…) take the bounds from `SlimFit.bounds` and are unchanged.
