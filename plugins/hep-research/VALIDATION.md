@@ -19273,3 +19273,32 @@ and naming a2 is refused.
   - checkpoints-xs1d-rc-all.json a5648b7e886ec8f9fcff00d3630c2d3d2807d0eea831034059cb0cdf6ceb4c43 (not 1a5bf6e9…);
   - checkpoints-xs2d-rc-all.json 922644e9d04b4de33083443080ef8bef078a2948abc9167a0a271e26bf97f609 (not 9756c66e…).
   - select_checks read these on-disk files, so the checks-<set>-anck2.json hashes stand (814b36b1…, d30b9227…).
+
+**Lane dm: P2-r84 / P2-r85 collected; anchor check judgements under A2: a2b passes in both sets; xs2d a3 3 of 4
+(not rank 0) (2026-12-04, dm-r12).**
+- *P2-r84 (Slurm 8178762) and P2-r85 (8178772):* 4/4 and 8/8 COMPLETED at the first attempt, exit 0, on
+  hpa-wn25/28/29.
+  - ExcNodeList=hpa-wn30 on all 12 tasks (slimdm/watch/8178762/, 8178772/). No step on hpa-wn30.
+  - Batch status complete. Reservations removed.
+- *Stores:* slimdm-xs1 9bae40fd0cc94b76d6e4e659b964ec8da7a08056eb797a711b71821bccf5ee1c (87 runs) and slimdm-xs2
+  14955d11e98a18716639825a45b7203cba824a3fc59e09b11100ffd348420b3d (83). 0 problems. runs-pre-anc2chk.json kept.
+- *Modcheck* (`--add`, 15 campaigns): slimdm/modcheck-slimdm-add-anc2chk.json
+  b0cfa1861939c0c8f47d008468a13a0593da21db5a9f9af30da265d587136063 **PASS**, 172 runs. Worst 0.0492 σ unchanged.
+  Worst anc2chk run 0.0451 σ.
+- *checkjudge* (slimdm_anchor_a2 bfe14359…, run-dm-6, esc100 null, linear-<set>-rc, tag anc2chk):
+  - **xs1d** slimdm/anchors/checkjudge-xs1d-anck2.json
+    f70fd18203cd331432e40c5cb66fddd6e118abf81deb29601ffe15ae42115197: **PASS 4/4**. The a2b rank-0 check (bb̄-NFW nom
+    4 TeV s_up, 0.213) has Δχ² −0.0004 and 0.0004 σ. The worst check has |Δχ²| 0.0056 and 0.0017 σ. **r_acc_a2b =
+    0.979.** Re-centring removed the bound error: P2-r80's a2 checks had Δχ² +0.056…+0.110 and 0.09 σ.
+  - **xs2d** checkjudge-xs2d-anck2.json e5c8873989d98406e2267892ab10d6fdd10c81af241c62b0ab85c84ada3e1d47:
+    **7/8, SOME-FAILED, no rank-0 failure.**
+    - a2b passes 4/4: rank 0 (Einasto nom 5 TeV s_up, 0.220) has Δχ² −0.0006; worst |Δχ²| 0.0048 and 0.0014 σ.
+      **r_acc_a2b = 0.850.**
+    - a3 passes 3/4. Its farthest check (W⁺W⁻ nom 160 GeV s_up, 1.407) fails with Δχ² −0.3125 (0.053 σ). **r_acc_a3
+      = 0.774**, the largest passed distance; the rank-0 check passes (Δχ² −0.0035). This is not a stop (item 4).
+- *xs1d merged judgement (A2.6)* (`mergejudge`): a3 from checkjudge-xs1d-anck1.json 62ca7606… and a2b from f70fd182….
+  The output is slimdm/anchors/checkjudge-xs1d-merged.json
+  c80c10bc606e0f0462d648cf2d8ad36f15b050f7cdfdfd46096c54ceedb6e0aa: PASS 8/8, r_acc {a3 1.294, a2b 0.979}, a2
+  excluded.
+- *Anchor runs, final per set:* xs1d 36 and xs2d 32 of 60. The kept, not used a2 runs are xs1d 10 (P2-r76 a2 6,
+  P2-r80 a2 4) and xs2d 6 (P2-r79 a2).
