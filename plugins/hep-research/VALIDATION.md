@@ -17599,3 +17599,23 @@ freezes, 2026-12-04).**
   - p2-bigdm-xs2-s3 (with the xs2 key): requests 46a4d563…4fc1, seed 20261214800 (k = 8).
   - 6 items each; the offline check finds no problems.
 - *Budget:* 6 runs, 12 worst per set (24 in all), within the null-stage line of 12/36.
+
+**Lane dm: escalation 98, SLIM direct runs: the templates and the modulation check, both recorded, and the stage-1 requests (2026-12-04; rule c0ee9bdd0).**
+- *Templates:* `lanes/dm/slimdm_templates.py` sha256 8bebe1a034048d6ebb86fce826efe34488df675edd2cac4a5c12785aaec9334a, run on p2-dm-slim1, p2-dm-slim1-r2, p2-sb-slim1rc, p2-sb-slim2rc and p2-sb-slim1.
+  - Output `$CRFLUX_OUT/p2/emulator/slimdm-templates/templates.json`, sha256 541a9901b274f9235719b537b4a2acfaea692af3443bf200b1c4e4526e2153c7.
+  - **PASS:** 175 templates, 0 problems, every P2-R10 collection check passed.
+  - The held transport is exactly equal on all 176 items (xs1; xs2 apart from its set-2 key), as are the non-source parameters.
+- *Modulation check (point set c0ee9bdd0, tolerance 0.05 σ_data unchanged):* `check_modulation_slimdm.py` sha256 0798dacd…, on p2_likelihood b0ed74ce… (run worktree crflux-p2-run-dm-2 at c0ab67c90).
+  - Record `lanes/dm/slimdm/modcheck-slimdm-recorded.json`, sha256 a0df8022b1e5509486e8cce9b3e4a7c58e712daaf4ff2495b7052a101bc36612.
+  - **PASS** on 20 runs × φ 0.4/0.6/0.9. The worst is p bin 1 at φ 0.4, on `SLIM T e1+ h=1.0000`: 0.0492 σ in p2-sb-slim1rc and 0.0479 σ in p2-sb-slim2rc.
+  - The margin is small. It is the stated low-R break-curvature effect at φ 0.4 (cf036e04e), well below SLIM's fitted φ ≈ 0.69.
+- *Requests (stage 1, `make_slimdm_1d.py start`, 57cbd888…):*
+
+  | request | campaign | requests | manifest seed | config | bundle |
+  |---|---|---|---|---|---|
+  | P2-r57 | p2-slimdm-xs1-s1 | 096ad5a6… | 20261217000 | c0977bbf… | d6e74662… |
+  | P2-r58 | p2-slimdm-xs2-s1 | 35d51cde… | 20261217100 | 1e96e06e… | 5358aed5… |
+
+  - Each request is 5 items `SLIMD<n> s1 forward <param>`, run worktree crflux-p2-run12 f2f97fa31.
+  - Each item differs from the rc `SLIM T centre` only in its own source coordinate, by stage A's step (checked).
+  - Reserved 10 worst each.
