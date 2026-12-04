@@ -19921,3 +19921,28 @@ response check "isotopic_lis.observables[1] is not 'p'".
   isotopic_lis.observables by the same selection, after checking that it lists the request's ids, and keeps the
   isotope tables whole. It writes to a new scratch folder `gate-r2/` and a new output file. Method and criterion are
   unchanged.
+
+**Lane dm: comparison gate re-run on the four final P2-R9 nulls: PASS 4/4 (escalation 108; 2026-12-04, dm-r16).**
+p25_gate.py 26b5267f (recorded in bee1bd7c0) ran once on the login node, rc 0, with no provider call. Plugin root:
+this worktree at bee1bd7c0, clean. Record: `lanes/dm/slimdm/p25-gate-r2.json`
+sha256 60f1871aa0a7a3d404ca8ed1bd57cc3aeada53a944ecca4733995eac71f68a60; scratch folder `gate-r2/`.
+
+| null | centre run gated | φ̂ (GV) | θ̂0 to centre (whitened) | pass 1 missing | pass 2 | gate |
+|---|---|---|---|---|---|---|
+| BIG xs1 (e9cf356e…) | p2-bigdm-null1-s3 c0000 'BIG s3 trial' | 0.9029 | 0.293 | 6 | stop at search-0, 5 missing | PASS |
+| BIG xs2 (06c2908f…) | p2-bigdm-xs2-s4 c0000 'BIG xs2-s4 trial' | 0.9084 | 0.283 | 6 | stop at search-0, 5 missing | PASS |
+| SLIM xs1 (c8a2d1b6…) | p2-slimdm-xs1-s2 c0000 'SLIMD1 s2 trial' | 0.6864 | 0.194 | 6 | stop at search-0, 5 missing | PASS |
+| SLIM xs2 (8f595563…) | p2-slimdm-xs2-s2 c0000 'SLIMD2 s2 trial' | 0.6792 | 0.294 | 6 | stop at search-0, 5 missing | PASS |
+
+- In all four configurations:
+  - p̄/p, p and He pass propagation_fit's gate. The start was served from the cache, passing the response checks and
+    the isotopic-LIS consistency check.
+  - The regenerated gate conditions equal the run's own echo (29/29).
+  - The run's transport equals the stage-A transport block, and its fixed parameters equal stage A's.
+- *Domain:* the tool's `null_theta_hat_in_provider_domain` field is vacuous. It read the declaration's "parameters"
+  key, which does not exist, so min and max are null; the field is not used. I checked instead by reading the
+  registry declaration's `domain`: every θ̂0 source coordinate is inside it.
+  - γ_H and γ_He are 2.33–2.42, in [1.5, 3.2].
+  - δγ_inj is 0.148–0.283, in [−1, 1], and ≥ 0 per escalation 100.
+  - abund_H is 60.0–71.9, in [10, 1e4]; abund_He is 22.5–27.4, in [1, 1e3].
+- *Stated limit:* as recorded with the tool, the gated point is each linear model's centre run, not θ̂0.
