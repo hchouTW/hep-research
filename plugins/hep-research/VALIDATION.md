@@ -18097,3 +18097,32 @@ P2-r70 / P2-r71 before their freeze (2026-12-04).**
   Sent to main.
 - *Budget (orchestrator: status.json runs_used 1729):* 1729 + all reservations (136 worst, including these 92) = 1865,
   inside the 5000 cap with the remaining projection.
+
+**Lane dm: global toys xs1d/xs2d (escalation 97; 913d728c8 as re-pointed by c0ee9bdd0; δγ_inj ≥ 0 bound of
+61b0574de): timing, limits and freeze tool, recorded before any freeze (2026-12-04).**
+- *Inputs:* the nulls esc100/null-xs1d.json 4ca5f766… and null-xs2d.json 18821697…, and the bb̄-NFW nominal scans
+  esc100/scans/scan-xs1d-bb-nfw-nominal.json 1d51e45a… and scan-xs2d-… 4527d46c…. All are `converged` / `done`; no
+  data fit is on a face or at the δγ_inj bound, so the precondition holds. Toy seeds 2026120521 / 2026120522, N 7500.
+- *Timing (login node, 1 thread, loaded, run-dm-4 11559ecfe; each toy a separate 1-toy block, setup included):*
+  - xs1d: 44.0, 39.4, 43.3 s; xs2d: 39.8, 39.9, 47.6 s.
+  - Time limit 2 × 100 × slowest: 8800 s (xs1d) and 9520 s (xs2d), so **03:00:00** for both.
+  - Core-hour limit 2 × 75 × 3 = **450 per set**. The expected use is about 75 × 70 min ≈ 90 core-h per set,
+    within escalation 97's estimate of about 230 for both.
+  - Pilot c0000 on edr2-al9_moderate_serial at 03:00:00 (the limit is above 01:00:00), throttle 1.
+  - A 3-toy block (toys 0–2, xs1d) ran end to end: status done, no failure, no face.
+- *Run worktree:* crflux-p2-run-dm-4 at 11559ecfe (Gate-F ancestor). Site file copied from run12 (8e42eb7b…),
+  check-site ok.
+- *Freeze tool* `lanes/dm/freeze_dm_toys.sh` 5db017ffebb87e01687db1f534b94caa4bb5261fa2dca1287df0f6fe8d67c832:
+  - tool kind `crflux_job.py tool examples/pbar-dm-search/p2_slim_fit.py toys`, with the null and scan by absolute
+    path and sha256, the set's toy seed, N 7500, --start/--stop of the chunk, `--block-out CRFLUX_WORK/block.json`;
+  - 7500 items, chunk 100 (75 chunks); base p2-bg-design-1 with 1 CPU / 2000 MB / the time limit, moderate_serial,
+    max_attempts 2, exclude_nodes ["hpa-wn30"], throttle 75, limits 150 jobs / 450 core-h / 0 resets;
+  - a pilot config at throttle 1;
+  - the integration batch tool, every command with `--partition-nodes`;
+  - it checks the preconditions above before the plan.
+- *Campaigns:* p2-slimdm-xs1-toys (manifest seed 20261217800, k = 8) and p2-slimdm-xs2-toys (20261217900, k = 9).
+  The pilot is c0000 (toys 0–99) of each; the full part c0001–c0074 follows after the pilot passes the 913d728c8
+  condition (ok/done, 100 toy records, preconditions met, ExcNodeList=hpa-wn30 and no sacct step on hpa-wn30). Toy
+  jobs are not provider runs (escalation 97), so no run reservation.
+- *Escalation 100 in the toys:* a toy fit with δγ_inj on 0 counts in `n_face`, kept with its bounded statistic, and is
+  reported as "face or δγ_inj domain bound".
