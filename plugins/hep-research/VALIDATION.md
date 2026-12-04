@@ -19447,3 +19447,19 @@ P2-r72/r73 freezes (2026-12-04, dm-r13).**
   part (c0001–c0074) is a separate request after the pilot passes 913d728c8's condition, with the escalation-105
   fields in place of "no face" (ok/done, 100 toy records, preconditions met, ExcNodeList=hpa-wn30, no sacct step on
   hpa-wn30).
+
+**Lane bigdm: BIG × xs1 anchored profiles, check choice anck1, A2 test; request P2-r86 `p2-bigdm-xs1-anck1`, recorded
+before the freeze (2026-12-04, bigdm-r10).**
+- *Profiles (items 4–5, bigdm_anchor 19a3bf3a, run-bigdm-4, null-xs1b e9cf356e, e103 scans):* a1 166 hypotheses
+  (1f2bd242…), a2 104 (bb49ca6b…), a3 104 (fa86643f…), a4 86 (a40baf56…), a5 92 (2d032898…), a6 70 (92584347…). All
+  rows are ok and no problems were raised (09:15–12:20Z).
+- *Check choice:* checks/checks-xs1b-anck1.json 7bc30856519b2dd287b82bb433a033d9cacf79b01521d032f0b9f70c218c23bd has
+  20 points, 4 each for a2–a6 at ranks 0, 1/3, 2/3, 1. Candidates: a2 55, a3 43, a4 26, a5 35, a6 34.
+  - **a1 has 0 candidates.** Profiled under a1's model, its 166 hypotheses' U points move away from a1's centre
+    (distance from a1 1.24–1.62; δγ_inj 0.18–0.22 against a1's 0.044). Each is nearest to a0 (94) or a3 (72), so by
+    item 4 a1 has no check and no r_acc_a1, and covers no point (as for SLIM a1, A2.4).
+- *A2.1 test (bigdm_a2 e007907e `test`):* no BIG × xs1 anchor is bound-sitting. a1 has no point. The smallest
+  δγ_inj among the points of a2–a6 is 0.152, and the per-anchor maxima are 0.24–0.41. No re-centring.
+- *P2-r86 `p2-bigdm-xs1-anck1`:* make_bigdm_1d.py de5b8845… `check anck1 checks/checks-xs1b-anck1.json …` gives 20
+  items ('BIG anck1 check <a>-<hyp>'), requests_sha256 dd4b04a2…, offline check 0 problems. Seed 20261215617.
+  Reserved 40 worst (20 expected). The xs1 anchor-run total is 36 (P2-r75) + 20 = 56 ≤ 60 (item 8 / A2.7).
