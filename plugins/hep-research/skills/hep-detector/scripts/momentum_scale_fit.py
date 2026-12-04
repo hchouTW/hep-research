@@ -146,15 +146,51 @@ Subcommands:
       boxes written into coarse exact cells (verifier: a cut or gaps on 0.005/TeV 4 of 4 and 2 of 11; a flat top or
       box on 0.025/TeV 6 of 17 and 15 of 19); the reason then names finer cells as the remedy for a template of
       expected values. Model limits as for random entries (outer edges; curvature adds to the variance, conservative).
-      Not detected (author's decision 2026-12-01: state the limit; a check on the scatter of chi2 itself is filed):
-      d^2 / 6 assumes independent cell scatter, so a sample smoothed (1-2-1, moving-average or Gaussian kernels),
-      interpolated or rebinned from coarser cells onto a finer lattice before it is written passes the check while its
-      chi2 keeps the random walk (verifier V-H-KAPPA-SL-10: one 100k sample on 0.001/TeV cells, 2000 muons, 150 toys:
-      147 to 381 converged fits per smoothing, pull widths 1.16 to 1.61, against 1.02 for an exact template; CLI
-      example 0.0549 +- 0.0310 against truth 0.0225). The sign: effective_entries far above the sample's own (sum w)^2
-      / sum w^2 (1.2e6 to 8e9 reported for about 92000 entries). Fail-closed: an exact lattice written with pT to 5 to
-      8 significant digits, or with cells of two widths, is not one regular lattice (LATTICE_TOLERANCE, 1% of the
-      spacing) and is refused as random entries; write pT at full precision (9 or more digits) on one regular lattice.
+      Measured on chi2 (H-KAPPA-TA, issue H-KAPPA-TEMPLATE-AGNOSTIC, V-H-KAPPA-SL-10; author's decision 2026-12-02:
+      adopt and state the residual gap): d^2 / 6 assumes independent cell scatter, so a sample smoothed (1-2-1,
+      moving-average or Gaussian kernels), interpolated or rebinned from coarser cells onto a finer lattice before it
+      is written passed the check while its chi2 kept the random walk (verifier: one 100k sample on 0.001/TeV cells,
+      2000 muons, 150 toys: pull widths 1.16 to 1.61 against 1.02 for an exact template). Every fit that passes the
+      model check is therefore also checked on chi2 itself, whatever made the template (_chi2_roughness; block
+      "chi2_roughness"): chi2 at ROUGH_SUBSTEPS (4) points per fit-point spacing L over kappa +- min(ROUGH_HALF_LAGS
+      (12) L, ROUGH_HALF_ERRORS (3) errors) (on a lattice the points a whole number of cells apart, so that the
+      deterministic steps of exact cells cancel; at least ROUGH_MIN_DOF residuals), second differences at lag L, a
+      polynomial of degree ROUGH_DEGREE (6) removed; their mean square over its exact expectation for a unit random
+      walk measures the walk's variance over the window, which is referred to the minimum with the shape of a walk
+      whose step variance follows the template's weight (window_over_minimum; the steps grow with the data-template
+      mismatch away from the minimum, V-H-KAPPA-TA-1); Satterthwaite degrees of freedom and one-sided bounds at
+      ROUGH_Z (3.09, 0.1%). When the lower bound exceeds the model's D (model_excluded), the upper bound is propagated
+      like D and the same two limits refuse the fit (template-step-noise, the reason naming chi2); otherwise the
+      model's verdict stands. Calibration, fixed before judging: pure random walks (d unbiased within 1%, the bound
+      exceeded in 0.10 to 0.25%); good random templates, a fresh one per toy (2M unit or 4M weighted entries in
+      0.0005/TeV cells, 400 and 2000 muons, grid steps 0.0125 to 0.03/TeV, mostly not refined, and refined 0.1/TeV
+      grids; new seeds): 1 of 1129 fits that pass the model refused (0.09%, 95% interval 0.002 to 0.5%; per
+      configuration 0 of 229, 1 of 289, 0 of 261, 0 of 350); exact lattices of 0.0005 to 0.025/TeV: 0 of 786 (and 0 of
+      1964 in the first study). History, disclosed: the first version scanned +-12 L and compared the window with the
+      model's D at the minimum; on non-refined grids that refused 2 to 32% of good random fits (V-H-KAPPA-TA-1), hence
+      the 3-error limit and the reference to the minimum; before that, a rule refusing on the lower bound's scatter
+      was tightened to the model exclusion after a judged run (seed 9101). Judged (fresh: seed 9301 and the
+      calibration seeds; not fresh: 9201 judged the previous version, 9101 the first rule, and 9001, 9003 (unit
+      weights), the 20000-muon and the jitter sets are the round-1 verifier's configurations, whose results with the
+      previous version were known; 15 smoothed, interpolated or rebinned variants, grids 0.01, 0.1 and 0.3/TeV, 2000
+      muons): 1157 of 1446, 1264 of 1519, 2993 of 3634, 1249 of 1540 and, unit weights (seed 9003), 1738 of 2170
+      previously converged fits refused; 17 to 20% kept (verifier V-H-KAPPA-TA round 2, own fresh samples: 76 to 83%
+      refused); kept fits more than 3 reported errors from a dense scan 0, 0, 3, 1 and 2 (6, 7, 14, 3 and 2 at the
+      parent), and more than 3 errors from the truth 4, 20, 22, 12 and 47 (the dense scan shares the template; the
+      share depends on the sample, up to about a fifth of the kept fits: 17 of 90 on the verifier's own-law sample).
+      Residual gap: the measurement sees noise on the scale of the fit-point spacing, 0.2 of the fitted error after a
+      refinement, so smoothing longer than that is seen only in part and the detectable smoothing length shrinks with
+      the error: kept fits have pull widths 1.17 to 2.6 at 2000 muons (a 0.02/TeV Gaussian kernel 1.17 to 1.23, nearly
+      all kept); at 20000 muons 435 of 581 are kept (pull widths 1.05 to 2.5); rows off a lattice keep about half
+      their fits at 0.01/TeV jitter and nearly all at 0.02/TeV or more (pull widths 1.5 to 1.6; 400 muons). Exact
+      templates newly refused (fail-closed): cells coarse for the resolution (0.05/TeV cells: 1 of 46; 0.025/TeV cells
+      with a 0.05/TeV resolution: 20 of 32), lattices whose sites lie on the bin edges (no q/pT = 0 site; 0.005, 0.01
+      and 0.025/TeV: 2 of 90, 13 of 64, 9 of 26), a hard cut (|q/pT| < 4.6 on 0.005/TeV cells: 14 of 15, pull width
+      6.3 before) and a 0.1/TeV hole (38 of 98, pull widths 1.6 to 2.3 before). The sign of an undetected smoothing
+      remains an effective_entries far above the sample's own (sum w)^2 / sum w^2. Fail-closed: an exact lattice
+      written with pT to 5 to 8 significant digits, or with cells of two widths, is not one regular lattice
+      (LATTICE_TOLERANCE, 1% of the spacing) and is refused as random entries; write pT at full precision (9 or more
+      digits) on one regular lattice.
       Known bias (H-KAPPA2, G-KAPPA-METHOD-BIAS; not corrected, the statistic is the source's): with an exact
       template, 2000 muons, 0.25/TeV bins and a fine grid, pulls lean away from zero: mean -0.071 and -0.052 at
       kappa = -0.2/TeV, -0.004 and +0.002 at 0, +0.065 and +0.054 at +0.2 (two independent implementations, 4000
@@ -173,7 +209,8 @@ Statuses (a set: "status" plus "flags", together in "status_set"): converged or 
 unconstrained-mode (naming the mode), low-counts (naming the regions or charge signs), minimum-at-grid-edge,
 coarse-kappa-grid (cosmics: the grid step exceeds half the error and the refinement failed; kappa not returned),
 template-step-noise (cosmics: a template of equal weights, of unequal weights off a lattice, or a lattice whose cells
-scatter, too small for chi2 to be smooth on the fit's scale; kappa not returned),
+scatter, too small for chi2 to be smooth on the fit's scale, or any template whose chi2 is measured rougher than
+its model allows and too rough for the limits; kappa not returned),
 no-lineshape-correction, extrapolated (--apply-range outside the pT range of the anchors used). converged alone is
 never reported while a mode is free. rejected: unusable input (exit 2, nothing written); written: example.
 Exit codes: 0 converged or written, 1 not-converged, 2 rejected.
@@ -248,6 +285,12 @@ RISE_RATIO_MAX = 4.0     # cosmics: the refined parabola may over-predict the ch
 LATTICE_TOLERANCE = 0.01   # cosmics: template q/pT within this fraction of h of a lattice of spacing h is one
 DUPLICATE_GAP = 1e-9       # cosmics: gaps below this fraction of the q/pT range are one value written twice
 LATTICE_MAX_CELLS = 10 ** 8  # cosmics: a finer lattice is not looked for (random entries are not a lattice)
+ROUGH_SUBSTEPS = 4         # cosmics: chi2 points per fit-point spacing for the measured step noise (H-KAPPA-TA)
+ROUGH_HALF_LAGS = 12       # cosmics: half-width of that scan in fit-point spacings, at most
+ROUGH_HALF_ERRORS = 3.0    # cosmics: and at most this many fitted errors (V-H-KAPPA-TA-1)
+ROUGH_DEGREE = 6           # cosmics: polynomial removed from the scan's second differences
+ROUGH_MIN_DOF = 8          # cosmics: residual second differences kept at least (a lattice coarser than L widens it)
+ROUGH_Z = 3.09             # cosmics: one-sided 0.1% quantile: the measured variance's lower bound is used
 CONVENTIONS = {
     "model": "q/pT_reco = (q/pT_true) / (1 + s) + delta",
     "correction": "pT_corr = pT / ((1 + s) (1 - q pT delta))",
@@ -1057,6 +1100,39 @@ def run_cosmics(args, found):
                 f"{noise['error_sd_fraction']:.2g} of itself (at most {STEP_NOISE_ERROR_MAX:g}), so kappa and its "
                 f"error are not reliable to that tolerance; use a template with {more} or an exact (expected-value) "
                 "template")
+    if converged:
+        # whatever made the template (H-KAPPA-TA): the step noise measured on chi2 itself
+        par = report["parabola"]
+        cell = _lattice_spacing([x for x, _, _ in tmpl]) if "common_weight" in noise else lattice
+        rough = _chi2_roughness(tmpl, hd, edges, zero, kappa, par["points"], par["a"], par["b"], noise["d_per_tev"],
+                                cell)
+        report["chi2_roughness"] = rough
+        if rough is None:
+            converged = False
+            flags.append("template-step-noise")
+            reasons.append("chi2 could not be scanned for its step noise around the minimum (the shifted template is "
+                           "empty on one side of q/pT = 0 within the scan, at most kappa +- "
+                           f"{ROUGH_HALF_ERRORS:g} errors): use a template covering a wider q/pT range")
+        elif rough["model_excluded"] and (rough["d_upper_per_tev"] is None
+                                          or rough["kappa_sd_per_tev"] > STEP_NOISE_KAPPA_MAX * err
+                                          or rough["error_sd_fraction"] > STEP_NOISE_ERROR_MAX):
+            converged = False
+            flags.append("template-step-noise")
+            upper = ("no upper bound (too few degrees of freedom)" if rough["d_upper_per_tev"] is None else
+                     f"its upper bound {rough['d_upper_per_tev']:.3g} scatters kappa by about "
+                     f"{rough['kappa_sd_per_tev']:.3g}/TeV ({rough['kappa_sd_per_tev'] / err:.2g} of the fitted error "
+                     f"{err:.3g}/TeV; at most {STEP_NOISE_KAPPA_MAX:g}) and the error by "
+                     f"{rough['error_sd_fraction']:.2g} of itself (at most {STEP_NOISE_ERROR_MAX:g})")
+            reasons.append(
+                f"chi2 itself is not smooth on the scale of the fit points: its second differences at lag "
+                f"{rough['lag_per_tev']:.3g}/TeV over {rough['window_per_tev'][0]:.4g} to "
+                f"{rough['window_per_tev'][1]:.4g}/TeV scatter like a random walk of {rough['d_measured_per_tev']:.3g} "
+                f"per 1/TeV at the minimum (one-sided bounds at z = {ROUGH_Z:g}, {rough['dof']:.3g} degrees of "
+                f"freedom: at least {rough['d_lower_per_tev']:.3g}), more than the {noise['d_per_tev']:.3g} the "
+                f"template's step model predicts, so that model does not hold for this template; {upper}: the "
+                "template fluctuates on the fit's scale more than its entries or cells show (for example a sample "
+                "smoothed, interpolated or rebinned onto finer cells before it was written); use a template with "
+                "more entries, written as filled (rows or cells, not smoothed), or an exact (expected-value) template")
     report["kappa_per_tev"] = kappa if converged else None
     report["kappa_uncertainty_per_tev"] = err if converged else None
     report["scale"] = {"measured": False, "value": None,
@@ -1095,8 +1171,14 @@ def _step_noise(hd, hs, zero, edges, xs, a, b, step_var=None):
     variance per 1/TeV is the density of sum w^2 at the edge times the squared jump: rho_e above becomes (step_var of
     the two adjacent bins) over their widths. With equal weights c this is the entry-count formula (c^2 entries times
     (n / c)^2), and step_var=None (the entry counts) keeps its arithmetic unchanged."""
-    if step_var is None:
-        step_var = hs
+    d = _walk_variance(hd, hs, zero, edges, hs if step_var is None else step_var)
+    kappa_sd, error_sd = _walk_scatter(d, xs, a, b)
+    return {"d_per_tev": d, "kappa_sd_per_tev": kappa_sd, "error_sd_fraction": error_sd}
+
+
+def _walk_variance(hd, hs, zero, edges, step_var):
+    """D of _step_noise: the model's random-walk variance of chi2 per 1/TeV from the template's bin contents hs and
+    the step variances step_var per bin (entry counts, sums of squared weights or lattice cell variances)."""
     nb = len(hs)
     ns = (sum(hs[:zero]), sum(hs[zero:]))
     nd = (sum(hd[:zero]), sum(hd[zero:]))
@@ -1106,6 +1188,12 @@ def _step_noise(hd, hs, zero, edges, xs, a, b, step_var=None):
     for e in range(1, nb):
         rho = (step_var[e - 1] + step_var[e]) / (edges[e + 1] - edges[e - 1])
         d += rho * (n[e] * g[e] - n[e - 1] * g[e - 1]) ** 2
+    return d
+
+
+def _walk_scatter(d, xs, a, b):
+    """Standard deviations of the minimum (1/TeV) and of the error (as a fraction) of the least-squares parabola
+    y = a x^2 + b x + c through xs when chi2 carries a random walk of variance d per 1/TeV (_step_noise)."""
     x0 = sum(xs) / len(xs)
     rows = [[(x - x0) ** 2, x - x0, 1.0] for x in xs]
     m = [[sum(r[i] * r[j] for r in rows) for j in range(3)] for i in range(3)]
@@ -1117,8 +1205,124 @@ def _step_noise(hd, hs, zero, edges, xs, a, b, step_var=None):
 
     def var(c):
         return d * sum(c[i] * c[j] * min(u[i], u[j]) for i in range(len(xs)) for j in range(len(xs)))
-    return {"d_per_tev": d, "kappa_sd_per_tev": math.sqrt(max(var(ck), 0.0)),
-            "error_sd_fraction": 0.5 * math.sqrt(max(var(coef[0]), 0.0)) / a}
+    return math.sqrt(max(var(ck), 0.0)), 0.5 * math.sqrt(max(var(coef[0]), 0.0)) / a
+
+
+def _chi2_roughness(tmpl, hd, edges, zero, kappa, xs, a, b, d_model, cell=None):
+    """Step noise measured on chi2 itself, whatever made the template (H-KAPPA-TA). chi2 is evaluated over kappa +- H,
+    H = min(ROUGH_HALF_LAGS L, ROUGH_HALF_ERRORS err) (L the fit points' smallest spacing, err = a^-1/2), at points s
+    = L / ROUGH_SUBSTEPS apart (on a lattice of spacing cell: a whole number of cells, so that the cells'
+    deterministic steps cancel); its second differences at lag m s (about L) have a polynomial of degree ROUGH_DEGREE
+    in kappa removed (the smooth chi2's own curvature). For a random walk of variance D per 1/TeV the residuals' sum
+    of squares has mean D E and variance 2 D^2 V (E and V exact for the operator, the removal included), so sum / E
+    measures D over the window; it is a chi2-like variable of dof = E^2 / V degrees of freedom (Satterthwaite). The
+    step variance is not the same over the window (the jumps grow with the data-template mismatch away from the
+    minimum, V-H-KAPPA-TA-1), so it is referred to the minimum with the shape of a walk whose step variance follows
+    the template's own weight (_walk_variance with the template's bin contents as both): evaluated at every lag point
+    of the window and at kappa, d_measured = sum / E x D(kappa) / mean D(window) (factor 1 if that mean is 0). One-sided
+    bounds d_lower and d_upper at ROUGH_Z (quantiles of chi2_dof / dof, Wilson-Hilferty). model_excluded: d_lower >
+    d_model (the template's step model, at the 0.1% level, does not describe this chi2); the scatter of the fit from
+    d_upper (_walk_scatter, as for the predicted D) is what run_cosmics then holds against the limits. At least
+    ROUGH_MIN_DOF residuals are kept (a lattice coarser than L, or few lags within the errors, widens the window).
+    None when a shifted template is empty on one side."""
+    def sorted_cum(rows):
+        rows = sorted(rows)
+        cum = [0.0]
+        for _, v in rows:
+            cum.append(cum[-1] + v)
+        return [x for x, _ in rows], cum
+
+    def binned(xc, k):
+        x, cum = xc
+        at = [cum[bisect.bisect_left(x, e - k)] for e in edges]
+        return [hi - lo for lo, hi in zip(at, at[1:])]
+    tw = sorted_cum([(x, w) for x, w, _ in tmpl])
+    nd_neg, nd_pos = sum(hd[:zero]), sum(hd[zero:])
+
+    def chi2(k):
+        hs = binned(tw, k)
+        ns_neg, ns_pos = sum(hs[:zero]), sum(hs[zero:])
+        if ns_neg <= 0 or ns_pos <= 0:
+            return None
+        c = 0.0
+        for j, h in enumerate(hs):
+            sv = h * (nd_neg / ns_neg if j < zero else nd_pos / ns_pos)
+            if sv > 0:
+                c += (hd[j] - sv) ** 2 / sv
+        return c
+    lag = min(q - p for p, q in zip(xs, xs[1:]))
+    if cell:   # a lattice: points a whole number of cells apart, so the cells' deterministic steps cancel
+        s = cell * max(1, round(lag / (ROUGH_SUBSTEPS * cell)))
+        m = max(1, round(lag / s))
+    else:
+        m, s = ROUGH_SUBSTEPS, lag / ROUGH_SUBSTEPS
+    reach = min(ROUGH_HALF_LAGS * lag, ROUGH_HALF_ERRORS / math.sqrt(a))
+    half = max(int(round(reach / s)), m + (ROUGH_DEGREE + ROUGH_MIN_DOF + 1) // 2 + 1)
+    ys = [chi2(kappa + s * j) for j in range(-half, half + 1)]
+    if any(y is None for y in ys):
+        return None
+    d, dof, upper, lower = _roughness(ys, m, s)
+    at = [kappa + s * j for j in range(-half + m, half - m + 1, m)]
+    walk_d = []
+    for k in [kappa] + at:
+        hs = binned(tw, k)
+        walk_d.append(_walk_variance(hd, hs, zero, edges, hs))
+    mean_d = sum(walk_d[1:]) / len(at)
+    shape = walk_d[0] / mean_d if mean_d > 0 else 1.0
+    d *= shape
+    d_lower = d / upper
+    d_upper = d / lower if lower > 0 else None   # None: too few degrees of freedom for an upper bound
+    kappa_sd, error_sd = _walk_scatter(d_upper, xs, a, b) if lower > 0 else (None, None)
+    return {"lag_per_tev": m * s, "step_per_tev": s, "points": len(ys),
+            "window_per_tev": [kappa - s * half, kappa + s * half],
+            "polynomial_degree": ROUGH_DEGREE, "window_over_minimum": 1.0 / shape if shape > 0 else None,
+            "d_measured_per_tev": d, "dof": dof, "z": ROUGH_Z,
+            "d_lower_per_tev": d_lower, "d_upper_per_tev": d_upper, "d_model_per_tev": d_model,
+            "model_excluded": d_lower > d_model, "kappa_sd_per_tev": kappa_sd, "error_sd_fraction": error_sd,
+            "kappa_sd_fraction_max": STEP_NOISE_KAPPA_MAX, "error_sd_fraction_max": STEP_NOISE_ERROR_MAX}
+
+
+def _roughness(ys, m, s):
+    """(d_measured, dof, upper and lower quantile factors) of chi2 values ys at points s apart, second differences
+    at lag m points (_chi2_roughness)."""
+    dd = [ys[j + m] - 2.0 * ys[j] + ys[j - m] for j in range(m, len(ys) - m)]
+    n = len(dd)
+    basis = []   # orthonormal polynomials in kappa (Gram-Schmidt on the points)
+    for k in range(ROUGH_DEGREE + 1):
+        v = [(2.0 * j / (n - 1) - 1.0) ** k for j in range(n)]
+        for q in basis:
+            f = sum(x * y for x, y in zip(v, q))
+            v = [x - f * y for x, y in zip(v, q)]
+        norm = math.sqrt(sum(x * x for x in v))
+        basis.append([x / norm for x in v])
+    r = dd
+    for q in basis:
+        f = sum(x * y for x, y in zip(r, q))
+        r = [x - f * y for x, y in zip(r, q)]
+
+    def tri(t):   # covariance of the lag-m increments of a unit random walk, t points apart
+        return s * max(0, m - abs(t))
+    band = 2 * m
+    cov = [2.0 * tri(t) - tri(t + m) - tri(t - m) for t in range(band + 1)]   # of the second differences
+    cq = [[sum(cov[abs(i - j)] * q[j] for j in range(max(0, i - band), min(n, i + band + 1))) for q in basis]
+          for i in range(n)]
+    qa = [[sum(basis[k][i] * cq[i][l] for i in range(n)) for l in range(len(basis))] for k in range(len(basis))]
+    qqa = [[sum(basis[k][i] * qa[k][l] for k in range(len(basis))) for l in range(len(basis))] for i in range(n)]
+    expect = var = 0.0
+    for i in range(n):
+        for j in range(n):
+            c = cov[abs(i - j)] if abs(i - j) <= band else 0.0
+            for k in range(len(basis)):
+                c -= basis[k][i] * cq[j][k] + cq[i][k] * basis[k][j] - qqa[i][k] * basis[k][j]
+            var += c * c
+            if i == j:
+                expect += c
+    d = sum(x * x for x in r) / expect
+    dof = expect * expect / var
+    t = 2.0 / (9.0 * dof)
+    upper = max(1.0 - t + ROUGH_Z * math.sqrt(t), 0.0) ** 3   # quantiles of chi2_dof / dof (Wilson-Hilferty)
+    lower = max(1.0 - t - ROUGH_Z * math.sqrt(t), 0.0) ** 3
+    return d, dof, upper, lower
 
 
 def _lattice_spacing(xs):
@@ -1157,7 +1361,8 @@ def _lattice_cells(tmpl, h):
     weights) whatever the weights, plus a non-negative curvature term; for expected-value cells only the curvature
     term is left, so the predicted step noise of a smooth exact template is tiny. The identity needs independent cell
     scatter: cells smoothed, interpolated or rebinned onto a finer lattice before they are written share their scatter
-    and are not detected (V-H-KAPPA-SL-10; their effective_entries far exceed the sample's). Every lattice is checked
+    and are not detected here (V-H-KAPPA-SL-10; their effective_entries far exceed the sample's): _chi2_roughness
+    measures them on chi2 (H-KAPPA-TA). Every lattice is checked
     with it (author's decision 2026-12-01: an earlier classification by the sign changes of d, used to skip the
     check, was defeated by sparse cells on floors, pedestals and smooth underlays, V-H-KAPPA-SL-1, -6, -7). Returns
     {"summary": {spacing_per_tev, cells, sites}, "variances": [(q/pT, variance)]}."""
