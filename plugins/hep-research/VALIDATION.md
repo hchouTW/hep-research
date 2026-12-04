@@ -18126,3 +18126,20 @@ P2-r70 / P2-r71 before their freeze (2026-12-04).**
   jobs are not provider runs (escalation 97), so no run reservation.
 - *Escalation 100 in the toys:* a toy fit with δγ_inj on 0 counts in `n_face`, kept with its bounded statistic, and is
   reported as "face or δγ_inj domain bound".
+
+**Lane dm: the global-toy freeze is refused by the bundle check; the tool command needs a code change (2026-12-04).**
+- `freeze_dm_toys.sh` 5db017ff… stopped at the pilot freeze. The preconditions passed and the plan was written
+  (75 chunks), but freeze returned `bundle.path_outside`. The bundle admits as command words only flags, numbers,
+  placeholders, bare words (no `/` or `.`) and absolute paths to bundled worker files. The toy command's
+  `--null`/`--scan` (lane paths), `--crflux-out` and `--block-out CRFLUX_WORK/block.json` cannot be named, and the job
+  environment has no CRFLUX_OUT (base env plus the site variables).
+- Nothing was frozen, sent or submitted. I deleted the plan-only campaign dirs `campaigns/p2-slimdm-xs{1,2}-toys`
+  and their batch/*.json and .err files by exact path, after inspection: no bundle, empty state. Request ids P2-r72
+  and P2-r73 stay with these toy campaigns.
+- *Next (code before any toy freeze):* `p2_slim_fit.py toys` reads its pinned inputs from the campaign folder, the way
+  provider-batch finds requests.json:
+  - `<campaign>/toy-inputs/null.json` and `scan.json`, by --null-sha256/--scan-sha256;
+  - CRFLUX_OUT is the campaign's parents[2];
+  - the block goes only to stdout (the tool kind keeps it).
+  It is committed with tests, its hash recorded here, a new run worktree is made at that commit, and the freeze tool
+  is revised and its hash recorded.
