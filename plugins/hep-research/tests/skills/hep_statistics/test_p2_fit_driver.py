@@ -521,5 +521,112 @@ class GaussianConstraints(unittest.TestCase):
             self.d.global_toys(mixed, masses, [1.0, 0.0], n_toys=10, observed_scan=obs, seed=2)
 
 
+
+def _comparable(rep):
+    return {k: v for k, v in rep.items() if k not in ("merged_from_blocks", "theta_null", "mu0_sha256",
+                                                     "covariance_sha256")}
+
+
+@unittest.skipUnless(HAVE_DEPS, "numpy and scipy are needed")
+class GlobalToyBlocks(unittest.TestCase):
+    """Escalation 97 (VALIDATION, lane dm): global toys split into batch chunks give the one-loop report."""
+
+    def setUp(self):
+        self.d = drv.P2FitDriver("SLIM", prior(), runs_used=144, f1c_fisher_full=fisher_full(),
+                                 run_cap_record=CAP_RECORD)
+        self.b, _, self.cd, self.jac, self.y = linear_problem(s_true=0.0, seed=4)
+        self.n = self.b.size
+
+    def lik_for(self, ks, fail_mass=None, fail_every=None):
+        def lik_for_mass(m):
+            e = template(self.n, ks[m])
+            lik = self.d.likelihood(self.y, self.cd, self.jac, lambda t, s, e=e: t[0] * self.b + s * e)
+            if m == fail_mass:
+                original, count = lik.with_data, [0]
+
+                def sometimes_failing(yt, *a):
+                    count[0] += 1
+                    toy = original(yt, *a)
+                    if fail_every and abs(float(yt[0]) * 1e6) % fail_every < 1:
+                        toy.forward = lambda th, s: (_ for _ in ()).throw(ValueError("forced failure"))
+                    return toy
+                lik.with_data = sometimes_failing
+            return lik
+        return lik_for_mass
+
+    def blocks(self, lik_for_mass, masses, n, obs, seed, cuts, bounds=None):
+        edges = [0] + cuts + [n]
+        out = [self.d.global_toy_block(lik_for_mass, masses, [1.0], n, obs, seed, a, b, bounds=bounds)
+               for a, b in zip(edges[:-1], edges[1:])]
+        import random
+        random.Random(1).shuffle(out)                     # the merge orders by toy index, not by block order
+        return out
+
+    def test_merge_equals_one_loop(self):
+        ks = {1.0: 0.3, 2.0: 1.0, 3.0: 2.5}
+        masses = sorted(ks)
+        obs = self.d.mass_scan(self.lik_for(ks), masses, [1.0])
+        one = self.d.global_toys(self.lik_for(ks), masses, [1.0], 60, obs, seed=13)
+        for cuts in ([30], [7, 8, 41], list(range(1, 60))):
+            merged = self.d.merge_global_toys(self.blocks(self.lik_for(ks), masses, 60, obs, 13, cuts), obs)
+            self.assertEqual(_comparable(merged), one)
+            self.assertEqual(merged["merged_from_blocks"], len(cuts) + 1)
+
+    def test_merge_equals_one_loop_with_faces(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        null = self.lik_for(ks)(1.0).fit([1.0], s_fixed=0.0)["theta"][0]
+        bounds = [(null - 0.008, null + 0.008)]
+        obs = self.d.mass_scan(self.lik_for(ks), [1.0, 2.0], [1.0], bounds=bounds)
+        one = self.d.global_toys(self.lik_for(ks), [1.0, 2.0], [1.0], 50, obs, seed=2, bounds=bounds)
+        self.assertGreater(one["n_face"], 0)
+        merged = self.d.merge_global_toys(self.blocks(self.lik_for(ks), [1.0, 2.0], 50, obs, 2, [17, 33],
+                                                      bounds=bounds), obs)
+        self.assertEqual(_comparable(merged), one)
+
+    def test_merge_applies_the_two_percent_stop_in_toy_order(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        obs = self.d.mass_scan(self.lik_for(ks), [1.0, 2.0], [1.0])
+        lf = lambda: self.lik_for(ks, fail_mass=2.0, fail_every=3)     # about a third of the toys fail
+        one = self.d.global_toys(lf(), [1.0, 2.0], [1.0], 100, obs, seed=3)
+        self.assertEqual(one["status"], "stopped")
+        merged = self.d.merge_global_toys(self.blocks(lf(), [1.0, 2.0], 100, obs, 3, [25, 50, 75]), obs)
+        self.assertEqual(_comparable(merged), one)
+        self.assertEqual(merged["method"], "gross-vitells")
+
+    def test_block_records_every_toy_and_failures(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        obs = self.d.mass_scan(self.lik_for(ks), [1.0, 2.0], [1.0])
+        b = self.d.global_toy_block(self.lik_for(ks, fail_mass=2.0, fail_every=3), [1.0, 2.0], [1.0], 100, obs, 3,
+                                    40, 60)
+        self.assertEqual([t["i"] for t in b["toys"]], list(range(40, 60)))
+        self.assertTrue(any(t["t_glob"] is None for t in b["toys"]))
+        self.assertTrue(any(t["t_glob"] is not None for t in b["toys"]))
+
+    def test_merge_refuses_missing_duplicate_or_mismatched_blocks(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        obs = self.d.mass_scan(self.lik_for(ks), [1.0, 2.0], [1.0])
+        bl = self.blocks(self.lik_for(ks), [1.0, 2.0], 20, obs, 5, [10])
+        bl.sort(key=lambda x: x["start"])
+        with self.assertRaises(drv.DriverError):
+            self.d.merge_global_toys(bl[:1], obs)                      # toys 10..19 missing
+        with self.assertRaises(drv.DriverError):
+            self.d.merge_global_toys(bl + bl[:1], obs)                 # toys 0..9 twice
+        other = self.d.global_toy_block(self.lik_for(ks), [1.0, 2.0], [1.0], 20, obs, 6, 10, 20)
+        with self.assertRaises(drv.DriverError):
+            self.d.merge_global_toys([bl[0], other], obs)             # another seed
+        with self.assertRaises(drv.DriverError):
+            self.d.global_toy_block(self.lik_for(ks), [1.0, 2.0], [1.0], 20, obs, 5, 15, 25)
+
+    def test_block_not_computed_when_the_data_fit_is_on_a_face(self):
+        ks = {1.0: 1.0, 2.0: 2.0}
+        null = self.lik_for(ks)(1.0).fit([1.0], s_fixed=0.0)["theta"][0]
+        bounds = [(null - 0.002, null + 0.002)]
+        obs = self.d.mass_scan(self.lik_for(ks), [1.0, 2.0], [1.0], bounds=bounds)
+        b = self.d.global_toy_block(self.lik_for(ks), [1.0, 2.0], [1.0], 20, obs, 2, 0, 10, bounds=bounds)
+        self.assertEqual(b["status"], "not-computed")
+        self.assertNotIn("toys", b)
+        with self.assertRaises(drv.DriverError):
+            self.d.merge_global_toys([b], obs)
+
 if __name__ == "__main__":
     unittest.main()

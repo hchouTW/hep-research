@@ -70,5 +70,40 @@ class SlimPieces(unittest.TestCase):
         self.assertEqual(pl.GOF_RANGES["pbar/p"], ((1.0, 8.48), (8.48, 41.9), (41.9, 525.0)))
 
 
+    def test_toy_rule_constants(self):
+        self.assertEqual(sf.TOY_N, 7500)
+        self.assertEqual(sf.TOY_SEEDS, {"xs1rc": 2026120511, "xs2rc": 2026120512})
+
+    def test_toy_inputs_refused_before_any_fit(self):
+        import hashlib
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            null = Path(d) / "null.json"
+            scan = Path(d) / "scan.json"
+            null.write_text(json.dumps({"kind": "null", "set": "xs1rc", "status": "data-fit-on-face"}))
+            h = hashlib.sha256(null.read_bytes()).hexdigest()
+            scan.write_text(json.dumps({"kind": "scan", "templates": "bb-nfw", "variant": "nominal", "set": "xs1rc",
+                                        "status": "done", "null_record_sha256": h}))
+            with self.assertRaisesRegex(ValueError, "pinned"):
+                sf._toy_inputs(null, scan, "0" * 64, None)
+            with self.assertRaisesRegex(ValueError, "no toys"):
+                sf._toy_inputs(null, scan)
+            null.write_text(json.dumps({"kind": "null", "set": "xs1", "status": "converged"}))
+            with self.assertRaisesRegex(ValueError, "no global toys"):
+                sf._toy_inputs(null, scan)
+            null.write_text(json.dumps({"kind": "null", "set": "xs1rc", "status": "converged"}))
+            with self.assertRaisesRegex(ValueError, "not this null"):
+                sf._toy_inputs(null, scan)                       # the scan names another null record
+            h = hashlib.sha256(null.read_bytes()).hexdigest()
+            scan.write_text(json.dumps({"kind": "scan", "templates": "centre:bb-einasto", "variant": "nominal",
+                                        "set": "xs1rc", "status": "done", "null_record_sha256": h}))
+            with self.assertRaisesRegex(ValueError, "not this null"):
+                sf._toy_inputs(null, scan)
+            scan.write_text(json.dumps({"kind": "scan", "templates": "bb-nfw", "variant": "nominal", "set": "xs1rc",
+                                        "status": "not-computed", "null_record_sha256": h}))
+            with self.assertRaisesRegex(ValueError, "no global toys"):
+                sf._toy_inputs(null, scan)
+
 if __name__ == "__main__":
     unittest.main()

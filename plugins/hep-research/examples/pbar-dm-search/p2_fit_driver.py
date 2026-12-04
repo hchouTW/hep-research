@@ -176,9 +176,29 @@ class P2FitDriver:
         significance of the set is not computed (status not-computed, reason data-fit-on-face; a re-centred design
         is a new request, P2-R6). Through scan_limits.run_toys (2% stop of failed toys); after the stop,
         Gross-Vitells on the observed scan, stated as such. observed_scan is mass_scan's report over the same
-        masses."""
+        masses. global_toy_block + merge_global_toys split this loop into batch chunks with the same toys and the
+        same report (VALIDATION, lane dm, escalation 97)."""
+        ctx = self._global_prepare(lik_for_mass, masses, theta0, n_toys, observed_scan, seed, bounds)
+        if "report" in ctx:
+            return ctx["report"]
+        draws, aux = self._global_draws(ctx, n_toys, seed)
+        toy_max, toy_argmax, toy_face = [], [], []
+
+        def stat(i):
+            r = self._global_toy_stat(ctx, draws[i], aux[i], bounds)
+            if r is None:
+                return None
+            toy_max.append(r[0])
+            toy_argmax.append(r[1])
+            toy_face.append(r[2])
+            return r[0]
+        rep = sl.run_toys(stat, n_toys, ctx["t_obs"])
+        return self._global_report(rep, ctx["base"], ctx["masses"], ctx["q_obs"], toy_max, toy_argmax, toy_face)
+
+    def _global_prepare(self, lik_for_mass, masses, theta0, n_toys, observed_scan, seed, bounds) -> dict:
+        """The preconditions of P2-R8/P2-R9 on the data: {'report': ...} when blocked or not computed, else the
+        context of the toys (likelihoods, the background-only data fit, mu0)."""
         import numpy as np
-        from scipy.stats import norm
 
         masses = list(masses)
         obs_masses = [p["mass"] for p in observed_scan.get("points", [])]
@@ -190,23 +210,8 @@ class P2FitDriver:
                        message=f"mass points {observed_scan['restart_cap_hit']} hit restart-cap in the observed scan: "
                                "no global significance (rule P2-R8)")
             self.reports.append({"step": "global-toys", "status": "blocked"})
-            return rep
-        lo_hi = None
-        if bounds is not None:
-            lo_hi = [(b[0], b[1]) for b in bounds]
-
-        def on_face(theta) -> bool:
-            if lo_hi is None:
-                return False
-            for x, (lo, hi) in zip(theta, lo_hi):
-                if lo is None or hi is None:
-                    tol = 1e-6 * max(abs(x), 1.0)
-                else:
-                    tol = 1e-6 * (hi - lo)
-                if (lo is not None and x - lo <= tol) or (hi is not None and hi - x <= tol):
-                    return True
-            return False
-
+            return {"report": rep}
+        on_face = _face_test(bounds)
         q_obs = [float(p["result"]["q0"]) for p in observed_scan["points"]]
         t_obs = max(q_obs)
         liks = [lik_for_mass(m) for m in masses]
@@ -223,7 +228,7 @@ class P2FitDriver:
                        message="a fit to the data lies on a face of the box: no significance or limits for this "
                                "template set; a re-centred design is a new request (rules P2-R9, P2-R6)")
             self.reports.append({"step": "global-toys", "status": "not-computed"})
-            return rep
+            return {"report": rep}
         mu0 = ref.predict(theta_null, 0.0)
         for m, lik in zip(masses[1:], liks[1:]):
             if not (np.array_equal(lik.y, ref.y) and np.allclose(lik.cov, ref.cov, rtol=1e-12, atol=0.0)
@@ -231,33 +236,45 @@ class P2FitDriver:
                     and np.allclose(lik.predict(theta_null, 0.0), mu0, rtol=1e-12, atol=0.0)):
                 raise DriverError(f"mass {m}: the likelihoods of the grid must share the data, the covariance and the "
                                   "s = 0 prediction (rule P2-R8)")
-        rng = np.random.default_rng(seed)
-        draws = rng.standard_normal((n_toys, mu0.size))
-        aux = ref.toy_constraint_centres(theta_null, n_toys, seed)
-        toy_max, toy_argmax, toy_face = [], [], []
+        return {"base": base, "masses": masses, "liks": liks, "ref": ref, "theta_null": theta_null, "mu0": mu0,
+                "on_face": on_face, "q_obs": q_obs, "t_obs": t_obs}
 
-        def stat(i):
-            yt = mu0 + ref.chol @ draws[i]
-            toy_liks = [lik.with_data(yt) if aux[i] is None else lik.with_data(yt, aux[i]) for lik in liks]
-            n = sl.fit_mass_point(lambda _m, a: toy_liks[0].fit(theta_null, attempt=a, bounds=bounds, s_fixed=0.0),
-                                  masses[0])
-            if n["status"] != "ok":
+    @staticmethod
+    def _global_draws(ctx, n_toys: int, seed: int):
+        """Row t of the single P2-R8 draw is toy t (and its auxiliary centres): independent of any chunking."""
+        import numpy as np
+        rng = np.random.default_rng(seed)
+        draws = rng.standard_normal((n_toys, ctx["mu0"].size))
+        aux = ctx["ref"].toy_constraint_centres(ctx["theta_null"], n_toys, seed)
+        return draws, aux
+
+    @staticmethod
+    def _global_toy_stat(ctx, draw, aux_i, bounds):
+        """(t_glob, best mass, on a face) of one toy, or None when a fit failed."""
+        import numpy as np
+        ref, masses, on_face, theta_null = ctx["ref"], ctx["masses"], ctx["on_face"], ctx["theta_null"]
+        yt = ctx["mu0"] + ref.chol @ draw
+        toy_liks = [lik.with_data(yt) if aux_i is None else lik.with_data(yt, aux_i) for lik in ctx["liks"]]
+        n = sl.fit_mass_point(lambda _m, a: toy_liks[0].fit(theta_null, attempt=a, bounds=bounds, s_fixed=0.0),
+                              masses[0])
+        if n["status"] != "ok":
+            return None
+        face = on_face(n["result"]["theta"])
+        chi2_null, start = n["result"]["chi2"], n["result"]["theta"]
+        qs = []
+        for m, t in zip(masses, toy_liks):
+            b = sl.fit_mass_point(lambda _m, a, t=t: t.fit(start, attempt=a, bounds=bounds), m)
+            if b["status"] != "ok":
                 return None
-            face = on_face(n["result"]["theta"])
-            chi2_null, start = n["result"]["chi2"], n["result"]["theta"]
-            qs = []
-            for m, t in zip(masses, toy_liks):
-                b = sl.fit_mass_point(lambda _m, a, t=t: t.fit(start, attempt=a, bounds=bounds), m)
-                if b["status"] != "ok":
-                    return None
-                face = face or on_face(b["result"]["theta"])
-                qs.append(max(0.0, chi2_null - b["result"]["chi2"]))
-            k = int(np.argmax(qs))
-            toy_max.append(qs[k])
-            toy_argmax.append(masses[k])
-            toy_face.append(bool(face))
-            return qs[k]
-        rep = sl.run_toys(stat, n_toys, t_obs)
+            face = face or on_face(b["result"]["theta"])
+            qs.append(max(0.0, chi2_null - b["result"]["chi2"]))
+        k = int(np.argmax(qs))
+        return qs[k], masses[k], bool(face)
+
+    def _global_report(self, rep, base, masses, q_obs, toy_max, toy_argmax, toy_face) -> dict:
+        from scipy.stats import norm
+        import numpy as np
+        t_obs = max(q_obs)
         rep.update(base, t_observed=t_obs, q0_observed=q_obs, best_mass=masses[int(np.argmax(q_obs))],
                    z_local_best=math.sqrt(t_obs), toy_t_glob=toy_max, toy_best_mass=toy_argmax, toy_on_face=toy_face,
                    n_face=sum(toy_face), face_fraction=(sum(toy_face) / rep["n_run"]) if rep["n_run"] else None,
@@ -274,6 +291,99 @@ class P2FitDriver:
         self.reports.append({"step": "global-toys", "status": rep["status"], "method": rep["method"],
                              "n_failed": rep["n_failed"], "n_face": rep["n_face"]})
         return rep
+
+    def global_toy_block(self, lik_for_mass, masses, theta0, n_toys: int, observed_scan: dict, seed: int,
+                         start: int, stop: int, bounds=None) -> dict:
+        """Toys [start, stop) of global_toys(n_toys, seed) as one batch chunk (VALIDATION, lane dm, escalation 97):
+        the same preconditions on the data, the same rows of the one draw; every toy of the block is run and its
+        failure recorded (the 2% stop is applied by merge_global_toys in toy order). A configuration error raises."""
+        import hashlib
+        import numpy as np
+        if not (isinstance(start, int) and isinstance(stop, int) and 0 <= start < stop <= n_toys):
+            raise DriverError(f"toy block [{start}, {stop}) is not inside [0, {n_toys})")
+        ctx = self._global_prepare(lik_for_mass, masses, theta0, n_toys, observed_scan, seed, bounds)
+        if "report" in ctx:
+            return dict(ctx["report"], kind="global-toy-block", start=start, stop=stop)
+        draws, aux = self._global_draws(ctx, n_toys, seed)
+        toys = []
+        for i in range(start, stop):
+            try:
+                r = self._global_toy_stat(ctx, draws[i], aux[i], bounds)
+            except sl.ConfigurationError:
+                raise
+            except (sl.FitFailed, ArithmeticError, ValueError):
+                r = None
+            if r is None or not math.isfinite(r[0]):
+                toys.append({"i": i, "t_glob": None, "best_mass": None, "face": None})
+            else:
+                toys.append({"i": i, "t_glob": float(r[0]), "best_mass": r[1], "face": r[2]})
+        digest = lambda a: hashlib.sha256(np.ascontiguousarray(np.asarray(a, dtype=float)).tobytes()).hexdigest()
+        return dict(ctx["base"], kind="global-toy-block", status="done", start=start, stop=stop,
+                    theta_null=[float(x) for x in ctx["theta_null"]], mu0_sha256=digest(ctx["mu0"]),
+                    covariance_sha256=digest(ctx["ref"].cov), q0_observed=ctx["q_obs"], toys=toys)
+
+    def merge_global_toys(self, blocks: list, observed_scan: dict) -> dict:
+        """The global_toys report from the blocks of one toy set: every toy 0..N-1 exactly once, the same seed, N,
+        masses, observed q0, data fit, mu0 and covariance in every block; the per-toy statistics pass through
+        scan_limits.run_toys in toy order (2% stop on the planned N)."""
+        if not blocks:
+            raise DriverError("no toy blocks")
+        keys = ("masses", "seed", "n_planned", "theta_null", "mu0_sha256", "covariance_sha256", "q0_observed")
+        b0 = blocks[0]
+        for b in blocks:
+            if b.get("kind") != "global-toy-block" or b.get("status") != "done":
+                raise DriverError(f"block [{b.get('start')}, {b.get('stop')}) has status {b.get('status')!r}")
+            for k in keys:
+                if b[k] != b0[k]:
+                    raise DriverError(f"blocks differ in {k}")
+        masses, n_toys = list(b0["masses"]), int(b0["n_planned"])
+        q_obs = [float(p["result"]["q0"]) for p in observed_scan["points"]]
+        if [p["mass"] for p in observed_scan["points"]] != masses or q_obs != b0["q0_observed"]:
+            raise DriverError("the observed scan is not the one the blocks were run against")
+        by_index = {}
+        for b in blocks:
+            for t in b["toys"]:
+                if t["i"] in by_index:
+                    raise DriverError(f"toy {t['i']} appears twice")
+                if not b["start"] <= t["i"] < b["stop"]:
+                    raise DriverError(f"toy {t['i']} outside its block")
+                by_index[t["i"]] = t
+        missing = [i for i in range(n_toys) if i not in by_index]
+        if missing or len(by_index) != n_toys:
+            raise DriverError(f"{len(missing)} toys missing (first {missing[:5]}): no merge")
+        toy_max, toy_argmax, toy_face = [], [], []
+
+        def stat(i):
+            t = by_index[i]
+            if t["t_glob"] is None:
+                return None
+            toy_max.append(t["t_glob"])
+            toy_argmax.append(t["best_mass"])
+            toy_face.append(bool(t["face"]))
+            return t["t_glob"]
+        rep = sl.run_toys(stat, n_toys, max(q_obs))
+        base = {"masses": masses, "seed": b0["seed"], "n_planned": n_toys, "rule": "P2-R8 (face clause: P2-R9)"}
+        rep = self._global_report(rep, base, masses, q_obs, toy_max, toy_argmax, toy_face)
+        rep.update(merged_from_blocks=len(blocks), theta_null=b0["theta_null"], mu0_sha256=b0["mu0_sha256"],
+                   covariance_sha256=b0["covariance_sha256"])
+        return rep
+
+
+def _face_test(bounds):
+    lo_hi = None if bounds is None else [(b[0], b[1]) for b in bounds]
+
+    def on_face(theta) -> bool:
+        if lo_hi is None:
+            return False
+        for x, (lo, hi) in zip(theta, lo_hi):
+            if lo is None or hi is None:
+                tol = 1e-6 * max(abs(x), 1.0)
+            else:
+                tol = 1e-6 * (hi - lo)
+            if (lo is not None and x - lo <= tol) or (hi is not None and hi - x <= tol):
+                return True
+        return False
+    return on_face
 
 
 class RouteMLikelihood:

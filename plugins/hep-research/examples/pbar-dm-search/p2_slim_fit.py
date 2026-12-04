@@ -27,6 +27,15 @@ usage:
   p2_slim_fit.py he3-check --set xs2 --out CHECK.json
       escalation 93's f3 check on the set's own source-varied stage-B points (0.05 sigma_data at phi 0.4/0.6/0.9).
       Exit 0 PASS, 1 FAIL.
+  p2_slim_fit.py toys --null NULL.json --null-sha256 H --scan SCAN.json --scan-sha256 H --seed S --n-planned N
+                      --start A --stop B [--crflux-out DIR] [--block-out FILE]
+      toys [A, B) of the P2-R8 global toys of a re-centred set (VALIDATION, lane dm, escalation 97): the scan must be
+      this null's bb-nfw nominal scan, done; seed and N are the rule's for the set. The block JSON is printed on
+      stdout (the batch tool's `tool` kind keeps it) and written to --block-out. Exit 0 done, 1 not computed (a data
+      fit on a face or an incomplete observed scan), 2 bad input.
+  p2_slim_fit.py toys-merge --null NULL.json --scan SCAN.json --blocks FILE [FILE ...] --out GLOBAL.json
+      every toy 0..N-1 exactly once (block files or the tool's result files), then the global_toys report.
+      Exit 0 merged, 1 not merged, 2 bad input.
 """
 from __future__ import annotations
 
@@ -78,6 +87,8 @@ CROSS_SECTION_MAP = "fit-records/cxs-w17/cxs-w17-pbar-p-2021.json"
 PRIOR = "fit-records/stage-a-SLIM-xs1/transport-prior-SLIM.json"
 F1C_RESULT = "f1c/record/r17-SLIM-final/result.json"
 T_CENTRE = "SLIM T centre"
+TOY_N = 7500                                               # VALIDATION 913d728c8 (escalation 97)
+TOY_SEEDS = {"xs1rc": 2026120511, "xs2rc": 2026120512}
 SPECIES_KEY = {("antiproton", "proton"): "pbar/p", ("antiproton",): "pbar", ("proton",): "p", ("helium",): "He"}
 
 
@@ -491,6 +502,74 @@ def run_helium3_check(set_name: str) -> tuple[dict, int]:
     return dict(doc, provenance=provenance({})), (0 if ok else 1)
 
 
+# ------------------------------------------------------------------------------------------------ global toys
+def _toy_inputs(null_path: Path, scan_path: Path, null_sha=None, scan_sha=None) -> tuple:
+    if null_sha is not None and sha(null_path) != null_sha:
+        raise ValueError(f"{null_path}: sha256 differs from the pinned {null_sha}")
+    if scan_sha is not None and sha(scan_path) != scan_sha:
+        raise ValueError(f"{scan_path}: sha256 differs from the pinned {scan_sha}")
+    null_doc = json.loads(null_path.read_text())
+    scan_doc = json.loads(scan_path.read_text())
+    if null_doc.get("kind") != "null" or null_doc.get("status") != "converged":
+        raise ValueError(f"null record status {null_doc.get('status')!r}: no toys")
+    if null_doc["set"] not in TOY_SEEDS:
+        raise ValueError(f"set {null_doc['set']!r} has no global toys (rule: xs1rc, xs2rc)")
+    if (scan_doc.get("kind"), scan_doc.get("templates"), scan_doc.get("variant"), scan_doc.get("set")) != \
+            ("scan", "bb-nfw", "nominal", null_doc["set"]) or scan_doc.get("null_record_sha256") != sha(null_path):
+        raise ValueError("the scan is not this null's bb-nfw nominal scan")
+    if scan_doc.get("status") != "done":
+        raise ValueError(f"scan status {scan_doc.get('status')!r}: no global toys")
+    f, _lik0, jac, cx, theta0 = rebuild(null_doc)
+    temps, prov = dm_templates(f.p2, "bb-nfw", "nominal", f.joint["edges"]["pbar/p"])
+    masses = sorted(temps)
+    obs = scan_doc["observed_scan_for_global_toys"]
+    if [p["mass"] for p in obs["points"]] != masses:
+        raise ValueError("the scan's masses are not the bb-nfw grid")
+    liks = {m: f.likelihood(jac, cx, temps[m]) for m in masses}
+    return f, null_doc, scan_doc, masses, liks, obs, theta0
+
+
+def run_toy_block(null_path: Path, null_sha: str, scan_path: Path, scan_sha: str, seed: int, n_planned: int,
+                  start: int, stop: int) -> tuple[dict, int]:
+    f, null_doc, _scan, masses, liks, obs, theta0 = _toy_inputs(null_path, scan_path, null_sha, scan_sha)
+    if seed != TOY_SEEDS[null_doc["set"]] or n_planned != TOY_N:
+        raise ValueError(f"seed {seed} / N {n_planned}: the rule fixes {TOY_SEEDS[null_doc['set']]} / {TOY_N}")
+    import time
+    t0 = time.time()
+    blk = f.driver.global_toy_block(lambda m: liks[m], masses, theta0.tolist(), n_planned, obs, seed, start, stop,
+                                    bounds=f.bounds)
+    if blk.get("status") == "done" and blk["covariance_sha256"] != null_doc["covariance_sha256"]:
+        raise FitStop("the toy covariance differs from the null record's")
+    doc = dict(blk, format=FORMAT, set=null_doc["set"], family="SLIM", templates="bb-nfw", variant="nominal",
+               null_record_sha256=null_sha, scan_record_sha256=scan_sha, wall_s=round(time.time() - t0, 1),
+               provenance=provenance({}))
+    return doc, (0 if blk.get("status") == "done" else 1)
+
+
+def run_toy_merge(null_path: Path, scan_path: Path, block_files: list) -> tuple[dict, int]:
+    f, null_doc, _scan, masses, _liks, obs, _t = _toy_inputs(null_path, scan_path)
+    blocks = []
+    for b in block_files:
+        d = json.loads(Path(b).read_text())
+        d = d.get("output", d) if "toys" not in d else d          # a tool result file keeps the block as output
+        if d is None or d.get("null_record_sha256") != sha(null_path) or \
+                d.get("scan_record_sha256") != sha(scan_path):
+            raise ValueError(f"{b}: not a block of this null and scan")
+        blocks.append(d)
+    try:
+        rep = f.driver.merge_global_toys(blocks, obs)
+    except drv.DriverError as exc:
+        return {"format": FORMAT, "kind": "global-toys", "set": null_doc["set"], "status": "not-merged",
+                "reason": str(exc), "blocks": len(blocks)}, 1
+    if rep["covariance_sha256"] != null_doc["covariance_sha256"] or rep["seed"] != TOY_SEEDS[null_doc["set"]] or \
+            rep["n_planned"] != TOY_N:
+        raise FitStop("merged toys: covariance, seed or N differ from the null record and the rule")
+    doc = dict(rep, format=FORMAT, kind="global-toys", set=null_doc["set"], family="SLIM", templates="bb-nfw",
+               variant="nominal", null_record_sha256=sha(null_path), scan_record_sha256=sha(scan_path),
+               block_files={str(b): sha(b) for b in block_files}, provenance=provenance({}))
+    return doc, 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -506,10 +585,41 @@ def main(argv=None) -> int:
     c = sub.add_parser("he3-check")
     c.add_argument("--set", choices=sorted(SETS), required=True)
     c.add_argument("--out", required=True)
+    t = sub.add_parser("toys")
+    for k in ("--null", "--null-sha256", "--scan", "--scan-sha256"):
+        t.add_argument(k, required=True)
+    for k in ("--seed", "--n-planned", "--start", "--stop"):
+        t.add_argument(k, type=int, required=True)
+    t.add_argument("--crflux-out")
+    t.add_argument("--block-out")
+    g = sub.add_parser("toys-merge")
+    g.add_argument("--null", required=True)
+    g.add_argument("--scan", required=True)
+    g.add_argument("--blocks", nargs="+", required=True)
+    g.add_argument("--out", required=True)
     args = ap.parse_args(argv)
+    if getattr(args, "crflux_out", None):
+        os.environ["CRFLUX_OUT"] = args.crflux_out
+    if args.cmd == "toys":
+        try:
+            doc, code = run_toy_block(Path(args.null), args.null_sha256, Path(args.scan), args.scan_sha256, args.seed,
+                                      args.n_planned, args.start, args.stop)
+        except FitStop as exc:
+            print(json.dumps({"status": "stopped", "reason": str(exc)}))
+            return 1
+        except (OSError, KeyError, ValueError) as exc:
+            print(json.dumps({"status": "failed", "error": f"{type(exc).__name__}: {exc}"}))
+            return 2
+        text = json.dumps(doc)
+        if args.block_out:
+            Path(args.block_out).write_text(text + "\n")
+        print(text)
+        return code
     try:
         if args.cmd == "null":
             doc, code = run_null(args.set)
+        elif args.cmd == "toys-merge":
+            doc, code = run_toy_merge(Path(args.null), Path(args.scan), args.blocks)
         elif args.cmd == "scan":
             doc, code = run_scan(Path(args.null), args.templates, args.variant, args.masses)
         else:
@@ -522,7 +632,8 @@ def main(argv=None) -> int:
         return 2
     Path(args.out).write_text(json.dumps(doc, indent=1) + "\n")
     summary = {k: doc.get(k) for k in ("kind", "set", "status", "verdict", "chi2", "minus_two_log_likelihood",
-                                       "best_mass_gev", "z_local_max", "worst") if k in doc}
+                                       "best_mass_gev", "z_local_max", "worst", "n_run", "n_failed", "n_face",
+                                       "p_global", "z_global", "method") if k in doc}
     if doc.get("kind") == "null":
         summary["gof"] = {k: (round(v["chi2"], 2), v["n"], v["p"]) for k, v in
                           list(doc["gof"]["datasets"].items()) + list(doc["gof"]["ranges"].items())} \
