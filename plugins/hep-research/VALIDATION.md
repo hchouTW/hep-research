@@ -20157,3 +20157,15 @@ at its source entry.
 
 **The difference is 2: 1990 against 1988 attempts.** Lane dm does not explain it. It is reported to main; status.json
 is not edited. Against the 5000 cap, the total is under the cap whichever count is right.
+
+**Lane dm: verifier handover written (2026-12-04, dm-r17).** `$CRFLUX_OUT/p2/lanes/dm/VERIFY-HANDOVER.md` sha256
+9d69e112ae71185d21e65415e2c6b03b9ea1376d77d24d296242d37de6da0020. It is in the lane dir, following lanes/README.md
+(state files stay in the lane dir).
+- It lists every P2 result file and lane-dm tool with its sha256.
+- It lists every rule commit, escalations 81–109 with their outcomes, and the open merge items:
+  - the test_cr_propagation literals (escalations 75, 78, 84);
+  - the CHANGELOG conflict with crflux-batch-exclude: a trial merge-tree against integration acea10d07 conflicts
+    only in CHANGELOG.md;
+  - the preverify and physics-prereview items with their status;
+  - the run-count difference;
+  - the criteria not met.
