@@ -17556,3 +17556,14 @@ stay recorded; no SLIM stage-B emulator is used for any DM result.
 - *Stated limits (as P2-R10):* transport not profiled (held at F1C; route-M linearised); the DM template's own
   transport dependence is not in J; background 1D, excess 2D (CP1); L 10 kpc; linearity in ⟨σv⟩ to 2e-5; SLIM's
   source response is linear only inside r_acc (the source quadratic failed over the Σ_R9 box, c1892e8d6).
+
+**Lane bigdm: make_bigdm_spec.py 400c0d60 — a recomputed-stencil spec starts the fit side at the accepted point
+(recorded before use, 2026-12-04).** `lanes/bigdm/make_bigdm_spec.py` sha256
+400c0d60d8fccc824b7b1d000517c299180f63b530a5236cf746b7ba441d9bd7 replaces 10440f6d… (b75978fa5).
+- *Change:* with the 5th argument (a recomputed stencil), `phi_start` and `nu_start` now equal j_fit_side, the
+  accepted (φ, ν), and j_fit_side becomes required. The 10440f6d version restarted the fit side at stage A's φ̂ with
+  ν = 0. That is wrong for a search that continues from θ̂0.
+- *Specs not used:* the two c1 specs and states first built with 10440f6d were not used for any proposal. They are
+  kept in `null/superseded/`.
+- *Default path:* unchanged. spec-xs1-c0/xs2-c0 regenerate identically, apart from the pinned store hash (the
+  stores have grown).
