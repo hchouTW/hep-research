@@ -299,11 +299,121 @@ class SlimPieces(unittest.TestCase):
         r = sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, None)
         # mass 10: a1 (d 0.5) and a2 (d 0.2) cover, a2 is nearest -> q 3; mass 20: a1 does not cover (d 1.5), the base
         # does not either (d 1.5 > 1): base statistic kept (q 10), one uncovered hypothesis, the toy is a face toy
-        self.assertEqual(r, (10.0, 20.0, True, 1, 1))
+        self.assertEqual(r, (10.0, 20.0, True, 1, 1, 0))
         inp["base"][20.0] = Lik(th(0.5), 90.0)                   # now inside r_acc_0
-        self.assertEqual(sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, None), (10.0, 20.0, False, 0, 1))
+        self.assertEqual(sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, None), (10.0, 20.0, False, 0, 1, 0))
         inp["base"][10.0] = Lik(th(0.1), 99.0, null=(th(1.2), 100.0))   # the s = 0 fit beyond r_acc_0
         self.assertEqual(sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, None)[2:4], (True, 1))
+
+    # escalation 105 (VALIDATION 709701d8d): the delta_gamma_inj domain bound is not a face in the anchored toys
+    class _Lik:
+        """A likelihood stub: fit returns a fixed point (the s = 0 fit its own); the shared-data members of P2-R8."""
+        def __init__(self, th, chi2, null=None):
+            self.th, self.chi2, self.null = th, chi2, null
+            self.y, self.cov, self.constraints = np.zeros(3), np.eye(3), []
+            self.chol = np.eye(3)
+
+        def with_data(self, y, aux=None):
+            return self
+
+        def fit(self, start, attempt=0, bounds=None, s_fixed=None):
+            if s_fixed == 0.0 and self.null is not None:
+                return {"converged": True, "theta": self.null[0], "chi2": self.null[1]}
+            return {"converged": True, "theta": self.th, "chi2": self.chi2}
+
+        def predict(self, theta, s):
+            return np.zeros(3)
+
+    BOUNDS = [(None, None), (None, None), (0.0, None), (None, None), (None, None), (0.2, 1.2), (-10.0, 10.0)]
+
+    def esc105_inputs(self, null_theta, best_theta):
+        from types import SimpleNamespace as NS
+
+        class Emu:
+            def zs_distance(self, t):
+                return 0.0
+        L = self._Lik
+        f = NS(emu=Emu(), n_src=5, bounds=list(self.BOUNDS), domain_index={"delta_gamma_inj": 2},
+               driver=NS(reports=[]))
+        obs = {"points": [{"mass": 10.0, "result": {"q0": 1.0, "best": {"theta": best_theta},
+                                                    "null": {"theta": null_theta}}}]}
+        return {"f": f, "masses": [10.0], "base": {10.0: L(best_theta, 99.0, null=(null_theta, 100.0))},
+                "alik": {}, "anchors": {}, "racc": {}, "r_acc_0": 1.0, "scope": {10.0: []},
+                "theta0": np.asarray(null_theta, dtype=float), "observed": obs}
+
+    def test_esc105_face_bounds_skip_only_the_domain_slot(self):
+        self.assertEqual(sf.anchored_face_bounds(self.BOUNDS, 2)[2], (None, None))
+        self.assertEqual(sf.anchored_face_bounds(self.BOUNDS, 2)[5:], [(0.2, 1.2), (-10.0, 10.0)])
+        self.assertEqual(self.BOUNDS[2], (0.0, None))                       # the fit bounds are unchanged
+        self.assertIsNone(sf.anchored_face_bounds(None, 2))
+        import p2_fit_driver as drv
+        at0 = [2.4, 2.3, 0.0, 4.1, 3.1, 0.6, 0.0]
+        self.assertTrue(drv._face_test(self.BOUNDS)(at0))                   # the driver's test counts it a face
+        self.assertFalse(drv._face_test(sf.anchored_face_bounds(self.BOUNDS, 2))(at0))
+        self.assertTrue(drv._face_test(sf.anchored_face_bounds(self.BOUNDS, 2))([2.4, 2.3, 0.0, 4.1, 3.1, 1.2, 0.0]))
+
+    def test_esc105_data_fit_at_domain_bound_is_accepted(self):
+        at0 = [2.4, 2.3, 0.0, 4.1, 3.1, 0.6, 0.0]
+        ctx = sf._anchored_prepare(self.esc105_inputs(at0, at0), 2026120521, 7500)
+        self.assertNotIn("report", ctx)
+        self.assertEqual(ctx["domain_slot"], 2)
+        self.assertTrue(ctx["base"]["null_at_domain_bound"])
+        self.assertEqual(ctx["base"]["data_domain_bound_masses"], [10.0])
+        self.assertFalse(ctx["on_face"](at0))
+
+    def test_esc105_data_fit_on_phi_face_still_blocks(self):
+        at0 = [2.4, 2.3, 0.0, 4.1, 3.1, 0.6, 0.0]
+        phi = [2.4, 2.3, 0.1, 4.1, 3.1, 1.2, 0.0]
+        rep = sf._anchored_prepare(self.esc105_inputs(at0, phi), 2026120521, 7500)["report"]
+        self.assertEqual((rep["status"], rep["reason"], rep["data_face_masses"]),
+                         ("not-computed", "data-fit-on-face", [10.0]))
+
+    def test_esc105_toy_at_domain_bound_counts_n_domain_bound_not_face(self):
+        at0 = [2.4, 2.3, 0.0, 4.1, 3.1, 0.6, 0.0]
+        inside = [2.4, 2.3, 0.1, 4.1, 3.1, 0.6, 0.0]
+        inp = self.esc105_inputs(inside, inside)
+        ctx = sf._anchored_prepare(inp, 2026120521, 7500)
+        inp["base"][10.0] = self._Lik(at0, 99.0, null=(at0, 100.0))         # both toy fits end on the bound
+        r = sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, self.BOUNDS)
+        self.assertEqual(r, (1.0, 10.0, False, 0, 0, 2))
+        inp["base"][10.0] = self._Lik(at0, 99.0, null=(inside, 100.0))
+        self.assertEqual(sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, self.BOUNDS)[2:], (False, 0, 0, 1))
+
+    def test_esc105_toy_on_phi_face_is_still_a_face(self):
+        inside = [2.4, 2.3, 0.1, 4.1, 3.1, 0.6, 0.0]
+        inp = self.esc105_inputs(inside, inside)
+        ctx = sf._anchored_prepare(inp, 2026120521, 7500)
+        inp["base"][10.0] = self._Lik([2.4, 2.3, 0.1, 4.1, 3.1, 0.2, 0.0], 99.0, null=(inside, 100.0))
+        self.assertEqual(sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, self.BOUNDS)[2:], (True, 0, 0, 0))
+
+    def test_esc105_merge_reports_domain_bound_counts(self):
+        import json
+        import tempfile
+        from unittest import mock
+        import p2_fit_driver as drv
+        at0 = [2.4, 2.3, 0.0, 4.1, 3.1, 0.6, 0.0]
+        inp = self.esc105_inputs(at0, at0)
+        d = object.__new__(drv.P2FitDriver)
+        d.reports = []
+        inp["f"].driver = d
+        inp.update(null_doc={"covariance_sha256": "c"}, set="xs1d", files={"null.json": "n", "final.json": "f"})
+        toys = [{"i": i, "t_glob": 0.5, "best_mass": 10.0, "face": False, "n_uncovered": 0, "n_anchor_used": 0,
+                 "n_domain_bound": nd} for i, nd in enumerate([0, 2, 1, 0])]
+        blk = {"kind": "global-toy-block", "status": "done", "start": 0, "stop": 4, "masses": [10.0],
+               "seed": sf.TOY_SEEDS["xs1d"], "n_planned": 4, "theta_null": at0, "mu0_sha256": "m",
+               "covariance_sha256": "c", "q0_observed": [1.0], "anchored": True, "manifest_sha256": "h", "toys": toys}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(sf, "anchored_toy_inputs", return_value=inp), \
+                mock.patch.object(sf, "TOY_N", 4):
+            bf = Path(tmp) / "b.json"
+            bf.write_text(json.dumps(blk))
+            doc, code = sf.run_anchored_toy_merge(Path(tmp), "h", [bf])
+            self.assertEqual(code, 0)
+            self.assertEqual((doc["n_domain_bound_toys"], doc["n_domain_bound_fits"], doc["n_face"]), (2, 3, 0))
+            for t in toys:
+                del t["n_domain_bound"]
+            bf.write_text(json.dumps(blk))
+            with self.assertRaisesRegex(ValueError, "escalation 105"):
+                sf.run_anchored_toy_merge(Path(tmp), "h", [bf])
 
     def test_anchored_toy_inputs_refused_before_any_fit(self):
         import hashlib

@@ -59,9 +59,13 @@ usage:
       its linear record and profiles record). The draw, seed, N, mu0 and C are the unanchored toys'. Each toy: s = 0
       fit with the base model; each bb-nfw mass's s_hat fit with the nearest covering anchor of its A1 scope, else the
       base inside r_acc_0; uncovered = n_face. Block on stdout only. Exit codes as toys.
+      Escalation 105 (VALIDATION 709701d8d): the delta_gamma_inj = 0 domain bound is not a face here, for the data
+      fits (precondition) and the toy fits alike; phi/nu bounds stay faces. A toy's s = 0 fit and chosen s_hat fits
+      with delta_gamma_inj <= 1e-6 are counted per toy (n_domain_bound), never in face.
   p2_slim_fit.py anchored-toys-merge --inputs DIR --manifest-sha256 H --blocks FILE [FILE ...] --out GLOBAL.json
       every toy exactly once, then the global_toys report against the anchored observed statistic, with the
-      fraction of uncovered toy hypotheses and of anchor-model fits.
+      fraction of uncovered toy hypotheses and of anchor-model fits, and the escalation-105 counts
+      n_domain_bound_toys (toys with >= 1 fit at the domain bound) and n_domain_bound_fits (all such fits).
   p2_slim_fit.py toys-merge --null NULL.json --scan SCAN.json --blocks FILE [FILE ...] --out GLOBAL.json
       every toy 0..N-1 exactly once (block files or the tool's result files), then the global_toys report.
       Exit 0 merged, 1 not merged, 2 bad input.
@@ -938,11 +942,81 @@ def observed_bbnfw_rows(rows, masses):
     return rows
 
 
+def anchored_face_bounds(bounds, slot):
+    """Escalation 105 (VALIDATION 709701d8d): the bounds the anchored toys' face test is built from: the fit bounds
+    with slot `slot`'s (delta_gamma_inj's) lower bound replaced by None. For the face test only, never for a fit."""
+    if bounds is None or slot is None:
+        return bounds
+    out = [tuple(b) for b in bounds]
+    out[slot] = (None, out[slot][1])
+    return out
+
+
+def _domain_slot(f):
+    """theta_S index of delta_gamma_inj in a direct-run fit (escalation 100/105), else None."""
+    return getattr(f, "domain_index", {}).get("delta_gamma_inj")
+
+
+def _at_domain_bound(theta, slot) -> bool:
+    lo = DOMAIN_BOUNDS["delta_gamma_inj"][0]
+    return slot is not None and float(theta[slot]) - lo <= DOMAIN_AT_BOUND_TOL
+
+
+def _anchored_prepare(inp, seed: int, n_planned: int) -> dict:
+    """P2FitDriver._global_prepare for the anchored toys under escalation 105: the same steps (observed grid, the
+    background-only fit to the data with the fit bounds f.bounds, mu0, the shared-likelihood check), but the face test
+    is built from anchored_face_bounds(f.bounds, delta_gamma_inj slot), so a data fit at delta_gamma_inj = 0 does not
+    block the toys (it is reported in data_domain_bound_masses / null_at_domain_bound); a data fit on a phi/nu face
+    still does (status not-computed, reason data-fit-on-face)."""
+    import scan_limits as sl
+    f, masses, observed = inp["f"], list(inp["masses"]), inp["observed"]
+    d = f.driver
+    slot = _domain_slot(f)
+    if [p["mass"] for p in observed.get("points", [])] != masses:
+        raise drv.DriverError("the observed scan's masses are not the grid")
+    base = {"masses": masses, "seed": seed, "n_planned": n_planned, "rule": "P2-R8 (face clause: P2-R9)",
+            "face_rule_escalation_105": "delta_gamma_inj domain bound is not a face (VALIDATION 709701d8d)"}
+    on_face = drv._face_test(anchored_face_bounds(f.bounds, slot))
+    q_obs = [float(p["result"]["q0"]) for p in observed["points"]]
+    liks = [inp["base"][m] for m in masses]
+    ref = liks[0]
+    null = sl.fit_mass_point(lambda _m, a: ref.fit(inp["theta0"].tolist(), attempt=a, bounds=f.bounds, s_fixed=0.0),
+                             masses[0])
+    if null["status"] != "ok":
+        raise sl.FitFailed("the background-only fit to the data did not converge: no toys")
+    theta_null = null["result"]["theta"]
+    pts = observed["points"]
+    data_face = [m for m, p in zip(masses, pts)
+                 if on_face(p["result"]["best"]["theta"]) or on_face(p["result"]["null"]["theta"])]
+    dom = dict(null_at_domain_bound=_at_domain_bound(theta_null, slot),
+               data_domain_bound_masses=[m for m, p in zip(masses, pts)
+                                         if _at_domain_bound(p["result"]["best"]["theta"], slot)
+                                         or _at_domain_bound(p["result"]["null"]["theta"], slot)])
+    if on_face(theta_null) or data_face:
+        rep = dict(base, status="not-computed", reason="data-fit-on-face", data_face_masses=data_face,
+                   null_on_face=on_face(theta_null), **dom,
+                   message="a fit to the data lies on a phi/nu face of the box: no global significance for this set "
+                           "(rules P2-R9, escalation 105)")
+        d.reports.append({"step": "global-toys", "status": "not-computed"})
+        return {"report": rep}
+    mu0 = ref.predict(theta_null, 0.0)
+    for m, lik in zip(masses[1:], liks[1:]):
+        if not (np.array_equal(lik.y, ref.y) and np.allclose(lik.cov, ref.cov, rtol=1e-12, atol=0.0)
+                and lik.constraints == ref.constraints
+                and np.allclose(lik.predict(theta_null, 0.0), mu0, rtol=1e-12, atol=0.0)):
+            raise drv.DriverError(f"mass {m}: the likelihoods of the grid must share the data, the covariance and "
+                                  "the s = 0 prediction (rule P2-R8)")
+    return {"base": dict(base, **dom), "masses": masses, "liks": liks, "ref": ref, "theta_null": theta_null,
+            "mu0": mu0, "on_face": on_face, "q_obs": q_obs, "t_obs": max(q_obs), "domain_slot": slot}
+
+
 def _anchored_toy_stat(inp, ctx, draw, aux_i, bounds):
     """One toy under escalation 102. The s = 0 fit uses the base model (as the observed q0's null record); each mass's
     s_hat fit uses the nearest anchor of its A1 scope whose r_acc_a covers the fitted point, else the base model inside
     r_acc_0. A hypothesis (or the s = 0 fit) that neither covers keeps its base-model statistic and counts as a face
-    fit (n_face, P2-R8/R9 S1). Returns (t_glob, best mass, face, n_uncovered, n_anchor_used), None if a fit failed."""
+    fit (n_face, P2-R8/R9 S1). ctx["on_face"] skips the delta_gamma_inj slot (escalation 105); the s = 0 fit and each
+    mass's chosen s_hat fit with delta_gamma_inj <= 1e-6 (slot ctx["domain_slot"]) are counted in n_domain_bound.
+    Returns (t_glob, best mass, face, n_uncovered, n_anchor_used, n_domain_bound), None if a fit failed."""
     import scan_limits as sl
     f, masses, on_face = inp["f"], inp["masses"], ctx["on_face"]
     yt = ctx["mu0"] + ctx["ref"].chol @ draw
@@ -950,6 +1024,7 @@ def _anchored_toy_stat(inp, ctx, draw, aux_i, bounds):
     def wd(lk):
         return lk.with_data(yt) if aux_i is None else lk.with_data(yt, aux_i)
     tol = 1 + ANCHOR_REL_TOL
+    slot = ctx.get("domain_slot")
     n0 = wd(inp["base"][masses[0]])
     n = sl.fit_mass_point(lambda _m, a: n0.fit(ctx["theta_null"], attempt=a, bounds=bounds, s_fixed=0.0), masses[0])
     if n["status"] != "ok":
@@ -957,6 +1032,7 @@ def _anchored_toy_stat(inp, ctx, draw, aux_i, bounds):
     th_n = n["result"]["theta"]
     uncovered = int(f.emu.zs_distance(np.asarray(th_n, dtype=float)[:f.n_src]) > inp["r_acc_0"] * tol)
     face = on_face(th_n) or bool(uncovered)
+    n_dom = int(_at_domain_bound(th_n, slot))
     chi2_null, start = n["result"]["chi2"], th_n
     qs, n_anchor = [], 0
     for m in masses:
@@ -982,9 +1058,10 @@ def _anchored_toy_stat(inp, ctx, draw, aux_i, bounds):
                 uncovered += 1
                 face = True
         face = face or on_face(best["theta"])
+        n_dom += int(_at_domain_bound(best["theta"], slot))
         qs.append(max(0.0, chi2_null - best["chi2"]))
     k = int(np.argmax(qs))
-    return qs[k], masses[k], bool(face), uncovered, n_anchor
+    return qs[k], masses[k], bool(face), uncovered, n_anchor, n_dom
 
 
 def run_anchored_toy_block(inputs: Path, manifest_sha: str, seed: int, n_planned: int, start: int,
@@ -999,10 +1076,10 @@ def run_anchored_toy_block(inputs: Path, manifest_sha: str, seed: int, n_planned
     if not (0 <= start < stop <= n_planned):
         raise ValueError(f"toy block [{start}, {stop}) is not inside [0, {n_planned})")
     d = f.driver
-    ctx = d._global_prepare(lambda m: inp["base"][m], inp["masses"], inp["theta0"].tolist(), n_planned,
-                            inp["observed"], seed, f.bounds)
+    ctx = _anchored_prepare(inp, seed, n_planned)
     common = dict(format=FORMAT, set=inp["set"], family="SLIM", templates="bb-nfw", variant="nominal",
-                  anchored=True, rule="escalation 102 (829ba642d); P2-R8; anchor rule b9a342cca / 18f749ea8, A1",
+                  anchored=True, rule="escalation 102 (829ba642d); P2-R8; anchor rule b9a342cca / 18f749ea8, A1; "
+                                      "escalation 105 face test (709701d8d)",
                   manifest_sha256=manifest_sha, null_record_sha256=inp["files"]["null.json"],
                   final_record_sha256=inp["files"]["final.json"],
                   r_acc={"a0": inp["r_acc_0"], **inp["racc"]}, scope={str(m): v for m, v in inp["scope"].items()},
@@ -1022,7 +1099,7 @@ def run_anchored_toy_block(inputs: Path, manifest_sha: str, seed: int, n_planned
             toys.append({"i": i, "t_glob": None, "best_mass": None, "face": None})
         else:
             toys.append({"i": i, "t_glob": float(r[0]), "best_mass": r[1], "face": r[2], "n_uncovered": r[3],
-                         "n_anchor_used": r[4]})
+                         "n_anchor_used": r[4], "n_domain_bound": r[5]})
 
     def digest(a):
         return hashlib.sha256(np.ascontiguousarray(np.asarray(a, dtype=float)).tobytes()).hexdigest()
@@ -1056,11 +1133,17 @@ def run_anchored_toy_merge(inputs: Path, manifest_sha: str, block_files: list) -
     run = [t for b in blocks for t in b["toys"] if t["t_glob"] is not None]
     n_hyp = len(inp["masses"]) * len(run)
     n_unc = sum(t["n_uncovered"] for t in run)
+    if any("n_domain_bound" not in t for t in run):
+        raise ValueError("a block predates escalation 105 (no n_domain_bound): rerun it with the current code")
     doc = dict(rep, format=FORMAT, kind="global-toys", set=inp["set"], family="SLIM", templates="bb-nfw",
                variant="nominal", anchored=True, manifest_sha256=manifest_sha,
                null_record_sha256=inp["files"]["null.json"], final_record_sha256=inp["files"]["final.json"],
                uncovered_toy_hypotheses=n_unc, uncovered_fraction=(n_unc / n_hyp) if n_hyp else None,
                anchor_used_fraction=(sum(t["n_anchor_used"] for t in run) / n_hyp) if n_hyp else None,
+               n_domain_bound_toys=sum(1 for t in run if t["n_domain_bound"] > 0),
+               n_domain_bound_fits=sum(t["n_domain_bound"] for t in run),
+               domain_bound_rule="escalation 105 (VALIDATION 709701d8d): toy fits at delta_gamma_inj <= 1e-6 are kept, "
+                                 "not in n_face; uncovered toy hypotheses stay in n_face (escalation 102)",
                block_files={str(b): sha(b) for b in block_files}, provenance=provenance({}))
     return doc, 0
 
