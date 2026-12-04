@@ -17974,3 +17974,24 @@ request; CP1 notice: a rule change after a result, by the maintainer).**
   per check point on the p2-sb-big1 'BIG T centre' base (with the set-2 key for xs2). Labels are 'BIG <tag> check
   <name>' or 'BIG2 …'. It stops if a point has δγ_inj < 0 (escalation 100). The other modes are unchanged. It was
   dry-tested with output to TMPDIR only. This hash is recorded before any request is made with it.
+
+**Lane bigdm: BIG × xs2 stage xs2-s4 collected and accepted, the c2 search converged; J recomputation 3 (st3)
+request before its freeze (2026-12-04).**
+- *P2-r67 (Slurm 8165959):* 6 of 6 ok at the first attempt, on hpa-wn26/31/33/34. ExcNodeList=hpa-wn30 was
+  captured, and no step ran on hpa-wn30. Store emulator/bigdm-xs2/runs.json 1a352757… (54 runs). The old entries are
+  unchanged, and the old store is kept as runs-d99a8449.json. Modulation check with `--add` (9 campaigns): PASS on 104
+  runs, worst 0.0396 σ (modcheck-big-add-s4.json). Reservation removed.
+- *lm-next (bigdm_fit.py 7ce4df9b…, δγ_inj ≥ 0 applied to the state):* xs2-s4 is accepted, 450.713 → 450.594
+  (predicted 0.141). The next predicted decrease is 0.030 ≤ 0.1, so the c2 search has converged. θ̂0 has δγ_inj
+  0.1748 and (φ, ν) = (0.8995, 0.5079).
+- *‖z_S‖ of θ̂0 from the st2 centre ('BIG xs2-s3 trial'): 0.313 > 0.25.* P2-R10 therefore requires a J
+  recomputation at θ̂0.
+- *Cap ledger (escalation 99, strict):* with st3, xs2 uses 7 of 8 stages and 3 of 4 recomputations, which leaves one
+  request. After st3 come spec c3 and the c3 search (no run if it converges with no stage), then the 1 % J stop
+  st2 → st3. If the stop fails, or c3 needs a stage that needs another stencil, the 8-stage cap cannot be met: there
+  is then no BIG × xs2 DM result, stated as such.
+- *Request P2-r68 `p2-bigdm-xs2-st3` (10 runs, 20 worst, seed 20261215117, free by seed_check.py):*
+  make_bigdm_1d.py b8154251… `stencil xs2-st3 null/points-xs2-xs2-s4.json … xs2` (the accepted trial). It is the
+  p2-sb-big1 'BIG T e<k>±' route-M stencil at θ̂0 with the set-2 key. requests_sha256 6f1c38d5…, offline check 0
+  problems. freeze_bigdm.sh 7b9a1fe2… (with seed check) on crflux-p2-run-bigdm-1 at 23663342b, exclude_nodes
+  hpa-wn30, --partition-nodes. Reserved 20.
