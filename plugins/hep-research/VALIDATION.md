@@ -18611,3 +18611,6 @@ recorded before use (2026-12-04, bigdm-r9).**
 - *Unchanged:* the xs1 anchor choice anchors-xs1b.json d9ae309c… stands (orchestrator), and so do the P2-r75 stencil
   runs. The xs2 anchor choice uses the pre-e103 base scans and judgement, as the orchestrator allows. Every final
   result (anchored profiles, anchor checks, final scans, limits, toys) uses run-bigdm-4.
+- *Correction before use (same day):* bigdm_scan.py is 2339f480… (not d4a99687). It accepts both p2_slim_fit pins,
+  aa15a700 (run-bigdm-3, used by the r8 xs2 ratio-scaled chain still running) and defc60ef (run-bigdm-4). d4a99687 was
+  never run. Every escalation-103 result is computed on run-bigdm-4.
