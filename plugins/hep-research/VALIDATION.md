@@ -17173,3 +17173,41 @@ face of the source box in both sets (2026-12-04; rule text c2a57d3bb first).**
     - So the cause is the box: |z_S| ≤ 2.5 in stage A's Σ_loc is too narrow for the P2-R9 likelihood. It is not one
       covariance member.
   - The decision is with the orchestrator (escalation). Lane bigdm's API is unaffected.
+
+**Lane bigdm: P2-R10 null refit stage 2 (xs1 and xs2) in the committed P2-R9 likelihood; bigdm_fit wired to lane dm's
+code; committed before the two freezes (2026-12-04).**
+- *Likelihood code:* lane dm 11c1f6cc7, `p2_likelihood.py` b0ed74ce…, `p2_fit_driver.py` cb0d010d… (pinned by sha256
+  in each data-model spec; anything else is refused). Recorded BIG modulation check PASS (b890676b3).
+- *`lanes/bigdm/bigdm_fit.py` (sha256 a416d589…626d), data-model builder `p2-r9-joint-big`:*
+  - `pl.load_joint_data(fit-records/stage-a-BIG-<set>)` (C_data, rigidity-scale widths and remainder; the xs1 and xs2
+    record files used are byte-identical) → `pl.JointDataModel`, fit side (φ, ν) with the ν pseudo-row, bounds
+    φ ∈ [0.2, 1.2] GV, ν ∈ [−10, 10]; start φ = stage A's φ̂ (0.8271 xs1, 0.8188 xs2), ν = 0.
+  - f₃: each direct run's own `pl.helium3_fraction(isotopic_lis, He edges)` (escalation 93). Inside the staged search
+    the source columns move f₃ with the run Jacobian like a LIS bin (ln-linear, from the forward-step runs' own f₃);
+    the trial run of each stage uses its own f₃. The same holds for the linear source model of the DM hypotheses.
+  - C = C_data + J Σ_T Jᵀ + C_xs, fixed for one search. J: the route-M three-point J of the stencil runs (xs1:
+    p2-sb-big1 `BIG T centre`, `BIG T e<k>±`; xs2: p2-bigdm-xs2-start `BIG2 null-s1 centre`, `BIG2 T e<k>±`), each
+    stencil run with its own f₃, modulated at (φ̂_A, ν = 0), J = J_z W by `pl.transport_jacobian_from_whitened` with
+    sb-big1's transport whitening (W Σ_T Wᵀ = 1 checked); Σ_T from `P2FitDriver("BIG", transport-prior-BIG.json,
+    f1c_fisher_full = F1C r16-BIG-6)` (S6). C_xs = `cross_section_member(cxs-w17 map a370a625…, b)` with b the
+    modulated DM-off p̄/p of the stencil centre at the same (φ, ν).
+  - Later J recomputations (P2-R9 ≤ 3, P2-R10: a new 10-run stencil when ‖z_S‖ of θ̂0 from the stencil > 0.25) are a
+    new spec and a new search state; each counts toward the 6-stage cap.
+- *Specs and states (`lanes/bigdm/null/`, spec generator `make_bigdm_spec.py` 0fbcd64b…):* xs1 spec-xs1-c0.json
+  03ef5fb8…, xs2 spec-xs2-c0.json 91750a59….
+  - Stage 0 (−2 ln L at the stage-A point, joint, with the ν row): xs1 443.93, xs2 447.72.
+  - lm-next (λ 1e-3): predicted decrease xs1 12.43, xs2 8.44 (> 0.1: a stage is needed); no coordinate on a bound.
+    Trials: xs1 points-xs1-s2.json 1df1600a…, xs2 points-xs2-s2.json 96f4393e…; ‖z_S‖ of each trial from the stencil
+    1.59 (xs1) and 1.53 (xs2), so an accepted trial triggers P2-R10's stencil recomputation.
+- *Requests (generator make_bigdm_1d.py e79092e2…, unchanged, mode `stage`):*
+  - p2-bigdm-null1-s2 (xs1): 6 items `BIG s2 trial`, `BIG s2 forward <5 source params>`; requests 0c52a978…81d2.
+  - p2-bigdm-xs2-s2 (xs2, set-2 key Winkler17ext be8c6c1e): 6 items `BIG xs2-s2 trial`, `… forward <5>`; requests
+    be948255…116d.
+  - Seeds 20261214300 (k = 3) and 20261214400 (k = 4); run worktree crflux-p2-run-bigdm-1 (23663342b, job code as
+    P2-r38/P2-r46).
+- *Escalation 92:* both configs carry `slurm.exclude_nodes: ["hpa-wn30"]`, checked with the integration batch tool
+  (e06535f7e) and `--partition-nodes $CRFLUX_OUT/site/partition-nodes.json`; freeze wrapper `lanes/bigdm/freeze_bigdm.sh`
+  (9c7ab044…edc2). The first of the two (p2-bigdm-null1-s2) carries a 1-chunk pilot (c0000, throttle 1); its pass
+  condition: chunk ok, response ok, and the job's scheduler record shows ExcNodeList=hpa-wn30. The xs2 request is
+  submitted only after that pilot passes.
+- *Budget:* 6 chunks × 2 attempts = 12 worst each (24), within P2-R10's 12/36 null-stage line per set.
