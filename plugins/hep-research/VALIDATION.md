@@ -20061,3 +20061,31 @@ sha256 fad8eef26d40f54df8d37484023d9a002f2037e4ee8c2f800658273c930ffc45. Usage: 
   kept beside the governing value where it differs.
 - *Check:* the bb̄-NFW global set must be unchanged against final()'s summary, q0_max_bb_nfw_nominal_s_hat and the
   r15 table's trials-set best; otherwise the tool stops and writes nothing. It writes new files only.
+
+**Lane dm: local lines under escalation 104 item 6 (escalation 109); run-count tool recorded before use (2026-12-04,
+dm-r17).**
+- *Local lines:* p25_local_lines.py fad8eef2 (recorded in 4279d8b81) ran once, rc 0, 0 problems. New files (r15's
+  are kept):
+  - `lanes/dm/slimdm/p25-family-table-r2.json` sha256 26eda8500133562e5bd5c22dce4b9d9db85e955af6038e70964091dcf13fcbf4.
+    Its local columns are governed by item 6, with the limit-computed maximum beside where it differs.
+  - `lanes/dm/slimdm/p23-lines-r2.md` sha256 118e5dde256fe1a14bd90a462b8dda60e3a5175f86b885013e1d202adae22a46.
+    It supersedes p23-lines.md 5455ab87 as the P2-3 local lines.
+- *Global set:* the bb̄-NFW global set (nominal and ratio-scaled) is **unchanged** in all four combinations. It is
+  checked against final()'s summary, q0_max_bb_nfw_nominal_s_hat and the r15 trials-set best.
+- *Sets that change, 7 of 40* (governing value, then the limit-computed maximum):
+
+  | combination | set | governing | limit-computed |
+  |---|---|---|---|
+  | BIG xs1 | WW-NFW nominal | 160 GeV, Z 2.48 | 180 GeV, 2.43 |
+  | BIG xs1 | WW-NFW ratio-scaled | 150 GeV, 2.48 | 180 GeV, 2.41 |
+  | SLIM xs1 | WW-NFW nominal | 280 GeV, 3.48 | 260 GeV, 3.48 |
+  | SLIM xs2 | WW-NFW nominal | 240 GeV, 3.63 | 550 GeV, 1.81 |
+  | SLIM xs2 | WW-NFW ratio-scaled | 240 GeV, 3.61 | 550 GeV, 1.75 |
+  | SLIM xs2 | bb̄-CosmiXs-NFW nominal | 200 GeV, 3.04 | 300 GeV, 2.73 |
+  | SLIM xs2 | bb̄-NFW core 0.5 nominal | 200 GeV, 2.98 | 500 GeV, 2.24 |
+
+  - The BIG xs1 values now equal lane bigdm's p25-big-rows.json.
+  - All seven are centre-only local lines, outside the global claim. Survival (a6eec782) and the preference
+    statement do not use them and are unchanged.
+- *Run-count tool:* `lanes/dm/slimdm/p2_run_count.py` sha256
+  3c0a59bcebab11b38d25c2eea0b9afcf4f4f15095cd2730c0f8e2f271d1967fb. It reads the campaign states only.
