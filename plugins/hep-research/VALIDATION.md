@@ -17950,3 +17950,9 @@ request; CP1 notice: a rule change after a result, by the maintainer).**
 - *Plan (xs1, null final):* linear-record from null/state-xs1-c2.json → bigdm_scan null --set xs1b (must reproduce
   the staged search's −2 ln L 440.536 at θ̂0) → scans as lane dm's chain (bb-nfw nominal and ratio-scaled, the 4
   centre sets both variants) → the 23 check points (none with δγ_inj < 0) → the check request.
+- *bigdm_scan.py e9d885a7… (supersedes a89ca68a…, before any fit):* the first null call stopped at p2_slim_fit's
+  SLIM-only check "a set's data files equal SLIM xs1's" (BIG's stage-A records differ from SLIM's only in the family
+  fit-result files *.fit.json). The wrapper now sets that reference to BIG xs1 (so xs2b must equal BIG xs1 file by
+  file; it does) and checks that BIG xs1's joint data equal SLIM xs1's in every numeric field (names, y, edges, sizes,
+  C_data, widths, quantity, rigidity remainder: all identical). linear/linear-xs1.json a32cd64a… is written
+  (bigdm_fit.py 7ce4df9b… linear-record on null/state-xs1-c2.json).
