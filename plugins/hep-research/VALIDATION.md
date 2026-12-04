@@ -18305,3 +18305,11 @@ choice or anchor run (CP1 notice: a method change after a result, by the maintai
   ratio-scaled scans that the r7 chain did not finish (einasto, W⁺W⁻, CosmiXs, r_core 0.5; bigdm_scan.py e9d885a7…
   on run-bigdm-3 11559ecfe). The r7 chain stopped when its session ended. bb̄-NFW ratio-scaled had finished (rc 0)
   and is not re-run. The xs1 chain is complete (ALLDONE).
+
+**Lane bigdm: anchor tools recorded before use (P2-R10 addendum 'anchors', b9a342cca; 2026-12-04).**
+- bigdm_anchor.py 964f8913… `choose`: items 1–2 of the rule, exactly. The inputs are the base linear record, the base
+  checkjudge and the set's 10 base scans. It writes anchors-<set>.json (U with reasons, the greedy clusters, the anchor
+  points, the residual, the input hashes) and exits 4 (STOP) if K > 6.
+- make_bigdm_1d.py de5b8845… (was b8154251…): adds the `anchor` mode only (item 3). It builds 6 items per anchor,
+  centre plus the 5 forward source steps, exactly as `stage` does; labels '<P> <tag> <anchor> centre|forward
+  <param>'. The other modes are byte-identical.
