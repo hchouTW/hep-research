@@ -18705,3 +18705,9 @@ orchestrator allows, recorded before the stencil request is frozen (2026-12-04, 
     slimdm/modcheck-slimdm-add-anc1x1.json eb300097… **PASS**, 122 runs, worst 0.0492 σ unchanged; anc1 runs worst
     0.0455 σ.
   - Reservation removed.
+- *P2-r78 `p2-bigdm-xs2-anc1`:* make_bigdm_1d.py de5b8845… `anchor anc1 anchors/anchors-xs2b.json … xs2`.
+  - 30 items ('BIG2 anc1 a<k> centre|forward <param>', a1–a5), requests_sha256 9addff88…, offline check 0 problems.
+  - Seed 20261215517; seed_check (freeze_bigdm.sh 7b9a1fe2…) finds 31 seeds, all unique. Config f8ec59be…, bundle
+    1576c2b2…, manifest 4f00e709…, verify identical, run worktree crflux-p2-run-bigdm-1 (23663342b). Dry run s001
+    plan aadaebae….
+  - Reserved 60 worst (30 expected). Item 8's worst case for xs2 is then 30 here plus ≤ 20 checks (4 per anchor).
