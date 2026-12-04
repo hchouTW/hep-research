@@ -429,6 +429,21 @@ class JointData(unittest.TestCase):
         v_dm = dm.predict(lis, (0.6, 0.0), dm_pbar=0.1 * lis["pbar"], s=2.0)
         np.testing.assert_allclose(v_dm[:6], 1.2 * v0[:6], rtol=1e-9)
 
+    def test_data_model_per_call_helium3_fraction(self):
+        """escalation 103: the per-call key is "he3_fraction" (the callers' key); it overrides the model's f3."""
+        with tempfile.TemporaryDirectory() as folder:
+            write_joint_records(Path(folder))
+            d = pl.load_joint_data(folder)
+        e = d["edges"]
+        rr = {k: np.sqrt(np.array(v[:-1]) * np.array(v[1:])) for k, v in e.items()}
+        lis = {"pbar": 2.0 * rr["pbar/p"] ** -2.9, "p": 1.2e4 * rr["p"] ** -2.8, "He": 2e3 * rr["He"] ** -2.7}
+        dm = pl.JointDataModel(d, np.full(7, 0.1), phi_start=0.6)
+        own = np.full(7, 0.25)
+        want = pl.modulated_observables(lis, e, 0.6, own)
+        got = dm.predict(dict(lis, he3_fraction=own), (0.6, 0.0))
+        np.testing.assert_allclose(got[14:], want["He"], rtol=1e-14)
+        self.assertGreater(np.max(np.abs(got[14:] / dm.predict(lis, (0.6, 0.0))[14:] - 1)), 1e-6)
+
     def test_transport_jacobian_from_whitened(self):
         a = np.array([[2.0, 0.3], [0.3, 0.5]])
         w = np.linalg.inv(np.linalg.cholesky(a))

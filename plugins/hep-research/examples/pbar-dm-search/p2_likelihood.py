@@ -648,7 +648,7 @@ class JointDataModel:
     """The P2-R9 data side shared by SLIM (emulator LIS) and BIG (direct-run LIS, lane bigdm): fit-side coordinates
     (phi, rigidity scale nu), the forward model from LIS bins (escalation 93 modulation, then the rigidity shift on p
     and He), the covariance C = C_data + J Sigma_T J^T + C_xs and the whitened residual with the nu pseudo-row.
-      lis: {"pbar": pbar LIS on the pbar/p edges, "p", "He"} (+ optional "helium3_binstion" overriding the model's f3);
+      lis: {"pbar": pbar LIS on the pbar/p edges, "p", "He"} (+ optional "he3_fraction" overriding the model's f3);
       fit_side: (phi, nu); dm_pbar, s: the DM excess of the pbar LIS at <sigma v>_ref and its strength.
     The interface lane bigdm's bigdm_fit.DataModel expects: n_fit_side, fit_side_start, fit_side_steps,
     fit_side_bounds, y, predict(lis, fit_side), whitened(lis, fit_side)."""
@@ -676,7 +676,7 @@ class JointDataModel:
     def observables(self, lis: dict, fit_side, dm_pbar=None, s: float = 0.0) -> dict:
         np = _np()
         phi, nu = float(fit_side[0]), float(fit_side[1])
-        f3 = lis.get("helium3_binstion", self.helium3_bins)
+        f3 = lis.get("he3_fraction", self.helium3_bins)
         out = modulated_observables(lis, self.edges, phi, f3, dm_pbar, s)
         for name in ("p", "He"):
             if name in self.joint["widths_tv"]:
