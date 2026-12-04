@@ -17298,3 +17298,24 @@ freeze; 2026-12-04).**
   - Manifest seeds 20261216000 (xs1) and 20261216100 (xs2).
   - Runs: 120 expected and 240 worst, at 2 attempts per chunk. The budget_cross_terms worst-case projection already
     counted one re-centred local design per configuration.
+
+**Lane bigdm: exclude_nodes pilot pass condition completed and stage-2 thread count recorded (P2-r48 item 5; written
+before the pilot re-freeze, 2026-12-04).** This completes the pass condition in 39e4f06b2.
+- *Pilot pass condition (p2-bigdm-null1-s2, c0000, the first campaign with `slurm.exclude_nodes`; escalation 92
+  addendum).* The pilot passes only when all three parts hold:
+  - (i) `scontrol show job <id>` shows `ExcNodeList=hpa-wn30`. It is captured while the job is queued or running, or
+    within MinJobAge (300 s) after it ends. This site's sacct (24.05) has no ExcNodeList field, so a watcher started
+    at submission records the scontrol output to the lane dir.
+  - (ii) `sacct -j <id> -o JobID,NodeList` shows no step (batch, extern or job) on hpa-wn30.
+  - (iii) the chunk is ok in the batch tool's status (integration tool, `--partition-nodes`), and its response is ok.
+  - If any part fails, the pilot fails. The full part (c0001–c0005) and P2-r49 (p2-bigdm-xs2-s2) are not requested.
+- *Pilot resources (D16 pilot defaults, approval item 5):* edr2-al9_short_serial, time_limit 01:00:00, 2000 MB,
+  1 CPU, throttle 1, max_attempts 2, limits 12 jobs / 6 core-h (still ≥ 2 × 1 h + 10 × 0.25 h = 4.5 core-h), and
+  `exclude_nodes ["hpa-wn30"]`. Only the pilot config changes. The requests (0c52a978…81d2), manifest (4debbe49…),
+  seed 20261214300, bundle content and the full config (5d72026e…) are unchanged.
+- *Thread count of the stage-2 points:* `bigdm_fit.py lm-start` / `lm-next` (and `make_bigdm_spec.py`) run with
+  `OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=2`. With 2 threads, the P2-r48 approver's clean-checkout regeneration
+  reproduces null/points-xs1-s2.json (1df1600a…a626) and null/state-xs1.json (08831c72…) byte for byte. With 1 thread
+  or ≥ 3 threads, the results differ at ~1e-10 relative (OpenBLAS reduction order). This is physically irrelevant, but
+  it is not byte-identical. Every later bigdm_fit stage (lm-next, stencil specs, DM scan) is run and recorded with
+  2 threads.
