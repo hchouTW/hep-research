@@ -17732,3 +17732,10 @@ requests at the accepted points; explicit per-set cap ledger (written before the
   - A new spec from `make_slimdm_spec.py` with stencil `{"centre": "SLIMD<n> s2 trial", "prefix": "SLIMD<n> st1"}` and j_fit_side at θ̂0's (φ, ν).
   - lm-start at θ̂0, with steps `SLIMD<n> s2 forward <param>`, then lm-next.
   - J change < 1 % of each column's maximum ends the J iteration (P2-R9).
+
+**Lane dm: escalation 98, SLIM direct runs: the 1 % J stop tool, hash recorded before any use for a result (2026-12-04).**
+- `lanes/dm/jtest_slimdm.py` 4b9218e1… implements P2-R9's 1 % J stop for the SLIM direct-run searches (rule c0ee9bdd0).
+  - Both route-M J_x = J_z W come from `slimdm_fit.load_data_model` (930883ba…) on the same store, at the NEW spec's j_fit_side (φ, ν). The old spec is loaded through a temporary copy with j_fit_side overridden, so only the stencil differs (lane bigdm's r5 recipe).
+  - Per column k (4 whitened transport directions): max_i |J_new − J_old| / max_i |J_new|. The J iteration ends when every column is < 0.01.
+  - Self-test (no result): spec-xs1-c0 against itself gives 0 in all 4 columns.
+- It will compare spec-xs<n>-c0 (rc stencil) with spec-xs<n>-c1 (st1 stencil at `SLIMD<n> s2 trial`) once P2-r65/r66 are collected.
