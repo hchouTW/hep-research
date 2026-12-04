@@ -19190,3 +19190,25 @@ recorded before use (2026-12-04, dm-r12).**
   28b4ae4c5e91534bf172dcd89a2cf880a13009c9aa0dba5e0124ab36e04b8bdc. It is run_anchor_profiles.sh 41998457… with
   slimdm_anchor_a2, anchors-<set>-rc.json and linear-<set>-rc/. Inputs are the esc100 null and the 10 esc100 scans,
   1 thread. Output: slimdm/anchors/profiles-<set>-a2b.json.
+
+**Lane bigdm: amendment A2 (escalation 104, lane dm 709e145fb) applied to BIG: tool recorded before use; e103 xs1
+scan changes (2026-12-04, bigdm-r10).**
+- *Tool:* bigdm_a2.py e007907e1d951efe2d264c0a9d9ba042c1998a01d97ced71b474faa5b9ec7ebf.
+  - `test <checks-anck1.json>` (A2.1): an anchor is bound-sitting iff it has ≥ 1 chosen check point and every chosen
+    point has δγ_inj ≤ 1e-6. The test reads the check-choice record only.
+  - `recentre` (A2.2): writes anchors-<set>-rc.json, with a<k>b in a<k>'s place. a<k>b has δγ_inj = 0 exactly and
+    a<k>'s other four coordinates, with z_centre = W_S(θ_S − θ_0); stored z_centres reproduce this to 5e-14. It also
+    writes anchors-<set>-rc-stencil.json, which holds only the a<k>b and is the input of make_bigdm_1d.py `anchor
+    anc1`. Its labels are '<P> anc1 a<k>b centre|forward <param>', and its δγ_inj step goes upward from 0.
+  - `merge-checks` (A2.4): takes a<k>b's choice from checkpoints run on the rc file (profiles of a<k>b in place of
+    a<k>), and every other anchor's choice as originally recorded.
+  - Scratch test on synthetic check records: test, recentre and merge-checks behave as stated. A point at 1e-9
+    counts as on the bound, and an anchor with no point does not qualify.
+- *Procedure per set:* checkpoints → `bigdm_a2.py test`. If no anchor qualifies, the anck1 check request is frozen
+  as chosen. Otherwise: recentre, then the a<k>b stencil request (6 per anchor), then `linear` on the rc file
+  (separate dir anchors/linear-<set>-rc), then `profile` a<k>b, then `checkpoints` on rc, then merge-checks, then the
+  check request. Item 8 / A2.7 cap: 60 runs per set over all anchor runs. A rank-0 failure of an a<k>b means stop.
+- *e103 xs1 base scans (fixed code, all 10 rc 0, 07:19–09:15Z):* the best masses are unchanged (bb̄ 200 GeV, W⁺W⁻
+  160 GeV, CosmiXs 200 GeV). q0_max drops by 0.22–0.28 in every set: bb̄-NFW nominal 5.982 → 5.751, W⁺W⁻ nominal
+  6.524 → 6.247. Per mass, |Δq0| ≤ 0.294 and |Δs_95|/s_95 ≤ 2.6 %. The ok-row counts are unchanged. xs2 scans
+  are running.
