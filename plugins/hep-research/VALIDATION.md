@@ -17404,3 +17404,42 @@ it, 2026-12-04).** `lanes/bigdm/make_bigdm_spec.py` sha256
   is not quadratic over the Σ_R9 box: √(generalised eigenvalues) up to 1.84 × stage A's.
 - Under 511fe22c2 and P2-R9, neither emulator is used. There is no SLIM null, scan, limit, global toy or P25 entry
   from these designs. Reported to the orchestrator as a new escalation; no second design is made without a decision.
+
+**Lane bigdm: P2-R10 null stage 2 collected and ingested (xs1 and xs2); J recomputation stencils at the accepted
+points (written before their freezes, 2026-12-04).**
+- *Runs:*
+  - p2-bigdm-null1-s2 (P2-r52 pilot, Slurm 8158079; P2-r53, 8158881) and p2-bigdm-xs2-s2 (P2-r49, 8158891): 12/12
+    done at the first attempt, 13–22 s each, all nodes hpa-wn26/28/29.
+  - scontrol showed ExcNodeList=hpa-wn30 on all three jobs (`lanes/bigdm/pilot-r52/`, `watch-8158881/`,
+    `watch-8158891/`).
+  - The pilot passed the condition of 7ec5cd18b.
+- *Stores (`bigdm_runs.py` 41122dd0…, every check passed, old entries unchanged):*
+  - emulator/bigdm-xs1/runs.json c273f07eb555… (22 runs; was afe35c4c…).
+  - emulator/bigdm-xs2/runs.json beffd4ea086d… (22 runs; was e1938c5e…).
+- *Modulation check (escalation 95, `check_modulation_big.py` f771af9d… on 11c1f6cc7):* `--add p2-bigdm-null1-s2
+  --add p2-bigdm-xs2-s2` gives PASS on 46 runs, worst unchanged (0.0377 σ, BIG T e3+, p bin 1, φ 0.4). The record
+  is lanes/bigdm/modcheck-big-add-s2.json 1b2fdb62….
+- *lm-next (OMP/OPENBLAS 2 threads; states before ingestion kept as null/state-<x>-pre-s2.json):*
+  - xs1: trial accepted. −2 ln L went 443.93 → 431.15 (12.78; 12.43 predicted). (φ, ν) = (0.874, 0.405), and no
+    coordinate is held at a bound. The next predicted decrease is 0.355, so the null has not converged. Stages
+    used: 1 of 6.
+  - xs2: trial accepted. −2 ln L went 447.72 → 438.84 (8.88; 8.44 predicted). (φ, ν) = (0.874, 0.391). The next
+    predicted decrease is 0.533. Stages used: 1 of 6.
+  - θ̂0 now lies 1.59 (xs1) and 1.53 (xs2) in ‖z_S‖ from its stencil, which is above 0.25. So, under P2-R10, a new
+    10-run stencil is run at θ̂0 before the search goes on. The `pending` s3 proposals in the states (points-<x>-s3.json)
+    are not run.
+- *Stencil requests (`make_bigdm_1d.py` 6257f655…, mode `stencil`, b8ea1d334):*
+  - p2-bigdm-null1-st1: 10 items `BIG st1 T e<k>± h=…` at the sources of `BIG s2 trial`. Requests
+    0dd3567d…29d0, seed 20261214500 (k = 5).
+  - p2-bigdm-xs2-st1: 10 items `BIG xs2-st1 T e<k>± h=…` at the sources of `BIG xs2-s2 trial`, set-2 key. Requests
+    be6c5cc6…38aa, seed 20261214600 (k = 6).
+  - The sources of every item equal the trial run's point (checked), and the offline check finds no problems.
+  - Run worktree crflux-p2-run-bigdm-1 (23663342b). The configs are as for the stage-2 campaigns
+    (`freeze_bigdm.sh`, exclude_nodes [hpa-wn30], already piloted), with no pilot.
+- *After collection:*
+  - New specs from `make_bigdm_spec.py` 10440f6d… (b75978fa5): centre `BIG s2 trial` / `BIG xs2-s2 trial`, prefix
+    `BIG st1` / `BIG xs2-st1`, j_fit_side at the accepted (φ, ν).
+  - Then `check_modulation_big.py --add`, and a new search state by lm-start at the accepted point. Its source
+    steps are that stage's forward runs.
+  - This is the first of P2-R9's 3 recomputations per set. It counts toward the 6-stage cap.
+- *Budget:* 10 runs per set, 20 worst each (40), within P2-R10's 10/30 J-recomputation line per set.
