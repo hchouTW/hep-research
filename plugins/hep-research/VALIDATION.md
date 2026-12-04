@@ -17909,3 +17909,24 @@ request; CP1 notice: a rule change after a result, by the maintainer).**
   new `at_domain_bound` reports it. The null and scan records carry the flags and the s_up θ. The work runs in a new
   run worktree, crflux-p2-run-dm-4, at that commit. The lane tools slimdm_checkpoints.py (c940144a…) and
   slimdm_checkjudge.py (6e065f38…) take the bounds from `SlimFit.bounds` and are unchanged.
+
+**Lane dm: escalation 100 code committed and recorded before any use (2026-12-04).**
+- `examples/pbar-dm-search/p2_slim_fit.py` aa15a7007eb70505334db982ad57406b69702c558994b1a908c078a4dbae85c4 and
+  `tests/skills/hep_statistics/test_p2_slim_fit.py` 5303d83f4cae2fe530dd3fa0d836329a6299a8f0cd943848e4e66e0d720280d0
+  (commit 11559ecfe). It implements the rule of 61b0574de:
+  - xs1d/xs2d bounds (0, None) on delta_gamma_inj; the other sources keep (None, None).
+  - `on_face` skips the domain bound; `at_domain_bound` (≤ 1e-6), `outside_domain` (< 0 or > 1) and `domain_flags`.
+  - The null records `domain`. Status is `outside-domain` → exit 1.
+  - The scan row records `domain_s_hat`, `domain_s0`, `theta_s_up`, `chi2_s_up`, `domain_s_up` and
+    `limit_at_domain_bound`.
+  - The scan is `not-computed` on a profiled point outside the domain or an s_up refit off 2.71 by > 0.01.
+  - 11/11 tests pass, 3 of them new. One new test runs a bounded driver fit: a χ² that pulls δγ_inj to −0.06 ends at
+    0 and is flagged. A χ² minimum inside the domain is unchanged by the bound.
+  - Driver (483a7f4f…) and p2_likelihood (b0ed74ce…) are unchanged.
+- Run worktree `crflux-p2-run-dm-4` at 11559ecfe.
+- Run chain `lanes/dm/slimdm/run_esc100.sh` 43ccd2efdde03a713aa628a0488a225a5056f999d6d8d8b758cc7f07c7818ed7:
+  - the nulls first, stopping if either is not converged;
+  - then the run_scans.sh chain: bb̄-NFW nominal; the 4 centre-only sets nominal; then the ratio-scaled scans;
+  - outputs under `slimdm/esc100/`, 2 threads, sequential.
+- The lane tools are unchanged and take the new bounds from `SlimFit.bounds`: slimdm_checkpoints.py c940144a… and
+  slimdm_checkjudge.py 6e065f38…
