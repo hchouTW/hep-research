@@ -111,6 +111,9 @@ Fixed before any run; never loosened.
 
 - 2026-12-04 session 1: worktree verified at 06f990ebb; the spec leaves the source rows into node 5 and the unbound endpoint undecided (Appendix E line 986); stopped with Q1-Q4 (out/H-SIMCAL-EDGES/1/result.json).
 - 2026-12-04 session 2: A66 recorded by the lead (5b22f1899): Q1 only the hand-offs 4b -> 5e and 5e -> 5r are legal into node 5; Q2 refuse either unbound endpoint; Q3 no Part B edit; Q4 two S2 entries, advisory SFA-2026-066; gate scope as above.
+- 2026-12-04 card registered (468988d0, card_commit fee8fe314, registry 94c723647) before any judged run. Tests first (196224a18: 6 fail by assertion, the shipped-examples control passes), fix 11e0241ac (two conditions and the docstring), hep-detector index 552000066, reference inventory regenerated ddb7bc355 (droppable), ledger/advisory/VALIDATION/CHANGELOG 34307c7e1, test variable rename ab23f360e (naming check). Routine engineering: the Q1 finding is named `binding.injection_without_handoff`; a `table1` given as the JSON number 1 counts as row 1 (as the plan's `binding.table1` check reads it); introducing commit f4603c8cf confirmed with `git log -S`.
+- 2026-12-04 gates: T1/T2 unchanged from 06f990ebb (A45 reading, A66); T5 pass (2 x 2,312 references, 0 mismatches; 17 of 17 mutants killed); T7 pass (static 29 pass, 2 skipped with --no-cli, naming passing after ab23f360e; contracts 2268 OK; scifix 57 OK; advisories check passed; simcal 849 OK). T8 dispatched at the frozen commit, the commit that registers this card version; not submitted.
+- 2026-12-04 E8 report: task simcal-edges, state blocked on E7.3 (item 3 Slurm submission needs the user's approval); the worktree is frozen at the commit that registers this card version. Next: submit `$WORK/out/H-SIMCAL-EDGES/2/slurm/submit.sh`, then `login.sh`; the lead's fresh review.
 
 ## Open Questions
 
