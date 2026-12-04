@@ -19302,3 +19302,32 @@ and naming a2 is refused.
   excluded.
 - *Anchor runs, final per set:* xs1d 36 and xs2d 32 of 60. The kept, not used a2 runs are xs1d 10 (P2-r76 a2 6,
   P2-r80 a2 4) and xs2d 6 (P2-r79 a2).
+
+**Lane dm: SLIM × xs1d final scans and limits under the anchors with A2 (items 5–7; fixed code): global significance
+possible (2026-12-04, dm-r12).**
+- *final* (slimdm_anchor_a2 bfe14359… over bigdm_anchor 19a3bf3a…, run-dm-6; inputs:
+  - esc100 null-xs1d 4ca5f766…;
+  - anchors-xs1d-rc.json 47c56f86…;
+  - base judgement esc103/checkjudge-xs1d.json 2030e529…;
+  - anchor judgement checkjudge-xs1d-merged.json c80c10bc…;
+  - linear-xs1d-rc/;
+  - profiles a1 e589ff4e…, a2b bef785a6…, a3 cda8437e…;
+  - the 10 fixed-code rescans slimdm/esc103/scans/scan-xs1d-*.json).
+  Output: slimdm/anchors/final-xs1d.json ca428d691d559b1b8573fee6e1c70193b2ea8b13a717b4ebdaa091bc61532bf9, rc 0, no
+  problems.
+- *Coverage:* r_acc_0 1.763, a2b 0.979, a3 1.294 (a1 none).
+  - **All 53 bb̄-NFW nominal ŝ points are covered**: 21 by the base model, 8 with an a3 s_up, and 18 by a2b. So
+    **global_significance_possible = true** (item 6, A2.8).
+  - Max observed q0 over the 53: **9.43 at 240 GeV (Z_local 3.07)**, local only, unchanged from the base scan.
+- *Not computed (stated limit, item 5):*
+  - 40 hypotheses in total, more than 8, so none is refined (item 7).
+  - bb̄-NFW nominal 500/550/600 GeV: s_up uncovered (in no scope). 650/700/750 GeV: the mixed-anchor s_up point
+    leaves its anchor's r_acc. Their q0 values are kept for the global statistic.
+  - bb̄-NFW rs 550–750 GeV; Einasto nom/rs 550–750 GeV, 5 each.
+  - W⁺W⁻ nom 280 and 400–500 GeV (s_up), and 5–10 TeV (mixed s_up); W⁺W⁻ rs 400–500 GeV and 5–10 TeV.
+  - CosmiXs and r_core 0.5: all 13 computed.
+- *Limits at the δγ_inj bound (flagged, escalation 100):* 18 per bb̄-NFW and Einasto variant, 17 per W⁺W⁻ variant,
+  5 per CosmiXs / r_core 0.5 variant. These are the a2b-covered heavy masses.
+- *Best masses (Z_local):* bb̄-NFW nom 240 GeV 3.07; rs 240 GeV 3.08; W⁺W⁻ 260 GeV 3.48 / 3.47; CosmiXs 200 GeV
+  2.87; Einasto 240 GeV 3.07 / 3.09; r_core 0.5 300 GeV 2.88 / 2.88. Conditional labels as in the null record (null
+  p̄/p p 1.8e-6).
