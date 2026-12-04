@@ -18711,3 +18711,24 @@ orchestrator allows, recorded before the stencil request is frozen (2026-12-04, 
     1576c2b2…, manifest 4f00e709…, verify identical, run worktree crflux-p2-run-bigdm-1 (23663342b). Dry run s001
     plan aadaebae….
   - Reserved 60 worst (30 expected). Item 8's worst case for xs2 is then 30 here plus ≤ 20 checks (4 per anchor).
+
+**Lane bigdm: escalation-103 rerun, spec pin correction recorded before the restart (2026-12-04, bigdm-r10).**
+- *Failure:* the first run_e103.sh run (PID 66630) stopped at its first step, 07:12:36Z, before writing anything:
+  `bigdm_fit.py linear-record … --respec-of` refused null/spec-xs1-c2-e103.json 81e73963…. That spec (like the
+  original ee98c88a, from run-bigdm-2 at 11c1f6cc7) pins p2_fit_driver cb0d010d…, but run-bigdm-4 has 483a7f4f…. The r9
+  note "p2_fit_driver unchanged" compared run-bigdm-3 with run-bigdm-4, not with the run-bigdm-2 spec. The files in
+  linear/ and checks/ are unchanged. The pre-e103 copies are linear/pre-e103/{linear-xs1 a32cd64a…, null-xs1b
+  34e974dd…, linear-xs2 a0e96c00…, null-xs2b 8d95a4fc…} and checks/pre-e103/{checkjudge-xs1b b9cf08db…,
+  checkjudge-xs2b 2c9945c5…}.
+- *Driver change between the pins:* only 82dc560ad (escalation 97 global-toy blocks: global_toy_block,
+  merge_global_toys and a refactor of global_toys into _global_prepare/_global_draws/_global_toy_stat/_global_report/
+  _face_test). The P2FitDriver construction and prior check that the BIG data-model build uses are unchanged.
+- *Correction:*
+  - bigdm_fit.py 39b8167d873784b48afb70c637f4669fa953658e938693e8130813e4b0e6c995 (was d821bf52…): RESPEC_KEYS adds
+    p2_fit_driver_sha256 to plugin_root and p2_likelihood_sha256. Nothing else changes.
+  - Specs null/spec-xs1-c2-e103.json d17e9bfa5a7621ee7a10c162588c0e8dfa6eda0500f3b66c5943cb4e4de1607d and
+    null/spec-xs2-c3-e103.json dd462abb57419e63a65aa11424232053227228994aed36658ba94225c3be04c0 (were 81e73963 /
+    f9f87545): p2_fit_driver_sha256 is now 483a7f4f…, and nothing else changes.
+  - Scratch test (not a result): both re-spec'd linear records build.
+- *Restart:* e103/run_e103.sh 43a2431b… is unchanged and is restarted once. Its existing pre-e103 copies are not
+  overwritten.
