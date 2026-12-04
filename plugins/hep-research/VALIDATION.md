@@ -19603,3 +19603,53 @@ dm-r14).** Tool gv_fallback.py 19e0060e… (recorded in 0b8178dbc), scan_limits.
   - *Stated limit:* the heavy-mass s_up points (≳ 0.65–1 TeV) are the a1 clusters. a1 has no check point in either
     set, so it has no r_acc, and those limits are reported as not computed (rule items 4–5 as written, main's
     instruction). The ŝ points, and hence q0 and the global statistic, are covered at every bb̄-NFW nominal mass.
+
+**Lane bigdm: BIG global toys (escalation 107): rule application, toy seeds, adapter code ee803cf5c and tool hashes,
+recorded before any use (2026-12-04, bigdm-r12).**
+- *Rule (escalation 107, orchestrator):* BIG's global toys are P2-R8's anchored toys under escalations 102, 104 and
+  105, exactly as SLIM's (lane dm 829ba642d, A2.8, 709701d8d), on BIG's model:
+  - the fixed-code nulls null-xs1b e9cf356e… and null-xs2b 06c2908f… (p2_likelihood a14b1b51, escalation 103);
+  - the anchors and r_acc of final-xs1b.json cef44270… and final-xs2b.json 87e08e3f…, with the anchor judgements
+    checkjudge-xs1b-anck1.json 773ab81a… and checkjudge-xs2b-anck1.json 6caf96b3…;
+  - the e103 scans those finals read.
+  - Each toy: the s = 0 fit uses the base model. Each bb̄-NFW nominal mass's ŝ fit uses the nearest covering anchor of
+    its A1 scope, else the base model inside r_acc_0.
+  - An uncovered hypothesis, or an uncovered s = 0 fit, makes the toy a face toy (escalation 102).
+  - The δγ_inj ≥ 0 bound is not a face; φ/ν bounds are. n_domain_bound is recorded per toy, and the merge refuses a
+    block without it (escalation 105).
+  - The observed statistic needs only every ŝ point covered (escalation 104).
+  - a1 has no r_acc, so it serves no toy fit, as in the finals.
+- *Toy seeds (new, fixed now):* xs1b 2026120531, xs2b 2026120532; N 7500.
+  - Neither occurs in VALIDATION or the code. seed_check `free` passes for both.
+  - Manifest seeds for the freezes (seed ledger): 20261215817 (xs1b) and 20261215917 (xs2b); `free` passes for both.
+- *Code ee803cf5c:* examples/pbar-dm-search/p2_big_toys.py
+  cfeba2a3c70761ad2af6c282a010f56aa4aa0189118612920a23874cb533000c, and
+  tests/skills/hep_statistics/test_p2_big_toys.py 4cc59c049597fbcf8f7aa3d387ff70ef952a2b612b82315f690eeb9e98832904.
+  - No shared file is edited. p2_slim_fit.py stays b591192e… (1f699fb09). It is loaded as a private module instance
+    (_p2_slim_fit_big) after the sha256 pins of p2_slim_fit b591192e…, p2_likelihood a14b1b51… and p2_fit_driver
+    483a7f4f….
+  - The BIG patch is bigdm_scan.py 2339f480's patch: the BIG sets, prior, F1C block and templates, the driver family
+    "BIG", and the BIG-vs-SLIM xs1 data equality check. It adds the BIG toy seeds.
+  - The nulls were made with p2_slim_fit defc60ef (53fdc080c). The 53fdc080c..1f699fb09 diff of p2_slim_fit.py adds
+    lines only, in the usage text, the anchored-toy section and the CLI. So the fit code is the same.
+  - Blocks and merged reports carry family "BIG" and a big_adapter block (script and pinned hashes, seeds, the
+    face_rule_check results).
+  - `face_rule_check` runs the loaded module on stub inputs with BIG's bounds before every toy block, merge and
+    check-inputs. It has 14 checks (escalations 102, 104, 105) and refuses on any failure.
+  - Tests: 13 new ones. Six of them must refuse a wrong rule: the δγ_inj bound as a face, every bound dropped, φ/ν
+    bounds not faces, no n_domain_bound, uncovered hypotheses not faces, and the s_up coverage rule. 36/36 pass
+    together with test_p2_slim_fit (env python).
+- *Run worktree* crflux-p2-run-bigdm-5 at ee803cf5c. The site file 8e42eb7b… is copied from run-dm-9; check-site
+  passes; the tree is otherwise clean. Tests pass there, 36/36.
+- *Tools* (lanes/bigdm/toys/, copies of lane dm's; each header states its changes):
+  - make_toy_inputs_big.py 3b7c341d64c268de4a086d9d14dce3bb3c9b72fdf21d75b4ec78b3d4fd03bb26 (from 365691ec; the
+    reader is the adapter's);
+  - freeze_bigdm_toys.sh bb4e3183126d894913aaefea5beff8ac370af2a845642076d8859301fc3bf480 (from f0b3a4f3; BIG sets
+    and seeds, the adapter command, gates ee803cf5c/1f699fb09, `check-inputs` as the reader, TMPDIR);
+  - judge_toy_pilot_big.py 92f5c462a1e248f4a1aef18c4e32f5155587121ab06eb0bbec33b9c680191dc1 (from d22ed8e3; it also
+    needs family BIG and every face_rule_check entry true);
+  - gv_fallback_big.py 0f381df0bbf0920e40ddfd0fc8468523b6759fe7d3324326a2017b98ac733cf3 (from 19e0060e; BIG sets only,
+    format p2-big-gv-fallback/1; the computation is unchanged).
+- *Development check (scratch, discarded; not a use):* before the commit, one scratch staging of xs1b and toy 0 ran
+  on the uncommitted adapter, whose bytes were already cfeba2a3…. The toy took 79 s on the login node; it was a face
+  toy with all 54 fits uncovered.
