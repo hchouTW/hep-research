@@ -18475,3 +18475,18 @@ P2-r76 p2-slimdm-xs1-anc1 (2026-12-04, dm-r10).**
   check 0 problems. 1D no-DM provider-batch as P2-r70, run worktree crflux-p2-run12 (f2f97fa31), freeze_dm_rc.sh
   37d42098…, seed 20261218000 (seed_check free). Reserved 18 expected / 36 worst. The xs1d anchor worst case is
   18 + 3 × 4 = 30 runs, inside the stated 60.
+
+**Lane bigdm: P2-r74 (BIG × xs2 checks) collected; base-model judgement wrapper recorded before use (2026-12-04).**
+- *Slurm 8169979:* 23 of 23 COMPLETED, exit 0, at the first attempt, 15–17 s each, on hpa-wn25/26/28/31/34.
+  ExcNodeList=hpa-wn30 was captured (watch-8169979/), and no step ran on hpa-wn30. batch_campaign status: complete,
+  not_done [].
+- *Store:* bigdm_runs.py `merge - - …` (the 7 xs2 null campaigns plus xs2-chk1) passed every collection check.
+  emulator/bigdm-xs2/runs.json is now 9593c3b2… with 87 runs. The old 64 entries are unchanged, and the old store is
+  kept as runs-540d3507.json.
+- *Modulation check:* check_modulation_big.py f771af9d… with `--add` (14 campaigns, xs2-chk1 added): PASS. It covers
+  159 runs (the record's `points` field reads 180); worst 0.0396 σ, unchanged.
+  modcheck-big-add-xs2chk1.json.
+- Reservation removed.
+- *Judgement wrapper (before use):* checks/run_checkjudge_xs2b.sh 96ae755d… runs bigdm_scan.py e9d885a7… `checkjudge`
+  (lane dm slimdm_checkjudge.py 6e065f38…). Inputs: null-xs2b 8d95a4fc…, checks-xs2b 117e71fe…, store 9593c3b2…, the
+  5 nominal xs2b scans. Output: checks/checkjudge-xs2b.json.
