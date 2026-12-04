@@ -17785,3 +17785,22 @@ requests at the accepted points; explicit per-set cap ledger (written before the
     jtest_slimdm.py). It is judged on J_z and J_x, each against both the old and the new column maximum; PASS when
     every ratio is < 0.01. This is stricter than jtest_slimdm.py's J_x / new-max-only reading.
   - Case (B) is information only: old J at c1's (φ, ν) against new J at c2's.
+
+**Lane bigdm: 1 % J stop between st1 and st2: FAIL in both sets; xs2 exceeds the stage cap; stop and report
+(cap escalation, nothing frozen, 2026-12-04).**
+- *Records (jstop_bigdm.py ab2470d5…):* null/jstop-xs1-st1-st2.json 9552ed50… and null/jstop-xs2-st1-st2.json bf3e5286….
+  - Case (A), the stencil part, both stencils at c2's (φ, ν): the worst column ratio is 0.0153 (J_z) and 0.0158 (J_x)
+    for xs1, and 0.0176 (J_z) and 0.0182 (J_x) for xs2. Every column except one is above 0.01, so the verdict is FAIL.
+    Lane dm's reading (J_x against the new column max) gives 0.0155 and 0.0179, also > 0.01.
+  - Case (B), information only, adds the (φ, ν) change: 0.046 (xs1) and 0.060 (xs2).
+  - The stencil part has fallen from 0.030 / 0.021 (stencil 0 → st1, ‖Δz_S‖ about 2) to 0.016 / 0.018 (st1 → st2,
+    ‖Δz_S‖ 0.617 / 0.787).
+- *xs1:* the c2 search converged with no stage (predicted 0.050), so θ̂0 is the st2 centre (‖z_S‖ = 0) at the (φ, ν)
+  where c2's J is built. A P2-R9 recomputation at this θ̂0 needs no run under P2-R10 (‖z_S‖ = 0 ≤ 0.25) and would
+  rebuild J(st2) unchanged, a change of 0. Whether that settles the 1 % stop, so that the null is final, is a reading
+  of P2-R9 and P2-R10 left to the orchestrator. Until then the xs1 null is not treated as final, and no check is
+  requested.
+- *xs2:* c2 needs stage xs2-s4 (predicted 0.141 > 0.1). Its trial lies 0.313 > 0.25 from the st2 centre, so if
+  accepted P2-R10 also requires stencil st3; if rejected, another stage is needed. Either way at least 2 requests are
+  needed, and 1 remains (5 of 6 used, strict count). This exceeds the P2-R10 cap: stop and report before any freeze.
+  points-xs2-xs2-s4.json acdf48b7… is proposed, not frozen.
