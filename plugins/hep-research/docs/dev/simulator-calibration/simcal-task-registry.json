@@ -729,6 +729,13 @@
    "registered_at": "2026-12-04T07:51:27Z",
    "card_commit": "ffe63a2e0",
    "reason": "second registration: execution log only (session 2: tests, fix, records, gates T1, T2, T5, T7; T8 dispatched at this registration's commit, not submitted); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/simcal-edges.md",
+   "sha256": "0ef57eefb95118481b9a66d96e97cd5049e87deeef856cfaf6f9b51de6d4d676",
+   "registered_at": "2026-12-04T10:58:51Z",
+   "card_commit": "506e676a0",
+   "reason": "third registration: execution log only (session 3: T8 recorded, pass under A66; review V-H-SIMCAL-EDGES r1 pass, F1-F4 fixed; T1, T2, T7 rerun); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }

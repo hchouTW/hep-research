@@ -119,15 +119,13 @@
    "note": "named task (A46, A47, A50-A57, A59, A61, A62, A63, A65), not a section 17 phase: the 0.74.0 removal of the old simcal ids, the opt-out, the core.calibration shim and the stubs; CORE_VERSION 2.0.0 at the release (A55); R1, R2 unchanged from base (A52, A53); R3, R4, R6 pass; R5 item 3 at 0c0e3b277 (jobs 8131810-8131815) passes under A53, A59 and A61; fresh review 1 (V-H-REMOVE074) rework done (A62, A63; full unit suite and static checks recorded); fresh review 2 (V-H-REMOVE074 round 2) CONFIRMED, minor findings N1-N4 addressed (N3 by A65)"
   },
   "simcal-edges": {
-   "state": "blocked",
+   "state": "gates-recorded",
    "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-edges",
    "branch": "detector-content/h-unit/H-SIMCAL-EDGES",
-   "task_card_sha256": "db67cf585d80042ab62665acfaa4e7768325f21e5a257321bb19d2ebfe710bcd",
+   "task_card_sha256": "0ef57eefb95118481b9a66d96e97cd5049e87deeef856cfaf6f9b51de6d4d676",
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/simcal-edges.md",
-   "blocked_on": [
-    "E7.3: item 3 (prior_gates_rerun) Slurm submissions need the user's approval"
-   ],
-   "note": "named task (A66), not a section 17 phase; issue H-SIMCAL-EDGES: injections into 5e/5r only on the 4b -> 5e and 5e -> 5r hand-offs, every injection endpoint bound; T1/T2 unchanged from the 0.74.0 base (A45 reading); T5, T7 pass; T8 dispatched at the frozen commit (the second card registration), not submitted; fresh review pending"
+   "blocked_on": [],
+   "note": "named task (A66), not a section 17 phase; issue H-SIMCAL-EDGES: injections into 5e/5r only on the 4b -> 5e and 5e -> 5r hand-offs, every injection endpoint bound; T1/T2 unchanged from the 0.74.0 base (A45 reading); T5, T7 pass; T8 at 4773b4e8e (jobs 8172450-8172455) passes under A66 (phase-4 generic_layer as A49/A53, phase-3 part E as A59/A61); fresh review V-H-SIMCAL-EDGES round 1 pass, findings F1-F4 fixed in session 3 (tests, advisory example, reruns at c0a9f65e0)"
   }
  }
 }
