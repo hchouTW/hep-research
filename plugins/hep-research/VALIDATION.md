@@ -17739,3 +17739,19 @@ requests at the accepted points; explicit per-set cap ledger (written before the
   - Per column k (4 whitened transport directions): max_i |J_new − J_old| / max_i |J_new|. The J iteration ends when every column is < 0.01.
   - Self-test (no result): spec-xs1-c0 against itself gives 0 in all 4 columns.
 - It will compare spec-xs<n>-c0 (rc stencil) with spec-xs<n>-c1 (st1 stencil at `SLIMD<n> s2 trial`) once P2-r65/r66 are collected.
+
+**Lane dm: escalation 98, SLIM direct runs: J recomputation 1 collected (P2-r65, Slurm 8159582; P2-r66, Slurm 8159591), the explicit per-set cap ledger, and make_slimdm_spec.py a1a45a3e recorded before use (2026-12-04).**
+- *Runs:* 16/16 done at the first attempt (12–19 s), all on hpa-wn32. scontrol shows ExcNodeList=hpa-wn30 on both jobs, and sacct shows no step on hpa-wn30 (`lanes/dm/slimdm/watch/scontrol-8159582.txt`, `scontrol-8159591.txt`). Status from the integration adapter (d233067f6): complete, 8 ingested each, no duplicate or quarantine.
+  - Stores (slimdm_runs.py c2829bcc…, merge rc + s1 + s2 + st1): emulator/slimdm-xs1/runs.json 2a0e3578… and slimdm-xs2/runs.json 59397e55…, 28 runs each, problems []. The previous stores are kept as runs-pre-st1.json (69a158e0…, 2ac115d6…).
+  - Reservations removed.
+- *Modulation check, all 6 direct campaigns added* (check_modulation_slimdm.py 0798dacd…, run-dm-2 c0ab67c90, 2 threads): PASS on 58 runs (`slimdm/modcheck-slimdm-add-st1.json` 52fce81c…). The overall worst is unchanged, 0.0492 σ at rc `SLIM T e1+` (p bin 1, φ 0.4). The worst st1 run is `SLIMD1 st1 T e1+` at 0.0491 σ, same bin and φ. The margin stays thin; it is watched with every `--add`.
+- *Cap ledger (P2-R10, the strict reading the P2-r65 approver applied and the orchestrator's note of 2026-12-04 adopts: every null run request of a set is one stage, stage 1 and J recomputations included).* This corrects 4ff8b5628's "One stage was used of 6", which was the per-search counter of slimdm_fit.py (it restarts with each search state).
+
+  | set | stage requests so far | stages used of 6 | J recomputations used of 3 | refinements |
+  |---|---|---|---|---|
+  | xs1 | s1 P2-r57, s2 P2-r61, st1 P2-r65 | 3 | 1 | 0 of 8 × 3 |
+  | xs2 | s1 P2-r58, s2 P2-r62, st1 P2-r66 | 3 | 1 | 0 of 8 × 3 |
+
+  3 null requests remain per set. A set whose next request would exceed the cap stops and reports before any freeze.
+- *make_slimdm_spec.py a1a45a3e0c8e1b86ed55b5e6592ad84dad3f32b9736a752a7d0d0a9c96102659 replaces 44ff1000…, recorded before any use.* The change is the one lane bigdm made in 400c0d60: with the stencil argument (a J recomputation), j_fit_side is required and `phi_start`, `nu_start` equal it, so the continued search starts the fit side at θ̂0's (φ, ν). 44ff1000 would have restarted it at the centre record's (φ, ν). The default path is unchanged: spec-xs1-c0 regenerates identically apart from the pinned store hash.
+- *Next, per set:* spec-xs<n>-c1 with stencil `{"centre": "SLIMD<n> s2 trial", "prefix": "SLIMD<n> st1"}` and j_fit_side θ̂0's (φ, ν); lm-start at θ̂0 with steps `SLIMD<n> s2 forward <param>`; lm-next; the 1 % J test with jtest_slimdm.py 4b9218e1….
