@@ -17706,3 +17706,29 @@ requests at the accepted points; explicit per-set cap ledger (written before the
   - The search functions are unchanged.
   - The outputs reproduce byte-identically.
   - From now on, lane dm commits a tool's hash before running it for anything that feeds a request or a result.
+
+**Lane dm: escalation 98, SLIM direct runs: stage 2 collected (P2-r61, Slurm 8159545; P2-r62, Slurm 8159551). Both searches converged under the starting J; the J recomputation stencils are written before their freezes (2026-12-04).**
+- *Runs:* 12/12 done, all on hpa-wn32. scontrol showed ExcNodeList=hpa-wn30 on both jobs.
+  - Stores: emulator/slimdm-xs1/runs.json 69a158e0… and slimdm-xs2/runs.json 2ac115d6…, 20 runs each. Every check passed.
+  - Reservations removed.
+- *Modulation check, with all 4 direct campaigns added:* PASS on 42 runs (`slimdm/modcheck-slimdm-add-s2.json` ec0b892e…).
+  - The overall worst is unchanged: 0.0492 σ, at rc e1+.
+  - The worst of the s2 runs is 0.0441 σ.
+- *lm-next (`slimdm_fit.py` 930883ba…, OMP/OPENBLAS 2 threads):* both trials were accepted.
+
+  | set | −2 ln L before | −2 ln L after | next predicted decrease | (φ, ν) |
+  |---|---|---|---|---|
+  | xs1 | 546.52 | 546.35 | 0.004 | (0.687, −0.155) |
+  | xs2 | 551.75 | 551.61 | 0.016 | (0.679, −0.231) |
+
+  - Both searches are **converged** for this J. One stage was used of 6.
+  - θ̂0 lies 0.68 (xs1) and 0.64 (xs2) in ‖z_S‖ from the stencil, which is above 0.25. So, per P2-R10, an 8-run stencil is run at θ̂0 before the null is final.
+  - This is the first of P2-R9's ≤ 3 recomputations, and it counts toward the 6 stages.
+- *Requests (`make_slimdm_1d.py` 739acaa5…, mode `stencil`, at the `SLIMD<n> s2 trial` sources; each item's sources are checked equal to that run's):*
+  - p2-slimdm-xs1-st1: requests 112f88fa…, seed 20261217400 (k = 4).
+  - p2-slimdm-xs2-st1: requests 824a2cc2…, seed 20261217500 (k = 5).
+  - Each is 8 items `SLIMD<n> st1 T e<k>± h=1.0000`, from run12 with freeze_dm_rc.sh, no pilot, 16 worst each.
+- *After collection:*
+  - A new spec from `make_slimdm_spec.py` with stencil `{"centre": "SLIMD<n> s2 trial", "prefix": "SLIMD<n> st1"}` and j_fit_side at θ̂0's (φ, ν).
+  - lm-start at θ̂0, with steps `SLIMD<n> s2 forward <param>`, then lm-next.
+  - J change < 1 % of each column's maximum ends the J iteration (P2-R9).
