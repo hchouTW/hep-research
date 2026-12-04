@@ -18522,3 +18522,27 @@ committed before any toy freeze; it replaces the "Toys (item 6)" clause of 18f74
 - *Order:* the toy freeze (P2-r72 / P2-r73 pilots) waits until the set's anchors are judged and its final anchored
   scan is done. The toy code written at ead40fba4 (inputs from toy-inputs, stdout only) stays as the base for this
   change. Its base-model timing (03:00:00, 450 core-h per set, 9cb264e44) is superseded.
+
+**Lane bigdm: escalation 102 (orchestrator, standing instruction), BIG global toys under the anchors. Rule text
+committed before any BIG toy freeze; it replaces the toy sentence of item 6 of the P2-R10 addendum 'anchors'
+(b9a342cca) and the "Toys (P2-R9, P2-R8)" clause of P2-R10 for the anchored sets; same wording as lane dm's SLIM
+text (829ba642d) (2026-12-04, bigdm-r9).**
+- *Rule:* the P2-R8 global toys of BIG × xs1 and BIG × xs2 use the same source model as the observed statistic. In
+  each toy, each bb̄-NFW nominal hypothesis is profiled (ŝ fit, and the s = 0 fit for q0) with the nearest anchor
+  1…K whose judged r_acc_a covers the toy's profiled point, considering only the anchors within A1 (a)'s 2ρ = 1.5
+  scope of that hypothesis (8d1d07aef). If no anchor covers it, the base linear model is used inside r_acc_0. A toy
+  hypothesis that neither covers counts as a face fit (`n_face`, P2-R8/R9 S1 rule); the global significance is
+  reported with that count. Distances use the base record's source whitening, as in the observed scan.
+- *Unchanged:* N, seeds, the toy distribution N(μ0, C) at θ̂0, the null's C (C_data + route-M + C_xs, b held), the
+  trials set (53 bb̄-NFW nominal masses), the δγ_inj ≥ 0 domain of escalation 100, and escalation 97's tool-kind
+  campaign design (1-chunk pilot, exclude_nodes ["hpa-wn30"], not counted against the 5000-run cap).
+- *Observed statistic:* the max q0 over the 53 masses of the final anchored bb̄-NFW nominal scan (item 5); formed
+  only if all 53 ŝ points are covered (item 6). If a set has no anchors (base checks suffice), toys and scan both
+  use the base model, as before.
+- *Toy inputs (sha256-pinned, read only from the campaign's toy-inputs):* the null record (null-xs{1,2}b.json), the
+  final anchored observed scan, per anchor its linear record and its judged r_acc_a, and a manifest of these files
+  with their sha256. BIG reuses lane dm's toy code (`toys --from-campaign`, base ead40fba4) once it carries the
+  anchored model; its hash, a new run worktree, the freeze tool hash and the toy timing redone for the anchored
+  model are recorded before any BIG toy freeze.
+- *Order:* a set's toy freeze waits until its anchors are judged and its final anchored scan is done. No limit,
+  budget, criterion or check changes. This closes the open point of HANDOVER-bigdm-r9 (toy/observed mismatch).
