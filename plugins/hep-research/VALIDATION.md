@@ -19212,3 +19212,10 @@ scan changes (2026-12-04, bigdm-r10).**
   160 GeV, CosmiXs 200 GeV). q0_max drops by 0.22–0.28 in every set: bb̄-NFW nominal 5.982 → 5.751, W⁺W⁻ nominal
   6.524 → 6.247. Per mass, |Δq0| ≤ 0.294 and |Δs_95|/s_95 ≤ 2.6 %. The ok-row counts are unchanged. xs2 scans
   are running.
+
+**Lane dm: A2.4 check selection tool, recorded before use (2026-12-04, dm-r12).** anchortools/select_checks.py
+a7578a35c4350baa00da7e86abc19c6318983a7d25f7062d31d8eeae3ab8ebd7 builds a check request's point file. From each
+check-choice record it takes only the named anchors: a2b's from `checkpoints` on the rc anchors file, and xs2d a3's
+standing four from checks-xs2d-anck1.json 6ec91372…. It refuses a re-centred-from anchor (a2), duplicates, and mixed
+null records. Scratch test (not a result): taking a3 from 6ec91372 gives its four points (70 candidates, 0.211–1.407),
+and naming a2 is refused.
