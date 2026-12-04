@@ -266,5 +266,92 @@ class SlimPieces(unittest.TestCase):
                 os.environ["CRFLUX_OUT"] = old_env
 
 
+    # escalation 102 (VALIDATION 829ba642d): anchored global toys
+    def test_anchored_toy_stat_picks_nearest_covering_anchor_and_counts_uncovered(self):
+        from types import SimpleNamespace as NS
+
+        class Emu:
+            def __init__(self, c):
+                self.c = c
+
+            def zs_distance(self, t):
+                return abs(float(t[0]) - self.c)
+
+        class Lik:
+            def __init__(self, th, chi2, null=None):
+                self.th, self.chi2, self.null = th, chi2, null
+
+            def with_data(self, y, aux=None):
+                return self
+
+            def fit(self, start, attempt=0, bounds=None, s_fixed=None):
+                if s_fixed == 0.0 and self.null is not None:
+                    return {"converged": True, "theta": self.null[0], "chi2": self.null[1]}
+                return {"converged": True, "theta": self.th, "chi2": self.chi2}
+        th = lambda x: [x, 0, 0, 0, 0, 0.5, 0.0]  # noqa: E731
+        inp = {"f": NS(emu=Emu(0.0), n_src=5), "masses": [10.0, 20.0],
+               "base": {10.0: Lik(th(0.1), 99.0, null=(th(0.0), 100.0)), 20.0: Lik(th(1.5), 90.0)},
+               "alik": {("a1", 10.0): Lik(th(2.0), 95.0), ("a2", 10.0): Lik(th(2.2), 97.0),
+                        ("a1", 20.0): Lik(th(3.0), 80.0)},
+               "anchors": {"a1": Emu(1.5), "a2": Emu(2.0)}, "racc": {"a1": 0.6, "a2": 0.6}, "r_acc_0": 1.0,
+               "scope": {10.0: ["a1", "a2"], 20.0: ["a1"]}}
+        ctx = {"mu0": np.zeros(3), "ref": NS(chol=np.eye(3)), "theta_null": th(0.0), "on_face": lambda t: False}
+        r = sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, None)
+        # mass 10: a1 (d 0.5) and a2 (d 0.2) cover, a2 is nearest -> q 3; mass 20: a1 does not cover (d 1.5), the base
+        # does not either (d 1.5 > 1): base statistic kept (q 10), one uncovered hypothesis, the toy is a face toy
+        self.assertEqual(r, (10.0, 20.0, True, 1, 1))
+        inp["base"][20.0] = Lik(th(0.5), 90.0)                   # now inside r_acc_0
+        self.assertEqual(sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, None), (10.0, 20.0, False, 0, 1))
+        inp["base"][10.0] = Lik(th(0.1), 99.0, null=(th(1.2), 100.0))   # the s = 0 fit beyond r_acc_0
+        self.assertEqual(sf._anchored_toy_stat(inp, ctx, np.zeros(3), None, None)[2:4], (True, 1))
+
+    def test_anchored_toy_inputs_refused_before_any_fit(self):
+        import hashlib
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            inp = Path(d)
+            with self.assertRaisesRegex(ValueError, "missing"):
+                sf.anchored_toy_inputs(inp, "0" * 64)
+            (inp / "null.json").write_text("{}")
+            man = {"format": sf.ANCHORED_MANIFEST_FORMAT, "files": {"null.json": "0" * 64}}
+            (inp / "manifest.json").write_text(json.dumps(man))
+            with self.assertRaisesRegex(ValueError, "pinned"):
+                sf.anchored_toy_inputs(inp, "0" * 64)
+            h = hashlib.sha256((inp / "manifest.json").read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "sha256 differs from the manifest"):
+                sf.anchored_toy_inputs(inp, h)
+            (inp / "extra.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "the manifest lists"):
+                sf.anchored_toy_inputs(inp, h)
+
+    def test_anchored_toys_cli_refuses_paths(self):
+        import contextlib
+        import io
+        import json
+        import os
+        import tempfile
+        base = ["anchored-toys", "--manifest-sha256", "0" * 64, "--seed", "2026120521", "--n-planned", "7500",
+                "--start", "0", "--stop", "1"]
+        old_cwd, old_env = os.getcwd(), os.environ.get("CRFLUX_OUT")
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                camp, work = self._campaign(d)
+                os.chdir(work)
+                for extra, msg in ((["--from-campaign", "--inputs", d], "refused"), ([], "--from-campaign"),
+                                   (["--from-campaign"], "manifest.json: missing")):
+                    buf = io.StringIO()
+                    with contextlib.redirect_stdout(buf):
+                        self.assertEqual(sf.main(base + extra), 2)
+                    self.assertIn(msg, json.loads(buf.getvalue())["error"])
+                self.assertEqual(os.environ["CRFLUX_OUT"], str((Path(d) / "out").resolve()))
+                self.assertEqual(sorted(p.name for p in work.iterdir()), [])
+        finally:
+            os.chdir(old_cwd)
+            if old_env is None:
+                os.environ.pop("CRFLUX_OUT", None)
+            else:
+                os.environ["CRFLUX_OUT"] = old_env
+
 if __name__ == "__main__":
     unittest.main()

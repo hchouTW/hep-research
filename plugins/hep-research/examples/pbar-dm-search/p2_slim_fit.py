@@ -51,6 +51,17 @@ usage:
       <campaign>/outputs/<chunk>/crflux-*/work); the inputs are <campaign>/toy-inputs/null.json and scan.json, each
       checked against its pinned sha256; CRFLUX_OUT is the campaign's parents[2] (<out>/p2/campaigns/<name>); the
       block goes to stdout only (--null, --scan, --crflux-out and --block-out are refused).
+  p2_slim_fit.py anchored-toys (--from-campaign | --inputs DIR) --manifest-sha256 H --seed S --n-planned N
+                               --start A --stop B
+      escalation 102 (VALIDATION 829ba642d): toys [A, B) of a direct-run set's global toys under the anchors. The
+      inputs are <campaign>/toy-inputs (or DIR): manifest.json (pinned) and the files it lists with their sha256
+      (null.json, final.json = the anchored final record, checkjudge.json = the anchor check judgement, and per anchor
+      its linear record and profiles record). The draw, seed, N, mu0 and C are the unanchored toys'. Each toy: s = 0
+      fit with the base model; each bb-nfw mass's s_hat fit with the nearest covering anchor of its A1 scope, else the
+      base inside r_acc_0; uncovered = n_face. Block on stdout only. Exit codes as toys.
+  p2_slim_fit.py anchored-toys-merge --inputs DIR --manifest-sha256 H --blocks FILE [FILE ...] --out GLOBAL.json
+      every toy exactly once, then the global_toys report against the anchored observed statistic, with the
+      fraction of uncovered toy hypotheses and of anchor-model fits.
   p2_slim_fit.py toys-merge --null NULL.json --scan SCAN.json --blocks FILE [FILE ...] --out GLOBAL.json
       every toy 0..N-1 exactly once (block files or the tool's result files), then the global_toys report.
       Exit 0 merged, 1 not merged, 2 bad input.
@@ -803,6 +814,247 @@ def run_toy_merge(null_path: Path, scan_path: Path, block_files: list) -> tuple[
     return doc, 0
 
 
+# ------------------------------------------------------------------------------------------- anchored global toys
+# Escalation 102 (VALIDATION, lane dm 829ba642d): the global toys use the same source model as the observed statistic.
+ANCHORED_MANIFEST_FORMAT = "p2-anchored-toy-inputs/1"
+ANCHOR_REL_TOL = 1e-6                                       # the anchor rule's coverage tolerance (b9a342cca)
+
+
+def anchored_campaign_inputs(cwd) -> tuple[Path, Path]:
+    """(<campaign>/toy-inputs, CRFLUX_OUT) of an anchored toy job run inside a campaign's outputs/ tree."""
+    here = Path(cwd).resolve()
+    for d in (here, *here.parents):
+        if d.name == "outputs" and (d.parent / "manifest.json").is_file():
+            campaign = d.parent
+            break
+    else:
+        raise ValueError(f"{here}: not inside <campaign>/outputs/ of a campaign with manifest.json")
+    if campaign.parent.name != "campaigns" or campaign.parents[1].name != "p2":
+        raise ValueError(f"{campaign}: not a P2 campaign folder (<out>/p2/campaigns/<name>)")
+    return campaign / TOY_INPUTS, campaign.parents[2]
+
+
+def _likelihood_with(f: SlimFit, emu, jac, cx, e):
+    """The set's likelihood (the null's C, J, C_xs member and nu row) with the source model emu (base or anchor)."""
+    def forward(theta, s):
+        th = np.asarray(theta, dtype=float)
+        return f.model.predict(emu.lis(th[:f.n_src]), th[f.n_src:], e, s)
+    return f.driver.likelihood(f.joint["y"], f.joint["c_data"], jac, forward, extra_covariance=cx,
+                               constraints=f.constraints)
+
+
+def anchored_toy_inputs(inputs: Path, manifest_sha: str) -> dict:
+    """Read and check the anchored toy inputs. <inputs>/manifest.json (sha256-pinned) lists every other file of
+    <inputs> with its sha256: null.json, final.json (bigdm_anchor 'final' record: the observed statistic),
+    checkjudge.json (the anchor check judgement: r_acc_a), and per anchor a<k> linear-<set>-a<k>.json (its model) and
+    profiles-<set>-a<k>.json (its A1 (a) scope: the hypotheses profiled under it)."""
+    inputs = Path(inputs)
+    mpath = inputs / "manifest.json"
+    if not mpath.is_file():
+        raise ValueError(f"{mpath}: missing")
+    if sha(mpath) != manifest_sha:
+        raise ValueError(f"{mpath}: sha256 differs from the pinned {manifest_sha}")
+    man = json.loads(mpath.read_text())
+    if man.get("format") != ANCHORED_MANIFEST_FORMAT:
+        raise ValueError(f"manifest format {man.get('format')!r}")
+    files = man["files"]
+    present = sorted(p.name for p in inputs.iterdir() if p.name != "manifest.json")
+    if present != sorted(files):
+        raise ValueError(f"toy-inputs holds {present}, the manifest lists {sorted(files)}")
+    for name, h in files.items():
+        if sha(inputs / name) != h:
+            raise ValueError(f"{inputs / name}: sha256 differs from the manifest")
+
+    def load(n):
+        return json.loads((inputs / n).read_text())
+    null_doc, fin, cja = load("null.json"), load("final.json"), load("checkjudge.json")
+    set_name = null_doc.get("set")
+    if null_doc.get("kind") != "null" or null_doc.get("status") != "converged":
+        raise ValueError(f"null record status {null_doc.get('status')!r}: no toys")
+    if set_name not in TOY_SEEDS or "linear_model" not in SETS.get(set_name, {}):
+        raise ValueError(f"set {set_name!r}: anchored toys are for the direct-run sets only")
+    nsha = files["null.json"]
+    if fin.get("format") != "p2-anchor-final/1" or fin.get("set") != set_name or fin.get("null_record_sha256") != nsha:
+        raise ValueError("final.json is not this null's anchored final record")
+    if cja.get("format") != "p2-anchor-checkjudge/1" or cja.get("null_record_sha256") != nsha or cja.get("problems") \
+            or str(cja.get("verdict", "")).startswith("STOP"):
+        raise ValueError(f"checkjudge.json: not a clean judgement of this null ({cja.get('verdict')!r})")
+    if fin.get("checkjudge_anchor_sha256") != files["checkjudge.json"]:
+        raise ValueError("final.json was not made with this checkjudge.json")
+    if not fin.get("global_significance_possible"):
+        raise ValueError("final.json: not every bb-nfw nominal s_hat point is covered: no global significance "
+                         "(anchor rule item 6)")
+    racc = {a: float(v) for a, v in cja["r_acc"].items() if v is not None}
+    if {a: float(v) for a, v in fin["r_acc_anchors"].items()} != racc:
+        raise ValueError("final.json and checkjudge.json differ in r_acc")
+    f, _lik0, jac, cx, theta0 = rebuild(null_doc)
+    anchors, scope_rows = {}, {}
+    for name in sorted(files):
+        if name.startswith(f"linear-{set_name}-a"):
+            a = name[len(f"linear-{set_name}-"):-len(".json")]
+            rec = load(name)
+            if rec.get("anchor", {}).get("name") != a:
+                raise ValueError(f"{name}: anchor name")
+            for k in ("transport_jacobian", "cxs_background_ratio", "source_whitening", "fit_side0", "edges"):
+                if rec[k] != f.linear[k]:
+                    raise ValueError(f"{name}: {k} differs from the base record")
+            anchors[a] = LinearBackground(rec)
+        elif name.startswith(f"profiles-{set_name}-a"):
+            a = name[len(f"profiles-{set_name}-"):-len(".json")]
+            d = load(name)
+            if d.get("format") != "p2-anchor-profiles/1" or d.get("anchor") != a or d.get("null_record_sha256") != nsha:
+                raise ValueError(f"{name}: not this null's profiles of {a}")
+            if fin["profiles"].get(a, {}).get("sha256") != files[name]:
+                raise ValueError(f"{name}: not the profiles final.json used")
+            scope_rows[a] = {float(r["mass_gev"]) for r in d["rows"]
+                             if r["templates"] == "bb-nfw" and r["variant"] == "nominal"}
+    if sorted(anchors) != sorted(scope_rows) or sorted(fin["profiles"]) != sorted(anchors):
+        raise ValueError(f"anchors: linear {sorted(anchors)}, profiles {sorted(scope_rows)}, "
+                         f"final {sorted(fin['profiles'])}")
+    temps, _prov = direct_templates(f.p2, "bb-nfw", "nominal", f.joint["edges"]["pbar/p"])
+    masses = sorted(temps)
+    rows = fin["sets"]["bb-nfw|nominal"]["rows"]
+    if [float(r["mass_gev"]) for r in rows] != masses or any(r["status"] != "ok" for r in rows):
+        raise ValueError("final.json's bb-nfw nominal rows are not the mass grid, all computed")
+    observed = {"points": [{"mass": m, "result": {"q0": float(r["q0"]), "best": {"theta": r["theta_best"]},
+                                                  "null": {"theta": null_doc["theta"]}}}
+                           for m, r in zip(masses, rows)]}
+    usable = {a for a in anchors if a in racc}
+    scope = {m: sorted(a for a in usable if m in scope_rows[a]) for m in masses}
+    base = {m: _likelihood_with(f, f.emu, jac, cx, temps[m]) for m in masses}
+    alik = {(a, m): _likelihood_with(f, anchors[a], jac, cx, temps[m]) for m in masses for a in scope[m]}
+    return {"f": f, "null_doc": null_doc, "theta0": theta0, "masses": masses, "base": base, "alik": alik,
+            "anchors": anchors, "racc": racc, "r_acc_0": float(fin["r_acc_0"]), "scope": scope,
+            "observed": observed, "manifest_sha256": manifest_sha, "files": files, "set": set_name}
+
+
+def _anchored_toy_stat(inp, ctx, draw, aux_i, bounds):
+    """One toy under escalation 102. The s = 0 fit uses the base model (as the observed q0's null record); each mass's
+    s_hat fit uses the nearest anchor of its A1 scope whose r_acc_a covers the fitted point, else the base model inside
+    r_acc_0. A hypothesis (or the s = 0 fit) that neither covers keeps its base-model statistic and counts as a face
+    fit (n_face, P2-R8/R9 S1). Returns (t_glob, best mass, face, n_uncovered, n_anchor_used), None if a fit failed."""
+    import scan_limits as sl
+    f, masses, on_face = inp["f"], inp["masses"], ctx["on_face"]
+    yt = ctx["mu0"] + ctx["ref"].chol @ draw
+
+    def wd(lk):
+        return lk.with_data(yt) if aux_i is None else lk.with_data(yt, aux_i)
+    tol = 1 + ANCHOR_REL_TOL
+    n0 = wd(inp["base"][masses[0]])
+    n = sl.fit_mass_point(lambda _m, a: n0.fit(ctx["theta_null"], attempt=a, bounds=bounds, s_fixed=0.0), masses[0])
+    if n["status"] != "ok":
+        return None
+    th_n = n["result"]["theta"]
+    uncovered = int(f.emu.zs_distance(np.asarray(th_n, dtype=float)[:f.n_src]) > inp["r_acc_0"] * tol)
+    face = on_face(th_n) or bool(uncovered)
+    chi2_null, start = n["result"]["chi2"], th_n
+    qs, n_anchor = [], 0
+    for m in masses:
+        cands = []
+        for a in inp["scope"][m]:
+            t = wd(inp["alik"][(a, m)])
+            b = sl.fit_mass_point(lambda _m, at, t=t: t.fit(start, attempt=at, bounds=bounds), m)
+            if b["status"] != "ok":
+                return None
+            d = inp["anchors"][a].zs_distance(np.asarray(b["result"]["theta"], dtype=float)[:f.n_src])
+            if d <= inp["racc"][a] * tol:
+                cands.append((d, a, b["result"]))
+        if cands:
+            best = min(cands, key=lambda c: (c[0], c[1]))[2]
+            n_anchor += 1
+        else:
+            t = wd(inp["base"][m])
+            b = sl.fit_mass_point(lambda _m, at, t=t: t.fit(start, attempt=at, bounds=bounds), m)
+            if b["status"] != "ok":
+                return None
+            best = b["result"]
+            if f.emu.zs_distance(np.asarray(best["theta"], dtype=float)[:f.n_src]) > inp["r_acc_0"] * tol:
+                uncovered += 1
+                face = True
+        face = face or on_face(best["theta"])
+        qs.append(max(0.0, chi2_null - best["chi2"]))
+    k = int(np.argmax(qs))
+    return qs[k], masses[k], bool(face), uncovered, n_anchor
+
+
+def run_anchored_toy_block(inputs: Path, manifest_sha: str, seed: int, n_planned: int, start: int,
+                           stop: int) -> tuple[dict, int]:
+    import time
+    import scan_limits as sl
+    t_start = time.time()
+    inp = anchored_toy_inputs(inputs, manifest_sha)
+    f, null_doc = inp["f"], inp["null_doc"]
+    if seed != TOY_SEEDS[inp["set"]] or n_planned != TOY_N:
+        raise ValueError(f"seed {seed} / N {n_planned}: the rule fixes {TOY_SEEDS[inp['set']]} / {TOY_N}")
+    if not (0 <= start < stop <= n_planned):
+        raise ValueError(f"toy block [{start}, {stop}) is not inside [0, {n_planned})")
+    d = f.driver
+    ctx = d._global_prepare(lambda m: inp["base"][m], inp["masses"], inp["theta0"].tolist(), n_planned,
+                            inp["observed"], seed, f.bounds)
+    common = dict(format=FORMAT, set=inp["set"], family="SLIM", templates="bb-nfw", variant="nominal",
+                  anchored=True, rule="escalation 102 (829ba642d); P2-R8; anchor rule b9a342cca / 18f749ea8, A1",
+                  manifest_sha256=manifest_sha, null_record_sha256=inp["files"]["null.json"],
+                  final_record_sha256=inp["files"]["final.json"],
+                  r_acc={"a0": inp["r_acc_0"], **inp["racc"]}, scope={str(m): v for m, v in inp["scope"].items()},
+                  provenance=provenance({}))
+    if "report" in ctx:
+        return dict(ctx["report"], kind="global-toy-block", start=start, stop=stop, **common), 1
+    draws, aux = d._global_draws(ctx, n_planned, seed)
+    toys = []
+    for i in range(start, stop):
+        try:
+            r = _anchored_toy_stat(inp, ctx, draws[i], aux[i], f.bounds)
+        except sl.ConfigurationError:
+            raise
+        except (sl.FitFailed, ArithmeticError, ValueError):
+            r = None
+        if r is None or not math.isfinite(r[0]):
+            toys.append({"i": i, "t_glob": None, "best_mass": None, "face": None})
+        else:
+            toys.append({"i": i, "t_glob": float(r[0]), "best_mass": r[1], "face": r[2], "n_uncovered": r[3],
+                         "n_anchor_used": r[4]})
+
+    def digest(a):
+        return hashlib.sha256(np.ascontiguousarray(np.asarray(a, dtype=float)).tobytes()).hexdigest()
+    cov_sha = digest(ctx["ref"].cov)
+    if cov_sha != null_doc["covariance_sha256"]:
+        raise FitStop("the toy covariance differs from the null record's")
+    doc = dict(ctx["base"], kind="global-toy-block", status="done", start=start, stop=stop,
+               theta_null=[float(x) for x in ctx["theta_null"]], mu0_sha256=digest(ctx["mu0"]),
+               covariance_sha256=cov_sha, q0_observed=ctx["q_obs"], toys=toys,
+               wall_s=round(time.time() - t_start, 1), **common)
+    return doc, 0
+
+
+def run_anchored_toy_merge(inputs: Path, manifest_sha: str, block_files: list) -> tuple[dict, int]:
+    inp = anchored_toy_inputs(inputs, manifest_sha)
+    blocks = []
+    for b in block_files:
+        d = json.loads(Path(b).read_text())
+        d = d.get("output", d) if "toys" not in d else d          # a tool result file keeps the block as output
+        if d is None or not d.get("anchored") or d.get("manifest_sha256") != manifest_sha:
+            raise ValueError(f"{b}: not an anchored block of this manifest")
+        blocks.append(d)
+    try:
+        rep = inp["f"].driver.merge_global_toys(blocks, inp["observed"])
+    except drv.DriverError as exc:
+        return {"format": FORMAT, "kind": "global-toys", "set": inp["set"], "anchored": True, "status": "not-merged",
+                "reason": str(exc), "blocks": len(blocks)}, 1
+    if rep["covariance_sha256"] != inp["null_doc"]["covariance_sha256"] or rep["seed"] != TOY_SEEDS[inp["set"]] or \
+            rep["n_planned"] != TOY_N:
+        raise FitStop("merged toys: covariance, seed or N differ from the null record and the rule")
+    run = [t for b in blocks for t in b["toys"] if t["t_glob"] is not None]
+    n_hyp = len(inp["masses"]) * len(run)
+    n_unc = sum(t["n_uncovered"] for t in run)
+    doc = dict(rep, format=FORMAT, kind="global-toys", set=inp["set"], family="SLIM", templates="bb-nfw",
+               variant="nominal", anchored=True, manifest_sha256=manifest_sha,
+               null_record_sha256=inp["files"]["null.json"], final_record_sha256=inp["files"]["final.json"],
+               uncovered_toy_hypotheses=n_unc, uncovered_fraction=(n_unc / n_hyp) if n_hyp else None,
+               anchor_used_fraction=(sum(t["n_anchor_used"] for t in run) / n_hyp) if n_hyp else None,
+               block_files={str(b): sha(b) for b in block_files}, provenance=provenance({}))
+    return doc, 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -828,6 +1080,17 @@ def main(argv=None) -> int:
         t.add_argument(k, type=int, required=True)
     t.add_argument("--crflux-out")
     t.add_argument("--block-out")
+    at = sub.add_parser("anchored-toys")
+    at.add_argument("--manifest-sha256", required=True)
+    at.add_argument("--inputs")
+    at.add_argument("--from-campaign", action="store_true")
+    for k in ("--seed", "--n-planned", "--start", "--stop"):
+        at.add_argument(k, type=int, required=True)
+    am = sub.add_parser("anchored-toys-merge")
+    am.add_argument("--inputs", required=True)
+    am.add_argument("--manifest-sha256", required=True)
+    am.add_argument("--blocks", nargs="+", required=True)
+    am.add_argument("--out", required=True)
     g = sub.add_parser("toys-merge")
     g.add_argument("--null", required=True)
     g.add_argument("--scan", required=True)
@@ -836,6 +1099,28 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if getattr(args, "crflux_out", None):
         os.environ["CRFLUX_OUT"] = args.crflux_out
+    if args.cmd == "anchored-toys":
+        try:
+            if args.from_campaign:
+                if args.inputs:
+                    raise ValueError("--from-campaign reads <campaign>/toy-inputs and writes stdout only: "
+                                     "--inputs is refused")
+                inputs, out_root = anchored_campaign_inputs(Path.cwd())
+                os.environ["CRFLUX_OUT"] = str(out_root)
+            elif args.inputs:
+                inputs = Path(args.inputs)
+            else:
+                raise ValueError("anchored-toys needs --inputs DIR or --from-campaign")
+            doc, code = run_anchored_toy_block(inputs, args.manifest_sha256, args.seed, args.n_planned, args.start,
+                                               args.stop)
+        except FitStop as exc:
+            print(json.dumps({"status": "stopped", "reason": str(exc)}))
+            return 1
+        except (OSError, KeyError, ValueError) as exc:
+            print(json.dumps({"status": "failed", "error": f"{type(exc).__name__}: {exc}"}))
+            return 2
+        print(json.dumps(doc))
+        return code
     if args.cmd == "toys":
         try:
             if args.from_campaign:
@@ -864,6 +1149,8 @@ def main(argv=None) -> int:
     try:
         if args.cmd == "null":
             doc, code = run_null(args.set)
+        elif args.cmd == "anchored-toys-merge":
+            doc, code = run_anchored_toy_merge(Path(args.inputs), args.manifest_sha256, args.blocks)
         elif args.cmd == "toys-merge":
             doc, code = run_toy_merge(Path(args.null), Path(args.scan), args.blocks)
         elif args.cmd == "scan":
