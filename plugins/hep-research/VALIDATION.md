@@ -18614,3 +18614,9 @@ recorded before use (2026-12-04, bigdm-r9).**
 - *Correction before use (same day):* bigdm_scan.py is 2339f480… (not d4a99687). It accepts both p2_slim_fit pins,
   aa15a700 (run-bigdm-3, used by the r8 xs2 ratio-scaled chain still running) and defc60ef (run-bigdm-4). d4a99687 was
   never run. Every escalation-103 result is computed on run-bigdm-4.
+- *bigdm_anchor.py before any use (bigdm-r10):* c64e985f736ed8227b7fbfa20f540b8a78746e9414695ec7a0f6ebba127463e5
+  (replaces 21fda57c…, which was never used for a recorded result). The only change: `linear` also accepts a base
+  linear record that carries `respec_of` (the escalation-103 re-spec'd record from `bigdm_fit.py linear-record
+  --respec-of`), as long as its theta0 equals the anchor choice's base_theta0 to 1e-14; otherwise the base record's
+  sha256 must still equal the one the choice used. `choose`, `profile`, `checkpoints`, `checkjudge` and `final` are
+  unchanged.
