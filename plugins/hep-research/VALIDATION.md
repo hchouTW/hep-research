@@ -18586,3 +18586,28 @@ reruns, recorded before they run (2026-12-04, dm-r10).**
   runs `p2_slim_fit.py null --set xs{1,2}d` → slimdm/esc103/null-xs{1,2}d.json, then slimdm_checkjudge.py
   6e065f38… on the esc100 null, checks, store and 10 scans of each set → slimdm/esc103/checkjudge-xs{1,2}d.json.
   The changes against esc100 are recorded when it finishes.
+
+**Lane bigdm: escalation 103 (f3 key fix 53fdc080c, p2_likelihood a14b1b51…), BIG re-run plan and tool hashes,
+recorded before use (2026-12-04, bigdm-r9).**
+- *Run worktree:* crflux-p2-run-bigdm-4, detached at 53fdc080c. p2_likelihood a14b1b51d23a117b…934b. p2_fit_driver
+  483a7f4f… and scan_limits 90123ba1… are unchanged. p2_slim_fit is defc60ef870fc880…: ead40fba4 added only `toys
+  --from-campaign`, and the fit code is identical to aa15a700.
+- *Tools:*
+  - bigdm_scan.py d4a99687…: the pin moves to p2_slim_fit defc60ef.
+  - bigdm_fit.py d821bf52…: `linear-record … --respec-of <spec>` rebuilds a null's linear record from the same
+    search state. The new spec may differ from the state's spec only in plugin_root and p2_likelihood_sha256
+    (asserted).
+  - Specs null/spec-xs1-c2-e103.json 81e73963… and null/spec-xs2-c3-e103.json f9f87545… are ee98c88a / 49ae8342 with
+    run-bigdm-4 and a14b1b51.
+  - bigdm_anchor.py 21fda57c… adds the modes linear, profile, checkpoints, checkjudge and final (P2-R10 addendum
+    items 3–7 with A1). Self-test: an anchor equal to the base reproduces the base scan rows to ≤ 1e-6 in χ², with
+    about 19 s per hypothesis.
+- *Re-run (login node, no new runs):* e103/run_e103.sh 43a2431b…. It waits for the r8 xs2 ratio-scaled chain. The
+  old linear/null/checkjudge files are kept in linear/pre-e103 and checks/pre-e103. Per set it re-records linear-xs{1,2}
+  (--respec-of) and re-fits null-xs{1,2}b with the fixed code. It then re-judges the same base check runs
+  (P2-r69/P2-r74) with lane dm's checkjudge 6e065f38. The checks file is a data copy re-pointed to the new null
+  (e103/checks-<set>-e103.json, with the old sha256 recorded inside). Last, the 10 base scans per set go to e103/scans/.
+  Changes in χ²_null, θ̂0, r_acc_0 and the pass count are recorded after the run.
+- *Unchanged:* the xs1 anchor choice anchors-xs1b.json d9ae309c… stands (orchestrator), and so do the P2-r75 stencil
+  runs. The xs2 anchor choice uses the pre-e103 base scans and judgement, as the orchestrator allows. Every final
+  result (anchored profiles, anchor checks, final scans, limits, toys) uses run-bigdm-4.
