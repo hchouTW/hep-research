@@ -17319,3 +17319,17 @@ before the pilot re-freeze, 2026-12-04).** This completes the pass condition in 
   or ≥ 3 threads, the results differ at ~1e-10 relative (OpenBLAS reduction order). This is physically irrelevant, but
   it is not byte-identical. Every later bigdm_fit stage (lm-next, stencil specs, DM scan) is run and recorded with
   2 threads.
+
+**Lane bigdm: P2-R10 stencil generator mode for J recomputations (committed before any freeze that uses it,
+2026-12-04).** `lanes/bigdm/make_bigdm_1d.py` sha256 6257f6559ca9f4c125f118e06cb3fdb2b1446a3b1d60c2fe7df6fabd642cc65d
+replaces e79092e2… and adds mode `stencil <tag> <points.json> <p2-sb-big1 requests> <registry> <root> <out> [xs2]`.
+- *What it builds:* the 10-run route-M stencil at an arbitrary source point (P2-R10: requested when the accepted null
+  θ̂0 lies more than 0.25 in ‖z_S‖ from the current stencil). The point is the `trial` of the lm-next points file
+  whose trial was accepted. Its centre is that stage's `BIG <stage> trial` run, so it is not re-run.
+- *Construction:* each item is p2-sb-big1's `BIG T e<k>± h=…` item (same directions and steps, transport at the P2-R4
+  BIG t0, the same transport block and observables) with only its 5 source parameters set to the point. The optional
+  `xs2` adds the set-2 key as xs2-start does. Labels are `BIG <tag> T e<k>± h=…`. The offline check is run with 10
+  items.
+- *Checks:* mode `stage` on points-xs1-s2.json reproduces P2-r48's requests (0c52a978…81d2) and generate stdout byte
+  for byte. Mode `stencil … xs2`, at the sources of p2-bigdm-xs2-start's centre, gives items equal to that request's
+  10 committed `BIG2 T e<k>±` items. The other modes are unchanged.
