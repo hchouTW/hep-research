@@ -19804,3 +19804,16 @@ BIG rows (2026-12-04, bigdm-r13).**
 - *P25:* lanes/bigdm/p25-big-rows.json 8684b2fc5a8e7cae758f4c87d7909cd2dc301993b947fcaece9cf6169fc6e352 holds the BIG
   final rows with these global significances, for lane dm or main to merge into slimdm/p25-family-table-draft.json.
   There is no survival statement before the P25 toy-calibration rule.
+
+**Lane dm: P25 family-table merge tool recorded before use (2026-12-04, dm-r15).** `lanes/dm/slimdm/p25_merge.py`
+sha256 22b8b2a6f353249b3a4298cebc834a5d5c1a556ba06f181b4a8a1775ea445fb2 (stdlib only; usage
+`p25_merge.py <CRFLUX_OUT/p2/lanes> <table.json> <survival.json>`).
+- *What it does:* checks the sha256 of its 14 inputs (the draft 21ff3874…, lane bigdm's p25-big-rows.json 8684b2fc…,
+  the four esc103/bigdm nulls, the four finals, the four Gross–Vitells records) and stops on any mismatch; checks the
+  draft against the nulls, q0 = χ²_null − χ²_best in each final, the GV records against the finals, and lane bigdm's
+  rows (final and GV hashes, Z_global, limit counts) against bigdm's own records; then writes one row per computed
+  combination (propagation × set × covariance model × modulation model) and the toy-free survival information.
+- *Survival information is information only:* no rule change and no survival statement. Per axis with two or more
+  models, Δ(−2 ln L) = Δχ² + Δ ln det C (each model in its own P2-R9 likelihood, same y), at the null and at the best
+  bb̄-NFW nominal mass, with χ²_ν p-values (ν = 1 and 2; reference ν 2 for propagation, 1 for the set), the Royall
+  bound exp(−Δ/2), the break-even ν, and the same after a χ²/ndof scale factor of the best model on the slice.
