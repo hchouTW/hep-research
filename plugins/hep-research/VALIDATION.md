@@ -17619,3 +17619,25 @@ freezes, 2026-12-04).**
   - Each request is 5 items `SLIMD<n> s1 forward <param>`, run worktree crflux-p2-run12 f2f97fa31.
   - Each item differs from the rc `SLIM T centre` only in its own source coordinate, by stage A's step (checked).
   - Reserved 10 worst each.
+
+**Lane dm: escalation 98, SLIM direct runs: stage 1 collected (P2-r57, Slurm 8159406; P2-r58, Slurm 8159419) and the stage-2 requests (written before their freezes, 2026-12-04).**
+- *Runs:* 10/10 done at the first attempt, all on hpa-wn26.
+  - scontrol showed ExcNodeList=hpa-wn30 on both jobs, and sacct shows no step on hpa-wn30 (`lanes/dm/slimdm/watch/`).
+  - `slimdm_runs.py merge` (c2829bcc…) passed every check, giving 14 runs per store: emulator/slimdm-xs1/runs.json a670a1f2… and slimdm-xs2/runs.json 6e078699….
+  - Reservations removed.
+- *Modulation check (`--add p2-slimdm-xs1-s1 --add p2-slimdm-xs2-s1`):* PASS on 30 runs (`slimdm/modcheck-slimdm-add-s1.json` dd7b8b81…).
+  - The worst run is unchanged at 0.0492 σ (rc e1+).
+  - The worst new run is at 0.0442 σ.
+- *Null search (slimdm_fit.py lm-start and lm-next, OMP/OPENBLAS 2 threads; tool hash below):*
+  - Specs: spec-xs1-c0.json 2209fbf2…, spec-xs2-c0.json a305fb0b…. The stencil is the rc stencil, and j_fit_side is the centre record's (φ, ν).
+  - Stage 0: −2 ln L 546.52 for xs1 and 551.75 for xs2.
+  - The predicted decreases are 0.20 and 0.19, both above 0.1, so a stage is needed. No coordinate is at a bound.
+  - The trials move mainly in δγ_inj (+0.052 for xs1, +0.049 for xs2). Their ‖z_S‖ from the stencil is 0.68 and 0.64, so if a trial is accepted, the J recomputation (an 8-run stencil at θ̂0) follows.
+  - Points: slimdm/points-xs1-s2.json e695729c…, points-xs2-s2.json cad4d959….
+- *Requests (`make_slimdm_1d.py` 739acaa5…, mode `stage`):*
+  - The added `check` mode leaves `start` byte-identical to the 57cbd888 output.
+  - p2-slimdm-xs1-s2: requests 89cf04c2…, manifest seed 20261217200 (k = 2).
+  - p2-slimdm-xs2-s2: requests e7a329ff…, seed 20261217300 (k = 3).
+  - Each request has 6 items (`SLIMD<n> s2 trial` plus 5 forward steps), from run12 with freeze_dm_rc.sh, as for stage 1. There is no pilot.
+- *Tool hashes:* slimdm_fit.py is 930883ba… (adds `linear-record`; the search code is unchanged from 56c7b19d…, and the self-test passes).
+- *Budget:* 12 worst for each request.
