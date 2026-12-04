@@ -18214,3 +18214,94 @@ STOP and report for xs1 (P2-R10, escalation 100). BIG × xs2 scans and check req
   - Frozen with freeze_bigdm.sh 7b9a1fe2…. Reserved 46.
   - Why now: xs2's r_acc is needed under every option for the xs1 stop (P2-R10 budgets 23 checks per set), and it
     sends no refinement.
+
+**Lane bigdm: rule P2-R10 addendum "anchors" (escalation 101, maintainer 2026-12-04: "Re-linearise at anchors"). The
+common anchor rule for BIG and SLIM; lane dm writes SLIM's application. Committed before any anchor tool, anchor
+choice or anchor run (CP1 notice: a method change after a result, by the maintainer).**
+- *Why:* BIG × xs1's checks (P2-r69, checkjudge-xs1b.json b9cf08db…, eea4107cd) pass 5 of 23, r_acc 1.04, and
+  163 hypothesis entries would need refinement against the cap of 8 × 3. Escalation 101 replaces per-hypothesis
+  refinement, for the hypotheses the base linear model does not cover, by a few shared re-linearisations ("anchors").
+- *Unchanged:* everything in P2-R10 and its addenda (escalations 98–100) not named here. That includes the P2-R9
+  likelihood with the null's C (C_data + J Σ_T Jᵀ + C_xs, route-M J and the C_xs background b of the null record,
+  held), the ν pseudo-row, the bounds and δγ_inj ≥ 0 (escalation 100), the templates, the 2.71 limits, the
+  interpretation rules and the check pass criterion.
+- *Terms:*
+  - *Base model (anchor 0):* the null's linear source model (linear/linear-<xs>.json), centre θ_0 = its theta0, and
+    r_acc_0 from the set's base checks (P2-R10 'Checks').
+  - *z_S:* the base record's source_whitening applied to (θ_S − θ_0). Every distance below is ‖Δz_S‖ in this one
+    whitening, for every anchor.
+  - *Hypothesis point:* the profiled source point of a hypothesis (template set × variant × mass) at ŝ (the scan's
+    theta_best) or at s_up (the scan's theta_s_up). Both variants and all 5 template sets count.
+- *1. Points that need an anchor (U), per set:* the hypothesis points of the base-model scans (5 template sets ×
+  {nominal, ratio-scaled}) with ‖z_S‖ > r_acc_0 (relative tolerance 1e-6), plus the points whose own base check
+  failed. Only the base checks enter, and only through this set.
+- *2. Anchor choice (geometry only, fixed before any anchor run):* greedy clustering of U in z_S with the planning
+  radius ρ = 0.75.
+  - Each step takes the remaining U point with the most remaining U points within ρ (ties: smaller ‖z_S‖, then the
+    order of (templates, variant, mass, kind)).
+  - Its cluster is those points. The anchor is the cluster's centroid in z_S, mapped back to θ_S. As a convex
+    combination of profiled points, it satisfies δγ_inj ≥ 0 (asserted).
+  - The steps stop when U is empty or the next cluster has fewer than N_min = 10 points. Points left over are
+    residual (item 7).
+  - **K_max = 6 anchors per set.** If the procedure returns more than 6 clusters of ≥ 10 points: stop and report
+    before any anchor run.
+  - The tool, its input hashes and its output (anchors-<set>.json) are recorded here before the stencil request is
+    frozen. No anchor is moved, added or dropped after a run.
+  - Basis of ρ (stated): the base checks reached 0.22–0.32 σ at the best-mass ŝ points (‖z_S‖ 1.1–1.6) and 0.9 σ at
+    the 1–10 TeV s_up points (1.3). A quadratic error growth puts 0.1 σ at about 0.4–0.9 from a centre. ρ = 0.75 is
+    the smallest of {0.5, 0.6, 0.75, 1.0} for which BIG × xs1's U needs ≤ 6 anchors. These radii were scanned on the
+    geometry of U, with no anchor check outcome. The anchors' actual reach is set by their checks (item 4), not by ρ.
+- *3. Anchor source stencil (one request per set, all its anchors):* per anchor, the centre run and its 5 forward
+  source steps (stage A's steps, as a P2-R10 stage), 6 runs. BIG uses the p2-sb-big1 'BIG T centre' base item (plus
+  the set-2 key for xs2). The anchor model is ln y(θ) = ln y(θ_a) + J_S,a (θ − θ_a), with each run's own f₃. Every
+  other piece of the likelihood is the null record's (held, as above).
+- *4. Anchor checks (one request per set, after the anchored profiles):*
+  - Every hypothesis is profiled under each anchor model a: its ŝ fit and its s_up profile, with P2-R10's own
+    procedure.
+  - a's candidates: for each point of U, its version profiled under model a, if its nearest anchor centre (anchors
+    0…K, measured at that version) is a.
+  - a's checks are the candidates at the distance ranks 0, 1/3, 2/3 and 1 (nearest rank, distinct points); with
+    fewer than 4 candidates, all of them. At most 4 per anchor.
+  - Each check is one direct 1D run, judged by P2-R10's unchanged criterion: ≤ 0.1 σ_data in every judged p̄/p, p and
+    He bin, and |χ²_direct − χ²_a| ≤ 0.1, both with the null's C. The same tool code as the base checks is used,
+    with model a in place of the base.
+  - r_acc_a is the largest distance from θ_a among a's passed checks (P2-R10's definition).
+  - **Stop and report** if a's rank-0 check (its nearest, its own centre's) fails.
+- *5. Use (per hypothesis point, nearest covering anchor):*
+  - Anchor a covers a point p if ‖z_S(p_a) − z_S(θ_a)‖ ≤ r_acc_a, where p_a is the point as profiled under model a,
+    and p's own check under a did not fail. Anchor 0 covers per P2-R10.
+  - The ŝ point and the s_up point each use the nearest covering anchor, by distance to the anchor centre.
+  - q0 = χ²_null (the null record, at θ̂0) − χ²(ŝ) under the ŝ point's anchor.
+  - s_up solves χ²_a(s) − χ²(ŝ) = 2.71, s > ŝ, on the profile of the s_up point's anchor a. Each covering
+    model is within 0.1 of the direct χ² at its point, so q0 and the 2.71 level carry at most 0.2 from this mixing
+    (stated).
+  - A hypothesis is computed only if both its points are covered. Otherwise it is **not computed** (a stated limit,
+    as escalation 100). Nothing is extrapolated or bounded.
+- *6. Global significance (P2-R8):* formed only if every one of the 53 bb̄-NFW nominal ŝ points is covered. Otherwise
+  there is none, and this is stated. The toys are P2-R10's (linear model at θ̂0, the fraction of toy fits beyond
+  r_acc_0 reported). Applying anchors inside the toys is not part of this rule (stated; see escalation 97 for the
+  toy design).
+- *7. Residual hypotheses* (uncovered after item 5, and those only in item 2's residual) fall under P2-R10's
+  refinement cap, unchanged (8 hypotheses × 3 stages per set):
+  - if there are ≤ 8, each is refined;
+  - if there are more than 8, none is refined, and all are reported as not computed (no choice among them).
+- *8. Run counts per set:* K anchors × 6 stencil runs + ≤ 4 checks per anchor.
+  - Expected: K = 4–6, so 40–60 runs.
+  - **Worst case: 60 runs** (K_max = 6), 120 attempts reserved at max_attempts 2.
+  - The residual refinements stay within P2-R10's existing 8 × 18.
+  - If a request would exceed 60 runs for a set: stop and report.
+- *9. Order per set:*
+  1. anchor choice (record);
+  2. stencil request;
+  3. anchor linear records and anchored profiles;
+  4. check choice (record);
+  5. check request;
+  6. judgement;
+  7. final scans and limits.
+  For xs2, P2-r74 is judged with the base model first. Its U then comes from that judgement.
+- *SLIM (lane dm):* the same items 1–2 and 4–8 with the same ρ, N_min, K_max, the check ranks and the stop conditions;
+  item 3 per SLIM's own stage definition (escalation 98). Lane dm writes SLIM's application before any SLIM anchor run.
+- *Process record (this commit, before use):* scans/run_scans_xs2b_rest.sh 3d27b97d… re-runs only the 4 BIG × xs2
+  ratio-scaled scans that the r7 chain did not finish (einasto, W⁺W⁻, CosmiXs, r_core 0.5; bigdm_scan.py e9d885a7…
+  on run-bigdm-3 11559ecfe). The r7 chain stopped when its session ended. bb̄-NFW ratio-scaled had finished (rc 0)
+  and is not re-run. The xs1 chain is complete (ALLDONE).
