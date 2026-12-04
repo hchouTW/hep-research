@@ -17641,3 +17641,48 @@ freezes, 2026-12-04).**
   - Each request has 6 items (`SLIMD<n> s2 trial` plus 5 forward steps), from run12 with freeze_dm_rc.sh, as for stage 1. There is no pilot.
 - *Tool hashes:* slimdm_fit.py is 930883ba… (adds `linear-record`; the search code is unchanged from 56c7b19d…, and the self-test passes).
 - *Budget:* 12 worst for each request.
+
+**Lane bigdm: null stage 3 collected and ingested (xs1 converged in c1, xs2 accepted); J recomputation 2 (st2)
+requests at the accepted points; explicit per-set cap ledger (written before their freezes, 2026-12-04).**
+- *Runs:* p2-bigdm-null1-s3 (P2-r59, Slurm 8159460) and p2-bigdm-xs2-s3 (P2-r60, 8159466): 12/12 done at the first
+  attempt, 19–22 s each, all on hpa-wn26. ExcNodeList=hpa-wn30 was captured by scontrol (`lanes/bigdm/watch-<id>/`).
+  Reservations removed.
+- *Stores:* xs1 d1877a75… and xs2 40ff9f20…, 38 runs each. Old entries are unchanged, and the previous stores are
+  kept as runs-840a4dec.json and runs-29b32572.json.
+- *Modulation check:* `--add` on the s2, st1 and s3 campaigns of both sets gives PASS on 78 runs. The worst is
+  0.0389 σ (`BIG st1 T e3+`, p bin 1, φ 0.4). Record modcheck-big-add-s3.json af95fa41….
+- *lm-next (spec c1, 2 threads):*
+  - xs1: trial accepted, −2 ln L 438.55 → 438.04 (predicted 0.458). The next predicted decrease is 0.054 ≤ 0.1, so
+    the search state is `converged` in c1 (state-xs1-c1.json 6c2129be…).
+  - xs2: trial accepted, 448.09 → 447.36 (predicted 0.690). The next predicted decrease is 0.115, so a stage is
+    proposed (points-xs2-xs2-s4.json b6bfad19…, not requested; state-xs2-c1.json 1f46957d…).
+  - Nothing is held at a bound. δγ_inj is 0.167 (xs1) and 0.149 (xs2), both > 0. (φ, ν) = (0.890, 0.474) and
+    (0.894, 0.474).
+  - ‖z_S‖ of the accepted θ̂0 from the st1 centre is 0.617 (xs1) and 0.787 (xs2), > 0.25, so P2-R10 requires J
+    recomputation 2 at θ̂0 before the null can be final. From stage A it is 2.11 and 2.16 (escalation 96 watch, no
+    bound).
+- *Diagnostic for the 1 % J stop (no record of judgement; the stop itself is judged after st2):* between stencil 0 and
+  st1, the largest J_x element change relative to its column's maximum was 0.117 (xs1) and 0.156 (xs2). Most of it
+  comes from the (φ, ν) change (0.150 / 0.179 with the stencil fixed), which costs no run. The stencil part alone was
+  0.030 / 0.021 for a source move of about 2 in ‖z_S‖. Scaled linearly to 0.62 / 0.79, the st2 stencil change is
+  expected near 1 % (borderline).
+- *Cap ledger (P2-R10: 6 stages per set, J recomputations included; P2-R9: ≤ 3 recomputations with runs):*
+  - bigdm_fit's stage counter restarts in each new search state, so the per-set total is kept explicitly in
+    `lanes/bigdm/resume.json` `cap_ledger` and checked before every freeze.
+  - Strict count, applied from now on: every null run request of a set is one stage, stage 1 included. Before st2:
+    xs1 s1, s2, st1, s3 = 4; xs2 xs2-start (stage 1 and starting stencil), s2, st1, s3 = 4. With st2: 5 of 6.
+    Recomputations: 2 of 3 with st2.
+  - The count recorded in ef2a585a2 left stage 1 out (3 used after stage 3). The strict count is 1 tighter and is
+    the one used for stopping.
+  - Consequence: after st2, one request per set remains. If the c2 search needs s4 and also a third stencil, or if st2
+    fails the 1 % stop and the c2 search also needs a stage, the cap is exceeded: stop and report before freezing.
+- *Requests (make_bigdm_1d.py 6257f655…, mode `stencil`, at the trial of the accepted stage-3 points):*
+  - p2-bigdm-null1-st2: from points-xs1-s3.json, labels `BIG st2 T e<k>±`, requests f65b7ae1…2b89, seed 20261214900.
+  - p2-bigdm-xs2-st2: from points-xs2-xs2-s3.json with the xs2 key, labels `BIG xs2-st2 T e<k>±`, requests
+    d2b239c2…18d5, seed 20261214950 (20261215000 is lane xs2's).
+  - 10 items each. They differ from st1's items only in the 5 source parameters, and the offline check finds no
+    problems. No pilot (exclude_nodes is proven, escalation 92).
+- *Next (no runs):* make_bigdm_spec.py 400c0d60 → spec-<x>-c2.json (centre `BIG s3 trial` / `BIG xs2-s3 trial`,
+  prefix `BIG st2` / `BIG xs2-st2`, fit side at the state's (φ, ν)); lm-start state-<x>-c2.json with the s3 forward
+  runs; then the 1 % J stop between st1 and st2 at the same (φ, ν).
+- *Budget:* 10 runs, 20 worst per set (40 in all), within the J-recomputation line of 10/30 per set.
