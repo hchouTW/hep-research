@@ -364,8 +364,7 @@ state the current contract. So a version bump needs no reference machine, and th
   and `reconstruction-photon-likelihood` (their `run.py`, tests, the adapter assets their record tests pin and the
   `%.17g` T07 writers) replay what their jobs wrote and keep their byte pins; `recorded/` folders are replayed, never
   re-recorded, and keep the host strings they were recorded with (the J16 sources' run records, the Geant4 build
-  record, work paths); `stats-benchmarks/published-likelihood-sbottom` needs pyhf and its pallet and still names the
-  platform of its last run; `theory:cr-secondary-ratio`'s `make_artifacts.py` writes full precision even under the
+  record, work paths); `theory:cr-secondary-ratio`'s `make_artifacts.py` writes full precision even under the
   switch, because its provider test pins `bc-benchmark.prediction.json` at rel 1e-12 against a full-precision
   recomputation (author decision 2026-12-02). Regenerated on another host, that file moves in the last digits: do
   not commit it for that alone.
