@@ -19376,3 +19376,37 @@ or toy freeze (CP1 notice).**
 - *Code (next, before any toy freeze):* the anchored-toy path's face test skips the δγ_inj slot (index 2 of θ_S) and
   counts bound fits separately. Tests come first. The new hash and run worktree are recorded here before use, and the
   toy inputs are restaged and the toys re-timed on that code. BIG applies the same rule to its toy code.
+
+**Lane dm: escalation 105 code 1f699fb09, run worktree crflux-p2-run-dm-9, toy inputs restaged (2026-12-04, dm-r13).**
+- *Code:* p2_slim_fit.py's anchored-toy path is now b591192e54850a215cd65c2562fede320108a30568f00d1a58a1e9d79bab3ff3
+  (was afb632c8…).
+  - The new `_anchored_prepare` repeats P2FitDriver._global_prepare's steps. Its face test is
+    `p2_fit_driver._face_test(anchored_face_bounds(f.bounds, 2))`: the fit bounds with δγ_inj's lower bound set to
+    None. That copy is for the face test only. Every fit (data null and toys) still uses f.bounds with (0, None).
+  - A data null or ŝ fit at δγ_inj ≤ 1e-6 no longer blocks the toys. Such fits are reported as
+    `null_at_domain_bound` and `data_domain_bound_masses` in the block.
+  - A data fit on a φ/ν face still stops the toys (not-computed, data-fit-on-face).
+  - Per toy, the s = 0 fit and each mass's chosen ŝ fit at δγ_inj ≤ 1e-6 are counted in `n_domain_bound` and do not
+    set face.
+  - The merge reports `n_domain_bound_toys` (toys with ≥ 1 such fit) and `n_domain_bound_fits` (all such fits). It
+    refuses blocks that lack the count.
+  - p2_fit_driver.py is unchanged (483a7f4f…). Other callers' face semantics are unchanged.
+  - Tests: test_p2_slim_fit.py is 3f43b153f76f8b040b8e363f6d505748c43235735e73324580d951e5ffc9a250. The 6 new tests
+    cover: the face bounds skip only slot 2; a data fit at the bound is accepted; a data fit on a φ face still blocks;
+    a toy at the bound gives n_domain_bound and no face; a toy on a φ face is still a face; the merge counts. 23/23
+    pass with the env python.
+- *Run worktree* crflux-p2-run-dm-9 is at 1f699fb09 (crflux-site.json 8e42eb7b…, otherwise clean). Files: p2_slim_fit
+  b591192e, p2_fit_driver 483a7f4f, p2_likelihood a14b1b51, scan_limits 90123ba1, tools/crflux_job.py a7531a5f. It is
+  used for the toy staging, the timing and the P2-r72/r73 freezes (freeze_dm_toys_anchored.sh f0b3a4f3…, unchanged).
+  *Order slip (stated):* the staging and the 3-toy timing were started on dm-9 a few minutes before this entry was
+  committed. No request was frozen before it.
+- *Restaged inputs* (make_toy_inputs.py 365691ec…, dm-9 code; checkjudge for xs1d: checkjudge-xs1d-merged c80c10bc;
+  for xs2d: checkjudge-xs2d-anck2 e5c88739; null esc100; final A2):
+  - slimdm/toys/inputs-xs1d-r2: manifest 763171c2358f7a4053ad4f26d8f56b30ce05439d10999f92f808b315a80cb0a2. This is
+    byte-identical to the dm-8 staging inputs-xs1d. The manifest holds only the input files' sha256, the script hash and
+    the sources. None of them changed, and the code is not in the manifest. What r12 superseded was the dm-8 reader,
+    not these bytes. The bundle pins the dm-9 code through the run worktree. Whether to use this manifest was put to
+    the orchestrator before the freeze.
+  - slimdm/toys/inputs-xs2d-r2: manifest a9b3b7ed216599f11b8fb387b2a4ec21393284a6dea38b88645f0d7ba4127fe2 (first
+    staging).
+  - Both pass the job's reader. r_acc: xs1d a0 1.763, a2b 0.979, a3 1.294. xs2d a0 1.573, a2b 0.850, a3 0.774.
