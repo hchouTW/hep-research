@@ -18565,3 +18565,24 @@ text (829ba642d) (2026-12-04, bigdm-r9).**
   prediction by ≤ 0.0048 σ_data for the 6 anchor centres (0.0072 σ at 'BIG T centre'). That is below 5 % of the
   0.1 σ check criterion. The anchor tools use the committed code as it stands, and the anchor records carry their
   own he3_fraction lis0/J_S, as escalation 93 intends.
+
+**Lane dm: escalation 103 (orchestrator, standing instruction): p2_likelihood.py per-call 3He key fixed; login-node
+reruns, recorded before they run (2026-12-04, dm-r10).**
+- *Defect (found by lane bigdm):* in p2_likelihood.py b0ed74ce, JointDataModel.observables read the per-call f₃
+  override from the misspelt key "helium3_binstion", while the callers pass "he3_fraction" (p2_slim_fit.py's
+  linear model, slimdm_checkjudge.py's direct prediction, lane bigdm's tools). So every direct-run fit and check so
+  far used the model's base f₃ instead of each run's own f₃ (escalation 93's clause). Lane bigdm puts the effect at
+  ≤ 0.007 σ on BIG.
+- *Fix* 53fdc080c: the key is "he3_fraction". p2_likelihood.py
+  a14b1b51d23a117b132b6b144fb187061f79859cb41cc801de7fbad07fa1934b; test_p2_likelihood.py 478c848f…, whose new
+  test_data_model_per_call_helium3_fraction failed before the fix and passes after it. The likelihood (32),
+  slim-fit (13) and driver suites pass.
+- *From now on:* SLIM's anchored records and fits, anchor-check judgements, final scans and limits, and toys use
+  the fixed code (run worktree crflux-p2-run-dm-6 at 53fdc080c, site file 8e42eb7b…). The anchor choices already
+  made stand (anchors-xs1d.json 7524d795…, P2-r76). xs2d's base judgement and anchor choice are made with the fixed
+  code.
+- *Reruns, no USINE run:* slimdm/run_esc103.sh
+  27b3ff5717bfd57960a0094f9b73d149cd7f4fd18296d74473f6bfb5ec2073b5 (2 threads, after run_esc100's ALLDONE). It
+  runs `p2_slim_fit.py null --set xs{1,2}d` → slimdm/esc103/null-xs{1,2}d.json, then slimdm_checkjudge.py
+  6e065f38… on the esc100 null, checks, store and 10 scans of each set → slimdm/esc103/checkjudge-xs{1,2}d.json.
+  The changes against esc100 are recorded when it finishes.
