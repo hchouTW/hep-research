@@ -17848,3 +17848,28 @@ requests at the accepted points; explicit per-set cap ledger (written before the
   - Not frozen, not requested: the check requests p2-slimdm-xs{1,2}-chk1. No request id taken, nothing reserved.
   - A second issue for the same decision: the s_up points for M ≥ 1 TeV lie 3.3–4.5 in ‖z_S‖ from θ̂0 (the J stencil step is h = 1). If those checks fail, or r_acc stays below them, the refinement cap (8 hypotheses × 3 stages per set) is likely to be reached: the heavy bb̄-NFW masses alone exceed 8 per set.
 - *Tool recorded, not run for any result:* `lanes/dm/slimdm_checkjudge.py` 6e065f38156bd138db073d0476af2caec860600545dc3a5f9422c567f3701a19, the check judgement. Per hypothesis it compares the direct run against the linear prediction at the same (θ, s, E): ≤ 0.1 σ_data per bin and |Δχ²| ≤ 0.1, with the chi2 cross-checked against the driver's. It then gives r_acc and the refinement list (s_hat and s_up ‖z_S‖ of every scan row). Self-test on aliases of store runs: θ̂0 passes exactly (0 σ), and a transport-stepped run fails (1.18 σ, Δχ² 4.1).
+
+**Lane bigdm: escalations 99 and 100 applied; new cap ledger; BIG × xs2 stage xs2-s4 request before its freeze
+(2026-12-04).**
+- *Escalation 99 (maintainer, decisions 47b8fc9c1):*
+  - BIG's null-refit cap is now 8 stages and 4 J recomputations per set, counted strictly (every null run request
+    counts as one stage; the starting xs2 stencil inside xs2-start is not a recomputation). Other rules unchanged.
+    If BIG × xs2 has not converged at 8 stages, there is no BIG × xs2 DM result, stated as such.
+  - BIG × xs1's null is final by the fixed point: θ̂0 equals the st2 centre (‖z_S‖ = 0), so a further recomputation
+    rebuilds J(st2) unchanged. Stated limit (CP1): the literal 1 % J stop between st1 and st2 was not met; the
+    stencil part changed by 1.58 % (J_x; 1.53 % J_z) (null/jstop-xs1-st1-st2.json 9552ed50…). Final null: spec
+    null/spec-xs1-c2.json ee98c88a…, state null/state-xs1-c2.json 0ee28295…, −2 ln L 440.536.
+- *Escalation 100 (maintainer, decisions a0236cb2b, CP1 notice):* P2-R10 profiles every hypothesis within the
+  provider's declared domain δγ_inj ≥ 0 (rest of the box as declared); a limit reached with δγ_inj at the bound is
+  flagged. Lane dm writes the shared rule text; lane bigdm applies the same bound in bigdm_fit.py, with the new hash
+  recorded here before any BIG scan. The null fits are unaffected (δγ_inj 0.167 xs1, 0.149 xs2; xs2-s4 trial 0.175).
+- *Cap ledger (strict, from 6/3 to 8/4):*
+  - xs1: 5 of 8 stages, 2 of 4 recomputations (s1, s2, st1, s3, st2). Null final; no further null request.
+  - xs2: 5 of 8 stages, 2 of 4 recomputations (xs2-start, xs2-s2, xs2-st1, xs2-s3, xs2-st2). With xs2-s4: 6 of 8.
+    If accepted with ‖z_S‖ > 0.25 from the st2 centre (the trial lies 0.313 away), st3 makes 7 of 8 (3 of 4); then
+    spec c3, lm-next and the 1 % J stop st2 → st3. One request would remain; if not converged at 8, no BIG × xs2 DM
+    result.
+- *Request P2-r67 `p2-bigdm-xs2-s4` (6 runs, worst 12, seed 20261215000):* make_bigdm_1d.py 6257f655… `stage xs2-s4
+  null/points-xs2-xs2-s4.json … xs2` from the c2 lm-next proposal (points acdf48b7…, predicted decrease 0.141,
+  δγ_inj 0.1748); requests_sha256 2a862424…, offline check 0 problems; freeze_bigdm.sh 9c7ab044… on
+  crflux-p2-run-bigdm-1 at 23663342b (exclude_nodes hpa-wn30, --partition-nodes). Reserved 12.
