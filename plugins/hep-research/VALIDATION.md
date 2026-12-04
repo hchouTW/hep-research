@@ -20089,3 +20089,71 @@ dm-r17).**
     statement do not use them and are unchanged.
 - *Run-count tool:* `lanes/dm/slimdm/p2_run_count.py` sha256
   3c0a59bcebab11b38d25c2eea0b9afcf4f4f15095cd2730c0f8e2f271d1967fb. It reads the campaign states only.
+
+**P2 criterion verdicts (catch-up, lane dm r17, 2026-12-04; escalation 109 instruction).** These are the verdicts as
+lane dm finds them, each with its evidence commits. They are not softened; the verifier and the maintainer judge. The
+checks below were run in this worktree at the commit before this entry, on the login node with the campaign
+interpreter (py313), against diff base 9fbb50002 (escalation 84).
+
+| criterion | verdict as found | evidence |
+|---|---|---|
+| P2-1 (transport through the full covariance or the joint fit) | **MET**, with a stated limit. Transport enters P2-R9's covariance as J Σ_T Jᵀ over the whole data vector, with cross-dataset blocks. Σ_T is the family's F1C block, checked against F1C fisher_full (S6). The prior check refuses a Gaussian on δ alone. Stated limit: transport is held at the best point and linearised there, not profiled (escalation 88). | f8414c434 (P2-R9), c2a57d3bb, 99c11b8ed and eda43e435 (driver binding, aux refusal tests), 25a0d2903 (S6) |
+| P2-2 (local and global significance; the global one calibrated by toys or Gross–Vitells, stated) | **MET as worded.** Local and global are reported for all four combinations (Z_local 2.38 to 3.17; Z_global 1.38 to 2.36). The global one is P2-R8's Gross–Vitells fallback, stated as asymptotic and not toy-calibrated, with N(u0) from the single observed scan. The full toy campaigns (≥ 7500 per set, P2-R8) were not run: pilot face fractions were 0.80 to 0.95 (escalations 106/107). | e87d2ba02 (P2-R8), 9cd3d6012, 0b8178dbc, cf800e4a2, 75feacb02, eb6fc7de3 |
+| P2-3 (the result recomputed over all four P25 axes and tabulated, with survival per P25; the single-model label below two survivors) | **PARTIAL.** Propagation and cross-section set are recomputed and judged under P2-R11 (escalation 108). Covariance and modulation offered one model each in P2, so they carry the single-model label without being recomputed over alternatives. Local lines follow escalation 109. | f97843032, 5cf803b78, 3a3ddd8ec, 6333f8feb, 7ba536fb5; files p25-family-table-r2.json 26eda850, p25-survival.json a6eec782, p23-lines-r2.md 118e5dde |
+| P2-4 (a forced-failure test hits the loop limits and reports it) | **MET** by the tests: scan_limits stops after 5 restarts and at the 2 % toy stop, with reports. Open: preverify S1 (configuration errors counted as fit failures). Lane dm found no record of its fix. On the anchored path, hypotheses beyond the refinement cap are reported as "not computed". | 99c11b8ed, eda43e435; the S1 status is for the verifier |
+| P2-5 (a forced test reaches the approved run cap and stops; a budget above 5000 is refused until approved) | **MET** by the tests: run-cap.json, scan_transport_points stops at the cap, and 9151 and 5001 are refused. Run count: see the next entry. | 99c11b8ed, eda43e435 |
+| P2-6 (emulator-pbar reproduces held-out direct runs within its declared accuracy; out-of-domain points refused) | **PARTIAL.** Models that passed P2-R5: SLIM × xs1 local (13/13) and SLIM × xs2 local (13/13), and the dm-slim1 template emulator (53/53 under escalation 90's amendment). The domain refusal is tested in the provider tests. Models that failed: the first design (c5e4dbefb), BIG × xs1 (escalation 86; no BIG emulator, 87), and both re-centred SLIM emulators (c1892e8d6). Escalation 98 then moved every DM result to direct runs, so **no P2-2/P2-3 result uses emulator-pbar**. | 50d5fc377, c5e4dbefb, fe5a649ac, ae2f0a58a, ae4d5dfa0, c1892e8d6, c0ee9bdd0 |
+| ALL-1 (environment field) | **MET at dispatch 1.** The section header records the worktree, branch, clean status, prerequisite ancestors, the D9 exception and the line numbers. Later work used per-lane run worktrees, each recorded at its commit. | 14984 ff. of this file (section header) |
+| ALL-2 (frozen acceptance unchanged) | **MET.** `workflow_check.py acceptance`: ok, 103 frozen entries, none added. | this entry |
+| ALL-3 (run_all_checks and check_relocation) | **NOT MET as found.** `run_all_checks.py --part static --no-cli --jobs 1`: rc 1, with 2 failures. (a) naming: the same 3 findings as ALL-4. (b) packaging_scan: large-file VALIDATION.md, 2,161,389 bytes; the integration copy, 1,709,880 bytes, does not trip it, so this failure is P2's. Every other static check passes, including reference_inventory (preverify B3 resolved) and host_neutral. The units part (test modules) was not run by lane dm. `check_relocation.py` was killed at the 600 s timeout (rc 124, login node at load ~8), as in the preverify at 900 s: **not verified**. | this entry |
+| ALL-4 (check_naming; known gaps not grown) | **NOT MET.** `check_naming` fails with 3 new findings: `tmp` at examples/pbar-dm-search/p2_big_toys.py:229 and at tests/skills/hep_statistics/test_p2_slim_fit.py:405, and `observed_bbnfw_rows` at examples/pbar-dm-search/p2_slim_fit.py:933. `workflow_check.py gaps`: ok (the gaps file has not grown). | this entry |
+| ALL-5 (check_layering; no file outside the card and §0.5) | **check_layering MET** (ok, no violations). **`workflow_check.py diff --base 9fbb50002` fails** on 2 files: skills/hep-theory/references/cosmic-ray-propagation.md and tests/adapters/test_adapter_missing_dependency.py. Escalation 77 widens P2's files to exactly these, for one Tool-coverage sentence and one ARGS entry, and the current edits are within that scope (the N3 extra sentence was reverted in 25a0d2903). workflow.json does not carry the widening. | 1745eaf3d, 25a0d2903, decisions escalation 77 |
+| ALL-6 (no run output, home path, host or user name, file over 2 MiB, or > 2 MiB added) | **NOT MET as worded.** (i) VALIDATION.md grows from 1,709,880 bytes at the base to 2,161,389 bytes before this entry, which is over 2 MiB; it is tripped by check_packaging's large-file rule (ALL-3) (2,097,152). (ii) Compute-node names (hpa-wn25 to hpa-wn33, 124 mentions, mostly hpa-wn30 for escalation 92) and the cluster name NSTCCore (1) are added. The preverify N1 precedent: integration already holds such names from WPs whose verifiers passed. No home path or user name is added (0 matches), and 1.1 MB is added in total. | this entry |
+| ALL-7 (final report per §0.8) | **NOT YET**: the final P2 report is the orchestrator's. Inputs: lanes/dm/VERIFY-HANDOVER.md and the lane reports. | — |
+
+**P2 stated limits (catch-up, lane dm r17).** These are collected for the verifier and the report. Each is recorded
+at its source entry.
+- **Transport** is held at each family's best point and linearised there (J Σ_T Jᵀ); it is not profiled (P2-R9,
+  escalation 88). BIG and SLIM DM results come from direct-run linear source models with anchors (P2-R10 and its
+  addenda). Hypotheses no anchor covers are "not computed": BIG 182 / 113, SLIM 40 / 79 (xs1 / xs2), including BIG's
+  heavy-mass limits.
+- **Global significance** is Gross–Vitells, asymptotic, not toy-calibrated (escalations 106/107). N(u0 = 0.5) = 1
+  from the single observed scan. That q0(m) curve steps where anchor coverage changes, for example SLIM xs1d 5.32 at
+  750 GeV and 0.89 at 800 GeV, or BIG 0.86 / 1.15 at 260 GeV. Pilot face fractions were 0.80 / 0.87 (SLIM) and
+  0.95 / 0.81 (BIG), all from anchor coverage. The P2-R8 count of ≥ 7500 toys per set was not run.
+- **P25 survival** comes from P2-R11's calibration bracket (escalation 108), not toy calibration. The cross-section
+  axis is undetermined. The covariance and modulation axes offer one model each in P2.
+- **Comparison gate** (escalation 108 re-run) was applied at each null's linear-model centre run, 0.19 to 0.29
+  whitened units from θ̂0. The tool's domain field was vacuous, so the domain was checked by hand.
+- **Goodness of fit:** every null fails the p̄/p goodness of fit (p 2.6e-5 to 2.7e-7). All limits are "conditional on a
+  background model that fails goodness of fit".
+- **Modulation:** one force-field φ covers 2011–2018 across the 2012–2014 polarity reversal. bb̄ M ≲ 50 GeV is
+  modulation-dominated (P2-R9).
+- **He** is modelled as ³He + ⁴He with per-run f3 (escalation 93). Before the escalation-103 fix, every fit used the
+  base f3 (effect ≤ 0.0072 σ_data); everything is now rerun.
+- **Halo and normalisation conventions:** L = 10 kpc fixed (R2 uses 4 kpc). ρ_⊙ = 0.3 GeV/cm³ at 8.33 kpc; limits
+  scale as ρ_⊙⁻².
+- **2D tertiary precision:** about 200 warnings per 2D run. The two-run check (eps 1e-9 against 1e-7) was never
+  requested, so this is unbounded (physics pre-review S7).
+- **Templates:** the nominal is the raw 2D excess, likely conservative for limits and understated for significance
+  (review S5); the ratio-scaled variant is beside it. Set 2 reuses set-1 DM templates (exact, escalation 82, N3).
+  The centre-only templates (Einasto, WW, CosmiXs, core 0.5) are outside the global claim.
+- **Cross sections:** C_xs is W17's flux-level covariance, mapped to our bins and held constant above W17's last
+  centre. The same C_xs is used for set 1 (P2-R9).
+- **J stop:** BIG's literal 1 % J stop between st1 and st2 was not met (1.58 % / 1.82 %); the null was finalised by
+  the fixed point (escalation 99).
+- **Domain:** δγ_inj ≥ 0 is enforced as the provider domain (escalation 100). Limits reached at the bound are
+  flagged. The bound is not a face in the toys (escalation 105).
+- **Run count:** discrepancy, see the run-count entry.
+
+**P2 run count (catch-up, lane dm r17).** Main's count: **1990 provider runs used**, and lanes/reserved.json is empty
+(`{}`, checked). Lane dm's check from the campaign states (p2_run_count.py 3c0a59bc, recorded in 7ba536fb5; record
+`lanes/dm/slimdm/p2-run-count.json` 363ced93…):
+- 1988 provider-run attempts in 73 non-tool campaigns (chunk size 1; retries included);
+- 1931 distinct items done;
+- 1999 items in all provider manifests. This includes campaigns frozen but never run (p2-r3-dm-check, p2-sa-big2-s0,
+  p2-sa-big2x-s0, p2-slimdm-xs2-anc1, p2-slimdm-xs2-anc1chk) and partly run pilots.
+- The four toy campaigns are tool kind and not counted (escalation 97).
+
+**The difference is 2: 1990 against 1988 attempts.** Lane dm does not explain it. It is reported to main; status.json
+is not edited. Against the 5000 cap, the total is under the cap whichever count is right.
