@@ -18153,3 +18153,19 @@ P2-r70 / P2-r71 before their freeze (2026-12-04).**
     xs2b, the same script with the argument xs2b, from 05:09Z. It calls only bigdm_scan.py e9d885a7… (recorded
     before use) with p2_slim_fit's scan sub-command. From now on every wrapper script's hash is recorded here before
     it is run.
+
+**Lane dm: seed check added to the lane's freeze tools (approver note on P2-r70/r71, after the xs2 seed slip of
+2d40e9944), recorded before any further freeze (2026-12-04).** P2-r70/P2-r71 are approved (8/8) and submitted; the
+Slurm ids are in approvals.md and in submit-p2-slimdm-xs{1,2}-chk1.json. P2+R2 used: 1797.
+- Both lane-dm freeze tools now call lane bigdm's `seed_check.py`
+  dc40f0483aefd0b4707b4e06cd908a8d8947fff60e0c4a757bd6b873f83d726a, unchanged and run in place:
+  - `free <seed>` before the plan, so a used campaign seed stops the freeze before any campaign files are written;
+  - `manifest <manifest>` after the plan and before any freeze: neither the top-level seed nor any chunk seed may
+    occur in another manifest under $CRFLUX_OUT. On a collision nothing is frozen.
+- `lanes/dm/freeze_dm_rc.sh` 37d420988cb4ab8da25b4943c700b6d98592f171af13f6b6a6f2524cce249f76 (replaces df2f7377).
+- `lanes/dm/freeze_dm_toys.sh` 50917216685bf72bb9409c5aacdf771e27c1bfd53a078bdab84294b26f266051 (replaces 5db017ff).
+  Its toy command still needs the code change of 6b52c51f5 before any toy freeze.
+- *Check of the check:*
+  - `free 20261217200` gives a collision with p2-slimdm-xs1-s2, so the slip would have stopped.
+  - `free 20261217800` and `free 20261217900` (the toy seeds of P2-r72/73) are unique.
+  - The `manifest` check on P2-r70's and P2-r71's manifests is unique (24 seeds each).
