@@ -19653,3 +19653,52 @@ recorded before any use (2026-12-04, bigdm-r12).**
 - *Development check (scratch, discarded; not a use):* before the commit, one scratch staging of xs1b and toy 0 ran
   on the uncommitted adapter, whose bytes were already cfeba2a3…. The toy took 79 s on the login node; it was a face
   toy with all 54 fits uncovered.
+
+**Lane bigdm: BIG toy inputs staged, login-node timing, pilot sizing (escalation 107), campaigns and request ids,
+recorded before the P2-r88/P2-r89 freezes (2026-12-04, bigdm-r12).**
+- *Staged inputs* (make_toy_inputs_big.py 3b7c341d…, run worktree bigdm-5 code; each passes the adapter's reader with
+  face_rule_check all true):
+  - lanes/bigdm/toys/inputs-xs1b: manifest 4cfde5437b4194be49a53ae3f817a37b17923d139968a2ddf2b0d99db25500f8. It holds
+    null-xs1b e9cf356e…, final-xs1b cef44270…, checkjudge-xs1b-anck1 773ab81a…, and the a1–a6 linear and profiles
+    records. r_acc: a0 1.044, a2 0.804, a3 0.598, a4 0.761, a5 0.778, a6 0.636. There are 72 (anchor, mass) fits in
+    scope over the 53 masses.
+  - lanes/bigdm/toys/inputs-xs2b: manifest 1907c7ee0ea5bd42f224c49a8efb7de600264f2809859aa35a8a1234cb4e6497. It holds
+    null-xs2b 06c2908f…, final-xs2b 87e08e3f…, checkjudge-xs2b-anck1 6caf96b3…, and a1–a5. r_acc: a0 1.353, a2
+    1.392, a3 0.915, a4 1.420, a5 0.361. There are 39 fits in scope.
+  - The xs1b manifest equals the scratch staging's byte for byte. The manifest records only the inputs, the staging
+    script and the source paths.
+- *Timing* (login node, 1 thread, load 0.5–1.5; toys 0, 1 and 2 of each set as separate 1-toy blocks, setup
+  included; timing1.sh f9276a6e…, log toys/timing1.log, blocks toys/timing1-<set>-t<i>.json; all status done):
+  - xs1b: wall_s 80.9 / 93.9 / 89.8 s. All three are face toys with 54/54 fits uncovered (the s = 0 fit is beyond
+    r_acc_0 1.044). n_domain_bound is 0.
+  - xs2b: wall_s 59.2 / 61.4 / 68.6 s. All three are face toys, with 54 / 44 / 22 uncovered fits; toy 1 used an
+    anchor at 10 masses. n_domain_bound is 54 / 0 / 5. These fits are counted, not faces.
+  - Data precondition: no data fit is on a φ/ν face, and none is at the δγ_inj bound (null_at_domain_bound false,
+    data_domain_bound_masses [] in both sets).
+  - *Reproduction:* xs1b toy 0 gives t_glob 1.2455326923243604 both in the timing run and in the earlier scratch run.
+- *Pilot sizing rule (escalation 107: the compute-node rate, about 4× the login node, measured on lane dm's pilots,
+  0b8178dbc):*
+  - per-toy compute time t_c = slowest login toy / 4;
+  - campaign time limit TL = 2 × 100 × t_c, rounded up to whole hours (the 2× margin of 913d728c8/9cb264e44);
+  - if TL ≤ 01:00:00, the pilot uses D16's pilot defaults (edr2-al9_short_serial, 01:00:00, 1 CPU, 2000 MB);
+  - otherwise it uses escalation 106's exception: edr2-al9_moderate_serial at TL, which is the campaign limit (not
+    more), 1 CPU, 2000 MB.
+  - freeze_bigdm_toys.sh bb4e3183… applies the branch from TL.
+  - **xs1b:** t_c = 93.9/4 = 23.5 s, so 2 × 100 × t_c = 4695 s and **TL 02:00:00**. That is above 01:00:00, so the
+    pilot runs on **moderate_serial at 02:00:00** (escalation 106 exception). Reason: an expected 39 min chunk has no
+    2× margin under 1 h.
+  - **xs2b:** t_c = 68.6/4 = 17.2 s, so 3430 s and **TL 01:00:00**. The pilot uses the **D16 pilot defaults
+    (short_serial 01:00:00)**. The expected chunk takes about 29 min.
+  - Core-hour limits: 2 × 75 × h, that is 300 (xs1b) and 150 (xs2b), with max_total_jobs 150. Expected full use
+    would be about 49 and 36 core-h. The pilot's worst case is 2 attempts × TL = 4 and 2 core-h.
+  - These are tool-kind jobs (escalation 97): not provider runs, so no run reservation.
+- *Requests and campaigns* (reqid.lock, next free: 88, 89):
+  - **P2-r88-bigdm-p2-bigdm-xs1b-toys**: campaign p2-bigdm-xs1b-toys, manifest seed 20261215817, toy seed 2026120531.
+  - **P2-r89-bigdm-p2-bigdm-xs2b-toys**: campaign p2-bigdm-xs2b-toys, manifest seed 20261215917, toy seed 2026120532.
+  - Each has one plan of 7500 items, chunk 100, 75 chunks. The pilot and full configs are frozen together. The pilot
+    request is c0000 at throttle 1, with exclude_nodes ["hpa-wn30"] and --partition-nodes on every command.
+  - The full part (c0001–c0074) is a separate request, made only if the face fraction is < 0.20.
+- *Escalation 106 threshold (fixed before any pilot result; expected high: every timed toy is a face toy):* if a
+  set's pilot face fraction is ≥ 0.20, its global significance is the Gross–Vitells fallback of P2-R8
+  (gv_fallback_big.py 0f381df0…) on the observed fixed-code local-q0 scan (bb̄-NFW nominal, final-xs{1,2}b.json),
+  stated as such. If it is < 0.20, the full campaign is frozen as a new request.
