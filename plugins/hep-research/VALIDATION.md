@@ -19007,3 +19007,20 @@ p2-slimdm-xs2-anc1chk (2026-12-04, dm-r11).**
 - *Correction to the line above (c22fd99ab):* the statement "its a2 check points are not all at the bound" for
   xs2d is wrong. All four xs2d a2 checks of checks-xs2d-anck1.json have δγ_inj = 0, and xs2d's a2 centre is at
   δγ_inj 0.012, further from the bound than xs1d's 0.0045. The same failure mode is likely for P2-r81.
+
+**Lane bigdm: escalation 104 `final()` correction, bigdm_anchor.py 19a3bf3a…, recorded before use (2026-12-04,
+bigdm-r10).**
+- *Defect (orchestrator, escalation 104):* in c64e985f…, `final()` set global_significance_possible only if every
+  bb̄-NFW nominal row was "ok", that is, with both ŝ and s_up covered. Rule item 6 needs only the 53 ŝ points. A row
+  whose ŝ was covered but whose s_up was not also lost its q0.
+- *Fix:* bigdm_anchor.py 19a3bf3ac85979ab598549892d0b131a99edeaeae762cb16b07a9cf272465a10. As soon as a row's ŝ point
+  is covered, the row records q0, z_local, s_hat, chi2_best, anchor_s_hat, d_s_hat and theta_best, even if the row then
+  stays "not computed" for its limit (s_up uncovered or the mixed-anchor s_up fails). The new
+  `global_possible(rows)` is True iff all 53 bb̄-NFW nominal rows carry a q0. The output adds
+  q0_max_bb_nfw_nominal_s_hat, the maximum over those rows. The modes `choose`, `linear`, `profile`, `checkpoints` and
+  `checkjudge` are unchanged in behaviour.
+- *Test:* `bigdm_anchor.py selftest` passes. One of its cases, 52 ok rows plus one row with ŝ covered and s_up
+  uncovered, must give (True, q0). The c64e985f rule (`n_not_computed == 0`) gives False there, so the test fails
+  before the fix. Lane dm's copy (lanes/dm/anchortools/bigdm_anchor_c64e985f.py) has the same defect at its line 585.
+- *Use:* from now on every bigdm_anchor call uses 19a3bf3a, including the profile and checkpoints calls of
+  run_profiles_xs1b/xs2b.sh, which have not yet started a profile.
