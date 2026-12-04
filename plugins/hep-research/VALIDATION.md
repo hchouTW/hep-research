@@ -19463,3 +19463,8 @@ before the freeze (2026-12-04, bigdm-r10).**
 - *P2-r86 `p2-bigdm-xs1-anck1`:* make_bigdm_1d.py de5b8845… `check anck1 checks/checks-xs1b-anck1.json …` gives 20
   items ('BIG anck1 check <a>-<hyp>'), requests_sha256 dd4b04a2…, offline check 0 problems. Seed 20261215617.
   Reserved 40 worst (20 expected). The xs1 anchor-run total is 36 (P2-r75) + 20 = 56 ≤ 60 (item 8 / A2.7).
+- *P2-r86 frozen:* config 9f6f8ff8…, bundle 192ffebb…, manifest df322cd4…, verify identical, 21 seeds unique, run
+  worktree crflux-p2-run-bigdm-1 (23663342b). Dry run s001 plan 68bc08d8….
+- *e103 xs2 base scans (all 10 rc 0, ALLDONE 11:09Z):* the best masses are unchanged (bb̄ 160 GeV, W⁺W⁻ 150 GeV,
+  CosmiXs 200 GeV). q0_max drops by 0.23–0.32: bb̄-NFW nominal 7.945 → 7.717, W⁺W⁻ nominal 10.004 → 9.685. Per mass,
+  |Δq0| ≤ 0.345 and |Δs_95|/s_95 ≤ 3.4 %. The ok-row counts are unchanged. This completes the e103 rerun record.
