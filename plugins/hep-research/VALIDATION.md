@@ -19257,3 +19257,19 @@ and naming a2 is refused.
     ca061b50372a8fc2929c6601c8e4fe5d2d84ce64f947c28e7bc6c1d1d6dce1ba, seed 20261218700 (free), reserved 8 / 16.
   - Both: freeze_dm_rc.sh 37d42098…, crflux-p2-run12 f2f97fa31, exclude_nodes hpa-wn30.
 - *Anchor runs per set (A2.7):* xs1d 32 + 4 = 36; xs2d 24 + 8 = 32. Both are ≤ 60.
+
+**Lane dm: correction to 259955fbe (orchestrator), before any judgement (2026-12-04, dm-r12).**
+- *Rank order:* 259955fbe listed each anchor's four checks alphabetically by name, not in rank order. The rank0 flags
+  and rank indices in the check files are correct and unchanged. In rank order (rank index, distance from the
+  anchor):
+  - xs1d a2b: bb̄-NFW nom 4 TeV s_up (0, 0.213, **rank 0**); Einasto rs 1.5 TeV s_up (92, 0.284); W⁺W⁻ nom 550 GeV ŝ
+    (183, 0.555); W⁺W⁻ rs 4 TeV ŝ (275, 0.979).
+  - xs2d a2b: Einasto nom 5 TeV s_up (0, 0.220, **rank 0**); bb̄-NFW nom 700 GeV s_up (89, 0.303); W⁺W⁻ nom 1.1 TeV ŝ
+    (177, 0.483); CosmiXs nom 10 TeV ŝ (266, 0.850).
+  - xs2d a3 (as ef76c1d23): W⁺W⁻ rs 180 GeV ŝ (0, 0.211, rank 0); Einasto nom 240 GeV s_up (23, 0.582); CosmiXs nom
+    200 GeV s_up (46, 0.774); W⁺W⁻ nom 160 GeV s_up (69, 1.407).
+- *checkpoints hashes:* 259955fbe gave the sha256 printed before the adapter added its wrapper block. The files on
+  disk are:
+  - checkpoints-xs1d-rc-all.json a5648b7e886ec8f9fcff00d3630c2d3d2807d0eea831034059cb0cdf6ceb4c43 (not 1a5bf6e9…);
+  - checkpoints-xs2d-rc-all.json 922644e9d04b4de33083443080ef8bef078a2948abc9167a0a271e26bf97f609 (not 9756c66e…).
+  - select_checks read these on-disk files, so the checks-<set>-anck2.json hashes stand (814b36b1…, d30b9227…).
