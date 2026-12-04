@@ -17804,3 +17804,28 @@ requests at the accepted points; explicit per-set cap ledger (written before the
   accepted P2-R10 also requires stencil st3; if rejected, another stage is needed. Either way at least 2 requests are
   needed, and 1 remains (5 of 6 used, strict count). This exceeds the P2-R10 cap: stop and report before any freeze.
   points-xs2-xs2-s4.json acdf48b7… is proposed, not frozen.
+
+**Lane dm: escalation 98, SLIM direct runs: J iteration ended (1 % stop), both direct-run nulls final, and two lane tools recorded before use (2026-12-04).**
+- *Specs c1* (make_slimdm_spec.py a1a45a3e…, run-dm-2 c0ab67c90): spec-xs1-c1.json 8039a671…, spec-xs2-c1.json 2c42fbc4…; stencil centre `SLIMD<n> s2 trial`, prefix `SLIMD<n> st1`; j_fit_side = phi_start/nu_start = θ̂0's (φ, ν): (0.68650, −0.15545) xs1, (0.67909, −0.23115) xs2.
+- *Searches c1* (slimdm_fit.py 930883ba…, 2 threads; lm-start at θ̂0 with steps `SLIMD<n> s2 forward <param>`, then lm-next): state-xs1-c1.json b1acb3b7…, state-xs2-c1.json c6ff8076… (start copies 69057099…, 3921c4c0…).
+
+  | set | −2 ln L at θ̂0 (c1 C) | next predicted decrease | status | held at bound |
+  |---|---|---|---|---|
+  | xs1 | 546.128 | 0.018 | converged | none |
+  | xs2 | 551.661 | 0.037 | converged | none |
+
+  No stage was needed. Values from c0 and c1 specs are not compared (C changed with J).
+- *1 % J stop (jtest_slimdm.py 4b9218e1…):* max over columns of max|ΔJ|/max|J_new| = 0.0029 (xs1, `slimdm/jtest-xs1-c1.json` 8c5eb116…) and 0.0027 (xs2, 919795bb…), all 4 columns < 0.01: PASS. The J iteration ends after 1 recomputation. θ̂0 is the c1 stencil centre (‖z_S‖ 0), so no further stencil is due.
+- *Cap ledger unchanged:* 3 of 6 stages, 1 of 3 recomputations per set (7cc2ee09f).
+- *Linear records* (slimdm_fit.py linear-record): `slimdm/linear-xs1.json` 5bc4a682…, `linear-xs2.json` f29b48be….
+- *Nulls* (new run worktree crflux-p2-run-dm-3 at 7cc2ee09f, git status clean: p2_slim_fit.py 859b0712…, p2_likelihood b0ed74ce…, p2_fit_driver 483a7f4f…; `p2_slim_fit.py null --set xs<n>d`, 2 threads): both converged, no face, no bound.
+
+  | set | χ² (joint, ndof 192) | p̄/p /58 | p /72 | He /68 | ln det C | −2 ln L = χ² + ln det C | (φ, ν) | δγ_inj | ‖z_S‖ from θ̂0 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | xs1d | 546.11 | 122.1 | 380.0 | 93.1 | −3417.71 | −2871.60 | (0.6865, −0.1727) | 0.2828 | 0.197 |
+  | xs2d | 551.62 | 128.9 | 379.3 | 92.0 | −3417.84 | −2866.21 | (0.6792, −0.2521) | 0.2636 | 0.297 |
+
+  Records `slimdm/null-xs1d.json` 48680d6b…, `null-xs2d.json` ccde20b6…. The linear refit lowers the direct value by 0.018 / 0.036, as predicted. p̄/p p = 1.8e-6 (xs1d) and 2.7e-7 (xs2d): every SLIM limit carries P2-R9's conditional label. The null points lie 0.20 / 0.30 from θ̂0 inside the linear model; the check runs and r_acc judge that region.
+- *Tools recorded before use:*
+  - `lanes/dm/slimdm/run_scans.sh` 9d6418a3…: the scan chain on run-dm-3, sequential, 2 threads: bb-nfw nominal (both sets), bb-nfw ratio-scaled, then the 4 centre-only sets, nominal and ratio-scaled. Outputs `slimdm/scans/scan-<set>-<templates>-<variant>.json`.
+  - `lanes/dm/slimdm_checkpoints.py` c940144a56d64b2f64cf4d63cbaa450f964db7caecd18625890893bd1acb4bee: the 23 check points per set (P2-R10 'Checks'). run_scan does not record θ at s_up, so the tool refits the profile at s_up the way RouteMLikelihood.upper_limit evaluates it: start at the scan row's theta_best, the row's successful attempt, the record's bounds, s_fixed = s_95, on the likelihood rebuilt by p2_slim_fit.rebuild (covariance hash checked). Each s_up point must converge with |χ²(s_up) − χ²_best − 2.71| ≤ 0.01. A point equal to θ̂0 is not re-run, and a repeated source point is listed once. The output's `points` is make_slimdm_1d.py check input.
