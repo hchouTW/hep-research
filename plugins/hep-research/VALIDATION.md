@@ -18933,3 +18933,35 @@ P2-r80 p2-slimdm-xs1-anc1chk (2026-12-04, dm-r11).**
   - frozen with freeze_dm_rc.sh 37d42098… on crflux-p2-run12 (f2f97fa31), seed 20261218200 (free);
   - reserved 8 expected / 16 worst.
   - SLIM anchor runs so far: xs1d 18 + 8 = 26, xs2d 18, against the stated worst case of 60 per set.
+
+**Lane dm: SLIM × xs2d anchored profiles and anchor check choice, recorded before the freeze of P2-r81
+p2-slimdm-xs2-anc1chk (2026-12-04, dm-r11).**
+- *Profiles* (slimdm_anchor.py 807607ee…, run-dm-6, esc100 null 18821697…, the 10 esc100 xs2d scans, linear-xs2d
+  records of 323b4a210; 0 problems in all three):
+  - profiles-xs2d-a1.json 1ce7e731ded3e03119e15fd6ab471d84c8b955b080296f09ace6a6d4ccbee1e6 (162);
+  - profiles-xs2d-a2.json 06cc46dc3084bfd627bc0bb017f6476bc646caf2703ddd1e597527786bfb3dd8 (152);
+  - profiles-xs2d-a3.json cbaf2a2e59402c6fd22cb0b911f6a2dee039ba9466f0d7341641c0073da27490 (62).
+- *Check choice:* slimdm/checks/checks-xs2d-anck1.json
+  6ec913726e717f980565d95055bae9f17a2259c69f481b0ff1dcf32515292dd9. **8 checks.**
+  - a2: 275 candidates, at distances 0.185 / 0.385 / 0.820 / 1.195:
+    - W⁺W⁻ nom 1 TeV s_up (rank 0);
+    - r_core 0.5 nom 5 TeV s_up;
+    - Einasto nom 1.5 TeV ŝ;
+    - CosmiXs nom 10 TeV ŝ.
+  - a3: 70 candidates, at distances 0.211 / 0.582 / 0.774 / 1.407:
+    - W⁺W⁻ rs 180 GeV ŝ (rank 0);
+    - Einasto nom 240 GeV s_up;
+    - CosmiXs nom 200 GeV s_up;
+    - W⁺W⁻ nom 160 GeV s_up.
+  - **a1: 0 candidates (as in xs1d), so no check and no coverage.** Under model a1 its in-scope U points land
+    nearer θ_0 than any anchor centre.
+  - The 18 bb̄-NFW nominal ŝ points in U (800 GeV–10 TeV, from a1's cluster) lie 0.80–1.15 from a2's centre under
+    model a2, inside a2's farthest check (1.195).
+- *Request P2-r81 `p2-slimdm-xs2-anc1chk`:*
+  - built by make_slimdm_1d.py e4eeff83… `check xs2 anc1chk` on p2-sb-slim2rc's requests (set-2 key) and
+    registry-run12.json;
+  - 8 items, requests_sha256 2c0fd3bd7db31de65ebf66f817b2309f24eaf70723bf3acbb592ea71d4f3f59e, offline check 0
+    problems;
+  - frozen with freeze_dm_rc.sh 37d42098… on crflux-p2-run12, seed 20261218300 (free);
+  - reserved 8 / 16.
+  - xs2d anchor runs: 18 + 8 = 26 of the 60 stated.
