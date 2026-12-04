@@ -17376,3 +17376,12 @@ how the one P2-R8 toy loop is split into Slurm chunks and merged.
   are the first 100 toys of the set; the full part is c0001–c0074.
 - *Counting.* Toy jobs are not provider runs and do not count against the 5000-run cap; their core-hours count
   against the D16 per-campaign limits (escalation 97).
+
+**Lane bigdm: make_bigdm_spec.py takes the labels of a recomputed stencil (recorded before any spec or freeze uses
+it, 2026-12-04).** `lanes/bigdm/make_bigdm_spec.py` sha256
+10440f6d648c6bff1d3c2248f40f3f024d0d4e29f5cf470da21efbbdc5cab7de replaces 0fbcd64b….
+- *New optional 5th argument:* `{"centre": "<accepted stage trial label>", "prefix": "BIG <tag>"}` names the centre
+  run and the `<prefix> T e<k>± h=…` stencil written by `make_bigdm_1d.py stencil <tag>` (b8ea1d334). This is P2-R10's
+  J recomputation at the accepted null θ̂0.
+- *Without the argument:* the output is unchanged. Regenerated with OMP/OPENBLAS 2 threads, spec-xs1-c0.json
+  (03ef5fb8…) and spec-xs2-c0.json (91750a59…) are byte-identical.
