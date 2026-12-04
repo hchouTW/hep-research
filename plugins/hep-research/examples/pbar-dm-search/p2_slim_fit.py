@@ -10,6 +10,13 @@ the null best point by p2_likelihood.iterate_jacobian.
   J_z: central differences +/- 1 along each whitened transport direction of the emulator (DM-off, nu included);
   J = J_z W (W the emulator's transport whitening, W Sigma_T W^T = 1 checked).
 
+Direct-run sets (escalation 98, VALIDATION c0ee9bdd0, the P2-R10 addendum for SLIM): xs1d / xs2d. The background is
+the linear source model of the set's converged direct-run null (lanes/dm/slimdm/linear-<set>.json, written by lane
+dm's slimdm_fit.py): ln y_LIS(theta_S) = ln y_LIS(theta0) + J_S (theta_S - theta0) on the pbar, p, He bins and the
+run's own 3He fraction (carried ln-linearly), theta_S = (gamma_inj_H, gamma_inj_He, delta_gamma_inj, ln abund_H,
+ln abund_He) with no bound; J (route-M at the null) and the C_xs background ratio are the record's, fixed; templates
+from the direct 2D centre runs (emulator/slimdm-templates/templates.json), both sets.
+
 Sets (--set): xs1 = background of emulator/dm-slim1/model.json (sb-slim1x), f3 from p2-sb-slim1 'SLIM T centre';
 xs2 = emulator/sb-slim2y/model.json, f3 from p2-sb-slim2y 'SLIM T centre'. Both use the set-1 DM templates
 (escalation 82), the stage-A SLIM fit-records' data and covariances, F1C r17-SLIM-final's fisher_full (S6) and the W17
@@ -78,7 +85,12 @@ SETS = {
     "xs2rc": {"background": "emulator/sb-slim2rc/model.json", "f3_campaign": "p2-sb-slim2rc",
               "records": "stage-a-SLIM-xs2", "stage_a": "stages-a/sigma-loc-SLIM-xs2.json",
               "centre": "lanes/dm/recentre/centre-xs2.json"},
+    # escalation 98: SLIM by direct runs (P2-R10 addendum for SLIM, c0ee9bdd0)
+    "xs1d": {"linear_model": "lanes/dm/slimdm/linear-xs1.json", "records": "stage-a-SLIM-xs1"},
+    "xs2d": {"linear_model": "lanes/dm/slimdm/linear-xs2.json", "records": "stage-a-SLIM-xs2"},
 }
+DIRECT_TEMPLATES = "emulator/slimdm-templates/templates.json"
+LINEAR_FORMAT = "p2-slimdm-linear/1"
 DM_MODEL = "emulator/dm-slim1/model.json"
 DM_JUDGEMENT = "emulator/dm-slim1/dm-judgement-esc90.json"
 DM_CAMPAIGNS = ("p2-dm-slim1", "p2-dm-slim1-r2")
@@ -88,7 +100,8 @@ PRIOR = "fit-records/stage-a-SLIM-xs1/transport-prior-SLIM.json"
 F1C_RESULT = "f1c/record/r17-SLIM-final/result.json"
 T_CENTRE = "SLIM T centre"
 TOY_N = 7500                                               # VALIDATION 913d728c8 (escalation 97)
-TOY_SEEDS = {"xs1rc": 2026120511, "xs2rc": 2026120512}
+TOY_SEEDS = {"xs1rc": 2026120511, "xs2rc": 2026120512,
+             "xs1d": 2026120521, "xs2d": 2026120522}             # c0ee9bdd0 (escalation 98)
 SPECIES_KEY = {("antiproton", "proton"): "pbar/p", ("antiproton",): "pbar", ("proton",): "p", ("helium",): "He"}
 
 
@@ -170,6 +183,68 @@ class SlimEmulator:
         return out
 
 
+class LinearBackground:
+    """The direct-run linear source model of escalation 98 (P2-R10): the SlimEmulator interface on theta_S."""
+    SRC = ["gamma_inj_H", "gamma_inj_He", "delta_gamma_inj", "ln_abund_H", "ln_abund_He"]
+    KEYS = ("pbar", "p", "He", "he3_fraction")
+
+    def __init__(self, rec: dict):
+        if rec.get("format") != LINEAR_FORMAT:
+            raise FitStop(f"linear model format {rec.get('format')!r}")
+        self.rec = rec
+        self.src, self.tr = list(self.SRC), []
+        self.theta0 = np.asarray(rec["theta0"], dtype=float)
+        self.ln0 = {k: np.log(np.asarray(rec["lis0"][k], dtype=float)) for k in self.KEYS}
+        self.jac = {k: np.asarray(rec["source_jacobian"][k], dtype=float) for k in self.KEYS}
+        for k in self.KEYS:
+            if self.jac[k].shape != (self.ln0[k].size, 5) or not np.all(np.isfinite(self.jac[k])):
+                raise FitStop(f"linear model: J_S[{k}] shape or values")
+        self.edges = {k: rec["edges"][k] for k in ("pbar", "p", "He")}
+
+    def lis(self, theta_s, z_t=None) -> dict:
+        if z_t is not None:
+            raise FitStop("the direct-run model has no transport coordinate (transport held)")
+        d = np.asarray(theta_s, dtype=float) - self.theta0
+        return {k: np.exp(self.ln0[k] + self.jac[k] @ d) for k in self.KEYS}
+
+    def physical(self, theta_s) -> dict:
+        t = np.asarray(theta_s, dtype=float)
+        return {"gamma_inj_H": float(t[0]), "gamma_inj_He": float(t[1]), "delta_gamma_inj": float(t[2]),
+                "abund_H": float(math.exp(t[3])), "abund_He": float(math.exp(t[4]))}
+
+    def zs_distance(self, theta_s) -> float:
+        """||z_S|| from theta0 in the set's stage-A Sigma_loc whitening (the r_acc metric)."""
+        return float(np.linalg.norm(np.asarray(self.rec["source_whitening"], dtype=float)
+                                    @ (np.asarray(theta_s, dtype=float) - self.theta0)))
+
+
+def direct_templates(p2: Path, which: str, variant: str, edges_pbar) -> tuple[dict, dict]:
+    """Escalation 98: E from the direct 2D centre runs (slimdm_templates.py record), every template set."""
+    path = p2 / DIRECT_TEMPLATES
+    doc = json.loads(path.read_text())
+    if doc.get("problems") or doc.get("n_templates") != 175 or \
+            doc.get("held_transport_check", {}).get("compared_items") != 176:
+        raise FitStop("direct templates record is not a clean 175/176")
+    prefix = "bb-nfw-M" if which == "bb-nfw" else (which.split(":", 1)[1] + "-M" if which.startswith("centre:") else None)
+    if prefix is None:
+        raise FitStop(f"templates {which!r}")
+    out = {float(k[len(prefix):]): np.asarray(v["pbar"], dtype=float) for k, v in doc["templates"].items()
+           if k.startswith(prefix) and k[len(prefix):].replace(".", "", 1).isdigit()}
+    if not out:
+        raise FitStop(f"no direct template starts with {prefix!r}")
+    if any(e.size != len(edges_pbar) - 1 for e in out.values()):
+        raise FitStop("direct template bins differ from the pbar/p bins")
+    prov = {"source": "direct 2D runs: pbar(DM-on) - pbar(DM-off) at SLIM T centre (escalation 98)",
+            "templates_sha256": sha(path), "variant": variant, "count": len(out)}
+    if variant == "ratio-scaled":
+        factor = np.asarray(doc["ratio_scale_pbar_1d_over_2d"], dtype=float)
+        out = {m: e * factor for m, e in out.items()}
+        prov["ratio_scale_factor"] = {"min": float(factor.min()), "max": float(factor.max()), "from": doc["ratio_from"]}
+    elif variant != "nominal":
+        raise FitStop(f"variant {variant!r}")
+    return dict(sorted(out.items())), prov
+
+
 def dm_templates(p2: Path, which: str, variant: str, edges_pbar) -> tuple[dict, dict]:
     """{mass: E (pbar LIS excess at <sigma v>_ref on the pbar/p edges)} and provenance."""
     dm_model = json.loads((p2 / DM_MODEL).read_text())
@@ -245,16 +320,30 @@ class SlimFit:
             if ref["files"] != self.joint["files"]:
                 raise FitStop("xs2 data records differ from xs1's (the rule needs the same files)")
         self.files.update({f"records/{k}": v for k, v in self.joint["files"].items()})
-        model_path = self.p2 / cfg["background"]
-        self.emu = SlimEmulator(json.loads(model_path.read_text()))
-        self.files["background_model"] = sha(model_path)
+        self.direct = "linear_model" in cfg
+        if self.direct:
+            model_path = self.p2 / cfg["linear_model"]
+            self.linear = json.loads(model_path.read_text())
+            if self.linear.get("set") != set_name[:-1] or self.linear.get("status") != "converged":
+                raise FitStop(f"{cfg['linear_model']}: not this set's converged direct-run null")
+            self.emu = LinearBackground(self.linear)
+            self.files["linear_model"] = sha(model_path)
+        else:
+            model_path = self.p2 / cfg["background"]
+            self.emu = SlimEmulator(json.loads(model_path.read_text()))
+            self.files["background_model"] = sha(model_path)
         for name, key in (("pbar/p", "pbar"), ("p", "p"), ("He", "He")):
             if not np.allclose(self.emu.edges[key], self.joint["edges"][name], rtol=1e-12, atol=0):
                 raise FitStop(f"emulator {key} edges differ from the data's {name} edges")
-        self.f3, self.f3_ref = helium3_reference(self.p2, cfg["f3_campaign"], self.joint["edges"]["He"])
-        sa = json.loads((self.p2 / cfg["stage_a"]).read_text())
-        self.phi_stage_a = float(sa["best_fit_natural"]["phi_2011_2018_gv"])
-        self.files["stage_a"] = sha(self.p2 / cfg["stage_a"])
+        if self.direct:
+            self.f3 = np.exp(self.emu.ln0["he3_fraction"])        # the default; each call passes its own f3
+            self.f3_ref = {"kind": "each direct run's own (escalation 93, BIG clause; c0ee9bdd0)"}
+            self.phi_stage_a = float(self.linear["fit_side0"][0])
+        else:
+            self.f3, self.f3_ref = helium3_reference(self.p2, cfg["f3_campaign"], self.joint["edges"]["He"])
+            sa = json.loads((self.p2 / cfg["stage_a"]).read_text())
+            self.phi_stage_a = float(sa["best_fit_natural"]["phi_2011_2018_gv"])
+            self.files["stage_a"] = sha(self.p2 / cfg["stage_a"])
         if "centre" in cfg:
             cen = json.loads((self.p2 / cfg["centre"]).read_text())
             if cen.get("format") != "p2-slim-recentre/1" or f"{cen['set']}rc" != set_name:
@@ -266,16 +355,20 @@ class SlimFit:
         f1c = json.loads((self.out_root / F1C_RESULT).read_text())["fits"][0]["fisher_full"]
         self.driver = drv.P2FitDriver("SLIM", prior, runs_used=0, f1c_fisher_full=f1c)
         self.sigma_t = np.asarray(self.driver.prior["matrix"], dtype=float)
-        if list(self.driver.prior["coordinates"]) != ["ln(D0_cm2_s)", "delta", "R_break_gv", "delta_below"] or \
+        if self.direct:
+            self.whitening = None
+        elif list(self.driver.prior["coordinates"]) != ["ln(D0_cm2_s)", "delta", "R_break_gv", "delta_below"] or \
                 self.emu.transport_block["parameters"] != ["D0_cm2_s", "delta", "R_break_gv", "delta_below"] or \
                 self.emu.transport_block["transforms"] != ["log", "linear", "linear", "linear"]:
             raise FitStop("transport coordinates of the prior and the emulator differ")
-        self.whitening = np.asarray(self.emu.transport_block["whitening"], dtype=float)
+        else:
+            self.whitening = np.asarray(self.emu.transport_block["whitening"], dtype=float)
         self.cross_section_map = json.loads((self.p2 / CROSS_SECTION_MAP).read_text())
         self.files.update(prior=sha(self.p2 / PRIOR), f1c_result=sha(self.out_root / F1C_RESULT),
                           cross_section_map=sha(self.p2 / CROSS_SECTION_MAP))
         self.n_src = len(self.emu.src)
-        self.bounds = [(-Z_S_BOX, Z_S_BOX)] * self.n_src + list(pl.JointDataModel.fit_side_bounds)
+        self.bounds = ([(None, None)] * self.n_src if self.direct else [(-Z_S_BOX, Z_S_BOX)] * self.n_src) + \
+            list(pl.JointDataModel.fit_side_bounds)
         self.nu_index = self.n_src + 1
         self.constraints = [{"index": self.nu_index, "centre": 0.0, "sigma": 1.0, "name": "rigidity_scale"}]
 
@@ -296,6 +389,8 @@ class SlimFit:
         return pl.transport_jacobian_from_whitened(np.column_stack(cols), self.whitening, self.sigma_t)
 
     def background_ratio(self, theta):
+        if self.direct:                                   # the record's b: the stencil centre at the J fit side
+            return np.asarray(self.linear["cxs_background_ratio"], dtype=float)
         th = np.asarray(theta, dtype=float)
         return self.model.observables(self.emu.lis(th[:self.n_src]), th[self.n_src:])["pbar/p"]
 
@@ -311,6 +406,8 @@ class SlimFit:
     def on_face(self, theta) -> list:
         out = []
         for i, (x, (lo, hi)) in enumerate(zip(theta, self.bounds)):
+            if lo is None or hi is None:
+                continue                                  # no source face in the direct-run model
             tol = 1e-6 * (hi - lo)
             if x - lo <= tol or hi - x <= tol:
                 out.append(i)
@@ -334,7 +431,44 @@ def provenance(extra: dict) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ null
+def run_null_direct(set_name: str) -> tuple[dict, int]:
+    """Escalation 98: the null of the linear source model at the direct-run null theta0 (J and C fixed, the record's).
+    The staged LM on direct runs converged at theta0 (predicted decrease <= 0.1); this refit gives the record."""
+    f = SlimFit(set_name)
+    rec = f.linear
+    jac = np.asarray(rec["transport_jacobian"], dtype=float)
+    cx = f.xs_member(None)
+    lik = f.likelihood(jac, cx)
+    start = list(map(float, rec["theta0"])) + list(map(float, rec["fit_side0"]))
+    fit = fit_with_restarts(lik, start, f.bounds)
+    doc = {"format": FORMAT, "kind": "null", "set": set_name, "family": "SLIM",
+           "rule": "P2-R10 addendum for SLIM (escalation 98, c0ee9bdd0) in P2-R9", "theta_names": f.theta_names(),
+           "bounds": f.bounds, "theta_start": start, "f3_reference": f.f3_ref, "files": f.files}
+    if not fit.get("converged", True) or "theta" not in fit:
+        doc.update(status="stopped", reason=f"null fit {fit.get('status')}")
+        return dict(doc, provenance=provenance({})), 1
+    theta = np.asarray(fit["theta"], dtype=float)
+    chi2 = lik.chi2(theta, 0.0)
+    face = f.on_face(theta)
+    gof = f.gof(lik, theta, 0.0)
+    p_pbar = gof["datasets"]["pbar/p"]["p"]
+    doc.update(
+        status="converged" if not face else "data-fit-on-face", face_coordinates=[f.theta_names()[i] for i in face],
+        theta=theta.tolist(), physical=f.emu.physical(theta[:f.n_src]), phi_gv=float(theta[f.n_src]),
+        rigidity_scale=float(theta[f.nu_index]), chi2=chi2, fit=fit, gof=gof, log_det_c=lik.log_det,
+        minus_two_log_likelihood=chi2 + lik.log_det, zs_from_theta0=f.emu.zs_distance(theta[:f.n_src]),
+        direct_m2lnl_at_theta0=rec.get("m2lnl"), jacobian_point=start, jacobian=jac.tolist(),
+        cxs_background_ratio=f.background_ratio(None).tolist(),
+        covariance_sha256=hashlib.sha256(np.ascontiguousarray(lik.cov).tobytes()).hexdigest(),
+        interpretation={"null_pbar_p_gof_p": p_pbar, "label_conditional": bool(p_pbar < GOF_THRESHOLD),
+                        "label": (f"conditional on a background model that fails goodness of fit (p = {p_pbar:.2g})"
+                                  if p_pbar < GOF_THRESHOLD else None)})
+    return dict(doc, provenance=provenance({})), (0 if not face else 1)
+
+
 def run_null(set_name: str) -> tuple[dict, int]:
+    if "linear_model" in SETS[set_name]:
+        return run_null_direct(set_name)
     f = SlimFit(set_name)
     theta_start = [0.0] * f.n_src + [f.phi_stage_a, 0.0]
     cache = {}
@@ -416,7 +550,7 @@ def run_scan(null_path: Path, which: str, variant: str, masses_opt) -> tuple[dic
     if null_doc.get("status") != "converged":
         raise FitStop(f"null record status {null_doc.get('status')!r}: no scan")
     f, lik0, jac, cx, theta0 = rebuild(null_doc)
-    temps, prov = dm_templates(f.p2, which, variant, f.joint["edges"]["pbar/p"])
+    temps, prov = (direct_templates if f.direct else dm_templates)(f.p2, which, variant, f.joint["edges"]["pbar/p"])
     masses = sorted(temps) if not masses_opt else [float(m) for m in masses_opt.split(",")]
     liks = {m: f.likelihood(jac, cx, temps[m]) for m in masses}
     rep = f.driver.mass_scan(lambda m: liks[m], masses, theta0.tolist(), bounds=f.bounds, s_max=S_MAX)
@@ -513,14 +647,15 @@ def _toy_inputs(null_path: Path, scan_path: Path, null_sha=None, scan_sha=None) 
     if null_doc.get("kind") != "null" or null_doc.get("status") != "converged":
         raise ValueError(f"null record status {null_doc.get('status')!r}: no toys")
     if null_doc["set"] not in TOY_SEEDS:
-        raise ValueError(f"set {null_doc['set']!r} has no global toys (rule: xs1rc, xs2rc)")
+        raise ValueError(f"set {null_doc['set']!r} has no global toys (rule: {', '.join(sorted(TOY_SEEDS))})")
     if (scan_doc.get("kind"), scan_doc.get("templates"), scan_doc.get("variant"), scan_doc.get("set")) != \
             ("scan", "bb-nfw", "nominal", null_doc["set"]) or scan_doc.get("null_record_sha256") != sha(null_path):
         raise ValueError("the scan is not this null's bb-nfw nominal scan")
     if scan_doc.get("status") != "done":
         raise ValueError(f"scan status {scan_doc.get('status')!r}: no global toys")
     f, _lik0, jac, cx, theta0 = rebuild(null_doc)
-    temps, prov = dm_templates(f.p2, "bb-nfw", "nominal", f.joint["edges"]["pbar/p"])
+    temps, prov = (direct_templates if f.direct else dm_templates)(f.p2, "bb-nfw", "nominal",
+                                                                   f.joint["edges"]["pbar/p"])
     masses = sorted(temps)
     obs = scan_doc["observed_scan_for_global_toys"]
     if [p["mass"] for p in obs["points"]] != masses:

@@ -72,7 +72,46 @@ class SlimPieces(unittest.TestCase):
 
     def test_toy_rule_constants(self):
         self.assertEqual(sf.TOY_N, 7500)
-        self.assertEqual(sf.TOY_SEEDS, {"xs1rc": 2026120511, "xs2rc": 2026120512})
+        self.assertEqual(sf.TOY_SEEDS, {"xs1rc": 2026120511, "xs2rc": 2026120512,
+                                        "xs1d": 2026120521, "xs2d": 2026120522})
+
+    def linear_record(self):
+        rng = np.random.default_rng(3)
+        n = {"pbar": 4, "p": 5, "He": 6, "he3_fraction": 6}
+        return {"format": sf.LINEAR_FORMAT, "set": "xs1", "status": "converged",
+                "theta0": [2.38, 2.33, 0.25, math.log(62.0), math.log(23.0)],
+                "lis0": {k: (rng.uniform(0.5, 2.0, m)).tolist() for k, m in n.items()},
+                "source_jacobian": {k: rng.standard_normal((m, 5)).tolist() for k, m in n.items()},
+                "edges": {"pbar": list(range(5)), "p": list(range(6)), "He": list(range(7))},
+                "source_whitening": np.diag([1 / 0.008, 1 / 0.007, 1 / 0.08, 1 / 0.037, 1 / 0.031]).tolist()}
+
+    def test_direct_linear_background(self):
+        rec = self.linear_record()
+        b = sf.LinearBackground(rec)
+        lis0 = b.lis(rec["theta0"])
+        for k in b.KEYS:                                  # exact at theta0
+            np.testing.assert_allclose(lis0[k], rec["lis0"][k], rtol=1e-14)
+        d = np.array([0.001, -0.002, 0.01, 0.003, -0.004])
+        lis = b.lis(np.array(rec["theta0"]) + d)          # ln-linear in theta_S
+        for k in b.KEYS:
+            np.testing.assert_allclose(np.log(lis[k]) - np.log(rec["lis0"][k]),
+                                       np.asarray(rec["source_jacobian"][k]) @ d, rtol=1e-10, atol=1e-14)
+        self.assertAlmostEqual(b.physical(rec["theta0"])["abund_H"], 62.0, places=10)
+        self.assertAlmostEqual(b.zs_distance(np.array(rec["theta0"]) + [0.008, 0, 0, 0, 0]), 1.0, places=10)
+        with self.assertRaises(sf.FitStop):
+            b.lis(rec["theta0"], z_t=[0.0])               # transport is held
+        with self.assertRaises(sf.FitStop):
+            sf.LinearBackground(dict(rec, format="other"))
+
+    def test_no_source_face_in_direct_model(self):
+        f = object.__new__(sf.SlimFit)
+        f.bounds = [(None, None)] * 5 + [(0.2, 1.2), (-10.0, 10.0)]
+        self.assertEqual(f.on_face([9.0, -9.0, 5.0, 40.0, -3.0, 0.6, 0.0]), [])
+        self.assertEqual(f.on_face([0, 0, 0, 0, 0, 0.2, 0.0]), [5])
+
+    def test_direct_sets(self):
+        self.assertEqual(sf.SETS["xs1d"]["linear_model"], "lanes/dm/slimdm/linear-xs1.json")
+        self.assertEqual(sf.SETS["xs2d"]["records"], "stage-a-SLIM-xs2")
 
     def test_toy_inputs_refused_before_any_fit(self):
         import hashlib
