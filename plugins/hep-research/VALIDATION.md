@@ -18455,3 +18455,23 @@ is frozen, not yet approved or run); BIG and SLIM alike (2026-12-04).**
     8 × 18 per set. Toy jobs are not provider runs (about 90 core-h expected, 450 limit, per set).
   - *Order per set:* base judgement (xs2d: P2-r71 with all 10 xs2d scans first), anchor choice record, stencil
     request, anchored records and profiles, check choice record, check request, judgement, final scans and limits.
+
+**Lane dm: SLIM × xs1d anchor choice (P2-R10 anchors, SLIM application 18f749ea8), recorded before the freeze of
+P2-r76 p2-slimdm-xs1-anc1 (2026-12-04, dm-r10).**
+- *Choice:* `bigdm_anchor.py choose` 964f8913… (lane bigdm, in place) on linear-xs1.json 5bc4a682…,
+  esc100/checkjudge-xs1d.json 554c9c1d… and the 10 esc100 xs1d scans. Output slimdm/anchors/anchors-xs1d.json
+  7524d795146f4f83566adad3b4b8c3e270b9a308a0e9010320ffe6cda9e0e86f, verdict ok.
+  - 700 hypothesis points; U = 344 (342 beyond r_acc_0 1.763, 11 with a failed own base check). 18 of the 53 bb̄-NFW
+    nominal ŝ points are in U.
+  - **K = 3 anchors** (≤ K_max 6):
+    - a1: 148 points, ‖z_S‖ 2.31, δγ_inj 0.112, largest member distance 0.99;
+    - a2: 134 points, ‖z_S‖ 3.64, δγ_inj 0.0045 (the heavy-mass s_up cluster near the domain bound), 0.73;
+    - a3: 44 points, ‖z_S‖ 2.26, δγ_inj 0.459, 0.67.
+  - Residual (item 2): 18 points. These are s_up of bb̄-NFW 280/500 GeV and of W⁺W⁻ 240–600 GeV (nominal and
+    ratio-scaled), s_up of Einasto 280 GeV, and CosmiXs 200 GeV ŝ (its base check failed). Under item 7, they are
+    covered by an anchor after its checks, or else counted with the other uncovered points.
+- *Request P2-r76 `p2-slimdm-xs1-anc1`:* `make_slimdm_1d.py anchor xs1 anc1` e4eeff83… on p2-sb-slim1rc
+  'SLIM T centre', registry-run12.json; 18 items (3 × centre + 5 forward), requests_sha256 8edc972a…, offline
+  check 0 problems. 1D no-DM provider-batch as P2-r70, run worktree crflux-p2-run12 (f2f97fa31), freeze_dm_rc.sh
+  37d42098…, seed 20261218000 (seed_check free). Reserved 18 expected / 36 worst. The xs1d anchor worst case is
+  18 + 3 × 4 = 30 runs, inside the stated 60.
