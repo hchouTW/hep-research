@@ -18753,3 +18753,23 @@ orchestrator allows, recorded before the stencil request is frozen (2026-12-04, 
   b253a800ff4d2796902f1f436cc01b023932adc964380b42ccdd44944ef794bc waits for the 10 xs1b e103 base scans. It then runs
   `profile` for a1…a6 one at a time (2 threads, run-bigdm-4, the fixed-code null-xs1b and the e103 scans), and then
   `checkpoints` → checks/checks-xs1b-anck1.json, the anck1 request input (≤ 24 runs).
+
+**Lane dm: correction to ad1c511e5 (P2-r77 rejected on approval item 2), and P2-r79 `p2-slimdm-xs2-anc1-r2` recorded
+before its freeze (2026-12-04, dm-r11).**
+- *Correction:* ad1c511e5 and the P2-r77 request named `bigdm_anchor.py choose` 964f8913… as the tool behind
+  slimdm/anchors/anchors-xs2d.json 94dcd8e9…. The tool actually used was bigdm_anchor.py
+  c64e985f736ed8227b7fbfa20f540b8a78746e9414695ec7a0f6ebba127463e5 (VALIDATION 2923b4b27), as the record's own
+  script_sha256 states. `choose` is unchanged between the two versions: the functions choose, sha and physical are
+  identical in source (AST segment comparison), and the module text before choose differs only by `import math`,
+  which the later modes use. Rerun of c64e985f `choose` on the recorded inputs (linear-xs2.json f29b48be…,
+  esc103/checkjudge-xs2d.json f1041e7d…, the 10 esc100 xs2d scans) gives a file byte-identical to 94dcd8e9…. (The
+  approver found the same, and found that 964f8913 gives a file that differs only in its script_sha256 line.)
+  anchors-xs1d.json 7524d795… was made by 964f8913… (its script_sha256), as 37e5ca056 states.
+- *Unchanged:* the anchors (K = 3, a1/a2/a3 as ad1c511e5), the residual (31 points: bb̄-NFW nominal 500 GeV s_up and
+  W⁺W⁻ s_up at 15 masses from 150 to 550 GeV, nominal and ratio-scaled), the requests, and everything else.
+- *Re-request (precedent P2-r6 → p2-r3-dm-check-r2):* the rejected campaign p2-slimdm-xs2-anc1 (P2-r77) is left
+  as it is and is never submitted. P2-r79 is campaign `p2-slimdm-xs2-anc1-r2` with campaigns/<N>/requests.json a
+  byte copy of P2-r77's (requests_sha256 171e0c99…, 18 items, labels 'SLIMD2 anc1 a<k> centre|forward <param>'
+  unchanged). freeze_dm_rc.sh 37d42098…, run worktree crflux-p2-run12 (f2f97fa31), registry-run12.json, new seed
+  20261218110 (seed_check free). The bundle changes with the campaign dir. Reservation moved from P2-r77 to P2-r79
+  (18 expected / 36 worst; nothing added).
