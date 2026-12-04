@@ -19946,3 +19946,19 @@ sha256 60f1871aa0a7a3d404ca8ed1bd57cc3aeada53a944ecca4733995eac71f68a60; scratch
   - δγ_inj is 0.148–0.283, in [−1, 1], and ≥ 0 per escalation 100.
   - abund_H is 60.0–71.9, in [10, 1e4]; abund_He is 22.5–27.4, in [1, 1e3].
 - *Stated limit:* as recorded with the tool, the gated point is each linear model's centre run, not θ̂0.
+
+**Lane dm: P25 survival-column tool recorded before use (P2-R11; 2026-12-04, dm-r16).** `lanes/dm/slimdm/p25_survival.py`
+sha256 6565cbdeacca0b69e4329b7072e0497966fe02147073120eb001d400ec4fe807 (stdlib; usage `p25_survival.py
+<CRFLUX_OUT/p2/lanes> <out.json>`; writes a new file only).
+- *Inputs (hashes checked):* table 66d32467…, toy-free numbers 032d8ec1… (all six bracket members per comparison,
+  computed by p25_merge.py 22b8b2a6 before P2-R11 and unchanged), and the gate re-run 60f1871a…. The tool refuses
+  unless the gate is 4/4 PASS.
+- *What it applies:* P2-R11 at the null, exactly as committed in 5cf803b78.
+  - Six members, p > 0.05. All agree → survives or fails; otherwise undetermined.
+  - The best model on a slice survives, subject to the gate.
+  - An axis with an undetermined verdict carries no preference.
+  - Single-model axes are not judged.
+  - The DM-best verdicts are reported beside, not used.
+- *Combinations:* a combination survives if all its verdicts survive, fails if any fails, and is undetermined
+  otherwise.
+- *Also reported:* the P25 preference test, and P2-R9's headline consequence.
