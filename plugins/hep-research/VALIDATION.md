@@ -19860,3 +19860,27 @@ hash matched; lane bigdm's rows agree with bigdm's finals and GV records (hashes
   18e0090ffa11ee816a2a862587deb93a8b0144561021e2befc45e44c1906a061, for the orchestrator. Options A (asymptotic χ²_ν)
   and B (a calibration bracket, robust outcomes only) change a P25 criterion and are the maintainer's call. C (a
   dedicated Δ toy calibration) keeps P25 but needs a rule first. Recommendation: B. Nothing is applied.
+
+**Lane dm: rule P2-R11, P25 survival by a calibration bracket (escalation 108, maintainer, option B; integration
+24ed827ff; committed before the comparison-gate re-run and before any survival verdict; 2026-12-04, dm-r16).**
+- *Scope:* P2's P25 axes. In P2 no toy calibration of Δ(−2 ln L) is available (escalations 106/107), so this rule
+  takes the place of P25's "toy-calibrated Δχ²". The other parts of P25 and P2-R9 stand: the comparison gate, the
+  covariance-model rule, the ≥ 2 models / ≥ 2 survivors requirement, and the ≥ 3σ global threshold.
+- *Statistic:* Δ = (−2 ln L)_model − (−2 ln L)_best on the axis. It is evaluated within one slice of the other axes,
+  with each model in its own P2-R9 likelihood on the same y, and −2 ln L = χ² + ln det C at the model's final P2-R9
+  null.
+- *Bracket members* (all six evaluated for every non-best model):
+  1. P(χ²₁ ≥ Δ);
+  2. P(χ²₂ ≥ Δ);
+  3. the Royall bound min(1, exp(−Δ/2)), which does not use Wilks;
+  4–6. the same three with Δ_λ = Δχ²/λ + Δ ln det C, where λ = χ²_null/ndof of the best model on that slice.
+  - Members 2 and 3 coincide numerically, and so do 5 and 6. Both are kept as written.
+- *Threshold:* p > 0.05, unchanged.
+- *Verdict:* a model survives only if all six members give p > 0.05. It fails only if all six give p ≤ 0.05. Otherwise
+  its verdict is "undetermined". The best model on a slice has Δ = 0 and survives, subject to the gate.
+- *Axis consequence:* an axis with any undetermined verdict carries no preference among its models. Both models are
+  tabulated. An axis with fewer than two surviving models gets P25's single-model label. A model that fails the
+  comparison gate fails whatever the bracket says.
+- *Evaluation point:* the null. The DM-best Δ is reported beside it and is not used for the verdict.
+- *Order:* this rule; then the gate re-run on the four final nulls (tool hash first; any gate failure stops the lane);
+  then the survival column as a new file, `slimdm/p25-survival.json`.
