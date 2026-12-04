@@ -18686,3 +18686,22 @@ orchestrator allows, recorded before the stencil request is frozen (2026-12-04, 
   `bigdm_fit.py linear-record … --respec-of` refused spec-xs1-c2-e103.json because the spec names p2_fit_driver
   cb0d010d… while run-bigdm-4 has 483a7f4f… ("committed code only"). linear-xs1/2.json and null-xs1/2b.json are unchanged.
   The fix and rerun are recorded separately before they run.
+
+**Lane dm: P2-r76 collected; correction to 37e5ca056 (2026-12-04, dm-r10).**
+- *Correction (approver):* 37e5ca056 described the xs1d residual as covering "W⁺W⁻ 240–600 GeV". It covers only
+  W⁺W⁻ s_up at 240, 260, 400, 450, 550 and 600 GeV, in both variants. The full residual of anchors-xs1d.json is
+  18 points:
+  - bb̄-NFW s_up at 280 GeV (nominal and ratio-scaled) and at 500 GeV (nominal);
+  - W⁺W⁻ s_up at 240, 260, 400, 450, 550 and 600 GeV (nominal and ratio-scaled);
+  - Einasto 280 GeV s_up (nominal and ratio-scaled);
+  - CosmiXs 200 GeV ŝ (nominal; its base check failed).
+  With 18 > 8, item 7 refines none of them, unless an anchor covers them after its checks. CosmiXs 200 GeV is
+  CosmiXs's best mass, so its result is at risk. No bb̄-NFW nominal ŝ point is in the residual, so the global
+  significance is not blocked by it.
+- *P2-r76 (Slurm 8170945):* 18/18 COMPLETED at the first attempt on hpa-wn31/32. ExcNodeList=hpa-wn30 on all 18
+  tasks (scontrol, slimdm/watch/scontrol-8170945.txt), and no step ran on hpa-wn30. Batch status complete.
+  - Store emulator/slimdm-xs1/runs.json ab9aa80a… (69 runs); runs-pre-anc1.json kept (fc3ff4d8…).
+  - Modulation check (0798dacd…, run-dm-6 at 53fdc080c, `--add` with 9 campaigns):
+    slimdm/modcheck-slimdm-add-anc1x1.json eb300097… **PASS**, 122 runs, worst 0.0492 σ unchanged; anc1 runs worst
+    0.0455 σ.
+  - Reservation removed.
