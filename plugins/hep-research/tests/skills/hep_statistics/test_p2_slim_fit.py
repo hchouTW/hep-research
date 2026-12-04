@@ -325,6 +325,17 @@ class SlimPieces(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "the manifest lists"):
                 sf.anchored_toy_inputs(inp, h)
 
+    def test_observed_rows_need_only_s_hat_covered(self):
+        # escalation 104: a row with q0 (s_hat covered) but its limit not computed (s_up uncovered) still counts
+        ok = {"mass_gev": 10.0, "status": "ok", "q0": 1.0, "theta_best": [0.0]}
+        sup = {"mass_gev": 20.0, "status": "not computed", "reason": "uncovered s_up", "q0": 4.0, "theta_best": [0.0]}
+        shat = {"mass_gev": 20.0, "status": "not computed", "reason": "uncovered s_hat,s_up"}
+        self.assertEqual(sf.observed_bbnfw_rows([ok, sup], [10.0, 20.0]), [ok, sup])
+        with self.assertRaisesRegex(ValueError, "s_hat not covered at \\[20.0\\]"):
+            sf.observed_bbnfw_rows([ok, shat], [10.0, 20.0])
+        with self.assertRaisesRegex(ValueError, "mass grid"):
+            sf.observed_bbnfw_rows([ok], [10.0, 20.0])
+
     def test_anchored_toys_cli_refuses_paths(self):
         import contextlib
         import io

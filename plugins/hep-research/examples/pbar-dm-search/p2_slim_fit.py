@@ -913,9 +913,7 @@ def anchored_toy_inputs(inputs: Path, manifest_sha: str) -> dict:
                          f"final {sorted(fin['profiles'])}")
     temps, _prov = direct_templates(f.p2, "bb-nfw", "nominal", f.joint["edges"]["pbar/p"])
     masses = sorted(temps)
-    rows = fin["sets"]["bb-nfw|nominal"]["rows"]
-    if [float(r["mass_gev"]) for r in rows] != masses or any(r["status"] != "ok" for r in rows):
-        raise ValueError("final.json's bb-nfw nominal rows are not the mass grid, all computed")
+    rows = observed_bbnfw_rows(fin["sets"]["bb-nfw|nominal"]["rows"], masses)
     observed = {"points": [{"mass": m, "result": {"q0": float(r["q0"]), "best": {"theta": r["theta_best"]},
                                                   "null": {"theta": null_doc["theta"]}}}
                            for m, r in zip(masses, rows)]}
@@ -926,6 +924,18 @@ def anchored_toy_inputs(inputs: Path, manifest_sha: str) -> dict:
     return {"f": f, "null_doc": null_doc, "theta0": theta0, "masses": masses, "base": base, "alik": alik,
             "anchors": anchors, "racc": racc, "r_acc_0": float(fin["r_acc_0"]), "scope": scope,
             "observed": observed, "manifest_sha256": manifest_sha, "files": files, "set": set_name}
+
+
+def observed_bbnfw_rows(rows, masses):
+    """The observed statistic's rows of final.json (bb-nfw nominal): the mass grid, each row with its s_hat point
+    covered, i.e. carrying q0 and theta_best. Anchor rule item 6 as corrected by escalation 104 (VALIDATION 709e145fb,
+    bigdm_anchor 19a3bf3a): s_up coverage is not needed, so a row whose limit is 'not computed' still counts."""
+    if [float(r["mass_gev"]) for r in rows] != list(masses):
+        raise ValueError("final.json's bb-nfw nominal rows are not the mass grid")
+    missing = [float(r["mass_gev"]) for r in rows if "q0" not in r or "theta_best" not in r]
+    if missing:
+        raise ValueError(f"final.json: bb-nfw nominal s_hat not covered at {missing}: no global significance")
+    return rows
 
 
 def _anchored_toy_stat(inp, ctx, draw, aux_i, bounds):
