@@ -19488,3 +19488,33 @@ before the freeze (2026-12-04, bigdm-r10).**
   are the fixed-code (escalation 103) nulls: their provenance names p2_likelihood a14b1b51. The pre-fix nulls are
   linear/pre-e103/null-xs1b 34e974dd… and null-xs2b 8d95a4fc…. BIG −2 ln L = χ² + ln det C: xs1b −2970.9426
   (χ² 440.3454, ln det C −3411.2880) and xs2b −2960.2975 (χ² 451.2527, ln det C −3411.5502).
+
+**Lane bigdm: P2-r86/P2-r87 (anck1) collected and judged with the fixed code; finals recorded before they run
+(2026-12-04, bigdm-r10).**
+- *Collected:* P2-r86 (Slurm 8180798) 20/20 and P2-r87 (Slurm 8180831) 16/16, all done at 1 attempt (sacct 40 / 32
+  COMPLETED). `bigdm_runs.py merge` 41122dd0… reports no problems for both stores.
+  - Store xs1: emulator/bigdm-xs1/runs.json ae41e90727f56730e651662f9bb9d711159a0bbea0a1fc1ac86c1e7475f23a8a (126); the
+    old store is runs-2a841427.json.
+  - Store xs2: emulator/bigdm-xs2/runs.json 7a0454b2330f8afce272dc5583744ceb1106b8b31d0f2081c583184b9220d95c (133);
+    the old store is runs-542da1ab.json.
+  - The old runs are byte-identical in the new stores.
+  - Modulation check f771af9d (run-bigdm-4): xs1 54 runs and xs2 50 runs both PASS, worst 0.0377 σ
+    (modcheck-big-add-xs1anck1.json 598a03ef…, …xs2anck1.json c09318f7…). Both reservations are removed.
+- *Anchor-check judgement (item 4, bigdm_anchor 19a3bf3a `checkjudge`, run-bigdm-4, p2_likelihood a14b1b51):*
+  - **xs1b** 18/20 (checks/checkjudge-xs1b-anck1.json 773ab81a…). There are no rank-0 failures. r_acc: a2 0.804, a3 0.598,
+    a4 0.761, a5 0.778, a6 0.636; a1 has none. The failures are a3 W⁺W⁻ rs 330 GeV s_up (rank 1, Δχ² +0.209, 0.195 σ)
+    and a6 W⁺W⁻ rs 160 GeV s_up (rank 1, Δχ² −0.112, 0.038 σ).
+  - **xs2b** 14/16 (checkjudge-xs2b-anck1.json 6caf96b3…). There are no rank-0 failures. r_acc: a2 1.392, a3 0.915,
+    a4 1.420, a5 0.361; a1 has none. The failures are a5 W⁺W⁻ rs 360 GeV s_up (rank 2/3, Δχ² +0.220) and 400 GeV s_up
+    (rank 1, Δχ² +0.597, 0.249 σ).
+- *Correction (approver note on 7187a53b5):* under a1's model, the U points of xs1 a1 lie **1.236–1.877** from a1,
+  not 1.24–1.62; 8 of the 166 are beyond 1.62. Their δγ_inj is 0.181–0.226. For xs2 a1 (50c34602d), the distances are
+  0.925–1.228 and δγ_inj is 0.145–0.168. In both sets each point is nearer another centre than a1, so a1 has no
+  candidates.
+- *Process note (approver on 50c34602d):* from now on, records are committed before the files they describe are
+  written.
+- *Finals (items 5–7), before they run:* `bigdm_anchor.py final <run-bigdm-4> linear/null-<set>.json
+  anchors/anchors-<set>.json e103/checkjudge-<set>-e103-noscan.json checks/checkjudge-<set>-anck1.json
+  anchors/linear-<set> checks/final-<set>.json --profiles anchors/profile-<set>-a*.json --scans
+  e103/scans/scan-<set>-*.json`, for xs1b then xs2b, at 2 threads. The base judgement used is the escalation-103 one
+  (fixed-code null, same check runs).
