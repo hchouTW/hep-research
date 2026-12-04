@@ -17755,3 +17755,33 @@ requests at the accepted points; explicit per-set cap ledger (written before the
   3 null requests remain per set. A set whose next request would exceed the cap stops and reports before any freeze.
 - *make_slimdm_spec.py a1a45a3e0c8e1b86ed55b5e6592ad84dad3f32b9736a752a7d0d0a9c96102659 replaces 44ff1000…, recorded before any use.* The change is the one lane bigdm made in 400c0d60: with the stencil argument (a J recomputation), j_fit_side is required and `phi_start`, `nu_start` equal it, so the continued search starts the fit side at θ̂0's (φ, ν). 44ff1000 would have restarted it at the centre record's (φ, ν). The default path is unchanged: spec-xs1-c0 regenerates identically apart from the pinned store hash.
 - *Next, per set:* spec-xs<n>-c1 with stencil `{"centre": "SLIMD<n> s2 trial", "prefix": "SLIMD<n> st1"}` and j_fit_side θ̂0's (φ, ν); lm-start at θ̂0 with steps `SLIMD<n> s2 forward <param>`; lm-next; the 1 % J test with jtest_slimdm.py 4b9218e1….
+
+**Lane bigdm: J recomputation 2 (st2) collected; c2 searches started; 1 % J stop tool recorded before use
+(2026-12-04).**
+- *Runs:* p2-bigdm-null1-st2 (P2-r63, Slurm 8160557) and p2-bigdm-xs2-st2 (P2-r64, 8160567): 20/20 done at the first
+  attempt, 10–15 s each, all on hpa-wn25, no step on hpa-wn30 (sacct). scontrol captured ExcNodeList=hpa-wn30 while
+  the jobs were known (`lanes/bigdm/watch-8160557/`, `watch-8160567/`). Each chunk made 1 USINE run (cache hits 0).
+  sacct MaxRSS of 4–6 MB is a sampling artefact of the short jobs (st1 on the same node also ran 10 s). Reservations
+  removed.
+- *Stores (bigdm_runs.py 41122dd0…):* xs1 cf6a05c7… and xs2 d99a8449…, 48 runs each. The 38 old entries are unchanged,
+  and the 10 new ones are exactly the st2 stencil (`BIG st2 T e<k>±`, `BIG xs2-st2 T e<k>±`). The previous stores are
+  kept as runs-d1877a75.json and runs-40ff9f20.json.
+- *Modulation check (check_modulation_big.py f771af9d…, p2_likelihood b0ed74ce…):* `--add` on the s2, st1, s3 and st2
+  campaigns of both sets gives PASS on 98 runs. The worst is 0.0396 σ (`BIG st2 T e3+`, p bin 1, φ 0.4), tolerance
+  0.05 unchanged. Record modcheck-big-add-st2.json.
+- *Searches c2 (make_bigdm_spec.py 400c0d60…, bigdm_fit.py a416d589…, 2 threads):* spec-xs1-c2.json ee98c88a… (centre
+  `BIG s3 trial`, prefix `BIG st2`) and spec-xs2-c2.json 9fdb83df… (`BIG xs2-s3 trial`, `BIG xs2-st2`), fit side at
+  the c1 state's (φ, ν). lm-start at the accepted s3 point with its 5 forward runs:
+  - xs1: −2 ln L 440.536 (with c1's J: 438.041). lm-next: predicted decrease 0.050 ≤ 0.1, so `converged` in c2 with
+    no further stage.
+  - xs2: −2 ln L 450.713 (c1: 447.362). lm-next: predicted decrease 0.141 > 0.1, so `stage-needed`; trial xs2-s4
+    proposed in points-xs2-xs2-s4.json (not requested). The c1 proposal b6bfad19… is kept as
+    null/superseded/points-xs2-xs2-s4-c1.json.
+- *1 % J stop tool:* `lanes/bigdm/jstop_bigdm.py` sha256 ab2470d5432c8cad019a85d914c375d7d1122b646339a79d182073f318d476be,
+  recorded before use. P2-R9: "Stop when no element of J changes by more than 1 % of its column's maximum".
+  - Both J come from bigdm_fit.load_data_model on the same store: the old spec (c1, st1 stencil) and the new spec
+    (c2, st2 stencil).
+  - Case (A), the verdict: both stencils are modulated at c2's j_fit_side (lane bigdm's r5 recipe, as lane dm's
+    jtest_slimdm.py). It is judged on J_z and J_x, each against both the old and the new column maximum; PASS when
+    every ratio is < 0.01. This is stricter than jtest_slimdm.py's J_x / new-max-only reading.
+  - Case (B) is information only: old J at c1's (φ, ν) against new J at c2's.
