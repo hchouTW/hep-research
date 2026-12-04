@@ -19113,3 +19113,30 @@ dm-r12).**
   - (3) recentre refuses a check file of another anchors file.
   - (4) mergejudge: excludes a2, refuses a2 by name, returns exit 4 on a rank-0 failure, and refuses mixed null
     records.
+
+**Lane dm: SLIM re-centred anchors a2b (A2.1–A2.3, escalation 104), recorded before the freezes of P2-r82
+`p2-slimdm-xs1-a2b` and P2-r83 `p2-slimdm-xs2-a2b` (2026-12-04, dm-r12).**
+- *recentre* (slimdm_anchor_a2.py bfe14359…, base records linear-xs1.json 5bc4a682… and linear-xs2.json f29b48be…,
+  the choice's inputs):
+  - xs1d (anchors-xs1d.json 7524d795…, checks 9571ab98…): bound-sitting {a2} (its 4 checks at δγ_inj 2e-18…2.8e-13).
+    a2 → a2b with δγ_inj 0.004529 → 0, a shift of 0.0564 in z_S. slimdm/anchors/anchors-xs1d-rc.json
+    47c56f86213f9a8f52fb9f24956896f836a4ee77885cab377569e1adf17bd921 (a1, a2b, a3) and anchors-xs1d-rc-stencil.json
+    56a5af81d70f4088edcd0fb20296338533776f2b3bec3b34b94fb89128eb3605.
+  - xs2d (anchors-xs2d.json 94dcd8e9…, checks 6ec91372…): bound-sitting {a2} (6e-18…6.5e-14). a2 → a2b with δγ_inj
+    0.011972 → 0, a shift of 0.1498. anchors-xs2d-rc.json
+    f0ea9cba32ae5514d705fb09e18354a2533d796d4a1ba4299b00ede371c7ed48 and anchors-xs2d-rc-stencil.json
+    42dee92a13f0a94ae75af88fab22deb9390ae5529e0af1f3f4bb555ce708c870.
+  - a1 (no check point) and a3 (checks at δγ_inj 0.37–0.54) are unchanged in both sets.
+- *Stencil requests* (make_slimdm_1d.py e4eeff83… `anchor xs<n> anc1`, on the stencil file, p2-sb-slim<n>rc
+  requests, registry-run12.json, root crflux-p2-run12):
+  - 6 items each: '<P> anc1 a2b centre' and 5 forward items. The δγ_inj step goes 0 → 0.005; the other steps are
+    stage A's. Offline check: 0 problems.
+  - P2-r82 `p2-slimdm-xs1-a2b`: requests_sha256 39bc70ee672e2fc0b6b7e6323944930940469e7c68178ea21e9c562e4920488d,
+    seed 20261218400 (seed_check free).
+  - P2-r83 `p2-slimdm-xs2-a2b`: requests_sha256 4ffe1c0a1a7bab842962e3da4c20d43f213c11976b3d2400e25d61594b57ffee
+    (set-2 key), seed 20261218500 (free).
+  - Both are 1D no-DM provider-batch runs as P2-r76/r79, freeze_dm_rc.sh 37d42098…, run worktree crflux-p2-run12
+    (f2f97fa31), exclude_nodes hpa-wn30. Reserved 6 expected / 12 worst each.
+  - P2-r81's reservation is removed. It is held and replaced, never submitted.
+- *Anchor runs per set after these:* xs1d 26 + 6 = 32 (≤ 36 with the a2b checks); xs2d 18 + 6 = 24 (≤ 32 with the
+  fresh check request). Both are within 60.
