@@ -19702,3 +19702,32 @@ recorded before the P2-r88/P2-r89 freezes (2026-12-04, bigdm-r12).**
   set's pilot face fraction is ≥ 0.20, its global significance is the Gross–Vitells fallback of P2-R8
   (gv_fallback_big.py 0f381df0…) on the observed fixed-code local-q0 scan (bb̄-NFW nominal, final-xs{1,2}b.json),
   stated as such. If it is < 0.20, the full campaign is frozen as a new request.
+
+**Lane bigdm: P2-r88 / P2-r89 (BIG toy pilots) frozen (2026-12-04, bigdm-r12).** freeze_bigdm_toys.sh bb4e3183…
+(integration batch tool e115c2051, --partition-nodes on every command), run worktree crflux-p2-run-bigdm-5 at
+ee803cf5c. Summaries: lanes/bigdm/toys/p2-bigdm-<set>-toys-freeze-summary.json.
+- **P2-r88-bigdm-p2-bigdm-xs1b-toys** (campaign p2-bigdm-xs1b-toys):
+  - bundle 8f8b5711addd34d189bc57176b23b9069a81266c6dac531ea7bf7211774062f7 (verify-bundle identical for both
+    configs); manifest 1b83f3f1164af83cd73ce2c54cb04b8d2ecc9add762d32a246416bc99af33246, 75 chunks × 100 toys;
+  - pilot config batch/p2-bigdm-xs1b-toys-pilot.json, config hash
+    72a5f9f6a08f62a2783c6aff0fb2e529ed3ed17a7fb99ec9d7bc39867a68a5fe: edr2-al9_moderate_serial, 02:00:00, 1 CPU,
+    2000 MB, throttle 1, max_attempts 2, exclude_nodes ["hpa-wn30"] (escalation 106 exception, sizing 3a09928fa);
+  - full config batch/p2-bigdm-xs1b-toys.json, config hash
+    5fdd947f69d6d5881201a0699b8517291e3bac5cdbc86315357ddff905cf7e12: the same, with throttle 75; frozen, not
+    requested;
+  - limits: 150 jobs, 300 core-h; manifest seed 20261215817, chunk seeds 2026182365347451–525; seed_check
+    `manifest` passes (76 seeds, no collision); toy seed 2026120531;
+  - toy-inputs: campaign copy of inputs-xs1b, manifest 4cfde543…. The copies pass `p2_big_toys.py check-inputs`.
+- **P2-r89-bigdm-p2-bigdm-xs2b-toys** (campaign p2-bigdm-xs2b-toys):
+  - bundle dcdcb752b6dbef20e8f311ec520fa597794c9595365bb51213bc6a534b3ea2f9 (identical for both configs); manifest
+    af5f5dc73f799b72c97886a77bcd16a8bdad6a0239bd1dad82cb25729e18a867, 75 chunks;
+  - pilot config hash f903f3471192a8d35459a40d524787f274b8326c9a718f3086c6ab61c5782fca: edr2-al9_short_serial,
+    01:00:00, 1 CPU, 2000 MB, throttle 1, max_attempts 2, exclude_nodes ["hpa-wn30"] (the D16 pilot defaults);
+  - full config hash 195c31dc123769500039211aa5e91eca8bddd540f12f684cc829d4d21b12a06f: moderate_serial 01:00:00,
+    throttle 75; not requested;
+  - limits: 150 jobs, 150 core-h; manifest seed 20261215917, chunk seeds 2026182375347751–825; seed check passes;
+    toy seed 2026120532; toy-inputs manifest 1907c7ee….
+- Both state.json files show no submissions. Tool kind, so no run reservation.
+- *Dry run:* not run by this worker. The integration tool's `submit` without `--submit` is a dry run (batch_campaign
+  line 185), but this session's permission classifier refused the command, so the plan digests are left to main and
+  the approver.
