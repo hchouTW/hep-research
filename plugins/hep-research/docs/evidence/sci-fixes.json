@@ -11254,7 +11254,7 @@
     "C2 rests on one exhaustive record (basis exhaustive): its reference rule is a second reading of the plugin's own specification (Part B line 2802, section 7.1 line 1469, section 19 line 3739 and C5) and the author's decision A66, written by an AI assistant like the fix; no external source states the rule (none located), so C3 is not claimed; the domain is synthetic node sets, not every contract the checker accepts",
     "Part B is not edited (A66 Q3): Appendix E line 986 still records edges into node 5 as 'for a later issue' with no pointer to A66",
     "edges into row 6-7 are out of scope (A66; five binding examples go 5e -> 6-7 with no 5r node)",
-    "agent review pending: the fresh-context review (E4.10) of task simcal-edges is the lead's",
+    "agent review only: the fresh-context review (E4.10) V-H-SIMCAL-EDGES round 1 passed the fix (findings F1-F4, all low, fixed in the same task: two test cases added, this entry's example reworded, evidence rerun); it is an AI review, not an independent verification",
     "the fix commit is on detector-content/h-unit/H-SIMCAL-EDGES, to be merged with a merge commit (hashes kept)"
    ],
    "note": "Issue H-SIMCAL-EDGES gap 1 (later-issue list of simcal-gates/4b-single-pe.md; Appendix E line 986; A66 Q1). Rule: a mid-chain injection with an edge exactly {from, to} into a row-5e node is refused unless its source row is 4b, and into a row-5r node unless its source row is 5e, whatever the PDE split; an unbound source into node 5 is refused too. Parent records: the fix's parent 196224a18 holds the tests (committed first); they fail there by assertion. Local mutants on the fix (VALIDATION DC-H-SIMCAL-EDGES): revert, 4b -> 5r exempt, same-row and backward exemptions, rows 0-2 only, unbound source exempt, only without the PDE split, 4b -> 5e refused too: all killed. Introduced with the node binding in f4603c8cf (0.67.0), confirmed with git log -S.",
@@ -11403,6 +11403,14 @@
       "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs",
       "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_tracker_test_pulse_stays_legal"
      ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "5e -> 5e and 5r -> 5r exempt between two distinct nodes of the same row (review V-H-SIMCAL-EDGES r1 mutant R7; the oracle domain has one node per row)",
+     "killed_by": [
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_same_row_between_distinct_nodes_is_refused"
+     ]
     }
    ],
    "evidence_tests": [
@@ -11413,7 +11421,7 @@
   },
   {
    "id": "SIMCAL-CHAIN-INJECTION-UNBOUND-NODE",
-   "title": "simcal_chain.py candidates accepted a mid-chain injection reference whose from or to node has no Table 1 row in the plan's node binding (no node_binding entry, no table1, or a table1 that is not a Table 1 row), e.g. the RICH radiator -> sensor edge with the sensor's entry removed, which no other rule saw; g4sim_findings now reports binding.injection_node_unbound for such a reference, whatever the node kind (A66)",
+   "title": "simcal_chain.py candidates accepted a mid-chain injection reference whose from or to node has no Table 1 row in the plan's node binding (no node_binding entry, no table1, or a table1 that is not a Table 1 row), e.g. the tracker example's preamp -> electronics test pulse with the preamp's entry removed (status ok before the fix; on the RICH example with the sensor's entry removed, radiator -> sensor got no finding but the plan already failed, gain having no candidate); g4sim_findings now reports binding.injection_node_unbound for such a reference, whatever the node kind (A66)",
    "changelog": {
     "kind": "unreleased"
    },
@@ -11426,12 +11434,12 @@
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C2 rests on one exhaustive record (basis exhaustive): its reference rule is a second reading of the plugin's own specification (Part B section 3.1 line 653, section 11.4 Table 1) and the author's decision A66, written by an AI assistant like the fix; no external source states the rule (none located), so C3 is not claimed; the domain is synthetic node sets of kind stage, so the 'whatever the node kind' part rests on the behavioural test alone",
+    "C2 rests on one exhaustive record (basis exhaustive): its reference rule is a second reading of the plugin's own specification (Part B section 3.1 line 653, section 11.4 Table 1) and the author's decision A66, written by an AI assistant like the fix; no external source states the rule (none located), so C3 is not claimed; the domain is synthetic node sets of kind stage, so the 'whatever the node kind' part rests on the behavioural test alone (an observation and a comparison endpoint)",
     "a table1 given as the JSON number 1 counts as row 1, as the existing binding.table1 check of the plan reads it (routine engineering, task card execution log)",
-    "agent review pending: the fresh-context review (E4.10) of task simcal-edges is the lead's",
+    "agent review only: the fresh-context review (E4.10) V-H-SIMCAL-EDGES round 1 passed the fix (findings F1-F4, all low, fixed in the same task: two test cases added, this entry's example reworded, evidence rerun); it is an AI review, not an independent verification",
     "the fix commit is on detector-content/h-unit/H-SIMCAL-EDGES, to be merged with a merge commit (hashes kept)"
    ],
-   "note": "Issue H-SIMCAL-EDGES gap 2 (review V-H-SIMCAL-4B round 2 note N3; A66 Q2). Rule: a mid-chain injection with an edge exactly {from, to} whose from or to node has no node_binding entry, an entry without table1, or a table1 that names no Table 1 row is refused, whatever the node kind, alongside any other rule that fires (for example A58 on an unbound source into 4b). Parent records: the fix's parent 196224a18 holds the tests; they fail there by assertion. Local mutants (VALIDATION DC-H-SIMCAL-EDGES): revert, unbound target exempt, unbound source exempt, invalid table1 counted as bound, entry without table1 counted as bound, observation endpoint exempt: all killed. Introduced with the node binding in f4603c8cf (0.67.0), confirmed with git log -S.",
+   "note": "Issue H-SIMCAL-EDGES gap 2 (review V-H-SIMCAL-4B round 2 note N3; A66 Q2). Rule: a mid-chain injection with an edge exactly {from, to} whose from or to node has no node_binding entry, an entry without table1, or a table1 that names no Table 1 row is refused, whatever the node kind, alongside any other rule that fires (for example A58 on an unbound source into 4b). Parent records: the fix's parent 196224a18 holds the tests; they fail there by assertion. Local mutants (VALIDATION DC-H-SIMCAL-EDGES): revert, unbound target exempt, unbound source exempt, invalid table1 counted as bound, entry without table1 counted as bound, observation endpoint exempt, comparison endpoint exempt (review r1 R11, killed after F2): all killed. Introduced with the node binding in f4603c8cf (0.67.0), confirmed with git log -S.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -11555,6 +11563,14 @@
      "function": "core/simcal/chain.py::g4sim_findings",
      "mutation": "other",
      "detail": "an observation endpoint exempt (option b of the author's question)",
+     "killed_by": [
+      "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused"
+     ]
+    },
+    {
+     "function": "core/simcal/chain.py::g4sim_findings",
+     "mutation": "other",
+     "detail": "a comparison endpoint exempt (review V-H-SIMCAL-EDGES r1 mutant R11)",
      "killed_by": [
       "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused"
      ]

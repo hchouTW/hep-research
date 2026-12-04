@@ -11135,3 +11135,12 @@ source exempt, table1 "9" counted as bound, an entry without table1 counted as b
 (killed by the behavioural test alone). Grades: C2 (one exhaustive oracle per entry from the plugin's own
 specification and A66) and D3 (parent records plus a killed revert mutant). Logs: `$WORK/out/H-SIMCAL-EDGES/2/gates/`
 (`parent-196224a18.log`, `tests-at-fix.log`, `mutants.log`, `mutants.py`).
+
+Review V-H-SIMCAL-EDGES round 1 (pass; findings F1-F4, all low) left two reviewer mutants alive: R7 (5e -> 5e and
+5r -> 5r exempt between two distinct nodes of the same row) and R11 (a comparison endpoint exempt). Two test cases were
+added after the fix (no parent record): `Refusals::test_a66_same_row_between_distinct_nodes_is_refused` (a second 5e
+and 5r node; the hand-offs onto them stay legal) and a comparison endpoint in `test_a66_unbound_endpoint_is_refused`.
+R7 and R11 survive the tests of 4773b4e8e and are killed by the new tests; the 17 mutants above stay killed. The
+advisory's example of a plan that passed is now the tracker example with the preamp's entry removed (status ok at the
+base); the RICH example with the sensor's entry removed already failed at the base (gain had no candidate). Logs:
+`$WORK/out/H-SIMCAL-EDGES/3/gates/` (`mutants-r1.log`, `mutants-17.log`, `f3-base-head.log`).
