@@ -18370,3 +18370,17 @@ P2-r70/P2-r71 collected (2026-12-04, dm-r10).**
     slimdm/modcheck-slimdm-add-chk1.json 10c855a9… **PASS**, 104 runs, worst 0.0492 σ unchanged; worst chk1 run
     0.0454 σ.
   - Reservations removed (46 + 46).
+
+**Lane bigdm: P2-r75 frozen; P2-r74 submitted; null-xs2b hash recorded explicitly (2026-12-04).**
+- *P2-r75 `p2-bigdm-xs1-anc1` frozen* (freeze_bigdm.sh 7b9a1fe2…, run worktree crflux-p2-run-bigdm-1 23663342b):
+  - config batch/p2-bigdm-xs1-anc1.json, config hash 2bb7a05a…, bundle 28f4b588…, manifest 7a71e718…;
+  - requests_sha256 94a1eae7…, 36 chunks, edr2-al9_moderate_serial, 1 CPU, 2000 MB, 00:15:00;
+  - exclude_nodes ["hpa-wn30"] (in the dry-run job.sbatch), limits 72 jobs / 36 core-h;
+  - seed check: 37 seeds, unique; verify-bundle identical; dry run s001, plan_digest 2b4906ab….
+- *P2-r74 `p2-bigdm-xs2-chk1`:* approved, Slurm 8169979. Watcher watch-8169979/.
+- *Approver note on P2-r74 (missing hash):* linear/null-xs2b.json sha256 8d95a4fc5ca6e425d30e3ea6b3b1fe0e8c43720cdb4735dae502538d889349b5.
+  It is the BIG × xs2 null record (χ² 451.559) that checks/checks-xs2b.json 117e71fe… pins, and every BIG × xs2
+  scan rests on it. It was recorded before only through that pin; it is now recorded here explicitly, as was done
+  for null-xs1b 34e974dd….
+- *Approver note (per-set stop):* the xs1 stop applied to xs1 only. xs2 goes on: judge P2-r74 with the base model,
+  then apply the anchor rule.
