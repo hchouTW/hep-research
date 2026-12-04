@@ -19004,3 +19004,6 @@ p2-slimdm-xs2-anc1chk (2026-12-04, dm-r11).**
 - *Per the rule (b9a342cca item 4), I stop and report.* No final scan, limit or toy freeze is made for xs1d.
   P2-r81 (xs2d checks) is with an approver. Its a2 centre is at δγ_inj 0.012, and its a2 check points are not all
   at the bound.
+- *Correction to the line above (c22fd99ab):* the statement "its a2 check points are not all at the bound" for
+  xs2d is wrong. All four xs2d a2 checks of checks-xs2d-anck1.json have δγ_inj = 0, and xs2d's a2 centre is at
+  δγ_inj 0.012, further from the bound than xs1d's 0.0045. The same failure mode is likely for P2-r81.
