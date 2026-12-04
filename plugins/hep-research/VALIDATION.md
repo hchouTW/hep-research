@@ -18503,3 +18503,22 @@ anchor rule applies to xs2 (P2-R10 addendum 'anchors', item 9; 2026-12-04).**
     failed points inside it enter U through "own base check failed" (item 1).
 - *Next for xs2:* the anchor choice once the 4 ratio-scaled scans finish (scans/run_scans_xs2b_rest.log). Then the
   stencil request.
+
+**Lane dm: escalation 102 (orchestrator, standing instruction), SLIM global toys under the anchors. Rule text
+committed before any toy freeze; it replaces the "Toys (item 6)" clause of 18f749ea8 (2026-12-04, dm-r10).**
+- *Rule:* the P2-R8 global toys of xs1d and xs2d use the same source model as the observed statistic. In each toy,
+  each bb̄-NFW nominal hypothesis is profiled (ŝ fit, and the s = 0 fit for q0) with the nearest anchor 1…K whose
+  r_acc_a covers the toy's profiled point, considering only the anchors within A1 (a)'s 2ρ = 1.5 scope of that
+  hypothesis (8d1d07aef). If no anchor covers it, the base model is used inside r_acc_0. A toy hypothesis that
+  neither covers counts as a face fit (`n_face`, P2-R8/R9 S1 rule). The global significance is reported with that
+  count. Seeds (2026120521/22), N 7500, the toy distribution N(μ0, C) at θ̂0 and the null's C are unchanged.
+- *Observed statistic:* the max q0 over the 53 masses of the final anchored bb̄-NFW nominal scan (item 5). The
+  global significance is formed only if all 53 ŝ points are covered (item 6).
+- *Toy inputs (sha256-pinned, in <campaign>/toy-inputs, read by `toys --from-campaign`):* null.json, the final
+  anchored observed scan, and per anchor its linear record and its judged r_acc_a (the anchor check judgement),
+  plus a manifest of these files and their sha256. The toy code builds one likelihood per (mass, model) from these
+  files only. The code, its tests and its hash are committed and recorded before the toy freeze. Then comes a new
+  run worktree, a revised freeze tool (hash recorded) and the toy timing redone for the anchored model.
+- *Order:* the toy freeze (P2-r72 / P2-r73 pilots) waits until the set's anchors are judged and its final anchored
+  scan is done. The toy code written at ead40fba4 (inputs from toy-inputs, stdout only) stays as the base for this
+  change. Its base-model timing (03:00:00, 450 core-h per set, 9cb264e44) is superseded.
