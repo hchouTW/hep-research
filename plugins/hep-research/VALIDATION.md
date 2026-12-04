@@ -17443,3 +17443,116 @@ points (written before their freezes, 2026-12-04).**
     steps are that stage's forward runs.
   - This is the first of P2-R9's 3 recomputations per set. It counts toward the 6-stage cap.
 - *Budget:* 10 runs per set, 20 worst each (40), within P2-R10's 10/30 J-recomputation line per set.
+
+**Lane dm: escalation 98, SLIM by direct runs: a P2-R10 addendum for SLIM, both cross-section sets (maintainer
+2026-12-04; rule text before any request, fit or toy; CP1 notice).** P2-R10 (23663342b) and its addenda apply to SLIM
+unchanged except where this text says otherwise. P2-R9 (with escalation 93 and the 2026-12-04 SLIM text c2a57d3bb) is
+the likelihood, unchanged. Nothing is relaxed: P2-R5's accuracy (≤ 0.1 σ_data), |Δχ²| ≤ 0.1, the 0.25 stencil test,
+the 1 % J stop, the stage, recomputation and refinement caps, the modulation tolerance 0.05 σ_data and N ≥ 7500 toys
+are P2-R10's and P2-R9's. The re-centred emulators (sb-slim1rc, sb-slim2rc) and their FAIL judgements (c1892e8d6)
+stay recorded; no SLIM stage-B emulator is used for any DM result.
+- *Transport:* held at SLIM's F1C point, P2-R4's SLIM t0 (D0 2.66527e28 cm²/s, δ 0.51521, R_break 4.38568 GV,
+  δ_below −0.43211, V_A = V_c = 0, slab-1d, L 10 kpc). This is the transport of every `SLIM T centre` run (p2-sb-slim1,
+  sb-slim2y, sb-slim1rc, sb-slim2rc; the four coords.json transport blocks are equal). No transport coordinate, no
+  box. Σ_T is the SLIM prior over ln D0, δ, R_break, δ_below compared through F1C r17-SLIM-final's fisher_full (S6),
+  as in p2_slim_fit.py.
+- *Start point: the P2-R9 centres of escalation 96 (a), not stage A's points.* Each set starts at the `SLIM T centre`
+  run of its re-centred stage B (xs1: p2-sb-slim1rc c0000, γ_H 2.38138, γ_He 2.33487, δγ_inj 0.24657, abund_H 61.948,
+  abund_He 23.039; xs2: p2-sb-slim2rc c0000, 2.37579, 2.33049, 0.23757, 60.151, 22.504), with fit-side start (φ, ν)
+  from `lanes/dm/recentre/centre-<set>.json`. Why:
+  - These are direct 1D runs, at the held transport, from the job code (run12, f2f97fa31) the new runs will use, and
+    each has its 8-run route-M stencil (`SLIM T e0±…e3± h=1.0000`) at the same sources, so the starting J costs no
+    run. Stage A's points have the same (p2-sb-slim1, p2-sb-slim2y), so J is free at either start.
+  - The rc centres are much closer to the P2-R9 minimum. Diagnostic (`lanes/dm/diag_slimdm_start.py` b0b66d96…,
+    record `lanes/dm/slimdm/diag-start.json`; no run): the P2-R9 −2 ln L of the direct run at fixed sources,
+    profiled over (φ, ν), with C from the rc stencil, is 546.5 (rc) vs 597.4 (stage A) for xs1, and 551.7 vs 626.9
+    for xs2. Stage A's point lies ≈ 2.5 σ_loc from the minimum (cd9ac0f98), which would cost at least one more stage
+    and a stencil recomputation.
+  - The rc centre came from the stage-A emulator extrapolated to |z_S| ≤ 12 (511fe22c2). It is used only as a start:
+    every value of the fit comes from direct runs.
+- *Null refit (P2-R10 staged LM, constants unchanged):* stage 1 is the 5 forward source steps (stage A's steps:
+  +0.002 γ_H, +0.002 γ_He, +0.005 δγ_inj, ×e^0.002 abund_H and abund_He) at the rc centre (5 runs; the centre is not
+  re-run). Each later stage is the trial point and its 5 forward steps (6 runs). φ and ν cost no run. Stop at a
+  predicted decrease ≤ 0.1; cap 6 stages per set after stage 1, J recomputations included; 6 rejections in a row fail; beyond the
+  cap, stop and report. The null's last J_S at θ̂0 is the source Jacobian of every DM hypothesis.
+- *Route-M J (P2-R9, P2-R10):* the three-point J of SLIM's 4 whitened directions, h = 1 both sides, of the modulated
+  data-level DM-off prediction (ν included), J = J_z W with sb-slim1rc's transport whitening (W Σ_T Wᵀ = 1 checked).
+  The starting stencil is the rc stencil, modulated at the centre record's (φ, ν); C = C_data + J Σ_T Jᵀ + C_xs
+  (C_xs with b the modulated DM-off p̄/p of the stencil centre at the same (φ, ν)) is fixed for one search. When the
+  accepted θ̂0's sources lie more than 0.25 in ‖z_S‖ (the set's stage-A Σ_loc whitening: sb-slim1 coords for xs1,
+  sb-slim2y for xs2) from the stencil's, a new 8-run stencil is run at θ̂0 (its centre is the accepted trial run).
+  P2-R9's 1 % stop and ≤ 3 recomputations apply; a recomputation that needs runs counts toward the 6 stages.
+- *3He fraction:* each direct run uses its own f₃ from its isotopic_lis (P2-R10's BIG clause of escalation 93), and
+  the source columns carry f₃ ln-linearly from the forward-step runs, as bigdm_fit.py. This replaces the fixed SLIM f₃
+  (option (i)) for these fits, so the escalation-93 f₃ check is not needed for them.
+- *DM templates: p2-dm-slim1's centre runs, both sets (escalation 82 reuse).* 176 2D runs at `SLIM T centre`: DM-off
+  (c0000), 53 bb̄-NFW and 122 centre-only (bb̄-Einasto 53, W⁺W⁻-NFW 43, bb̄-CosmiXs-NFW 13, bb̄-NFW core 0.5 kpc 13);
+  items 690/691 (bb̄-Einasto M1700, M2000) from p2-dm-slim1-r2. E = p̄(DM-on) − p̄(DM-off), exactly linear in ⟨σv⟩
+  (P2-R3 (b), 2e-5). The bb̄-NFW set now comes from the direct runs too, not from the dm-slim1 emulator's E0 (which
+  matched them to 1e-6, c2a57d3bb). Tool `lanes/dm/slimdm_templates.py` (an adapted copy of bigdm_templates.py) runs
+  P2-R10's collection and template checks, and one more: **the held transport, by exact equality.** Apart from
+  transport.geometry (cylinder-2d, P2-R7) and transport.dark_matter, each of the 176 items' transport block must equal
+  that of p2-sb-slim1rc's `SLIM T centre` (xs1) and of p2-sb-slim2rc's without its set-2 production key (xs2), and
+  every non-source parameter of its point must equal theirs. Any failure stops the SLIM DM fits. The ratio-scaled
+  variant keeps its factor p̄_1D/p̄_2D from p2-sb-slim1's `SLIM T centre` (the 2D runs' own sources). No new 2D run.
+- *DM hypotheses, checks, r_acc, refinements: P2-R10 unchanged.* Linear source model at θ̂0; p̄ flux + s·E_h, then
+  modulation per P2-R9; ŝ, q0, s_up profiled over θ_S, φ, ν, with no source bound. 23 direct check runs per set (s_up at
+  the 13-grid bb̄-NFW masses; ŝ and s_up at the best mass of each of the 5 template sets; a point equal to θ̂0 is not
+  re-run), each passing when the direct and linear predictions agree within P2-R5's 0.1 σ_data in every judged p̄/p,
+  p and He bin and |χ²_direct − χ²_linear| ≤ 0.1. r_acc = the largest ‖z_S‖ from θ̂0 among the passed checks.
+  Refinement (a failed check, or ŝ or s_up beyond r_acc): the staged search with direct runs at that s, ≤ 3 stages
+  (18 runs) per hypothesis, ≤ 8 hypotheses per set; more: stop and report, no further runs for that set. No
+  hypothesis is extrapolated or bounded. A fit with φ or ν on its bound is a face (P2-R9); there is no source face.
+- *Global toys (P2-R8, escalation 97, rule 913d728c8 re-pointed):* the toys run on the linear source model at θ̂0 of
+  the set's converged direct-run null, with no bound and no USINE run; the fraction of toy fits beyond r_acc is
+  reported and their statistic kept. Everything else of 913d728c8 holds (N 7500 per set, toy t = row t of one draw,
+  per-chunk preconditions, pinned inputs, ordered merge = global_toys, the tool kind, 75 × 100, exclude_nodes, the
+  timing rule, a 1-chunk pilot, not counted as runs), with the sets renamed xs1d/xs2d and **new toy seeds 2026120521
+  (xs1d) and 2026120522 (xs2d)** (913d728c8's seeds belonged to the abandoned rc sets and drew nothing). The fit side
+  of the direct-run model (the linear model as a `p2_slim_fit.py` background, with its scan, limits and toys through
+  the committed driver global_toy_block/merge_global_toys, 82dc560ad) is plugin code, committed with tests before any
+  toy freeze, in a new run worktree at that commit.
+- *Results and P25:* the 53-mass bb̄-NFW scan with limits (global claim), the P2-3 local lines (centre-only sets,
+  nominal and ratio-scaled), the global toys, and the P25 row −2 ln L = χ² + ln det C of each set's direct-run null in
+  its own P2-R9 likelihood, tabulated with lane bigdm's BIG direct-run nulls; survival is stated only after
+  toy-calibration (its rule is written before those toys).
+- *Modulation check (as escalation 95 (a); point set committed here, before the recorded run; tolerance 0.05 σ_data
+  unchanged):* `lanes/dm/check_modulation_slimdm.py` (adapted copy of check_modulation_big.py, method unchanged; σ_data
+  from stage-a-SLIM-xs1). Points, the runs a SLIM direct-run fit can use: p2-sb-slim1rc c0000–c0008 and p2-sb-slim2rc
+  c0000–c0008 (`SLIM T centre`, `SLIM T e0±…e3± h=1.0000`), and the 2D DM pair p2-dm-slim1 c0000 `SLIM T centre |
+  DM-off` and c0012 `SLIM T centre | bb-nfw M100` (20 runs). Every later direct-run 1D campaign of this addendum
+  joins with `--add` when collected, before a fit uses it. A failure on a fit-used run stops the SLIM fits.
+- *Runs (exact), per set (xs1 = xs2):*
+
+  | item | expected | worst |
+  |---|---|---|
+  | 2D templates | 0 | 0 (p2-dm-slim1 reuse) |
+  | start point and starting J stencil | 0 | 0 (rc runs) |
+  | null stage 1 (5 forward steps) | 5 | 5 |
+  | later null stages (6 each) and J recomputations (8 each): ≤ 6 in all after stage 1 (counted as bigdm_fit counts them), ≤ 3 recomputations | 6 + 8 | 3 × 8 + 3 × 6 = 42 |
+  | checks | 23 | 23 |
+  | refinements (≤ 8 × 3 × 6) | 0 | 144 |
+  | **total** | **42** | **214** |
+
+  Both sets: **84 expected, 428 worst** runs. Each request reserves chunks × 2 attempts in `lanes/reserved.json` and is
+  checked against the cap first.
+- *Requests:* campaigns `p2-slimdm-<set>-<stage>` (first: p2-slimdm-xs1-s1, p2-slimdm-xs2-s1, 5 items each), from
+  `lanes/dm/make_slimdm_1d.py` (adapted copy of make_bigdm_1d.py: modes start, stage, stencil; base the rc campaign's
+  `SLIM T centre`, labels `SLIMD1 …` / `SLIMD2 …`; asserts transport, observables, every non-source parameter and the
+  set's production key equal to the base, provider_version the registry's, offline check clean). 1D no-DM
+  provider-batch of P2-r51/P2-r54's kind, run worktree crflux-p2-run12 (f2f97fa31), registry-run12.json, frozen with
+  `lanes/dm/freeze_dm_rc.sh` (df2f7377…, base p2-bg-design-1: moderate, 1 CPU, 2000 MB, 00:15:00, max_attempts 2;
+  `slurm.exclude_nodes ["hpa-wn30"]`, `--partition-nodes` on every batch-tool command). No pilot: same job kind and
+  code as P2-r51/r54, and exclude_nodes is proven (decisions 2026-12-04). Manifest seeds 20261217000 + 100 k
+  (k = 0 xs1-s1, 1 xs2-s1, then in freeze order). Each later request's points and generator hash are recorded here
+  before its freeze.
+- *Tools (lane dm, adapted copies; lane bigdm's files unchanged):* make_slimdm_1d.py 57cbd888…, slimdm_runs.py
+  c2829bcc… (from bigdm_runs 41122dd0; store seeded from the rc campaign's 9 chunks with the 1D checks),
+  slimdm_fit.py 56c7b19d… (from bigdm_fit a416d589; builder p2-r9-joint-slim, SLIM prior and stencil, label prefix;
+  self-test ok), make_slimdm_spec.py 44ff1000… (from make_bigdm_spec 10440f6d), check_modulation_slimdm.py 0798dacd…
+  (from check_modulation_big f771af9d), slimdm_templates.py (hash recorded with its run). Fits run with
+  OMP/OPENBLAS 2 threads (7ec5cd18b) on committed p2_likelihood b0ed74ce… and p2_fit_driver 483a7f4f… (run worktree
+  crflux-p2-run-dm-2 at c0ab67c90).
+- *Stated limits (as P2-R10):* transport not profiled (held at F1C; route-M linearised); the DM template's own
+  transport dependence is not in J; background 1D, excess 2D (CP1); L 10 kpc; linearity in ⟨σv⟩ to 2e-5; SLIM's
+  source response is linear only inside r_acc (the source quadratic failed over the Σ_R9 box, c1892e8d6).
