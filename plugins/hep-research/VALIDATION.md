@@ -19410,3 +19410,40 @@ or toy freeze (CP1 notice).**
   - slimdm/toys/inputs-xs2d-r2: manifest a9b3b7ed216599f11b8fb387b2a4ec21393284a6dea38b88645f0d7ba4127fe2 (first
     staging).
   - Both pass the job's reader. r_acc: xs1d a0 1.763, a2b 0.979, a3 1.294. xs2d a0 1.573, a2b 0.850, a3 0.774.
+
+**Lane dm: anchored global toys xs1d/xs2d under escalation 105: timing, limits, campaign names, recorded before the
+P2-r72/r73 freezes (2026-12-04, dm-r13).**
+- *Manifest 763171c2 (orchestrator, answer A):* the xs1d inputs manifest repeats 763171c2… byte for byte because it
+  records only the inputs (null, final, checkjudge, anchors' linear and profiles records) and the staging script, and
+  none of these changed. What r12 superseded is the dm-8 reader code (p2_slim_fit afb632c8…), not the inputs. The code
+  is pinned by run worktree dm-9 (1f699fb09, p2_slim_fit b591192e…) through the bundle. P2-r72 uses
+  slimdm/toys/inputs-xs1d-r2 (763171c2…). P2-r73 uses inputs-xs2d-r2 (a9b3b7ed…).
+- *Timing* (login node, 1 thread, load about 2.5–3, run-dm-9, each toy a separate 1-toy block, setup included, as
+  9cb264e44; logs slimdm/toys/timing1-r2.log and timing1-<set>-t<i>.json; process wall from date stamps / job wall_s):
+  - xs1d toys 0, 1, 2: about 66 / 48 / 70 s (wall_s 65.1 / 46.9 / 70.2).
+  - xs2d toys 0, 1, 2: 64 / 76 / 76 s (wall_s 63.5 / 64.3 / 73.5).
+  - A 3-toy block per set (toys 0–2) also ran end to end: 174.8 s and 183.9 s. Status done, no failure. The data
+    precondition holds: no data fit is on a φ/ν face. 18 data ŝ fits sit at the δγ_inj bound (bb̄-NFW 0.8–10 TeV,
+    both sets), as escalation 105 expects.
+  - *Time limit* 2 × 100 × slowest: 14000 s for xs1d, so **04:00:00**; 15200 s for xs2d, so **05:00:00**.
+  - *Core-hour limit* 2 × 75 × h: **600** for xs1d and **750** for xs2d.
+  - Expected use is about 7500 × 60–65 s, about 125–135 core-h per set and about 260 for both. That is slightly above
+    escalation 97's estimate of about 230, and far below D16's whole-run 50000. Toy jobs are not provider runs, so
+    there is no run reservation.
+  - *Pilot:* c0000 (toys 0–99), throttle 1, on edr2-al9_moderate_serial at the campaign limit, 1 CPU, 2000 MB, as
+    9cb264e44's tool does when the limit is above 01:00:00. D16's pilot default of 01:00:00 on short_serial cannot
+    hold a 100-toy chunk (about 1.7 h expected).
+- *Uncovered toys (stated before any pilot):* in 4 of the 6 timed toys (xs1d toys 0 and 2, xs2d toys 1 and 2), the
+  toy's s = 0 fit lies beyond r_acc_0 (xs1d 1.763, xs2d 1.573). Then all 54 fits are uncovered and the toy is a face
+  toy (escalation 102). If the toy's z_S scatter is about N(0, 1_5), the expected fraction is P(χ²₅ > r_acc_0²):
+  about 0.62 for xs1d and 0.78 for xs2d. The pilots measure it. The face fraction is reported with the global
+  significance; no rule stops on it.
+  - In 1 toy (xs1d toy 1), the anchor fits gave 21 fits at the δγ_inj bound. These are counted in n_domain_bound,
+    not in face.
+- *Campaigns:* p2-slimdm-xs1d-toys (P2-r72, manifest seed 20261217800) and p2-slimdm-xs2d-toys (P2-r73, 20261217900).
+  The names are new: the refused dm-r10 attempt left freeze summaries under p2-slimdm-xs{1,2}-toys, though no campaign
+  folder. Freeze tool freeze_dm_toys_anchored.sh f0b3a4f3… is unchanged. One plan per set: 7500 items, chunk 100,
+  75 chunks. The pilot config and the full config are frozen together. The pilot request submits c0000 only. The full
+  part (c0001–c0074) is a separate request after the pilot passes 913d728c8's condition, with the escalation-105
+  fields in place of "no face" (ok/done, 100 toy records, preconditions met, ExcNodeList=hpa-wn30, no sacct step on
+  hpa-wn30).
