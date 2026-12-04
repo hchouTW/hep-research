@@ -19884,3 +19884,27 @@ hash matched; lane bigdm's rows agree with bigdm's finals and GV records (hashes
 - *Evaluation point:* the null. The DM-best Δ is reported beside it and is not used for the verdict.
 - *Order:* this rule; then the gate re-run on the four final nulls (tool hash first; any gate failure stops the lane);
   then the survival column as a new file, `slimdm/p25-survival.json`.
+
+**Lane dm: comparison-gate re-run tool for the final P2-R9 nulls, recorded before use (escalation 108; 2026-12-04,
+dm-r16).** `lanes/dm/slimdm/p25_gate.py` sha256 f2e17cdb00c3f0c466bb102acd5dd7a1f976eb8e8278d2b79ab67dc553befdff.
+Usage: `p25_gate.py <plugin root> <CRFLUX_OUT/p2> <out.json>`. Plugin root: this worktree at 5cf803b78 (clean).
+Registry: `configs/stage-a/registry-head.json` fa410c56… (usine 0.8.1; its declaration is identical in every P2
+registry). Login node, no provider call.
+- *Method:* gate the run on which each null's prediction rests. The null is the linear source model about its
+  centre run, a real USINE 0.8.1 run (item 0 of p2-bigdm-null1-s3, p2-bigdm-xs2-s4, p2-slimdm-xs1-s2,
+  p2-slimdm-xs2-s2).
+  - propagation_fit uses the family × set's stage-A configuration (same datasets, records, gate mappings,
+    level-identification and nuisance). It starts at the centre run's own point, with that run's transport block and
+    φ started at the null's φ̂.
+  - Gate conditions are regenerated at that point through the usine translator, as make_stage_a_inputs_cfg.py does.
+  - Pass 1 runs in record mode on an empty cache, to get propagation_fit's own start request.
+  - The run's result, restricted to the three requested observables (bins checked equal), is written to a scratch
+    cache under that request's key.
+  - Pass 2 runs in record mode on that cache. propagation_fit applies its response checks and the isotopic-LIS
+    consistency check, gates p̄/p, p and He, and stops at search-0 with the 5 forward points missing.
+- *Verdicts:* PASS is that stop. A gate refusal ('not-comparable') is FAIL. Anything else is ERROR. This is the same
+  criterion as the stage-A dry-gate precedent.
+- *Also recorded:* θ̂0 against the provider's declared domain, and its whitened distance from the centre.
+- *Stated limit:* the gated point is the centre run, not θ̂0, which lies 0.19–0.29 whitened units from it, inside
+  r_acc_0. The gate compares descriptors and conditions, not values.
+- *On failure:* any FAIL stops the lane before the survival column.
