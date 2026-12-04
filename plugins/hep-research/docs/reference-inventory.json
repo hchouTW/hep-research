@@ -3306,7 +3306,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "3867755f7 2026-11-19"
+   "last_commit": "f67550d6f 2026-12-02"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/ecal.md",
@@ -3507,7 +3507,7 @@
     "tests/core/test_simcal_specialization.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "f67550d6f 2026-12-02"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/tof.md",

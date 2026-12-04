@@ -11071,3 +11071,36 @@ revert mutant). Logs: `$WORK/out/H-SIMCAL-4B/2/gates/` (`parent-cabd3e800.log`, 
 Rerun 2026-12-03 (session 4): the three tests fail by assertion on a full checkout of cabd3e800 and pass on one of
 cf52e5e43 alone; ten mutants of the head's condition against four simcal modules (40 tests): nine killed, M9 (a
 source node the plan does not bind exempt) survives, because no test has such a source (`$WORK/out/H-SIMCAL-4B/4/`).
+
+## 0.74.0 release check (2026-12-04, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `7f03966c` on `release/0.74.0`, based on main `9158ba0d` (PR #451 merged). Minor release (author
+decision 2026-12-04, "go ahead with 0.74.0 release"):
+- PRs #447 (simcal toy test isolation), #448 (H-SIMCAL-4B: every injection into sensor row 4b refused; A58, A64;
+  SIMCAL-CHAIN-INJECTION-INTO-SENSOR, SFA-2026-065), #449 (H-REMOVE074: the 0.74.0 removals; A46, A47, A50-A57,
+  A59-A63, A65), #450 (H-KAPPA-TA: chi2-roughness check, TEMPLATE-STEP-NOISE re-signed) and #451 (sbottom example
+  reproducible, regenerated with 5000 toys);
+- contracts 3.29.0 unchanged (A56); `CORE_VERSION` 2.0.0 (from 1.18.0; A55); the `geant4` adapter 0.19.0 (A56), other
+  adapters unchanged; the phase-3 Geant4 gate can no longer be rerun from the recorded Geant4 products (A59, A61).
+
+What changed on the release branch: version 0.74.0 in the same 14 files as 0.73.1; `CORE_VERSION` 2.0.0; a CHANGELOG
+`0.74.0` section made from the former `Unreleased` entries; the sci-fix ledger entry SIMCAL-CHAIN-INJECTION-INTO-SENSOR
+names release 0.74.0 and advisory SFA-2026-065 carries its `fixed` 0.74.0 event; the reference inventory (two
+`last_commit` rows). The release commit regenerates no committed output (PRs #449 and #451 did).
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on PR #451 at `a0697413` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| local checks at `7f03966c` (login host): static checks, `tests.contracts`, sci-fix tools and tests, version tests, `release_manifest.py check-published`, `check_packaging.py` | pass (`tests.contracts` 2268 OK, 10 skipped) |
+| Slurm job 8166140 at `7f03966c`, hpa-wn30, `run_all_checks.py --jobs 12` and `check_relocation.py --jobs 12` | not counted: on this node standard-library imports failed (`tempfile`, `fnmatch`) and a read of the shared Python environment gave `PermissionError`, in 6 test modules; the same 6 modules at `7f03966c` on the login host with the same environment: 175 tests OK |
+| Slurm job 8167032 at `7f03966c` (author: "Full rerun, skip wn30"), hpa-wn25 (AMD EPYC 9645, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6253 tracked files, full history): `run_all_checks.py --jobs 12` | 33 pass, 1 fail (`ams_optional`, below); units 11,713 run, 0 failures, 0 errors, 575 skipped, 725 modules, none unfinished |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed); units 11,713 run, 0 failures, 0 errors, 595 skipped |
+| the `ams_optional` failure: `tests_hep_computing`, in `test_executor_b2` (`test_a_child_that_stops_short_of_its_acknowledgements_is_bounded`: "acknowledged 0 of 2 within 2 s", a 2 s wait while both checks ran on the node) | timing on the loaded node, not the release: the release changes no hep-computing file |
+| reruns of `tests.skills.hep_computing.test_executor_b2` at `7f03966c` (author: "Rerun on Slurm"): login host 3 runs; Slurm job 8169499 on hpa-wn34 (4 CPUs, node-local clone), 3 runs | login host 31 tests OK (2 skipped) x3; job 8169499 31 tests OK (2 skipped) x3 |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.74.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).

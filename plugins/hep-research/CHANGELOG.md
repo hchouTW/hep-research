@@ -5,6 +5,27 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+## 0.74.0 (2026-12-04)
+
+Minor release (PRs #447, #448, #449, #450, #451); contracts 3.29.0 unchanged (approval A56: the six simcal schemas,
+which carry their own schema ids as they have since 0.67.0, accept only the `simcal-*/1` ids; the contracts fixtures
+declare core `>=1.0,<3.0`; a docstring of `contracts/migrate_simcal_ids.py`; no artifact type, field, vocabulary term,
+rule or capability changes), `CORE_VERSION` 2.0.0 (from 1.18.0, major: `core/simcal/legacy.py` and the alias package
+`core.calibration` are removed; A46, A47, A55), the `geant4` adapter 0.19.0 (from 0.18.0: `g4sim_calib_eval.py` is
+removed; A56), other adapters unchanged. **simcal: the 0.69.0 schema ids, the opt-out
+`HEP_RESEARCH_SIMCAL_ATTESTED_ONLY`, the `core.calibration` shim and the `calib_*.py`/`g4sim_calib_eval.py` stubs are
+removed (A46, A47, A50-A57).** A file under an old id is refused, attested or not; read it with hep-research 0.73.x.
+The 14 shipped profiles accept core `>=1.0,<3.0` with a patch release each (A54); a project that pins a profile's exact
+version must move its pin. As the removal entry below says, the phase-3 Geant4 gate of simcal can no longer be rerun
+from its recorded Geant4 products (`SIMCAL_G4_PRODUCTS`, whose zdc-fixture and rich-replica state files carry the
+0.69.0 id `g4sim-calib-eval-state/1`) after 0.74.0 (A59, A61). The release also refuses every mid-chain injection into
+sensor row 4b (H-SIMCAL-4B; A58, A64) and checks the cosmics template step noise on chi2 (H-KAPPA-TA). The sci-fix
+entry SIMCAL-CHAIN-INJECTION-INTO-SENSOR names 0.74.0 and advisory SFA-2026-065 is fixed in 0.74.0; advisory
+SFA-2026-062 (fixed in 0.73.0) is corrected, and the entry MUSCALE-COSMICS-TEMPLATE-STEP-NOISE (advisory SFA-2026-060,
+fixed in 0.73.0) gains the H-KAPPA-TA follow-up and is signed off again. Committed outputs regenerated: PR #449
+(`eic-profile-routing`, `bc-propagation-fit` and `ml-classifier-to-inference`, only the recorded profile versions; A62,
+A65) and PR #451 (`stats-benchmarks/published-likelihood-sbottom` on Linux under the reproducible switch).
+
 - **sbottom example regenerates on Linux under the reproducible switch (`published-likelihood-sbottom`).**
   `run.py` writes through `core.repro` (no host details, floats to 12 digits) and brackets the upper limit from
   S = 1e-9 with CLs(0) = 1 in the scan: at S = 0 the asymptotic CLs is 0/0, NaN on Linux, which stopped the root search.

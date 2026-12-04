@@ -11110,7 +11110,8 @@
    "id": "SIMCAL-CHAIN-INJECTION-INTO-SENSOR",
    "title": "simcal_chain.py candidates accepted a mid-chain injection reference into Table 1 row 4b from rows 0, 1, 4b and the backward rows 5e, 5r, 6-7 (e.g. the RICH radiator -> sensor edge), where Part B section 11.4 and section 19 say no hand-off exists before or inside response stage 3; g4sim_findings now reports binding.injection_single_pe for every edge into 4b (A58)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.74.0"
    },
    "severity": "S2",
    "oracle_kinds": [
