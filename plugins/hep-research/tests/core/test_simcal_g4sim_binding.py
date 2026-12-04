@@ -231,6 +231,27 @@ class Refusals(unittest.TestCase):
         self.assertEqual({f["path"] for f in chain.g4sim_findings(c, p)
                           if f["code"] == "binding.injection_without_handoff"}, got)
 
+    def test_a66_same_row_between_distinct_nodes_is_refused(self):
+        """A66 Q1, 5e -> 5e and 5r -> 5r between two distinct nodes bound to the same row (the form a plan can
+        declare; self-loops do not pass check_graph): refused. A second 5e and a second 5r node on the hand-offs,
+        4b -> 5e and 5e -> 5r, stay legal (controls; review V-H-SIMCAL-EDGES r1 F1)."""
+        c = G.contract()
+        p = G.plan()
+        for nid, like in (("electronics_b", "electronics"), ("readout_b", "readout")):
+            c["stage_graph"]["nodes"].append({"id": nid, "kernel": "density", "kind": "stage"})
+            p["node_binding"]["nodes"][nid] = dict(p["node_binding"]["nodes"][like])
+        refused = [("electronics", "electronics_b"), ("electronics_b", "electronics"), ("readout", "readout_b"),
+                   ("readout_b", "readout")]
+        legal = [("sensor", "electronics_b"), ("electronics_b", "readout_b"), ("electronics_b", "readout")]
+        pairs = refused + legal
+        c["references"] = [{"id": f"r{i}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
+                            "observation": "module"} for i, (a, b) in enumerate(pairs)]
+        found = chain.g4sim_findings(c, p)
+        self.assertEqual({f["path"] for f in found if f["code"] == "binding.injection_without_handoff"},
+                         {f"$.references[{i}]" for i in range(len(refused))})
+        for i in range(len(refused), len(pairs)):
+            self.assertEqual([f for f in found if f["path"] == f"$.references[{i}]"], [], pairs[i])
+
     def test_a66_tracker_test_pulse_stays_legal(self):
         """The tracker binding example: the canonical test pulse preamp (4b) -> electronics (5e) and electronics ->
         hits (5e -> 5r) get no finding; sharing (3) -> electronics skips stage 3's sensor and is refused (A66 Q1)."""
@@ -249,16 +270,17 @@ class Refusals(unittest.TestCase):
 
     def test_a66_unbound_endpoint_is_refused(self):
         """A66 Q2: a mid-chain injection whose from or to node has no Table 1 row (no node_binding entry, an entry
-        without table1, or a table1 that is not a row) gets binding.injection_node_unbound, whatever the node kind;
-        a bound pair does not (control)."""
+        without table1, or a table1 that is not a row) gets binding.injection_node_unbound, whatever the node kind
+        (stage, observation, comparison: review V-H-SIMCAL-EDGES r1 F2); a bound pair does not (control)."""
         c = G.contract()
-        for nid, kind in (("free", "stage"), ("notable", "stage"), ("bad", "stage"), ("obs", "observation")):
+        for nid, kind in (("free", "stage"), ("notable", "stage"), ("bad", "stage"), ("obs", "observation"),
+                          ("cmp", "comparison")):
             c["stage_graph"]["nodes"].append({"id": nid, "kernel": "density", "kind": kind})
         p = G.plan()
         p["node_binding"]["nodes"]["notable"] = {"recording": "column", "stored": ["hits"]}
         p["node_binding"]["nodes"]["bad"] = {"table1": "9", "recording": "column", "stored": ["hits"]}
         pairs = [("free", "collection"), ("collection", "free"), ("notable", "pde"), ("pde", "bad"),
-                 ("sensor", "obs"), ("free", "free"), ("quanta", "collection")]
+                 ("sensor", "obs"), ("cmp", "collection"), ("free", "free"), ("quanta", "collection")]
         c["references"] = [{"id": f"r{i}", "type": "mid-chain-injection", "edge": {"from": a, "to": b},
                             "observation": "module"} for i, (a, b) in enumerate(pairs)]
         got = {f["path"] for f in chain.g4sim_findings(c, p) if f["code"] == "binding.injection_node_unbound"}
