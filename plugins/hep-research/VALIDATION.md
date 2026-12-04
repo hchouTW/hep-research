@@ -19968,3 +19968,88 @@ sha256 6565cbdeacca0b69e4329b7072e0497966fe02147073120eb001d400ec4fe807 (stdlib;
 hashes, and prints a markdown table to stdout.
 - *Deviation, stated:* an uncommitted inline version of the same read-only computation was run once before this
   record. Its output is not used. The table in the next entry comes from this recorded file.
+
+**Lane dm: P25 survival column under P2-R11, and the P2-3 lines (escalation 108; 2026-12-04, dm-r16).**
+p25_survival.py 6565cbde (recorded in bc291f6bd) ran once, rc 0. Record: `lanes/dm/slimdm/p25-survival.json`
+sha256 a6eec782d1fe25cc4b875d2aa01b161ad4a2a7d132686a3476fcbe670bc06a88. Inputs: table 66d32467, numbers 032d8ec1,
+gate 60f1871a (4/4 PASS).
+- *Propagation axis* (null; the six bracket members, p > 0.05):
+  - xs1: SLIM vs BIG, Δ 99.34, every member p ≤ 2.4e-9 → **SLIM fails**;
+  - xs2: Δ 94.09, p ≤ 1.2e-8 → **SLIM fails**.
+  - BIG is best on both slices and survives.
+  - Consequence: one survivor, so **single-model (P25)**. By P2-R9, BIG's direct-run result is the P2-2/P2-3
+    headline, with "transport not profiled" stated, and SLIM's result is shown alongside.
+- *Cross-section-set axis:*
+  - BIG xs2 vs xs1: Δ 10.65, p 0.0011–0.106 → **undetermined**;
+  - SLIM xs2 vs xs1: Δ 5.39, p 0.020–0.40 → **undetermined**.
+  - At the DM best (reported, not used), both are also undetermined.
+  - Consequence: **no preference among the sets (P2-R11)**. Both sets are tabulated. There are fewer than two
+    established survivors, so the axis is **single-model (P25)**.
+- *Covariance model, modulation model:* one model each in P2 (P2-R9's C, and the force field), so **single-model
+  (P25)**; not judged.
+- *Combinations:* BIG xs1 survives; BIG xs2 is undetermined; SLIM xs1 and SLIM xs2 fail.
+- *P25 preference:* **no preference stated.** All four axes are single-model. The largest Z_global among the
+  combinations not failed is 1.87 (BIG xs2). The P2-R9 p̄/p goodness-of-fit condition (p ≥ 0.01) holds at no null.
+- *P2-3 (criterion: the result recomputed over all four P25 axes and tabulated, with survival per P25; the
+  single-model label below two survivors).* Evidence:
+  - the family table 66d32467;
+  - the survival column a6eec782 (survival per P25 with P2-R11 in place of the toy calibration, escalation 108);
+  - the gate re-run 60f1871a;
+  - the local lines below (`lanes/dm/slimdm/p23-lines.md` 5455ab87…, from p23_lines.py 00f6d62f).
+
+  Status as worded: **PARTIAL**.
+  - Two of the four axes (propagation and cross-section set) were recomputed and judged.
+  - The covariance and modulation axes offered one model each in P2, although P2's budget had planned two of each.
+    They carry the single-model label that the criterion prescribes, but they were not recomputed over alternatives.
+  - Whether this meets "recomputed over all four axes" is the verifier's and maintainer's call.
+- *P2-3 local lines* (Z_local; the bb̄-NFW global set carries Z_global in the table). Two conventions differ in 7 of
+  the 40 template sets:
+  - final()'s per-set summary maximises over rows with a limit (status ok);
+  - escalation 104 item 6, which makes q0 need only the ŝ point, gives the maximum over ŝ-covered rows. This is the
+    reading lane bigdm's p25-big-rows.json used for BIG xs1 WW-NFW.
+
+  Both are shown here. The family table carries the first. Which convention the P2-3 report uses is left to main.
+  The bb̄-NFW global set is the same under both.
+
+  | combination | template | limit rows (final()): best mass, Z_local | s-hat-covered rows: best mass, Z_local | limits computed |
+  |---|---|---|---|---|
+  | BIG xs1 | bb-nfw|nominal (global set) | 200 GeV, 2.38 | 200 GeV, 2.38 | 31/53 |
+  | BIG xs1 | bb-nfw|ratio-scaled (global set) | 200 GeV, 2.37 | 200 GeV, 2.37 | 29/53 |
+  | BIG xs1 | WW-nfw|nominal | 180 GeV, 2.43 | 160 GeV, 2.48 **differs** | 7/43 |
+  | BIG xs1 | WW-nfw|ratio-scaled | 180 GeV, 2.41 | 150 GeV, 2.48 **differs** | 8/43 |
+  | BIG xs1 | bb-cosmixs-nfw|nominal | 200 GeV, 2.31 | 200 GeV, 2.31 | 8/13 |
+  | BIG xs1 | bb-cosmixs-nfw|ratio-scaled | 200 GeV, 2.30 | 200 GeV, 2.30 | 8/13 |
+  | BIG xs1 | bb-einasto|nominal | 200 GeV, 2.38 | 200 GeV, 2.38 | 31/53 |
+  | BIG xs1 | bb-einasto|ratio-scaled | 200 GeV, 2.37 | 200 GeV, 2.37 | 30/53 |
+  | BIG xs1 | bb-nfw-core0.5|nominal | 200 GeV, 2.38 | 200 GeV, 2.38 | 8/13 |
+  | BIG xs1 | bb-nfw-core0.5|ratio-scaled | 200 GeV, 2.37 | 200 GeV, 2.37 | 8/13 |
+  | BIG xs2 | bb-nfw|nominal (global set) | 160 GeV, 2.77 | 160 GeV, 2.77 | 35/53 |
+  | BIG xs2 | bb-nfw|ratio-scaled (global set) | 160 GeV, 2.79 | 160 GeV, 2.79 | 37/53 |
+  | BIG xs2 | WW-nfw|nominal | 150 GeV, 3.10 | 150 GeV, 3.10 | 29/43 |
+  | BIG xs2 | WW-nfw|ratio-scaled | 150 GeV, 3.11 | 150 GeV, 3.11 | 29/43 |
+  | BIG xs2 | bb-cosmixs-nfw|nominal | 200 GeV, 2.60 | 200 GeV, 2.60 | 9/13 |
+  | BIG xs2 | bb-cosmixs-nfw|ratio-scaled | 200 GeV, 2.60 | 200 GeV, 2.60 | 9/13 |
+  | BIG xs2 | bb-einasto|nominal | 160 GeV, 2.77 | 160 GeV, 2.77 | 36/53 |
+  | BIG xs2 | bb-einasto|ratio-scaled | 160 GeV, 2.79 | 160 GeV, 2.79 | 37/53 |
+  | BIG xs2 | bb-nfw-core0.5|nominal | 200 GeV, 2.69 | 200 GeV, 2.69 | 8/13 |
+  | BIG xs2 | bb-nfw-core0.5|ratio-scaled | 200 GeV, 2.70 | 200 GeV, 2.70 | 8/13 |
+  | SLIM xs1 | bb-nfw|nominal (global set) | 240 GeV, 3.07 | 240 GeV, 3.07 | 47/53 |
+  | SLIM xs1 | bb-nfw|ratio-scaled (global set) | 240 GeV, 3.08 | 240 GeV, 3.08 | 48/53 |
+  | SLIM xs1 | WW-nfw|nominal | 260 GeV, 3.48 | 280 GeV, 3.48 **differs** | 33/43 |
+  | SLIM xs1 | WW-nfw|ratio-scaled | 260 GeV, 3.47 | 260 GeV, 3.47 | 34/43 |
+  | SLIM xs1 | bb-cosmixs-nfw|nominal | 200 GeV, 2.87 | 200 GeV, 2.87 | 13/13 |
+  | SLIM xs1 | bb-cosmixs-nfw|ratio-scaled | 200 GeV, 2.87 | 200 GeV, 2.87 | 13/13 |
+  | SLIM xs1 | bb-einasto|nominal | 240 GeV, 3.07 | 240 GeV, 3.07 | 48/53 |
+  | SLIM xs1 | bb-einasto|ratio-scaled | 240 GeV, 3.09 | 240 GeV, 3.09 | 48/53 |
+  | SLIM xs1 | bb-nfw-core0.5|nominal | 300 GeV, 2.88 | 300 GeV, 2.88 | 13/13 |
+  | SLIM xs1 | bb-nfw-core0.5|ratio-scaled | 300 GeV, 2.88 | 300 GeV, 2.88 | 13/13 |
+  | SLIM xs2 | bb-nfw|nominal (global set) | 240 GeV, 3.17 | 240 GeV, 3.17 | 44/53 |
+  | SLIM xs2 | bb-nfw|ratio-scaled (global set) | 240 GeV, 3.17 | 240 GeV, 3.17 | 47/53 |
+  | SLIM xs2 | WW-nfw|nominal | 550 GeV, 1.81 | 240 GeV, 3.63 **differs** | 20/43 |
+  | SLIM xs2 | WW-nfw|ratio-scaled | 550 GeV, 1.75 | 240 GeV, 3.61 **differs** | 20/43 |
+  | SLIM xs2 | bb-cosmixs-nfw|nominal | 300 GeV, 2.73 | 200 GeV, 3.04 **differs** | 12/13 |
+  | SLIM xs2 | bb-cosmixs-nfw|ratio-scaled | 200 GeV, 3.05 | 200 GeV, 3.05 | 12/13 |
+  | SLIM xs2 | bb-einasto|nominal | 240 GeV, 3.17 | 240 GeV, 3.17 | 45/53 |
+  | SLIM xs2 | bb-einasto|ratio-scaled | 240 GeV, 3.17 | 240 GeV, 3.17 | 47/53 |
+  | SLIM xs2 | bb-nfw-core0.5|nominal | 500 GeV, 2.24 | 200 GeV, 2.98 **differs** | 11/13 |
+  | SLIM xs2 | bb-nfw-core0.5|ratio-scaled | 200 GeV, 3.00 | 200 GeV, 3.00 | 13/13 |
