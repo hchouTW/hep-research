@@ -8,7 +8,7 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.73.1",
+  "plugin": "0.74.0",
   "contracts": "3.29.0",
   "profiles": {}
  },

@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-065",
  "published": "2026-12-02T00:00:00Z",
- "modified": "2026-12-03T00:00:00Z",
+ "modified": "2026-12-04T12:00:00Z",
  "severity": "S2",
  "ledger": [
   "SIMCAL-CHAIN-INJECTION-INTO-SENSOR"
@@ -20,6 +20,9 @@
      "events": [
       {
        "introduced": "0.67.0"
+      },
+      {
+       "fixed": "0.74.0"
       }
      ]
     }
@@ -27,7 +30,7 @@
    "database_specific": {
     "introduced_commit": "f4603c8cf1157b2fd92e48013c019c13919dfc46",
     "fixed_commit": "cf52e5e43550bec0d25e97839248c28767f07703",
-    "fixed_basis": "fixed in cf52e5e43550bec0d25e97839248c28767f07703 on detector-content/h-unit/H-SIMCAL-4B, not yet released"
+    "fixed_basis": "fixed in cf52e5e43550bec0d25e97839248c28767f07703 on detector-content/h-unit/H-SIMCAL-4B (PR #448), released in 0.74.0"
    }
   }
  ],
