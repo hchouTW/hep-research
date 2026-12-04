@@ -18814,3 +18814,43 @@ recorded before first use, and the record plan under escalation 103 (2026-12-04,
   xs1d a1 165, a2 152, a3 52 hypotheses; xs2d a1 162, a2 152, a3 62.
 - *Linear records:* slimdm/anchors/linear-<set>/linear-<set>-a<k>.json. xs1d is made from store ab9aa80a…
   (P2-r76). xs2d is made after P2-r79 is collected.
+
+**Lane dm: escalation 102 toy code (anchored global toys, SLIM), its tests and hash, run worktree dm-7 and the revised
+freeze tool, recorded before any toy timing or freeze (2026-12-04, dm-r11).**
+- *Code* f6013b00b: p2_slim_fit.py 13cc15387457ca1183792e2c7bf6b204a2eceb15422b1cd39361ed677d3f83f3, adding
+  `anchored-toys` and `anchored-toys-merge`. The fit code and the unanchored `toys` path are unchanged.
+  - *Inputs:* `<campaign>/toy-inputs` via --from-campaign, or `--inputs DIR` for login-node use. `manifest.json`
+    (format p2-anchored-toy-inputs/1) is pinned by --manifest-sha256 and lists every other file there with its
+    sha256: null.json, final.json (the anchored final record = the observed statistic), checkjudge.json (r_acc_a),
+    and per anchor linear-<set>-a<k>.json and profiles-<set>-a<k>.json.
+  - *Reader checks:* an extra or missing file is refused. final.json must name this checkjudge, these profiles
+    and this null, have global_significance_possible true, and have all 53 bb̄-NFW nominal rows computed. r_acc in
+    final.json and checkjudge.json must agree. Each anchor record must keep the base's J, C_xs b, whitening, fit
+    side and edges.
+  - *Each toy:* the draw, seed (2026120521/22), N 7500, μ0 and C are those of the unanchored toys (driver
+    _global_prepare / _global_draws). Its block has the driver's block format, merged by merge_global_toys.
+    - The s = 0 fit uses the base model. This reads 829ba642d's "the s = 0 fit for q0" as the observed q0 has it:
+      item 5's χ²_null is the null record's, which is a base-model fit. The fit is checked inside r_acc_0.
+    - Each mass's ŝ fit is made under every anchor of its A1 (a) scope that has an r_acc_a (the scope is the
+      hypotheses in that anchor's profiles record). The nearest anchor whose r_acc_a covers its fitted point is
+      used. If none covers, the base fit is used, if inside r_acc_0.
+    - A hypothesis or s = 0 fit that neither covers keeps its base-model statistic and sets the toy's face flag
+      (n_face, P2-R8/R9 S1: "kept with its bounded statistic").
+    - Per toy: n_uncovered and n_anchor_used. The merge reports uncovered_fraction and anchor_used_fraction.
+- *Tests:* test_p2_slim_fit.py 5fd9b1d6f05ba6b1e172b985bb4a3f312d35a7b0fbb8a1a88eb622f5bfeab669, 16/16 pass, 3 of
+  them new:
+  - nearest covering anchor chosen; uncovered → base statistic kept + face; s = 0 fit beyond r_acc_0 → face;
+  - input refusals before any fit (missing, pin, manifest sha, extra file);
+  - CLI: --inputs with --from-campaign refused, CRFLUX_OUT set from the campaign, nothing written.
+- *Run worktree* crflux-p2-run-dm-7, detached at f6013b00b, site file 8e42eb7b… (as dm-6). Fits, profiles and
+  judgements stay on dm-6 (fit code identical).
+- *Tools:*
+  - anchortools/make_toy_inputs.py 365691ec74f01dd0cb8cbd8d3b372b116a8de1a1b89961294ab1daf3303d18a9 stages
+    toy-inputs (byte copies + manifest) and checks them with the job's own reader.
+  - freeze_dm_toys_anchored.sh f0b3a4f3e54670d9566b29667bd7c42a49e16b2433bceaad871b1fd976660e3a is
+    freeze_dm_toys.sh 938884f9… with the anchored command (`anchored-toys --from-campaign --manifest-sha256`),
+    gate f6013b00b, the staged folder copied after the plan and before any freeze, and the reader run on the
+    staged folder and on the copies.
+- *Next, in this order per set:* the anchored final record, then staging, then the timing redone for the
+  anchored model (login node, sample toys), then the P2-r72 / P2-r73 freeze. Manifest seeds stay
+  20261217800 / 20261217900.
