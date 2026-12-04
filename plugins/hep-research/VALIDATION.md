@@ -17121,3 +17121,14 @@ check (maintainer 2026-12-04; tolerance unchanged at 0.05 σ_data; CP1 notice).*
   ≤ 0.038 σ_data (`BIG T e3+ h=1.0000`, p, φ 0.4).
 - *Next:* the recorded check on lane dm's committed P2-R9 code, in a fresh run worktree at HEAD; result recorded
   here before any BIG fit.
+
+**Lane bigdm: escalation 95 (a), BIG's recorded P2-R9 modulation check: PASS on the committed point set (2026-12-04).**
+- *Code:* lane dm's committed P2-R9 code 11c1f6cc7 (with the SplineLIS linear continuation of c2a57d3bb):
+  `p2_likelihood.py` b0ed74ce…6f70, run from the fresh run worktree `crflux-p2-run-bigdm-2` at 11c1f6cc7.
+  Script `lanes/bigdm/check_modulation_big.py` f771af9d…9f57 (as committed in cf036e04e), tolerance 0.05 σ_data.
+- *Result:* `lanes/bigdm/modcheck-big-recorded.json` (sha256 0cea6705…2a2f): **PASS**, 34 runs × φ 0.4/0.6/0.9.
+  - Worst p 0.0377 σ_data (`BIG T e3+ h=1.0000`, bin 1, φ 0.4); He 0.0149 σ (same run, bin 2, φ 0.4); p̄/p 0.0014 σ.
+  - Every row equals the preview's for the same run to the printed precision (the preview's working copy and the
+    committed code give the same numbers on these runs).
+- *Stated limit (CP1, cf036e04e):* `BIG TC e3+ 2h` 0.066 σ and `BIG TH 3` 0.0485 σ in the preview (not fit-used).
+- Later P2-R10 1D campaigns are added with `--add <campaign>` when collected, before a fit uses them.
