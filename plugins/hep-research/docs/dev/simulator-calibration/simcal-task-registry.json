@@ -715,6 +715,13 @@
    "registered_at": "2026-12-03T21:59:37Z",
    "card_commit": "bb63d4322",
    "reason": "seventh registration: execution log (session 6: the author's approval A64 recorded, closing review V-H-SIMCAL-4B F1), open questions (F1 closed) and references (A60, A64); scope, thresholds and test designs unchanged; no judged run follows; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/simcal-edges.md",
+   "sha256": "468988d09f03136cb02a9a676e3e6599e079aa308f92b8bcc3df1edb0fef0a4f",
+   "registered_at": "2026-12-04T07:15:42Z",
+   "card_commit": "fee8fe314",
+   "reason": "first registration, before any judged run: issue H-SIMCAL-EDGES under A66 (injections into rows 5e/5r only on the 4b -> 5e and 5e -> 5r hand-offs; every injection endpoint bound to a Table 1 row); thresholds T1, T2, T5, T7, T8; lint_task.py 0 errors"
   }
  ]
 }
