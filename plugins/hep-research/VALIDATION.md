@@ -17686,3 +17686,23 @@ requests at the accepted points; explicit per-set cap ledger (written before the
   prefix `BIG st2` / `BIG xs2-st2`, fit side at the state's (φ, ν)); lm-start state-<x>-c2.json with the s3 forward
   runs; then the 1 % J stop between st1 and st2 at the same (φ, ν).
 - *Budget:* 10 runs, 20 worst per set (40 in all), within the J-recomputation line of 10/30 per set.
+
+**Lane dm: escalation 98, SLIM direct runs: the plugin's direct-run fit path committed, and a timing slip recorded (2026-12-04).**
+- *Code:* commit ed5b5cac8. `examples/pbar-dm-search/p2_slim_fit.py` is sha256 859b0712…98a2, and `test_p2_slim_fit.py` is 11021a07…5e5e.
+  - Sets xs1d and xs2d read `lanes/dm/slimdm/linear-<set>.json` (format p2-slimdm-linear/1, written by `slimdm_fit.py linear-record`). The record holds lis0, J_S per species including f₃, θ0, the fit side, the search's fixed route-M J and the C_xs background ratio, and the r_acc whitening.
+  - `LinearBackground` is ln-linear in θ_S. It has no source bound and no transport coordinate (transport is held).
+  - `direct_templates` reads emulator/slimdm-templates/templates.json for bb-nfw and centre:*, nominal and ratio-scaled.
+  - `run_null_direct` refits the linear model from θ0 with J and C fixed.
+  - Toy seeds are 2026120521 and 2026120522. `on_face` skips unbounded coordinates.
+  - The other sets are unchanged.
+- *Checks:*
+  - Unit tests pass: test_p2_slim_fit, test_p2_fit_driver and test_p2_likelihood.
+  - reference_inventory --check passes.
+  - End-to-end on a provisional record of the stage-0 point (`slimdm/linear-xs1-provisional-s0.json` 6759b563…; diagnostic only, not a result):
+    - the linear null gives 546.32, against the direct 546.52, consistent with the predicted decrease 0.20;
+    - ‖z_S‖ moves 0.675, as the LM trial does;
+    - a 2-mass bb-nfw scan runs, at about 13 s per mass.
+- *Timing slip (approver of P2-r61/P2-r62):* `slimdm_fit.py` 930883ba… (which adds `linear-record`) was run for lm-start/lm-next at 01:20:30Z. Its hash was recorded in 906e7f908 at 01:21:07Z. The hash of record before that was 56c7b19d….
+  - The search functions are unchanged.
+  - The outputs reproduce byte-identically.
+  - From now on, lane dm commits a tool's hash before running it for anything that feeds a request or a result.
