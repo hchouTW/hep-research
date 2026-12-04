@@ -18339,3 +18339,34 @@ frozen; request P2-r75 `p2-bigdm-xs1-anc1` (2026-12-04).**
   - 36 items ('BIG anc1 a<k> centre|forward <param>'), requests_sha256 94a1eae7…, offline check 0 problems.
   - Seed 20261215417; seed_check runs inside freeze_bigdm.sh 7b9a1fe2….
   - Reserved 72 worst (36 expected). Item 8's worst case for xs1 is 60 runs: 36 here, ≤ 24 for the checks.
+
+**Lane dm: toy code for the bundle path rule, run worktree crflux-p2-run-dm-5, revised toy freeze tool; check runs
+P2-r70/P2-r71 collected (2026-12-04, dm-r10).**
+- *Code* ead40fba4: `p2_slim_fit.py toys --from-campaign` (examples/pbar-dm-search/p2_slim_fit.py
+  defc60ef870fc88046d43d39b148c8ffd1bdc954841d827c7e989ceee5bf15e2; test_p2_slim_fit.py 824e48a7…, 13/13; driver
+  tests unchanged and passing). The campaign folder is the ancestor of the job's working directory that holds
+  outputs/ and manifest.json, and must be <out>/p2/campaigns/<name>. The inputs are <campaign>/toy-inputs/null.json
+  and scan.json, each checked against --null-sha256/--scan-sha256. CRFLUX_OUT is set to the campaign's parents[2].
+  The block goes to stdout only; --null, --scan, --crflux-out and --block-out are refused with --from-campaign. The
+  path mode is unchanged.
+- *Equivalence (scratch tree, not a campaign):* toys 0–1 of xs1d (esc100 null 4ca5f766…, scan 1d51e45a…, seed
+  2026120521, N 7500) give the same block in both modes, apart from wall_s and provenance.
+- *Run worktree* crflux-p2-run-dm-5 at ead40fba4 (Gate-F ancestor, clean). Site file copied from run-dm-4
+  (8e42eb7b…), check-site ok.
+- *Freeze tool* `lanes/dm/freeze_dm_toys.sh` 938884f9354dafc2c73476929fafdf08494faddc4d17c1330c788be585780a09
+  replaces 50917216. Changes: the command is `… p2_slim_fit.py toys --from-campaign --null-sha256 H --scan-sha256 H
+  --seed S --n-planned 7500 --start {start} --stop {stop} --out {out}` (no data path); the run worktree must contain
+  ead40fba4; after the plan and seed check, and before any freeze, the null and scan are copied read-only into
+  <campaign>/toy-inputs and their sha256 checked. The bundle does not cover toy-inputs, and the job reads them only
+  after the sha256 check. Everything else is as 50917216 (seed_check, limits, pilot, exclude_nodes,
+  --partition-nodes).
+- *P2-r70 (Slurm 8168875) and P2-r71 (Slurm 8168900):* 23/23 + 23/23 COMPLETED at the first attempt, on hpa-wn27/28/
+  29/31/33/34. The jobs carry `--exclude=hpa-wn30` (job.sbatch), and sacct shows no step on hpa-wn30. ExcNodeList was
+  not captured, because the jobs had left the queue before this resumption. Batch status (integration tool,
+  --partition-nodes) complete, all chunks done.
+  - Stores (slimdm_runs.py merge, s1/s2/st1/chk1): emulator/slimdm-xs1/runs.json fc3ff4d8… and slimdm-xs2 e9917ef7…,
+    51 runs each, no problems. The pre-chk1 copies runs-pre-chk1.json are 2a0e3578… / 59397e55….
+  - Modulation check (check_modulation_slimdm.py 0798dacd…, run-dm-4, `--add` with all 8 campaigns):
+    slimdm/modcheck-slimdm-add-chk1.json 10c855a9… **PASS**, 104 runs, worst 0.0492 σ unchanged; worst chk1 run
+    0.0454 σ.
+  - Reservations removed (46 + 46).
