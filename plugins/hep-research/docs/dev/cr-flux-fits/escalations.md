@@ -103,3 +103,4 @@ Orchestrator only (§0.9). One row per item.
 | 92 | (update) | P2 | — | exclude_nodes merged e06535f7e; site partition file written | — | — | — | closed |
 | 96 | 2026-12-04 | P2 | method | SLIM P2-R9 null fits on a source-box face in both sets | diagnostics (covariance members) | R2 | recommendation applied: re-centred SLIM stage B per set (P2-R9's named path), P2-R5 unchanged (decisions.md) | closed |
 | 97 | 2026-12-04 | P2 | maintainer decision | Global toys (P2-R8) ≈ 113 CPU-h per set; job kind and run-cap accounting | — | — | maintainer: crflux_job tool kind, not counted against the 5000 cap, D16 core-h limits (decisions.md) | closed |
+| 98 | 2026-12-04 | P2 | maintainer decision | Both re-centred SLIM emulators fail P2-R5 (0/13 each; worst 3.72 and 1.24 σ) | diagnosis (quadratic misfit; axial8 drop) | R2 | maintainer: SLIM by direct runs (P2-R10 method), no emulator (decisions.md) | closed |
