@@ -18620,3 +18620,40 @@ recorded before use (2026-12-04, bigdm-r9).**
   --respec-of`), as long as its theta0 equals the anchor choice's base_theta0 to 1e-14; otherwise the base record's
   sha256 must still equal the one the choice used. `choose`, `profile`, `checkpoints`, `checkjudge` and `final` are
   unchanged.
+
+**Lane dm: escalation 103 reruns recorded; SLIM × xs2d base judgement (P2-r71, fixed code) and anchor choice,
+recorded before the freeze of P2-r77 p2-slimdm-xs2-anc1 (2026-12-04, dm-r10).**
+- *Nulls with the fixed code* (run_esc103.sh 27b3ff57…, run-dm-6): esc103/null-xs1d.json and null-xs2d.json, both
+  converged, no face, not at the domain bound. χ² is unchanged to 3 decimals (546.110 / 551.625), and so is −2lnL
+  (−2871.601 / −2866.211). θ moves by ≤ 2e-4 in the sources and ≤ 9e-4 in ν; δγ_inj is 0.283 / 0.264. The esc100
+  records stay the records in use: the anchors, checks and scans reference them. Final scans are rerun with the
+  fixed code.
+- *xs1d base judgement with the fixed code* (esc103/checkjudge-xs1d.json 2030e529…, on the esc100 records): the
+  same 12 of 23 pass, r_acc_0 = 1.763 unchanged. |Δχ²| changes by ≤ 0.0015 per check, the σ deviations by
+  ≤ 1e-8, and no pass/fail changes. The refinement list has 228 entries (227 before). The extra entry is a
+  "problems" artefact: the s_up refits of 5 W⁺W⁻ nominal masses (1.1–2 TeV) land at Δχ² 2.6993–2.6999, just
+  outside 2.71 ± 0.01, because the esc100 scans' s_95 come from the old code. The final scans with the fixed code
+  remove this. The xs1d anchor choice stands (escalation 103).
+- *xs2d base judgement (fixed code; slimdm_checkjudge.py 6e065f38…, esc100 null 18821697…, checks e5376e90…, store
+  e9917ef7…, the 10 esc100 xs2d scans):* esc103/checkjudge-xs2d.json
+  f1041e7dbb4aff665cc7e11522e6d3325230124d2bfcc024ac090a48a3cf2a19. **11 of 23 pass, r_acc_0 = 1.573.**
+  - Pass: bb̄-NFW s_up at 10–100 GeV (0.29–0.67); the ŝ points of Einasto/bb̄-NFW 240 GeV, CosmiXs/r_core 0.5
+    200 GeV and W⁺W⁻ 240 GeV (1.33–1.45, |Δχ²| ≤ 0.056); bb̄-NFW 300 GeV s_up (1.57, 0.075).
+  - Fail: bb̄-NFW 500 GeV s_up (1.53, Δχ² 0.61); the best-mass s_up points (2.22–2.43, |Δχ²| 0.09–0.37, up to
+    0.17 σ); bb̄-NFW s_up at 1–10 TeV (3.29–3.58, Δχ² 5.1–6.4, up to 1.42 σ).
+  - Refinement list: 248 entries (12 failed checks, 236 beyond r_acc_0), against the cap of 8 × 3. Anchors apply.
+- *xs2d anchor choice:* bigdm_anchor.py choose 964f8913… on linear-xs2.json f29b48be…, the esc103 checkjudge above
+  and the 10 esc100 xs2d scans. Output slimdm/anchors/anchors-xs2d.json
+  94dcd8e9f96cf44e4ae5fcfa36bebeb27a3c265e53d43a80480a7e4d6c3edbc8, verdict ok. 700 points, U = 366 (365 beyond
+  r_acc_0, 12 with a failed base check); 18 of 53 bb̄-NFW nominal ŝ points are in U.
+  - **K = 3:**
+    - a1: 143 points, ‖z_S‖ 1.94, δγ_inj 0.132, largest member distance 0.79;
+    - a2: 136 points, 3.42, δγ_inj 0.012, 0.95;
+    - a3: 56 points, 2.02, δγ_inj 0.427, 0.81.
+  - Residual: 31 points (30 W⁺W⁻ s_up and 1 bb̄-NFW s_up).
+- *Request P2-r77 `p2-slimdm-xs2-anc1`:* make_slimdm_1d.py anchor xs2 anc1 e4eeff83… on p2-sb-slim2rc 'SLIM T
+  centre' (set-2 key), registry-run12.json; 18 items, requests_sha256 171e0c99…, offline check 0 problems.
+  Run worktree crflux-p2-run12 (f2f97fa31), freeze_dm_rc.sh 37d42098…, seed 20261218100 (free). Reserved 18 / 36.
+  Worst case for xs2d: 30 runs.
+- *A1 (8d1d07aef)* applies to SLIM's anchored profiles and check candidates as written (2ρ scope; points outside U
+  keep the base model).
