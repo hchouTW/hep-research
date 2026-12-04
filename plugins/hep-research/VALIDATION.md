@@ -19024,3 +19024,60 @@ bigdm-r10).**
   before the fix. Lane dm's copy (lanes/dm/anchortools/bigdm_anchor_c64e985f.py) has the same defect at its line 585.
 - *Use:* from now on every bigdm_anchor call uses 19a3bf3a, including the profile and checkpoints calls of
   run_profiles_xs1b/xs2b.sh, which have not yet started a profile.
+
+**Lane dm: rule P2-R10 addendum 'anchors', amendment A2 (escalation 104, maintainer 2026-12-04: "Re-centre a2 on the
+bound"): re-centring of a bound-sitting anchor. Common to BIG and SLIM (shared with lane bigdm through
+rules_for_other_lanes). Committed before any re-centred anchor tool, choice or run (CP1 notice: a method change after
+a result, by the maintainer).**
+- *Why:* SLIM × xs1d anchor a2 fails its rank-0 check (P2-r80, checkjudge-xs1d-anck1.json 62ca7606…, c22fd99ab:
+  Δχ² +0.110). a2's centre has δγ_inj 0.0045, but all four of its checks sit on the δγ_inj = 0 bound (escalation 100),
+  on the side its forward stencil does not sample. The offset does not depend on distance. xs2d's a2 is the same case
+  (centre δγ_inj 0.0120, all four checks of checks-xs2d-anck1.json 6ec91372… at the bound; ac2cca125).
+- *A2.1, which anchors are bound-sitting (decided on the check choice record only, never on a check outcome):* anchor a
+  is bound-sitting if its item-4 check choice has at least one check point and **every** chosen check point has
+  δγ_inj ≤ 1e-6. This is the threshold of escalation 100's limit_at_domain_bound flag. An anchor with no check point
+  (SLIM a1 in both sets) is not bound-sitting. Applied to the existing records:
+  - SLIM xs1d (checks 9571ab98…): a2 is bound-sitting (4 of 4, δγ_inj ≤ 2.9e-13). a3 is not (0.37–0.48), and a1 has
+    no check point.
+  - SLIM xs2d (checks 6ec91372…): a2 is bound-sitting (4 of 4, ≤ 6.5e-14). a3 is not (0.44–0.54), and a1 has no
+    check point.
+  - Lane bigdm applies A2.1 to BIG's check choices with this same test.
+- *A2.2, the re-centred anchor:* a bound-sitting anchor a<k> is replaced by a<k>b. Its centre θ_S has δγ_inj = 0
+  exactly. Its other four source coordinates are those of its cluster centroid. Since the z_S map is affine, these are
+  a<k>'s own other four coordinates. Its z_centre is W_S (θ_S − θ_0) with the base whitening. The members (cluster) of
+  a<k>b are a<k>'s. No other anchor is moved, added or dropped. The re-centred anchors file
+  anchors-<set>-rc.json lists the anchors in their original order, with a<k>b in a<k>'s place. Its tool and hash
+  are recorded here before the stencil request is frozen.
+- *A2.3, the fresh stencil:* 6 runs per re-centred anchor: the centre and the 5 forward source steps of the set's own
+  stage definition (item 3). The δγ_inj step is taken upward from the bound (SLIM: δγ_inj 0 → 0.005; the other
+  steps are unchanged). Labels are '<P> anc1 a<k>b centre' and '<P> anc1 a<k>b forward <param>'. There is one request
+  per set. The anchor linear record, built by item 3's procedure from these runs, and the anchored profiles under
+  a<k>b, under A1 (a) scope around a<k>b's centre, follow the original rule.
+- *A2.4, fresh checks:* only the re-centred anchor's check choice is re-made, by item 4 unchanged: the candidates are
+  U points, as profiled under a<k>b, whose nearest centre among a0, the unchanged anchors and a<k>b is a<k>b; they
+  are taken at ranks 0, 1/3, 2/3 and 1, at most 4. The criterion is unchanged (≤ 0.1 σ_data per bin and |Δχ²| ≤ 0.1,
+  null's C). r_acc_a<k>b follows item 4. The other anchors' check choices stand as recorded:
+  - SLIM xs1d a3: run in P2-r80 and judged 4/4, r_acc 1.294. It stands.
+  - SLIM xs2d a3: its 4 points of ef76c1d23 go into the one fresh xs2d check request with a2b's checks. That request
+    replaces P2-r81, which is never submitted.
+  - a1: no check point, as recorded.
+  **Stop and report** if a<k>b's rank-0 check fails. There is no second re-centring.
+- *A2.5, records kept and not used:* a<k>'s stencil runs, linear record, profiles, check choice and check runs and its
+  judgement stay on record (SLIM xs1d: P2-r76's a2 runs, linear-xs1d-a2.json 0571104f…, profiles-xs1d-a2.json
+  6a00876d…, the a2 checks of P2-r80 and their judgement in 62ca7606…). Items 5–7 (final), the global significance
+  and the escalation-102 toys use a<k>b in place of a<k>, never a<k>.
+- *A2.6, the anchor judgement for items 5–7:* one record per set, holding each anchor's judgement:
+  - SLIM xs1d: a3's from 62ca7606… and a2b's from the fresh judgement, merged by a tool whose hash is recorded before
+    use. a2's entries are excluded.
+  - SLIM xs2d: the fresh request's judgement (a2b and a3) as it stands.
+- *A2.7, runs added:* at most 10 per re-centred anchor (6 stencil + ≤ 4 checks). Item 8's per-set worst case of 60
+  runs (120 attempts) still applies to all anchor runs of a set, including the failed ones:
+  - SLIM xs1d: 18 (P2-r76) + 8 (P2-r80) + 6 + ≤ 4 = ≤ 36;
+  - SLIM xs2d: 18 (P2-r79) + 6 + (≤ 4 a2b + 4 a3) = ≤ 32 (P2-r81 never ran, 0 runs).
+  If a request would take a set past 60: stop and report.
+- *A2.8, rule item 6 restated (escalation 104, orchestrator):* the global significance is possible iff each of the 53
+  bb̄-NFW nominal ŝ points is covered. s_up coverage is not needed. A row whose ŝ is covered keeps its q0 even when its
+  limit is not computed. SLIM uses bigdm_anchor.py 19a3bf3a… (lane bigdm, dc681deaf) for this, as a byte copy. The
+  SLIM adapter hash is recorded before use.
+- *Unchanged:* everything else in b9a342cca, A1 8d1d07aef, the SLIM application 18f749ea8, and escalations 100, 102 and
+  103.
