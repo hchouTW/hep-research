@@ -18773,3 +18773,44 @@ before its freeze (2026-12-04, dm-r11).**
   unchanged). freeze_dm_rc.sh 37d42098…, run worktree crflux-p2-run12 (f2f97fa31), registry-run12.json, new seed
   20261218110 (seed_check free). The bundle changes with the campaign dir. Reservation moved from P2-r77 to P2-r79
   (18 expected / 36 worst; nothing added).
+
+**Lane dm: SLIM anchored tools (P2-R10 addendum 'anchors' items 3–7; SLIM 18f749ea8, A1 8d1d07aef), hashes
+recorded before first use, and the record plan under escalation 103 (2026-12-04, dm-r11).**
+- *Reuse, not a parallel version:* lane bigdm's bigdm_anchor.py c64e985f… (2923b4b27) is copied byte for byte to
+  lanes/dm/anchortools/bigdm_anchor_c64e985f.py (c64e985f736ed8227b7fbfa20f540b8a78746e9414695ec7a0f6ebba127463e5).
+  Its modes linear, profile, checkpoints, checkjudge and final are the tools.
+- *SLIM adapter* anchortools/slimdm_anchor.py
+  807607ee8f04c9c994a4da8219562680f7ea82e4ee7a52066b184186f094ca89 loads that copy (sha256-pinned) and swaps only the
+  BIG family pieces:
+  - `_scan_module` is p2_slim_fit.py defc60ef… itself, at run-dm-6 53fdc080c with p2_likelihood a14b1b51…, both
+    pinned; xs1d/xs2d are native sets there, so no bigdm_scan.patch is needed;
+  - PREFIX is SLIMD1 / SLIMD2;
+  - `linear` is bigdm_anchor's linear line for line, except that it accepts SLIM's base record (no "family" key,
+    set "xs1"/"xs2"), requires the base record to be the anchor choice's input exactly, and uses slimdm_fit.py
+    930883ba…'s f3 and Jacobian helpers (the base record's own).
+  Every output gets a "slimdm_wrapper" block with these hashes. The tool roles are:
+  - (a) anchored linear records: `linear`;
+  - (b) anchored profiles: `profile`;
+  - (c) check choice: `checkpoints`, ranks 0, 1/3, 2/3, 1, at most 4 per anchor, A1 scope;
+  - (d) judge under model a: `checkjudge`, with slimdm_checkjudge's criterion and model a in place of the base;
+  - `final`: items 5–7.
+- *Scratch tests (not results):*
+  - xs1d `linear` on store ab9aa80a… gives centre_dev 0.0 for a1–a3.
+  - `profile` with the base record standing in as anchor a1 (scope cut to 0.12, 14 hypotheses) reproduces the
+    esc100 base scan rows: Δχ²_best −0.0027…−0.0033 (the size of the escalation 103 f3 effect, since the esc100
+    scans used the old code), s_hat and s_95 within 5e-4 relative. rc 0, no problems.
+- *Records in use (ad1c511e5: the esc100 records stay in use):*
+  - Null: esc100/null-xs{1,2}d.json. It rebuilds under the fixed code (files and C unchanged), and the esc103
+    null's χ² agrees to 1e-3.
+  - Anchored profiles: start points and the A1 geometry come from the 10 esc100 scans of the set, the anchor
+    choice's inputs.
+  - Base judgement for `final`: esc103/checkjudge-xs{1,2}d.json (fixed code, esc100 null; xs1d 2030e529…, xs2d
+    f1041e7d…).
+  - Base scans for `final` (the points outside U, A1 (b)): rerun with the fixed code on the esc100 null by
+    slimdm/run_esc103_scans.sh 1eeb7d329b639985992cb95c51672d2cbd1703b6fc67249591bd3419b94e0153 →
+    slimdm/esc103/scans/. These are the final scans with the fixed code. No USINE run.
+- *Profile chain:* slimdm/run_anchor_profiles.sh 41998457c773108ac2ba865e1eca73f6f180835491f258c975f7c0b25b6d30fb,
+  1 thread per process, one process per anchor side by side. → slimdm/anchors/profiles-<set>-a<k>.json. A1 scope:
+  xs1d a1 165, a2 152, a3 52 hypotheses; xs2d a1 162, a2 152, a3 62.
+- *Linear records:* slimdm/anchors/linear-<set>/linear-<set>-a<k>.json. xs1d is made from store ab9aa80a…
+  (P2-r76). xs2d is made after P2-r79 is collected.
