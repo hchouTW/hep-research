@@ -18732,3 +18732,24 @@ orchestrator allows, recorded before the stencil request is frozen (2026-12-04, 
   - Scratch test (not a result): both re-spec'd linear records build.
 - *Restart:* e103/run_e103.sh 43a2431b… is unchanged and is restarted once. Its existing pre-e103 copies are not
   overwritten.
+- *Restart, first results (07:19Z):* the re-spec'd linear records are linear-xs1.json 99502a24… and linear-xs2.json
+  c1bac6b5…. The fixed-code nulls are null-xs1b e9cf356e… and null-xs2b (see its log). Changes from pre-e103:
+
+  | | χ²_null (192 dof) | ‖z_S‖ of θ̂0 from θ0 | φ (GV) | rigidity scale | base checks passed | r_acc_0 |
+  |---|---|---|---|---|---|---|
+  | xs1b | 440.475 → 440.345 | 0.263 → 0.293 | 0.8978 → 0.9029 | 0.5053 → 0.5030 | 5/23 → 5/23 (the same 5) | 1.0436 → 1.0436 |
+  | xs2b | 451.559 → 451.253 | 0.250 → 0.283 | 0.9031 → 0.9084 | 0.5331 → 0.5313 | 5/23 → 5/23 (the same 5) | 1.3528 → 1.3528 |
+
+  The source parameters of θ̂0 move by ≤ 0.0023 (ln abund_H); the largest moves are in φ (+0.005 GV) and the rigidity
+  scale. Every base check gives the same pass/fail as before. The no-scan judgements are
+  e103/checkjudge-xs1b-e103-noscan.json 6293fc86… and e103/checkjudge-xs2b-e103-noscan.json f2b9e3b1…; their 18
+  refinements count only the failed checks. The 20 base scans are running (e103/scans/), and the scan-level changes
+  are recorded when they finish.
+- *BIG × xs1 anchor linear records (item 3, fixed code):* bigdm_anchor.py c64e985f… `linear xs1b
+  anchors/anchors-xs1b.json emulator/bigdm-xs1/runs.json (P2-r75 store) linear/linear-xs1.json (re-spec'd)
+  <run-bigdm-4> anchors/linear-xs1b`, rc 0. a1 98ddc71d…, a2 7494cf64…, a3 d18041f4…, a4 59399a14…, a5 13daca63…,
+  a6 1753d683…; centre_dev 0.0 for all 6.
+- *Profiles and check choice (items 4–5), before they run:* anchors/run_profiles_xs1b.sh
+  b253a800ff4d2796902f1f436cc01b023932adc964380b42ccdd44944ef794bc waits for the 10 xs1b e103 base scans. It then runs
+  `profile` for a1…a6 one at a time (2 threads, run-bigdm-4, the fixed-code null-xs1b and the e103 scans), and then
+  `checkpoints` → checks/checks-xs1b-anck1.json, the anck1 request input (≤ 24 runs).
