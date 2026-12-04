@@ -19157,3 +19157,36 @@ recorded before use (2026-12-04, dm-r12).**
   toy inputs staging, the toy timing and the P2-r72/r73 toy freezes (freeze_dm_toys_anchored.sh f0b3a4f3…,
   unchanged; its ancestry gates include f6013b00b). The fits (profile, checkjudge, final) stay on run-dm-6, which
   slimdm_anchor_a2 pins (p2_slim_fit defc60ef…). The two files differ only in the toy code.
+
+**Lane dm: P2-r82 / P2-r83 (a2b stencils) collected; a2b linear records; a2b profile chain recorded before use
+(2026-12-04, dm-r12).**
+- *P2-r82 `p2-slimdm-xs1-a2b` (Slurm 8176719) and P2-r83 `p2-slimdm-xs2-a2b` (Slurm 8176726):* 6/6 and 6/6
+  COMPLETED at the first attempt, exit 0, on hpa-wn26–29.
+  - ExcNodeList=hpa-wn30 on all 12 tasks, captured while they ran (slimdm/watch/8176719/, 8176726/). sacct shows
+    no step on hpa-wn30.
+  - Batch status complete (integration tool, --partition-nodes; slimdm/p2-slimdm-xs{1,2}-a2b-status.json).
+  - Reservations removed.
+- *Stores* (slimdm_runs.py c2829bcc… merge with all earlier campaigns plus a2b):
+  - emulator/slimdm-xs1/runs.json a8c1964ca123d824ad306383b8f3eaddac9a584e289b2eb285265bc2bf3e310e (83 runs);
+  - emulator/slimdm-xs2/runs.json 062a40ee70610fd9a32442f50b80365c6cecc726c8e9e2265f118848307c4cd5 (75 runs);
+  - 0 problems. Copies runs-pre-a2b.json kept (fc32d312…, 3e6c3b10…).
+- *Modcheck* (check_modulation_slimdm.py 0798dacd…, run-dm-6, `--add` with 13 campaigns):
+  slimdm/modcheck-slimdm-add-a2b.json f3ba0d351c14bb9da8e4850c51eff524bcce646d2b7ff02f6076ed56d7228053 **PASS**,
+  160 runs. Worst 0.0492 σ, unchanged (SLIM T e1+, p bin 1, φ 0.4). Worst a2b run 0.0434 σ (SLIMD1 anc1 a2b forward
+  abund_H, p, φ 0.4).
+- *Linear records* (slimdm_anchor_a2.py bfe14359… `linear`, rc anchors files, the stores above, base linear-xs{1,2}):
+  - xs1d, slimdm/anchors/linear-xs1d-rc/:
+    - a1 2f8b26d4d408aaa844e47169ce8b2d7339d88bf56557b2afd17830bcd7134eb8
+    - a2b 4e5d1e96f6bd8b7e25b5dd65722fc18ce2e34002f9d59c6e8fc42d7ef5e26ca4
+    - a3 c945fb186a081d49e4d0be5149a4e82b48ad45fa54f4517f5f308c68cc0bd07b
+  - xs2d, slimdm/anchors/linear-xs2d-rc/:
+    - a1 d215d08e99e0390b0e353f04d7781c7084d99773b134edcec0f080ed70f1232e
+    - a2b 166eb829a6ec840ee7fbe6ab966f68466a0884e10b4ecd35d23d2cbc9f17d35c
+    - a3 caa98b23a99f254ff8ad4d6becce3c600340dfaa746aa776afe96ae1339ec1c6
+  - centre_dev is 0.0 for all. The rc a1/a3 records equal the linear-<set>/ ones in every model field. Only
+    anchor.anchors_sha256, store_sha256, script_sha256 and the wrapper block differ. So the a1/a3 profiles and
+    xs1d a3's judgement stand on them.
+- *a2b profile chain:* slimdm/run_a2b_profiles.sh
+  28b4ae4c5e91534bf172dcd89a2cf880a13009c9aa0dba5e0124ab36e04b8bdc. It is run_anchor_profiles.sh 41998457… with
+  slimdm_anchor_a2, anchors-<set>-rc.json and linear-<set>-rc/. Inputs are the esc100 null and the 10 esc100 scans,
+  1 thread. Output: slimdm/anchors/profiles-<set>-a2b.json.
