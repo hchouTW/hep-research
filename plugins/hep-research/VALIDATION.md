@@ -17333,3 +17333,5 @@ replaces e79092e2… and adds mode `stencil <tag> <points.json> <p2-sb-big1 requ
 - *Checks:* mode `stage` on points-xs1-s2.json reproduces P2-r48's requests (0c52a978…81d2) and generate stdout byte
   for byte. Mode `stencil … xs2`, at the sources of p2-bigdm-xs2-start's centre, gives items equal to that request's
   10 committed `BIG2 T e<k>±` items. The other modes are unchanged.
+
+**Lane dm: exclude_nodes pilot pass condition for p2-sb-slim1rc (P2-r50 item 5; written before the pilot is judged, 2026-12-04).** Pilot c0000 of p2-sb-slim1rc passes only when all three parts of lane bigdm's 7ec5cd18b condition hold, applied unchanged to this campaign: (i) `scontrol show job <id>` shows `ExcNodeList=hpa-wn30`, captured while the job is queued or running, or within MinJobAge (300 s) after it ends; (ii) `sacct -j <id> -o JobID,NodeList` shows no step (batch, extern or job) on hpa-wn30; (iii) c0000 is ok in the integration batch tool's status (`--partition-nodes`) and its provider response is ok. If any part fails or (i) was not captured, the pilot fails and neither c0001–c0059 nor P2-r51 is requested.
