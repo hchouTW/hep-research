@@ -18083,3 +18083,17 @@ P2-r70 / P2-r71 before their freeze (2026-12-04).**
     refinement list (≤ 8 hypotheses × 3 stages per set; beyond that, not computed, as escalation 100 states).
 - *Budget:* reserved 23 expected / 46 worst per set (reserved.json). Inside escalation 98's line of 42 expected /
   214 worst per set: the lane has used 38 runs across both sets.
+
+**Lane dm: P2-r70 / P2-r71 frozen; a seed slip in the first xs2 freeze, caught before sending (2026-12-04).**
+- The freeze loop used the shell substitution `${n/1/6}`, which gave xs2 the seed 20261217200 instead of the
+  20261217700 that dff26e260 fixes. 20261217200 is P2-r61's (p2-slimdm-xs1-s2) seed.
+- Found by comparing the manifest seeds before anything was sent. That freeze was never sent, approved or submitted.
+- After inspection I deleted its files by exact path: the campaign's bundle e18d4df1…, manifest, spec, runner and
+  state, the empty dirs, and batch/p2-slimdm-xs2-chk1{,-check,-freeze,-offline,-plan,-verify}.json plus the .err files.
+  requests.json was kept. Then I refroze it with seed 20261217700.
+- P2-r70 (xs1): config 92caa1f6…, bundle 04dbcd44…, manifest 07738b9d…, seed 20261217600.
+- P2-r71 (xs2): config 0b48571d…, bundle e8d26a0d…, manifest 937f37b9…, seed 20261217700.
+- Both: verify identical, check-config ok, crflux-p2-run12 f2f97fa31, exclude_nodes ["hpa-wn30"], --partition-nodes.
+  Sent to main.
+- *Budget (orchestrator: status.json runs_used 1729):* 1729 + all reservations (136 worst, including these 92) = 1865,
+  inside the 5000 cap with the remaining projection.
