@@ -201,5 +201,70 @@ class SlimPieces(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no global toys"):
                 sf._toy_inputs(null, scan)
 
+    def _campaign(self, root):
+        camp = Path(root) / "out" / "p2" / "campaigns" / "p2-slimdm-xs1-toys"
+        work = camp / "outputs" / "c0000" / "crflux-20261204T000000-1" / "work"
+        work.mkdir(parents=True)
+        (camp / "manifest.json").write_text("{}")
+        (camp / "toy-inputs").mkdir()
+        return camp, work
+
+    def test_toy_campaign_inputs_from_the_job_directory(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            camp, work = self._campaign(d)
+            with self.assertRaisesRegex(ValueError, "missing"):
+                sf.toy_campaign_inputs(work)
+            (camp / "toy-inputs" / "null.json").write_text("{}")
+            (camp / "toy-inputs" / "scan.json").write_text("{}")
+            got = sf.toy_campaign_inputs(work)
+            self.assertEqual(got, (camp.resolve(), (camp / "toy-inputs" / "null.json").resolve(),
+                                   (camp / "toy-inputs" / "scan.json").resolve(), (Path(d) / "out").resolve()))
+            with self.assertRaisesRegex(ValueError, "not inside"):
+                sf.toy_campaign_inputs(Path(d))
+            (camp / "manifest.json").unlink()
+            with self.assertRaisesRegex(ValueError, "not inside"):
+                sf.toy_campaign_inputs(work)
+
+    def test_toys_from_campaign_refuses_paths_and_checks_pins(self):
+        import contextlib
+        import io
+        import json
+        import os
+        import tempfile
+        base = ["toys", "--null-sha256", "0" * 64, "--scan-sha256", "0" * 64, "--seed", "2026120521",
+                "--n-planned", "7500", "--start", "0", "--stop", "1"]
+        old_cwd, old_env = os.getcwd(), os.environ.get("CRFLUX_OUT")
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                camp, work = self._campaign(d)
+                (camp / "toy-inputs" / "null.json").write_text("{}")
+                (camp / "toy-inputs" / "scan.json").write_text("{}")
+                os.chdir(work)
+                for extra in (["--null", "x.json"], ["--scan", "x.json"], ["--crflux-out", d], ["--block-out", "b"]):
+                    buf = io.StringIO()
+                    with contextlib.redirect_stdout(buf):
+                        self.assertEqual(sf.main(base + ["--from-campaign"] + extra), 2)
+                    self.assertIn("refused", json.loads(buf.getvalue())["error"])
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    self.assertEqual(sf.main(base), 2)
+                self.assertIn("--from-campaign", json.loads(buf.getvalue())["error"])
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    self.assertEqual(sf.main(base + ["--from-campaign"]), 2)
+                err = json.loads(buf.getvalue())["error"]
+                self.assertIn("toy-inputs/null.json", err)
+                self.assertIn("pinned", err)
+                self.assertEqual(os.environ["CRFLUX_OUT"], str((Path(d) / "out").resolve()))
+                self.assertEqual(sorted(p.name for p in work.iterdir()), [])   # nothing written: stdout only
+        finally:
+            os.chdir(old_cwd)
+            if old_env is None:
+                os.environ.pop("CRFLUX_OUT", None)
+            else:
+                os.environ["CRFLUX_OUT"] = old_env
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -41,10 +41,16 @@ usage:
       Exit 0 PASS, 1 FAIL.
   p2_slim_fit.py toys --null NULL.json --null-sha256 H --scan SCAN.json --scan-sha256 H --seed S --n-planned N
                       --start A --stop B [--crflux-out DIR] [--block-out FILE]
+  p2_slim_fit.py toys --from-campaign --null-sha256 H --scan-sha256 H --seed S --n-planned N --start A --stop B
       toys [A, B) of the P2-R8 global toys of a re-centred set (VALIDATION, lane dm, escalation 97): the scan must be
       this null's bb-nfw nominal scan, done; seed and N are the rule's for the set. The block JSON is printed on
       stdout (the batch tool's `tool` kind keeps it) and written to --block-out. Exit 0 done, 1 not computed (a data
       fit on a face or an incomplete observed scan), 2 bad input.
+      --from-campaign (batch jobs; a frozen command names no data path): the campaign folder is the ancestor of the
+      working directory that holds outputs/ and manifest.json (crflux_job.py tool runs in
+      <campaign>/outputs/<chunk>/crflux-*/work); the inputs are <campaign>/toy-inputs/null.json and scan.json, each
+      checked against its pinned sha256; CRFLUX_OUT is the campaign's parents[2] (<out>/p2/campaigns/<name>); the
+      block goes to stdout only (--null, --scan, --crflux-out and --block-out are refused).
   p2_slim_fit.py toys-merge --null NULL.json --scan SCAN.json --blocks FILE [FILE ...] --out GLOBAL.json
       every toy 0..N-1 exactly once (block files or the tool's result files), then the global_toys report.
       Exit 0 merged, 1 not merged, 2 bad input.
@@ -734,6 +740,28 @@ def _toy_inputs(null_path: Path, scan_path: Path, null_sha=None, scan_sha=None) 
     return f, null_doc, scan_doc, masses, liks, obs, theta0
 
 
+TOY_INPUTS = "toy-inputs"
+
+
+def toy_campaign_inputs(cwd) -> tuple[Path, Path, Path, Path]:
+    """(campaign, null.json, scan.json, CRFLUX_OUT) of a toy job run inside a campaign's outputs/ tree."""
+    here = Path(cwd).resolve()
+    for d in (here, *here.parents):
+        if d.name == "outputs" and (d.parent / "manifest.json").is_file():
+            campaign = d.parent
+            break
+    else:
+        raise ValueError(f"{here}: not inside <campaign>/outputs/ of a campaign with manifest.json")
+    if campaign.parent.name != "campaigns" or campaign.parents[1].name != "p2":
+        raise ValueError(f"{campaign}: not a P2 campaign folder (<out>/p2/campaigns/<name>)")
+    inputs = campaign / TOY_INPUTS
+    null_path, scan_path = inputs / "null.json", inputs / "scan.json"
+    for q in (null_path, scan_path):
+        if not q.is_file():
+            raise ValueError(f"{q}: missing")
+    return campaign, null_path, scan_path, campaign.parents[2]
+
+
 def run_toy_block(null_path: Path, null_sha: str, scan_path: Path, scan_sha: str, seed: int, n_planned: int,
                   start: int, stop: int) -> tuple[dict, int]:
     f, null_doc, _scan, masses, liks, obs, theta0 = _toy_inputs(null_path, scan_path, null_sha, scan_sha)
@@ -791,8 +819,11 @@ def main(argv=None) -> int:
     c.add_argument("--set", choices=sorted(SETS), required=True)
     c.add_argument("--out", required=True)
     t = sub.add_parser("toys")
-    for k in ("--null", "--null-sha256", "--scan", "--scan-sha256"):
+    for k in ("--null-sha256", "--scan-sha256"):
         t.add_argument(k, required=True)
+    t.add_argument("--null")
+    t.add_argument("--scan")
+    t.add_argument("--from-campaign", action="store_true")
     for k in ("--seed", "--n-planned", "--start", "--stop"):
         t.add_argument(k, type=int, required=True)
     t.add_argument("--crflux-out")
@@ -807,7 +838,17 @@ def main(argv=None) -> int:
         os.environ["CRFLUX_OUT"] = args.crflux_out
     if args.cmd == "toys":
         try:
-            doc, code = run_toy_block(Path(args.null), args.null_sha256, Path(args.scan), args.scan_sha256, args.seed,
+            if args.from_campaign:
+                if args.null or args.scan or args.crflux_out or args.block_out:
+                    raise ValueError("--from-campaign reads <campaign>/toy-inputs and writes stdout only: "
+                                     "--null, --scan, --crflux-out and --block-out are refused")
+                _camp, null_p, scan_p, out_root = toy_campaign_inputs(Path.cwd())
+                os.environ["CRFLUX_OUT"] = str(out_root)
+            elif args.null and args.scan:
+                null_p, scan_p = Path(args.null), Path(args.scan)
+            else:
+                raise ValueError("toys needs --null and --scan, or --from-campaign")
+            doc, code = run_toy_block(null_p, args.null_sha256, scan_p, args.scan_sha256, args.seed,
                                       args.n_planned, args.start, args.stop)
         except FitStop as exc:
             print(json.dumps({"status": "stopped", "reason": str(exc)}))
