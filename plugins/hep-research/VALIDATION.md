@@ -19081,3 +19081,35 @@ a result, by the maintainer).**
   SLIM adapter hash is recorded before use.
 - *Unchanged:* everything else in b9a342cca, A1 8d1d07aef, the SLIM application 18f749ea8, and escalations 100, 102 and
   103.
+
+**Lane dm: escalation 104 tools (A2 and the item-6 `final()` fix), hashes recorded before first use (2026-12-04,
+dm-r12).**
+- *Item-6 fix by reuse:* lane bigdm's bigdm_anchor.py 19a3bf3a… (dc681deaf) is copied byte for byte to
+  lanes/dm/anchortools/bigdm_anchor_19a3bf3a.py (19a3bf3ac85979ab598549892d0b131a99edeaeae762cb16b07a9cf272465a10,
+  cmp-identical). Its `final()` keeps q0 on every row whose ŝ is covered. global_significance_possible is True iff all
+  53 bb̄-NFW nominal rows carry a q0; s_up coverage is not needed.
+- *New SLIM adapter* anchortools/slimdm_anchor_a2.py
+  bfe14359f112142b4a098b2f483df624e77c2e05b40157ce866e7159d0be7ff2. It is slimdm_anchor.py 807607ee… with two
+  changes, and 807607ee… stays unchanged on disk for the records it made:
+  - it loads (sha256-pinned) the 19a3bf3a copy in place of c64e985f;
+  - it adds three modes:
+    - `selftest`: bigdm's item-6 cases.
+    - `recentre`: A2.1 and A2.2. Bound-sitting means ≥ 1 check point and every check point at δγ_inj ≤ 1e-6. The
+      anchor a<k> becomes a<k>b, with δγ_inj := 0 and the other four coordinates asserted equal. z_centre is
+      W_S (θ_S − θ_0) from the base record the choice used. The check file must be of this anchors file. It writes
+      anchors-<set>-rc.json (all anchors) and anchors-<set>-rc-stencil.json (the re-centred anchors only, the input of
+      make_slimdm_1d.py e4eeff83… `anchor`, unchanged).
+    - `mergejudge`: A2.6. It merges each named anchor's entries from its judgement into one record. It refuses a
+      re-centred-from anchor, a duplicate, or different null records. Exit 4 if a rank-0 check failed.
+  - Profile, checkpoints, checkjudge and linear are bigdm's code paths, as before. The check choice for a<k>b reruns
+    `checkpoints` on the rc anchors file with all three anchors' profiles (a1/a3 profiles unchanged). Only a<k>b's
+    checks are taken (A2.4); the others stand as recorded.
+- *Test* anchortools/test_slimdm_anchor_a2.py 8870b64c44c92eddb9025aab3d32201566c93d164f66bb04234c5c354cba0bd2 (plain
+  runner; the lane env has no pytest): **4/4 pass**.
+  - (1) selftest, plus a check that `final()` uses global_possible and no longer uses `n_not_computed == 0`. Against
+    c64e985f this fails, because global_possible does not exist there.
+  - (2) recentre: on synthetic anchors, only an anchor with every check at ≤ 1e-6 is re-centred. An anchor with no
+    check, an anchor with one check at 2e-6, and a3 are not.
+  - (3) recentre refuses a check file of another anchors file.
+  - (4) mergejudge: excludes a2, refuses a2 by name, returns exit 4 on a rank-0 failure, and refuses mixed null
+    records.
