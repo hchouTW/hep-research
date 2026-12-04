@@ -18313,3 +18313,29 @@ choice or anchor run (CP1 notice: a method change after a result, by the maintai
 - make_bigdm_1d.py de5b8845… (was b8154251…): adds the `anchor` mode only (item 3). It builds 6 items per anchor,
   centre plus the 5 forward source steps, exactly as `stage` does; labels '<P> <tag> <anchor> centre|forward
   <param>'. The other modes are byte-identical.
+
+**Lane bigdm: BIG × xs1 anchor choice (P2-R10 addendum 'anchors', items 1–2), recorded before the stencil request is
+frozen; request P2-r75 `p2-bigdm-xs1-anc1` (2026-12-04).**
+- *Choice:* bigdm_anchor.py 964f8913… `choose` gives anchors/anchors-xs1b.json d9ae309c…, verdict ok.
+  - Inputs: linear/linear-xs1.json, checks/checkjudge-xs1b.json b9cf08db… (r_acc_0 1.0436) and the 10 BIG × xs1
+    scans (5 template sets × nominal/ratio-scaled, all done, all on null-xs1b 34e974dd…).
+  - Of 700 hypothesis points, U has 348. All 348 lie beyond r_acc_0. The 17 points with a failed base check are
+    among them.
+  - **K = 6 anchors (K_max 6).** n = points in the cluster; maxd = largest member distance from the centroid.
+
+    | anchor | n | ‖z_S‖ | maxd | δγ_inj | what it holds |
+    |---|---|---|---|---|---|
+    | a1 | 152 | 1.24 | 0.83 | 0.044 | heavy-mass s_up of all 5 sets |
+    | a2 | 90 | 1.56 | 0.82 | 0.269 | best-mass ŝ and mid-mass s_up |
+    | a3 | 50 | 1.34 | 0.78 | 0.250 | 200–500 GeV s_up |
+    | a4 | 21 | 2.05 | 0.77 | 0.334 | best-mass s_up |
+    | a5 | 14 | 1.17 | 0.19 | 0.197 | 50–70 GeV s_up |
+    | a6 | 10 | 2.52 | 0.62 | 0.328 | W⁺W⁻ 120–140 GeV s_up |
+
+  - Residual (item 7): 11 points, 9 W⁺W⁻ s_up (150–450 GeV) and the CosmiXs 200 GeV ŝ (both variants). They stay
+    "not computed" unless an anchor's r_acc covers them (item 5).
+  - Nothing of the choice depends on an anchor run. No anchor will be moved, added or dropped.
+- *P2-r75 `p2-bigdm-xs1-anc1`:* make_bigdm_1d.py de5b8845… `anchor anc1 anchors/anchors-xs1b.json …`.
+  - 36 items ('BIG anc1 a<k> centre|forward <param>'), requests_sha256 94a1eae7…, offline check 0 problems.
+  - Seed 20261215417; seed_check runs inside freeze_bigdm.sh 7b9a1fe2….
+  - Reserved 72 worst (36 expected). Item 8's worst case for xs1 is 60 runs: 36 here, ≤ 24 for the checks.
