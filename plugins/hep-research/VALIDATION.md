@@ -17956,3 +17956,21 @@ request; CP1 notice: a rule change after a result, by the maintainer).**
   file; it does) and checks that BIG xs1's joint data equal SLIM xs1's in every numeric field (names, y, edges, sizes,
   C_data, widths, quantity, rigidity remainder: all identical). linear/linear-xs1.json a32cd64a… is written
   (bigdm_fit.py 7ce4df9b… linear-record on null/state-xs1-c2.json).
+
+**Lane bigdm: approver notes on P2-r67 (Slurm 8165959, approved 8/8); seed uniqueness; tool hashes (2026-12-04).**
+- *Note 1, seeds:* seed 20261215000 and its chunk seeds 2026182283645000–5 were already used by p2-sb-slim2y (P2-r43)
+  (confirmed by the new check below). Provider-batch takes no seed, so P2-r67 is unaffected. From now on:
+  - seed_check.py dc40f048… (lane dir): `free <seed>` and `manifest <manifest.json>`. It scans every manifest under
+    out/*/campaigns and out/*/*/campaigns for top-level and chunk seeds. On p2-bigdm-xs2-st2 it reports unique; on
+    p2-bigdm-xs2-s4 it reports the 7 collisions above.
+  - freeze_bigdm.sh 7b9a1fe2… (was 9c7ab044…): after `plan` and before `freeze`, it runs `seed_check.py manifest`
+    on the new manifest and stops on any collision. Nothing else changes.
+  - Next lane seeds: 20261215117 + 100k (k = 1…9), each free as a top-level seed today. Chunk seeds are checked at
+    each freeze.
+- *Note 2, bigdm_fit.py 7ce4df9b…:* its hash was recorded in a37946b6b, before its first use (linear-record for
+  xs1, after that commit). The P2-r67 freeze did not use bigdm_fit.py. The lane tools live in the lane directory
+  under out/, not in git. Their hashes of record are the ones in this file, as for every earlier lane tool.
+- *make_bigdm_1d.py b8154251… (was 6257f655…):* new mode `check <tag> <checks.json> … [xs2]`. It writes one run
+  per check point on the p2-sb-big1 'BIG T centre' base (with the set-2 key for xs2). Labels are 'BIG <tag> check
+  <name>' or 'BIG2 …'. It stops if a point has δγ_inj < 0 (escalation 100). The other modes are unchanged. It was
+  dry-tested with output to TMPDIR only. This hash is recorded before any request is made with it.
