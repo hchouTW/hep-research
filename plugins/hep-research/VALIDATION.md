@@ -19518,3 +19518,48 @@ before the freeze (2026-12-04, bigdm-r10).**
   anchors/linear-<set> checks/final-<set>.json --profiles anchors/profile-<set>-a*.json --scans
   e103/scans/scan-<set>-*.json`, for xs1b then xs2b, at 2 threads. The base judgement used is the escalation-103 one
   (fixed-code null, same check runs).
+
+**Lane dm: P2-r72 / P2-r73 toy pilots collected and judged; escalation 106 branch; Gross–Vitells tool recorded before
+use (2026-12-04, dm-r14).**
+- *Pilots:*
+  - P2-r72 xs1d: Slurm 8180828. P2-r73 xs2d: Slurm 8180829.
+  - Both COMPLETED 0:0 on hpa-wn29, in 27:09 and 26:35 (TotalCPU 26:41 / 26:10, one core).
+  - scontrol showed ExcNodeList=hpa-wn30 while running (lanes/dm/pilot-r72r73-scontrol.txt 887e9f12…). sacct shows
+    no step on hpa-wn30.
+- *Judge tool:* lanes/dm/judge_toy_pilot.py d22ed8e3ba923da748be0334a907a92ccf5e1ec53f92b5ca500f7e4abc9957af. It
+  reads the latest attempt and checks exit 0, block status done, anchored, the toy-inputs manifest pin, the chunk's
+  toy indices and n_domain_bound on every record. It reports face fraction = face toys / toys (escalation 106,
+  threshold 0.20).
+- *Judgements:* both PASS as blocks, 100/100 toy records, 0 failed. No data fit is on a φ/ν face. 18 data ŝ fits sit
+  at the δγ_inj bound, as expected.
+  - xs1d (judge-xs1d.json 991843ec…):
+    - face 80/100, **face fraction 0.80**;
+    - n_domain_bound_toys 25, n_domain_bound_fits 540;
+    - 55 toys fully uncovered, 25 partly uncovered, 0 face toys without an uncovered fit;
+    - 14 toys used an anchor;
+    - max toy t_glob 8.89, below t_obs 9.43.
+  - xs2d (judge-xs2d.json 9e512ac1…):
+    - face 87/100, **face fraction 0.87**;
+    - n_domain_bound_toys 17, n_domain_bound_fits 368;
+    - 65 fully uncovered, 22 partly uncovered;
+    - 10 toys used an anchor;
+    - max toy t_glob 9.18, below t_obs 10.04.
+  - Every face toy has at least one uncovered hypothesis. No φ/ν face toy occurred.
+- *Wall time against the estimate* (27 min against about 1.7 h): the cause is per-core speed, not skipped work.
+  - Face toys do not skip fits: `_anchored_toy_stat` still fits every mass for an uncovered toy.
+  - Toys 0–2 of each pilot are bit-identical to the login-node 1-toy runs (t_glob and all counts).
+  - Login-node setup is about 2 s: import 0.2, inputs 1.3, prepare 0.8. The per-toy times there are unchanged at
+    load 1.2: 63.5 / 46.7 / 69.6 s for xs1d.
+  - The pilots ran about 16 s per toy. So hpa-wn29's core is about 4× faster on this code than a login-node vCPU
+    (Intel Xeon "Cascadelake" VM, 32 vCPU). The 9cb264e44-style limits overestimate by about that factor
+    (stated; no limit is changed).
+- *Escalation 106 branch:* both sets are ≥ 0.20. Neither full toy campaign (c0001–c0074) is frozen; the full configs
+  stay frozen and unsubmitted.
+  - Each set's global significance uses P2-R8's committed Gross–Vitells fallback (scan_limits.gross_vitells, unchanged,
+    u0 = 0.5, scan_limits.py 90123ba1… in run-dm-9).
+  - The input is the observed local q0(m) of the fixed-code anchored final records: final-xs1d.json ca428d69… and
+    final-xs2d.json f84ba98c…, bb̄-NFW nominal, 53 masses, all with q0. These equal the pilots' q0_observed exactly.
+  - It is stated as a fallback taken under escalation 106, not after the 2 % toy stop, and N(u0) comes from a single
+    realisation. The pilot face fraction is reported with it.
+  - Tool: lanes/dm/gv_fallback.py 19e0060e4ac8905bef2374487bd6caecdbc979cfb5ed974dac2af9b7a55cc8f9. It refuses unless
+    the pilot judgement is PASS with face fraction ≥ 0.20 for the same set. Z = Φ⁻¹(1 − p).
