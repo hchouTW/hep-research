@@ -6,7 +6,7 @@
   "totals": {
     "external_runs": {
       "F1C+F1Cb": 2896,
-      "P2+R2": 1797
+      "P2+R2": 1820
     },
     "jobs_submitted": 5134,
     "core_hours": 329.21,
@@ -2105,7 +2105,7 @@
       "agents": {},
       "branch": null,
       "merge_commit": null,
-      "runs_used": 1797,
+      "runs_used": 1820,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
