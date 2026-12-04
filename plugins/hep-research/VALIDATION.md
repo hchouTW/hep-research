@@ -18854,3 +18854,20 @@ freeze tool, recorded before any toy timing or freeze (2026-12-04, dm-r11).**
 - *Next, in this order per set:* the anchored final record, then staging, then the timing redone for the
   anchored model (login node, sample toys), then the P2-r72 / P2-r73 freeze. Manifest seeds stay
   20261217800 / 20261217900.
+
+**Lane bigdm: P2-r78 p2-bigdm-xs2-anc1 collected; BIG × xs2 anchor linear records; xs2 profile chain recorded before
+use (2026-12-04, bigdm-r10).**
+- *Collected:* Slurm 8171579, 30/30 done at 1 attempt each (status lanes/bigdm/p2-bigdm-xs2-anc1-status.json; sacct
+  60 COMPLETED lines, watch-8171579). `bigdm_runs.py merge` 41122dd0… (`- -`, the 8 earlier xs2 1D campaigns and
+  anc1) reports no problems. The store emulator/bigdm-xs2/runs.json is now
+  542da1ab0a14074df9691d8811715247e82c730128932bc0c43beaebafa5b594 (117 runs). The old store is kept as
+  runs-9593c3b2.json, and its 87 runs are byte-identical in the new store. The modulation check
+  `check_modulation_big.py` f771af9d… --add p2-bigdm-xs2-anc1 (plugin root run-bigdm-4, p2_likelihood a14b1b51)
+  passes: 64 runs, worst 0.0377 σ (modcheck-big-add-xs2anc1.json 0e2ca40b…). Reservation removed.
+- *Anchor linear records (item 3, fixed code):* bigdm_anchor.py c64e985f… `linear xs2b anchors/anchors-xs2b.json
+  emulator/bigdm-xs2/runs.json linear/linear-xs2.json (re-spec'd c1bac6b5…) <run-bigdm-4> anchors/linear-xs2b`
+  gives rc 0. Records a1 5cafa568…, a2 8d108dd2…, a3 0949167a…, a4 0d0b54e3…, a5 1c35e4fa…; centre_dev 0.0 for all.
+- *Profiles and check choice (items 4–5), before they run:* anchors/run_profiles_xs2b.sh
+  c78520264d898674fbbbdcf5a7d50fa28b89259c9cc0aad5bddf6d72840dba7e is run_profiles_xs1b.sh with the set changed to xs2b and
+  the anchors to a1–a5. It also waits for the xs1b chain's ALLDONE, so only one heavy job runs at a time. Its output
+  is checks/checks-xs2b-anck1.json, the input to the xs2 anck1 request (≤ 20 runs).
