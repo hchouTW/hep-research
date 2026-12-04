@@ -62,6 +62,13 @@ SETS = {
             "stage_a": "stages-a/sigma-loc-SLIM-xs1.json"},
     "xs2": {"background": "emulator/sb-slim2y/model.json", "f3_campaign": "p2-sb-slim2y",
             "records": "stage-a-SLIM-xs2", "stage_a": "stages-a/sigma-loc-SLIM-xs2.json"},
+    # escalation 96 (a): the re-centred stage B (VALIDATION 511fe22c2); phi starts at the centre record's phi
+    "xs1rc": {"background": "emulator/sb-slim1rc/model.json", "f3_campaign": "p2-sb-slim1rc",
+              "records": "stage-a-SLIM-xs1", "stage_a": "stages-a/sigma-loc-SLIM-xs1.json",
+              "centre": "lanes/dm/recentre/centre-xs1.json"},
+    "xs2rc": {"background": "emulator/sb-slim2rc/model.json", "f3_campaign": "p2-sb-slim2rc",
+              "records": "stage-a-SLIM-xs2", "stage_a": "stages-a/sigma-loc-SLIM-xs2.json",
+              "centre": "lanes/dm/recentre/centre-xs2.json"},
 }
 DM_MODEL = "emulator/dm-slim1/model.json"
 DM_JUDGEMENT = "emulator/dm-slim1/dm-judgement-esc90.json"
@@ -237,6 +244,12 @@ class SlimFit:
         sa = json.loads((self.p2 / cfg["stage_a"]).read_text())
         self.phi_stage_a = float(sa["best_fit_natural"]["phi_2011_2018_gv"])
         self.files["stage_a"] = sha(self.p2 / cfg["stage_a"])
+        if "centre" in cfg:
+            cen = json.loads((self.p2 / cfg["centre"]).read_text())
+            if cen.get("format") != "p2-slim-recentre/1" or f"{cen['set']}rc" != set_name:
+                raise FitStop(f"{cfg['centre']}: not this set's centre record")
+            self.phi_stage_a = float(cen["best_fit_natural"]["phi_2011_2018_gv"])
+            self.files["centre"] = sha(self.p2 / cfg["centre"])
         self.model = pl.JointDataModel(self.joint, self.f3, phi_start=self.phi_stage_a)
         prior = json.loads((self.p2 / PRIOR).read_text())
         f1c = json.loads((self.out_root / F1C_RESULT).read_text())["fits"][0]["fisher_full"]
