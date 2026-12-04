@@ -102,3 +102,4 @@ Orchestrator only (§0.9). One row per item.
 | 95 | 2026-12-04 | P2 | maintainer decision | BIG modulation check preview fails at one unused corner (0.066 σ); fit-used runs ≤ 0.038 σ; point set not committed beforehand | — | R2 | maintainer: (a) commit the fit-used point set, rerun on committed code, corner as stated limit (decisions.md) | closed |
 | 92 | (update) | P2 | — | exclude_nodes merged e06535f7e; site partition file written | — | — | — | closed |
 | 96 | 2026-12-04 | P2 | method | SLIM P2-R9 null fits on a source-box face in both sets | diagnostics (covariance members) | R2 | recommendation applied: re-centred SLIM stage B per set (P2-R9's named path), P2-R5 unchanged (decisions.md) | closed |
+| 97 | 2026-12-04 | P2 | maintainer decision | Global toys (P2-R8) ≈ 113 CPU-h per set; job kind and run-cap accounting | — | — | maintainer: crflux_job tool kind, not counted against the 5000 cap, D16 core-h limits (decisions.md) | closed |
