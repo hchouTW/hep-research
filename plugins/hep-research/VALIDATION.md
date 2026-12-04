@@ -18871,3 +18871,30 @@ use (2026-12-04, bigdm-r10).**
   c78520264d898674fbbbdcf5a7d50fa28b89259c9cc0aad5bddf6d72840dba7e is run_profiles_xs1b.sh with the set changed to xs2b and
   the anchors to a1–a5. It also waits for the xs1b chain's ALLDONE, so only one heavy job runs at a time. Its output
   is checks/checks-xs2b-anck1.json, the input to the xs2 anck1 request (≤ 20 runs).
+
+**Lane dm: P2-r79 collected; xs2d anchor linear records; anchored profiles started (2026-12-04, dm-r11).**
+- *P2-r79 `p2-slimdm-xs2-anc1-r2` (Slurm 8171802):* 18/18 COMPLETED at the first attempt, on hpa-wn25/31/33.
+  - ExcNodeList=hpa-wn30 on all 18 tasks, captured while they ran (slimdm/watch/8171802/scontrol-8171802-first.txt).
+    sacct shows no step on hpa-wn30.
+  - Batch status complete (integration tool, --partition-nodes; slimdm/p2-slimdm-xs2-anc1-r2-status.json).
+  - Store emulator/slimdm-xs2/runs.json 3e6c3b108498692837700e8a49cce18684f01438c4ff7beaf5e11a02cfa791f6
+    (69 runs; slimdm_runs.py merge with s1, s2, st1, chk1, anc1-r2; 0 problems). runs-pre-anc1.json e9917ef7… kept.
+  - Modulation check (check_modulation_slimdm.py 0798dacd…, run-dm-6, `--add` with all 10 campaigns):
+    slimdm/modcheck-slimdm-add-anc1x2.json 4514c8a29c0b3aa615f22b209136752ff73a44fd7cc3f641682acfe598b6eae9
+    **PASS**, 140 runs. Worst 0.0492 σ, unchanged (SLIM T e1+, p bin 1, φ 0.4). Worst anc1-r2 run 0.0444 σ
+    (SLIMD2 anc1 a3 forward abund_H, p, φ 0.4).
+  - Reservation removed.
+- *xs2d anchor linear records* (slimdm_anchor.py 807607ee…, `linear xs2d`, store 3e6c3b10…, base linear-xs2.json
+  f29b48be…): slimdm/anchors/linear-xs2d/
+  - linear-xs2d-a1.json f05234ee94cd63eab54cde96d720eaee2492ddd026fa7b5020f4a93642a3c792
+  - linear-xs2d-a2.json ec3ce3345bee5de889be58329ddd6f6f526b9f5408514970711ad6134ea7103a
+  - linear-xs2d-a3.json adeb752257bd3fd61d22d0e2e24fdded1b43442846f60092682f3d6683d2abed
+  centre_dev 0.0 for all three.
+- *xs1d anchor linear records* (store ab9aa80a…, base linear-xs1.json 5bc4a682…): slimdm/anchors/linear-xs1d/
+  - linear-xs1d-a1.json 0a398ae3c5eb9f5c22f361c8b76b3c487089c6f467ee5386384f1ef65a8bcca4
+  - linear-xs1d-a2.json 0571104f08d49ea840bc53d057b3b06669b95decdcbd2db01f0348046bc0d691
+  - linear-xs1d-a3.json 5ba83cc2ecce6a37f26a6d59af4ea8c3eac61f6dde18030fc85e621767f5a3b0
+  centre_dev 0.0 for all three.
+- *Profiles:* run_anchor_profiles.sh 41998457…, both sets running.
+  - xs1d a3 done: profiles-xs1d-a3.json, 52 hypotheses, 0 problems, 9.5 min.
+  - The fixed-code rescans run for xs1d; xs2d follows them.
