@@ -18898,3 +18898,38 @@ use (2026-12-04, bigdm-r10).**
 - *Profiles:* run_anchor_profiles.sh 41998457…, both sets running.
   - xs1d a3 done: profiles-xs1d-a3.json, 52 hypotheses, 0 problems, 9.5 min.
   - The fixed-code rescans run for xs1d; xs2d follows them.
+
+**Lane dm: SLIM × xs1d anchored profiles and anchor check choice (items 4–5, A1), recorded before the freeze of
+P2-r80 p2-slimdm-xs1-anc1chk (2026-12-04, dm-r11).**
+- *Profiles* (slimdm_anchor.py 807607ee…, run-dm-6, esc100 null 4ca5f766…, the 10 esc100 xs1d scans; 0 problems in
+  all three; no outside-domain point, no fit-side face, every s_up at Δχ² 2.71 ± 0.01):
+  - profiles-xs1d-a1.json e589ff4eb50e9cf0b45847556616f575be94134964593849c829427a1b57b89d (165 hypotheses);
+  - profiles-xs1d-a2.json 6a00876d571c32701ff7f2e71e807269848380ac415078af8bfc24894f502109 (152);
+  - profiles-xs1d-a3.json cda8437eeeb88d732377bc3ca8863df4dc284a1751d78c9f6e180280801ffc3e (52).
+- *Check choice* (`checkpoints`): slimdm/checks/checks-xs1d-anck1.json
+  9571ab98a59e5e048d0545daf3f959c36368687ddf151f49d238f7c7a481410b. **8 checks.**
+  - a2: 278 candidates, ranks 0, 1/3, 2/3, 1 at distances 0.190 / 0.281 / 0.633 / 1.059:
+    - CosmiXs rs 1 TeV s_up (rank 0);
+    - bb̄-NFW nom 7 TeV s_up;
+    - W⁺W⁻ nom 550 GeV ŝ;
+    - W⁺W⁻ rs 4 TeV ŝ.
+  - a3: 53 candidates, at distances 0.473 / 0.615 / 0.719 / 1.294:
+    - Einasto rs 150 GeV s_up (rank 0);
+    - bb̄-NFW rs 260 GeV s_up;
+    - W⁺W⁻ rs 220 GeV s_up;
+    - W⁺W⁻ rs 260 GeV s_up.
+  - **a1: 0 candidates, so no check (item 4: "fewer than 4: all of them").** Under model a1, every one of its 291
+    in-scope U points lands nearer θ_0 than any anchor centre: 1.92–3.0 from a1's centre (median 2.71), median
+    1.83 from θ_0. So a1 has no r_acc and covers nothing (item 5), as the rule is written; it is not moved or
+    replaced. This is stated, not a stop condition.
+  - All 18 bb̄-NFW nominal ŝ points in U (800 GeV–10 TeV, all from a1's cluster) lie 0.60–0.98 from a2's centre
+    under model a2, inside a2's farthest check (1.059). So whether they are covered depends on the a2 checks, and
+    the global significance stays possible. Under model a2, 140 of a1's cluster points lie within 1.059 of a2's
+    centre.
+- *Request P2-r80 `p2-slimdm-xs1-anc1chk`:*
+  - built by make_slimdm_1d.py e4eeff83… `check xs1 anc1chk` on p2-sb-slim1rc's requests and registry-run12.json;
+  - 8 items, labels 'SLIMD1 anc1chk check <name>', requests_sha256
+    e29dcf54d7b25414c87c26c6deec770ac57beb3ca9d3d48015baa1980ddff65d, offline check 0 problems;
+  - frozen with freeze_dm_rc.sh 37d42098… on crflux-p2-run12 (f2f97fa31), seed 20261218200 (free);
+  - reserved 8 expected / 16 worst.
+  - SLIM anchor runs so far: xs1d 18 + 8 = 26, xs2d 18, against the stated worst case of 60 per set.
