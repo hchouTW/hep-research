@@ -18965,3 +18965,42 @@ p2-slimdm-xs2-anc1chk (2026-12-04, dm-r11).**
   - frozen with freeze_dm_rc.sh 37d42098… on crflux-p2-run12, seed 20261218300 (free);
   - reserved 8 / 16.
   - xs2d anchor runs: 18 + 8 = 26 of the 60 stated.
+
+**Lane dm: P2-r80 collected; SLIM × xs1d anchor check judgement: STOP, a2's rank-0 check fails (2026-12-04, dm-r11).**
+- *Wording correction to 4aa7805a4 (approver):* under model a1, a1's 291 in-scope U points lie 1.92–3.957 from
+  a1's centre, not "1.92–3.0"; 37 of them are beyond 3.0. The approver also notes:
+  - U points never fall back to the base model;
+  - 140 of a1's cluster points fall in a2's scope;
+  - 8 are in no usable scope (bb̄-NFW and Einasto s_up at 550/600 GeV, nominal and ratio-scaled); they join the
+    residual.
+- *P2-r80 `p2-slimdm-xs1-anc1chk` (Slurm 8174316):* 8/8 COMPLETED at the first attempt on hpa-wn25/27/28.
+  - ExcNodeList=hpa-wn30 on all 8 tasks, captured while they ran (slimdm/watch/8174316/). No step on hpa-wn30.
+  - Batch status complete.
+  - Store emulator/slimdm-xs1/runs.json fc32d312ad25c91ada1d845e194654812192b68499a61c7f9a3302364d928186 (77 runs);
+    runs-pre-anc1chk.json ab9aa80a… kept.
+  - Modcheck (0798dacd…, `--add` with 11 campaigns): slimdm/modcheck-slimdm-add-anck1x1.json
+    3c7b871f37e430f18df0ab7045ee71db083678a19973095ba902507b9e123715 **PASS**, 148 runs. Worst 0.0492 σ unchanged;
+    worst anc1chk run 0.0454 σ.
+  - Reservation removed.
+- *Judgement* (slimdm_anchor.py 807607ee… `checkjudge`, run-dm-6, esc100 null, linear-xs1d records, checks
+  9571ab98…, store fc32d312…, tag anc1chk): slimdm/anchors/checkjudge-xs1d-anck1.json
+  62ca76065c450b030c9d388d7dbfe4cd08ad2fa65754a55d864e72fe07427cac (exit 4).
+  **Verdict: STOP, rank-0 check failed. 7 of 8 pass.**
+  - a3: all 4 pass (max deviation ≤ 0.037 σ, |Δχ²| ≤ 0.065); r_acc_a3 = 1.294.
+  - a2: 3 of 4 pass (r_acc_a2 = 1.059 by the definition), but its rank-0 check fails: CosmiXs rs 1 TeV s_up,
+    distance 0.190, max deviation 0.091 σ (p, bin 67; within 0.1), **Δχ² +0.110 > 0.1**.
+  - All four a2 checks show almost the same deviation, whatever their distance (0.19 to 1.06): p 0.091–0.092 σ in
+    the same bin 67, He 0.071 σ, p̄/p 0.031–0.032 σ, and Δχ² +0.056…+0.110. All four have δγ_inj = 0 (the escalation 100
+    domain bound), while a2's centre has δγ_inj = 0.0045, and its stencil steps δγ_inj forward (+0.005). The other
+    four sources move very little. So the error comes from the 0.0045 → 0 move in δγ_inj, across the side the
+    forward step does not sample (a non-linear response near δγ_inj = 0), not from distance.
+- *Consequences if a2 cannot be used:*
+  - The 18 bb̄-NFW nominal ŝ points in U (800 GeV–10 TeV) are covered by no anchor (a1 has no check; under model a1
+    they lie 2.1–3.0 from its centre), so xs1d has no global significance (item 6).
+  - The scratch run below estimates what needs a2: roughly a2's 278 candidate points and the 140 a1-cluster points
+    in its reach.
+- *Scratch (not a result):* a final with an assumed r_acc (all checks passing) was run in a scratch folder only to
+  time the anchored toys. It is not used.
+- *Per the rule (b9a342cca item 4), I stop and report.* No final scan, limit or toy freeze is made for xs1d.
+  P2-r81 (xs2d checks) is with an approver. Its a2 centre is at δγ_inj 0.012, and its a2 check points are not all
+  at the bound.
