@@ -18053,3 +18053,33 @@ final (2026-12-04).**
   - Frozen with freeze_bigdm.sh 7b9a1fe2… on crflux-p2-run-bigdm-1 at 23663342b (exclude_nodes hpa-wn30,
     --partition-nodes). Reserved 44.
   - Not counted in the null cap. P2-R10's run count for checks is 23 per set, and this request is 22.
+
+**Lane dm: escalation 100, SLIM direct-run nulls, scans and check points rerun under δγ_inj ≥ 0; check requests
+P2-r70 / P2-r71 before their freeze (2026-12-04).**
+- *Run:* run_esc100.sh 43ccd2ef… on run-dm-4 (11559ecfe), 2 threads. Records are under `lanes/dm/slimdm/esc100/`.
+- *Nulls:* null-xs1d.json 4ca5f766…, null-xs2d.json 18821697…: converged, the same covariance hash as be3e1cc1a, and
+  χ² 546.110 / 551.625, within 2e-7 of the unbounded nulls. Max |Δθ| is 5e-4, a flat direction. δγ_inj is 0.283 /
+  0.264, not at the bound.
+- *Scans (nominal):* every scan is `done`: no data fit on a face, no point outside the domain, no s_up refit off
+  2.71, no restart cap. Best mass and q0 are unchanged: bb̄-NFW 240 GeV with q0 9.43 / 10.04; bb̄-Einasto 240, 9.44 /
+  10.05; W⁺W⁻ 280 / 240, 12.11 / 13.18; CosmiXs 200, 8.11 / 9.23; core 0.5 300 / 200, 8.30 / 8.87.
+  - **Limits flagged `limit_at_domain_bound`:** bb̄-NFW 15/53 (xs1d, 1.1–10 TeV) and 14/53 (xs2d, 1.2–10 TeV);
+    Einasto 15 / 14; W⁺W⁻ 17 / 3; CosmiXs 5 / 4; core 4 / 4.
+  - The bb̄-NFW s_95 moves by −1.9 %…0 (xs1d) and −0.4 %…+0.01 % (xs2d).
+  - Every ŝ and s = 0 fit has δγ_inj ≥ 0.083. No data fit is at the bound, so the toys' data precondition holds.
+  - Records: xs1d bb-nfw 1d51e45a…, einasto b10b96d1…, WW 1f7eb293…, cosmixs 37522b37…, core 4a58a4e9…; xs2d
+    4527d46c…, 31bccf8e…, 822a01ab…, f16a7d63…, ff433f40…. The ratio-scaled scans follow in the same chain.
+- *Check points* (slimdm_checkpoints.py c940144a…): `esc100/checks-xs1d.json` cd651a5b…, `checks-xs2d.json` e5376e90….
+  - Each set has 23 distinct points, problems [].
+  - Every point has δγ_inj ≥ 0: 4 per set are on the bound, at s_up of bb̄-NFW 2, 3, 5 and 10 TeV (≤ 1e-7). None is
+    outside the domain and none is on a φ/ν face.
+  - Max ‖z_S‖ from θ̂0 is 3.71 (xs1d) and 3.58 (xs2d). They supersede 6943c457 / f288c4e5.
+- *Requests (make_slimdm_1d.py 739acaa5… check, run12 registry, offline check 0 problems):*
+  - **P2-r70-dm-p2-slimdm-xs1-chk1:** 23 items, requests_sha256 c44b715b…, seed 20261217600 (k = 6).
+  - **P2-r71-dm-p2-slimdm-xs2-chk1:** 23 items, requests_sha256 6592f6fc…, seed 20261217700 (k = 7).
+  - Freeze with freeze_dm_rc.sh df2f7377… on crflux-p2-run12: base p2-bg-design-1, exclude_nodes ["hpa-wn30"],
+    `--partition-nodes`, no pilot (exclude_nodes proven by P2-r50/r52).
+  - Labels are `SLIMD<n> chk1 check <name>`. Judgement: slimdm_checkjudge.py 6e065f38…, then r_acc, then the
+    refinement list (≤ 8 hypotheses × 3 stages per set; beyond that, not computed, as escalation 100 states).
+- *Budget:* reserved 23 expected / 46 worst per set (reserved.json). Inside escalation 98's line of 42 expected /
+  214 worst per set: the lane has used 38 runs across both sets.
