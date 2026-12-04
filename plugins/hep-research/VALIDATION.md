@@ -19468,3 +19468,17 @@ before the freeze (2026-12-04, bigdm-r10).**
 - *e103 xs2 base scans (all 10 rc 0, ALLDONE 11:09Z):* the best masses are unchanged (bb̄ 160 GeV, W⁺W⁻ 150 GeV,
   CosmiXs 200 GeV). q0_max drops by 0.23–0.32: bb̄-NFW nominal 7.945 → 7.717, W⁺W⁻ nominal 10.004 → 9.685. Per mass,
   |Δq0| ≤ 0.345 and |Δs_95|/s_95 ≤ 3.4 %. The ok-row counts are unchanged. This completes the e103 rerun record.
+
+**Lane bigdm: BIG × xs2 anchored profiles, check choice anck1, A2 test; request P2-r87 `p2-bigdm-xs2-anck1`, recorded
+before the freeze (2026-12-04, bigdm-r10).**
+- *Profiles (bigdm_anchor 19a3bf3a, run-bigdm-4, fixed-code null-xs2b, e103 scans, 12:21–14:11Z):* a1 112
+  (6dec4d56…), a2 82 (bb77182d…), a3 68 (a2d3f5f4…), a4 61 (723be303…), a5 51 (ac7c06ce…). All rows are ok and no
+  problems were raised.
+- *Check choice:* checks/checks-xs2b-anck1.json ace8e4699426b70d24b43d8cb7f032c2d69d4bf79cdf18b8c945ae62afbe60e1, 16
+  points, 4 each for a2–a5. Candidates: a2 86, a3 27, a4 24, a5 14. **a1 has 0 candidates**, as in xs1: under a1's
+  model its points move nearer a0 or other anchors. So a1 has no check and no r_acc, and covers nothing.
+- *A2.1 test (bigdm_a2 e007907e):* no BIG × xs2 anchor is bound-sitting. The smallest check-point δγ_inj is 0.111,
+  and the per-anchor maxima are 0.18–0.43. No re-centring.
+- *P2-r87 `p2-bigdm-xs2-anck1`:* make_bigdm_1d.py de5b8845… `check anck1 checks/checks-xs2b-anck1.json … xs2` gives 16
+  items ('BIG2 anck1 check <a>-<hyp>'), requests_sha256 e70275a9…, offline check 0 problems. Seed 20261215717.
+  Reserved 32 worst. The xs2 anchor-run total is 30 (P2-r78) + 16 = 46 ≤ 60.
