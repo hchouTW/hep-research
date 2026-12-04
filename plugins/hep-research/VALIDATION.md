@@ -17211,3 +17211,90 @@ code; committed before the two freezes (2026-12-04).**
   condition: chunk ok, response ok, and the job's scheduler record shows ExcNodeList=hpa-wn30. The xs2 request is
   submitted only after that pilot passes.
 - *Budget:* 6 chunks × 2 attempts = 12 worst each (24), within P2-R10's 12/36 null-stage line per set.
+
+**Lane dm: escalation 96 (a), the re-centred SLIM stage B per cross-section set (rule text before any design output or
+freeze; 2026-12-04).**
+- *Why:* the SLIM null fits in the P2-R9 likelihood end on the source-box face z_S(ln abund_H) = −2.5 in both sets
+  (cd9ac0f98). Escalation 96 applies (a): a new local design per set, centred at the P2-R9 null, its box sized by the
+  P2-R9 likelihood's source covariance, judged under the unchanged P2-R5. The DM templates (dm-slim1, PASS 53/53
+  under escalation 90) stay valid: they are source-independent and not retrained.
+- *Face-limited values (recorded, not a centre):* xs1 γ_inj_H 2.3549, γ_inj_He 2.3120, δγ_inj 0.3975, abund_H 54.92,
+  abund_He 20.75, φ 0.655 GV, χ² 540.7/192; xs2 2.3337, 2.2937, 0.4336, 49.65, 19.00, φ 0.627 GV, χ² 553.8/192
+  (`lanes/dm/p2-slim-null-xs{1,2}.json`).
+- *Re-centring procedure* (`lanes/dm/recentre_slim.py`, sha256 7214d510…6cb2): the P2-R9 null of
+  `p2_slim_fit.run_null` (committed 11c1f6cc7 + 8ba7b5271: same data, emulator, start, J/C_xs iteration, restarts)
+  with one change, the z_S bound widened from 2.5 to 12. The emulator's source quadratic is then extrapolated. It
+  only places the centre; it is never used for inference.
+  - Stop and report if the J iteration does not converge, the fit is on a widened face, δγ_inj ∉ [0, 1], or a source
+    parameter is outside the usine 0.8.1 domain (registry-run12.json).
+  - Results (`lanes/dm/recentre/centre-xs1.json` 5118aab2…6b12, `centre-xs2.json` 7ff23bad…2ff2): J iteration
+    converged in 3, off every face, inside the domain.
+
+    | set | γ_inj_H | γ_inj_He | δγ_inj | abund_H | abund_He | φ (GV) | ν | χ² (own C) |
+    |---|---|---|---|---|---|---|---|---|
+    | xs1 | 2.3814 | 2.3349 | 0.2466 | 61.95 | 23.04 | 0.687 | −0.22 | 545.1 |
+    | xs2 | 2.3758 | 2.3305 | 0.2376 | 60.15 | 22.50 | 0.679 | −0.31 | 550.0 |
+
+  - χ² values at different J points are not comparable (C moves with J). The face fit's χ² + ln det C is lower than
+    the re-centred point's by 4.4 in xs1 and higher by 3.9 in xs2. P2-R9's null is the J-iterated minimum of χ² at its
+    own C, so this is recorded, not used.
+  - Sensitivity (diagnostic, `lanes/dm/diag_recentre_linear.py` 24d5aaa8…14d4): with the emulator's source quadratic
+    terms scaled by 0, 0.5 or 1.5, the re-centred point moves by at most 0.61 (xs1) and 0.48 (xs2) in the new box's
+    whitened units. The extrapolation does not decide the centre to within the box.
+- *Box:* Σ_R9 is the 5 × 5 source block of F⁻¹ at the re-centred point. F = GᵀG + e_ν e_νᵀ, with G = ∂(L⁻¹μ)/∂θ by
+  central differences (step 10⁻³), θ = (z_S, φ, ν), and C = LLᵀ the P2-R9 covariance of the converged iteration. So φ
+  and ν are profiled, and ν keeps its unit constraint. Σ_R9 is mapped to the fit coordinates (γ_inj_H, γ_inj_He,
+  δγ_inj, ln abund_H, ln abund_He) by the emulator's source whitening. The design box is |z_S| ≤ 2.5 in Σ_R9's
+  eigen-coordinates (A_S = V√w), as P2-R6.
+  - σ (xs1): 0.0091, 0.0084, 0.134, 0.040, 0.035 (stage A: 0.0081, 0.0073, 0.083, 0.037, 0.031). xs2 is within 0.003
+    of these.
+  - **Not wider in every direction.** √(generalised eigenvalues of Σ_R9 against stage A's Σ_loc): xs1 0.37, 0.50,
+    1.12, 1.26, 1.84; xs2 0.37, 0.51, 1.10, 1.26, 1.82. Two directions are narrower, which a local emulator tolerates.
+  - In the new whitened units, the face point lies 2.93 (xs1) and 4.78 (xs2) from the new centre along one
+    eigen-direction, and stage A's point lies further out. Neither is inside the new box.
+- *Design* (`lanes/dm/make_stage_b_recentred.py`, sha256 f5a85257…70b8): a copy of make_stage_b_design.py
+  (5ead11a1…e0d7) with CONFIG SLIM-xs1-rc or SLIM-xs2-rc, the centre record above as its Σ input (format and set
+  asserted), and fresh seeds.
+  - Layout as the P2-R6 addendum's later configurations: centre, 8 transport stencil points, 12
+    `train-transport-cross` points ±(h_i e_i + h_j e_j), 10 axial points at 2.5, 16 corners at 1.25, 7 SH, 3 TH and 3 J.
+    That is 60 points, 13 held out (21.7%).
+  - Transport block: P2-R4's t0, Σ_T and A_T, unchanged. Base item 'SLIM T centre' of p2-bg-design-1, plus the set-2
+    declared table be8c6c1e for xs2. Its non-source parameters must equal the stage-A s0 request
+    (p2-sa-slim1-s0 or p2-sa-slim2y-s0; asserted).
+  - Seeds (SH, TH, J sources, J transport), committed here before any output: SLIM-xs1-rc 2026120491–2026120494,
+    SLIM-xs2-rc 2026120495–2026120498. All 60 points of each set are new runs; nothing is reused from earlier
+    campaigns.
+  - No selection on any result. The held-out points are fixed by these seeds, the centre record and the transport
+    block alone, and none is dropped or replaced after any output. A chunk lost before its payload is rerun as the
+    identical item (escalation 94 precedent), not redrawn. Points outside δγ_inj ∈ [0, 1] or the domain are pulled
+    along their ray (P2-R4 rule; recorded in the label).
+  - Offline dry run (not a request): 60 points and 13 held out per set. One axial point is pulled, f = 0.720 (xs1) and
+    0.706 (xs2), on δγ_inj ≥ 0. convert-design and declare-split pass; offline_check_requests reports no problem.
+- *Accuracy:* P2-R5, unchanged. `stage_b.py` (c9b0bb60…) runs, train and judge are used with emulator/bg-1
+  targets.json and fixed-SLIM.json, from `$CRFLUX_OUT/p2/emulator/sb-slim{1,2}rc/`. PASS: the set's model replaces
+  its SLIM background. FAIL: stop and report (no retraining, no new design).
+- *Before any fit, after PASS:*
+  - escalation 93's f₃ check on the new design's source-varied points, with f₃ taken from its own 'SLIM T centre' 1D
+    run (≤ 0.05 σ_data at φ 0.4/0.6/0.9);
+  - the P2-R9 modulation check (same method and tolerance, 0.05 σ_data) on the new centre, SH, TH and J runs.
+  - Then `p2_slim_fit.py` SETS points at the new model and f₃ campaign (a commit), and the null is refit in P2-R9
+    unchanged (box 2.5 of the new model).
+- *If the re-centred null again ends on a face:* stop and report as a new escalation. There is no second re-centring
+  and no scan.
+- *Otherwise:* the 53-mass bb̄-NFW scan with limits per P2-R7, P2-R8 and P2-R9, and the P2-3 local lines (centre-only
+  templates). The global toys are a written proposal only (no freeze).
+- *Runs:* one campaign per set, p2-sb-slim1rc and p2-sb-slim2rc, each 60 chunks of 1 item.
+  - Job: no-DM 1D provider-batch, the same kind and job code as p2-sb-slim2y (P2-r43). Run worktree crflux-p2-run12
+    at f2f97fa31, registry-run12.json.
+  - Resources: edr2-al9_moderate_serial, 1 CPU, 2000 MB, 00:15:00, max_attempts 2, with `slurm.exclude_nodes:
+    ["hpa-wn30"]` (escalation 92; `--partition-nodes $CRFLUX_OUT/site/partition-nodes.json`). Freeze wrapper
+    `lanes/dm/freeze_dm_rc.sh` (df2f7377…675d).
+  - exclude_nodes had not run in any campaign at this commit (lane bigdm's P2-r48 pilot is frozen, not run). So
+    p2-sb-slim1rc carries a 1-chunk pilot at the D16 pilot defaults (c0000; edr2-al9_short_serial, 01:00:00, 2000 MB,
+    1 CPU, throttle 1).
+    - The pilot passes when the chunk and response are ok, scontrol/sacct show ExcNodeList=hpa-wn30, and no task ran
+      on hpa-wn30.
+    - Its full part (c0001–c0059) and p2-sb-slim2rc are submitted only after a passing exclude_nodes pilot.
+  - Manifest seeds 20261216000 (xs1) and 20261216100 (xs2).
+  - Runs: 120 expected and 240 worst, at 2 attempts per chunk. The budget_cross_terms worst-case projection already
+    counted one re-centred local design per configuration.
