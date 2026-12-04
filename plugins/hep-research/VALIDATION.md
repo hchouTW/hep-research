@@ -18546,3 +18546,22 @@ text (829ba642d) (2026-12-04, bigdm-r9).**
   model are recorded before any BIG toy freeze.
 - *Order:* a set's toy freeze waits until its anchors are judged and its final anchored scan is done. No limit,
   budget, criterion or check changes. This closes the open point of HANDOVER-bigdm-r9 (toy/observed mismatch).
+
+**Lane bigdm: P2-r75 p2-bigdm-xs1-anc1 collected; approver CP1 notes on A1; f3 override key (2026-12-04, bigdm-r9).**
+- *Collected:* Slurm 8170239, 36/36 done, 1 attempt each (status lanes/bigdm/p2-bigdm-xs1-anc1-status.json).
+  `bigdm_runs.py merge` 41122dd0… (sb-big1 seeding plus the 7 xs1 1D campaigns and anc1): no problems. Store
+  emulator/bigdm-xs1/runs.json 2a841427… (106 runs). The old store is kept as runs-fe0f5454.json, and its 70 runs
+  are unchanged in the new store. Modulation check `check_modulation_big.py` f771af9d… --add p2-bigdm-xs1-anc1:
+  PASS, 70 runs, worst 0.0377 σ (modcheck-big-add-anc1.json 4168dadb…). Reservation removed.
+- *Approver CP1 limits (P2-r75 approval, stated):* (1) A1 (b) keeps the base model for points outside U, even where
+  an anchor centre is nearer; every such point lies within r_acc_0 and passed its base check. (2) The anchor is
+  chosen separately for the ŝ point and the s_up point of a hypothesis. The stated error from this mixing is at most
+  0.2 in q0 and in the 2.71 level. (3) The 11 residual xs1 hypotheses (9 W⁺W⁻ s_up, 2 CosmiXs 200 GeV ŝ) exceed the
+  cap of 8. None of them is refined. Each is computed only if an anchor's own checks cover it; otherwise it is not computed.
+- *f3 override key (stated limit; reported to main):* p2_likelihood.py b0ed74ce… JointDataModel.observables reads the
+  per-run 3He fraction from the key "helium3_binstion". The linear records and the check tools pass "he3_fraction".
+  So every BIG (and SLIM direct-set) prediction uses the f3 the model was built with (the base record's lis0), not
+  the run's or the anchor's own. Measured on BIG × xs1 at the null's fit side: own f3 vs base f3 shifts the
+  prediction by ≤ 0.0048 σ_data for the 6 anchor centres (0.0072 σ at 'BIG T centre'). That is below 5 % of the
+  0.1 σ check criterion. The anchor tools use the committed code as it stands, and the anchor records carry their
+  own he3_fraction lis0/J_S, as escalation 93 intends.
