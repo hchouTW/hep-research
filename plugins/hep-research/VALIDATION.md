@@ -19585,3 +19585,21 @@ dm-r14).** Tool gv_fallback.py 19e0060e… (recorded in 0b8178dbc), scan_limits.
 - *P25 draft:* slimdm/p25-family-table-draft.json is now 21ff3874…. It records lane bigdm's confirmation of the BIG
   null rows (null-xs1b e9cf356e…, null-xs2b 06c2908f…, fixed-code a14b1b51, VALIDATION b9a537532). BIG final rows
   follow after bigdm's anchor-check judgement. There is no survival statement before the toy-calibration rule.
+- *Finals (bigdm_anchor 19a3bf3a `final`, rc 0, no problems, 14:36–15:25Z):*
+  - **xs1b** checks/final-xs1b.json cef442704e68b56f1f4d7e95462c3d1c24ce15d49eaae1110836e9e546bd8e17:
+    - χ²_null 440.345. The global significance is possible: all 53 bb̄-NFW nominal ŝ are covered.
+    - Max q0 over the bb̄-NFW nominal ŝ is 5.662 at 200 GeV (local Z 2.38).
+    - bb̄-NFW nominal limits are computed at 31 masses. 22 are not computed (uncovered s_up): 400 GeV and 650 GeV–10
+      TeV. Of the computed s_up points, 11 are on the base model, the rest on a2–a6. None is at the δγ_inj bound.
+    - Residual 182 hypotheses, > 8, so none is refined.
+    - Local Z max per set: W⁺W⁻ 2.43 (180 GeV), CosmiXs 2.31, Einasto 2.38, r_core 0.5 2.38.
+  - **xs2b** final-xs2b.json 87e08e3f072c8594c19b16528bf5b78d3738ce9ad4dc3cbac20de4ec1eb3cdfe:
+    - χ²_null 451.253. The global significance is possible.
+    - Max q0 over the bb̄-NFW nominal ŝ is 7.660 at 160 GeV (Z 2.77).
+    - bb̄-NFW nominal limits are computed at 35 masses. 18 are not computed (uncovered s_up): 500 GeV and 900 GeV–10
+      TeV. Of the computed s_up points, 18 are on the base model, the rest on a2–a4. None is at the bound.
+    - Residual 113, none refined.
+    - Local Z max: W⁺W⁻ 3.11 (150 GeV), CosmiXs 2.60, Einasto 2.77, r_core 0.5 2.69.
+  - *Stated limit:* the heavy-mass s_up points (≳ 0.65–1 TeV) are the a1 clusters. a1 has no check point in either
+    set, so it has no r_acc, and those limits are reported as not computed (rule items 4–5 as written, main's
+    instruction). The ŝ points, and hence q0 and the global statistic, are covered at every bb̄-NFW nominal mass.
