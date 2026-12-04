@@ -18143,3 +18143,13 @@ P2-r70 / P2-r71 before their freeze (2026-12-04).**
   - the block goes only to stdout (the tool kind keeps it).
   It is committed with tests, its hash recorded here, a new run worktree is made at that commit, and the freeze tool
   is revised and its hash recorded.
+- *Correction to 2acc17cc8 (approver, P2-r69 approved, Slurm 8168806):*
+  - **Shared check point.** The point shared by two of the 23 hypotheses is bb̄-NFW s_up at 200 GeV. It enters
+    once from the 13-mass grid and once as the bb̄-NFW best-mass s_up. checks-xs1b.json lists it as
+    'bb-nfw-M200-sup' with two bb-nfw s_up entries. Einasto s_up at 200 GeV ('bb-einasto-M200-sup') is its own
+    point. The text above and the request message to the orchestrator wrongly said that bb̄-NFW and Einasto
+    coincide. The count stays 23 hypotheses on 22 runs.
+  - **Wrapper hash.** scans/run_scans_xs1b.sh 7fae9f00… was recorded after its use: for xs1b from 04:32Z, and for
+    xs2b, the same script with the argument xs2b, from 05:09Z. It calls only bigdm_scan.py e9d885a7… (recorded
+    before use) with p2_slim_fit's scan sub-command. From now on every wrapper script's hash is recorded here before
+    it is run.
