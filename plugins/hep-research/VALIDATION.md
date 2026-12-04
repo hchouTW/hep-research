@@ -19482,3 +19482,9 @@ before the freeze (2026-12-04, bigdm-r10).**
 - *P2-r87 `p2-bigdm-xs2-anck1`:* make_bigdm_1d.py de5b8845… `check anck1 checks/checks-xs2b-anck1.json … xs2` gives 16
   items ('BIG2 anck1 check <a>-<hyp>'), requests_sha256 e70275a9…, offline check 0 problems. Seed 20261215717.
   Reserved 32 worst. The xs2 anchor-run total is 30 (P2-r78) + 16 = 46 ≤ 60.
+- *P2-r87 frozen:* config 9dfcfee1…, bundle 89d5b61c…, manifest 55a1c37b…, verify identical, 17 seeds unique, run
+  worktree crflux-p2-run-bigdm-1 (23663342b). Dry run s001 plan 057f8e85….
+- *P25 inputs (main's question):* lanes/bigdm/linear/null-xs1b.json e9cf356e62a5… and null-xs2b.json 06c2908f4eed…
+  are the fixed-code (escalation 103) nulls: their provenance names p2_likelihood a14b1b51. The pre-fix nulls are
+  linear/pre-e103/null-xs1b 34e974dd… and null-xs2b 8d95a4fc…. BIG −2 ln L = χ² + ln det C: xs1b −2970.9426
+  (χ² 440.3454, ln det C −3411.2880) and xs2b −2960.2975 (χ² 451.2527, ln det C −3411.5502).
