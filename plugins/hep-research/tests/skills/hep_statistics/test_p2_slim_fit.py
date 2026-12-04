@@ -109,6 +109,63 @@ class SlimPieces(unittest.TestCase):
         self.assertEqual(f.on_face([9.0, -9.0, 5.0, 40.0, -3.0, 0.6, 0.0]), [])
         self.assertEqual(f.on_face([0, 0, 0, 0, 0, 0.2, 0.0]), [5])
 
+    def direct_fit(self):
+        """A SlimFit with the direct-set bounds built as __init__ builds them (escalation 100)."""
+        f = object.__new__(sf.SlimFit)
+        f.emu = sf.LinearBackground(self.linear_record())
+        f.n_src = 5
+        f.direct = True
+        src = [sf.DOMAIN_BOUNDS.get(k, (None, None)) for k in f.emu.src]
+        f.bounds = src + [(0.2, 1.2), (-10.0, 10.0)]
+        f.domain_index = {k: f.emu.src.index(k) for k in sf.DOMAIN_BOUNDS}
+        return f
+
+    def test_escalation100_domain_constants(self):
+        self.assertEqual(sf.DOMAIN_BOUNDS, {"delta_gamma_inj": (0.0, None)})
+        self.assertEqual(sf.DOMAIN_UPPER_STOP, {"delta_gamma_inj": 1.0})
+        self.assertEqual(sf.LinearBackground.SRC.index("delta_gamma_inj"), 2)
+        f = self.direct_fit()
+        self.assertEqual(f.bounds[:5], [(None, None), (None, None), (0.0, None), (None, None), (None, None)])
+        self.assertEqual(f.domain_index, {"delta_gamma_inj": 2})
+
+    def test_escalation100_domain_bound_is_flagged_not_a_face(self):
+        f = self.direct_fit()
+        at0 = [2.4, 2.3, 0.0, 4.1, 3.1, 0.6, 0.0]
+        self.assertEqual(f.on_face(at0), [])                     # the domain bound is not a face
+        self.assertEqual(f.at_domain_bound(at0), ["delta_gamma_inj"])
+        self.assertEqual(f.at_domain_bound([2.4, 2.3, 5e-7, 4.1, 3.1, 0.6, 0.0]), ["delta_gamma_inj"])
+        self.assertEqual(f.at_domain_bound([2.4, 2.3, 2e-6, 4.1, 3.1, 0.6, 0.0]), [])
+        self.assertEqual(f.outside_domain(at0), [])
+        self.assertEqual(f.outside_domain([2.4, 2.3, -0.05, 4.1, 3.1, 0.6, 0.0]), ["delta_gamma_inj"])
+        self.assertEqual(f.outside_domain([2.4, 2.3, 1.01, 4.1, 3.1, 0.6, 0.0]), ["delta_gamma_inj"])
+        d = f.domain_flags(at0)
+        self.assertEqual(d, {"delta_gamma_inj": 0.0, "at_domain_bound": ["delta_gamma_inj"], "outside_domain": []})
+        self.assertEqual(f.on_face([2.4, 2.3, 0.0, 4.1, 3.1, 1.2, 0.0]), [5])   # phi on its bound is still a face
+
+    def test_escalation100_bounded_profile_fit(self):
+        """The driver's fit with the direct-set bounds: a chi2 pulling delta_gamma_inj below 0 ends on 0."""
+        import p2_fit_driver as drv
+        f = self.direct_fit()
+
+        class Quad(drv.RouteMLikelihood):
+            def __init__(self, target):
+                self.target, self.y, self.constraints = np.asarray(target, dtype=float), np.zeros(7), []
+
+            def whitened(self, theta, s):
+                return np.asarray(theta, dtype=float) - self.target
+
+        lik = Quad([2.4, 2.3, -0.06, 4.1, 3.1, 0.6, 0.1])
+        r = lik.fit([2.4, 2.3, 0.28, 4.1, 3.1, 0.6, 0.0], bounds=f.bounds, s_fixed=0.0)
+        self.assertTrue(r["converged"])
+        self.assertGreaterEqual(r["theta"][2], 0.0)
+        self.assertLess(r["theta"][2], sf.DOMAIN_AT_BOUND_TOL)
+        self.assertEqual(f.at_domain_bound(r["theta"]), ["delta_gamma_inj"])
+        self.assertAlmostEqual(r["theta"][3], 4.1, places=6)      # the others stay unbounded and free
+        free = Quad([2.4, 2.3, 0.2, 4.1, 3.1, 0.6, 0.1]).fit([2.4, 2.3, 0.28, 4.1, 3.1, 0.6, 0.0], bounds=f.bounds,
+                                                               s_fixed=0.0)
+        self.assertAlmostEqual(free["theta"][2], 0.2, places=6)  # inside the domain: unchanged by the bound
+        self.assertEqual(f.at_domain_bound(free["theta"]), [])
+
     def test_direct_sets(self):
         self.assertEqual(sf.SETS["xs1d"]["linear_model"], "lanes/dm/slimdm/linear-xs1.json")
         self.assertEqual(sf.SETS["xs2d"]["records"], "stage-a-SLIM-xs2")

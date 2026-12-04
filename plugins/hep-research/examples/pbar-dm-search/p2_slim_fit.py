@@ -14,8 +14,13 @@ Direct-run sets (escalation 98, VALIDATION c0ee9bdd0, the P2-R10 addendum for SL
 the linear source model of the set's converged direct-run null (lanes/dm/slimdm/linear-<set>.json, written by lane
 dm's slimdm_fit.py): ln y_LIS(theta_S) = ln y_LIS(theta0) + J_S (theta_S - theta0) on the pbar, p, He bins and the
 run's own 3He fraction (carried ln-linearly), theta_S = (gamma_inj_H, gamma_inj_He, delta_gamma_inj, ln abund_H,
-ln abund_He) with no bound; J (route-M at the null) and the C_xs background ratio are the record's, fixed; templates
+ln abund_He); J (route-M at the null) and the C_xs background ratio are the record's, fixed; templates
 from the direct 2D centre runs (emulator/slimdm-templates/templates.json), both sets.
+Escalation 100 (maintainer, VALIDATION 61b0574de): every fit is profiled inside the provider's declared domain
+delta_gamma_inj >= 0 (bound (0, None)); the other source coordinates stay unbounded. The domain bound is not a face
+(at_domain_bound reports it); a scan row records delta_gamma_inj at s_hat, s = 0 and the profiled s_up point, and a
+limit with delta_gamma_inj at the bound is flagged limit_at_domain_bound. delta_gamma_inj > 1 (the domain's upper end)
+anywhere in a record is a stop.
 
 Sets (--set): xs1 = background of emulator/dm-slim1/model.json (sb-slim1x), f3 from p2-sb-slim1 'SLIM T centre';
 xs2 = emulator/sb-slim2y/model.json, f3 from p2-sb-slim2y 'SLIM T centre'. Both use the set-1 DM templates
@@ -72,6 +77,12 @@ SIGMAV_REF = 3e-26
 Z_S_BOX = 2.5
 S_MAX = 1e4
 GOF_THRESHOLD = 0.01            # P2-R9 interpretation: the DM fit's pbar/p goodness of fit p >= 0.01
+# escalation 100 (VALIDATION 61b0574de): the provider's declared domain of delta_gamma_inj is [0, 1]; P2-R10 profiles
+# every hypothesis of the direct-run sets inside delta_gamma_inj >= 0 (the lower end is a bound, the upper a stop)
+DOMAIN_BOUNDS = {"delta_gamma_inj": (0.0, None)}
+DOMAIN_UPPER_STOP = {"delta_gamma_inj": 1.0}
+DOMAIN_AT_BOUND_TOL = 1e-6
+DCHI2_95, DCHI2_95_TOL = 2.71, 0.01
 E0_CHECK_RTOL, E0_CHECK_MIN_FRACTION = 1e-6, 1e-3
 SETS = {
     "xs1": {"background": "emulator/dm-slim1/model.json", "f3_campaign": "p2-sb-slim1", "records": "stage-a-SLIM-xs1",
@@ -367,8 +378,12 @@ class SlimFit:
         self.files.update(prior=sha(self.p2 / PRIOR), f1c_result=sha(self.out_root / F1C_RESULT),
                           cross_section_map=sha(self.p2 / CROSS_SECTION_MAP))
         self.n_src = len(self.emu.src)
-        self.bounds = ([(None, None)] * self.n_src if self.direct else [(-Z_S_BOX, Z_S_BOX)] * self.n_src) + \
-            list(pl.JointDataModel.fit_side_bounds)
+        if self.direct:
+            src_bounds = [DOMAIN_BOUNDS.get(k, (None, None)) for k in self.emu.src]
+        else:
+            src_bounds = [(-Z_S_BOX, Z_S_BOX)] * self.n_src
+        self.bounds = src_bounds + list(pl.JointDataModel.fit_side_bounds)
+        self.domain_index = {k: self.emu.src.index(k) for k in DOMAIN_BOUNDS} if self.direct else {}
         self.nu_index = self.n_src + 1
         self.constraints = [{"index": self.nu_index, "centre": 0.0, "sigma": 1.0, "name": "rigidity_scale"}]
 
@@ -405,13 +420,38 @@ class SlimFit:
 
     def on_face(self, theta) -> list:
         out = []
+        dom = set(getattr(self, "domain_index", {}).values())
         for i, (x, (lo, hi)) in enumerate(zip(theta, self.bounds)):
-            if lo is None or hi is None:
-                continue                                  # no source face in the direct-run model
+            if lo is None or hi is None or i in dom:
+                continue                                  # no source face in the direct-run model; the domain bound
             tol = 1e-6 * (hi - lo)
             if x - lo <= tol or hi - x <= tol:
                 out.append(i)
         return out
+
+    def at_domain_bound(self, theta) -> list:
+        """Escalation 100: the names of the domain-bounded coordinates on their bound (not a face)."""
+        out = []
+        for k, i in getattr(self, "domain_index", {}).items():
+            lo, hi = self.bounds[i]
+            x = float(theta[i])
+            if (lo is not None and x - lo <= DOMAIN_AT_BOUND_TOL) or (hi is not None and hi - x <= DOMAIN_AT_BOUND_TOL):
+                out.append(k)
+        return out
+
+    def outside_domain(self, theta) -> list:
+        """Escalation 100: domain coordinates beyond the declared upper end (a stop) or below a bound."""
+        out = []
+        for k, i in getattr(self, "domain_index", {}).items():
+            x, (lo, _hi) = float(theta[i]), self.bounds[i]
+            if (lo is not None and x < lo - DOMAIN_AT_BOUND_TOL) or x > DOMAIN_UPPER_STOP.get(k, math.inf):
+                out.append(k)
+        return out
+
+    def domain_flags(self, theta) -> dict:
+        th = np.asarray(theta, dtype=float)
+        return {k: float(th[i]) for k, i in getattr(self, "domain_index", {}).items()} | \
+            {"at_domain_bound": self.at_domain_bound(th), "outside_domain": self.outside_domain(th)}
 
     def theta_names(self) -> list:
         return list(self.emu.src) + list(pl.JointDataModel.FIT_SIDE)
@@ -452,8 +492,12 @@ def run_null_direct(set_name: str) -> tuple[dict, int]:
     face = f.on_face(theta)
     gof = f.gof(lik, theta, 0.0)
     p_pbar = gof["datasets"]["pbar/p"]["p"]
+    dflags = f.domain_flags(theta)
+    stopped = bool(face or dflags["outside_domain"])
     doc.update(
-        status="converged" if not face else "data-fit-on-face", face_coordinates=[f.theta_names()[i] for i in face],
+        status="converged" if not stopped else ("outside-domain" if dflags["outside_domain"] else "data-fit-on-face"),
+        face_coordinates=[f.theta_names()[i] for i in face], domain=dflags,
+        domain_rule="escalation 100: delta_gamma_inj >= 0 bound, not a face (VALIDATION 61b0574de)",
         theta=theta.tolist(), physical=f.emu.physical(theta[:f.n_src]), phi_gv=float(theta[f.n_src]),
         rigidity_scale=float(theta[f.nu_index]), chi2=chi2, fit=fit, gof=gof, log_det_c=lik.log_det,
         minus_two_log_likelihood=chi2 + lik.log_det, zs_from_theta0=f.emu.zs_distance(theta[:f.n_src]),
@@ -463,7 +507,7 @@ def run_null_direct(set_name: str) -> tuple[dict, int]:
         interpretation={"null_pbar_p_gof_p": p_pbar, "label_conditional": bool(p_pbar < GOF_THRESHOLD),
                         "label": (f"conditional on a background model that fails goodness of fit (p = {p_pbar:.2g})"
                                   if p_pbar < GOF_THRESHOLD else None)})
-    return dict(doc, provenance=provenance({})), (0 if not face else 1)
+    return dict(doc, provenance=provenance({})), (0 if not stopped else 1)
 
 
 def run_null(set_name: str) -> tuple[dict, int]:
@@ -554,7 +598,7 @@ def run_scan(null_path: Path, which: str, variant: str, masses_opt) -> tuple[dic
     masses = sorted(temps) if not masses_opt else [float(m) for m in masses_opt.split(",")]
     liks = {m: f.likelihood(jac, cx, temps[m]) for m in masses}
     rep = f.driver.mass_scan(lambda m: liks[m], masses, theta0.tolist(), bounds=f.bounds, s_max=S_MAX)
-    rows, data_face = [], []
+    rows, data_face, outside, limits_at_bound, s_up_problems = [], [], [], [], []
     p_null = null_doc["gof"]["datasets"]["pbar/p"]["p"]
     for pt in rep["points"]:
         m = pt["mass"]
@@ -572,17 +616,34 @@ def run_scan(null_path: Path, which: str, variant: str, masses_opt) -> tuple[dic
                        theta_best=best["theta"], face=bool(faces), gof_best={
                            "pbar/p": g["datasets"]["pbar/p"], "joint": g["joint"], "ranges": g["ranges"]},
                        pbar_p_gof_ok=bool(g["datasets"]["pbar/p"]["p"] >= GOF_THRESHOLD))
+            if f.direct:                                  # escalation 100: the domain flags and the s_up point
+                up = s_up_profile(liks[m], row, f.bounds) if row["s_95"] is not None else None
+                row.update(domain_s_hat=f.domain_flags(best["theta"]), domain_s0=f.domain_flags(null["theta"]),
+                           theta_s_up=None if up is None else up["theta"],
+                           chi2_s_up=None if up is None else up["chi2"],
+                           domain_s_up=None if up is None else f.domain_flags(up["theta"]))
+                if row["s_95"] is not None and (up is None or abs(up["chi2"] - best["chi2"] - DCHI2_95) > DCHI2_95_TOL):
+                    s_up_problems.append(m)
+                row["limit_at_domain_bound"] = bool(row["domain_s_up"] and row["domain_s_up"]["at_domain_bound"])
+                if row["limit_at_domain_bound"]:
+                    limits_at_bound.append(m)
+                if any(d and d["outside_domain"] for d in (row["domain_s_hat"], row["domain_s0"], row["domain_s_up"])):
+                    outside.append(m)
         rows.append(row)
     ok = [r for r in rows if r["status"] == "ok"]
     status = "done"
     if rep.get("restart_cap_hit"):
         status = "not-computed"
-    if data_face:
+    if data_face or outside or s_up_problems:
         status = "not-computed"
     best = max(ok, key=lambda r: r["q0"]) if ok else None
     doc = {"format": FORMAT, "kind": "scan", "set": null_doc["set"], "family": "SLIM", "templates": which,
            "variant": variant, "template_provenance": prov, "null_record": str(null_path),
            "null_record_sha256": sha(null_path), "status": status, "data_face_masses": data_face,
+           "domain_rule": ("escalation 100: delta_gamma_inj >= 0 bound, not a face (VALIDATION 61b0574de)"
+                           if f.direct else None),
+           "limit_at_domain_bound_masses": limits_at_bound, "outside_domain_masses": outside,
+           "s_up_refit_problem_masses": s_up_problems,
            "restart_cap_hit": rep.get("restart_cap_hit"), "points": rows,
            "best_mass_gev": best["mass_gev"] if best else None, "q0_max": best["q0"] if best else None,
            "z_local_max": best["z_local"] if best else None,
@@ -598,9 +659,18 @@ def run_scan(null_path: Path, which: str, variant: str, masses_opt) -> tuple[dic
                                                          "result": p.get("result")} for p in rep["points"]],
                                              "restart_cap_hit": rep.get("restart_cap_hit")}}
     if status != "done":
-        doc["message"] = ("a data fit on a face of the box or a restart-cap mass: no significance or limits for this "
-                          "template set (P2-R9); a re-centred design would be a new request")
+        doc["message"] = ("a data fit on a face of the box, a restart-cap mass, a profiled point outside the declared "
+                          "domain or an s_up refit off 2.71: no significance or limits for this template set (P2-R9, "
+                          "escalation 100); stop and report")
     return dict(doc, provenance=provenance({})), (0 if status == "done" else 1)
+
+
+def s_up_profile(lik, row, bounds) -> dict | None:
+    """The profile fit at s_up as RouteMLikelihood.upper_limit evaluates it (start theta_best, the row's successful
+    attempt, the record's bounds, s_fixed = s_95); None if it does not converge."""
+    att = max(0, int(row.get("attempts") or 1) - 1)
+    r = lik.fit(row["theta_best"], attempt=att, bounds=bounds, s_fixed=row["s_95"])
+    return r if r.get("converged") else None
 
 
 # ------------------------------------------------------------------------------------------------ he3 check
