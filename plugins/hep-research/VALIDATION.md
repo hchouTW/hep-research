@@ -19331,3 +19331,48 @@ possible (2026-12-04, dm-r12).**
 - *Best masses (Z_local):* bb̄-NFW nom 240 GeV 3.07; rs 240 GeV 3.08; W⁺W⁻ 260 GeV 3.48 / 3.47; CosmiXs 200 GeV
   2.87; Einasto 240 GeV 3.07 / 3.09; r_core 0.5 300 GeV 2.88 / 2.88. Conditional labels as in the null record (null
   p̄/p p 1.8e-6).
+
+**Lane dm: SLIM × xs2d final scans and limits under the anchors with A2 (fixed code): global significance possible
+(2026-12-04, dm-r12).**
+- *final* (slimdm_anchor_a2 bfe14359…, run-dm-6; inputs:
+  - esc100 null-xs2d 18821697…;
+  - anchors-xs2d-rc.json f0ea9cba…;
+  - base judgement esc103/checkjudge-xs2d.json f1041e7d…;
+  - anchor judgement checkjudge-xs2d-anck2.json e5c88739…;
+  - linear-xs2d-rc/;
+  - profiles a1 1ce7e731…, a2b c0d736f2…, a3 cbaf2a2e…;
+  - the 10 fixed-code rescans slimdm/esc103/scans/scan-xs2d-*.json, run_esc103_scans.sh 1eeb7d32…, ALLDONE 10:06Z,
+    all rc 0.)
+  Output: slimdm/anchors/final-xs2d.json f84ba98c893418439819120ae27e908b68f1a6b106bbaaa0856c5a6a6f3d6ccc, no problems.
+- r_acc_0 1.573, a2b 0.850, a3 0.774 (a1 none).
+- **All 53 bb̄-NFW nominal ŝ points are covered** (every row has a q0), so **global_significance_possible = true**.
+  Max q0 is **10.04 at 240 GeV (Z_local 3.17)**, local only. The 18 heavy-mass ŝ fits (800 GeV–10 TeV, a2b) lie on
+  the δγ_inj = 0 bound. For the toys, see escalation 105.
+- *Not computed:* 79 hypotheses in total, more than 8, so none is refined.
+  - bb̄-NFW nom 180/200/300 and 500–750 GeV (q0 kept); bb̄-NFW rs 280 and 550–750 GeV.
+  - W⁺W⁻ nom and rs 140–500 GeV and 3–10 TeV (a3's r_acc shrank to 0.774).
+  - Einasto nom 180/200/300 and 550–750; Einasto rs 280 and 550–750.
+  - CosmiXs nom 200 GeV, rs 10 TeV; r_core 0.5 nom 200/300.
+  - The per-set "best mass" in final-xs2d.json is over computed rows only. For W⁺W⁻ it reads 550 GeV, Z 1.81, because
+    the 140–500 GeV rows are not computed. It is not a best-fit mass over the grid (stated).
+- *Limits at the δγ_inj bound (flagged):* 18 per bb̄-NFW and Einasto variant, 15 per W⁺W⁻ variant, 4–5 for CosmiXs and
+  r_core 0.5.
+
+**Lane dm: rule P2-R10 / P2-R8 toys, escalation 105 (maintainer, option (A)): the δγ_inj ≥ 0 domain bound is not a face
+in the global toys either. BIG and SLIM alike, shared through rules_for_other_lanes. Committed before any code change
+or toy freeze (CP1 notice).**
+- *Why:* the xs1d anchored toy job (inputs manifest 763171c2…) stopped with "data-fit-on-face" at bb̄-NFW nominal
+  800 GeV–10 TeV. Those are the a2b ŝ fits at δγ_inj ≤ 4e-10. xs2d has the same 18. p2_fit_driver._face_test counts a
+  one-sided bound as a face, and escalation 100's driver note made that a stop for the toys.
+- *Rule:* in the global toys (P2-R8/R9 S1 with escalations 97, 100 and 102), a fit at the escalation-100 domain bound
+  δγ_inj = 0 (δγ_inj ≤ 1e-6, the escalation-100 flag threshold) is **not a face**, for data fits (null, ŝ, s = 0) and
+  toy fits alike. This matches escalation 100's treatment of every other fit: the fit is kept.
+  - φ and ν bounds stay faces, and any other declared box bound keeps its present face status.
+  - A data fit on a φ/ν face still makes the global toys not computed (stop).
+  - A toy fit at the δγ_inj bound is kept, is not counted in n_face, and is reported as a separate count
+    (`n_domain_bound`: toys with at least one fit at the bound, and the total number of such fits).
+  - Uncovered toy hypotheses stay n_face (escalation 102).
+  - The toy statistic, N, the seeds, the draw, the anchors, the limits and the budget are unchanged.
+- *Code (next, before any toy freeze):* the anchored-toy path's face test skips the δγ_inj slot (index 2 of θ_S) and
+  counts bound fits separately. Tests come first. The new hash and run worktree are recorded here before use, and the
+  toy inputs are restaged and the toys re-timed on that code. BIG applies the same rule to its toy code.
