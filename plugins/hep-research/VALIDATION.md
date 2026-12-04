@@ -19219,3 +19219,41 @@ check-choice record it takes only the named anchors: a2b's from `checkpoints` on
 standing four from checks-xs2d-anck1.json 6ec91372…. It refuses a re-centred-from anchor (a2), duplicates, and mixed
 null records. Scratch test (not a result): taking a3 from 6ec91372 gives its four points (70 candidates, 0.211–1.407),
 and naming a2 is refused.
+
+**Lane dm: SLIM a2b anchored profiles and the A2.4 check choice, recorded before the freezes of P2-r84
+`p2-slimdm-xs1-anc2chk` and P2-r85 `p2-slimdm-xs2-anc2chk`. P2-r85 replaces P2-r81 (2026-12-04, dm-r12).**
+- *a2b profiles* (run_a2b_profiles.sh 28b4ae4c…, slimdm_anchor_a2 bfe14359…, run-dm-6, esc100 null, 10 esc100 scans,
+  rc linear records; rc 0, no problems in either set):
+  - profiles-xs1d-a2b.json bef785a67374c7772a6f73d291ec26155cd9d9b80256019f2e506c396241e202 (150 hypotheses);
+  - profiles-xs2d-a2b.json c0d736f22358c7987f911e0f63a31dad7582ae13ecddb648a70ba9662276fd1c (146).
+- *checkpoints* on the rc anchors file with profiles a1, a2b and a3:
+  - slimdm/checks/checkpoints-xs1d-rc-all.json 1a5bf6e96b0b1459c9722a5c5708bd2708df1196cc13ecc35e74270cd015c60b;
+  - checkpoints-xs2d-rc-all.json 9756c66e877341199b1ece64dff959af0f9b4fee740e83b18539f0c6c4579746.
+  - With a2b in place of a2, a1's choice is unchanged (0 candidates) and so is a3's: the same candidate counts,
+    distances and points as 4aa7805a4 / ef76c1d23. So A2.4's "other choices stand" changes nothing.
+  - xs1d a2b: 276 candidates, checks at 0.213 / 0.284 / 0.555 / 0.979:
+    - W⁺W⁻ nom 550 GeV ŝ (rank 0);
+    - W⁺W⁻ rs 4 TeV ŝ;
+    - Einasto rs 1.5 TeV s_up;
+    - bb̄-NFW nom 4 TeV s_up.
+  - xs2d a2b: 267 candidates, at 0.220 / 0.303 / 0.483 / 0.850:
+    - W⁺W⁻ nom 1.1 TeV ŝ (rank 0);
+    - CosmiXs nom 10 TeV ŝ;
+    - Einasto nom 5 TeV s_up;
+    - bb̄-NFW nom 700 GeV s_up.
+  - All a2b check points sit at δγ_inj ≤ 3e-8, now the anchor's own δγ_inj.
+  - The 18 bb̄-NFW nominal ŝ points in U (800 GeV–10 TeV) lie at ≤ 0.895 (xs1d) and ≤ 0.809 (xs2d) from a2b under
+    model a2b. Both are inside a2b's farthest check (0.979 / 0.850).
+- *Selected checks* (select_checks.py a7578a35…):
+  - slimdm/checks/checks-xs1d-anck2.json 814b36b186709b4d9d62423dd584470d1f8b3a759062fd86c7859994d906e7f2: a2b's 4.
+    xs1d a3 stands, judged 4/4 in 62ca7606….
+  - checks-xs2d-anck2.json d30b92273f56d8d14cad9050e82650f024060d8adaa34e074132fd1c1fcdd4e3: a2b's 4 and a3's 4 of
+    6ec91372…, byte-equal points.
+- *Requests* (make_slimdm_1d.py e4eeff83… `check xs<n> anc2chk`; labels '<P> anc2chk check <name>'; offline check 0
+  problems):
+  - P2-r84 `p2-slimdm-xs1-anc2chk`: 4 items, requests_sha256
+    408c679209d8415e149c565f3320cd9a0694e501855488e2847df000d76a6534, seed 20261218600 (free), reserved 4 / 8.
+  - P2-r85 `p2-slimdm-xs2-anc2chk`: 8 items (set-2 key), requests_sha256
+    ca061b50372a8fc2929c6601c8e4fe5d2d84ce64f947c28e7bc6c1d1d6dce1ba, seed 20261218700 (free), reserved 8 / 16.
+  - Both: freeze_dm_rc.sh 37d42098…, crflux-p2-run12 f2f97fa31, exclude_nodes hpa-wn30.
+- *Anchor runs per set (A2.7):* xs1d 32 + 4 = 36; xs2d 24 + 8 = 32. Both are ≤ 60.
