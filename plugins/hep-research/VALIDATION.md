@@ -18397,3 +18397,61 @@ is frozen, not yet approved or run); BIG and SLIM alike (2026-12-04).**
   candidate only where it covers.
 - Nothing else changes. The anchor choice, the check ranks (candidates now also within A1 (a)'s scope), the stop
   conditions and the run counts stay as in b9a342cca. Like the rule itself, A1 uses no anchor run and no anchor check.
+
+**Lane dm: SLIM × xs1d base-model check judgement (P2-r70), and rule P2-R10 addendum "anchors", SLIM application
+(escalation 101; common rule b9a342cca). The SLIM text is committed before any SLIM anchor choice or anchor run
+(2026-12-04, dm-r10).**
+- *xs1d base judgement* (slimdm_checkjudge.py 6e065f38…, run-dm-4 example dir; null esc100/null-xs1d.json
+  4ca5f766…, checks esc100/checks-xs1d.json cd651a5b…, store fc3ff4d8…, tag chk1, all 10 esc100 xs1d scans):
+  esc100/checkjudge-xs1d.json 554c9c1d…, verdict NEEDS-ACTION. **12 of 23 pass, r_acc_0 = 1.763.**
+  - Pass: the bb̄-NFW s_up points at 10–100 GeV (‖z_S‖ 0.19–0.44, |Δχ²| ≤ 0.005); the ŝ points of r_core 0.5
+    300 GeV, W⁺W⁻ 280 GeV, Einasto 240 GeV and bb̄-NFW 240 GeV (0.91–1.35, |Δχ²| ≤ 0.048, ≤ 0.054 σ); s_up at
+    bb̄-NFW 300 GeV, r_core 0.5 300 GeV and W⁺W⁻ 280 GeV (1.62–1.76, |Δχ²| ≤ 0.028).
+  - Fail: CosmiXs 200 GeV ŝ (1.41, Δχ² −0.104, 0.064 σ, just outside); bb̄-NFW 500 GeV s_up (1.58, Δχ² 0.54);
+    the best-mass s_up points of bb̄-NFW 200/240 GeV, Einasto 240 GeV and CosmiXs 200 GeV (2.23–2.38, Δχ²
+    −0.26…−0.54, ≤ 0.155 σ); bb̄-NFW s_up at 1–10 TeV (3.67–3.71, at the δγ_inj domain bound, Δχ² 5.4–6.3,
+    up to 1.39 σ in p).
+  - Refinement list (P2-R10 as written): 227 entries, 11 for a failed check and 216 hypotheses with a profiled
+    point beyond r_acc_0, against the cap of 8 × 3. So escalation 101's anchors apply to SLIM × xs1d. bb̄-NFW
+    nominal: 31 of 53 masses have a point beyond r_acc_0.
+- *SLIM application of the anchor rule (items as in b9a342cca; everything not named here as written there):*
+  - *Sets:* the direct-run sets xs1d and xs2d (escalation 98). The nulls are esc100/null-xs1d.json 4ca5f766… and
+    null-xs2d.json 18821697…. The base model (anchor 0) is linear-xs1.json 5bc4a682… / linear-xs2.json f29b48be…
+    (theta0, source_whitening). r_acc_0 and the failed base checks come from checkjudge-xs{1,2}d.json (P2-r70 /
+    P2-r71, judged with all 10 esc100 scans of the set).
+  - *Items 1–2 (U, anchor choice):* lane bigdm's `bigdm_anchor.py choose` 964f8913… is used in place, unchanged
+    (ρ 0.75, N_min 10, K_max 6, the tie order, centroid mapped back, δγ_inj ≥ 0 asserted). Inputs are the set's base
+    linear record, its base checkjudge and its 10 esc100 scans (5 template sets × nominal/ratio-scaled). The output
+    is slimdm/anchors/anchors-xs{1,2}d.json, recorded here with all input hashes before the stencil request is
+    frozen. More than 6 clusters: stop before any anchor run. Only U's geometry enters; no anchor is moved, added or
+    dropped after a run.
+  - *Item 3 (SLIM's stage definition, escalation 98):* per anchor, the centre run and its 5 forward source steps
+    (stage A's steps: +0.002 in γ_inj H/He, +0.005 in δγ_inj, ×e^0.002 in abund H/He). They are built on the rc
+    campaign's 'SLIM T centre' item (transport held at P2-R4's SLIM t0, slab-1d, the set's production key) by
+    `make_slimdm_1d.py anchor` e4eeff839a9dbd94b4de23ff62a61b1068be16ba69fc47ecd42931814fd8224f (lane dm; adds the
+    anchor mode, whose items are built exactly as the stage mode's trial and forward items; the other modes are
+    unchanged). Labels are '<P> anc1 <anchor> centre' and '<P> anc1 <anchor> forward <param>'. There is one request
+    per set, p2-slimdm-xs{1,2}-anc1, with 6K runs. The anchor model is the base linear model with (θ_0, ln y(θ_0),
+    J_S) replaced by the anchor's centre, its run's LIS bins and f₃, and the forward-difference J_S,a from the
+    store (slimdm_runs.py source-jacobian). Everything else is the null record's, held: C (C_data + J Σ_T Jᵀ +
+    C_xs), route-M transport J, the C_xs background b, the ν pseudo-row, the φ/ν bounds and δγ_inj ≥ 0.
+  - *Item 4 (checks):* the candidates and ranks are as in the common rule, at most 4 per anchor. Each check is one
+    direct run built by `make_slimdm_1d.py check` (construction unchanged), labelled '<P> anc1chk check <name>',
+    and judged by slimdm_checkjudge's criterion (≤ 0.1 σ_data per judged bin and |Δχ²| ≤ 0.1, null's C) with
+    model a in place of the base. Stop and report if a rank-0 check fails.
+  - *Items 5–7:* as the common rule. Uncovered hypotheses are not computed; the residual cap is P2-R10's 8 × 3.
+  - *Tools still to write* (the anchored linear records, the anchored profiles, the check choice, and the judge
+    under model a): each is committed or hash-recorded here before its first use.
+  - *Toys (item 6):* P2-R10's global toys (escalation 97; base linear model at θ̂0, P2-r72 / P2-r73), unchanged by
+    this addendum. The toy blocks pin the base bb̄-NFW nominal scan. The global p-value uses the observed max q0
+    over the 53 bb̄-NFW nominal masses from the final scan under item 5, and only if all 53 ŝ points are covered.
+    Where those q0 differ from the base scan's, toys-merge takes the final observed scan as a separate, sha-pinned
+    input. That is a code change, committed and recorded before the merge; the toy statistic is unchanged. The
+    fraction of toy fits beyond r_acc_0 is reported.
+  - *Cap ledger:* the anchor stencil and anchor check requests belong to this addendum. They are neither null stages
+    (the strict P2-R10 count stays at 3 of 6 per set) nor refinements.
+  - *Runs and budget (worst case, stated before any freeze):* per set 6 × 6 stencil + 6 × 4 check = 60 runs, so
+    120 runs and 240 attempt slots (max_attempts 2) for SLIM. Residual refinements stay within P2-R10's existing
+    8 × 18 per set. Toy jobs are not provider runs (about 90 core-h expected, 450 limit, per set).
+  - *Order per set:* base judgement (xs2d: P2-r71 with all 10 xs2d scans first), anchor choice record, stencil
+    request, anchored records and profiles, check choice record, check request, judgement, final scans and limits.
