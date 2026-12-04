@@ -19908,3 +19908,16 @@ registry). Login node, no provider call.
 - *Stated limit:* the gated point is the centre run, not θ̂0, which lies 0.19–0.29 whitened units from it, inside
   r_acc_0. The gate compares descriptors and conditions, not values.
 - *On failure:* any FAIL stops the lane before the survival column.
+
+**Lane dm: gate re-run attempt 1 was a tool error, not a gate result; the tool is fixed and recorded before reuse
+(2026-12-04, dm-r16).** p25_gate.py f2e17cdb was run once (record `lanes/dm/slimdm/p25-gate.json` bfbcf38f14afa655…,
+scratch `gate/`, both kept). All four configurations ended as ERROR in pass 2, before any gate, with propagation_fit's
+response check "isotopic_lis.observables[1] is not 'p'".
+- *Cause:* the scratch cache entry restricted the run's predictions to the three requested observables but left
+  isotopic_lis.observables with all four (pbar/p, pbar, p, He).
+- *Pass 1 was as expected:* the start plus 5 forward points were missing, and so were the requests. The regenerated
+  gate conditions equal the runs' own echo (29/29 in all four), and each run's transport equals the stage-A block.
+- *Fix:* p25_gate.py **26b5267f96530321e1527b8104cdeb9a7e86b8d50c5293041213779f18327992**. It restricts
+  isotopic_lis.observables by the same selection, after checking that it lists the request's ids, and keeps the
+  isotope tables whole. It writes to a new scratch folder `gate-r2/` and a new output file. Method and criterion are
+  unchanged.
