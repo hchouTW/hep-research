@@ -18384,3 +18384,16 @@ P2-r70/P2-r71 collected (2026-12-04, dm-r10).**
   for null-xs1b 34e974dd….
 - *Approver note (per-set stop):* the xs1 stop applied to xs1 only. xs2 goes on: judge P2-r74 with the base model,
   then apply the anchor rule.
+
+**Lane bigdm: P2-R10 addendum 'anchors', amendment A1 to items 4–5 (cost), committed before any anchor run (P2-r75
+is frozen, not yet approved or run); BIG and SLIM alike (2026-12-04).**
+- *Why:* item 4's "every hypothesis under each anchor model" means about 350 × 6 profiles of about 19 s each per BIG
+  set (≈ 11 h on the shared login node), mostly for hypotheses far from the anchor.
+- *A1 (a), scope of the anchored profiles:* hypothesis h is profiled under anchor a only if one of h's U points
+  (base version) lies within 2ρ = 1.5 of a's centre. Its points can use only those anchors and the base. For BIG
+  × xs1 (anchors-xs1b.json d9ae309c…) this makes 629 profiles (≈ 3.3 h), against 2100.
+- *A1 (b), points outside U:* points not in U keep the base model (anchor 0, P2-R10 coverage). Anchors serve only
+  the points of U. Item 5's "nearest covering anchor" is read over anchors 1…K for U points, with the base as a
+  candidate only where it covers.
+- Nothing else changes. The anchor choice, the check ranks (candidates now also within A1 (a)'s scope), the stop
+  conditions and the run counts stay as in b9a342cca. Like the rule itself, A1 uses no anchor run and no anchor check.
