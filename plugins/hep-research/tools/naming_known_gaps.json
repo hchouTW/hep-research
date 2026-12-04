@@ -171,7 +171,6 @@
   "naming.common.forbidden|N1:examples/stats-benchmarks/published-likelihood-sbottom/run.py#asymptotic/data": 1,
   "naming.common.forbidden|N1:examples/stats-benchmarks/published-likelihood-sbottom/run.py#background_only/data": 1,
   "naming.common.forbidden|N1:examples/stats-benchmarks/published-likelihood-sbottom/run.py#load_pallet/data": 1,
-  "naming.common.forbidden|N1:examples/stats-benchmarks/published-likelihood-sbottom/run.py#main/data": 1,
   "naming.common.forbidden|N1:examples/stats-benchmarks/published-likelihood-sbottom/run.py#toy_diagnosis/data": 1,
   "naming.common.forbidden|N1:examples/theory-comparison/run.py#artifacts/data": 1,
   "naming.common.forbidden|N1:examples/unfolding-coverage/run.py#run/test": 1,

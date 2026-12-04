@@ -368,8 +368,8 @@ def _main(argv=None) -> int:
     except (OSError, ValueError, __import__("subprocess").SubprocessError) as exc:
         print(json.dumps({"status": "not-run", "reason": str(exc)}))
         return 4
-    model, data, poi = build(bkg)
-    primary = {**asymptotic(model, data), **background_only(model, data, poi)}
+    model, observed_counts, poi = build(bkg)
+    primary = {**asymptotic(model, observed_counts), **background_only(model, observed_counts, poi)}
     neg_model, neg_data, _ = build(bkg, keep_cr=False)
     negative = {**asymptotic(neg_model, neg_data), **background_only(neg_model, neg_data, poi)}
     toys = toy_based(bkg, a.toys, a.seed, a.workers) if a.toys else None
@@ -384,7 +384,7 @@ def _main(argv=None) -> int:
         "asymptotic_reproduces": all(r["status"] == "pass" for r in res["asymptotic"]["comparison"].values()),
         "negative_control_fails": any(r["status"] == "fail" for r in res["negative_control_without_CR"]["comparison"].values()),
         "toy_based_reproduces": (all(r["status"] == "pass" for r in res["toy_based"]["comparison"].values()) if toys else None)}
-    n_obs = int(round(float(data[model.config.channel_slices["SR_cuts"]][0])))
+    n_obs = int(round(float(observed_counts[model.config.channel_slices["SR_cuts"]][0])))
     diag = toy_diagnosis(n_obs, primary["postfit_SM_yield_SRB"], toys)
     explained = (diag["toy_machinery"]["pass"] and diag["bare_asymptotic"]["S95_obs"] < diag["exact_counting"]["S95_obs"]
                  and (toys is None or diag["toy_obs_range_contains_exact_counting"]))
