@@ -20053,3 +20053,11 @@ gate 60f1871a (4/4 PASS).
   | SLIM xs2 | bb-einasto|ratio-scaled | 240 GeV, 3.17 | 240 GeV, 3.17 | 47/53 |
   | SLIM xs2 | bb-nfw-core0.5|nominal | 500 GeV, 2.24 | 200 GeV, 2.98 **differs** | 11/13 |
   | SLIM xs2 | bb-nfw-core0.5|ratio-scaled | 200 GeV, 3.00 | 200 GeV, 3.00 | 13/13 |
+
+**Lane dm: local-line tool under escalation 109, recorded before use (2026-12-04, dm-r17).** `lanes/dm/slimdm/p25_local_lines.py`
+sha256 fad8eef26d40f54df8d37484023d9a002f2037e4ee8c2f800658273c930ffc45. Usage: `p25_local_lines.py <lanes> <table-r2.json> <p23-lines-r2.md>`.
+- *What it does:* it reads the r15 table 66d32467 and the four anchor finals, checking their hashes. Z_local and the
+  best mass per set become the maximum over ŝ-covered masses (escalation 104 item 6). The limit-computed maximum is
+  kept beside the governing value where it differs.
+- *Check:* the bb̄-NFW global set must be unchanged against final()'s summary, q0_max_bb_nfw_nominal_s_hat and the
+  r15 table's trials-set best; otherwise the tool stops and writes nothing. It writes new files only.
