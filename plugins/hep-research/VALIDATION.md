@@ -18490,3 +18490,16 @@ P2-r76 p2-slimdm-xs1-anc1 (2026-12-04, dm-r10).**
 - *Judgement wrapper (before use):* checks/run_checkjudge_xs2b.sh 96ae755d… runs bigdm_scan.py e9d885a7… `checkjudge`
   (lane dm slimdm_checkjudge.py 6e065f38…). Inputs: null-xs2b 8d95a4fc…, checks-xs2b 117e71fe…, store 9593c3b2…, the
   5 nominal xs2b scans. Output: checks/checkjudge-xs2b.json.
+
+**Lane bigdm: BIG × xs2 checks judged with the base model: 5 of 23 pass, r_acc 1.35, 130 refinements needed. The
+anchor rule applies to xs2 (P2-R10 addendum 'anchors', item 9; 2026-12-04).**
+- *checks/checkjudge-xs2b.json 2c9945c5…* (run_checkjudge_xs2b.sh 96ae755d…): verdict NEEDS-ACTION, no problems.
+  - Pass: bb̄-NFW s_up at 10, 20, 30 and 50 GeV (‖z_S‖ ≤ 1.14) and at 300 GeV (1.35, Δχ² 0.082, 0.090 σ).
+    r_acc_0 = 1.353.
+  - bb̄-NFW s_up at 1–10 TeV (‖z_S‖ 1.37–1.50): Δχ² 3.6–4.1, up to 0.90 σ, as in xs1.
+  - Best-mass ŝ: 0.13–0.30 σ, failing on the σ criterion.
+  - 500 GeV s_up (1.10): Δχ² 0.140, failing inside r_acc_0.
+  - Under P2-R10's definition, r_acc_0 is the largest passed distance, so it is not monotone in distance here. The
+    failed points inside it enter U through "own base check failed" (item 1).
+- *Next for xs2:* the anchor choice once the 4 ratio-scaled scans finish (scans/run_scans_xs2b_rest.log). Then the
+  stencil request.
