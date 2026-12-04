@@ -19140,3 +19140,20 @@ dm-r12).**
   - P2-r81's reservation is removed. It is held and replaced, never submitted.
 - *Anchor runs per set after these:* xs1d 26 + 6 = 32 (≤ 36 with the a2b checks); xs2d 18 + 6 = 24 (≤ 32 with the
   fresh check request). Both are within 60.
+
+**Lane dm: escalation 104 consequence in the anchored-toy reader: code 91318d9e2, run worktree crflux-p2-run-dm-8,
+recorded before use (2026-12-04, dm-r12).**
+- *Defect, same as `final()`'s:* p2_slim_fit.py 13cc1538… (f6013b00b) `anchored_toy_inputs` refused final.json unless
+  every bb̄-NFW nominal row had status "ok", which needs both ŝ and s_up covered. Under rule item 6 as corrected
+  (A2.8, bigdm_anchor 19a3bf3a…), only the ŝ points must be covered. 19a3bf3a's final keeps q0 and theta_best on a row
+  whose s_up is uncovered. That case is expected here: bb̄-NFW nominal 500–600 GeV s_up lie in no anchor's scope.
+- *Fix:* the new `observed_bbnfw_rows(rows, masses)` requires the mass grid and q0 plus theta_best on every row. The
+  observed statistic is built from those, unchanged otherwise. The toy statistic, seeds and inputs manifest are
+  unchanged. p2_slim_fit.py is now afb632c838293b05f6316f5da7138bba28b44f2f1d3bf3aad651723a630adea3. The new test
+  test_observed_rows_need_only_s_hat_covered is in test_p2_slim_fit.py
+  7d2268bba63383e2c9ba9098ce1c910e207c77c6754709dc14e0443086bbc8ec. All 17 tests pass. The function does not exist
+  before the fix, so the test fails there.
+- *Run worktree* crflux-p2-run-dm-8 at 91318d9e2 (crflux-site.json 8e42eb7b…, otherwise clean). It is used for the
+  toy inputs staging, the toy timing and the P2-r72/r73 toy freezes (freeze_dm_toys_anchored.sh f0b3a4f3…,
+  unchanged; its ancestry gates include f6013b00b). The fits (profile, checkjudge, final) stay on run-dm-6, which
+  slimdm_anchor_a2 pins (p2_slim_fit defc60ef…). The two files differ only in the toy code.
