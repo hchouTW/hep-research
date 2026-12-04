@@ -17132,3 +17132,44 @@ check (maintainer 2026-12-04; tolerance unchanged at 0.05 σ_data; CP1 notice).*
     committed code give the same numbers on these runs).
 - *Stated limit (CP1, cf036e04e):* `BIG TC e3+ 2h` 0.066 σ and `BIG TH 3` 0.0485 σ in the preview (not fit-used).
 - Later P2-R10 1D campaigns are added with `--add <campaign>` when collected, before a fit uses them.
+
+**Lane dm: P2-R9 code completed (11c1f6cc7, 8ba7b5271), checks rerun, and the SLIM null fits: STOP, the null lies on a
+face of the source box in both sets (2026-12-04; rule text c2a57d3bb first).**
+- *Code (examples/pbar-dm-search; tests test_p2_likelihood, test_p2_fit_driver, test_p2_slim_fit and
+  test_pbar_dm_controls pass; check_naming and reference_inventory --check pass):*
+  - `p2_likelihood.py` b0ed74ce…47f78f70: `SplineLIS` now uses the linear continuation outside its end knots, as
+    escalation 93 states, through a cached spline basis. Also new: `rigidity_shift_derivative`, `load_joint_data`,
+    `JointDataModel`, `transport_jacobian_from_whitened` and `marginal_gof`. `JointDataModel` is the API that lane
+    bigdm's `DataModel` hook expects.
+  - `p2_fit_driver.py` cb0d010d…712623ea, DRIVER_VERSION 3: Gaussian constraints, with a_t ~ N(θ̂0, σ) drawn in
+    `toys` and `global_toys` from a second generator; the y draws are unchanged.
+  - `p2_slim_fit.py` d8deedd5…e1618ca4: `null`, `scan` and `he3-check`.
+- *Checks rerun with the corrected spline (tolerance unchanged): both PASS.*
+  - Modulation: worst p 0.041σ (as before). Record `lanes/dm/p2r9-modcheck-esc93-linext.json` d7caeb57…21432c63.
+  - SLIM xs1 f₃: worst 0.0056σ. Record `p2r9-he3-fraction-check-linext.json` 82524f68…1fcb6cd1.
+  - SLIM xs2 f₃ (reference p2-sb-slim2y 'SLIM T centre', the set's 34 points): worst 0.0057σ. Record
+    `p2r9-he3-fraction-check-xs2.json` eef461f8…0c22f87e.
+- *SLIM null fits in the P2-R9 likelihood:* records `lanes/dm/p2-slim-null-xs1.json` e64ed1de…79b2aab1 and
+  `p2-slim-null-xs2.json` 08bb4eb1…a3cceece. The J iteration converged after 3 recomputations: changes
+  0.187/0.018/0.0006 (xs1) and 0.217/0.022/0.0001 (xs2).
+  - **Both best fits lie on the face z_S,ln abund_H = −2.5.** By P2-R9, the significance and limits of SLIM (xs1 and
+    xs2, every template set) are **not computed**, and a re-centred design is a new request (P2-R6). No mass scan was
+    run.
+  - Values at the face, shown for diagnosis only. They are not reported results.
+
+    | set | joint χ²/192 | p̄/p (58) | p (72) | He (68) | p̄/p 8.48–41.9 GV (20) | φ (GV) | ν |
+    |---|---|---|---|---|---|---|---|
+    | xs1 | 540.7 | 116.6 (p 8e-6) | 380.3 | 89.4 | 58.0 | 0.655 | −0.52 |
+    | xs2 | 553.8 | 119.4 (p 4e-6) | 390.8 | 92.4 | 55.0 | 0.627 | −0.80 |
+
+    In both sets ln det C = −3417.7.
+  - *Diagnosis* (`lanes/dm/diag_null_face.py` 52739be3…b999cbf6; records `diag-null-face-xs1.json` 7901b657…18229e88,
+    `-xs2.json` 8baec57e…8e9cd895):
+    - At the stage-A point, the P2-R9 χ² is 679.5 (xs1) and 743.1 (xs2). The fit gains about 140–190 by moving the
+      sources about 2.5 σ_loc and φ by about +0.09 GV.
+    - The profile along z_ln abund_H is shallow and still falling at the face. Profiled χ² at z = 0 / −1 / −2 / −2.5:
+      553.9/547.8/542.8/540.7 (xs1).
+    - Dropping C_xs, using a block-diagonal transport member, or using C_data alone still puts the fit on a face.
+    - So the cause is the box: |z_S| ≤ 2.5 in stage A's Σ_loc is too narrow for the P2-R9 likelihood. It is not one
+      covariance member.
+  - The decision is with the orchestrator (escalation). Lane bigdm's API is unaffected.
