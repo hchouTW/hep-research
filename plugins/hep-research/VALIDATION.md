@@ -19817,3 +19817,46 @@ sha256 22b8b2a6f353249b3a4298cebc834a5d5c1a556ba06f181b4a8a1775ea445fb2 (stdlib 
   models, Δ(−2 ln L) = Δχ² + Δ ln det C (each model in its own P2-R9 likelihood, same y), at the null and at the best
   bb̄-NFW nominal mass, with χ²_ν p-values (ν = 1 and 2; reference ν 2 for propagation, 1 for the set), the Royall
   bound exp(−Δ/2), the break-even ν, and the same after a χ²/ndof scale factor of the best model on the slice.
+
+**Lane dm: P25 family table merged; survival information without toys (information only); options memo (2026-12-04,
+dm-r15).** `p25_merge.py` 22b8b2a6 (recorded in 3ce8e3eab) run once on the login node, rc 0, 0 problems: every input
+hash matched; lane bigdm's rows agree with bigdm's finals and GV records (hashes, Z_global, limit counts).
+- *Table:* `lanes/dm/slimdm/p25-family-table.json` sha256 66d324672d91e560eec9bd7702b9b37232aa7ca116c826a9efb12731aa155535
+  (supersedes the draft 21ff3874…, which is kept). 4 combinations computed: {BIG, SLIM} × {xs1, xs2} × one covariance
+  model (P2-R9's C per family × set) × one modulation model (force field).
+
+  | combination | χ²_null | ln det C | −2 ln L | best bb̄-NFW mass | Z_local | Z_global (GV) | bb̄-NFW nominal limits |
+  |---|---|---|---|---|---|---|---|
+  | BIG xs1 | 440.35 | −3411.29 | −2970.94 | 200 GeV | 2.38 | 1.38 | 31/53 |
+  | BIG xs2 | 451.25 | −3411.55 | −2960.30 | 160 GeV | 2.77 | 1.87 | 35/53 |
+  | SLIM xs1 | 546.11 | −3417.71 | −2871.60 | 240 GeV | 3.07 | 2.24 | 47/53 |
+  | SLIM xs2 | 551.62 | −3417.84 | −2866.21 | 240 GeV | 3.17 | 2.36 | 44/53 |
+
+  - Z_global for all four is P2-R8's Gross–Vitells fallback under escalations 106/107: asymptotic, not
+    toy-calibrated.
+  - Every null fails p̄/p goodness of fit (p 2.6e-5 to 2.7e-7), so every limit carries the "conditional" label.
+  - The SLIM finals take q0 against the esc100 null; its χ² differs from the esc103 fixed-code null by ≤ 9.4e-5. The
+    covariance is the same (sha256 6732a717…).
+- *Axes with fewer than two models in P2 (single-model label, P25):*
+  - covariance model: only P2-R9's C was fitted; no H2-2 alternative;
+  - modulation model: force field only; no M1 alternative was fitted.
+  - P2's budget had planned 2 × 2 per family.
+- *Survival information* (`lanes/dm/slimdm/p25-survival-analysis.json` sha256
+  032d8ec12d67d7f974bf9dc19a178c069349ff4904590350112f50e816cad761). This is not a survival statement: P25's
+  toy-calibrated Δ has no toys.
+  - Δ(−2 ln L) is comparable across families and across sets in P2-R9's sense: the same y, C_data and C_xs relative
+    matrix, with the model-dependent J and b carried by ln det C.
+  - **Propagation:** SLIM vs BIG Δ = 99.3 (xs1) and 94.1 (xs2) at the null, 95.6 and 91.7 at the DM best. p ≤ 4e-21
+    (χ²₂, also the Royall bound); after the χ²/ndof scale factor p ≤ 2e-8; break-even ν 72–78. SLIM fails under
+    every calibration (robust).
+  - **Cross-section set:** xs2 vs xs1. The outcome is calibration-sensitive in both families.
+    - BIG: Δ 10.6 (8.6 at DM best). p 0.0011 (χ²₁), 0.0049 (χ²₂/Royall); scaled 0.034 / 0.11.
+    - SLIM: Δ 5.4 (4.8). p 0.020 (χ²₁), 0.068 (χ²₂/Royall); scaled 0.18 / 0.40.
+  - **P25 preference:** "no preference stated" holds independently of survival.
+    - The covariance and modulation axes are single-model.
+    - The largest Z_global is 2.36.
+    - BIG xs1 is best on both axes, so it survives under any calibration, and its Z_local is 2.38 < 3.
+- *Options memo:* `lanes/dm/slimdm/p25-survival-options.md` sha256
+  18e0090ffa11ee816a2a862587deb93a8b0144561021e2befc45e44c1906a061, for the orchestrator. Options A (asymptotic χ²_ν)
+  and B (a calibration bracket, robust outcomes only) change a P25 criterion and are the maintainer's call. C (a
+  dedicated Δ toy calibration) keeps P25 but needs a rule first. Recommendation: B. Nothing is applied.
