@@ -17385,3 +17385,22 @@ it, 2026-12-04).** `lanes/bigdm/make_bigdm_spec.py` sha256
   J recomputation at the accepted null θ̂0.
 - *Without the argument:* the output is unchanged. Regenerated with OMP/OPENBLAS 2 threads, spec-xs1-c0.json
   (03ef5fb8…) and spec-xs2-c0.json (91750a59…) are byte-identical.
+
+**Lane dm: escalation 96 (a), the re-centred SLIM stage B: both sets FAIL P2-R5 (2026-12-04). STOP.**
+- *Runs.* p2-sb-slim1rc (pilot P2-r50 Slurm 8158075 PASS under c04475bc3; full P2-r54 Slurm 8158897) and
+  p2-sb-slim2rc (P2-r51 Slurm 8158740). Each: 60/60 done in the integration batch tool's status (`--partition-nodes`),
+  no sacct step on hpa-wn30. `stage_b.py runs`: 60 runs each (xs1rc 498b4138…, xs2rc cd71acf0…).
+- *P2-R5 judgement* (unchanged rule; `stage_b.py train` with crflux-p2-run12's plugin, emulator code identical to
+  HEAD): **FAIL in both sets, 0/13 held-out points pass.**
+  - xs1rc: worst 3.72 σ_data (SLIM SH 4, p bin 0); transport-held-out 0.59, joint 0.82. Model c150b585…,
+    judgement b5224943….
+  - xs2rc: worst 1.24 σ_data (SLIM SH 3, He bin 63); transport-held-out 0.61, joint 1.14. Model 0510e04e…,
+    judgement d353ec64….
+  - For comparison, sb-slim2y (stage-A box) had a worst of 0.037.
+- *Diagnosis (xs2rc, diagnostic only):* the 21-term source quadratic does not fit its own 27 training points. The
+  misfit is 0.13–0.21 σ at the axial and corner points, 0.49 at axial9 and 0.92 at the pulled point axial8. The
+  least-squares misfit shifts the intercept, so the centre and TH points are off by about 0.6 σ. The worst bins are
+  the edge bins (p bin 0, He bins 63–65). Retraining without axial8 still fails (worst 1.38). The cause is that ln-flux
+  is not quadratic over the Σ_R9 box: √(generalised eigenvalues) up to 1.84 × stage A's.
+- Under 511fe22c2 and P2-R9, neither emulator is used. There is no SLIM null, scan, limit, global toy or P25 entry
+  from these designs. Reported to the orchestrator as a new escalation; no second design is made without a decision.
