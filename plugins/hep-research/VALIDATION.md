@@ -19436,7 +19436,7 @@ P2-r72/r73 freezes (2026-12-04, dm-r13).**
 - *Uncovered toys (stated before any pilot):* in 4 of the 6 timed toys (xs1d toys 0 and 2, xs2d toys 1 and 2), the
   toy's s = 0 fit lies beyond r_acc_0 (xs1d 1.763, xs2d 1.573). Then all 54 fits are uncovered and the toy is a face
   toy (escalation 102). If the toy's z_S scatter is about N(0, 1_5), the expected fraction is P(χ²₅ > r_acc_0²):
-  about 0.62 for xs1d and 0.78 for xs2d. The pilots measure it. The face fraction is reported with the global
+  about 0.68 for xs1d and 0.78 for xs2d. The pilots measure it. The face fraction is reported with the global
   significance; no rule stops on it.
   - In 1 toy (xs1d toy 1), the anchor fits gave 21 fits at the δγ_inj bound. These are counted in n_domain_bound,
     not in face.
