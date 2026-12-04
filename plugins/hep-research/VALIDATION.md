@@ -18657,3 +18657,32 @@ recorded before the freeze of P2-r77 p2-slimdm-xs2-anc1 (2026-12-04, dm-r10).**
   Worst case for xs2d: 30 runs.
 - *A1 (8d1d07aef)* applies to SLIM's anchored profiles and check candidates as written (2ρ scope; points outside U
   keep the base model).
+
+**Lane bigdm: BIG × xs2 anchor choice (P2-R10 addendum 'anchors', items 1–2), on the pre-escalation-103 inputs as the
+orchestrator allows, recorded before the stencil request is frozen (2026-12-04, bigdm-r10).**
+- *Inputs:* the r8 ratio-scaled chain ended ALLDONE with all 4 rc 0 (07:12Z). All 10 BIG × xs2 base scans (5
+  template sets × nominal/ratio-scaled) are on null-xs2b 8d95a4fc…. Copies kept before e103 can replace them:
+  linear/pre-e103/linear-xs2.json a0e96c00… and checks/pre-e103/checkjudge-xs2b.json 2c9945c5… (r_acc_0 1.3528).
+- *Choice:* bigdm_anchor.py c64e985f… `choose` gives anchors/anchors-xs2b.json
+  24c9ea7a20977650a235e2143cf398e24692a9dfd691bba951afbf10af151368, verdict ok, rc 0.
+  - Of 700 hypothesis points, U has 256: 253 lie beyond r_acc_0, 18 have a failed own base check (overlapping).
+  - **K = 5 anchors (K_max 6).** n = points in the cluster; maxd = largest member distance from the centre; seed =
+    the cluster's seed point.
+
+    | anchor | n | ‖z_S‖ | maxd | δγ_inj | seed |
+    |---|---|---|---|---|---|
+    | a1 | 108 | 1.40 | 1.06 | 0.039 | W⁺W⁻ ratio-scaled 700 GeV s_up |
+    | a2 | 72 | 1.93 | 0.72 | 0.274 | W⁺W⁻ nominal 120 GeV ŝ |
+    | a3 | 35 | 1.70 | 0.72 | 0.290 | bb̄-NFW nominal 240 GeV s_up |
+    | a4 | 12 | 2.52 | 0.71 | 0.357 | W⁺W⁻ ratio-scaled 160 GeV s_up |
+    | a5 | 10 | 1.68 | 0.51 | 0.189 | W⁺W⁻ ratio-scaled 300 GeV s_up |
+
+  - Residual (item 7): 19 points. They are the bb̄-NFW and bb̄-Einasto 60–70 GeV s_up points (both variants), W⁺W⁻
+    100–130 GeV s_up and 160 GeV ŝ (both variants), and CosmiXs 200 GeV ŝ (nominal). They stay "not computed" unless an
+    anchor's r_acc covers them (item 5).
+  - All δγ_inj ≥ 0 (escalation 100). Nothing of the choice depends on an anchor run. No anchor will be moved, added
+    or dropped.
+- *e103 note:* e103/run_e103.sh (PID 66630) stopped right after the chain ended, before writing anything:
+  `bigdm_fit.py linear-record … --respec-of` refused spec-xs1-c2-e103.json because the spec names p2_fit_driver
+  cb0d010d… while run-bigdm-4 has 483a7f4f… ("committed code only"). linear-xs1/2.json and null-xs1/2b.json are unchanged.
+  The fix and rerun are recorded separately before they run.
