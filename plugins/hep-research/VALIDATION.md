@@ -17995,3 +17995,34 @@ request before its freeze (2026-12-04).**
   p2-sb-big1 'BIG T e<k>±' route-M stencil at θ̂0 with the set-2 key. requests_sha256 6f1c38d5…, offline check 0
   problems. freeze_bigdm.sh 7b9a1fe2… (with seed check) on crflux-p2-run-bigdm-1 at 23663342b, exclude_nodes
   hpa-wn30, --partition-nodes. Reserved 20.
+
+**Lane bigdm: BIG × xs2 J recomputation 3 (st3) collected; the 1 % J stop between st2 and st3 PASSES; BIG × xs2 null
+final (2026-12-04).**
+- *P2-r68 (Slurm 8166893):* 10 of 10 ok at the first attempt, on hpa-wn25/26/32/33/34. ExcNodeList=hpa-wn30 was
+  captured, and no step ran on hpa-wn30. Store emulator/bigdm-xs2/runs.json 540d3507… (64 runs). The old entries are
+  unchanged, and the old store is kept as runs-1a352757.json. Modulation check with `--add` (10 campaigns): PASS on
+  114 runs, worst 0.0396 σ (modcheck-big-add-st3.json). Reservation removed.
+- *Spec c3:* null/spec-xs2-c3.json 49ae8342… (make_bigdm_spec.py 400c0d60…). The stencil is 'BIG xs2-st3', centred
+  on 'BIG xs2-s4 trial', with j_fit_side (0.8995, 0.5079).
+  - lm-start and lm-next (bigdm_fit.py 7ce4df9b…) converged with no stage: −2 ln L 451.606 with st3's J (450.594
+    with st2's), predicted decrease 0.045.
+  - θ̂0 is therefore the st3 centre (‖z_S‖ = 0), with δγ_inj 0.1748, inside the domain.
+  - State null/state-xs2-c3.json 118b69bc….
+- *1 % J stop between st2 and st3 (jstop_bigdm.py ab2470d5…, null/jstop-xs2-st2-st3.json 5c2f4586…):* PASS.
+  - Case (A), the stencil part with both stencils at c3's (φ, ν), worst column: 0.0051 (J_x) and 0.0050 (J_z).
+    Every column is below 0.01.
+  - Case (B), information only, adds the (φ, ν) change: 0.011 (J_x) and 0.016 (J_z).
+  - The stencil part has fallen from 0.018 (st1 → st2) to 0.005 (st2 → st3).
+- *Result:* the BIG × xs2 null is final. Cap ledger (escalation 99, strict): 7 of 8 stages and 3 of 4 recomputations
+  were used, so no further null request is needed. BIG × xs2 goes on to its scans and 23 checks, as xs1 does.
+- *Linear model and the null in the shared code (bigdm_scan.py e9d885a7…):*
+  - linear/linear-xs2.json a0e96c00… (bigdm_fit.py linear-record on c3).
+  - linear/null-xs2b.json: converged, χ² 451.559 (the staged search had 451.606), ‖z_S‖ 0.250 from θ̂0,
+    δγ_inj 0.149, no face.
+  - p̄/p GOF p = 5.1e-6, so the result carries the "conditional" label (P2-R9).
+- *BIG × xs1 null in the shared code (bigdm_scan.py e9d885a7…, linear/linear-xs1.json a32cd64a…):*
+  - linear/null-xs1b.json 34e974dd…: χ² 440.475 (the staged search had 440.536), ‖z_S‖ 0.263 from θ̂0,
+    δγ_inj 0.171.
+  - p̄/p GOF p = 2.7e-5, "conditional".
+  - bb̄-NFW nominal scan: done. Best mass 200 GeV, local Z 2.45. No limit at the δγ_inj bound (lowest s_up
+    δγ_inj 0.021 at 2 TeV). No face, no s_up refit problem.
