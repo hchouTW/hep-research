@@ -17335,3 +17335,44 @@ replaces e79092e2… and adds mode `stencil <tag> <points.json> <p2-sb-big1 requ
   10 committed `BIG2 T e<k>±` items. The other modes are unchanged.
 
 **Lane dm: exclude_nodes pilot pass condition for p2-sb-slim1rc (P2-r50 item 5; written before the pilot is judged, 2026-12-04).** Pilot c0000 of p2-sb-slim1rc passes only when all three parts of lane bigdm's 7ec5cd18b condition hold, applied unchanged to this campaign: (i) `scontrol show job <id>` shows `ExcNodeList=hpa-wn30`, captured while the job is queued or running, or within MinJobAge (300 s) after it ends; (ii) `sacct -j <id> -o JobID,NodeList` shows no step (batch, extern or job) on hpa-wn30; (iii) c0000 is ok in the integration batch tool's status (`--partition-nodes`) and its provider response is ok. If any part fails or (i) was not captured, the pilot fails and neither c0001–c0059 nor P2-r51 is requested.
+
+**Lane dm: the SLIM global-toy campaigns of P2-R8 as batch jobs (escalation 97; rule text before any toy code,
+freeze or toy; 2026-12-04).** Nothing in P2-R8, P2-R9 or the 2026-12-04 SLIM rule (c2a57d3bb) is relaxed; this fixes
+how the one P2-R8 toy loop is split into Slurm chunks and merged.
+- *Scope.* One toy set per re-centred SLIM set (xs1rc, xs2rc), on the 53-mass bb̄-NFW nominal grid (the
+  look-elsewhere set of P2-R8). A set's toys are frozen only after its null record is `converged` (off every face) and
+  its observed bb̄-NFW nominal scan is `done` (no data fit on a face, no restart-cap mass). Centre-only sets and the
+  ratio-scaled variant get no global toys (local only, P2-R8).
+- *Planned count and seeds, fixed now:* N = 7500 toys per set (P2-R8 minimum for 3σ). Toy seed 2026120511 (xs1rc) and
+  2026120512 (xs2rc). These seeds feed the toy draws; the batch manifests get their own seeds at the freeze.
+- *Same toys as one loop.* Toy t is row t of the single P2-R8 draw: z = default_rng(seed).standard_normal((N, n_y))
+  and the auxiliaries a = toy_constraint_centres(θ̂0, N, seed) (generator (seed, 1)). A chunk covering toys
+  [start, stop) regenerates the full arrays and uses rows start…stop−1, so the chunking cannot change any toy. Each
+  chunk repeats the P2-R8/P2-R9 preconditions of `global_toys` on the data before any toy (observed scan complete, grid
+  shares data, covariance and s = 0 prediction, background-only data fit converged and off every face) and records
+  θ̂0, μ0's sha256 and the covariance's sha256. Every toy of a chunk is run; a toy's fit failure is recorded per toy
+  (counted, not raised), a configuration error stops the chunk.
+- *Inputs pinned.* The job is given the null record and the observed scan record by path and sha256, the set, the
+  seed, N and [start, stop). It refuses (exit 2) if a hash differs, the scan is not this null's bb̄-NFW nominal scan,
+  or the rebuilt covariance differs from the null record's `covariance_sha256`.
+- *Merge.* Only when every toy 0…N−1 is present exactly once, and θ̂0, μ0 and the covariance hashes are equal across
+  chunks and to the null record. The per-toy statistics are then passed in increasing toy index through
+  `scan_limits.run_toys` (2 % stop on the planned N, failed toys counted as exceeding), and the report is built as
+  `global_toys` builds it (p_global, Z_global, the bound when nothing exceeds, n_face and face fraction, toy t_glob and
+  best mass; Gross–Vitells after the stop). The merge of chunks must equal `global_toys(N)` run in one process; this is
+  tested on the linear closed-form models of the P2-R8 tests (several chunkings, with a failing and a face toy). A
+  chunk that fails as a job is rerun under the batch tool's attempts; a missing toy blocks the merge (no partial
+  result is reported as the global p).
+- *Job kind and resources (escalation 97).* The existing non-USINE `crflux_job.py tool` kind running
+  `examples/pbar-dm-search/p2_slim_fit.py toys` from a clean run worktree (Gate-F ancestor, offline, threads pinned to
+  1). 75 chunks × 100 toys per set, edr2-al9_moderate_serial, 1 CPU, 2000 MB, max_attempts 2,
+  `slurm.exclude_nodes ["hpa-wn30"]`, `--partition-nodes` on every batch-tool command. Before the freeze, 3 toys are
+  timed on the login node with the frozen inputs; the time limit is 2 × (100 × the slowest timed toy), rounded up to
+  the hour, at least 01:00:00 and at most 48:00:00 (D16); the core-hour limit is 2 × 75 × the time limit.
+- *Pilot.* The first chunk c0000 (toys 0–99) of each set's campaign is a 1-chunk pilot (throttle 1), on
+  edr2-al9_short_serial at 01:00:00 if the time limit above is ≤ 01:00:00, otherwise on edr2-al9_moderate_serial at that
+  limit. It passes when the chunk and its tool output are ok (status `done`, 100 toy records, preconditions met) and
+  the exclude check of c04475bc3 holds (scontrol ExcNodeList=hpa-wn30 captured, no sacct step on hpa-wn30). Its toys
+  are the first 100 toys of the set; the full part is c0001–c0074.
+- *Counting.* Toy jobs are not provider runs and do not count against the 5000-run cap; their core-hours count
+  against the D16 per-campaign limits (escalation 97).
