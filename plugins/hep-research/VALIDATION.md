@@ -19563,3 +19563,25 @@ use (2026-12-04, dm-r14).**
     realisation. The pilot face fraction is reported with it.
   - Tool: lanes/dm/gv_fallback.py 19e0060e4ac8905bef2374487bd6caecdbc979cfb5ed974dac2af9b7a55cc8f9. It refuses unless
     the pilot judgement is PASS with face fraction ≥ 0.20 for the same set. Z = Φ⁻¹(1 − p).
+
+**Lane dm: SLIM global significance by P2-R8's Gross–Vitells fallback (escalation 106), xs1d and xs2d (2026-12-04,
+dm-r14).** Tool gv_fallback.py 19e0060e… (recorded in 0b8178dbc), scan_limits.py 90123ba1… (run-dm-9), u0 = 0.5.
+- *xs1d* (slimdm/anchors/global-gv-xs1d.json 26ca2deb…; final-xs1d ca428d69…):
+  - t_obs = max q0 = 9.43 at 240 GeV; p_local 1.07e-3 (Z_local 3.07);
+  - N(0.5) = 1 upcrossing (130 GeV);
+  - **p_global 0.0126, Z_global 2.24.**
+- *xs2d* (global-gv-xs2d.json 76968e19…; final-xs2d f84ba98c…):
+  - t_obs = 10.04 at 240 GeV; p_local 7.66e-4 (Z_local 3.17);
+  - N(0.5) = 1;
+  - **p_global 0.0093, Z_global 2.36.**
+- *Stated with the result:*
+  - These are the P2-R8 Gross–Vitells fallback applied under escalation 106 (pilot face fraction 0.80 xs1d, 0.87 xs2d,
+    ≥ 0.20), not toy-calibrated, and not after the 2 % stop.
+  - N(u0) comes from the single observed scan.
+  - The observed q0(m) mixes source models by anchor scope. Base, a3 and a2b are switched by coverage, so the scan
+    steps between neighbouring masses, e.g. 5.32 at 750 GeV and 0.89 at 800 GeV for xs1d. The upcrossing count is
+    taken on that scan as is.
+  - Informational only, not a result: 0 of the 100 pilot toys per set exceed t_obs (80 / 87 of them face toys).
+- *P25 draft:* slimdm/p25-family-table-draft.json is now 21ff3874…. It records lane bigdm's confirmation of the BIG
+  null rows (null-xs1b e9cf356e…, null-xs2b 06c2908f…, fixed-code a14b1b51, VALIDATION b9a537532). BIG final rows
+  follow after bigdm's anchor-check judgement. There is no survival statement before the toy-calibration rule.
