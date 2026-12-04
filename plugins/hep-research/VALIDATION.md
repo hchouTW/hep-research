@@ -19731,3 +19731,48 @@ ee803cf5c. Summaries: lanes/bigdm/toys/p2-bigdm-<set>-toys-freeze-summary.json.
 - *Dry run:* not run by this worker. The integration tool's `submit` without `--submit` is a dry run (batch_campaign
   line 185), but this session's permission classifier refused the command, so the plan digests are left to main and
   the approver.
+
+**Lane bigdm: correction to 509975651 (the dry-run record) (2026-12-04, bigdm-r13).** 509975651 said the worker's
+dry run was refused by the permission classifier. That was incomplete, and the files on disk show a different error.
+What actually happened, in order:
+1. The first attempt passed `--dry-run`. The integration tool has no such flag: dry run is its default, and
+   `--submit` makes a real submission. argparse rejected it ("unrecognized arguments: --dry-run"), and that is the
+   content of lanes/bigdm/toys/p2-bigdm-{xs1b,xs2b}-toys-pilot-dry.err (the .json files are empty). This was my
+   command error.
+2. The second attempt was the correct command without `--submit`. The session's permission classifier refused to
+   run it, so it never ran and wrote nothing.
+So no dry run was made by this worker. The approver's correct dry run (no `--submit`) passed without any block.
+
+**Lane bigdm: P2-r88 / P2-r89 BIG toy pilots judged; escalation 106 branch (2026-12-04, bigdm-r13).**
+- *Runs:* P2-r88 xs1b, Slurm 8182084: COMPLETED in 40:36 on hpa-wn26, MaxRSS 256 MB. P2-r89 xs2b, Slurm 8182086:
+  COMPLETED in 30:17 on hpa-wn26, MaxRSS 308 MB.
+  - scontrol showed ExcNodeList=hpa-wn30 for both (lanes/bigdm/pilot-r88r89-scontrol.txt).
+  - sacct shows the array task and its batch step only on hpa-wn26, no step on hpa-wn30.
+- *Judgement* (judge_toy_pilot_big.py 92f5c462…, recorded in a99811ee0; both PASS (block), no problems):
+  - Both: exit 0, block done, family BIG, every face_rule_check true, adapter cfeba2a3, manifest pins as frozen,
+    100/100 toy records with n_domain_bound, 0 failed. No data fit on a face or at the bound.
+  - **xs1b** (toys/pilot-judge-xs1b.json):
+    - **face fraction 0.95** (95/100);
+    - 74 face toys are fully uncovered and 21 partly uncovered; no face toy lacks an uncovered hypothesis;
+    - 9 toys used an anchor;
+    - **n_domain_bound_toys 13, n_domain_bound_fits 399**;
+    - max toy t_glob 9.66 (toy 73, a face toy) against t_obs 5.66. 4 of 100 toys have t_glob ≥ t_obs, all face toys
+      (informational only).
+  - **xs2b** (pilot-judge-xs2b.json):
+    - **face fraction 0.81** (81/100);
+    - 51 face toys are fully uncovered and 30 partly uncovered; none without one;
+    - 21 toys used an anchor;
+    - **n_domain_bound_toys 21, n_domain_bound_fits 737**;
+    - max t_glob 26.99 (toy 18, a face toy, 54/54 uncovered, 45 fits at the δγ_inj bound) against t_obs 7.66. 4 of
+      100 toys have t_glob ≥ t_obs.
+  - Face cause: anchor coverage in every face toy. In xs1b, r_acc_0 is 1.044, so most toys' s = 0 fit already falls
+    outside it. Whether any toy is also on a φ/ν face cannot be separated in the record, because face is a single flag;
+    but no face toy is face for that reason alone.
+  - *Reproduction:* the pilots' toys 0, 1 and 2 are identical to the login-node 1-toy blocks (toys/timing1-<set>-t<i>.json:
+    t_glob and every count).
+  - *Rate:* about 24 s per toy (xs1b) and 18 s per toy (xs2b) on hpa-wn26, against the sizing estimate of 23.5 and
+    17.2. Neither job hit its limit (02:00:00 and 01:00:00).
+- *Escalation 106:* both sets are ≥ 0.20, so neither full campaign (c0001–c0074) is frozen or requested. Each set's
+  global significance is P2-R8's Gross–Vitells fallback by gv_fallback_big.py 0f381df0… (recorded in a99811ee0, used
+  next, unchanged), with scan_limits.py from run-bigdm-5. The input is the observed fixed-code local q0(m) of
+  final-xs1b.json cef44270… / final-xs2b.json 87e08e3f…, bb̄-NFW nominal.
