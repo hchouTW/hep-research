@@ -17829,3 +17829,22 @@ requests at the accepted points; explicit per-set cap ledger (written before the
 - *Tools recorded before use:*
   - `lanes/dm/slimdm/run_scans.sh` 9d6418a3…: the scan chain on run-dm-3, sequential, 2 threads: bb-nfw nominal (both sets), bb-nfw ratio-scaled, then the 4 centre-only sets, nominal and ratio-scaled. Outputs `slimdm/scans/scan-<set>-<templates>-<variant>.json`.
   - `lanes/dm/slimdm_checkpoints.py` c940144a56d64b2f64cf4d63cbaa450f964db7caecd18625890893bd1acb4bee: the 23 check points per set (P2-R10 'Checks'). run_scan does not record θ at s_up, so the tool refits the profile at s_up the way RouteMLikelihood.upper_limit evaluates it: start at the scan row's theta_best, the row's successful attempt, the record's bounds, s_fixed = s_95, on the likelihood rebuilt by p2_slim_fit.rebuild (covariance hash checked). Each s_up point must converge with |χ²(s_up) − χ²_best − 2.71| ≤ 0.01. A point equal to θ̂0 is not re-run, and a repeated source point is listed once. The output's `points` is make_slimdm_1d.py check input.
+
+**Lane dm: escalation 98, SLIM direct runs: scans done, check points computed, STOP before any check request: profiled δγ_inj < 0 at s_up for heavy bb̄-NFW masses in both sets (2026-12-04).**
+- *Scans* (run_scans.sh 9d6418a3…, p2_slim_fit.py 859b0712… on run-dm-3 7cc2ee09f, 2 threads): every scan `done`, no data fit on a face, no restart-cap mass.
+
+  | scan (nominal) | xs1d: best M (GeV), q0 | xs2d: best M, q0 | records xs1d / xs2d |
+  |---|---|---|---|
+  | bb̄-NFW (53, global set) | 240, 9.43 (Z_local 3.07) | 240, 10.04 (Z_local 3.17) | e552d96f… / 025b8847… |
+  | bb̄-Einasto (53) | 240, 9.44 | 240, 10.05 | b7235220… / f1ba0035… |
+  | W⁺W⁻-NFW (43) | 280, 12.11 | 240, 13.18 | f8952844… / d956d4c4… |
+  | bb̄-CosmiXs-NFW (13) | 200, 8.11 | 200, 9.23 | 35efe8a2… / 6ad5b355… |
+  | bb̄-NFW core 0.5 kpc (13) | 300, 8.30 | 200, 8.87 | 7d564739… / dc7e46a7… |
+
+  bb̄-NFW ratio-scaled: 99b76be8… / cffcfbc6…. The centre-only ratio-scaled scans are still running in the same chain. All values are local and provisional: no check run, r_acc or refinement exists yet, and the null p̄/p GOF p (1.8e-6, 2.7e-7) makes every limit conditional (P2-R9). At m̂ the DM fit's p̄/p GOF also fails p ≥ 0.01.
+- *Check points* (slimdm_checkpoints.py c940144a…): `slimdm/checks-xs1d.json` 6943c457…, `checks-xs2d.json` f288c4e5…. 23 points per set, problems [] (every s_up refit within 0.01 of Δχ² 2.71), none equal to θ̂0.
+- **Stop (the lane's stop condition δγ_inj < 0; also P2-R5's provider domain δγ ∈ [0, 1]):** the profiled source point at s_up has δγ_inj < 0 at the bb̄-NFW masses 2, 3, 5 and 10 TeV, in both sets: xs1d −0.065, −0.065, −0.061, −0.053; xs2d −0.027, −0.025, −0.020, −0.014. At 1 TeV it is 0.004 (xs1d) and 0.026 (xs2d). These points lie ‖z_S‖ 4.3–4.5 (xs1d) and 3.7–3.9 (xs2d) from θ̂0. Every ŝ point has δγ_inj ≥ 0.083, and the null has 0.283 / 0.264.
+  - The linear model has no source bound (c0ee9bdd0, P2-R10: "no hypothesis is extrapolated or bounded"), so the profile at large s walks δγ_inj below 0. A direct check run there is outside the declared domain.
+  - Not frozen, not requested: the check requests p2-slimdm-xs{1,2}-chk1. No request id taken, nothing reserved.
+  - A second issue for the same decision: the s_up points for M ≥ 1 TeV lie 3.3–4.5 in ‖z_S‖ from θ̂0 (the J stencil step is h = 1). If those checks fail, or r_acc stays below them, the refinement cap (8 hypotheses × 3 stages per set) is likely to be reached: the heavy bb̄-NFW masses alone exceed 8 per set.
+- *Tool recorded, not run for any result:* `lanes/dm/slimdm_checkjudge.py` 6e065f38156bd138db073d0476af2caec860600545dc3a5f9422c567f3701a19, the check judgement. Per hypothesis it compares the direct run against the linear prediction at the same (θ, s, E): ≤ 0.1 σ_data per bin and |Δχ²| ≤ 0.1, with the chi2 cross-checked against the driver's. It then gives r_acc and the refinement list (s_hat and s_up ‖z_S‖ of every scan row). Self-test on aliases of store runs: θ̂0 passes exactly (0 σ), and a transport-stepped run fails (1.18 σ, Δχ² 4.1).
