@@ -17930,3 +17930,23 @@ request; CP1 notice: a rule change after a result, by the maintainer).**
   - outputs under `slimdm/esc100/`, 2 threads, sequential.
 - The lane tools are unchanged and take the new bounds from `SlimFit.bounds`: slimdm_checkpoints.py c940144a… and
   slimdm_checkjudge.py 6e065f38…
+
+**Lane bigdm: BIG scan path under escalation 100; tool hashes before use (2026-12-04).**
+- *bigdm_fit.py 7ce4df9b… (was a416d589…):* (i) escalation 99: MAX_STAGES 8 per search (the per-set strict count stays
+  in resume.json cap_ledger); (ii) escalation 100: δγ_inj ≥ 0 is a lower bound of the staged LM (new searches start
+  with lo = 0; lm-next applies it to a state started before the rule and stops if the current point is below 0);
+  (iii) new mode `linear-record`: the linear source model of the converged null (port of lane dm's slimdm_fit.py
+  linear_record, the same p2-slimdm-linear/1 format, family BIG, r_acc whitening = sb-big1 coords.json's source
+  block as in BIG's ‖z_S‖ test). Self-test ok. The c2 searches are unaffected (δγ_inj 0.167 / 0.149 / trial 0.175).
+- *bigdm_scan.py a89ca68a… (new):* BIG's null record, scans and check points through lane dm's committed direct-set code
+  p2_slim_fit.py (aa15a700…, 11559ecfe: the δγ_inj ≥ 0 bound, domain flags, s_up refit, limit_at_domain_bound), with
+  nothing of it edited. It registers sets xs1b/xs2b (BIG linear record + fit-records/stage-a-BIG-<xs>), swaps in the
+  BIG prior and F1C r16-BIG-6 block (driver family "BIG"), and the P2-R10 templates emulator/dm-big1d/templates.json
+  (95b29a07…; ratio-scaled with its own 1D/2D factor). Lane dm's slimdm_checkpoints.py c940144a… and
+  slimdm_checkjudge.py 6e065f38… run on the patched module (labels 'BIG <tag> check <name>'). So BIG and SLIM share
+  one implementation of escalation 100, as the rule asks.
+- *Run worktree:* crflux-p2-run-bigdm-3 at 11559ecfe (p2_slim_fit aa15a700…, p2_likelihood b0ed74ce… = the bigdm
+  spec pin, p2_fit_driver 483a7f4f…).
+- *Plan (xs1, null final):* linear-record from null/state-xs1-c2.json → bigdm_scan null --set xs1b (must reproduce
+  the staged search's −2 ln L 440.536 at θ̂0) → scans as lane dm's chain (bb-nfw nominal and ratio-scaled, the 4
+  centre sets both variants) → the 23 check points (none with δγ_inj < 0) → the check request.
