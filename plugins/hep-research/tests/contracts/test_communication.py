@@ -404,3 +404,24 @@ class FluxMeasurementResultTypeTests(unittest.TestCase):
         d["extension"]["reporting_context"]["result_type"] = "flux-measurment"
         self.assertIn("schema.enum", codes(validate_artifact(d), "error"))
 
+
+
+class ShippedTraceabilityExampleTests(unittest.TestCase):
+    """contracts/fixtures/ is left out of the upload package (2026-12-01), so evidence-linked-writing.md points to a
+    byte-for-byte copy of the valid traceability fixture under skills/hep-authoring/assets/; the fixture stays where
+    the tests and hash tables read it."""
+    COPY = ROOT / "skills" / "hep-authoring" / "assets" / "communication-traceability-example.json"
+    FIXTURE = ART / "valid" / "communication_traceability.json"
+
+    def test_copy_equals_the_fixture(self):
+        self.assertEqual(self.COPY.read_bytes(), self.FIXTURE.read_bytes())
+
+    def test_copy_validates_strictly_against_the_traceability_schema(self):
+        import subprocess
+        done = subprocess.run([sys.executable, "-B", str(ROOT / "contracts" / "validate.py"), str(self.COPY), "--strict"],
+                              capture_output=True, text=True, timeout=120, check=False)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue(json.loads(done.stdout)["ok"])
+        doc = load(self.COPY)
+        self.assertIn(CAP, doc["required_capabilities"])
+        self.assertEqual(doc["extension"]["traceability_version"], "1.0.0")

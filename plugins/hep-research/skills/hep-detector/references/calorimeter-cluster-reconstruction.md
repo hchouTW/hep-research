@@ -21,7 +21,7 @@ Environment codes: COL collider; FXT fixed-target and test beam; SPC space and b
 and rare-event; GND ground-based arrays; NUC nuclear and low-energy. Geometry (projective or not), field, occupancy,
 noise and the material in front are parameters of every method below. Coverage cells name sources by ID or link
 a page whose sources carry the evidence (`arxiv_<id>` is arXiv:<id>, `/` written `_`;
-`pdg_2025_<review>` the PDG RPP 2025 review of that hyphenated title); every ID
+`pdg_2026_<review>` the PDG RPP 2026 review of that hyphenated title); every ID
 has an entry in the split file shipped with this page,
 [detector-principles-bibliography-calorimetry.md](detector-principles-bibliography-calorimetry.md).
 
@@ -208,6 +208,7 @@ Rules that hold across the rows:
 - **Statuses**: per cluster `ok`, `split` (more than one maximum), `ambiguous` (electron or photon), `edge`
   (near a crack or border), `saturated`, `insufficient-cells`, `out-of-range` (correction asked outside its domain),
   and per check (closure, noise) `passed`, `failed` or `inconclusive` (negative control passed).
+- **Tool**: `calorimeter_cluster_shapes.py` (`shapes`, `derive-scurve`, `closure`, `noise-check`, `example`).
 
 ## Environment coverage
 
@@ -218,7 +219,7 @@ Rules that hold across the rows:
 | Superclustering in a field | arxiv_2012.06888 | gap | gap: magnet spectrometers not read | gap | gap: geomagnetic spreading not read | gap: unsurveyed |
 | Logarithmic weights | arxiv_2012.06888 (moment only; position: gap) | arxiv_1812.11426, arxiv_physics_0505127 | gap | gap | gap | gap: unsurveyed |
 | S-curve derivation | gap: no track-based in-situ derivation read | arxiv_hep-ex_0209055, arxiv_physics_0505127 | gap | gap | gap | gap: unsurveyed |
-| Direction (pointing from depths or principal axis) | pdg_2025_particle-detectors-at-accelerators | arxiv_physics_0505127 | arxiv_1206.1896 | gap | [fluorescence geometry](ground-based-detection-arrays.md#fluorescence-geometry-and-profile-reconstruction) | gap: unsurveyed |
+| Direction (pointing from depths or principal axis) | pdg_2026_particle-detectors-at-accelerators | arxiv_physics_0505127 | arxiv_1206.1896 | gap | [fluorescence geometry](ground-based-detection-arrays.md#fluorescence-geometry-and-profile-reconstruction) | gap: unsurveyed |
 | Shower shapes for identification | arxiv_2012.06888, arxiv_1908.00005 | gap | arxiv_1711.10981 | [e/γ showers](noble-liquid-neutrino-and-rare-event-detectors.md#imaging-reconstruction-in-single-phase-lartpcs) (start `dE/dx`, vertex gap) | [Hillas parameters](imaging-atmospheric-cherenkov.md#the-technique) | gap: unsurveyed |
 | Photon versus neutral pion | arxiv_1908.00005, arxiv_1603.02934 | arxiv_1802.00672 | gap | gap | n/a: no single photons resolved | gap: unsurveyed |
 | Converted photons | arxiv_1908.00005, arxiv_2012.06888 | gap | arxiv_1206.1896, [pair-conversion telescopes](gamma-ray-imaging-and-polarimetry-reconstruction.md#pair-conversion-gamma-ray-telescopes) | n/a: conversion inside the active volume | gap: geomagnetic conversion not read | gap: unsurveyed |
@@ -232,6 +233,6 @@ surveyed.
 
 ## Citations
 
-Each source was read in its arXiv e-print (PDG: the 2025 review PDF) on 2026-11-17 to 2026-11-20; page numbers
+Each source was read in its arXiv e-print on 2026-11-17 to 2026-11-20 (PDG: the 2026 review PDF, read 2026-11-29); page numbers
 are PDF pages. Full entries, with a DOI for all but two proceedings and the sections read, are in the split file
 [detector-principles-bibliography-calorimetry.md](detector-principles-bibliography-calorimetry.md).

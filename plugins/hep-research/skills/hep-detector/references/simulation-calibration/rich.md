@@ -16,8 +16,10 @@ from §3.1 derivation basis (1), the RICH row of §12 and the full optical track
 | `reco` | 6–7 | light spots, ring and angle | reconstruction |
 
 On the full optical tracking path Cherenkov photons, their transport and the surface PDE are all node 1: there is no
-hand-off before stage 3, and neither injection reference (known photon count, single photoelectron) can be declared
-unless the surface `efficiency` is set to 1 and the workflow thins `photons.csv` by photon energy itself (§11.4).
+hand-off before or inside stage 3. A known-photon-count reference (1 → 4a) can be declared only when the surface
+`efficiency` is set to 1 and the workflow thins `photons.csv` by photon energy itself (§11.4, A44 Q3). A
+single-photoelectron reference, on any edge into the `sensor` node (here `radiator` → `sensor`), is always refused
+(`binding.injection_single_pe`; A58).
 The semantic graph may still keep nodes 2, 3 and 4a separate; they then bind to `g4sim_run` together.
 
 ## 2. Mechanisms and parameterization
@@ -79,7 +81,7 @@ misalignment appears as Δθ_C = θ_x cos φ + θ_y sin φ, which the ring-avera
 
 `assets/simulation-calibration/rich.binding.example.json`: refractive index, mirror tilt and surface efficiency
 resimulation or surrogate model; gain rerun. Degeneracies (§12): refractive index and geometric scale; photon count ×
-per-photon resolution in the per-ring width (σ_ring = σ_photon/√N_pe ⊕ C, PDG RPP 2025 eq. 35.12), broken by the
+per-photon resolution in the per-ring width (σ_ring = σ_photon/√N_pe ⊕ C, PDG RPP 2026 eq. 35.12, p. 21), broken by the
 per-photon residual width and the photon count per ring of item 6; C (tracking, alignment, background, hits of
 other tracks) does not fall with N_pe. Not in the §12 row: mirror alignment and per-photon resolution (offset mixed into width,
 §3.5), broken by the signed residual versus φ.

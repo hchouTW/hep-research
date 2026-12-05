@@ -94,7 +94,7 @@ without a denominator (dark counts, backgrounds) are Poisson.
   already isolated and reconstructed), (ii) factors depend on common variables
   (occupancy or rate such as pileup, energy or momentum, and direction: `pT` and `eta` at
   a collider (COL), zenith or offset angle in an astroparticle instrument (SPC, GND, UGD;
-  PDG RPP 2025, secs. 36.2.2 and 36.3.2; the instrument-response checklists of
+  PDG RPP 2026, secs. 36.2.2 and 36.3.2; the instrument-response checklists of
   [neutrino astronomy](neutrino-astronomy.md) and
   [imaging atmospheric cherenkov](imaging-atmospheric-cherenkov.md))) so the
   population-averaged product differs from the product of averages (`<a b> != <a><b>`), or (iii) an efficiency was measured in a control
@@ -241,7 +241,7 @@ corrections, split vertices, unbiased residuals and beam-test decomposition, COL
 extensions](track-fit-extensions-and-material-mapping.md#track-resolution-measured-in-data)); compare overlapping modules;
 at a collider (COL), for jets and missing transverse momentum, balance against a well-measured reference (dijet
 asymmetry, Z or photon plus jet) and extrapolate away the soft radiation. Without a narrow resonance or a balance
-reference: the width of a mono-energetic line from an external or internal calibration source (UGD; PDG RPP 2025,
+reference: the width of a mono-energetic line from an external or internal calibration source (UGD; PDG RPP 2026,
 sec. 36.4; [noble-liquid, neutrino and rare-event detectors](noble-liquid-neutrino-and-rare-event-detectors.md));
 a test beam of known energy on prototypes, with the in-situ performance compared with it (FXT; sec. 35.10.2); a
 resolution function that only simulation gives, validated against measured resonances with precisely known

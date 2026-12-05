@@ -87,5 +87,45 @@
   },
   "note": "Phase 3 (checked 2026-11-12): S1, S3, S4, S5, S7, S8, S9 merged. Gate records read: S7 is partially complete, gate 3 (TR yield) a recorded gap; no phase-3 item uses a TR yield. The RICH replica fixture is the S7 reference case ams02-rich-replica (expressed at 210b1685, evaluated 2026-11-08, job 7523520, synthetic); the S7 record's 'not yet expressed' belongs to its first judged run's open items. check-spec on the case returns ok at f93841c3. S8 and S9 gates-recorded with all gates passing."
  },
- "updated": "2026-11-15T07:10:01Z"
+ "updated": "2026-12-03T12:00:00Z",
+ "tasks": {
+  "id-migration": {
+   "state": "gates-recorded",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-research-simcal-idmig",
+   "branch": "simcal/id-migration",
+   "task_card_sha256": "910010d45ba20018e3b7b3e922cf0d58e01b03b18b49cb2988bd56835e41aea6",
+   "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md",
+   "blocked_on": [
+    "tools/reference_inventory.py regeneration (hep-detector simulation-calibration/index.md changed; a generator, run by the lead)"
+   ],
+   "note": "named task (A40-A49), not a section 17 phase; reviews V-H-SIMCAL-MIG-1 (V1-V8) and -2 (V9-V13) addressed, -3 pass with V14-V16 addressed by the follow-up H-SIMCAL-FOLLOW; H-SIMCAL-FLIP part A joined (legacy-0.69 attestation, A48), the flip itself (part B) held for the 0.73.0 release; T1/T2 unchanged from the 0.72.0 base under A45; T3-T5, T7 pass at 342c0ded3; T8 at the rework-4 head ac2ed5603: every Slurm item passes, the phase-4 gate fails only by the literal generic_layer rule (342c0ded3, description-only schema edit), judged pass under A49; item 3 not due for the follow-up or FLIP part A"
+  },
+  "4b-single-pe": {
+   "state": "gates-recorded",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-4b",
+   "branch": "detector-content/h-unit/H-SIMCAL-4B",
+   "task_card_sha256": "24faac89d30a3c0972f4a16bfa47fac9845b6d551d596bf777e4213a963e9a94",
+   "gate_record": "docs/dev/simulator-calibration/simcal-gates/4b-single-pe.md",
+   "blocked_on": [],
+   "note": "named task (A58, A60), not a section 17 phase; issue H-SIMCAL-4B-SINGLE-PE; T1/T2 unchanged from the 0.73.1 base (A45 reading); T5, T7 pass; T8 at dead2ba60: every item passes except the phase-4 generic_layer literal rule (inherited 342c0ded3, A49), judged unchanged from base; phase-3 Geant4 tasks under the opt-out (A60); fresh review pending; Appendix E part for Part B line 2807 written on the author's behalf (2026-12-03), its verification pending; review V-H-SIMCAL-4B round 1 stopped incomplete, F2-F6 fixed (session 4), F1 (approval row) closed by the author's approval A64 (2026-12-03); review V-H-SIMCAL-4B round 2 CONFIRMED (F1 not counted), its N1 (test) and N2 (CHANGELOG) done in session 5; A64 recorded and the card registered again in session 6"
+  },
+  "id-removal": {
+   "state": "gates-recorded",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-remove074",
+   "branch": "detector-content/h-unit/H-REMOVE074",
+   "task_card_sha256": "b423a796ed40abb3b1b57e53d5cb5db6e6c1c4210e4d83dda5bdedf90712b428",
+   "gate_record": "docs/dev/simulator-calibration/simcal-gates/id-removal-0.74.md",
+   "blocked_on": [],
+   "note": "named task (A46, A47, A50-A57, A59, A61, A62, A63, A65), not a section 17 phase: the 0.74.0 removal of the old simcal ids, the opt-out, the core.calibration shim and the stubs; CORE_VERSION 2.0.0 at the release (A55); R1, R2 unchanged from base (A52, A53); R3, R4, R6 pass; R5 item 3 at 0c0e3b277 (jobs 8131810-8131815) passes under A53, A59 and A61; fresh review 1 (V-H-REMOVE074) rework done (A62, A63; full unit suite and static checks recorded); fresh review 2 (V-H-REMOVE074 round 2) CONFIRMED, minor findings N1-N4 addressed (N3 by A65)"
+  },
+  "simcal-edges": {
+   "state": "gates-recorded",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-research-dc/h-simcal-edges",
+   "branch": "detector-content/h-unit/H-SIMCAL-EDGES",
+   "task_card_sha256": "0ef57eefb95118481b9a66d96e97cd5049e87deeef856cfaf6f9b51de6d4d676",
+   "gate_record": "docs/dev/simulator-calibration/simcal-gates/simcal-edges.md",
+   "blocked_on": [],
+   "note": "named task (A66), not a section 17 phase; issue H-SIMCAL-EDGES: injections into 5e/5r only on the 4b -> 5e and 5e -> 5r hand-offs, every injection endpoint bound; T1/T2 unchanged from the 0.74.0 base (A45 reading); T5, T7 pass; T8 at 4773b4e8e (jobs 8172450-8172455) passes under A66 (phase-4 generic_layer as A49/A53, phase-3 part E as A59/A61); fresh review V-H-SIMCAL-EDGES round 1 pass, findings F1-F4 fixed in session 3 (tests, advisory example, reruns at c0a9f65e0)"
+  }
+ }
 }

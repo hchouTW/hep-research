@@ -306,7 +306,7 @@ that code writes, or says that no field can show it. Artifacts older than 3.5.0 
 
 ## Rerunning comparisons and examples
 
-Each example writes byte-reproducible output with its seed and tolerances; run `python3 examples/<name>/run.py`
+Each example writes reproducible output with its seed and tolerances; run `python3 examples/<name>/run.py`
 from the plugin root (each takes `--help`; the seeds are in each `output/report.md`). The researcher journey each one exercises:
 
 | Example | Journey |
@@ -329,7 +329,7 @@ from the plugin root (each takes `--help`; the seeds are in each `output/report.
 | `examples/pbar-p-curvature-offset/` (E-2: a curvature offset in one era, its ratio shift, its ledger entry and its fit) | - |
 | `examples/stats-benchmarks/<name>/` (hep-statistics audit benchmarks: `coverage-grid`, ...; `--toys` sets the budget) | - |
 | `examples/geant4-thin-silicon/` (offline replay of recorded Geant4 11.4.3 runs; `--live` reruns them) | J14 |
-| `examples/design-minimal-spectrometer/` (offline replay of the recorded J15 campaign; `live.py` reruns it) | J15 |
+| `examples/design-minimal-spectrometer/` (offline replay of the recorded J15 campaign; `live.py` reruns it; exit 2, refused, when `recorded/` lacks F4 study records) | J15 |
 | `examples/design-search-j16/` (searches on Examples A and B; offline replay of the recorded Example A confirmation; `live.py` reruns it) | J16 |
 | `examples/reconstruction-tracking/` (T07: generate, find and refit through the ACTS wrapper; offline replay of a recording made by the T07 build job on its Slurm node, not on E2, where ACTS is not installed; `--live` with the built programs reruns it) | - |
 | `examples/reconstruction-calorimetry/` (T08: generate a few t08-grid/1 events, reconstruct with the calo-cluster development binding, check the product; offline replay of a recording made by the T08 job, since the frozen generator is outside the repository; `--live --generator` reruns it; its expected readings are stated in `run.py`'s module text) | - |
@@ -346,26 +346,64 @@ older than the contracts within the same major version, never newer. A contracts
 state the current contract. So a version bump needs no reference machine, and the tests pass on macOS and Linux. Regenerate only when a change alters a committed result: rerun the six
 `profiles/theory/*/scripts/make_artifacts.py` and the affected examples, in the order of the table above
 (`qed-prediction` before `published-comparison`).
-- Run them in the environment that produced the committed outputs (E2, `~/.venvs/hep-research-e2`). Other machines
-  differ at rounding level even with the CI lock's package versions (macOS arm64 against Linux x86_64), and run
-  records name the platform and NumPy version.
+- Run them on any machine with `HEP_RESEARCH_REPRODUCIBLE=1` (`core/repro.py`; author decision 2026-12-02, H-XPLAT).
+  Under the switch the hep-detector design tools (the nine whose stdout `evaluate_design.py` stores), the example
+  writers that recorded a host or full-precision floats (`bc-propagation-fit`, `ml-classifier-to-inference`), the
+  theory `make_artifacts.py` and the `derive.py` that record an environment, and `tests/contracts/design_fixtures.py`
+  round floats to 12 significant digits before they are used, written or hashed, and record no host (python `"3"`,
+  platform and package versions `"reproducible run (not recorded)"`). The example `run.py` scripts that depend on it
+  turn it on themselves (`repro.on()`); for the theory scripts set it on the command line. A normal run (switch
+  unset) keeps full precision and the real platform: nothing changes for users.
+- Rounding gives the same bytes on most hosts, not on every one: two C libraries whose last bits straddle a rounding
+  boundary write neighbouring 12-digit values. So `tests/examples/` compares numerically (`tests/_outputs.py`
+  `numeric_differences`: structure, words and integers exact, floats within 1e-12 relative, plus one step in the
+  12th digit only when both are 12-digit values (unrounded outputs keep a true 1e-12), printed floats inside strings
+  token by token; a test keeps its own looser tolerance where it states one), and the
+  same-host determinism tests (the sha256 of two fresh runs) stay byte for byte.
+- Exceptions, kept as they are: the job-of-record examples `reconstruction-tracking`, `reconstruction-calorimetry`
+  and `reconstruction-photon-likelihood` (their `run.py`, tests, the adapter assets their record tests pin and the
+  `%.17g` T07 writers) replay what their jobs wrote and keep their byte pins; `recorded/` folders are replayed, never
+  re-recorded, and keep the host strings they were recorded with (the J16 sources' run records, the Geant4 build
+  record, work paths); `theory:cr-secondary-ratio`'s `make_artifacts.py` writes full precision even under the
+  switch, because its provider test pins `bc-benchmark.prediction.json` at rel 1e-12 against a full-precision
+  recomputation (author decision 2026-12-02). Regenerated on another host, that file moves in the last digits: do
+  not commit it for that alone.
+- Do not export `HEP_RESEARCH_REPRODUCIBLE` for test runs: set it only for the command that regenerates. The test
+  package clears it on import (`tests/__init__.py`) and the tests that need it turn it on themselves, but scripts run
+  outside that package (profile suites, ad hoc checks) would see it.
+- The (1 +- 1e-12) margins of `contracts/design.py` are smaller than one rounding step (up to 5e-12 relative); why
+  none is crossed by the committed examples, and which check a future tool could flip, is in `core/repro.py`.
 - Accept the diff only if every changed line is explained by the change, and no PNG changed without a reason.
 - The same applies between releases to a script whose code hash is recorded in committed outputs (for example
   `check_geant4_study.py` in the `geant4-thin-silicon`, `design-minimal-spectrometer` and `design-search-j16` study
-  records): regenerate those examples in E2 with the change.
+  records, or a design tool in the design examples and the design fixture): regenerate those examples with the
+  change, under the switch.
 - Run `tools/check_relocation.py` with `TMPDIR` on a local disk with no `.git` or `hep-research.project.json` above
   it: on a network home, temporary-folder cleanup and the sticky-directory test fail, and the name extractors refuse a
   folder inside a project.
-- Each release manifest adds about 0.9 MB, so keep the README's "(about N files, X MB uncompressed)" statement within
-  `tools/check_packaging.py`'s 10 % of the measured upload zip (the files `git archive HEAD:plugins/hep-research` keeps:
-  `tests/` is `export-ignore` in the plugin's `.gitattributes` except the files shipped code reads at run time, each
-  listed there with `-export-ignore` and its folders); the check also fails above the documented upload limits (5,000
-  files, counted with their folders, or 200 MB) and when a shipped reference into `tests/` or `docs/dev/` does not
-  resolve in the zip. When shipped code starts reading a new file under `tests/`, add it to that list. Measured on 2026-11-14 the zip held
-  4,883 entries (4,120 files) and 91.4 MB (after merging 0.67.0), so about 117 entries of room were left; every release manifest, example or
-  `docs/dev/` addition uses some of it. The next lever is to make `docs/dev/` (about 569 files) `export-ignore` as well,
-  after rewriting the shipped links into it; that is the maintainer's decision. Generate `release-manifests/X.Y.Z.json` last, after the
-  VALIDATION release check and any README change, and verify it on a `git archive` export.
+- Upload package. The zip is `git archive HEAD:plugins/hep-research`, thinned by the plugin's `.gitattributes`:
+  `tests/` is `export-ignore` except the files shipped code reads at run time, each listed with `-export-ignore` and
+  its folders (maintainer decision 2026-11-14); `docs/dev/`, `contracts/fixtures/` and `adapters/geant4/tests/` are
+  left out whole, and only the newest 30 release manifests ship (author decisions 2026-12-01). Measured on 2026-12-05
+  at the upload-package change (base 0.74.0) the zip held 3,592 entries (3,111 files) and 62.3 MB, so about 1,400
+  entries and 137 MB of room were left; before it, 4,980 entries and 101.2 MB. Each release manifest is about 0.9 MB,
+  but the window keeps the shipped manifests near 28 MB. Keep the README's "(about N files, X MB uncompressed)"
+  statement within `tools/check_packaging.py`'s 10 % of the measured zip; the check also fails above the documented
+  upload limits (5,000 files, counted with their folders, or 200 MB), when a shipped reference into a left-out tree
+  (`tests/`, `docs/dev/`, `contracts/fixtures/`, `release-manifests/`, `adapters/geant4/tests/`) does not resolve in
+  the zip, and when the release-manifest lines of `.gitattributes` are not the window (`manifest-window`).
+  `tests/tools/test_shipped_links.py` checks that every relative Markdown link in a kept file resolves in the zip.
+- A file under a left-out tree that shipped content needs moves out of it, with `git mv` and a one-line pointer at
+  its old place when records cite it (a fixture that tests read by path is copied out instead, with a test that the
+  copy equals it; a registered record is extracted with its hash, as the S6 and S7 card extracts are). When shipped
+  code starts reading a new file under `tests/`, add it to the kept list. A shipped file never links to a left-out
+  path; it may name one as plain code text, marked as a development record in the source repository, or as
+  provenance.
+- Release step for the manifest window: before generating the new manifest, add the new version's
+  `/release-manifests/X.Y.Z.json -export-ignore` line at the end of the block and drop the oldest;
+  `tools/check_packaging.py` prints the expected lines (the window counts the version in `plugin.json`, so it is
+  right before the manifest exists). Generate `release-manifests/X.Y.Z.json` last, after the VALIDATION release
+  check and any README change, and verify it on a `git archive` export.
 
 ## Evidence ledgers
 

@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "ams-like-v1-CALC-MASS-P",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-P.json",
-   "sha256": "06a92dfb15a04bdfb8d1aec38625602bd6e7b52698b01c65ca3c0854fefce5f3",
+   "sha256": "1a1f6a80b6fa33fe08f16e38e88088e0e78edb34f3900a6c9392af34b51dfcf0",
    "artifact_type": "design-candidate",
    "artifact_id": "ams-like-v1-cand-P",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-MASS-P.computational-run.json",
-   "sha256": "47195b9c8d69e081ff428c7fd26f6517d11bcf193175313fd9d2fcebd638d456",
+   "sha256": "6387d39fc15543e0c039d4b641ae606b80370fe7d10339fb5b063a1d9cdd97f2",
    "artifact_type": "computational-run",
    "artifact_id": "ams-like-v1-CALC-MASS-P-run",
    "status": [

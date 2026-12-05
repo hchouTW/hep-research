@@ -9,11 +9,12 @@ Oracle (basis locator, expected label fixed here before the fix):
   with all four tail sources simulated, else `optimistic`"; contracts/schemas/design_geometry.json tail_sensitive
   $comment (FID-03): "resolution, confusion rate and rejection stay optimistic unless the study simulated every tail
   source".
-- PDG RPP 2025, sec. 35 Particle Detectors at Accelerators (scifix:S03): sec. 35.4, p. 16, the timing precision of a
-  scintillation detector "generally depends on five parameters: the rise and decay times of the scintillator, the time
-  dispersion of optical photons in the scintillator, the time response and jitter of the photodetector signal for
-  single photons, and the number of photons"; sec. 35.8.4, eq. (35.25), p. 73, "The achievable time resolution has
-  several contributions" (time walk, noise jitter, arrival-time fluctuations, signal distortion, digitisation). A time
+- PDG RPP 2026, sec. 35 Particle Detectors at Accelerators (the same text as the 2025 edition, the ledger's
+  scifix:S03): sec. 35.4, p. 16, the timing precision of a scintillation detector "generally depends on five
+  parameters: the rise and decay times of the scintillator, the time dispersion of optical photons in the
+  scintillator, the time response and jitter of the photodetector signal for single photons, and the number of
+  photons"; sec. 35.8.4, p. 72, "The achievable time resolution has several contributions", eq. (35.25), p. 73
+  (time walk, noise jitter, arrival-time fluctuations, signal distortion, digitisation). A time
   resolution is therefore a resolution figure of merit whose non-Gaussian terms a truth-plus-one-Gaussian study does
   not simulate: tail-sensitive, so `optimistic` unless all four tail sources are simulated.
 Expected: tails {} -> optimistic, one tail source -> optimistic, all four -> estimate.

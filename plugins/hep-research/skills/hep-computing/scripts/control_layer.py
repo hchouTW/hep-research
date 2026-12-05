@@ -70,8 +70,10 @@ Human decisions: `decide` is a guard, not an enforcement. It refuses when the sh
 (CLAUDECODE, CLAUDE_CODE_ENTRYPOINT, AI_AGENT) and requires --confirm-human. An agent must never run it, nor unset
 those variables to get past it; the record cannot prove that a human wrote a decision.
 Output: one JSON object with "status". Exit codes: 0 ok; 1 refused (admission rejected -- the rejection is written
---, deliverable not met, decision guard) or rerun-required (stale head: re-read, re-derive, retry); 2 rejected (bad
-input, a fact that does not validate, a corrupt record, a missing file).
+--, deliverable not met, decision guard) or rerun-required (stale head: re-read, re-derive, retry; or a reason that
+starts "RecordLockTimeout": the record's lock FILE.lock was not obtained within 60 s -- another writer holds it, or a
+killed writer's lock was not released by a network file system -- and nothing was read or written: retry); 2 rejected
+(bad input, a fact that does not validate, a corrupt record, a missing file).
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)

@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "collider-tracker-v1-CALC-MASS-A",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-A.json",
-   "sha256": "7e5d393da1a5edb23e8760eec233d83c1cdedc0cb8534ada8b75257f04435bc2",
+   "sha256": "35bb63a9ff9d2811d3c0a4bf85cb70ecc2c2bf3ed2f38e55f0c80be31e302d57",
    "artifact_type": "design-candidate",
    "artifact_id": "collider-tracker-v1-cand-A",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-MASS-A.computational-run.json",
-   "sha256": "45722439040312a7ff64807b54e9cd59b572c3deba7e7ef2bd060dbd3c0e702a",
+   "sha256": "6b557692a3adecee89968a331c0b8de6d18ed948f85ba26c2a9c4c488af2a78f",
    "artifact_type": "computational-run",
    "artifact_id": "collider-tracker-v1-CALC-MASS-A-run",
    "status": [

@@ -59,8 +59,8 @@ question, first establish:
   `v` induces on an electrode the current `i = q v · E_w`, where `E_w` is that
   electrode's weighting field (unit potential on it, zero on all others, space charge
   ignored). Integrating that current with `E_w = -grad phi_w`, the charge induced
-  while it moves between two points is `-q (phi_w(x2) - phi_w(x1))`. (PDG RPP 2025
-  eq. 35.20 writes the same relation with the opposite sign convention for the
+  while it moves between two points is `-q (phi_w(x2) - phi_w(x1))`. (PDG RPP 2026
+  eq. 35.20, p. 64, writes the same relation with the opposite sign convention for the
   current; keep one convention when reasoning about polarity.) With resistive elements, as in
   resistive plate chambers or underdepleted silicon, the signal also follows the
   time-dependent reaction of the materials, described by time-dependent weighting

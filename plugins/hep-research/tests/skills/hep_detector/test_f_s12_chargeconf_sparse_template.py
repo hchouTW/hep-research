@@ -11,7 +11,7 @@ wrong-sign events, right-sign MC template [400, 1200, 2400, 1200, 400, 40, 4, 1]
 template [0, 0, 1, 1, 2, 1, 1, 0], MC generated counts 11290 and 12.
 
 Oracles (neither imports charge_confusion_rate.py or core/stats/template_fit.py):
-- profile scan (basis locator, pdg_2025_statistics): the joint likelihood of the data and the MC template counts with
+- profile scan (basis locator, pdg_2026_statistics): the joint likelihood of the data and the MC template counts with
   one nuisance per bin and template, L(theta, nu) = P(x | theta, nu) P(y | nu) (PDG sec. 40.2.6.1, eq. 40.40), each
   factor Poisson and kept whole at every yield (a template with yield 0 still has its MC-count factor, so the
   likelihood is continuous at r = 0); the nuisances are profiled (eq. 40.41) per bin by exact cyclic coordinate

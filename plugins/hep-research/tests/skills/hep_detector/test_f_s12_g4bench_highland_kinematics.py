@@ -7,7 +7,7 @@ whatever the benchmark's particle and energy_MeV (for a 1 GeV kinetic-energy pro
 small).
 
 Oracle (no expected value comes from the module under test, and none imports it to compute one): RPP eq. (34.16)
-(PDG RPP 2024, sec. 34.3, p. 16; the ledger's scifix:S01, claim scifix:C04), transcribed here,
+(PDG RPP 2026, sec. 34.3, p. 16, as in the 2024 edition, the ledger's scifix:S01, claim scifix:C04), transcribed here,
     theta0 = 13.6 MeV / (beta c p) z sqrt(x/X0) [1 + 0.038 ln(x z^2 / (X0 beta^2))],
 "p, beta c and z are the momentum, speed and charge number of the incident particle", with x/X0 the stack's summed
 material and the particle's p and beta from its kinetic energy T and mass m: E = T + m, p = sqrt(T (T + 2 m)),

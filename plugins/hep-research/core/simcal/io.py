@@ -6,13 +6,13 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import sys
 import tempfile
 from typing import Any
 from pathlib import Path
 
 from core.canonical import load_json_strict
-from core.simcal.legacy import is_schema
 
 EXIT = {"ok": 0, "accepted": 0, "passed": 0, "written": 0, "not-applicable": 0, "synthetic": 0,
         "no-testable-direction": 0,                     # a decision: no direction to test (section 9.4)
@@ -25,15 +25,56 @@ class InputError(ValueError):
     """Input a script cannot use: exit 2, status rejected."""
 
 
+# The schema ids of hep-research 0.69.0 and earlier (`calibration-*/1`, `g4sim-calib-eval-state/1`), no longer read
+# since 0.74.0 (A46): matched by pattern, so no reader holds the old table (A51; the migration tool keeps it in
+# core/simcal/migrate.py, A50)
+REMOVED_ID = re.compile(r"(calibration-[a-z0-9-]+|g4sim-calib-[a-z0-9-]+)/[0-9]+")      # whole value (fullmatch)
+
+
+def removed_id(doc, path: str = "$") -> tuple[str, str] | None:
+    """(path, id) of the first `schema` value inside `doc`, at any depth, that is a removed 0.69.0 id; else None."""
+    if isinstance(doc, dict):
+        got = doc.get("schema")
+        if isinstance(got, str) and REMOVED_ID.fullmatch(got):
+            return path, got
+        items = [(f"{path}.{k}", v) for k, v in doc.items()]
+    elif isinstance(doc, list):
+        items = [(f"{path}[{i}]", v) for i, v in enumerate(doc)]
+    else:
+        return None
+    for where, v in items:
+        if isinstance(v, (dict, list)):
+            found = removed_id(v, where)
+            if found:
+                return found
+    return None
+
+
+def removed_id_refusal(doc) -> str | None:
+    """None when `doc` holds no removed id; else the refusal message (A51)."""
+    found = removed_id(doc)
+    if not found:
+        return None
+    where, old_id = found
+    return (f"simcal.legacy_schema_id_removed: {old_id} at {where} is a schema id of hep-research 0.69.0 and earlier, "
+            "no longer read since 0.74.0 (A46); read the file with hep-research 0.73.x (attested with "
+            "contracts/migrate_simcal_ids.py --attest, or HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0), or verify it with "
+            "contracts/migrate_simcal_ids.py --check")
+
+
 def load(path: str):
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError as exc:
         raise InputError(f"cannot read {path}: {exc.strerror or exc}") from None
     try:
-        return load_json_strict(text)
+        doc = load_json_strict(text)
     except ValueError as exc:
         raise InputError(f"{path} is not valid JSON: {exc}") from None
+    refusal = removed_id_refusal(doc)   # an id of 0.69.0 and earlier is refused, exit 2 (A46, A51)
+    if refusal:
+        raise InputError(f"{path}: {refusal}")
+    return doc
 
 
 
@@ -110,7 +151,7 @@ def contract_and_plan(contract_path: str, plan_path: str | None = None) -> tuple
     doc = load(contract_path)
     if not isinstance(doc, dict):
         raise InputError(f"{contract_path}: a contract or fixture is a JSON object")
-    if is_schema(doc, "simcal-fixture/1"):
+    if doc.get("schema") == "simcal-fixture/1":
         contract, plan = doc.get("contract"), doc.get("plan")
         extras = {k: v for k, v in doc.items() if k not in ("contract", "plan")}
     else:

@@ -1,0 +1,243 @@
+{
+ "schema": "g4kit/1",
+ "name": "ring-imaging-cherenkov",
+ "version": "1.0.0",
+ "geometry_kind": "ring-imaging-cherenkov",
+ "role": "particle-id",
+ "purpose": "A proximity-focusing ring-imaging Cherenkov counter: one radiator tile, an expansion gap and a flat plane of pixel photosensors (a pixels_x by pixels_y grid of sensor volumes, copy number per pixel, with a photocathode surface), all inside optical_scope, so a run records each detected photon's pixel for ring reconstruction (cherenkov_ring_reconstruction.py, proximity optics). One radiator and no mirror: a mirror-focused, several-radiator, DIRC or TOP counter needs its own detector-spec. Unvalidated: not yet built and read back under g4sim.",
+ "inputs": {
+  "radiator_side_mm": {
+   "kind": "length"
+  },
+  "radiator_thickness_mm": {
+   "kind": "length"
+  },
+  "gap_mm": {
+   "kind": "length"
+  },
+  "expansion_side_mm": {
+   "kind": "length"
+  },
+  "pixels_x": {
+   "kind": "integer"
+  },
+  "pixels_y": {
+   "kind": "integer"
+  },
+  "pixel_size_mm": {
+   "kind": "length"
+  },
+  "pixel_pitch_mm": {
+   "kind": "length"
+  },
+  "sensor_thickness_mm": {
+   "kind": "length"
+  },
+  "radiator_material": {
+   "kind": "material"
+  },
+  "gap_material": {
+   "kind": "material"
+  },
+  "sensor_material": {
+   "kind": "material"
+  },
+  "world_material": {
+   "kind": "material"
+  },
+  "sensor_efficiency": {
+   "kind": "spectrum"
+  },
+  "materials": {
+   "kind": "materials"
+  }
+ },
+ "geometric_defaults": {},
+ "detector": {
+  "schema": "detector-spec/1",
+  "params": {
+   "plane_x_mm": "pixels_x * pixel_pitch_mm",
+   "plane_y_mm": "pixels_y * pixel_pitch_mm",
+   "gap_z_mm": "radiator_thickness_mm / 2 + gap_mm / 2",
+   "plane_z_mm": "radiator_thickness_mm / 2 + gap_mm + sensor_thickness_mm / 2",
+   "world_mm": "4 * (radiator_side_mm + expansion_side_mm + plane_x_mm + plane_y_mm + gap_mm + radiator_thickness_mm) + 200"
+  },
+  "materials": {
+   "$input": "materials"
+  },
+  "templates": {
+   "radiator": {
+    "solid": {
+     "box": {
+      "size_mm": [
+       "radiator_side_mm",
+       "radiator_side_mm",
+       "radiator_thickness_mm"
+      ]
+     }
+    },
+    "material": {
+     "$input": "radiator_material"
+    },
+    "tags": [
+     "optical",
+     "radiator"
+    ]
+   },
+   "gap": {
+    "solid": {
+     "box": {
+      "size_mm": [
+       "expansion_side_mm",
+       "expansion_side_mm",
+       "gap_mm"
+      ]
+     }
+    },
+    "material": {
+     "$input": "gap_material"
+    },
+    "tags": [
+     "optical",
+     "expansion"
+    ]
+   },
+   "sensor": {
+    "solid": {
+     "box": {
+      "size_mm": [
+       "pixel_size_mm",
+       "pixel_size_mm",
+       "sensor_thickness_mm"
+      ]
+     }
+    },
+    "material": {
+     "$input": "sensor_material"
+    },
+    "tags": [
+     "optical",
+     "sensor"
+    ]
+   },
+   "plane": {
+    "solid": {
+     "box": {
+      "size_mm": [
+       "plane_x_mm",
+       "plane_y_mm",
+       "sensor_thickness_mm"
+      ]
+     }
+    },
+    "material": {
+     "$input": "gap_material"
+    },
+    "tags": [
+     "optical",
+     "plane"
+    ],
+    "children": [
+     {
+      "template": "sensor",
+      "placement": {
+       "grid": {
+        "n": [
+         {
+          "$input": "pixels_x"
+         },
+         {
+          "$input": "pixels_y"
+         }
+        ],
+        "pitch_mm": [
+         "pixel_pitch_mm",
+         "pixel_pitch_mm"
+        ],
+        "centre_mm": [
+         "0",
+         "0",
+         "0"
+        ],
+        "index": [
+         "pixel_x",
+         "pixel_y"
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  "world": {
+   "material": {
+    "$input": "world_material"
+   },
+   "size_mm": [
+    "world_mm",
+    "world_mm",
+    "world_mm"
+   ],
+   "children": [
+    {
+     "template": "radiator",
+     "placement": {
+      "single": {
+       "centre_mm": [
+        "0",
+        "0",
+        "0"
+       ]
+      }
+     }
+    },
+    {
+     "template": "gap",
+     "placement": {
+      "single": {
+       "centre_mm": [
+        "0",
+        "0",
+        "gap_z_mm"
+       ]
+      }
+     }
+    },
+    {
+     "template": "plane",
+     "placement": {
+      "single": {
+       "centre_mm": [
+        "0",
+        "0",
+        "plane_z_mm"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "physics_requirements": [
+   {
+    "need": "optical_scope",
+    "select": {
+     "tags": [
+      "optical"
+     ]
+    }
+   }
+  ],
+  "optical_surfaces": {
+   "photocathode": {
+    "skin": "sensor",
+    "model": "unified",
+    "finish": "polished",
+    "type": "dielectric_metal",
+    "efficiency": {
+     "$input": "sensor_efficiency"
+    }
+   }
+  },
+  "frames": {}
+ }
+}

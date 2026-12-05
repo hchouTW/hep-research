@@ -19,6 +19,7 @@ from tests.core.provider_conformance import ProviderConformance  # noqa: E402
 
 PROFILE = json.loads((ROOT / "profiles" / "theory" / "cr-secondary-ratio" / "profile.json").read_text(encoding="utf-8"))
 GOOD_ID = PROFILE["provider"]["id"]
+GOOD_VERSION = PROFILE["provider"].get("version", PROFILE["version"])  # the declaration's own version (A63)
 
 
 def request(provider: str, version: str) -> dict:
@@ -51,7 +52,7 @@ def make_classes(folder: Path) -> dict[str, type]:
 
     class Good(ProviderConformance, unittest.TestCase):
         PROVIDER_ID = GOOD_ID
-        REQUEST = request(GOOD_ID, PROFILE["version"])
+        REQUEST = request(GOOD_ID, GOOD_VERSION)
         VOCAB_PROFILES = (ROOT / "profiles" / "theory" / "cr-secondary-ratio" / "profile.json",)
 
     class Missing(Good):
@@ -63,7 +64,7 @@ def make_classes(folder: Path) -> dict[str, type]:
 
     class GoodGrandchild(MissingChild):
         PROVIDER_ID = GOOD_ID
-        REQUEST = request(GOOD_ID, PROFILE["version"])
+        REQUEST = request(GOOD_ID, GOOD_VERSION)
 
     class UserGarbage(Good):
         PROVIDER_ID = "user-garbage"

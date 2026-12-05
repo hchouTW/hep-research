@@ -28,7 +28,7 @@ known type and energy before installation: an absolute reference, but for a smal
 of modules, under conditions - no magnetic field, no surrounding material, no pileup
 (COL: collider), pre-irradiation - that differ from the final environment. Test-beam
 constants are a starting point, not a final answer. An imaging air-Cherenkov telescope
-has none; muon rings calibrate it (PDG RPP 2025, sec. 36.2.2).
+has none; muon rings calibrate it (PDG RPP 2026, sec. 36.2.2).
 
 **In-situ** calibration derives constants from data, using independently known physics:
 a resonance of known mass, a mono-energetic source or activation line (sec. 36.4),
@@ -106,7 +106,7 @@ acoustic or light-travel-time systems: [neutrino astronomy](neutrino-astronomy.m
 
 - **`E/p` with electrons**: bremsstrahlung lowers the track momentum, whose scale enters directly; use a
   bremsstrahlung-aware track fit, in bins where both are controlled.
-- **A resonance mass or a source line** (also the resolution; PDG RPP 2025, sec. 36.4): fit the line shape
+- **A resonance mass or a source line** (also the resolution; PDG RPP 2026, sec. 36.4): fit the line shape
   (natural width convolved with the resolution, with a final-state-radiation tail), not the peak position, which
   moves with the resolution and the radiation.
 - **Momentum scale** (COL): a low-mass resonance anchors the scale at low pT and the Z at higher; the
@@ -117,8 +117,8 @@ acoustic or light-travel-time systems: [neutrino astronomy](neutrino-astronomy.m
   scale below about 100 GeV/c and cosmic-ray muons above it; the Z finds the larger, pT-dependent bias.
   <!-- /example -->
 - **MIP calibration**: use the most probable value of the Landau-like deposit, not the mean, which is pulled by the
-  tail (PDG RPP 2025, Passage of particles through matter, secs. 34.2.3, p. 5, and 34.2.9, p. 12). The most probable
-  loss is not proportional to path length (per unit length it grows as `a ln x + b`, PDG Eq. 34.12), so a pure `1/cos theta`
+  tail (PDG RPP 2026, Passage of particles through matter, secs. 34.2.3, p. 5, and 34.2.9, p. 12). The most probable
+  loss is not proportional to path length (per unit length it grows as `a ln x + b`, PDG Eq. 34.12, p. 12), so a pure `1/cos theta`
   correction leaves an angle-dependent bias (in 300 um silicon about 1% at 30 deg and 5% at 60 deg): compare MPVs
   at fixed path length (angle bins) or correct with the Landau-Vavilov-Bichsel thickness dependence.
 - **Intercalibration** (COL): pi0 and eta diphoton masses, or phi symmetry of the deposited energy, equalize channels; the

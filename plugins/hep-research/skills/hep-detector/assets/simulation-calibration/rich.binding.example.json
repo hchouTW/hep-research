@@ -7,7 +7,7 @@
  "note": "A contract fragment and plan for the existing generic layer (simcal_contract.py check, simcal_chain.py candidates and p4). The experiment instance (section 11.2) supplies observables, event samples, data releases, model identities (section 5.1) and the V_model kernel values f, C, l. Bounds are illustrative placeholders, not detector facts.",
  "notes": [
   "Mirror alignment is bound as a detector-spec geometry parameter (a new geometry_id per design point): an alignment-overlay theta is refused while no recorded run applies an overlay (D83 (7)).",
-  "On the full optical tracking path the PDE is part of node 1 (resimulation); neither injection reference can be declared without the photons.csv thinning of section 11.4."
+  "On the full optical tracking path the PDE is part of node 1 (resimulation); a known-photon-count reference (1 -> 4a) can be declared only with sensor efficiency 1 and the photons.csv thinning of section 11.4 (A44 Q3); a single-photoelectron reference (radiator -> sensor, or any edge into 4b) is always refused (binding.injection_single_pe, A58)."
  ],
  "contract_fragment": {
   "simulator": "g4sim",

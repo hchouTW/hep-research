@@ -8,7 +8,7 @@
  "additionalProperties": false,
  "properties": {
   "schema": {
-   "enum": ["simcal-plan/1", "calibration-plan/1"]
+   "enum": ["simcal-plan/1"]
   },
   "kernels": {
    "type": "object"
@@ -26,7 +26,8 @@
    "type": "object"
   },
   "node_binding": {
-   "type": "object"
+   "type": "object",
+   "description": "g4sim node binding (section 11.4): nodes {node: {table1, stored, recording, ...}}, fast_sim_envelope, pde_split, and sensor_efficiency {sensor surface: [efficiency values]}, the plan's statement that the sensor surfaces are at efficiency 1 for a known-photon-count injection after full optical tracking (A44 Q3; checked against the detector spec only by simcal_contract.py check --model-documents)"
   },
   "recording_level": {
    "type": "string",

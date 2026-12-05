@@ -24,56 +24,74 @@
    {
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0461235692313,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 6924.86437592,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F1047",
     "fidelity": "F1",
+    "figure_of_merit": "charge-confusion-rate",
+    "official_value": 1.55407838207e-104,
+    "search_level": "F1",
+    "search_minus_official": 7.299999957388155e-114
+   },
+   {
+    "candidate": "ams-like-v1:cand-F937",
+    "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.260314015614,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F937",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 1411.42121529,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F937",
     "fidelity": "F1",
+    "figure_of_merit": "charge-confusion-rate",
+    "official_value": 6.11388183827e-05,
     "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -7.999921254955855e-16
    },
    {
-    "candidate": "ams-like-v1:cand-F937",
+    "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0618341667345,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 5089.07855546,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "fidelity": "F1",
+    "figure_of_merit": "charge-confusion-rate",
+    "official_value": 3.95520803999e-59,
     "search_level": "F1",
-    "search_minus_official": 0.0
-   },
-   {
-    "candidate": "ams-like-v1:cand-F961",
-    "fidelity": "F1",
-    "search_level": "F1",
-    "search_minus_official": 0.0
+    "search_minus_official": -3.5000022770933235e-69
    }
   ],
   "errors": [],
@@ -81,31 +99,31 @@
    {
     "candidate": "ams-like-v1:cand-F937",
     "index": 937,
-    "mass_kg": 1411.4212152914122,
+    "mass_kg": 1411.42121529,
     "topology": "DES-MAG-001:bending+DES-TRK-001:tracking[N=7]",
     "values": {
-     "REQ-CC-001": 6.113881838190221e-05,
-     "REQ-TRK-001": 0.2603140156137758
+     "REQ-CC-001": 6.11388183827e-05,
+     "REQ-TRK-001": 0.260314015614
     }
    },
    {
     "candidate": "ams-like-v1:cand-F961",
     "index": 961,
-    "mass_kg": 5089.078555464811,
+    "mass_kg": 5089.07855546,
     "topology": "DES-MAG-001:bending+DES-TOF-S01:tof+DES-TRK-001:tracking[N=9]",
     "values": {
-     "REQ-CC-001": 3.955208039642103e-59,
-     "REQ-TRK-001": 0.061834166734479556
+     "REQ-CC-001": 3.95520803999e-59,
+     "REQ-TRK-001": 0.0618341667345
     }
    },
    {
     "candidate": "ams-like-v1:cand-F1047",
     "index": 1047,
-    "mass_kg": 6924.864375919348,
+    "mass_kg": 6924.86437592,
     "topology": "DES-MAG-001:bending+DES-TRK-001:tracking[N=9]",
     "values": {
-     "REQ-CC-001": 1.5540783828015726e-104,
-     "REQ-TRK-001": 0.046123569231345904
+     "REQ-CC-001": 1.55407838207e-104,
+     "REQ-TRK-001": 0.0461235692313
     }
    }
   ],
@@ -209,54 +227,72 @@
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0622328795179,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
+    "figure_of_merit": "calorimeter-energy-resolution",
+    "official_value": 0.00701381602728,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 21011.4013132,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0396848350124,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
+    "figure_of_merit": "calorimeter-energy-resolution",
+    "official_value": 0.00700014463036,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 24505.8583089,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
+    "figure_of_merit": "momentum-resolution-core",
+    "official_value": 0.0242161963827,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
+    "figure_of_merit": "calorimeter-energy-resolution",
+    "official_value": 0.00702892070573,
     "search_level": "F1",
     "search_minus_official": 0.0
    },
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "fidelity": "F1",
+    "figure_of_merit": "mass-budget",
+    "official_value": 34867.0328059,
     "search_level": "F1",
     "search_minus_official": 0.0
    }
@@ -266,31 +302,31 @@
    {
     "candidate": "collider-tracker-v1:cand-F959",
     "index": 959,
-    "mass_kg": 34867.03280587675,
+    "mass_kg": 34867.0328059,
     "topology": "DES-ECAL-001:calorimetry-em+DES-MAG-001:bending+DES-TRK-001:tracking[N=10]",
     "values": {
-     "REQ-ECAL-001": 0.007028920705734487,
-     "REQ-TRK-001": 0.024216196382656444
+     "REQ-ECAL-001": 0.00702892070573,
+     "REQ-TRK-001": 0.0242161963827
     }
    },
    {
     "candidate": "collider-tracker-v1:cand-F1037",
     "index": 1037,
-    "mass_kg": 21011.401313231898,
+    "mass_kg": 21011.4013132,
     "topology": "DES-ECAL-001:calorimetry-em+DES-MAG-001:bending+DES-TRK-001:tracking[N=8]",
     "values": {
-     "REQ-ECAL-001": 0.007013816027281601,
-     "REQ-TRK-001": 0.062232879517927255
+     "REQ-ECAL-001": 0.00701381602728,
+     "REQ-TRK-001": 0.0622328795179
     }
    },
    {
     "candidate": "collider-tracker-v1:cand-F1061",
     "index": 1061,
-    "mass_kg": 24505.858308898718,
+    "mass_kg": 24505.8583089,
     "topology": "DES-ECAL-001:calorimetry-em+DES-MAG-001:bending+DES-TRK-001:tracking[N=13]",
     "values": {
-     "REQ-ECAL-001": 0.007000144630363612,
-     "REQ-TRK-001": 0.03968483501235877
+     "REQ-ECAL-001": 0.00700014463036,
+     "REQ-TRK-001": 0.0396848350124
     }
    }
   ],

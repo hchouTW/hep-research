@@ -211,7 +211,7 @@ class FilterPassEndToEndTests(unittest.TestCase):
         for name in ("findings.json", "scope.json", "units.json", "instructions.md", "manifest.json"):
             text = (self.packet_dir / name).read_text(encoding="utf-8")
             for sid in others:
-                self.assertIsNone(re.search(rf"\b{sid}\b", text), (name, sid))
+                self.assertIsNone(re.search(rf"\b{sid}\b", H.without_run_paths(text, self.h.root)), (name, sid))
             for x in identities + ["model-a", "model-b", "model-c"]:
                 self.assertNotIn(x, text, name)
             if name == "findings.json":

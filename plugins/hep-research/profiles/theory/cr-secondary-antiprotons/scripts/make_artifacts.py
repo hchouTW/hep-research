@@ -17,14 +17,19 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+
+sys.dont_write_bytecode = True  # importing siblings or core leaves no __pycache__ (F-10)
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROFILE = HERE.parent
+if str(HERE.parents[3]) not in sys.path:  # the plugin root, for core.repro
+    sys.path.append(str(HERE.parents[3]))
+from core import repro  # noqa: E402
 sys.path.insert(0, str(HERE))
 
 PROFILE_ID, PROFILE_VERSION = "theory:cr-secondary-antiprotons", "0.1.0"
-PLUGIN_VERSION, CONTRACTS = "0.70.0", "3.28.0"
+PLUGIN_VERSION, CONTRACTS = "0.75.0", "3.29.0"
 CREATED = "2026-10-15"
 MODEL_FAMILY = "cosmic-ray-secondary-source-term"
 SPEC_PATH = PROFILE / "derivations" / "theory-spec.json"
@@ -197,7 +202,7 @@ def main(argv=None) -> int:
         return 2
     stale = []
     for path, doc in arts.items():
-        text = json.dumps(doc, indent=1) + "\n"
+        text = json.dumps(repro.maybe_round(doc), indent=1) + "\n"  # 12 digits under HEP_RESEARCH_REPRODUCIBLE=1
         if opts.check:
             stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
             if stored:  # the version that wrote a file is not a result (docs/maintenance.md)

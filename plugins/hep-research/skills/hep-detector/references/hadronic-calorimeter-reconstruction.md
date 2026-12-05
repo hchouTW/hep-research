@@ -20,7 +20,7 @@ Each relation gives its status, validity and source.
 
 | # | Relation | Status and validity | Source |
 |---|---|---|---|
-| HC1 | `C = [f_em + (h/e)_C (1 - f_em)] E`, `S = [f_em + (h/e)_S (1 - f_em)] E`; `E = (xi S - C) / (xi - 1)`, `xi = [1 - (h/e)_C] / [1 - (h/e)_S]` | exact algebra of a linear two-component model; approximate as physics, since `(h/e)_C,S` are averages and leakage is ignored; useless as `xi -> 1` | PDG RPP 2025 sec. 35.10.3, eqs. 35.51-35.53 |
+| HC1 | `C = [f_em + (h/e)_C (1 - f_em)] E`, `S = [f_em + (h/e)_S (1 - f_em)] E`; `E = (xi S - C) / (xi - 1)`, `xi = [1 - (h/e)_C] / [1 - (h/e)_S]` | exact algebra of a linear two-component model; approximate as physics, since `(h/e)_C,S` are averages and leakage is ignored; useless as `xi -> 1` | PDG RPP 2026 sec. 35.10.3, eqs. 35.51-35.53, PDF p. 103 |
 | HC2 | `f_em = [C/E - (h/e)_C] / [1 - (h/e)_C]` with `E` from HC1 | exact algebra of eq. 35.51 | same |
 | HC3 | `E_LC = E_ECAL^track + (e/pi) [sum_i w(rho_i, E_raw) E_HCAL,i + E_TCMT]` (local software compensation, eq. 3.1): weights on the hadronic-section hits only; the ECAL energy of the incoming track (eq. 2.1, PDF p. 8) and the tail catcher unweighted; `rho_i = E_HCAL,i / V_i`, `V_i` the cell volume (sec. 3.1; the Fig. 5 caption calls it the absorber volume); weights lower for dense (electromagnetic) cells when `e/h > 1`, fitted on a sample of known energy by minimizing `sum_events (E_LC - E_beam)^2` | approximate (empirical); valid inside the training energy range and configuration, for events selected as in training (shower start in the first hadronic layers, so the ECAL holds only the incoming track; example below); in application the uncorrected reconstructed energy `E_raw`, not the beam energy, selects the weight set | arXiv:1207.4210, secs. 2.2, 3.1, eq. 3.1, Fig. 5, PDF pp. 8, 13-14 |
 | HC4 | `w_cell = P_EM w_em + (1 - P_EM) w_had` for every calibration step of a cluster | exact as a definition; `P_EM` and the weights come from single-pion (charged and neutral) simulation over a stated energy and `eta` range (example below), so they are only as good as its modelling of the moments used; lookup tables binned in the cluster EM-scale energy with other moments give them (`P_EM`: cluster `eta`, density, depth, sec. 5.2, eq. 30, PDF p. 33; hadronic weights: sampling layer, cell `eta`, cell density, sec. 5.3, eq. 34, PDF p. 36) | arXiv:1603.02934, secs. 5.1-5.3, eqs. 29 (PDF p. 30), 30, 34 |
@@ -30,7 +30,7 @@ Each relation gives its status, validity and source.
 | HC9 ([HC8](hadronic-calorimeter-timing-and-model-validation.md#relations): companion) | `R_i = sum_(l=i)^(i+2) E_l(r < r_core) / sum_(l=i)^(i+2) E_l(r < r_halo)`: near 1 along a minimum-ionizing track, smaller after the first hadronic interaction | exact as a definition; the shower start is the first layer passing multiplicity, energy and `R_i` thresholds tuned on simulation; the energy threshold rises with beam energy, tuned for one prototype's pion beam range (example below); without a beam energy, an estimate independent of the start decision (such as `E_raw`, HC3) selects it inside the tuned range; between tuned energies the threshold follows a stated interpolation, and the start efficiency (events found within a stated number of layers of the true start) meets a stated requirement in simulation | arXiv:2211.04740, sec. 4, eq. 4.1, PDF pp. 17-18 |
 
 The mean longitudinal profile from the front face is the shower-start distribution convolved with the profile from the
-start, so finding the start allows a per-event leakage estimate and a sharper model test (PDG RPP 2025
+start, so finding the start allows a per-event leakage estimate and a sharper model test (PDG RPP 2026
 sec. 35.10.3, PDF p. 98).
 
 ## Methods
@@ -40,7 +40,7 @@ sec. 35.10.3, PDF p. 98).
 | Non-compensating HCAL with longitudinal segmentation | offline (longitudinal or amplitude) weighting | segmentation that separates early dense deposits; a sample of known energy | weights tuned on simulation inherit its `f_em` modelling | COL, FXT |
 | Highly granular HCAL | local (per-cell density bins) or global (per-event, from the hit-energy spectrum) software compensation; machine-learned variants | cell-level density; training and test samples statistically independent; a weight set per energy range | bins with too few hits; weights extrapolated outside the training range; train/test overlap | FXT (COL in construction) |
 | Collider clusters in a non-compensating system | EM/HAD classification, then cell weights, out-of-cluster and dead-material corrections, each as blended weights (HC4) | single-pion simulation whose cluster moments match data within a stated criterion (data/MC moment distributions), checked in data over the cluster energies, directions and hadron species calibrated (isolated-track `E/p` for charged hadrons, HC5; test beams above); beyond, and for neutral hadrons, an extrapolation uncertainty sized by a stated method that covers at least the alternative-model spread (example below) | misclassified small clusters; corrections that hide data/MC differences | COL |
-| Two optical signals per cell | dual readout (HC1-HC2) | known `(h/e)_C`, `(h/e)_S`; the S and C fluctuations, amplified by `xi/(xi - 1)` and `1/(xi - 1)` (HC1), shown smaller than the `f_em` fluctuation they remove; a steep `xi` needs a nearly compensating scintillator readout, which leaves less to gain (PDG RPP 2025 sec. 35.10.3, PDF p. 103) | lateral leakage in small modules; `xi` near 1 | FXT (prototypes) |
+| Two optical signals per cell | dual readout (HC1-HC2) | known `(h/e)_C`, `(h/e)_S`; the S and C fluctuations, amplified by `xi/(xi - 1)` and `1/(xi - 1)` (HC1), shown smaller than the `f_em` fluctuation they remove; a steep `xi` needs a nearly compensating scintillator readout, which leaves less to gain (PDG RPP 2026 sec. 35.10.3, PDF p. 103) | lateral leakage in small modules; `xi` near 1 | FXT (prototypes) |
 | Setting the hadronic scale | EM scale; MIP or muon equalization of cells; test-beam hadron response; in-situ isolated-track `E/p` (HC5); transfer of test-beam constants to the installed detector | the same electronics or a measured transfer; a tracker momentum scale independent of the calorimeter; reference samples of the species calibrated, or a measured species difference | `E/p` reach limited to low momenta; `E/p` shifts that are tracker effects | COL, FXT, UGD, SPC |
 | Calorimeter much shallower than the shower | unfolding the deposited energy with a simulated response (HC6) | a response checked against beam tests and on-orbit or in-situ profiles at listed energies, each with its agreement criterion (companion example); below, between and above them, only an envelope of two hadronic models (physics lists, or another transport code with a stated model assignment) that differ at each of those energies for the particle family (`check_geant4_study.py variations` with `observable.domain` `hadronic`, [protocol](geant4-study-protocol.md) sec. 6), stated as such | model dependence dominates the systematic; the prior spectrum biases the unfolding | SPC only (GND: see the coverage table) |
 | Rear leakage and punch-through | tail catcher or extra instrumented depth; leakage corrections binned in energy, direction and cluster depth; shower-start-based correction | depth beyond the absorber instrumented, simulation of the leakage tail, or containment-versus-depth data of a comparable absorber; the correction's uncertainty stated | low-side tail not described by a Gaussian; punch-through mistaken for muons | COL, FXT, SPC |
@@ -48,7 +48,7 @@ sec. 35.10.3, PDF p. 98).
 ## Distinctive but generalizable features (hadronic calorimeter)
 
 - **Topology**: lumpy showers with dense electromagnetic cores from `pi0` and `eta` decays and sparse hadronic
-  activity with minimum-ionizing tracks (PDG RPP 2025 sec. 35.10.3, PDF p. 98).
+  activity with minimum-ionizing tracks (PDG RPP 2026 sec. 35.10.3, PDF p. 98).
 - **Inverse problem**: incident from visible energy when invisible energy and `f_em` fluctuate per event; degenerate
   with leakage and dead material.
 - **Natural objects**: cells, clusters, shower start, track segments in showers, tail-catcher sums.
@@ -56,7 +56,7 @@ sec. 35.10.3, PDF p. 98).
   in test beams; the energy's depth fraction at the highest energies (rear leakage).
 - **Scaling**: `f_em` rises with energy, so the response is non-linear unless compensated; leakage grows with energy.
 - **Conventions**: the EM scale is the reference; protons have a larger mean
-  hadronic fraction than pions (leading particle) and respond differently (PDG RPP 2025 sec. 35.10.3, PDF p. 99).
+  hadronic fraction than pions (leading particle) and respond differently (PDG RPP 2026 sec. 35.10.3, PDF p. 99).
 - **Tails**: low-side from leakage and late showers; high-side from overlapping or out-of-time deposits and, for
   `e/h > 1` without compensation, `f_em` fluctuations.
 - **Dependence**: integration time, absorber (neutron yield), active medium (hydrogen content), radiation damage of
@@ -87,7 +87,7 @@ sec. 35.10.3, PDF p. 98).
 
 ## Tool hooks
 
-**Software-compensation weight fit and validation** (planned), on a per-event cell CSV (cluster products need the geometry
+**Software-compensation weight fit and validation** (`software_compensation.py`), on a per-event cell CSV (cluster products need the geometry
 added first):
 
 - Inputs: per-event cell energies (GeV, EM scale) of the hadronic section and their volumes (cm^3), optional true per-cell deposits (for the negative control), the other sections' energies and the `e/pi`
@@ -107,25 +107,23 @@ added first):
   independent of the training events and both controls passed; `unvalidated` otherwise; `failed` when a control fails, a bin is empty, a weight is
   unconstrained, or the raw (weight-selecting) or reference energy leaves the trained range (out of domain; the test
   split covers the same range); `outside-validated-range` only when forced with
-  `--allow-outside-validated-range`. A train/test overlap is an error, not a status.
+  `--allow-outside-validated-range`. A train/test overlap is an error, not a status. Sticky input labels (config, CSV
+  label column or `#` comment, `--status`) are carried into every output and bar `validated-in-scope`.
 
-The hadronic benchmark for `geant4_benchmarks.py` (planned; validation evidence only from `reference` or `setup-matched`
-benchmarks covering the study's particle, energy, material and observable (isolated target, the setup-matched one with the measured hash), negative controls caught at the claimed detection limit in both directions for a two-sided claim, gross
-controls excluded; none is hadronic today (the one setup-matched calorimeter benchmark, `longitudinal-profile`, has only an EM
-reference), so a hadronic study is verification only until a published hadronic profile of the same configuration
-is given to that benchmark and its controls are caught:
-[protocol](geant4-study-protocol.md) secs. 5, 9) is specified in
-[timing and model validation](hadronic-calorimeter-timing-and-model-validation.md#tool-hooks).
+The hadronic benchmarks of `geant4_benchmarks.py` (`hadronic-response`, the mean response against a published fit of the
+same calorimeter, and `longitudinal-profile`, both setup-matched; validation evidence only with the measured target hash
+and absorber-density controls caught in both directions: [protocol](geant4-study-protocol.md) secs. 5, 9) are
+specified in [timing and model validation](hadronic-calorimeter-timing-and-model-validation.md#tool-hooks).
 
 ## Environment coverage
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
 |---|---|---|---|---|---|---|
-| Software compensation | arxiv_1603.02934; pdg_2025_particle-detectors-at-accelerators | arxiv_1207.4210 | gap | gap | gap | gap |
-| Dual readout | gap | pdg_2025_particle-detectors-at-accelerators | gap | gap | gap | gap |
+| Software compensation | arxiv_1603.02934; pdg_2026_particle-detectors-at-accelerators | arxiv_1207.4210 | gap | gap | gap | gap |
+| Dual readout | gap | pdg_2026_particle-detectors-at-accelerators | gap | gap | gap | gap |
 | Hadronic calibration chain | arxiv_1203.1302 | arxiv_hep-ex_0007045 | arxiv_1909.12860 | arxiv_0805.3170; arxiv_1501.06431 | gap (air-fluorescence calorimetry: [fluorescence detectors](ground-based-detection-arrays.md#fluorescence-detectors)) | gap |
 | Leakage, dead material, punch-through | arxiv_1603.02934; arxiv_1806.02129 | arxiv_hep-ex_0007045; arxiv_1201.1653; doi_10.1007_BF01650426 | arxiv_1909.12860 | gap | gap (invisible energy there is not leakage) | gap |
-| High-granularity HCAL | pdg_2025_particle-detectors-at-accelerators (in construction, none operated) | arxiv_1702.08082; arxiv_2211.04740; arxiv_1412.2653 | gap | gap | gap | gap |
+| High-granularity HCAL | pdg_2026_particle-detectors-at-accelerators (in construction, none operated) | arxiv_1702.08082; arxiv_2211.04740; arxiv_1412.2653 | gap | gap | gap | gap |
 
 Every technique but high-granularity HCAL and dual readout (operated only in test beams, FXT) has two environments
 with operated detectors; timing and validation points: companion.
@@ -137,7 +135,7 @@ CALICE AHCAL, 38 layers of 5 mm scintillator tiles separated by 21 mm of steel, 
 pions 10-80 GeV (sec. 2.1, PDF pp. 5-6; 2007 data), shower start in the first five AHCAL layers (sec. 2.2, PDF p. 8).
 Weights per energy-density bin follow `w = p0 + p1 exp(p2 rho)` (eq. 3.2, PDF p. 13), fitted on one half of the data and
 tested on the statistically independent other half (PDF pp. 12-13). Stochastic term (fits of eq. 2.2): uncorrected (57.6 ± 0.4)%, global compensation
-(45.8 ± 0.3)%, local compensation (44.3 ± 0.3)%; constant terms 1.6-1.8% (Fig. 4 caption, PDF p. 11). PDG RPP 2025
+(45.8 ± 0.3)%, local compensation (44.3 ± 0.3)%; constant terms 1.6-1.8% (Fig. 4 caption, PDF p. 11). PDG RPP 2026
 sec. 35.10.3 (PDF pp. 102-103) reports offline weighting (CDHS, H1, ATLAS endcap) and DREAM/RD52 dual readout (`xi` about 3, 70%/sqrt(E) for
 single hadrons with lateral leakage).
 <!-- /example -->
@@ -183,10 +181,10 @@ CALICE AHCAL, CERN SPS H2, pions 20-300 GeV: shower start from layer multiplicit
 
 ## Citations
 
-Source IDs above are `arxiv_<id>`, `doi_<doi>` ('/' as '_' in both) and `pdg_2025_particle-detectors-at-accelerators`.
-All were read 2026-11-20.
+Source IDs above are `arxiv_<id>`, `doi_<doi>` ('/' as '_' in both) and `pdg_2026_particle-detectors-at-accelerators`.
+All were read 2026-11-20, the PDG 2026 chapter 2026-11-29.
 
-- S. Navas et al. (Particle Data Group), "Particle detectors at accelerators", sec. 35.10.3 "Hadronic calorimeters" (revised August 2025 by F. Sefkow and F. Simon), in Review of Particle Physics, Phys. Rev. D 110 (2024) 030001 and 2025 update, DOI 10.1103/PhysRevD.110.030001.
+- F. Takahashi et al. (Particle Data Group), "Particle detectors at accelerators", sec. 35.10.3 "Hadronic calorimeters" (revised August 2025 by F. Sefkow and F. Simon), in Review of Particle Physics, Int. J. Mod. Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115 (<https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-accel.pdf>).
 
 <!-- example: apparatus sources -->
 - V. V. Abramov et al. (CMS-HCAL Collaboration), "Studies of the response of the prototype CMS hadron calorimeter, including magnetic field effects, to pion, electron, and muon beams", Nucl. Instrum. Methods A 457 (2001) 75, arXiv:hep-ex/0007045.

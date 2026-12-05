@@ -257,9 +257,10 @@ class CherenkovChargeTests(unittest.TestCase):
         d2N/dx dlambda = 2 pi alpha z^2 / lambda^2 (1 - 1/(beta^2 n^2)) integrated numerically (scipy quad) over
         300-600 nm and 2 cm against the script given the ideal-detector figure of merit N0 = 2 pi alpha
         (1/lambda1 - 1/lambda2). The formula is E7 of skills/hep-detector/references/core-detector-equations.md,
-        d2N/(dx dE) ~= 370 z^2 sin^2 theta_C per eV cm (PDG RPP 2024, Passage of particles through matter, Cherenkov
-        yield), written per unit wavelength; alpha and hbar c come from the bundled CODATA 2022 table
-        (core/constants), and alpha/(hbar c) must be the 370 of E7. Negative control: the pre-fix yield (no z^2)."""
+        d2N/(dx dE) ~= 370 z^2 sin^2 theta_C per eV cm (PDG RPP 2026, Passage of particles through matter, Cherenkov
+        yield, eq. (34.43), p. 34), written per unit wavelength; alpha and hbar c come from the bundled CODATA 2022
+        table (core/constants), and alpha/(hbar c) must be the 370 of E7. Negative control: the pre-fix yield (no
+        z^2)."""
         from scipy.integrate import quad
 
         from core import constants
@@ -399,7 +400,7 @@ class PidElectronAndUnitTests(unittest.TestCase):
         self.assertTrue(any('ps' in w for w in payload.get('warnings', [])))
 
     def test_bethe_loss_scales_as_z_squared_at_fixed_momentum_and_mass(self):
-        """Invariant of E5 (core-detector-equations.md: -<dE/dx> = K z^2 (Z/A)(1/beta^2)[...], PDG RPP 2024 "Passage of
+        """Invariant of E5 (core-detector-equations.md: -<dE/dx> = K z^2 (Z/A)(1/beta^2)[...], PDG RPP 2026 "Passage of
         Particles Through Matter" eq. (34.5), p. 4): at fixed momentum and mass, beta, W_max and the density term do not
         depend on the charge, so the loss scales exactly as z^2."""
         for material in ('water', 'silicon', 'argon', 'xenon'):
@@ -523,8 +524,8 @@ class ScriptPhysicsOracleTests(unittest.TestCase):
     def test_calorimeter_fit_closure_and_energy_scale_covariance(self):
         """Property tests: points on the model are fitted exactly (a, b, c to 1e-9 relative) for a grid of terms;
         with energies scaled by s, a^2 scales by s, b^2 by s^2 and c^2 not at all (the same curve in other units). The
-        model is E9, sigma/E = a/sqrt(E) + b/E + c in quadrature, PDG RPP 2024 "Particle Detectors at Accelerators"
-        eq. (35.43), p. 82 (core-detector-equations.md)."""
+        model is E9, sigma/E = a/sqrt(E) + b/E + c in quadrature, PDG RPP 2026 "Particle Detectors at Accelerators"
+        eq. (35.50), p. 92 (core-detector-equations.md)."""
         for a, b, c in ((0.03, 0.15, 0.002), (0.10, 0.20, 0.007), (0.5, 0.5, 0.05), (0.15, 0.01, 0.01)):
             points = [[float(x), math.sqrt(a * a / x + b * b / x ** 2 + c * c)] for x in self.ENERGIES]
             fit = calorimeter_resolution.fit_resolution(points)
@@ -539,7 +540,7 @@ class ScriptPhysicsOracleTests(unittest.TestCase):
     def test_calorimeter_toy_study_recovers_the_truth_for_several_term_sets(self):
         """sci-fix DR-WP2-06-CALO, general-result oracle (expected values are the truth parameters of the toys, not a
         transcribed formula's output): a consistent estimator converges to the true value and its bias
-        E[theta_hat] - theta should vanish (PDG RPP 2024, 40. Statistics, sec. 40.2 (a) and (b), p. 2). Toys: 2000 per
+        E[theta_hat] - theta should vanish (PDG RPP 2026, 40. Statistics, sec. 40.2 (a) and (b), p. 3). Toys: 2000 per
         term set, 2% Gaussian relative scatter on sigma/E, no per-point errors (the default the fix changed).
         Criteria and tolerances, fixed before the first run: (1) every term has a real value in at least 99% of the
         toys (a None counts as a failed recovery); (2) the mean of each term is within 0.003 x truth + 5 x its toy
@@ -577,7 +578,7 @@ class ScriptPhysicsOracleTests(unittest.TestCase):
         script's bisection, over stacks, masses and charges. Second kind (independent implementation): the same two
         defining equations solved by scipy.optimize.brentq, a third algorithm. The terms are those of
         skills/hep-detector/references/tracking-and-vertexing.md (Gluckstern, PDG "Particle detectors at
-        accelerators", momentum measurement; the scattering term's 1/beta, PDG RPP 2025 eq. 35.70, sec. 35.12) with
+        accelerators", momentum measurement; the scattering term's 1/beta, PDG RPP 2026 eq. 35.70, sec. 35.12) with
         the stack's accumulated budget in Highland's 13.6 MeV (E4 of core-detector-equations.md). Invariant: beta(R)
         enters through m/z only, so (2m, 2z) gives the same crossover and MDR. Negative control: the pre-fix beta = 1
         crossover ms1/k."""
@@ -736,6 +737,16 @@ F04_CASES = {
     'geant4_benchmarks.py': ['reference', '--study-spec', ASSETS / 'geant4-study-spec.example.json', '--material',
                              'Si_study', '--particle', 'mu-', '--energy-mev', '10000', '--thickness-mm', '0.3'],
     'extract_names.py': ['--surface', 'N11', '--root', ASSETS, '--out', OUTDIR / 'naming-n11.json'],
+    'software_compensation.py': ['generate', '--config', ASSETS / 'software-compensation.example.json', '--kind', 'negative', '--events-per-energy', '20', '--cells-out', OUTDIR / 'swc-f04-cells.csv', '--events-out', OUTDIR / 'swc-f04-events.csv'],
+    'transition_radiation.py': ['window', '--l1-um', '15', '--l2-um', '200', '--omega1-ev', '20', '--formula-set', 'analytic', '--hypothesis', 'e=0.000511', '--momentum', '2'],
+    'alignment_solver.py': ['example', '--out', OUTDIR / 'alignment-example.json'],
+    'split_track_resolution.py': ['--example-out', OUTDIR / 'split-track-example.json'],
+    'calibration_solver.py': ['scale', '--example', '--reference', 'absolute', '--reference-value', '135.0', '--chain-position', 'example', '--period', 'P0', '--min-entries', '100', '--tolerance', '0.01', '--offset-threshold', '0.1', '--target-precision', '0.01', '--floor', '0.003', '--out', OUTDIR / 'calibration-solver-example.json'],
+    'calorimeter_cluster_shapes.py': ['example'],
+    'silicon_hits.py': ['example', '--out', OUTDIR / 'silicon-hits-example.json'],
+    'momentum_scale_fit.py': ['example', '--out', OUTDIR / 'momentum-scale-example.csv'],
+    'cherenkov_ring_reconstruction.py': ['reconstruct', '--input', ASSETS / 'ring-reconstruction.example.json'],
+    'cherenkov_time_imaging.py': ['reconstruct', '--input', ASSETS / 'time-imaging.example.json'],
 }
 
 

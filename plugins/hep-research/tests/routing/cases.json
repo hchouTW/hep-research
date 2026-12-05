@@ -5893,6 +5893,241 @@
    "natural": true
   },
   {
+   "id": "dr-route-top-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How do I build the photon arrival-time likelihood for kaon and pion particle identification in a TOP (time-of-propagation) counter, and what sets its timing resolution?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "particle identification",
+    "timing"
+   ],
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-top-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "TOP（time-of-propagation）計數器要怎麼用光子到達時間的似然函數分辨 K 介子和 π 介子？時間精度受什麼限制？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "C5",
+   "natural": true
+  },
+  {
+   "id": "dr-route-top-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Train a PyTorch network on the TOP (time-of-propagation) photon hit patterns to separate kaons from pions: set up the training loops and data loading.",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "training loops",
+    "data loading"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-top-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "請用 PyTorch 訓練一個網路，從 TOP 計數器的光子命中圖樣分辨 K 與 π：請設定 training loops 與 data loading。",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "training loops",
+    "data loading"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-ring-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Set up ring reconstruction for our RICH: find the Cherenkov rings among the photon hits and give the particle identification likelihood for each mass hypothesis.",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "Cherenkov/RICH",
+    "reconstruction",
+    "particle identification"
+   ],
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-ring-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我們的 RICH 要怎麼從光子命中裡找出切倫可夫環，並為每個質量假設算出似然值？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "C5",
+   "natural": true
+  },
+  {
+   "id": "dr-route-ring-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My C++ ring-reconstruction code for the RICH crashes on events with many photon hits; help me find the crashes and memory leaks.",
+   "expected_primary": "hep-computing",
+   "trigger_terms": [
+    "crashes and memory leaks"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-ring-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "我的 RICH 環重建 C++ 程式在光子命中很多的事件會當掉，請幫我找出 crashes and memory leaks。",
+   "expected_primary": "hep-computing",
+   "trigger_terms": [
+    "crashes and memory leaks"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-tr-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How many TRD layers and which radiator do I need for a transition radiation pion rejection of 100 at 90% electron efficiency? Walk me through the design principles and trade-offs.",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "TRD",
+    "design principles and trade-offs"
+   ],
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-tr-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "要達到電子效率 90% 時 π 介子拒斥 100，躍遷輻射偵測器需要幾層、用哪種輻射體？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "C5",
+   "natural": true
+  },
+  {
+   "id": "dr-route-tr-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Train an XGBoost BDT on the transition radiation cluster charges of our TRD to separate electrons from pions and choose the working points.",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "BDTs in analyses",
+    "working points"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-tr-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "請用 XGBoost 訓練 BDT，以 TRD 的躍遷輻射叢集電荷分辨電子與 π 介子，並選定 working points。",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "working points"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-raddam-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How does radiation damage change the leakage current and charge collection of our silicon sensors with fluence, and how does it affect signal formation and readout over the run?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "signal formation and readout"
+   ],
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-raddam-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "矽感測器受輻射損傷後，漏電流與電荷收集會隨通量怎麼變？運轉期間要怎麼追蹤這些變化？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "C5",
+   "natural": true
+  },
+  {
+   "id": "dr-route-raddam-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Write the evaluation plan for the systematic uncertainties of my cross-section measurement that come from radiation damage of the tracker during the run.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "systematic uncertainties and their evaluation plan"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-raddam-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "徑跡偵測器在運轉中受輻射損傷，請為我的截面量測寫出這部分 systematic uncertainties and their evaluation plan。",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "systematic uncertainties and their evaluation plan"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-cb-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Model our calorimeter energy response with a Crystal Ball shape so the low-energy tail is captured, and quote the energy resolution from its core width.",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "calorimetry",
+    "resolution"
+   ],
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-cb-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "量能器的能量響應要怎麼用 Crystal Ball 形狀描述低能尾巴，並從核心寬度給出能量解析度？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "C5",
+   "natural": true
+  },
+  {
+   "id": "dr-route-cb-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the dimuon mass peak in my analysis with a Crystal Ball signal plus an exponential background in binned and unbinned fits with RooFit, and give the signal yield.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "binned and unbinned fits",
+    "RooFit/RooStats"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
+   "id": "dr-route-cb-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "請用 RooFit 對分析中的雙緲子質量峰做 Crystal Ball 訊號加指數背景的 unbinned fits，並給出訊號產額。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "unbinned fits",
+    "RooFit/RooStats"
+   ],
+   "not": "hep-detector",
+   "set": "C5"
+  },
+  {
    "id": "v1-r3-positron-1",
    "lang": "en",
    "kind": "out-of-v1",

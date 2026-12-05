@@ -44,15 +44,13 @@ A split file of the annotated [bibliography](detector-principles-bibliography.md
   the field-model and trapping-constant uncertainties; fluence range, full-depletion current and hardness-factor
   caveat of the leakage-current model (abstract; secs. 2, 3.1, 4, 4.2.3, 4.2.4, 4.5; eqs. (1)-(2); notes 5-6;
   Fig. 3; Table 5).
-- ATLAS Collaboration, "Operation and performance of the ATLAS Tile Calorimeter in Run 1", Eur. Phys. J. C 78
-  (2018) 987, DOI 10.1140/epjc/s10052-018-6374-z, arXiv:1806.02129v2 (read 2026-11-19). Separating scintillator
+- ATLAS Collaboration, Tile Calorimeter in Run 1, DOI 10.1140/epjc/s10052-018-6374-z: full entry in the
+  [calorimetry bibliography](detector-principles-bibliography-calorimetry.md). Read 2026-11-19 for this file's page. Separating scintillator
   damage from PMT drift with laser, source and minimum-bias responses (sec. 4.5).
-- CMS Collaboration, "Energy calibration and resolution of the CMS electromagnetic calorimeter in pp collisions at
-  sqrt(s) = 7 TeV", JINST 8 (2013) P09009, DOI 10.1088/1748-0221/8/09/P09009, arXiv:1306.2016v2 (read 2026-11-19).
-  Dose and fluence expectations, colour centres and self-annealing, light-monitoring correction and its in-situ
+- CMS Collaboration, electromagnetic calorimeter energy calibration at 7 TeV, DOI 10.1088/1748-0221/8/09/P09009:
+  full entry in the [calibration bibliography](detector-principles-bibliography-calibration.md). Read 2026-11-19 for this file's page. Dose and fluence expectations, colour centres and self-annealing, light-monitoring correction and its in-situ
   tuning (secs. 2, 3, 4.1, 4.1.1; eq. (3)).
-- M. Ackermann et al. (Fermi-LAT Collaboration), "The Fermi Large Area Telescope On Orbit: Event Classification,
-  Instrument Response Functions, and Calibration", Astrophys. J. Suppl. 203 (2012) 4, DOI
-  10.1088/0067-0049/203/1/4, arXiv:1206.1896v2 (read 2026-11-19/21). In-orbit crystal light-yield loss, SAA fraction,
+- M. Ackermann et al. (Fermi-LAT Collaboration), LAT on orbit, DOI 10.1088/0067-0049/203/1/4: full entry in the
+  [calorimetry bibliography](detector-principles-bibliography-calorimetry.md). Read 2026-11-19/21 for this file's page. In-orbit crystal light-yield loss, SAA fraction,
   energy-scale drift fit over the first three years (secs. 2.1.2, 2.2, 7.3.2; eq. (53); Fig. 73).
 <!-- /example -->

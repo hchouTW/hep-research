@@ -1,11 +1,11 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "collider-tracker-v1-CALC-ECAL-P",
  "artifact_type": "design-evaluation",
  "objective": "detector system design: design-evaluation written by evaluate_design.py",
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -18,7 +18,7 @@
  "inputs": [
   {
    "ref": "candidates/cand-P.json",
-   "sha256": "4889637342918e344275a555ce880195ab7bc78c66ba70f95bbe078f66e6e054",
+   "sha256": "6863d6df4c0667ce300ff127902d22e19af67887eac4151c2f3b48e1a828cda2",
    "artifact_type": "design-candidate",
    "artifact_id": "collider-tracker-v1-cand-P",
    "status": [
@@ -28,7 +28,7 @@
   },
   {
    "ref": "runs/CALC-ECAL-P.computational-run.json",
-   "sha256": "a314f736c2a62124ffc02d0f9cea9b26179b17807c811aef074bf6959893a4aa",
+   "sha256": "ea82e789e0fe2afbc914501ba6887abe80c2719096c3616e0171a8ec3160a657",
    "artifact_type": "computational-run",
    "artifact_id": "collider-tracker-v1-CALC-ECAL-P-run",
    "status": [
@@ -51,7 +51,7 @@
   },
   "bound": "optimistic",
   "fidelity": "F1",
-  "value": 0.009539392014169458,
+  "value": 0.00953939201417,
   "unit": "1",
   "run_ref": "runs/CALC-ECAL-P.computational-run.json",
   "parameter_refs": [

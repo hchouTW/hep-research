@@ -43,10 +43,12 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
+from core import repro  # noqa: E402
 
 SHA256 = "c425e741d8ab0adfbf8611ae86a92f24d7071ccaeb7bf3b2937bcc75a5712fa8"
 URL = "https://www.hepdata.net/record/resource/1935437?view=true"
 MEMBER = "RegionB/BkgOnly.json"
+S0 = 1e-9  # lower end of the upper-limit bracket (asymptotic())
 PREREGISTRATION = {
     "reference_values": {
         "S95_obs": {"value": 4.9, "digitization": 0.05, "source": "Table 7"},
@@ -98,12 +100,16 @@ def build(bkg: dict, keep_cr: bool = True):
 def asymptotic(model, data):
     import numpy as np
     import pyhf
-    obs, exp = pyhf.infer.intervals.upper_limits.upper_limit(data, model, scan=None, level=LEVEL, rtol=1e-6)
+    # At S = 0 the asymptotic CLs is CLs+b / CLb = 0 / 0: some hosts return 1 (its limit), others NaN, which stops
+    # upper_limit's root search (it brackets from the POI's lower bound). Bracket from just above 0 instead, and take
+    # CLs(0) = 1 in the scan; the limit (near 5) does not depend on either.
+    low, high = model.config.suggested_bounds()[model.config.poi_index]
+    obs, exp = pyhf.infer.intervals.upper_limits.toms748_scan(data, model, max(low, S0), high, level=LEVEL, rtol=1e-6)
     cls_obs, (clsb, clb) = pyhf.infer.hypotest(float(obs), data, model, test_stat="qtilde", return_tail_probs=True)
     # with test_stat q0, hypotest returns p0 first (its tail-probability list holds the background tail, not p0)
     p0 = pyhf.infer.hypotest(0.0, data, model, test_stat="q0")
     scan = np.linspace(0.0, 15.0, 31)
-    curve = [float(pyhf.infer.hypotest(float(s), data, model, test_stat="qtilde")) for s in scan]
+    curve = [1.0 if s == 0.0 else float(pyhf.infer.hypotest(float(s), data, model, test_stat="qtilde")) for s in scan]
     return {"S95_obs": float(obs), "S95_exp": [float(e) for e in exp], "CLb_at_S95_obs": float(clb),
             "CLsb_at_S95_obs": float(clsb), "p0": float(p0), "cls_scan": {"S": scan.tolist(), "CLs_obs": curve}}
 
@@ -277,6 +283,10 @@ def write_artifacts(res: dict, out: Path, argv: list, exit_status: int) -> dict:
     its coverage is not-checked: the publication gate is expected to say unresolved, never passed."""
     import hashlib
     import platform
+    env = repro.environment(numpy=__import__("numpy").__version__)
+    if repro.reproducible():  # the pallet's local path is a host detail; the input manifest names it by checksum
+        argv = ["<HEPData resource 1935437>" if i and argv[i - 1] in ("--pallet", "--download") else x
+                for i, x in enumerate(argv)]
     from contracts import CONTRACTS_VERSION
     from contracts.identity import plugin_release
     from contracts.validate import publication_gate, validate_artifact
@@ -290,10 +300,10 @@ def write_artifacts(res: dict, out: Path, argv: list, exit_status: int) -> dict:
                objective="Reproduce the SRB model-independent limits of ATLAS-SUSY-2018-31 from the public likelihood",
                inputs=[], status=["observed"] + (["failed"] if exit_status else []),
                extension={"input_manifest": [{"path": f"HEPData resource 1935437 ({MEMBER})", "sha256": SHA256}],
-                          "tools": [{"name": "python", "version": platform.python_version()},
-                                    {"name": "pyhf", "version": res["pyhf"]}, {"name": "numpy", "version": __import__("numpy").__version__}],
+                          "tools": [{"name": "python", "version": env["python"]},
+                                    {"name": "pyhf", "version": res["pyhf"]}, {"name": "numpy", "version": env["numpy"]}],
                           "commands": ["python3 examples/stats-benchmarks/published-likelihood-sbottom/run.py " + " ".join(argv)],
-                          "environment": {"platform": platform.platform()},
+                          "environment": {"platform": repro.host_value(platform.platform())},
                           "seeds": {"toys": res.get("toy_based", {}).get("values", {}).get("seed")},
                           "tolerances": PREREGISTRATION["backend_allowance"], "exit_status": exit_status,
                           "output_hashes": {"results.json": rhash}})
@@ -317,6 +327,7 @@ def write_artifacts(res: dict, out: Path, argv: list, exit_status: int) -> dict:
     (out / "artifacts").mkdir(exist_ok=True)
     report = {}
     for name, doc in (("computational_run", run), ("statistical_result", stat)):
+        doc = repro.maybe_round(doc)
         (out / "artifacts" / f"{name}.json").write_text(json.dumps(doc, indent=1) + "\n")
         rep = validate_artifact(doc)
         report[name] = {"ok": rep.ok, "findings": [f.as_dict() for f in rep.findings]}
@@ -324,7 +335,7 @@ def write_artifacts(res: dict, out: Path, argv: list, exit_status: int) -> dict:
     return report
 
 
-def main(argv=None) -> int:
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--pallet")
@@ -357,8 +368,8 @@ def main(argv=None) -> int:
     except (OSError, ValueError, __import__("subprocess").SubprocessError) as exc:
         print(json.dumps({"status": "not-run", "reason": str(exc)}))
         return 4
-    model, data, poi = build(bkg)
-    primary = {**asymptotic(model, data), **background_only(model, data, poi)}
+    model, observed_counts, poi = build(bkg)
+    primary = {**asymptotic(model, observed_counts), **background_only(model, observed_counts, poi)}
     neg_model, neg_data, _ = build(bkg, keep_cr=False)
     negative = {**asymptotic(neg_model, neg_data), **background_only(neg_model, neg_data, poi)}
     toys = toy_based(bkg, a.toys, a.seed, a.workers) if a.toys else None
@@ -373,7 +384,7 @@ def main(argv=None) -> int:
         "asymptotic_reproduces": all(r["status"] == "pass" for r in res["asymptotic"]["comparison"].values()),
         "negative_control_fails": any(r["status"] == "fail" for r in res["negative_control_without_CR"]["comparison"].values()),
         "toy_based_reproduces": (all(r["status"] == "pass" for r in res["toy_based"]["comparison"].values()) if toys else None)}
-    n_obs = int(round(float(data[model.config.channel_slices["SR_cuts"]][0])))
+    n_obs = int(round(float(observed_counts[model.config.channel_slices["SR_cuts"]][0])))
     diag = toy_diagnosis(n_obs, primary["postfit_SM_yield_SRB"], toys)
     explained = (diag["toy_machinery"]["pass"] and diag["bare_asymptotic"]["S95_obs"] < diag["exact_counting"]["S95_obs"]
                  and (toys is None or diag["toy_obs_range_contains_exact_counting"]))
@@ -389,13 +400,20 @@ def main(argv=None) -> int:
     res["verdict"]["toy_difference_explained_post_hoc"] = explained
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "results.json").write_text(json.dumps(res, indent=1) + "\n")
+    (out / "results.json").write_text(json.dumps(repro.maybe_round(res), indent=1) + "\n")
     print(json.dumps(res["verdict"], indent=1))
     v = res["verdict"]
     code = 0 if v["asymptotic_reproduces"] and v["negative_control_fails"] else 1
     validation = write_artifacts(res, out, list(argv if argv is not None else sys.argv[1:]), code)
     (out / "artifact_validation.json").write_text(json.dumps(validation, indent=1) + "\n")
     return code
+
+
+def main(argv=None) -> int:
+    """_main under HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py): floats rounded to 12 significant digits and no host
+    details in what the run writes, so the committed output regenerates on any platform; restored afterwards."""
+    with repro.on():
+        return _main(argv)
 
 
 if __name__ == "__main__":

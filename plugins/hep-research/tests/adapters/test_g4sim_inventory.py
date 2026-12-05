@@ -3,7 +3,11 @@ summary-only run marked as covering the column file, a reproduction check using 
 from __future__ import annotations
 
 import hashlib
+import contextlib
 import importlib.util
+import io
+import json
+import shutil
 import tempfile
 import unittest
 from collections import Counter
@@ -78,6 +82,36 @@ class Collect(unittest.TestCase):
         rows = inventory.collect(ROOT)
         self.assertEqual(Counter(row["journey"] for row in rows), {"J14": 26, "J15": 74, "J16": 10, "mirrors": 2})
         self.assertEqual(len({row["run"] for row in rows}), 112)
+
+    def test_the_counts_are_the_expected_runs(self):
+        """A re-recording must update EXPECTED_RUNS on purpose."""
+        self.assertEqual(dict(Counter(row["journey"] for row in inventory.collect(ROOT))), inventory.EXPECTED_RUNS)
+        self.assertEqual(sum(inventory.EXPECTED_RUNS.values()), 112)
+
+    def run_collect(self, root, out):
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            code = inventory.main(["collect", "--root", str(root), "--out", str(out)])
+        return code, json.loads(printed.getvalue())
+
+    def test_a_copy_without_a_source_is_refused_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, out = Path(folder) / "plugin", Path(folder) / "facts.json"
+            for journey, pattern in inventory.SOURCES.items():
+                if journey != "J15":
+                    shutil.copytree(ROOT / pattern.rsplit("/", 1)[0], root / pattern.rsplit("/", 1)[0])
+            code, printed = self.run_collect(root, out)
+            self.assertEqual(code, 1, printed)
+            self.assertEqual(printed, {"status": "refused", "findings": [
+                {"source": "J15", "pattern": inventory.SOURCES["J15"], "expected": 74, "found": 0}]})
+            self.assertFalse(out.exists())
+
+    def test_the_full_collect_reports_112_runs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "facts.json"
+            code, printed = self.run_collect(ROOT, out)
+            self.assertEqual((code, printed["status"], printed["runs"]), (0, "ok", 112))
+            self.assertEqual(len(json.loads(out.read_text(encoding="utf-8"))), 112)
 
     def test_every_run_has_a_source_commit_and_a_spec_file_with_its_hash(self):
         for row in inventory.collect(ROOT):

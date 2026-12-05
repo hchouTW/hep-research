@@ -36,7 +36,10 @@ from contracts.skill_names import SKILLS  # noqa: E402  (tools/ may import contr
 
 MANDATORY = {"numpy", "scipy", "matplotlib", "sympy", "mpmath"}
 INTERNAL = {"core", "contracts", "skills", "profiles", "adapters", "tools", "tests", "examples"}
-EXPERIMENT_NAMES = r"\b(AMS-?02|AMS|ATLAS|CMS|LHCb|ALICE|Belle(?: II)?|BaBar|IceCube|Fermi-LAT|DAMPE|PAMELA|CALET|Super-?K(?:amiokande)?|DUNE|T2K|NOvA|XENONnT|LZ|KATRIN|Auger|HESS|MAGIC|VERITAS|CTA|EIC|ePIC)\b"
+EXPERIMENT_NAMES = (r"\b(AMS-?02|AMS|ATLAS|CMS|LHCb|ALICE|Belle(?:\s+II)?|BaBar|IceCube|Fermi-LAT|DAMPE|PAMELA|CALET|Super-?K(?:amiokande)?|DUNE|T2K|NOvA|XENONnT|LZ|KATRIN|Auger|HESS|H\.E\.S\.S|MAGIC|VERITAS|CTAO?|EIC|ePIC|"
+                    r"NOMAD|OPERA|ICARUS|MINERvA|KM3NeT|ANTARES|Borexino|KamLAND|Daya\s+Bay|GERDA|CREAM|BESS|"
+                    r"Telescope\s+Array|ZEUS|HERMES|BESIII|NA62|CLAS12|GlueX|Mu2e|CBM|"
+                    r"MicroBooNE|HAWC|LHAASO|XENON1T)\b")
 PROFILE_ID = r"\b(experiment|theory):[a-z0-9][a-z0-9-]*\b"
 COLLIDER_OR_AMS_FIELDS = {"luminosity", "integrated_luminosity", "pileup", "trigger", "jets", "met", "rigidity",
                           "geomagnetic_cutoff", "abs_Z", "charge_sign", "ams_claims", "sqrt_s"}

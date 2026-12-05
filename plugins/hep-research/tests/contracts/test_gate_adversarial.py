@@ -26,11 +26,11 @@ from contracts.comparison.model_set import envelope  # noqa: E402
 from contracts.validate import publication_gate  # noqa: E402
 
 SBOTTOM = ROOT / "examples/stats-benchmarks/published-likelihood-sbottom/output/artifacts/statistical_result.json"
-# The sbottom artifact as committed on c1d375c, inlined so the test also runs in a copy without example outputs
+# The sbottom artifact as regenerated on Linux under the reproducible switch (2026-12-03), inlined so the test also runs in a copy without example outputs
 # (tools/check_ams_optional.py); SameAsCommitted checks the two agree where the outputs exist.
 SBOTTOM_DOC = {
-    "contract_version": "2.2.0", "bindings": {"experiments": [], "theory": []},
-    "versions": {"plugin": "0.6.17", "contracts": "2.2.0", "plugin_release": {"release": "unreleased", "digest": "unknown"},
+    "contract_version": "3.29.0", "bindings": {"experiments": [], "theory": []},
+    "versions": {"plugin": "0.6.17", "contracts": "3.29.0", "plugin_release": {"release": "unreleased", "digest": "unknown"},
                  "profiles": {}},
     "provenance": {"producer_skill": "hep-statistics", "created": "2026-10-12", "evidence_ids": ["hepstats:S09"]},
     "outputs": [], "unresolved_inputs": [], "artifact_id": "atlas-susy-2018-31-srb-model-independent-limit",
@@ -46,10 +46,10 @@ SBOTTOM_DOC = {
         "parameters_of_interest": ["S (signal events in SRB)"], "nuisances": ["the workspace's 59 parameters"],
         "test_statistic": "q-tilde", "construction": "asymptotic",
         "coverage": {"check": "not-checked", "method": "not studied; CLs over-covers by design"},
-        "expected": {"median": 5.1350258383117335, "band_1sigma": [3.4314549407250112, 7.910181594950525],
-                     "band_2sigma": [2.4315197316423527, 11.912789154830808], "method": "asimov"},
+        "expected": {"median": 5.13502561864, "band_1sigma": [3.43145472854, 7.91018140198],
+                     "band_2sigma": [2.43151955283, 11.9127890173], "method": "asimov"},
         "fit_status": "converged",
-        "results": {"S95_observed": 4.875722588506896, "CLb_at_S95_observed": 0.45128968408936976, "p0": 0.49968969912493844,
+        "results": {"S95_observed": 4.87572251588, "CLb_at_S95_observed": 0.451289713433, "p0": 0.499689039859,
                     "cl": 0.95, "comparison_ref": "results.json#asymptotic.comparison"}}}
 
 

@@ -130,7 +130,8 @@ the response reference and its status; the fit that uses it is a hep-statistics 
 
 ## Worked example: a 2x2 response checked by hand
 
-The fixture `contracts/fixtures/artifacts/valid/response_v28.json` (SYNTHETIC) declares a `cos_theta` response with
+The test fixture `response_v28.json` (SYNTHETIC; kept in the source repository, not in the upload package; the block
+below prints its relevant content) declares a `cos_theta` response with
 the inefficiency inside (`conditional_on_generated`), the acceptance and the luminosity outside:
 
 ```json

@@ -2,16 +2,19 @@
 Offline replay of run.py: the design project, its F1 and F2 evaluations and, from recorded/ (written by live.py with
 Geant4 11.4.3, gzip-compressed run records), every F4 study re-labelled through the qualification path and evaluated;
 the derived results reproduce the committed output (numbers within 1e-9 relative, since libm differs between
-platforms in the last bit), every pre-declared criterion passes, and recorded/ stays inside its budget (B3.7)."""
+platforms in the last bit), every pre-declared criterion passes, and recorded/ stays inside its budget (B3.7).
+A damaged copy of recorded/ is refused (exit 2) with the missing F4 evaluations and files named."""
 import contextlib
 import hashlib
 import importlib.util
 import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN = Path(__file__).resolve().parents[2]
 HERE = PLUGIN / "examples" / "design-minimal-spectrometer"
@@ -99,6 +102,47 @@ class DesignMinimalSpectrometer(unittest.TestCase):
             self.assertEqual(digest_after, hashlib.sha256(check.read_bytes()).hexdigest())
             self.assertNotEqual(digest_after, digest_before)
             self.assertEqual(run.read_text(encoding="utf-8"), argv)
+
+    def damaged(self, damage):
+        """main() on a scratch copy of recorded/ that damage(copy) altered, with F1 and F2 (no part in a refusal)
+        skipped; returns the exit code and the printed JSON."""
+        with tempfile.TemporaryDirectory() as folder:
+            recorded = Path(folder) / "recorded"
+            shutil.copytree(HERE / "recorded", recorded)
+            damage(recorded)
+            printed = io.StringIO()
+            with mock.patch.object(self.mod, "RECORDED", recorded), \
+                    mock.patch.object(self.mod, "f12", lambda art: {}), contextlib.redirect_stdout(printed):
+                code = self.mod.main(["--out", str(Path(folder) / "out")])
+        return code, json.loads(printed.getvalue())
+
+    def test_refused_without_recorded_runs(self):
+        code, out = self.damaged(lambda recorded: shutil.rmtree(recorded / "runs"))
+        self.assertEqual(code, 2, out)
+        self.assertEqual(out["status"], "refused")
+        self.assertEqual(out["missing"], list(self.mod.REQUIRED_F4))
+
+    def test_refused_with_a_run_record_and_a_study_record_lost(self):
+        def damage(recorded):
+            (recorded / "runs" / "N6-CAL10-cut-0.1.computational-run.json.gz").unlink()
+            (recorded / "artifacts" / "studies" / "N6-CC500" / "study.computational-run.json").unlink()
+        code, out = self.damaged(damage)
+        self.assertEqual(code, 2, out)
+        self.assertEqual(out["status"], "refused")
+        self.assertEqual(sorted(out["missing"]), ["SIM-N6-CAL10", "SIM-N6-CC500"])
+        self.assertIn("runs/N6-CAL10-cut-0.1.computational-run.json", out["missing_inputs"]["SIM-N6-CAL10"])
+
+    def test_required_f4_is_what_f4_criteria_reads(self):
+        """On the full replay's F4 evaluations (every criterion true, so no all() or chained comparison stops early),
+        f4_criteria() runs on exactly REQUIRED_F4 and fails on any one removed."""
+        required = self.mod.REQUIRED_F4
+        self.assertEqual(len(set(required)), 9)
+        self.assertLessEqual(set(required), set(self.r["f4"]))
+        f4 = {e: self.r["f4"][e] for e in required}
+        self.assertTrue(all(self.mod.f4_criteria(f4, self.r["verdicts"]).values()))
+        for eid in required:
+            with self.subTest(removed=eid), self.assertRaises(KeyError):
+                self.mod.f4_criteria({e: v for e, v in f4.items() if e != eid}, self.r["verdicts"])
 
     def test_recorded_budget(self):
         """B3.7: no file above 2 MiB, recorded/ at most 3 MB; no ROOT file is committed."""

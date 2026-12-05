@@ -36,14 +36,14 @@ production alternate, roughly doubling the number of particles every radiation l
 the **critical energy** `E_c`, where ionization loss takes over from radiation, and the
 remaining particles are absorbed. Two definitions are in use: the energy at which the two
 loss rates are equal, and Rossi's, at which the ionization loss per radiation length
-equals the electron energy (PDG RPP 2025, "Passage of particles through matter",
+equals the electron energy (PDG RPP 2026, "Passage of particles through matter",
 sec. 34.4.4). The fits below and the Molière radius use Rossi's.
 
 Approximate scales, with `Z`, `A` the absorber's atomic number and atomic mass (g/mol);
 use the PDG tabulated material values when they exist. `X0` is Dahl's compact fit
 (PDG RPP 2010, "Passage of particles through matter", sec. 27.4.1, eq. 27.24), within
-2.5% of Tsai's computed values (RPP 2025 sec. 34.4.2, eq. 34.25) except for helium (about
-5% low); `E_c` is the fit to Rossi's definition (RPP 2025 Fig. 34.14); `R_M` is
+2.5% of Tsai's computed values (RPP 2026 sec. 34.4.2, eq. 34.25) except for helium (about
+5% low); `E_c` is the fit to Rossi's definition (RPP 2026 Fig. 34.14); `R_M` is
 eq. 34.37:
 
     X0    ~= 716.4 * A / (Z * (Z + 1) * ln(287 / sqrt(Z)))   g/cm^2
@@ -85,7 +85,7 @@ build a deep hadronic section.
 
 Homogeneous calorimetry is not limited to crystals and noble liquids: in non-accelerator
 and neutrino-beam experiments water or ice, scintillator, a noble liquid or the
-atmosphere itself serves as the medium (PDG RPP 2025, sec. 35.10.1). Those cases are
+atmosphere itself serves as the medium (PDG RPP 2026, sec. 35.10.1). Those cases are
 covered in [noble-liquid, neutrino and rare-event detectors](noble-liquid-neutrino-and-rare-event-detectors.md)
 (LArTPC calorimetry, water Cherenkov, liquid scintillator),
 [ground-based detection arrays](ground-based-detection-arrays.md#fluorescence-detectors)
@@ -104,7 +104,7 @@ quadrature:
 
     (sigma_E / E)^2 = a^2 / E + b^2 / E^2 + c^2
 
-The letters are not standard. PDG RPP 2025 writes `A/sqrt(E) (+) B/E (+) C` (this page's
+The letters are not standard. PDG RPP 2026 writes `A/sqrt(E) (+) B/E (+) C` (this page's
 order) in sec. 35.10.1.1, but `a/sqrt(E) (+) b (+) c/E`, with `b` the constant and `c` the
 noise term, in sec. 35.10.2, as many test-beam papers do. Identify each published term by
 its energy dependence (`1/sqrt(E)`, `1/E`, constant), not by its letter, before comparing
@@ -137,7 +137,7 @@ crossovers lie; note that the parameterization is *linear* in `(a^2, b^2, c^2)` 
 the basis `{1/E, 1/E^2, 1}`, so the fit is an exact linear least squares with no minimizer and no
 starting values required. The script fits the quadrature form only: a linear sum of the
 stochastic and constant terms sometimes describes the energy dependence better, and its
-coefficients lose this interpretation and are not comparable with these (PDG RPP 2025,
+coefficients lose this interpretation and are not comparable with these (PDG RPP 2026,
 sec. 35.10.1.1). A squared coefficient can come out negative on noisy or narrow-range data;
 the script reports it as a failure. Do not clip it to zero.
 
@@ -165,7 +165,7 @@ If the calorimeter's response to the electromagnetic component differs from its
 response to the hadronic component (the ratio conventionally written `e/h` differs from
 1, the **non-compensating** case, which is the usual case), then the measured energy
 depends on the fluctuating electromagnetic fraction `f_em`. The pion-to-electron
-response ratio is approximately as follows. PDG RPP 2025, sec. 35.10.3, states the non-linearity
+response ratio is approximately as follows. PDG RPP 2026, sec. 35.10.3, states the non-linearity
 and that `<h/e>` is smaller than unity for many, but not all, hadronic calorimeters, but does
 not print this ratio; its eqs. 35.51-35.52 give the same form per channel for dual readout.
 
@@ -188,7 +188,7 @@ transverse momentum - which is why jet energy scale and resolution get their own
 variation treatment in
 [systematics.md](../../hep-measurement/references/systematics.md).
 
-**Routes to compensation** (PDG RPP 2025, sec. 35.10.3): a high-Z absorber, which
+**Routes to compensation** (PDG RPP 2026, sec. 35.10.3): a high-Z absorber, which
 lowers the electromagnetic response, with a hydrogenous active medium (organic
 scintillator) whose sensitivity to spallation neutrons tracks the invisible energy,
 at a carefully chosen sampling fraction and integration time; fission in uranium
@@ -207,7 +207,7 @@ limit on how far a calorimeter's calibration can be extrapolated. **Lateral leak
 outside the reconstruction cluster is a clustering choice, and trades against the noise
 and pileup term - a larger cluster recovers energy but collects more noise. For
 electromagnetic showers about 90% of the energy lies on average within one Molière
-radius `R_M` and about 99% within `3.5 R_M` (PDG RPP 2025, sec. 34.5). **Dead
+radius `R_M` and about 99% within `3.5 R_M` (PDG RPP 2026, sec. 34.5). **Dead
 material** upstream or between compartments absorbs energy invisibly and must be
 corrected using the observed energy sharing between compartments.
 

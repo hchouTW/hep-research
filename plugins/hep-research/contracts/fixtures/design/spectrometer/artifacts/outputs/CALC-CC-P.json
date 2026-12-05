@@ -8,7 +8,7 @@
    "2000.0"
   ],
   "sigma_inv_r": [
-   "0.006340265698518221"
+   "0.00634026569852"
   ],
   "status": "synthetic"
  },
@@ -21,9 +21,9 @@
     1000.0,
     2000.0
    ],
-   "sigma_inv_r": 0.006340265698518221,
-   "lower_bound_at_low_edge": 0.43733789386608135,
-   "lower_bound_at_high_edge": 0.468571572800032
+   "sigma_inv_r": 0.00634026569852,
+   "lower_bound_at_low_edge": 0.437337893866,
+   "lower_bound_at_high_edge": 0.4685715728
   }
  ],
  "estimate": null,

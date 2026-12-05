@@ -52,7 +52,6 @@ import copy
 import hashlib
 import json
 import math
-import platform
 import shutil
 import subprocess
 import sys
@@ -66,6 +65,7 @@ DEFAULT_OUT = Path(__file__).resolve().parent / "output"
 sys.path.insert(0, str(PLUGIN))
 sys.path.insert(0, str(PROFILE_DIR / "scripts"))
 sys.path.insert(0, str(PLUGIN / "skills" / "hep-statistics" / "scripts"))
+from core import repro  # noqa: E402
 
 D0_NODES_DEX = (28.0, 29.0)
 L_NODES_DEX = (0.0, 1.0)
@@ -217,7 +217,7 @@ def direction_ok(summary: dict) -> bool:
     return 1.0 - cos < 0.05 and d[0]["matches_theory_spec"] == "D0/L"
 
 
-def main(argv=None) -> int:
+def _main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--toys", type=int, default=100)
     ap.add_argument("--seed", type=int, default=20261015)
@@ -228,8 +228,8 @@ def main(argv=None) -> int:
     if opts.keep:
         opts.keep.mkdir(parents=True, exist_ok=True)
         return run(opts, opts.keep)
-    with tempfile.TemporaryDirectory() as tmp:
-        return run(opts, Path(tmp))
+    with tempfile.TemporaryDirectory() as scratch:
+        return run(opts, Path(scratch))
 
 
 def run(opts, work: Path) -> int:
@@ -386,8 +386,8 @@ def run(opts, work: Path) -> int:
         "negative_variants": negatives,
         "criteria": crit,
         "pass": all(crit.values()),
-        "environment": {"python": platform.python_version(), "numpy": np.__version__,
-                        "scipy": __import__("scipy").__version__},
+        "environment": repro.environment(platform=False, numpy=np.__version__,
+                                         scipy=__import__("scipy").__version__),
     }
     for name in COMMITTED:  # inputs without an envelope; the envelope artifacts are regenerated with --keep
         shutil.copyfile(work / name, out / "artifacts" / name)
@@ -430,6 +430,13 @@ def report(r: dict) -> str:
     lines += [f"- {n['name']}: exit {n['exit']} (expected {n['expected_exit']})" for n in r["negative_variants"]]
     lines += ["", "Criteria: " + ("all pass" if r["pass"] else "FAILED: " + ", ".join(k for k, v in r["criteria"].items() if not v)), ""]
     return "\n".join(lines)
+
+
+def main(argv=None) -> int:
+    """_main under HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py): floats rounded to 12 significant digits and no host
+    details in what the run writes, so the committed output regenerates on any platform; restored afterwards."""
+    with repro.on():
+        return _main(argv)
 
 
 if __name__ == "__main__":

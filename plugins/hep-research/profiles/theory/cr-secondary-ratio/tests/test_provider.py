@@ -29,10 +29,11 @@ PROFILE = json.loads((ROOT / "profile.json").read_text(encoding="utf-8"))
 CFG = json.loads((ROOT / "benchmarks" / "bc-benchmark.json").read_text(encoding="utf-8"))
 EDGES = CFG["energy_bin_edges_gev_per_n"]
 PROVIDER_ID = PROFILE["provider"]["id"]
+PROVIDER_VERSION = PROFILE["provider"]["version"]   # its own version (A63), not the profile's
 
 
 def request(points, want=("lis", "components")) -> dict:
-    return {"protocol": "cr-provider/1", "provider": PROVIDER_ID, "provider_version": PROFILE["version"],
+    return {"protocol": "cr-provider/1", "provider": PROVIDER_ID, "provider_version": PROVIDER_VERSION,
             "theory_spec_ref": "derivations/theory-spec.json", "transport": None, "points": points,
             "observables": [{"id": "B/C", "axis": "ekn", "unit": "GeV/n",
                              "bins": [[lo, hi] for lo, hi in zip(EDGES, EDGES[1:])]}],
@@ -81,7 +82,8 @@ class ClosedFormProviderTests(unittest.TestCase):
         self.assertTrue(checks["prv-2"]["passed"], checks["prv-2"]["detail"])
 
     def test_declaration_is_the_profile_field(self):
-        self.assertEqual(provider.declaration()["version"], PROFILE["version"])
+        self.assertEqual(provider.declaration()["version"], PROVIDER_VERSION)
+        self.assertEqual(PROVIDER_VERSION, "0.1.0")      # A63: a profile metadata release does not move it
         self.assertTrue(validate(PROFILE, "profile.json").ok)
 
     def test_values_are_the_closed_form(self):

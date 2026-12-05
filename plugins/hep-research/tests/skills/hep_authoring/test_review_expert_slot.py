@@ -248,7 +248,7 @@ class ExpertEndToEndTests(unittest.TestCase):
             self.assertNotIn(part, text)
         others = [s for s in self.h.rv.slots()["1"] if s != self.esid]
         for name in ("instructions.md", "scope.json", "units.json", "manifest.json"):
-            t = (self.packet_dir / name).read_text(encoding="utf-8")
+            t = H.without_run_paths((self.packet_dir / name).read_text(encoding="utf-8"), self.h.root)
             for sid in others:
                 self.assertIsNone(re.search(rf"\b{sid}\b", t), (name, sid))
         from review_lib.packet import extract_example

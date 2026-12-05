@@ -5,7 +5,7 @@
   "experiments": [],
   "theory": []
  },
- "contract_version": "3.28.0",
+ "contract_version": "3.29.0",
  "extension": {
   "commands": [
    "check_geant4_study.py label --write"
@@ -84,7 +84,7 @@
    },
    {
     "path": "output/benchmarks-mpv.json",
-    "sha256": "b1065e61130ae2a0c86f624e1b06d52454a2bc5ae5a7ed90b861252c3319318f"
+    "sha256": "098fba82f17541d99e4a82f895dd0c1c2c17cb65fdd71d5a71f4e6d52a8d5720"
    },
    {
     "path": "output/convergence-mpv.json",
@@ -161,7 +161,7 @@
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.06793162748330062,
+        "detection_limit_relative": 0.06793162748330063,
         "injected": "silicon density x 0.931 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": -0.069,
         "relative_difference": -0.05542934573762228,
@@ -517,11 +517,11 @@
   "tools": [
    {
     "name": "check_geant4_study.py",
-    "version": "2739b1bccf1387be"
+    "version": "1cdfbb85dc3ef34e"
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "936ebc09abdf9c18"
+    "version": "0fce726f210282bf"
    }
   ]
  },
@@ -578,8 +578,8 @@
  ],
  "unresolved_inputs": [],
  "versions": {
-  "contracts": "3.28.0",
-  "plugin": "0.70.0",
+  "contracts": "3.29.0",
+  "plugin": "0.73.0",
   "profiles": {}
  }
 }

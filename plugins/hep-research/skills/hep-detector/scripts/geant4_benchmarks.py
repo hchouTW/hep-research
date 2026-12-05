@@ -49,15 +49,39 @@ only validation evidence; `sanity` benchmarks are plausibility checks; `interfac
                     and source); the reference accuracy is the published t_max uncertainty (alpha and beta propagated
                     without their correlation, conservative) plus a stated systematic_relative for known differences
                     between the planar model and the measurement; the fit is made per block and t_max is the batch
-                    mean of the block fits.
+                    mean of the block fits. published.depth_origin: front-face (required for validation evidence;
+                    unstated is a convention gap), shower-start refused (no per-event shower-start alignment).
+  hadronic-response (setup-matched) mean response of a sampling calorimeter to pi+-, protons (per-event CSV of the
+                    hadron run; sections [{columns, mip {summary, observable, run_record}, gev_per_mip}]): E_vis of a
+                    section = sum of its active deposit columns / its MIP unit (the most probable muon deposit in one
+                    active layer of the same target, A1.7 block modes; its run's target hash must equal the run's);
+                    per block of events (blocks, default 16) the mean or gauss-2rms/1 (Gaussian fitted within +-2 RMS
+                    of the block mean, arXiv:1412.2653 sec. 3.2), batch mean over blocks; against published {form
+                    linear/1 <E_vis> [MIP] = u + v E (one section) or power-law/1 E_reco / E = 1 - a E^(m-1), E_reco
+                    = sum gev_per_mip x E_vis (arXiv:1412.2653 eq. 3.4); energy_scale available-energy (total energy
+                    for mesons, kinetic for baryons) or beam-momentum, in GeV; range_GeV (outside: not applicable);
+                    source, version, validity}; tolerance = published uncertainty (parameters without correlation) +
+                    systematic_relative (required) + the EM-scale uncertainty (power-law) + k x SE (MC and MIP unit;
+                    sections sharing one MIP unit, the same summary file by content and observable, under any path,
+                    add its SE linearly, distinct units in quadrature). A non-finite
+                    CSV value, a NaN in a run record or a boolean energy_MeV is refused (exit 2). estimator has no
+                    default; cell_threshold_mip and event_selection are recorded unchecked. Response only:
+                    resolution, radius, the profile from the shower start and the time structure have no benchmark
+                    (published-data, interface).
   published-data    (interface) the Geant4 mean of a named column and a published value, handed to hep-statistics.
 Detector benchmarks (CV-B2, element_sim and simreco runs) and their config keys, paths relative to the config file
 (worked configs: examples/design-minimal-spectrometer/live.py):
   field-propagation        element_spec, crossings (simroot dump CSV of a charged-geantino run), optional
                            reference_spec, tolerance_um (0.5), tolerance_ps (1.0)
+  field-propagation (g4sim: true)  ir (the run's geometry IR; its field is the scope key), primaries (the run's
+                           primaries CSV), crossings, field_tesla (uniform field along z; its sign sets the side of
+                           the bend), tolerance_um (0.5)
   material-definition      element_spec, geometry (evaluate_design.py geometry), realization (profile), run_record
                            (a geantino run; its effective-config tree gives Geant4's densities), csv and column_map
                            (that run's events and column map), tolerance_relative (0.01)
+  material-definition (g4sim: true)  geometry (the design geometry), detector (the detector-spec made from it),
+                           probe (the effective-config probe, with Geant4's radiation lengths), cells (the geantino
+                           run's scorer CSV), scorer (path), tolerance_relative (0.01); the study spec's materials
   reco-closure             reco_record (simreco, every tail source off), summary, pull_observable,
                            residual_observable, rigidity_GV, particle
   multiple-scattering-reference  element_spec (an isolated slab plus a thin downstream measuring plane, vacuum, no
@@ -70,7 +94,13 @@ Detector benchmarks (CV-B2, element_sim and simreco runs) and their config keys,
                            the control from it), else the control is not counted; control_rule (shift-window/1
                            default, declared-size/1 for new studies: see Control rules)
   field-propagation-muon, tof-beta  summary, observable, tolerance_absolute
-  tof-layer-consistency    summary, observable, tolerance_absolute, sigma_t_ps, width_tolerance_relative (0.1)
+  tof-layer-consistency    summary, observable, tolerance_absolute, sigma_t_ps, width_tolerance_relative (0.1);
+                           sigma_t_ps is the uncorrelated single-hit resolution of one layer, the same for both
+                           layers (simreco's tof.sigma_t_ps, one independent Gaussian per layer; give the value of
+                           the reco spec that made the summary), not a per-track or system resolution; the width
+                           expected is sqrt(2) sigma_t_ps, and a common-mode term (global clock, reference time)
+                           cancels in the difference and is not included (skills/hep-detector/references/
+                           timing-detectors.md, "Time-resolution budget: single hit")
   sampling-fraction        summary, active_observable, passive_observable, reference_value, reference_source,
                            window_relative (0.10)
   regression-comparison    summary_a, summary_b, observable, tolerance, tolerance_mode, m, version_a, version_b
@@ -96,7 +126,8 @@ Input: a benchmark config JSON (schema geant4-benchmarks/1; paths relative to th
    "csv", "run_record", "injected", "injected_relative"}] (or one "negative_control"), "reference_table" (range),
    "column"/"published" (published-data; column a semantic name or a CSV column), "column_map" (the run's
    column_map.json; also per negative control), "layers" [{"t", "observable"}] (longitudinal-profile), "published"
-   {"alpha", "beta", "source"}, "systematic_relative" (longitudinal-profile), "target_slabs" (the slabs of the target,
+   {"alpha", "beta", "source", "depth_origin"}, "systematic_relative" (longitudinal-profile, hadronic-response),
+   "sections", "estimator", "blocks", "absorber_volumes", "active_volumes" (hadronic-response), "target_slabs" (the slabs of the target,
    absorbers included; default the measured slab; required for longitudinal-profile), "measured_configuration"
    {"target_geometry_sha256", "hash_scheme"} (setup-matched: the configuration the measurement was made on)}]}
 Configuration (contracts CV-A1): each result carries configuration (isolated or embedded), target_geometry_sha256,
@@ -109,7 +140,9 @@ Detector-level benchmarks (contracts CV-B2, Geant4 program B2.7; element_sim and
 declared-scope keys it covers): field-propagation (verification: charged geantinos of an element_sim run, from the
 crossings simroot dumped, against the analytic helix of core/simulation/helix.py; key field_configuration_sha256),
 material-definition (verification: independent material densities against Geant4's resolved ones and a geantino
-x/X0 scan against the candidate's declared layer_x_over_x0; keys geometry_sha256, realization_sha256), reco-closure
+x/X0 scan against the candidate's declared layer_x_over_x0; keys geometry_sha256, realization_sha256; with g4sim
+true, field-propagation compares with an inline helix and has no time check (no tolerance_ps), and
+material-definition checks Geant4's radiation length of the plane material, not densities), reco-closure
 (verification: simreco on charged geantinos at high rigidity, tail sources off: pull width 1 +- 3 sigma_MC, no bias;
 key reco_spec_sha256, the reco spec without tail sources, replicas and outputs), tof-beta and tof-layer-consistency
 (verification, bookkeeping), field-propagation-muon and sampling-fraction (sanity), multiple-scattering-reference
@@ -120,18 +153,39 @@ on the slab's density or thickness; scope particle, material, thickness_x0, rigi
 (regression: core.stats.decisions.change between two versions; never affects the label). scope-keys prints the keys
 a study declares (field configuration, reco spec, geometry and realization-profile hashes).
 Control rules (per benchmark, control_rule): shift-window/1 (default) counts a caught control whose |shift| <= 1.1 DL;
-declared-size/1 (multiple-scattering-reference, stopping-power, thin-layer-mpv; for new studies) fixes each
-control's size before the runs: its expected shift follows from injected_relative through the benchmark's own
-reference (Lynch and Dahl's theta0; Bethe at the shifted mid-slab energy; Landau-Vavilov Delta_p), the injection
-checked in the control's run record, the control counts when caught and the
+declared-size/1 (multiple-scattering-reference, stopping-power, thin-layer-mpv, hadronic-response; for new studies)
+fixes each control's size before the runs: its expected shift follows from injected_relative through the benchmark's
+own reference (Lynch and Dahl's theta0; Bethe at the shifted mid-slab energy; Landau-Vavilov Delta_p; for
+hadronic-response the MIP sampling fraction A / (A + (1 + d) P), A and P the active and absorber copies x density x
+thickness x Bethe minimum per layer from absorber_volumes and active_volumes [{volume, material, thickness_mm,
+copies}], approximate; every declared entry needs a finite, non-boolean thickness_mm and an integer copies, with or
+without controls), the injection checked in the control's run record (hadronic-response: the same change on every
+absorber volume, active and unclassified volumes unchanged, and only such controls at the limit count as evidence; a
+control whose run does not show its injection is not counted and names why in injection_not_realized, which the gap
+repeats), the control counts when caught and the
 expected shift is at most 1.5 x the planned detection limit (from the nominal run alone), and the benchmark claims the
 largest detection limit a caught control demonstrated, max(DL, |shift|). plan-controls prints the planned limit and
 the +- injections for an expected shift of 1.25 x it (both factors provisional).
 Usage: geant4_benchmarks.py run --config CONFIG.json [--out OUT.json] [--status LABEL]
        geant4_benchmarks.py plan-controls --config CONFIG.json [--benchmark NAME] [--index N]
-       geant4_benchmarks.py scope-keys [--element-spec SPEC] [--reco-spec RECO] [--geometry G] [--realization P]
+       geant4_benchmarks.py scope-keys [--element-spec SPEC] [--ir IR] [--reco-spec RECO] [--geometry G]
+           [--realization P]
        geant4_benchmarks.py reference --study-spec SPEC.json --material NAME --particle P --energy-mev E [--thickness-mm T]
-Output JSON: status, status_label, inputs, defaults_used, benchmarks [{benchmark, grade, reference {source, version,
+Labels (Stage D input-label rule): every input read (config, study spec, summaries, CSVs, run records, column maps,
+dumps) contributes its sticky labels (contracts.validate.STICKY_STATUSES) from status_label, status_labels or status
+(artifact labels, or run statuses mapped by core.status.artifact_labels; a status from which no artifact may exist, or
+an unknown token, is rejected, exit 2), and CSV comments '# status_label: ...' or a first word SYNTHETIC or ASIMOV;
+--status (default none) is added, never replacing them, and observed or validated-in-scope is refused (exit 2, nothing
+written) when a sticky label is carried. stdout and the --out file carry status_label (first of failed, synthetic,
+asimov, preliminary, user-supplied, unvalidated, then --status; unvalidated when none), status_labels and
+not_observed (true with synthetic or asimov); a failed run adds failed and an incomplete one unvalidated
+(core.status.artifact_labels), and an upgrading --status is dropped next to either. With synthetic, asimov or failed
+among the labels no benchmark is validation_evidence (validation_evidence_blocked_by names them). Inputs and outputs
+are strict JSON: NaN or an infinite number in an input file, a non-finite or nonsensical number in a config field
+(k_sigma, range_GeV, thickness_mm, copies, gev_per_mip, injected_relative) or a non-finite CLI number is refused (exit
+2, nothing written); --out is written atomically (a temporary file in its folder, then renamed), so a failed write
+leaves no file.
+Output JSON: status, status_label, status_labels, inputs, defaults_used, benchmarks [{benchmark, grade, reference {source, version,
 validity}, scope {particle, energy_MeV, material, thickness_mm, observable}, statistic, geant4, reference_value,
 relative_difference, relative_se, tolerance {total, parts}, detection_limit_relative, verdict, negative_control
 {status, controls [{shift, se_of_shift, sign, detection_limit_relative, at_claimed_detection_limit, ...}],
@@ -166,6 +220,7 @@ import re
 import statistics
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing core leaves no __pycache__ (F-10)
@@ -173,12 +228,14 @@ PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
 from contracts.schema import validate as schema_validate  # noqa: E402
 from contracts.validate import geant4_configuration  # noqa: E402  (CV-A1, A2.6: one configuration derivation)
+from contracts.validate import NOT_OBSERVED_STATUSES, STICKY_STATUSES, UPGRADED  # noqa: E402  (input labels)
 from core.simulation import estimates as E, summary as S  # noqa: E402
 from core.stats.batch_means import batch_mean  # noqa: E402
 from core.stats.decisions import change, detection_limit, difference, equivalence, welch_dof  # noqa: E402
 from core.simulation import helix as H  # noqa: E402  (B1.7's analytic-helix oracle, the field benchmark's reference)
 from core import constants as K  # noqa: E402
-from core.status import add_status_argument, exit_code  # noqa: E402
+from core.status import ARTIFACT_LABELS, DEFAULT_LABEL, RUN_STATUSES, add_status_argument, artifact_labels, \
+    exit_code  # noqa: E402
 
 STATUSES = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "observed", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range")
@@ -195,7 +252,7 @@ _Z99 = statistics.NormalDist().inv_cdf(0.99)
 TRUNC_98 = math.sqrt(1 - 2 * _Z99 * statistics.NormalDist().pdf(_Z99) / (2 * 0.99 - 1))
 GRADES = {"stopping-power": "reference", "range": "reference", "thin-layer-mpv": "reference",
           "thin-layer-width": "sanity", "multiple-scattering": "sanity", "em-shower-shape": "sanity",
-          "shower-containment": "sanity", "longitudinal-profile": "setup-matched",
+          "shower-containment": "sanity", "longitudinal-profile": "setup-matched", "hadronic-response": "setup-matched",
           "published-data": "interface",
           # CV-B2 (Geant4 program B2.7): element_sim and simreco benchmarks
           "field-propagation": "verification", "field-propagation-muon": "sanity", "material-definition": "verification",
@@ -212,6 +269,197 @@ HADRONIC_END = ("Inelastic", "hadElastic", "nCapture", "CoulombScat")
 
 class BenchmarkError(ValueError):
     """Input the script refuses (exit 2)."""
+
+
+class LabelError(BenchmarkError):
+    """An input label the script cannot read or carry (exit 2, nothing written); never swallowed by a reader."""
+
+
+# --- input labels (Stage D input-label rule): every file the run reads contributes its sticky labels ---------------
+# status_label precedence: the sticky labels in this order, then a --status value that is not sticky
+LABEL_PRECEDENCE = ("failed", "synthetic", "asimov", "preliminary", "user-supplied", "unvalidated")
+_CARRIED: list = []
+_LABEL_KEYS = ("status_label", "status_labels", "status")
+_LABEL_LINE = re.compile(r"^\s*(status_labels?|status)\s*[:=]\s*(.+?)\s*$", re.I)
+
+
+def _tokens(value, where: str) -> list:
+    if isinstance(value, str):
+        vals = [value]
+    elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+        vals = value
+    else:
+        raise LabelError(f"{where}: a status label is a string (or a list of strings), not {type(value).__name__}")
+    return [t.lower() for v in vals for t in re.split(r"[,;\s]+", v) if t]
+
+
+def _carry(key: str, value, where: str) -> None:
+    """Carry the sticky labels of one label field: status_label(s) must hold artifact labels; status holds artifact
+    labels or run statuses (a run status carries core.status.artifact_labels(s, ()); one from which no artifact may
+    exist, or a token in neither vocabulary, is rejected). Non-sticky labels (observed, ...) are never carried."""
+    for t in _tokens(value, f"{where} {key}"):
+        if t in ARTIFACT_LABELS:
+            add = [t]
+        elif key.lower() == "status" and t in RUN_STATUSES:
+            add = artifact_labels(t, ())
+            if add is None:
+                raise LabelError(f"{where}: status {t!r} is a run from which no artifact may exist")
+        else:
+            raise LabelError(f"{where}: {key} {t!r} is not an artifact label" + (" or a run status" if key.lower()
+                                                                                 == "status" else ""))
+        for a in add:
+            if a in STICKY_STATUSES and a not in _CARRIED:
+                _CARRIED.append(a)
+
+
+def _note_json(doc, path) -> None:
+    if isinstance(doc, dict):
+        for k, v in doc.items():
+            if isinstance(k, str) and k.lower() in _LABEL_KEYS:
+                _carry(k, v, Path(path).name)
+
+
+def _note_lines(lines, path, columns=None, rows=()) -> None:
+    """CSV labels: '# status_label: ...' or '# status: ...' comments, a header comment whose first word is SYNTHETIC
+    or ASIMOV, and a label column."""
+    for ln in lines:
+        if not ln.startswith("#"):
+            break
+        text = ln[1:].strip()
+        m = _LABEL_LINE.match(text)
+        if m:
+            _carry(m.group(1), m.group(2), Path(path).name)
+        elif text.split() and text.split()[0].upper() in ("SYNTHETIC", "ASIMOV"):
+            _carry("status_label", text.split()[0].lower(), Path(path).name)
+    for c in columns or ():
+        if c.lower() in _LABEL_KEYS:
+            for r in rows:
+                if isinstance(r.get(c), str) and r[c]:
+                    _carry(c, r[c], Path(path).name)
+
+
+def strict_json(text: str, where: str):
+    """json.loads that refuses NaN, Infinity and numbers that overflow to infinity (strict JSON, finite numbers)."""
+    def constant(c):
+        raise BenchmarkError(f"{where}: {c} is not a finite number (strict JSON)")
+
+    def number(t):
+        x = float(t)
+        if not math.isfinite(x):
+            raise BenchmarkError(f"{where}: {t} is not a finite number")
+        return x
+    return json.loads(text, parse_constant=constant, parse_float=number)
+
+
+def _load_json(path) -> dict:
+    """A JSON input (strict: finite numbers only), its labels carried."""
+    doc = strict_json(Path(path).read_text(encoding="utf-8"), Path(path).name)
+    _note_json(doc, path)
+    return doc
+
+
+def _note_file(path) -> Path:
+    """Carry the labels of an input read other than as JSON or layered_sim CSV (a CSV dump, a hashed file)."""
+    raw = Path(path).read_bytes()
+    try:
+        text = (gzip.decompress(raw) if Path(path).suffix == ".gz" else raw).decode("utf-8")
+    except (UnicodeDecodeError, OSError, EOFError):
+        return Path(path)
+    if text.lstrip().startswith(("{", "[")):
+        try:
+            _note_json(json.loads(text), path)
+            return Path(path)
+        except LabelError:
+            raise
+        except ValueError:
+            pass
+    lines = text.splitlines()
+    _note_lines(lines, path)
+    body = [ln for ln in lines if ln and not ln.startswith("#")]
+    if body:
+        cols = body[0].split(",")
+        if any(c.lower() in _LABEL_KEYS for c in cols):
+            _note_lines([], path, cols, [dict(zip(cols, ln.split(","))) for ln in body[1:]])
+    return Path(path)
+
+
+def output_labels(given: str | None) -> list:
+    """The labels a run's outputs carry: the carried sticky labels plus --status (added, never replacing; an
+    upgrading --status is refused when a sticky label is carried), ordered by LABEL_PRECEDENCE; unvalidated when
+    there are none."""
+    if given in UPGRADED and _CARRIED:
+        raise LabelError(f"--status {given} would upgrade inputs labelled {', '.join(_CARRIED)}: refused")
+    labels = list(_CARRIED) + ([given] if given and given not in _CARRIED else [])
+    return _ordered(labels or [DEFAULT_LABEL])
+
+
+def _ordered(labels: list) -> list:
+    return sorted(labels, key=lambda x: (LABEL_PRECEDENCE.index(x) if x in LABEL_PRECEDENCE else len(LABEL_PRECEDENCE),
+                                         labels.index(x)))
+
+
+def run_labels(status: str, given: str | None) -> list:
+    """The labels of a run's outputs: output_labels plus what the run status adds (core.status.artifact_labels:
+    failed after a negative verdict, unvalidated after an incomplete run); an upgrading --status is dropped next to
+    a label the run added (a failed or incomplete run is never observed or validated-in-scope)."""
+    labels = output_labels(given)
+    added = artifact_labels(status, labels) if status in RUN_STATUSES else labels
+    if added is None:
+        added = labels
+    if len(added) > len(labels):
+        added = [x for x in added if x not in UPGRADED] or [DEFAULT_LABEL]
+    return _ordered(list(dict.fromkeys(added)))
+
+
+def rejection_labels(given: str | None) -> list:
+    """What a rejection prints: the labels carried so far, plus a --status that does not upgrade (rule 5; an
+    upgrading label is never printed on a rejection)."""
+    labels = list(_CARRIED) + ([given] if given and given not in UPGRADED and given not in _CARRIED else [])
+    return _ordered(labels or [DEFAULT_LABEL])
+
+
+EVIDENCE_BLOCKING = ("synthetic", "asimov", "failed")  # labels under which nothing is validation evidence
+
+
+def write_json_atomic(path, doc) -> None:
+    """Strict JSON (allow_nan False: a non-finite number is a ValueError before anything is written) to a temporary
+    file in the target's folder, then os.replace: a failed write leaves neither a partial file nor the temporary one
+    (nor a folder this call created)."""
+    import os
+    text = json.dumps(doc, indent=1, sort_keys=True, allow_nan=False) + "\n"
+    out = Path(path)
+    made, d = [], out.parent
+    while not d.exists():
+        made.append(d)
+        d = d.parent
+    staging = None
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        fd, staging = tempfile.mkstemp(prefix=f".{out.name}.", suffix=".staging", dir=str(out.parent))
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(staging, out)
+        staging = None
+    finally:
+        if staging is not None:
+            try:
+                os.unlink(staging)
+            except OSError:
+                pass
+            for x in made:
+                try:
+                    x.rmdir()
+                except OSError:
+                    pass
+
+
+def label_fields(labels: list) -> dict:
+    out = {"status_label": labels[0], "status_labels": labels}
+    if any(x in NOT_OBSERVED_STATUSES for x in labels):
+        out["not_observed"] = True
+    return out
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
@@ -249,10 +497,11 @@ def heavy_particle_props(name: str, what: str) -> tuple[float, int]:
 
 def check_inputs(energy_mev, thickness_mm=None) -> None:
     """Refuse a kinetic energy or thickness outside what the references can be evaluated for."""
-    if not isinstance(energy_mev, (int, float)) or not math.isfinite(energy_mev) or not 0 < energy_mev <= 1e9:
-        raise BenchmarkError("energy_MeV must be a finite kinetic energy in (0, 1e9] MeV")
-    if thickness_mm is not None and (not isinstance(thickness_mm, (int, float)) or not math.isfinite(thickness_mm)
-                                     or not 0 < thickness_mm <= 1e4):
+    if not isinstance(energy_mev, (int, float)) or isinstance(energy_mev, bool) or not math.isfinite(energy_mev) \
+            or not 0 < energy_mev <= 1e9:
+        raise BenchmarkError(f"energy_MeV must be a finite kinetic energy in (0, 1e9] MeV, not {energy_mev!r}")
+    if thickness_mm is not None and (not isinstance(thickness_mm, (int, float)) or isinstance(thickness_mm, bool)
+                                     or not math.isfinite(thickness_mm) or not 0 < thickness_mm <= 1e4):
         raise BenchmarkError("thickness_mm must be in (0, 1e4] mm")
 
 
@@ -297,19 +546,30 @@ def landau_mpv(ekin: float, mass: float, z: int, mat: dict, thickness_mm: float)
 
 
 def read_csv(path: Path) -> list[dict]:
-    """Rows of a layered_sim CSV (or a gzip-compressed copy, .csv.gz), numbers as floats."""
+    """Rows of a layered_sim CSV (or a gzip-compressed copy, .csv.gz), numbers as floats; a non-finite number (nan,
+    inf) is refused, naming its line and column."""
     raw = gzip.decompress(path.read_bytes()).decode() if path.suffix == ".gz" else path.read_text(encoding="utf-8")
     lines = raw.splitlines()
     if not lines or lines[0] != "# SIMULATION":
         raise BenchmarkError(f"{path.name}: not a layered_sim CSV (first line must be '# SIMULATION')")
-    cols = lines[1].split(",")
+    _note_lines(lines[1:], path)  # further comment lines (labels) follow the first
+    body = [ln for ln in lines[1:] if not ln.startswith("#")]
+    if not body:
+        raise BenchmarkError(f"{path.name}: no column header")
+    cols = body[0].split(",")
     rows = []
-    for ln in lines[2:]:
+    for n, ln in enumerate(body[1:], 2):
         if ln:
             vals = ln.split(",")
-            rows.append({c: (float(v) if _is_num(v) else v) for c, v in zip(cols, vals)})
+            row = {c: (float(v) if _is_num(v) else v) for c, v in zip(cols, vals)}
+            bad = next((c for c, v in row.items() if isinstance(v, float) and not math.isfinite(v)), None)
+            if bad is not None:
+                raise BenchmarkError(f"{path.name}: data line {n - 1}, column {bad}: {row[bad]!r} is not a finite "
+                                     "number")
+            rows.append(row)
     if not rows:
         raise BenchmarkError(f"{path.name}: no events")
+    _note_lines([], path, cols, rows)
     return rows
 
 
@@ -331,7 +591,7 @@ class Columns:
 
     def __init__(self, path: Path | None = None):
         src = path or LEGACY_COLUMNS
-        doc = json.loads(src.read_text(encoding="utf-8"))
+        doc = _load_json(src)
         if doc.get("column_map_version") != "simulation-columns/1" or not isinstance(doc.get("columns"), list):
             raise BenchmarkError(f"{src.name}: not a simulation-columns/1 column map")
         self.source = "legacy layered_sim map" if path is None else src.name
@@ -400,8 +660,11 @@ def _tol(b: dict, se_rel: float, extra: float = 0.0) -> tuple[float, dict, float
     t = b.get("tolerance", {})
     acc = t.get("reference_accuracy_relative")
     k = t.get("k_sigma", 3.0)
-    if not isinstance(acc, (int, float)) or acc < 0:
-        raise BenchmarkError(f"{b['benchmark']}: tolerance.reference_accuracy_relative is required")
+    if not isinstance(acc, (int, float)) or isinstance(acc, bool) or not math.isfinite(acc) or acc < 0:
+        raise BenchmarkError(f"{b['benchmark']}: tolerance.reference_accuracy_relative (a finite number >= 0) is "
+                             "required")
+    if not isinstance(k, (int, float)) or isinstance(k, bool) or not math.isfinite(k) or k < 0:
+        raise BenchmarkError(f"{b['benchmark']}: tolerance.k_sigma must be a finite number >= 0, not {k!r}")
     total = acc + k * se_rel + extra
     return total, {"reference_accuracy": acc, "mc_statistics": k * se_rel, "k_sigma": k, "binning": extra}, \
         total + 2 * se_rel
@@ -421,7 +684,7 @@ class Summary:
     def __init__(self, path: Path, columns: Columns | None = None):
         self.path = path
         self.columns = columns or Columns()
-        self.doc = json.loads(path.read_text(encoding="utf-8"))
+        self.doc = _load_json(path)
         rep = schema_validate(self.doc, "simulation_summary.json")
         if self.doc.get("summary_version") != "simulation-summary/1" or not rep.ok:
             raise BenchmarkError(f"{path.name}: not a valid simulation-summary/1 "
@@ -480,7 +743,7 @@ def bench_stopping_power(b: dict, summ: Summary, study: dict) -> dict:
 
 
 def bench_range(b: dict, summ: Summary, study: dict, cfg_dir: Path) -> dict:
-    table = json.loads((cfg_dir / b["reference_table"]).read_text(encoding="utf-8"))
+    table = _load_json(cfg_dir / b["reference_table"])
     pts = sorted((float(p["energy_MeV"]), float(p["projected_range_g_cm2"])) for p in table["extension"]["points"]) \
         if "extension" in table else sorted((float(p["energy_MeV"]), float(p["projected_range_g_cm2"]))
                                             for p in table["points"])
@@ -766,6 +1029,13 @@ def bench_profile(b: dict, summ: Summary) -> dict:
         raise BenchmarkError("longitudinal-profile: published needs alpha and beta as [value, uncertainty]") from None
     if not pub.get("source"):
         raise BenchmarkError("longitudinal-profile: published.source (citation and table) is required")
+    origin = pub.get("depth_origin")
+    if origin == "shower-start":
+        raise BenchmarkError("longitudinal-profile: a published fit with depth_origin shower-start is refused: this "
+                             "benchmark fits depths from the front face and makes no per-event shower-start alignment")
+    if origin not in (None, "front-face"):
+        raise BenchmarkError("longitudinal-profile: published.depth_origin must be front-face (or shower-start, "
+                             "refused)")
     ts = [x["t"] for x in layers]
     obs = []
     for x in layers:
@@ -796,10 +1066,444 @@ def bench_profile(b: dict, summ: Summary) -> dict:
             "fit": {kk: merged[kk] for kk in ("alpha", "beta", "Q_E", "Q0", "chi2", "ndf")},
             "estimator": "batch mean of the per-block Gamma-fit t_max",
             "published_fit": {"alpha": [a_ref, a_se], "beta": [b_ref, b_se]}, "layers_fitted": ts,
+            "depth_origin": origin,
             "events": sum(bb["events"] for bb in obs[0]["blocks"]),
             "reference": {"source": pub["source"], "version": pub.get("version"),
                           "validity": "the measured configuration only (stack, energy, particle, readout window); "
                                       + (pub.get("validity") or "")}}
+
+
+# --- hadronic-response (setup-matched): the mean response of a sampling calorimeter to pions or protons -------------
+HADRONIC_FORMS = ("power-law/1", "linear/1")
+HADRONIC_ESTIMATORS = ("mean", "gauss-2rms/1")
+HADRONIC_SCALES = ("available-energy", "beam-momentum")
+HADRONIC_PARTICLES = {"pi+": "meson", "pi-": "meson", "proton": "baryon"}
+
+
+def _number(x, what: str, low: float = 0.0, strict: bool = False) -> float:
+    """A finite number (never a bool) >= low (> low when strict), else refused."""
+    if not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(x) or (
+            x <= low if strict else x < low):
+        raise BenchmarkError(f"hadronic-response: {what} must be a finite number {'>' if strict else '>='} {low:g}, "
+                             f"not {x!r}")
+    return float(x)
+
+
+def _pair(x, what: str) -> tuple[float, float]:
+    try:
+        v, se = (float(y) for y in x)
+    except (TypeError, ValueError):
+        raise BenchmarkError(f"hadronic-response: {what} must be [value, uncertainty]") from None
+    if not (math.isfinite(v) and math.isfinite(se) and se >= 0):
+        raise BenchmarkError(f"hadronic-response: {what} must be finite with a nonnegative uncertainty")
+    return v, se
+
+
+def energy_scale_gev(particle: str, ekin_mev: float, scale: str) -> tuple[float, float]:
+    """(the published fit's energy in GeV, the beam momentum in MeV) for a primary of kinetic energy ekin_mev: beam
+    momentum p = sqrt(T^2 + 2 T m); available energy the total energy sqrt(p^2 + m^2) = T + m for mesons
+    (arXiv:1311.3505 eq. 7.2) and the kinetic energy T for baryons (arXiv:1412.2653 eq. 3.2)."""
+    if particle not in HADRONIC_PARTICLES:
+        raise BenchmarkError(f"hadronic-response: available energy is defined here for {sorted(HADRONIC_PARTICLES)} "
+                             f"only, not {particle!r}")
+    mass, _ = particle_props(particle)
+    p = math.sqrt(ekin_mev ** 2 + 2 * ekin_mev * mass)
+    if scale == "beam-momentum":
+        return p / 1000, p
+    return (ekin_mev + mass if HADRONIC_PARTICLES[particle] == "meson" else ekin_mev) / 1000, p
+
+
+def nelder_mead(f, start: list, steps: list, iters: int = 4000) -> list:
+    """Minimum of f over len(start) parameters by the Nelder-Mead simplex (reflection, expansion, contraction,
+    shrink), stopped when the simplex has collapsed to 1e-10 relative."""
+    n = len(start)
+    simplex = [list(start)] + [[start[j] + (steps[i] if j == i else 0.0) for j in range(n)] for i in range(n)]
+    vals = [f(v) for v in simplex]
+    for _ in range(iters):
+        order = sorted(range(n + 1), key=vals.__getitem__)
+        simplex, vals = [simplex[i] for i in order], [vals[i] for i in order]
+        if max(abs(simplex[i][j] - simplex[0][j]) for i in range(1, n + 1) for j in range(n)) <= 1e-10 * (
+                1 + max(abs(x) for x in simplex[0])):
+            break
+        c = [math.fsum(simplex[i][j] for i in range(n)) / n for j in range(n)]
+        r = [c[j] + (c[j] - simplex[n][j]) for j in range(n)]
+        fr = f(r)
+        if fr < vals[0]:
+            e = [c[j] + 2 * (c[j] - simplex[n][j]) for j in range(n)]
+            fe = f(e)
+            simplex[n], vals[n] = (e, fe) if fe < fr else (r, fr)
+        elif fr < vals[n - 1]:
+            simplex[n], vals[n] = r, fr
+        else:
+            cc = [c[j] + 0.5 * (simplex[n][j] - c[j]) for j in range(n)]
+            fc = f(cc)
+            if fc < vals[n]:
+                simplex[n], vals[n] = cc, fc
+            else:
+                for i in range(1, n + 1):
+                    simplex[i] = [simplex[0][j] + 0.5 * (simplex[i][j] - simplex[0][j]) for j in range(n)]
+                    vals[i] = f(simplex[i])
+    return simplex[min(range(n + 1), key=vals.__getitem__)]
+
+
+def gauss_core_mean(values: list) -> float:
+    """gauss-2rms/1: the mean of a Gaussian fitted to the values within +-2 RMS of their mean (arXiv:1412.2653 sec.
+    3.2, PDF p. 12), the window fixed by the sample; the fit is the maximum likelihood of a normal truncated to the
+    window (mean and width free)."""
+    if len(values) < 20:
+        raise BenchmarkError("hadronic-response: gauss-2rms/1 needs at least 20 events per block")
+    m, r = statistics.fmean(values), statistics.pstdev(values)
+    if r <= 0:
+        raise BenchmarkError("hadronic-response: gauss-2rms/1 needs a nonzero spread")
+    lo, hi = m - 2 * r, m + 2 * r
+    xs = [x for x in values if lo <= x <= hi]
+    n, sx, sxx = len(xs), math.fsum(xs), math.fsum(x * x for x in xs)
+    nd = statistics.NormalDist()
+    m0, s0 = sx / n, math.sqrt(max(sxx / n - (sx / n) ** 2, 1e-300))
+
+    def nll(v):
+        mu, s = v[0], math.exp(v[1])
+        z = nd.cdf((hi - mu) / s) - nd.cdf((lo - mu) / s)
+        if z <= 1e-300:
+            return math.inf
+        return n * (math.log(s) + math.log(z)) + (sxx - 2 * mu * sx + n * mu * mu) / (2 * s * s)
+    return nelder_mead(nll, [m0, math.log(s0)], [0.1 * s0, 0.1])[0]
+
+
+def _section_columns(b: dict, rows: list[dict], cols: Columns) -> list[list[str]]:
+    secs = b.get("sections")
+    if not isinstance(secs, list) or not secs:
+        raise BenchmarkError("hadronic-response: sections must list at least one {columns, mip} (the active deposit "
+                             "columns of each calorimeter section and its MIP calibration)")
+    out = []
+    for i, sec in enumerate(secs):
+        names = [cols.semantic(c) for c in (sec.get("columns") or []) if isinstance(c, str)]
+        if not names or len(names) != len(sec.get("columns") or []):
+            raise BenchmarkError(f"hadronic-response: sections[{i}].columns must name the active deposit columns")
+        missing = [c for c in names if c not in rows[0]]
+        if missing:
+            raise BenchmarkError(f"hadronic-response: sections[{i}] columns {missing} are not columns of the run")
+        out.append(names)
+    return out
+
+
+def mip_unit(sec: dict, i: int, cfg_dir: Path) -> dict:
+    """A section's MIP unit (MeV): the most probable deposit of a muon in one active layer of the same target, by the
+    A1.7 block-mode estimator of a run summary (sections[i].mip {summary, observable, run_record})."""
+    m = sec.get("mip") or {}
+    if not m.get("summary") or not m.get("observable"):
+        raise BenchmarkError(f"hadronic-response: sections[{i}].mip needs summary and observable (the deposit of a "
+                             "muon run in one active layer of the same target)")
+    summ = Summary(cfg_dir / m["summary"], _columns(m, cfg_dir))
+    try:
+        o = S.observable(summ.doc, m["observable"])
+    except S.SummaryError as exc:
+        raise BenchmarkError(f"hadronic-response: {exc}") from exc
+    est = E.estimate(summ.doc, {**o, "estimator": "mode"}, None)
+    out = {"section": sec.get("name", i), "summary": m["summary"], "observable": m["observable"],
+           "run_record": m.get("run_record"), "status": est.get("status"),
+           "estimator": "A1.7 block modes (three-point parabola), batch-means SE"}
+    if est.get("status") != "ok" or not est.get("value") or est["value"] <= 0:
+        return {**out, "reason": est.get("reason") or "no positive most probable value"}
+    return {**out, "mip_MeV": est["value"], "se_MeV": est["se"], "dof": est["dof"],
+            "fallback_blocks": est.get("fallback_blocks")}
+
+
+def bench_hadronic(b: dict, rows: list[dict], study: dict, cfg_dir: Path) -> dict:
+    """hadronic-response: the batch mean over K event blocks of the per-block response estimate (mean or
+    gauss-2rms/1) against a published parametrisation of the same calorimeter's response at the benchmark energy:
+    linear/1 <E_vis> [MIP] = u + v E (one section), or power-law/1 E_reco / E = 1 - a E^(m-1) with E_reco = sum over
+    sections of gev_per_mip x E_vis [MIP] (E in GeV, available energy or beam momentum as the fit used). E_vis of a
+    section is the sum of its active deposit columns over its MIP unit. Reference uncertainty propagated from the
+    published parameters without their correlation."""
+    check_volumes(b)
+    pub = b.get("published") or {}
+    form, scale, est_name = pub.get("form"), pub.get("energy_scale"), b.get("estimator")
+    if form not in HADRONIC_FORMS:
+        raise BenchmarkError(f"hadronic-response: published.form must be one of {list(HADRONIC_FORMS)}")
+    if scale not in HADRONIC_SCALES:
+        raise BenchmarkError(f"hadronic-response: published.energy_scale must be one of {list(HADRONIC_SCALES)} (the "
+                             "abscissa of the published fit)")
+    if not pub.get("source"):
+        raise BenchmarkError("hadronic-response: published.source (citation, table and page) is required")
+    if est_name not in HADRONIC_ESTIMATORS:
+        raise BenchmarkError(f"hadronic-response: estimator must be one of {list(HADRONIC_ESTIMATORS)}, the one the "
+                             "published response used (no default)")
+    syst = b.get("systematic_relative")
+    if not isinstance(syst, (int, float)) or isinstance(syst, bool) or not math.isfinite(syst) or syst < 0:
+        raise BenchmarkError("hadronic-response: systematic_relative (a stated, justified nonnegative number) is "
+                             "required")
+    rng = pub.get("range_GeV")
+    if not isinstance(rng, list) or len(rng) != 2:
+        raise BenchmarkError("hadronic-response: published.range_GeV must be [low, high], the fitted energy range")
+    e_lo, e_hi = (_number(x, "published.range_GeV") for x in rng)
+    if not e_lo < e_hi:
+        raise BenchmarkError(f"hadronic-response: published.range_GeV {rng} must have low < high")
+    range_q = pub.get("range_quantity", scale)
+    if range_q not in HADRONIC_SCALES:
+        raise BenchmarkError(f"hadronic-response: published.range_quantity must be one of {list(HADRONIC_SCALES)} (the "
+                             "quantity the source states the fitted range in; default energy_scale)")
+    thr = b.get("cell_threshold_mip")
+    if thr is not None:
+        _number(thr, "cell_threshold_mip")
+    if form == "linear/1":
+        (u, su), (v, sv) = _pair(pub.get("u"), "published.u"), _pair(pub.get("v"), "published.v")
+    else:
+        (pm, spm), (pa, spa) = _pair(pub.get("m"), "published.m"), _pair(pub.get("a"), "published.a")
+    cols = _columns(b, cfg_dir)
+    names = _section_columns(b, rows, cols)
+    secs = b["sections"]
+    if form == "linear/1" and (len(secs) != 1 or any("gev_per_mip" in sc for sc in secs)):
+        raise BenchmarkError("hadronic-response: linear/1 compares the visible energy in MIP of one section "
+                             "(no gev_per_mip)")
+    gev = [_pair(sc.get("gev_per_mip"), f"sections[{i}].gev_per_mip") for i, sc in enumerate(secs)] \
+        if form == "power-law/1" else []
+    if any(g[0] <= 0 for g in gev):
+        raise BenchmarkError("hadronic-response: sections[].gev_per_mip must be positive (GeV per MIP)")
+    e_gev, p_mev = energy_scale_gev(b["particle"], b["energy_MeV"], scale)
+    e_range = p_mev / 1000 if range_q == "beam-momentum" else energy_scale_gev(b["particle"], b["energy_MeV"],
+                                                                               "available-energy")[0]
+    range_unit = "GeV/c" if range_q == "beam-momentum" else "GeV"
+    conventions = {"cell_threshold_mip": b.get("cell_threshold_mip"), "event_selection": b.get("event_selection"),
+                   "note": "the per-event CSV holds section sums, not cells: the cell threshold and the published event "
+                           "selection are recorded, not applied; check them against the run by hand"}
+    base = {"statistic": ("mean visible energy <E_vis> (MIP)" if form == "linear/1" else
+                          "response E_reco / E (EM scale)") + f" at E = {e_gev:.6g} GeV ({scale})",
+            "energy_scale": {"kind": scale, "value_GeV": e_gev, "beam_momentum_MeV": p_mev,
+                             "convention": "available energy: total energy for mesons (arXiv:1311.3505 eq. 7.2), "
+                                           "kinetic energy for baryons (arXiv:1412.2653 eq. 3.2)"},
+            "published_fit": {**{k: pub.get(k) for k in ("form", "u", "v", "m", "a", "range_GeV")},
+                              "range_quantity": range_q, "range_value": e_range},
+            "conventions_unchecked": conventions,
+            "reference": {"source": pub["source"], "version": pub.get("version"),
+                          "validity": "the measured configuration only (stack, particle, fitted range "
+                                      f"{e_lo:g}-{e_hi:g} {range_unit} ({range_q}), readout and selection); "
+                                      + (pub.get("validity") or "")}}
+    if not e_lo <= e_range <= e_hi:
+        return {**base, "verdict": "not-applicable",
+                "reason": f"{range_q} {e_range:.6g} {range_unit} is outside the published fit range {e_lo:g}-{e_hi:g} "
+                          f"{range_unit}"}
+    mips = [mip_unit(sc, i, cfg_dir) for i, sc in enumerate(secs)]
+    base["mip_unit"] = mips
+    bad = next((m for m in mips if "mip_MeV" not in m), None)
+    if bad:
+        return {**base, "verdict": "not-applicable", "reason": f"MIP unit of section {bad['section']} incomplete "
+                                                                f"({bad.get('reason')}; A1.7)"}
+    k = b.get("blocks", 16)
+    if not isinstance(k, int) or isinstance(k, bool) or k < 2 or len(rows) // k < 20:
+        raise BenchmarkError(f"hadronic-response: blocks must be an integer >= 2 with at least 20 events per block "
+                             f"({len(rows)} events)")
+    size = len(rows) // k
+    evis = [[math.fsum(r[c] for c in nm) / m["mip_MeV"] for nm, m in zip(names, mips)] for r in rows[:k * size]]
+    if form == "linear/1":
+        vals = [x[0] for x in evis]
+    else:
+        vals = [math.fsum(g[0] * x for g, x in zip(gev, ev)) / e_gev for ev in evis]
+    one = statistics.fmean if est_name == "mean" else gauss_core_mean
+    est = batch_mean([one(vals[i * size:(i + 1) * size]) for i in range(k)])
+    if form == "linear/1":
+        ref, ref_se = u + v * e_gev, math.hypot(su, e_gev * sv)
+        rel_mip, em = mips[0]["se_MeV"] / mips[0]["mip_MeV"], 0.0
+    else:
+        p = e_gev ** (pm - 1)
+        ref, ref_se = 1 - pa * p, math.hypot(p * spa, pa * p * math.log(e_gev) * spm)
+        part = [statistics.fmean(g[0] * x[i] for x in evis) for i, g in enumerate(gev)]
+        share = [x / math.fsum(part) for x in part]
+        # sections that share one MIP unit (the same summary file, by content, and observable; one file named by two
+        # paths is one unit) share its error: their shares add linearly (fully correlated); distinct units in quadrature
+        unit: dict = {}
+        for w, m in zip(share, mips):
+            key = (file_sha256(cfg_dir / m["summary"]), m["observable"])
+            unit[key] = (unit.get(key, (0.0, m))[0] + w, m)
+        rel_mip = math.sqrt(math.fsum((w * m["se_MeV"] / m["mip_MeV"]) ** 2 for w, m in unit.values()))
+        em = math.sqrt(math.fsum((w * g[1] / g[0]) ** 2 for w, g in zip(share, gev)))
+    if not ref > 0:
+        raise BenchmarkError(f"hadronic-response: the published fit gives a nonpositive reference {ref:.4g}")
+    se_tol = math.hypot(est["se"] / ref, rel_mip * est["value"] / ref)  # the MIP unit's SE enters the tolerance
+    bt = {**b, "tolerance": {**(b.get("tolerance") or {}), "reference_accuracy_relative": ref_se / ref + syst + em}}
+    tol, parts, _ = _tol(bt, se_tol)
+    parts.update(published_uncertainty=ref_se / ref, systematic=syst, em_scale=em, mip_unit_relative_se=rel_mip)
+    rel = (est["value"] - ref) / ref
+    return {**base, "geant4": est["value"], "geant4_se": est["se"], "geant4_dof": est["dof"], "reference_value": ref,
+            "reference_se": ref_se, "relative_difference": rel, "relative_se": est["se"] / ref,
+            "tolerance": {"total": tol, "parts": parts}, "verdict": "pass" if abs(rel) <= tol else "fail",
+            "estimator": f"batch mean over {k} event blocks of the block {est_name} "
+                         + ("(Gaussian fitted within +-2 RMS of the block mean)" if est_name != "mean" else ""),
+            "events": k * size}
+
+
+def s_min_mev_cm2_g(mat: dict) -> float:
+    """The minimum of the Bethe mean rate (PDG RPP 2024 eq. 34.5) for a muon in a study-spec material, MeV cm^2/g,
+    by golden-section search in ln(beta gamma) over [ln 1, ln 20]."""
+    mass, _ = particle_props("mu-")
+
+    def f(lbg):
+        bg = math.exp(lbg)
+        return bethe((math.sqrt(1 + bg * bg) - 1) * mass, mass, 1, mat)
+    lo, hi, g = 0.0, math.log(20.0), (math.sqrt(5) - 1) / 2
+    for _ in range(100):
+        a, c = hi - g * (hi - lo), lo + g * (hi - lo)
+        if f(a) < f(c):
+            hi = c
+        else:
+            lo = a
+    return f((lo + hi) / 2)
+
+
+def check_volumes(b: dict) -> None:
+    """hadronic-response: every declared absorber_volumes or active_volumes entry is {volume, material,
+    thickness_mm[, copies]} with a finite thickness_mm in (0, 1e4] mm (not a boolean) and an integer copies >= 1,
+    checked with or without controls (a missing list is a classification gap, not an error)."""
+    for key in ("absorber_volumes", "active_volumes"):
+        vols = b.get(key)
+        if vols is None:
+            continue
+        if not isinstance(vols, list) or not all(isinstance(v, dict) for v in vols):
+            raise BenchmarkError(f"hadronic-response: {key} must list {{volume, material, thickness_mm[, copies]}}")
+        for v in vols:
+            t, n = v.get("thickness_mm"), v.get("copies", 1)
+            if not isinstance(v.get("volume"), str) or not isinstance(t, (int, float)) or isinstance(t, bool) \
+                    or not math.isfinite(t) or not 0 < t <= 1e4 or not isinstance(n, int) or isinstance(n, bool) \
+                    or n < 1:
+                raise BenchmarkError(f"hadronic-response: {key} entry {v.get('volume')}: a volume name, a finite "
+                                     "thickness_mm in (0, 1e4] (not a boolean) and an integer copies >= 1 are required")
+
+
+def _sampling_terms(b: dict, study: dict) -> tuple[float, float]:
+    """(sum over active volumes, sum over absorber volumes) of copies x density x thickness x S_min per sampling
+    layer, from the study spec's materials and the declared thicknesses (MeV per layer)."""
+    def term(key):
+        vols = b.get(key)
+        if not isinstance(vols, list) or not vols:
+            raise BenchmarkError(f"hadronic-response: {key} must list {{volume, material, thickness_mm[, copies]}} "
+                                 "per sampling layer (declared-size/1)")
+        total = 0.0
+        for v in vols:
+            mat = material(study, v.get("material"))
+            t, n = v.get("thickness_mm"), v.get("copies", 1)
+            if not isinstance(t, (int, float)) or isinstance(t, bool) or not math.isfinite(t) or not 0 < t <= 1e4 \
+                    or not isinstance(n, int) or isinstance(n, bool) or n < 1:
+                raise BenchmarkError(f"hadronic-response: {key} entry {v.get('volume')}: a finite thickness_mm in "
+                                     "(0, 1e4] and an integer copies >= 1 are required")
+            total += n * mat["density_g_cm3"] * t / 10 * s_min_mev_cm2_g(mat)
+        return total
+    return term("active_volumes"), term("absorber_volumes")
+
+
+def hadronic_expected_shift(b: dict, study: dict, injected_relative: float) -> float:
+    """declared-size/1 for hadronic-response: an absorber areal-density change d scales the MIP sampling fraction
+    A / (A + P) (A, P: active and absorber copies x rho x t x S_min) to A / (A + (1 + d) P); the response's expected
+    shift is their ratio minus one. Approximate: a hadron shower's sampling fraction differs from the MIP one, and
+    containment changes with the absorber (stated in the output)."""
+    d = float(injected_relative)
+    if not -1.0 < d:
+        raise BenchmarkError("injected_relative must be above -1")
+    act, absb = _sampling_terms(b, study)
+    return (act + absb) / (act + (1 + d) * absb) - 1
+
+
+def _lv_areal(cfg_dir: Path, rr, name: str) -> tuple[float, float] | None:
+    """(areal density g/cm^2... in g/cm^3 x mm, thickness mm) of a logical volume in a run record's effective-config
+    tree; None when the record, tree or volume is missing."""
+    if not rr:
+        return None
+    try:
+        rec = _load_json(cfg_dir / rr)
+    except BenchmarkError:  # a label or a non-finite number (strict JSON) is refused, never read as a missing tree
+        raise
+    except (OSError, ValueError, TypeError):
+        return None
+    tree = ((((rec.get("extension") or {}).get("simulation") or {}).get("effective_config") or {}).get(
+        "geometry") or {}).get("tree") or {}
+    dens = {m["name"]: float.fromhex(m["density_g_cm3"]) for m in tree.get("materials", [])}
+    lv = next((x for x in tree.get("logical_volumes", []) if x.get("name") == name), None)
+    if lv is None or lv.get("material") not in dens:
+        return None
+    t = 2 * float.fromhex(lv["solid"]["parameters"]["half_x_mm"])
+    return dens[lv["material"]] * t, t
+
+
+def _absorber_injection(b: dict, nc: dict, cfg_dir: Path) -> float | None:
+    """The absorber areal-density change a hadronic-response control's run realized (absorber_injection without the
+    reason)."""
+    return absorber_injection(b, nc, cfg_dir)[0]
+
+
+def absorber_injection(b: dict, nc: dict, cfg_dir: Path) -> tuple[float | None, str | None]:
+    """(the absorber areal-density change a hadronic-response control's run realized, why none is counted): the same
+    relative change (to 1e-6) on every absorber volume of its effective-config tree against the nominal's, every
+    active and unclassified target volume unchanged; else (None, the reason: a missing record, tree or volume, an
+    active or unclassified volume changed, or absorbers changed by different amounts). A nominal whose tree disagrees
+    with a declared thickness is refused (the model would be wrong)."""
+    changes = []
+    declared = {v.get("volume") for key in ("absorber_volumes", "active_volumes") for v in b.get(key) or []}
+    rest = [{"volume": s} for s in b.get("target_slabs") or [] if s not in declared]  # unclassified: must not change
+    for key, vols in (("absorber_volumes", b.get("absorber_volumes") or []),
+                      ("active_volumes", b.get("active_volumes") or []), ("unclassified", rest)):
+        for v in vols:
+            a, c = _lv_areal(cfg_dir, b.get("run_record"), v.get("volume")), _lv_areal(cfg_dir, nc.get("run_record"),
+                                                                                      v.get("volume"))
+            if a is None or c is None or a[0] == 0.0:
+                return None, (f"volume {v.get('volume')} is missing from the nominal's or the control's run record "
+                              "(effective-config tree)")
+            if key != "unclassified" and abs(a[1] - float(v.get("thickness_mm", 0))) > 1e-6 * a[1]:
+                raise BenchmarkError(f"hadronic-response: {key} {v.get('volume')}: declared thickness_mm "
+                                     f"{v.get('thickness_mm')} differs from the nominal run's {a[1]:.9g} mm")
+            changes.append((key, v.get("volume"), c[0] / a[0] - 1))
+    active = [f"{n} ({x:+.4g})" for k, n, x in changes if k == "active_volumes" and abs(x) > 1e-6]
+    if active:
+        return None, f"active volume(s) {', '.join(active)} changed in the control's run (only absorbers may change)"
+    loose = [f"{n} ({x:+.4g})" for k, n, x in changes if k == "unclassified" and abs(x) > 1e-6]
+    if loose:
+        return None, f"unclassified target volume(s) {', '.join(loose)} changed in the control's run"
+    absb = [x for k, _, x in changes if k == "absorber_volumes"]
+    if not absb:
+        return None, "no absorber volume is declared"
+    if any(abs(x - absb[0]) > 1e-6 * max(1.0, abs(absb[0])) for x in absb):
+        return None, ("the absorber volumes changed by different amounts ("
+                      + ", ".join(f"{n} {x:+.4g}" for k, n, x in changes if k == "absorber_volumes") + ")")
+    return absb[0], None
+
+
+def classification_gap(b: dict) -> str | None:
+    """hadronic-response: every target slab is classified, absorber_volumes or active_volumes (and every declared
+    volume is a target slab), else the control model and the injection check would miss a volume: a gap."""
+    targets = list(b.get("target_slabs") or [])
+    names = [v.get("volume") for key in ("absorber_volumes", "active_volumes") for v in b.get(key) or []
+             if isinstance(v, dict)]
+    both = sorted({x for x in names if names.count(x) > 1})
+    loose = [t for t in targets if t not in names]
+    extra = [x for x in names if x not in targets]
+    if not (b.get("absorber_volumes") and b.get("active_volumes")):
+        return "absorber_volumes and active_volumes must classify every target slab (declared-size/1 control model)"
+    if loose or extra or both:
+        return ("target slabs and the absorber/active classification differ: "
+                + "; ".join(x for x in (f"unclassified target slab(s) {loose}" if loose else "",
+                                        f"declared volume(s) {extra} not in target_slabs" if extra else "",
+                                        f"volume(s) {both} declared twice" if both else "") if x)
+                + " (every target slab is an absorber or an active volume)")
+    return None
+
+
+def _mip_gap(b: dict, conf: dict, cfg_dir: Path) -> str | None:
+    """A configuration gap when a section's MIP calibration run is not of the hadron run's target (its hash), or its
+    summary is not tied to that run record (the summary's run.run_record.sha256 equals the record file's sha256)."""
+    for i, sec in enumerate(b.get("sections") or []):
+        rr = (sec.get("mip") or {}).get("run_record")
+        if not rr:
+            return f"sections[{i}].mip names no run_record: the MIP unit's target cannot be compared with the run's"
+        summ = _load_json(cfg_dir / sec["mip"]["summary"])
+        tie = ((summ.get("run") or {}).get("run_record") or {}).get("sha256")
+        if tie != hashlib.sha256((cfg_dir / rr).read_bytes()).hexdigest():
+            return (f"sections[{i}].mip: the MIP calibration summary is not tied to its run_record (run.run_record."
+                    f"sha256 {'missing' if not tie else 'differs'}): the MIP unit cannot be traced to the hashed "
+                    "target")
+        c = configuration({**b, "run_record": rr}, cfg_dir)
+        if c.get("configuration_gap") or (c.get("target_geometry_sha256"), c.get("hash_scheme")) != (
+                conf.get("target_geometry_sha256"), conf.get("hash_scheme")):
+            return (f"sections[{i}].mip: the MIP calibration run's target differs from the hadron run's (the MIP unit "
+                    "must come from the same target)")
+    return None
 
 
 def bench_published(b: dict, rows: list[dict], columns: Columns | None = None) -> dict:
@@ -842,9 +1546,10 @@ def configuration(b: dict, cfg_dir: Path) -> dict:
         return {"configuration": None, "configuration_gap": "no run_record: the configuration cannot be derived"}
     path = cfg_dir / rr
     raw = path.read_bytes()
-    rec = json.loads(raw.decode("utf-8"))
-    targets = b.get("target_slabs") or ([b["slab"]] if b.get("slab") and b["benchmark"] != "longitudinal-profile"
-                                        else None)
+    rec = strict_json(raw.decode("utf-8"), path.name)  # strict: a NaN in the run record is refused, never read
+    _note_json(rec, path)
+    targets = b.get("target_slabs") or ([b["slab"]] if b.get("slab") and b["benchmark"] not in (
+        "longitudinal-profile", "hadronic-response") else None)
     if not targets:
         raise BenchmarkError(f"{b['benchmark']}: target_slabs (the slabs of the target, absorbers included) is required")
     sim = (rec.get("extension") or {}).get("simulation") or {}
@@ -891,12 +1596,12 @@ def reco_spec_sha256(reco: dict) -> str:
 
 
 def file_sha256(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    return hashlib.sha256(_note_file(path).read_bytes()).hexdigest()
 
 
 def read_dump(path: Path) -> list[dict]:
     """Rows of a simroot dump CSV (numbers as floats, strings kept)."""
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    lines = [ln for ln in _note_file(path).read_text(encoding="utf-8").splitlines() if not ln.startswith("#")]
     cols = lines[0].split(",")
     out = []
     for ln in lines[1:]:
@@ -906,7 +1611,7 @@ def read_dump(path: Path) -> list[dict]:
 
 
 def _summary_obs(cfg_dir: Path, path: str, name: str) -> tuple[dict, dict]:
-    doc = json.loads((cfg_dir / path).read_text(encoding="utf-8"))
+    doc = _load_json(cfg_dir / path)
     rep = schema_validate(doc, "simulation_summary.json")
     if not rep.ok:
         raise BenchmarkError(f"{path}: not a valid simulation-summary/1")
@@ -937,12 +1642,12 @@ def g4sim_field_sha256(ir: dict) -> str:
 
 def bench_field_g4sim(b: dict, cfg_dir: Path) -> dict:
     """field-propagation on the g4sim path: charged geantinos at an angle to a uniform field along z, against the analytic helix, at reference planes in the field. Each ray's start comes from the run's primaries."""
-    ir = json.loads((cfg_dir / b["ir"]).read_text(encoding="utf-8"))
+    ir = _load_json(cfg_dir / b["ir"])
     field = float(b["field_tesla"])
-    starts = {int(row[0]): [float(value) for value in row[1:8]] for row in csv.reader((cfg_dir / b["primaries"]).open(encoding="utf-8")) if row and row[0].isdigit()}
+    starts = {int(row[0]): [float(value) for value in row[1:8]] for row in csv.reader(_note_file(cfg_dir / b["primaries"]).open(encoding="utf-8")) if row and row[0].isdigit()}
     tolerance = float(b.get("tolerance_um", 0.5))
     worst, compared = 0.0, 0
-    for row in csv.DictReader((cfg_dir / b["crossings"]).open(encoding="utf-8")):
+    for row in csv.DictReader(_note_file(cfg_dir / b["crossings"]).open(encoding="utf-8")):
         energy, x0, y0, z0, ux, uy, uz = starts[int(row["event_id"])]
         transverse = math.hypot(ux, uy)
         radius = energy * transverse / (0.299792458 * abs(field))  # mm: a massless charged geantino, p = E
@@ -964,8 +1669,8 @@ def bench_material_g4sim(b: dict, study: dict, cfg_dir: Path) -> dict:
     """material-definition on the g4sim path: every material of the planes has a study-spec entry of independent origin, Geant4's radiation length agrees with it, and a geantino's path over that independent length reproduces the
     candidate's declared x/X0 per plane; scope the design geometry and the detector-spec the kit made from it."""
     geometry = cfg_dir / b["geometry"]
-    design_geometry = json.loads(geometry.read_text(encoding="utf-8"))
-    probe = json.loads((cfg_dir / b["probe"]).read_text(encoding="utf-8"))
+    design_geometry = _load_json(geometry)
+    probe = _load_json(cfg_dir / b["probe"])
     lengths = {item["name"]: float.fromhex(item["radiation_length_mm"]) for item in probe["materials"]}
     tolerance = float(b.get("tolerance_relative", 0.01))
     fields = design_geometry["fields"]
@@ -976,7 +1681,7 @@ def bench_material_g4sim(b: dict, study: dict, cfg_dir: Path) -> dict:
         raise BenchmarkError(f"material-definition: {name} has no study-spec material of independent origin")
     if abs(lengths[name] / entry["radiation_length_mm"] - 1) > tolerance:
         problems.append(f"{name}: Geant4's radiation length {lengths[name]:.5g} mm differs from the independent {entry['radiation_length_mm']} mm")
-    with (cfg_dir / b["cells"]).open(encoding="utf-8", newline="") as handle:
+    with _note_file(cfg_dir / b["cells"]).open(encoding="utf-8", newline="") as handle:
         paths = [float(row[4]) for row in csv.reader(handle) if row[1] == b.get("scorer", "path") and row[2] == "-1"]
     if not paths:
         raise BenchmarkError("material-definition: the geantino run has no path")
@@ -992,8 +1697,8 @@ def bench_field_propagation(b: dict, cfg_dir: Path) -> dict:
     """field-propagation (verification): charged geantinos of an element_sim run against the analytic helix
     (core/simulation/helix.py, the oracle of B1.7) from the run's crossings (simroot dump); scope the field
     configuration hash of the reference field (default the run's own)."""
-    spec = json.loads((cfg_dir / b["element_spec"]).read_text(encoding="utf-8"))
-    ref = json.loads((cfg_dir / b["reference_spec"]).read_text(encoding="utf-8")) if b.get("reference_spec") else spec
+    spec = _load_json(cfg_dir / b["element_spec"])
+    ref = _load_json(cfg_dir / b["reference_spec"]) if b.get("reference_spec") else spec
     tol_um, tol_ps = float(b.get("tolerance_um", 0.5)), float(b.get("tolerance_ps", 1.0))
     try:
         res = H.compare_crossings(spec, read_dump(cfg_dir / b["crossings"]), ref, tol_um, tol_ps)
@@ -1014,9 +1719,9 @@ def bench_material_definition(b: dict, study: dict, cfg_dir: Path) -> dict:
     config's tree), and a geantino scan reproduces the candidate's declared layer_x_over_x0 (and passive_x_over_x0)
     within the declared relative tolerance, with the independent radiation length; scope the geometry and
     realization-profile hashes."""
-    spec = json.loads((cfg_dir / b["element_spec"]).read_text(encoding="utf-8"))
-    geo = json.loads((cfg_dir / b["geometry"]).read_text(encoding="utf-8"))
-    rec = json.loads((cfg_dir / b["run_record"]).read_text(encoding="utf-8"))
+    spec = _load_json(cfg_dir / b["element_spec"])
+    geo = _load_json(cfg_dir / b["geometry"])
+    rec = _load_json(cfg_dir / b["run_record"])
     tree = ((((rec.get("extension") or {}).get("simulation") or {}).get("effective_config") or {}).get("geometry")
             or {}).get("tree") or {}
     resolved = {m["name"]: float.fromhex(m["density_g_cm3"]) for m in tree.get("materials", [])}
@@ -1049,7 +1754,7 @@ def bench_material_definition(b: dict, study: dict, cfg_dir: Path) -> dict:
         raise BenchmarkError(f"material-definition: {len(decl)} declared layer_x_over_x0 values for {len(planes)} "
                              "tracker planes")
     passive_decl = float((geo.get("fields") or {}).get("passive_x_over_x0") or 0.0)
-    prof = json.loads((cfg_dir / b["realization"]).read_text(encoding="utf-8"))
+    prof = _load_json(cfg_dir / b["realization"])
     pname = ((prof.get("templates") or {}).get("passive") or {}).get("element")  # the element passive_x_over_x0 makes
     passive = [e for e in spec["elements"] if e["name"] == pname]
     if passive_decl > 0 or passive:  # B2.8 condition 1 also covers the passive material
@@ -1091,7 +1796,7 @@ def bench_reco_closure(b: dict, cfg_dir: Path) -> dict:
     loss) at high rigidity with every tail source off: the pull width within 1 +- 3 sigma_MC (sigma_MC = 1/sqrt(2n))
     and the mean of the relative inverse-rigidity residual within 3 SE of zero; scope the reco-spec hash (tail sources,
     replicas and outputs excluded)."""
-    rec = json.loads((cfg_dir / b["reco_record"]).read_text(encoding="utf-8"))
+    rec = _load_json(cfg_dir / b["reco_record"])
     rx = (rec.get("extension") or {}).get("reconstruction") or {}
     if rx.get("tail_sources_simulated"):
         raise BenchmarkError("reco-closure: the reconstruction must have every tail source off")
@@ -1142,7 +1847,10 @@ def bench_tof_beta(b: dict, cfg_dir: Path) -> dict:
 
 def bench_tof_layer_consistency(b: dict, cfg_dir: Path) -> dict:
     """tof-layer-consistency (verification, bookkeeping): a station's two-layer time-difference residual has mean 0 and
-    width sqrt(2) sigma_t (both within the declared tolerances)."""
+    width sqrt(2) sigma_t (both within the declared tolerances). sigma_t (sigma_t_ps) is the uncorrelated single-hit
+    resolution of one layer, the same for both layers, as simreco's tof.sigma_t_ps (one independent Gaussian per
+    layer): give the value of the reco spec that made the summary, not a per-track or system resolution. A common-mode
+    term (global clock, reference time) cancels in the difference and is not included."""
     r = _summary_equivalence(b, cfg_dir, "two-layer time-difference residual (ps)", 0.0)
     want = math.sqrt(2) * float(b["sigma_t_ps"])
     rel = r["sd"] / want - 1
@@ -1158,7 +1866,7 @@ def bench_tof_layer_consistency(b: dict, cfg_dir: Path) -> dict:
 def bench_sampling_fraction(b: dict, cfg_dir: Path) -> dict:
     """sampling-fraction (sanity): sum of active deposits over active plus passive, against a declared plausible value
     (with its source) within the declared window (default 10 %)."""
-    doc = json.loads((cfg_dir / b["summary"]).read_text(encoding="utf-8"))
+    doc = _load_json(cfg_dir / b["summary"])
     a = S.observable(doc, b["active_observable"])
     p = S.observable(doc, b["passive_observable"])
     sa, sp = math.fsum(x["sum"] for x in a["blocks"]), math.fsum(x["sum"] for x in p["blocks"])
@@ -1230,7 +1938,8 @@ def bench_ms_reference(b: dict, study: dict, cfg_dir: Path, crossings: str | Non
     per block of events and as batch means, against Lynch and Dahl's F = 98 % formula with the slab material's
     independent Z, A and density from the study spec; tolerance = the formula's published accuracy (declared with its
     source) + k SE; scope particle, material, thickness in X0, rigidity."""
-    spec = json.loads((cfg_dir / b["element_spec"]).read_text(encoding="utf-8"))
+    check_inputs(1.0, b.get("thickness_mm"))  # a finite thickness_mm in (0, 1e4], not a boolean
+    spec = _load_json(cfg_dir / b["element_spec"])
     index = {e["name"]: i for i, e in enumerate(spec["elements"])}
     rows = read_dump(cfg_dir / (crossings or b["crossings"]))
     ang = _exit_angles(rows, index[b["measuring_plane"]])
@@ -1318,7 +2027,9 @@ def _areal_density_change(b: dict, nc: dict, cfg_dir: Path) -> float | None:
     stated injection (slab density or thickness x (1 + delta)); None when either run record or tree is missing."""
     def areal(rr):
         try:
-            rec = json.loads((cfg_dir / rr).read_text(encoding="utf-8"))
+            rec = _load_json(cfg_dir / rr)
+        except LabelError:
+            raise
         except (OSError, ValueError, TypeError):
             return None
         tree = ((((rec.get("extension") or {}).get("simulation") or {}).get("effective_config") or {}).get(
@@ -1334,7 +2045,7 @@ def _areal_density_change(b: dict, nc: dict, cfg_dir: Path) -> float | None:
 
 CONTROL_RULES = ("shift-window/1", "declared-size/1")
 # the benchmarks whose response to an areal-density injection is modelled (expected_shift)
-DECLARED_BENCHMARKS = ("multiple-scattering-reference", "stopping-power", "thin-layer-mpv")
+DECLARED_BENCHMARKS = ("multiple-scattering-reference", "stopping-power", "thin-layer-mpv", "hadronic-response")
 # declared-size/1 (maintainer decision 2026-10-25, provisional values): plan-controls sizes each control for an expected
 # shift of DECLARED_TARGET_FACTOR x the planned detection limit; a control counts only when its expected shift is at
 # most DECLARED_CEILING_FACTOR x that limit (and it is caught).
@@ -1399,8 +2110,13 @@ def slab_expected_shift(b: dict, study: dict, injected_relative: float) -> float
 
 def expected_shift(b: dict, study: dict, injected_relative: float) -> float:
     """declared-size/1: a control's expected shift of the observable from its areal-density injection alone."""
+    if not isinstance(injected_relative, (int, float)) or isinstance(injected_relative, bool) or not math.isfinite(
+            injected_relative):
+        raise BenchmarkError(f"injected_relative must be a finite number, not {injected_relative!r}")
     if b.get("benchmark") == "multiple-scattering-reference":
         return ms_expected_shift(b, study, injected_relative)
+    if b.get("benchmark") == "hadronic-response":
+        return hadronic_expected_shift(b, study, injected_relative)
     return slab_expected_shift(b, study, injected_relative)
 
 
@@ -1497,6 +2213,8 @@ def evaluate(b: dict, src, study: dict, cfg_dir: Path) -> dict:
         return bench_containment(b, src)
     if name == "longitudinal-profile":
         return bench_profile(b, src)
+    if name == "hadronic-response":
+        return bench_hadronic(b, src, study, cfg_dir)
     return bench_published(b, src, _columns(b, cfg_dir))
 
 
@@ -1544,11 +2262,20 @@ def controls(b: dict, res: dict, study: dict, cfg_dir: Path) -> dict:
                     "relative_difference": nres.get("relative_difference"), "verdict_on_control": nres["verdict"],
                     "summary": nc.get("summary"), "csv": nc.get("csv"), "run_record": nc.get("run_record")})
         if rule == "declared-size/1":  # the injection must be in the control's run (effective config), as for the MS
-            injected = _areal_density_change(b, nc, cfg_dir)
-            ok = injected is not None and isinstance(nc.get("injected_relative"), (int, float)) and \
-                abs(injected - nc["injected_relative"]) <= 1e-6 * max(1.0, abs(injected))
+            if b["benchmark"] == "hadronic-response":
+                injected, why = absorber_injection(b, nc, cfg_dir)
+            else:
+                injected = _areal_density_change(b, nc, cfg_dir)
+                why = None if injected is not None else "the slab is missing from a run record (effective-config tree)"
+            declared = nc.get("injected_relative")
+            if not isinstance(declared, (int, float)) or isinstance(declared, bool):
+                why = why or "injected_relative is not declared"
+            elif injected is not None and abs(injected - declared) > 1e-6 * max(1.0, abs(injected)):
+                why = f"the run's change {injected:+.6g} differs from injected_relative {declared:+.6g}"
             out[-1].update(injection_in_run=injected,
-                           expected_shift_relative=expected_shift(b, study, nc["injected_relative"]) if ok else None)
+                           expected_shift_relative=expected_shift(b, study, declared) if why is None else None)
+            if why is not None:
+                out[-1]["injection_not_realized"] = why
     if not out:
         planned = detection_limit(tol, rel, math.sqrt(2) * se_n, 2 * dof_n)["value"] if se_n and dof_n else None
         return {"status": "missing", "planned_detection_limit_relative": planned,
@@ -1594,7 +2321,7 @@ def run_benchmark(b: dict, study: dict, cfg_dir: Path) -> dict:
         out["scope"]["detection_limit_relative"] = out["detection_limit_relative"]
         if nc.get("detection_limit_sign"):
             out["scope"]["detection_limit_sign"] = nc["detection_limit_sign"]
-        if conf.get("target_geometry_sha256") and name == "longitudinal-profile":
+        if conf.get("target_geometry_sha256") and name in ("longitudinal-profile", "hadronic-response"):
             out["scope"].update(target_geometry_sha256=conf["target_geometry_sha256"], hash_scheme=conf["hash_scheme"])
     nc_ok = out.get("negative_control", {}).get("status") == "caught"
     m = conf.get("measured_configuration") or {}
@@ -1607,23 +2334,32 @@ def run_benchmark(b: dict, study: dict, cfg_dir: Path) -> dict:
                                      "other placements or a field): only an isolated target validates") or
                                     (None if matched else "setup-matched: the target hash differs from the measured "
                                                           "configuration (measured_configuration)"))
+        if name == "hadronic-response" and not out["configuration_gap"]:
+            out["configuration_gap"] = classification_gap(b) or _mip_gap(b, conf, cfg_dir)
+    if name == "longitudinal-profile" and res.get("depth_origin") != "front-face":
+        out["convention_gap"] = ("published.depth_origin is not stated: a fit from the shower start cannot be "
+                                 "excluded, so the comparison is not evidence (state front-face)")
+    if name == "hadronic-response" and nc_ok and not out["negative_control"].get("at_claimed_detection_limit"):
+        nc_ok = False  # a control not realized in its run, or not at the claimed limit, is not counted
     out["validation_evidence"] = (grade in UPGRADING and res["verdict"] == "pass" and nc_ok
-                                  and not out.get("configuration_gap"))
+                                  and not out.get("configuration_gap") and not out.get("convention_gap"))
     return out
 
 
 def cmd_run(args) -> tuple[str, dict]:
     cfg_path = Path(args.config)
-    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg = _load_json(cfg_path)
     if cfg.get("schema") != "geant4-benchmarks/1":
         raise BenchmarkError("config schema must be geant4-benchmarks/1")
     cfg_dir = cfg_path.resolve().parent
-    study = json.loads((cfg_dir / cfg["study_spec"]).read_text(encoding="utf-8"))
+    study = _load_json(cfg_dir / cfg["study_spec"])
     results, gaps = [], []
     for b in cfg.get("benchmarks", []):
         r = run_benchmark(b, study, cfg_dir)
         results.append(r)
         nc = r.get("negative_control", {})
+        if r.get("convention_gap"):
+            gaps.append(f"{r['benchmark']}: {r['convention_gap']}")
         if r["grade"] in UPGRADING:
             if r["verdict"] == "not-applicable":
                 gaps.append(f"{r['benchmark']}: not applicable ({r.get('reason', 'outside validity')})")
@@ -1634,6 +2370,11 @@ def cmd_run(args) -> tuple[str, dict]:
                             "power at the claimed detection limit")
             elif r.get("configuration_gap"):
                 gaps.append(f"{r['benchmark']}: {r['configuration_gap']}")
+            elif not nc.get("at_claimed_detection_limit") and nc.get("control_rule") == "declared-size/1" and any(
+                    c.get("injection_not_realized") for c in nc.get("controls", [])):
+                why = "; ".join(c["injection_not_realized"] for c in nc["controls"] if c.get("injection_not_realized"))
+                gaps.append(f"{r['benchmark']}: a negative control's declared size is not realized in its run, so it "
+                            f"is not counted: {why} (declared-size/1)")
             elif not nc.get("at_claimed_detection_limit") and nc.get("control_rule") == "declared-size/1":
                 big = ", ".join("undeclared" if c.get("expected_shift_relative") is None
                                 else f"{c['expected_shift_relative']:+.4g}"
@@ -1661,17 +2402,26 @@ def cmd_run(args) -> tuple[str, dict]:
     doc = {"benchmarks": results, "gaps": gaps, "failed": failed,
            "constants": {"K_MeV_mol_cm2": K_BETHE, "m_e_MeV": ME, "source": "core/constants (CODATA 2022)"},
            "note": "reference inputs come from the study spec; the Geant4 material dump is never read"}
+    labels = run_labels(status, args.status)  # every input read: the labels are known; a refusal writes nothing
+    blocking = [x for x in labels if x in EVIDENCE_BLOCKING]
+    blocked = [r for r in results if blocking and r.get("validation_evidence")]
+    for r in blocked:  # synthetic, asimov or failed: nothing here is validation evidence (label --upgrade refuses too)
+        r["validation_evidence"] = False
+        r["validation_evidence_blocked_by"] = blocking
+    if blocked:
+        gaps.append(f"labelled {', '.join(blocking)}: {', '.join(r['benchmark'] for r in blocked)} not validation "
+                    "evidence")
     if args.out:
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(json.dumps({"status": status, "status_label": args.status, **doc}, indent=1,
-                                             sort_keys=True) + "\n", encoding="utf-8")
+        write_json_atomic(args.out, {"status": status, **label_fields(labels), **doc})
     return status, doc
 
 
 def plan_injection(b: dict, study: dict, target: float) -> float:
-    """The areal-density change whose expected shift (expected_shift) is target, by bisection (monotonic)."""
-    lo, hi = (0.0, 4.0) if target > 0 else (-0.95, 0.0)
+    """The areal-density change whose expected shift (expected_shift) is target, by bisection (monotonic; an
+    observable that falls as the areal density rises, as the hadronic response, takes the opposite sign)."""
     f = lambda d: expected_shift(b, study, d) - target  # noqa: E731
+    rising = expected_shift(b, study, 0.01) > 0
+    lo, hi = (0.0, 4.0) if (target > 0) == rising else (-0.95, 0.0)
     if f(lo) * f(hi) > 0:
         raise BenchmarkError(f"no areal-density change in [{lo}, {hi}] gives an expected shift of {target:.4g}")
     for _ in range(200):
@@ -1689,9 +2439,9 @@ def cmd_plan_controls(args) -> tuple[str, dict]:
     DECLARED_TARGET_FACTOR x that limit, to write into negative_controls (injected_relative) with control_rule
     declared-size/1 before the control runs are made."""
     cfg_path = Path(args.config)
-    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg = _load_json(cfg_path)
     cfg_dir = cfg_path.resolve().parent
-    study = json.loads((cfg_dir / cfg["study_spec"]).read_text(encoding="utf-8"))
+    study = _load_json(cfg_dir / cfg["study_spec"])
     if args.benchmark not in DECLARED_BENCHMARKS:
         raise BenchmarkError(f"--benchmark {args.benchmark}: declared-size/1 covers {', '.join(DECLARED_BENCHMARKS)}")
     refs = [b for b in cfg.get("benchmarks", []) if b.get("benchmark") == args.benchmark]
@@ -1699,6 +2449,8 @@ def cmd_plan_controls(args) -> tuple[str, dict]:
         raise BenchmarkError(f"the config has {len(refs)} {args.benchmark} benchmark(s); --index {args.index} names "
                              "none")
     b = refs[args.index]
+    if args.benchmark == "hadronic-response" and classification_gap(b):
+        raise BenchmarkError(f"hadronic-response: {classification_gap(b)}")
     res = bench_ms_reference(b, study, cfg_dir) if args.benchmark == "multiple-scattering-reference" else \
         evaluate(b, source(b, cfg_dir), study, cfg_dir)
     dlp = planned_detection_limit(res)
@@ -1720,7 +2472,7 @@ def cmd_plan_controls(args) -> tuple[str, dict]:
 
 
 def cmd_reference(args) -> tuple[str, dict]:
-    study = json.loads(Path(args.study_spec).read_text(encoding="utf-8"))
+    study = _load_json(Path(args.study_spec))
     mat = material(study, args.material)
     mass, z = heavy_particle_props(args.particle, "reference")
     check_inputs(args.energy_mev, args.thickness_mm)
@@ -1738,11 +2490,11 @@ def cmd_scope_keys(args) -> tuple[str, dict]:
     out = {}
     if args.element_spec:
         out["field_configuration_sha256"] = field_configuration_sha256(
-            json.loads(Path(args.element_spec).read_text(encoding="utf-8")))
+            _load_json(Path(args.element_spec)))
     if args.ir:
-        out["field_configuration_sha256"] = g4sim_field_sha256(json.loads(Path(args.ir).read_text(encoding="utf-8")))
+        out["field_configuration_sha256"] = g4sim_field_sha256(_load_json(Path(args.ir)))
     if args.reco_spec:
-        out["reco_spec_sha256"] = reco_spec_sha256(json.loads(Path(args.reco_spec).read_text(encoding="utf-8")))
+        out["reco_spec_sha256"] = reco_spec_sha256(_load_json(Path(args.reco_spec)))
     if args.geometry:
         out["geometry_sha256"] = file_sha256(Path(args.geometry))
     if args.realization:
@@ -1753,7 +2505,7 @@ def cmd_scope_keys(args) -> tuple[str, dict]:
 
 
 def main(argv=None) -> int:
-    ap = JsonArgumentParser(description=__doc__.splitlines()[0])
+    ap = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
     p = sub.add_parser("run", help="run the benchmarks of a config")
     p.add_argument("--config", required=True)
@@ -1773,17 +2525,31 @@ def main(argv=None) -> int:
     for name in ("--element-spec", "--ir", "--reco-spec", "--geometry", "--realization"):
         p.add_argument(name)
     for sp in sub.choices.values():
-        add_status_argument(sp)
+        add_status_argument(sp, default=None, help_text="artifact label added to the labels carried from the inputs "
+                                                         "(never replacing them; observed or validated-in-scope is "
+                                                         "refused when an input carries a sticky label)")
     args = ap.parse_args(argv)
-    inputs = {k: v for k, v in vars(args).items() if k != "status"}
+    inputs = {k: (v if not isinstance(v, float) or math.isfinite(v) else str(v)) for k, v in vars(args).items()
+              if k != "status"}
+    del _CARRIED[:]
     try:
+        bad = [k for k, v in vars(args).items() if isinstance(v, float) and not math.isfinite(v)]
+        if bad:
+            raise BenchmarkError(f"--{bad[0].replace('_', '-')} must be a finite number")
         status, doc = {"run": cmd_run, "reference": cmd_reference, "scope-keys": cmd_scope_keys,
                        "plan-controls": cmd_plan_controls}[args.command](args)
+        labels = label_fields(run_labels(status, args.status))
+        text = json.dumps({"status": status, **labels, "inputs": inputs,
+                           "defaults_used": ["status"] if args.status is None else [], **doc},
+                          indent=1, default=str, allow_nan=False)
     except (BenchmarkError, OSError, KeyError, ValueError, TypeError, ArithmeticError) as exc:
-        status, doc = "rejected", {"error": f"{type(exc).__name__}: {exc}" if isinstance(exc, KeyError) else str(exc)}
-    print(json.dumps({"status": status, "status_label": args.status, "inputs": inputs,
-                      "defaults_used": ["status"] if "--status" not in (argv or sys.argv[1:]) else [], **doc},
-                     indent=1, default=str))
+        status, doc = "rejected", {"error": f"{type(exc).__name__}: {exc}" if isinstance(exc, (KeyError, OSError))
+                                   else str(exc)}
+        labels = label_fields(rejection_labels(args.status))
+        text = json.dumps({"status": status, **labels, "inputs": inputs,
+                           "defaults_used": ["status"] if args.status is None else [], **doc},
+                          indent=1, default=str, allow_nan=False)
+    print(text)
     return exit_code(status)
 
 

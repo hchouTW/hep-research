@@ -20,8 +20,8 @@ simcal ([hep-statistics](../../hep-statistics/references/core-stats-guide.md#ski
 
 | # | Relation | Label | Validity and source |
 |---|---|---|---|
-| 1 | `v_d = (e tau / m_e) / (1 + w^2 tau^2) * (E + (w tau / B) E x B + (w^2 tau^2 / B^2) (E . B) B)`, `w = eB/m_e`; for `E` perpendicular to `B`, `tan theta_B = w tau` | approximate (friction-force model) | moderate fields, `tau` from the `B = 0` drift velocity; Magboltz for precision; PDG RPP 2025, Particle detectors at accelerators, sec. 35.6.1, Eq. 35.14, pp. 26-27 |
-| 2 | the `E x B` term vanishes for `E` parallel to `B`; for `w tau > 1` electrons follow `B`, so `E` non-uniformity matters less | approximate | PDG sec. 35.6.4, pp. 42-43; near amplification wires `E` and `B` are not parallel, much less so with MPGDs (p. 44) |
+| 1 | `v_d = (e tau / m_e) / (1 + w^2 tau^2) * (E + (w tau / B) E x B + (w^2 tau^2 / B^2) (E . B) B)`, `w = eB/m_e`; for `E` perpendicular to `B`, `tan theta_B = w tau` | approximate (friction-force model) | moderate fields, `tau` from the `B = 0` drift velocity; Magboltz for precision; PDG RPP 2026, Particle detectors at accelerators, sec. 35.6.1, Eq. 35.14, pp. 26-27 |
+| 2 | the `E x B` term vanishes for `E` parallel to `B`; for `w tau > 1` electrons follow `B`, so `E` non-uniformity matters less | approximate | PDG sec. 35.6.4, p. 43; near amplification wires `E` and `B` are not parallel, much less so with MPGDs (p. 44) |
 | 3 | `rho_SC` proportional to (rate x ion drift time) x primary ionization x `(1 + eps)`; `IB = (1 + eps) / G_eff`, so `eps` (ions fed back per primary electron) is about `gain x IBF` | definition exact; proportionality approximate (shape ignored) | arXiv:2109.12000, sec. 2, p. 2; arXiv:1209.0482, sec. 2, Eq. 5, p. 5 |
 | 4 | backflow ions enter at the readout plane each time step and drift through: `N_ijn = N_ij^I + N_(i,j-1,n-1)`; equilibrium after `z_max / u+` | approximate (azimuthal symmetry, instantaneous electron drift) | arXiv:1209.0482, sec. 3, Eqs. 12-13, p. 6 |
 | 5 | `sigma_SC / mu_SC = N_pile^(-1/2) sqrt(1 + (sigma_N/mu_N)^2 + (1 + (sigma_Q/mu_Q)^2) / F_mu)`: ion pile-up events, multiplicity spread, per-track charge spread, `F_mu` the tracks in the volume fraction | approximate (independent events) | arXiv:2109.12000, sec. 2, Eq. 1, p. 3; larger for small volume elements |
@@ -264,14 +264,14 @@ given, no time-walk correction fitted), `t0-alignment-degenerate` and `conventio
 
 | Technique | COL | FXT | SPC | UGD | GND | NUC |
 |---|---|---|---|---|---|---|
-| gas-TPC space charge | pdg_2025_particle-detectors-at-accelerators, arxiv_2109.12000, arxiv_2003.03174 | arxiv_1209.0482 (simulation) | gap | gap | gap | gap |
+| gas-TPC space charge | pdg_2026_particle-detectors-at-accelerators, arxiv_2109.12000, arxiv_2003.03174 | arxiv_1209.0482 (simulation) | gap | gap | gap | gap |
 | LArTPC space charge | n/a (no collider LArTPC) | arxiv_2007.06722 (test beam) | gap | arxiv_2008.10472, arxiv_2008.09765, arxiv_2001.08934; [noble liquid](noble-liquid-neutrino-and-rare-event-detectors.md) | gap | gap |
-| static field, `E x B` | pdg_2025_particle-detectors-at-accelerators, arxiv_1001.1950 | arxiv_0801.4920 | gap | arxiv_1012.0865 | gap | gap |
+| static field, `E x B` | pdg_2026_particle-detectors-at-accelerators, arxiv_1001.1950 | arxiv_0801.4920 | gap | arxiv_1012.0865 | gap | gap |
 | reference sources | arxiv_1001.1950, arxiv_2003.03174 | arxiv_0801.4920, arxiv_2007.06722 | gap | arxiv_1012.0865, arxiv_1910.01430, arxiv_2008.09765 | gap | gap |
-| drift-chamber `r(t)` | pdg_2025_particle-detectors-at-accelerators, arxiv_1405.3397, arxiv_0911.4895 | arxiv_2106.02316 (test beam) | gap | gap | gap | gap |
+| drift-chamber `r(t)` | pdg_2026_particle-detectors-at-accelerators, arxiv_1405.3397, arxiv_0911.4895 | arxiv_2106.02316 (test beam) | gap | gap | gap | gap |
 
 ## Citations
 
-Entries: [calibration bibliography](detector-principles-bibliography-calibration.md); PDG RPP 2025 (1 December 2025
-web update): main [bibliography](detector-principles-bibliography.md). Pages are PDF indices of the arXiv versions
+Entries: [calibration bibliography](detector-principles-bibliography-calibration.md); PDG RPP 2026 (read
+2026-11-29): main [bibliography](detector-principles-bibliography.md). Pages are PDF indices of the arXiv versions
 (arXiv:1405.3397: pp. 2-3 not read).

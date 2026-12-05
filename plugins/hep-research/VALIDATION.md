@@ -2162,7 +2162,7 @@ surrogates from the data's fit (no refit) killed (independent implementation), M
 (independent implementation), M4 prepivot count `<` instead of `<=` survived (a tie rule below the Monte Carlo
 tolerance). Also passing with HEP_SLOW_TESTS=1: `test_periodicity_scan.py::NullCalibrationSlow` (white-noise p
 uniform; AR(1) phi 0.7 n 100 rejects 0.05 +- 0.02, now with the refit). Ledger PERIODICITY-REFIT (C3, D3);
-advisory SFA-2026-038 (introduced 0.14.0, no fixed event yet). Docstring, `time-series-inference.md`, the
+advisory SFA-2026-038 (introduced 0.14.0, fixed 0.24.0). Docstring, `time-series-inference.md`, the
 hep-statistics README and the capability matrix state the measured calibration; reference inventory regenerated.
 
 ## SCIFIX-TRACE-FORWARD (2026-10-22, CI lock venv; branch `scifix/trace-forwarding` from main)
@@ -9324,6 +9324,24 @@ Passing checks show software consistency, not physical validity.
 
 ## ACTS-TRACKING-T07 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
 
+**Adapter 0.3.1 (Job B, three recorded post-freeze changes, 2026-11-30).** Adapter 0.3.1 changes text only: no native source, binary,
+scorer, product format or wrapper behaviour; its status stays `demonstrated-on-synthetic-data`, with the tested versions below.
+Job of record for adapter 0.3.1: job 8063442 (hpa-wn30, AMD EPYC 9645, 21 min 39 s, JOB RESULT PASS), the Job B job, run from a clean detached clone of commit
+`9de58dd6` (manifest `c3d8a3b0…`, 6,232 files; the live repository hidden). What changed (decisions.md, "Three recorded post-freeze changes to
+acts-tracking, Job B"): CHK-AT-11-04, `report_finished`'s docstring states its three outcomes (tracks 0 is ok, as the code and the pinned test
+already said); CHK-AT-11-05, the module docstring's "one JSON object on stdout" holds for runs that pass argument parsing; CHK-AT-11-03, the
+tracking example's report and `quality_claim` say T07 failed at attempt 1, final, and its committed `output/` is the job's regenerated output
+(report.md line 3 and summary.json line 86 only). The job showed: every adapter, acts-test and example file of job 7584388's manifest equal
+but the named ones, all 46 native sources and the 31 frozen T07 files unchanged; the nine programs byte-equal to job 7551619's; the finding
+module's 98 reading lines and 41 negative-case lines equal to job 7551619's; the example's live recording equal to the committed one; the
+records module failing only the two changed files' pins; the twelve other declared modules with no skip (cai_refit 21, fake_rate 61 with
+job 7584388's block-1 run, finding 70, finding_diagnosis 10, finding_r33 7, refit_field 35, scenarios 20, track_outputs 45, truth_seeded 20,
+truth_seeded_diagnosis 8, truth_seeded_replica 26, vertexing 34) and the example's 9 tests. The pins of `tests/adapters/test_acts_tracking.py`
+are its RAN-SHA256 lines; POST_FREEZE_CHANGES is retired (job 8063442 ran job 7647958's block in place). A first submission, job 8062202
+(hpa-wn30), failed at the driver self-test only, because the script did not create its work folder; the script gained that `mkdir` and
+nothing else, and the resubmission was approved. T07's outcome stays bound to the evaluated bytes (freeze-a.md, freeze-b.md, the evaluation
+manifest).
+
 **Adapter 0.3.0 (D4 builds E2 and E5).** Adapter 0.3.0 adds two scoring-side tools for the Freeze-B run and changes no native code and no
 recipe file; its status stays `demonstrated-on-synthetic-data`, with the tested versions below. Job of record for adapter 0.3.0: job 7584388, the D4 E2 job
 (its result below). What changed: `assets/fixture_tools/t07_fake_rate.py`, the scorer of
@@ -9418,8 +9436,8 @@ replicas (a linear Kalman replica, closed-form least squares), closed forms and 
 defect. No reference output from outside the plugin was compared, so the tool is not raised to `tested-in-declared-environment`.
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. No tracking, vertexing or alignment
-quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's quality verdict waits
-for K09 at Freeze B. Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
+quality claim is made for any detector (R31). The development readings these jobs printed are not gates. T07's evaluation ended failed
+at attempt 1, final (decisions.md, "T07: final"). Open at this record: A01 (a second backend), material effects, the K04 schema items and the user items listed in
 the close-out.
 
 ## CALO-CLUSTER-T08 — 2026-11-10 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
@@ -9428,6 +9446,9 @@ Adapter 0.2.0 (`adapters/calo-cluster`, task T08 of the detector reconstruction 
 `demonstrated-on-synthetic-data` for both tools and the adapter, with the tested versions. Job of record for adapter 0.2.0: job 7557963,
 T08 stage 4's build job, which reran every step of the earlier T08 jobs (7552825, 7554028, 7555555). T08's close-out is
 `docs/dev/detector-reconstruction/t08-closeout.md`.
+
+**Adapter 0.2.1 (recorded post-freeze changes, 2026-11-30).** Job of record for adapter 0.2.1: job 8062865, the post-freeze job A (decisions.md, "Recorded post-freeze changes, Job A"), status `demonstrated-on-synthetic-data` unchanged, with the tested versions below. What changed (branch `detector-content/h-unit/H-JOR-A` from main `051928eb`): `calo_cluster.py` refuses an empty `--product-id` before the partial file is opened (exit 2, one JSON object; CHK-AT-10-01); its help and parser description and `calo_recipe/product.py`'s first docstring line name calo-cells/2, calo-cluster-configuration/2 and calo-cluster-product/3 (CHK-AT-10-02); `calo_recipe/clustering.py`'s docstring states that the one-peak position is the uncorrected centroid and where sigma_x was shown (CHK-AT-10-04); the docstring scopes "one JSON object on stdout" to runs that pass argument parsing (CHK-AT-11-05); `adapter.json`, the matrix row and the example cite evaluation attempt 1 instead of a pending verdict (issue H-JOR-T08-STALE-VERDICT), with the example's `output/` regenerated by the job; two test modules added. freeze-b.md keeps the Freeze B hashes: T08 was evaluated at those bytes and its outcome stays final there.
+Job 8062865 on hpa-wn25 (AMD EPYC 9645), 2026-11-30 from 12:03:25, 21 min 51 s (sacct), COMPLETED, JOB RESULT PASS, MaxRSS 2,326,672 KiB; every step exit 0; stderr only git's default-branch hint from the clone. It ran a clean detached clone of `42d97e38` from a bundle (manifest `692b818b…`, 6,235 tracked files checked, the live trees hidden), Python 3.13.18 (interpreter `32545eb5…`), NumPy 2.4.6, SciPy 1.17.1, glibc 2.34, and the reduce venv for the ROOT reader. Steps: the six calo unit modules 194 run, OK, and `test_calo_zdcsim_root` 10 run, OK; the affected modules (`test_adapter_declarations`, `test_tool_contract`, `test_cli_robustness`, `test_no_bytecode`) 44 run, OK; the 15 development strata of block 1 (3,000 events each) regenerated, reconstructed, checked and read: inputs, products (product id aside), check-product and reconstruct reports and reading lines equal to job 7557963's, 15 PASS EQUAL; the example twice live, its recording equal to the committed one in all 5 files, the new output differing from the earlier one only in the quality-claim text, its tests 12 run, OK; the records test judged (only the renewed pins and the new modules' rows failed); `test_t12_benchmark` 20 run, OK with the renewed RECIPE_FILES; check-layering and check-naming pass.
 
 **Date.** 2026-11-10. Job 7557963 ran on hpa-wn34 (AMD EPYC 9645) from 15:46:39 to 16:00:42 (sacct), 14 min 03 s, COMPLETED, JOB RESULT
 PASS; 44 steps, each exit 0; stderr empty; no test skipped.
@@ -9467,6 +9488,8 @@ zdcsim layout check, build, run, conversion and reconstruction, the scenario ste
 | `tests/adapters/test_calo_zdcsim_root.py` (the ROOT reader, in the reduce venv) | 10 run, OK |
 | `tests/adapters/test_calo_scenarios.py` (A15, A32, A38) | 23 run, OK |
 | `tests/examples/test_reconstruction_calorimetry.py` (the example's replay and a live run) | 12 run, OK |
+| `tests/adapters/test_calo_product_id.py` (CHK-AT-10-01: an empty product id refused before any file is written; job 8062865) | 2 run, OK |
+| `tests/adapters/test_calo_stated_text.py` (help, centroid scope, one JSON object, the record's citation; job 8062865) | 11 run, OK |
 | `test_adapter_declarations`, `test_tool_contract`, `test_cli_robustness` | 43 run, OK |
 | frozen files, generator check, GOLDEN lines | 8 frozen files unchanged; all 61 GOLDEN lines equal job 7477787's |
 | 15 development strata (block 1, 3,000 events each) | 15 double-count gates PASS, 0 cells counted twice; clustered plus unclustered equals the input to at most 8.6e-16 relative |
@@ -9490,11 +9513,14 @@ each check with one defect. No reference output from outside the plugin was comp
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. The adapter is a development binding, not
 a native backend (U12 A; the gap stays open). No calorimetry quality or performance claim is made (R31). The development readings these jobs
-printed are not gates; T08's quality verdict waits for K09 at Freeze B. Open at this record: the zdcsim thresholds (Unresolved, owner the
+printed are not gates; T08's quality record is evaluation attempt 1 on block 11 (pass, 8 of 8 gates, done with a narrowed claim; summary of record 7620411) at the Freeze B bytes. Open at this record: the zdcsim thresholds (Unresolved, owner the
 user), the zdcsim clustering rule (a user item), failing-first for stage 1 (shown by mutation), A15, A38 (exposure) and the quality verdict,
 as the close-out lists them.
 
 ## PHOTON-LIKELIHOOD-T09 — 2026-11-11 (NSTCCore Slurm, partition edr2-al9_short_serial; branch `feature/detector-reconstruction`)
+
+**Adapter 0.3.1 (recorded post-freeze changes, 2026-11-30).** Job of record for adapter 0.3.1: job 8062865, the post-freeze job A (decisions.md, "Recorded post-freeze changes, Job A"), status `demonstrated-on-synthetic-data` unchanged, with the tested versions below. What changed (branch `detector-content/h-unit/H-JOR-A` from main `051928eb`): `photon_likelihood.py`'s `fit --product` help names /3 and /3-single-photon (CHK-AT-13-03) and its docstring scopes "one JSON object on stdout" to runs that pass argument parsing (CHK-AT-11-05); `adapter.json`, the matrix row and the example cite evaluation attempt 1 instead of a pending verdict (CHK-AT-13-04), with the example's `output/` regenerated by the job; `tests/adapters/test_photon_likelihood_stated_text.py` added. freeze-b.md keeps the Freeze B hashes: T09 was evaluated at those bytes and its outcome stays final there. The earlier jobs of record are job 7584387, the D4 E1 job (adapter 0.3.0), and job 7578442 (adapter 0.2.0).
+Job 8062865 on hpa-wn25 (AMD EPYC 9645), 2026-11-30, 21 min 51 s, COMPLETED, JOB RESULT PASS (it is also calo-cluster 0.2.1's job of record; VALIDATION CALO-CLUSTER-T08 gives its environment). Photon steps: the six unit modules 233 run, OK; the main recipe's one-seed and multistart refits of the dead control and main B4 `r/R_s` [0.4, 0.7) (block 1, 250 events each): inputs and products equal to job 7575617's but for the product id, 6 PASS EQUAL; the example twice live, its recording equal to the committed one in all 7 files, the new output differing from the earlier one only in the quality-claim text, its tests 32 run, OK; the records test judged (only the renewed pins and the new module's row failed).
 
 **Adapter 0.3.0 (D4 build E1).** Adapter 0.3.0 adds `t04-values-v4.md` section 9.4's two negative checks; its status stays
 `demonstrated-on-synthetic-data`, with the tested versions below. Job of record for adapter 0.3.0: job 7584387, the D4 E1 job. What changed: the single-photon-density variant (E1b), a whole configuration of its own
@@ -9582,6 +9608,7 @@ events (the two-source control: 500 events) and runs the topology readings; the 
 | `tests/adapters/test_photon_likelihood_time.py` (time term, t0, the fixed-point driver, product `/2`) | 47 run, OK |
 | `tests/adapters/test_photon_likelihood_multistart.py` (multistart, the truth-start comparator, product `/3`) | 37 run, OK |
 | `tests/adapters/test_photon_likelihood_topology.py` (H2, the topology choice, product `/4`, the two-source control's files, the readings) | 47 run, OK |
+| `tests/adapters/test_photon_likelihood_stated_text.py` (fit --product help, one JSON object, the record's citation; job 8062865, the post-freeze job A) | 7 run, OK |
 | `tests/adapters/test_photon_likelihood_negative.py` (D4 E1: the single-photon density and its configuration, the relabelling of dead channels, the fires rules) | 34 run, OK (job 7584387, the D4 E1 job; `7584387.out` line 420, with the four modules above: 226 run) |
 | `tests/examples/test_reconstruction_photon_likelihood.py` (the example's replay, its checks on hand-made events, a live run) | 32 run, OK (job 7655492, the PR #411 CI fix round's pin renewal; 31 run, OK in job 7578442, the D3 stage 5 job) |
 | `tests/adapters/test_photon_likelihood_records.py` (the records agree; the code is the bytes the jobs of record ran) | 21 run, OK (job 7578442, the D3 stage 5 job); renewed for 0.3.0: 21 run, OK (job 7584387, the D4 E1 job; `7584387.out` line 569) |
@@ -9607,7 +9634,7 @@ them.
 
 Passing checks show software and interface consistency on synthetic data, not physical validity. The adapter is a development binding, not a
 native backend (U12 A; the gap stays open). No photon-likelihood quality or performance claim is made (R31). The development readings these jobs
-printed are not gates; T09's quality verdict waits for K09 at Freeze B. At 0.2.0: the close-out had 20 met, 13 met with readings, 4 open and 1 gap.
+printed are not gates; T09's quality record is evaluation attempt 1 on block 11 (pass, 13 of 13 gates, done with a narrowed claim; summary 7613459) at the Freeze B bytes. At 0.2.0: the close-out had 20 met, 13 met with readings, 4 open and 1 gap.
 Open at this record, as the close-out lists them: v4 9.4's two negative checks, the quality verdict, the calibration of the topology score at K09, and BP06's original method
 sources (`source-unverified`).
 
@@ -9705,7 +9732,8 @@ block 12 stays unread.
 
 **Recorded changes after the freeze** (the outcomes stay bound to the evaluated bytes in `freeze-b.md`): the bytecode line in
 `calo_cluster.py` and `photon_likelihood.py`, job of record 7626930 (hpa-wn34, PASS; full suite failing only the LCG test); the TaskDeadline
-test and the zero-payload alignment sidecar, job of record 7647958 (hpa-wn33, PASS).
+test and the zero-payload alignment sidecar, job of record 7647958 (hpa-wn33, PASS); the acts-tracking wrapper docstrings and the tracking example's T07 text (acts-tracking 0.3.1), job of record 8063442 (hpa-wn30, PASS); the calo-cluster and photon-likelihood help, docstring,
+empty-product-id and record-citation changes (calo-cluster 0.2.1, photon-likelihood 0.3.1), job of record 8062865 (hpa-wn25, PASS).
 
 Not claimed: any tracking, vertexing, calorimetry or photon-likelihood quality on detector data; every sample is synthetic, and T09 is a
 shared-model closure. T08 and T09 passed only against their frozen synthetic gates, with the open obligations named in their outcome records.
@@ -16597,3 +16625,980 @@ v1-scope block regenerated by `tools/capability_map.py --write` (two lines in th
 No code changed; the checks are rerun at the rework commit: `check_routing_static`, `capability_map.py --check`,
 `make_cases.py` (no diff), `workflow_check.py diff`, `check_naming`, `reference_inventory --check`, `check_packaging` and
 `run_all_checks.py --part static --no-cli`.
+
+## T-ECALPOS (2026-11-23, revised 2026-11-27, detector content Stage D, tool unit T-ECALPOS)
+
+New skill script `skills/hep-detector/scripts/calorimeter_cluster_shapes.py` implementing the Tool hooks of
+`calorimeter-cluster-reconstruction.md`. Oracles are second codings in the test files (the page's Relations, a closed-form
+exponential lateral profile integrated over cells, a Clopper-Pearson interval from summed binomial terms); none imports the
+script. Tolerances and the closure limit (resolution 1.0 mm, fraction 0.2) are in the module docstrings, fixed before the first
+run. All data are synthetic; outputs are labelled synthetic in the tests and unvalidated by default. The outcome columns are
+filled by the lead.
+
+| Test (file) | Oracle kind | Result | Skipped? | Environment |
+|---|---|---|---|---|
+| `tests/skills/hep_detector/test_t_ecalpos_shapes.py` (positions with each normalising energy, the exp(-W0) cut-off, moments, core fractions, pointing, every per-cluster status including edge on a 1D grid without ny, the example template run through shapes and reported synthetic without --status, the sticky-label rule: synthetic kept with and without a non-upgrading --status, upgrading --status refused with nothing written, observed input label not adopted, unlabelled input + --status observed as the negative control, declared labels split into tokens with unknown tokens refused, run statuses in status (ok, written, converged) skipped and failed carried, asimov carried and marked not observed like synthetic, every carried label in the S-curve table written, the Stage D input-label rule cases (run statuses fail/invalid carry failed, incomplete carries unvalidated, rejected/refused/bogus refused, a label held only in status_labels, case-insensitive keys, semicolon splitting, null refused, --status projection with and without a sticky input, labelled rejections, the example document read back), out-of-range negative control) | transcribed-formula | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_closure.py` (linear centroid fails on the steep scan: negative control; log weights and an independent S-curve pass; wide profile inconclusive; same-sample refusal) | transcribed-formula, behavioral (negative control) | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_noise.py` (stale sigma_noise fails; non-Gaussian tails fail the rate check; low expected count inconclusive; intervals against a summed-binomial oracle) | transcribed-formula, behavioral (negative control) | | | |
+| `tests/skills/hep_detector/test_t_ecalpos_product.py` (hand-written calo-cluster-product/1 converted and carried; incomplete or unknown product refused; adapter-made product read back; a calo-cluster-product/3 header label and a calo-cluster-configuration/2 label carried as unvalidated, also with --noise-mev, on hand-written headers and on a /3 product made by the adapter from a labelled calo-cells/2 readout; an unlabelled /1 product with --status observed as the negative control) | behavioral | | | |
+
+## 0.71.0 release check (2026-11-29, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `cb53f2a3` on `release/0.71.0` (after the contracts commit `c2d1a68e`), based on main `869f93c3`
+(PR #428 merged). Minor release:
+- the hep-detector content program: Stage B fixes from the Stage A audit (PR #420), Stage C reference pages (PR #426),
+  Stage D tools (PR #427) and the follow-up on Cherenkov ring accuracy and ECAL cluster input checks (PR #428);
+- contracts 3.28.0 -> 3.29.0 (the design-geometry mapping of the new `ring-imaging-cherenkov` kit; no schema, rule,
+  vocabulary term or capability changes, every 3.28 artifact keeps its outcome).
+
+What changed on the release branch:
+- contracts 3.29.0 in `contracts/__init__.py`, the contract fixtures, the three skill templates, `contracts/vocab/core.json`,
+  the six theory `make_artifacts.py` constants and the two tests that assert the version;
+- version 0.71.0 in the same 14 files as 0.70.0; `CORE_VERSION` 1.16.0 and adapter versions unchanged;
+- a CHANGELOG `0.71.0` section, made from the former `Unreleased` entries; the 19 unreleased sci-fix ledger entries name
+  release 0.71.0, and advisories SFA-2026-041 to SFA-2026-057 carry their `fixed` 0.71.0 event.
+
+No regeneration: committed outputs keep the versions that wrote them, and the release changes no committed result.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #428 at `555f43f8` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8044947 at `cb53f2a3`, hpa-wn34 (AMD EPYC 9645, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6228 tracked files, full history): `run_all_checks.py --jobs 12` | 34 pass, 0 fail; units 11,501 run, 0 failures, 0 errors, 572 skipped, 706 modules, none unfinished (843 s) |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 0 fail, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.71.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).
+
+## DC-G-KAPPA (2026-11-29 to 2026-11-30, E6): momentum_scale_fit.py cosmics grid step
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2 (not E6's conda 3.13.18). Parent records ran on a git-archive copy of the parent 41d22685b with the fix's test file copied in; mutants on copies of the fix with one change each. Two fresh verifiers (V-G-KAPPA-1: rework, flat-window acceptance; V-G-KAPPA-2) checked the unit.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_coarse_grid_against_dense_scan_oracle` | independent implementation (dense-scan cubic) + negative control | fail (assertion: 0.34 sigma from the oracle) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_pull_mean_at_coarse_step_over_toys` | analytic (general result: pull mean 0) | fail (assertion: mean -0.301) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_property_result_does_not_depend_on_the_declared_step` | invariant | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refused_when_the_chi2_is_not_smooth_on_the_error_scale` | behavioral (refusal and control) | fail (assertion: exit 0) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refinement_block_and_warning_on_a_coarse_grid` | behavioral (new block) | error (KeyError: refinement, new in the fix) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` | pinned value (regression) | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma` | behavioral (refused or within 3 sigma of the fine grid) | fail (assertion; also fails on the fix commit 86934c734, the follow-up fixes it) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_names_the_template_first` | behavioral (remedy order) | fail (assertion; also on 86934c734) | pass | no | E6 |
+
+## 0.72.0 release check (2026-11-30, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `eb27134c` on `release/0.72.0`, with the maintainer sign-off of the S1 ledger entry
+`MUSCALE-COSMICS-KAPPA-GRID-STEP` in `5a989436`, based on main `cb2a37b6` (PR #433 merged). Minor release:
+- the hep-detector content program, Stage G: survival vocabulary wording (PR #421), phases 1 and 2 (PR #430), PDG 2026
+  re-citation (PR #431), load-robust tests and qualification probes (PR #432), and phase 5 (PR #433): the cosmics kappa
+  grid-step sci-fix (S1, advisory SFA-2026-058), the bounded control-layer lock wait, the instep wording, the remaining
+  duplicate DOIs, the hep-detector description, and the simcal alias window kept through 0.72.x (approval A39);
+- contracts 3.29.0 and `CORE_VERSION` 1.16.0 unchanged (text-only changes under `contracts/` and `core/` since 0.71.0).
+
+What changed on the release branch:
+- version 0.72.0 in the same 14 files as 0.71.0; adapter versions unchanged;
+- a CHANGELOG `0.72.0` section, made from the former `Unreleased` entries; the one unreleased sci-fix ledger entry names
+  release 0.72.0 and carries the maintainer review (scope: whole entry); advisory SFA-2026-058 carries its `fixed`
+  0.72.0 event.
+
+No regeneration: committed outputs keep the versions that wrote them, and the release changes no committed result.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #433 at `69d1e8eb` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8058309 at `5a989436`, hpa-wn16 (AMD EPYC 9654, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6231 tracked files, full history): `run_all_checks.py --jobs 12` | 34 pass, 0 fail; units 11,538 run, 0 failures, 0 errors, 572 skipped, 706 modules, none unfinished (924 s) |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 0 fail, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.72.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).
+
+## DC-H-KAPPA2 (2026-11-30, E6): momentum_scale_fit.py cosmics follow-ups (cap remedy, false minimum, template steps, method bias)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. Parent records ran on a
+git-archive copy of each fix's parent with the fix's test file copied in; mutants on copies of the fix with one change
+each (out/H-KAPPA2/1/run_on_tree.sh, mutants/, trees/*.log). Studies: out/H-KAPPA2/1/toys (in-process calls of
+run_cosmics validated against the CLI on the four false-minimum reproductions; own numpy oracles).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refusal_remedy_order_per_refusal_kind` (cap remedy, parent 051928ebc, fix c41ac39c5) | behavioral (remedy order) | fail (assertion: template named first for the cap refusal) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_false_minimum_on_a_very_coarse_grid_refused` (parent c41ac39c5, fix ddbbe546a, follow-up 084a7d73a) | analytic (general result: chi2 at the minimum not above a scanned chi2) + emulated pre-fix negative control | fail (assertion: chi2 38364 at kappa 0.8527 against 825 scanned) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_refined_error_too_small_for_the_declared_scan_refused` | independent implementation (dense-scan cubic) | fail (assertion: error 0.0036 against 0.0273) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_very_coarse_grids_refused_or_within_3_sigma` | invariant | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (false minimum) | pinned value (regression) | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_refused_with_its_step_noise` (parent ddbbe546a, fix b7c1e6fca) | independent implementation (increment variance of the test-side chi2) | fail (assertion: exit 0, converged) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_unweighted_template_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 4 of 40 refused; width 3.68) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_constant_weight_template_refused_like_unweighted` (session 2, follow-up 701916c2b) | behavioral (equal weights 0.5 and 2.0 refused like unit weights, same template_step_noise) | fail (assertion: converged at ddbbe546a; exit 0 at the fix b7c1e6fca and at 1ba6431bc) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsGridStep::test_regression_fine_grid_numbers_do_not_move` (template steps) | pinned value (the 10x unweighted case now refused, parabola pinned) | fail (assertion: exit 0) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsControls::test_kappa_uncertainty_coverage_over_toys` | invariant (exact template unchanged) | pass | pass | no | E6 |
+
+Mutants (killed_by in the ledger): cap remedy revert (cause template) killed by the remedy-order test; false minimum:
+both scan checks removed (revert), lowest-chi2 check removed, rise-ratio limit 1e300, each killed; template steps:
+check never runs (revert), limits 1e300, edge density x0.01, each killed by both oracle tests. Session 2 (V-H-KAPPA2-1 rework): the check gated on all weights equal to 1 again (revert of the follow-up) killed by the constant-weight test; out/H-KAPPA2/2 holds the session's records, the re-thresholding of the verifier's toys for the error-scatter limit, and the CLI reproduction of the verifier's weight-0.5 case (now refused with the same template_step_noise as weight 1).
+
+Passing checks show software consistency, not physical validity.
+
+## DC-H-MSORACLE (2026-11-30, E6): multiple_scattering.py scattering term inside the measured span (CHK-AT-03-02)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. The fix (kept since Stage B on `detector-content/_old/F-S12-tracker-r2`) was brought forward with a second oracle kind, a general-broken-lines fit in exact rational arithmetic (Kleinwort, arXiv:1201.4320v1); the kink coefficient is derived in the test from the source's construction. Parent records ran on the fix's parent with the evidence files copied in; two tests that read a key new in the fix error there and are not counted. Fresh verifier V-H-MSORACLE-1 confirmed. No committed output changes.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_asset_layers_with_positions_use_the_in_span_budget` | analytic (locator: RPP 2025 eq. 35.70, transcribed) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_material_outside_the_span_changes_nothing_exactly_when_a_kink_there_changes_no_curvature` | invariant (supporting only) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span.py::ScatteringInsideTheMeasuredSpan::test_without_positions_material_listed_outside_the_measuring_layers_is_flagged` | behavioral (warning without positions) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_scattering_term_ratios_match_the_broken_lines_curvature_variance` | independent-implementation (locator: arXiv:1201.4320 eq. 2 broken lines; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_invariant_outside_material_changes_nothing_and_in_span_scaling_is_sqrt` | invariant (24 seeded layouts, tool and broken-lines fit; adapted parent: adds new modules) | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_outside_span_budget_is_the_material_the_broken_lines_fit_cannot_see` | supporting only, not a parent record: reads the output key outside_span_x_over_x0 new in the fix, KeyError on the parent (not counted, V-H-MSORACLE-1 V1) | error | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_negative_control_the_summed_budget_fails_the_broken_lines_fit` | negative control (pre-fix summed budget vs broken-lines ratio) | pass (not a parent record) | pass | no | E6 |
+| `test_f_s12_tracker_scattering_span_broken_lines.py::BrokenLinesDecideTheScatteringBudget::test_absolute_prefactor_with_equal_planes_matches_the_broken_lines_variance` | independent-implementation, supporting only (absolute prefactor, equal spacing; added 2026-11-30, H-ENDPLANE-A) | pass (not a parent record: the parent also counts every measuring layer) | pass | no | E6 |
+
+End-plane convention (issue H-MS-ENDPLANE; author's choice 2026-11-30: keep and document, option A). For N = 3..12 equally spaced thin measuring planes of equal x/X0 the broken-lines fit gives Var(kappa) = x/(d^2 (N-2)), d = L/(N-1), exactly (Fractions), and the tool's scattering term divided by 0.0136 sqrt(Var(kappa)) / (0.299792458 B) equals sqrt(N(N-2))/(N-1) at relative 1e-12: counting the first and last measuring planes whole is 0.4-13% low (about 1% or better for N >= 8: 1.03% low at N = 8), not conservative as the ledger gap first said. The exclusive-bounds mutant (M2, strict inequalities in span_budget), which gives (N-2)/(N-1), fails all 10 subtests of the new test (and the 3 subtests of the classification test); it passes the ratio test and the invariant, as V-H-MSORACLE-1 V2 found. The new test passes on the fix's parent tree (4d920ee3, the evidence file copied in), so it is supporting evidence for the convention, not a D record. multiple_scattering.py gains docstring sentences only; no number changes.
+
+## DC-H-BAYES-WBB (2026-11-30, E6): independent evidence for the signed-weight refusal of template_fit.py wbb (BAYES-T24-WBB)
+
+Environment: the E6 login node and file system, with the detector-content venv's Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1 (only `tests/core/test_stats_weighted_mc.py` and the ledger tests were run there). The fix d161b3b7 is unchanged. New oracles in `tests/core/test_stats_weighted_mc.py`: a published one on Bohm and Zech, Nucl. Instrum. Meth. A 748 (2014) 1, arXiv:1309.1287v1 (scifix:S2521, read in full; its discriminating assertions rest on the located rule that the scaled Poisson approximation behind the effective counts is defined for weights w > 0, p. 3, and on the elementary inequality sumw2 <= sumw^2 for non-negative weights, which is not from the source; Table 1's printed moments check the test's closed forms to 0.002, not the code; eq. (19) fails for +-W0 weights) and an exhaustive one over 791 weight multisets; invariants, a negative control (the pre-fix rule emulated in the test) and a supporting scipy.stats Skellam and Poisson test (relevance: the refused region has non-zero probability for signed Monte Carlo; its expected verdicts come from the in-test witness, so it is not an independent oracle of the verdict, review V-H-BAYES-WBB-1 V2). Parent records ran on a `git archive` of the parent bb0774f0 with the current test file copied in (the method, no adaptation); the fix records on a `git archive` of d161b3b7 the same way and on the unit branch. Tolerance record: the published test's first run compared Table 1's lambda~ column at 0.01 and failed on the p = 0.5 row (printed 29.94, eq. (12) 29.95, 0.0105); the column is further from eq. (12) in rows not compared then (p = 0.8: 19.01 against 18.85, 0.164; Nt(1, 1): 36.48 against 36.24, 0.243); it was dropped, not widened, and the gamma columns stay compared at the fixed 0.002. The p = 0.8 row, first left out for its lambda~ difference, was added after the review (gamma columns within 0.0014); the Nt(1, 1) row is not used (no closed form for its truncated weight law in the test).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_stats_weighted_mc.py::PublishedScaledPoisson::test_table1_reproduced_and_signed_weights_break_eq19_and_are_refused` | published (locator: arXiv:1309.1287v1 p. 3, eqs. (12)-(19), Table 1 p. 8, printed) | fail (assertion: declared signed template accepted) | pass | no | E6 |
+| `test_stats_weighted_mc.py::ExactSignedSum::test_refused_sums_have_zero_probability_for_positive_weights_and_not_for_signed` | supporting (scipy.stats skellam, poisson for probabilities; verdicts from the in-test witness; not an independence record) | fail (assertion: sums 0.5, 0.75 from k+ = 2, k- = 1 accepted) | pass | no | E6 |
+| `test_stats_weighted_mc.py::ExhaustiveWeightMultisets::test_every_multiset_refused_exactly_when_no_positive_sample_has_its_sums` | exhaustive (791 multisets) | fail (assertion: multiset (-2, 3) accepted) | pass | no | E6 |
+| `test_stats_weighted_mc.py::SignedWeightTemplates::test_effective_count_likelihood_refuses_signed_weights` | behavioral (regression test) | fail (assertion: ToyError not raised) | pass | no | E6 |
+| `test_stats_weighted_mc.py::RefusalInvariants::test_positive_templates_never_refused_and_verdict_scale_free` | invariant (supporting only) | pass (not a parent record) | pass | no | E6 |
+| `test_stats_weighted_mc.py::ExactSignedSum::test_negative_control_pre_fix_rule_accepts_sums_no_positive_sample_gives` | negative control (pre-fix rule emulated) | pass (not a parent record) | pass | no | E6 |
+
+Local mutants of `core/stats/template_fit.py::_load_w` on the d161b3b7 tree, run against the six tests above: parent `_load_w` restored (revert) killed by the two oracles, the supporting scipy test and the regression test; sumw2 > sumw^2 check removed killed by the same four; declared-signed check removed killed by the published test and the regression test; negative-sum check removed killed by the regression test only (the range check still refuses, verdict unchanged); sumw2 >= sumw^2 refused killed by the two oracles, the supporting scipy test and the invariant test; sumw2 > sumw refused killed by the same four. Grades: C1 D2 before, C3 D3 after on the published (locator) and exhaustive kinds with the invariant and the negative control (C4 not claimed: the enumerated domain is not the loader's real-valued input).
+
+Passing checks show software consistency, not physical validity.
+
+## DC-H-DRMS (2026-11-30, E6): multiple_scattering.py beta(R), crossover and MDR (DR-WP2-06-MS follow-up evidence)
+
+Environment: the E6 login host and file system, with the detector-content venv's Python 3.13.2 (NumPy 2.4.6, SciPy 1.17.1); single modules only. A printed oracle was added, `tests/skills/hep_detector/test_multiple_scattering_printed_beta.py`: 39 rows (T = 10 MeV - 3 GeV) of the PDG 2025 muon table for iron (Groom, Mokhov, Striganov; muE_iron_Fe, M = 105.65839 MeV; scifix:S2522, scifix:C2535) give printed beta at R_i = p(T_i); synthetic stacks put the crossover and the MDR on R_i, and the tool's roots (evaluated at 100 GV) must be R_i within 1e-5 relative, for (m, z) = (M, 1) and (2M, 2). Tolerances fixed before the first run (printed rounding; the module docstring). It passed on the first run, and the roots were then moved to 100 GV so that beta at the evaluation rigidity cannot stand in for beta(R). It closes the entry's transcription-rule gap (expected_from printed).
+
+Parent runs: the fix's parent is f6a64702 (fix 6c793363, from git log of the script at its path then, `skills/detector-response/scripts/`; the later CHK-AT-03-02 fix 8020a4f6 is not involved). Each tree was exported with git archive and the evidence test file copied in, with its SCRIPTS folder set to `detector-response`, the name at those commits (the parent's code is untouched). Both oracle nodes error on the parent: TypeError, summarize's mass_gev argument is new in the fix (printed oracle: 78 subtest errors; closed-form oracle: 45 errors, then its count check fails only because every subtest errored). The parent CLI refuses --mass and --species with exit 2, and no other parent script calls summarize. So no node has a counted parent failure, and D2 cannot be reached for this fix: the parent has no input that carries a mass, and its fixed-beta path is unchanged by the fix. Logs: `$WORK/out/H-DRMS/1/parent-runs/`.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_beta_crossover_and_max_detectable_rigidity_at_printed_muon_rows` | published (locator: PDG 2025 muE iron table, beta column, printed) | error (TypeError: mass_gev new in the fix; not counted) | pass | no | E6 |
+| `test_hep_detector_audit.py::ScriptPhysicsOracleTests::test_crossover_and_mdr_with_beta_of_rigidity_against_their_closed_forms` | analytic + independent-implementation (rerun) | error (TypeError: mass_gev new in the fix; not counted) | pass | no | E6 |
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_printed_momentum_matches_the_grid` | supporting (printed p against the grid T, 4 figures) | pass (not a parent record) | pass | no | E6 |
+| `test_multiple_scattering_printed_beta.py::PrintedMuonBetaOracle::test_negative_control_beta_one_misses_every_row` | negative control (beta = 1 crossover misses every row) | pass (not a parent record) | pass | no | E6 |
+
+Mutants of `skills/hep-detector/scripts/multiple_scattering.py` on the branch head (scratch copies of core/, skills/hep-detector/ and tests/skills/hep_detector/; an unmutated control passed both nodes). Each mutant was run against both oracle nodes, and every failure is an assertion:
+
+| Mutant | Function | Mutation | Printed oracle | Closed-form oracle |
+|---|---|---|---|---|
+| M1 mass ignored: the derived-beta branch disabled, beta = 1 at every rigidity (pre-fix) | summarize | revert | killed (78 failing subtests) | killed (45) |
+| M2 crossover with beta = 1 (pre-fix) | summarize | revert | killed (78) | killed (45) |
+| M3 MDR with beta = 1 (pre-fix) | summarize | revert | killed (78) | killed (23) |
+| M4 crossover with beta at the evaluation rigidity | summarize | other | killed (78) | killed (46) |
+| M5 beta from R instead of zR | beta_of_rigidity | other | killed (39) | killed (46) |
+| M6 bisection stopped after 20 steps | _bisect_log | other | killed (34) | killed (46) |
+
+Grades: C3 (unchanged; the transcription-rule gap is closed) and D0 (unchanged; with no counted parent failure, the killed revert mutants give no D grade).
+
+## DC-H-SIMCAL-MIG (2026-11-30 to 2026-12-01, E6): simcal id migration (attestation tool) and checker questions Q1-Q4
+
+Environment: the E6 login node and file system, with the detector-content venv's Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1; gate items 2 and 4 and T3 in the capture environment (conda `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1); item 3 (prior gates rerun) on Slurm `edr1-al9_short_serial` (node Python 3.13.18). Branch `simcal/id-migration` (from 0.72.0, 051928ebc), simcal protocol: task card `docs/dev/simulator-calibration/simcal-tasks/id-migration.md`, approvals A40-A49, gate record `docs/dev/simulator-calibration/simcal-gates/id-migration-0.73.md` (the full gate table, the evidence folders and the three reviews are there). Integrated into main by the lead (H-SIMCAL-INT) with a merge commit; the A46 switch flip (`ATTESTED_ONLY = True`) stays off the branch until the 0.73.0 release.
+
+Attestation tool and reader rule (A40-A43, A46, A47). `contracts/migrate_simcal_ids.py --check` / `--attest OUT` verifies files written under the 0.69.0 ids (own hashes recompute, cited hashes resolve or are listed open, unknown old-looking ids refused) and writes `simcal-id-attestation/1`; nothing is rewritten, and the verifying rewrite core ships unused (refuses to write) until the author approves it. `core/simcal/legacy.py` holds the 0.73.0 attested-only rule (off in 0.72.x, opt-out `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0` in 0.73.x, removal of the old ids in 0.74.0 with `CORE_VERSION` 2.0.0). Gates (gate record): T1/T2 (items 2 and 4) fail by their registered rule exactly as at the 0.72.0 base and pass in the A38 form, judged unchanged from base under A45; T3 under the rule with the golden attestation 21 of the 23 old-id identity cases byte-identical and the 2 renamed `contract_check_*` cases with the golden exit code and no refusal, all 23 refused without it; T4 `tests/core/test_simcal_migrate.py` every negative control caught (29 of 29 at 342c0ded3, capture environment); T5 Q1-Q3 findings fire on their negatives and on none of the 8 hep-detector binding examples; T6 Q4 reproduced (9 of 30 toys off before, 0 of 30 after); T7 layering, wiring, packaging, naming, 3.9 grammar pass; T8 (prior gates rerun) 10 of 10 at d84fe3c41 and at the rework-4 head ac2ed5603 9 of 10 by rule, the phase-4 `generic_layer` item judged a pass by the author (A49). Reviews (E4.10, fresh-context agent reviews, not sign-offs): V-H-SIMCAL-MIG-1 rework (V1-V8), -2 rework (V9-V13), -3 pass for what was judged (V14 resolved in 68b931363); all findings resolved as recorded.
+
+Sci-fix evidence (lead integration, H-SIMCAL-INT). Parent records ran on a checkout of each fix's parent with the current `tests/core/test_simcal_migrate.py` copied in (its helpers `simcal_fixtures.py` and `test_simcal_pde_split.py` are unchanged there: the method, no adaptation); the fix commits the same way; the "fix" column of the ledger records is the merged head. Q1-Q3: parent 602af93e8, fix 179105040 (Q3 completed by b0bfbef26, V1, and narrowed by 6dd17d8f0, V9). Q4: parent c70cb4da3, fix 31ed47d87.
+
+| Evidence test (file::Class::method) | Entry | Oracle kind | Parent commit result | Fix commit result | Merged head | Environment |
+|---|---|---|---|---|---|---|
+| `test_simcal_migrate.py::CheckerQuestions::test_q1_parameter_the_stage_never_reads` | SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ | behavioral (regression test) | fail (assertion: no `binding.parameter_not_read`) | pass | pass | E6 |
+| `test_simcal_migrate.py::CheckerQuestions::test_stage_reads_match_the_digitization` | SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ | consistency check (two plugin modules; not counted) | error (`STAGE_READS` new in the fix) | pass | pass | E6 |
+| `test_simcal_migrate.py::CheckerQuestions::test_examples_unchanged` | SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ | positive control (8 binding examples) | pass | pass | pass | E6 |
+| `test_simcal_migrate.py::CheckerQuestions::test_q2_injection_before_stage3` | SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3 | behavioral (regression test) | fail (assertion: no `binding.injection_before_stage3`) | pass | pass | E6 |
+| `test_simcal_migrate.py::CheckerQuestions::test_q3_optical_path_needs_efficiency_one` | SIMCAL-CHAIN-OPTICAL-PDE-EFFICIENCY-ONE | behavioral (regression test) | fail (assertion: no `binding.injection_optical_pde`) | fail (assertion: declared split without efficiency 1 accepted, review V1) | pass | E6 |
+| `test_simcal_migrate.py::CheckerQuestions::test_q3_classic_split_not_refused` | SIMCAL-CHAIN-OPTICAL-PDE-EFFICIENCY-ONE | positive control (V9 counterexample; supporting only) | pass | pass | pass | E6 |
+| `test_simcal_migrate.py::BbFitStart::test_trapped_toy` | STATS-BB-FIT-TRAPPED-START | closure (window 0.03-0.07 around the injected 0.05) | fail (assertion: rate 1.78e-7) | pass | pass | E6 |
+| `test_simcal_migrate.py::BbFitStart::test_untrapped_fit_unchanged` | STATS-BB-FIT-TRAPPED-START | consistency check (not counted) | error (`_fit_bb` new in the fix) | pass | pass | E6 |
+
+Local revert mutants on a checkout of the merged head, run against the eight tests above: MQ1 (the Q1 stage field list never consulted) killed by `test_q1_parameter_the_stage_never_reads` only; MQ2 (the Q2 condition never true) killed by `test_q2_injection_before_stage3` only; MQ3 (the plan-level Q3 condition never true) killed by `test_q3_optical_path_needs_efficiency_one` only; MQ4 (`_fit_bb` returns the naive-start fit, the parent's behaviour) killed by `test_trapped_toy` only. Each restores the parent's behaviour of the function the fix changed (revert).
+
+Grades at integration (H-SIMCAL-INT; raised below by H-SIMCAL-EVID): C1 D3 for all four entries. No committed test holds an independent oracle with a qualifying basis: Q1-Q3 rest on the plugin's own specification (simulator-calibration Part B section 11.4) and the author's decision A44 (internal, no located source); Q4's independent oracle (full Barlow-Beeston likelihood, scipy L-BFGS-B, 6 interior starts) is the H-SIMCAL-MIG reproducer outside the repository, and the committed test checks a window around the injected truth. All four are therefore below their minimum on the C axis (S2: C2; S1: C3), stated in each entry's gaps and listed by `tools/scifix_ledger.py report` (below_minimum). The drafts' C2/C3 grades and the oracle kind `specification` (not a ledger kind) were not kept. STATS-BB-FIT-TRAPPED-START (S1) has no maintainer sign-off yet (unsigned_s1). Advisories SFA-2026-062 (Q1-Q3, introduced 0.67.0 at f4603c8cf) and SFA-2026-063 (Q4, introduced 0.3.0 at 351029c0b) are open ranges until the release that ships them. No scifix source or claim is added. No committed output changes.
+
+Evidence raised (H-SIMCAL-EVID, 2026-12-01, E6: the detector-content venv's Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1, one BLAS thread). Two test files, committed apart from the ledger. `tests/core/test_simcal_chain_rule_oracle.py` judges every Q1 binding, Q2 reference and Q3 reference of a stated synthetic domain (13 nodes covering every Table 1 row, row 2 with stage scintillation, ionisation or none, two each of rows 1 and 4b) against a reference rule written in the test from Part B section 11.4 and A44 without reading `chain.py`; Q1's read sets are measured on g4sim's digitization (a name is read by the scintillation or sensor stage when changing its value in a `response-pipeline/1` document changes `core.simulation.digitize.digitize` on the job `design_g4sim.job_from_documents` builds), giving the four sensor fields and the six scintillation fields. `tests/core/test_stats_bb_fit_maximum.py` compares `bb_fit` on the four toys the pre-fix `bb_fit` left off the maximum in the Q4 reproducer ((5e5, 1e-2, 4), (1e6, 1e-2, 1), (1e6, 5e-2, 1), (1e6, 5e-2, 4)) with the CHARGECONF-TEMPLATE-MAXIMUM oracles, loaded unchanged from `tests/skills/hep_detector/test_f_s12_chargeconf_template_maximum.py` (written for `charge_confusion_rate.py` before this fix; the same file at both parents): the scipy explicit-nuisance fit (third-party), the PDG profile scan (locator, scifix:S1201) and the dominance check (general result, PDG eq. 40.9). Tolerances fixed before the first run from the fix's own start margin (`BB_START_MARGIN` 0.05 in ln L): 2 Delta ln L <= 0.12 and the rate within 0.35 sigma (sqrt(0.12)). Parent records: each file copied into a checkout of the parent and of the fix (the method, no adaptation).
+
+| Evidence test (file::Class::method) | Entry | Oracle kind | Parent commit result | Fix commit result | Merged head | Environment |
+|---|---|---|---|---|---|---|
+| `test_simcal_chain_rule_oracle.py::ExhaustiveQ1::test_every_stage_parameter_binding_judged_by_what_the_digitization_reads` | SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ | exhaustive (54,600 bindings; basis exhaustive) | fail (assertion: 248 bindings not refused) | pass | pass | E6 |
+| `test_simcal_chain_rule_oracle.py::ExhaustiveQ2::test_every_injection_edge_judged_by_the_hand_off_rule` | SIMCAL-CHAIN-INJECTION-BEFORE-STAGE3 | exhaustive (1,248 references; basis exhaustive) | fail (assertion: no `binding.injection_before_stage3`) | pass | pass | E6 |
+| `test_simcal_chain_rule_oracle.py::ExhaustiveQ3::test_every_optical_injection_judged_by_the_efficiency_one_rule` | SIMCAL-CHAIN-OPTICAL-PDE-EFFICIENCY-ONE | exhaustive (64,896 references; basis exhaustive) | fail (assertion: no `binding.injection_optical_pde`) | fail at 179105040 (assertion: declared split without efficiency 1 accepted, review V1); pass at b0bfbef26 | pass | E6 |
+| `test_stats_bb_fit_maximum.py::BbFitMaximum::test_rate_matches_scipy_explicit_nuisance_fit` | STATS-BB-FIT-TRAPPED-START | independent implementation (third-party: scipy) | fail (assertion: rates 1.7e-7 to 3.5e-7 against 0.0069 to 0.050, all four toys) | pass | pass | E6 |
+| `test_stats_bb_fit_maximum.py::BbFitMaximum::test_rate_matches_profile_scan` | STATS-BB-FIT-TRAPPED-START | independent implementation (locator: PDG eqs. 40.40, 40.41, 40.9, 40.78) | fail (assertion, all four toys) | pass | pass | E6 |
+| `test_stats_bb_fit_maximum.py::BbFitMaximum::test_reported_yields_are_the_maximum` | STATS-BB-FIT-TRAPPED-START | analytic (general result: the MLE maximizes L, PDG eq. 40.9) | fail (assertion: 2 Delta ln L 11.8, 28.1, 297, 254) | pass | pass | E6 |
+| `test_stats_bb_fit_maximum.py::BbFitMaximum::test_property_bin_permutation_invariance` | STATS-BB-FIT-TRAPPED-START | invariant (property) | pass | pass | pass | E6 |
+| `test_stats_bb_fit_maximum.py::BbFitMaximum::test_negative_control_pre_fix_start_is_rejected` | STATS-BB-FIT-TRAPPED-START | negative control (pre-fix sequence emulated with `template_fit`) | pass | pass | pass | E6 |
+
+Parents and fixes as above: Q1-Q3 parent 602af93e8, fix 179105040 (Q3 also b0bfbef26); Q4 parent c70cb4da3, fix 31ed47d87. Local mutants on a copy of the merged head, run against the new file of the entry and the `CheckerQuestions` or `BbFitStart` class: MQ1 (revert) killed by ExhaustiveQ1 and `test_q1_parameter_the_stage_never_reads`; MQ1b (psi bindings judged too) by ExhaustiveQ1; MQ1c (`bits` listed as a sensor field) by ExhaustiveQ1 and `test_stage_reads_match_the_digitization`; MQ2 (revert) by ExhaustiveQ2 and `test_q2_injection_before_stage3`; MQ2b (row 1 -> 4a refused by Q2 too) by ExhaustiveQ2; MQ3 (revert) by ExhaustiveQ3 and `test_q3_optical_path_needs_efficiency_one`; MQ3b (efficiency >= 0.5 accepted as 1) and MQ3c (plan `pde_split` not required) by ExhaustiveQ3; MQ4 (revert) and MQ4c (only the equal-split start added) by the three oracle tests and `test_trapped_toy`; MQ4b (only the floored naive start added) survives every test: on the four toys the floored start alone reaches the maximum, so the equal-split start is not exercised (stated in the entry's gaps).
+
+Grades after H-SIMCAL-EVID: SIMCAL-CHAIN-BINDING-PARAMETER-NOT-READ, -INJECTION-BEFORE-STAGE3 and -OPTICAL-PDE-EFFICIENCY-ONE (S2) C2 D3 (one exhaustive kind; the reference rules are a second reading of the internal specification, no external source located, so C3 is not claimed); STATS-BB-FIT-TRAPPED-START (S1) C3 D3 (independent implementation and analytic, plus the invariant and the negative control; the transcription rule is met through the scipy record, third-party-definition, and the dominance record, general-result). None of the four is below its minimum; STATS-BB-FIT-TRAPPED-START still has no maintainer sign-off (unsigned_s1). No scifix source or claim is added (S1201 and its claims C1201-C1203 are reused); no committed output changes.
+
+## DC-H-KAPPA-WR (2026-11-30, E6): momentum_scale_fit.py cosmics step noise of weighted random templates (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE follow-up)
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2. Parent records ran on
+git-archive copies of c34062a00 (the follow-up's parent) and ddbbe546a (the entry's parent) with the fix's test file
+copied in; mutants on copies of the fix 34f30b1b2 with one change each (out/H-KAPPA-WR/1/run_on_tree.sh, mutants/,
+trees/*.log). Studies (out/H-KAPPA-WR/1/study): the step-variance model against measured chi2 increments
+(dcheck_w.json: 96 templates, four weight distributions, 10 to 250 times 2000 muons, predicted over measured 0.90
+to 1.09); toys at the V-H-KAPPA2 verifier's settings through an in-process harness checked against the CLI
+(check_harness.py; fm_w_*.json, fm_w_summary.json): the verifier's two 100k weighted templates (300 toys each), the
+exact template (300) and a unit-weight 100k template (150), each on a fine grid and steps 0.1 to 1.0/TeV, head and
+parent; and a 1M weighted template (150 toys, the parent result derived from the head's parabola, verified on the 100k sets): 180 of 754 previously converged fits pass, none more than 3 errors from the dense scan, pull widths of the passing fits 1.21 +- 0.07 (coarse; verifier V-H-KAPPA-WR, own template: 1.22 +- 0.07) and on the fine grid 0.86 +- 0.15 (17 fits; verifier 1.20 +- 0.17, 25 fits) against 1.04 to 1.06 exact, so passing fits are not better covered (ledger gap). Results of the 100k, exact and unit sets: reports bit-identical to the parent for the exact (3300 fits) and unit-weight (1650) templates; with the verifier's two weighted templates all 1776 previously converged fits refused. The 1M run and this unit's records were written under the session scratchpad while the site storage was read-only (H-KAPPA-WR/ there).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_refused_with_its_step_noise` (parent c34062a00, fix 34f30b1b2) | independent implementation (increment variance of the test-side chi2, weights 0.2 x Exp(1)) + exact-template control | fail (assertion: exit 0, converged; also at ddbbe546a) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_weighted_random_template_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 8 of 40 refused, width 3.71; also at ddbbe546a) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_lattice_template_order_and_split_cells_unchanged` | property (exact lattice in any row order or with split cells: unchanged, not checked) | pass | pass | no | E6 |
+
+Mutants (killed_by in the ledger): weighted templates never checked (revert) killed by both oracle tests; the sum of
+weights or the entry count in place of the sum of squared weights, each killed by the increment-variance test (log
+ratios 0.57 and 1.12 against the allowed 0.47); no template a lattice killed by the weighted test's exact control,
+the lattice property test, the unweighted test's exact control and the exact-template coverage test; every template a
+lattice killed by both oracle tests. Also changed: test_false_minimum_on_a_very_coarse_grid_refused's fine-grid
+control (its 100k weighted template is now refused there with template-step-noise; the parabola is compared), which
+fails at the parent by assertion (converged).
+
+Passing checks show software consistency, not physical validity.
+
+## DC-H-KAPPA-SL (2026-12-01, E6): momentum_scale_fit.py cosmics lattices filled from a random sample (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE follow-up)
+
+History note (V-H-KAPPA-SL-12): the tables of rounds 1 to 3 below keep the test names and results of their round. In round 4
+five tests were renamed and rewritten for the always-check rule (old name -> new name: test_zero_filled_sparse_sample_is_sampled
+-> test_zero_filled_sparse_sample_refused; test_sparse_sample_with_a_floor_or_pedestal_is_sampled ->
+test_sparse_sample_with_a_floor_or_pedestal_refused; test_sparse_unit_cells_without_neighbours_are_sampled ->
+test_sparse_unit_cells_refused; test_exact_lattice_with_a_linear_pedestal_not_sampled ->
+test_exact_lattice_with_a_linear_pedestal_passes; test_exact_lattices_not_taken_as_sampled -> test_exact_lattices_pass_the_check);
+the old names no longer exist, and the current parent records are those of the round-4 table (the exact-template
+tests now fail at the parents because they require the lattice block).
+
+Environment: the E6 node and file system, with the detector-content venv's Python 3.13.2; site storage read-only,
+so every record below was written under the session scratchpad (H-KAPPA-SL/ there). Parent records ran on a
+git-archive copy of f425532a5 (the follow-up's parent) with the fix's test file copied in; mutants on copies of the
+fix e8e1da3d2 with one change each (mutants/, chain2.sh, logs/). Statistic study, fixed before any fit toy
+(proto.py to proto4.py, proto*.json): the sign-change fraction of neighbouring cell second differences on 268
+full-precision and rounded exact lattices and 15610 sampled lattices; rule (exact: at least 50 pairs, at least half
+the cells with both neighbours, fraction at most 0.2): full-precision exact at most 0.034, sampled never exact
+(lowest 0.37); exact cells rounded to 6 or 4 digits reach 0.19 to 0.27, exact lattices with every 4th cell missing
+have no pairs, both taken as sampled (rounded Asimov cells then converge with a block, predicted scatter at most
+0.0003 of the limits, 12 fits). Fit toys at the V-H-KAPPA-WR verifier's settings through its in-process harness
+(vh.py, adapted; fm.py; fm_*.json): 2000 muons, a 0.01/TeV grid and steps 0.1 to 1.0 with two offsets, head and
+parent. Verifier's weighted 100k sample (seed 9001) in 0.001/TeV cells, 300 toys: parent 291 fine and 584 coarse
+fits converged (widths 1.55 +- 0.06, 1.53 +- 0.04, as the verifier); head 0 converged, all 875 refused with
+template-step-noise. Unweighted 100k (seed 9003), counts as weights: parent 297 and 523 (1.72 +- 0.07, 1.66 +- 0.05);
+head 1 converged (toy 100, step 0.3: 0.2513 +- 0.0186 against the dense scan's 0.2486 +- 0.0180, 0.15 of its
+error; pull 0.57), 819 refused; so no accepted fit lies beyond 3 reported errors from the dense scan, and one fit
+gives no width. Identical reports to the parent: exact template 3300 fits, unit-weight 100k 1650, common weight 0.5
+1650, weighted random 100k (seed 9001) 1650; exact variants (variants.py, 30 toys x 3 grids each): as written,
+shuffled, split rows, every 7th cell removed, scaled 1e-6, the test Asimov on 0.002, 0.01 and 0.025/TeV, and cells
+of two widths (not a lattice, refused as random entries as at the parent), 810 fits; the statistic on each regular
+part of the two-width lattice is at most 0.001 (exact). The binned samples' step noise equals the rows' (D ratios
+0.99 and 0.98).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_refused_with_its_step_noise` (parent f425532a5, fix e8e1da3d2) | invariant (cells against the same sample as rows) + analytic (effective entries, compound Poisson) | fail (assertion: exit 0, converged) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sampled_lattice_variance_counts_empty_neighbours` | analytic (effective entries of sparse cells) | fail (assertion: converged) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sampled_lattice_pulls_over_toys` | analytic (general result: unit pull width) + negative control | fail (assertion: 5 of 40 refused, width 3.74) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_not_taken_as_sampled` | property (exact lattices, with holes and scaled: not checked, unchanged) | pass | pass | no | E6 |
+
+Mutants (killed_by in the ledger): every lattice exact (revert) killed by the refusal, sparse and pulls tests; limit
+1.0 by the refusal and pulls tests; limit 0 by the exact-lattice property test, the lattice order test and the
+exact controls of the weighted and unweighted tests; cell variance d^2/60 by the refusal and pulls tests; a cell as
+one entry (its squared weight) by the refusal test; no variance on empty neighbours by the sparse test. Not killed:
+the triplet-fraction rule and the 50-pair minimum removed (no test sample changes class; ledger gap). The first
+oracle of the refusal test (test-side chi2 increments over +-0.06/TeV) failed its factor 1.6 for the unit-weight
+cells (57.8 against 35.6) while the rows branch predicts 35.9 for the same entries and gives the same increments; it
+was replaced by the rows invariant (ledger note). Module: tests.skills.hep_detector.test_momentum_scale_fit 52 OK at
+the docs head.
+
+Rework (V-H-KAPPA-SL, fix cdfac4a0f; records in out/H-KAPPA-SL/2: code/, results/, logs/, mutants/): rows of weight
+0 are no cells. Statistic study (code/zero_rows.py, results/zero_rows.json; the threshold is unchanged): zero-filled
+full histograms of sparse samples (2000 to 100000 entries, 0.0015 to 0.77 entries per written cell, unit and uniform
+weights, 300 lattices) are exact in 0 at the fix and 200 at e6395454f (every one at 0.077 or fewer per cell); exact
+Asimov cells on 0.001 to 0.025/TeV with zero rows beyond the support to +-8/TeV, zero cells at a cut (|q/pT| < 0.1
+or > 4) and every 7th cell written as 0 are exact at the fix (the last was sampled at e6395454f).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_zero_filled_sparse_sample_is_sampled` (parent f425532a5, fix cdfac4a0f) | analytic (zero rows carry no cell) + exact control with zero rows | fail (assertion: converged; also at e6395454f) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_unit_cells_without_neighbours_are_sampled` | property (the triplet rule decides three seeded samples) | fail (assertion: converged; passes at e6395454f) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattice_with_a_linear_pedestal_not_sampled` | property (rounding-level second differences have no sign) | pass (also at e6395454f) | pass | no | E6 |
+
+Mutants on cdfac4a0f: zero rows as cells killed by the zero-filled test; triplet rule removed by the sparse-unit
+test; LATTICE_ROUNDING 0 by the pedestal test; rows of one site not summed by the split-row case of the refusal test.
+Not killed: the 50-pair minimum (no converged fit on 55 or fewer cells found), LATTICE_ROUNDING 1e-3, limits between
+0.02 and 0.5 (ledger gap). Module: tests.skills.hep_detector.test_momentum_scale_fit 55 OK at the rework head;
+tests/tools test_scifix_* 57 OK; check_naming (full clone, baseline compared): no new findings.
+
+Rework 2 (V-H-KAPPA-SL-6, fix f22d368b8, author's decision 2026-12-01; records in out/H-KAPPA-SL/3): a pair of
+neighbouring second differences that are both exactly 0 is not counted; limits unchanged. Statistic study
+(code/flat_pairs.py, results/flat_pairs.json): sparse full histograms with a floor (1e-300, 1e-12, 1e-6) in the empty
+cells or a pedestal (1e-3, 1) in every cell, 550 lattices: exact 0 at the fix, 350 at 6581ed33c; 2205 sampled
+lattices of the earlier generators: none exact, lowest fraction 0.52; exact lattices (174 cases, eight spacings):
+unchanged except box and flat shapes, block-constant cells and one rounded-weight case (6 digits, 0.002/TeV), now sampled; full-precision
+exact at most 0.07. Fits (code/plateau_fits.py, results/plateau_fits.json, 30 toys x 3 grids, head against
+f425532a5): constant pedestals 1e-300 to 0.05 of the peak to +-8/TeV, a flat top, floored tails: 540 of 540
+identical; block-constant over 5 to 50 cells: every fit converged at the parent (241) still converges, with a block.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sample_with_a_floor_or_pedestal_is_sampled` (parent f425532a5, fix f22d368b8) | analytic (runs of one value are no evidence) + exact control with a pedestal | fail (assertion: converged; also at 6581ed33c) | pass | no | E6 |
+
+Mutant: doubly-flat pairs counted again, killed by that test. The triplet-fraction mutant, killed at cdfac4a0f by
+test_sparse_unit_cells_without_neighbours_are_sampled, survives at f22d368b8: tied runs no longer count, so no
+sparse sample found is decided by that rule alone (fractions 0.43 or more over 1000 seeds); the test now asserts the
+refusal and the low triplet coverage (ledger gap). Module: test_momentum_scale_fit 56 OK at the rework
+head; tests/tools test_scifix_* 57 OK; check_naming (full clone): no new findings.
+
+Round 4 (V-H-KAPPA-SL-7, fix 84b9f7def, author's decision 2026-12-01 "Always check lattices"; records in
+out/H-KAPPA-SL/4: code/, results/, logs/, mutants/): the sign-change classification is removed and every lattice is
+checked with the d^2 / 6 cell variances. Toys (in-process harness against f425532a5): sparse full histograms of a fresh
+20000-entry sample in 0.00005/TeV cells on nine underlays (zero, floor 1e-6, pedestal 1e-3, jittered and alternating
+floors, linear and Gaussian pedestals, the sample plus an exact shape of 1% and 100%; code/sparse_toys.py, 40 toys x 3
+grids each): 0 of 1080 fits converged; the verifier's binned samples (seeds 9001, 9003; 300 toys, fine grid and steps
+0.1 to 1.0): 1694 of the 1695 fits that converged at f425532a5 refused, the one accepted 0.15 of its error from the
+dense scan. Exact templates (code/identity.py, results/identity_all.json; 25 templates, 30 toys x 4 grids, 3360 fits):
+of 1673 fits converged at f425532a5, 1475 on 22 templates keep status, kappa and error and gain only the block
+(predicted kappa scatter at most 0.017 of the error on 0.01/TeV cells or finer, 0.021 on 0.025); refused now: every
+7th cell missing or written as 0 (63 of 63 each), 0.05/TeV cells 2 of 20, 0.1 and 0.2/TeV 2 of 2 each, 5-cell blocks on
+0.025/TeV 36 of 48; two widths (not a lattice) identical in 120 of 120 fits.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_sparse_sample_on_a_smooth_underlay_refused` (parent f425532a5, fix 84b9f7def) | analytic (cells count by their scatter) | fail (assertion: converged; also at d14b5d99c) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_pass_the_check` | property (exact lattices pass; holes refused) | fail (assertion: no block; also at d14b5d99c) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattice_with_a_linear_pedestal_passes` | property | fail (assertion: no block; also at d14b5d99c) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_lattice_template_order_and_split_cells_unchanged` | property | fail (assertion: no block; also at d14b5d99c) | pass | no | E6 |
+
+Tests renamed in this round (classification wording dropped; the tables of rounds 1 to 3 keep the old names, see the history note). Mutants on
+84b9f7def (ledger): lattices not checked, d^2/60, a cell as one entry, no empty-neighbour variance, rows not summed,
+no template a lattice, every template a lattice: all killed. The classifier mutants of rounds 1 to 3 are dropped from
+the ledger (their code is gone). Module: test_momentum_scale_fit 57 OK at the round-4 head; tests/tools
+test_scifix_* 57 OK; check_naming (full clone): no new findings; check_layering: no violations.
+
+Round 5 (V-H-KAPPA-SL-10 to -12, text only for the check; author's decision 2026-12-01 "(a) state the limit, file
+(b)"): the docstring, reference page, ledger gap and SFA-2026-060 state that the lattice check assumes independent
+cell scatter and does not detect a sample smoothed, interpolated or rebinned onto a finer lattice (verifier: pull
+widths 1.16 to 1.61 at 2000 muons against 1.02 exact; effective_entries 1.2e6 to 8e9 for about 92000 entries, the
+sign), and name the further exact-template refusals (0.025/TeV cells through the error-scatter limit, cuts, gaps,
+flat tops and boxes in coarse cells). The lattice refusal reason now names finer cells as the remedy for a template
+of expected values (the reason text only; passing fits are unchanged). History note added for the round-4 test
+renames. Module: test_momentum_scale_fit 57 OK; tests/tools test_scifix_* 57 OK; check_naming (full clone): no new
+findings; check_layering: no violations (out/H-KAPPA-SL/5).
+
+Passing checks show software consistency, not physical validity.
+
+## DC-H-KAPPA-TA (2026-12-02 to 2026-12-03, E6): momentum_scale_fit.py cosmics step noise measured on chi2 itself (MUSCALE-COSMICS-TEMPLATE-STEP-NOISE follow-up, issue H-KAPPA-TEMPLATE-AGNOSTIC)
+
+Author's decision 2026-12-02: adopt the check and state the residual gap. Verifier V-H-KAPPA-TA (rework, 5 findings)
+answered by f097df807. Environment: the E6 node, the detector-content venv's Python 3.13.2. Records under
+out/H-KAPPA-TA/1/study (in-process harness h.py on run_cosmics; brown.py, cal.py, cal2.py, judge.py, jitter.py,
+exact2.py, ident.py, mut.py, atparent.py with their JSON and logs). Parent a324bd805; fixes 414eb40cf (check),
+20ab4e683 (numbers test), f097df807 (rework: scan limited to 3 errors, referred to the minimum).
+
+Rule and history (disclosed): (1) the first rule refused on the scatter of the lower bound; judged on seed 9101 it
+left 2 kept fits beyond 3 reported errors from the dense scan, so it was tightened to the model exclusion with the
+upper bound (414eb40cf); (2) that version scanned +-12 fit-point spacings and compared with the model's D at the
+minimum; the verifier found good random templates on grids that are not refined refused at 2 to 32% (the steps grow
+away from the minimum: measured over model 3.1 in that window, 1.09 within +-3 errors); f097df807 limits the scan to
+3 fitted errors and refers the measured variance to the minimum with the shape of a walk whose step variance follows
+the template's weight; recalibrated on new seeds before any judged run of the new rule.
+
+Calibration (fixed before judging): pure random walks through the operator (7 configurations, 2000 to 4000 walks,
+seeds 20261202+): d / D 0.995 to 1.008, the lower bound above D in 0.10 to 0.25%. Good random templates, a fresh
+template per toy (cal2.py; template seeds 8500000+k, data 8600000+k; 2M unit or 4M weighted U[0.5,1.5] entries in
+0.0005/TeV cells; grid steps 0.0125, 0.015, 0.02, 0.025, 0.03/TeV and refined 0.1/TeV): fits that pass the model and
+are refused by the check: unit 400 muons 0 of 229, weighted 400 muons 1 of 289 (0.02/TeV grid), unit 2000 0 of 261,
+weighted 2000 0 of 350; total 1 of 1129 (0.09%, 95% 0.002 to 0.5%); per grid step 0 or 1 of 5 to 60 (95% upper
+bounds 6 to 52%); window over minimum D 1.02 to 1.14 (median). 250k weighted rows against 400 muons: 4 fits pass the
+model, none refused. Exact lattices (cal.py, data seeds 8700000+k, 40 toys, grids 0.01, 0.02, 0.1, 0.3/TeV): 0 of
+786 on 0.0005 to 0.025/TeV cells, 1 of 46 on 0.05/TeV cells; first study (seeds 8100000+k, 100 toys) 0 of 1964.
+
+Judged (judge.py: 15 smoothed, interpolated or rebinned variants of a 100k sample on 0.001/TeV cells, grids 0.01, 0.1,
+0.3/TeV, 2000 muons; dense-scan oracle chi2 every 0.002/TeV, iterated cubic). Fresh: seed 9301 (toys 7600000+k, 60)
+and the calibration seeds. Not fresh: seed 9201 judged the previous version; 9101 judged the first rule; 9001 (judged
+only with the previous version; the first rule's run on it failed on a pre-existing _solve3 error and gave no result),
+9003 with unit weights, the 20000-muon set and the jitter set are the round-1 verifier's configurations, whose results
+with the previous version were known before the rework; the calibration configuration is the one round 1 reported
+failing, on new seeds. Previously converged fits refused / kept / kept beyond 3 errors from the dense scan (parent) /
+kept beyond 3 errors from the truth: 9301 1157 / 289 / 0 (6) / 4; 9201 1264 / 255 / 0 (7) / 20; 9001 (150 toys) 2993 /
+641 / 3 (14) / 22; 9101 1249 / 291 / 1 (3) / 12; 9003 with unit weights (90 toys) 1738 / 432 / 2 (2) / 47. Kept pull
+widths 1.17 to 2.6 (0.02/TeV Gaussian kernel 1.17 to 1.23). 20000 muons (seed 9001, 36 toys): 146 of 581 refused, 435
+kept (pull widths 1.05 to 2.5), 1 beyond 3 errors from the dense scan (2). Rows off a lattice (jitter.py: a 60k sample
+written 8 times with Gaussian jitter, 400 muons, grids 0.02 and 0.1/TeV, 40 toys): jitter 0 and 0.002/TeV refused,
+0.01 and 0.03/TeV kept in part (pull widths 1.54 and 1.64); 61 of 134 kept overall (the round-2 verifier: about half
+kept at 0.01/TeV, nearly all at 0.02 to 0.03/TeV). Exact templates newly refused (exact2.py, 30 toys, data seeds
+8800000+k): 0.025/TeV cells with a 0.05/TeV resolution 20 of 32 (0.01/TeV cells 0 of 65); sites on the bin edges
+0.005, 0.01, 0.025/TeV: 2 of 90, 13 of 64, 9 of 26; a hard cut at |q/pT| = 4.6 on 0.005/TeV cells 14 of 15; a 0.1/TeV
+hole in 0.001/TeV cells 38 of 98; 0.03 and 0.04/TeV cells converge too rarely at the parent to count (4 fits, none
+refused). Identity at 414eb40cf: every CLI call of the a324bd805 test module (57 tests, 778 calls) through both
+scripts: 777 identical apart from the added block, the other a resonance rejection with exit 2 at both; f097df807
+changes only the chi2_roughness numbers and verdicts.
+
+Verifier V-H-KAPPA-TA round 2 (confirmed; out/V-H-KAPPA-TA/2/verdict.json): good random templates, a fresh
+template per toy, 5 of 2759 refused (0.18%, 95% 0.06 to 0.42%; compatible with 1 of 1129); own fresh smoothed samples
+76.3 to 83.1% refused (seeds 52001 to 52003 and 9001 rerun); on its own-law sample (seed 52003) 17 of 90 kept fits lie
+more than 3 errors from the truth (19%, above the 11% of seed 9003 here), so the share depends on the sample.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_smoothed_sample_refused_by_the_chi2_roughness` (parent a324bd805, fix 414eb40cf, rework f097df807) | independent implementation (test-side chi2 second differences over the block's window, factor 1.6) + invariant (rows model D) + the error limit alone deciding the interpolated case | fail (assertion: exit 0, converged 0.1945 +- 0.0300) | pass | no | E6 (venv Python 3.13.2) |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_exact_lattices_unchanged_by_the_chi2_roughness` | property (exact lattices keep their fit; scatter below half the limits; whole-cell steps) | fail (error: no chi2_roughness block) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_chi2_roughness_numbers_reproduced` (fix 20ab4e683) | independent implementation (d_measured and window_over_minimum 1e-4, dof, bounds and propagated scatter 1e-6) | fail (error: no chi2_roughness block) | pass | no | E6 |
+| `tests/skills/hep_detector/test_momentum_scale_fit.py::CosmicsTemplateSteps::test_good_random_template_on_a_coarse_grid_kept` (fix f097df807) | property (a good random template on 0.025 and 0.03/TeV grids, not refined, kept; scan within 3 errors) | fail (error: no chi2_roughness block; at a2a5ab800 both fits refused) | pass | no | E6 |
+
+Mutants (killed_by in the ledger): the check never refuses (smoothed test); no whole-cell points (exact test);
+degree 3 (smoothed, numbers); lag 4 spacings (smoothed, coarse-grid); model never excluded (smoothed); lower bound
+propagated, expectation without the polynomial removal, no reference to the minimum (numbers); error-scatter limit
+dropped (smoothed); scan not limited to 3 errors (smoothed, coarse-grid); d_measured x100 (smoothed, numbers,
+coarse-grid). Not killed, justified: the kappa-scatter limit dropped (never refuses alone in 8693 refusals of the
+judged toys; round 2 shows it cannot bind before the error limit for the fit's 5- and 9-point layouts) and the
+unscannable branch made to converge (no input found). Modules: test_momentum_scale_fit,
+test_hep_detector_audit, test_script_guards, test_cli_robustness, tests.tools.test_scifix_*, and run_all_checks
+--part static --no-cli at the docs head (counts in the unit's result.json).
+
+## 0.73.0 release check (2026-12-01, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `304f16ba` on `release/0.73.0`, with the attested-only switch `699d3feb` (approvals A40, A46) before it and
+the CHANGELOG bullet for the jobs of record `fdcf4a1c` after it, based on main `fcb76657` (PR #439 merged). Minor release:
+- the hep-detector content program, Stage H: KAPPA follow-ups, CHK-AT-03-02 and old S1 sign-offs (PR #435), jobs of
+  record for three adapters (PR #436), ledger work part 2 (PR #437), the simcal id migration and the Stage B checker
+  questions Q1-Q4 (PR #438), and ledger work part 3 (PR #439);
+- contracts 3.29.0 unchanged (two simcal sidecar schemas with their own versions; no artifact type, field, vocabulary
+  term, rule or capability changes); `CORE_VERSION` 1.17.0 (from 1.16.0); E2 (the regeneration on
+  `e2/regen-20261130`) is not in this release.
+
+What changed on the release branch:
+- `legacy.ATTESTED_ONLY = True`: old simcal schema ids are read only for attested files, with the temporary opt-out
+  `HEP_RESEARCH_SIMCAL_ATTESTED_ONLY=0` in 0.73.x (A46); the notices, the naming map, the gate record and two tests follow;
+- version 0.73.0 in the same 14 files as 0.72.0; `CORE_VERSION` 1.17.0; adapter versions as in PR #436;
+- a CHANGELOG `0.73.0` section, made from the former `Unreleased` entries plus a bullet for the jobs of record; the
+  seven unreleased sci-fix ledger entries name release 0.73.0, and advisories SFA-2026-059 to SFA-2026-063 carry their
+  `fixed` 0.73.0 events; the reference inventory records the new version.
+
+No regeneration: committed outputs keep the versions that wrote them, and the release changes no committed result.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #439 at `2cb11dcd` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8097232 at `fdcf4a1c`, hpa-wn33 (AMD EPYC 9645, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6255 tracked files, full history): `run_all_checks.py --jobs 12` | 34 pass, 0 fail; units 11,649 run, 0 failures, 0 errors, 575 skipped, 716 modules, none unfinished (927 s) |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 0 fail, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.73.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).
+
+## CHK-AT-02-02 (2026-11-30 to 2026-12-02, detector-content Stage B unit F-S12-tracker, brought to main by H-E2 and H-E2-OVF): tracker_resolution.py curvature error far from the origin or with one much more precise layer (sci-fix, S1)
+
+`curvature_sigma` formed the normal matrix of (1, x, x^2) from the raw positions and solved it by Cramer's rule, so it
+lost precision in two ways, both with status ok and exit 0. Far from the origin: the median relative error of jittered
+five-layer equal layouts over 1 m (10 um, 200 layouts each, the function at `ba5ac6ea` against the exact rational
+value, rerun 2026-12-02) is 4.9e-13 at offset/span 1, 1.1e-8 at 8, 6.2e-7 at 16, 1.9e-5 at 30, 4.4e-5 at 32, 2.5e-3
+at 64, 2.9e-2 at 100 and 0.16 at 128, roughly (offset/span)^6 (the verifier's independent run: 3.6e-13, 1.1e-8,
+6.1e-7, 3.8e-5, 1.8e-3, 0.11 at 1, 8, 16, 32, 64, 128); through the CLI, 5 equally spaced layers over 1 m, 10 um, gave
+sigma_k 7 % too small at 100 m and 8.6 times too small at 300 m, and an uncaught ValueError at 200 m (reproduced). At
+any origin, one layer much more precise than the rest and not at x = 0 (CLI at `ba5ac6ea`, reproducing the verifier):
+positions 0.1153, 0.1814, 0.7363 m with 1e5, 10, 1e5 um: +2.4 %; 0, 0.5, 1 m with 1e6, 10, 1e6 um: -98 %; 0 to 1 m
+in steps of 0.2 with 10 um at 0.6 m and 1e5 um elsewhere: +289 %; resolution ratio 1e3 in the first and third
+layouts: 7.4e-7 and 2.0e-5; the precise layer at x = 0 (0, 0.5, 1 m with 10, 1e6, 1e6 um): exact. Positions given
+relative to the most precise layer (the advisory's remedy) give each of these one-precise-layer cases within 2e-15 at
+`ba5ac6ea`.
+Defect since 0.14.0 (6721da68). Tests-only commit `ba5ac6ea` (the entry's parent), fix `03b58864` (centre and scale
+the positions); follow-ups `1e132285` (test) and `0d722fb4` (two-pass modified Gram-Schmidt QR, scale-free
+conditioning test, V-H-E2-1: the first fix refused well-conditioned layouts with one precise layer from ratio 616),
+`5f27cdcd` (test) and `050e7d04` (float-range rejection, error law and ratio edges documented, V-H-E2-2), H-E2-OVF
+`2126011d`, `4355695e`, `7c491e20`, `a9ca4f9a` (overflow and underflow routes refused with exit 2, V-H-E2-OVF-1, -2)
+and the lead's `113609dd` (V-H-E2-OVF-4). Cherry-picked from `6498b2a5` (tests) and `d71c7df5` (fix) on
+`detector-content/_old/F-S12-tracker-r1`. Oracles: the exact least-squares closed form for N equally spaced points
+(the value PDG RPP 2025 eq. (35.68) approximates; eq. (35.69) at equal spacing), eq. (35.69) itself (translation
+invariance) and the exact rational value 4 (X^T W X)^-1_cc (fractions on the float inputs); all transcribed by the
+same assistant (gap). Evidence files `tests/skills/hep_detector/test_f_s12_tracker_resolution_origin.py` and
+`tests/skills/hep_detector/test_h_e2_tracker_resolution_conditioning.py`; tolerances in the test files.
+
+Parent records: each evidence file copied into a checkout of the parent (the method, no adaptation). A test added by
+a follow-up ran at that follow-up's parent (column "Parent commit"), as its defect is the one that follow-up fixed.
+`test_basis_normalised_by_the_kept_norm` (added in `5f27cdcd`, it guards mutant TR-M10) passes at its follow-up's
+parent `0d722fb4` and was rerun at the entry's parent `ba5ac6ea` on 2026-12-02 (E6, the detector-content venv's
+Python 3.13.2), where it fails by assertion (relative error 1.0: the parent returns 0.0); the ledger record is the one
+at `ba5ac6ea`. It fails there because of its resolution ratio 1e12, not its 1000 m offset: the parent also returns 0.0
+with the layout moved to the origin (0.1153, 0.1814, 0.7363 m; exact 4.9068e8 /m), so the offset defect is
+discriminated by the analytic record alone (gap). `test_verifier_cli_layout_is_accepted_and_exact` passes at
+`ba5ac6ea` and fails at `44d4df7a`, the first fix's tree (it pins the first fix's false refusal, V-H-E2-1): a
+regression record, not an independence record. Its oracle (exact rational value, within 1e-12) covers the verifier's
+six-layer CLI layout (5 um and 10000 um); one precise layer among coarse ones at ratios 1e3, 1e6, 1e10 (within 1e-9)
+and layouts placed by the exact scale-free measure at 2x the documented limit (within 1e-6; at 0.5x refused) are in
+the same test. `test_position_beyond_the_float_range_names_the_position` was added with its fix in `113609dd` and ran
+at `a9ca4f9a` (the same file copied in). Fix column: the branch head.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|---|
+| `test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_equal_spacing_matches_the_closed_form_at_every_offset` | analytic (locator: closed form, RPP 2025 eq. 35.69, transcribed) | `ba5ac6ea` | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_unequal_layout_matches_the_pdg_fit_at_the_origin_after_any_translation` | invariant (RPP 2025 eq. 35.69 at the origin, transcribed; not counted) | `ba5ac6ea` | fail (assertion) | pass | no | E6 |
+| `test_f_s12_tracker_resolution_origin.py::TranslationInvariance::test_negative_control_the_pre_fix_algorithm_fails_far_from_the_origin` | negative control (pre-fix algorithm emulated) | `ba5ac6ea` | pass | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_verifier_cli_layout_is_accepted_and_exact` | behavioral (regression test; exact rational value, not counted) | `44d4df7a` | fail (assertion) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_one_precise_layer_at_extreme_ratios_is_accepted_and_exact` | analytic (regression test) | `44d4df7a` | fail (error) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_nearly_coincident_positions_at_the_limit` | behavioral (regression test) | `44d4df7a` | fail (error) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_two_precise_layers_at_the_resolution_ratio_limit` | behavioral (regression test) | `44d4df7a` | fail (error) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_fewer_than_three_distinct_positions_has_its_own_message` | behavioral (positive control) | `44d4df7a` | pass | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_outer_pair_message_states_the_measure_not_a_ratio` | behavioral (regression test) | `0d722fb4` | fail (assertion) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::Conditioning::test_basis_normalised_by_the_kept_norm` | independent implementation (locator: exact rational value, eq. 35.69) | `ba5ac6ea` (pass at `0d722fb4`) | fail (assertion) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_cli_resolution_beyond_the_float_range_is_rejected` | behavioral (regression test) | `0d722fb4` | fail (error) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_weights_underflowing_against_a_precise_layer_are_rejected` | behavioral (regression test) | `0d722fb4` | fail (error) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_derived_result_overflowing_the_float_range_is_rejected` | behavioral (regression test) | `2126011d` (script as at `050e7d04`) | fail (error: traceback, no JSON) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRange::test_lever_arm_overflowing_the_float_range_is_rejected` | behavioral (regression test) | `2126011d` (script as at `050e7d04`) | fail (error: traceback, no JSON) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_ordinary_inputs_are_unchanged_by_the_guards` | behavioral (positive control) | `7c491e20` (script as at `4355695e`) | pass | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan` | behavioral (regression test) | `7c491e20` (script as at `4355695e`) | fail (assertion: traceback, exit 1) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_underflowing_denominators_are_refused` | behavioral (regression test) | `7c491e20` (script as at `4355695e`) | fail (assertion: ZeroDivisionError, exit 1) | pass | no | E6 |
+| `test_h_e2_tracker_resolution_conditioning.py::FloatRangeRoutes::test_position_beyond_the_float_range_names_the_position` | behavioral (regression test) | `a9ca4f9a` | fail (assertion: the resolutions blamed) | pass | no | E6 |
+
+Local mutants of `curvature_sigma`, rerun at the branch head on 2026-12-02 (E6), each file run separately; the
+session-3 runner (`out/H-E2/3/code/mutants.py`) no longer matches the head source for TR-M1 and TR-M2 (the mean line
+now sits in a try block with a guard), TR-M3 and TR-M4 (the return now goes through `_quotient`) and TR-M11 (the
+weight check is now `if not wsum < math.inf`), so those five were adapted to the same edits of the head code
+(TR-M11: that check made `if False`). Killed by `test_f_s12_tracker_resolution_origin.py`: TR-M3 (the 1/h^2
+back-transformation dropped) and TR-M4 (no sqrt(sum w)) only. Killed by `test_h_e2_tracker_resolution_conditioning.py`:
+TR-M1 (no centring), TR-M2 (centre on the unweighted midpoint), TR-M3, TR-M4, TR-M6 (limit loosened to 1e-12), TR-M7
+(tightened to 1e-6), TR-M8 (conditioning test removed), TR-M9 (an absolute test on the kept norm), TR-M10 (basis
+normalised by the column norm; only by `test_basis_normalised_by_the_kept_norm`), TR-M11 (only by
+`test_sum_of_weights_above_the_double_maximum_is_refused_in_momentum_and_scan`) and TR-M12 (message quotes a ratio
+again; only by `test_outer_pair_message_states_the_measure_not_a_ratio`). TR-M1 and TR-M2 pass the translation tests.
+TR-M5 (one Gram-Schmidt pass instead of two) survives both files, numerically indistinguishable over 20000 layouts
+(verifier), kept as a stated guard (gaps). No mutant is a revert (the pre-fix algorithm is emulated by the negative
+control instead).
+
+Grade: C3 D2: analytic (the closed form) and independent implementation (the exact rational solve of the normal
+equations in fractions, a different algorithm from the tool's QR), both with locator basis (scifix:S03, claims C10 and
+C1301), plus the translation invariant and the negative control; D2 from the two independence nodes, both failing at
+`ba5ac6ea`. The draft listed the translation test as an independent `invariant` kind and the exact rational tests as
+`analytic`; invariants are not independent kinds, so the translation test is evidence only and the exact rational record
+is counted as independent implementation (lead integration). Both counted kinds evaluate eq. (35.69) (scifix:C1301), the
+rational oracle is the parent's algorithm in exact arithmetic, and every record computes its expected value from a
+formula transcribed by the same assistant (transcription rule, reported, stated in gaps). A third-party record (for
+example `numpy.polyfit` with weights, its covariance of the quadratic coefficient compared with the tool) could be
+added; whether it would count as a third-party definition is the maintainer's decision, so it is not recorded. Advisory
+SFA-2026-064 (introduced 0.14.0 at 6721da68; open range until the release that ships the fix). Maintainer sign-off
+2026-12-02 (whole entry, with the stated gaps; the C3 relabel accepted). Committed outputs within a few metres of the
+origin with one shared resolution change in the last digits only (no status, verdict, rank or bound changes).
+
+E2 regeneration: `40925178` on E2 (macOS 27.2, Python 3.13.2, NumPy 2.5.3): the tracker examples, the contracts fixture
+`contracts/fixtures/design/spectrometer`, geant4-thin-silicon and design-minimal-spectrometer regenerated in
+maintenance.md order; `git diff --stat`: 175 files changed, 1006 insertions(+), 1006 deletions(-); PNG files changed: 0.
+The four test files that failed on the branch until the regeneration (`tests/examples/test_design_collider_tracker.py`,
+`test_design_space_spectrometer.py`, `test_geant4_thin_silicon.py`,
+`tests/skills/hep_detector/test_evaluate_design.py`), with `test_design_minimal_spectrometer.py` and
+`tests/contracts/test_design_contracts.py`: 47 tests OK, 1 skipped (on E2); `tools/run_all_checks.py`: 31 pass, 3 fail
+on E2, from 5 unit-test failures that also fail at cc7ff1d04 without the regeneration (the author's check; not caused by
+it). In the Linux preview at cc7ff1d04 (run notes of 2026-12-02) 210 paired numeric values changed, the largest relative
+change 9.8e-13 (the fixture's charge-confusion lower bound 5.046649269738452e-55 -> 5.046649269733495e-55), all others
+about 1e-14. The same run also rewrites script hashes that were already stale in the committed outputs (scripts not
+changed here or changed earlier on main): tracker_resolution.py 58d9ee5e7e674e39 -> be5cc7a7a1a96ff8 (CALC-TRK run
+records of both tracker examples and the fixture), charge_confusion_rate.py 8ba9e84638be1a5b -> 6ee0a93203f2f266
+(CALC-CC of design-space-spectrometer and the fixture) and calorimeter_resolution.py 72953ec410ec762c ->
+ca80826af348694e (CALC-ECAL of design-collider-tracker). Two differences from the expected diffs, both checked and
+accepted (H-E2, refreshed run notes 2026-12-02): (1) the regenerated records carry the plugin version 0.73.0 and
+contracts 3.29.0 (design-minimal-spectrometer outputs were written at 0.60.0 / 3.23.0, the others at earlier versions)
+and the hashes covering them change: regeneration on a 0.73.0 tree writes these stamps, and at base 051928ebc on Linux
+the same example rewrites only them, so it is not a platform effect; (2) design-minimal-spectrometer values move in the
+last digits (for example 0.016554658859681815 -> 0.016554658859681985, 0.0950222983947967 -> 0.09502229839479685;
+CALC-CC-N*, CALC-CHAN-N*, candidates, design spec, requirements-baseline draft, results.json) because the example also
+calls `tracker_resolution.py`: this is CHK-AT-02-02 (the same values move on the unmerged branch 113609dd7 and not at
+base 051928ebc, so main's `multiple_scattering.py` change CHK-AT-03-02 does not enter). The run records' `platform`
+field records the E2 macOS version (macOS-27.2), except design-space-spectrometer's (below).
+design-space-spectrometer re-recorded on a glibc host (`6d930c37`, lead): its byte pin
+(`test_design_space_spectrometer.test_reproduces_committed_output`) runs only where `math.erfc` rounds like glibc
+2.34/2.39 (`tests/_platform.py` `recording_erfc`: NSTCCore EL9, GitHub ubuntu-24.04) and skips on macOS. On E2 two
+charge confusions came out one ulp lower (0.011431975894302435, 6.439410942780634e-06), so the pin failed on NSTCCore;
+the example was regenerated at `40925178` on NSTCCore (glibc 2.34, detector-content venv: Python 3.13.2, NumPy 2.4.6):
+22 files, those two values and their bounds in the last bit (0.011431975894302436, 6.439410942780636e-06, as in the
+Linux preview), the CALC-CC hashes, and the 9 run records' `platform` (Linux). The test then passes on NSTCCore, with
+`test_evaluate_design.py` and `test_design_contracts.py`. The other E2 outputs and the contracts fixture keep the E2
+bytes. Also on E2, beyond the Linux preview: geant4-thin-silicon's `results.json`, `benchmarks-sp.json`,
+`benchmarks-mpv.json`, `artifacts/response.json` and the literature record carry the 0.73.0 / 3.29.0 stamps (written at
+0.70.0 / 3.28.0) and `detection_limit_relative` 0.06793162748330062 -> 0.06793162748330063 (last bit, macOS libm); its
+replay test passes on NSTCCore.
+
+## DC-H-E2 (2026-11-30, E6): geant4_benchmarks.py help and docstring (CHK-AT-09-05, CHK-AT-09-06, CHK-AT-09-07)
+
+Three documentation fixes in `skills/hep-detector/scripts/geant4_benchmarks.py` (ledger `documentation_fixes`
+H-E2-G4BENCH-HELP-KEYS, H-E2-G4BENCH-G4SIM-KEYS, H-E2-G4BENCH-TOF-SIGMA-T; internal sources only). No computed value
+changes; the script sha256 recorded in the outputs changes, hence the E2 regeneration: geant4-thin-silicon records
+74fda69c4227d735 (main's previous version) and design-minimal-spectrometer 7e391dc5e2029750 (already stale), both
+-> 0fce726f210282bf. Parent records: each test file copied into a
+checkout of the fix's parent (the method, no adaptation); environment E6.
+
+**H-E2-G4BENCH-HELP-KEYS** (CHK-AT-09-05; test `bbd654b7`, fix `f0835058`): `--help` prints the whole module docstring
+with the detector benchmarks' config keys (`description=__doc__`, `RawDescriptionHelpFormatter`), as
+`geant4-study-protocol.md` says. Mutants G4-M1 (description back to the first docstring line) and G4-M2 (the default,
+re-wrapping formatter) killed by `test_h_e2_g4bench_help_keys.py`.
+
+| Test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_h_e2_g4bench_help_keys.py::HelpListsTheConfigKeys::test_help_names_the_probed_keys` | behavioral | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_help_keys.py::HelpListsTheConfigKeys::test_help_carries_every_line_of_the_key_list` | behavioral | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_help_keys.py::HelpListsTheConfigKeys::test_help_exits_zero` | behavioral | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_help_keys.py::HelpListsTheConfigKeys::test_the_protocol_points_at_help` | behavioral | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_help_keys.py::HelpListsTheConfigKeys::test_negative_control_first_line_has_no_key` | negative control | pass | pass | no | E6 |
+
+**H-E2-G4BENCH-G4SIM-KEYS** (CHK-AT-09-06; test `fc982912`, fix `48d65911`, test follow-up `44d4df7a`: a key counts
+only as an item of the key list, still failing at the parent): the docstring names the config keys of the g4sim
+field-propagation (ir, primaries, crossings, field_tesla, tolerance_um) and material-definition (geometry, detector,
+probe, cells, scorer, tolerance_relative) benchmarks and what the g4sim path checks, and the scope-keys usage names
+`--ir`. Mutants G4-M3 (field_tesla dropped), G4-M4 (probe dropped; killed after `44d4df7a`) and G4-M5 (`[--ir IR]`
+dropped) killed by `test_h_e2_g4bench_g4sim_keys.py`.
+
+| Test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_h_e2_g4bench_g4sim_keys.py::G4simKeysAreDocumented::test_field_propagation_g4sim_keys` | behavioral | fail (error) | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_g4sim_keys.py::G4simKeysAreDocumented::test_material_definition_g4sim_keys` | behavioral | fail (error) | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_g4sim_keys.py::G4simKeysAreDocumented::test_scope_keys_usage_names_every_option` | behavioral | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_g4sim_keys.py::G4simKeysAreDocumented::test_negative_control_element_spec_entries_lack_the_g4sim_keys` | negative control | pass | pass | no | E6 |
+
+**H-E2-G4BENCH-TOF-SIGMA-T** (CHK-AT-09-07; test `3d6bc4ba`, fix `bbd0602a`): tof-layer-consistency's `sigma_t_ps` is
+the uncorrelated single-hit resolution of one layer, the same for both layers and equal to the reco spec's
+`tof.sigma_t_ps`; a common-mode term cancels and is not included. The width rule sqrt(2) sigma_t_ps is unchanged
+(design-minimal-spectrometer ladder `bench.results.json` keeps expected 141.421 ps). Mutants G4-M6 (the common-mode
+sentence removed), G4-M7 (the function docstring's definition removed) and G4-M8 (width rule without sqrt(2)) killed
+by `test_h_e2_g4bench_tof_sigma_t.py`.
+
+| Test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_detector/test_h_e2_g4bench_tof_sigma_t.py::SigmaTIsDefined::test_key_list_entry` | behavioral | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_tof_sigma_t.py::SigmaTIsDefined::test_function_docstring` | behavioral | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_tof_sigma_t.py::SigmaTIsDefined::test_linked_section_exists` | behavioral | pass | pass | no | E6 |
+| `tests/skills/hep_detector/test_h_e2_g4bench_tof_sigma_t.py::SigmaTIsDefined::test_expected_width_unchanged` | behavioral (width rule pinned; kills G4-M8) | pass | pass | no | E6 |
+
+E2 regeneration: `40925178` on E2 (macOS 27.2, Python 3.13.2, NumPy 2.5.3), with CHK-AT-02-02's (section above): only
+the geant4_benchmarks.py version and the hashes covering it change in geant4-thin-silicon's 7 study run records and
+design-minimal-spectrometer's 9 files, plus the two accepted differences recorded under CHK-AT-02-02 (version stamps
+0.73.0 / contracts 3.29.0; design-minimal-spectrometer last digits from CHK-AT-02-02); the ladder tof-layer-consistency
+width is unchanged. `git diff --stat`: 175 files changed, 1006 insertions(+), 1006 deletions(-); PNG files changed: 0;
+`tests/examples/test_geant4_thin_silicon.py` (failed on the branch by the recorded script version) and the other test
+files of the run: 47 tests OK, 1 skipped (on E2); `tools/run_all_checks.py`: 31 pass, 3 fail on E2, from 5 unit-test
+failures that also fail at cc7ff1d04 without the regeneration (the author's check; not caused by it). The run records'
+`platform` field records the E2 macOS version (macOS-27.2).
+
+## DC-H-XPLAT (2026-12-02, E6): committed outputs reproducible across platforms (HEP_RESEARCH_REPRODUCIBLE=1)
+
+Author decisions (2026-12-02): "yes, do it after the E2 PR, with rounding"; rounding "Only in reproducible runs
+(Recommended)"; job-of-record pinned files "Leave them out (Recommended)".
+
+**What changed.** `core/repro.py`: one switch, `HEP_RESEARCH_REPRODUCIBLE` (on only when exactly `1`),
+`round_floats` (finite floats to 12 significant digits; ints, bools, strings, non-finite values unchanged),
+`environment()` (python `"3"` and every other host field `"reproducible run (not recorded)"` under the switch, the
+real values otherwise) and `on()` (an example's `main()` runs under it and restores the variable). Under the switch:
+the nine hep-detector tools whose stdout `evaluate_design.py` stores and hashes round their output before printing
+(so the file, its hash, the value read from it and the in-process search agree); `evaluate_design.py` run records
+(five sites) name no host; `toy_spectrometer.py` names no NumPy version; `bc-propagation-fit` and
+`ml-classifier-to-inference` record no versions and round their artifacts before hashing them; the six theory
+`make_artifacts.py` and the `derive.py` of dis-parton-model, drell-yan-lo and tmd-gaussian-lo round what they write;
+`tests/contracts/design_fixtures.py` rebuilds the fixture under the switch. Normal runs are unchanged
+(`tests/skills/hep_detector/test_reproducible_tool_output.py`: without the switch the output equals the old full
+precision and the switch changes it only by rounding). Not rounded, with reasons: `evaluate_design.py`'s own writer
+(decoded search genomes and candidates must keep the digests the recorded search names), argv tokens (built from
+rounded tool values by exact arithmetic), `check_geant4_study.py` and `geant4_benchmarks.py` (their stdout is not
+stored by `evaluate_design.py`, they hash in-memory documents, their outputs name no host).
+
+**Tests compare numerically.** `tests/_outputs.py` `numeric_differences`: structure and non-numeric values exact,
+numbers within 1e-12 relative (or abs, per-path overrides) or one step in the 12th significant digit (two C
+libraries can straddle a rounding boundary), printed floats inside strings token by token; negative controls in
+`tests/tools/test_numeric_comparator.py`. Byte pins replaced in test_design_space_spectrometer (recording_erfc gate
+dropped), test_design_collider_tracker, test_bc_fragmentation, test_detector_resolution_and_recasting,
+test_multi_era_fit, test_ml_classifier_to_inference, test_pbar_p_curvature_offset, test_analysis_to_paper
+(numbers.tex token by token; main.tex prints no number and stays byte for byte) and test_eic_profile_routing. New
+`tests/contracts/test_design_reproducible.py`: a fresh fixture build under the switch reproduces the committed
+fixture, and the normal and reproducible builds derive the same verdicts, codes, screening, comparison basis and
+ranking (numbers within 1e-9: the Gaussian-core charge confusion, an erfc tail, changes by about z^2 times the
+rounding of its upstream resolution, 1.6e-10 at the fixture's 5.05e-55). `test_evaluate_design.py`
+PassThrough.test_resolution_and_composite runs under the switch, as the fixture it compares with was written.
+
+**Regeneration** (E6: Linux 5.14.0 EL9 x86_64, glibc 2.34, venv Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1, SymPy
+1.14.0), once, theory first: six predictions of four profiles (rounding only; the theory-specs changed only in writer
+versions and were left as written; cr-secondary-ratio's bc-benchmark prediction was left as written because its
+provider test pins it at rel 1e-12 against a full-precision recomputation), three derivations (environment; the
+dis-parton-model Gauss-Legendre relative errors are machine-epsilon noise, 1e-15 absolute, and differ from E2's: that
+derivation.json is not byte-stable across hosts for those rows; no test compares them numerically),
+ml-classifier-to-inference (E2 macOS BLAS to E6: calibration temperature and ECE up to 5.7e-9 relative, inside the
+test's 1e-7; framework "numpy 2.5.3" -> "numpy reproducible run (not recorded)"; its PNG kept as committed),
+bc-propagation-fit (minimizer results move between E2 and E6 inside the test's own tolerances; the asimov
+degenerate direction's condition_number_log10 16.2 -> null is the E2 -> E6 host change: e7f088c15's code, switch
+unset, gives the same null on E6), design-space-spectrometer, design-collider-tracker (previously written on macOS 27.2),
+design-minimal-spectrometer, design-search-j16 (search_minus_official became the recorded full-precision search
+value minus the rounded official value, all 18 rows nonzero, the largest 3.19e-08 kg (example B cand-F1037); it was
+0.0; rework round 1 below rounds the search value first) and the design fixture. Every
+other change is 12-digit rounding (largest 1.6e-10 relative, the erfc tails), checked file by file against the
+previous commit at 1e-9 after removing digests, environment and writer versions. No verdict moved. Left as they are:
+the reconstruction job-of-record examples and their pinned assets, `recorded/` folders (host strings in the J16
+sources' 18 run records (macOS 26.5), the Geant4 build record, `~/Workspace/...` work paths), the `%.17g` T07
+writers, `stats-benchmarks/published-likelihood-sbottom` (pyhf not installed here; still names macOS 26.5), and
+past release manifests.
+
+`git diff --stat e7f088c15 36bf25a5e` (the code, test and regeneration commits; 36bf25a5e was a4bda4e2c before the message rewrite): 211 files, +2129 -1355; code and
+tests 30 files (+751 -56); regenerated outputs 166 files: design-minimal-spectrometer 81, design-space-spectrometer
+26, design-collider-tracker 26, fixture 18, theory 9 (six predictions, three derivations), bc-propagation-fit 3,
+ml-classifier-to-inference 2, design-search-j16 1; the rest are run.py, derive.py and make_artifacts.py.
+
+**Reruns.** Every regenerated example, the fixture and the dis-parton-model derivation run twice more on E6 under
+the switch: run 1 and run 2 byte-identical, and both byte-identical to the committed files (ml-classifier-to-inference:
+all but the kept E2 PNG). The six `make_artifacts.py --check` pass. **Cross-environment check**: the miniconda `ml`
+environment (NumPy 2.2.2, SciPy 1.16.1; the same interpreter binary as the venv, whose python3 resolves to the ml
+environment's python3.13, and the same system glibc 2.34 libm; the design tools use no NumPy, so for the design
+examples this checks only that nothing else in the environment enters; no other libm was available here): design-space-spectrometer 34 of 34 files and design-collider-tracker 47 of 47 byte-identical to the
+committed output, the design fixture 22 of 22; ml-classifier-to-inference and bc-propagation-fit differ beyond 1e-12
+(BLAS and minimizer differences with NumPy 2.2.2) and pass their tests' own tolerances (ml artifacts 1e-7,
+bc-propagation-fit's comparator); results.json of ml-classifier-to-inference identical.
+
+| Test run (E6, venv Python 3.13.2) | Result |
+|---|---|
+| `python -m unittest discover -s tests/examples -t .` | 235 run, OK (25 skipped) |
+| `python -m unittest discover -s tests/contracts -t .` (includes test_gate_verdict_snapshot, test_design_reproducible) | 2268 run, 1 failure: test_input_inspector survey invariants read the untracked, git-ignored `design-search-j16/output/A` work folder left by the in-place regeneration; passes after removing it (OK) |
+| `python -m unittest discover -s tests/skills/hep_detector -t .` | 1483 run, 2 failures: PassThrough.test_resolution_and_composite (fixed: runs under the switch, then 16 of 16 OK); test_extract_names N11 fails identically at e7f088c15 (pre-existing, not touched) |
+| `python -m unittest discover -s tests/tools -t .` | 434 run, OK |
+| `tests.core.test_repro`, `tests.contracts.test_gate_verdict_snapshot` | OK; no gate verdict moved |
+| `tools/run_all_checks.py --part static --no-cli` | first run: naming (new generic names, fixed; stale known gap `bc-propagation-fit/run.py#main/tmp` removed) and profile-tests cr-secondary-ratio (the bc-benchmark pin, prediction restored) failed; rerun after the fixes: 29 pass, 2 skip (CLI), packaging_scan failed on a broken VALIDATION.md edit of mine (fixed) and passes rerun alone (`check_packaging.py --scan-only` ok) |
+| doc and ledger tests (test_doc_consistency, test_reference_links, test_scifix_ledger, test_ci_plan, test_pyproject, test_numeric_comparator, test_outputs_keep_their_version, test_evidence_ledger) | 106 run, OK |
+
+**Rework round 1 (2026-12-02, after an independent verification; author decisions 2026-12-02 "agree, do the
+rework").** origin/main (6cf5867d2, PRs #443 and #444) merged first; CHANGELOG Unreleased keeps both bullets.
+- Comparator (`tests/_outputs.py`): the one-step allowance in the 12th digit applies only when both numbers are
+  12-digit values (`round_float(x) == x`), else a strict rel 1e-12, so the unrounded outputs (multi-era-fit,
+  pbar-p-curvature-offset, bc-fragmentation, eic-profile-routing, analysis-to-paper) keep a true 1e-12. Two ints
+  compare exactly; an int against a float is a type difference; a token that overflows to inf is a word; override
+  patterns take brackets literally; tokens compare by value ("x=1e5" agrees with "x=100000.0", decided and
+  documented); files are closed. Negative controls for every branch (`tests/tools/test_numeric_comparator.py`, 14).
+- `theory:cr-secondary-ratio` `make_artifacts.py` writes full precision under the switch (its provider test pins
+  `bc-benchmark.prediction.json` at rel 1e-12); named as an exception in `docs/maintenance.md`.
+- `evaluate_design.search_minus_official` rounds the recorded search value under the switch before subtracting;
+  J16 `results.json` keeps `figure_of_merit` and `official_value` per diagnostic row, and `test_design_search_j16`
+  compares `search_minus_official` within 1e-9 of |official_value| (that key only). New values: the 15 mass,
+  resolution and calorimeter rows are 0.0; the three charge-confusion rows are -1.3e-11, -8.8e-11 and 4.7e-10 of
+  their official values (erfc of a rounded upstream).
+- `contracts/design.py` reports the comparison basis `uncertainty_one_sided` rounded under the switch (k = z(cl)
+  and hypot are libm-dependent in the last bits); `holds` still uses the unrounded value, so no verdict can move.
+  design-space-spectrometer, design-collider-tracker and design-minimal-spectrometer change in design-report.json
+  only, design-search-j16 in results.json; regenerated under the switch; criteria pass; the fixture rebuilds
+  unchanged.
+- Rounding moves a value by up to 5e-12 relative (observed 5.12e-12, CALC-CC-N8; the earlier "5e-13" in
+  `test_design_reproducible.py` was wrong). The (1 +- 1e-12) margins of `contracts/design.py` (:1514, :1563,
+  :1811, :1860) are smaller than one step: `core/repro.py` records, from instrumenting derive over the fixture and
+  every design project (J16 A and B included), that :1514 is reached only in design-minimal-spectrometer (closest
+  25 % from its minimum; the F4 qualification check before it 5.8 %), :1563 in no project, and :1811 and :1860
+  read numbers the switch never rounds; a future tool printing an uncertainty exactly at the minimum ratio could
+  flip :1514 (J16 A's finalist mass evaluations sit at 0.25 (1 + 1.4e-12) and 0.25 (1 + 3.9e-12)).
+- `tests/__init__.py` clears `HEP_RESEARCH_REPRODUCIBLE` on import, so the suite no longer depends on the caller's
+  environment; `docs/maintenance.md` says not to export it for test runs.
+- `test_evaluate_design` uses the shared `numbers_close` for the charge-confusion pass-through.
+- CI pin comment: test_photon_likelihood_topology runs only where `recording_erfc()` holds (glibc 2.34 / 2.39), so
+  removing the ubuntu-24.04 pin would skip it silently.
+- **One-ulp libm emulation** (reproduced here; a sitecustomize on PYTHONPATH makes math.erfc, erf, exp, log, log10,
+  atan, sin and cos return one ulp above, in run.py and every subprocess): under the switch design-space-spectrometer
+  34 of 34 and design-collider-tracker 47 of 47 files stay byte-identical to the committed output, also with hypot
+  perturbed (design-report.json's uncertainty_one_sided, which changed before this round, is now rounded). Without
+  the switch (run.py with the switch disabled, against an unperturbed run without it) 11 of 34 design-space files
+  change and 0 of 47 collider-tracker files; with hypot perturbed as well 20 of 34 and 11 of 47 (the verifier's
+  round-1 figures; round 2 traced the difference to hypot). CPython implements math.hypot itself, so the first pair
+  is the realistic picture of another C library and the second a stress test; under the switch both give 0.
+- Commit messages: c67107d7e (was 4d49790d5) reworded with `git filter-branch --msg-filter` limited to the
+  branch's own commits (`HEAD ^e7f088c15 ^origin/main`): "six predictions of four profiles" (cr-secondary-ratio's,
+  also rewritten there, restored in the next commit) and the J16 bound (18 nonzero rows, largest 3.19e-08 kg); the
+  tree of every rewritten commit is the same before and after (the head at the rewrite: b5c7127b), main's commits
+  and the merge's second parent (6cf5867d2) untouched.
+- Theory derivation tests (dis-parton-model, drell-yan-lo, tmd-gaussian-lo) clear the switch on import: with it
+  exported their test_versions_recorded failed in the static suite's profile runs.
+
+| Rework round 1 test run (E6, venv Python 3.13.2) | switch unset | `HEP_RESEARCH_REPRODUCIBLE=1` exported |
+|---|---|---|
+| tests/examples | 235 run, OK (25 skipped) | 235 run, OK (25 skipped) |
+| tests/contracts (gate verdict snapshot included) | 2268 run, OK (45 skipped) | 2268 run, OK (45 skipped) |
+| tests/skills/hep_detector | 1483 run, 1 failure: test_extract_names N11 (pre-existing on main) | the same |
+| tests/tools | 439 run, OK | 439 run, OK |
+| doc and ledger tests (test_repro, test_doc_consistency, test_reference_links, test_scifix_ledger, test_evidence_ledger) | 63 run, OK | 63 run, OK |
+| `tools/run_all_checks.py --part static --no-cli` | 30 pass, 2 skip (CLI) | 30 pass, 2 skip (after the profile-test fix; before it, 3 profile suites failed) |
+
+Regeneration byte identity (switch from run.py, caller's variable unset), two fresh runs each: design-space-spectrometer
+34, design-collider-tracker 47, design-minimal-spectrometer 184 (committed files only), design-search-j16 1,
+bc-propagation-fit 6, the design fixture 22 files: run 1 = run 2 = committed; ml-classifier-to-inference: run 1 =
+run 2, and equal to the committed files except the kept E2 PNG.
+
+## 0.73.1 release check (2026-12-02, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `e70ce60c` on `release/0.73.1`, based on main `11754ca9` (PR #445 merged). Patch release (author decision
+2026-12-02, "0.73.1 now"):
+- PRs #441 (hep-authoring scan-time test), #442 (the E2 regeneration, with the CHK-AT-02-02 fix of
+  `tracker_resolution.py` and advisory SFA-2026-064), #443 (maintainer sign-off of CHK-AT-02-02), #444 (tests that
+  depended on the host or the checkout) and #445 (H-XPLAT, the `HEP_RESEARCH_REPRODUCIBLE=1` switch);
+- contracts 3.29.0 unchanged; `CORE_VERSION` 1.18.0 (from 1.17.0: the new module `core/repro.py`); adapters unchanged;
+  the 0.74.0 removals (A46, A47) are not in this release.
+
+What changed on the release branch: version 0.73.1 in the same 14 files as 0.73.0; `CORE_VERSION` 1.18.0; a CHANGELOG
+`0.73.1` section made from the former `Unreleased` entries; the sci-fix ledger entry CHK-AT-02-02 names release 0.73.1
+and advisory SFA-2026-064 carries its `fixed` 0.73.1 event. The release commit regenerates no committed output (PRs #442
+and #445 did).
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` and `platforms.yml` on PR #445 at `de44d90b` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| Slurm job 8116140 at `e70ce60c`, hpa-wn16 (AMD EPYC 9654, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6268 tracked files, full history): `run_all_checks.py --jobs 12` | 33 pass, 1 fail (`ams_optional`, below); units 11,711 run, 0 failures, 0 errors, 575 skipped, 725 modules, none unfinished |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 32 pass, 1 fail (`ams_optional`, below), 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed) |
+| the `ams_optional` failures: `tests_hep_computing`, one error each in `test_executor_b2` (run_all: `test_a_descendant_holding_the_pipe_does_not_extend_the_wait`, a 1 s wait; relocation: a 5 s `SPAWN_DRAIN_S` wait), a killed child outliving the wait while both checks ran on the node | timing on the loaded node, not the release: the release changes no hep-computing file |
+| reruns of `tests.skills.hep_computing.test_executor_b2` at `e70ce60c` (author: "Rerun on Slurm"): login host 3 runs; Slurm job 8119130 on hpa-wn06 ended by the node after 3 s before any test ran (no output), resubmitted as job 8119134 on hpa-wn16 (4 CPUs, node-local clone), 3 runs | login host 31 tests OK (2 skipped) x3; job 8119134 31 tests OK (2 skipped) x3 |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.73.1.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).
+
+## DC-H-SIMCAL-4B (2026-12-02, E6): simcal checker refuses every mid-chain injection into Table 1 row 4b (A58)
+
+Environment: the E6 login node, the detector-content venv's Python 3.13.2, NumPy 2.4.6, SciPy 1.17.1; gate items 2
+and 4 in the capture environment (conda `ml`: Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, one BLAS thread). Task card
+`docs/dev/simulator-calibration/simcal-tasks/4b-single-pe.md`, gate record `simcal-gates/4b-single-pe.md`.
+
+Issue H-SIMCAL-4B-SINGLE-PE (V-H-SIMCAL-EVID V2): `core/simcal/chain.py` `g4sim_findings` gave
+`binding.injection_single_pe` only for rows 2, 3, 4a -> 4b. The author decided A58: every edge into 4b is refused
+(Part B section 11.4, section 19 C5: no hand-off before or inside response stage 3), with no exception for 1 -> 4b on
+the full optical tracking path. The tests were committed first (cabd3e800, the fix's parent) and the fix is cf52e5e43. Parent
+records ran on a full checkout of cabd3e800 (every tracked file of the plugin, tests included), the fix and the head in the
+worktree.
+
+| Evidence test (file::Class::method) | Entry | Oracle kind | Parent commit result | Fix commit result | Environment |
+|---|---|---|---|---|---|
+| `test_simcal_chain_rule_oracle.py::ExhaustiveIntoSensor::test_every_injection_into_row_4b_is_refused` | SIMCAL-CHAIN-INJECTION-INTO-SENSOR | exhaustive (9,984 references) | fail (assertion: 0, 1, 4b, 5e, 5r, 6-7 -> 4b unflagged) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a58_every_injection_into_the_sensor_row_is_refused` | SIMCAL-CHAIN-INJECTION-INTO-SENSOR | behavioral (regression test; 4b -> 5e control) | fail (assertion) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a58_rich_radiator_to_sensor_is_refused` | SIMCAL-CHAIN-INJECTION-INTO-SENSOR | behavioral (the RICH example's radiator -> sensor edge) | fail (assertion) | pass | E6 |
+
+Local mutants on the fix, run against the three tests: MS1 (revert: rows 2, 3, 4a only) killed by all three; MS2
+(row 1 -> 4b exempt) killed by all three; MS3 (row 4b -> 4b exempt) killed by the exhaustive and the regression test.
+Grades: C2 (one exhaustive oracle from the plugin's own specification and A58) and D3 (parent records plus a killed
+revert mutant). Logs: `$WORK/out/H-SIMCAL-4B/2/gates/` (`parent-cabd3e800.log`, `tests-at-fix.log`, `mutants.log`).
+Rerun 2026-12-03 (session 4): the three tests fail by assertion on a full checkout of cabd3e800 and pass on one of
+cf52e5e43 alone; ten mutants of the head's condition against four simcal modules (40 tests): nine killed, M9 (a
+source node the plan does not bind exempt) survives, because no test has such a source (`$WORK/out/H-SIMCAL-4B/4/`).
+
+## 0.74.0 release check (2026-12-04, CI and NSTCCore Slurm, partition edr1/edr2-al9_short_serial)
+
+Release commit `7f03966c` on `release/0.74.0`, based on main `9158ba0d` (PR #451 merged). Minor release (author
+decision 2026-12-04, "go ahead with 0.74.0 release"):
+- PRs #447 (simcal toy test isolation), #448 (H-SIMCAL-4B: every injection into sensor row 4b refused; A58, A64;
+  SIMCAL-CHAIN-INJECTION-INTO-SENSOR, SFA-2026-065), #449 (H-REMOVE074: the 0.74.0 removals; A46, A47, A50-A57,
+  A59-A63, A65), #450 (H-KAPPA-TA: chi2-roughness check, TEMPLATE-STEP-NOISE re-signed) and #451 (sbottom example
+  reproducible, regenerated with 5000 toys);
+- contracts 3.29.0 unchanged (A56); `CORE_VERSION` 2.0.0 (from 1.18.0; A55); the `geant4` adapter 0.19.0 (A56), other
+  adapters unchanged; the phase-3 Geant4 gate can no longer be rerun from the recorded Geant4 products (A59, A61).
+
+What changed on the release branch: version 0.74.0 in the same 14 files as 0.73.1; `CORE_VERSION` 2.0.0; a CHANGELOG
+`0.74.0` section made from the former `Unreleased` entries; the sci-fix ledger entry SIMCAL-CHAIN-INJECTION-INTO-SENSOR
+names release 0.74.0 and advisory SFA-2026-065 carries its `fixed` 0.74.0 event; the reference inventory (two
+`last_commit` rows). The release commit regenerates no committed output (PRs #449 and #451 did).
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on PR #451 at `a0697413` | success (33 pass, 3 skipped) |
+| CI on the release PR | recorded in the PR |
+| local checks at `7f03966c` (login host): static checks, `tests.contracts`, sci-fix tools and tests, version tests, `release_manifest.py check-published`, `check_packaging.py` | pass (`tests.contracts` 2268 OK, 10 skipped) |
+| Slurm job 8166140 at `7f03966c`, hpa-wn30, `run_all_checks.py --jobs 12` and `check_relocation.py --jobs 12` | not counted: on this node standard-library imports failed (`tempfile`, `fnmatch`) and a read of the shared Python environment gave `PermissionError`, in 6 test modules; the same 6 modules at `7f03966c` on the login host with the same environment: 175 tests OK |
+| Slurm job 8167032 at `7f03966c` (author: "Full rerun, skip wn30"), hpa-wn25 (AMD EPYC 9645, 24 CPUs; env/py313: Python 3.13.18, NumPy 2.4.6, SciPy 1.17.1; cmake 3.28.6 from the site module), from a local clone checked out at the commit (6253 tracked files, full history): `run_all_checks.py --jobs 12` | 33 pass, 1 fail (`ams_optional`, below); units 11,713 run, 0 failures, 0 errors, 575 skipped, 725 modules, none unfinished |
+| the same job, `check_relocation.py --jobs 12` alongside (copy in a path with spaces, outside the repository) | 33 pass, 1 skipped (`codex-plugin-load`: host CLI check, unverified, not passed); units 11,713 run, 0 failures, 0 errors, 595 skipped |
+| the `ams_optional` failure: `tests_hep_computing`, in `test_executor_b2` (`test_a_child_that_stops_short_of_its_acknowledgements_is_bounded`: "acknowledged 0 of 2 within 2 s", a 2 s wait while both checks ran on the node) | timing on the loaded node, not the release: the release changes no hep-computing file |
+| reruns of `tests.skills.hep_computing.test_executor_b2` at `7f03966c` (author: "Rerun on Slurm"): login host 3 runs; Slurm job 8169499 on hpa-wn34 (4 CPUs, node-local clone), 3 runs | login host 31 tests OK (2 skipped) x3; job 8169499 31 tests OK (2 skipped) x3 |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.74.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export (`verify`: identical).
+
+## DC-H-SIMCAL-EDGES (2026-12-04, E6): simcal checker refuses injections into node 5 off the hand-offs and injections with an unbound endpoint (A66)
+
+Environment: the E6 login node, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1), one BLAS thread; gate items 2
+and 4 in the same capture environment. Task card `docs/dev/simulator-calibration/simcal-tasks/simcal-edges.md`, gate
+record `simcal-gates/simcal-edges.md`.
+
+Issue H-SIMCAL-EDGES (later-issue list of `simcal-gates/4b-single-pe.md`; review V-H-SIMCAL-4B round 2 N3):
+`core/simcal/chain.py` `g4sim_findings` judged a mid-chain injection only by a target row 3, 4a or 4b. The author
+decided A66: into row 5e only from 4b and into row 5r only from 5e (the stage 3->4 and 4->5 hand-offs; Part B line
+2802, section 19 C5), finding `binding.injection_without_handoff`; an endpoint with no Table 1 row, whatever its kind,
+finding `binding.injection_node_unbound`. The tests were committed first (196224a18, the fix's parent) and the fix is
+11e0241ac. Parent records ran in the worktree at 196224a18 (clean), the fix records at a later head whose `core/` and
+`tests/` equal the fix's.
+
+| Evidence test (file::Class::method) | Entry | Oracle kind | Parent commit result | Fix commit result | Environment |
+|---|---|---|---|---|---|
+| `test_simcal_chain_rule_oracle.py::ExhaustiveIntoNode5::test_every_injection_into_5e_or_5r_off_the_hand_offs_is_refused` | SIMCAL-CHAIN-INJECTION-INTO-NODE5 | exhaustive (2,312 references) | fail (assertion: 62 references unflagged) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a66_injection_into_node5_only_on_the_hand_offs` | SIMCAL-CHAIN-INJECTION-INTO-NODE5 | behavioral (16 refused edges; 4b -> 5e and 5e -> 5r controls) | fail (assertion) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a66_tracker_test_pulse_stays_legal` | SIMCAL-CHAIN-INJECTION-INTO-NODE5 | behavioral (the tracker example: preamp -> electronics legal, sharing -> electronics refused) | fail (assertion) | pass | E6 |
+| `test_simcal_chain_rule_oracle.py::ExhaustiveUnboundEndpoint::test_every_injection_with_an_endpoint_of_no_table1_row_is_refused` | SIMCAL-CHAIN-INJECTION-UNBOUND-NODE | exhaustive (2,312 references) | fail (assertion: 186 references unflagged) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused` | SIMCAL-CHAIN-INJECTION-UNBOUND-NODE | behavioral (no entry, no table1, table1 "9", an observation node; a bound control) | fail (assertion) | pass | E6 |
+| `test_simcal_g4sim_binding.py::Refusals::test_a66_rich_sensor_binding_removed_is_refused` | SIMCAL-CHAIN-INJECTION-UNBOUND-NODE | behavioral (the review N3 reproduction on the RICH example) | fail (assertion) | pass | E6 |
+
+Local mutants on the fix, run against the two test modules: 17 of 17 killed. Q1: revert, rule removed, 4b -> 5r
+exempt, 5e -> 5e, 5r -> 5r, 5r -> 5e and 6-7 exempt, rows 0-2 only, unbound source into node 5 exempt (killed by the
+exhaustive class alone), only without the PDE split, 4b -> 5e refused too. Q2: revert, unbound target exempt, unbound
+source exempt, table1 "9" counted as bound, an entry without table1 counted as bound, an observation endpoint exempt
+(killed by the behavioural test alone). Grades: C2 (one exhaustive oracle per entry from the plugin's own
+specification and A66) and D3 (parent records plus a killed revert mutant). Logs: `$WORK/out/H-SIMCAL-EDGES/2/gates/`
+(`parent-196224a18.log`, `tests-at-fix.log`, `mutants.log`, `mutants.py`).
+
+Review V-H-SIMCAL-EDGES round 1 (pass; findings F1-F4, all low) left two reviewer mutants alive: R7 (5e -> 5e and
+5r -> 5r exempt between two distinct nodes of the same row) and R11 (a comparison endpoint exempt). Two test cases were
+added after the fix (no parent record): `Refusals::test_a66_same_row_between_distinct_nodes_is_refused` (a second 5e
+and 5r node; the hand-offs onto them stay legal) and a comparison endpoint in `test_a66_unbound_endpoint_is_refused`.
+R7 and R11 survive the tests of 4773b4e8e and are killed by the new tests; the 17 mutants above stay killed. The
+advisory's example of a plan that passed is now the tracker example with the preamp's entry removed (status ok at the
+base); the RICH example with the sensor's entry removed already failed at the base (gain had no candidate). Logs:
+`$WORK/out/H-SIMCAL-EDGES/3/gates/` (`mutants-r1.log`, `mutants-17.log`, `f3-base-head.log`).
+
+## 0.75.0 release check (2026-12-05, CI and NSTCCore Slurm, partition edr1-al9_short)
+
+Release commit `7eaf9fc8` on `release/0.75.0`, based on main `d775992d` (PR #454 merged). Minor release (author
+decision 2026-12-05, "auto continue and Pushing, a PR, merge, a version bump and the release manifest"):
+- PRs #453 (H-SIMCAL-EDGES: injections into node 5 off the hand-offs and with an unbound endpoint refused; A66;
+  SIMCAL-CHAIN-INJECTION-INTO-NODE5, SIMCAL-CHAIN-INJECTION-UNBOUND-NODE, SFA-2026-066) and #454 (upload package:
+  `docs/dev/`, `contracts/fixtures/` and `adapters/geant4/tests/` left out, the newest 30 release manifests only; the
+  J15 replay and the g4sim inventory refuse incomplete records; the advisory scan reports `before_first_manifest`);
+- contracts 3.29.0 and `CORE_VERSION` 2.0.0 unchanged; the `geant4` adapter 0.20.0 (PR #454), other adapters unchanged.
+
+What changed on the release branch: version 0.75.0 in the same 14 files as 0.74.0; a CHANGELOG `0.75.0` section made
+from the former `Unreleased` entries; the sci-fix ledger entries SIMCAL-CHAIN-INJECTION-INTO-NODE5 and
+SIMCAL-CHAIN-INJECTION-UNBOUND-NODE name release 0.75.0 and advisory SFA-2026-066 carries its `fixed` 0.75.0 event; the
+manifest window of the plugin's `.gitattributes` moves to 0.49.1..0.75.0 (the release step of `docs/maintenance.md`);
+the reference inventory (`last_commit` values). The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on PR #454 at `fbe661e9` | success (33 pass, 3 skipped) |
+| CI on the release PR #455 at `7eaf9fc8` | success (33 pass, 3 skipped) |
+| local checks at `7eaf9fc8` (login host): static checks, version and identity tests, sci-fix tools and tests, `release_manifest.py check-published`, `check_packaging.py` (manifest window included) | pass |
+| Slurm array 8198081 at `7eaf9fc8`, hpa-wn24, `run_all_checks.py --part units --shard K/4 --jobs 8 --no-cli` (env/py313: Python 3.13.18; worktree on CephFS, `TMPDIR` on node-local xfs) | units 11,727 run, 1 failure, 0 errors; 1 module timed out (600 s) |
+| Slurm job 8198082 at `7eaf9fc8`, hpa-wn24, `--part checks --jobs 8 --no-cli`, `HEP_AMS_OPTIONAL_TIMEOUT=3600` | 30 pass, 2 skipped; `ams_optional` fails only on `tests.core.test_simcal_vmodel_infer` (timed out after 1800 s) |
+| Slurm job 8198083 at `7eaf9fc8`, hpa-wn24, `check_relocation.py --jobs 8` (copy in a path with spaces, outside the repository) | 32 pass, 1 skipped (`codex-plugin-load`: host CLI, unverified, not passed); units 11,599 run, 1 failure, 0 errors, 2 modules timed out |
+| the failures: `test_hep_detector_audit` (a script did not finish within the test's 10 s, twice: `calorimeter_resolution.py --fit` in 8198081, `geant4_benchmarks.py reference` in 8198083) and module timeouts of `test_simcal_vmodel_infer` and `test_cr_propagation` | load on the node, not the release: the three jobs ran on one node at once (24 workers); the release changes only version strings and records |
+| Slurm job 8199198 at `7eaf9fc8`, hpa-wn15, the three modules alone | `test_hep_detector_audit` 33 s OK; `test_cr_propagation` 70 s OK (12 skipped); `test_simcal_vmodel_infer` 26 s OK (2 skipped) |
+| on PR #454's final commit `fbe661e9`: Slurm 8197635 (units, 0 failures, 3 module timeouts that pass alone in 8197403), 8197642 (the upload-package Validation of the task spec on the extracted zip), 8197984 (`ams_optional` alone, 3600 s limit: pass in 1366 s; base `c243b1b8` 1410 s) | pass |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.75.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export.
+
+Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75.0, the 30 newest versions once
+0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
+archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.

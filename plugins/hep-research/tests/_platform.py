@@ -13,8 +13,10 @@ identity, protected.unsupported_platform without it (native Windows refuses ever
 recording_erfc() is true when the C library's erfc (Python's math.erfc) rounds like the hosts that recorded byte pins of
 values built on it: glibc 2.34 on NSTCCore (EL9) and glibc 2.39 on GitHub's ubuntu-24.04. Their erfc is not correctly
 rounded; the glibc of ubuntu-26.04 (GitHub's ubuntu-latest from October 2026) is, and so differs in the last bit of some
-values. The probe is the input on which the design-space example's committed charge confusion differs (main's full CI
-runs from PR #405 on). NumPy's CPU dispatch and the BLAS core type do not enter these pins (main full-run fix round).
+values. The probe is the input on which the design-space example's committed charge confusion differed (main's full CI
+runs from PR #405 on); that example now compares numerically (H-XPLAT, tests/_outputs.py), and the photon-likelihood
+topology test is the probe's remaining user. NumPy's CPU dispatch and the BLAS core type do not enter these pins
+(main full-run fix round).
 """
 from __future__ import annotations
 

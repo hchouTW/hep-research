@@ -189,7 +189,7 @@ The model envelope comes from the per-list results. Each end is judged separatel
 
 | File | Content |
 |---|---|
-| `run.py` | Offline replay (default): design, F1, F2, the F4 studies from `recorded/`, report, criteria |
+| `run.py` | Offline replay (default): design, F1, F2, the F4 studies from `recorded/`, report, criteria. Exit 0 every criterion passes, 1 a criterion fails, 2 refused: `recorded/` lacks F4 study records (JSON with `"status": "refused"` naming them) |
 | `live.py` | The live campaign. It needs Geant4 with `element_sim`, `simroot` and `simreco` (`HEP_GEANT4_CONFIG`). It rewrites `recorded/` |
 | `j15.realization.json` | The realization profile (mapping 1.1.0) |
 | `recorded/` | Run records (gzip), specs, study inputs, benchmark results, convergence and variation tables, F4 results files. About 1.8 MB; no ROOT file |
@@ -197,7 +197,7 @@ The model envelope comes from the per-list results. Each end is judged separatel
 
 Usage, from the plugin root:
 
-- `python3 examples/design-minimal-spectrometer/run.py [--out DIR]`
+- `python3 examples/design-minimal-spectrometer/run.py [--out DIR]` (exit 0 all criteria pass, 1 one fails, 2 F4 records missing)
 - `HEP_GEANT4_CONFIG=cfg.json python3 examples/design-minimal-spectrometer/live.py --work DIR`
 
 The test is `tests/examples/test_design_minimal_spectrometer.py`. Evidence: VALIDATION GEANT4-J15 (the campaign, the README review and the independent acceptance run).

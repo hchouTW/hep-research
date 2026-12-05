@@ -1,14 +1,14 @@
 {
  "id": "experiment:synthetic-collider",
  "kind": "experiment",
- "version": "1.0.0",
+ "version": "1.0.1",
  "scope": "ILLUSTRATIVE, SYNTHETIC: an invented e+e- collider detector at fixed sqrt(s) used to show that a non-AMS experiment plugs in through profile resources only. Event generator, efficiency, resolution and luminosity are invented and describe no real experiment.",
  "exclusions": [
   "Any real experiment's detector, data, performance numbers or practice",
   "Physics claims: the generated angular shape and cross section are synthetic inputs, not predictions"
  ],
  "compatible": {
-  "core": ">=1.0,<2.0",
+  "core": ">=1.0,<3.0",
   "contracts": ">=2.0,<4.0"
  },
  "related_skills": [

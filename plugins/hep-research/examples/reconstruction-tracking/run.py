@@ -159,7 +159,7 @@ def replay(recorded: Path) -> tuple:
               | {"search_truncated": int(event["seeds_truncated"] > 0 or event["seed_budget_reached"] == 1 or event["ambiguity_budget_reached"] == 1)}
               for event in record["events"]]
     summary = {
-        "example": "reconstruction-tracking", "data": "synthetic", "quality_claim": "none: counts the programs wrote, not an efficiency (K09 at Freeze B)",
+        "example": "reconstruction-tracking", "data": "synthetic", "quality_claim": "none: counts the programs wrote, not an efficiency (T07 failed at attempt 1, final)",
         "fixture": runs["fixture"], "block": runs["block"], "stratum": runs["stratum"], "events": runs["events"], "field_tesla": runs["field_tesla"],
         "data_sha256": runs["data_sha256"], "truth_sha256": runs["truth_sha256"],
         "acts_version": found["header"]["acts_version"],
@@ -176,7 +176,7 @@ def report_text(summary: dict) -> str:
     lines = ["# T07 tracking example: generate, find, refit (synthetic)", "",
              f"Fixture {summary['fixture']}, block {summary['block']} (tuning), stratum {summary['stratum']}, {summary['events']} events, "
              f"{summary['field_tesla']:g} T, ACTS {summary['acts_version']}. Synthetic data only. No tracking quality claim: the counts are what the "
-             "programs wrote, not an efficiency; T07's quality verdict waits for K09 at Freeze B.", "",
+             "programs wrote, not an efficiency; T07's evaluation ended failed at attempt 1, final (decisions.md, \"T07: final\").", "",
              "| Event | Hits | Seeds | Candidates | Selected | Search-truncated | Failure category |", "|---|---|---|---|---|---|---|"]
     for event in summary["finding"]["events"]:
         lines.append(f"| {event['ordinal']} | {event['hit_count']} | {event['seeds_found']} | {event['candidates']} | {event['selected']} | "

@@ -1,12 +1,12 @@
 {
- "contract_version": "2.2.0",
+ "contract_version": "3.29.0",
  "bindings": {
   "experiments": [],
   "theory": []
  },
  "versions": {
-  "plugin": "0.21.0",
-  "contracts": "2.2.0",
+  "plugin": "0.73.1",
+  "contracts": "3.29.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -39,7 +39,7 @@
   "tools": [
    {
     "name": "python",
-    "version": "3.13.2"
+    "version": "3"
    },
    {
     "name": "pyhf",
@@ -47,14 +47,14 @@
    },
    {
     "name": "numpy",
-    "version": "2.5.3"
+    "version": "reproducible run (not recorded)"
    }
   ],
   "commands": [
    "python3 examples/stats-benchmarks/published-likelihood-sbottom/run.py --pallet <HEPData resource 1935437> --toys 5000"
   ],
   "environment": {
-   "platform": "macOS-26.5-arm64-arm-64bit-Mach-O"
+   "platform": "reproducible run (not recorded)"
   },
   "seeds": {
    "toys": 20261012
@@ -65,7 +65,7 @@
   },
   "exit_status": 0,
   "output_hashes": {
-   "results.json": "bda124b2cbb4313e37ec8e4ff71ddbbb4e525b232380f63102c6b6cbbeb191ff"
+   "results.json": "909cc0a02a9fcc6b2140830a0ac0140c7ccdf7875ba22d8ff634560a1f6dbe0c"
   }
  }
 }

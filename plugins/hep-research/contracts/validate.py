@@ -399,6 +399,10 @@ GEANT4_BENCHMARKS: dict[str, dict[str, Any]] = {
     "longitudinal-profile": {"class": "setup-matched", "kinds": ("shower-maximum",),
                              "scope": (("particle", "categorical"), ("energy_MeV", "interval"),
                                        ("target_geometry_sha256", "target-hash"))},
+    # T-HADBENCH: the mean response of a sampling calorimeter against a published parametrisation of the same setup
+    "hadronic-response": {"class": "setup-matched", "kinds": ("hadronic-response",),
+                          "scope": (("particle", "categorical"), ("energy_MeV", "interval"),
+                                    ("target_geometry_sha256", "target-hash"))},
     "published-data": {"class": "interface", "kinds": (), "scope": ()},
     # CV-B2 (B2.7): verification benchmarks are conditions of the F4 qualification path, never upgrade evidence on
     # their own; each covers the declared-scope key it is matched by (a hash: equality)

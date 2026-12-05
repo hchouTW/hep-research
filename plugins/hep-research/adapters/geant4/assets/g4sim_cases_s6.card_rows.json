@@ -1,0 +1,15 @@
+{
+ "schema": "g4sim-card-rows/1",
+ "card": "g4sim-tasks/S6.md",
+ "card_sha256": "426631c74e2d7fa8d536253a85a8c554da7c6a78a32de0bbcecf77bca1d404b7",
+ "registered_at": "2026-11-08T02:21:09Z",
+ "table": [
+  "| Case | Level | Quantity | Reference value, independent of Geant4 | Tolerance | Negative control, which must fail the same tolerance |",
+  "| --- | --- | --- | --- | --- | --- |",
+  "| CMS ECAL barrel crystal | L1 | x/X0 along the crystal axis, front-face centre to rear-face centre, PbWO4 at CMS's 8.28 g/cm3 | 25.77: 230 mm (CMS, JINST 2008 p. 92) x 8.28 g/cm3 / 7.39 g/cm2 (PDG, PbWO4); CMS states 25.8 | 1.0% relative | The crystal 220 mm long |",
+  "| AMS-02 TOF, one half | L1 | x/X0 of the scintillator at normal incidence through one counter of each layer of a half, outside overlaps, EJ-200 at 1.023 g/cm3 | 0.0466: 2 x 1 cm x 1.023 g/cm3 / 43.90 g/cm2 (PDG, polyvinyltoluene); NIM A 623 Table 3 states 4.7% | 3.0% relative | Counters 0.9 cm thick |",
+  "| AMS-02 TOF, counters | L1 | Number of counters in the expanded IR | 34 (8, 8, 10, 8; NIM A 623 p. 972) | exact | One counter fewer in layer 3 |",
+  "| ePIC ZDC hadronic section | L2 | x/X0 of the steel along the section's axis (64 absorber plates and the back plate, Steel235 at 7.85 g/cm3) | 73.73: 65 x 2 cm x 7.85 g/cm3 / 13.84 g/cm2 (PDG, iron) | 1.0% relative | 60 layers instead of 64 |",
+  "| ePIC ZDC hadronic section | L2 | Readout cells of the scintillator layers in the expanded IR | 8,096 (12 x 11 cells in even layers, 11 x 11 in odd, 64 layers; ePIC geometry 26.11.0; also stated in the 2026 Preins talk) | exact | Even layers with 11 x 11 cells (7,744) |"
+ ]
+}

@@ -1,0 +1,198 @@
+{
+ "schema": "simcal-id-attestation/1",
+ "tool": "contracts/migrate_simcal_ids.py",
+ "tool_version": "1.0.0",
+ "id_map": {
+  "calibration-ask-tell/1": "simcal-ask-tell/1",
+  "calibration-contract/1": "simcal-contract/1",
+  "calibration-data-release/1": "simcal-data-release/1",
+  "calibration-decisions/1": "simcal-decisions/1",
+  "calibration-fixture/1": "simcal-fixture/1",
+  "calibration-identity-equivalence/1": "simcal-identity-equivalence/1",
+  "calibration-ledger/1": "simcal-ledger/1",
+  "calibration-plan/1": "simcal-plan/1",
+  "calibration-result/1": "simcal-result/1",
+  "g4sim-calib-eval-state/1": "g4sim-simcal-eval-state/1"
+ },
+ "documents": [
+  {
+   "path": "ask_tell_state.json",
+   "pointer": "",
+   "schema": "calibration-ask-tell/1",
+   "reads_as": "simcal-ask-tell/1",
+   "doc_sha256": "c7514d732941836454871c476d0851b5eb333d24a33596f5040f2a9346f43ba8",
+   "file_sha256": "517194dd24b46559c9122ef6d4b9dd92dced3a8b4c7f6ec33101096489a9a8d6",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "contract.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "b27ec1e23b7134ab68cf1da0c05618ef1387b32c1c97f4793fea3d52587e3a92",
+   "file_sha256": "1017b61a1227795357209f3166bc6e11de1ed3766688d9a80d44cafeebb5f9cf",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "emulator_fixture.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "a3b56da46387d29761cce4d91a2bab6f4749cfe2486b6007c44122970b252325",
+   "file_sha256": "f5e9f7c9ca1bb1d6bf70d49c2624f3c852f338eda61a6d31dc80cc5e2719b016",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "emulator_fixture.json",
+   "pointer": "/contract",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "777d443305b7b9196d9514779b707dcfabc9afb488fcd176ce7da0405abcbc60",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "emulator_fixture.json",
+   "pointer": "/plan",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "11df0145e73fc2babe45cb86bfdd8efbc0d9385131b0ebcff741db37670aec9c",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "emulator_fixture.json",
+   "pointer": "/release",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "fixture.json",
+   "pointer": "",
+   "schema": "calibration-fixture/1",
+   "reads_as": "simcal-fixture/1",
+   "doc_sha256": "01bc45b1235c418c6e03f77deda97fb8eff7223698d5867ad229e3a87c77a7b8",
+   "file_sha256": "fb413b3938d4e1aad7e45f75aaadb556084536e5692fae7deb12703ab40a77a0",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "fixture.json",
+   "pointer": "/contract",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "b27ec1e23b7134ab68cf1da0c05618ef1387b32c1c97f4793fea3d52587e3a92",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "fixture.json",
+   "pointer": "/plan",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "f273e2e2b5b9a364b96636a819d8091abe44a3e4ad92787cf96bf6dc13763fb5",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "fixture.json",
+   "pointer": "/release",
+   "schema": "calibration-data-release/1",
+   "reads_as": "simcal-data-release/1",
+   "doc_sha256": "4c63527c661a99cd3beb1bf3878ac402420a20942b048aeccf26fcac1dd34891",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "plan.json",
+   "pointer": "",
+   "schema": "calibration-plan/1",
+   "reads_as": "simcal-plan/1",
+   "doc_sha256": "f273e2e2b5b9a364b96636a819d8091abe44a3e4ad92787cf96bf6dc13763fb5",
+   "file_sha256": "ccfb946232a1668a568bb2bdae85895a876cef6e73eaf46cbde65d25b92f489f",
+   "checks": [],
+   "validation_opened": false
+  },
+  {
+   "path": "result.json",
+   "pointer": "",
+   "schema": "calibration-result/1",
+   "reads_as": "simcal-result/1",
+   "doc_sha256": "c787397ab705c7e501afd4300bbb03f3443aaa1e4ad1fabd809aac799bed1429",
+   "file_sha256": "a88905f04adb308ab4f586140dd415eeedce36597e318539de760fd731730055",
+   "checks": [
+    "result_sha256"
+   ],
+   "validation_opened": false
+  },
+  {
+   "path": "result_contract.json",
+   "pointer": "",
+   "schema": "calibration-contract/1",
+   "reads_as": "simcal-contract/1",
+   "doc_sha256": "d41b1e97d89f10831dc948b6dd0e37bf659124bab504e9102a4e41ce83b9e15c",
+   "file_sha256": "6e7cb043b95cbd3ee7008590a6dd9e5a3b185e0bad3cd8c6c695b329958b6cba",
+   "checks": [],
+   "validation_opened": false
+  }
+ ],
+ "open_citations": [
+  {
+   "path": "result.json",
+   "field": "contract_sha256",
+   "sha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "cites": "simcal-contract/1",
+   "resolved_to": null
+  },
+  {
+   "path": "result.json",
+   "field": "contract_versions[0]",
+   "sha256": "2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+   "cites": "simcal-contract/1",
+   "resolved_to": null
+  },
+  {
+   "path": "result.json",
+   "field": "data_sha256[0]",
+   "sha256": "cb952e8d60d78c1f8ad11a8d840c2becf5d55f3928210b2d1dc5bea749bacbb3",
+   "cites": "simcal-data-release/1",
+   "resolved_to": null
+  },
+  {
+   "path": "result.json",
+   "field": "data_sha256[1]",
+   "sha256": "a89352903b6608c023c912107645a3d8ae8051d44517af48cba53cfd95312d43",
+   "cites": "simcal-data-release/1",
+   "resolved_to": null
+  },
+  {
+   "path": "result.json",
+   "field": "plan_sha256",
+   "sha256": "148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940",
+   "cites": "simcal-plan/1",
+   "resolved_to": null
+  },
+  {
+   "path": "result_contract.json",
+   "field": "data.calibration_releases[0]",
+   "sha256": "cb952e8d60d78c1f8ad11a8d840c2becf5d55f3928210b2d1dc5bea749bacbb3",
+   "cites": "simcal-data-release/1",
+   "resolved_to": null
+  },
+  {
+   "path": "result_contract.json",
+   "field": "data.validation_releases[0]",
+   "sha256": "a89352903b6608c023c912107645a3d8ae8051d44517af48cba53cfd95312d43",
+   "cites": "simcal-data-release/1",
+   "resolved_to": null
+  }
+ ],
+ "note": "the documents are read as written: no id or hash is rewritten (A40); from 0.73.0 an old id is read only for a document listed here (legacy.ATTESTED_ONLY)",
+ "attestation_sha256": "371b4ea253e31b43479fd2b206370773f4b00c5102eb67ea88e3c549848ce62a"
+}

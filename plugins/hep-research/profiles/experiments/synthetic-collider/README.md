@@ -1,6 +1,6 @@
 # Synthetic collider profile
 
-Profile `experiment:synthetic-collider`, version 1.0.0. **Illustrative and synthetic**: an invented e+e- collider
+Profile `experiment:synthetic-collider`, version 1.0.1. **Illustrative and synthetic**: an invented e+e- collider
 detector at fixed sqrt(s). Its event generator, efficiency, resolution and luminosity describe no real experiment,
 and nothing here is a physics result.
 
@@ -51,7 +51,7 @@ Or pin it in `hep-research.project.json` at your project root:
 
 ```json
 {"schema_version": "1.0.0", "plugin_version": ">=0.1,<1.0",
- "experiments": [{"profile": "experiment:synthetic-collider", "version": "1.0.0"}]}
+ "experiments": [{"profile": "experiment:synthetic-collider", "version": "1.0.1"}]}
 ```
 
 Keep the SYNTHETIC label on every output made from this profile.

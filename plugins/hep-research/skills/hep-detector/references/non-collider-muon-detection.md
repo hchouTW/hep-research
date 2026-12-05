@@ -37,7 +37,7 @@ and [post-veto live time](../../hep-measurement/references/rare-event-and-neutri
 
 Underground detectors are surrounded by water, oil or other shielding, with muon vetoes; light reflection
 is maximized in outer veto detectors for muon detection efficiency and minimized in the inner detector for
-reconstruction (UGD; PDG RPP 2025, sec. 36.3.1, p. 12).
+reconstruction (UGD; PDG RPP 2026, sec. 36.3.1, p. 12).
 The veto must identify muons with very high efficiency and, where cosmogenic isotopes matter, also reconstruct
 their tracks (UGD; arXiv:1101.3101, abstract). The same design problem appears in two other environments: a
 cosmic-ray veto of scintillator layers around the detector solenoid of a fixed-target experiment declares a muon,
@@ -102,9 +102,9 @@ apparent inefficiency being rock neutrons tagged as muons (arXiv:1407.0275, sec.
 
 Muons make radioisotopes by spallation inside the active volume and neutrons in the surroundings. Short-lived
 isotopes are removed by a veto on the time correlation with the crossing muon; long-lived ones need more (PDG RPP
-2025, sec. 36.6.5, p. 54): a veto restricted to a **cylinder around the reconstructed muon track** (arXiv:1101.3101,
+2026, sec. 36.6.5, p. 54): a veto restricted to a **cylinder around the reconstructed muon track** (arXiv:1101.3101,
 sec. 4, p. 17), or a **threefold coincidence** of muon, neutron capture and isotope decay, or a similar delayed
-coincidence (PDG RPP 2025, sec. 36.6.5, p. 55). The efficiency of a distance-to-track cut is measured on spallation
+coincidence (PDG RPP 2026, sec. 36.6.5, p. 55). The efficiency of a distance-to-track cut is measured on spallation
 products, such as short-lived isotopes and muon-induced neutrons, and carried to other isotopes with a
 simulated systematic (arXiv:0907.0066, sec. V B, Fig. 10, pp. 8-9). Only underground sources were found, where spallation in the
 active volume is a dominant background; other environments are gaps.
@@ -157,7 +157,7 @@ abstract; sec. 4, pp. 7-8). AMS-01 in orbit: sub-cutoff fluxes with 3He/4He of o
 
 Stopping cosmic muons are the minimum-ionizing reference of a scintillator calorimeter, with their position on
 the Bethe-Bloch curve accounted for (UGD; arXiv:0805.3170, sec. 3.8.3, p. 46); cosmic-muon energy deposition, with Michel electrons and `pi0` from atmospheric neutrinos, sets
-the GeV-regime absolute energy scale of the example's water-Cherenkov detector (UGD; PDG RPP 2025, sec. 36.3.1.2, p. 14); veto tiles are
+the GeV-regime absolute energy scale of the example's water-Cherenkov detector (UGD; PDG RPP 2026, sec. 36.3.1.2, p. 14); veto tiles are
 characterized with cosmic muons before flight (SPC; arXiv:astro-ph/0702581, sec. 3.4, p. 10); a cosmic-ray test
 stand measures counter efficiency and light-yield ageing (FXT; arXiv:2510.13798, abstract); collider muon chambers
 are aligned with cosmic-ray and beam-halo muons (COL; arXiv:0911.4022, abstract; method in
@@ -167,7 +167,7 @@ on atmospheric muons (GND, not sourced here: see [ground-based detection arrays]
 <!-- example: source citation -->
 Super-Kamiokande: absolute energy scale at GeV energies known to about 2-3% from cosmic-muon energy deposition, Michel
 electrons and
-pi0 (PDG RPP 2025, sec. 36.3.1.2, p. 14).
+pi0 (PDG RPP 2026, sec. 36.3.1.2, p. 14).
 <!-- /example -->
 
 ## Methods
@@ -297,7 +297,7 @@ A veto-efficiency tool (not yet in the plugin):
 
 ## Environment coverage
 
-Cells give source IDs (PDG = PDG RPP 2025, non-accelerator detectors), `gap` (no source found), `n/a:` with the
+Cells give source IDs (PDG = PDG RPP 2026, non-accelerator detectors), `gap` (no source found), `n/a:` with the
 reason the technique does not apply (`n/a: same`, the reason to the left; `n/a: as above`, the reason above) or a link,
 qualifiers in parentheses. A
 cell counts the environment the instrument is built for; a cited run made elsewhere is labelled.

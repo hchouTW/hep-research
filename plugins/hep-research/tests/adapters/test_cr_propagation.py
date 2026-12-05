@@ -114,11 +114,17 @@ def convert(name, out_dir, edges=EDGES):
     return proc, out
 
 
+def profile_version() -> str:
+    """The profile's own version: a project pin follows it (A54 patch releases)."""
+    return json.loads((PROFILE / "profile.json").read_text())["version"]
+
+
 def profile_vocab():
+    version = profile_version()
     with tempfile.TemporaryDirectory() as td:
         p = Path(td) / "hep-research.project.json"
         p.write_text(json.dumps({"schema_version": "1.0.0", "plugin_version": ">=0.10,<1.0", "experiments": [],
-                                 "theory": [{"profile": "theory:cr-secondary-ratio", "version": "0.1.0"}]}))
+                                 "theory": [{"profile": "theory:cr-secondary-ratio", "version": version}]}))
         return Vocabulary.with_profiles(load_project(p).profiles)
 
 
@@ -355,7 +361,7 @@ class Converter(unittest.TestCase):
             project = Path(td) / "hep-research.project.json"
             project.write_text(json.dumps({"schema_version": "1.0.0", "plugin_version": ">=0.10,<1.0",
                                            "experiments": [], "theory": [{"profile": "theory:cr-secondary-ratio",
-                                                                          "version": "0.1.0"}]}))
+                                                                          "version": profile_version()}]}))
             proc = subprocess.run([sys.executable, str(ROOT / "contracts" / "validate.py"),
                                    str(Path(self.tmp.name) / "X1.prediction.json"), "--profiles-from", str(project)],
                                   capture_output=True, text=True, timeout=120)

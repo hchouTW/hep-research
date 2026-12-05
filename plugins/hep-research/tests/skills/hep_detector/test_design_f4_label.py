@@ -1,7 +1,9 @@
 """Geant4 program A1.17 (design-f4-label-passthrough, robust-fix): evaluate_design.py f4 --label-spec passes the run
 records, reference records and variation table on to check_geant4_study.py label --upgrade, and reports its outcome
-faithfully: a refused upgrade is incomplete with label's reasons, a validated-in-scope study without
-results.<figure of merit> is incomplete (results-missing), label's exit 1, 2, 3 map to failed, rejected, incomplete.
+faithfully: label's stdout is read first, so a refused upgrade (label exit 0, or exit 3 with the record written and
+a refused list, as for a benchmarks file whose status is not ok) is incomplete, reason upgrade-refused, with label's
+reasons and gaps; a validated-in-scope study without results.<figure of merit> is incomplete (results-missing);
+label's other exits 1, 2, 3 map to failed, rejected, incomplete.
 
 The design project is the SYNTHETIC spectrometer of tests/contracts/design_fixtures.py (as F4Path in
 test_design_m2.py); the study is J14's MPV study (examples/geant4-thin-silicon, offline replay), which reports no
@@ -54,8 +56,9 @@ class F4LabelPassthrough(Base):
         self.assertEqual(len(record["extension"]["evidence_records"]), len(RUNS))
 
     def test_b_a_refused_upgrade_is_incomplete_with_the_reasons(self):
-        """Without run records label refuses the upgrade (and still writes an unvalidated record, exit 0): f4 is
-        incomplete with label's reasons, not a usage error about missing results."""
+        """Without run records label refuses the upgrade and still writes an unvalidated record (label exit 0, the
+        benchmarks file's status being ok): f4 is incomplete with label's reasons, not a usage error about missing
+        results."""
         code, out = self.f4()
         self.assertEqual((code, out["status"]), (3, "incomplete"), out)
         self.assertEqual(out["reason"], "upgrade-refused")
@@ -77,6 +80,29 @@ class F4LabelPassthrough(Base):
     def test_c_an_upgrade_without_results_is_incomplete(self):
         code, out = self.f4(*self.runs(), "--label-variations", self.j14 / "output" / "variations-mpv.json")
         self.assertEqual((code, out["status"], out["reason"]), (3, "incomplete", "results-missing"), out)
+        self.assertFalse((self.b.art / "evaluations" / "SIM-G4.json").exists())
+
+    def test_b3_a_label_exit_3_with_a_written_record_is_upgrade_refused(self):
+        """H/4: a benchmarks file whose status is not ok makes label --upgrade exit 3 after writing the record with
+        its refused list: f4 reads label's stdout first and reports upgrade-refused with that list and the gaps, and
+        writes no evaluation. Negative control: test_a_run_records_reach_label (status ok, the same run records)."""
+        o = self.j14 / "output"
+        bench = json.loads((o / "benchmarks-mpv.json").read_text(encoding="utf-8"))
+        self.assertEqual(bench["status"], "ok")
+        bench["status"] = "incomplete"
+        (o / "benchmarks-incomplete.json").write_text(json.dumps(bench), encoding="utf-8")
+        code, out = ev(self.b, "f4", "--candidate", f"{NS}:cand-B", "--requirement", "REQ-TRK-001", "--study", STUDY,
+                       "--id", "SIM-G4", "--label-spec", self.j14 / "study-mpv.json",
+                       "--label-benchmarks", o / "benchmarks-incomplete.json",
+                       "--label-convergence", o / "convergence-mpv.json", "--label-project-root", self.j14,
+                       *self.runs(), "--label-variations", o / "variations-mpv.json")
+        self.assertEqual((code, out["status"], out.get("reason")), (3, "incomplete", "upgrade-refused"), out)
+        self.assertNotIn("error", out)
+        self.assertTrue(any("not ok" in r for r in out["refused"]), out)
+        self.assertIsInstance(out["gaps"], list)
+        record = json.loads((self.b.art / STUDY).read_text(encoding="utf-8"))
+        self.assertEqual(record["status"], ["unvalidated"])
+        self.assertEqual(record["extension"]["study"]["upgrade_refused"], out["refused"])
         self.assertFalse((self.b.art / "evaluations" / "SIM-G4.json").exists())
 
     def test_label_exit_codes_map(self):

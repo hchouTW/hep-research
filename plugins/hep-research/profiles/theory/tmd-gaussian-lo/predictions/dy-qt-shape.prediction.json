@@ -1,5 +1,5 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.29.0",
  "artifact_id": "tmdg-prediction-dy-qt-shape",
  "artifact_type": "prediction",
  "objective": "Normalized Drell-Yan q_T shape from two Gaussian TMD PDFs (synthetic widths)",
@@ -13,8 +13,8 @@
   ]
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.73.0",
+  "contracts": "3.29.0",
   "profiles": {
    "theory:tmd-gaussian-lo": "0.1.0"
   }
@@ -109,28 +109,28 @@
    "rows": [
     {
      "qT_gev": 0.0,
-     "shape_per_gev2": 0.578745247606892,
-     "shape_quadrature": 0.5787452476068923
+     "shape_per_gev2": 0.578745247607,
+     "shape_quadrature": 0.578745247607
     },
     {
      "qT_gev": 0.25,
-     "shape_per_gev2": 0.5165778639525977,
-     "shape_quadrature": 0.5165778639525977
+     "shape_per_gev2": 0.516577863953,
+     "shape_quadrature": 0.516577863953
     },
     {
      "qT_gev": 0.5,
-     "shape_per_gev2": 0.36735068594470544,
-     "shape_quadrature": 0.3673506859447055
+     "shape_per_gev2": 0.367350685945,
+     "shape_quadrature": 0.367350685945
     },
     {
      "qT_gev": 1.0,
-     "shape_per_gev2": 0.09394228231014078,
-     "shape_quadrature": 0.09394228231014078
+     "shape_per_gev2": 0.0939422823101,
+     "shape_quadrature": 0.0939422823101
     },
     {
      "qT_gev": 1.5,
-     "shape_per_gev2": 0.009678948825445682,
-     "shape_quadrature": 0.009678948825445684
+     "shape_per_gev2": 0.00967894882545,
+     "shape_quadrature": 0.00967894882545
     }
    ],
    "checks": {

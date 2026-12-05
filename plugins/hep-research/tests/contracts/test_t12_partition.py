@@ -400,11 +400,16 @@ class Runner(unittest.TestCase):
         self.assertEqual(records["range"]["extension"]["exit_status"], -9)
         self.assertNotIn("merge", records)
 
+    # The timed-out step must have written its partial range.out first, so its deadline must cover the start-up of a
+    # Python interpreter, which can take more than 1 s on a loaded host; the step then sleeps 60 s, so it still times out.
+    PARTIAL_TIMEOUT_S = 5
+
     def test_k7_resubmission(self):
-        code, _, _ = tp.run_steps(self.work, tp.partial_then("sleep"), timeout_s=1)
+        code, _, _ = tp.run_steps(self.work, tp.partial_then("sleep"), timeout_s=self.PARTIAL_TIMEOUT_S)
         self.assertEqual(code, 1)
         self.assertTrue((self.work / "range.out").is_file())
-        code, out, _ = tp.run_steps(self.work, tp.partial_then("sleep"), timeout_s=1, incremental=True)
+        code, out, _ = tp.run_steps(self.work, tp.partial_then("sleep"), timeout_s=self.PARTIAL_TIMEOUT_S,
+                                    incremental=True)
         self.assertEqual(code, 1)
         self.assertFalse(out["steps"][0].get("skipped", False), "an identical resubmission after a timeout is never a skip")
         code, out, records = tp.run_steps(self.work, tp.partial_then("keep"), incremental=True)

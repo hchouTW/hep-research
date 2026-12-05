@@ -27,7 +27,7 @@
   },
   {
    "ref": "evaluations/CALC-TRK-P.json",
-   "sha256": "d306aef01e6a767086c604fbbcbe2b596f60b0ac655f69065eb28018f039f5c2",
+   "sha256": "479503800b9d0df42906f1eabcc7db2e2f46eb68ead891d42ada8c5c4d8cfc13",
    "artifact_type": "design-evaluation",
    "artifact_id": "spectrometer-demo-CALC-TRK-P",
    "status": [
@@ -52,7 +52,7 @@
    },
    {
     "path": "evaluations/CALC-TRK-P.json",
-    "sha256": "d306aef01e6a767086c604fbbcbe2b596f60b0ac655f69065eb28018f039f5c2"
+    "sha256": "479503800b9d0df42906f1eabcc7db2e2f46eb68ead891d42ada8c5c4d8cfc13"
    }
   ],
   "tools": [
@@ -62,7 +62,7 @@
    }
   ],
   "commands": [
-   "python3 skills/hep-detector/scripts/charge_confusion_rate.py gaussian-core --edges 1000.0 2000.0 --sigma-inv-r 0.006340265698518221 --status synthetic"
+   "python3 skills/hep-detector/scripts/charge_confusion_rate.py gaussian-core --edges 1000.0 2000.0 --sigma-inv-r 0.00634026569852 --status synthetic"
   ],
   "environment": {
    "python": "3"
@@ -71,7 +71,7 @@
   "tolerances": {},
   "exit_status": 0,
   "output_hashes": {
-   "outputs/CALC-CC-P.json": "26305f13720d9be7707bb95ad7209e45977beef476241714b8b6ae9b4a9df30d"
+   "outputs/CALC-CC-P.json": "dd84b78c2d1ea5917fefd265bf40920912a17f5d0f5135f383eae5d257d23015"
   },
   "argv": [
    "python3",
@@ -81,12 +81,12 @@
    "1000.0",
    "2000.0",
    "--sigma-inv-r",
-   "0.006340265698518221",
+   "0.00634026569852",
    "--status",
    "synthetic"
   ],
   "script_sha256": {
-   "skills/hep-detector/scripts/charge_confusion_rate.py": "8ba9e84638be1a5b7ee34b6c7b2c7ac72dd4afcf40a8faaa87da15dffa621aef"
+   "skills/hep-detector/scripts/charge_confusion_rate.py": "150deef7ec96e16c8c3f06c2f36a743ccd7f8147c5eef59c81eb8184f6f72178"
   }
  }
 }

@@ -135,7 +135,7 @@ sec. 6.3, PDF pp. 48-49).
 
 ## Tool hooks
 
-A shape-fit tool (none yet; `build_response.py` fits no parametric shape) would take:
+The shape-fit tool is `calorimeter_resolution.py --shape-fit`. It takes:
 
 -  **Inputs**: a weighted sample or histogram of the residual or response, its unit, the model (`gauss`, `cb_low`,
   `cb_high`, `dscb`, `gaussexp`, `expgaussexp`, `gauss_plus_const`, and `gauss_late_tail_const` with its `g_late`),
@@ -222,7 +222,7 @@ link alone is a `gap` here, and a cell follows the measurement's environment (a 
 | Fixed `n`, GaussExp (`alpha`-`n` correlation) | Fixed `n`: inspire_183554 (fixed at 15.0, no scan); GaussExp: gap (related: arxiv_1603.08591, synthetic) | gap | gap | gap | gap | gap |
 | Gaussian plus pedestal | gap | arxiv_2001.01540 (control for comparison; floor fitted) | gap | gap | gap | gap |
 | Core-plus-tail time PDF | gap | gap | gap | arxiv_astro-ph_0407044; [photon likelihood reconstruction](photon-likelihood-reconstruction.md) (time term) | gap | gap |
-| Hadronic or partially contained response | gap (related, no shape fitted: arxiv_1203.1302, high-side tail; pdg_2025_particle-detectors-at-accelerators, sec. 35.10.1.1, non-Gaussian) | gap (related: arxiv_1712.05494, low-side skew, no fit) | arxiv_1909.12860 (response-matrix branch); [space based direct detection](space-based-direct-detection.md) | gap | gap | gap |
+| Hadronic or partially contained response | gap (related, no shape fitted: arxiv_1203.1302, high-side tail; pdg_2026_particle-detectors-at-accelerators, sec. 35.10.1.1, non-Gaussian) | gap (related: arxiv_1712.05494, low-side skew, no fit) | arxiv_1909.12860 (response-matrix branch); [space based direct detection](space-based-direct-detection.md) | gap | gap | gap |
 | Effective sigma | arxiv_1306.2016 | arxiv_1703.02821 (beam test, sec. IV) | gap | gap (related: R68, [neutrino astronomy](neutrino-astronomy.md)) | gap (related: R68, [imaging atmospheric cherenkov](imaging-atmospheric-cherenkov.md), [ground based detection arrays](ground-based-detection-arrays.md)) | gap |
 | Model choice as a systematic | gap | arxiv_2311.07413 | gap | gap | gap | gap |
 
@@ -240,8 +240,8 @@ Read 2026-11-19, in the format of the [detector principles bibliography](detecto
   (INSPIRE 183554), Appendix F.1 (eq. F-1, printed pp. 178-179) and Table 20.
 - S. Das, "A simple alternative to the Crystal Ball function", arXiv:1603.08591 (2016),
   https://arxiv.org/abs/1603.08591, eqs. 1-3, Fig. 1, abstract and pages 1 and 4.
-- Particle Data Group, S. Navas et al., Phys. Rev. D 110 (2024) 030001, and 2025 update, *Particle detectors at
-  accelerators*, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-particle-detectors-accel.pdf, sec. 35.10.1.1 (p. 92).
+- Particle Data Group, F. Takahashi et al., Int. J. Mod. Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115, *Particle detectors at
+  accelerators*, https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-accel.pdf (read 2026-11-29), sec. 35.10.1.1 (p. 92).
   Non-Gaussian hadronic response.
 
 <!-- example: apparatus papers cited by ID outside example blocks, with no full entry or example block of their own -->

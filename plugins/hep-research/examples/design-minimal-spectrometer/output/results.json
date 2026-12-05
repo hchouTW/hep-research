@@ -4,51 +4,51 @@
  "evaluations": {
   "cand-N6": {
    "F1 resolution 1 GV": {
-    "value": 0.02537296233103489,
+    "value": 0.025372962331,
     "bound": "estimate"
    },
    "F2 toy_spectrometer 1 GV": {
-    "value": 0.021572966753747626,
+    "value": 0.0215729667537,
     "bound": "estimate"
    },
    "F1 resolution 100 GV": {
-    "value": 0.087282143243663,
+    "value": 0.0872821432437,
     "bound": "optimistic"
    },
    "F2 toy_spectrometer 100 GV": {
-    "value": 0.08983556725385114,
+    "value": 0.0898355672539,
     "bound": "estimate"
    },
    "F1 resolution 500 GV": {
-    "value": 0.4269026094681686,
+    "value": 0.426902609468,
     "bound": "optimistic"
    },
    "F1 MDR intrinsic": {
-    "value": 1130.5881600020443,
+    "value": 1130.58816,
     "bound": "estimate"
    },
    "F1 MDR total": {
-    "value": 1130.4484746365156,
+    "value": 1130.44847464,
     "bound": "estimate"
    },
    "F1 charge confusion 500 GV": {
-    "value": 0.009578681159629945,
+    "value": 0.00957868115961,
     "bound": "optimistic"
    },
    "F1 acceptance 1 GV": {
-    "value": 0.001495667310470862,
+    "value": 0.00149566731047,
     "bound": "optimistic"
    },
    "F2 acceptance 1 GV": {
-    "value": 0.001559397495372119,
+    "value": 0.00155939749537,
     "bound": "estimate"
    },
    "F1 acceptance 10 GV": {
-    "value": 0.001495667310470862,
+    "value": 0.00149566731047,
     "bound": "optimistic"
    },
    "F2 acceptance 10 GV": {
-    "value": 0.0014705710557623146,
+    "value": 0.00147057105576,
     "bound": "estimate"
    },
    "F1 mass": {
@@ -60,51 +60,51 @@
   },
   "cand-N4": {
    "F1 resolution 1 GV": {
-    "value": 0.02072646916027955,
+    "value": 0.0207264691603,
     "bound": "estimate"
    },
    "F2 toy_spectrometer 1 GV": {
-    "value": 0.01762720312698775,
+    "value": 0.017627203127,
     "bound": "estimate"
    },
    "F1 resolution 100 GV": {
-    "value": 0.0950222983947967,
+    "value": 0.0950222983948,
     "bound": "optimistic"
    },
    "F2 toy_spectrometer 100 GV": {
-    "value": 0.0997190545553518,
+    "value": 0.0997190545554,
     "bound": "estimate"
    },
    "F1 resolution 500 GV": {
-    "value": 0.46931717736101514,
+    "value": 0.469317177361,
     "bound": "optimistic"
    },
    "F1 MDR intrinsic": {
-    "value": 1011.2287921283917,
+    "value": 1011.22879213,
     "bound": "estimate"
    },
    "F1 MDR total": {
-    "value": 1011.1455015699255,
+    "value": 1011.14550157,
     "bound": "estimate"
    },
    "F1 charge confusion 500 GV": {
-    "value": 0.016554658859681815,
+    "value": 0.0165546588597,
     "bound": "optimistic"
    },
    "F1 acceptance 1 GV": {
-    "value": 0.001495667310470862,
+    "value": 0.00149566731047,
     "bound": "optimistic"
    },
    "F2 acceptance 1 GV": {
-    "value": 0.001559397495372119,
+    "value": 0.00155939749537,
     "bound": "estimate"
    },
    "F1 acceptance 10 GV": {
-    "value": 0.001495667310470862,
+    "value": 0.00149566731047,
     "bound": "optimistic"
    },
    "F2 acceptance 10 GV": {
-    "value": 0.0014705710557623146,
+    "value": 0.00147057105576,
     "bound": "estimate"
    },
    "F1 mass": {
@@ -116,51 +116,51 @@
   },
   "cand-N8": {
    "F1 resolution 1 GV": {
-    "value": 0.029292216725578708,
+    "value": 0.0292922167256,
     "bound": "estimate"
    },
    "F2 toy_spectrometer 1 GV": {
-    "value": 0.024902463600530285,
+    "value": 0.0249024636005,
     "bound": "estimate"
    },
    "F1 resolution 100 GV": {
-    "value": 0.08165539986309821,
+    "value": 0.0816553998631,
     "bound": "optimistic"
    },
    "F2 toy_spectrometer 100 GV": {
-    "value": 0.08275815270079508,
+    "value": 0.0827581527008,
     "bound": "estimate"
    },
    "F1 resolution 500 GV": {
-    "value": 0.3946460116240801,
+    "value": 0.394646011624,
     "bound": "optimistic"
    },
    "F1 MDR intrinsic": {
-    "value": 1238.497276962759,
+    "value": 1238.49727696,
     "bound": "estimate"
    },
    "F1 MDR total": {
-    "value": 1238.2932492491884,
+    "value": 1238.29324925,
     "bound": "estimate"
    },
    "F1 charge confusion 500 GV": {
-    "value": 0.0056397819503904755,
+    "value": 0.00563978195038,
     "bound": "optimistic"
    },
    "F1 acceptance 1 GV": {
-    "value": 0.001495667310470862,
+    "value": 0.00149566731047,
     "bound": "optimistic"
    },
    "F2 acceptance 1 GV": {
-    "value": 0.001559397495372119,
+    "value": 0.00155939749537,
     "bound": "estimate"
    },
    "F1 acceptance 10 GV": {
-    "value": 0.001495667310470862,
+    "value": 0.00149566731047,
     "bound": "optimistic"
    },
    "F2 acceptance 10 GV": {
-    "value": 0.0014705710557623146,
+    "value": 0.00147057105576,
     "bound": "estimate"
    },
    "F1 mass": {

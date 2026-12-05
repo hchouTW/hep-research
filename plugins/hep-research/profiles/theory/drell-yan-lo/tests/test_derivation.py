@@ -1,10 +1,14 @@
 """theory:drell-yan-lo derivation tests: every SymPy check passes, versions are recorded, and the checks catch a
 wrong Eq. 5, a non-coplanar quark axis and a wrong Eq. 9 coefficient (negative tests)."""
 import json
+import os
 import sys
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
+
+# the recorded versions are a normal run's; a caller's HEP_RESEARCH_REPRODUCIBLE=1 (core/repro.py) would hide them
+os.environ.pop("HEP_RESEARCH_REPRODUCIBLE", None)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))

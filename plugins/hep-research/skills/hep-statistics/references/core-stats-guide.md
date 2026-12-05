@@ -1,10 +1,10 @@
 # Guide to the `core/stats` diagnostics
 
-The owner's decision guide to the seven scripts in `<plugin root>/core/stats/`: conventions, caps, tool choice, skill scripts, what is not implemented. Each subcommand's assumptions, inputs and outputs: [command reference](core-stats-commands.md). Where an experiment profile's copy of these rules differs, this guide applies.
+The owner's decision guide to the seven scripts in `<plugin root>/core/stats/`: conventions, caps, tool choice, skill scripts, what is not implemented. Where an experiment profile's copy of these rules differs, this guide applies.
 
 The scripts are **diagnostics, not frameworks**: small counting, template and unfolding problems with stated simplifications. A many-nuisance shape model, a workspace combination or a production sampler goes through the pyhf/Combine adapter ([statistical tools](statistical-tools.md)).
 
-**Reference index**: the [command reference](core-stats-commands.md) (per-module subcommands, inputs and outputs, validation tools outside `core/stats`, publication-gate rules), [nuisance modeling](nuisance-modeling.md), [likelihood fitting](likelihood-fitting.md) (with sWeights), [unfolding](unfolding.md), [combinations](combinations.md), [inference recipes](inference-recipes.md), [pyhf and Combine](statistical-tools.md), [astroparticle](astroparticle-statistics.md), [binned time series](time-series-inference.md), [ML-assisted inference](ml-assisted-inference.md), [inference reasoning](statistical-inference-for-physics.md).
+**Reference index**: the [command reference](core-stats-commands.md) (per-module subcommands, assumptions, inputs and outputs, validation tools outside `core/stats`, publication-gate rules), [nuisance modeling](nuisance-modeling.md), [likelihood fitting](likelihood-fitting.md) (with sWeights), [unfolding](unfolding.md), [combinations](combinations.md), [inference recipes](inference-recipes.md), [astroparticle](astroparticle-statistics.md), [binned time series](time-series-inference.md), [ML-assisted inference](ml-assisted-inference.md), [inference reasoning](statistical-inference-for-physics.md).
 
 ## Common conventions
 
@@ -88,7 +88,7 @@ Marked scripts exit 2 with a JSON message without NumPy (and SciPy); all print `
 - `project_uncertainty.py`: uncertainty budget, Asimov significance and reach at k times the exposure (M5 scaling classes); outputs labeled `projection` fail the publication gate.
 - `tail_extrapolation.py`: a control-region tail fitted by several model families, extrapolated into the signal region, validated on a cut of the control region; envelope kept apart; NumPy and SciPy at run time.
 - `periodicity_scan.py`: generalized Lomb-Scargle, surrogate global p (white, AR(1), OU); `time_structure.py`: change points (toy-calibrated false alarms), lags with surrogates. NumPy at run time.
-- `simcal_chain.py`, `simcal_contract.py`, `simcal_data.py`, `simcal_deps.py`, `simcal_emulator.py`, `simcal_kernel_check.py`, `simcal_reweight.py`, `simcal_use.py`, `simcal_contrib.py`; with NumPy: `simcal_closure.py`, `simcal_design.py`, `simcal_fit.py`, `simcal_identify.py`, `simcal_interval.py`, `simcal_likelihood.py`, `simcal_propagate.py`, `simcal_shift.py`, `simcal_validate.py`: [simcal](../README.md) (simulator parameter calibration)
+- `simcal_chain.py`, `simcal_contract.py`, `simcal_data.py`, `simcal_deps.py`, `simcal_emulator.py`, `simcal_kernel_check.py`, `simcal_reweight.py`, `simcal_use.py`, `simcal_contrib.py`; with NumPy: `simcal_closure.py`, `simcal_design.py`, `simcal_fit.py`, `simcal_identify.py`, `simcal_interval.py`, `simcal_likelihood.py`, `simcal_propagate.py`, `simcal_shift.py`, `simcal_validate.py`: [simcal](../README.md) (simulator parameter calibration); the detector types are hep-detector's ([simcal detector types](../../hep-detector/references/simulation-calibration/index.md)).
 - Inference scripts elsewhere (hep-measurement, pyhf/Combine, unbinned fit): [command
   reference](core-stats-commands.md#inference-scripts-outside-hep-statistics).
 

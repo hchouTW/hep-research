@@ -2,13 +2,13 @@
  "plugin_version": "0.66.0",
  "profile": {
   "id": "experiment:eic",
-  "version": "0.6.1"
+  "version": "0.6.2"
  },
  "project_config": {
   "experiments": [
    {
     "profile": "experiment:eic",
-    "version": "0.6.1"
+    "version": "0.6.2"
    }
   ],
   "theory": []

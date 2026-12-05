@@ -1,7 +1,7 @@
 # Workflow, tiers and the review CLI
 
 The entry reference of hep-review. Specification: hep-review spec v9 sections 4, 5 and 7 (development copy and run
-records in `docs/dev/hep-review/`). Kernel: `contracts/hep_review.py` (pure); I/O: `scripts/hep_review_support/`.
+records in `docs/dev/hep-review/`; development record; source repository only). Kernel: `contracts/hep_review.py` (pure); I/O: `scripts/hep_review_support/`.
 
 ## 1. Lifecycle
 

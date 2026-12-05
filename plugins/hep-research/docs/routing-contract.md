@@ -94,7 +94,7 @@ phenomenology conventions with Th5); interpreting an excess with a dark-matter m
 In v1 (capability IDs of the map, by owner; the state of each is in the map):
 
 - hep-measurement: measurement-design, cosmic-ray-flux, systematic-scaling, collection-time, spectral-transform, acceptance-from-generation
-- hep-detector: response-folding, resolution-efficiency, fast-spectrometer-simulation, scale-distortion, response-construction, species-migration, multisample-pid, stability-monitoring, detector-design, geomagnetic-backtracing, full-detector-simulation
+- hep-detector: response-folding, resolution-efficiency, fast-spectrometer-simulation, scale-distortion, response-construction, species-migration, multisample-pid, stability-monitoring, detector-design, geomagnetic-backtracing, full-detector-simulation, multisample-pid-reference-pdfs, hadronic-software-compensation, transition-radiation, detector-alignment, in-situ-calibration-solvers, calorimeter-cluster-shapes, silicon-hit-reconstruction, momentum-scale-fit, geant4-hadronic-benchmark, resolution-shape-fit, cherenkov-imaging-reconstruction
 - hep-statistics: fits-and-limits, covariance-and-combinations, unfolding, bayesian, time-series, split-consistency, roofit-status, pdf-reweighting-and-profiling, global-pdf-fits
 - hep-theory: theory-predictions, recasting, physical-data, relativistic-kinematics, cosmic-ray-propagation, nuclear-physics-entry, neutrino-oscillations, dark-matter-phenomenology, dis-structure-functions, drell-yan, nuclear-parton-effects, polarized-dis, sidis-and-tmd, small-x-saturation, exclusive-and-gpd
 - hep-computing: partition-and-batch, root-and-columnar-io, reproducibility, task-authoring, semantic-naming

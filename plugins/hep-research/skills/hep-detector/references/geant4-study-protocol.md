@@ -10,7 +10,8 @@ tools that enforce it.
 for Application Developers matched to 11.4 was found (only development builds), so the source at the tag is the
 authority here; a statement in a development guide may differ from what 11.4.3 does. For another Geant4 version, read
 the same files at that version's tag before relying on any statement below. Formulas cite the Review of Particle
-Physics 2024, chapter "Passage of particles through matter" (RPP 2024).
+Physics 2026, chapter "Passage of particles through matter" (RPP 2026; Int. J. Mod. Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115; read
+2026-11-29); its equation numbers are those of RPP 2024, which `geant4_benchmarks.py` cites.
 
 ## 1. Verification is not validation
 
@@ -81,7 +82,7 @@ coverage. The items say when to look and where, not which list to use.
   (`geant4:source/processes/hadronic/util/src/G4HadronicParameters.cc`). Rule `G4R-BIC-RANGE` (it requires only the declaration
   `variation_plan.model_assignment_checked`; the comparison itself is `check_geant4_study.py variations`, run with each
   variation's effective config).
-- **Stopping power**: the Bethe mean rate (RPP 2024 Eq. 34.5) is accurate to a few percent only for 0.1 <~ beta gamma
+- **Stopping power**: the Bethe mean rate (RPP 2026 Eq. 34.5, p. 4) is accurate to a few percent only for 0.1 <~ beta gamma
   <~ 1000. Rule `G4R-BETHE-RANGE`.
 - **Datasets, UI timing, replicas, step limiters, biasing**: rules `G4R-DATASETS`, `G4R-UI-TIMING`,
   `G4R-REPLICA-OVERLAP`, `G4R-SPECIALCUTS`, `G4R-BIASED-BALANCE` (section 5).
@@ -190,14 +191,15 @@ material dump; constants from `core/constants`.
 
 | Benchmark | Grade | Reference |
 |---|---|---|
-| `stopping-power` | reference | Bethe, RPP 2024 Eq. 34.5, at the mean energy in the slab; density effect Eq. 34.7 |
+| `stopping-power` | reference | Bethe, RPP 2026 Eq. 34.5 (p. 4), at the mean energy in the slab; density effect Eq. 34.7 (p. 9) |
 | `range` | reference | user-supplied PSTAR/ASTAR projected range (no nuclear interactions) |
-| `thin-layer-mpv` | reference | Delta_p, RPP 2024 Eq. 34.12 (j = 0.200), only for kappa < 0.05; thickness of validity and accuracy declared in the spec, as RPP states neither |
-| `thin-layer-width` | sanity | Landau width 4 xi; thin-layer distributions are significantly wider (RPP 2024) |
-| `multiple-scattering` | sanity | Highland, RPP 2024 Eq. 34.16, through `multiple_scattering.py`; RPP gives no numerical accuracy |
-| `em-shower-shape` | sanity | t_max, RPP 2024 Eq. 34.36 (not applicable when the stack does not contain t_max) |
-| `shower-containment` | sanity | rear leakage against the gamma-function profile, RPP 2024 Eqs. 34.34-34.36 (a fit to EGS4 showers, 1-100 GeV; b = 0.5 by default): never validation; a reference for leakage needs published data (`published-data`) |
-| `longitudinal-profile` | setup-matched | the shower maximum t_max = (alpha - 1)/beta of a Gamma fit to per-layer mean deposits against the same fit to published test-beam data (config `published`: alpha, beta with uncertainties and source; their correlation is not used, which is conservative only for a non-negative correlation, the usual case for a Gamma fit; a negative one understates the t_max uncertainty); `systematic_relative` covers stated differences between the planar model and the measurement (readout window, beam spot, upstream material). First reference: a W/Si forward-calorimeter prototype test beam, JINST 19 (2024) P07006 (arXiv:2311.07413), Table 3 |
+| `thin-layer-mpv` | reference | Delta_p, RPP 2026 Eq. 34.12 (j = 0.200, p. 12), only for kappa < 0.05; thickness of validity and accuracy declared in the spec, as RPP states neither |
+| `thin-layer-width` | sanity | Landau width 4 xi; thin-layer distributions are significantly wider (RPP 2026, p. 14) |
+| `multiple-scattering` | sanity | Highland, RPP 2026 Eq. 34.16 (p. 16), through `multiple_scattering.py`; RPP gives no numerical accuracy |
+| `em-shower-shape` | sanity | t_max, RPP 2026 Eq. 34.36 (p. 28; not applicable when the stack does not contain t_max) |
+| `shower-containment` | sanity | rear leakage against the gamma-function profile, RPP 2026 Eqs. 34.34-34.36 (pp. 27-28; a fit to EGS4 showers, 1-100 GeV; b = 0.5 by default): never validation; a reference for leakage needs published data (`published-data`) |
+| `longitudinal-profile` | setup-matched | the shower maximum t_max = (alpha - 1)/beta of a Gamma fit to per-layer mean deposits against the same fit to published test-beam data (config `published`: alpha, beta with uncertainties and source; their correlation is not used, which is conservative only for a non-negative correlation, the usual case for a Gamma fit; a negative one understates the t_max uncertainty); `systematic_relative` covers stated differences between the planar model and the measurement (readout window, beam spot, upstream material). `published.depth_origin` `front-face` (unstated: a convention gap; `shower-start` refused). First reference: a W/Si forward-calorimeter prototype test beam, JINST 19 (2024) P07006 (arXiv:2311.07413), Table 3 |
+| `hadronic-response` | setup-matched | the mean response to `pi+-` or protons (visible energy over each section's MIP unit, from a muon run of the same target; block `mean` or `gauss-2rms/1`, batch means) against a published fit of the same calorimeter: `linear/1` `<E_vis> = u + v E` or `power-law/1` `E_reco/E = 1 - a E^(m-1)`, E the available or beam energy, inside the fitted range; parameters without correlation, `systematic_relative` required ([timing and model validation](hadronic-calorimeter-timing-and-model-validation.md#tool-hooks)) |
 | `published-data` | interface | handed to hep-statistics |
 | `field-propagation` | verification | charged geantinos of an `element_sim` run against the analytic helix (`core/simulation/helix.py`); scope the field-configuration hash |
 | `material-definition` | verification | every material of the realized geometry from an independent source (density within 1e-3 of Geant4's resolved one) and a geantino scan reproducing the candidate's `layer_x_over_x0` within the declared tolerance; scope the geometry and realization-profile hashes |
@@ -242,10 +244,11 @@ shift = (control - nominal) / reference; it is caught when its benchmark verdict
 (`detection_limit_sign`). A single miss is recorded, never rerun with another seed; gross controls (multiple
 scattering off) do not count. A benchmark whose control is not caught is not evidence for its scope.
 
-New studies of the multiple-scattering reference, stopping power and thin-layer MPV declare
+New studies of the multiple-scattering reference, stopping power, thin-layer MPV and hadronic response declare
 `control_rule: "declared-size/1"` (decided 2026-10-25; the factors are provisional). Stopping power and MPV respond
 about linearly to an areal-density change (Bethe at the shifted mid-slab energy, the Landau-Vavilov Delta_p; checked
-against J14's recorded controls); use `plan-controls --benchmark NAME`. The injection must be visible in the control's
+against J14's recorded controls); the hadronic response falls with the absorber's areal density through the MIP
+sampling fraction (approximate); use `plan-controls --benchmark NAME`. The injection must be visible in the control's
 run record, so records without an effective config, such as J14's, cannot use the rule. The window above is narrow compared with the scatter of a measured shift, so a correctly
 sized control is refused often; the declared rule fixes the size before the runs instead. Run the nominal, then
 `geant4_benchmarks.py plan-controls --config C`: it prints the planned DL (from the nominal alone) and the +- areal-
@@ -291,7 +294,7 @@ their F4 studies stay unqualified. Every other kind keeps the CV-A1 rule (any co
 benchmark). Every run a qualification benchmark reads is an evidence record of the study (`label --run-record`):
 `dependencies.py` re-derives the reference benchmark's configuration from its run record.
 
-**Kit benchmarks.** Each kit's benchmarks are registered with their tolerance and negative control before the first run (`docs/dev/geant4-architecture/g4sim-tasks/S5.md`), with published data verified by hep-citations; a benchmark with no usable reference is a recorded gap, never a pass. Gates cover calorimeter linearity and resolution, thin-silicon scattering and the material budget of a silicon plane; `sampling-fraction`, `shower-containment`, `reco-closure` and `tof-beta` are labelled checks, not references.
+**Kit benchmarks.** Each kit's benchmarks are registered with their tolerance and negative control before the first run (`docs/dev/geant4-architecture/g4sim-tasks/S5.md` (development record; source repository only)), with published data verified by hep-citations; a benchmark with no usable reference is a recorded gap, never a pass. Gates cover calorimeter linearity and resolution, thin-silicon scattering and the material budget of a silicon plane; `sampling-fraction`, `shower-containment`, `reco-closure` and `tof-beta` are labelled checks, not references.
 
 **Model confirmation.** Before two physics lists stand for a model uncertainty, `check_geant4_study.py confirm-models` compares the physics read back from each run, per particle family (`electron`, `hadron`), and refuses a pair that shares its physics for that family: a difference elsewhere in the lists is no difference for the particle concerned. A `FTFP_BERT_EMZ` and `QGSP_BIC_EMZ` pair is refused for electrons.
 
@@ -319,7 +322,20 @@ below about 2 SE is not resolved), and hand it to hep-statistics as an envelope.
   convergence, variations, declared scope and gaps. Check it with `python3 <plugin root>/contracts/validate.py
   <record> --strict` and `python3 <plugin root>/contracts/dependencies.py <record> --root <project>`.
 - Phase 2 (contracts 3.1.0): `check_geant4_study.py label --upgrade` re-issues the study record as
-  `validated-in-scope` only when a scope is eligible and no gap remains. The run records then move from `inputs` to
+  `validated-in-scope` only when a scope is eligible and no gap remains; it refuses (exit 2, nothing written) when
+  the benchmarks, convergence, variations or results file or a run record carries a sticky label other than
+  `unvalidated` (their labels enter the record; `status`, `status_label` and `status_labels` are read in any case,
+  as a string or a list), or a reference record `failed`, `synthetic`, `asimov` or `preliminary`. A benchmarks
+  file whose `status` is not `ok` refuses the upgrade (exit 3, incomplete; the record is written `unvalidated`
+  with `upgrade_refused`). `--status` is added to the record's labels; `observed` or `validated-in-scope` is
+  refused unless the upgrade holds, a sticky `--status` (`unvalidated`, `failed`, `synthetic`, ...) is refused
+  (exit 2, nothing written) when it holds, and stdout's `status_label` and `status_labels` are the record's.
+  `run` and `variations` carry the sticky labels of each run summary and of the files it names (the run record of
+  `run.run_record.ref`, the CSVs of `run.csv`, read when present with the recorded sha256, else listed in
+  `label_sources_not_read`) into stdout and `--out`, so `label` reads them from the convergence and variations
+  files; a file whose only label is `unvalidated` keeps no label fields. `evaluate_design.py f4 --label-spec` reads
+  label's stdout first: an exit 3 that wrote the record with a refused list is `upgrade-refused`, with the reasons
+  and gaps. The run records then move from `inputs` to
   `extension.evidence_records` (path and sha256; `dependencies.py` checks the hash, exit status 0, no `failed`, and
   that output hashes are recorded (present and well formed, not compared with the output files), without inheriting
   their labels) and the record requires `core:evidence-records`. The contract

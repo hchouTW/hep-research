@@ -68,6 +68,7 @@ from core.stats import template_fit  # noqa: E402
 from core.stats.statistical_toys import chi2_sf  # noqa: E402
 from core.stats.tail_estimation import clopper_pearson  # noqa: E402
 from core.status import add_status_argument, exit_code  # noqa: E402
+from core import repro  # noqa: E402
 
 LABEL = "[General method]"
 CL68 = 0.6826894921370859
@@ -428,8 +429,9 @@ def main(argv=None) -> int:
         print(json.dumps({"status": "rejected", "status_label": args.status, "inputs": inputs, "error": str(exc)},
                          indent=1))
         return exit_code("rejected")
-    print(json.dumps({"status": status, "status_label": args.status, "inputs": inputs, "defaults_used": defaults,
-                      "warnings": warnings, "label": LABEL, **result}, indent=1))
+    print(json.dumps(repro.maybe_round({"status": status, "status_label": args.status, "inputs": inputs,
+                                        "defaults_used": defaults, "warnings": warnings, "label": LABEL, **result}),
+                     indent=1))
     return exit_code(status)
 
 

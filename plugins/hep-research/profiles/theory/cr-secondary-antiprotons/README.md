@@ -1,6 +1,6 @@
 # Secondary antiproton source term profile
 
-Profile `theory:cr-secondary-antiprotons`, version 0.1.0: the source term of secondary antiprotons,
+Profile `theory:cr-secondary-antiprotons`, version 0.1.1: the source term of secondary antiprotons,
 
     q_ij(T) = 4 pi n_j int_{T_th}^oo dT_i phi_i(T_i) dsigma_ij/dT(T_i, T),
 

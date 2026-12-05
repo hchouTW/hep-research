@@ -1,6 +1,6 @@
 # Drell-Yan LO profile
 
-Profile `theory:drell-yan-lo`, version 0.1.0. It covers two things, and needs no experiment profile (it holds no
+Profile `theory:drell-yan-lo`, version 0.1.1. It covers two things, and needs no experiment profile (it holds no
 detector, data or blinding content):
 
 - **LO Drell-Yan cross section.** d2sigma/dM dy = (8 pi alpha^2/(9 M s)) sum e_q^2 [q1 qbar2 + qbar1 q2] for photon

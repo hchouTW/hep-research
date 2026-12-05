@@ -15,7 +15,7 @@ Truth D0/L = 7.5e+27 cm^2 s^-1 kpc^-1 (D0 = 3e+28, L = 4); 12 E/n bins at level 
 D0 and L separately: unconstrained (best-fit positions along the flat direction are not measurements).
 Pull of ln(D0/L), pseudo-data set A: -0.41; chi2 p-value 0.588.
 Cross-section model set (min-max, never Gaussian): D0/L in [7.449e+27, 8.775e+27].
-Toys (set A, 100, seed 20261015): mean pull 0.015890433616, sd 0.952059607406.
+Toys (set A, 100, seed 20261015): mean pull 0.0158771288393, sd 0.952058208296.
 
 Negative variants (each refused):
 

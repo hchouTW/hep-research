@@ -100,7 +100,7 @@ were simulated: a Gaussian smear of the true time has no walk, tail or rate effe
   two-end time difference gives the position along the bar.
 - **LGAD / ultra-fast silicon**: internal gain of order 10-50 with a thin sensor gives
   a steep, low-jitter pulse; time resolution is limited by Landau fluctuations in
-  the thin depletion region and by the electronics (PDG RPP 2025 eq. 35.25, the terms of
+  the thin depletion region and by the electronics (PDG RPP 2026 eq. 35.25, p. 73, the terms of
   T1 with an irreducible arrival-time term from non-uniform charge deposition; the best minimum-ionizing timing is reached with thin,
   relatively high-gain LGADs, better per track possible with several layers, sec. 35.8.4, p. 73); **radiation damage** lowers the
   gain-layer doping, so gain and time resolution degrade with fluence and the bias must rise up to the single-event limit ([radiation and ageing effects](radiation-and-aging-effects.md)); fill factor at
@@ -118,10 +118,12 @@ were simulated: a Gaussian smear of the true time has no walk, tail or rate effe
   [gaseous and specialized tracking technologies](gaseous-and-specialized-tracking-technologies.md).
 - **Precision timing in trackers/calorimeters**: track or cluster times (shower time for photons, vertex time
   against pileup (COL)); the same calibration and clock discipline, plus shower-depth and walk corrections.
-- **Beam/start-time, bunch-timing, luminosity monitors (COL, FXT)**: `t_0` and bunch identification
-  with beam-phase drift and bunch shapes
-  ([companion](event-time-and-timing-association.md#bunch-or-beam-bucket-assignment-bunched-or-pulsed-beams)); luminosity:
-  [triggers luminosity pileup](triggers-luminosity-pileup.md).
+- **Start-time counters, bunch-timing and luminosity monitors**: `t_0` and bunch identification
+  with beam-phase drift and bunch shapes (COL;
+  [companion](event-time-and-timing-association.md#bunch-or-beam-bucket-assignment-bunched-or-pulsed-beams)); a start
+  counter around the beam axis gives `t_0` to a fixed-target TOF wall (FXT, planned; arXiv:1807.02070 sec. 2,
+  pp. 2-3); FXT bunch-timing and luminosity monitors: a gap. Luminosity: [triggers luminosity pileup](triggers-luminosity-pileup.md); beam position,
+  loss and profile monitors: [Table 9](detector-comparison-tables.md#table-9-specialized-and-auxiliary-detectors).
 
 ## Calibration and diagnostics
 
@@ -167,10 +169,12 @@ arXiv:0810.3830 sec. 4, Table 2, pp. 8-9). The same photon-number mechanism make
 - **Conventions**: quote resolution with the reference, core Gaussian sigma and tail
   fraction; state whether clock jitter is included.
 - **Tails**: wrong-bunch (COL) or wrong-window, afterpulses, late light, mis-association.
-- **Dependence**: rate (baseline shifts), dose (LGAD gain, SiPM dark counts), temperature, clock. **Data sample**: `Z`/`J/psi -> mu mu` (COL); cosmic muons (ground and
-  underground set-ups); ion-beam secondaries of known charge, for resolution versus charge
-  (FXT; arXiv:hep-ex/0305074 sec. 3); identified species in overlapping momentum ranges. A sample for a counter in
-  flight (SPC) is not given here (a gap).
+- **Dependence**: rate (baseline shifts), dose (LGAD gain, SiPM dark counts), temperature, clock. **Data sample**: singly charged:
+  `Z`/`J/psi -> mu mu` (COL), cosmic muons (ground and underground set-ups), identified species in overlapping
+  momentum ranges. Nuclei: a sample spanning the data's charges, since a minimum-ionizing walk curve does not transfer
+  (above): ion-beam secondaries of known charge, for walk and resolution versus charge (FXT; arXiv:hep-ex/0305074
+  sec. 3, p. 3; arXiv:0810.3830 sec. 4, pp. 7-8), or a heavy-ion primary beam, one charge per beam (NUC; arXiv:1609.09064 sec. 2,
+  p. 2; sec. 3.1.1, p. 3). A sample for a counter in flight (SPC) is not given here (a gap).
 - **Transfers**: walk/offset calibration and jitter budget to every timed detector;
   **does not transfer**: TOF's `1/p^2` separation ceiling to non-timing PID.
 
@@ -264,10 +268,10 @@ Neutral-particle examples: [event time](event-time-and-timing-association.md#wor
 
 ## Citations
 
-Source IDs: `arxiv_<id>`, `inspire_<recid>`; pages are PDF page indices of the version named; all read 2026-11-21.
+Source IDs: `arxiv_<id>`, `inspire_<recid>`; pages are PDF page indices of the version named; all read 2026-11-21 (PDG: the 2026 edition, read 2026-11-29).
 
-- S. Navas et al. (Particle Data Group), "Particle detectors at accelerators" (eq. 35.25), in Review of Particle
-  Physics, Phys. Rev. D 110 (2024) 030001 and 2025 update, DOI 10.1103/PhysRevD.110.030001.
+- F. Takahashi et al. (Particle Data Group), "Particle detectors at accelerators" (sec. 35.8.4, eq. 35.25, p. 73), in
+  Review of Particle Physics, Int. J. Mod. Phys. A 41 (2026) 2630011, DOI 10.1142/S0217751X26300115, <https://pdg.lbl.gov/2026/reviews/rpp2026-rev-particle-detectors-accel.pdf>.
 - H. F.-W. Sadrozinski, A. Seiden and N. Cartiglia, "4D tracking with ultra-fast silicon detectors", Rep. Prog. Phys. 81
   (2018) 026101, arXiv:1704.08666v4.
 

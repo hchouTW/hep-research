@@ -1,7 +1,7 @@
 # Prose examples
 
 Illustrative: the experiments, fits, records and numbers are invented and name no collaboration or published analysis.
-Each example is in the Contrast format of `docs/dev/example-authoring.md` (scenario, a realistic weak version, a
+Each example is in the Contrast format of `docs/example-authoring.md` (scenario, a realistic weak version, a
 better version with the reasoning and checks behind it, takeaways) and states its limits. Material: synthetic.
 
 | File | Case | Takeaway |

@@ -1,7 +1,7 @@
-# Simulator calibration: detector-type specializations
+# Simulator parameter calibration (simcal): detector-type specializations
 
 The specialization interface of simcal (simulator parameter calibration), the workflow of Part B
-(`docs/dev/simulator-calibration/simulator-calibration-v7.37.4-clean-en.md`, §11.1, §12, §13), for eight detector
+(`docs/dev/simulator-calibration/simulator-calibration-v7.37.4-clean-en.md`, §11.1, §12, §13; development record; source repository only), for eight detector
 types. simcal differs from detector calibration and alignment (hep-detector) and from the calibration of ML model
 outputs (hep-ml). Each page gives the eight items a detector type must provide (§11.1) and a node-binding example (§11.4) that
 the existing generic layer accepts unchanged. The engine, gates and scripts are hep-statistics'
@@ -41,6 +41,15 @@ g4sim field bindings, references, models, `validation_alternatives`) and a plan 
 Table 1. The experiment instance completes the contract: observables, event samples, data releases, the five model
 identity items of §5.1 and the V_model kernel. Bounds in the examples are placeholders, not detector facts.
 
+A known-photon-count injection between full optical tracking and the PDE (Table 1 row 1 to 4a, e.g. DIRC/RICH `tir` →
+`pde`) needs the sensor surfaces at efficiency 1 (§11.4, full optical tracking path). `simcal_chain.py` cannot read the
+detector spec, so the plan states it: `node_binding.pde_split: true`, the contract's `pde_split.sensor_surfaces`, and
+`node_binding.sensor_efficiency: {surface: [values]}`, all 1. This statement is not checked against the spec there.
+`simcal_contract.py check --model-documents` reads the production spec for that edge (`pde_split.optical_efficiency_not_one`),
+but only when a declared PDE parameter acts on the target node and the model entry gives neither an efficiency map nor a
+`mapping` with a fixed split. An entry with `mapping`, a `varies-with-theta` split, or a PDE parameter that does not list
+the target node is judged at plan level only: there the stated efficiency is not checked against the spec by any tool.
+
 `tests/core/test_simcal_specialization.py` completes each fragment with the synthetic fixture of
 `tests/core/simcal_fixtures.py` and runs `hep-statistics/scripts/simcal_contract.py check`, `hep-statistics/scripts/simcal_chain.py p4` and
 `hep-statistics/scripts/simcal_chain.py candidates` unchanged (the §12 acceptance criterion: a new type must not need a change of the
@@ -71,6 +80,10 @@ parameters it could not bind and why.
 - No field for TTS or the effective light speed (TOF, DIRC); the scintillation emission time has detector-spec fields
   (scintillation component `rise_ns`, `decay_ns`) but no Table 2 row (TOF); no SiPM saturation stage (HCAL); no
   single-photoelectron injection before response stage 3 (ECAL).
+- A mid-chain injection into node 5 is declarable only on a g4sim hand-off: sensor (4b) → electronics (5e, stages
+  3→4) or electronics (5e) → readout (5r, stages 4→5); `simcal_chain.py` refuses every other edge into 5e or 5r
+  (`binding.injection_without_handoff`), and an injection whose `from` or `to` node has no Table 1 row in the plan's
+  node binding (`binding.injection_node_unbound`; A66).
 - No run-card field for cross-section scaling or hadronic-model internal parameters: the hadronic model is a discrete
   model M (HCAL).
 - simreco (`adapters/geant4/assets/simreco/`) forms each TOF layer time as the true crossing time plus one Gaussian

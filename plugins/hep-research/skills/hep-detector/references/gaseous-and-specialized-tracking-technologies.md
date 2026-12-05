@@ -93,7 +93,7 @@ image and many `dE/dx` samples per track.
 (wires, GEM, Micromegas), **ion backflow** (positive ions drifting back distort `E`),
 **space-charge distortions** (a radially and `z`-dependent position shift), field-cage
 and `E x B` distortions ([gaseous tracker distortions](gaseous-tracker-distortions.md)), gating, and **crossing-time ambiguity**: the absolute drift
-coordinate needs the start time `t_0`: an external trigger (PDG RPP 2025 sec. 35.6.4, p. 41),
+coordinate needs the start time `t_0`: an external trigger (PDG RPP 2026 sec. 35.6.4, pp. 40-41),
 a collider's bunch crossing, or `S1` light in rare-event TPCs (sec. 36.4, p. 31); tracks
 not associated with it (pileup, cosmics) are displaced along `z`.
 
@@ -146,7 +146,7 @@ path length, saturation, gain, and attachment ([particle identification](particl
   large number of hits per track (good tracking robustness at low material); also one
   of the two transition-radiation detector concepts, straws spread through the radiator so
   that the TRD is part of the tracker; the other is radiator modules each followed by a
-  xenon-filled chamber (PDG RPP 2025, sec. 35.6.5, p. 46; electron ID, [particle identification](particle-identification.md));
+  xenon-filled chamber (PDG RPP 2026, sec. 35.6.5, p. 46; electron ID, [particle identification](particle-identification.md));
   left-right ambiguity per straw resolved by staggered layers.
 - **RPC / multi-gap RPC (MRPC)**: resistive plates with a gas gap and a high
   uniform field; fast signal from a streamer/avalanche, strip readout, timing resolution
@@ -161,7 +161,7 @@ path length, saturation, gain, and attachment ([particle identification](particl
   (wire crossing), efficiency dead zones at wire/cell edges and spacer positions.
 - **Informative residual**: layer-by-layer (unbiased) residual versus position in the
   cell. **Scaling**: RPC rate capability `phi/Delta V = 1/(rho d <Q>)` (electrode resistivity
-  and thickness, mean avalanche charge; PDG RPP 2025 sec. 35.6.6.3, p. 53; arXiv:1606.03448v1,
+  and thickness, mean avalanche charge; PDG RPP 2026 sec. 35.6.6.3, p. 52; arXiv:1606.03448v1,
   sec. 1); timing set by gap width and gas.
 - **Tails**: streamers, afterpulses, cluster-size multiplicity growth with high
   voltage. **Data sample**: cosmic/collision muons for efficiency versus voltage
@@ -334,7 +334,7 @@ Diamond offers low leakage current and tolerance to very high fluence (large ban
 twice silicon's displacement threshold) at the cost of smaller signal and lower charge
 collection in poly-crystalline material. Other wide-bandgap sensors (e.g. silicon carbide) keep
 a very low leakage current after high fluence, but their charge collection so far degrades
-faster with fluence than in silicon and diamond (PDG RPP 2025 sec. 35.8.5, p. 78; Gsponer et
+faster with fluence than in silicon and diamond (PDG RPP 2026 sec. 35.8.5, p. 78; Gsponer et
 al., JINST 18 (2023) C11027, arXiv:2310.02047v1, abstract). Reconstruction is the same as for silicon
 (cluster/charge or timing), with the focus on **response versus dose** (pumping,
 priming, polarization), efficiency loss with fluence, and beam/luminosity monitor

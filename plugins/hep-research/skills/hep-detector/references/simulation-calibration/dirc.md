@@ -18,9 +18,10 @@ Folder rules: [index](index.md). simcal (simulator parameter calibration) is hep
 | `reco` | 6–7 | pixels and time; likelihood of angle and time | reconstruction |
 
 The refractive index acts on `bar` (emission angle) and `tir` (propagation, group velocity): one parameter on two
-nodes (§12). In g4sim both are `g4sim_run`; no injection edge between them or before stage 3 exists, so neither
-injection reference (known photon count, single photoelectron) can be declared unless the surface `efficiency` is set
-to 1 and the workflow thins `photons.csv` by photon energy itself (§11.4).
+nodes (§12). In g4sim both are `g4sim_run`; no injection edge between them or before stage 3 exists. A
+known-photon-count reference (`tir` → `pde`, 1 → 4a) can be declared only when the surface `efficiency` is set to 1
+and the workflow thins `photons.csv` by photon energy itself (§11.4, A44 Q3). A single-photoelectron reference
+(`pde` → `sensor`, or any other edge into the 4b node) is always refused (`binding.injection_single_pe`; A58).
 
 ## 2. Mechanisms and parameterization
 
