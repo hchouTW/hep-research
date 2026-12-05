@@ -141,6 +141,19 @@ double WholeNumber(const std::string& text, const std::string& what) {
   return value;
 }
 
+// A bin key of efficiencies or transit counts: canonical, str(int(k)) == k in Python ("0", or an optional minus and no leading zero), and
+// within int64. Python looks efficiencies up by str(bin), so "01" is not bin 1 there; std::stoll would have read "01", "-0" and "1x".
+long long BinKey(const std::string& key, const std::string& what) {
+  const std::size_t digits = !key.empty() && key[0] == '-' ? 1 : 0;
+  bool canonical = key.size() > digits && (key[digits] != '0' || (key.size() == 1));
+  for (std::size_t at = digits; canonical && at < key.size(); ++at) canonical = key[at] >= '0' && key[at] <= '9';
+  long long value = 0;
+  const auto [end, error] = std::from_chars(key.data(), key.data() + key.size(), value);
+  if (!canonical || error != std::errc() || end != key.data() + key.size())
+    throw g4sim::StreamError("bin-key", what + " key \"" + key + "\" is not a canonical integer within int64");
+  return value;
+}
+
 double Positive(const Value& node, const std::string& what) {
   const double value = node.number(what);
   if (!(value > 0) || !std::isfinite(value)) throw minijson::JsonError(what + " must be positive");
@@ -186,7 +199,7 @@ Job ReadJob(const Value& j) {
     std::vector<double> row;
     for (const auto& value : values.array("efficiencies")) row.push_back(value.number("efficiency"));
     if (row.size() != job.channels) throw minijson::JsonError("efficiencies of bin " + bin + ": one per channel");
-    job.efficiencies[std::stoll(bin)] = row;
+    job.efficiencies[BinKey(bin, "efficiencies")] = row;
   }
   if (j.has("timing") && j.obj.at("timing").isObject()) {
     const Value& timing = j.obj.at("timing");
@@ -207,7 +220,12 @@ Job ReadJob(const Value& j) {
           if (value < 0 || value != std::floor(value)) throw minijson::JsonError("a transit count is a non-negative integer");
           row.push_back(static_cast<long long>(value));
         }
-        job.transitCounts[std::stoll(bin)] = row;
+        // a valid map has one edge more than counts (efficiency_map.py); Python reads edges[at + 1] only for the cell it selects, and
+        // raises when that runs past the edges, so a mismatched row is refused here, before any draw (C++ stricter, class (a))
+        if (row.size() + 1 != job.edges.size())
+          throw g4sim::StreamError("transit-edges", "bin " + bin + ": " + std::to_string(row.size()) + " transit counts need " + std::to_string(row.size() + 1) +
+                                                        " edges, not " + std::to_string(job.edges.size()));
+        job.transitCounts[BinKey(bin, "timing.transit.counts")] = row;
       }
     } else {
       throw minijson::JsonError("transit kind " + kind);
@@ -237,11 +255,17 @@ Job ReadJob(const Value& j) {
 // response.bin_photons
 long long BinPhotons(g4sim::SubStream& stream, const Job& job, const Bin& bin, double factor) {
   double mean = job.lightYield * (bin.large + bin.small);
-  const double variance = std::pow(job.resolutionScale, 2.0) * job.lightYield * bin.large + job.lightYield * bin.small + static_cast<double>(bin.steps) * kRoundingVariance;
+  const double square = std::pow(job.resolutionScale, 2.0);
+  // Python's float ** raises OverflowError when a finite base gives an infinite power: for every bin, before either branch
+  if (std::isfinite(job.resolutionScale) && !std::isfinite(square)) throw g4sim::StreamError("square-range", "resolution_scale ** 2 overflows");
+  const double variance = square * job.lightYield * bin.large + job.lightYield * bin.small + static_cast<double>(bin.steps) * kRoundingVariance;
   mean *= factor;
   if (mean <= kPoissonLimit) return stream.Poisson(mean);
   const double width = std::sqrt(std::max(variance * factor - kRoundingVariance, 0.0));
-  return std::max(static_cast<long long>(std::floor(stream.Gaussian(mean, width) + 0.5)), 0LL);
+  const double drawn = std::floor(stream.Gaussian(mean, width) + 0.5);
+  if (!std::isfinite(drawn)) throw g4sim::StreamError("photon-draw", "the Gaussian photon draw is not finite (math.floor raises)");
+  if (drawn < 0) return 0;  // max(..., 0), applied before the cast
+  return static_cast<long long>(drawn);
 }
 
 // efficiency_map.transit_ns's checks, made before its draw: the bin has a row, and the row a detected photon. Returns the row's total.
@@ -318,8 +342,11 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
   for (const auto& [where, binRows] : grouped) {
     const auto& [event, volume] = where;
     double factor = 1.0;
-    if (job.yieldWidth > 0) {  // response.yield_factor
-      const double shape = 1.0 / std::pow(job.yieldWidth, 2.0);
+    if (!(job.yieldWidth <= 0)) {  // response.yield_factor: `if relative_width <= 0` is false for NaN, which goes on to Gamma(NaN) and fails there
+      const double square = std::pow(job.yieldWidth, 2.0);
+      if (std::isfinite(job.yieldWidth) && !std::isfinite(square)) throw g4sim::StreamError("square-range", "yield_relative_width ** 2 overflows");
+      if (square == 0) throw g4sim::StreamError("square-range", "yield_relative_width ** 2 is zero (1.0 / 0 raises)");
+      const double shape = 1.0 / square;
       factor = g4sim::SubStream(job.yieldKey, static_cast<std::uint64_t>(event), volume).Gamma(shape) / shape;
     }
     std::vector<long long> photoelectrons(job.channels, 0);
@@ -351,7 +378,12 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
       if (std::isnan(signal)) throw g4sim::StreamError("signal-nan", "a NaN signal: check gain, noise and the bins' energies");  // Python's int(nan) raises
       const long long top = (1LL << job.bits) - 1;  // bits <= 62
       const double scaled = signal / job.lsb;  // int() truncates toward zero, and min() caps it: clamped in double before the cast
-      const long long code = signal < job.threshold ? -1 : scaled >= static_cast<double>(top) ? top : static_cast<long long>(std::max(scaled, -9.0e18));
+      long long code = -1;
+      if (!(signal < job.threshold)) {
+        // int() raises on +-inf, including a finite signal over a subnormal lsb; a signal below the threshold is never scaled (None)
+        if (!std::isfinite(scaled)) throw g4sim::StreamError("signal-range", "signal / lsb is not finite at or above the threshold (int() raises)");
+        code = scaled >= static_cast<double>(top) ? top : static_cast<long long>(std::max(scaled, -9.0e18));
+      }
       channels.Int(event).Unsigned(volume).Unsigned(at).Int(photoelectrons[at]).Bits(charge).Int(code).End();
     }
   }

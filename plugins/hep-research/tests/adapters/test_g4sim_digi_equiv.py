@@ -181,5 +181,100 @@ class Equivalence(unittest.TestCase):
             self.assert_same(job, bin_rows(20, 200 + case, volumes=(1, 2, 2 ** 33 + 5)), no_times=True)
 
 
+    # inputs on which Python raises (WP1a item 5), and the C++-stricter class (a)
+    def test_a_non_finite_signal_over_lsb_at_or_above_the_threshold_is_rejected(self):
+        rows = [(0, 3, b, 0.5, 0.01, 4) for b in range(4)]
+        subnormal = support.base_job(seed=300)
+        subnormal["electronics"] = {**subnormal["electronics"], "lsb": 5e-324, "threshold": 0.0}
+        self.assert_both_fail(subnormal, rows, "signal-range")
+        infinite = support.base_job(seed=301)
+        infinite["sensor"] = {**infinite["sensor"], "gain": 1e308, "excess_noise": 0.0}
+        self.assert_both_fail(infinite, rows, "signal-range")
+        nan = support.base_job(seed=302)
+        nan["electronics"] = {**nan["electronics"], "noise_sigma": float("nan")}
+        self.assert_both_fail(nan, rows, "signal-nan")
+
+    def test_an_infinite_signal_raises_above_the_threshold_and_reads_none_below_it(self):
+        job = support.base_job(seed=310, channels=1)
+        job["efficiencies"] = {str(b): [0.5] for b in range(8)}
+        job["electronics"] = {**job["electronics"], "noise_sigma": float("inf")}  # every signal is +inf or -inf
+        outcomes = {"raise": 0, "ok": 0}
+        for event in range(12):
+            rows = [(event, 3, 1, 0.5, 0.01, 4)]
+            expected = support.reference(job, rows)
+            outcomes[expected[0]] += 1
+            if expected[0] == "ok":
+                self.assertIsNone(expected[1][0][5])
+                self.assert_same(job, rows)
+            else:
+                self.assert_both_fail(job, rows, "signal-range")
+        self.assertTrue(all(outcomes.values()), outcomes)
+
+    def test_mismatched_transit_arrays_are_rejected_at_load(self):
+        rows = [(0, 3, b, 0.3, 0.01, 4) for b in range(8)]
+        shorter = {**support.base_job(seed=320), "timing": mapped_timing(321, edges=40)}
+        shorter["timing"]["transit"]["counts"] = {str(b): [0] * 39 + [7] for b in range(8)}  # Python reads past the edges
+        error = self.assert_both_fail(shorter, rows, "transit-edges")
+        self.assertIsInstance(error, IndexError)
+        self.assert_both_fail(shorter, rows, "transit-edges", no_times=True)
+        before = {**support.base_job(seed=320), "timing": mapped_timing(322, edges=40)}
+        before["timing"]["transit"]["counts"] = {str(b): [7] + [0] * 39 for b in range(8)}  # the cell lies before the missing edge
+        self.assert_stricter(before, rows, "transit-edges")
+        longer = {**support.base_job(seed=320), "timing": mapped_timing(323, edges=42)}
+        self.assert_stricter(longer, rows, "transit-edges")
+        one_row = {**support.base_job(seed=320), "timing": mapped_timing(324)}
+        one_row["timing"]["transit"]["counts"]["3"] = [1] * 39
+        self.assert_stricter(one_row, rows, "transit-edges")
+
+    def test_non_canonical_bin_keys_are_rejected(self):
+        rows = [(0, 3, b, 0.3, 0.01, 4) for b in range(4)]
+        for wrong in ("01", "1x", " 1", "+1"):
+            job = support.base_job(seed=330)
+            job["efficiencies"][wrong] = job["efficiencies"].pop("1")
+            self.assert_both_fail(job, rows, "bin-key")
+        for extra in ("-0", "007", str(2 ** 63)):  # Python never reads them; the canonical job refuses them
+            job = support.base_job(seed=331)
+            job["efficiencies"][extra] = job["efficiencies"]["0"]
+            self.assert_stricter(job, rows, "bin-key")
+        timed = {**support.base_job(seed=332), "timing": mapped_timing(333)}
+        timed["timing"]["transit"]["counts"]["1x"] = timed["timing"]["transit"]["counts"].pop("1")
+        self.assert_both_fail(timed, rows, "bin-key")
+        timed = {**support.base_job(seed=332), "timing": mapped_timing(333)}
+        timed["timing"]["transit"]["counts"]["01"] = timed["timing"]["transit"]["counts"].pop("1")  # Python orders it as bin 1
+        self.assert_stricter(timed, rows, "bin-key")
+
+    def test_a_non_finite_gaussian_photon_draw_is_rejected(self):
+        rows = [(0, 3, 1, 10.0, 0.0, 4)]
+        self.assert_both_fail(support.base_job(seed=340, light_yield_per_MeV=1e308), rows, "photon-draw")
+        nan_mean = support.base_job(seed=341, light_yield_per_MeV=float("inf"))
+        self.assert_both_fail(nan_mean, [(0, 3, 1, 0.0, 0.0, 4)], "photon-draw")
+
+    def test_a_negative_photon_draw_far_below_int64_is_clamped_to_zero(self):
+        job = support.base_job(seed=350, resolution_scale=1e20)  # widths of about 3e20: half the draws lie below -2^63
+        clamped = 0
+        for event in range(16):
+            rows = [(event, 3, 1, 0.11, 0.0, 0)]
+            expected = support.reference(job, rows)
+            if expected[0] == "ok" and all(row[3] == 0 for row in expected[1]):
+                clamped += 1
+                self.assert_same(job, rows)
+        self.assertGreater(clamped, 0)
+
+    def test_a_nan_yield_width_fails_in_both(self):
+        rows = [(0, 3, 1, 0.3, 0.01, 4)]
+        error = self.assert_both_fail(support.base_job(seed=360, yield_relative_width=float("nan")), rows, "sub-stream-exhausted")
+        self.assertEqual(getattr(error, "code", None), "sub-stream-exhausted")
+        self.assert_both_fail(support.base_job(seed=361, yield_relative_width=1e200), rows, "square-range")
+        self.assert_both_fail(support.base_job(seed=362, yield_relative_width=1e-170), rows, "square-range")
+
+    def test_a_resolution_scale_whose_square_overflows_in_both_branches(self):
+        poisson, gaussian = [(0, 3, 1, 0.001, 0.0, 4)], [(0, 3, 1, 0.5, 0.0, 4)]
+        for scale in (1e155, -1e155, 2e154):
+            for rows in (poisson, gaussian):
+                error = self.assert_both_fail(support.base_job(seed=370, resolution_scale=scale), rows, "square-range")
+                self.assertIsInstance(error, OverflowError)
+        self.assert_same(support.base_job(seed=371, resolution_scale=float("inf")), poisson)  # inf ** 2 does not raise; unused by Poisson
+
+
 if __name__ == "__main__":
     unittest.main()
