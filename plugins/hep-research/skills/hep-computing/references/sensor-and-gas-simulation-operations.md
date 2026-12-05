@@ -160,9 +160,10 @@ Squared, `query/` and `raw/` for Garfield++), `failed/<run_id>-<UTC ms>-<nonce>/
 records, attempt folders, `orphans/`) and `.env/`. Read results only from `runs/` or through `inspect`; never from
 `.pending/`.
 
-The development record of the adapter ships with the plugin under `docs/dev/detector-simulation/`: `TASK.md` (the
-specification the command's help and `describe` cite by section), the pinned task cards `card-AP-BOOT.md` and
-`card-GF-QUERY.md`, the source index `SOURCES.md` and the support matrix `SUPPORT-MATRIX.md`.
+The source index `SOURCES.md` and the support matrix `SUPPORT-MATRIX.md` ship with the plugin under
+`docs/detector-simulation/`. The specification `TASK.md` (which the command's help and `describe` cite by section)
+and the pinned task cards `card-AP-BOOT.md` and `card-GF-QUERY.md` are development records under
+`docs/dev/detector-simulation/` (development record; source repository only).
 
 ## 7. Execution
 

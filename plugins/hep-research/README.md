@@ -365,7 +365,8 @@ not verified.
 - Its review questions are in the measurement review
   ([review and artifacts](skills/hep-measurement/references/review-and-artifacts.md)) and, for ratios, in
   [combinations](skills/hep-statistics/references/combinations.md); a recorded, tiered review uses them through
-  hep-review. Records: [docs/dev/cross-artifact-check/](docs/dev/cross-artifact-check/README.md).
+  hep-review. Records: `docs/dev/cross-artifact-check/README.md` (development records here and below in this README
+  name paths of the source repository, `hchouTW/hep-research`; they are not in the upload package).
 
 **Scope of software checks**
 - Software checks establish contract consistency only. They do not establish physical validity, proof, statistical
@@ -375,7 +376,7 @@ not verified.
 
 Work of the detector reconstruction plan v9.2. Every input is synthetic or simulated; nothing here is validated on
 detector data, and no reconstruction quality is claimed for any real detector. Overall state: **incomplete** (see
-[the final report](docs/dev/detector-reconstruction/final-report.md)).
+the final report, `docs/dev/detector-reconstruction/final-report.md` (development record; source repository only)).
 
 | Part | What it is | State |
 |---|---|---|
@@ -394,7 +395,7 @@ detector data, and no reconstruction quality is claimed for any real detector. O
   or generator is available (ACTS is not installed on E2).
 - A development binding is plugin code written for this plan. It is not a native backend and stands for none.
 - Evidence per job: [VALIDATION.md](VALIDATION.md), sections `ACTS-TRACKING-T07` to `RECO-SIX-CRITERIA`. Plan records:
-  [docs/dev/detector-reconstruction/](docs/dev/detector-reconstruction/).
+  `docs/dev/detector-reconstruction/` (development record; source repository only).
 
 ## Validation and maintainer checks
 

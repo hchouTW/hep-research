@@ -133,7 +133,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `general-diagram-principles.md` | hep-authoring | 7.8 | no | 2 | - | ebb581365 2026-10-19 |
 | `grant-and-fellowship-proposal-writing.md` | hep-authoring | 4.8 | yes | 2 | - | ebb581365 2026-10-19 |
 | `graphviz-patterns.md` | hep-authoring | 3.5 | no | 2 | - | ebb581365 2026-10-19 |
-| `independent-review.md` | hep-authoring | 16.7 | yes | 4 | hep-detector | 9d16210fc 2026-10-29 |
+| `independent-review.md` | hep-authoring | 16.9 | yes | 4 | hep-detector | 9d16210fc 2026-10-29 |
 | `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
 | `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 13 | - | 4eae529bb 2026-10-22 |
 | `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
@@ -184,7 +184,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `cpp-balanced-design-guidelines.md` | hep-computing | 6.6 | yes | 4 | hep-ml | 8eefac0ff 2026-10-13 |
 | `crash-and-memory-debugging.md` | hep-computing | 8.2 | yes | 8 | - | 9257d7b5d 2026-10-15 |
 | `design-and-estimation.md` | hep-computing | 5.1 | no | 3 | - | 2295bf8b4 2026-12-05 |
-| `engineering-playbook.md` | hep-computing | 13.3 | yes | 6 | - | 2295bf8b4 2026-12-05 |
+| `engineering-playbook.md` | hep-computing | 13.3 | yes | 6 | - | d066b390e 2026-12-05 |
 | `environments-and-containers.md` | hep-computing | 6.9 | yes | 9 | - | d3ee1c153 2026-11-01 |
 | `event-display-checklist.md` | hep-computing | 3.0 | yes | 3 | - | bbb78c3bc 2026-11-01 |
 | `event-display-facts.md` | hep-computing | 10.5 | yes | 6 | - | bbb78c3bc 2026-11-01 |
@@ -204,7 +204,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `root-debugging.md` | hep-computing | 3.6 | yes | 4 | - | 9257d7b5d 2026-10-15 |
 | `root-usage-patterns.md` | hep-computing | 7.0 | yes | 6 | hep-ml | 16214af17 2026-10-26 |
 | `semantic-naming.md` | hep-computing | 17.5 | yes | 42 | hep-authoring, hep-citations, hep-detector, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 7be56d2bc 2026-10-26 |
-| `sensor-and-gas-simulation-operations.md` | hep-computing | 23.7 | no | 5 | hep-detector | 2295bf8b4 2026-12-05 |
+| `sensor-and-gas-simulation-operations.md` | hep-computing | 23.8 | no | 5 | hep-detector | 2295bf8b4 2026-12-05 |
 | `software-architecture.md` | hep-computing | 7.8 | no | 4 | - | 351029c0b 2026-10-07 |
 | `status-updates-and-completion.md` | hep-computing | 2.0 | no | 2 | - | 351029c0b 2026-10-07 |
 | `storage-cern-eos.md` | hep-computing | 13.4 | yes | 4 | - | 50decbd0e 2026-10-17 |
@@ -249,7 +249,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `gamma-ray-imaging-and-polarimetry-reconstruction.md` | hep-detector | 24.4 | no | 5 | - | 81c8d4f67 2026-11-13 |
 | `gaseous-and-specialized-tracking-technologies.md` | hep-detector | 24.3 | no | 13 | hep-citations | a11144ef5 2026-11-29 |
 | `gaseous-tracker-distortions.md` | hep-detector | 24.6 | no | 2 | - | ef0881a68 2026-11-29 |
-| `geant4-study-protocol.md` | hep-detector | 51.3 | no | 17 | hep-citations | ef0881a68 2026-11-29 |
+| `geant4-study-protocol.md` | hep-detector | 51.4 | no | 17 | hep-citations | ef0881a68 2026-11-29 |
 | `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | ef0881a68 2026-11-29 |
 | `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.5 | no | 5 | - | 1121f8582 2026-11-29 |
 | `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 24.0 | no | 4 | - | ef0881a68 2026-11-29 |
@@ -354,9 +354,9 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `domains/detector.md` | hep-review | 4.8 | no | 5 | hep-detector | 1ea77d4ce 2026-11-16 |
 | `domains/index.md` | hep-review | 1.9 | yes | 107 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | e661b3fde 2026-11-13 |
 | `domains/statistics.md` | hep-review | 2.1 | no | 25 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
-| `evaluation-and-claims.md` | hep-review | 3.8 | yes | 2 | - | 92975d122 2026-10-29 |
+| `evaluation-and-claims.md` | hep-review | 3.9 | yes | 2 | - | 92975d122 2026-10-29 |
 | `evidence-and-adjudication.md` | hep-review | 3.4 | yes | 2 | - | dbebc92ce 2026-10-29 |
-| `host-and-trust-boundaries.md` | hep-review | 3.8 | yes | 2 | - | 1dfb15fa0 2026-10-29 |
+| `host-and-trust-boundaries.md` | hep-review | 3.9 | yes | 2 | - | 1dfb15fa0 2026-10-29 |
 | `storage-continuity-and-export.md` | hep-review | 2.9 | yes | 2 | - | dbebc92ce 2026-10-29 |
 | `support-matrix.md` | hep-review | 3.2 | yes | 4 | - | 92975d122 2026-10-29 |
 | `workflow-and-tiers.md` | hep-review | 6.1 | yes | 3 | - | b491ff9e1 2026-10-29 |

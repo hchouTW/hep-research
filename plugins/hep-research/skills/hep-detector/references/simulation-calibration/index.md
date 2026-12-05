@@ -1,7 +1,7 @@
 # Simulator parameter calibration (simcal): detector-type specializations
 
 The specialization interface of simcal (simulator parameter calibration), the workflow of Part B
-(`docs/dev/simulator-calibration/simulator-calibration-v7.37.4-clean-en.md`, §11.1, §12, §13), for eight detector
+(`docs/dev/simulator-calibration/simulator-calibration-v7.37.4-clean-en.md`, §11.1, §12, §13; development record; source repository only), for eight detector
 types. simcal differs from detector calibration and alignment (hep-detector) and from the calibration of ML model
 outputs (hep-ml). Each page gives the eight items a detector type must provide (§11.1) and a node-binding example (§11.4) that
 the existing generic layer accepts unchanged. The engine, gates and scripts are hep-statistics'

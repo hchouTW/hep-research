@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 49,
-   "bytes": 359080,
+   "bytes": 359264,
    "uncited": 0
   },
   "hep-citations": {
@@ -15,12 +15,12 @@
   },
   "hep-computing": {
    "references": 41,
-   "bytes": 404926,
+   "bytes": 404998,
    "uncited": 0
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1419913,
+   "bytes": 1420002,
    "uncited": 0
   },
   "hep-measurement": {
@@ -30,12 +30,12 @@
   },
   "hep-ml": {
    "references": 43,
-   "bytes": 207676,
+   "bytes": 207721,
    "uncited": 0
   },
   "hep-review": {
    "references": 10,
-   "bytes": 33811,
+   "bytes": 33949,
    "uncited": 0
   },
   "hep-statistics": {
@@ -418,7 +418,7 @@
   {
    "path": "skills/hep-authoring/references/independent-review.md",
    "owner": "hep-authoring",
-   "bytes": 16715,
+   "bytes": 16899,
    "lines": 201,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -1364,7 +1364,7 @@
     "skills/hep-computing/references/semantic-naming.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2295bf8b4 2026-12-05"
+   "last_commit": "d066b390e 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/environments-and-containers.md",
@@ -1737,8 +1737,8 @@
   {
    "path": "skills/hep-computing/references/sensor-and-gas-simulation-operations.md",
    "owner": "hep-computing",
-   "bytes": 23747,
-   "lines": 280,
+   "bytes": 23819,
+   "lines": 281,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-computing/references/analysis-workflows.md",
@@ -2659,7 +2659,7 @@
   {
    "path": "skills/hep-detector/references/geant4-study-protocol.md",
    "owner": "hep-detector",
-   "bytes": 51323,
+   "bytes": 51368,
    "lines": 493,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -3359,7 +3359,7 @@
   {
    "path": "skills/hep-detector/references/simulation-calibration/index.md",
    "owner": "hep-detector",
-   "bytes": 7897,
+   "bytes": 7941,
    "lines": 97,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -4398,7 +4398,7 @@
   {
    "path": "skills/hep-ml/references/learned-density-ratio-reweighting.md",
    "owner": "hep-ml",
-   "bytes": 11559,
+   "bytes": 11604,
    "lines": 150,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -5067,7 +5067,7 @@
   {
    "path": "skills/hep-review/references/evaluation-and-claims.md",
    "owner": "hep-review",
-   "bytes": 3791,
+   "bytes": 3860,
    "lines": 54,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5093,7 +5093,7 @@
   {
    "path": "skills/hep-review/references/host-and-trust-boundaries.md",
    "owner": "hep-review",
-   "bytes": 3830,
+   "bytes": 3855,
    "lines": 53,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5134,7 +5134,7 @@
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
    "owner": "hep-review",
-   "bytes": 6092,
+   "bytes": 6136,
    "lines": 72,
    "linked_from_skill_md": true,
    "cited_by": [

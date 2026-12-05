@@ -1,7 +1,7 @@
 # Evaluation, gold commitments and capability claims
 
 Spec v9 section 15. Code: `scripts/hep_review_support/evaluation.py`. Pilot design draft:
-`docs/dev/hep-review/pilot/protocol-draft.md` (development record).
+`docs/dev/hep-review/pilot/protocol-draft.md` (development record; source repository only).
 
 ## Four activities, never mixed
 
@@ -31,7 +31,7 @@ control, insufficient information, a correct but different solution) before its 
 States: experimental, pilot-checked-scope, evaluated-scope, needs-reassessment, retired. Today hep-review is
 **evaluated-scope** for multi-step statistical analyses (up to 2,000 words, two interacting planted defects; G3:
 detection 71/72, 95% CI 0.925-0.9997, false alarms 0/15) at R2 on the measured host; the single-page **pilot-checked-scope** claim is in **needs-reassessment** because
-the packet text and validator changed after its pilots (`docs/dev/hep-review/g2*-report.md`, `g3-report.md`). No other scope is claimed, and 0.x
+the packet text and validator changed after its pilots (`docs/dev/hep-review/g2*-report.md`, `g3-report.md`; development records; source repository only). No other scope is claimed, and 0.x
 records stay experimental. R3 needs a committed claim-binding object with the evaluation chain
 segment from the checkpoint the plan states, and the plan's capability fingerprint; layer 2 re-checks that the claim's
 current state equals the bound state.
