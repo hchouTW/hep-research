@@ -33,8 +33,40 @@ import simcal_pde_fixtures as P  # noqa: E402
 import g4sim_simcal_eval as HEAD  # noqa: E402
 
 # The hash of the base outputs and the environment it was computed in (baseline Slurm job of task g4sim-digi; see the
-# task card). None until recorded.
-RECORDED = None
+# task card): Slurm job 8206273, 2026-12-05.
+RECORDED = {
+    "environment": {
+        "cpu": "AMD EPYC 9654 96-Core Processor",
+        "machine": "x86_64",
+        "numpy": "2.2.2",
+        "python": "3.13.2",
+        "scipy": "1.16.1",
+        "simd": {
+            "baseline": [
+                "SSE",
+                "SSE2",
+                "SSE3"
+            ],
+            "dispatch_found": [
+                "AVX",
+                "AVX2",
+                "AVX512CD",
+                "AVX512F",
+                "AVX512_CLX",
+                "AVX512_CNL",
+                "AVX512_ICL",
+                "AVX512_SKX",
+                "F16C",
+                "FMA3",
+                "POPCNT",
+                "SSE41",
+                "SSE42",
+                "SSSE3"
+            ]
+        }
+    },
+    "sha256": "8e493ee71ad44d3a6ff14b3679aeb51bcd7d06c62eb6f5e2b1581d11290e145d"
+}
 
 OBSERVABLES = GE.OBSERVABLES + [
     {"name": "q_mean", "quantity": "charge", "functional": "mean"},
