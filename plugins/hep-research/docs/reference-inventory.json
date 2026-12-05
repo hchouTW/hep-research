@@ -5515,6 +5515,7 @@
    "lines": 277,
    "linked_from_skill_md": true,
    "cited_by": [
+    "examples/pbar-dm-search/VALIDATION-P2-detail.md",
     "profiles/theory/cr-secondary-antiprotons/README.md",
     "profiles/theory/cr-secondary-antiprotons/derivations/derivation-record.md",
     "profiles/theory/cr-secondary-antiprotons/evidence/claims.json",
@@ -5543,7 +5544,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "1745eaf3d 2026-12-02"
+   "last_commit": "25a0d2903 2026-12-03"
   },
   {
    "path": "skills/hep-theory/references/dark-matter-phenomenology.md",
