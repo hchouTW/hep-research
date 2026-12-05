@@ -20169,3 +20169,16 @@ is not edited. Against the 5000 cap, the total is under the cap whichever count 
   - the preverify and physics-prereview items with their status;
   - the run-count difference;
   - the criteria not met.
+
+**P2 merge prep (merge-prep worker, 2026-12-05): ALL-4 naming renames.** Commit 3600ecb58 renames the two `tmp`
+findings to `toy_dir` (examples/pbar-dm-search/p2_big_toys.py:229 and tests/skills/hep_statistics/test_p2_slim_fit.py:405).
+- Cosmetic: the AST of each file is identical to the old one after mapping `toy_dir` back to `tmp`; `p2_big_toys.py
+  selftest` output is identical apart from its own script_sha256.
+- Hashes: p2_big_toys.py cfeba2a3c70761ad2af6c282a010f56aa4aa0189118612920a23874cb533000c →
+  a493d11d3c6f30a04ea571f28a311349b272416ec210f82ff3746e5730b7cf8d (the BIG toy pilot records P2-r88/r89 keep
+  cfeba2a3; no code pins this file). test_p2_slim_fit.py 3f43b153… → b8ca322e… (not pinned).
+- Nothing is re-pinned: p2_slim_fit.py stays b591192e… and p2_big_toys.PINNED is unchanged.
+- **Not renamed:** `observed_bbnfw_rows` (p2_slim_fit.py:933). Renaming it changes p2_slim_fit.py, which
+  p2_big_toys.PINNED pins at b591192e, the pin that produced the BIG toy pilot results. Left to the orchestrator.
+- Tests: 9 P2 modules, 216 tests OK (6 skipped). check_naming: exit 1 with 1 finding left (observed_bbnfw_rows);
+  baseline not grown.
