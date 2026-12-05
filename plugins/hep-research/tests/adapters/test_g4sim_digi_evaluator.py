@@ -1,10 +1,11 @@
-"""Task g4sim-digi WP1a: the g4sim evaluator's coupling `g4sim` through g4sim_digi (adapters/geant4/assets/
-g4sim_simcal_eval.py, `evaluator.digitizer: g4sim_digi`) against `digitizer: python`, bit for bit, and the run order:
-check_job, eligibility, job_with_keys, the canonical job (core/simulation/digitize.canonical_job), then the binary with
---no-times; the error rule (the Python reference's exception re-raised, evaluator.digitizer_divergence when it gives a
-value); evaluator.digitizer_ineligible for an ineligible call, never a fallback. The evaluator is constructed directly
-(build() refuses g4sim_digi until WP5). The binary is built from this checkout into a temporary folder; without a
-compiler the tests skip (on the task's site they must run). Synthetic; the slow tier adds larger batches."""
+"""Task g4sim-digi WP1a and WP1b: the g4sim evaluator (adapters/geant4/assets/g4sim_simcal_eval.py) with
+`evaluator.digitizer: g4sim_digi` against `digitizer: python`, bit for bit: coupling `g4sim` through g4sim_digi, coupling
+`quantile` through the hybrid of WP1b. The run order: check_job, eligibility, job_with_keys, the canonical job
+(core/simulation/digitize.canonical_job), then the binary (--no-times, or the two hybrid modes); the error rule (the
+Python reference's exception re-raised, evaluator.digitizer_divergence when it gives a value);
+evaluator.digitizer_ineligible for an ineligible call, never a fallback. The evaluator is constructed directly (build()
+refuses g4sim_digi until WP5). The binary is built from this checkout into a temporary folder; without a compiler the
+tests skip (on the task's site they must run). Synthetic; the slow tier adds larger batches."""
 from __future__ import annotations
 
 import copy
@@ -32,9 +33,9 @@ THETAS = [{}, {"light_yield": 230.0}, {"gain": 1.3}, {"birks": 0.13}, {"beam_mea
           {"light_yield": 180.0, "gain": 0.8, "birks": 0.09}]
 
 
-def pair(events=48, light=None, **kw):
-    """The same plan with digitizer python and g4sim_digi, coupling g4sim."""
-    plan = TB._plan("g4sim", events=events, **kw)
+def pair(events=48, light=None, coupling="g4sim", **kw):
+    """The same plan with digitizer python and g4sim_digi (coupling g4sim by default; quantile runs the WP1b hybrid)."""
+    plan = TB._plan(coupling, events=events, **kw)
     if light is not None:
         plan["evaluator"]["documents"]["maps"]["light"] = light
     cpp = copy.deepcopy(plan)
@@ -152,10 +153,45 @@ class Evaluator(unittest.TestCase):
             E.build(plan["evaluator"], plan)
         self.assertEqual(cm.exception.code, "evaluator.digitizer_unconfirmed")
 
+    def test_identical_quantile_hybrid(self):
+        self.compare(*pair(coupling="quantile"), THETAS)
+        self.compare(*pair(coupling="quantile", pde={"parameter": "pde", "route": "2_1", "component": 1, "nominal": 1.0}),
+                     [{}, {"pde": 0.4}, {"pde": 0.7, "gain": 1.2}])
+        ph, pr, light = TB._route3()
+        self.compare(*pair(coupling="quantile", light=light,
+                           pde={"route": "3", "photons": ph, "primaries": pr, "centre_mm": TB.P.CENTRE,
+                                "table": TB.P.pde_table(), "parameter": "pde", "pointer": "/pde/table/value/3"}),
+                     [{}, {"pde": 0.9}])
+
+    def test_quantile_runs_the_hybrid_and_refuses_timing_as_python_does(self):
+        _, cpp = pair(coupling="quantile")
+        with mock.patch.object(E.subprocess, "run", wraps=E.subprocess.run) as run:
+            cpp.evaluate({"gain": 1.1})
+        self.assertEqual({c.args[0][1] for c in run.call_args_list}, {"--quantile-draws", "--quantile-channels"})
+        py, cpp = pair(coupling="quantile", timing=True)
+        for evaluator in (py, cpp):
+            with self.assertRaises(DG.CheckError) as cm:
+                evaluator.evaluate({})
+            self.assertEqual(cm.exception.code, "evaluator.coupling_timing")
+
+    def test_quantile_error_rule(self):
+        _, cpp = pair(coupling="quantile")
+        with mock.patch.object(E, "run_quantile_hybrid", return_value=None):
+            with self.assertRaises(DG.CheckError) as cm:
+                cpp.evaluate({"gain": 1.1})
+        self.assertEqual(cm.exception.code, "evaluator.digitizer_divergence")
+        boom = digitize.DigiError("bin-twice", "python's own error")
+        with mock.patch.object(E, "run_quantile_hybrid", return_value=None), \
+                mock.patch.object(E, "coupled_digitize", side_effect=boom):
+            with self.assertRaises(digitize.DigiError) as cm:
+                cpp.evaluate({"gain": 1.2})
+        self.assertIs(cm.exception, boom)
+
     @unittest.skipUnless(SLOW, "slow tier (HEP_SLOW_TESTS=1): larger batches")
     def test_identical_larger_batches(self):
         self.compare(*pair(events=600), THETAS)
         self.compare(*pair(events=300, timing=True), THETAS[:3])
+        self.compare(*pair(events=600, coupling="quantile"), THETAS)
 
 
 if __name__ == "__main__":

@@ -19,9 +19,12 @@ each canonical refusal, and NaN, +-inf, subnormal, huge, negative and huge int l
 the fast tier (default) runs FAST_N jobs; HEP_SLOW_TESTS=1 runs SLOW_N within SLOW_BUDGET_S, asserted here;
 HEP_G4SIM_DIGI_FUZZ_N sets the count. Skipped without a C++ compiler.
 
-Halves: this module holds the WP1a half. The WP1b half (coupled_digitize against the hybrid) adds a Half to HALVES with
-its own generator (at least 60 % of its base jobs with timing off and no conditions) and classifier; WP3 adds the row
-SIDE_TABLE to the halves' rows."""
+Halves: the WP1a half above, and the WP1b half (coupled_digitize, the normative quantile coupling, against the hybrid of
+WP1b through the evaluator's coupling quantile), with its own generator (QUANTILE_TIMING_OFF of its base jobs with timing
+off and no conditions; bins whose N_b could fall where scipy's binomial quantile function is impractically slow are
+redrawn, the same for both sides) and classifier (item 9's WP1b column: identical rows, the same exception class at
+whatever step, class (b) in mode 2 or in the Python step's exact sum, refused before C++ with its reason, including
+coupling quantile's refusal of timing); WP3 adds the row SIDE_TABLE to the halves' rows."""
 from __future__ import annotations
 
 import copy
@@ -580,10 +583,10 @@ STRUCTURAL = [
 ]
 
 
-def random_case(r: random.Random) -> Case:
-    """A base job with each field perturbed with probability PERTURB_P (structural perturbations go last, so the
-    numeric slots exist when drawn)."""
-    case = base_case(r)
+def random_case(r: random.Random, case: Case | None = None) -> Case:
+    """A base job (by default base_case's) with each field perturbed with probability PERTURB_P (structural
+    perturbations go last, so the numeric slots exist when drawn)."""
+    case = case or base_case(r)
     for slot in _numeric_slots(case):
         if r.random() < PERTURB_P:
             label = perturb_numeric(r, case, slot)
@@ -792,9 +795,150 @@ class Half:
     deliberate: Callable                          # (random.Random) -> [Case]
 
 
-HALVES = [Half("WP1a", OUTCOME_ROWS, job_outcome, random_case, deliberate_cases)]
-# WP1b: Half("WP1b", OUTCOME_ROWS, coupled_outcome (coupled_digitize against the hybrid), coupled_case (>= 60 % timing off and
-# no conditions), coupled_deliberate); WP3: append SIDE_TABLE to each half's rows.
+# ------------------------------------------------------------------ the WP1b half: coupled_digitize against the hybrid
+QUANTILE_TIMING_OFF = 0.7          # the share of WP1b base jobs with timing off and no conditions (item 9: >= 60 %)
+QUANTILE_SPLIT_CAP = (1e15, 3e19)  # bins whose N_b may land here are redrawn: scipy's binom.ppf can take minutes there
+
+
+def coupled_reference(job: dict, rows: list):
+    try:
+        return ("ok", E.coupled_digitize(job, rows))
+    except Exception as err:  # noqa: BLE001 - any exception of the normative path is the expected outcome
+        return ("raise", err)
+
+
+def within_quantile_cap(case: Case) -> bool:
+    """False when a bin's photon number may fall where scipy's binomial quantile function is impractically slow
+    (N_b from about 1e16 below int64, split over channels): a bound mean + 10 sigma from the job's own numbers. A job
+    whose numbers cannot form the bound is kept (it is refused or raises before the quantile step)."""
+    try:
+        stage = case.job["stage"]
+        ly, rs = float(stage["light_yield_per_MeV"]), float(stage["resolution_scale"])
+        width = float(stage.get("yield_relative_width", 0.0) or 0.0)
+        factor = 1.0 + 20.0 * abs(width) if math.isfinite(width) else 1.0
+        for row in case.rows:
+            large, small, n = float(row[3]), float(row[4]), float(row[5])
+            mean = ly * (large + small) * factor
+            top = mean + 10.0 * math.sqrt(abs(rs * rs * ly * large + ly * small + n / 12.0) * factor)
+            if math.isfinite(top) and QUANTILE_SPLIT_CAP[0] < top and mean < QUANTILE_SPLIT_CAP[1]:
+                return False
+    except Exception:  # noqa: BLE001
+        return True
+    return True
+
+
+def coupled_case(r: random.Random) -> Case:
+    """A WP1b job: QUANTILE_TIMING_OFF of the base jobs with timing off and no conditions, the rest with timing (which
+    coupling quantile refuses), then the perturbations of random_case; redrawn when within_quantile_cap fails."""
+    while True:
+        case = random_case(r, base_case(r, "off" if r.random() < QUANTILE_TIMING_OFF else r.choice(["exponential", "mapped"])))
+        if within_quantile_cap(case):
+            return case
+
+
+def coupled_deliberate(r: random.Random) -> list:
+    """The class (b) cases of the hybrid (the Python step's exact sum past int64; photoelectrons plus dark counts in mode
+    2), the refusals before C++ (timing, ineligible, check_job), where both raise, and the timing-off numeric sweep of
+    deliberate_cases."""
+    B, ineligible = (STRICTER, "(b)"), (lambda text: (REFUSED, text))
+    out = [
+        _with(_single(r, ly=1.0, large=6e18, bins=2), "sum beyond int64, negative after wrapping (sqrt raises in Python)",
+              lambda c: None, (BOTH_FAIL, "ValueError")),
+        _with(_single(r, ly=1.0, large=7e18, bins=3), "(b) sum past 2^63, positive after wrapping", lambda c: None, B),
+        _with(_single(r, ly=1.0, large=float(2 ** 63 - 1024)), "(b) photoelectrons plus dark counts beyond int64",
+              lambda c: c.job["sensor"].update(dark_rate_per_ns=1.0, gate_ns=1e4), B),
+        _with(_single(r, ly=100.0, large=1e18), "photon draw >= 2^63 (np.asarray raises)", lambda c: None,
+              (BOTH_FAIL, "OverflowError")),
+        _with(_single(r, ly=10.0, large=1.0), "lsb subnormal",
+              lambda c: c.job["electronics"].update(lsb=5e-324, threshold=0.0), (BOTH_FAIL, "OverflowError")),
+        _with(_single(r, ly=10.0, large=1.0), "resolution_scale 1e155",
+              lambda c: c.job["stage"].update(resolution_scale=1e155), (BOTH_FAIL, "OverflowError")),
+        _with(_single(r, ly=10.0, large=1.0, bins=2), "bin without efficiencies",
+              lambda c: c.job["efficiencies"].pop("1"), (BOTH_FAIL, "DigiError")),
+        _with(base_case(r, "exponential"), "timing", lambda c: None, (REFUSED, "coupling_timing")),
+        _with(base_case(r, "mapped"), "timing mapped", lambda c: None, (REFUSED, "coupling_timing")),
+        _with(base_case(r, "off"), "yield_relative_width nan",
+              lambda c: c.job["stage"].update(yield_relative_width=NAN), ineligible("not finite")),
+        _with(base_case(r, "off"), "bool bits", lambda c: c.job["electronics"].update(bits=True), ineligible("bits")),
+        _with(base_case(r, "off"), "bool efficiency",
+              lambda c: c.job["efficiencies"]["0"].__setitem__(0, False), ineligible("bool")),
+        _with(base_case(r, "off"), "int energy", lambda c: _row_field(c, 3, 1), ineligible("energies are floats")),
+        _with(base_case(r, "off"), "key '01'", lambda c: _rename(c.job["efficiencies"], "0", "00"),
+              ineligible("canonical int64")),
+        _with(base_case(r, "off"), "route 1", lambda c: setattr(c, "route", "1"), ineligible("route 1")),
+        _with(base_case(r, "off"), "conditions null",
+              lambda c: (c.job.update(conditions=None), setattr(c, "raw_conditions_null", True)),
+              (REFUSED, "check_job: AttributeError")),
+        _with(base_case(r, "off"), "event_time_ns alone, above 2^53 and NaN",
+              lambda c: c.job.update(event_time_ns={"0": 2 ** 60, "1": NAN}), (BOTH_SUCCEED, "")),
+    ]
+    for value in (-0.5, -1, NAN, "2", True, None, [1.0]):
+        out.append(_with(base_case(r, "off"), f"threshold {value!r}",
+                         lambda c, v=value: c.job["electronics"].update(threshold=v), ineligible("threshold")))
+    sweep = [c for c in deliberate_cases(r) if c.expect is None and not _timed(c)]
+    return out + [c for c in sweep if within_quantile_cap(c)]
+
+
+def coupled_outcome(recorder: Recorder, case: Case) -> Result:
+    """The hybrid through the evaluator's run order (coupling quantile) and coupled_digitize on the original job; the
+    WP1b column of item 9's table; raises Unallowed off it."""
+    job, rows = copy.deepcopy(case.job), copy.deepcopy(case.rows)
+    recorder.calls.clear()
+    stub = types.SimpleNamespace(coupling="quantile", digitizer="g4sim_digi")
+    sums_failed = []
+    real_sums = E._exchange_sums
+
+    def sums(K, starts):
+        got = real_sums(K, starts)
+        sums_failed.append(got is None)
+        return got
+    out, err = None, None
+    try:
+        with mock.patch.object(E, "_exchange_sums", sums):
+            if case.route is not None:
+                E.eligible_job(copy.deepcopy(case.job), copy.deepcopy(case.rows), route=case.route)
+            out = E.G4simEvaluator._digitize_cpp(stub, job, rows)
+    except Exception as exc:  # noqa: BLE001 - every exception is classified below
+        err = exc
+    if not recorder.calls:
+        if isinstance(err, DG.CheckError) and err.code == "evaluator.coupling_timing":
+            if not _timed(case):
+                raise Unallowed(f"coupling_timing for a job without timing: {err}")
+            return Result(REFUSED, f"coupling_timing: {err}", "coupling_timing")
+        return _refused(case, out, err)
+    modes = [c.args[1] for c in recorder.calls]
+    if modes not in (["--quantile-draws"], ["--quantile-draws", "--quantile-channels"]):
+        raise Unallowed(f"g4sim_digi ran as {modes}")
+    codes = [c.returncode for c in recorder.calls]
+    if any(code not in (0, 2) for code in codes):
+        raise Unallowed(f"g4sim_digi exited {codes} (a signal when negative): {recorder.calls[-1].stderr.strip()[-300:]}")
+    stderr = recorder.calls[-1].stderr.strip()
+    ref = coupled_reference(copy.deepcopy(case.job), copy.deepcopy(case.rows))
+    if err is None:
+        if ref[0] == "raise":
+            raise Unallowed(f"coupled_digitize raises {type(ref[1]).__name__}: {ref[1]}; the hybrid gave rows")
+        if codes != [0, 0] or not _same_rows(out, ref[1]):
+            diff = [(a, b) for a, b in zip(GS.exact(out), GS.exact(ref[1])) if a != b][:3]
+            raise Unallowed(f"channel rows differ ({len(out)} hybrid, {len(ref[1])} Python), first: {diff}")
+        return Result(BOTH_SUCCEED, "identical rows")
+    if ref[0] == "raise":
+        if type(err) is not type(ref[1]):
+            raise Unallowed(f"coupled_digitize raises {type(ref[1]).__name__}: {ref[1]}; the hybrid raised "
+                            f"{type(err).__name__}: {err}")
+        where = "C++ " + stderr.split("g4sim_digi: ", 1)[-1].split(":")[0][:40] if 2 in codes else "the Python step"
+        return Result(BOTH_FAIL, f"{type(ref[1]).__name__}: {ref[1]} / {where}", f"{type(ref[1]).__name__} / {where}")
+    if not (isinstance(err, DG.CheckError) and err.code == "evaluator.digitizer_divergence"):
+        raise Unallowed(f"coupled_digitize gives a value; the hybrid raised {type(err).__name__}: {err}")
+    if 2 in codes and "int64-range:" in stderr:
+        return Result(STRICTER, f"(b) {stderr}", f"(b) {stderr.split('g4sim_digi: ', 1)[-1][:60]}")
+    if codes == [0] and any(sums_failed):
+        return Result(STRICTER, "(b) a per-channel sum of the Python step beyond int64", "(b) Python step sum")
+    raise Unallowed(f"coupled_digitize gives a value; the hybrid diverged outside class (b): codes {codes}, {stderr[-300:]}")
+
+
+HALVES = [Half("WP1a", OUTCOME_ROWS, job_outcome, random_case, deliberate_cases),
+          Half("WP1b", OUTCOME_ROWS, coupled_outcome, coupled_case, coupled_deliberate)]
+# WP3: append SIDE_TABLE to each half's rows.
 
 
 def job_count() -> int:

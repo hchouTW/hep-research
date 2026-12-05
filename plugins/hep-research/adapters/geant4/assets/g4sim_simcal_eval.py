@@ -284,6 +284,24 @@ def photon_values(o: dict, tab: dict, events) -> np.ndarray:
 
 
 # ------------------------------------------------------------------ re-digitization coupled across theta
+def quantile_counts(left, U, P):
+    """The channel counts K (bins x channels, int64) of the quantile coupling, from N_b (`left`, int64), the channel
+    uniforms U and the efficiencies P (float64, bins x channels): the conditional binomials of the multinomial by
+    scipy's binomial quantile function, q = clip(P / rest, 0, 1) with q = 0 where rest <= 0, rest updated by sequential
+    float subtraction, k = 0 unless left > 0 and q > 0, NaN as 0, then k = min(k, left). The one copy of this step,
+    shared by coupled_digitize and the g4sim_digi hybrid (task g4sim-digi WP1b item 2)."""
+    count = P.shape[1]
+    rest = np.ones(len(left))
+    K = np.zeros((len(left), count), dtype=np.int64)
+    for c in range(count):
+        q = np.clip(np.divide(P[:, c], rest, out=np.zeros_like(rest), where=rest > 0), 0.0, 1.0)
+        k = np.where((left > 0) & (q > 0), stats.binom.ppf(U[:, c], left, q), 0.0)
+        K[:, c] = np.minimum(np.nan_to_num(k, nan=0.0).astype(np.int64), left)
+        left = left - K[:, c]
+        rest = rest - P[:, c]
+    return K
+
+
 def coupled_digitize(job: dict, rows: list) -> list:
     """The channel rows of digitize.digitize (event, volume, channel index, photoelectrons, charge, code) with the
     multinomial of each bin drawn by a quantile coupling, so that every draw is monotone in theta for fixed uniforms
@@ -329,16 +347,7 @@ def coupled_digitize(job: dict, rows: list) -> list:
             owners.append((event, volume))
     pe: dict = {k: np.zeros(count, dtype=np.int64) for k in grouped}
     if totals:
-        left = np.asarray(totals, dtype=np.int64)
-        U, P = np.asarray(uniforms, float), np.asarray(effs, float)
-        rest = np.ones(len(left))
-        K = np.zeros((len(left), count), dtype=np.int64)
-        for c in range(count):
-            q = np.clip(np.divide(P[:, c], rest, out=np.zeros_like(rest), where=rest > 0), 0.0, 1.0)
-            k = np.where((left > 0) & (q > 0), stats.binom.ppf(U[:, c], left, q), 0.0)
-            K[:, c] = np.minimum(np.nan_to_num(k, nan=0.0).astype(np.int64), left)
-            left = left - K[:, c]
-            rest = rest - P[:, c]
+        K = quantile_counts(np.asarray(totals, dtype=np.int64), np.asarray(uniforms, float), np.asarray(effs, float))
         for i, o in enumerate(owners):
             pe[o] += K[i]
     sensor_key = rng.channel_key(job["run_seed"], job["readout"], sensor["name"], job["replica"])
@@ -391,6 +400,26 @@ def eligible_job(job: dict, rows: list, route: str | None = None) -> dict:
     return doc
 
 
+def _write_bins(path: Path, rows: list) -> None:
+    with path.open("w", encoding="ascii") as fh:
+        fh.writelines(f"{e},{v},{b},{L.hex()},{S.hex()},{n}\n" for e, v, b, L, S, n in rows)
+
+
+def _channel_rows(path: Path, expected: int) -> list | None:
+    """g4sim_digi's CHANNELS file as digitize.digitize's channel rows, or None if it is missing, malformed or does not
+    hold `expected` rows."""
+    if not path.is_file():
+        return None
+    lines = [ln.split(",") for ln in path.read_text(encoding="ascii").splitlines() if ln]
+    if len(lines) != expected:
+        return None
+    try:
+        return [(int(e), int(v), int(c), int(n), digitize.from_bits(q), None if int(code) == -1 else int(code))
+                for e, v, c, n, q, code in lines]
+    except ValueError:
+        return None
+
+
 def run_g4sim_digi(binary: str, doc: dict, rows: list, channels: int) -> list | None:
     """g4sim_digi --no-times on the canonical job: the channel rows (event, volume, channel, photoelectrons, charge,
     code or None) in digitize.digitize's order, or None when it exits nonzero, is killed, or writes the wrong number of
@@ -398,20 +427,111 @@ def run_g4sim_digi(binary: str, doc: dict, rows: list, channels: int) -> list | 
     with tempfile.TemporaryDirectory(prefix="g4sim-digi-") as folder:
         jp, bp, cp = (Path(folder) / n for n in ("job.json", "bins.csv", "channels.csv"))
         jp.write_text(json.dumps(doc, allow_nan=False), encoding="utf-8")
-        with bp.open("w", encoding="ascii") as fh:
-            fh.writelines(f"{e},{v},{b},{L.hex()},{S.hex()},{n}\n" for e, v, b, L, S, n in rows)
+        _write_bins(bp, rows)
         done = subprocess.run([binary, "--no-times", str(jp), str(bp), str(cp)], capture_output=True, text=True,
                               check=False)
-        if done.returncode != 0 or not cp.is_file():
+        if done.returncode != 0:
             return None
-        lines = [ln.split(",") for ln in cp.read_text(encoding="ascii").splitlines() if ln]
-    if len(lines) != len({(e, v) for e, v, *_ in rows}) * channels:
-        return None
-    try:
-        return [(int(e), int(v), int(c), int(n), digitize.from_bits(q), None if int(code) == -1 else int(code))
-                for e, v, c, n, q, code in lines]
-    except ValueError:
-        return None
+        return _channel_rows(cp, len({(e, v) for e, v, *_ in rows}) * channels)
+
+
+INT64_MAX = 2 ** 63 - 1
+DRAWS_SCHEMA = "g4sim-digi-quantile-draws/1"      # mode 1's header (g4sim_digi --quantile-draws)
+PE_SCHEMA = "g4sim-digi-quantile-pe/1"            # mode 2's input header (g4sim_digi --quantile-channels)
+
+
+def _exchange_sums(K, starts) -> np.ndarray | None:
+    """Per (event, volume) group (rows from each of `starts` to the next) the per-channel sums of K, or None when one
+    leaves int64. coupled_digitize adds with `pe[o] += K[i]`, which would wrap silently; the hybrid checks the exact sum
+    instead (WP1a item 9), and a sum outside int64 takes the error rule as a C++ failure does."""
+    sums = np.add.reduceat(K, starts, axis=0)
+    bound = np.add.reduceat(np.abs(K.astype(float)), starts, axis=0)     # far from 2^63: no int64 sum can have wrapped
+    ends = list(starts[1:]) + [len(K)]
+    for g, c in zip(*np.nonzero(bound >= 2.0 ** 62)):
+        exact = sum(int(x) for x in K[starts[g]:ends[g], c])
+        if not -INT64_MAX - 1 <= exact <= INT64_MAX:
+            return None
+    return sums
+
+
+def run_quantile_hybrid(binary: str, doc: dict, job: dict, rows: list) -> list | None:
+    """Coupling quantile through g4sim_digi (task g4sim-digi WP1b): mode 1 (--quantile-draws) draws per bin N_b and the
+    channel uniforms on coupled_digitize's sub-streams; Python's step computes the counts with scipy's binomial quantile
+    function (quantile_counts, the one copy) and sums them per (event, volume) and channel, range-checked; mode 2
+    (--quantile-channels) runs the sensor and the electronics. The files are binary (int64, float64, little-endian) in a
+    fresh temporary folder, each checked against its header. Returns coupled_digitize's channel rows, or None on any
+    failure of the binary, of an exchange file, or of the Python step (the caller applies the error rule). `doc` is
+    the canonical job, `job` the original (its efficiencies are those coupled_digitize reads)."""
+    count = len(job["channels"])
+    with tempfile.TemporaryDirectory(prefix="g4sim-digi-") as scratch:
+        folder = Path(scratch)
+        jp, bp, hp, np_, up = (folder / n for n in ("job.json", "bins.csv", "draws.json", "photons.i8", "uniforms.f8"))
+        jp.write_text(json.dumps(doc, allow_nan=False), encoding="utf-8")
+        _write_bins(bp, rows)
+        done = subprocess.run([binary, "--quantile-draws", str(jp), str(bp), str(hp), str(np_), str(up)],
+                              capture_output=True, text=True, check=False)
+        if done.returncode != 0:
+            return None
+        n = len(rows)
+        try:
+            header = json.loads(hp.read_text(encoding="utf-8"))
+            if (header.get("schema") != DRAWS_SCHEMA or header.get("bins") != n or header.get("channels") != count
+                    or header.get("photons_bytes") != 8 * n or header.get("uniforms_bytes") != 8 * n * count
+                    or np_.stat().st_size != 8 * n or up.stat().st_size != 8 * n * count):
+                return None
+            totals = np.fromfile(np_, dtype="<i8").astype(np.int64)
+            U = np.fromfile(up, dtype="<f8").astype(np.float64).reshape(n, count)
+            ev = np.array([r[:3] for r in rows], dtype=np.int64).reshape(n, 3)
+            order = np.lexsort((ev[:, 2], ev[:, 1], ev[:, 0]))             # g4sim_digi's (and Python's sorted) order
+            ev = ev[order]
+            if n:
+                bins, at = np.unique(ev[:, 2], return_inverse=True)
+                P = np.asarray([job["efficiencies"][str(int(b))] for b in bins], float)[at]
+                K = quantile_counts(totals, U, P)
+                starts = np.flatnonzero(np.r_[True, np.any(ev[1:, :2] != ev[:-1, :2], axis=1)])
+                pe = _exchange_sums(K, starts)
+                if pe is None:
+                    return None
+            else:
+                pe = np.zeros((0, count), dtype=np.int64)
+        except Exception:  # noqa: BLE001 - any failure of the exchange or of the Python step takes the error rule
+            return None
+        pairs = len(pe)
+        ph, pp, cp = folder / "pe.json", folder / "pe.i8", folder / "channels.csv"
+        ph.write_text(json.dumps({"schema": PE_SCHEMA, "order": ["event", "volume", "channel"], "pairs": pairs,
+                                  "channels": count, "bytes": 8 * pairs * count}), encoding="utf-8")
+        np.ascontiguousarray(pe, dtype="<i8").tofile(pp)
+        done = subprocess.run([binary, "--quantile-channels", str(jp), str(bp), str(ph), str(pp), str(cp)],
+                              capture_output=True, text=True, check=False)
+        if done.returncode != 0:
+            return None
+        return _channel_rows(cp, pairs * count)
+
+
+def digitize_with_g4sim_digi(job: dict, rows: list, coupling: str = "g4sim", binary: str | None = None,
+                             route: str | None = None) -> list:
+    """One call of the C++ digitization (task g4sim-digi WP1a, WP1b), with the job and rows that digitize.digitize
+    (coupling g4sim) or coupled_digitize (coupling quantile) would take: Python's checks and the canonical job first
+    (eligible_job; coupling quantile refuses a job with timing as coupled_digitize does), then g4sim_digi or the
+    quantile hybrid. On any failure the Python reference runs on the same input: its exception is raised, or
+    evaluator.digitizer_divergence when it gives a value (never its output: one implementation per plan)."""
+    if coupling == "quantile":
+        digitize.check_job(job)
+        if job.get("timing"):
+            raise DG.CheckError("evaluator.coupling_timing", "the quantile coupling draws no photon times; use coupling "
+                                "g4sim for a job with timing")
+        doc = eligible_job(job, rows, route)
+        out = run_quantile_hybrid(binary or digitizer_binary(), doc, job, rows)
+        reference = coupled_digitize
+    else:
+        doc = eligible_job(job, rows, route)
+        out = run_g4sim_digi(binary or digitizer_binary(), doc, rows, len(job["channels"]))
+        reference = digitize.digitize
+    if out is None:
+        reference(job, rows)                                  # raises Python's error, if Python has one
+        raise DG.CheckError("evaluator.digitizer_divergence", "g4sim_digi failed where the Python reference gives "
+                            "a value (a class C++ refuses by design, or a defect)")
+    return out
 
 
 # ------------------------------------------------------------------ the evaluator
@@ -766,19 +886,9 @@ class G4simEvaluator:
         return channel_rows
 
     def _digitize_cpp(self, job, rows):
-        """The same channel rows through g4sim_digi (WP1a): Python's checks and the canonical job first, then the
-        binary; on any failure of the binary the Python reference runs on the same input, and its exception is raised,
-        or evaluator.digitizer_divergence when it gives a value (never its output: one implementation per plan)."""
-        if self.coupling == "quantile":
-            raise DG.CheckError("evaluator.digitizer_ineligible", "coupling quantile runs in g4sim_digi through the "
-                                "hybrid of WP1b, not available in this build")
-        doc = eligible_job(job, rows)
-        out = run_g4sim_digi(digitizer_binary(), doc, rows, len(job["channels"]))
-        if out is None:
-            digitize.digitize(job, rows)                      # raises Python's error, if Python has one
-            raise DG.CheckError("evaluator.digitizer_divergence", "g4sim_digi failed where the Python reference gives "
-                                "a value (a class C++ refuses by design, or a defect)")
-        return out
+        """The same channel rows through g4sim_digi: coupling g4sim directly (WP1a), coupling quantile through the
+        hybrid (WP1b); digitize_with_g4sim_digi applies the run order and the error rule."""
+        return digitize_with_g4sim_digi(job, rows, self.coupling)
 
     def _values(self, o, tab, events, vis, rows):
         """Per-event values of one observable. On this batch's own events the sums run in NumPy (np.add.at, in the

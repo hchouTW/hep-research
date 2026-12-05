@@ -8,6 +8,7 @@
 // electronics on their channel streams. The keys come in the job, computed in Python with canonical/1.
 //
 // Usage: g4sim_digi [--no-times] JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --uniforms KEY0 KEY1 EVENT IDENTITY SUB N   or   g4sim_digi --source-sha256
+//        g4sim_digi --quantile-draws JOB BINS HEADER_OUT PHOTONS_OUT UNIFORMS_OUT   or   g4sim_digi --quantile-channels JOB BINS PE_HEADER PE_IN CHANNELS_OUT
 //   JOB       a g4sim-digi-job/1 with its keys (digitize.job_with_keys)
 //   BINS      CSV rows event,volume,bin,E_large_MeV,E_small_MeV,n_large (numbers as Python writes them; hex floats are exact)
 //   CHANNELS  out: event,volume,channel,photoelectrons,charge,code (code -1 below threshold), sorted by event, volume, channel
@@ -15,6 +16,9 @@
 //   --no-times  skip the time draws (channel rows do not depend on them: they use their own keys) and take no TIMES_OUT; a bin with a
 //             detected photon still gets the checks response.photon_times makes of a mapped transit, and the C++-only limit of
 //             64 time blocks does not apply
+//   --quantile-draws, --quantile-channels  the two C++ steps of coupling quantile (coupled_digitize of g4sim_simcal_eval.py), around the
+//             binomial quantiles Python computes with scipy: mode 1 writes N_b and the channel uniforms of every bin, mode 2 reads the
+//             per-channel photoelectrons and writes CHANNELS as above. Binary int64 and float64 little-endian files (see QuantileDraws).
 // A continuous value is written as the 16 hex digits of its IEEE 754 bits, exact and much cheaper than %a: a time row per detected photon
 // made printing the larger part of the work (digitize.py's from_bits reads it).
 // --source-sha256 prints the build identity as one JSON line: the source hash of sources.txt (passed by CMakeLists.txt; "unset" in a build
@@ -29,6 +33,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <memory>
 #include <set>
@@ -336,13 +341,21 @@ std::vector<double> PhotonTimes(const Job& job, long long event, unsigned long l
   return times;
 }
 
-int Run(const std::string& jobPath, const std::string& binsPath, const std::string& channelsPath, const std::string& timesPath, bool noTimes) {
-  std::ifstream jobFile(jobPath);
+// --- the run: the bins, the channel stage, and the three modes (digitization, and the two C++ steps of the quantile hybrid)
+
+using Grouped = std::map<std::pair<long long, unsigned long long>, std::map<long long, Bin>>;
+
+Job LoadJob(const std::string& jobPath) {
+  std::ifstream jobFile(jobPath, std::ios::binary);
+  if (!jobFile) throw minijson::JsonError("cannot read " + jobPath);
   std::stringstream text;
   text << jobFile.rdbuf();
-  const Job job = ReadJob(minijson::parse(text.str()));
-  if (job.timing && !noTimes && timesPath.empty()) throw minijson::JsonError("timing is on: name the times file, or pass --no-times");
-  std::map<std::pair<long long, unsigned long long>, std::map<long long, Bin>> grouped;
+  return ReadJob(minijson::parse(text.str()));
+}
+
+// BINS rows grouped by (event, volume), each with its bins: the order of the draws below (Python's sorted() of the same keys)
+Grouped ReadBins(const std::string& binsPath, const Job& job) {
+  Grouped grouped;
   std::set<std::tuple<long long, unsigned long long, long long>> seen;
   std::ifstream bins(binsPath);
   if (!bins) throw minijson::JsonError("cannot read " + binsPath);
@@ -363,15 +376,50 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
     if (!seen.insert({event, volume, bin}).second) throw g4sim::StreamError("bin-twice", "event " + fields[0] + ", volume " + fields[1] + ": bin " + fields[2] + " appears twice");
     grouped[{event, volume}][bin] = {WholeNumber(fields[3], "E_large"), WholeNumber(fields[4], "E_small"), WholeInteger(fields[5], "n_large")};
   }
+  return grouped;
+}
+
+// response.yield_factor: `if relative_width <= 0` is false for NaN, which goes on to Gamma(NaN) and fails there
+double YieldFactor(const Job& job, long long event, unsigned long long volume) {
+  if (job.yieldWidth <= 0) return 1.0;
+  const double shape = YieldShape(job.yieldWidth);
+  return g4sim::SubStream(job.yieldKey, static_cast<std::uint64_t>(event), volume).Gamma(shape) / shape;
+}
+
+// response.sensor_response and response.electronics_response per channel of one (event, volume), cell = volume x channels + channel, on
+// the channel streams
+void ChannelRows(const Job& job, long long event, unsigned long long volume, const long long* photoelectrons, RowWriter& channels) {
+  for (std::size_t at = 0; at < job.channels; ++at) {
+    const double gain = job.gain, threshold = job.threshold;
+    const unsigned long long identity = volume * job.channels + at;
+    g4sim::SubStream sensor(job.sensorKey, static_cast<std::uint64_t>(event), identity);
+    const long long total = CheckedSum(photoelectrons[at], sensor.Poisson(job.darkRate * job.gateNs), "photoelectrons plus dark counts");
+    const double charge = total ? std::max(sensor.Gaussian(static_cast<double>(total) * gain, job.excessNoise * gain * std::sqrt(static_cast<double>(total))), 0.0) : 0.0;
+    g4sim::SubStream electronics(job.electronicsKey, static_cast<std::uint64_t>(event), identity);
+    const double signal = electronics.Gaussian(charge, job.noiseSigma);  // response.electronics_response
+    if (std::isnan(signal)) throw g4sim::StreamError("signal-nan", "a NaN signal: check gain, noise and the bins' energies");  // Python's int(nan) raises
+    const long long top = (1LL << job.bits) - 1;  // bits <= 62
+    const double scaled = signal / job.lsb;  // int() truncates toward zero, and min() caps it: clamped in double before the cast
+    long long code = -1;
+    if (!(signal < threshold)) {
+      // int() raises on +-inf, including a finite signal over a subnormal lsb; a signal below the threshold is never scaled (None)
+      if (!std::isfinite(scaled)) throw g4sim::StreamError("signal-range", "signal / lsb is not finite at or above the threshold (int() raises)");
+      if (scaled < -0x1p63) throw g4sim::StreamError("int64-range", "a code below -2^63 leaves int64 (Python keeps it exact)");
+      code = scaled >= static_cast<double>(top) ? top : static_cast<long long>(scaled);
+    }
+    channels.Int(event).Unsigned(volume).Unsigned(at).Int(photoelectrons[at]).Bits(charge).Int(code).End();
+  }
+}
+
+int Run(const std::string& jobPath, const std::string& binsPath, const std::string& channelsPath, const std::string& timesPath, bool noTimes) {
+  const Job job = LoadJob(jobPath);
+  if (job.timing && !noTimes && timesPath.empty()) throw minijson::JsonError("timing is on: name the times file, or pass --no-times");
+  const Grouped grouped = ReadBins(binsPath, job);
   RowWriter channels(channelsPath);
   std::unique_ptr<RowWriter> times(job.timing && !noTimes ? new RowWriter(timesPath) : nullptr);
   for (const auto& [where, binRows] : grouped) {
     const auto& [event, volume] = where;
-    double factor = 1.0;
-    if (!(job.yieldWidth <= 0)) {  // response.yield_factor: `if relative_width <= 0` is false for NaN, which goes on to Gamma(NaN) and fails there
-      const double shape = YieldShape(job.yieldWidth);
-      factor = g4sim::SubStream(job.yieldKey, static_cast<std::uint64_t>(event), volume).Gamma(shape) / shape;
-    }
+    const double factor = YieldFactor(job, event, volume);
     std::vector<long long> photoelectrons(job.channels, 0);
     for (const auto& [binIndex, bin] : binRows) {
       auto efficiencies = job.efficiencies.find(binIndex);
@@ -391,28 +439,106 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
           for (long long k = 0; k < counts[at]; ++k) times->Int(event).Unsigned(volume).Int(binIndex).Unsigned(at).Bits(drawn[start++]).End();
       }
     }
-    for (std::size_t at = 0; at < job.channels; ++at) {
-      const unsigned long long cell = volume * job.channels + at;
-      g4sim::SubStream sensor(job.sensorKey, static_cast<std::uint64_t>(event), cell);
-      const long long total = CheckedSum(photoelectrons[at], sensor.Poisson(job.darkRate * job.gateNs), "photoelectrons plus dark counts");  // response.sensor_response
-      const double charge = total ? std::max(sensor.Gaussian(static_cast<double>(total) * job.gain, job.excessNoise * job.gain * std::sqrt(static_cast<double>(total))), 0.0) : 0.0;
-      g4sim::SubStream electronics(job.electronicsKey, static_cast<std::uint64_t>(event), cell);
-      const double signal = electronics.Gaussian(charge, job.noiseSigma);  // response.electronics_response
-      if (std::isnan(signal)) throw g4sim::StreamError("signal-nan", "a NaN signal: check gain, noise and the bins' energies");  // Python's int(nan) raises
-      const long long top = (1LL << job.bits) - 1;  // bits <= 62
-      const double scaled = signal / job.lsb;  // int() truncates toward zero, and min() caps it: clamped in double before the cast
-      long long code = -1;
-      if (!(signal < job.threshold)) {
-        // int() raises on +-inf, including a finite signal over a subnormal lsb; a signal below the threshold is never scaled (None)
-        if (!std::isfinite(scaled)) throw g4sim::StreamError("signal-range", "signal / lsb is not finite at or above the threshold (int() raises)");
-        if (scaled < -0x1p63) throw g4sim::StreamError("int64-range", "a code below -2^63 leaves int64 (Python keeps it exact)");
-        code = scaled >= static_cast<double>(top) ? top : static_cast<long long>(scaled);
-      }
-      channels.Int(event).Unsigned(volume).Unsigned(at).Int(photoelectrons[at]).Bits(charge).Int(code).End();
-    }
+    ChannelRows(job, event, volume, photoelectrons.data(), channels);
   }
   channels.Close();
   if (times) times->Close();
+  return 0;
+}
+
+// The quantile hybrid (coupling quantile, WP1b of task g4sim-digi) exchanges binary files: int64 and float64, little-endian. A host of
+// another byte order refuses both modes, so the adapter's self-check fails there.
+bool LittleEndian() {
+  const std::uint16_t one = 1;
+  unsigned char first = 0;
+  std::memcpy(&first, &one, 1);
+  return first == 1;
+}
+
+void CheckHybrid(const Job& job) {
+  static_assert(sizeof(double) == 8 && sizeof(long long) == 8 && std::numeric_limits<double>::is_iec559, "the exchange is IEEE 754 float64 and int64");
+  if (!LittleEndian()) throw g4sim::StreamError("byte-order", "the quantile hybrid exchanges little-endian files: this host is not little-endian");
+  // coupled_digitize refuses a job with timing (evaluator.coupling_timing): the quantile coupling draws no photon times
+  if (job.timing) throw g4sim::StreamError("coupling-timing", "the quantile coupling draws no photon times: a job with timing is refused");
+}
+
+template <typename T>
+void WriteBinary(const std::string& path, const std::vector<T>& values) {
+  std::FILE* out = std::fopen(path.c_str(), "wb");
+  if (!out) throw std::runtime_error("cannot write " + path);
+  const bool written = values.empty() || std::fwrite(values.data(), sizeof(T), values.size(), out) == values.size();
+  const bool failed = std::ferror(out) != 0;
+  if (std::fclose(out) != 0 || !written || failed) throw std::runtime_error("writing " + path + " failed");
+}
+
+// Mode 1, --quantile-draws JOB BINS HEADER_OUT PHOTONS_OUT UNIFORMS_OUT: per (event, volume) the yield factor; per bin, on the volume stream
+// of the stage at sub-index bin, N_b (response.bin_photons) and then one output group per channel whose first variate is the channel's
+// uniform, for every bin, N_b = 0 included: coupled_digitize's draws. PHOTONS_OUT holds N_b as int64 per (event, volume, bin), UNIFORMS_OUT
+// the uniforms as float64 per (event, volume, bin, channel), in that order (Python's sorted order); HEADER_OUT, written last, the counts.
+int QuantileDraws(const std::string& jobPath, const std::string& binsPath, const std::string& headerPath, const std::string& photonsPath,
+                  const std::string& uniformsPath) {
+  const Job job = LoadJob(jobPath);
+  CheckHybrid(job);
+  const Grouped grouped = ReadBins(binsPath, job);
+  std::vector<long long> photons;
+  std::vector<double> uniforms;
+  for (const auto& [where, binRows] : grouped) {
+    const auto& [event, volume] = where;
+    const double factor = YieldFactor(job, event, volume);
+    for (const auto& [binIndex, bin] : binRows) {
+      if (job.efficiencies.find(binIndex) == job.efficiencies.end()) throw g4sim::StreamError("efficiencies", "bin " + std::to_string(binIndex) + " has no efficiencies");
+      g4sim::SubStream stream(job.stageKey, static_cast<std::uint64_t>(event), volume, static_cast<std::uint32_t>(binIndex));
+      photons.push_back(BinPhotons(stream, job, bin, factor));
+      for (std::size_t at = 0; at < job.channels; ++at) uniforms.push_back(stream.Group()[0]);
+    }
+  }
+  WriteBinary(photonsPath, photons);
+  WriteBinary(uniformsPath, uniforms);
+  std::ofstream header(headerPath, std::ios::binary);
+  header << "{\"schema\": \"g4sim-digi-quantile-draws/1\", \"order\": [\"event\", \"volume\", \"bin\", \"channel\"], \"bins\": " << photons.size()
+         << ", \"channels\": " << job.channels << ", \"photons_bytes\": " << photons.size() * sizeof(long long)
+         << ", \"uniforms_bytes\": " << uniforms.size() * sizeof(double) << "}\n";
+  header.close();
+  if (!header) throw std::runtime_error("writing " + headerPath + " failed");
+  return 0;
+}
+
+// Mode 2, --quantile-channels JOB BINS PE_HEADER PE_IN CHANNELS_OUT: the per-channel photoelectrons Python's quantile step gives (int64
+// per (event, volume, channel), in that order; PE_HEADER {"schema": "g4sim-digi-quantile-pe/1", "pairs", "channels", "bytes"}) go through
+// the sensor and the electronics on g4sim's channel streams, as ChannelRows does for the digitization.
+int QuantileChannels(const std::string& jobPath, const std::string& binsPath, const std::string& headerPath, const std::string& pePath,
+                     const std::string& channelsPath) {
+  const Job job = LoadJob(jobPath);
+  CheckHybrid(job);
+  const Grouped grouped = ReadBins(binsPath, job);
+  std::ifstream headerFile(headerPath, std::ios::binary);
+  if (!headerFile) throw minijson::JsonError("cannot read " + headerPath);
+  std::stringstream headerText;
+  headerText << headerFile.rdbuf();
+  const Value header = minijson::parse(headerText.str());
+  if (header.at("schema", "pe header").string("pe header schema") != "g4sim-digi-quantile-pe/1") throw minijson::JsonError("pe header: not a g4sim-digi-quantile-pe/1");
+  const double pairs = header.at("pairs", "pe header").number("pairs"), channels = header.at("channels", "pe header").number("channels");
+  const double bytes = header.at("bytes", "pe header").number("bytes");
+  const std::size_t want = grouped.size() * job.channels;
+  if (pairs != static_cast<double>(grouped.size()) || channels != static_cast<double>(job.channels) || bytes != static_cast<double>(want * sizeof(long long)))
+    throw g4sim::StreamError("exchange", "the photoelectron header does not match the job and its bins");
+  std::ifstream peFile(pePath, std::ios::binary);
+  if (!peFile) throw minijson::JsonError("cannot read " + pePath);
+  std::stringstream peBuffer;
+  peBuffer << peFile.rdbuf();
+  const std::string peBytes = peBuffer.str();
+  if (peBytes.size() != want * sizeof(long long)) throw g4sim::StreamError("exchange", "the photoelectron file has " + std::to_string(peBytes.size()) + " bytes, not " + std::to_string(want * sizeof(long long)));
+  std::vector<long long> photoelectrons(want);
+  if (want) std::memcpy(photoelectrons.data(), peBytes.data(), peBytes.size());
+  for (const long long value : photoelectrons)
+    if (value < 0) throw g4sim::StreamError("exchange", "a negative photoelectron count");
+  RowWriter out(channelsPath);
+  std::size_t pair = 0;
+  for (const auto& [where, binRows] : grouped) {
+    ChannelRows(job, where.first, where.second, photoelectrons.data() + pair * job.channels, out);
+    ++pair;
+  }
+  out.Close();
   return 0;
 }
 
@@ -520,14 +646,34 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
-  const bool noTimes = argc > 1 && std::string(argv[1]) == "--no-times";
-  if (noTimes ? argc != 5 : argc != 4 && argc != 5) {
-    std::cerr << "usage: g4sim_digi JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --no-times JOB BINS CHANNELS_OUT" << std::endl;
+  // the digitization: [--no-times] JOB BINS CHANNELS_OUT [TIMES_OUT]; the quantile hybrid: --quantile-draws or --quantile-channels and
+  // five files. Options come first.
+  std::string mode;
+  bool noTimes = false;
+  int at = 1;
+  for (; at < argc && std::string(argv[at]).rfind("--", 0) == 0; ++at) {
+    const std::string option = argv[at];
+    if (option == "--no-times" && !noTimes) {
+      noTimes = true;
+    } else if ((option == "--quantile-draws" || option == "--quantile-channels") && mode.empty()) {
+      mode = option;
+    } else {
+      mode = "usage";
+      break;
+    }
+  }
+  const std::vector<std::string> files(argv + at, argv + argc);
+  const bool usable = mode.empty() ? (noTimes ? files.size() == 3 : files.size() == 3 || files.size() == 4) : mode != "usage" && !noTimes && files.size() == 5;
+  if (!usable) {
+    std::cerr << "usage: g4sim_digi [--no-times] JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --quantile-draws JOB BINS HEADER_OUT PHOTONS_OUT "
+                 "UNIFORMS_OUT   or   g4sim_digi --quantile-channels JOB BINS PE_HEADER PE_IN CHANNELS_OUT"
+              << std::endl;
     return 2;
   }
   try {
-    if (noTimes) return Run(argv[2], argv[3], argv[4], "", true);
-    return Run(argv[1], argv[2], argv[3], argc == 5 ? argv[4] : "", false);
+    if (mode == "--quantile-draws") return QuantileDraws(files[0], files[1], files[2], files[3], files[4]);
+    if (mode == "--quantile-channels") return QuantileChannels(files[0], files[1], files[2], files[3], files[4]);
+    return Run(files[0], files[1], files[2], files.size() == 4 ? files[3] : "", noTimes);
   } catch (const std::exception& err) {
     std::cerr << "g4sim_digi: " << err.what() << std::endl;
     return 2;
