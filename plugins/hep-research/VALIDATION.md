@@ -16236,3 +16236,25 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   part is 70.2 (41.4 + 28.8); comparison after the DM scan and attribution.
 - *R2-R5 distance at the accepted without null:* 0.893 whitened units from û0(with) in the v2-with Hessian, below 1:
   **the r2-dmw design serves both cases**; no second design is requested.
+
+**Resumption 10 (2026-12-05): the dark-matter scans (R2-R5).**
+- *R2-r9* (r2-dmw, Slurm 8204317): 324/324 COMPLETED on hpa-wn25/26/29 (never hpa-wn30), longest 560 s, MaxRSS ≤ 553 MB,
+  0 normalisation and 0 tertiary-precision warnings (`batch/r2-dmw-status-1.json`). R2 runs used: 534.
+- *Scans* (`r2_driver.py dm-scan` at f06af4053, login node, about 40 s per case; nulls from the accepted stencils
+  v2-with and v2-without, templates from r2-dmw; `scans/scan-with.json` sha256 dd68bd7c…, `scan-without.json`
+  20151a36…). Null refits on the linear model: χ² 123.7504 (with), 64.4749 (without).
+  - **Without correlations: best mass 70 GeV, Δχ² = 4.27, Z_local = 2.07σ**, ⟨σv⟩ = 0.71 × 10⁻²⁶ cm³/s (s 0.237);
+    Δχ² 3.96 at 80 GeV, 3.74 at 60 GeV, 3.13 at 90 GeV; Δχ² > 0.5 over 40–120 GeV; above 1 TeV a slow rise to 1.22
+    at 10 TeV. Paper: 76 GeV, 3.5, 1.9σ, 0.73 × 10⁻²⁶.
+  - **With correlations: largest Δχ² = 0.85 at 10 TeV (the upper end of the range; Z_local 0.92σ)**, from a slow rise
+    above 800 GeV (0.50 at 3 TeV); the low-mass peak is Δχ² 0.49 at 70 GeV (0.46 at 60, 0.41 at 80 GeV),
+    ⟨σv⟩ 0.48 × 10⁻²⁶ there. Paper: 88 GeV, 0.3, 0.5σ, 0.4 × 10⁻²⁶. The best mass is reported as found (no window
+    applies with correlations).
+  - In every fit φ0 stays at 0.60 (with: 0.60–0.66 near the low-mass peak); no fit touches its ±3σ trust box.
+  - These Δχ² are preliminary until the best-mass fits pass R2-R4 and their anchors pass (below).
+- *Frozen (from crflux-r2-run5 at b13e93cd3):* the best-mass verdict stencils (campaign r2-dv1, 68 1D runs: with at
+  10 TeV and without at 70 GeV, both with V_c = 0 on its bound after the DM fit, so 33 points + 1 KKT each, centred
+  at the DM fits' u with the null verdicts' Fisher matrices); the anchors and the R2-R6 radius-3 checks (campaign
+  r2-anc, 16 runs: 2D DM off + on at each best-mass point; four random whitened directions, default_rng(20261205),
+  radius 3 around the accepted without null, each with a 1D run and 2D DM off / on at 70 GeV; spec from scratch
+  `make_anchor_check_spec.py`).
