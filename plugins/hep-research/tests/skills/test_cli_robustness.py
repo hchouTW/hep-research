@@ -242,6 +242,8 @@ MISSING_FILE_ARGS = {
     "adapters/geant4/assets/geant4_examples.py": ["extract", "--example", "B1", "--out-file", M],
     "adapters/geant4/assets/g4sim_inventory.py": [["check-work", "--facts", M, "--work-root", OUT, "--out", OUT]],
     "adapters/geant4/assets/g4sim_translate.py": [["check", M]],
+    "adapters/geant4/assets/g4sim_cases_gate_s6.py": ["--program", M, "--work", OUT],
+    "adapters/geant4/assets/g4sim_cases_gate_s7.py": ["--program", M, "--work", OUT],
     "adapters/geant4/assets/g4sim_run.py": [["check-spec", "--run", M]],
     "adapters/geant4/assets/g4sim_efficiency_map.py": [["build", "--work", M, "--template", "t", "--material", "m", "--segmentation", M, "--out", OUT]],
     "adapters/geant4/assets/g4sim_simcal_eval.py": [["evaluate", "--plan", M, "--theta", M],

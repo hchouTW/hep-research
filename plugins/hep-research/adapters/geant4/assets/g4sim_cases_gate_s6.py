@@ -7,7 +7,7 @@ from the expanded IR) and compared with its reference, and each negative control
 validated-in-scope only when its reference is verified independent and its controls are caught (Section 13.3); the comparison is
 validation with cited values, never confirmation.
 
-Usage: cases_gate.py --program PATH --work DIR [--write]   In an activated Geant4 environment. Prints JSON with a status key. Exit 0 pass, 1 fail.
+Usage: g4sim_cases_gate_s6.py --program PATH --work DIR [--write]   In an activated Geant4 environment. Prints JSON with a status key. Exit 0 pass, 1 fail, 2 bad input (no --program file).
 --write records each case's result in its case.json.
 """
 from __future__ import annotations
@@ -22,10 +22,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-PLUGIN = Path(__file__).resolve().parents[5]
+PLUGIN = Path(__file__).resolve().parents[3]
+sys.dont_write_bytecode = True  # no __pycache__ in an installed plugin (tests/skills/test_no_bytecode.py)
 sys.path.insert(0, str(PLUGIN))
 CASES = PLUGIN / "profiles/reference/geometry-cases/cases"
-CARD = PLUGIN / "docs/dev/geant4-architecture/g4sim-tasks/S6.md"
+# the tolerance table of the registered task card docs/dev/geant4-architecture/g4sim-tasks/S6.md (a record of the source
+# repository), extracted verbatim with its SHA-256; tests/adapters/test_g4sim_card_extracts.py keeps it equal to the card
+CARD_ROWS = Path(__file__).resolve().with_name("g4sim_cases_s6.card_rows.json")
 DRIVER = PLUGIN / "adapters/geant4/assets/g4sim_run.py"
 CHECK = PLUGIN / "contracts/geometry.py"
 CLAIMS: list = []
@@ -34,7 +37,7 @@ DEPENDS = ("reference/detector-atlas", "experiments/ams-02", "experiments/eic")
 
 def card_rows() -> list:
     """The registered rows of the task card's case table: (case, quantity text, reference, tolerance)."""
-    text = CARD.read_text(encoding="utf-8")
+    text = "\n".join(json.loads(CARD_ROWS.read_text(encoding="utf-8"))["table"]) + "\n"
     start = text.index("| Case | Level | Quantity |")
     rows = []
     for line in text[start:].splitlines()[2:]:
@@ -158,6 +161,9 @@ def main() -> int:
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
+    if not args.program.is_file():  # a short refusal, not a traceback from the first case (test_cli_robustness.py)
+        print(json.dumps({"status": "rejected", "error": f"--program {args.program}: no such file"}))
+        return 2
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
     claims = claims_file(work)
