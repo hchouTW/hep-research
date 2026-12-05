@@ -16448,3 +16448,8 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   widened), 115 (primaries kept after the second correction failed the 3% check for p; curvature a departure), 116
   (global row not evaluable, no Gross–Vitells, no full toys), the 8a4fc736f φ1 decision (variant per-row values;
   variant correlation effect 2.02 outside its window), and the run total 930 of R2's derived 2285 worst case.
+- *Checks at bed692a38 (ALL-3, threads capped at 2):* `run_all_checks --no-cli --part static --jobs 2`: 30 pass, 2
+  skipped (`--no-cli`), 0 fail (record check-run-2026-12-05T145457Z.json, scratch); tests.examples.test_pbar_r2_setup1,
+  tests.examples.test_pbar_dm_search, tests.tools.test_check_instruction_text: 70 OK, 6 skipped (USINE-data cases);
+  `reference_inventory.py --check` pass; workflow_check acceptance (103 frozen, none added), diff (base 8a4fc736f)
+  and gaps ok; check_naming and check_packaging pass (in the static part). The done commit adds only these lines.
