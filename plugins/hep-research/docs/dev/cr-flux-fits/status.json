@@ -6,9 +6,9 @@
   "totals": {
     "external_runs": {
       "F1C+F1Cb": 2896,
-      "P2+R2": 2130
+      "P2+R2": 2164
     },
-    "jobs_submitted": 5276,
+    "jobs_submitted": 5310,
     "core_hours": 329.21,
     "reservations": [],
     "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -2303,12 +2303,13 @@
           "R2-r4": "APPR-R2-r4-r2-s2",
           "R2-r5": "APPR-R2-r5-r2-v1-with",
           "R2-r6": "APPR-R2-r6-r2-s3 (dry run blocked by permission check, no verdict); maintainer chose a fresh approver: APPR-R2-r6b-r2-s3",
-          "R2-r7": "APPR-R2-r7-r2-v2-with"
+          "R2-r7": "APPR-R2-r7-r2-v2-with",
+          "R2-r8": "APPR-R2-r8-r2-v1-without"
         }
       },
       "branch": null,
       "merge_commit": null,
-      "runs_used": 142,
+      "runs_used": 176,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -2324,7 +2325,8 @@
         "2026-12-05: escalation 115 (maintainer A) 7ccdbe3b1; R2-R4 verdict code 1f0f0bf55; R2-r4 r2-s2 APPROVE, submitted Slurm 8200207 (12 runs; R2 34 incl. submitted)",
         "2026-12-05: R2-r5 r2-v1-with APPROVE, submitted Slurm 8203978 (51 runs; R2 85 incl. submitted); jobs_submitted +85 (R2-r1..r5, previously not counted); R2-r6 approver dry run blocked by permission check, maintainer: retry with a fresh approver",
         "2026-12-05: R2-r5 collected 51/51; R2-r6 r2-s3 APPROVE by fresh approver (dry run unblocked), submitted Slurm 8204065 (6 runs; R2 91 incl. submitted)",
-        "2026-12-05: R2-r6 collected 6/6; with-correlations verdict iteration 1 not accepted (EDM 1.69e-4 > 1.12e-4); R2-r7 r2-v2-with (iteration 2) APPROVE, submitted Slurm 8204218 (51 runs; R2 142 incl. submitted)"
+        "2026-12-05: R2-r6 collected 6/6; with-correlations verdict iteration 1 not accepted (EDM 1.69e-4 > 1.12e-4); R2-r7 r2-v2-with (iteration 2) APPROVE, submitted Slurm 8204218 (51 runs; R2 142 incl. submitted)",
+        "2026-12-05: with-correlations null converged (verdict iteration 2 accepted, χ² 123.750); without search done at S3 (χ² 64.475); R2-r8 r2-v1-without APPROVE, submitted Slurm 8204283 (34 runs; R2 176 incl. submitted); R2-r9 r2-dmw in approval"
       ],
       "reason": null
     },
