@@ -100,6 +100,7 @@ INT64 = 2 ** 63
 STAGE_REALS = ("light_yield_per_MeV", "resolution_scale")
 SENSOR_REALS = ("gain", "excess_noise", "dark_rate_per_ns", "gate_ns")
 ELECTRONICS_REALS = ("noise_sigma", "threshold", "lsb")
+INTEGER_FIELDS = {"electronics.bits": (1, 62)}  # integer fields a binding can reach, with their ranges (`bounds`)
 
 
 def _real(value, where: str, reasons: list, bound: int = INT_REAL_BOUND):
@@ -232,6 +233,10 @@ def _canonical(job, bounds, route, reasons):
     for field, (low, high) in sorted(bounds.items()):
         if field.endswith("threshold") and not (_threshold_ok(low) and _threshold_ok(high)):
             reasons.append(f"{field}: its range [{low!r}, {high!r}] reaches below 0 (code -1 collision)")
+        if field in INTEGER_FIELDS:                  # an integer field bound as theta: the integer rule over its range
+            for v in (low, high):
+                _integer(v, f"{field} range", reasons, *INTEGER_FIELDS[field])
+            continue
         bound = INT_SCALE_BOUND if field.endswith("resolution_scale") else INT_REAL_BOUND
         for v in (low, high):
             _real(v, f"{field} range", reasons, bound)

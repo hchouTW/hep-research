@@ -526,13 +526,218 @@ def _same(a, b) -> bool:
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
+# ------------------------------------------------------------------ the digitizer of a plan (task g4sim-digi WP5)
+DIGITIZERS = ("python", "g4sim_digi")      # plan["evaluator"]["digitizer"] (D-3: a plan item, in kappa)
+ASSESSED_FINDINGS = ("design.digi_ineligible", "design.digi_implementation_mismatch")  # what digi-assess is about
+JOB_DOCUMENTS = ("pipeline", "conditions")      # the bindable documents a digitization job is built from
+
+
+def known_digitizer(value) -> bool:
+    return type(value) is str and value in DIGITIZERS
+
+
+def declared_range(contract: dict | None, name: str):
+    """(low, high) a bound parameter may take: the hull of its declared physical_bounds and sampling_bounds in the
+    contract (any role: theta, phi or psi), or None when the contract declares neither."""
+    for p in (contract or {}).get("parameters") or []:
+        if not isinstance(p, dict) or p.get("name") != name:
+            continue
+        ends = [v for k in ("physical_bounds", "sampling_bounds") if isinstance(p.get(k), list) and len(p[k]) == 2
+                for v in p[k]]
+        if ends and all(type(v) in (int, float) for v in ends):
+            return min(ends), max(ends)
+    return None
+
+
+def _leaves(job: dict) -> dict:
+    """{"stage.resolution_scale": value, "conditions.iovs[0].rows[1].threshold": value, ...}: the fields of a job's
+    stages, timing and snapshot that a binding can reach (efficiencies come from the map, keys from job_with_keys)."""
+    out = {}
+
+    def walk(prefix, node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(f"{prefix}.{k}", v)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(f"{prefix}[{i}]", v)
+        else:
+            out[prefix] = node
+    for section in ("stage", "sensor", "electronics", "timing", "conditions"):
+        if isinstance(job.get(section), dict):
+            walk(section, job[section])
+    return out
+
+
+def theta_bounds(plan: dict, documents: dict, contract: dict | None, build, theta: dict | None = None) -> tuple:
+    """({job field: (low, high)}, reasons) for digitize.canonical_job's `bounds`: the declared range of every bound
+    parameter whose binding writes a document of the job (pipeline, conditions), mapped through the binding and `_like`
+    as apply_theta writes it (for a scale binding _like(v, float(v) * theta): the field's range is v * theta), with the
+    other parameters at `theta`. `build(documents) -> job` builds the job. The field's values at the two ends bound it
+    (the mapping is monotone in theta). An end that cannot be written is a reason. Pure."""
+    theta = dict(theta or {})
+    bounds, reasons = {}, []
+    if not contract:
+        return bounds, reasons
+    base = _leaves(build(apply_theta(documents, plan, theta)))
+    for name, b in sorted(bindings(plan).items()):
+        if b.get("document") not in JOB_DOCUMENTS or b["document"] not in documents:
+            continue
+        span = declared_range(contract, name)
+        if span is None:
+            continue
+        ends = []
+        for v in span:
+            try:
+                ends.append(_leaves(build(apply_theta(documents, plan, {**theta, name: v}))))
+            except (CheckError, ArithmeticError, ValueError, TypeError) as exc:
+                reasons.append(f"{name}: its range end {v!r} cannot be written ({type(exc).__name__}: {exc})")
+        if len(ends) != 2:
+            continue
+        for field in sorted(set(ends[0]) | set(ends[1])):
+            low, high, nominal = ends[0].get(field), ends[1].get(field), base.get(field)
+            if low == nominal and high == nominal and type(low) is type(nominal) is type(high):
+                continue
+            if all(type(x) in (int, float) for x in (low, high)) and high < low:
+                low, high = high, low
+            bounds[field] = (low, high)
+    return bounds, reasons
+
+
+def digi_eligibility(job, *, bounds: dict | None = None, route: str | None = None) -> list:
+    """The reasons a job cannot run in g4sim_digi ([] when it can): digitize.canonical_job, the one copy of the
+    eligibility and canonical rules (WP1a items 3 and 7), on the job with its keys. Never raises."""
+    try:
+        doc = job if not isinstance(job, dict) or "keys" in job else digitize.job_with_keys(job)
+    except Exception as exc:              # a malformed job: a reason, never an exception
+        return [f"job: {type(exc).__name__}: {exc}"]
+    return digitize.canonical_job(doc, bounds, route=route)[1]
+
+
+def pde_route(plan: dict):
+    """The plan's PDE-split route (evaluator.pde.route, default 2_1), or None without a PDE split."""
+    spec = plan.get("evaluator")
+    pde = spec.get("pde") if isinstance(spec, dict) else None
+    return str(pde.get("route", "2_1")) if isinstance(pde, dict) else None
+
+
+def _entry_eligibility(plan, entry, documents, contract, evaluation) -> list:
+    """The reasons digi_jobs[i] cannot run in g4sim_digi, over the contract's ranges when given."""
+    job = entry.get("job")
+    bounds, reasons = {}, []
+    maps = documents.get("maps") or {}
+    if contract and isinstance(job, dict) and entry.get("map") in maps and evaluation is not None:
+        snapshot = "conditions" in job and documents.get("conditions") is not None
+
+        def build(docs):
+            return job_from_documents(docs["pipeline"], maps[entry["map"]], entry.get("readout", job.get("readout")),
+                                      list(job.get("efficiencies", {})), evaluation["logical_run_seed"],
+                                      map_replica=int(entry.get("map_replica", 0)),
+                                      conditions=docs["conditions"] if snapshot else None,
+                                      event_time=plan.get("event_time") if snapshot else None,
+                                      interval=(evaluation["first_event"], evaluation["events"]) if snapshot else None)
+        docs = {"pipeline": documents["pipeline"], **({"conditions": documents["conditions"]} if snapshot else {})}
+        try:
+            bounds, reasons = theta_bounds(plan, docs, contract, build, entry.get("theta") or {})
+        except CheckError:
+            pass                                   # the agreement with the documents reports it
+    return reasons + digi_eligibility(job, bounds=bounds, route=pde_route(plan))
+
+
+def digitizer_findings(plan: dict, documents: dict, contract: dict | None = None) -> list:
+    """The findings of evaluator.digitizer, only when the plan has it (WP5 item 1): design.digi_unknown_digitizer
+    for a value other than python and g4sim_digi; design.digi_implementation_mismatch for a digi_jobs[].implementation
+    (absent: python) that differs from it; design.digi_ineligible for a job declared g4sim_digi that cannot run there
+    (digitize.canonical_job; with a contract, also the bound parameters over their declared ranges)."""
+    spec = plan.get("evaluator")
+    if not isinstance(spec, dict) or "digitizer" not in spec:
+        return []
+    value = spec["digitizer"]
+    if not known_digitizer(value):
+        return [_finding("design.digi_unknown_digitizer", f"evaluator.digitizer {value!r} is one of {DIGITIZERS}")]
+    plan = resolve(plan, contract)
+    evs = {e.get("run_id"): e for e in plan.get("evaluations") or [] if isinstance(e, dict)}
+    out = []
+    for i, entry in enumerate(plan.get("digi_jobs") or []):
+        where = f"digi_jobs[{i}]"
+        impl = entry.get("implementation", "python")
+        if impl != value:
+            out.append(_finding("design.digi_implementation_mismatch", f"{where}: implementation {impl!r} (absent "
+                                f"reads python) is not the plan's evaluator.digitizer {value!r} (one plan, one "
+                                "implementation)"))
+        if impl == "g4sim_digi":
+            reasons = _entry_eligibility(plan, entry, documents, contract, evs.get(entry.get("evaluation")))
+            if reasons:
+                out.append(_finding("design.digi_ineligible", f"{where}: the job cannot run in g4sim_digi: "
+                                    + "; ".join(reasons[:5]), reasons=reasons))
+    return out
+
+
+def plan_eligibility(plan: dict, documents: dict, contract: dict | None, jobs=()) -> list:
+    """The reasons the plan's digitization cannot run in g4sim_digi (digi-assess step 1), [] when every job
+    qualifies: every digi_jobs[] entry, and every (label, job, build) of `jobs` (build(documents) -> job, e.g. the
+    evaluator's job at the nominal theta), over the contract's ranges; PDE route 1 is a reason."""
+    plan = resolve(plan, contract)
+    out = []
+    evs = {e.get("run_id"): e for e in plan.get("evaluations") or [] if isinstance(e, dict)}
+    for i, entry in enumerate(plan.get("digi_jobs") or []):
+        out += [f"digi_jobs[{i}]: {r}" for r in _entry_eligibility(plan, entry, documents, contract,
+                                                                    evs.get(entry.get("evaluation")))]
+    for label, job, build in jobs:
+        bounds, reasons = theta_bounds(plan, {k: v for k, v in documents.items() if k in JOB_DOCUMENTS},
+                                       contract, build)
+        out += [f"{label}: {r}" for r in reasons + digi_eligibility(job, bounds=bounds, route=pde_route(plan))]
+    return out
+
+
+def digi_projection(ms_per_event: dict, events: int, evaluations: int) -> dict:
+    """The projected digitization cost in core-minutes, ms/event x events per evaluate x evaluations, per
+    implementation ({implementation: measured ms/event, or None when not measured}), and the saving when both are."""
+    out = {"events_per_evaluate": int(events), "evaluations": int(evaluations)}
+    for impl, ms in ms_per_event.items():
+        out[f"{impl}_core_minutes"] = None if ms is None else ms * events * evaluations / 60000.0
+    py, cc = out.get("python_core_minutes"), out.get("g4sim_digi_core_minutes")
+    out["saving_core_minutes"] = None if py is None or cc is None else py - cc
+    return out
+
+
+ASSESSMENT_CONDITIONS = ("eligible", "binary", "self_check", "projection", "g5")
+
+
+def digi_recommendation(checks: dict, projection: dict, threshold_core_minutes: float) -> dict:
+    """The recommendation of digi-assess (WP5 item 3 step 5): g4sim_digi only if the plan is eligible, a binary is
+    configured, the self-check passes, the projected Python time exceeds M, and G5 is confirmed for the binary's
+    source; otherwise python, naming the first failed condition (ASSESSMENT_CONDITIONS order) and every failed one.
+    checks = {eligible: [reasons], binary: bool, self_check: {passed, reason} or None, g5: bool}. Pure."""
+    py = projection.get("python_core_minutes")
+    failed = []
+    if checks.get("eligible"):
+        failed.append(("eligible", "; ".join(checks["eligible"][:5])))
+    if not checks.get("binary"):
+        failed.append(("binary", "no g4sim_digi binary is configured (set HEP_G4SIM_DIGI_BIN to a g4sim_digi built "
+                       "by CMakeLists.txt); a binary would save at most the projected Python digitization time"))
+    elif not (checks.get("self_check") or {}).get("passed"):
+        failed.append(("self_check", (checks.get("self_check") or {}).get("reason") or "the self-check did not run"))
+    if py is None or not py > threshold_core_minutes:
+        failed.append(("projection", f"the projected Python digitization time ({py!r} core-minutes) does not exceed "
+                       f"M = {threshold_core_minutes} core-minutes"))
+    if checks.get("binary") and not checks.get("g5"):
+        failed.append(("g5", "G5 is not confirmed for this binary's source (G5_CONFIRMED_SOURCE_SHA256 is empty or "
+                       "differs)"))
+    if not failed:
+        return {"recommendation": "g4sim_digi", "first_failed": None, "reasons": []}
+    return {"recommendation": "python", "first_failed": failed[0][0],
+            "reasons": [{"condition": c, "reason": r} for c, r in failed]}
+
+
 def digi_job_findings(plan: dict, documents: dict, contract: dict | None = None) -> list:
     """Every `g4sim-digi-job/1` of the plan (section 6.6): run_seed = its evaluation's logical_run_seed; replica = 0;
     keys (if any) equal to digitize.job_with_keys of the job, and keys present when it runs in g4sim_digi, for a job
     with conditions too (A67: g4sim_digi reads conditions through its side table); a job with conditions with
     event_time_ns the plan's rule over its interval (D87 (h)); and its agreement with the hashed documents (the pipeline at the entry's
     theta, the map at its replica, the snapshot, the timing built here) by model_identity.digi_job_findings (section
-    5.1, the one implementation; codes digi_job.*). documents = {pipeline, maps: {name: map}, conditions: snapshot or None}."""
+    5.1, the one implementation; codes digi_job.*); with evaluator.digitizer, digitizer_findings (task g4sim-digi WP5).
+    documents = {pipeline, maps: {name: map}, conditions: snapshot or None}."""
     plan = resolve(plan, contract)
     evs = {e["run_id"]: e for e in plan.get("evaluations") or []}
     out = []
@@ -586,4 +791,4 @@ def digi_job_findings(plan: dict, documents: dict, contract: dict | None = None)
             out.append(_finding(f["code"], f"{where}: {f['message']} (section 5.1)"))
         if want["timing"] is None and job.get("timing") is not None:     # model_identity compares timing only when
             out.append(_finding("digi_job.timing", f"{where}: the job has timing, the documents declare none"))  # given
-    return out
+    return out + digitizer_findings(plan, documents, contract)
