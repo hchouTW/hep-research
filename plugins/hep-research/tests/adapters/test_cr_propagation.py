@@ -2071,13 +2071,13 @@ class ProviderVersionMigration(unittest.TestCase):
     def test_versions(self):
         adapter = json.loads((ADAPTER / "adapter.json").read_text(encoding="utf-8"))
         versions = {d["id"]: d.get("version") for d in adapter["provider"]}
-        self.assertEqual(adapter["version"], "0.4.0")   # cr-flux-fits E2: provider dragon2-leptons 0.1.0 added
+        self.assertEqual(adapter["version"], "0.5.0")   # cr-flux-fits P2 added emulator-pbar
         # usine 0.4.0: cr-flux-fits G3 (the want item isotopic-lis and observable_semantics); 0.5.0: P1 (antiprotons);
         # 0.6.0: F1C's 16-digit macro reading and the declared numerical settings (escalation 25); 0.6.1: F1Cb's
         # normalisation rows (escalation 52); 0.7.0: N2 (primary fluxes, injection, abundances, step-0 refusals);
         # dragon2 0.4.0: N2 (C and O fluxes, isotopic-lis, step-0 refusals); dragon2-leptons 0.1.1: E2 (rule E2-R2 (ii))
-        self.assertEqual(versions, {"usine": "0.7.0", "dragon2": "0.4.0", "dragon2-leptons": "0.1.1",
-                                    "emulator": "1.0.0"})
+        self.assertEqual(versions, {"usine": "0.8.1", "dragon2": "0.4.0", "dragon2-leptons": "0.1.1",
+                                    "emulator": "1.0.0", "emulator-pbar": "0.1.0"})
         self.assertEqual(usine_provider.declaration()["version"], versions["usine"])
         self.assertEqual(dragon2_provider.declaration()["version"], versions["dragon2"])
 
@@ -3472,7 +3472,7 @@ class F1CRoughnessDiagnosis(unittest.TestCase):
         """F1C-R15: two requests that differ only in their numerical settings never share a cache entry."""
         from core.provider.hashing import point_hash
         decl = usine_provider.declaration()
-        self.assertEqual(decl["version"], "0.7.0")   # F1C's 0.6.0, renumbered by F1Cb (escalation 52) and N2
+        self.assertEqual(decl["version"], "0.8.1")   # F1C's 0.6.0, renumbered by F1Cb (escalation 52) and N2
         for name in usine_provider.NUMERICS_PARAMETERS:
             self.assertIn(name, decl["domain"])
         base = {"D0_cm2_s": 3e28, "delta": 0.5, "L_kpc": 4.0}
@@ -3672,7 +3672,7 @@ class UsinePbarOffline(unittest.TestCase):
 
     def test_declaration_serves_pbar_and_pbar_over_p(self):
         decl = usine_provider.declaration()
-        self.assertEqual(decl["version"], "0.7.0")   # P1's 0.5.0, renumbered by F1C (25), F1Cb (52) and N2
+        self.assertEqual(decl["version"], "0.8.1")   # P1's 0.5.0, renumbered by F1C (25), F1Cb (52) and N2
         sem = decl["observable_semantics"]
         self.assertEqual(sem["pbar"]["quantity"], "flux")
         self.assertEqual(sem["pbar"]["species"][0]["charge_sign"], "neg")

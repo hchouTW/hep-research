@@ -14978,3 +14978,871 @@ total.
 - ALL-1 met (environment field above); ALL-2 met (acceptance ok); ALL-3 met (the only failure is escalation 29,
   identical on base); ALL-4 met (gaps ok, check_naming pass, no new canonical names); ALL-5 met (check_layering pass,
   diff ok); ALL-6 met; ALL-7 met (report in the §0.8 format).
+
+## CRFLUX-P2 — 2026-12-01 (environment env-slurm)
+
+Work package P2, "p̄/p fit and dark-matter search" (plan r15 card §P2, criteria P2-1 to P2-6 and ALL-1 to ALL-7),
+reopened by the maintainer on 2026-11-29 (decisions.md addendum) and dispatched after N2's merge. Dispatch 1.
+
+**Environment (ALL-1).** env-slurm (NSTCCore login node, mode B; compute only as approved Slurm campaigns).
+- Worktree (`git rev-parse --show-toplevel`): `<toplevel>/.claude/worktrees/crflux-p2`; branch
+  (`git branch --show-current`): `worktree-crflux-p2`; `git status` clean at start (2026-12-01).
+- Base: integration HEAD 27e791cb2 (D9 base exception: WPs branch from the integration HEAD, not `main`).
+- Prerequisite merge commits, each an ancestor of HEAD (`git merge-base --is-ancestor`, exit 0): P1 a19723f19,
+  H2 a62f94abd, N2 08d0e8a87, F1C ef5c819e8 (Gate F), M1 0646c7801.
+- Plan line numbers rechecked on this base: §P2 card line 627, physics rules P16–P25 lines 195–204, D7 line 260,
+  §0.13 line 414 (approval policy item 6 at line 430).
+
+**P2 lane detail moved to a companion file (escalation 111, maintainer choice A; merge prep, 2026-12-05).** The P2 records written from dispatch 1 up to the P25 family-table inputs of escalation 108 were
+lines 14996–19806 of this file at commit 8711b17c5. They now stand verbatim, in the same order, in
+`examples/pbar-dm-search/VALIDATION-P2-detail.md` (inside P2's files),
+sha256 6a447b111bb9be0b17f9f1a853ae8d66e6468c93d5951e05184c32b609ce7f55.
+- This section keeps the heading and the ALL-1 environment field above, and from the next entry on: the escalation
+  108–111 records, the criterion verdicts (0ff762bce), the stated limits, the run count and the verifier handover.
+- Every "committed before use" claim stays traceable: each moved line keeps the commit that wrote it (git history
+  of this file before the move). The table maps each moved block to that commit, with its line range here at
+  8711b17c5 and in the companion. Append-only is relaxed for P2's own section only (escalation 111).
+
+| companion lines | VALIDATION.md lines at 8711b17c5 | commit | subject |
+|---|---|---|---|
+| 11–67 | 14996–15052 | 0b8d141f4317 | record the pbar benchmark rule P2-R1 and the branch finding |
+| 68–141 | 15053–15126 | 6b8fdb7cf1ff | record the pilot, usine 0.8.0 and the 0.8.0 gate rule P2-R2 |
+| 142–259 | 15127–15244 | 00b52065090f | record the 0.8.0 gate, the 1D bench, the DM tables and rule P2-R3 |
+| 260–359 | 15245–15344 | d202ce60e37d | record the 2D bench and derive the P2+R2 run budget |
+| 360–439 | 15345–15424 | 8a28eeddb0a2 | record the run cap, the P2-r6 fix and rules P2-R4 and P2-R5 |
+| 440–462 | 15425–15447 | 5a48f990d2da | add the semi-analytic 2D thin-disc check for P2-R3 (c) |
+| 463–500 | 15448–15485 | c872af894023 | record the P2-1, P2-4 and P2-5 aux checks |
+| 501–523 | 15486–15508 | be5ba943e756 | record the emulator, the helper merge and the P2-1/P2-4/P2-5 bindings |
+| 524–539 | 15509–15524 | 23c708e9ae90 | record the background design runs and the failed DM pilot |
+| 540–551 | 15525–15536 | afdee85b8545 | bump usine to 0.8.1 after the DM source fix (rule P2-R2 addendum) |
+| 552–556 | 15537–15541 | 3e00811ed458 | record the usine 0.8.1 conformance result |
+| 557–565 | 15542–15550 | e04fa7505eab | record the P2-R3 refreeze at usine 0.8.1 |
+| 566–612 | 15551–15597 | c5e4dbefbed7 | emulator-pbar training on p2-bg-design-1 fails rule P2-R5 (record) |
+| 613–665 | 15598–15650 | 5a5dc957bae2 | rule P2-R6 (local emulators, escalation 79) and the declared transport curvature option of emul… |
+| 666–746 | 15651–15731 | 93eb88395660 | VALIDATION: rule P2-R6 stage-A details (SLIM x set 1) and the escalation-80 amendment of P2-R3 |
+| 747–794 | 15732–15779 | b5dc8970c119 | rule P2-R6 stage-A covariance and stage-B design generator; declared source box in convert-desi… |
+| 795–807 | 15780–15792 | 70b7b4146182 | VALIDATION: P2-R6 stage-B collection, training and judgement procedure |
+| 808–837 | 15793–15822 | de817f477704 | VALIDATION: P2-R6 stage A SLIM x set 1 converged (record, fit quality); stage B frozen |
+| 838–839 | 15823–15824 | be7f753baa2b | VALIDATION: the post-convergence verdict stencils (stages-a/s6) are dropped by P2-R6, never req… |
+| 840–843 | 15825–15828 | de817f477704 | VALIDATION: P2-R6 stage A SLIM x set 1 converged (record, fit quality); stage B frozen |
+| 844–873 | 15829–15858 | b3f3a5cde54c | VALIDATION: P2-R6 stage B SLIM x set 1 fails P2-R5 (transport held-out points); stop and report |
+| 874–950 | 15859–15935 | 9eea3db17914 | rule P2-R6 addendum (escalation 81): transport cross terms in the local emulator design; emulat… |
+| 951–994 | 15936–15979 | fe5a649ac795 | VALIDATION: P2-R6 addendum SLIM x set 1 passes P2-R5 (13/13); later-configuration generator has… |
+| 995–1068 | 15980–16053 | c27a4b1d46a5 | rule P2-R6 stage A for the later configurations: cross-section set 2 (Winkler 2017 declared tab… |
+| 1069–1083 | 16054–16068 | 279899f475dc | rule P2-R7 (DM template design; set 2 reuses set-1 templates, escalation 82), set-2 stage-B too… |
+| 1084–1087 | 16069–16072 | 07002919db9d | VALIDATION: freeze_stage_b.sh campaign-folder fix (DM base config) |
+| 1088–1151 | 16073–16136 | 279899f475dc | rule P2-R7 (DM template design; set 2 reuses set-1 templates, escalation 82), set-2 stage-B too… |
+| 1152–1161 | 16137–16146 | f95ed11b042a | VALIDATION: P2-R7 budget correction (SLIM 12 DM points; 3196/4390) |
+| 1162–1202 | 16147–16187 | 873b8fe4563a | rule amendment to c27a4b1d4: set-2 table continued above 1 TeV with scaled set 1 (escalation 83… |
+| 1203–1220 | 16188–16205 | f2f97fa316e5 | VALIDATION: escalation 85 (record fix 1472bb6e6; xs2 campaigns slim2y/big2y at run12); 89 rows … |
+| 1221–1258 | 16206–16243 | 250f0594d54e | VALIDATION: scratch-tool archive commitment and digests (preverify S5) |
+| 1259–1321 | 16244–16306 | 417c5e44bcfb | lane big: rule P2-BIG-C, BIG not emulable under P2-R5 (escalation 86 (c) via 87); BIG family sy… |
+| 1322–1338 | 16307–16323 | 6014cc7efc7f | lane xs2: VALIDATION: P2-r29 pilot passes; stage-B generator 5ead11a1 (set-2 s0 campaign of rec… |
+| 1339–1379 | 16324–16364 | e87d2ba02449 | lane dm: rule P2-R8, the P2-2 global (look-elsewhere) significance by global toys, Gross-Vitell… |
+| 1380–1435 | 16365–16420 | 25a0d2903851 | lane dm: route-M likelihood needs the F1C reference (preverify S6), N3 revert, VALIDATION: DM S… |
+| 1436–1446 | 16421–16431 | dd29fb34c068 | lane dm: VALIDATION: DM template curvature follows the shared SLIM spec; verdict on the model a… |
+| 1447–1548 | 16432–16533 | f8414c4343d9 | lane dm: rule P2-R9, the one P2-2/P2-3 likelihood (escalation 89 B1/B2, review S1/S2; escalatio… |
+| 1549–1571 | 16534–16556 | 3ec57194e613 | lane dm: VALIDATION catch-up: P2-R3 amended PASS, BIG x xs1 stage A and stage B records, escala… |
+| 1572–1715 | 16557–16700 | 23663342b850 | lane bigdm: rule P2-R10, BIG's DM scan by direct USINE runs (escalation 88): transport at BIG's… |
+| 1716–1738 | 16701–16723 | 5fb2c28fa206 | lane dm: VALIDATION: escalation 90 rule text, DM bin selection at 10x <sigma v>_ref for unteste… |
+| 1739–1768 | 16724–16753 | ae4d5dfa0e00 | lane dm: VALIDATION: escalation 90 re-judgement, SLIM DM templates PASS 53/53 amended (original… |
+| 1769–1799 | 16754–16784 | 0021334d1973 | lane dm: VALIDATION: P2-r32 collected (768/770 done, all checked); c0690/c0691 to P2-r39 (escal… |
+| 1800–1828 | 16785–16813 | 57157d8674c0 | lane bigdm: VALIDATION: P2-r38 null refit stage 1 collected (5/5), make_bigdm_1d.py null-s1 has… |
+| 1829–1851 | 16814–16836 | 05a8b9df04e1 | lane xs2: VALIDATION: SLIM x xs2 stage A converged (903.6/199, CP1 fit quality); stage-B design… |
+| 1852–1878 | 16837–16863 | b3965ce12dc7 | lane dm: VALIDATION: escalation 93 rule text, P2-R9 forward model amended (bin-average-preservi… |
+| 1879–1893 | 16864–16878 | ca654620991c | lane xs2: VALIDATION: BIG x xs2 stage A converged (469.3/199, CP1 fit quality); s3 completed by… |
+| 1894–1927 | 16879–16912 | 6e25a79dc030 | lane bigdm: VALIDATION: BIG x xs2 null refit start (16 runs: stage 1 + route-M stencil at the c… |
+| 1928–1938 | 16913–16923 | 9431f0ec0ff0 | lane xs2: VALIDATION: p2-sb-slim2y 59/60, c0007 rerun campaign; stage_b.py c9b0bb60 (identical-… |
+| 1939–1992 | 16924–16977 | dc92c1d67dec | lane dm: VALIDATION: P2-R9 code, escalation 93 modulation check PASS, SLIM 3He fraction from th… |
+| 1993–2005 | 16978–16990 | ae2f0a58a8dc | lane xs2: VALIDATION: SLIM x xs2 local emulator passes P2-R5 13/13 (worst 0.37 of limit); set-2… |
+| 2006–2074 | 16991–17059 | c2a57d3bba33 | lane dm: VALIDATION: P2-R9 made concrete for the SLIM fits (rule text first): SplineLIS linear … |
+| 2075–2109 | 17060–17094 | 71e507e6dbca | lane bigdm: VALIDATION: BIG direct-run DM templates built (P2-r45, 176/176, 175 templates, 0 pr… |
+| 2110–2138 | 17095–17123 | cf036e04eebb | lane bigdm: VALIDATION: escalation 95 (a), BIG modulation-check point set committed before the … |
+| 2139–2143 | 17124–17128 | b890676b3481 | lane bigdm: VALIDATION: escalation 95 (a), BIG recorded P2-R9 modulation check PASS on the 34 f… |
+| 2144–2144 | 17129–17129 | 2f4e4fbffd33 | lane bigdm: VALIDATION: fix the recorded check record hash suffix (0cea6705...7f2a) |
+| 2145–2149 | 17130–17134 | b890676b3481 | lane bigdm: VALIDATION: escalation 95 (a), BIG recorded P2-R9 modulation check PASS on the 34 f… |
+| 2150–2190 | 17135–17175 | cd9ac0f982a0 | lane dm: VALIDATION: P2-R9 code completed, checks rerun PASS, SLIM null fits STOP: data fit on … |
+| 2191–2228 | 17176–17213 | 39e4f06b2455 | lane bigdm: VALIDATION: P2-R10 null stage 2 for xs1 and xs2 in the committed P2-R9 likelihood (… |
+| 2229–2315 | 17214–17300 | 511fe22c24f3 | lane dm: VALIDATION: escalation 96 (a), re-centred SLIM stage B per set (rule text first): cent… |
+| 2316–2336 | 17301–17321 | 7ec5cd18be47 | lane bigdm: VALIDATION: exclude_nodes pilot pass condition (scontrol ExcNodeList captured live,… |
+| 2337–2350 | 17322–17335 | b8ea1d334dcf | lane bigdm: VALIDATION: make_bigdm_1d.py stencil mode (P2-R10 J recomputation at an arbitrary s… |
+| 2351–2352 | 17336–17337 | c04475bc3e8e | lane dm: VALIDATION: exclude_nodes pilot pass condition for p2-sb-slim1rc, adopting 7ec5cd18b's… |
+| 2353–2393 | 17338–17378 | 913d728c852b | lane dm: VALIDATION: SLIM global toys of P2-R8 as tool-kind batch chunks (escalation 97; rule t… |
+| 2394–2402 | 17379–17387 | b75978fa50e6 | lane bigdm: VALIDATION: make_bigdm_spec.py 10440f6d (optional recomputed-stencil labels; defaul… |
+| 2403–2421 | 17388–17406 | c1892e8d6604 | lane dm: VALIDATION: re-centred SLIM stage B collected (P2-r50/r54, P2-r51); both sets FAIL P2-… |
+| 2422–2460 | 17407–17445 | c0ab67c9019e | lane bigdm: VALIDATION: null stage 2 collected and accepted in xs1 and xs2 (modulation check PA… |
+| 2461–2573 | 17446–17558 | c0ee9bdd0e0d | lane dm: VALIDATION: escalation 98, SLIM by direct runs (P2-R10 addendum for SLIM, xs1 and xs2;… |
+| 2574–2584 | 17559–17569 | e5738d12e6dd | lane bigdm: VALIDATION: make_bigdm_spec.py 400c0d60 (recomputed-stencil spec starts the fit sid… |
+| 2585–2616 | 17570–17601 | ef2a585a2e3b | lane bigdm: VALIDATION: stencil recomputation 1 collected (modcheck PASS 66 runs), c1 searches,… |
+| 2617–2636 | 17602–17621 | 01dac00cd205 | lane dm: VALIDATION: escalation 98 SLIM direct runs: templates PASS (175, held transport exact … |
+| 2637–2658 | 17622–17643 | 906e7f908f06 | lane dm: VALIDATION: escalation 98 SLIM direct runs: stage 1 collected (P2-r57/r58), modulation… |
+| 2659–2703 | 17644–17688 | cd8c357bdd43 | lane bigdm: VALIDATION: null stage 3 collected (modcheck PASS 78 runs), xs1 converged in c1 and… |
+| 2704–2723 | 17689–17708 | 484fa945d695 | lane dm: VALIDATION: escalation 98 direct-run fit path committed (ed5b5cac8, hashes, checks, en… |
+| 2724–2749 | 17709–17734 | 4ff8b56285ec | lane dm: VALIDATION: escalation 98 stage 2 collected, both SLIM direct nulls converged under th… |
+| 2750–2756 | 17735–17741 | 3c0ef1a8187c | lane dm: VALIDATION: escalation 98 SLIM 1 % J stop tool jtest_slimdm.py hash recorded before use |
+| 2757–2772 | 17742–17757 | 7cc2ee09f247 | lane dm: VALIDATION: escalation 98 J recomputation 1 collected (modcheck PASS 58 runs), explici… |
+| 2773–2802 | 17758–17787 | 241175389235 | lane bigdm: VALIDATION: J recomputation 2 (st2) collected (modcheck PASS 98 runs), c2 searches … |
+| 2803–2821 | 17788–17806 | d4371eb3d8c5 | lane bigdm: VALIDATION: 1 % J stop st1->st2 FAIL both sets (1.6 % / 1.8 %); xs1 theta0 = st2 ce… |
+| 2822–2846 | 17807–17831 | be3e1cc1a30f | lane dm: VALIDATION: escalation 98 J iteration ends (1 % stop PASS), SLIM direct-run nulls xs1d… |
+| 2847–2865 | 17832–17850 | aee807cea97a | lane dm: VALIDATION: escalation 98 SLIM direct-run scans done, check points computed, STOP befo… |
+| 2866–2890 | 17851–17875 | 7a033880e94b | lane bigdm: VALIDATION: escalations 99 (BIG cap 8/4, xs1 null final by fixed point, 1.58 % stat… |
+| 2891–2926 | 17876–17911 | 61b0574de230 | lane dm: VALIDATION: escalation 100 rule text: P2-R10 profiles every hypothesis inside delta_ga… |
+| 2927–2947 | 17912–17932 | c742c2a47e38 | lane dm: VALIDATION: escalation 100 code (p2_slim_fit.py 11559ecfe), run worktree run-dm-4 and … |
+| 2948–2967 | 17933–17952 | a37946b6b1db | lane bigdm: VALIDATION: BIG scan path under escalation 100 (bigdm_fit.py 7ce4df9b: cap 8, delta… |
+| 2968–2973 | 17953–17958 | 3223cd015261 | lane bigdm: VALIDATION: bigdm_scan.py e9d885a7 (BIG records reference, numeric equality with SL… |
+| 2974–2991 | 17959–17976 | 3a18e3d66e92 | lane bigdm: VALIDATION: approver notes on P2-r67 (seed reuse confirmed harmless; seed_check.py … |
+| 2992–3012 | 17977–17997 | 3a3f530abdba | lane bigdm: VALIDATION: xs2-s4 collected (modcheck PASS 104), accepted, c2 converged; zS 0.313 … |
+| 3013–3043 | 17998–18028 | 17c3ee93cfbf | lane bigdm: VALIDATION: xs2 st3 collected (modcheck PASS 114), c3 converged, 1 % J stop st2->st… |
+| 3044–3070 | 18029–18055 | 2acc17cc8369 | lane bigdm: VALIDATION: BIG x xs1 nominal scans under delta_gamma_inj >= 0 (no limit at the bou… |
+| 3071–3100 | 18056–18085 | dff26e260715 | lane dm: VALIDATION: escalation 100 nulls/scans/check points under delta_gamma_inj >= 0 (limits… |
+| 3101–3114 | 18086–18099 | 2d40e9944572 | lane dm: VALIDATION: P2-r70/P2-r71 frozen; xs2 seed slip caught before sending, refrozen with 2… |
+| 3115–3143 | 18100–18128 | 9cb264e4431a | lane dm: VALIDATION: global toys xs1d/xs2d timing, limits (03:00:00, 450 core-h) and freeze too… |
+| 3144–3160 | 18129–18145 | 6b52c51f5ce6 | lane dm: VALIDATION: global-toy freeze refused by the bundle path rule (nothing frozen); code c… |
+| 3161–3170 | 18146–18155 | 7227d01205a1 | lane bigdm: VALIDATION: correct 2acc17cc8 (the shared check point is bb-nfw s_up 200 GeV grid +… |
+| 3171–3186 | 18156–18171 | 70f73ea08d8e | lane dm: VALIDATION: seed uniqueness check (bigdm seed_check.py) added to freeze_dm_rc.sh and f… |
+| 3187–3231 | 18172–18216 | eea4107cd48b | lane bigdm: VALIDATION: BIG x xs1 checks 5/23 pass, r_acc 1.04, 163 refinements vs cap 8: STOP … |
+| 3232–3322 | 18217–18307 | b9a342ccad88 | lane bigdm: VALIDATION: P2-R10 addendum 'anchors' (escalation 101), the common anchor rule for … |
+| 3323–3330 | 18308–18315 | d17ae2b97754 | lane bigdm: VALIDATION: anchor tools bigdm_anchor.py 964f8913 (choose) and make_bigdm_1d.py de5… |
+| 3331–3356 | 18316–18341 | e515905fe86d | lane bigdm: VALIDATION: BIG x xs1 anchor choice anchors-xs1b.json d9ae309c (6 anchors, K_max 6)… |
+| 3357–3387 | 18342–18372 | cfd5e1f024f8 | lane dm: VALIDATION: toys --from-campaign code ead40fba4, run worktree dm-5, freeze_dm_toys.sh … |
+| 3388–3401 | 18373–18386 | 4a695fbfd256 | lane bigdm: VALIDATION: P2-r75 p2-bigdm-xs1-anc1 frozen (36 runs); P2-r74 Slurm 8169979; null-x… |
+| 3402–3414 | 18387–18399 | 8d1d07aefcb1 | lane bigdm: VALIDATION: P2-R10 anchors amendment A1 (profile scope 2 rho, points outside U keep… |
+| 3415–3472 | 18400–18457 | 18f749ea8c9b | lane dm: VALIDATION: SLIM xs1d base checks 12/23, r_acc 1.763, 227 refinements; P2-R10 anchors … |
+| 3473–3492 | 18458–18477 | 37e5ca0569a0 | lane dm: VALIDATION: SLIM xs1d anchor choice anchors-xs1d.json 7524d795 (3 anchors) before the … |
+| 3493–3507 | 18478–18492 | a91e6885eb9b | lane bigdm: VALIDATION: P2-r74 collected (23/23, store 9593c3b2, modcheck PASS); xs2 checkjudge… |
+| 3508–3520 | 18493–18505 | ffb60af89551 | lane bigdm: VALIDATION: BIG x xs2 base checks 5/23 pass, r_acc 1.35, 130 refinements: anchor ru… |
+| 3521–3539 | 18506–18524 | 829ba642da06 | lane dm: VALIDATION: escalation 102 rule text for SLIM global toys under the anchors (same sour… |
+| 3540–3563 | 18525–18548 | 3da0e4f4a0d2 | lane bigdm: VALIDATION: escalation 102 rule text for BIG global toys under the anchors (same so… |
+| 3564–3582 | 18549–18567 | e2a51e00bb10 | lane bigdm: VALIDATION: P2-r75 collected (36/36, store 2a841427, modcheck PASS); approver CP1 n… |
+| 3583–3603 | 18568–18588 | b608109b5704 | lane dm: VALIDATION: escalation 103 fix 53fdc080c (p2_likelihood a14b1b51), run worktree dm-6, … |
+| 3604–3628 | 18589–18613 | 02815af6cce8 | lane bigdm: VALIDATION: escalation 103 re-run plan (run-bigdm-4 at 53fdc080c), bigdm_scan d4a99… |
+| 3629–3631 | 18614–18616 | 6db4ab1f8ec8 | lane bigdm: VALIDATION: bigdm_scan 2339f480 (both p2_slim_fit pins) recorded before use |
+| 3632–3637 | 18617–18622 | 2923b4b27944 | lane bigdm: VALIDATION: bigdm_anchor c64e985f (linear accepts the re-spec_d base) recorded befo… |
+| 3638–3674 | 18623–18659 | ad1c511e5843 | lane dm: VALIDATION: escalation 103 reruns (nulls, xs1d judgement unchanged); xs2d base judgeme… |
+| 3675–3703 | 18660–18688 | 5ce492881fbd | lane bigdm: VALIDATION: BIG x xs2 anchor choice K=5 (anchors-xs2b 24c9ea7a, pre-e103 inputs) be… |
+| 3704–3722 | 18689–18707 | bf022b41dbfc | lane dm: VALIDATION: P2-r76 collected (18/18, modcheck PASS 122); xs1d residual wording correct… |
+| 3723–3728 | 18708–18713 | 7ff28ce27757 | lane bigdm: VALIDATION: P2-r78 p2-bigdm-xs2-anc1 frozen (30 runs, reserved 60) |
+| 3729–3749 | 18714–18734 | b714978a096b | lane bigdm: VALIDATION: e103 rerun stopped on the p2_fit_driver pin; bigdm_fit 39b8167d and e10… |
+| 3750–3770 | 18735–18755 | d636ab2dd0a8 | lane bigdm: VALIDATION: e103 null/judgement changes (same 5/23, r_acc unchanged), xs1 anchor li… |
+| 3771–3790 | 18756–18775 | a27b87b935eb | lane dm: VALIDATION: correction to ad1c511e5 (anchors-xs2d made by bigdm_anchor c64e985f, choos… |
+| 3791–3831 | 18776–18816 | 6113fdddfcdb | lane dm: VALIDATION: SLIM anchored tools (slimdm_anchor 807607ee over bigdm_anchor c64e985f cop… |
+| 3832–3871 | 18817–18856 | 361956eb9c90 | lane dm: VALIDATION: escalation 102 anchored toy code f6013b00b (p2_slim_fit 13cc1538, tests 16… |
+| 3872–3888 | 18857–18873 | 2d06e9538c76 | lane bigdm: VALIDATION: P2-r78 collected (30/30, store 542da1ab, modcheck PASS), xs2 anchor lin… |
+| 3889–3915 | 18874–18900 | 323b4a2105b1 | lane dm: VALIDATION: P2-r79 collected (18/18, store 3e6c3b10, modcheck PASS 140 runs worst 0.04… |
+| 3916–3950 | 18901–18935 | 4aa7805a4bfb | lane dm: VALIDATION: SLIM xs1d anchored profiles and check choice (8 checks; a1 has no candidat… |
+| 3951–3982 | 18936–18967 | ef76c1d23c60 | lane dm: VALIDATION: SLIM xs2d anchored profiles and check choice (8 checks; a1 has no candidat… |
+| 3983–4021 | 18968–19006 | c22fd99ab361 | lane dm: VALIDATION: P2-r80 collected (8/8, modcheck PASS 148); xs1d anchor checks 7/8, STOP: a… |
+| 4022–4024 | 19007–19009 | ac2cca125676 | lane dm: VALIDATION: correction (xs2d a2 checks are all at delta_gamma_inj = 0 too) |
+| 4025–4041 | 19010–19026 | dc681deaf913 | lane bigdm: VALIDATION: escalation 104 final() global rule needs only s_hat, bigdm_anchor 19a3b… |
+| 4042–4098 | 19027–19083 | 709e145fb1f5 | lane dm: VALIDATION: P2-R10 anchors amendment A2 (escalation 104): re-centre a bound-sitting an… |
+| 4099–4130 | 19084–19115 | 0049f2d91a27 | lane dm: VALIDATION: escalation 104 tools: bigdm_anchor 19a3bf3a byte copy, slimdm_anchor_a2 bf… |
+| 4131–4157 | 19116–19142 | acab375af335 | lane dm: VALIDATION: SLIM a2 -> a2b re-centred anchors (A2), stencil requests P2-r82/P2-r83 bef… |
+| 4158–4174 | 19143–19159 | 60662cd74254 | lane dm: VALIDATION: anchored-toy reader needs only s_hat coverage (91318d9e2, p2_slim_fit afb6… |
+| 4175–4207 | 19160–19192 | ddd24776af4b | lane dm: VALIDATION: P2-r82/r83 collected (6/6 each, modcheck PASS 160), a2b linear records, ru… |
+| 4208–4229 | 19193–19214 | 49011577ce82 | lane bigdm: VALIDATION: A2 (escalation 104) BIG tool bigdm_a2 e007907e recorded before use; e10… |
+| 4230–4236 | 19215–19221 | 1d02809df0d9 | lane dm: VALIDATION: select_checks a7578a35 (A2.4) recorded before use |
+| 4237–4274 | 19222–19259 | 259955fbee59 | lane dm: VALIDATION: a2b profiles and A2.4 check choice; P2-r84/P2-r85 (replaces P2-r81) before… |
+| 4275–4290 | 19260–19275 | 8519e2df7fbf | lane dm: VALIDATION: correction to 259955fbe (rank order of the a2b checks; checkpoints file ha… |
+| 4291–4319 | 19276–19304 | 61a6d84379fe | lane dm: VALIDATION: P2-r84/r85 collected (modcheck PASS 172); a2b checks pass in both sets (r_… |
+| 4320–4348 | 19305–19333 | bcbccfe52c64 | lane dm: VALIDATION: SLIM xs1d final under A2: all 53 bb-NFW nominal s_hat covered, global sign… |
+| 4349–4393 | 19334–19378 | 709701d8df94 | lane dm: VALIDATION: SLIM xs2d final under A2 (global possible, max q0 10.04 at 240 GeV, 79 not… |
+| 4394–4427 | 19379–19412 | 1ff183236830 | lane dm: VALIDATION: escalation 105 code 1f699fb09 (p2_slim_fit b591192e, tests 23/23), run wor… |
+| 4428–4453 | 19413–19438 | 302b8daf1be7 | lane dm: VALIDATION: anchored toys under escalation 105: timing (slowest 70 / 76 s), limits 04:… |
+| 4454–4454 | 19439–19439 | b48b2c73c666 | lane dm: VALIDATION: correction to 302b8daf1 (chi2_5 tail for xs1d is 0.68, not 0.62) |
+| 4455–4464 | 19440–19449 | 302b8daf1be7 | lane dm: VALIDATION: anchored toys under escalation 105: timing (slowest 70 / 76 s), limits 04:… |
+| 4465–4480 | 19450–19465 | 7187a53b5a63 | lane bigdm: VALIDATION: BIG x xs1 anchored profiles, anck1 check choice (20, a1 none), A2 test … |
+| 4481–4485 | 19466–19470 | 3369b82d146e | lane bigdm: VALIDATION: P2-r86 frozen; e103 xs2 scan changes (rerun complete) |
+| 4486–4499 | 19471–19484 | 50c34602d054 | lane bigdm: VALIDATION: BIG x xs2 anchored profiles, anck1 check choice (16, a1 none), A2 none … |
+| 4500–4505 | 19485–19490 | b9a537532bb5 | lane bigdm: VALIDATION: P2-r87 frozen; BIG P25 nulls confirmed fixed-code (e9cf356e/06c2908f) |
+| 4506–4535 | 19491–19520 | dade8e75401f | lane bigdm: VALIDATION: anck1 collected (stores ae41e907/7a0454b2, modcheck PASS), judged xs1 1… |
+| 4536–4580 | 19521–19565 | 0b8178dbc72e | lane dm: VALIDATION: P2-r72/r73 pilots judged (face fraction 0.80 xs1d / 0.87 xs2d, n_domain_bo… |
+| 4581–4602 | 19566–19587 | cf800e4a25af | lane dm: VALIDATION: SLIM global significance by Gross-Vitells fallback (escalation 106): xs1d … |
+| 4603–4620 | 19588–19605 | 8af90321454f | lane bigdm: VALIDATION: BIG finals xs1b (q0max 5.66 @200, 31/53 limits) and xs2b (7.66 @160, 35… |
+| 4621–4670 | 19606–19655 | a99811ee0d52 | lane bigdm: VALIDATION: BIG global toys (escalation 107): rule application, toy seeds 202612053… |
+| 4671–4719 | 19656–19704 | 3a09928fa3fa | lane bigdm: VALIDATION: BIG toy inputs staged (xs1b 4cfde543, xs2b 1907c7ee), login timing (slo… |
+| 4720–4748 | 19705–19733 | 5099756511e8 | lane bigdm: VALIDATION: P2-r88/P2-r89 BIG toy pilots frozen (bundles 8f8b5711/dcdcb752, pilot c… |
+| 4749–4793 | 19734–19778 | 75feacb022b5 | lane bigdm: VALIDATION: correction to 509975651 (dry-run record: argparse error, then classifie… |
+| 4794–4821 | 19779–19806 | eb6fc7de3a35 | lane bigdm: VALIDATION: BIG global significance by Gross-Vitells fallback (escalations 106/107)… |
+
+**Lane dm: P25 family-table merge tool recorded before use (2026-12-04, dm-r15).** `lanes/dm/slimdm/p25_merge.py`
+sha256 22b8b2a6f353249b3a4298cebc834a5d5c1a556ba06f181b4a8a1775ea445fb2 (stdlib only; usage
+`p25_merge.py <CRFLUX_OUT/p2/lanes> <table.json> <survival.json>`).
+- *What it does:* checks the sha256 of its 14 inputs (the draft 21ff3874…, lane bigdm's p25-big-rows.json 8684b2fc…,
+  the four esc103/bigdm nulls, the four finals, the four Gross–Vitells records) and stops on any mismatch; checks the
+  draft against the nulls, q0 = χ²_null − χ²_best in each final, the GV records against the finals, and lane bigdm's
+  rows (final and GV hashes, Z_global, limit counts) against bigdm's own records; then writes one row per computed
+  combination (propagation × set × covariance model × modulation model) and the toy-free survival information.
+- *Survival information is information only:* no rule change and no survival statement. Per axis with two or more
+  models, Δ(−2 ln L) = Δχ² + Δ ln det C (each model in its own P2-R9 likelihood, same y), at the null and at the best
+  bb̄-NFW nominal mass, with χ²_ν p-values (ν = 1 and 2; reference ν 2 for propagation, 1 for the set), the Royall
+  bound exp(−Δ/2), the break-even ν, and the same after a χ²/ndof scale factor of the best model on the slice.
+
+**Lane dm: P25 family table merged; survival information without toys (information only); options memo (2026-12-04,
+dm-r15).** `p25_merge.py` 22b8b2a6 (recorded in 3ce8e3eab) run once on the login node, rc 0, 0 problems: every input
+hash matched; lane bigdm's rows agree with bigdm's finals and GV records (hashes, Z_global, limit counts).
+- *Table:* `lanes/dm/slimdm/p25-family-table.json` sha256 66d324672d91e560eec9bd7702b9b37232aa7ca116c826a9efb12731aa155535
+  (supersedes the draft 21ff3874…, which is kept). 4 combinations computed: {BIG, SLIM} × {xs1, xs2} × one covariance
+  model (P2-R9's C per family × set) × one modulation model (force field).
+
+  | combination | χ²_null | ln det C | −2 ln L | best bb̄-NFW mass | Z_local | Z_global (GV) | bb̄-NFW nominal limits |
+  |---|---|---|---|---|---|---|---|
+  | BIG xs1 | 440.35 | −3411.29 | −2970.94 | 200 GeV | 2.38 | 1.38 | 31/53 |
+  | BIG xs2 | 451.25 | −3411.55 | −2960.30 | 160 GeV | 2.77 | 1.87 | 35/53 |
+  | SLIM xs1 | 546.11 | −3417.71 | −2871.60 | 240 GeV | 3.07 | 2.24 | 47/53 |
+  | SLIM xs2 | 551.62 | −3417.84 | −2866.21 | 240 GeV | 3.17 | 2.36 | 44/53 |
+
+  - Z_global for all four is P2-R8's Gross–Vitells fallback under escalations 106/107: asymptotic, not
+    toy-calibrated.
+  - Every null fails p̄/p goodness of fit (p 2.6e-5 to 2.7e-7), so every limit carries the "conditional" label.
+  - The SLIM finals take q0 against the esc100 null; its χ² differs from the esc103 fixed-code null by ≤ 9.4e-5. The
+    covariance is the same (sha256 6732a717…).
+- *Axes with fewer than two models in P2 (single-model label, P25):*
+  - covariance model: only P2-R9's C was fitted; no H2-2 alternative;
+  - modulation model: force field only; no M1 alternative was fitted.
+  - P2's budget had planned 2 × 2 per family.
+- *Survival information* (`lanes/dm/slimdm/p25-survival-analysis.json` sha256
+  032d8ec12d67d7f974bf9dc19a178c069349ff4904590350112f50e816cad761). This is not a survival statement: P25's
+  toy-calibrated Δ has no toys.
+  - Δ(−2 ln L) is comparable across families and across sets in P2-R9's sense: the same y, C_data and C_xs relative
+    matrix, with the model-dependent J and b carried by ln det C.
+  - **Propagation:** SLIM vs BIG Δ = 99.3 (xs1) and 94.1 (xs2) at the null, 95.6 and 91.7 at the DM best. p ≤ 4e-21
+    (χ²₂, also the Royall bound); after the χ²/ndof scale factor p ≤ 2e-8; break-even ν 72–78. SLIM fails under
+    every calibration (robust).
+  - **Cross-section set:** xs2 vs xs1. The outcome is calibration-sensitive in both families.
+    - BIG: Δ 10.6 (8.6 at DM best). p 0.0011 (χ²₁), 0.0049 (χ²₂/Royall); scaled 0.034 / 0.11.
+    - SLIM: Δ 5.4 (4.8). p 0.020 (χ²₁), 0.068 (χ²₂/Royall); scaled 0.18 / 0.40.
+  - **P25 preference:** "no preference stated" holds independently of survival.
+    - The covariance and modulation axes are single-model.
+    - The largest Z_global is 2.36.
+    - BIG xs1 is best on both axes, so it survives under any calibration, and its Z_local is 2.38 < 3.
+- *Options memo:* `lanes/dm/slimdm/p25-survival-options.md` sha256
+  18e0090ffa11ee816a2a862587deb93a8b0144561021e2befc45e44c1906a061, for the orchestrator. Options A (asymptotic χ²_ν)
+  and B (a calibration bracket, robust outcomes only) change a P25 criterion and are the maintainer's call. C (a
+  dedicated Δ toy calibration) keeps P25 but needs a rule first. Recommendation: B. Nothing is applied.
+
+**Lane dm: rule P2-R11, P25 survival by a calibration bracket (escalation 108, maintainer, option B; integration
+24ed827ff; committed before the comparison-gate re-run and before any survival verdict; 2026-12-04, dm-r16).**
+- *Scope:* P2's P25 axes. In P2 no toy calibration of Δ(−2 ln L) is available (escalations 106/107), so this rule
+  takes the place of P25's "toy-calibrated Δχ²". The other parts of P25 and P2-R9 stand: the comparison gate, the
+  covariance-model rule, the ≥ 2 models / ≥ 2 survivors requirement, and the ≥ 3σ global threshold.
+- *Statistic:* Δ = (−2 ln L)_model − (−2 ln L)_best on the axis. It is evaluated within one slice of the other axes,
+  with each model in its own P2-R9 likelihood on the same y, and −2 ln L = χ² + ln det C at the model's final P2-R9
+  null.
+- *Bracket members* (all six evaluated for every non-best model):
+  1. P(χ²₁ ≥ Δ);
+  2. P(χ²₂ ≥ Δ);
+  3. the Royall bound min(1, exp(−Δ/2)), which does not use Wilks;
+  4–6. the same three with Δ_λ = Δχ²/λ + Δ ln det C, where λ = χ²_null/ndof of the best model on that slice.
+  - Members 2 and 3 coincide numerically, and so do 5 and 6. Both are kept as written.
+- *Threshold:* p > 0.05, unchanged.
+- *Verdict:* a model survives only if all six members give p > 0.05. It fails only if all six give p ≤ 0.05. Otherwise
+  its verdict is "undetermined". The best model on a slice has Δ = 0 and survives, subject to the gate.
+- *Axis consequence:* an axis with any undetermined verdict carries no preference among its models. Both models are
+  tabulated. An axis with fewer than two surviving models gets P25's single-model label. A model that fails the
+  comparison gate fails whatever the bracket says.
+- *Evaluation point:* the null. The DM-best Δ is reported beside it and is not used for the verdict.
+- *Order:* this rule; then the gate re-run on the four final nulls (tool hash first; any gate failure stops the lane);
+  then the survival column as a new file, `slimdm/p25-survival.json`.
+
+**Lane dm: comparison-gate re-run tool for the final P2-R9 nulls, recorded before use (escalation 108; 2026-12-04,
+dm-r16).** `lanes/dm/slimdm/p25_gate.py` sha256 f2e17cdb00c3f0c466bb102acd5dd7a1f976eb8e8278d2b79ab67dc553befdff.
+Usage: `p25_gate.py <plugin root> <CRFLUX_OUT/p2> <out.json>`. Plugin root: this worktree at 5cf803b78 (clean).
+Registry: `configs/stage-a/registry-head.json` fa410c56… (usine 0.8.1; its declaration is identical in every P2
+registry). Login node, no provider call.
+- *Method:* gate the run on which each null's prediction rests. The null is the linear source model about its
+  centre run, a real USINE 0.8.1 run (item 0 of p2-bigdm-null1-s3, p2-bigdm-xs2-s4, p2-slimdm-xs1-s2,
+  p2-slimdm-xs2-s2).
+  - propagation_fit uses the family × set's stage-A configuration (same datasets, records, gate mappings,
+    level-identification and nuisance). It starts at the centre run's own point, with that run's transport block and
+    φ started at the null's φ̂.
+  - Gate conditions are regenerated at that point through the usine translator, as make_stage_a_inputs_cfg.py does.
+  - Pass 1 runs in record mode on an empty cache, to get propagation_fit's own start request.
+  - The run's result, restricted to the three requested observables (bins checked equal), is written to a scratch
+    cache under that request's key.
+  - Pass 2 runs in record mode on that cache. propagation_fit applies its response checks and the isotopic-LIS
+    consistency check, gates p̄/p, p and He, and stops at search-0 with the 5 forward points missing.
+- *Verdicts:* PASS is that stop. A gate refusal ('not-comparable') is FAIL. Anything else is ERROR. This is the same
+  criterion as the stage-A dry-gate precedent.
+- *Also recorded:* θ̂0 against the provider's declared domain, and its whitened distance from the centre.
+- *Stated limit:* the gated point is the centre run, not θ̂0, which lies 0.19–0.29 whitened units from it, inside
+  r_acc_0. The gate compares descriptors and conditions, not values.
+- *On failure:* any FAIL stops the lane before the survival column.
+
+**Lane dm: gate re-run attempt 1 was a tool error, not a gate result; the tool is fixed and recorded before reuse
+(2026-12-04, dm-r16).** p25_gate.py f2e17cdb was run once (record `lanes/dm/slimdm/p25-gate.json` bfbcf38f14afa655…,
+scratch `gate/`, both kept). All four configurations ended as ERROR in pass 2, before any gate, with propagation_fit's
+response check "isotopic_lis.observables[1] is not 'p'".
+- *Cause:* the scratch cache entry restricted the run's predictions to the three requested observables but left
+  isotopic_lis.observables with all four (pbar/p, pbar, p, He).
+- *Pass 1 was as expected:* the start plus 5 forward points were missing, and so were the requests. The regenerated
+  gate conditions equal the runs' own echo (29/29 in all four), and each run's transport equals the stage-A block.
+- *Fix:* p25_gate.py **26b5267f96530321e1527b8104cdeb9a7e86b8d50c5293041213779f18327992**. It restricts
+  isotopic_lis.observables by the same selection, after checking that it lists the request's ids, and keeps the
+  isotope tables whole. It writes to a new scratch folder `gate-r2/` and a new output file. Method and criterion are
+  unchanged.
+
+**Lane dm: comparison gate re-run on the four final P2-R9 nulls: PASS 4/4 (escalation 108; 2026-12-04, dm-r16).**
+p25_gate.py 26b5267f (recorded in bee1bd7c0) ran once on the login node, rc 0, with no provider call. Plugin root:
+this worktree at bee1bd7c0, clean. Record: `lanes/dm/slimdm/p25-gate-r2.json`
+sha256 60f1871aa0a7a3d404ca8ed1bd57cc3aeada53a944ecca4733995eac71f68a60; scratch folder `gate-r2/`.
+
+| null | centre run gated | φ̂ (GV) | θ̂0 to centre (whitened) | pass 1 missing | pass 2 | gate |
+|---|---|---|---|---|---|---|
+| BIG xs1 (e9cf356e…) | p2-bigdm-null1-s3 c0000 'BIG s3 trial' | 0.9029 | 0.293 | 6 | stop at search-0, 5 missing | PASS |
+| BIG xs2 (06c2908f…) | p2-bigdm-xs2-s4 c0000 'BIG xs2-s4 trial' | 0.9084 | 0.283 | 6 | stop at search-0, 5 missing | PASS |
+| SLIM xs1 (c8a2d1b6…) | p2-slimdm-xs1-s2 c0000 'SLIMD1 s2 trial' | 0.6864 | 0.194 | 6 | stop at search-0, 5 missing | PASS |
+| SLIM xs2 (8f595563…) | p2-slimdm-xs2-s2 c0000 'SLIMD2 s2 trial' | 0.6792 | 0.294 | 6 | stop at search-0, 5 missing | PASS |
+
+- In all four configurations:
+  - p̄/p, p and He pass propagation_fit's gate. The start was served from the cache, passing the response checks and
+    the isotopic-LIS consistency check.
+  - The regenerated gate conditions equal the run's own echo (29/29).
+  - The run's transport equals the stage-A transport block, and its fixed parameters equal stage A's.
+- *Domain:* the tool's `null_theta_hat_in_provider_domain` field is vacuous. It read the declaration's "parameters"
+  key, which does not exist, so min and max are null; the field is not used. I checked instead by reading the
+  registry declaration's `domain`: every θ̂0 source coordinate is inside it.
+  - γ_H and γ_He are 2.33–2.42, in [1.5, 3.2].
+  - δγ_inj is 0.148–0.283, in [−1, 1], and ≥ 0 per escalation 100.
+  - abund_H is 60.0–71.9, in [10, 1e4]; abund_He is 22.5–27.4, in [1, 1e3].
+- *Stated limit:* as recorded with the tool, the gated point is each linear model's centre run, not θ̂0.
+
+**Lane dm: P25 survival-column tool recorded before use (P2-R11; 2026-12-04, dm-r16).** `lanes/dm/slimdm/p25_survival.py`
+sha256 6565cbdeacca0b69e4329b7072e0497966fe02147073120eb001d400ec4fe807 (stdlib; usage `p25_survival.py
+<CRFLUX_OUT/p2/lanes> <out.json>`; writes a new file only).
+- *Inputs (hashes checked):* table 66d32467…, toy-free numbers 032d8ec1… (all six bracket members per comparison,
+  computed by p25_merge.py 22b8b2a6 before P2-R11 and unchanged), and the gate re-run 60f1871a…. The tool refuses
+  unless the gate is 4/4 PASS.
+- *What it applies:* P2-R11 at the null, exactly as committed in 5cf803b78.
+  - Six members, p > 0.05. All agree → survives or fails; otherwise undetermined.
+  - The best model on a slice survives, subject to the gate.
+  - An axis with an undetermined verdict carries no preference.
+  - Single-model axes are not judged.
+  - The DM-best verdicts are reported beside, not used.
+- *Combinations:* a combination survives if all its verdicts survive, fails if any fails, and is undetermined
+  otherwise.
+- *Also reported:* the P25 preference test, and P2-R9's headline consequence.
+
+**Lane dm: P2-3 local-lines formatter recorded before use (2026-12-04, dm-r16).** `lanes/dm/slimdm/p23_lines.py` sha256
+00f6d62fca38f23550dfc433e0eea09c354ebfaa6111e7e03ad3713cae85fca6. It reads the four anchor finals, checking their
+hashes, and prints a markdown table to stdout.
+- *Deviation, stated:* an uncommitted inline version of the same read-only computation was run once before this
+  record. Its output is not used. The table in the next entry comes from this recorded file.
+
+**Lane dm: P25 survival column under P2-R11, and the P2-3 lines (escalation 108; 2026-12-04, dm-r16).**
+p25_survival.py 6565cbde (recorded in bc291f6bd) ran once, rc 0. Record: `lanes/dm/slimdm/p25-survival.json`
+sha256 a6eec782d1fe25cc4b875d2aa01b161ad4a2a7d132686a3476fcbe670bc06a88. Inputs: table 66d32467, numbers 032d8ec1,
+gate 60f1871a (4/4 PASS).
+- *Propagation axis* (null; the six bracket members, p > 0.05):
+  - xs1: SLIM vs BIG, Δ 99.34, every member p ≤ 2.4e-9 → **SLIM fails**;
+  - xs2: Δ 94.09, p ≤ 1.2e-8 → **SLIM fails**.
+  - BIG is best on both slices and survives.
+  - Consequence: one survivor, so **single-model (P25)**. By P2-R9, BIG's direct-run result is the P2-2/P2-3
+    headline, with "transport not profiled" stated, and SLIM's result is shown alongside.
+- *Cross-section-set axis:*
+  - BIG xs2 vs xs1: Δ 10.65, p 0.0011–0.106 → **undetermined**;
+  - SLIM xs2 vs xs1: Δ 5.39, p 0.020–0.40 → **undetermined**.
+  - At the DM best (reported, not used), both are also undetermined.
+  - Consequence: **no preference among the sets (P2-R11)**. Both sets are tabulated. There are fewer than two
+    established survivors, so the axis is **single-model (P25)**.
+- *Covariance model, modulation model:* one model each in P2 (P2-R9's C, and the force field), so **single-model
+  (P25)**; not judged.
+- *Combinations:* BIG xs1 survives; BIG xs2 is undetermined; SLIM xs1 and SLIM xs2 fail.
+- *P25 preference:* **no preference stated.** All four axes are single-model. The largest Z_global among the
+  combinations not failed is 1.87 (BIG xs2). The P2-R9 p̄/p goodness-of-fit condition (p ≥ 0.01) holds at no null.
+- *P2-3 (criterion: the result recomputed over all four P25 axes and tabulated, with survival per P25; the
+  single-model label below two survivors).* Evidence:
+  - the family table 66d32467;
+  - the survival column a6eec782 (survival per P25 with P2-R11 in place of the toy calibration, escalation 108);
+  - the gate re-run 60f1871a;
+  - the local lines below (`lanes/dm/slimdm/p23-lines.md` 5455ab87…, from p23_lines.py 00f6d62f).
+
+  Status as worded: **PARTIAL**.
+  - Two of the four axes (propagation and cross-section set) were recomputed and judged.
+  - The covariance and modulation axes offered one model each in P2, although P2's budget had planned two of each.
+    They carry the single-model label that the criterion prescribes, but they were not recomputed over alternatives.
+  - Whether this meets "recomputed over all four axes" is the verifier's and maintainer's call.
+- *P2-3 local lines* (Z_local; the bb̄-NFW global set carries Z_global in the table). Two conventions differ in 7 of
+  the 40 template sets:
+  - final()'s per-set summary maximises over rows with a limit (status ok);
+  - escalation 104 item 6, which makes q0 need only the ŝ point, gives the maximum over ŝ-covered rows. This is the
+    reading lane bigdm's p25-big-rows.json used for BIG xs1 WW-NFW.
+
+  Both are shown here. The family table carries the first. Which convention the P2-3 report uses is left to main.
+  The bb̄-NFW global set is the same under both.
+
+  | combination | template | limit rows (final()): best mass, Z_local | s-hat-covered rows: best mass, Z_local | limits computed |
+  |---|---|---|---|---|
+  | BIG xs1 | bb-nfw|nominal (global set) | 200 GeV, 2.38 | 200 GeV, 2.38 | 31/53 |
+  | BIG xs1 | bb-nfw|ratio-scaled (global set) | 200 GeV, 2.37 | 200 GeV, 2.37 | 29/53 |
+  | BIG xs1 | WW-nfw|nominal | 180 GeV, 2.43 | 160 GeV, 2.48 **differs** | 7/43 |
+  | BIG xs1 | WW-nfw|ratio-scaled | 180 GeV, 2.41 | 150 GeV, 2.48 **differs** | 8/43 |
+  | BIG xs1 | bb-cosmixs-nfw|nominal | 200 GeV, 2.31 | 200 GeV, 2.31 | 8/13 |
+  | BIG xs1 | bb-cosmixs-nfw|ratio-scaled | 200 GeV, 2.30 | 200 GeV, 2.30 | 8/13 |
+  | BIG xs1 | bb-einasto|nominal | 200 GeV, 2.38 | 200 GeV, 2.38 | 31/53 |
+  | BIG xs1 | bb-einasto|ratio-scaled | 200 GeV, 2.37 | 200 GeV, 2.37 | 30/53 |
+  | BIG xs1 | bb-nfw-core0.5|nominal | 200 GeV, 2.38 | 200 GeV, 2.38 | 8/13 |
+  | BIG xs1 | bb-nfw-core0.5|ratio-scaled | 200 GeV, 2.37 | 200 GeV, 2.37 | 8/13 |
+  | BIG xs2 | bb-nfw|nominal (global set) | 160 GeV, 2.77 | 160 GeV, 2.77 | 35/53 |
+  | BIG xs2 | bb-nfw|ratio-scaled (global set) | 160 GeV, 2.79 | 160 GeV, 2.79 | 37/53 |
+  | BIG xs2 | WW-nfw|nominal | 150 GeV, 3.10 | 150 GeV, 3.10 | 29/43 |
+  | BIG xs2 | WW-nfw|ratio-scaled | 150 GeV, 3.11 | 150 GeV, 3.11 | 29/43 |
+  | BIG xs2 | bb-cosmixs-nfw|nominal | 200 GeV, 2.60 | 200 GeV, 2.60 | 9/13 |
+  | BIG xs2 | bb-cosmixs-nfw|ratio-scaled | 200 GeV, 2.60 | 200 GeV, 2.60 | 9/13 |
+  | BIG xs2 | bb-einasto|nominal | 160 GeV, 2.77 | 160 GeV, 2.77 | 36/53 |
+  | BIG xs2 | bb-einasto|ratio-scaled | 160 GeV, 2.79 | 160 GeV, 2.79 | 37/53 |
+  | BIG xs2 | bb-nfw-core0.5|nominal | 200 GeV, 2.69 | 200 GeV, 2.69 | 8/13 |
+  | BIG xs2 | bb-nfw-core0.5|ratio-scaled | 200 GeV, 2.70 | 200 GeV, 2.70 | 8/13 |
+  | SLIM xs1 | bb-nfw|nominal (global set) | 240 GeV, 3.07 | 240 GeV, 3.07 | 47/53 |
+  | SLIM xs1 | bb-nfw|ratio-scaled (global set) | 240 GeV, 3.08 | 240 GeV, 3.08 | 48/53 |
+  | SLIM xs1 | WW-nfw|nominal | 260 GeV, 3.48 | 280 GeV, 3.48 **differs** | 33/43 |
+  | SLIM xs1 | WW-nfw|ratio-scaled | 260 GeV, 3.47 | 260 GeV, 3.47 | 34/43 |
+  | SLIM xs1 | bb-cosmixs-nfw|nominal | 200 GeV, 2.87 | 200 GeV, 2.87 | 13/13 |
+  | SLIM xs1 | bb-cosmixs-nfw|ratio-scaled | 200 GeV, 2.87 | 200 GeV, 2.87 | 13/13 |
+  | SLIM xs1 | bb-einasto|nominal | 240 GeV, 3.07 | 240 GeV, 3.07 | 48/53 |
+  | SLIM xs1 | bb-einasto|ratio-scaled | 240 GeV, 3.09 | 240 GeV, 3.09 | 48/53 |
+  | SLIM xs1 | bb-nfw-core0.5|nominal | 300 GeV, 2.88 | 300 GeV, 2.88 | 13/13 |
+  | SLIM xs1 | bb-nfw-core0.5|ratio-scaled | 300 GeV, 2.88 | 300 GeV, 2.88 | 13/13 |
+  | SLIM xs2 | bb-nfw|nominal (global set) | 240 GeV, 3.17 | 240 GeV, 3.17 | 44/53 |
+  | SLIM xs2 | bb-nfw|ratio-scaled (global set) | 240 GeV, 3.17 | 240 GeV, 3.17 | 47/53 |
+  | SLIM xs2 | WW-nfw|nominal | 550 GeV, 1.81 | 240 GeV, 3.63 **differs** | 20/43 |
+  | SLIM xs2 | WW-nfw|ratio-scaled | 550 GeV, 1.75 | 240 GeV, 3.61 **differs** | 20/43 |
+  | SLIM xs2 | bb-cosmixs-nfw|nominal | 300 GeV, 2.73 | 200 GeV, 3.04 **differs** | 12/13 |
+  | SLIM xs2 | bb-cosmixs-nfw|ratio-scaled | 200 GeV, 3.05 | 200 GeV, 3.05 | 12/13 |
+  | SLIM xs2 | bb-einasto|nominal | 240 GeV, 3.17 | 240 GeV, 3.17 | 45/53 |
+  | SLIM xs2 | bb-einasto|ratio-scaled | 240 GeV, 3.17 | 240 GeV, 3.17 | 47/53 |
+  | SLIM xs2 | bb-nfw-core0.5|nominal | 500 GeV, 2.24 | 200 GeV, 2.98 **differs** | 11/13 |
+  | SLIM xs2 | bb-nfw-core0.5|ratio-scaled | 200 GeV, 3.00 | 200 GeV, 3.00 | 13/13 |
+
+**Lane dm: local-line tool under escalation 109, recorded before use (2026-12-04, dm-r17).** `lanes/dm/slimdm/p25_local_lines.py`
+sha256 fad8eef26d40f54df8d37484023d9a002f2037e4ee8c2f800658273c930ffc45. Usage: `p25_local_lines.py <lanes> <table-r2.json> <p23-lines-r2.md>`.
+- *What it does:* it reads the r15 table 66d32467 and the four anchor finals, checking their hashes. Z_local and the
+  best mass per set become the maximum over ŝ-covered masses (escalation 104 item 6). The limit-computed maximum is
+  kept beside the governing value where it differs.
+- *Check:* the bb̄-NFW global set must be unchanged against final()'s summary, q0_max_bb_nfw_nominal_s_hat and the
+  r15 table's trials-set best; otherwise the tool stops and writes nothing. It writes new files only.
+
+**Lane dm: local lines under escalation 104 item 6 (escalation 109); run-count tool recorded before use (2026-12-04,
+dm-r17).**
+- *Local lines:* p25_local_lines.py fad8eef2 (recorded in 4279d8b81) ran once, rc 0, 0 problems. New files (r15's
+  are kept):
+  - `lanes/dm/slimdm/p25-family-table-r2.json` sha256 26eda8500133562e5bd5c22dce4b9d9db85e955af6038e70964091dcf13fcbf4.
+    Its local columns are governed by item 6, with the limit-computed maximum beside where it differs.
+  - `lanes/dm/slimdm/p23-lines-r2.md` sha256 118e5dde256fe1a14bd90a462b8dda60e3a5175f86b885013e1d202adae22a46.
+    It supersedes p23-lines.md 5455ab87 as the P2-3 local lines.
+- *Global set:* the bb̄-NFW global set (nominal and ratio-scaled) is **unchanged** in all four combinations. It is
+  checked against final()'s summary, q0_max_bb_nfw_nominal_s_hat and the r15 trials-set best.
+- *Sets that change, 7 of 40* (governing value, then the limit-computed maximum):
+
+  | combination | set | governing | limit-computed |
+  |---|---|---|---|
+  | BIG xs1 | WW-NFW nominal | 160 GeV, Z 2.48 | 180 GeV, 2.43 |
+  | BIG xs1 | WW-NFW ratio-scaled | 150 GeV, 2.48 | 180 GeV, 2.41 |
+  | SLIM xs1 | WW-NFW nominal | 280 GeV, 3.48 | 260 GeV, 3.48 |
+  | SLIM xs2 | WW-NFW nominal | 240 GeV, 3.63 | 550 GeV, 1.81 |
+  | SLIM xs2 | WW-NFW ratio-scaled | 240 GeV, 3.61 | 550 GeV, 1.75 |
+  | SLIM xs2 | bb̄-CosmiXs-NFW nominal | 200 GeV, 3.04 | 300 GeV, 2.73 |
+  | SLIM xs2 | bb̄-NFW core 0.5 nominal | 200 GeV, 2.98 | 500 GeV, 2.24 |
+
+  - The BIG xs1 values now equal lane bigdm's p25-big-rows.json.
+  - All seven are centre-only local lines, outside the global claim. Survival (a6eec782) and the preference
+    statement do not use them and are unchanged.
+- *Run-count tool:* `lanes/dm/slimdm/p2_run_count.py` sha256
+  3c0a59bcebab11b38d25c2eea0b9afcf4f4f15095cd2730c0f8e2f271d1967fb. It reads the campaign states only.
+
+**P2 criterion verdicts (catch-up, lane dm r17, 2026-12-04; escalation 109 instruction).** These are the verdicts as
+lane dm finds them, each with its evidence commits. They are not softened; the verifier and the maintainer judge. The
+checks below were run in this worktree at the commit before this entry, on the login node with the campaign
+interpreter (py313), against diff base 9fbb50002 (escalation 84).
+
+| criterion | verdict as found | evidence |
+|---|---|---|
+| P2-1 (transport through the full covariance or the joint fit) | **MET**, with a stated limit. Transport enters P2-R9's covariance as J Σ_T Jᵀ over the whole data vector, with cross-dataset blocks. Σ_T is the family's F1C block, checked against F1C fisher_full (S6). The prior check refuses a Gaussian on δ alone. Stated limit: transport is held at the best point and linearised there, not profiled (escalation 88). | f8414c434 (P2-R9), c2a57d3bb, 99c11b8ed and eda43e435 (driver binding, aux refusal tests), 25a0d2903 (S6) |
+| P2-2 (local and global significance; the global one calibrated by toys or Gross–Vitells, stated) | **MET as worded.** Local and global are reported for all four combinations (Z_local 2.38 to 3.17; Z_global 1.38 to 2.36). The global one is P2-R8's Gross–Vitells fallback, stated as asymptotic and not toy-calibrated, with N(u0) from the single observed scan. The full toy campaigns (≥ 7500 per set, P2-R8) were not run: pilot face fractions were 0.80 to 0.95 (escalations 106/107). | e87d2ba02 (P2-R8), 9cd3d6012, 0b8178dbc, cf800e4a2, 75feacb02, eb6fc7de3 |
+| P2-3 (the result recomputed over all four P25 axes and tabulated, with survival per P25; the single-model label below two survivors) | **PARTIAL.** Propagation and cross-section set are recomputed and judged under P2-R11 (escalation 108). Covariance and modulation offered one model each in P2, so they carry the single-model label without being recomputed over alternatives. Local lines follow escalation 109. | f97843032, 5cf803b78, 3a3ddd8ec, 6333f8feb, 7ba536fb5; files p25-family-table-r2.json 26eda850, p25-survival.json a6eec782, p23-lines-r2.md 118e5dde |
+| P2-4 (a forced-failure test hits the loop limits and reports it) | **MET** by the tests: scan_limits stops after 5 restarts and at the 2 % toy stop, with reports. Open: preverify S1 (configuration errors counted as fit failures). Lane dm found no record of its fix. On the anchored path, hypotheses beyond the refinement cap are reported as "not computed". | 99c11b8ed, eda43e435; the S1 status is for the verifier |
+| P2-5 (a forced test reaches the approved run cap and stops; a budget above 5000 is refused until approved) | **MET** by the tests: run-cap.json, scan_transport_points stops at the cap, and 9151 and 5001 are refused. Run count: see the next entry. | 99c11b8ed, eda43e435 |
+| P2-6 (emulator-pbar reproduces held-out direct runs within its declared accuracy; out-of-domain points refused) | **PARTIAL.** Models that passed P2-R5: SLIM × xs1 local (13/13) and SLIM × xs2 local (13/13), and the dm-slim1 template emulator (53/53 under escalation 90's amendment). The domain refusal is tested in the provider tests. Models that failed: the first design (c5e4dbefb), BIG × xs1 (escalation 86; no BIG emulator, 87), and both re-centred SLIM emulators (c1892e8d6). Escalation 98 then moved every DM result to direct runs, so **no P2-2/P2-3 result uses emulator-pbar**. | 50d5fc377, c5e4dbefb, fe5a649ac, ae2f0a58a, ae4d5dfa0, c1892e8d6, c0ee9bdd0 |
+| ALL-1 (environment field) | **MET at dispatch 1.** The section header records the worktree, branch, clean status, prerequisite ancestors, the D9 exception and the line numbers. Later work used per-lane run worktrees, each recorded at its commit. | 14984 ff. of this file (section header) |
+| ALL-2 (frozen acceptance unchanged) | **MET.** `workflow_check.py acceptance`: ok, 103 frozen entries, none added. | this entry |
+| ALL-3 (run_all_checks and check_relocation) | **NOT MET as found.** `run_all_checks.py --part static --no-cli --jobs 1`: rc 1, with 2 failures. (a) naming: the same 3 findings as ALL-4. (b) packaging_scan: large-file VALIDATION.md, 2,161,389 bytes; the integration copy, 1,709,880 bytes, does not trip it, so this failure is P2's. Every other static check passes, including reference_inventory (preverify B3 resolved) and host_neutral. The units part (test modules) was not run by lane dm. `check_relocation.py` was killed at the 600 s timeout (rc 124, login node at load ~8), as in the preverify at 900 s: **not verified**. | this entry |
+| ALL-4 (check_naming; known gaps not grown) | **NOT MET.** `check_naming` fails with 3 new findings: `tmp` at examples/pbar-dm-search/p2_big_toys.py:229 and at tests/skills/hep_statistics/test_p2_slim_fit.py:405, and `observed_bbnfw_rows` at examples/pbar-dm-search/p2_slim_fit.py:933. `workflow_check.py gaps`: ok (the gaps file has not grown). | this entry |
+| ALL-5 (check_layering; no file outside the card and §0.5) | **check_layering MET** (ok, no violations). **`workflow_check.py diff --base 9fbb50002` fails** on 2 files: skills/hep-theory/references/cosmic-ray-propagation.md and tests/adapters/test_adapter_missing_dependency.py. Escalation 77 widens P2's files to exactly these, for one Tool-coverage sentence and one ARGS entry, and the current edits are within that scope (the N3 extra sentence was reverted in 25a0d2903). workflow.json does not carry the widening. | 1745eaf3d, 25a0d2903, decisions escalation 77 |
+| ALL-6 (no run output, home path, host or user name, file over 2 MiB, or > 2 MiB added) | **NOT MET as worded.** (i) VALIDATION.md grows from 1,709,880 bytes at the base to 2,161,389 bytes before this entry, which is over 2 MiB; it is tripped by check_packaging's large-file rule (ALL-3) (2,097,152). (ii) Compute-node names (hpa-wn25 to hpa-wn33, 124 mentions, mostly hpa-wn30 for escalation 92) and the cluster name NSTCCore (1) are added. The preverify N1 precedent: integration already holds such names from WPs whose verifiers passed. No home path or user name is added (0 matches), and 1.1 MB is added in total. | this entry |
+| ALL-7 (final report per §0.8) | **NOT YET**: the final P2 report is the orchestrator's. Inputs: lanes/dm/VERIFY-HANDOVER.md and the lane reports. | — |
+
+**P2 stated limits (catch-up, lane dm r17).** These are collected for the verifier and the report. Each is recorded
+at its source entry.
+- **Transport** is held at each family's best point and linearised there (J Σ_T Jᵀ); it is not profiled (P2-R9,
+  escalation 88). BIG and SLIM DM results come from direct-run linear source models with anchors (P2-R10 and its
+  addenda). Hypotheses no anchor covers are "not computed": BIG 182 / 113, SLIM 40 / 79 (xs1 / xs2), including BIG's
+  heavy-mass limits.
+- **Global significance** is Gross–Vitells, asymptotic, not toy-calibrated (escalations 106/107). N(u0 = 0.5) = 1
+  from the single observed scan. That q0(m) curve steps where anchor coverage changes, for example SLIM xs1d 5.32 at
+  750 GeV and 0.89 at 800 GeV, or BIG 0.86 / 1.15 at 260 GeV. Pilot face fractions were 0.80 / 0.87 (SLIM) and
+  0.95 / 0.81 (BIG), all from anchor coverage. The P2-R8 count of ≥ 7500 toys per set was not run.
+- **P25 survival** comes from P2-R11's calibration bracket (escalation 108), not toy calibration. The cross-section
+  axis is undetermined. The covariance and modulation axes offer one model each in P2.
+- **Comparison gate** (escalation 108 re-run) was applied at each null's linear-model centre run, 0.19 to 0.29
+  whitened units from θ̂0. The tool's domain field was vacuous, so the domain was checked by hand.
+- **Goodness of fit:** every null fails the p̄/p goodness of fit (p 2.6e-5 to 2.7e-7). All limits are "conditional on a
+  background model that fails goodness of fit".
+- **Modulation:** one force-field φ covers 2011–2018 across the 2012–2014 polarity reversal. bb̄ M ≲ 50 GeV is
+  modulation-dominated (P2-R9).
+- **He** is modelled as ³He + ⁴He with per-run f3 (escalation 93). Before the escalation-103 fix, every fit used the
+  base f3 (effect ≤ 0.0072 σ_data); everything is now rerun.
+- **Halo and normalisation conventions:** L = 10 kpc fixed (R2 uses 4 kpc). ρ_⊙ = 0.3 GeV/cm³ at 8.33 kpc; limits
+  scale as ρ_⊙⁻².
+- **2D tertiary precision:** about 200 warnings per 2D run. The two-run check (eps 1e-9 against 1e-7) was never
+  requested, so this is unbounded (physics pre-review S7).
+- **Templates:** the nominal is the raw 2D excess, likely conservative for limits and understated for significance
+  (review S5); the ratio-scaled variant is beside it. Set 2 reuses set-1 DM templates (exact, escalation 82, N3).
+  The centre-only templates (Einasto, WW, CosmiXs, core 0.5) are outside the global claim.
+- **Cross sections:** C_xs is W17's flux-level covariance, mapped to our bins and held constant above W17's last
+  centre. The same C_xs is used for set 1 (P2-R9).
+- **J stop:** BIG's literal 1 % J stop between st1 and st2 was not met (1.58 % / 1.82 %); the null was finalised by
+  the fixed point (escalation 99).
+- **Domain:** δγ_inj ≥ 0 is enforced as the provider domain (escalation 100). Limits reached at the bound are
+  flagged. The bound is not a face in the toys (escalation 105).
+- **Run count:** discrepancy, see the run-count entry.
+
+**P2 run count (catch-up, lane dm r17).** Main's count: **1990 provider runs used**, and lanes/reserved.json is empty
+(`{}`, checked). Lane dm's check from the campaign states (p2_run_count.py 3c0a59bc, recorded in 7ba536fb5; record
+`lanes/dm/slimdm/p2-run-count.json` 363ced93…):
+- 1988 provider-run attempts in 73 non-tool campaigns (chunk size 1; retries included);
+- 1931 distinct items done;
+- 1999 items in all provider manifests. This includes campaigns frozen but never run (p2-r3-dm-check, p2-sa-big2-s0,
+  p2-sa-big2x-s0, p2-slimdm-xs2-anc1, p2-slimdm-xs2-anc1chk) and partly run pilots.
+- The four toy campaigns are tool kind and not counted (escalation 97).
+
+**The difference is 2: 1990 against 1988 attempts.** Lane dm does not explain it. It is reported to main; status.json
+is not edited. Against the 5000 cap, the total is under the cap whichever count is right.
+
+**Lane dm: verifier handover written (2026-12-04, dm-r17).** `$CRFLUX_OUT/p2/lanes/dm/VERIFY-HANDOVER.md` sha256
+9d69e112ae71185d21e65415e2c6b03b9ea1376d77d24d296242d37de6da0020. It is in the lane dir, following lanes/README.md
+(state files stay in the lane dir).
+- It lists every P2 result file and lane-dm tool with its sha256.
+- It lists every rule commit, escalations 81–109 with their outcomes, and the open merge items:
+  - the test_cr_propagation literals (escalations 75, 78, 84);
+  - the CHANGELOG conflict with crflux-batch-exclude: a trial merge-tree against integration acea10d07 conflicts
+    only in CHANGELOG.md;
+  - the preverify and physics-prereview items with their status;
+  - the run-count difference;
+  - the criteria not met.
+
+**P2 merge prep (merge-prep worker, 2026-12-05): ALL-4 naming renames.** Commit 3600ecb58 renames the two `tmp`
+findings to `toy_dir` (examples/pbar-dm-search/p2_big_toys.py:229 and tests/skills/hep_statistics/test_p2_slim_fit.py:405).
+- Cosmetic: the AST of each file is identical to the old one after mapping `toy_dir` back to `tmp`; `p2_big_toys.py
+  selftest` output is identical apart from its own script_sha256.
+- Hashes: p2_big_toys.py cfeba2a3c70761ad2af6c282a010f56aa4aa0189118612920a23874cb533000c →
+  a493d11d3c6f30a04ea571f28a311349b272416ec210f82ff3746e5730b7cf8d (the BIG toy pilot records P2-r88/r89 keep
+  cfeba2a3; no code pins this file). test_p2_slim_fit.py 3f43b153… → b8ca322e… (not pinned).
+- Nothing is re-pinned: p2_slim_fit.py stays b591192e… and p2_big_toys.PINNED is unchanged.
+- **Not renamed:** `observed_bbnfw_rows` (p2_slim_fit.py:933). Renaming it changes p2_slim_fit.py, which
+  p2_big_toys.PINNED pins at b591192e, the pin that produced the BIG toy pilot results. Left to the orchestrator.
+- Tests: 9 P2 modules, 216 tests OK (6 skipped). check_naming: exit 1 with 1 finding left (observed_bbnfw_rows);
+  baseline not grown.
+
+**P2 merge prep: escalation 110 cosmetic proof, recorded before the re-pin (2026-12-05).** The rename of
+`observed_bbnfw_rows` → `observed_scan_rows` (p2_slim_fit.py:933 and its callers in p2_big_toys.py, test_p2_slim_fit.py,
+test_p2_big_toys.py) is cosmetic:
+- **AST:** each of the 4 files parses to the same AST as at 170815be8 once `observed_scan_rows` is mapped back
+  (names, attributes and the def); no string constant changes.
+- **Hashes:** p2_slim_fit.py b591192e54850a215cd65c2562fede320108a30568f00d1a58a1e9d79bab3ff3 →
+  5ea9cee44c72dca4aa0c0f35ad384c2601f2b7681315ae7e325b3d148869ae0a. p2_big_toys.py will be a493d11d… → the re-pinned
+  file of the next commit (PINNED["p2_slim_fit.py"] → 5ea9cee4…, the only other change).
+- **Selftest:** `p2_big_toys.py selftest` on a scratch copy at 170815be8 and on a scratch copy with the rename and the new
+  pin: both exit 0, all 14 checks true, identical output apart from script_sha256.
+- **Fixed-seed toy:** `p2_slim_fit.py anchored-toys --inputs <out>/p2/campaigns/p2-slimdm-xs1d-toys/toy-inputs
+  --manifest-sha256 763171c2… --seed 2026120521 --n-planned 7500 --start 0 --stop 1` (one login-node equivalence toy, not
+  a result) with the old and new p2_slim_fit: both exit 0. The block JSON is identical apart from `wall_s` (69.6 / 71.5 s)
+  and `provenance.script_sha256` (b591192e / 5ea9cee4). This path calls the renamed function (anchored_toy_inputs).
+- Recorded results keep their hashes and stay reproducible at their commits (run worktrees dm-9, the bigdm toy commit
+  ee803cf5c); nothing is re-run or re-pinned except p2_big_toys.PINNED for future use (escalation 110).
+
+**P2 merge prep: escalations 110 and 111 applied (2026-12-05).**
+- **Escalation 110 (8711b17c5):** `observed_bbnfw_rows` → `observed_scan_rows`; p2_big_toys.PINNED["p2_slim_fit.py"]
+  b591192e → 5ea9cee4 (proof first, 037e6c0ea). p2_big_toys.py is now 5229ef739b87419b2e7f7fb38bcde16a59808444501c5346c893efd33bfb5e16.
+  The 9 P2 test modules: 216 tests OK (6 skipped). check_naming: 0 new findings, baseline not grown, 0 stale (ALL-4).
+- **Escalation 111 (03d3b5e2b):** lines 14996–19806 of this file at 8711b17c5 moved verbatim to
+  `examples/pbar-dm-search/VALIDATION-P2-detail.md` (sha256 6a447b111bb9be0b17f9f1a853ae8d66e6468c93d5951e05184c32b609ce7f55,
+  428,113 bytes: a 10-line header, then the moved text).
+  - Byte check: `cmp <(git show 8711b17c5:plugins/hep-research/VALIDATION.md | sed -n 14996,19806p) <(tail -n +11
+    examples/pbar-dm-search/VALIDATION-P2-detail.md)` is silent; both sha256 64496f5990efeb8f69dde9f4b0b0a497570238d2f3dfd8a7942a414d07d1ab0b.
+    Lines 1–14995 and the lines after 19806 are byte-identical to 8711b17c5 (cmp); the only hunk is
+    `@@ -14996,4811 +14996,170 @@`.
+  - VALIDATION.md 2,172,359 → 1,771,297 bytes (P2 now adds about 61 KB to the base's 1,709,880). The summary table
+    lists all 154 original commits (158 blocks) with their line ranges.
+  - check_packaging: ok, 0 findings. `workflow_check.py acceptance` (integration copy 24551d355, --plugin-root P2):
+    ok, 103 frozen entries, frozen sha256 0f368a3f… found in CRFLUX-ACCEPTANCE. `diff --work-package P2 --base 9fbb50002`:
+    ok. `gaps --base 9fbb50002`: ok. tests.adapters.test_batch_privacy: 4 tests OK. check_naming: 0 new findings.
+  - reference_inventory --check went stale because the companion (not excluded like VALIDATION.md) cites
+    cosmic-ray-propagation.md; the generated inventory was regenerated in the same commit (citations 24 → 25).
+
+**P2 review fix (escalation 112): B1/S-items tool recorded before use (review-fix worker, 2026-12-05).**
+`lanes/dm/slimdm/p2_review_fix.py` sha256 89fb4f32b35845257d7a4a80ef894376fb16096debd9d4ee5e0ce9a14b0ed1b6
+(campaign interpreter py313, scipy; usage `p2_review_fix.py <CRFLUX_OUT/p2/lanes> <examples/pbar-dm-search> <out dir>`;
+it writes new files only and refuses to overwrite). Input to it: the final physics review at 783e14427
+(`$CRFLUX_OUT/merge-p2/physics-review.md`: B1, S1–S7).
+- *Inputs (sha256-checked, none modified):* the four anchored finals (SLIM ca428d69 / f84ba98c, BIG cef44270 / 87e08e3f),
+  the four P2-R9 nulls, the four Gross–Vitells records, the four toy-pilot judgements, the four base check judgements
+  that the finals name (SLIM esc103 2030e529 / f1041e7d; BIG e103-noscan 6293fc86 / f2b9e3b1), the r2 family table
+  26eda850, the survival column a6eec782 and the gate re-run 60f1871a. scan_limits.py must be 90123ba1 (the code
+  the Gross–Vitells records used).
+- *B1:* a computed row (status ok) whose best-fit χ² exceeds the final's own χ²_null by more than 0.01 is a
+  mixed-model row, not a profile-likelihood row. It is marked not computed (limit and local value), with the reason
+  "mixed-model reference above the null (B1, escalation 112)"; its recorded numbers move under `b1_original`. The
+  0.01 floor sits far above the recorded null offset (the SLIM finals take q0 against the esc100 null, ≤ 9.4e-5 from the
+  esc103 null; base-model ŝ = 0 rows show exactly that offset) and below every a2b excess. The remaining ok rows
+  that use anchor a2b get `mixed_model` ("base-model null against a bound-centred anchor; q0 a lower bound, s_95
+  likely conservative"). Any such row in BIG stops the tool.
+- *Stops with exit 3 and writes nothing* if any governing Z_local (escalation 109 convention), any limit-computed
+  maximum, the final() summary, any Z_global (Gross–Vitells recomputed with scan_limits.gross_vitells on the bb̄-NFW
+  nominal scan with the B1 masses dropped, and on the recorded scan) or the survival inputs would change.
+- *Also computes (information for S2–S5; no rule change):* the S1 label per combination from the null's `gof`; the S2
+  counts of rows resting on base-model points beyond the innermost failed base check, and the sensitivity with r_acc
+  cut there; the S3 predicted face fraction P(χ²₅ > r_acc_0²); the S4 Gross–Vitells-form value of every local line
+  with Z_local ≥ 3 outside the trials set, over its own ŝ-covered grid (N = upcrossings of 0.5, plus 1 if the scan
+  starts above 0.5, at least 1; with and without the B1 rows); the S5 counts of limits at δγ_inj = 0.
+- *Outputs (new):* `lanes/dm/slimdm/review-fix/` final-xs1d-r2.json, final-xs2d-r2.json (full copies with B1 applied,
+  `limits_label` filled, `stated` corrected), review-fix-sidecar.json (labels for all four finals, the B1 list, every
+  check and the S2–S5 numbers), p25-family-table-r3.json, p23-lines-r3.md.
+- *Deviation, stated:* while writing it, development versions were run three times with output to a scratch folder
+  outside `$CRFLUX_OUT` (no input changed). Those outputs are not used. The records in the next entry come from the
+  single run of this recorded file.
+
+**P2 review fix (escalation 112): B1 applied, S1–S7 recorded, Z and survival unchanged (review-fix worker,
+2026-12-05).** p2_review_fix.py 89fb4f32 (recorded in c41f48773) ran once on the login node, rc 0, 0 problems,
+output to `lanes/dm/slimdm/review-fix/` (new files; every input unchanged):
+
+| file | sha256 | what |
+|---|---|---|
+| final-xs1d-r2.json | 465615733c53d4e597165f1baf7c8fc70e30979adb33968287ee24963a0f26be | SLIM xs1 final with B1 applied; supersedes ca428d69 for limits |
+| final-xs2d-r2.json | d93c67cec73815a4c06d2b6e22f2d53ace05a81def7f660f96ce6487838ee592 | SLIM xs2 final with B1 applied; supersedes f84ba98c for limits |
+| review-fix-sidecar.json | 151d8721a4b6d5dec54dc5d803b6a7f7259fa1b05c813d70575e232d30fb2206 | `limits_label` of all four finals (the BIG finals have no row change), B1 list, checks, S2–S5 numbers |
+| p25-family-table-r3.json | e0e0be0aa079600e216ef1c5e7d7ebab0b39eb71afb17037e4b2c0afa24f7526 | **P25 family table, current**; supersedes r2 26eda850 |
+| p23-lines-r3.md | b9fc80375d0ae421de6f223382b10979c17e64dc16a6043ed2979a74c914894a | **P2-3 local lines, current**; supersedes r2 118e5dde |
+
+The per-row detail (every B1 row, the S2 sensitivity per template set, S3, S4, S1 and S5 tables) is in the companion,
+section "Escalation 112 detail": `examples/pbar-dm-search/VALIDATION-P2-detail.md` is now sha256
+4eff65dbcb405496550ae95f6c4a6d4c60ddced9d8ebbc0c2236773d3b783f15 (438,733 bytes). Its first 428,113 bytes are
+unchanged (`head -c 428113` gives 6a447b11…, the escalation-111 hash), so the escalation-111 byte check still holds on
+that prefix.
+
+*B1 (blocking).* Rows whose best-fit χ² exceeds the null's are mixed-model, not profile-likelihood rows.
+- The review's counts are **confirmed**:
+  - SLIM xs1: 60 of 310 computed rows; bb̄-NFW nominal limits **47 → 38**/53.
+  - SLIM xs2: 79 of 271; bb̄-NFW nominal **44 → 32**/53.
+  - Largest excess 3.67 and 3.75. Every B1 row uses a2b for ŝ and s_up, at δγ_inj = 0, with q0 = 0 (clipped).
+  - The counts are the same for any floor between 1e-4 and 0.07 (largest non-a2b excess 9.6e-5, the null offset; smallest positive a2b excess 0.075). Note that the review's remedy text says "more than the 0.1 check tolerance", but its own 38/32 match "exceeds the null's" (> 0.01). At 0.1, xs2 would give 75 rows and 33/53. Escalation 112's wording ("exceeds the null's") is applied.
+- The remaining a2b rows are labelled "mixed-model: base-model null against a bound-centred anchor; q0 a lower bound, s_95 likely conservative": 66 (SLIM xs1) and 42 (SLIM xs2). bb̄-NFW nominal: 9 (0.8–2 TeV) and 6 (0.9–1.5 TeV).
+- **BIG has no such row**: none of 168 / 237 computed rows exceeds χ²_null + 0.01, and none is at δγ_inj = 0.
+- **No Z_local, Z_global or survival verdict changes.** For all 40 template sets × 4 combinations:
+  - the governing Z_local (escalation 109) and the limit-computed maximum are unchanged;
+  - the four Z_global, recomputed with scan_limits.gross_vitells with the B1 masses dropped, equal the records (1.3762, 1.8706, 2.2388, 2.3554; N(0.5) = 1 each);
+  - survival (a6eec782) depends only on the nulls' −2 ln L and the gate, which are unchanged;
+  - all four ŝ maxima stay as validated.
+- Not computed, all sets: SLIM 40 → 100 (xs1) and 79 → 158 (xs2). BIG stays 182 / 113.
+- **Stated limit corrected** (it replaces "anchor chosen per point: at most 0.2 in q0 and the 2.71 level" in the finals, rule b9a342cca item 5):
+  - each covering model is within 0.1 of the direct χ² at its own point, but q0 and the 2.71 level are differences against the base model's χ²_null;
+  - the "≤ 0.2 from mixing" bound holds only where the ŝ anchor's own s = 0 fit agrees with the null's χ²;
+  - it does not hold for a2b (re-centred on δγ_inj = 0, escalation 104). Those rows are not computed (B1) or labelled mixed-model.
+  - CP1 notice: SLIM q0(m) has a model step at 750 → 800 GeV, 5.32 → 0.89 (xs1) and 4.07 → 0.00 (xs2; 800 GeV is now a B1 row).
+
+*S1 (label on every Z and limit).*
+- Every Z and every limit in P2 (the P2-2 and P2-3 rows below, the r3 table, the r3 lines, the finals' `limits_label`) carries: "conditional on a background model that fails goodness of fit".
+  - Joint p: 1.5e-21 (BIG xs1), 6.4e-23 (BIG xs2), 1.1e-35 (SLIM xs1), 1.7e-36 (SLIM xs2). These are driven by the proton flux: p ≈ 2.1e-24, 3.2e-25, 2.1e-43, 2.8e-43 (χ²/72 268–380).
+  - p̄/p: p 2.6e-5, 4.8e-6, 1.8e-6, 2.7e-7, concentrated at 8.48–41.9 GV (p 1.7e-5 to 4.3e-6), where the DM best fit sits.
+  - The DM fit does not restore p̄/p goodness of fit: with all of q0 credited to p̄/p, p ≤ 8e-5, 3e-5, 2e-5, 3e-6.
+- A local excess in that range cannot be separated from background mismodelling with this model set.
+- `limits_label` is filled in final-xs{1,2}d-r2 and in the sidecar for BIG. The finals at ca428d69 / f84ba98c / cef44270 / 87e08e3f keep `null` and are not rewritten.
+
+*S2 (coverage beyond a closer failed check; stated limit, counts confirmed).* r_acc is the largest passed distance (P2-R10), and a failed check closer in does not shrink it. Results resting on base-model points beyond the innermost failed base check (q0 rows / computed limits):
+- BIG xs1: 0 / 0 (no failure inside r_acc_0 1.044);
+- BIG xs2: 24 / 103 of 237 (failures at d 1.060, 1.103, 1.151 inside 1.353);
+- SLIM xs1: 40 / 40 of 310, after B1 of 250 (failures at 1.411 and 1.576, the latter Δχ² +0.54, inside 1.763);
+- SLIM xs2: 7 / 11 of 271, after B1 of 192 (failure at 1.527, Δχ² +0.61, inside 1.573).
+
+Sensitivity (information only, no rule change). Cut r_acc at the first failure; points with a passed direct check at that exact point are kept; no anchor is re-selected.
+- Lost: BIG xs2 24 local values and 103 limits (bb̄-NFW nominal 35 → 21); SLIM xs1 40 / 40 (bb̄-NFW nominal 38 → 35); SLIM xs2 7 / 11 (32 → 32).
+- No bb̄-NFW nominal maximum moves.
+- Under the cut, the ratio-scaled bb̄-NFW and ratio-scaled Einasto maxima of BIG xs2 would move from 160 to 150 GeV (2.79 → 2.75).
+
+*S3 (face fractions).* The face fractions match the χ²₅ tail beyond r_acc_0:
+
+| combination | P(χ²₅ > r_acc_0²) | measured |
+|---|---|---|
+| BIG xs1 | 0.955 | 0.95 |
+| BIG xs2 | 0.872 | 0.81 |
+| SLIM xs1 | 0.683 | 0.80 |
+| SLIM xs2 | 0.780 | 0.87 |
+
+So the linearised source model is validated within r_acc 1.0–1.8 Σ_loc-whitened units. That is smaller than the 68 % region of the five source parameters (median ‖z‖ for χ²₅ is 2.1). The asymptotic calibration could not be checked by toys, and Z_global is conditional on the linearisation.
+
+Information only (the reviewer's `toycheck.py` on the four pilot blocks; base-model (face) toys taken as exact; not recomputed here): the implied E[N(0.5)] is ≈ 0.65–1.2, flat in u. It supports N = 1 as about right or slightly conservative. No pilot toy statistic is a calibration.
+
+*S4 (local lines ≥ 3 outside the trials set).* Each now carries, in the r3 table (`caution`) and the r3 lines: "local; outside the 53-mass bb̄-NFW nominal trials set; no look-elsewhere correction over its own masses, nor over channel or halo; conditional", plus "family fails P25" for SLIM. The own-grid value is my recomputation: the Gross–Vitells form of scan_limits.gross_vitells over the line's ŝ-covered masses, u0 = 0.5, N counting a start above u0, the smaller of with/without the B1 rows.
+- SLIM xs2 W⁺W⁻-NFW 3.63 at 240 GeV → ≈ 2.7 (N = 2). It has no limit at that mass, and its q0 curve has a model step.
+- SLIM xs1 W⁺W⁻-NFW 3.48 → ≈ 2.5 (N = 2 with the B1 rows; 2.7 without).
+- BIG xs2 W⁺W⁻-NFW 3.10 / 3.11 → ≈ 2.3 (N = 1). This is the largest Z in a combination that has not failed.
+- SLIM xs2 bb̄-CosmiXs 3.04 / 3.05 → 2.2 / 2.0.
+- The rest: SLIM bb̄-NFW ratio-scaled 3.08 / 3.17 and Einasto 3.07–3.17 → 2.2–2.4; SLIM xs2 core-0.5 ratio-scaled 3.00 → 2.2. bb̄-NFW ratio-scaled is a variant of the trials set, and its Z_global is computed for the nominal only.
+
+These agree with the reviewer's ~2.3–2.7σ. Never print one beside the bb̄-NFW Z_global without this text. The W⁺W⁻ preference over bb̄ comes from a harder spectrum fitting the 10–40 GV misfit; it is not independent evidence.
+
+*S5 (δγ_inj ≥ 0 basis corrected).*
+- The bound is **P2's model domain** (P2-R4: the usine injection break only hardens, so δγ_inj < 0 is not a softening). It is **not** the provider's declared domain: usine and emulator-pbar declare δγ_inj ∈ [−1, 1] (adapters/cr-propagation/adapter.json).
+- This corrects the wording of escalation 100's rule text (61b0574de), the escalation 100/105 records and the catch-up stated-limits block ("enforced as the provider domain").
+- The bound is not a face (escalation 105).
+- Limits at the bound are conditional on a hardening-only injection break at R_break = 2000 GV (itself at its bound). Computed limits at δγ_inj = 0: SLIM 126 → 66 (xs1) and 121 → 42 (xs2) after B1, every one an a2b mixed-model row. BIG has none.
+- The four maxima have δγ_inj 0.15–0.35 and are untouched.
+
+*S6 (P25 bracket).*
+- The ν values (χ²₁, χ²₂) are **heuristics**: both families and both sets have the same 7 fitted parameters, so these are non-nested models of equal dimension. The Royall bound can establish failure, never survival.
+- The cross-section verdict "undetermined" comes **only from the χ²/ndof-scaled members** (P2-R11 members 4–6), i.e. it is a consequence of the GOF failure.
+  - Unscaled, every member disfavours xs2 for BIG (p ≤ 0.0049).
+  - For SLIM, the unscaled χ²₂/Royall members already give 0.068.
+- Propagation fails under every member (largest p 1.2e-8), which is robust.
+- The family comparison excludes the families' B/C fit quality (F1C).
+- The r3 table's `survival` and `comparison_gate` fields now carry the P2-R11 verdicts (a6eec782) and the gate PASS (60f1871a), replacing r2's stale "not stated" / "not re-run" text.
+
+*S7 (P2-3 PARTIAL is a physics gap for CP1).* Every Z and limit is for one covariance model (P2-R9's C) and one modulation model (one force-field φ for 2011–2018, across the polarity reversal). These are the axes most likely to change the local significance:
+- the 8.5–42 GV p̄/p misfit and its significance depend on the data covariance's correlation lengths;
+- the low-R p̄/p and the p-flux misfit depend on modulation (SLIM φ 0.68 against BIG 0.90 GV).
+
+PARTIAL is the correct physics description, not only a wording question.
+
+**P2 criterion verdicts, amended after the final physics review (escalation 112).** These supersede the P2-2 and P2-3 rows of the catch-up verdict entry (0ff762bce). The ALL-3 to ALL-6 rows and P2-4's S1 note are superseded by the "P2 criterion verdicts after the final verification" entry below (2026-12-05); the other rows stand.
+
+| criterion | verdict as found | evidence |
+|---|---|---|
+| P2-2 | **MET as worded; every Z conditional on a background model that fails goodness of fit** (joint p 1.5e-21 to 1.7e-36, proton-driven; p̄/p p 2.6e-5 to 2.7e-7 at 8.48–41.9 GV, where the DM best fit sits). Z_local 2.38 / 2.77 (BIG xs1 / xs2, headline), 3.07 / 3.17 (SLIM, family fails P25). Z_global (Gross–Vitells, asymptotic, not toy-calibrated, conditional on the linearised source model) 1.38 / 1.87 / 2.24 / 2.36. Local lines ≥ 3 outside the trials set carry the S4 caution. | as before, plus this entry, the r3 table e0e0be0a and the sidecar 151d8721 |
+| P2-3 | **PARTIAL**, and a physics gap for CP1 (S7): covariance and modulation are single-model. Propagation and cross-section set are judged under P2-R11 (SLIM fails robustly; the set axis is undetermined only through the χ²/ndof-scaled members). Limits after B1: bb̄-NFW nominal BIG 31 / 35, SLIM 38 / 32 of 53; every limit is conditional. | p25-family-table-r3.json e0e0be0a, p23-lines-r3.md b9fc8037, p25-survival.json a6eec782, p25-gate-r2.json 60f1871a, final-xs{1,2}d-r2 46561573 / d93c67ce |
+
+**P2 stated limits r2 (escalation 112; supersede the catch-up block for CP1).** Items marked (new) or (amend) follow the final physics review; the others stand as recorded.
+1. **Goodness of fit (amend, S1).** Every Z and every limit is conditional on a background model that fails goodness of fit:
+   - joint p 1.5e-21 to 1.7e-36;
+   - p flux p 2.1e-24 to 2.8e-43;
+   - p̄/p p 2.6e-5 to 2.7e-7, concentrated at 8.48–41.9 GV where the DM best fit sits.
+
+   The DM fit does not restore it (p ≤ 8e-5).
+2. **Headline family.** BIG, with "transport not profiled" (held at F1C and linearised, J Σ_T Jᵀ). BIG's J stop was missed (1.58 % / 1.82 %, escalation 99). SLIM fails P25 and is shown alongside.
+3. **Global significance (amend).** Gross–Vitells, asymptotic, not toy-calibrated, u0 = 0.5, N = 1 from the single observed scan (±0.3σ for N between 0.7 and 3).
+   - The pilot face toys imply E[N(0.5)] ≈ 0.65–1.2 (information only).
+   - SLIM's q0(m) has a model step at 750 → 800 GeV. At u0 = 0.5 it adds no upcrossing. BIG's anchor switches are ordinary slopes, not steps (review N1; the earlier "steps of 0.86 / 1.15 at 260 GeV" wording is withdrawn).
+4. **Linearised source model (new, S3).** Validated within r_acc 1.0–1.8 whitened units, which is smaller than the source parameters' 68 % region. The face fractions of 0.80–0.95 equal the χ²₅ tail beyond r_acc_0. The asymptotic calibration could not be checked.
+5. **Coverage (new, S2 and B1).**
+   - Three base models claim coverage beyond a closer failed check: BIG xs2 24 / 103, SLIM xs1 40 / 40, SLIM xs2 7 / 11 (q0 rows / limits).
+   - The "≤ 0.2 from mixing" bound does not hold for SLIM's a2b rows. Rows above the null are not computed (SLIM bb̄-NFW limits 38/53 and 32/53); the remaining a2b rows are mixed-model (q0 a lower bound, s_95 likely conservative).
+6. **Not computed (amend).** BIG has no bb̄-NFW nominal limit above 600 GeV (xs1; 400 GeV also missing) or above 800 GeV (xs2; 500 GeV also missing), because a1 has no check and covers nothing. Not-computed rows, all sets: BIG 182 / 113, SLIM 100 / 158 (after B1).
+7. **Domain bound (amend, S5).** δγ_inj ≥ 0 is P2's model domain (P2-R4); usine declares [−1, 1]. It is not a face. Limits at the bound (SLIM only: 66 / 42) are conditional on a hardening-only break at R_break = 2000 GV.
+8. **P25 (amend, S6, S7).**
+   - Survival comes from P2-R11's bracket, not toys; SLIM fails robustly.
+   - The set axis is undetermined only through the χ²/ndof-scaled members; ν values are heuristics.
+   - Covariance and modulation are single-model, and they are the axes most likely to move the significance.
+   - The family comparison excludes B/C fit quality.
+   - The gate was applied at the centre runs, 0.19–0.29 units from θ̂0. The tool's domain field was vacuous; the domain was checked by hand.
+9. **Local lines (new, S4).** Z_local ≥ 3 outside the trials set (SLIM xs2 W⁺W⁻ 3.63, SLIM xs1 W⁺W⁻ 3.48, BIG xs2 W⁺W⁻ 3.10, and the others in the r3 lines) are ≈ 1.9–2.7σ after a Gross–Vitells-form correction over their own grids, before channel or halo trials. The convention is escalation 109's, with the limit-computed maximum beside it.
+10. **Cross sections (amend).**
+    - C_xs is W17's flux-level covariance, also used for set 1, and held constant above W17's last centre.
+    - **(new)** Set 2 has no sub-threshold production below T′ = 5.5 GeV/n (pHe/HeHe), which affects p̄ ≲ 1 GeV.
+    - The 3–4 % set difference is the only set axis.
+11. **Modulation.** One force-field φ for 2011–2018 across the 2012–2014 polarity reversal. bb̄ M ≲ 50 GeV is modulation-dominated. He is ³He + ⁴He with per-run f3 (escalations 93 and 103; before the 103 fix the effect was ≤ 0.0072 σ_data, and everything is rerun).
+12. **Templates (amend).**
+    - The nominal is the raw 2D excess, likely conservative for limits and understated for significance; ratio-scaled is beside it.
+    - **(new)** The 1D/2D ³He fraction difference of about 33 % joins the 1D → 2D systematic (escalation 93 note).
+    - Set 2 reuses set-1 templates exactly.
+    - Centre-only sets are outside the global claim.
+    - The 2D tertiary precision is unbounded (two-run check never requested).
+13. **Conventions.** L = 10 kpc (R2 uses 4 kpc). ρ_⊙ = 0.3 GeV cm⁻³ at 8.33 kpc; limits scale as ρ_⊙⁻². Limits use Δχ² = 2.71 one-sided, no CLs.
+14. **Rule changes after a result, by the maintainer.** Escalations 100, 101, 104, 105, 106 and 108 changed rules after results; each is a CP1 notice. Escalation 112 narrows claims only.
+15. **Run count.** 1990 (main) against 1988 attempts from the campaign states; under the cap either way.
+
+*Note on earlier tables.* The tables in this section and in the companion written before this entry are kept as recorded (append-only). Where they print SLIM bb̄-NFW limit counts 47/53 and 44/53, Z values without the label, or local lines ≥ 3 without the caution, this entry and the r3 files govern. This covers the r15/r2 table excerpts above and the companion's lane entries.
+
+**P2 review fix (escalation 112): checks on 21baf4ba2 and verifier handover updated (2026-12-05).** Run in this
+worktree at 21baf4ba2 (clean) on the login node, campaign interpreter py313, nice, 2 threads.
+- The 9 P2 test modules (tests.examples.test_pbar_dm_search; tests.skills.hep_statistics.test_emulator_pbar, test_p2_big_toys,
+  test_p2_fit_driver, test_p2_likelihood, test_p2_slim_fit, test_pbar_dm_controls, test_propagation_fit_p2;
+  tests.adapters.test_adapter_missing_dependency): **216 tests OK (6 skipped)**.
+  tests.adapters.test_batch_privacy: 4 tests OK.
+- check_naming: pass, 0 new findings, baseline not grown, 0 stale (ALL-4). check_packaging: ok, 5704 files, 0 findings.
+  reference_inventory --check: pass (size warnings only, as before).
+- workflow_check.py (integration copy at 2efe9278b, --plugin-root this branch):
+  - acceptance ok, 103 frozen entries, frozen sha256 0f368a3f…, none added (ALL-2);
+  - `diff --work-package P2 --base 9fbb50002` ok;
+  - `gaps --base 9fbb50002` ok.
+- VALIDATION.md: 1,793,335 bytes at 21baf4ba2, under 2 MiB (ALL-6). The bulky escalation-112 detail is in the companion.
+- Not rerun here: the full run_all_checks and check_relocation. The merge-prep runs on 783e14427 are still going; this
+  fix changes text and records only (VALIDATION.md, the companion, and files under `$CRFLUX_OUT`), and no code or test.
+- `$CRFLUX_OUT/p2/lanes/dm/VERIFY-HANDOVER.md` was updated in place (lane state file, lanes/README.md): sha256
+  9d69e112… → 7aca4888713c12980a9238a04f481f519113da1b1ec823ebe8409c9dc47466f9. A new §0 lists the escalation-112 tool,
+  files, hashes, commits and checks. §2 marks the superseded r2 table, r2 lines and the SLIM finals' limits. §4
+  adds escalations 110–112.
+
+**P2 criterion verdicts after the final verification (verify.md at 9f8ec4228; rework, 2026-12-05).** These supersede
+the ALL-3, ALL-4, ALL-5 and ALL-6 rows and P2-4's "S1 open" note of the catch-up entry (0ff762bce). The P2-2 and P2-3
+rows of the escalation-112 entry stand; P2-1, P2-5, P2-6, ALL-1 and ALL-2 stand.
+
+| criterion | verdict | evidence |
+|---|---|---|
+| P2-4 | **MET.** Preverify S1 is fixed in d56d8efcd: `ConfigurationError` is re-raised by the fit and toy loops (scan_limits.py, p2_fit_driver.py) and never counted as a failed fit; test `test_shape_error_propagates_not_restart_cap` at tests/skills/hep_statistics/test_p2_fit_driver.py:263. | d56d8efcd; verify.md |
+| ALL-3 | **Pending the verifier's recheck.** B1 (test_subprocess_timeouts) and B2 (test_cli_robustness) are fixed in bb78b0052 and pass (below). The other full-suite failures of the merge-prep run (rac-p2b, reloc-p2b on 783e14427) are the escalation 75/78/84 merge-time literals of test_cr_propagation (0 failures in the merge trial) and ams_optional's escalation-29 failure, identical on integration (verify.md). | below; verify.md |
+| ALL-4 | **MET.** check_naming: 0 new findings, baseline not grown, 0 stale; `workflow_check.py gaps --base 9fbb50002`: ok. | 8711b17c5, below |
+| ALL-5 | **MET.** check_layering ok; `workflow_check.py diff --work-package P2 --base 9fbb50002` (integration db7951009 copy): ok, 36 files; the escalation-77 files stay in scope (one Tool-coverage sentence, one ARGS entry). | below |
+| ALL-6 | **MET.** No home path, user name or run output on added lines (verify.md: 0 matches); VALIDATION.md 1,795,084 bytes before this entry and the companion 438,733 bytes, both under 2 MiB; about 1.2 MB added in total. The compute-node names (preverify N1, verify.md N1) are a nit by precedent: main and integration already hold such names from WPs whose verifiers passed ALL-6. | verify.md |
+
+**Rework (verify.md B1, B2, S1–S3), commit bb78b0052.**
+- **B1:** `timeout=120` on the two `subprocess.run` calls of `TransportPriorCheckTests.test_cli`
+  (tests/skills/hep_statistics/test_pbar_dm_controls.py:181 and :185 after the edit). 120 s is the value the
+  repository's tests use for short CLI calls (tests/skills/hep_statistics: timeout=120 in 16 calls).
+- **B2, option (b) (orchestrator, db7951009):** inside the single Tool-coverage sentence escalation 77 allows in
+  skills/hep-theory/references/cosmic-ray-propagation.md (the `emulator-pbar` sentence, lines 220–222) the clause
+  "; it and `emulator` declare no modulation block" is added. There is no second edit to that file; its diff against
+  9fbb50002 stays one hunk replacing one line with three. docs/reference-inventory.{json,md} regenerated.
+- **S1/S2:** the row table above; the wording at the escalation-112 verdict entry now points here; lanes/dm/VERIFY-HANDOVER.md
+  §5 item 3 corrected (S1 fixed in d56d8efcd with the test at test_p2_fit_driver.py:263; N2 done,
+  test_pbar_dm_search.py:99 `test_version_is_0_8_1_with_dm_domain`); its sha256 goes from 7aca4888… to 5b6a70e4….
+- **S3 (adapter-level version in adapter.json, 0.4.0): not changed; needs an orchestrator decision.** The
+  repository's rule asks for a bump: docs/adapter-authoring.md "Changing an adapter: Bump its version, rerun its
+  tests…" and docs/maintenance.md "Adapter changes: … bump the adapter version". Campaign practice: G3, P1, F1C, F1Cb
+  and N2 changed provider versions and kept adapter 0.3.0; E2, which added a provider, bumped to 0.4.0 (and updated
+  test_cr_propagation.py:2074). P2 adds a provider, so the rule and E2's precedent point to 0.5.0. But
+  tests/adapters/test_cr_propagation.py:2074 asserts `adapter["version"] == "0.4.0"`, and that file is the
+  orchestrator's merge-time file (escalations 75/78/84; not P2's to touch). A bump on this branch alone would add a
+  test_cr_propagation failure the decided merge edit does not cover. No provider takes its version from the adapter
+  (every provider declares its own), so no cache key depends on it.
+- **Rechecks on bb78b0052** (login node, nice, 2 threads, py313; `$M` = the merge-prep scratch folder):
+  - tests.tools.test_subprocess_timeouts, tests.skills.test_cli_robustness, tests.skills.hep_statistics.test_pbar_dm_controls:
+    35 tests, 1 error under load: `test_missing_input_file_is_a_short_error` for
+    adapters/photon-likelihood/assets/photon_likelihood.py timed out at 120 s (not P2 code). test_cli_robustness
+    rerun alone at load 0.7–1.2: 10 tests OK, including `test_providers_and_their_modulation_declarations`.
+    test_subprocess_timeouts and test_pbar_dm_controls: OK.
+  - reference_inventory --check: pass.
+  - `run_all_checks.py --part static --jobs 2`: first run 31/32 (codex-plugin-load timed out at 120 s; the same
+    command alone took 14 s, exit 0); rerun **32 pass, 0 fail** (`$M/static-rework2/check-run-2026-12-05T044058Z.json`,
+    git_commit bb78b0052), including naming, packaging_scan, reference_inventory and wiring.
+  - check_naming (static `naming`): pass. check_packaging (`packaging_scan`): ok.
+  - workflow_check (integration db7951009): acceptance ok (103 frozen), diff ok (36 files), gaps ok.
+
+**P2 rework S3 decided (orchestrator, f3dcb3298): cr-propagation adapter 0.5.0 (d73a8045e).** This supersedes the S3
+note of the entry above.
+- `adapters/cr-propagation/adapter.json` "version" 0.4.0 → 0.5.0 (docs/adapter-authoring.md "Changing an adapter";
+  E2's precedent for an added provider). CHANGELOG has one `crflux p2:` line. Every provider declares its own
+  version, so no cache key changes.
+- **Merge-time test edit widened** (escalations 75/78/84, applied only at merge; test_cr_propagation.py not edited
+  on any branch): one more literal, line 2074 `self.assertEqual(adapter["version"], "0.5.0")   # cr-flux-fits P2
+  added emulator-pbar`, beside the three usine "0.8.1" literals and the `"emulator-pbar": "0.1.0"` entry
+  (5 lines changed). Widened diff sha256 7d6505f0526caaca4a78af49b46cb457fb4d2e9bf83c53b6d767ef2f43d31f25; it applies
+  cleanly to integration f3dcb3298's file. Previous diff kept (sha256 3caa99ea…).
+- **Merge trial** (throwaway clone of integration f3dcb3298, `git merge --no-commit --no-ff` of d73a8045e; conflict
+  CHANGELOG.md only, kept both; widened diff applied):
+  - tests.adapters.test_cr_propagation with HEP_USINE_DATA set: 184 tests OK (16 skipped), 0 failures;
+  - reference_inventory --check: pass;
+  - check_naming: 0 new findings, baseline not grown.
+- **On the P2 branch (d73a8045e):** `run_all_checks.py --part static --jobs 2`: **32 pass, 0 fail**
+  (record check-run-2026-12-05T045521Z.json in the merge-prep scratch folder static-s3/), including packaging_scan,
+  naming, reference_inventory and wiring; tests.adapters.test_adapter_declarations, tests.tools.test_provider_registry
+  and _g3: 17 tests OK.
+- **ALL-3: MET.** The B1 and B2 failures are fixed and pass; the static part passes; the remaining failures of the
+  full merge-prep run are the merge-time literals, which pass in the merge trial with the widened edit, and
+  ams_optional's escalation-29 failure, identical on integration (verify.md).

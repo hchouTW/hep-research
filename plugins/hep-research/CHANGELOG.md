@@ -12,6 +12,56 @@ Software checks establish contract consistency only, not physical validity.
   (`config.bad_value`); a partition the file does not list is checked by pattern only. A configuration without the key
   renders the same job file and gives the same configuration hash and `plan_digest` as before (pinned in
   `tests/adapters/test_batch_slurm.py`); approved and running campaigns are unaffected.
+- crflux p2: `adapters/cr-propagation` adapter 0.5.0 (docs/adapter-authoring.md "Changing an adapter"; as E2's 0.4.0
+  for its added provider): P2 adds the provider `emulator-pbar`. Every provider declares its own version, so no cache
+  key changes.
+- crflux p2: provider usine 0.8.1 (decisions.md escalation 78): the DM_HALO Species line is written before
+  ASTRO_STD's (5d84d939f), so USINE V3.5 registers the dark-matter source; 0.8.0 DM results are invalid and 0.8.0 is
+  not in REUSABLE_RUN_VERSIONS (bump afdee85b8, conformance re-run). Requests without a dark_matter block are
+  bit-identical to 0.8.0. A declared antiproton table with data-normalised source abundances now records after the
+  run (escalation 85, 1472bb6e6: source_q filled on the caller's spec). Provider `emulator-pbar` 0.1.0 is the P2
+  local emulator of p̄/p, p and He (rules P2-R4 to P2-R6; held-out accuracy P2-R5).
+- crflux p2: `propagation_fit.py` fit-side modulation accepts an antinucleus (the provider's 1H-bar, charge −1):
+  its mass and force-field shift use |Z|, so a fit-side p̄/p fit no longer fails on the antiproton's mass lookup;
+  nuclei are unchanged. VALIDATION.md CRFLUX-P2 records the stage-A details of rule P2-R6 for SLIM × cross-section
+  set 1 (fit-ready p̄/p record, SLIM route-M transport members, configuration, gate conditions and stop rule).
+- crflux p2: provider `emulator-pbar` 0.1.0 (decisions.md escalation 74 (3), append-only adapter.json entry): a
+  p̄/p, p̄, p and He LIS emulator per family (quadratic in the whitened source coordinates plus a linear transport
+  Jacobian, in ln of each bin) with dark-matter templates linear in ⟨σv⟩ and transport. Training
+  (`assets/emulator_pbar_model.py`) implements rule P2-R5: the held-out set is the design's declared roles, the
+  accuracy rule is checked on it, and a failed model is refused. The provider refuses out-of-domain points with the
+  check_surrogate_domain.py rule. No model is shipped.
+- crflux p2: VALIDATION.md CRFLUX-P2 records the approved P2+R2 run cap (5000, option B), the fix of the rejected
+  P2-R3 request list (provider_version 0.8.0, refrozen as p2-r3-dm-check-r2), rule P2-R4 (the first background
+  design: transport Jacobian at the F1C-R16 points and the emulator source design, 135 runs) and rule P2-R5 (the
+  declared accuracy and domain of `emulator-pbar`, committed before training).
+- crflux p2 (aux): `examples/pbar-dm-search/transport_prior_check.py` refuses a transport prior that is not a
+  family's full F1C-R16 covariance block or a joint fit: a missing constrained coordinate, missing or zero
+  off-diagonal terms, a block that differs from the F1C reference, or a Gaussian on δ alone (P2-1).
+  `examples/pbar-dm-search/scan_limits.py` holds the card's loop limits (at most 5 restarts per mass point; stop when
+  more than 2% of toys fail; failed toys counted as exceeding, and also excluded) and the run cap: it stops a scan at
+  the approved cap, in the basis and the fallback branch, and refuses a derived budget above 5000 unless the recorded
+  maintainer cap (`run-cap.json`, escalation 76) covers it (P2-4, P2-5). Tested with mock providers only.
+- crflux p2: VALIDATION.md CRFLUX-P2 records the 2D p̄ benchmark run (340 s, 0.4 GB; the 2D model is 20–32% lower
+  in p̄/p than the 1D model at the same transport, the stated 1D-to-2D systematic) and the P2+R2 run-budget derivation
+  (route M: transport through the full F1C-R16 covariance and its Jacobian; options A–C and J with expected and worst
+  run counts), escalated as kind budget.
+- crflux p2: provider usine 0.8.0 reads a declared file once and uses the bytes it hashed: the dark-matter
+  spectrum is converted from them, and a declared antiproton table is copied into the run directory for USINE; the
+  dark-matter spectrum support ignores zeros outside the run's antiproton energies. New
+  `examples/pbar-dm-search/convert_dm_channel_table.py` writes one channel of the PPPC 4 DM ID or CosmiXs antiproton
+  table (x = K/M_DM) as a `dm-channel-spectrum/1` file. VALIDATION.md CRFLUX-P2 records the usine 0.8.0 conformance
+  result, the downloads, the dark-matter template families and the DM physics check rule P2-R3.
+- crflux p2: provider usine 0.8.0 (decisions.md escalation 74): a transport `dark_matter` block adds USINE's halo
+  source of antiprotons (NFW or Einasto profile, the channel spectrum of a declared `dm-channel-spectrum/1` table,
+  point parameters `dm_mass_gev` and `dm_sigmav_cm3_s`), in the 2D model only and refused in the 1D model; the
+  antiproton cross-section sets may name declared per-set USINE-format tables (`declared:<sha256>:<path>`), whose
+  digests the run record lists. Requests without either translate, render and record bit-identically to 0.7.0
+  (`tests/examples/test_pbar_dm_search.py`, reference digests from the 0.7.0 tree).
+- crflux p2: VALIDATION.md CRFLUX-P2 records the p̄ run-per-transport-point benchmark rule P2-R1 (four USINE p̄
+  background runs at N2's D′ point: raised and default numerics, a small-step repeat, and the 2D model) and the
+  finding that neither the basis nor the fallback dark-matter branch can run through P2's files: provider usine 0.7.0
+  has no dark-matter source, and USINE V3.5 has halo sources only in its 2D model, not in the 1D model of BIG and SLIM.
 - crflux e2: new cr-provider/1 provider `dragon2-leptons` 0.1.0 in `adapters/cr-propagation` (adapter 0.4.0;
   cr-flux-fits plan r15 §E2). `assets/dragon2_leptons.py` runs DRAGON2 cd588707 with lepton propagation and energy
   losses always on (ionization, Coulomb, bremsstrahlung, synchrotron, inverse Compton with DRAGON2's Klein-Nishina

@@ -217,7 +217,9 @@ lowest of its tools' statuses) the `cr-propagation` adapter itself stays `propos
 and is not a propagation code. A fourth provider, `dragon2-leptons` (cr-flux-fits E2), runs DRAGON2 with lepton
 propagation and energy losses always on (synchrotron and Klein-Nishina inverse Compton) and returns local
 interstellar e+ and e- fluxes and the positron fraction on the energy axis, labelled synthetic and unvalidated;
-it and the other DRAGON2 provider declare no modulation block. The tested state is tied to the declared builds and environments in `adapter.json`;
+it and the other DRAGON2 provider declare no modulation block. A fifth provider, `emulator-pbar` (cr-flux-fits P2),
+emulates USINE's p̄/p, p̄, p and He interstellar values from a trained model over its declared domain, refuses points
+outside it, and is not a propagation code; it and `emulator` declare no modulation block. The tested state is tied to the declared builds and environments in `adapter.json`;
 another commit or build is a new test.
 
 Solar modulation of provider output. By default a provider does not modulate: it returns interstellar values, and the
