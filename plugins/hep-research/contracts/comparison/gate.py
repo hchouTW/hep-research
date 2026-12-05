@@ -80,7 +80,7 @@ NON_GAUSSIAN = {"scale-envelope", "model-alternative", "truncation"}
 STICKY = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied"]
 QUANTITY_AFTER_INTEGRATION = {"differential-cross-section": "cross-section", "differential-flux": "flux"}
 EDGE_TOL = 1e-12
-# CV-G3 (planned contracts 3.29.0): the axis of a side, from observable.axis or from a known (variable name, unit) pair
+# CV-G3 (planned as the contracts minor after 3.29.0, number set at CP1): the axis of a side, from observable.axis or from a known (variable name, unit) pair
 AXIS_OF_VARIABLE = {("rigidity", "GV"): "rigidity", ("kinetic_energy_per_nucleon", "GeV/n"): "ekn",
                     ("energy", "GeV"): "energy"}
 # Fields a transformation must declare before it can be applied (see the kinds in the module docstring).

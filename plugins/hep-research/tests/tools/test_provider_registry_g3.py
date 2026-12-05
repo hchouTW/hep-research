@@ -1,5 +1,5 @@
-"""tools/provider_registry.py with the declaration fields of cr-flux-fits work package G3 (CV-G3, planned 3.29.0,
-CORE_VERSION 1.17.0): a user-supplied declaration with observable_semantics and wants (the SYNTHETIC lepton toy of
+"""tools/provider_registry.py with the declaration fields of cr-flux-fits work package G3 (CV-G3, planned as the contracts minor
+after 3.29.0; the core minor on top of CORE_VERSION 2.0.0; numbers set at CP1): a user-supplied declaration with observable_semantics and wants (the SYNTHETIC lepton toy of
 tests/adapters/fixtures/cr_propagation/g3) is checked by the schema and the core rules and listed; one whose
 phi_<period>_gv carries a charge sign, or that uses a new field without bin_semantics, is refused; the plugin's USINE
 declaration lists isotopic-lis."""

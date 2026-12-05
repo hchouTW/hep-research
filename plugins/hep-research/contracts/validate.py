@@ -191,7 +191,7 @@ def unfolded_target(obs: dict, vocab: Vocabulary) -> str | None:
     return None
 
 
-# CV-G3 (planned contracts 3.29.0): the optional observable axis and the unit of its first variable
+# CV-G3 (planned as the contracts minor after 3.29.0, number set at CP1): the optional observable axis and the unit of its first variable
 OBSERVABLE_AXIS_UNITS = {"rigidity": "GV", "ekn": "GeV/n", "energy": "GeV"}
 
 

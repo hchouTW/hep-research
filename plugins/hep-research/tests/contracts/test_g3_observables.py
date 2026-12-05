@@ -1,4 +1,4 @@
-"""contracts CV-G3 (planned 3.29.0; cr-flux-fits plan r15 work package G3): the optional observable axis and species
+"""contracts CV-G3 (planned as the minor after 3.29.0, number set at CP1; cr-flux-fits plan r15 work package G3): the optional observable axis and species
 charge_sign, the validator's observable.axis_unit rule, and the comparison gate's axis check.
 
 G3-2: a mismatched axis (energy vs rigidity) is refused by the gate, whether the axis is stated (observable.axis) or
