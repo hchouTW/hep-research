@@ -495,7 +495,7 @@ def run_g4sim_digi(binary: str, doc: dict, rows: list, channels: int, table: str
 
 INT64_MAX = 2 ** 63 - 1
 DRAWS_SCHEMA = "g4sim-digi-quantile-draws/1"      # mode 1's header (g4sim_digi --quantile-draws)
-PE_SCHEMA = "g4sim-digi-quantile-pe/1"            # mode 2's input header (g4sim_digi --quantile-channels)
+PHOTOELECTRONS_SCHEMA = "g4sim-digi-quantile-pe/1"  # mode 2's input header (g4sim_digi --quantile-channels)
 
 
 def _exchange_sums(K, starts) -> np.ndarray | None:
@@ -558,7 +558,7 @@ def run_quantile_hybrid(binary: str, doc: dict, job: dict, rows: list, table: st
             return None
         pairs = len(pe)
         ph, pp, cp = folder / "pe.json", folder / "pe.i8", folder / "channels.csv"
-        ph.write_text(json.dumps({"schema": PE_SCHEMA, "order": ["event", "volume", "channel"], "pairs": pairs,
+        ph.write_text(json.dumps({"schema": PHOTOELECTRONS_SCHEMA, "order": ["event", "volume", "channel"], "pairs": pairs,
                                   "channels": count, "bytes": 8 * pairs * count}), encoding="utf-8")
         np.ascontiguousarray(pe, dtype="<i8").tofile(pp)
         done = subprocess.run([binary, "--quantile-channels", *conditions_option, str(jp), str(bp), str(ph), str(pp), str(cp)],
