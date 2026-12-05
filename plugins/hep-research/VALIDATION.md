@@ -16143,3 +16143,20 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   predicted decrease within 3 whitened units); `verdict` also writes the Fisher matrix of the judged coordinates in u.
   Tests: 16 OK (synthetic quadratics: exact EDM, acceptance, rejection with a descending trial, not positive definite,
   failed KKT, stencil geometry at a bound).
+
+**Resumption 5 (2026-12-05): search stage S2; the with-correlations search is done.**
+- *R2-r4* (r2-s2, Slurm 8200207): 12/12 COMPLETED on hpa-wn29, 0 normalisation warnings (`batch/r2-s2-status-1.json`).
+  R2 runs used: 34.
+- *Search on S2* (`search/s2-search.json` sha256 f0373424…): with correlations χ² 123.766 at the centre (B/C 69.75,
+  p̄ 54.02; φ0 0.60 at its bound, φ1 1.239) → 123.751 predicted at u = (64.5115, 0.4900, −0.9384, 44.75, 0.544),
+  φ0 0.60, φ1 1.225; whitened step 0.125, predicted decrease 0.015: **done** (R2-R3). Without correlations 64.586
+  (B/C 39.37, p̄ 25.21; φ0 0.60, φ1 1.05) → 64.475 at (64.4872, 0.4950, −1.0685, 41.36, 0); step 0.336, decrease
+  0.111: not done.
+- *Next requests (both frozen from run worktree crflux-r2-run4 at 1f0f0bf55):* the R2-R4 stencil of the
+  with-correlations case at its S2 minimiser (`r2_driver.py stencil`, step 0.1, all five coordinates interior, 51
+  runs, V_c ≥ 0.175 at every point; campaign r2-v1-with), and search stage S3 of the without case (`next-stage`, 6
+  runs; campaign r2-s3).
+- *Primaries at the S2 centres (record, R-4; the R2-R2 check is the calibration's, escalation 115):* largest deviation
+  over 10–200 GV, with / without: p 4.3% / 5.3%, He 3.1% / 4.1%, C 1.7% / 2.6%, O 15.1% / 15.7%. The tie of the
+  injection slopes to δ fixes the high-energy slope only; the low-rigidity part moves with η and V_A. This joins the
+  primaries departure and its p̄-source rescaling in the attribution.
