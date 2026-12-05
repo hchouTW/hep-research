@@ -142,6 +142,99 @@ def merge_parts(parts: list) -> dict:
             **({"point": ps[0]["point"]} if "point" in ps[0] else {})}
 
 
+class TableView:
+    """NumPy columns of one batch_tables result, kept next to it and never inside it (WP2 of task g4sim-digi): the
+    batch's event numbers, their positions, the primary energies per event, and the (event, volume) keys of the
+    edep_by_dedx_class rows with the class geometry Birks needs. Read-only: every array is unwriteable."""
+
+    def __init__(self, tab: dict):
+        self.tab = tab                                       # held by reference (the cache key is the batch object)
+        self.first, self.n = tab["first"], tab["n"]
+        self.events = _frozen(np.arange(self.first, self.first + self.n))
+        self.primaries = _frozen(np.array([tab["primaries"].get(int(e), np.nan) for e in self.events]))
+        self._rows = None                                    # one slot: (rows, columns) of the last channel rows
+        self._dedx = None                                    # the edep_by_dedx_class rows as columns (on first use)
+        self._birks: list = []                               # two slots: (k_B, (reweighted, bound)) per (event, volume)
+        self._typed = None
+
+    def dedx_typed(self) -> bool:
+        if self._typed is None:
+            self._typed = all(type(n) is int and type(e) is float for rows in self.tab["dedx"].values()
+                              for n, e in rows)
+        return self._typed
+
+    def birks(self, kb):
+        """{(event, volume): g4sim_simulate.reweighted(rows, kb)} and {(event, volume): reweighting_bound(rows, kb)},
+        the same numbers: each term by the same IEEE operations in the same order on the class geometry class_x gives
+        (+ - x / sqrt only), and each (event, volume)'s terms summed by math.fsum."""
+        for k, out in self._birks:
+            if k == kb and type(k) is type(kb):
+                return out
+        if self._dedx is None:
+            keys, numbers, energy, size = [], [], [], []
+            for key, rows in self.tab["dedx"].items():
+                keys.append(key)
+                size.append(len(rows))
+                for number, e in rows:
+                    numbers.append(number)
+                    energy.append(e)
+            geometry = {c: simulate.class_x(c) for c in set(numbers)}
+            low = np.array([geometry[c][1] for c in numbers], dtype=np.float64)
+            high = np.array([geometry[c][2] for c in numbers], dtype=np.float64)
+            zero = np.array([geometry[c][0] == "zero_length" for c in numbers], dtype=bool)
+            ends = np.cumsum([0] + size)
+            self._dedx = (keys, np.array(energy, dtype=np.float64), low, high, zero, ends.tolist())
+        keys, energy, low, high, zero, ends = self._dedx
+        rw = np.where(zero, energy, energy / (1 + kb * np.sqrt(low * high))).tolist()
+        bd = np.where(zero, 0.0, energy * kb * (high - low) / (1 + kb * low)).tolist()
+        out = ({k: math.fsum(rw[a:b]) for k, a, b in zip(keys, ends, ends[1:])},
+               {k: math.fsum(bd[a:b]) for k, a, b in zip(keys, ends, ends[1:])})
+        self._birks = (self._birks + [(kb, out)])[-2:]
+        return out
+
+    def standard(self, events) -> bool:
+        """True when `events` are this batch's events in order (what _observe passes)."""
+        return events is self.events or (len(events) == self.n and (self.n == 0 or (
+            int(events[0]) == self.first and np.array_equal(events, self.events))))
+
+    def row_columns(self, rows):
+        """(position, volume, channel, {column: float values}) of channel rows (event, volume, channel, photoelectrons,
+        charge, code), None read as 0.0, every value converted by float() as the per-row loop did; None when a row is
+        not of that form (the caller then takes the per-row loop)."""
+        if rows is None:
+            return None
+        if self._rows is not None and self._rows[0] is rows:
+            return self._rows[1]
+        cols = None
+        if rows:
+            ev, vol, ch, pe, q, code = (np.array(c) for c in zip(*rows))
+            if ev.dtype.kind == vol.dtype.kind == ch.dtype.kind == "i":
+                pos = ev - self.first
+                if pos.min() >= 0 and pos.max() < self.n:
+                    vals = {}
+                    for k, c in ((3, pe), (4, q), (5, code)):
+                        if c.dtype.kind not in "if":
+                            c = np.array([0.0 if v is None else float(v) for v in c.tolist()])
+                        vals[k] = c.astype(np.float64)
+                    cols = (pos, vol, ch, vals)
+        else:
+            cols = (np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0, np.int64),
+                    {k: np.zeros(0) for k in (3, 4, 5)})
+        self._rows = (rows, cols)
+        return cols
+
+
+def _frozen(a):
+    a.flags.writeable = False
+    return a
+
+
+def _members(column, allowed: set):
+    """The rows whose value is in `allowed`, by Python's `in` on the column's distinct values."""
+    keep = [u for u in np.unique(column).tolist() if u in allowed]
+    return np.isin(column, keep)
+
+
 def read_csv_rows(path: Path) -> list:
     with path.open(encoding="utf-8", newline="") as fh:
         return [row for row in csv.reader(fh) if row and not row[0].startswith("#") and row[0] != "event"]
@@ -448,9 +541,33 @@ class G4simEvaluator:
         s = getattr(self, "_bound_sign", 0)
         return max(v + s * simulate.reweighting_bound(rows, kb), 0.0) if s else v
 
-    def _observe(self, values: dict, bname: str, batch: dict, names=None, given=None) -> dict:
+    def _tables(self, bname: str, batch: dict):
+        """(batch_tables of the batch, its TableView), computed on the batch's first use and kept per evaluator (the
+        tables depend on the scorers) under the batch's name, with the batch object held by reference: a different
+        object under that name (a told batch read again from the state file) is computed afresh. A bad batch fails
+        when it is used, as without the cache, and is not kept; a batch never used is never read. Read-only."""
+        cache = self.__dict__.setdefault("_table_cache", {})
+        hit = cache.get(bname)
+        if hit is not None and hit[0] is batch:
+            return hit[1], hit[2]
         tab = batch_tables(batch, self.scorers)
-        events = np.arange(tab["first"], tab["first"] + tab["n"])
+        view = TableView(tab)
+        cache[bname] = (batch, tab, view)
+        return tab, view
+
+    def _view(self, tab: dict) -> TableView:
+        """The TableView of a tab: the cached one, else (a tab from batch_tables called directly) one built for it."""
+        for _, t, v in self.__dict__.get("_table_cache", {}).values():
+            if t is tab:
+                return v
+        slot = self.__dict__.get("_view_slot")
+        if slot is None or slot.tab is not tab:
+            slot = self._view_slot = TableView(tab)
+        return slot
+
+    def _observe(self, values: dict, bname: str, batch: dict, names=None, given=None) -> dict:
+        tab, view = self._tables(bname, batch)
+        events = view.events
         changed = {p: v for p, v in values.items() if p in self.methods and not _same(v, self.nominal_theta[p])}
         flags = []
         w, missing, diag = self._weights(values, changed, tab, events, batch)
@@ -525,11 +642,21 @@ class G4simEvaluator:
 
     def _visible(self, tab, events, kb):
         """edep_visible per (event, volume) from edep_by_dedx_class at k_B, with the section 5.4 discretization bound."""
-        vis, bound = {}, {}
-        for key, rows in tab["dedx"].items():
-            vis[key] = self._kb_visible(rows, kb)
-            bound[key] = simulate.reweighting_bound(rows, kb)
-        return vis, bound
+        if not self._birks_columns(tab, kb):
+            vis, bound = {}, {}
+            for key, rows in tab["dedx"].items():
+                vis[key] = self._kb_visible(rows, kb)
+                bound[key] = simulate.reweighting_bound(rows, kb)
+            return vis, bound
+        rw, bound = self._view(tab).birks(kb)
+        s = getattr(self, "_bound_sign", 0)
+        vis = {key: max(v + s * bound[key], 0.0) for key, v in rw.items()} if s else dict(rw)
+        return vis, dict(bound)
+
+    def _birks_columns(self, tab, kb) -> bool:
+        """The NumPy Birks terms apply to a float k_B and Python float energies with int class numbers (batch_tables
+        makes them); anything else takes g4sim_simulate's per-row functions."""
+        return type(kb) is float and self._view(tab).dedx_typed()
 
     def _digitize(self, values, tab, batch, kb, kb0):
         pde = (self.pde or {}).get("parameter")
@@ -539,13 +666,20 @@ class G4simEvaluator:
         rows = tab["split"]
         if kb is not None and (not _same(kb, kb0) or getattr(self, "_bound_sign", 0)):
             scaled = []
+            factors: dict = {}                    # per (event, volume): the same factor for each of its bins
+            fast = self._birks_columns(tab, kb) and self._birks_columns(tab, kb0)
+            if fast:
+                rw0 = self._view(tab).birks(kb0)[0]
+                vis = self._visible(tab, None, kb)[0]
             for e, v, b, L, S, k in rows:
-                d = tab["dedx"].get((e, v))
-                if d is None:
-                    raise DG.CheckError("evaluator.birks", f"event {e}, volume {v}: no edep_by_dedx_class rows to carry "
-                                        "a k_B change into the scintillation bins")
-                r0 = simulate.reweighted(d, kb0)
-                f = self._kb_visible(d, kb) / r0 if r0 > 0 else 1.0
+                f = factors.get((e, v))
+                if f is None:
+                    d = tab["dedx"].get((e, v))
+                    if d is None:
+                        raise DG.CheckError("evaluator.birks", f"event {e}, volume {v}: no edep_by_dedx_class rows to "
+                                            "carry a k_B change into the scintillation bins")
+                    r0 = rw0[(e, v)] if fast else simulate.reweighted(d, kb0)
+                    f = factors[(e, v)] = (vis[(e, v)] if fast else self._kb_visible(d, kb)) / r0 if r0 > 0 else 1.0
                 scaled.append((e, v, b, L * f, S * f, k))
             rows = scaled
         snapshot = docs.get("conditions")
@@ -569,6 +703,56 @@ class G4simEvaluator:
         return channel_rows
 
     def _values(self, o, tab, events, vis, rows):
+        """Per-event values of one observable. On this batch's own events the sums run in NumPy (np.add.at, in the
+        order of the rows and of vis, with each value converted as below), else in the per-row loop: the same
+        numbers either way (WP2 of task g4sim-digi)."""
+        q = o["quantity"]
+        if q not in PHOTON_QUANTITIES:
+            view = self._view(tab)
+            if view.standard(events):
+                if q == "primary_energy":
+                    return view.primaries.copy()
+                x = self._sums(o, view, vis, rows)
+                if x is not None:
+                    if o.get("functional") == "fraction":
+                        x = (x >= float(o.get("threshold", 0.0))).astype(float)
+                    return x
+        return self._values_loop(o, tab, events, vis, rows)
+
+    def _sums(self, o, view, vis, rows):
+        vols = set(o["volumes"]) if o.get("volumes") is not None else None
+        x = np.zeros(view.n)
+        if o["quantity"] == "edep_visible":
+            if vis is None:
+                return None                                       # the loop raises
+            slot = self.__dict__.get("_vis_slot")
+            if slot is None or slot[0] is not vis:
+                keys = list(vis)
+                if not all(type(e) is int and type(v) is int for e, v in keys):
+                    return None
+                ev = np.array([e for e, _ in keys], dtype=np.int64) - view.first
+                if len(ev) and (ev.min() < 0 or ev.max() >= view.n):
+                    return None
+                slot = self._vis_slot = (vis, ev, np.array([v for _, v in keys], dtype=np.int64),
+                                         np.array([float(val) for val in vis.values()], dtype=np.float64))
+            _, pos, vol, val = slot
+            keep = slice(None) if vols is None else _members(vol, vols)
+            np.add.at(x, pos[keep], val[keep])
+            return x
+        cols = view.row_columns(rows)
+        if cols is None:
+            return None
+        pos, vol, ch, vals = cols
+        keep = np.ones(len(pos), dtype=bool)
+        if vols is not None:
+            keep &= _members(vol, vols)
+        if o.get("channels") is not None:
+            keep &= _members(ch, set(o["channels"]))
+        col = {"photoelectrons": 3, "charge": 4, "code": 5}[o["quantity"]]
+        np.add.at(x, pos[keep], vals[col][keep])
+        return x
+
+    def _values_loop(self, o, tab, events, vis, rows):
         q = o["quantity"]
         idx = {int(e): i for i, e in enumerate(events)}
         x = np.zeros(len(events))
@@ -616,7 +800,7 @@ class G4simEvaluator:
                 raise ResimulationRequired(f"node {node} at {theta} is a g4sim_run that has not been told (ask)")
             return {"batch": name}
         bname, batch = self._batch(seeds, values)
-        tab = batch_tables(batch, self.scorers)
+        tab, _ = self._tables(bname, batch)
         kb, kb0 = self._birks(values, batch)
         return {"batch": bname, "channel_rows": self._digitize(values, tab, batch, kb, kb0)}
 
