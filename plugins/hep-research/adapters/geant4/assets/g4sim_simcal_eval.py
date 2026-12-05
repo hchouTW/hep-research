@@ -32,7 +32,10 @@ import argparse
 import csv
 import json
 import math
+import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -64,6 +67,8 @@ QUANTITIES = ("primary_energy", "edep_visible", "photoelectrons", "charge", "cod
 PHOTON_QUANTITIES = ("photon_hits", "cherenkov_angle", "ring_radius")
 COUPLINGS = ("quantile", "g4sim")
 DIGITIZED = ("photoelectrons", "charge", "code")
+DIGITIZERS = ("python", "g4sim_digi")      # plan["evaluator"]["digitizer"] (task g4sim-digi; D-3: a plan item, in kappa)
+DIGI_BIN_ENV = "HEP_G4SIM_DIGI_BIN"         # the g4sim_digi executable, located only by this variable
 RESIMULATION_DOCUMENTS = ("detector", "run", "request")
 
 
@@ -360,6 +365,55 @@ def coupled_digitize(job: dict, rows: list) -> list:
     return out
 
 
+# ------------------------------------------------------------------ g4sim_digi (task g4sim-digi WP1a)
+def digitizer_binary() -> str:
+    """The g4sim_digi executable named by HEP_G4SIM_DIGI_BIN (never a plan field or a PATH search)."""
+    path = os.environ.get(DIGI_BIN_ENV)
+    if not path or not os.path.isfile(path) or not os.access(path, os.X_OK):
+        raise DG.CheckError("evaluator.digitizer_binary", f"{DIGI_BIN_ENV} names no executable g4sim_digi "
+                            f"({path!r})")
+    return path
+
+
+def eligible_job(job: dict, rows: list, route: str | None = None) -> dict:
+    """The canonical job for g4sim_digi, after Python's own checks in the run order (WP1a item 3): check_job (raises
+    as the Python reference would), eligibility and job_with_keys and the canonical job (digitize.canonical_job, the
+    one copy of the rules), and the bin rows (digitize.canonical_bins); evaluator.digitizer_ineligible otherwise."""
+    digitize.check_job(job)
+    if "conditions" in job:
+        reasons = ["conditions: g4sim_digi reads no conditions"]
+    else:
+        doc, reasons = digitize.canonical_job(digitize.job_with_keys(job), route=route)
+    reasons = reasons + digitize.canonical_bins(rows)
+    if reasons:
+        raise DG.CheckError("evaluator.digitizer_ineligible", "this call's job cannot run in g4sim_digi: "
+                            + "; ".join(reasons[:5]))
+    return doc
+
+
+def run_g4sim_digi(binary: str, doc: dict, rows: list, channels: int) -> list | None:
+    """g4sim_digi --no-times on the canonical job: the channel rows (event, volume, channel, photoelectrons, charge,
+    code or None) in digitize.digitize's order, or None when it exits nonzero, is killed, or writes the wrong number of
+    rows (the caller applies the error rule). A fresh temporary folder per call."""
+    with tempfile.TemporaryDirectory(prefix="g4sim-digi-") as tmp:
+        jp, bp, cp = (Path(tmp) / n for n in ("job.json", "bins.csv", "channels.csv"))
+        jp.write_text(json.dumps(doc, allow_nan=False), encoding="utf-8")
+        with bp.open("w", encoding="ascii") as fh:
+            fh.writelines(f"{e},{v},{b},{L.hex()},{S.hex()},{n}\n" for e, v, b, L, S, n in rows)
+        done = subprocess.run([binary, "--no-times", str(jp), str(bp), str(cp)], capture_output=True, text=True,
+                              check=False)
+        if done.returncode != 0 or not cp.is_file():
+            return None
+        lines = [ln.split(",") for ln in cp.read_text(encoding="ascii").splitlines() if ln]
+    if len(lines) != len({(e, v) for e, v, *_ in rows}) * channels:
+        return None
+    try:
+        return [(int(e), int(v), int(c), int(n), digitize.from_bits(q), None if int(code) == -1 else int(code))
+                for e, v, c, n, q, code in lines]
+    except ValueError:
+        return None
+
+
 # ------------------------------------------------------------------ the evaluator
 class G4simEvaluator:
     """Section 7.1 over g4sim products. spec (plan['evaluator']): documents {detector, request, run, pipeline, maps:
@@ -414,6 +468,10 @@ class G4simEvaluator:
         if self.coupling not in COUPLINGS:              # own stream exactly (digitize.digitize)
             raise DG.CheckError("evaluator.coupling", f"coupling {self.coupling!r} is one of {COUPLINGS}")
         self.digitization_path = "job-coupled" if self.coupling == "quantile" else "job"
+        self.digitizer = spec.get("digitizer", "python")
+        if "digitizer" in spec and (type(self.digitizer) is not str or self.digitizer not in DIGITIZERS):
+            raise DG.CheckError("evaluator.digitizer_unknown", f"evaluator.digitizer {self.digitizer!r} is one of "
+                                f"{DIGITIZERS}")
         self.observable_specs = list(spec.get("observables") or [])
         for o in self.observable_specs:
             if o["quantity"] not in QUANTITIES:
@@ -695,12 +753,32 @@ class G4simEvaluator:
         elif pde:                        # job efficiencies p eps (route 2_1) or the nested thinning (route 1)
             p = float(values.get(pde, self.nominal_theta[pde]))
             if self.pde.get("route", "2_1") == "1":
+                if self.digitizer == "g4sim_digi":
+                    raise DG.CheckError("evaluator.digitizer_ineligible", "PDE route 1 thins per photon in Python "
+                                        "only: a route-1 plan is never g4sim_digi")
                 return pde_split.digitize_route1(job, rows, p, int(self.pde.get("component", 1)))[0]
             job = pde_split.route21_job(job, p)
+        if self.digitizer == "g4sim_digi":
+            return self._digitize_cpp(job, rows)
         if self.coupling == "quantile":
             return coupled_digitize(job, rows)
         channel_rows, _ = digitize.digitize(job, rows)
         return channel_rows
+
+    def _digitize_cpp(self, job, rows):
+        """The same channel rows through g4sim_digi (WP1a): Python's checks and the canonical job first, then the
+        binary; on any failure of the binary the Python reference runs on the same input, and its exception is raised,
+        or evaluator.digitizer_divergence when it gives a value (never its output: one implementation per plan)."""
+        if self.coupling == "quantile":
+            raise DG.CheckError("evaluator.digitizer_ineligible", "coupling quantile runs in g4sim_digi through the "
+                                "hybrid of WP1b, not available in this build")
+        doc = eligible_job(job, rows)
+        out = run_g4sim_digi(digitizer_binary(), doc, rows, len(job["channels"]))
+        if out is None:
+            digitize.digitize(job, rows)                      # raises Python's error, if Python has one
+            raise DG.CheckError("evaluator.digitizer_divergence", "g4sim_digi failed where the Python reference gives "
+                                "a value (a class C++ refuses by design, or a defect)")
+        return out
 
     def _values(self, o, tab, events, vis, rows):
         """Per-event values of one observable. On this batch's own events the sums run in NumPy (np.add.at, in the
@@ -890,7 +968,11 @@ def _load_state(path) -> dict:
 
 
 def build(spec: dict, plan: dict) -> G4simEvaluator:
-    """The builder registered with core/simcal/evaluator.py under the plan's evaluator kind `g4sim`."""
+    """The builder registered with core/simcal/evaluator.py under the plan's evaluator kind `g4sim`. A plan whose
+    evaluator.digitizer is g4sim_digi is refused until the G5 confirmation and the self-check exist (WP5)."""
+    if spec.get("digitizer") == "g4sim_digi":
+        raise DG.CheckError("evaluator.digitizer_unconfirmed", "g4sim_digi has no G5 confirmation in this build: "
+                            "the plan runs with digitizer python")
     return G4simEvaluator(spec, plan)
 
 
