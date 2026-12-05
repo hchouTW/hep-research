@@ -11222,3 +11222,94 @@ survived). Grades: C2 (one exhaustive record; `g4sim_digi` was written by the sa
 `digitize.py`, and G4SIM-S8-G5 confirms provenance, not values, so its comparison is consistency evidence, not an
 independent kind) and D3 (parent failures by the defect plus killed mutants, the revert among them). Logs are kept
 with the task's working notes, not in the repository.
+
+## G4SIM-DIGI-WP1A-SCIFIXES (2026-12-05, E6): the WP1a sci-fixes of g4sim_digi (task g4sim-digi; S1 x3, S2)
+
+Environment: the E6 login node, conda `ml` (Python 3.13.2, NumPy 2.2.2, glibc 2.34, x86_64), g++ 11.5.0 (`-O2 -std=c++17
+-ffp-contract=off`, as `tests/adapters/g4sim_digi_support.py` builds), one BLAS thread, a private local temporary folder. Classes and
+advisories approved in A68 (rule 13 of the task card); the author allowed the S1 entries at the evidence obtained on 2026-12-05
+("allow S1 evidence"), which is not a per-entry sign-off. Ledger entries G4SIM-DIGI-PYTHON-REFUSALS (S2, C2 D3, advisory
+SFA-2026-067), G4SIM-DIGI-BTPE-K-SQUARED (S1, C2 D3), G4SIM-DIGI-INT64-RANGE (S1, C2 D3) and G4SIM-DIGI-SQUARES-LIBM-POW (S1, C2 D3),
+the three S1 in SFA-2026-068. All three S1 entries are below the S1 minimum (C3): each has one counted independent kind.
+
+Method. Each parent record ran in a clean detached worktree of the fix's parent with the evidence test files copied in (the
+equivalence test and its helper as at the fix commit; the oracle file `tests/adapters/test_g4sim_digi_scifix_oracles.py`, new in the
+records commit, sha256 05167d00...); each fix record in a clean worktree of the fix commit, the same way, and every test also passes
+at the records commit. No parent was adapted. The released binary's sources (f744e72b0) equal those of f5b9b0b63 (the S2 fix's
+parent); the later parents also hold the earlier WP1a fixes, the build identity (d905dde97) and `--no-times` (656aca897), so a few
+results differ from the C++ author's notes against f744e72b0 (noted below). Local mutants ran on a worktree of the records commit's
+parent tree with the oracle file copied in, one source edit at a time.
+
+Oracles that do not use g4sim_digi's output as expected values: the exhaustive key oracle (CPython's `int()` and `str()`), the
+binomial moment oracle (PDG RPP 2026, 39. Probability, Table 39.1, p. 8: mean Np, variance Npq; scifix:S2519, claim scifix:C2536,
+read 2026-12-05), the exhaustive int64 boundary oracle (CPython's exact integer sum) and the squares oracle (CPython's float `**`,
+float_pow on the C library's pow). The Python reference `core/simulation/digitize.py` is not counted as an independent kind: it and
+g4sim_digi were written by the same AI assistant (g4sim S4 and S8), the binary being its port, and no person checked its values.
+
+### G4SIM-DIGI-PYTHON-REFUSALS (S2): fix 4d5698c55 (parent f5b9b0b63), follow-up ff22ee412 (parent 656aca897)
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_job_with_conditions_exits_2_even_when_null` | behavioral | fail (assertion: C++ exit 0 != 2; parent f5b9b0b63) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_job_with_event_time_ns_alone_is_accepted` | behavioral (control) | pass (f5b9b0b63) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_non_finite_signal_over_lsb_at_or_above_the_threshold_is_rejected` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_an_infinite_signal_raises_above_the_threshold_and_reads_none_below_it` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_mismatched_transit_arrays_are_rejected_at_load` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_non_canonical_bin_keys_are_rejected` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_non_finite_gaussian_photon_draw_is_rejected` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_nan_yield_width_fails_in_both` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_resolution_scale_whose_square_overflows_in_both_branches` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_negative_photon_draw_far_below_int64_is_clamped_to_zero` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind); passes on the parent (x86 INT64_MIN hidden by max) | pass (656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::CanonicalKeys::test_every_short_key_is_accepted_exactly_when_cpython_reads_it_back` | exhaustive (818 keys of 1 to 3 characters over '019-+ _x.', accepted exactly when str(int(k)) == k: 34 accepted, 784 refused) | fail (assertion: 337 non-canonical keys accepted with exit 0, 447 refused for the wrong reason, std::stoll; parent 656aca897) | pass | no (needs g++ or clang++; skips without one) | E6 |
+
+The follow-up's records ran on its own parent 656aca897: their helper builds with the source hash of `sources.txt`, which f5b9b0b63
+lacks; between the two parents g4sim_digi.cc changed only by the conditions refusal, the build identity and `--no-times`. Mutants:
+the conditions refusal removed from `ReadJob` (revert of 4d5698c55) killed by the conditions test; the canonical test of `BinKey`
+dropped (std::from_chars alone) killed by the key oracle (16 keys such as "01", "-0", "010") and the key regression test.
+Grades C2 (one exhaustive record, the key part only; the other parts are behavioural) and D3.
+
+### G4SIM-DIGI-BTPE-K-SQUARED (S1): fix c436c03c2 (parent ff22ee412)
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_binomial_counts_have_the_table_39_1_mean_and_variance` | analytic (locator: RPP 2026 Table 39.1; 40,000 events per case, five standard errors) | fail (assertion: variance of z 1.148, 1.191, 1.077, 1.193 for 8e18/0.3, 9e18/0.5, 6.00001e18/0.2, 9.2e18/0.45; tolerance 0.0354) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_at_photon_numbers_from_6e18_to_2_63` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: 7, 12, 1 and 12 of 400 events differ in the same order) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_negative_control_numpy_binomial_fails_the_same_moments` | negative control (NumPy 2.2.2's binomial fails the moment test at these N) | pass | pass | no (needs g++ or clang++; skips without one) | E6 |
+
+Exploratory runs before the moment test was written (seed 401, 20,000 events): parent variances 1.06 to 1.17, fix 1.002; the test
+uses seed 402. Third-party samplers checked and not usable as a basis: NumPy shows the parent's excess tails at these N (tail
+fraction 0.034 against 0.019 at 8e18/0.3), consistent with an int64 k * k in its BTPE (source not read); `scipy.stats.binom.cdf`
+returns 0 or 1 at N ~ 8e18; CPython 3.13's `random.binomialvariate` gives standardized standard deviations of 1.6 to 5. Mutant: the
+revert (`static_cast<double>(-k * k)`) killed by both tests. Grades C2 (one locator kind, transcribed formula) and D3.
+
+### G4SIM-DIGI-INT64-RANGE (S1): fix 51a22c719 (parent c436c03c2)
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_every_pair_of_boundary_photon_numbers` | exhaustive (36 ordered pairs of 0, 2^53, 2^62 - 512, 2^62, 2^63 - 1024, 2^63) | fail (assertion: all 19 pairs reaching 2^63 fail, 11 by binomial-parameters after the INT64_MIN cast, 8 by signal-nan after a wrapped sum; the 17 others pass) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_photon_draw_of_2_63_or_more_exits_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: exit 2 for binomial-parameters, not int64-range; at f744e72b0, before ff22ee412 moved the clamp, exit 0 with 0 photons) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_photoelectron_sums_beyond_int64_exit_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_photoelectrons_plus_dark_counts_beyond_int64_exit_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: exit 2 for signal-nan, not the int64 range) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_an_accepted_poisson_dark_count_outside_int64_exits_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: exit 2 for signal-nan, not the int64 range) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_code_below_minus_2_63_exits_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_transit_count_above_2_53_exits_2` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind) | fail (assertion: C++ exit 0 != 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_candidates_outside_int64_are_rejected_as_in_python` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind); test-hook build | error (not counted: --test-poisson is new in the fix; usage, exit 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_on_injected_uniforms_matches_python` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind); test-hook build | error (not counted: --test-poisson is new in the fix) | pass | no (needs g++ or clang++; skips without one) | E6 |
+
+Mutants: `CheckedSum` without its range test (the parent's plain sums) killed by the boundary oracle and the photoelectron-sum,
+dark-count and transit-count tests; the photon-draw range check removed (the parent's cast) killed by the boundary oracle and the
+photon-draw test. Grades C2 (one exhaustive record over a stated boundary set; C4 not claimed) and D3.
+
+### G4SIM-DIGI-SQUARES-LIBM-POW (S1): fix 468194108 (parent 51a22c719)
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/adapters/test_g4sim_digi_scifix_oracles.py::PythonSquares::test_rows_follow_cpython_squares_where_pow_differs_from_the_product` | independent-implementation (third-party: CPython float_pow; 80 production jobs from seeded searches; in-test negative control with a folded square) | fail (assertion: 16 of 80 jobs differ, 14 widths and 2 scales) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_squares_give_the_variance_and_shape_bits_of_python` | behavioral (consistency with digitize.digitize, the Python reference: not an independent kind); test-hook build, 360 cases | error (not counted: --test-moments is new in the fix; usage, exit 2) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_the_source_has_no_foldable_square` | behavioral (static check of the source) | fail (assertion: std::pow(..., 2.0) in g4sim_digi.cc) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_cmake_never_builds_the_test_hooks` | behavioral (control) | pass | pass | no (needs g++ or clang++; skips without one) | E6 |
+
+Mutant: `PythonSquare` reverted to the foldable `std::pow(x, 2.0)` killed by the production oracle (16 jobs) and the hook test (the C++
+author's run reverting to a foldable exponent found 347 of 360 hook cases different). The oracle and the fix call the same glibc pow;
+the target is Python's x ** 2 by definition, so no second definition of the square exists. Grades C2 and D3. Logs are kept with the
+task's working notes, not in the repository.
