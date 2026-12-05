@@ -47,8 +47,252 @@ def _norm(u):
     return special.ndtri(np.clip(u, 1e-300, 1 - 1e-16))
 
 
+# ------------------------------------------------------------------ guarded exact inverse CDFs
+# The two discrete inverse CDFs of the toy chain, poisson.ppf (`_poisson_ppf`, with its 1e-300 floor of mu) and
+# binom.ppf (`Binomial.sample`), dominate the bootstrap V_data. Every ChainEvaluator reaches them (MC predictions,
+# generated data, the bootstrap, validation and closure runs, the registered toy evaluators). The fast path below gives
+# the same value as scipy's ppf, element by element, on a tested (scipy version, machine) pair, or scipy is called.
+#
+# Version gate. The fast path runs only when (scipy.__version__, platform.machine()) is in PPF_FAST_PAIRS, a pair the
+# adversarial test (test_simcal_toy_ppf of the development test suite, source repository only) passed on and whose
+# run is recorded in the development record simcal-performance.md. The list starts empty: until a pair is added, every
+# call is the plain scipy call. The in-process test hook (PPF_TEST_HOOK, a PpfTestHook; never an environment variable
+# or a plan field) force-enables the path whatever the version, injects a wrong candidate and counts the accepted and
+# recomputed elements.
+#
+# Candidate. A Cornish-Fisher quantile k0 = ceil(m + s z + g (z^2 - 1)/6 - 1/2), z = ndtri(u) (m, s, g the mean,
+# standard deviation and skewness term), then moved by one step while the CDF values at k - 1 and k say it is wrong
+# (u <= F(k - 1): down; u > F(k): up), at most PPF_MAX_STEPS rounds, reusing each CDF value it has computed.
+#
+# Guard (spec WP4 item 3). F is the CDF that the pinned ppf uses, called through its public scipy function:
+# scipy.stats.poisson.cdf (special.pdtr) and scipy.stats.binom.cdf (scipy.special._ufuncs._binom_cdf, Boost
+# boost::math::cdf(binomial_distribution<double, StatsPolicy>), not special.bdtr). The element is recomputed with
+# scipy's ppf when
+#   - not F(k - 1) < u <= F(k)                                   (the candidate is wrong),
+#   - |u - F(k - 1)| <= 1e-6 F(k - 1) or |u - F(k)| <= 1e-6 F(k) (u within a relative 1e-6 of a CDF value),
+#   - F(k - 1) < 1e-12 or 1 - F(k) < 1e-12                       (tails; every k = 0, since F(-1) = 0),
+#   - u <= 0 or u not finite,
+#   - an argument is invalid or not finite (binom: n not integral, p outside [0, 1]; NaN anywhere: binom._argcheck),
+#   - mu outside [1e-300, 1e4] or n outside [0, 1e6] (the tested range).
+# Recomputed elements are passed to scipy's ppf as a sub-array; both ppfs are element-wise, so an element's value does
+# not depend on the others.
+#
+# Argument (spec WP4 item 5; the scipy 1.16.1 source, the capture environment's pin). Outside the band, scipy's ppf
+# equals the smallest k with F(k) >= u. Identity is demonstrated by the adversarial test, not proven by this argument.
+#   rv_discrete.ppf passes 0 < u < 1 with valid arguments to _ppf (u = 0 gives a - 1, u = 1 gives b, invalid
+#   arguments NaN: all recomputed here) and returns its value as float.
+#   poisson._ppf(q, mu): vals = ceil(pdtrik(q, mu)); vals1 = max(vals - 1, 0); return vals1 if pdtr(vals1, mu) >= q
+#   else vals. It returns the smallest k with pdtr(k) >= q exactly when ceil(pdtrik) is k or k + 1. pdtrik is
+#   cdflib's cdfpoi (which = 2): a dinvr/dzror search for the real x with cumpoi(x, mu) = q (the complementary form,
+#   with q' = 1 - q exact, when q > 1/2), relative tolerance 1e-10 in x, and 0 for mu < 0.01 with q < 0.975. cumpoi is
+#   continuous and increasing in x and agrees with pdtr at integers far inside the 1e-6 band, so for
+#   F(k - 1)(1 + 1e-6) < u < F(k)(1 - 1e-6) the root lies inside (k - 1, k), farther from k - 1 than the search
+#   tolerance: ceil gives k (or k + 1 at worst), and the pdtr check returns k. The tails below 1e-12, where the
+#   relative agreement of cdflib's cumpoi and cephes' pdtr is not established, are recomputed.
+#   binom._ppf is scu._binom_ppf, boost::math::quantile(binomial_distribution<double, StatsPolicy>, q) with the
+#   integer_round_up discrete-quantile policy: q <= pdf(0) or q <= (1 - p)^n give 0, p = 1 gives n (k = 0 and
+#   1 - F(n) = 0 are recomputed here); otherwise inverse_discrete_quantile brackets the root of cdf(x) - q in real x
+#   (a unit-step linear search from integers below 10, else additive then multiplicative steps) and TOMS748 runs with
+#   the equal_ceil tolerance, so the bracket ends with ceil(a) = ceil(b) and computed signs f(a) < 0 < f(b); the
+#   continuous cdf is increasing, and outside the band its values at k - 1 and k are below and above q, so the bracket
+#   lies in (k - 1, k] and its ceiling is k. round_to_ceil then takes floor(x) only if cdf(floor(x)) == q exactly
+#   (F(k - 1) != q outside the band), else ceil(x) = k, and steps up only while cdf(k + 1) <= q (F(k + 1) >= F(k) > q).
+#   The CDF the quantile evaluates is the same Boost cdf as binom.cdf (scu._binom_cdf, the same distribution type and
+#   policy), so its smallest k with F(k) >= q is the guard's.
+#
+# Parallelism (spec WP4 item 6). HEP_SIMCAL_PPF_WORKERS (default 1) > 1 splits an array of at least PPF_WORKER_MIN
+# elements into contiguous slices computed in worker processes and reassembled in order; smaller arrays stay in the
+# process. One pool per process (spawn start method: no reliance on fork), at most len(os.sched_getaffinity(0))
+# workers. The parent decides once per call whether the fast path applies and sends that decision (and the hook's
+# injected shift) with each slice; workers never read the gate or the hook, and return their counts with their slices.
+PPF_FAST_PAIRS: frozenset = frozenset()      # (scipy.__version__, platform.machine()) pairs; the lead adds recorded ones
+PPF_TEST_HOOK = None                         # test-only: a PpfTestHook (in-process module attribute)
+PPF_WORKERS_ENV = "HEP_SIMCAL_PPF_WORKERS"
+PPF_WORKER_MIN = 100_000                     # arrays below this many elements are never split
+PPF_MAX_STEPS = 64                           # candidate refinement rounds; unconverged elements are recomputed
+PPF_REL_BAND = 1e-6
+PPF_TAIL = 1e-12
+PPF_MU_RANGE = (1e-300, 1e4)
+PPF_N_RANGE = (0.0, 1e6)
+_PPF_POOL: dict = {}                         # {"pool", "workers", "pid"}: the process's worker pool
+
+
+@dataclass
+class PpfTestHook:
+    """Test-only switch of the guarded inverse CDFs (set toy.PPF_TEST_HOOK). force: run the fast path whatever the
+    version gate says (False: the gate decides); shift: added to every candidate before the guard (a deliberately wrong
+    candidate); accepted / recomputed: element counts per kind ("poisson", "binom"); slices: one record per computed
+    slice {kind, n, fast, accepted, recomputed, pid}, workers' slices included."""
+    force: bool = True
+    shift: int = 0
+    accepted: dict = field(default_factory=lambda: {"poisson": 0, "binom": 0})
+    recomputed: dict = field(default_factory=lambda: {"poisson": 0, "binom": 0})
+    slices: list = field(default_factory=list)
+
+
+def ppf_fast_listed() -> bool:
+    """Whether this interpreter's (scipy version, machine) pair is in PPF_FAST_PAIRS."""
+    import platform
+    import scipy
+    return (scipy.__version__, platform.machine()) in PPF_FAST_PAIRS
+
+
+def ppf_workers() -> int:
+    """HEP_SIMCAL_PPF_WORKERS (default 1), capped by the CPUs this process may run on."""
+    import os
+    raw = os.environ.get(PPF_WORKERS_ENV, "1").strip() or "1"
+    try:
+        want = int(raw)
+    except ValueError:
+        raise ValueError(f"{PPF_WORKERS_ENV} must be a positive integer, got {raw!r}") from None
+    if want < 1:
+        raise ValueError(f"{PPF_WORKERS_ENV} must be a positive integer, got {raw!r}")
+    try:
+        cap = len(os.sched_getaffinity(0))
+    except (AttributeError, OSError):         # macOS, Windows: no affinity call
+        cap = os.cpu_count() or 1
+    return max(1, min(want, cap))
+
+
+def _ppf_cdf(kind, k, args):
+    return stats.poisson.cdf(k, *args) if kind == "poisson" else stats.binom.cdf(k, *args)
+
+
+def _ppf_scipy(kind, u, args):
+    return (stats.poisson.ppf(u, *args) if kind == "poisson" else stats.binom.ppf(u, *args)).astype(float)
+
+
+def _ppf_eligible(kind, u, args):
+    """Elements the candidate may serve: 0 < u < 1 finite, valid finite arguments within the tested range."""
+    ok = np.isfinite(u) & (u > 0) & (u < 1)
+    if kind == "poisson":
+        mu = args[0]
+        return ok & np.isfinite(mu) & (mu >= PPF_MU_RANGE[0]) & (mu <= PPF_MU_RANGE[1])
+    n, p = args
+    return (ok & np.isfinite(n) & (n >= PPF_N_RANGE[0]) & (n <= PPF_N_RANGE[1]) & (n == np.floor(n))
+            & np.isfinite(p) & (p >= 0) & (p <= 1))
+
+
+def _ppf_candidate(kind, u, args):
+    """The Cornish-Fisher candidate, refined by unit steps: (k, F(k - 1), F(k)); an unconverged element keeps a k that
+    the guard rejects."""
+    z = special.ndtri(u)
+    if kind == "poisson":
+        mu = args[0]
+        x, hi = mu + np.sqrt(mu) * z + (z * z - 1.0) / 6.0, np.inf
+    else:
+        n, p = args
+        x, hi = n * p + np.sqrt(n * p * (1.0 - p)) * z + (1.0 - 2.0 * p) * (z * z - 1.0) / 6.0, n
+    k = np.clip(np.ceil(x - 0.5), 0.0, hi)
+    k = np.where(np.isfinite(k), k, 0.0)
+    f_lo, f_hi = _ppf_cdf(kind, k - 1.0, args), _ppf_cdf(kind, k, args)
+    todo = np.flatnonzero(~((f_lo < u) & (u <= f_hi)))
+    for _ in range(PPF_MAX_STEPS):
+        if todo.size == 0:
+            break
+        uu, lo, hi = u[todo], f_lo[todo], f_hi[todo]
+        up = uu > hi
+        move = up | (uu <= lo)
+        todo, up, uu, lo, hi = todo[move], up[move], uu[move], lo[move], hi[move]
+        if todo.size == 0:
+            break
+        k_new = k[todo] + np.where(up, 1.0, -1.0)
+        f_new = _ppf_cdf(kind, np.where(up, k_new, k_new - 1.0), tuple(a[todo] for a in args))  # the one unknown value
+        lo, hi = np.where(up, hi, f_new), np.where(up, f_new, lo)
+        k[todo], f_lo[todo], f_hi[todo] = k_new, lo, hi
+        todo = todo[~((lo < uu) & (uu <= hi))]
+    return k, f_lo, f_hi
+
+
+def ppf_guard(u, f_lo, f_hi):
+    """The guard of the candidate k, element-wise, given F(k - 1) and F(k): True where k is accepted."""
+    inside = (f_lo < u) & (u <= f_hi)
+    band = (np.abs(u - f_lo) <= PPF_REL_BAND * f_lo) | (np.abs(u - f_hi) <= PPF_REL_BAND * f_hi)
+    tail = (f_lo < PPF_TAIL) | (1.0 - f_hi < PPF_TAIL)
+    return inside & ~band & ~tail
+
+
+def _ppf_slice(kind, fast, shift, u, args):
+    """One flat slice: (values, accepted, recomputed, pid). fast and shift are the parent's decision."""
+    import os
+    if not fast:
+        return _ppf_scipy(kind, u, args), 0, 0, os.getpid()
+    out = np.empty(u.shape, float)
+    accepted = np.zeros(u.shape, bool)
+    idx = np.flatnonzero(_ppf_eligible(kind, u, args))
+    if idx.size:
+        ue, ae = u[idx], tuple(a[idx] for a in args)
+        k, f_lo, f_hi = _ppf_candidate(kind, ue, ae)
+        if shift:                                             # test hook: a deliberately wrong candidate
+            k = k + float(shift)
+            f_lo, f_hi = _ppf_cdf(kind, k - 1.0, ae), _ppf_cdf(kind, k, ae)
+        good = ppf_guard(ue, f_lo, f_hi)
+        out[idx[good]] = k[good]
+        accepted[idx[good]] = True
+    rec = np.flatnonzero(~accepted)
+    if rec.size:
+        out[rec] = _ppf_scipy(kind, u[rec], tuple(a[rec] for a in args))
+    return out, int(accepted.sum()), int(rec.size), os.getpid()
+
+
+def _ppf_pool(workers: int):
+    """The process's worker pool (spawn), recreated only for a new worker count or in a forked child."""
+    import multiprocessing
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+    st = _PPF_POOL
+    if st.get("pid") != os.getpid() or st.get("workers") != workers:
+        if st.get("pid") == os.getpid() and st.get("pool") is not None:
+            st["pool"].shutdown(wait=True)
+        st.clear()
+        st.update(pool=ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")), workers=workers,
+                  pid=os.getpid())
+    return st["pool"]
+
+
+def _discrete_ppf(kind, u, args, plain):
+    """scipy's ppf of `kind` ("poisson": args (mu,), "binom": (n, p)), element-wise: plain() (the scipy call) unless
+    the fast path is on or the array is split across workers."""
+    import os
+    hook = PPF_TEST_HOOK
+    fast = bool(hook is not None and hook.force) or ppf_fast_listed()
+    size = np.broadcast(u, *args).size
+    workers = ppf_workers() if size >= PPF_WORKER_MIN else 1
+    if not fast and workers == 1:
+        return plain()
+    arrays = np.broadcast_arrays(np.asarray(u, float), *(np.asarray(a, float) for a in args))
+    shape = arrays[0].shape
+    flat = [np.ascontiguousarray(a).ravel() for a in arrays]
+    shift = int(hook.shift) if hook is not None else 0
+    if workers == 1:
+        parts = [_ppf_slice(kind, fast, shift, flat[0], tuple(flat[1:]))]
+    else:
+        edges = np.linspace(0, flat[0].size, workers + 1).astype(int)
+        try:
+            pool = _ppf_pool(workers)
+            futures = [pool.submit(_ppf_slice, kind, fast, shift, flat[0][a:b], tuple(x[a:b] for x in flat[1:]))
+                       for a, b in zip(edges[:-1], edges[1:])]
+            parts = [f.result() for f in futures]
+        except Exception:
+            _PPF_POOL.clear()                                 # a broken pool is not reused; the error propagates
+            raise
+    out = np.concatenate([q[0] for q in parts]).reshape(shape)
+    if hook is not None:
+        for q in parts:
+            hook.accepted[kind] += q[1]
+            hook.recomputed[kind] += q[2]
+            hook.slices.append({"kind": kind, "n": len(q[0]), "fast": fast, "accepted": q[1], "recomputed": q[2],
+                                "pid": q[3], "parent": os.getpid()})
+    return out
+
+
 def _poisson_ppf(u, mu):
-    return stats.poisson.ppf(u, np.maximum(mu, 1e-300)).astype(float)
+    return _discrete_ppf("poisson", u, (np.maximum(mu, 1e-300),),
+                         lambda: stats.poisson.ppf(u, np.maximum(mu, 1e-300)).astype(float))
+
+
+def _binom_ppf(u, n, p):
+    return _discrete_ppf("binom", u, (n, p), lambda: stats.binom.ppf(u, n, p).astype(float))
 
 
 class Normal(Kernel):
@@ -134,7 +378,7 @@ class Binomial(Kernel):
         self.outputs, self.params, self.density_params = (out,), (prob,), (prob,)
 
     def sample(self, par, p, u, run):
-        return {self.out: stats.binom.ppf(u[0], par[self.n_parent], p[self.prob]).astype(float)}
+        return {self.out: _binom_ppf(u[0], par[self.n_parent], p[self.prob])}
 
     def logpdf(self, out, par, p, run):
         return stats.binom.logpmf(out[self.out], par[self.n_parent], p[self.prob])
