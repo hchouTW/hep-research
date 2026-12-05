@@ -1,6 +1,8 @@
 """cr-flux-fits R2: the Setup 1 model and driver of examples/pbar-r2-setup1 (rules R2-R2/R2-R3, VALIDATION.md
 CRFLUX-R2). Offline: no USINE run. The covariance test needs the W17 ancillary files under $CRFLUX_OUT and is skipped
 without them."""
+import contextlib
+import io
 import json
 import math
 import os
@@ -108,7 +110,8 @@ class NextStage(unittest.TestCase):
             Path(d, "s.json").write_text(json.dumps(search))
             args = drv.argparse.Namespace(search=str(Path(d, "s.json")), name="s1", spec_out=str(Path(d, "spec.json")),
                                           stage_out=str(Path(d, "stage.json")))
-            self.assertEqual(drv.cmd_next_stage(args), 0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(drv.cmd_next_stage(args), 0)
             spec = json.loads(Path(d, "spec.json").read_text())
             stage = json.loads(Path(d, "stage.json").read_text())
         self.assertEqual(len(spec["items"]), 6)
@@ -272,7 +275,8 @@ class ToyInputs(unittest.TestCase):
                                               null_verdict=str(root / "nv.json"), design_stage=str(root / "ds.json"),
                                               null_campaign=str(root / "nc"), design_campaign=str(root / "dc"),
                                               out=str(camp / drv.TOY_INPUTS))
-                drv.cmd_toy_inputs(args)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    drv.cmd_toy_inputs(args)
             finally:
                 if old is None:
                     os.environ.pop("CRFLUX_OUT", None)

@@ -16503,3 +16503,33 @@ only, no runs; it narrows claims and loosens nothing; R2 stays PARTIAL, no V1 cr
   the primaries-refit numbers in S3 above ("about 1.6" at 70 GeV, maximum 5.5 at the 10 TeV edge) are indicative
   linear-model estimates: that refit's without-correlations null sits at whitened radius 3.0, where the radius-3
   checks of R2-R6 failed 3 of 4.
+
+**Final-verifier fixes (records only; verifier report `$CRFLUX_OUT/merge-r2/verify.md` at 89912d333, PASS with no
+blocking item).** No number, window or verdict changes except ALL-3's wording.
+- **S1, ALL-3 (corrects the final record's check line):** R2 itself ran only the static part, its test modules, the
+  reference inventory, naming and packaging; it did not run the full `run_all_checks` or `check_relocation`, and the
+  earlier "orchestrator's ALL-3 list" wording is withdrawn (no such record exists). The verifier runs cover both:
+  full `run_all_checks` (`--jobs 2 --module-timeout 1800`, at 89912d333) 32 pass / 2 fail; `check_relocation` 31 pass /
+  2 fail / 1 skip; static part 32 pass / 0 fail. The two failures are test_skill_scripts, which fails identically on
+  integration, and ams_optional, a wrapper timeout whose only failure without the timeout is test_provider_g3
+  (escalation 29), also on integration. **ALL-3: met — every failure fails identically on integration.**
+- **S3, verdict lines:** ALL-1 met (environment field at the start of this section). ALL-2 met (`workflow_check
+  acceptance`: 103 frozen entries, none added). ALL-4 met (check_naming 0 new findings, baseline not grown;
+  `workflow_check gaps` ok). ALL-5 met (check_layering passes; `workflow_check diff --work-package R2`: 7 files, all
+  within escalation 114's widening). ALL-6 met (no home path, user name, e-mail or run output committed; VALIDATION.md
+  under 2 MiB; about 168 KB added; compute-node names appear only as Slurm context, by precedent). ALL-7 met (the §0.8
+  report `$CRFLUX_OUT/r2/report.md`; done commit 575bee361).
+- **S2, sensitivity (fixed transport, after the escalation-117 primaries attribution):** with the p̄ source rescaled to
+  Reinert and Winkler's primaries and transport held, Δχ²(with) becomes 125.264 − 122.581 = 2.68 (outside 0.3 ± 1.0)
+  and the correlation effect 1.38 − 2.68 = −1.30 (`attribution/null-with.json`, `dm-with.json`). A sensitivity, not a
+  result.
+- **S4:** the with-correlations B/C + p̄ part, −2.45 against the paper's 126.2, lies inside ±4.1 (the without part,
+  −5.73, outside ±3.0, as N6 says); χ²_tot itself stays not evaluable.
+- **N1:** the χ² of 130.5 / 105.6 at the Table IV point (resumption 1) and the φ1-fixed variant prediction
+  (`search/variant-phi1-fixed-prediction.json`) were computed before their code was committed (0b0fe3a36 and
+  a6b49b2b8). The verifier reproduced the variant prediction identically with the committed code (null χ²
+  124.29083985198851). Neither number is a compared result.
+- **N2:** the φ0 = 0.72 values of escalation 117 (B1, N7) are indicative linear-model estimates, not R2-R4-converged
+  fits; they lie within whitened radius 1.1 of the accepted stencils (nulls 0.88 / 1.12, best DM 0.75 / 0.54), inside
+  the region where the anchors pass.
+- **N4:** the R2 test module no longer prints to stdout (driver output captured in the two tests that call it).
