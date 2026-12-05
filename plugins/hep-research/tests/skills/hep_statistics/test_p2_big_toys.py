@@ -123,13 +123,13 @@ class BigToyAdapter(unittest.TestCase):
 
     def test_refuses_s_up_coverage_rule(self):
         psf = bt.load_module()
-        orig = psf.observed_bbnfw_rows
+        orig = psf.observed_scan_rows
 
         def needs_ok(rows, masses):
             if any(r.get("status") != "ok" for r in rows):
                 raise ValueError("s_up not covered")
             return orig(rows, masses)
-        psf.observed_bbnfw_rows = needs_ok
+        psf.observed_scan_rows = needs_ok
         with self.assertRaisesRegex(bt.AdapterError, "e104"):
             bt.face_rule_check(psf)
 

@@ -44,7 +44,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PINNED = {  # lane dm's escalation-105 code (1f699fb09) and the escalation-103 fixed likelihood
-    "p2_slim_fit.py": "b591192e54850a215cd65c2562fede320108a30568f00d1a58a1e9d79bab3ff3",
+    "p2_slim_fit.py": "5ea9cee44c72dca4aa0c0f35ad384c2601f2b7681315ae7e325b3d148869ae0a",
     "p2_likelihood.py": "a14b1b51d23a117b132b6b144fb187061f79859cb41cc801de7fbad07fa1934b",
     "p2_fit_driver.py": "483a7f4fb063e513c0169c951ba7c265490fcbe54487dc69e85814e893053b71",
 }
@@ -288,12 +288,12 @@ def face_rule_check(psf) -> dict:
     sup = {"mass_gev": 20.0, "status": "not computed", "q0": 4.0, "theta_best": [0.0]}
     shat = {"mass_gev": 20.0, "status": "not computed"}
     try:
-        accepted = psf.observed_bbnfw_rows([ok, sup], [10.0, 20.0]) == [ok, sup]
+        accepted = psf.observed_scan_rows([ok, sup], [10.0, 20.0]) == [ok, sup]
     except ValueError:
         accepted = False
     need("e104 observed row with s_hat covered counts", accepted)
     try:
-        psf.observed_bbnfw_rows([ok, shat], [10.0, 20.0])
+        psf.observed_scan_rows([ok, shat], [10.0, 20.0])
         refused = False
     except ValueError:
         refused = True

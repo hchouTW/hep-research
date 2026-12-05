@@ -917,7 +917,7 @@ def anchored_toy_inputs(inputs: Path, manifest_sha: str) -> dict:
                          f"final {sorted(fin['profiles'])}")
     temps, _prov = direct_templates(f.p2, "bb-nfw", "nominal", f.joint["edges"]["pbar/p"])
     masses = sorted(temps)
-    rows = observed_bbnfw_rows(fin["sets"]["bb-nfw|nominal"]["rows"], masses)
+    rows = observed_scan_rows(fin["sets"]["bb-nfw|nominal"]["rows"], masses)
     observed = {"points": [{"mass": m, "result": {"q0": float(r["q0"]), "best": {"theta": r["theta_best"]},
                                                   "null": {"theta": null_doc["theta"]}}}
                            for m, r in zip(masses, rows)]}
@@ -930,7 +930,7 @@ def anchored_toy_inputs(inputs: Path, manifest_sha: str) -> dict:
             "observed": observed, "manifest_sha256": manifest_sha, "files": files, "set": set_name}
 
 
-def observed_bbnfw_rows(rows, masses):
+def observed_scan_rows(rows, masses):
     """The observed statistic's rows of final.json (bb-nfw nominal): the mass grid, each row with its s_hat point
     covered, i.e. carrying q0 and theta_best. Anchor rule item 6 as corrected by escalation 104 (VALIDATION 709e145fb,
     bigdm_anchor 19a3bf3a): s_up coverage is not needed, so a row whose limit is 'not computed' still counts."""
