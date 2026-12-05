@@ -15609,3 +15609,152 @@ it writes new files only and refuses to overwrite). Input to it: the final physi
 - *Deviation, stated:* while writing it, development versions were run three times with output to a scratch folder
   outside `$CRFLUX_OUT` (no input changed). Those outputs are not used. The records in the next entry come from the
   single run of this recorded file.
+
+**P2 review fix (escalation 112): B1 applied, S1–S7 recorded, Z and survival unchanged (review-fix worker,
+2026-12-05).** p2_review_fix.py 89fb4f32 (recorded in c41f48773) ran once on the login node, rc 0, 0 problems,
+output to `lanes/dm/slimdm/review-fix/` (new files; every input unchanged):
+
+| file | sha256 | what |
+|---|---|---|
+| final-xs1d-r2.json | 465615733c53d4e597165f1baf7c8fc70e30979adb33968287ee24963a0f26be | SLIM xs1 final with B1 applied; supersedes ca428d69 for limits |
+| final-xs2d-r2.json | d93c67cec73815a4c06d2b6e22f2d53ace05a81def7f660f96ce6487838ee592 | SLIM xs2 final with B1 applied; supersedes f84ba98c for limits |
+| review-fix-sidecar.json | 151d8721a4b6d5dec54dc5d803b6a7f7259fa1b05c813d70575e232d30fb2206 | `limits_label` of all four finals (the BIG finals have no row change), B1 list, checks, S2–S5 numbers |
+| p25-family-table-r3.json | e0e0be0aa079600e216ef1c5e7d7ebab0b39eb71afb17037e4b2c0afa24f7526 | **P25 family table, current**; supersedes r2 26eda850 |
+| p23-lines-r3.md | b9fc80375d0ae421de6f223382b10979c17e64dc16a6043ed2979a74c914894a | **P2-3 local lines, current**; supersedes r2 118e5dde |
+
+The per-row detail (every B1 row, the S2 sensitivity per template set, S3, S4, S1 and S5 tables) is in the companion,
+section "Escalation 112 detail": `examples/pbar-dm-search/VALIDATION-P2-detail.md` is now sha256
+4eff65dbcb405496550ae95f6c4a6d4c60ddced9d8ebbc0c2236773d3b783f15 (438,733 bytes). Its first 428,113 bytes are
+unchanged (`head -c 428113` gives 6a447b11…, the escalation-111 hash), so the escalation-111 byte check still holds on
+that prefix.
+
+*B1 (blocking).* Rows whose best-fit χ² exceeds the null's are mixed-model, not profile-likelihood rows.
+- The review's counts are **confirmed**:
+  - SLIM xs1: 60 of 310 computed rows; bb̄-NFW nominal limits **47 → 38**/53.
+  - SLIM xs2: 79 of 271; bb̄-NFW nominal **44 → 32**/53.
+  - Largest excess 3.67 and 3.75. Every B1 row uses a2b for ŝ and s_up, at δγ_inj = 0, with q0 = 0 (clipped).
+  - The counts are the same for any floor between 1e-4 and 0.07 (largest non-a2b excess 9.6e-5, the null offset; smallest positive a2b excess 0.075). Note that the review's remedy text says "more than the 0.1 check tolerance", but its own 38/32 match "exceeds the null's" (> 0.01). At 0.1, xs2 would give 75 rows and 33/53. Escalation 112's wording ("exceeds the null's") is applied.
+- The remaining a2b rows are labelled "mixed-model: base-model null against a bound-centred anchor; q0 a lower bound, s_95 likely conservative": 66 (SLIM xs1) and 42 (SLIM xs2). bb̄-NFW nominal: 9 (0.8–2 TeV) and 6 (0.9–1.5 TeV).
+- **BIG has no such row**: none of 168 / 237 computed rows exceeds χ²_null + 0.01, and none is at δγ_inj = 0.
+- **No Z_local, Z_global or survival verdict changes.** For all 40 template sets × 4 combinations:
+  - the governing Z_local (escalation 109) and the limit-computed maximum are unchanged;
+  - the four Z_global, recomputed with scan_limits.gross_vitells with the B1 masses dropped, equal the records (1.3762, 1.8706, 2.2388, 2.3554; N(0.5) = 1 each);
+  - survival (a6eec782) depends only on the nulls' −2 ln L and the gate, which are unchanged;
+  - all four ŝ maxima stay as validated.
+- Not computed, all sets: SLIM 40 → 100 (xs1) and 79 → 158 (xs2). BIG stays 182 / 113.
+- **Stated limit corrected** (it replaces "anchor chosen per point: at most 0.2 in q0 and the 2.71 level" in the finals, rule b9a342cca item 5):
+  - each covering model is within 0.1 of the direct χ² at its own point, but q0 and the 2.71 level are differences against the base model's χ²_null;
+  - the "≤ 0.2 from mixing" bound holds only where the ŝ anchor's own s = 0 fit agrees with the null's χ²;
+  - it does not hold for a2b (re-centred on δγ_inj = 0, escalation 104). Those rows are not computed (B1) or labelled mixed-model.
+  - CP1 notice: SLIM q0(m) has a model step at 750 → 800 GeV, 5.32 → 0.89 (xs1) and 4.07 → 0.00 (xs2; 800 GeV is now a B1 row).
+
+*S1 (label on every Z and limit).*
+- Every Z and every limit in P2 (the P2-2 and P2-3 rows below, the r3 table, the r3 lines, the finals' `limits_label`) carries: "conditional on a background model that fails goodness of fit".
+  - Joint p: 1.5e-21 (BIG xs1), 6.4e-23 (BIG xs2), 1.1e-35 (SLIM xs1), 1.7e-36 (SLIM xs2). These are driven by the proton flux: p ≈ 2.1e-24, 3.2e-25, 2.1e-43, 2.8e-43 (χ²/72 268–380).
+  - p̄/p: p 2.6e-5, 4.8e-6, 1.8e-6, 2.7e-7, concentrated at 8.48–41.9 GV (p 1.7e-5 to 4.3e-6), where the DM best fit sits.
+  - The DM fit does not restore p̄/p goodness of fit: with all of q0 credited to p̄/p, p ≤ 8e-5, 3e-5, 2e-5, 3e-6.
+- A local excess in that range cannot be separated from background mismodelling with this model set.
+- `limits_label` is filled in final-xs{1,2}d-r2 and in the sidecar for BIG. The finals at ca428d69 / f84ba98c / cef44270 / 87e08e3f keep `null` and are not rewritten.
+
+*S2 (coverage beyond a closer failed check; stated limit, counts confirmed).* r_acc is the largest passed distance (P2-R10), and a failed check closer in does not shrink it. Results resting on base-model points beyond the innermost failed base check (q0 rows / computed limits):
+- BIG xs1: 0 / 0 (no failure inside r_acc_0 1.044);
+- BIG xs2: 24 / 103 of 237 (failures at d 1.060, 1.103, 1.151 inside 1.353);
+- SLIM xs1: 40 / 40 of 310, after B1 of 250 (failures at 1.411 and 1.576, the latter Δχ² +0.54, inside 1.763);
+- SLIM xs2: 7 / 11 of 271, after B1 of 192 (failure at 1.527, Δχ² +0.61, inside 1.573).
+
+Sensitivity (information only, no rule change). Cut r_acc at the first failure; points with a passed direct check at that exact point are kept; no anchor is re-selected.
+- Lost: BIG xs2 24 local values and 103 limits (bb̄-NFW nominal 35 → 21); SLIM xs1 40 / 40 (bb̄-NFW nominal 38 → 35); SLIM xs2 7 / 11 (32 → 32).
+- No bb̄-NFW nominal maximum moves.
+- Under the cut, the ratio-scaled bb̄-NFW and ratio-scaled Einasto maxima of BIG xs2 would move from 160 to 150 GeV (2.79 → 2.75).
+
+*S3 (face fractions).* The face fractions match the χ²₅ tail beyond r_acc_0:
+
+| combination | P(χ²₅ > r_acc_0²) | measured |
+|---|---|---|
+| BIG xs1 | 0.955 | 0.95 |
+| BIG xs2 | 0.872 | 0.81 |
+| SLIM xs1 | 0.683 | 0.80 |
+| SLIM xs2 | 0.780 | 0.87 |
+
+So the linearised source model is validated within r_acc 1.0–1.8 Σ_loc-whitened units. That is smaller than the 68 % region of the five source parameters (median ‖z‖ for χ²₅ is 2.1). The asymptotic calibration could not be checked by toys, and Z_global is conditional on the linearisation.
+
+Information only (the reviewer's `toycheck.py` on the four pilot blocks; base-model (face) toys taken as exact; not recomputed here): the implied E[N(0.5)] is ≈ 0.65–1.2, flat in u. It supports N = 1 as about right or slightly conservative. No pilot toy statistic is a calibration.
+
+*S4 (local lines ≥ 3 outside the trials set).* Each now carries, in the r3 table (`caution`) and the r3 lines: "local; outside the 53-mass bb̄-NFW nominal trials set; no look-elsewhere correction over its own masses, nor over channel or halo; conditional", plus "family fails P25" for SLIM. The own-grid value is my recomputation: the Gross–Vitells form of scan_limits.gross_vitells over the line's ŝ-covered masses, u0 = 0.5, N counting a start above u0, the smaller of with/without the B1 rows.
+- SLIM xs2 W⁺W⁻-NFW 3.63 at 240 GeV → ≈ 2.7 (N = 2). It has no limit at that mass, and its q0 curve has a model step.
+- SLIM xs1 W⁺W⁻-NFW 3.48 → ≈ 2.5 (N = 2 with the B1 rows; 2.7 without).
+- BIG xs2 W⁺W⁻-NFW 3.10 / 3.11 → ≈ 2.3 (N = 1). This is the largest Z in a combination that has not failed.
+- SLIM xs2 bb̄-CosmiXs 3.04 / 3.05 → 2.2 / 2.0.
+- The rest: SLIM bb̄-NFW ratio-scaled 3.08 / 3.17 and Einasto 3.07–3.17 → 2.2–2.4; SLIM xs2 core-0.5 ratio-scaled 3.00 → 2.2. bb̄-NFW ratio-scaled is a variant of the trials set, and its Z_global is computed for the nominal only.
+
+These agree with the reviewer's ~2.3–2.7σ. Never print one beside the bb̄-NFW Z_global without this text. The W⁺W⁻ preference over bb̄ comes from a harder spectrum fitting the 10–40 GV misfit; it is not independent evidence.
+
+*S5 (δγ_inj ≥ 0 basis corrected).*
+- The bound is **P2's model domain** (P2-R4: the usine injection break only hardens, so δγ_inj < 0 is not a softening). It is **not** the provider's declared domain: usine and emulator-pbar declare δγ_inj ∈ [−1, 1] (adapters/cr-propagation/adapter.json).
+- This corrects the wording of escalation 100's rule text (61b0574de), the escalation 100/105 records and the catch-up stated-limits block ("enforced as the provider domain").
+- The bound is not a face (escalation 105).
+- Limits at the bound are conditional on a hardening-only injection break at R_break = 2000 GV (itself at its bound). Computed limits at δγ_inj = 0: SLIM 126 → 66 (xs1) and 121 → 42 (xs2) after B1, every one an a2b mixed-model row. BIG has none.
+- The four maxima have δγ_inj 0.15–0.35 and are untouched.
+
+*S6 (P25 bracket).*
+- The ν values (χ²₁, χ²₂) are **heuristics**: both families and both sets have the same 7 fitted parameters, so these are non-nested models of equal dimension. The Royall bound can establish failure, never survival.
+- The cross-section verdict "undetermined" comes **only from the χ²/ndof-scaled members** (P2-R11 members 4–6), i.e. it is a consequence of the GOF failure.
+  - Unscaled, every member disfavours xs2 for BIG (p ≤ 0.0049).
+  - For SLIM, the unscaled χ²₂/Royall members already give 0.068.
+- Propagation fails under every member (largest p 1.2e-8), which is robust.
+- The family comparison excludes the families' B/C fit quality (F1C).
+- The r3 table's `survival` and `comparison_gate` fields now carry the P2-R11 verdicts (a6eec782) and the gate PASS (60f1871a), replacing r2's stale "not stated" / "not re-run" text.
+
+*S7 (P2-3 PARTIAL is a physics gap for CP1).* Every Z and limit is for one covariance model (P2-R9's C) and one modulation model (one force-field φ for 2011–2018, across the polarity reversal). These are the axes most likely to change the local significance:
+- the 8.5–42 GV p̄/p misfit and its significance depend on the data covariance's correlation lengths;
+- the low-R p̄/p and the p-flux misfit depend on modulation (SLIM φ 0.68 against BIG 0.90 GV).
+
+PARTIAL is the correct physics description, not only a wording question.
+
+**P2 criterion verdicts, amended after the final physics review (escalation 112).** These supersede the P2-2 and P2-3 rows of the catch-up verdict entry (0ff762bce). The other rows stand.
+
+| criterion | verdict as found | evidence |
+|---|---|---|
+| P2-2 | **MET as worded; every Z conditional on a background model that fails goodness of fit** (joint p 1.5e-21 to 1.7e-36, proton-driven; p̄/p p 2.6e-5 to 2.7e-7 at 8.48–41.9 GV, where the DM best fit sits). Z_local 2.38 / 2.77 (BIG xs1 / xs2, headline), 3.07 / 3.17 (SLIM, family fails P25). Z_global (Gross–Vitells, asymptotic, not toy-calibrated, conditional on the linearised source model) 1.38 / 1.87 / 2.24 / 2.36. Local lines ≥ 3 outside the trials set carry the S4 caution. | as before, plus this entry, the r3 table e0e0be0a and the sidecar 151d8721 |
+| P2-3 | **PARTIAL**, and a physics gap for CP1 (S7): covariance and modulation are single-model. Propagation and cross-section set are judged under P2-R11 (SLIM fails robustly; the set axis is undetermined only through the χ²/ndof-scaled members). Limits after B1: bb̄-NFW nominal BIG 31 / 35, SLIM 38 / 32 of 53; every limit is conditional. | p25-family-table-r3.json e0e0be0a, p23-lines-r3.md b9fc8037, p25-survival.json a6eec782, p25-gate-r2.json 60f1871a, final-xs{1,2}d-r2 46561573 / d93c67ce |
+
+**P2 stated limits r2 (escalation 112; supersede the catch-up block for CP1).** Items marked (new) or (amend) follow the final physics review; the others stand as recorded.
+1. **Goodness of fit (amend, S1).** Every Z and every limit is conditional on a background model that fails goodness of fit:
+   - joint p 1.5e-21 to 1.7e-36;
+   - p flux p 2.1e-24 to 2.8e-43;
+   - p̄/p p 2.6e-5 to 2.7e-7, concentrated at 8.48–41.9 GV where the DM best fit sits.
+
+   The DM fit does not restore it (p ≤ 8e-5).
+2. **Headline family.** BIG, with "transport not profiled" (held at F1C and linearised, J Σ_T Jᵀ). BIG's J stop was missed (1.58 % / 1.82 %, escalation 99). SLIM fails P25 and is shown alongside.
+3. **Global significance (amend).** Gross–Vitells, asymptotic, not toy-calibrated, u0 = 0.5, N = 1 from the single observed scan (±0.3σ for N between 0.7 and 3).
+   - The pilot face toys imply E[N(0.5)] ≈ 0.65–1.2 (information only).
+   - SLIM's q0(m) has a model step at 750 → 800 GeV. At u0 = 0.5 it adds no upcrossing. BIG's anchor switches are ordinary slopes, not steps (review N1; the earlier "steps of 0.86 / 1.15 at 260 GeV" wording is withdrawn).
+4. **Linearised source model (new, S3).** Validated within r_acc 1.0–1.8 whitened units, which is smaller than the source parameters' 68 % region. The face fractions of 0.80–0.95 equal the χ²₅ tail beyond r_acc_0. The asymptotic calibration could not be checked.
+5. **Coverage (new, S2 and B1).**
+   - Three base models claim coverage beyond a closer failed check: BIG xs2 24 / 103, SLIM xs1 40 / 40, SLIM xs2 7 / 11 (q0 rows / limits).
+   - The "≤ 0.2 from mixing" bound does not hold for SLIM's a2b rows. Rows above the null are not computed (SLIM bb̄-NFW limits 38/53 and 32/53); the remaining a2b rows are mixed-model (q0 a lower bound, s_95 likely conservative).
+6. **Not computed (amend).** BIG has no bb̄-NFW nominal limit above 600 GeV (xs1; 400 GeV also missing) or above 800 GeV (xs2; 500 GeV also missing), because a1 has no check and covers nothing. Not-computed rows, all sets: BIG 182 / 113, SLIM 100 / 158 (after B1).
+7. **Domain bound (amend, S5).** δγ_inj ≥ 0 is P2's model domain (P2-R4); usine declares [−1, 1]. It is not a face. Limits at the bound (SLIM only: 66 / 42) are conditional on a hardening-only break at R_break = 2000 GV.
+8. **P25 (amend, S6, S7).**
+   - Survival comes from P2-R11's bracket, not toys; SLIM fails robustly.
+   - The set axis is undetermined only through the χ²/ndof-scaled members; ν values are heuristics.
+   - Covariance and modulation are single-model, and they are the axes most likely to move the significance.
+   - The family comparison excludes B/C fit quality.
+   - The gate was applied at the centre runs, 0.19–0.29 units from θ̂0. The tool's domain field was vacuous; the domain was checked by hand.
+9. **Local lines (new, S4).** Z_local ≥ 3 outside the trials set (SLIM xs2 W⁺W⁻ 3.63, SLIM xs1 W⁺W⁻ 3.48, BIG xs2 W⁺W⁻ 3.10, and the others in the r3 lines) are ≈ 1.9–2.7σ after a Gross–Vitells-form correction over their own grids, before channel or halo trials. The convention is escalation 109's, with the limit-computed maximum beside it.
+10. **Cross sections (amend).**
+    - C_xs is W17's flux-level covariance, also used for set 1, and held constant above W17's last centre.
+    - **(new)** Set 2 has no sub-threshold production below T′ = 5.5 GeV/n (pHe/HeHe), which affects p̄ ≲ 1 GeV.
+    - The 3–4 % set difference is the only set axis.
+11. **Modulation.** One force-field φ for 2011–2018 across the 2012–2014 polarity reversal. bb̄ M ≲ 50 GeV is modulation-dominated. He is ³He + ⁴He with per-run f3 (escalations 93 and 103; before the 103 fix the effect was ≤ 0.0072 σ_data, and everything is rerun).
+12. **Templates (amend).**
+    - The nominal is the raw 2D excess, likely conservative for limits and understated for significance; ratio-scaled is beside it.
+    - **(new)** The 1D/2D ³He fraction difference of about 33 % joins the 1D → 2D systematic (escalation 93 note).
+    - Set 2 reuses set-1 templates exactly.
+    - Centre-only sets are outside the global claim.
+    - The 2D tertiary precision is unbounded (two-run check never requested).
+13. **Conventions.** L = 10 kpc (R2 uses 4 kpc). ρ_⊙ = 0.3 GeV cm⁻³ at 8.33 kpc; limits scale as ρ_⊙⁻². Limits use Δχ² = 2.71 one-sided, no CLs.
+14. **Rule changes after a result, by the maintainer.** Escalations 100, 101, 104, 105, 106 and 108 changed rules after results; each is a CP1 notice. Escalation 112 narrows claims only.
+15. **Run count.** 1990 (main) against 1988 attempts from the campaign states; under the cap either way.
+
+*Note on earlier tables.* The tables in this section and in the companion written before this entry are kept as recorded (append-only). Where they print SLIM bb̄-NFW limit counts 47/53 and 44/53, Z values without the label, or local lines ≥ 3 without the caution, this entry and the r3 files govern. This covers the r15/r2 table excerpts above and the companion's lane entries.

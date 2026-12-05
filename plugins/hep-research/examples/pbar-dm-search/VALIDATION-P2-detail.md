@@ -4819,3 +4819,133 @@ BIG rows (2026-12-04, bigdm-r13).**
 - *P25:* lanes/bigdm/p25-big-rows.json 8684b2fc5a8e7cae758f4c87d7909cd2dc301993b947fcaece9cf6169fc6e352 holds the BIG
   final rows with these global significances, for lane dm or main to merge into slimdm/p25-family-table-draft.json.
   There is no survival statement before the P25 toy-calibration rule.
+
+## Escalation 112 detail (P2 review fix, 2026-12-05)
+
+Appended after the escalation-111 move; everything above this heading is unchanged (its first 428,113 bytes keep
+sha256 6a447b111bb9be0b17f9f1a853ae8d66e6468c93d5951e05184c32b609ce7f55). Every number below comes from
+`lanes/dm/slimdm/review-fix/review-fix-sidecar.json` sha256 151d8721a4b6d5dec54dc5d803b6a7f7259fa1b05c813d70575e232d30fb2206,
+written by p2_review_fix.py 89fb4f32 (recorded in c41f48773). The summary and the verdicts are in VALIDATION.md.
+
+### B1: rows marked not computed (χ²(ŝ) − χ²_null > 0.01; all use anchor a2b for ŝ and s_up, all at δγ_inj = 0)
+
+| combination | template set | limits before → after | B1 rows (mass GeV: χ²(ŝ) − χ²_null) | a2b rows kept, labelled mixed-model |
+|---|---|---|---|---|
+| SLIM xs1 | bb-nfw nominal | 47 → 38 of 53 | 2500: +0.18, 3000: +0.71, 4000: +1.35, 5000: +1.74, 6000: +2.02, 7000: +2.24, 8000: +2.44, 9000: +2.59, 10000: +2.73 | 9 |
+| SLIM xs1 | bb-nfw ratio-scaled | 48 → 39 of 53 | 2500: +0.26, 3000: +0.78, 4000: +1.41, 5000: +1.80, 6000: +2.07, 7000: +2.29, 8000: +2.49, 9000: +2.64, 10000: +2.78 | 9 |
+| SLIM xs1 | WW-nfw nominal | 33 → 27 of 43 | 1500: +0.08, 1700: +0.57, 2000: +1.25, 2500: +2.12, 3000: +2.76, 4000: +3.63 | 11 |
+| SLIM xs1 | WW-nfw ratio-scaled | 34 → 28 of 43 | 1500: +0.16, 1700: +0.65, 2000: +1.32, 2500: +2.18, 3000: +2.81, 4000: +3.67 | 11 |
+| SLIM xs1 | bb-cosmixs-nfw nominal | 13 → 10 of 13 | 3000: +1.15, 5000: +2.13, 10000: +3.15 | 2 |
+| SLIM xs1 | bb-cosmixs-nfw ratio-scaled | 13 → 10 of 13 | 3000: +1.21, 5000: +2.19, 10000: +3.20 | 2 |
+| SLIM xs1 | bb-einasto nominal | 48 → 39 of 53 | 2500: +0.19, 3000: +0.71, 4000: +1.35, 5000: +1.74, 6000: +2.02, 7000: +2.24, 8000: +2.44, 9000: +2.59, 10000: +2.74 | 9 |
+| SLIM xs1 | bb-einasto ratio-scaled | 48 → 39 of 53 | 2500: +0.26, 3000: +0.78, 4000: +1.41, 5000: +1.80, 6000: +2.08, 7000: +2.29, 8000: +2.49, 9000: +2.64, 10000: +2.79 | 9 |
+| SLIM xs1 | bb-nfw-core0.5 nominal | 13 → 10 of 13 | 3000: +0.71, 5000: +1.74, 10000: +2.73 | 2 |
+| SLIM xs1 | bb-nfw-core0.5 ratio-scaled | 13 → 10 of 13 | 3000: +0.78, 5000: +1.80, 10000: +2.78 | 2 |
+| SLIM xs2 | bb-nfw nominal | 44 → 32 of 53 | 800: +0.09, 1700: +0.32, 2000: +0.77, 2500: +1.34, 3000: +1.79, 4000: +2.33, 5000: +2.64, 6000: +2.86, 7000: +3.03, 8000: +3.18, 9000: +3.30, 10000: +3.41 | 6 |
+| SLIM xs2 | bb-nfw ratio-scaled | 47 → 34 of 53 | 800: +0.18, 1500: +0.07, 1700: +0.40, 2000: +0.85, 2500: +1.42, 3000: +1.86, 4000: +2.38, 5000: +2.70, 6000: +2.91, 7000: +3.08, 8000: +3.23, 9000: +3.35, 10000: +3.46 | 5 |
+| SLIM xs2 | WW-nfw nominal | 20 → 13 of 43 | 1100: +0.24, 1200: +0.62, 1300: +0.94, 1500: +1.48, 1700: +1.90, 2000: +2.46, 2500: +3.15 | 8 |
+| SLIM xs2 | WW-nfw ratio-scaled | 20 → 13 of 43 | 1100: +0.34, 1200: +0.71, 1300: +1.02, 1500: +1.55, 1700: +1.97, 2000: +2.52, 2500: +3.20 | 8 |
+| SLIM xs2 | bb-cosmixs-nfw nominal | 12 → 8 of 13 | 2000: +1.12, 3000: +2.19, 5000: +2.97, 10000: +3.75 | 1 |
+| SLIM xs2 | bb-cosmixs-nfw ratio-scaled | 12 → 9 of 13 | 2000: +1.20, 3000: +2.25, 5000: +3.02 | 1 |
+| SLIM xs2 | bb-einasto nominal | 45 → 33 of 53 | 800: +0.09, 1700: +0.32, 2000: +0.77, 2500: +1.35, 3000: +1.80, 4000: +2.33, 5000: +2.64, 6000: +2.86, 7000: +3.03, 8000: +3.19, 9000: +3.30, 10000: +3.42 | 6 |
+| SLIM xs2 | bb-einasto ratio-scaled | 47 → 34 of 53 | 800: +0.19, 1500: +0.08, 1700: +0.41, 2000: +0.85, 2500: +1.42, 3000: +1.86, 4000: +2.39, 5000: +2.70, 6000: +2.91, 7000: +3.08, 8000: +3.23, 9000: +3.35, 10000: +3.46 | 5 |
+| SLIM xs2 | bb-nfw-core0.5 nominal | 11 → 7 of 13 | 2000: +0.77, 3000: +1.79, 5000: +2.64, 10000: +3.41 | 1 |
+| SLIM xs2 | bb-nfw-core0.5 ratio-scaled | 13 → 9 of 13 | 2000: +0.85, 3000: +1.86, 5000: +2.70, 10000: +3.46 | 1 |
+
+- SLIM xs1: 60 of 310 computed rows; largest excess 3.67; bb̄-NFW nominal limits 47 → 38 of 53; q0 at 750 / 800 GeV 5.32 / 0.89; Z_global recomputed with the B1 masses dropped 2.2388 (recorded 2.2388, N(0.5) = 1).
+- SLIM xs2: 79 of 271 computed rows; largest excess 3.75; bb̄-NFW nominal limits 44 → 32 of 53; q0 at 750 / 800 GeV 4.07 / 0.00; Z_global recomputed with the B1 masses dropped 2.3554 (recorded 2.3554, N(0.5) = 1).
+- BIG xs1: no row with χ²(ŝ) − χ²_null > 0.01 (168 computed rows); no computed row at δγ_inj = 0; Z_global recomputed 1.3762 (recorded 1.3762).
+- BIG xs2: no row with χ²(ŝ) − χ²_null > 0.01 (237 computed rows); no computed row at δγ_inj = 0; Z_global recomputed 1.8706 (recorded 1.8706).
+
+### S2: coverage claimed beyond a closer failed base check
+
+| combination | r_acc_0 | failed base checks inside r_acc_0 (d: Δχ²) | q0 rows / limits on base points beyond the innermost failure (before B1, of computed) | same after B1 |
+|---|---|---|---|---|
+| BIG xs1 | 1.044 | none | 0 / 0 of 168 | 0 / 0 of 168 |
+| BIG xs2 | 1.353 | 1.060: +0.073, 1.103: +0.140, 1.151: +0.080 | 24 / 103 of 237 | 24 / 103 of 237 |
+| SLIM xs1 | 1.763 | 1.411: -0.104, 1.576: +0.540 | 40 / 40 of 310 | 40 / 40 of 250 |
+| SLIM xs2 | 1.573 | 1.527: +0.611 | 7 / 11 of 271 | 7 / 11 of 192 |
+
+Sensitivity (information only, no rule change): r_acc of the base model cut at the innermost failed check; base-model points beyond it become not computed unless that exact point has a passed direct check; no anchor re-selection (an upper bound on the loss).
+
+| combination | template set | local values lost | limits lost | limits after cut | governing maximum after cut |
+|---|---|---|---|---|---|
+| BIG xs2 | bb-nfw nominal | 4 | 14 | 21 | 160 GeV, 2.77 |
+| BIG xs2 | bb-nfw ratio-scaled | 4 | 15 | 22 | 150 GeV, 2.75 (moves) |
+| BIG xs2 | WW-nfw nominal | 2 | 16 | 13 | 150 GeV, 3.10 |
+| BIG xs2 | WW-nfw ratio-scaled | 2 | 17 | 12 | 150 GeV, 3.11 |
+| BIG xs2 | bb-cosmixs-nfw nominal | 1 | 4 | 5 | 200 GeV, 2.60 |
+| BIG xs2 | bb-cosmixs-nfw ratio-scaled | 1 | 4 | 5 | 200 GeV, 2.60 |
+| BIG xs2 | bb-einasto nominal | 4 | 13 | 23 | 160 GeV, 2.77 |
+| BIG xs2 | bb-einasto ratio-scaled | 4 | 15 | 22 | 150 GeV, 2.75 (moves) |
+| BIG xs2 | bb-nfw-core0.5 nominal | 1 | 2 | 6 | 200 GeV, 2.69 |
+| BIG xs2 | bb-nfw-core0.5 ratio-scaled | 1 | 3 | 5 | 200 GeV, 2.70 |
+| SLIM xs1 | bb-nfw nominal | 4 | 3 | 35 | 240 GeV, 3.07 |
+| SLIM xs1 | bb-nfw ratio-scaled | 4 | 4 | 35 | 240 GeV, 3.08 |
+| SLIM xs1 | WW-nfw nominal | 12 | 8 | 19 | 280 GeV, 3.48 |
+| SLIM xs1 | WW-nfw ratio-scaled | 12 | 9 | 19 | 260 GeV, 3.47 |
+| SLIM xs1 | bb-cosmixs-nfw nominal | 0 | 2 | 8 | 200 GeV, 2.87 |
+| SLIM xs1 | bb-cosmixs-nfw ratio-scaled | 0 | 2 | 8 | 200 GeV, 2.87 |
+| SLIM xs1 | bb-einasto nominal | 4 | 4 | 35 | 240 GeV, 3.07 |
+| SLIM xs1 | bb-einasto ratio-scaled | 4 | 4 | 35 | 240 GeV, 3.09 |
+| SLIM xs1 | bb-nfw-core0.5 nominal | 0 | 2 | 8 | 300 GeV, 2.88 |
+| SLIM xs1 | bb-nfw-core0.5 ratio-scaled | 0 | 2 | 8 | 300 GeV, 2.88 |
+| SLIM xs2 | bb-nfw nominal | 1 | 0 | 32 | 240 GeV, 3.17 |
+| SLIM xs2 | bb-nfw ratio-scaled | 1 | 2 | 32 | 240 GeV, 3.17 |
+| SLIM xs2 | WW-nfw nominal | 1 | 0 | 13 | 240 GeV, 3.63 |
+| SLIM xs2 | WW-nfw ratio-scaled | 1 | 1 | 12 | 240 GeV, 3.61 |
+| SLIM xs2 | bb-cosmixs-nfw nominal | 0 | 1 | 7 | 200 GeV, 3.04 |
+| SLIM xs2 | bb-cosmixs-nfw ratio-scaled | 1 | 1 | 8 | 200 GeV, 3.05 |
+| SLIM xs2 | bb-einasto nominal | 1 | 1 | 32 | 240 GeV, 3.17 |
+| SLIM xs2 | bb-einasto ratio-scaled | 1 | 2 | 32 | 240 GeV, 3.17 |
+| SLIM xs2 | bb-nfw-core0.5 nominal | 0 | 1 | 6 | 200 GeV, 2.98 |
+| SLIM xs2 | bb-nfw-core0.5 ratio-scaled | 0 | 2 | 7 | 200 GeV, 3.00 |
+
+BIG xs1: no failed base check inside r_acc_0; nothing changes.
+
+### S3: face fractions against the χ²₅ tail beyond r_acc_0
+
+| combination | r_acc_0 | predicted P(χ²₅ > r_acc_0²) | measured pilot face fraction (100 toys) |
+|---|---|---|---|
+| BIG xs1 | 1.044 | 0.955 | 0.95 |
+| BIG xs2 | 1.353 | 0.872 | 0.81 |
+| SLIM xs1 | 1.763 | 0.683 | 0.80 |
+| SLIM xs2 | 1.573 | 0.780 | 0.87 |
+
+### S4: local lines with Z_local ≥ 3 outside the 53-mass bb̄-NFW nominal trials set
+
+Own-grid value: the Gross–Vitells form of scan_limits.gross_vitells over the line's own ŝ-covered q0 sequence in mass order, u0 = 0.5, N = upcrossings of 0.5 (+1 if the scan starts above 0.5, at least 1). Before B1 the B1 masses (q0 = 0) sit in the sequence; after B1 they are dropped. The caution quotes the smaller value. Information only: no correction over channel or halo.
+
+| combination | template set | best mass | Z_local | limit at that mass | N before / after B1 | own-grid Z before / after B1 |
+|---|---|---|---|---|---|---|
+| BIG xs2 | WW-nfw nominal | 150 GeV | 3.10 | yes | 1 / 1 | 2.28 / 2.28 |
+| BIG xs2 | WW-nfw ratio-scaled | 150 GeV | 3.11 | yes | 1 / 1 | 2.28 / 2.28 |
+| SLIM xs1 | bb-nfw ratio-scaled | 240 GeV | 3.08 | yes | 1 / 1 | 2.26 / 2.26 |
+| SLIM xs1 | WW-nfw nominal | 280 GeV | 3.48 | no | 2 / 1 | 2.50 / 2.72 |
+| SLIM xs1 | WW-nfw ratio-scaled | 260 GeV | 3.47 | yes | 2 / 2 | 2.48 / 2.48 |
+| SLIM xs1 | bb-einasto nominal | 240 GeV | 3.07 | yes | 1 / 1 | 2.24 / 2.24 |
+| SLIM xs1 | bb-einasto ratio-scaled | 240 GeV | 3.09 | yes | 1 / 1 | 2.26 / 2.26 |
+| SLIM xs2 | bb-nfw ratio-scaled | 240 GeV | 3.17 | yes | 1 / 1 | 2.36 / 2.36 |
+| SLIM xs2 | WW-nfw nominal | 240 GeV | 3.63 | no | 2 / 2 | 2.68 / 2.68 |
+| SLIM xs2 | WW-nfw ratio-scaled | 240 GeV | 3.61 | no | 2 / 2 | 2.65 / 2.65 |
+| SLIM xs2 | bb-cosmixs-nfw nominal | 200 GeV | 3.04 | no | 1 / 1 | 2.20 / 2.20 |
+| SLIM xs2 | bb-cosmixs-nfw ratio-scaled | 200 GeV | 3.05 | yes | 2 / 2 | 1.95 / 1.95 |
+| SLIM xs2 | bb-einasto nominal | 240 GeV | 3.17 | yes | 1 / 1 | 2.36 / 2.36 |
+| SLIM xs2 | bb-einasto ratio-scaled | 240 GeV | 3.17 | yes | 1 / 1 | 2.36 / 2.36 |
+| SLIM xs2 | bb-nfw-core0.5 ratio-scaled | 200 GeV | 3.00 | yes | 1 / 1 | 2.15 / 2.15 |
+
+### S1: goodness of fit per null (from each null record's `gof`)
+
+| combination | joint χ²/192 (p) | p flux χ²/72 (p) | p̄/p χ²/58 (p) | p̄/p 8.48–41.9 GV χ²/20 (p) | p̄/p p after DM, all of q0 credited (bound) |
+|---|---|---|---|---|---|
+| BIG xs1 | 440.3 (1.5e-21) | 268.3 (2.1e-24) | 112.2 (2.6e-05) | 57.5 (1.7e-05) | ≤ 8e-05 |
+| BIG xs2 | 451.3 (6.4e-23) | 273.3 (3.2e-25) | 118.5 (4.8e-06) | 61.5 (4.1e-06) | ≤ 3e-05 |
+| SLIM xs1 | 546.1 (1.1e-35) | 380.0 (2.1e-43) | 122.1 (1.8e-06) | 61.5 (4.2e-06) | ≤ 2e-05 |
+| SLIM xs2 | 551.6 (1.7e-36) | 379.3 (2.8e-43) | 128.9 (2.7e-07) | 61.4 (4.3e-06) | ≤ 3e-06 |
+
+### S5: computed limits at δγ_inj = 0
+
+- BIG xs1: 0 before B1, 0 after.
+- BIG xs2: 0 before B1, 0 after.
+- SLIM xs1: 126 before B1, 66 after (all remaining ones are a2b mixed-model rows).
+- SLIM xs2: 121 before B1, 42 after (all remaining ones are a2b mixed-model rows).
