@@ -166,6 +166,21 @@ class Verdict(unittest.TestCase):
         self.assertAlmostEqual(pts[1][0] - u[0], 0.1 / 100.0)      # whitened step 0.1 in a diagonal Fisher
 
 
+class FisherKeys(unittest.TestCase):
+    def test_verdict_and_stencil_agree_on_the_fisher_key(self):
+        F = np.diag([1.0, 2.0, 3.0, 4.0, 5.0])
+        H = [[9.0, 0.5], [0.5, 8.0]]
+        full = drv.full_fisher(F.tolist(), [1, 3], H)
+        self.assertEqual(full[1][1], 9.0)
+        self.assertEqual(full[1][3], 0.5)
+        self.assertEqual(full[0][0], 1.0)
+        self.assertEqual(drv.fisher_of({"fisher": full}), full)
+        old = {"fisher_u_judged": F.tolist(), "judged": [0, 1, 2, 3, 4]}       # a verdict written before the fix
+        self.assertEqual(drv.fisher_of(old), F.tolist())
+        with self.assertRaises(SystemExit):
+            drv.fisher_of({"fisher_u_judged": H, "judged": [1, 3]})
+
+
 class Significance(unittest.TestCase):
     def test_paper_local_values(self):
         self.assertAlmostEqual(m.z_local(3.5), 1.87, places=2)     # Table II: 1.9 sigma

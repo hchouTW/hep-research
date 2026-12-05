@@ -387,6 +387,23 @@ def profiled_chi2(lis, setup1, case, phi1_fixed=None, dm=None):
     return float(best.fun), [float(x) for x in best.x]
 
 
+def fisher_of(doc: dict):
+    """The 5 x 5 Fisher matrix in u of a verdict (or search) JSON: its "fisher" if present, else "fisher_u_judged"
+    when every coordinate was judged (verdicts written before the full matrix was added)."""
+    if "fisher" in doc:
+        return np.asarray(doc["fisher"], dtype=float).tolist()
+    if "fisher_u_judged" in doc and list(doc.get("judged", [])) == list(range(5)):
+        return np.asarray(doc["fisher_u_judged"], dtype=float).tolist()
+    raise SystemExit("no 5 x 5 Fisher matrix in the given JSON (fisher, or fisher_u_judged with all five judged)")
+
+
+def full_fisher(stage_fisher, judged, judged_block):
+    """The stage's Fisher matrix with the judged block replaced by the verdict's Hessian in u."""
+    F = np.array(stage_fisher, dtype=float)
+    F[np.ix_(judged, judged)] = np.asarray(judged_block, dtype=float)
+    return F.tolist()
+
+
 def cmd_stencil(a) -> int:
     """Write the stencil stage of one case at its done search point (or a trial point)."""
     s = json.loads(Path(a.search).read_text(encoding="utf-8"))
@@ -394,7 +411,7 @@ def cmd_stencil(a) -> int:
     u_c = json.loads(a.centre_u) if a.centre_u else v["fit"]["u"]
     u_c = np.asarray(u_c, dtype=float)
     u_c[4] = max(u_c[4], 0.0)
-    fisher = json.loads(Path(a.fisher).read_text())["fisher"] if a.fisher else v["fisher"]
+    fisher = fisher_of(json.loads(Path(a.fisher).read_text(encoding="utf-8"))) if a.fisher else v["fisher"]
     judged, at_bound, B, offs, pts, kkt = stencil_points(u_c, fisher, a.step)
     items, labels = [], []
     for i, u in enumerate(pts):
@@ -437,6 +454,7 @@ def cmd_verdict(a) -> int:
     out.update({"case": st["case"], "phi1_fixed": pf1, "centre_u": st["centre_u"], "chi2_centre": vals[0],
                 "phi_centre": phis[0], "chi2_values": vals, "judged": st["judged"], "at_bound": st["at_bound"],
                 "fisher_u_judged": (whitening_transpose.T @ Hd @ whitening_transpose).tolist()})
+    out["fisher"] = full_fisher(st["fisher"], st["judged"], out["fisher_u_judged"])
     mu, bg = m.predict(m.lis_tables(res[st["labels"][0]]["isotopic_lis"]), setup1, phis[0][0], phis[0][1])
     out["chi2_split_centre"] = setup1.chi2(mu, st["case"], bg, split=True)
     if "trial" in out:
@@ -512,7 +530,8 @@ def main(argv=None) -> int:
     p.add_argument("--name", required=True)
     p.add_argument("--step", type=float, default=0.1)
     p.add_argument("--centre-u", default=None, help="JSON list: a trial point instead of the search minimiser")
-    p.add_argument("--fisher", default=None, help="a verdict JSON whose fisher to use (later iterations)")
+    p.add_argument("--fisher", default=None,
+                   help="a verdict JSON with its Fisher matrix (key fisher or fisher_u_judged)")
     p.add_argument("--spec-out", required=True)
     p.add_argument("--stage-out", required=True)
     p = sub.add_parser("verdict")
