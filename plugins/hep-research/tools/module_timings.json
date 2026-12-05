@@ -54,6 +54,7 @@
   "tests.adapters.test_g4proto_reacquire": 0.4,
   "tests.adapters.test_g4sim": 4.7,
   "tests.adapters.test_g4sim_digi": 8.9,
+  "tests.adapters.test_g4sim_digi_fuzz": 5.8,
   "tests.adapters.test_g4sim_external": 2.1,
   "tests.adapters.test_g4sim_inventory": 0.4,
   "tests.adapters.test_g4sim_card_extracts": 2.0,
