@@ -20182,3 +20182,20 @@ findings to `toy_dir` (examples/pbar-dm-search/p2_big_toys.py:229 and tests/skil
   p2_big_toys.PINNED pins at b591192e, the pin that produced the BIG toy pilot results. Left to the orchestrator.
 - Tests: 9 P2 modules, 216 tests OK (6 skipped). check_naming: exit 1 with 1 finding left (observed_bbnfw_rows);
   baseline not grown.
+
+**P2 merge prep: escalation 110 cosmetic proof, recorded before the re-pin (2026-12-05).** The rename of
+`observed_bbnfw_rows` → `observed_scan_rows` (p2_slim_fit.py:933 and its callers in p2_big_toys.py, test_p2_slim_fit.py,
+test_p2_big_toys.py) is cosmetic:
+- **AST:** each of the 4 files parses to the same AST as at 170815be8 once `observed_scan_rows` is mapped back
+  (names, attributes and the def); no string constant changes.
+- **Hashes:** p2_slim_fit.py b591192e54850a215cd65c2562fede320108a30568f00d1a58a1e9d79bab3ff3 →
+  5ea9cee44c72dca4aa0c0f35ad384c2601f2b7681315ae7e325b3d148869ae0a. p2_big_toys.py will be a493d11d… → the re-pinned
+  file of the next commit (PINNED["p2_slim_fit.py"] → 5ea9cee4…, the only other change).
+- **Selftest:** `p2_big_toys.py selftest` on a scratch copy at 170815be8 and on a scratch copy with the rename and the new
+  pin: both exit 0, all 14 checks true, identical output apart from script_sha256.
+- **Fixed-seed toy:** `p2_slim_fit.py anchored-toys --inputs <out>/p2/campaigns/p2-slimdm-xs1d-toys/toy-inputs
+  --manifest-sha256 763171c2… --seed 2026120521 --n-planned 7500 --start 0 --stop 1` (one login-node equivalence toy, not
+  a result) with the old and new p2_slim_fit: both exit 0. The block JSON is identical apart from `wall_s` (69.6 / 71.5 s)
+  and `provenance.script_sha256` (b591192e / 5ea9cee4). This path calls the renamed function (anchored_toy_inputs).
+- Recorded results keep their hashes and stay reproducible at their commits (run worktrees dm-9, the bigdm toy commit
+  ee803cf5c); nothing is re-run or re-pinned except p2_big_toys.PINNED for future use (escalation 110).
