@@ -15823,3 +15823,26 @@ rows of the escalation-112 entry stand; P2-1, P2-5, P2-6, ALL-1 and ALL-2 stand.
     git_commit bb78b0052), including naming, packaging_scan, reference_inventory and wiring.
   - check_naming (static `naming`): pass. check_packaging (`packaging_scan`): ok.
   - workflow_check (integration db7951009): acceptance ok (103 frozen), diff ok (36 files), gaps ok.
+
+**P2 rework S3 decided (orchestrator, f3dcb3298): cr-propagation adapter 0.5.0 (d73a8045e).** This supersedes the S3
+note of the entry above.
+- `adapters/cr-propagation/adapter.json` "version" 0.4.0 → 0.5.0 (docs/adapter-authoring.md "Changing an adapter";
+  E2's precedent for an added provider). CHANGELOG has one `crflux p2:` line. Every provider declares its own
+  version, so no cache key changes.
+- **Merge-time test edit widened** (escalations 75/78/84, applied only at merge; test_cr_propagation.py not edited
+  on any branch): one more literal, line 2074 `self.assertEqual(adapter["version"], "0.5.0")   # cr-flux-fits P2
+  added emulator-pbar`, beside the three usine "0.8.1" literals and the `"emulator-pbar": "0.1.0"` entry
+  (5 lines changed). Widened diff sha256 7d6505f0526caaca4a78af49b46cb457fb4d2e9bf83c53b6d767ef2f43d31f25; it applies
+  cleanly to integration f3dcb3298's file. Previous diff kept (sha256 3caa99ea…).
+- **Merge trial** (throwaway clone of integration f3dcb3298, `git merge --no-commit --no-ff` of d73a8045e; conflict
+  CHANGELOG.md only, kept both; widened diff applied):
+  - tests.adapters.test_cr_propagation with HEP_USINE_DATA set: 184 tests OK (16 skipped), 0 failures;
+  - reference_inventory --check: pass;
+  - check_naming: 0 new findings, baseline not grown.
+- **On the P2 branch (d73a8045e):** `run_all_checks.py --part static --jobs 2`: **32 pass, 0 fail**
+  (record check-run-2026-12-05T045521Z.json in the merge-prep scratch folder static-s3/), including packaging_scan,
+  naming, reference_inventory and wiring; tests.adapters.test_adapter_declarations, tests.tools.test_provider_registry
+  and _g3: 17 tests OK.
+- **ALL-3: MET.** The B1 and B2 failures are fixed and pass; the static part passes; the remaining failures of the
+  full merge-prep run are the merge-time literals, which pass in the merge trial with the widened edit, and
+  ams_optional's escalation-29 failure, identical on integration (verify.md).
