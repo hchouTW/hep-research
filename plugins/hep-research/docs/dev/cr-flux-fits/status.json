@@ -1,7 +1,7 @@
 {
   "schema": "crflux-status/1",
   "cycle": 91,
-  "updated": "2026-12-02T02:41:45Z",
+  "updated": "2026-12-05T07:00:00Z",
   "mode": "B",
   "totals": {
     "external_runs": {
@@ -2098,13 +2098,13 @@
       "head": "107846e0c"
     },
     "P2": {
-      "state": "dispatched",
+      "state": "merged",
       "dispatches": 1,
       "rework_rounds": 0,
       "resumptions": 0,
       "agents": {},
-      "branch": null,
-      "merge_commit": null,
+      "branch": "worktree-crflux-p2 (eb5d06469)",
+      "merge_commit": "90f78147f",
       "runs_used": 1988,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
@@ -2119,7 +2119,8 @@
         "2026-12-02: esc 74/75; DM-table consent; usine 0.8.0 gate PASS 8099635 (21f356f2a); bench c0000 8099222, c0001-2 8099650; 2D pilot c0003 8099779 (P2-r3 full rejected, item 5); 7 runs incl. 2D attempts reserve; next: budget escalation to maintainer",
         "2026-12-02: c0003 2D bench collected (343 s, 382 MB); budget escalation 76 answered by the maintainer: option B, P2+R2 cap 5000 (exp 2752, worst 4869); P2-r6 DM-check pilot rejected (provider_version 0.7.0 in requests)",
         "2026-12-02: speed-up (agent limit 3; aux helper P2-1/4/5 tests merged eda43e435); bg-design-1 8100040 135/135 ok; DM pilot 8100049 no DM component -> esc 78, usine 0.8.1 (afdee85b8), 0.8.1 gate submitted; 144/5000 incl. gate",
-        "2026-12-02: 0.8.1 gate PASS (3e00811ed); DM pilot 8100328 PASS (DM=1); emulator fails P2-R5 -> esc 79 (d) local emulators, SLIM XS1 pilot first; P2-R3 full submitted; 152 incl. submitted"
+        "2026-12-02: 0.8.1 gate PASS (3e00811ed); DM pilot 8100328 PASS (DM=1); emulator fails P2-R5 -> esc 79 (d) local emulators, SLIM XS1 pilot first; P2-R3 full submitted; 152 incl. submitted",
+        "2026-12-05: merged 90f78147f (PARTIAL: P2-3, P2-6 as found; all other criteria met; final verifier FAIL -> rework B1-B3/S1-S3 (db7951009, f3dcb3298) -> re-check PASS, $CRFLUX_OUT/merge-p2/verify.md); physics review PASS with stated limits (escalation 112); merge-time test edit 7d6505f0; inventory regenerated cffcc356a; runs 1988/5000"
       ],
       "reason": null
     },
