@@ -5,6 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **simcal g4sim-digi: a compact mapped-transit job with a missing bin digitizes (sci-fix G4SIM-EFFMAP-ROW-BY-BIN, S2, advisory SFA-2026-067).** `core/simulation/efficiency_map._row` read a bin's row at its position, so the transit skeleton of a job holding only some bins (`digitize._transit_document`, since 0.64.0) was refused with `map-bin` for every bin above a gap, where `g4sim_digi` finds the row by key. `_row` now keeps the positional path and otherwise finds the one row whose `bin` is the bin (`map-bin` when there is none or several). Inputs accepted before give the same rows.
 - **ams-02 profile: the reconstruction page no longer links to a missing software module.** `modules/methods/reconstruction-and-data-quality.md` pointed to `../software/api-usage.md`, which this profile has never held; the sentence now names the companion profile `experiment:ams-02-private` (plugin `ams02-research`) as the source of AMS Offline library usage, as the working rules and `profile.json` already say. Profile version unchanged (2.2.1): no fact, claim or rule changes. `tests/tools/test_shipped_links.py` has no known-broken links left.
 
 ## 0.75.0 (2026-12-05)

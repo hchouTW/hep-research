@@ -11182,3 +11182,43 @@ on that export.
 Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75.0, the 30 newest versions once
 0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
 archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
+
+## G4SIM-EFFMAP-ROW-BY-BIN (2026-12-05, E6): efficiency_map._row finds a bin's row by its value (task g4sim-digi WP6, D-5; sci-fix, S2)
+
+Environment: the E6 login node, conda `ml` (Python 3.13.2, NumPy 2.2.2, SciPy 1.16.1, glibc 2.34, x86_64), g++ 11.5.0,
+one BLAS thread, `TMPDIR` on a private local folder under `/var/tmp`. Task card
+`docs/dev/simulator-calibration/simcal-tasks/g4sim-digi.md` (WP6); D-5 in A67, the class and the advisory in A68.
+
+`core/simulation/efficiency_map.py` `_row` read a bin's row at its position and raised `map-bin` unless that row's
+`bin` was the bin. Every map `efficiency_map.build` writes has one row per bin in order, but the skeleton
+`digitize._transit_document` builds from a job's mapped transit (since g4sim S8, 44c6688d2, 0.64.0) holds only the
+job's bins, and `design_g4sim.job_from_documents` builds a job of a batch's bins: with a gap, every bin above it was
+refused ("bin b is not in the map"), where `g4sim_digi` finds the row by key. The fix keeps the positional path and
+otherwise finds the one row whose `bin` is b (`map-bin` "not in the map" or "appears n times"), with a one-slot memo
+that holds the bins list by strong reference. Parent records: the evidence test file copied into a clean detached
+worktree of the parent 13c818e5a; fix records: the task worktree at 13c818e5a with the fix and the test uncommitted
+(`efficiency_map.py` sha256 d1e480f1..., test file c8b068b9...).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/core/test_simulation_efficiency_map_rows.py::Exhaustive::test_every_bin_list_and_query` | exhaustive (every bin list of length 0 to 5 over 0..4, 3,906 lists, x queries -1..6, each twice: 62,496 lookups against a reference rule written from D-5) | fail (error: the defect, map-bin "bin 1 is not in the map") | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_a_memo_hit_is_rechecked_and_a_new_length_looks_again` | behavioral | fail (error: the defect, map-bin "bin 5 is not in the map") | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::AgainstG4simDigi::test_fixture_b_with_dropped_bins_equals_g4sim_digi` | behavioral (consistency with `g4sim_digi`, written by the same AI assistant: not an independent kind; channel and time rows bit for bit, S8 fixture B, bins none, 0, 0 and 3, 5-7 dropped) | fail (error: the defect, `MapError` map-bin "bin 2 is not in the map" from `_row` through `transit_ns`) | pass | no (needs g++ or clang++; skips without one) | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_gaps_find_rows_by_bin` | behavioral | fail (error: the defect, map-bin "bin 1 is not in the map") | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_missing_and_duplicated_bins` | behavioral | error (not counted: assertion on the message "bin 3 appears 2 times in the map", new in the fix; the parent refused the same input as "not in the map"; the missing-bin cases passed) | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_memo_strong_reference_and_no_foreign_rows` | behavioral | error (not counted: stopped by the defect's map-bin at line 75, but the test reads `_ROW_MEMO`, new in the fix) | pass | no | E6 |
+| `tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_positional_rows_unchanged` | behavioral (control: complete maps keep the positional row) | pass | pass | no | E6 |
+
+The oracle test also fails with the same map-bin error at 44c6688d2 (the commit that introduced
+`digitize._transit_document`), with the test file copied in.
+
+Local mutants of `_row` on the fix, run against the test module: revert (the parent's `_row`) killed by the exhaustive
+test and five others (all but the positional control); the duplicate check removed killed by
+`test_missing_and_duplicated_bins`; the memo keyed by `id(rows)` killed by
+`test_memo_strong_reference_and_no_foreign_rows` (its assertion that the memo holds the list); the in-place recheck of a
+memo hit removed, and the memo's length check removed, both killed by
+`test_a_memo_hit_is_rechecked_and_a_new_length_looks_again` (added after a first mutant run in which these two
+survived). Grades: C2 (one exhaustive record; `g4sim_digi` was written by the same assistant as a draw-for-draw port of
+`digitize.py`, and G4SIM-S8-G5 confirms provenance, not values, so its comparison is consistency evidence, not an
+independent kind) and D3 (parent failures by the defect plus killed mutants, the revert among them). Logs are kept
+with the task's working notes, not in the repository.

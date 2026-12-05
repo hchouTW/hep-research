@@ -11583,6 +11583,195 @@
     "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_unbound_endpoint_is_refused",
     "tests/core/test_simcal_g4sim_binding.py::Refusals::test_a66_rich_sensor_binding_removed_is_refused"
    ]
+  },
+  {
+   "id": "G4SIM-EFFMAP-ROW-BY-BIN",
+   "title": "digitize.digitize with a mapped transit refused a compact job with a missing bin: efficiency_map._row read a bin's row at its position, so the transit skeleton of a job holding only some bins (digitize._transit_document of a job as design_g4sim.job_from_documents builds it for a batch's bins) raised map-bin 'bin b is not in the map' for every bin above the gap, where the released g4sim_digi finds the row by key and digitizes; _row now keeps the positional path and otherwise finds the one row whose bin is b (map-bin when there is none or several) (D-5, A67; task g4sim-digi WP6)",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "C2 rests on one exhaustive record (basis exhaustive): its reference rule is a second reading of the author's decision D-5 (A67) and the task card, written by an AI assistant like the fix; no external source states the rule, so C3 is not claimed. The comparison with the C++ g4sim_digi (AgainstG4simDigi, channel and time rows bit for bit on S8 fixture B with bins 0, 0 and 3, and 5-7 dropped) is recorded as behavioural consistency evidence, not an independent kind under the maintainer's rule on oracle independence (2026-10-20): g4sim_digi was written by the same AI assistant (44c6688d2) as a draw-for-draw port of digitize.py, and the G5 confirmation (VALIDATION G4SIM-S8-G5) covers provenance and licence, not values; the task card proposed it as the independent implementation, and that reading is not taken",
+    "the parent failures that count are by the defect's own exception (map-bin 'bin b is not in the map' from _row through transit_ns), failure error; test_missing_and_duplicated_bins fails on the parent only on the message 'appears n times', new in the fix (the parent refused the same input as 'not in the map'), and test_memo_strong_reference_and_no_foreign_rows reads _ROW_MEMO, new in the fix: both recorded as parent error, not counted",
+    "the g4sim_digi comparison needs a C++ compiler (g++ or clang++) and skips without one: unverified, not passed, on such a host",
+    "agent work only: no review of this entry yet; the task's final review (rule 12, A68 item 4) is run by a lead session the user starts"
+   ],
+   "note": "Task g4sim-digi WP6 (D-5 in A67, the g4sim maintainer's approval 'Fix Python's _row', choose B; the S2 class and one advisory for the task's two S2 entries in A68; g4sim S7). Defect: _row required rows[b]['bin'] == b, which holds for every map efficiency_map.build writes (one row per bin, in order) but not for the skeleton digitize._transit_document builds from a job's transit counts, which holds only the job's bins. Refused before the fix: digitize.digitize, the simcal g4sim evaluator with coupling g4sim and timing from a mapped transit, and pde_split's digitized propagation, for a batch whose bins have a gap below the highest one. Every input accepted before the fix gives the same row after it (the positional path is unchanged), so only the status of refused inputs changes. Introduced with digitize._transit_document in 44c6688d2 (g4sim S8, 0.64.0; the positional _row since 8c10e8e38, S7, 0.63.0), confirmed with git log -S on 'rows[bin_index][\"bin\"] != bin_index' and '_transit_document' and by the oracle test failing with map-bin at 44c6688d2. Parent records: the evidence test file copied into a clean detached worktree of the parent 13c818e5a (the method, not an adaptation). Local mutants on the fix (VALIDATION G4SIM-EFFMAP-ROW-BY-BIN): revert, duplicate check removed, memo keyed by id: killed; memo hit not rechecked, length check removed: killed by test_a_memo_hit_is_rechecked_and_a_new_length_looks_again (added after the first mutant run, in which they survived).",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_simulation_efficiency_map_rows.py::Exhaustive::test_every_bin_list_and_query",
+     "basis": "exhaustive",
+     "detail": "every bin list of length 0 to 5 over the bin values 0..4, order and repeats included (3,906 lists) x every query bin -1..6 (8), each asked twice (a fixed shuffled order, then reversed, on a new list object per bin list, so memo hits, misses and rebuilds occur): 62,496 lookups. Expected row or refusal from a reference rule written in the test from the definition (task g4sim-digi WP6, D-5 in A67: the row at position b when its bin is b, as before; otherwise the one row whose bin is b; map-bin 'bin b is not in the map' for none, 'bin b appears n times in the map' for n > 1) without reading efficiency_map.py",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "13c818e5af84ebeb5798b69589475cd8aff66de7",
+    "fix": "26fcf20b032466d138cd40d60fe69164d0e7e02d",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_simulation_efficiency_map_rows.py::Exhaustive::test_every_bin_list_and_query",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "G4SIM-EFFMAP-ROW-BY-BIN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_a_memo_hit_is_rechecked_and_a_new_length_looks_again",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "G4SIM-EFFMAP-ROW-BY-BIN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_efficiency_map_rows.py::AgainstG4simDigi::test_fixture_b_with_dropped_bins_equals_g4sim_digi",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "G4SIM-EFFMAP-ROW-BY-BIN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_gaps_find_rows_by_bin",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "G4SIM-EFFMAP-ROW-BY-BIN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_missing_and_duplicated_bins",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "G4SIM-EFFMAP-ROW-BY-BIN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_memo_strong_reference_and_no_foreign_rows",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "G4SIM-EFFMAP-ROW-BY-BIN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_positional_rows_unchanged",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "G4SIM-EFFMAP-ROW-BY-BIN",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/simulation/efficiency_map.py::_row",
+     "mutation": "revert",
+     "detail": "the parent's _row: the row at position b, map-bin unless its bin is b",
+     "killed_by": [
+      "tests/core/test_simulation_efficiency_map_rows.py::Exhaustive::test_every_bin_list_and_query",
+      "tests/core/test_simulation_efficiency_map_rows.py::AgainstG4simDigi::test_fixture_b_with_dropped_bins_equals_g4sim_digi",
+      "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_gaps_find_rows_by_bin",
+      "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_missing_and_duplicated_bins",
+      "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_memo_strong_reference_and_no_foreign_rows",
+      "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_a_memo_hit_is_rechecked_and_a_new_length_looks_again"
+     ]
+    },
+    {
+     "function": "core/simulation/efficiency_map.py::_row",
+     "mutation": "other",
+     "detail": "the duplicate check removed (the first row whose bin is b returned)",
+     "killed_by": [
+      "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_missing_and_duplicated_bins"
+     ]
+    },
+    {
+     "function": "core/simulation/efficiency_map.py::_row",
+     "mutation": "other",
+     "detail": "the memo keyed by id(rows) instead of holding the list (killed by the assertion that the memo holds the list itself)",
+     "killed_by": [
+      "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_memo_strong_reference_and_no_foreign_rows"
+     ]
+    },
+    {
+     "function": "core/simulation/efficiency_map.py::_row",
+     "mutation": "other",
+     "detail": "the in-place recheck of a memo hit removed (a memoized position returned without checking its row's bin)",
+     "killed_by": [
+      "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_a_memo_hit_is_rechecked_and_a_new_length_looks_again"
+     ]
+    },
+    {
+     "function": "core/simulation/efficiency_map.py::_row",
+     "mutation": "other",
+     "detail": "the memo's length check removed (a memo of the same list object used after a row was appended)",
+     "killed_by": [
+      "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_a_memo_hit_is_rechecked_and_a_new_length_looks_again"
+     ]
+    }
+   ],
+   "evidence_tests": [
+    "tests/core/test_simulation_efficiency_map_rows.py::Exhaustive::test_every_bin_list_and_query",
+    "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_a_memo_hit_is_rechecked_and_a_new_length_looks_again",
+    "tests/core/test_simulation_efficiency_map_rows.py::AgainstG4simDigi::test_fixture_b_with_dropped_bins_equals_g4sim_digi",
+    "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_gaps_find_rows_by_bin",
+    "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_missing_and_duplicated_bins",
+    "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_memo_strong_reference_and_no_foreign_rows",
+    "tests/core/test_simulation_efficiency_map_rows.py::Lookup::test_positional_rows_unchanged"
+   ]
   }
  ],
  "documentation_fixes": [
