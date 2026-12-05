@@ -11158,7 +11158,7 @@ decision 2026-12-05, "auto continue and Pushing, a PR, merge, a version bump and
 What changed on the release branch: version 0.75.0 in the same 14 files as 0.74.0; a CHANGELOG `0.75.0` section made
 from the former `Unreleased` entries; the sci-fix ledger entries SIMCAL-CHAIN-INJECTION-INTO-NODE5 and
 SIMCAL-CHAIN-INJECTION-UNBOUND-NODE name release 0.75.0 and advisory SFA-2026-066 carries its `fixed` 0.75.0 event; the
-manifest window of the plugin's `.gitattributes` moves to 0.50.0..0.75.0 (the release step of `docs/maintenance.md`);
+manifest window of the plugin's `.gitattributes` moves to 0.49.1..0.75.0 (the release step of `docs/maintenance.md`);
 the reference inventory (`last_commit` values). The release commit regenerates no committed output.
 
 | Check | Result |
@@ -11178,3 +11178,7 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.75.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
 release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
 on that export.
+
+Correction (2026-12-05, after the release): the window of 0.75.0 is 0.49.1..0.75.0, the 30 newest versions once
+0.49.0 is dropped; this section and the CHANGELOG first said 0.50.0..0.75.0. The `.gitattributes` block, the tag's
+archive (30 manifests, 0.49.1 to 0.75.0) and the release manifest were right; only the prose was wrong.
