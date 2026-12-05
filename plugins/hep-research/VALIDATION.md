@@ -16224,3 +16224,15 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   s × 3e-26 cm³/s). Checks on the existing stencils: the null refit on the linear model gives χ² 123.75036 (with; the
   verdict centre 123.75034) and 64.47505 (without; 64.47511). Tests: 20 OK (bounded Gauss–Newton, trust σ, Fisher
   keys, verdict, modulation, linear models).
+
+**Resumption 9 (2026-12-05): the without-correlations fit converges; one DM design serves both cases.**
+- *R2-r10* (r2-v2-without, Slurm 8204611): 34/34 COMPLETED on hpa-wn26, 0 normalisation warnings. R2 runs used: 534
+  (R2-r9 still running, counted).
+- **Verdict iteration 2, without correlations: accepted** (`verdicts/v2-without.json` sha256 0a2cbcdf…). EDM 3.3e-9
+  against 8.0e-5 (σ_noise of χ² 1.61e-4, step rule a = 0.1 as used); Hessian positive definite, whitened eigenvalues
+  0.996–1.007; boundary KKT of V_c = 0 passes (Δχ² +0.019 at +0.014 km/s). **Converged null fit without correlations
+  (R-3):** u = (ln D0 64.48678, δ 0.495074, η −1.069482, V_A 41.336 km/s, V_c 0 on its bound), D0 = 1.0145e28 cm²/s
+  (K0 33.62 kpc²/Gyr), φ0 0.60 GV (lower bound), φ1 1.0315 GV; χ² = 64.475 (B/C 39.25, p̄ 25.23). The paper's B/C + p̄
+  part is 70.2 (41.4 + 28.8); comparison after the DM scan and attribution.
+- *R2-R5 distance at the accepted without null:* 0.893 whitened units from û0(with) in the v2-with Hessian, below 1:
+  **the r2-dmw design serves both cases**; no second design is requested.
