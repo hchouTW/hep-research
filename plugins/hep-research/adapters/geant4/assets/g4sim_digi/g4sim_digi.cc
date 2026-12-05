@@ -264,13 +264,26 @@ Job ReadJob(const Value& j) {
   return job;
 }
 
+// response.photon_moments: the variance of a bin, resolution_scale ** 2 * light_yield * E^L + light_yield * E^S + n^L / 12
+double BinVariance(const Job& job, const Bin& bin) {
+  const double square = g4sim::PythonSquare(job.resolutionScale);
+  // Python's float ** raises OverflowError when a finite base gives an infinite power: for every bin, before either branch
+  if (std::isfinite(job.resolutionScale) && !std::isfinite(square)) throw g4sim::StreamError("square-range", "resolution_scale ** 2 overflows");
+  return square * job.lightYield * bin.large + job.lightYield * bin.small + static_cast<double>(bin.steps) * kRoundingVariance;
+}
+
+// response.yield_factor's shape, 1.0 / relative_width ** 2, for a width that is not <= 0
+double YieldShape(double width) {
+  const double square = g4sim::PythonSquare(width);
+  if (std::isfinite(width) && !std::isfinite(square)) throw g4sim::StreamError("square-range", "yield_relative_width ** 2 overflows");
+  if (square == 0) throw g4sim::StreamError("square-range", "yield_relative_width ** 2 is zero (1.0 / 0 raises)");
+  return 1.0 / square;
+}
+
 // response.bin_photons
 long long BinPhotons(g4sim::SubStream& stream, const Job& job, const Bin& bin, double factor) {
   double mean = job.lightYield * (bin.large + bin.small);
-  const double square = std::pow(job.resolutionScale, 2.0);
-  // Python's float ** raises OverflowError when a finite base gives an infinite power: for every bin, before either branch
-  if (std::isfinite(job.resolutionScale) && !std::isfinite(square)) throw g4sim::StreamError("square-range", "resolution_scale ** 2 overflows");
-  const double variance = square * job.lightYield * bin.large + job.lightYield * bin.small + static_cast<double>(bin.steps) * kRoundingVariance;
+  const double variance = BinVariance(job, bin);
   mean *= factor;
   if (mean <= kPoissonLimit) return stream.Poisson(mean);
   const double width = std::sqrt(std::max(variance * factor - kRoundingVariance, 0.0));
@@ -356,10 +369,7 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
     const auto& [event, volume] = where;
     double factor = 1.0;
     if (!(job.yieldWidth <= 0)) {  // response.yield_factor: `if relative_width <= 0` is false for NaN, which goes on to Gamma(NaN) and fails there
-      const double square = std::pow(job.yieldWidth, 2.0);
-      if (std::isfinite(job.yieldWidth) && !std::isfinite(square)) throw g4sim::StreamError("square-range", "yield_relative_width ** 2 overflows");
-      if (square == 0) throw g4sim::StreamError("square-range", "yield_relative_width ** 2 is zero (1.0 / 0 raises)");
-      const double shape = 1.0 / square;
+      const double shape = YieldShape(job.yieldWidth);
       factor = g4sim::SubStream(job.yieldKey, static_cast<std::uint64_t>(event), volume).Gamma(shape) / shape;
     }
     std::vector<long long> photoelectrons(job.channels, 0);
@@ -466,14 +476,36 @@ int TestPoisson(int argc, char** argv) {
   std::printf("%lld\n", stream.Poisson(WholeNumber(argv[2], "mean")));
   return 0;
 }
+
+// --test-moments: lines "resolution_scale light_yield E_large E_small n_large width" (hex floats, n an integer) on standard input;
+// per line the bits of the bin variance and of the yield shape, as the digitization computes them, so the squares can be compared
+// with Python's x ** 2 bit for bit.
+int TestMoments() {
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    std::istringstream words(line);
+    std::string scale, yield, large, small, steps, width;
+    if (!(words >> scale >> yield >> large >> small >> steps >> width)) throw minijson::JsonError("a moments line has six fields: " + line);
+    Job job;
+    job.resolutionScale = WholeNumber(scale, "resolution_scale");
+    job.lightYield = WholeNumber(yield, "light_yield");
+    const Bin bin{WholeNumber(large, "E_large"), WholeNumber(small, "E_small"), WholeInteger(steps, "n_large")};
+    std::uint64_t variance, shape;
+    const double values[2] = {BinVariance(job, bin), YieldShape(WholeNumber(width, "width"))};
+    std::memcpy(&variance, &values[0], sizeof variance);
+    std::memcpy(&shape, &values[1], sizeof shape);
+    std::printf("%016llx %016llx\n", static_cast<unsigned long long>(variance), static_cast<unsigned long long>(shape));
+  }
+  return 0;
+}
 #endif
 
 int main(int argc, char** argv) {
   if (argc == 2 && std::string(argv[1]) == "--source-sha256") return SourceIdentity();
 #ifdef G4SIM_DIGI_TEST_HOOKS
-  if (argc >= 5 && argc % 2 == 1 && std::string(argv[1]) == "--test-poisson") {
+  if ((argc >= 5 && argc % 2 == 1 && std::string(argv[1]) == "--test-poisson") || (argc == 2 && std::string(argv[1]) == "--test-moments")) {
     try {
-      return TestPoisson(argc, argv);
+      return argc == 2 ? TestMoments() : TestPoisson(argc, argv);
     } catch (const std::exception& err) {
       std::cerr << "g4sim_digi: " << err.what() << std::endl;
       return 2;

@@ -4,8 +4,11 @@ compiler is found. Larger cases run with HEP_SLOW_TESTS=1."""
 from __future__ import annotations
 
 import os
+import platform
 import random
+import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -16,11 +19,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import g4sim_digi_support as support  # noqa: E402
 
-from core.simulation import rng  # noqa: E402
+from core.simulation import response, rng  # noqa: E402
 
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
 HOOKS = "G4SIM_DIGI_TEST_HOOKS"  # the test-only build: never set by CMakeLists.txt
 TOP, BOTTOM = 1.0 - 2.0 ** -53, 2.0 ** -53  # the largest and smallest uniform variates of rng.uniforms_of
+SQUARE_LITERAL = float.fromhex("0x1.83e0b101c793ep+0")  # x ** 2 is 0x1.25d88e30cf74ep+1 on glibc 2.34 and 2.39, x * x ...74fp+1
+
+
+def squares_unlike_products(count: int = 200_000, seed: int = 20261205) -> list:
+    """Doubles in [0.5, 3] whose Python square (libm pow) is not x * x, from a seeded search."""
+    chooser = random.Random(seed)
+    return [x for x in (chooser.uniform(0.5, 3.0) for _ in range(count)) if x ** 2 != x * x]
+
+
+def bits(value: float) -> str:
+    return struct.pack(">d", value).hex()
 
 
 class InjectedStream:
@@ -396,6 +410,40 @@ class Equivalence(unittest.TestCase):
                 self.assertEqual(done.returncode, 2)
             else:
                 self.assertEqual((done.returncode, int(done.stdout)), (0, expected), done.stderr)
+
+
+    # squares through libm pow (rule 13, S1)
+    def test_squares_give_the_variance_and_shape_bits_of_python(self):
+        if SQUARE_LITERAL ** 2 == SQUARE_LITERAL * SQUARE_LITERAL:
+            self.skipTest(f"x ** 2 == x * x for the literal on this C library ({platform.libc_ver()}): no square to compare")
+        found = squares_unlike_products()
+        if platform.libc_ver()[0] == "glibc":
+            self.assertGreater(len(found), 0, "the search found no square besides the literal")
+        chooser = random.Random(600)
+        cases = []
+        for x in [SQUARE_LITERAL, *found]:
+            cases.append((x, 1.0, 1.0, 0.0, 0, x))  # the variance is x ** 2 itself
+            cases.append((-x, 10 ** chooser.uniform(0, 4), chooser.uniform(0, 2), chooser.uniform(0, 0.1), chooser.randint(0, 60), x))
+        text = "".join(f"{scale.hex()} {yield_.hex()} {large.hex()} {small.hex()} {steps} {width.hex()}\n"
+                       for scale, yield_, large, small, steps, width in cases)
+        done = subprocess.run([str(self.hooked), "--test-moments"], input=text, capture_output=True, text=True, timeout=600, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        got = [tuple(line.split()) for line in done.stdout.splitlines()]
+        expected = [(bits(response.photon_moments(yield_, scale, large, small, steps)[1]), bits(1.0 / width ** 2))
+                    for scale, yield_, large, small, steps, width in cases]
+        self.assertEqual(len(got), len(expected))
+        self.assertEqual([at for at, (a, b) in enumerate(zip(got, expected)) if a != b], [])
+
+    def test_the_source_has_no_foldable_square(self):
+        for name in ("g4sim_digi.cc", "Samplers.hh"):
+            text = re.sub(r"//[^\n]*", "", (support.ASSETS / "g4sim_digi" / name).read_text(encoding="utf-8"))  # code, not comments
+            self.assertEqual(re.findall(r"pow\s*\([^;]*?,\s*2(?:\.0*)?\s*\)", text), [], name)
+            self.assertNotRegex(text, r"(resolutionScale|yieldWidth|[wW]idth)\s*\*\s*\1\b")
+
+    def test_cmake_never_builds_the_test_hooks(self):
+        self.assertNotIn(HOOKS, (support.ASSETS / "g4sim_digi/CMakeLists.txt").read_text(encoding="utf-8"))
+        done = subprocess.run([str(self.program), "--test-moments"], input="", capture_output=True, text=True, timeout=60, check=False)
+        self.assertEqual(done.returncode, 2)
 
 
 if __name__ == "__main__":

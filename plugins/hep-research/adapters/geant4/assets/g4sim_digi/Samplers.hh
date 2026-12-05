@@ -72,6 +72,14 @@ inline double LanczosSum(double x) {
 }
 }  // namespace cpython
 
+// Python's x ** 2 for a float x: CPython's float_pow calls the C library's pow on |x| (it flips a negative base and fixes the sign for odd
+// integer exponents). glibc's pow is not correctly rounded, while g++ and clang fold a constant std::pow(x, 2.0) into x * x, so the
+// exponent is volatile and the library's pow is always called: about 0.09% of doubles in [0.5, 3] give pow(x, 2) != x * x.
+inline double PythonSquare(double x) {
+  volatile double two = 2.0;
+  return std::pow(std::fabs(x), two);
+}
+
 inline double LogGamma(double x) {
   if (!(x > 0.0) || !std::isfinite(x)) throw StreamError("lgamma-argument", "LogGamma takes positive finite arguments here");
   if (x == std::floor(x) && x <= 2.0) return 0.0;
