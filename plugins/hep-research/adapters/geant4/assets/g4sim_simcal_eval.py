@@ -395,8 +395,8 @@ def run_g4sim_digi(binary: str, doc: dict, rows: list, channels: int) -> list | 
     """g4sim_digi --no-times on the canonical job: the channel rows (event, volume, channel, photoelectrons, charge,
     code or None) in digitize.digitize's order, or None when it exits nonzero, is killed, or writes the wrong number of
     rows (the caller applies the error rule). A fresh temporary folder per call."""
-    with tempfile.TemporaryDirectory(prefix="g4sim-digi-") as tmp:
-        jp, bp, cp = (Path(tmp) / n for n in ("job.json", "bins.csv", "channels.csv"))
+    with tempfile.TemporaryDirectory(prefix="g4sim-digi-") as folder:
+        jp, bp, cp = (Path(folder) / n for n in ("job.json", "bins.csv", "channels.csv"))
         jp.write_text(json.dumps(doc, allow_nan=False), encoding="utf-8")
         with bp.open("w", encoding="ascii") as fh:
             fh.writelines(f"{e},{v},{b},{L.hex()},{S.hex()},{n}\n" for e, v, b, L, S, n in rows)

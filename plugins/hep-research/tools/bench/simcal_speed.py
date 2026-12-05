@@ -172,8 +172,8 @@ def case_digitize(timing: bool, reps: int, events: int) -> dict:
     if not binary:
         out["g4sim_digi"] = {"status": "not available", "reason": "HEP_G4SIM_DIGI_BIN is not set"}
         return out
-    with tempfile.TemporaryDirectory() as tmp:
-        jp, bp, cp, tp = (Path(tmp) / n for n in ("job.json", "bins.csv", "channels.csv", "times.csv"))
+    with tempfile.TemporaryDirectory() as folder:
+        jp, bp, cp, tp = (Path(folder) / n for n in ("job.json", "bins.csv", "channels.csv", "times.csv"))
         jp.write_text(json.dumps(digitize.job_with_keys(job)), encoding="utf-8")
         with bp.open("w", encoding="utf-8") as fh:
             for e, v, b, L, S, k in rows:
