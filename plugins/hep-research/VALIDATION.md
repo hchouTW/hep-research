@@ -11144,3 +11144,37 @@ R7 and R11 survive the tests of 4773b4e8e and are killed by the new tests; the 1
 advisory's example of a plan that passed is now the tracker example with the preamp's entry removed (status ok at the
 base); the RICH example with the sensor's entry removed already failed at the base (gain had no candidate). Logs:
 `$WORK/out/H-SIMCAL-EDGES/3/gates/` (`mutants-r1.log`, `mutants-17.log`, `f3-base-head.log`).
+
+## 0.75.0 release check (2026-12-05, CI and NSTCCore Slurm, partition edr1-al9_short)
+
+Release commit `7eaf9fc8` on `release/0.75.0`, based on main `d775992d` (PR #454 merged). Minor release (author
+decision 2026-12-05, "auto continue and Pushing, a PR, merge, a version bump and the release manifest"):
+- PRs #453 (H-SIMCAL-EDGES: injections into node 5 off the hand-offs and with an unbound endpoint refused; A66;
+  SIMCAL-CHAIN-INJECTION-INTO-NODE5, SIMCAL-CHAIN-INJECTION-UNBOUND-NODE, SFA-2026-066) and #454 (upload package:
+  `docs/dev/`, `contracts/fixtures/` and `adapters/geant4/tests/` left out, the newest 30 release manifests only; the
+  J15 replay and the g4sim inventory refuse incomplete records; the advisory scan reports `before_first_manifest`);
+- contracts 3.29.0 and `CORE_VERSION` 2.0.0 unchanged; the `geant4` adapter 0.20.0 (PR #454), other adapters unchanged.
+
+What changed on the release branch: version 0.75.0 in the same 14 files as 0.74.0; a CHANGELOG `0.75.0` section made
+from the former `Unreleased` entries; the sci-fix ledger entries SIMCAL-CHAIN-INJECTION-INTO-NODE5 and
+SIMCAL-CHAIN-INJECTION-UNBOUND-NODE name release 0.75.0 and advisory SFA-2026-066 carries its `fixed` 0.75.0 event; the
+manifest window of the plugin's `.gitattributes` moves to 0.50.0..0.75.0 (the release step of `docs/maintenance.md`);
+the reference inventory (`last_commit` values). The release commit regenerates no committed output.
+
+| Check | Result |
+|---|---|
+| CI `tests.yml` on PR #454 at `fbe661e9` | success (33 pass, 3 skipped) |
+| CI on the release PR #455 at `7eaf9fc8` | success (33 pass, 3 skipped) |
+| local checks at `7eaf9fc8` (login host): static checks, version and identity tests, sci-fix tools and tests, `release_manifest.py check-published`, `check_packaging.py` (manifest window included) | pass |
+| Slurm array 8198081 at `7eaf9fc8`, hpa-wn24, `run_all_checks.py --part units --shard K/4 --jobs 8 --no-cli` (env/py313: Python 3.13.18; worktree on CephFS, `TMPDIR` on node-local xfs) | units 11,727 run, 1 failure, 0 errors; 1 module timed out (600 s) |
+| Slurm job 8198082 at `7eaf9fc8`, hpa-wn24, `--part checks --jobs 8 --no-cli`, `HEP_AMS_OPTIONAL_TIMEOUT=3600` | 30 pass, 2 skipped; `ams_optional` fails only on `tests.core.test_simcal_vmodel_infer` (timed out after 1800 s) |
+| Slurm job 8198083 at `7eaf9fc8`, hpa-wn24, `check_relocation.py --jobs 8` (copy in a path with spaces, outside the repository) | 32 pass, 1 skipped (`codex-plugin-load`: host CLI, unverified, not passed); units 11,599 run, 1 failure, 0 errors, 2 modules timed out |
+| the failures: `test_hep_detector_audit` (a script did not finish within the test's 10 s, twice: `calorimeter_resolution.py --fit` in 8198081, `geant4_benchmarks.py reference` in 8198083) and module timeouts of `test_simcal_vmodel_infer` and `test_cr_propagation` | load on the node, not the release: the three jobs ran on one node at once (24 workers); the release changes only version strings and records |
+| Slurm job 8199198 at `7eaf9fc8`, hpa-wn15, the three modules alone | `test_hep_detector_audit` 33 s OK; `test_cr_propagation` 70 s OK (12 skipped); `test_simcal_vmodel_infer` 26 s OK (2 skipped) |
+| on PR #454's final commit `fbe661e9`: Slurm 8197635 (units, 0 failures, 3 module timeouts that pass alone in 8197403), 8197642 (the upload-package Validation of the task spec on the extracted zip), 8197984 (`ams_optional` alone, 3600 s limit: pass in 1366 s; base `c243b1b8` 1410 s) | pass |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.75.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of the
+release branch, the bundle `release_manifest.py check-published` compares with each tag, after this section, and verified
+on that export.
