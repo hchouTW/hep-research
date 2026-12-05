@@ -932,7 +932,8 @@
    "files": [
     "docs/capability-map.json",
     "docs/capability-map.md",
-    "tests/routing/**"
+    "tests/routing/**",
+    "docs/routing-contract.md"
    ],
    "acceptance": [
     "V1-1"
