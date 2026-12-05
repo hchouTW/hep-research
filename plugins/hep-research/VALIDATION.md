@@ -16193,3 +16193,9 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   a byte-identical spec; no frozen request changes.
 - *Correction to the line above (append-only):* D0 = exp(64.51293) = 1.0414e28 cm²/s, K0 = 34.52 kpc²/Gyr (not 1.0484e28
   and 34.75).
+- *DM design (R2-R5) frozen at the converged with-correlations point* (campaign r2-dmw, 324 2D runs from
+  crflux-r2-run4 at 1f0f0bf55; spec written by scratch `make_dm_design_spec.py` sha256 0b3bd648…, requests sha256
+  fa17a753…0ebc): DM off and the 53 PPPC bb̄ masses (10–10⁴ GeV) at û0(with) and at the five forward steps
+  h = 1/√F_kk of the v2-with Hessian (0.01357, 0.003351, 0.2426, 2.365 km/s, 0.4807 km/s). The without search
+  minimiser lies 0.895 whitened units from û0(with) in that Fisher matrix, below the rule's 1, so this one design
+  serves both cases (to be rechecked at the without fit's accepted point; a second design follows if it is beyond 1).
