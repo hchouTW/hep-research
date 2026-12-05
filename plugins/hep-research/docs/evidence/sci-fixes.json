@@ -11240,7 +11240,8 @@
    "id": "SIMCAL-CHAIN-INJECTION-INTO-NODE5",
    "title": "simcal_chain.py candidates accepted a mid-chain injection reference into Table 1 row 5e or 5r on an edge with no stage hand-off (rows 0, 1, 2, 3, 4a into 5e/5r, 4b -> 5r, 5e -> 5e, 5r -> 5r, 5r -> 5e and the backward edges from 6-7), where Part B section 11.4 and section 19 say the only hand-offs are stages 3->4 and 4->5; g4sim_findings now reports binding.injection_without_handoff for every edge into 5e not from 4b and into 5r not from 5e (A66)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.75.0"
    },
    "severity": "S2",
    "oracle_kinds": [
@@ -11423,7 +11424,8 @@
    "id": "SIMCAL-CHAIN-INJECTION-UNBOUND-NODE",
    "title": "simcal_chain.py candidates accepted a mid-chain injection reference whose from or to node has no Table 1 row in the plan's node binding (no node_binding entry, no table1, or a table1 that is not a Table 1 row), e.g. the tracker example's preamp -> electronics test pulse with the preamp's entry removed (status ok before the fix; on the RICH example with the sensor's entry removed, radiator -> sensor got no finding but the plan already failed, gain having no candidate); g4sim_findings now reports binding.injection_node_unbound for such a reference, whatever the node kind (A66)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.75.0"
    },
    "severity": "S2",
    "oracle_kinds": [
