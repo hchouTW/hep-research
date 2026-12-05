@@ -15899,3 +15899,56 @@ Table II) and "Cosmic-ray propagation parameters" (`app:cr_prop`) with `tab:prop
   covariances Σ^{B/C,source} and Σ^{p̄,source} added to the experimental errors; the AMS/PAMELA ratio with a 2%
   correlated normalisation), `tab:profiles` (NFW ρ0 0.38 GeV/cm³, r_s 18.6 kpc, R0 8.2 kpc) and "Covariance Matrices of
   Source Term Uncertainties" (the source covariances built by Monte Carlo from their parametrisations; no numerical matrix is published).
+
+**Inputs Setup 1 needs and what exists (found at the start; escalated, see the report).** The paper's χ² is
+χ²_B/C + χ²_p̄ + χ²_AMS/PAM, each with the source-term covariance added to the AMS-02 covariance (Reinert and Winkler,
+"Antiproton and B/C Fit"). Status of each input on this base:
+- AMS-02 B/C 2016 (67 bins, record `boron-to-carbon-2016-v2`) and p̄ flux 2016 (57 bins, `antiproton-flux-2016`):
+  present, `observed`. The paper fits 63 of the 67 B/C bins; which 4 are left out is stated in neither paper.
+- The paper's AMS-02 covariances (H2 members `heisig2020-boron-to-carbon`, 67 × 67, and
+  `heisig2020-antiproton-flux`, 57 × 57, label third-party, use "a reproduction of the paper that made it"): present.
+- The AMS/PAMELA ratio (17 bins): **not available.** The PAMELA 2013 table was not reached (escalation 7: the one
+  consented fetch hit the publisher's bot check; record `pamela-antiproton-flux-2013` has no values), and the ratio is
+  built with a smooth AMS-02 rebinning function that is not published (ams02:C252). USINE's shipped CRDB file holds
+  the PAMELA 2010 p̄ flux (PRL 105, 121101), a different dataset, not used.
+- Σ^{B/C,source} and Σ^{p̄,source}: **not published** (Monte Carlo over Reinert and Winkler's boron and p̄ production
+  and primary-flux parametrisations). Available: Winkler 2017's flux-level p̄ production covariance (P2's C_xs), the
+  cross-section part of Σ^{p̄,source} only. No B/C source covariance exists on this base.
+- Model inputs the usine provider cannot take as the paper does: primary fluxes given as interstellar input
+  (`eq:primariesFit`; USINE propagates source spectra normalised to data), Reinert and Winkler's boron production
+  cross sections (USINE's sets only), the charge-breaking modulation with F = R0/R exactly (M1's Cholis forms carry
+  (1 + (R/R0)²)/(β (R/R0)³), equal to R0/(β R) only for R ≫ R0), and a continuous dark-matter mass (the PPPC table's
+  masses only). Each would be a departure under R-4 with its effect measured.
+
+**Rule R2-R1: run-per-transport-point benchmark in Setup 1 (committed before its campaign is frozen).**
+- *Purpose.* Measure what one Setup 1 transport point costs at L 4 kpc with the paper's fixed diffusion break, before
+  any production campaign (D7): whether one 1D USINE run returns B/C, p̄, p and He with the isotopic LIS at the F1C-R13
+  raised numerics, its wall time and peak memory; the small-step reproducibility; the 2D dark-matter-off and
+  dark-matter-on runs the DM template needs (USINE has halo sources only in Model2DKisoVc, escalation 74) and their
+  cost at L 4 kpc, R 20 kpc; and the 1D-to-2D difference of the background at R2's transport.
+- *Campaign* `r2-bench` (kind provider-batch, chunk size 1, one USINE run per chunk; request list written by
+  `$CRFLUX_OUT/r2/scratch-tools/make_r2_bench_requests.py`, sha256 8e6a93ec…93a4, from P2's
+  `p2-bigdm-xs2-s4/requests.json` item 0 (sha256 2a862424…bd2d) and `p2-dm-big1d` item 0's DM keys (c40532d2…624f);
+  requests.json sha256 9ad974f6…e967):
+  - c0000 `r2-bench-1d`: slab-1d, L 4 kpc, K0 39.8 kpc²/Gyr (D0 1.2008263e28 cm²/s), δ 0.464, η −0.86, V_A 45.1 km/s
+    (thin disc, Seo-Ptuskin, w 1), V_c 0, high break R_b 275 GV, Δδ 0.157, s 0.074 (Table IV, with correlations, no
+    DM); the other blocks, the source parameters and the Winkler 2017 p̄ table (Setup 1's set) are P2's BIG × xs2 item
+    unchanged (gas n_H 0.9 cm⁻³, He/H 1/9 as in Reinert and Winkler);
+  - c0001 `r2-bench-1d-rep`: as c0000 with D0 × (1 + 1e-6);
+  - c0002 `r2-bench-2d-dmoff`: as c0000 in cylinder-2d, R 20 kpc (= 5 L as Reinert and Winkler), no DM;
+  - c0003 `r2-bench-2d-dm90`: as c0002 with a bb̄ NFW halo (ρ0 0.38 GeV/cm³, r_s 18.6 kpc, R0 8.2 kpc, r_core 0.1
+    kpc, annihilation factor 0.5), PPPC mass 90 GeV, ⟨σv⟩ 0.4 × 10⁻²⁶ cm³/s.
+  Observables: B/C on the 67 PRL-117 bins, p̄ on the 57 PRL-117 bins, p and He on N2's bins; want `lis`,
+  `isotopic-lis`. Every item passes `protocol.check_request`, `request_refusal` and `point_refusal` offline and
+  translates offline (`check_r2_requests.py`, sha256 63b3dad0…8b71; Model1DKisoVc / Model2DKisoVc, K0 0.0398
+  kpc²/Myr, K formula beta^eta_t K0 (Rig/R0)^delta (1 + (Rig/Rh1)^((delta − dh1)/sh1))^(−sh1), dh1 0.307).
+- *Recorded, no threshold (as P2-R1):* per run, success, wall time, Slurm elapsed and MaxRSS, NBins and grid, the
+  normalisation-log bound (F1Cb); max and median |Δ|/value of B/C and p̄ for c0001 vs c0000; c0002 vs c0000 (1D vs
+  2D background); the DM excess c0003 − c0002 in the p̄ bins.
+- *Not a fit* (§0.13 item 8): nothing is minimised; the run worktree descends from ef5c819e8.
+- *Runs (D7):* 4 runs, at most 8 with max_attempts 2, counted against the P2+R2 cap (1988 used, 3012 left).
+- *No pilot.* provider-batch on usine 0.8.1 is neither a new campaign kind nor new code (context of the reopened wave:
+  "A pilot is needed only for a new campaign kind or new code"); resources from P2's bench (1D 7–8 s; 2D at L 10 kpc
+  340 s and 382 MB): 1 CPU, 2000 MB, 00:30:00 per chunk, edr2-al9_moderate_serial, exclude_nodes ["hpa-wn30"].
+- *Budget derivation (next commit).* R2's run budget is derived from these four runs and written down before any
+  production campaign; if it exceeds 3012 it is escalated (`budget`).
