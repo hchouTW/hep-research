@@ -16173,3 +16173,21 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   (`verdicts/v1-with-fisher.json`, the `fisher_u_judged` of v1 written under the key `fisher` that `stencil --fisher`
   reads), step 0.1, all five coordinates interior, V_c ≥ 0.163 at every point: campaign r2-v2-with, 51 runs, frozen
   from crflux-r2-run4 at 1f0f0bf55.
+
+**Resumption 7 (2026-12-05): the with-correlations fit converges; the without search is done.**
+- *R2-r6* (r2-s3, Slurm 8204065): 6/6 COMPLETED on hpa-wn29, 0 normalisation warnings. *Search S3* (without;
+  `search/s3-search.json` sha256 6d2ab477…): χ² 64.475 at the centre (B/C 39.25, p̄ 25.23; φ0 0.60 at its bound, φ1
+  1.031) → 64.475 predicted at u = (64.4860, 0.4952, −1.0694, 41.27, 0); whitened step 0.020, decrease < 0.001:
+  **done**. Its R2-R4 stencil (all but V_c judged: V_c = 0 on its bound, n = 4, 33 points, plus one boundary-KKT
+  point at V_c +0.014 km/s; 34 runs) is frozen as campaign r2-v1-without from crflux-r2-run4 at 1f0f0bf55.
+- *R2-r7* (r2-v2-with, Slurm 8204218): 51/51 COMPLETED on hpa-wn29, 0 normalisation warnings. R2 runs used: 142.
+- **Verdict iteration 2, with correlations: accepted** (`verdicts/v2-with.json` sha256 bb3e953d…). EDM 2.1e-8 against
+  1.24e-4 (σ_noise of χ² 2.47e-4, step rule a = 0.1 as used); Hessian positive definite, whitened eigenvalues
+  0.984–1.009. **Converged null fit with correlations (R-3):** u = (ln D0 64.51293, δ 0.489831, η −0.940653,
+  V_A 44.7366 km/s, V_c 0.5134 km/s), D0 = 1.0484e28 cm²/s (K0 = 34.75 kpc²/Gyr), φ0 0.60 GV (on the lower bound of
+  its 0.6–0.72 range; profiled with the bound), φ1 1.225 GV; χ² = 123.750 (B/C 69.72 over 67 bins, p̄ 54.03 over 57).
+  Comparison waits for the DM scan and the attribution; the paper's B/C + p̄ part is 126.2 (67.3 + 58.9).
+- *Fisher key (fix 0e9e99386):* `stencil --fisher` now reads a verdict's `fisher` (the verdict writes the full 5 × 5
+  matrix with the judged block replaced by its Hessian) or, for older verdicts with every coordinate judged,
+  `fisher_u_judged`. Rebuilding the frozen r2-v2-with stencil from `verdicts/v1-with.json` with the fixed code gives
+  a byte-identical spec; no frozen request changes.
