@@ -18,11 +18,7 @@ cp = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(cp)
 
 # (file, link target) -> reason. The test also fails when a listed exception no longer occurs.
-KNOWN_BROKEN = {
-    ("profiles/experiments/ams-02/modules/methods/reconstruction-and-data-quality.md", "../software/api-usage.md"):
-        "the target is missing from the repository at c243b1b8 (a broken link outside the left-out trees; out of "
-        "scope of the upload-package task of 2026-12-05)",
-}
+KNOWN_BROKEN: dict[tuple[str, str], str] = {}
 
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)+?\1")
