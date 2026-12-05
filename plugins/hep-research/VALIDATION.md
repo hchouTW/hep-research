@@ -15952,3 +15952,141 @@ Table II) and "Cosmic-ray propagation parameters" (`app:cr_prop`) with `tab:prop
   340 s and 382 MB): 1 CPU, 2000 MB, 00:30:00 per chunk, edr2-al9_moderate_serial, exclude_nodes ["hpa-wn30"].
 - *Budget derivation (next commit).* R2's run budget is derived from these four runs and written down before any
   production campaign; if it exceeds 3012 it is escalated (`budget`).
+
+**Resumption 1 (2026-12-05): R2-R1 results, the measured budget, and rules R2-R2 to R2-R6.** Escalation 113 chose
+option (A), a partial reproduction under the card's fallback (no V1 credit; the tolerance table is not passed and not
+loosened); escalation 114 widened R2's files to `examples/pbar-r2-setup1/**` and `tests/examples/test_pbar_r2_setup1.py`.
+Integration 85d6b0cdb is merged into the branch (19baf12dc).
+
+*R2-R1 results (request R2-r1, Slurm 8199552, all four tasks COMPLETED at the first attempt on hpa-wn25; collected
+with `batch_campaign.py status`, `$CRFLUX_OUT/r2/batch/r2-bench-status-1.json` sha256 0afd7f15…6ff3; analyser
+`$CRFLUX_OUT/r2/scratch-tools/analyse_r2_bench.py` sha256 1928e0a9…bdda, output `bench/bench-r2.json` sha256
+0b0b9740…f7fb).* Recorded, no threshold:
+
+| chunk | model | provider wall | Slurm elapsed | MaxRSS | normalisation warnings | tertiary warnings |
+|---|---|---|---|---|---|---|
+| c0000 1D | Model1DKisoVc | 29.0 s | 45 s | 244 MB | 0 | 0 |
+| c0001 1D, D0 × (1 + 1e-6) | Model1DKisoVc | 29.0 s | 45 s | 173 MB | 0 | 0 |
+| c0002 2D, DM off | Model2DKisoVc | 340.4 s | 357 s | 500 MB | 0 | 0 |
+| c0003 2D, bb̄ 90 GeV | Model2DKisoVc | 427.1 s | 443 s | 494 MB | 0 | 0 |
+
+- One 1D run returns B/C, p̄, p and He with the isotopic LIS: **one run per background transport point**.
+- Reproducibility: c0001 / c0000 − 1 is −4.0e-7 to −8.8e-7 (B/C) and −1.0e-6 to −1.5e-6 (p̄): the smooth response to
+  the 1e-6 step in D0 (d ln p̄ / d ln D0 ≈ −1.4), with no visible noise; provider-side jitter is far below 1e-6.
+- 1D vs 2D background at L 4 kpc, R 20 kpc (c0002 / c0000 − 1): B/C −0.5% to −2.1% (largest at 1.3–2.6 TV),
+  p̄ −0.06% to +1.19%, p −0.3% to −1.2%, He −0.3% to −0.8%. At L = 4 kpc the radial boundary matters little (P2 saw
+  −20% to −32% on p̄/p at L = 10 kpc); the background stays 1D, as Reinert and Winkler's R → ∞ solution.
+- DM excess (c0003 − c0002, ⟨σv⟩ 0.4e-26, 90 GeV): up to 13.8% of the DM-off LIS at 1 GV, median 2.2%; B/C, p and He
+  unchanged to the last digit. No 2D tertiary-precision warning at L 4 kpc (P2's 200 at L 10 kpc do not recur).
+- Fit-side check on c0000 with r2_model.py (below): the R2 modulation at φ1 = 0 equals P2's force field
+  (`p2_likelihood.modulate_lis`) to 7.8e-16; at the Table IV point (φ0 0.72, φ1 0.75), before the primaries
+  calibration, χ² = 130.5 with correlations (B/C 74.5, p̄ 56.0) and 105.6 without (B/C 69.0, p̄ 36.6), against the
+  paper's B/C + p̄ of 126.2 and 70.2.
+
+*Measured run budget (D7; R2 used 4, left 3012 − 4 = 3008).* Unit one USINE run, every attempt counted. 1D run
+≈ 30 s, 2D run 340–430 s and 0.5 GB: core-hours do not bind (worst 2D total below ≈ 80 core-h), runs do. With the
+rules below, n ≤ 5 judged provider coordinates (stencil 2n² + 1 = 51, plus 1 boundary run):
+
+| item | expected | worst |
+|---|---|---|
+| search (R2-R3): S0 6, then 12 per stage (2 cases × (centre + 5 steps)); 4 stages expected, cap 8 | 42 | 90 |
+| null verdicts (R2-R4), 2 cases × 52, at most 3 iterations | 104 | 312 |
+| DM design (R2-R5): 6 transport points × (1 off + 53 on) 2D runs, one design shared (expected) or one per case | 324 | 648 |
+| best-mass DM verdicts (2 × 52 1D) and anchors (2D on + off at each DM best point) | 108 | 324 |
+| linear-model checks for the toys (R2-R6): 4 points × (1D + 2D on + 2D off) at radius 3, then radius 2 | 12 | 24 |
+| φ1-fixed variant (escalation 113): its own null and DM verdicts, its search if needed | 208 | 672 |
+| total (worst + 10% retries) | **798** | **2285** |
+
+Both are within the 3008 left, so no `budget` escalation. **Mass grid: all 53 PPPC bb̄ masses in 10–10⁴ GeV**
+(10, 15, 20, …, 10000; the paper scans this range; the 50–115 GeV window of the verdict row holds 7 of them). Global
+toys run as tool jobs (escalation 97), about 2 core-h in all (linearised refits, R2-R6).
+
+**Rule R2-R2: the Setup 1 likelihood (committed before any fit; code `examples/pbar-r2-setup1/r2_model.py`).**
+- *Data* (R-2): records `boron-to-carbon-2016-v2` (67 bins) and `antiproton-flux-2016` (57 bins), status observed.
+  All 67 B/C bins are fitted: the paper's 63-bin selection is not stated; χ²_B/C without the four lowest bins
+  (1.92–2.97 GV) is reported beside as a sensitivity only.
+- *Covariance.* "With correlations": H2's `heisig2020-boron-to-carbon` (67 × 67) and `heisig2020-antiproton-flux`
+  (57 × 57), label third-party, used as their manifest allows (the reproduction of the paper that made them).
+  "Without": their diagonals. On the p̄ block in both cases the Winkler 2017 production covariance C_xs,ij = s_i s_j
+  ρ_ij b_i b_j (P2's reader and mapping called; W17 files sha256 4f455663…5040 and a7dc4841…2353 as the profile
+  records; W17's 57 bins are the record's bins), b the current background p̄ prediction, as Reinert and Winkler scale
+  their relative source covariance. No B/C source covariance (none exists). B/C and p̄ blocks are uncorrelated.
+- *Statistic:* χ² = rᵀ C⁻¹ r (the paper's), per dataset with its own block.
+- *Model.* Background: the 1D run's isotopic LIS (10B, 11B, 12C, 13C, 14C, 1H-bar), log-log interpolated between its
+  nodes. Modulation, Reinert and Winkler's (eq:forcefield, eq:fiskpotentials) exactly: force field per isotope with
+  |Z|/A and m = M/A (core.constants masses), φ⁺ = φ0 for B and C, φ⁻ = φ0 + φ1 (1 GV / R_IS) for the antiproton with
+  R_IS the interstellar rigidity, solved by fixed-point iteration (tolerance 1e-12 relative). This removes the F = R0/R
+  departure reported in dispatch 1 (M1's tool is not used). Fluxes on rigidity bins are 16-point Gauss-Legendre bin
+  integrals in ln R of Φ_TOA dT/dR, isotopes summed with their own Z and A; B/C is the ratio of bin integrals; p̄ the
+  bin average. φ0 in [0.6, 0.72] GV (the paper's range), φ1 in [0, 2] GV free; the stated variant fixes φ1 at Table
+  IV's 0.75 (with correlations) and 0.77 GV (without).
+- *Dark matter:* p̄ LIS = background + s E_m, E_m the 2D excess (DM on − DM off, ⟨σv⟩_ref = 3e-26 cm³/s) of PPPC mass
+  m, NFW ρ0 0.38 GeV/cm³, r_s 18.6 kpc, R0 8.2 kpc, r_core 0.1 kpc (Reinert and Winkler's halo; the core is the
+  provider's), annihilation factor 1/2; s = ⟨σv⟩/⟨σv⟩_ref ≥ 0, modulated with the background.
+- *Primaries (R-4 departure; Reinert and Winkler give the progenitor fluxes as input, USINE propagates sources).* The
+  source block is P2's BIG × xs2 one with: delta_gamma_inj = 0 (the LIS break is then the diffusion break, 275 GV,
+  0.157, 0.074, as the break of their primaries' fit); slopes and abundances calibrated once on r2-bench c0000
+  (scratch `compare_primaries.py` sha256 5f426854…d9b3) against eq:primariesFit with tab:primariesFit in 10–200 GV
+  (first order: ln-ratio slope and norm): gamma_inj_H 2.406550 (was 2.418545), abund_H 63.3576 (70.1399), gamma_inj_He
+  2.354771 (2.376692), abund_He 23.0663 (26.8806), gamma_inj (other primaries) 2.360155 (2.333314), abund_C 0.807818
+  (0.750631); abund_N unchanged; O stays normalised to HEAO at 10.6 GeV/n (USINE's data normalisation). Each slope is
+  tied to δ, γ_X(u) = γ_X,cal − (δ − 0.464), so the LIS slope above the low-energy region does not move with δ, as
+  input fluxes do not. Check: on the S0 centre run the p, He, C (and O, recorded) LIS lie within 3% of
+  eq:primariesFit over 10–200 GV; if not, one more first-order correction is applied from that run and the search
+  restarts at S1 (no other change). The low-energy shape (below 10 GV) is not matched and is recorded.
+- *Not modelled (R-4, each with its effect quantified in the results):* the AMS/PAMELA ratio (two rows not
+  evaluable); Σ^{B/C,source} and the primary-flux part of Σ^{p̄,source}; Reinert and Winkler's boron production cross
+  sections (USINE's GALPROP17 OPT12 set); the 10Be → 10B shortcut and its 2% normalisation; continuous m_DM.
+
+**Rule R2-R3: the search (1D runs; code `r2_driver.py search`).** Provider coordinates u = (ln D0, δ, η, V_A, V_c);
+L 4 kpc fixed. Stage S0: one centre at Table IV (with correlations, no DM) and five forward steps h0 = (0.02, 0.01,
+0.1, 2 km/s, 1 km/s), shared by both cases. At each stage and case: ln LIS of the six isotopes linear in u from the
+centre and its steps (`LinearLIS`); χ² minimised over u (inside ±2 marginal σ per coordinate of the previous stage's
+Fisher matrix, or of (0.05, 0.02, 0.2, 4, 2) at S0, and the domain; V_c ≥ 0, V_A ≥ 0), φ0 and φ1 (L-BFGS-B). The
+next stage puts a centre at each case's minimiser with steps h_k = clip(1/√F_kk, h0/4, 4 h0). A case's search is done
+when the whitened step |Lᵀ Δu| ≤ 0.3 and the predicted χ² decrease ≤ 0.05. At most 8 stages (then the case is
+reported not converged and not compared, R-3).
+
+**Rule R2-R4: convergence (Gate F, R-3; F1C-R16's verdict).** At a done search point: the whitened stencil 2n² + 1
+(propagation_fit's `_stencil_offsets` and `_stencil_derivatives`, called) over the interior provider coordinates,
+basis (Lᵀ)⁻¹ of the search's Fisher matrix, step a = clip(2 √(σ_noise n / 2), 0.1, 1) with σ_noise the RMS residual
+of the full quadratic fitted to the stencil values (conservative; a larger a than used repeats the stencil, counted as
+an iteration); χ² profiled exactly over φ0 and φ1 (and s for a DM fit) at every stencil point. Accepted when the
+Hessian is positive definite and EDM = gᵀ H⁻¹ g / 2 ≤ max(1e-5, 0.5 σ_noise). A coordinate on a bound (V_c at 0, φ0 at
+0.72) is judged by boundary_kkt: one run at +h outward shows the outward derivative ≥ 0. Otherwise one damped Newton
+trial (F1C-R6) and a new stencil; at most 3 iterations, then not converged and not compared. The Hessian of the
+accepted stencil is the Fisher matrix of the point.
+
+**Rule R2-R5: dark-matter scan.** At each case's accepted null point û0: 2D runs DM off and DM on at the 53 masses, at
+û0 and at the five forward steps h_k = 1/√F_kk of the null Hessian (6 × 54 = 324 runs); one design at û0(with) serves
+both cases when û0(without) lies within 1 whitened unit of it (expected), else a second design. Templates E_m(u) linear
+in u (`LinearTemplate`). For each mass: χ²_DM(m) minimised over (u, φ0, φ1, s ≥ 0) with the null's LinearLIS from its
+accepted stencil centre and axis points; Δχ²(m) = χ²_null − χ²_DM(m); best mass = largest Δχ²; Z_local = √Δχ²
+(the paper's Δχ² test for one degree of freedom, s ≥ 0). The best-mass fit is judged by R2-R4 (1D stencil with the
+linear template) and anchored by direct 2D DM on + off runs at its transport point: the linear template must give the
+same Δχ² within 0.1 and every p̄ bin within 0.1 σ_data (P2-R10's checks); a failed anchor replaces the template by the
+anchor's and refits (reported). The φ1-fixed variant repeats R2-R3 (if its predicted step > 0.3) to R2-R5 on the same
+designs.
+
+**Rule R2-R6: global significance (without correlations; the verdict row's "background-only toys of the scan").**
+- *Toy model:* μ linearised in (u, φ0, φ1) at û0(without) (Jacobian of the R2-R5 linear model, exact modulation
+  derivatives), C fixed at the null prediction, DM term s t_m with t_m the modulated template at û0 (its u-dependence
+  dropped inside the toys, second order in s Δu, stated). Each toy y ~ N(μ_null, C_without); null and the 53 DM fits
+  are bounded linear least squares (φ0 in [0.6, 0.72], φ1 in [0, 2], V_c ≥ 0, V_A ≥ 0, s ≥ 0); q = max_m Δχ²(m).
+  The observed q is computed with the same linearised model and with the full one, both reported; p_global = fraction
+  of toys with q ≥ q_obs (linearised), Z_global = Φ⁻¹(1 − p).
+- *Validity (P2-R10's face rule):* r_acc from direct checks at whitened radius 3 (four random directions; one 1D run
+  and 2D on + off at the best mass each): pass if |Δχ²_lin − Δχ²_direct| ≤ 0.1 for the null and the best-mass DM model
+  and every bin within 0.1 σ_data; else radius 2. A toy whose null or best-DM fit lies beyond r_acc is a face toy.
+- *Pilot first:* one tool-kind chunk of 100 toys (`crflux_job.py tool`, exclude hpa-wn30). If the face fraction is
+  ≥ 0.20 the row's toy method cannot be met: R2 stops and escalates (criterion) with options; Gross–Vitells is never
+  substituted silently. Otherwise 2000 toys (20 chunks of 100); binomial error on p reported.
+- With correlations the row needs only Z_local < 2σ (no global value in the paper).
+
+**Comparison and attribution (escalation 113).** Every evaluable row is compared with its window, recorded as a
+partial reproduction: χ²_B/C and χ²_p̄ (with / without), χ²_tot against the paper's B/C + p̄ part (126.2 / 70.2,
+labelled: the AMS/PAM terms are not evaluable), Δχ², the correlation effect, the verdicts and the Table IV
+attribution. Each absolute-χ² miss is split with numbers: AMS/PAM (the paper's 11.3 / 11.4 removed); source covariance
+(C_xs on vs off on p̄ at the best point, its B/C analogue absent: the sign is fixed, a PSD source term only lowers χ²
+at a fixed point); primaries (p̄ background rescaled by the calibration residual, no run); 1D vs 2D (bench ratios
+applied); B/C bin selection (63-bin sensitivity); boron cross sections (the remainder, stated as such).
