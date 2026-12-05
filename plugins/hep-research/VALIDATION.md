@@ -16160,3 +16160,16 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   over 10–200 GV, with / without: p 4.3% / 5.3%, He 3.1% / 4.1%, C 1.7% / 2.6%, O 15.1% / 15.7%. The tie of the
   injection slopes to δ fixes the high-energy slope only; the low-rigidity part moves with η and V_A. This joins the
   primaries departure and its p̄-source rescaling in the attribution.
+
+**Resumption 6 (2026-12-05): verdict iteration 1 of the with-correlations fit.**
+- *R2-r5* (r2-v1-with, Slurm 8203978): 51/51 COMPLETED on hpa-wn29, 0 normalisation warnings
+  (`batch/r2-v1-with-status-1.json`). R2 runs used: 85. R2-r6 (r2-s3) is waiting for approval and is not touched.
+- *Verdict* (`r2_driver.py verdict`, `verdicts/v1-with.json` sha256 fded1676…): χ² at the centre 123.7507 (B/C 69.71,
+  p̄ 54.04; φ0 0.60 at its bound, φ1 1.225); Hessian positive definite, whitened eigenvalues 0.87–1.21 (the search's
+  Fisher matrix was a good basis); σ_noise of χ² 2.25e-4 (step rule a = 0.1, the step used); **EDM 1.69e-4 against the
+  threshold 1.12e-4: not accepted** (R2-R4). Damped Newton trial (λ 1e-3): whitened offset of length 0.020, predicted
+  Δ(χ²/2) −1.69e-4, at u = (64.51293, 0.489831, −0.940653, 44.7366, 0.5134).
+- *Iteration 2* (of at most 3, F1C-R6): the stencil at the trial point with the verdict's Fisher matrix
+  (`verdicts/v1-with-fisher.json`, the `fisher_u_judged` of v1 written under the key `fisher` that `stencil --fisher`
+  reads), step 0.1, all five coordinates interior, V_c ≥ 0.163 at every point: campaign r2-v2-with, 51 runs, frozen
+  from crflux-r2-run4 at 1f0f0bf55.
