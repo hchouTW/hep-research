@@ -16199,3 +16199,19 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   h = 1/√F_kk of the v2-with Hessian (0.01357, 0.003351, 0.2426, 2.365 km/s, 0.4807 km/s). The without search
   minimiser lies 0.895 whitened units from û0(with) in that Fisher matrix, below the rule's 1, so this one design
   serves both cases (to be rechecked at the without fit's accepted point; a second design follows if it is beyond 1).
+
+**Resumption 8 (2026-12-05): verdict iteration 1 of the without-correlations fit; the DM-scan code.**
+- *R2-r8* (r2-v1-without, Slurm 8204283): 34/34 COMPLETED on hpa-wn29, 0 normalisation warnings. R2-r9 (r2-dmw) is
+  running and not collected. R2 runs used (with submitted): 500.
+- *Verdict iteration 1, without correlations* (`verdicts/v1-without.json`; the same verdict re-run with the fixed code
+  of 0e9e99386 gives the same EDM and trial and adds the full `fisher`: `verdicts/v1-without-full.json`): χ² 64.4751
+  (B/C 39.23, p̄ 25.24; φ0 0.60 at its bound, φ1 1.033); Hessian positive definite, whitened eigenvalues 0.94–1.08;
+  boundary KKT of V_c = 0 passes (Δχ² +0.019 at +0.014 km/s); σ_noise of χ² 1.58e-4 (a = 0.1 as used); **EDM 1.08e-4
+  against 7.9e-5: not accepted.** Trial: whitened offset of length 0.015, predicted Δ(χ²/2) −1.08e-4, at
+  u = (64.48678, 0.495074, −1.069482, 41.336, 0).
+- *Iteration 2* (of at most 3): its stencil at the trial point with the full Fisher matrix of iteration 1 (V_c still on
+  its bound: 33 points + 1 KKT; campaign r2-v2-without, 34 runs, frozen from crflux-r2-run5 at b13e93cd3, which
+  contains the Fisher-key fix).
+- *R2-R5 distance (the approver's point):* the rule compares the accepted without null with û0(with). At the
+  iteration-2 centre it is 0.893 whitened units (Fisher of v2-with); the comparison at the accepted point decides
+  whether the second design is needed; nothing is assumed until then.
