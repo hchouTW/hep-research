@@ -2419,11 +2419,13 @@
       "head": "db8fc2365"
     },
     "RC": {
-      "state": "pending",
-      "dispatches": 0,
+      "state": "dispatched",
+      "dispatches": 1,
       "rework_rounds": 0,
       "resumptions": 0,
-      "agents": {},
+      "agents": {
+        "merge_worker": "aa70d0b33ccc1c2a6"
+      },
       "branch": null,
       "merge_commit": "f2cd90621",
       "runs_used": 0,
@@ -2437,7 +2439,8 @@
         "2026-11-28 RC complete: campaign-report.md and pr-draft.md committed (56ff1ebea); static checks at 56ff1ebea 32/0 ($CRFLUX_OUT/rc/static-final/); maintainer notified for CP1 (D13)",
         "2026-11-29 RC reopened: F1C (ef5c819e8) and F1Cb (0d8194d0c) merged after RC 56ff1ebea; §0.11 steps rerun",
         "2026-11-29 rc2 complete at a9fda48a3: origin/main unchanged; naming pass; dag/acceptance ok; run_all_checks 32/2 (unittest 11104, 1 load failure; ams_optional esc 29 + 2 load failures), check_relocation 32/1/1 (relocated unittest 0 failures; ams_optional esc 29 only); failures pass alone ($CRFLUX_OUT/rc2/reruns); report and PR draft updated (d92cbd4ae, f2cd90621); final static 32/0 ($CRFLUX_OUT/rc2/static-final)",
-        "2026-11-29 back to pending: N2, P2, E2, V1, R1-R4 reopened by the maintainer"
+        "2026-11-29 back to pending: N2, P2, E2, V1, R1-R4 reopened by the maintainer",
+        "2026-12-05 rc3 started: all WPs merged; post-V1 static 30/2 skip; fetched origin/main f744e72b0 (655 commits, PRs #421-#458, CORE_VERSION 2.0.0); trial merge 16 conflicts; merge worker on worktree-crflux-rc3 (out/rc3/assignment-merge.md)"
       ]
     }
   },
