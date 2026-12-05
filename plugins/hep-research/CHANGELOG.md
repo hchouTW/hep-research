@@ -15,6 +15,8 @@ Software checks establish contract consistency only, not physical validity.
   and `setup1-base.json`; tests in `tests/examples/test_pbar_r2_setup1.py`. P2's tools are called, not changed.
 - crflux r2: `r2_driver.py stencil` and `verdict`, the Gate F verdict of rule R2-R4 (propagation_fit's whitened
   stencil helpers called; boundary KKT; damped Newton trial), with tests.
+- crflux r2: `r2_driver.py dm-scan`, the dark-matter scan of rule R2-R5 (linear null and template models, bounded
+  Gauss-Newton fits with s >= 0, Delta chi2 per mass, Z_local), with tests.
 - batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
   distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
   so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes

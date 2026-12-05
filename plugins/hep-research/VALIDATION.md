@@ -16215,3 +16215,12 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
 - *R2-R5 distance (the approver's point):* the rule compares the accepted without null with û0(with). At the
   iteration-2 centre it is 0.893 whitened units (Fisher of v2-with); the comparison at the accepted point decides
   whether the second design is needed; nothing is assumed until then.
+- *DM-scan code (R2-R5), committed before any analysis of r2-dmw* (`r2_driver.py dm-scan`): `null_linear_model` (the
+  accepted stencil's centre, its + axis points along each whitened basis column and each KKT point), `templates`
+  (DM on − DM off at the six design points, `LinearTemplate` per mass), `trust_sigma` (marginal σ for the judged
+  block, conditional for a bound coordinate), `fit_point` (χ² over u, φ0, φ1 and s ≥ 0 by `bounded_gauss_newton`, a bounded
+  Levenberg–Marquardt on the whitened residual with C recomputed from the current background; u within ±3 σ of the
+  null; three starts in s) and the scan (null refit, one DM fit per mass, Δχ², best mass, Z_local = √Δχ²; ⟨σv⟩ =
+  s × 3e-26 cm³/s). Checks on the existing stencils: the null refit on the linear model gives χ² 123.75036 (with; the
+  verdict centre 123.75034) and 64.47505 (without; 64.47511). Tests: 20 OK (bounded Gauss–Newton, trust σ, Fisher
+  keys, verdict, modulation, linear models).

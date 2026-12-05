@@ -25,6 +25,9 @@ Subcommands:
   verdict --campaign DIR --stage STAGE.json --out VERDICT.json [--phi1-fixed X]
       chi2 profiled over phi0, phi1 at every stencil run (exact LIS), the verdict of judge_stencil, a damped Newton
       trial when not accepted.
+  dm-scan --case C --null-stage --null-campaign --null-verdict --design-stage --design-campaign --out SCAN.json
+      R2-R5: the null refit and one DM fit per mass on the linear LIS model of the accepted null stencil and the
+      linear templates of the design; Delta chi2(m), best mass, Z_local = sqrt(Delta chi2).
   primaries --response RESPONSE.json
       the calibration check of R2-R2 (p, He, C, O against Reinert and Winkler's eq:primariesFit in 10-200 GV).
 """
@@ -467,6 +470,163 @@ def cmd_verdict(a) -> int:
     return 0
 
 
+# ------------------------------------------------------------------------------------------------ DM scan (R2-R5)
+def bounded_gauss_newton(resid_fn, p0, lo, hi, steps, max_iter: int = 40, tol: float = 1e-6) -> dict:
+    """Bounded Levenberg-Marquardt on a whitened residual vector: forward-difference Jacobian (steps), each step a
+    bounded linear least-squares problem (scipy lsq_linear) with damping; a step is kept when chi2 = |r|^2 falls.
+    Stops when the kept decrease is below tol or after max_iter Jacobians."""
+    from scipy.optimize import lsq_linear
+    p = np.clip(np.asarray(p0, dtype=float), lo, hi)
+    lo, hi, steps = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float), np.asarray(steps, dtype=float)
+    r = resid_fn(p)
+    chi2 = float(r @ r)
+    lam, it, evals = 1e-3, 0, 1
+    for it in range(1, max_iter + 1):
+        J = np.empty((r.size, p.size))
+        for k in range(p.size):
+            h = steps[k] if p[k] + steps[k] <= hi[k] else -steps[k]
+            q = p.copy()
+            q[k] += h
+            J[:, k] = (resid_fn(q) - r) / h
+            evals += 1
+        scale = np.sqrt(np.sum(J * J, axis=0)) + 1e-300
+        kept = False
+        for _ in range(12):
+            A = np.vstack([J, np.diag(np.sqrt(lam) * scale)])
+            b = np.concatenate([-r, np.zeros(p.size)])
+            sol = lsq_linear(A, b, bounds=(lo - p, hi - p), method="bvls")
+            q = np.clip(p + sol.x, lo, hi)
+            rq = resid_fn(q)
+            evals += 1
+            cq = float(rq @ rq)
+            if cq < chi2:
+                dec = chi2 - cq
+                p, r, chi2, kept = q, rq, cq, True
+                lam = max(lam / 10, 1e-9)
+                break
+            lam *= 10
+        if not kept or dec < tol:
+            break
+    return {"p": p.tolist(), "chi2": chi2, "iterations": it, "evaluations": evals}
+
+
+def null_linear_model(stage: dict, res: dict) -> m.LinearLIS:
+    """The null's LinearLIS from its accepted stencil: centre (offset 0), the + axis points of the judged
+    coordinates (whitened step along each basis column) and the outward KKT point of each bound coordinate."""
+    u0 = np.asarray(stage["centre_u"], dtype=float)
+    n = len(stage["judged"])
+    labels, du = [], []
+    for i in range(n):                      # _stencil_offsets order: centre, (+e_0, -e_0), (+e_1, -e_1), ...
+        lab = stage["labels"][1 + 2 * i]
+        labels.append(lab)
+        d = np.zeros(5)
+        d[stage["judged"]] = np.asarray(stage["basis"]) @ (np.eye(n)[i] * stage["step"])
+        du.append(d)
+    for k, lab in stage["kkt"].items():
+        labels.append(lab)
+        du.append(np.asarray(stage_point_u(stage, lab, res), dtype=float) - u0)
+    return m.LinearLIS(m.lis_tables(res[stage["labels"][0]]["isotopic_lis"]),
+                       [m.lis_tables(res[x]["isotopic_lis"]) for x in labels], u0, np.array(du))
+
+
+def stage_point_u(stage, label, res):
+    """u of a run, read back from its point (ln D0, delta, eta, V_A, V_c)."""
+    pt = res[label]["point"] if "point" in res[label] else res[label]["predictions"][0]["parameter_point"]
+    return [math.log(pt["D0_cm2_s"]), pt["delta"], pt["eta"], pt["V_A_kms"], pt["V_c_kms"]]
+
+
+def templates(design_stage: dict, res: dict) -> dict:
+    """{mass: LinearTemplate} from the design campaign (DM on - DM off at each transport point)."""
+    pts = design_stage["points"]
+    order = ["c"] + [f"s{k}" for k in range(5)]
+    u0 = np.asarray(pts["c"], dtype=float)
+    du = np.array([np.asarray(pts[t], dtype=float) - u0 for t in order[1:]])
+    name = design_stage.get("name") or next(iter(res)).split("-")[0]
+    out = {}
+    offs = {t: m.lis_tables(res[f"{name}-{t}-off"]["isotopic_lis"]) for t in order}
+    for mass in design_stage["masses_gev"]:
+        ex = [m.excess_table(m.lis_tables(res[f"{name}-{t}-m{mass:g}"]["isotopic_lis"]), offs[t]) for t in order]
+        out[mass] = m.LinearTemplate(ex[0][0], ex[0][1], [e[1] for e in ex[1:]], u0, du)
+    return out
+
+
+def trust_sigma(F, judged):
+    """Per-coordinate scale of the trust box: marginal sigma from the judged block of the verdict's Fisher matrix,
+    conditional 1/sqrt(F_kk) for a coordinate on a bound (its row is the search's, not the stencil's)."""
+    F = np.asarray(F, dtype=float)
+    sig = 1.0 / np.sqrt(np.diag(F))
+    J = list(judged)
+    sig[J] = np.sqrt(np.diag(np.linalg.inv(F[np.ix_(J, J)])))
+    return sig
+
+
+def fit_point(lin, setup1, case, u_c, sigma_u, tpl=None, phi1_fixed=None, trust=3.0, start=None):
+    """chi2 minimised over (u, phi0, phi1[, s >= 0]) on the linear models; u within +-trust sigma_u of u_c."""
+    u_c = np.asarray(u_c, dtype=float)
+    sig = np.asarray(sigma_u, dtype=float)
+    lo = [max(a, c - trust * s) for (a, _), c, s in zip(U_BOUNDS, u_c, sig)] + [PHI0_BOUNDS[0], PHI1_BOUNDS[0]]
+    hi = [min(b, c + trust * s) for (_, b), c, s in zip(U_BOUNDS, u_c, sig)] + [PHI0_BOUNDS[1], PHI1_BOUNDS[1]]
+    if phi1_fixed is not None:
+        lo[6] = hi[6] = phi1_fixed
+    steps = list(0.05 * sig) + [1e-3, 1e-3]
+    if tpl is not None:
+        lo, hi, steps = lo + [0.0], hi + [1e3], steps + [1e-3]
+
+    def resid(p):
+        u = p[:5]
+        dm = tpl.at(u) if tpl is not None else None
+        mu, bg = m.predict(lin.at(u), setup1, p[5], p[6], dm, p[7] if tpl is not None else 0.0)
+        c = setup1.covariance(case, bg)
+        return np.linalg.solve(np.linalg.cholesky(c), setup1.y - mu)
+    p0 = start if start is not None else list(u_c) + [0.66, 1.0 if phi1_fixed is None else phi1_fixed] + \
+        ([0.05] if tpl is not None else [])
+    best = None
+    for s0 in ([p0] if tpl is None else [p0, p0[:7] + [0.0], p0[:7] + [0.5]]):
+        if phi1_fixed is not None:
+            s0 = list(s0)
+            s0[6] = phi1_fixed
+        r = bounded_gauss_newton(resid, s0, lo, hi, steps)
+        if best is None or r["chi2"] < best["chi2"]:
+            best = r
+    p = best["p"]
+    out = {"u": p[:5], "phi0": p[5], "phi1": p[6], "chi2": best["chi2"], "iterations": best["iterations"],
+           "at_trust_edge": [k for k in range(5) if (abs(p[k] - lo[k]) < 1e-9 and lo[k] > U_BOUNDS[k][0])
+                             or (abs(p[k] - hi[k]) < 1e-9 and hi[k] < U_BOUNDS[k][1])]}
+    if tpl is not None:
+        out["s"] = p[7]
+        out["sigmav_cm3_s"] = p[7] * SIGMAV_REF
+    return out
+
+
+def cmd_dm_scan(a) -> int:
+    if a.crflux_out:
+        os.environ["CRFLUX_OUT"] = a.crflux_out
+    setup1 = m.Setup1Data(str(Path(crflux_out()) / m.W17_DIR_DEFAULT))
+    nst = json.loads(Path(a.null_stage).read_text(encoding="utf-8"))
+    nres = responses(a.null_campaign)
+    lin = null_linear_model(nst, nres)
+    F = np.asarray(fisher_of(json.loads(Path(a.null_verdict).read_text(encoding="utf-8"))))
+    sig = trust_sigma(F, nst["judged"])
+    dst = json.loads(Path(a.design_stage).read_text(encoding="utf-8"))
+    dst.setdefault("name", a.design_name)
+    tpls = templates(dst, responses(a.design_campaign))
+    null = fit_point(lin, setup1, a.case, nst["centre_u"], sig, phi1_fixed=a.phi1_fixed)
+    rows = []
+    masses = [float(x) for x in (a.masses.split(",") if a.masses else dst["masses_gev"])]
+    for mass in masses:
+        f = fit_point(lin, setup1, a.case, null["u"], sig, tpls[mass], a.phi1_fixed,
+                      start=list(null["u"]) + [null["phi0"], null["phi1"], 0.05])
+        rows.append(dict(f, mass_gev=mass, delta_chi2=null["chi2"] - f["chi2"]))
+    best = max(rows, key=lambda r: r["delta_chi2"])
+    out = {"format": "r2-dm-scan/1", "case": a.case, "phi1_fixed": a.phi1_fixed, "null": null, "rows": rows,
+           "best": {"mass_gev": best["mass_gev"], "delta_chi2": best["delta_chi2"], "s": best["s"],
+                    "sigmav_cm3_s": best["sigmav_cm3_s"], "z_local": m.z_local(best["delta_chi2"])},
+           "inputs": {"null_stage": a.null_stage, "null_campaign": a.null_campaign, "design": a.design_campaign}}
+    Path(a.out).write_text(json.dumps(out, indent=1), encoding="utf-8")
+    print(json.dumps({"null_chi2": null["chi2"], "best": out["best"]}))
+    return 0
+
+
 # ------------------------------------------------------------------------------------------------ primaries
 def reinert_winkler_lis(R, a, rl, g):
     return R / math.sqrt(R * R + rl * rl) * a * R ** (-g) * (1 + (R / 275.0) ** (0.157 / 0.074)) ** 0.074
@@ -539,11 +699,24 @@ def main(argv=None) -> int:
     p.add_argument("--stage", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--phi1-fixed", type=float, default=None)
+    p = sub.add_parser("dm-scan")
+    p.add_argument("--case", required=True)
+    p.add_argument("--null-stage", required=True)
+    p.add_argument("--null-campaign", required=True)
+    p.add_argument("--null-verdict", required=True)
+    p.add_argument("--design-stage", required=True)
+    p.add_argument("--design-campaign", required=True)
+    p.add_argument("--design-name", default="dmw")
+    p.add_argument("--masses", default=None)
+    p.add_argument("--phi1-fixed", type=float, default=None)
+    p.add_argument("--crflux-out", default=None)
+    p.add_argument("--out", required=True)
     p = sub.add_parser("primaries")
     p.add_argument("--response", required=True)
     a = ap.parse_args(argv)
     return {"requests": cmd_requests, "search": cmd_search, "next-stage": cmd_next_stage,
-            "stencil": cmd_stencil, "verdict": cmd_verdict, "primaries": cmd_primaries}[a.cmd](a)
+            "stencil": cmd_stencil, "verdict": cmd_verdict, "dm-scan": cmd_dm_scan,
+            "primaries": cmd_primaries}[a.cmd](a)
 
 
 if __name__ == "__main__":

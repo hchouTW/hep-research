@@ -181,6 +181,37 @@ class FisherKeys(unittest.TestCase):
             drv.fisher_of({"fisher_u_judged": H, "judged": [1, 3]})
 
 
+class GaussNewton(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(3)
+        self.A = rng.normal(size=(40, 3))
+        self.y = self.A @ np.array([1.0, -2.0, 0.5]) + rng.normal(0, 0.01, 40)
+
+    def test_recovers_the_linear_least_squares_solution(self):
+        r = drv.bounded_gauss_newton(lambda p: self.y - self.A @ p, [0, 0, 0], [-10] * 3, [10] * 3, [1e-3] * 3)
+        want = np.linalg.lstsq(self.A, self.y, rcond=None)[0]
+        self.assertTrue(np.allclose(r["p"], want, atol=1e-6))
+
+    def test_respects_a_bound(self):
+        r = drv.bounded_gauss_newton(lambda p: self.y - self.A @ p, [0, 0, 0.1], [-10, -10, 0.0], [10, 10, 0.2],
+                                     [1e-3] * 3)
+        self.assertGreaterEqual(r["p"][1], -10)
+        self.assertLessEqual(r["p"][2], 0.2 + 1e-12)
+        lo_bound = drv.bounded_gauss_newton(lambda p: self.y - self.A @ p, [0, 0, 1.0], [-10, 0.0, -10], [10, 10, 10],
+                                            [1e-3] * 3)
+        self.assertAlmostEqual(lo_bound["p"][1], 0.0, places=9)     # the true -2 is outside: on the bound
+
+
+class TrustSigma(unittest.TestCase):
+    def test_marginal_for_judged_conditional_for_bound(self):
+        F = np.array([[4.0, 1.0, 0.0], [1.0, 2.0, 5.0], [0.0, 5.0, 1.0]])   # not positive definite as a whole
+        sig = drv.trust_sigma(F, [0, 1])
+        inv = np.linalg.inv(F[:2, :2])
+        self.assertAlmostEqual(sig[0], math.sqrt(inv[0, 0]))
+        self.assertAlmostEqual(sig[1], math.sqrt(inv[1, 1]))
+        self.assertAlmostEqual(sig[2], 1.0)
+
+
 class Significance(unittest.TestCase):
     def test_paper_local_values(self):
         self.assertAlmostEqual(m.z_local(3.5), 1.87, places=2)     # Table II: 1.9 sigma
