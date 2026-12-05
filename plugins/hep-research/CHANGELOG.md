@@ -5,6 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- **ams-02 profile: the reconstruction page no longer links to a missing software module.** `modules/methods/reconstruction-and-data-quality.md` pointed to `../software/api-usage.md`, which this profile has never held; the sentence now names the companion profile `experiment:ams-02-private` (plugin `ams02-research`) as the source of AMS Offline library usage, as the working rules and `profile.json` already say. Profile version unchanged (2.2.1): no fact, claim or rule changes. `tests/tools/test_shipped_links.py` has no known-broken links left.
+
 ## 0.75.0 (2026-12-05)
 
 Minor release (PRs #453, #454); contracts 3.29.0 and `CORE_VERSION` 2.0.0 unchanged, the `geant4` adapter 0.20.0
