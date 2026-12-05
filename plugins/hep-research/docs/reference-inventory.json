@@ -63,7 +63,7 @@
     "skills/hep-authoring/references/figures-and-tables.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "unknown"
+   "last_commit": "ebb581365 2026-10-19"
   },
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
@@ -1239,7 +1239,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0aebec946 2026-10-29"
+   "last_commit": "8f04914b2 2026-12-03"
   },
   {
    "path": "skills/hep-computing/references/batch-site-cern-htcondor.md",
@@ -5544,7 +5544,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "25a0d2903 2026-12-03"
+   "last_commit": "bb78b0052 2026-12-05"
   },
   {
    "path": "skills/hep-theory/references/dark-matter-phenomenology.md",
