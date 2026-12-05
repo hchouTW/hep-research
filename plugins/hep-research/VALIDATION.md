@@ -16125,3 +16125,10 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
 - *Search on S1, information only* (`search/s1-search.json` sha256 9fc23cd9…): with correlations χ² 124.06 at the
   centre (B/C 69.87, p̄ 54.19; φ0 0.631, φ1 1.069) → 123.70 predicted (whitened step 0.71); without, 65.95 (B/C 40.99,
   p̄ 24.96; φ0 0.60, φ1 0.886) → 64.26 (step 1.35). Not done; nothing is compared (R-3).
+
+**Resumption 4 (2026-12-05): escalation 115 and the verdict code.** Integration 7ccdbe3b1 merged (292b6ae29).
+- *Escalation 115 (maintainer, option A).* The twice-corrected primaries are kept. The proton curvature, at most
+  6.5% over 10–200 GV as measured on S1 (1.062 at 10 GV, 0.992 at 33 GV, 1.042 at 200 GV), is an R-4 departure of the
+  partial reproduction. Its χ² effect is measured at the best point without new runs by rescaling the p̄ source by the
+  p ratio, and it goes into the attribution. The search continues under R2-R3 and R2-R4 unchanged. The 3% window of
+  R2-R2 is not widened: the check stays recorded as failed for p (3.4% / 3.7%).
