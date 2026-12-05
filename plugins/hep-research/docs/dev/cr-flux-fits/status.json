@@ -6,9 +6,9 @@
   "totals": {
     "external_runs": {
       "F1C+F1Cb": 2896,
-      "P2+R2": 2606
+      "P2+R2": 2714
     },
-    "jobs_submitted": 5753,
+    "jobs_submitted": 5861,
     "core_hours": 329.21,
     "reservations": [],
     "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -2309,12 +2309,14 @@
           "R2-r10": "APPR-R2-r10-r2-v2-without",
           "R2-r11": "APPR-R2-r11-r2-dv1",
           "R2-r12": "APPR-R2-r12-r2-anc",
-          "R2-r13": "APPR-R2-r13-r2-toys-pilot2"
+          "R2-r13": "APPR-R2-r13-r2-toys-pilot2",
+          "R2-r14": "APPR-R2-r14-r2-dv2",
+          "R2-r15": "APPR-R2-r15-r2-var1"
         }
       },
       "branch": null,
       "merge_commit": null,
-      "runs_used": 618,
+      "runs_used": 726,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -2335,7 +2337,9 @@
         "2026-12-05: R2-r9 r2-dmw APPROVE, submitted Slurm 8204317 (324 2D runs; R2 500 incl. submitted). Approver note: the 'one design serves both' distance (0.895) uses the S3 search point, not the accepted without null; recheck at the accepted point (R2-R5), second design if > 1",
         "2026-12-05: without verdict iteration 1 not accepted (EDM 1.08e-4 > 7.9e-5); DM-scan code f06af4053; R2-r10 r2-v2-without APPROVE, submitted Slurm 8204611 (34 runs; R2 534 incl. submitted)",
         "2026-12-05: without null converged (iteration 2); one DM design serves both (0.893 < 1); R2-r9 collected 324/324; dm-scan: without 70 GeV Δχ² 4.27 (2.07σ local), with 10 TeV Δχ² 0.85 (0.92σ) (preliminary); R2-r11 r2-dv1 submitted 8204942 (68), R2-r12 r2-anc submitted 8205010 (16); R2 618 incl. submitted; toy pilot R2-r13 in approval",
-        "2026-12-05: R2-r13 toy pilot APPROVE, submitted Slurm 8205030 (tool kind, 0 provider runs). Note: resume.json 'left 2870' is an arithmetic slip; 5000 − 2522 = 2478 before R2-r11/r12"
+        "2026-12-05: R2-r13 toy pilot APPROVE, submitted Slurm 8205030 (tool kind, 0 provider runs). Note: resume.json 'left 2870' is an arithmetic slip; 5000 − 2522 = 2478 before R2-r11/r12",
+        "2026-12-05: anchors pass; radius-3 checks 1/4; toy pilot face fraction 0.51 → escalation 116 (maintainer A: global row not evaluable); best-mass verdicts iteration 1 not accepted; R2-r14 r2-dv2 APPROVE, submitted Slurm 8205075 (68; R2 686 incl. submitted)",
+        "2026-12-05: all four fits converged (best-mass verdicts iteration 2); comparison and attribution recorded bc22c367b; R2-r15 r2-var1 APPROVE, submitted Slurm 8205177 (40; R2 726 incl. submitted)"
       ],
       "reason": null
     },
