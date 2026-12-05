@@ -5,7 +5,8 @@
   check-work WORK_ROOT    on the machine that made the runs: which reference outputs still exist with their recorded hash
   classify                the class of each run, from those facts and the results of its re-acquisition
 
-Usage: g4sim_inventory.py collect --out FACTS.json
+Usage: g4sim_inventory.py collect [--root DIR] --out FACTS.json   (DIR: the plugin root to read, default this plugin;
+       refused, with no FACTS.json written, when a source's run count differs from EXPECTED_RUNS)
        g4sim_inventory.py check-work --facts FACTS.json --work-root DIR --out WORK.json
 Only hashes and file sizes are read from WORK_ROOT; nothing is written there. Prints JSON with a status key.
 Exit 0 ok, 1 refused with findings, 2 bad input.
@@ -25,6 +26,8 @@ SOURCES = {"J14": "examples/geant4-thin-silicon/output/artifacts/runs/*.json",
            "J15": "examples/design-minimal-spectrometer/recorded/runs/*",
            "J16": "examples/design-search-j16/recorded/runs/*",
            "mirrors": "tests/adapters/fixtures/geant4/records/mirror-*"}
+# The 112 recorded runs of GL2 (docs/dev/geant4-architecture/g4sim-execution-plan.md); a re-recording updates these.
+EXPECTED_RUNS = {"J14": 26, "J15": 74, "J16": 10, "mirrors": 2}
 PROGRAMS = ("layered_sim", "element_sim")
 CLASSES = ("T1-recorded", "T1-regenerated", "T2", "not-regressable")
 COLUMN_FILE, SUMMARY_FILE = "events.csv", "summary.json"
@@ -142,6 +145,7 @@ def main(argv=None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     gather = commands.add_parser("collect")
     gather.add_argument("--out", type=Path, required=True)
+    gather.add_argument("--root", type=Path, default=PLUGIN)
     check = commands.add_parser("check-work")
     check.add_argument("--facts", type=Path, required=True)
     check.add_argument("--work-root", type=Path, required=True)
@@ -149,7 +153,13 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "collect":
-            rows = collect()
+            rows = collect(args.root)
+            found = {journey: sum(row["journey"] == journey for row in rows) for journey in SOURCES}
+            findings = [{"source": journey, "pattern": SOURCES[journey], "expected": expected, "found": found[journey]}
+                        for journey, expected in EXPECTED_RUNS.items() if found[journey] != expected]
+            if findings:
+                print(json.dumps({"status": "refused", "findings": findings}))
+                return 1
             args.out.write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
             print(json.dumps({"status": "ok", "runs": len(rows), "events": sum(row["events"] or 0 for row in rows)}))
         else:
