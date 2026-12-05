@@ -250,7 +250,7 @@ class SubStream {
         continue;
       }
       const double rho = (kd / nrq) * ((kd * (kd / 3.0 + 0.625) + 0.16666666666666666) / nrq + 0.5);
-      const double t = static_cast<double>(-k * k) / (2.0 * nrq);
+      const double t = -(kd * kd) / (2.0 * nrq);  // Python's float(-k * k): kd is exact, so one rounding of k^2; -k * k in int64 overflows past k = 3.04e9
       const double logV = std::log(v);
       if (logV < t - rho) return y;
       if (logV > t + rho) continue;

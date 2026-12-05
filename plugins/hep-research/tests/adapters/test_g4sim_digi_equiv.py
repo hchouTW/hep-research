@@ -276,5 +276,17 @@ class Equivalence(unittest.TestCase):
         self.assert_same(support.base_job(seed=371, resolution_scale=float("inf")), poisson)  # inf ** 2 does not raise; unused by Poisson
 
 
+    # BTPE beyond k = 3.04e9 (rule 13, S1)
+    def test_btpe_at_photon_numbers_from_6e18_to_2_63(self):
+        events = 1200 if SLOW else 400
+        for mean, efficiencies in ((8e18, [0.3, 0.7]), (9e18, [0.5, 0.5]), (6.00001e18, [0.2, 0.8]), (9.2e18, [0.45, 0.55])):
+            job = support.base_job(seed=400, channels=2, light_yield_per_MeV=1e6, resolution_scale=0.5)
+            job["efficiencies"] = {"0": efficiencies}
+            job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 0.0}
+            rows = [(event, 3, 0, mean / 1e6, 0.0, 1) for event in range(events)]
+            expected = self.assert_same(job, rows)
+            self.assertTrue(all(6e18 <= row[3] + other[3] < 2 ** 63 for row, other in zip(expected[::2], expected[1::2])))
+
+
 if __name__ == "__main__":
     unittest.main()
