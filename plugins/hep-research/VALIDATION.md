@@ -16407,3 +16407,44 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   69.63, p̄ 53.91; φ0 0.650), EDM 2.3e-4 against 1.0e-4, positive definite, KKT passes; trial of whitened length 0.025.
   Provisional variant Δχ²(with) = 124.305 − 123.538 = 0.77. Iteration 2 (of at most 3) frozen: campaign r2-var4,
   34 runs (33 + 1 KKT), crflux-r2-run9 at a6b49b2b8.
+
+**Resumption 16 (2026-12-05): the last variant fit converges; R2's final record.**
+- *R2-r18* (r2-var4, Slurm 8205423): 34/34 COMPLETED, 0 normalisation warnings. R2 provider runs used: **930** (P2+R2
+  ledger 2918 of 5000; R2's derived budget 798 expected, 2285 worst).
+- *Variant, with, DM fit at 10 TeV (φ1 0.75), iteration 2: accepted* (`verdicts/vdv2-with.json`): EDM 1.5e-6 against
+  9.2e-5, eigenvalues 0.983–1.003, KKT of V_c = 0 passes; χ² 123.538 (B/C 69.62, p̄ 53.91), φ0 0.652, ⟨σv⟩
+  8.35 × 10⁻²⁵ cm³/s.
+- **The φ1-fixed variant (all fits converged; own-row φ1 per the 8a4fc736f decision):** with correlations Δχ² =
+  124.305 − 123.538 = 0.768 at 10 TeV (Z_local 0.88σ; low-mass peak 0.27 at 80 GeV); without correlations Δχ² =
+  64.922 − 62.139 = 2.783 at 80 GeV (Z_local 1.67σ); correlation effect 2.02. With one common φ1 per case
+  (information): with 0.768 (the same value, 0.75 in both rows), without 2.58 at 80 GeV. Variant χ²: nulls 124.305
+  (B/C 69.48, p̄ 54.82) and 64.922 (B/C 39.36, p̄ 25.57). Against the windows, the variant keeps every Δχ² and verdict
+  row within, and its correlation effect 2.02 lies outside 3.2 ± 1.0: fixing φ1 at Table IV moves Δχ²(without) by
+  −1.48, so the main fit's agreement on this row depends on φ1 being free.
+
+**R2 final record (partial reproduction under escalation 113; no V1 credit; R-1 not met by construction).**
+- *Converged fits (R-3, R2-R4):* null with (v2-with), null without (v2-without), DM with at 10 TeV (dv2-with), DM
+  without at 70 GeV (dv2-without); variant: vv1-without, vv2-with, vdv1-without, vdv2-with. Every compared number
+  comes from a converged fit.
+- *Rows:* the comparison table of resumption 12 stands (Δχ² with 0.843 and without 4.267, correlation effect 3.424,
+  local 0.92σ and 2.07σ, best mass without 70 GeV: within; χ²_B/C with 69.72 within, without 39.25 outside by 0.08;
+  χ²_p̄ 54.03 and 25.23 outside; χ²_tot and χ²_AMS/PAM not evaluable (escalation 113); global without not evaluable
+  (escalation 116; information p ≈ 0.12 ± 0.03, linearised); Table IV attribution as recorded).
+- *R-2:* data `observed` (records boron-to-carbon-2016-v2, antiproton-flux-2016); covariances third-party (H2's
+  heisig2020 members) and the W17 production covariance (profile xs-winkler2017, files sha256-checked).
+- *R-4 departures, each with its measured effect (resumption 12 attribution unless stated):* primaries emulated by
+  a calibrated USINE source with slopes tied to δ (p curvature ≤ 6.5% over 10–200 GV, O 6–15% low; escalation 115;
+  p̄ source ratio 0.85–0.99, χ²_p̄ +1.6/+2.8, Δχ²(without) at fixed transport 4.27 → 1.38); USINE's boron cross
+  sections (remainder); no Σ^{B/C,source} and no primary part of Σ^{p̄,source} (sign argued); AMS/PAMELA term absent
+  (−11.3/−11.4; φ1 constrained by p̄ only: 1.23/1.03 GV against 0.75/0.77); 67 B/C bins (63-bin sensitivity 66.98/
+  39.14); PPPC mass grid (53 masses; best masses on grid points); 1D background with the 2D DM excess (as Reinert
+  and Winkler; 2D/1D background sensitivity +1.5/+18.6); NFW r_core 0.1 kpc (the provider's); the exact R0/R
+  modulation term is implemented, so it is no departure.
+- *Stated limits:* φ0 sits on its 0.6 GV bound in every main fit (the paper's on 0.72), so the AMS/PAM-free modulation
+  is the least constrained part; the with-correlations best mass is the upper end of the scanned range (10 TeV, a
+  slow rise; Δχ² 0.49 at the 70 GeV peak); linear templates in transport (anchors pass at both best points,
+  |Δχ²| ≤ 0.012); the global row is not evaluable (linearised toys fail R2-R6's face rule: face fraction 0.51).
+- *CP1 notices:* escalation 113 (partial reproduction, AMS/PAM and source covariances unavailable), 114 (files
+  widened), 115 (primaries kept after the second correction failed the 3% check for p; curvature a departure), 116
+  (global row not evaluable, no Gross–Vitells, no full toys), the 8a4fc736f φ1 decision (variant per-row values;
+  variant correlation effect 2.02 outside its window), and the run total 930 of R2's derived 2285 worst case.
