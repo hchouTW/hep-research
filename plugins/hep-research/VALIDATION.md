@@ -16498,3 +16498,8 @@ only, no runs; it narrows claims and loosens nothing; R2 stays PARTIAL, no V1 cr
   R2-R4, not a rewrite):** φ0 is profiled inside every stencil evaluation and was never judged by a boundary-KKT run;
   the KKT runs of R2-R4 concern V_c only. **N6:** without correlations the B/C + p̄ part is 64.47 against the paper's
   70.2, 5.7 below, outside even the ±3.0 total window.
+- *Physics re-check nits (PASS with stated limits):* **N7:** at φ0 = 0.72 the Δχ²(without) row itself is also outside
+  (7.74 against 3.5 ± 1.0), beside local-without (2.78σ) and the correlation effect (6.73) named in B1 above. **N8:**
+  the primaries-refit numbers in S3 above ("about 1.6" at 70 GeV, maximum 5.5 at the 10 TeV edge) are indicative
+  linear-model estimates: that refit's without-correlations null sits at whitened radius 3.0, where the radius-3
+  checks of R2-R6 failed 3 of 4.
