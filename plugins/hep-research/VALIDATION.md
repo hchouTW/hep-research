@@ -16384,3 +16384,16 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
 - *Frozen (campaign r2-var2, 85 runs, crflux-r2-run9 at a6b49b2b8):* the R2-R4 stencil of the with-correlations
   variant null (51: all five coordinates interior) and of the without variant DM fit at 80 GeV (φ1 0.81; 33 + 1 KKT,
   Fisher of vv1-without).
+
+**Resumption 14 (2026-12-05): variant stage 2.**
+- *R2-r16* (r2-var2, Slurm 8205223): 85/85 COMPLETED, 0 normalisation warnings. R2 runs used: 811.
+- *Variant, without, DM fit at 80 GeV (φ1 0.81): verdict accepted* (`verdicts/vdv1-without.json`): EDM 1.6e-6 against
+  6.3e-5, eigenvalues 0.65–1.00, KKT of V_c = 0 passes; χ² 62.139 (B/C 39.23, p̄ 22.91), φ0 0.659, ⟨σv⟩
+  0.658 × 10⁻²⁶. **Variant without (own-row φ1): Δχ² = 64.922 − 62.139 = 2.783 at 80 GeV, Z_local 1.67σ** (common
+  φ1 0.77, information: 2.58).
+- *Variant, with, null (φ1 0.75): iteration 1 not accepted* (`verdicts/vv1-with.json`): χ² 124.309 (B/C 69.48, p̄
+  54.83; φ0 0.666), EDM 1.5e-3 against 9.0e-5, positive definite (0.70–1.12); trial of whitened length 0.054.
+- *Variant scan, with (DM φ1 0.75), on the vv1-with linear model* (`scans/scan-variant-with-phi1-0.75.json`,
+  provisional until the variant null converges): largest Δχ² 0.77 at 10 TeV (Z 0.88σ); low-mass peak 0.27 at 80 GeV.
+- *Frozen (campaign r2-var3, 85 runs, crflux-r2-run9 at a6b49b2b8):* iteration 2 of the with variant null (51, at the
+  trial, Fisher of vv1-with) and the R2-R4 stencil of the with variant DM fit at 10 TeV (33 + 1 KKT).
