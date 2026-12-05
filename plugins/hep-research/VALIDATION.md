@@ -15711,7 +15711,7 @@ These agree with the reviewer's ~2.3–2.7σ. Never print one beside the bb̄-NF
 
 PARTIAL is the correct physics description, not only a wording question.
 
-**P2 criterion verdicts, amended after the final physics review (escalation 112).** These supersede the P2-2 and P2-3 rows of the catch-up verdict entry (0ff762bce). The other rows stand.
+**P2 criterion verdicts, amended after the final physics review (escalation 112).** These supersede the P2-2 and P2-3 rows of the catch-up verdict entry (0ff762bce). The ALL-3 to ALL-6 rows and P2-4's S1 note are superseded by the "P2 criterion verdicts after the final verification" entry below (2026-12-05); the other rows stand.
 
 | criterion | verdict as found | evidence |
 |---|---|---|
@@ -15778,3 +15778,48 @@ worktree at 21baf4ba2 (clean) on the login node, campaign interpreter py313, nic
   9d69e112… → 7aca4888713c12980a9238a04f481f519113da1b1ec823ebe8409c9dc47466f9. A new §0 lists the escalation-112 tool,
   files, hashes, commits and checks. §2 marks the superseded r2 table, r2 lines and the SLIM finals' limits. §4
   adds escalations 110–112.
+
+**P2 criterion verdicts after the final verification (verify.md at 9f8ec4228; rework, 2026-12-05).** These supersede
+the ALL-3, ALL-4, ALL-5 and ALL-6 rows and P2-4's "S1 open" note of the catch-up entry (0ff762bce). The P2-2 and P2-3
+rows of the escalation-112 entry stand; P2-1, P2-5, P2-6, ALL-1 and ALL-2 stand.
+
+| criterion | verdict | evidence |
+|---|---|---|
+| P2-4 | **MET.** Preverify S1 is fixed in d56d8efcd: `ConfigurationError` is re-raised by the fit and toy loops (scan_limits.py, p2_fit_driver.py) and never counted as a failed fit; test `test_shape_error_propagates_not_restart_cap` at tests/skills/hep_statistics/test_p2_fit_driver.py:263. | d56d8efcd; verify.md |
+| ALL-3 | **Pending the verifier's recheck.** B1 (test_subprocess_timeouts) and B2 (test_cli_robustness) are fixed in bb78b0052 and pass (below). The other full-suite failures of the merge-prep run (rac-p2b, reloc-p2b on 783e14427) are the escalation 75/78/84 merge-time literals of test_cr_propagation (0 failures in the merge trial) and ams_optional's escalation-29 failure, identical on integration (verify.md). | below; verify.md |
+| ALL-4 | **MET.** check_naming: 0 new findings, baseline not grown, 0 stale; `workflow_check.py gaps --base 9fbb50002`: ok. | 8711b17c5, below |
+| ALL-5 | **MET.** check_layering ok; `workflow_check.py diff --work-package P2 --base 9fbb50002` (integration db7951009 copy): ok, 36 files; the escalation-77 files stay in scope (one Tool-coverage sentence, one ARGS entry). | below |
+| ALL-6 | **MET.** No home path, user name or run output on added lines (verify.md: 0 matches); VALIDATION.md 1,795,084 bytes before this entry and the companion 438,733 bytes, both under 2 MiB; about 1.2 MB added in total. The compute-node names (preverify N1, verify.md N1) are a nit by precedent: main and integration already hold such names from WPs whose verifiers passed ALL-6. | verify.md |
+
+**Rework (verify.md B1, B2, S1–S3), commit bb78b0052.**
+- **B1:** `timeout=120` on the two `subprocess.run` calls of `TransportPriorCheckTests.test_cli`
+  (tests/skills/hep_statistics/test_pbar_dm_controls.py:180 and :185 after the edit). 120 s is the value the
+  repository's tests use for short CLI calls (tests/skills/hep_statistics: timeout=120 in 16 calls).
+- **B2, option (b) (orchestrator, db7951009):** inside the single Tool-coverage sentence escalation 77 allows in
+  skills/hep-theory/references/cosmic-ray-propagation.md (the `emulator-pbar` sentence, lines 220–222) the clause
+  "; it and `emulator` declare no modulation block" is added. There is no second edit to that file; its diff against
+  9fbb50002 stays one hunk replacing one line with three. docs/reference-inventory.{json,md} regenerated.
+- **S1/S2:** the row table above; the wording at the escalation-112 verdict entry now points here; lanes/dm/VERIFY-HANDOVER.md
+  §5 item 3 corrected (S1 fixed in d56d8efcd with the test at test_p2_fit_driver.py:263; N2 done,
+  test_pbar_dm_search.py:99 `test_version_is_0_8_1_with_dm_domain`); its sha256 goes from 7aca4888… to 5b6a70e4….
+- **S3 (adapter-level version in adapter.json, 0.4.0): not changed; needs an orchestrator decision.** The
+  repository's rule asks for a bump: docs/adapter-authoring.md "Changing an adapter: Bump its version, rerun its
+  tests…" and docs/maintenance.md "Adapter changes: … bump the adapter version". Campaign practice: G3, P1, F1C, F1Cb
+  and N2 changed provider versions and kept adapter 0.3.0; E2, which added a provider, bumped to 0.4.0 (and updated
+  test_cr_propagation.py:2074). P2 adds a provider, so the rule and E2's precedent point to 0.5.0. But
+  tests/adapters/test_cr_propagation.py:2074 asserts `adapter["version"] == "0.4.0"`, and that file is the
+  orchestrator's merge-time file (escalations 75/78/84; not P2's to touch). A bump on this branch alone would add a
+  test_cr_propagation failure the decided merge edit does not cover. No provider takes its version from the adapter
+  (every provider declares its own), so no cache key depends on it.
+- **Rechecks on bb78b0052** (login node, nice, 2 threads, py313; `$M` = the merge-prep scratch folder):
+  - tests.tools.test_subprocess_timeouts, tests.skills.test_cli_robustness, tests.skills.hep_statistics.test_pbar_dm_controls:
+    35 tests, 1 error under load: `test_missing_input_file_is_a_short_error` for
+    adapters/photon-likelihood/assets/photon_likelihood.py timed out at 120 s (not P2 code). test_cli_robustness
+    rerun alone at load 0.7–1.2: 10 tests OK, including `test_providers_and_their_modulation_declarations`.
+    test_subprocess_timeouts and test_pbar_dm_controls: OK.
+  - reference_inventory --check: pass.
+  - `run_all_checks.py --part static --jobs 2`: first run 31/32 (codex-plugin-load timed out at 120 s; the same
+    command alone took 14 s, exit 0); rerun **32 pass, 0 fail** (`$M/static-rework2/check-run-2026-12-05T044058Z.json`,
+    git_commit bb78b0052), including naming, packaging_scan, reference_inventory and wiring.
+  - check_naming (static `naming`): pass. check_packaging (`packaging_scan`): ok.
+  - workflow_check (integration db7951009): acceptance ok (103 frozen), diff ok (36 files), gaps ok.
