@@ -1,0 +1,146 @@
+{
+ "format": "r2-setup1-base/1",
+ "source": "r2-bench requests.json item 0 (transport; P2 BIG x xs2 blocks with the Setup 1 transport) and item 3 (dark_matter keys); ${CRFLUX_OUT} stands for the campaign output root",
+ "provider": "usine",
+ "provider_version": "0.8.1",
+ "transport_1d": {
+  "geometry": {
+   "kind": "slab-1d",
+   "L_kpc": 4.0,
+   "disc_halfwidth_pc": 100.0,
+   "local_bubble_radius_kpc": 0.0
+  },
+  "diffusion": {
+   "form": "beta^eta (R/R0)^delta with smooth breaks",
+   "D0_cm2_s": 1.2008263120432252e+28,
+   "R0_gv": 1.0,
+   "eta": -0.86,
+   "delta": 0.464,
+   "breaks": [
+    {
+     "kind": "high",
+     "R_break_gv": 275.0,
+     "delta_above": 0.30700000000000005,
+     "s": 0.074,
+     "s_convention": "usine"
+    }
+   ]
+  },
+  "reacceleration": {
+   "V_A_kms": 45.1,
+   "zone": "thin-disc",
+   "relation": "Seo-Ptuskin 1994",
+   "w": 1.0
+  },
+  "convection": {
+   "V_c_kms": 0.0,
+   "dVc_dz_kms_per_kpc": 0.0
+  },
+  "losses": [
+   "ionization",
+   "coulomb",
+   "adiabatic"
+  ],
+  "decay": {
+   "enabled": true,
+   "lorentz_dilation": true,
+   "ec_treatment": "fully-stripped"
+  },
+  "gas": {
+   "model": "uniform in the thin disc, n_HI = 0.867 cm^-3, n_HII = 0.033 cm^-3, n_H2 = 0 cm^-3",
+   "He_to_H_number": 0.11111111111111112
+  },
+  "sources": {
+   "spatial": "thin disc (1D model)",
+   "injection": [
+    {
+     "species_group": "all primaries",
+     "gamma": 2.348466,
+     "eta": -1.0,
+     "breaks": [
+      {
+       "R_break_gv": 300.0,
+       "delta_gamma": 0.15,
+       "s": 0.1
+      }
+     ],
+     "spectrum_variable": "kinetic_energy_per_nucleon"
+    },
+    {
+     "species_group": "H",
+     "gamma": 2.348466,
+     "eta": -1.0,
+     "breaks": [
+      {
+       "R_break_gv": 300.0,
+       "delta_gamma": 0.15,
+       "s": 0.1
+      }
+     ],
+     "spectrum_variable": "kinetic_energy_per_nucleon"
+    },
+    {
+     "species_group": "He",
+     "gamma": 2.348466,
+     "eta": -1.0,
+     "breaks": [
+      {
+       "R_break_gv": 300.0,
+       "delta_gamma": 0.15,
+       "s": 0.1
+      }
+     ],
+     "spectrum_variable": "kinetic_energy_per_nucleon"
+    }
+   ],
+   "abundances": "data-normalised usine:crdata_crdb20170523.dat O:HEAO@10.6 pure:17O,18O abund:F=0.0002495708,Ne=0.1230488,Na=0.007624312,Mg=0.2047119,Al=0.01822753,Si=0.1896175,P=0.00194089,S=0.02686472,Cl=0.001692451,Ar=0.003159174,K=0.0004999822,Ca=0.01161805,Sc=0.0003256422,Ti=0.001197148,V=6.850795e-05,Cr=0.004748196,Mn=0.006767173,Fe=0.2052723"
+  },
+  "cross_sections": {
+   "production_set": "usine:XS_NUCLEI/sigProdGALPROP17_OPT12.dat",
+   "inelastic_set": "usine:XS_NUCLEI/sigInelTripathi99+Coste12.dat",
+   "antiproton_production_set": "declared:be8c6c1e2b78e5e379717e0fb3503e740ffa0a33e8aeaceac32568daf7f12a4f:${CRFLUX_OUT}/p2/xs-tables/dSdEProd_pbar_1H4He+HHe_Winkler17ext.dat"
+  },
+  "species": {
+   "network_top": "Fe-58",
+   "isotopic": true,
+   "antiprotons": true
+  },
+  "family": "R2 Setup 1 (Heisig, Korsmeier, Winkler 2020; Reinert and Winkler 2018)",
+  "free": [
+   "D0_cm2_s",
+   "delta",
+   "eta",
+   "V_A_kms",
+   "V_c_kms"
+  ]
+ },
+ "geometry_2d": {
+  "kind": "cylinder-2d",
+  "L_kpc": 4.0,
+  "radius_kpc": 20.0,
+  "disc_halfwidth_pc": 100.0,
+  "local_bubble_radius_kpc": 0.0
+ },
+ "spatial_2d": "uniform in r up to radius_kpc (2D model)",
+ "dark_matter": {
+  "halo_profile": "nfw",
+  "rs_kpc": 18.6,
+  "rho_sun_gev_cm3": 0.38,
+  "r_sun_kpc": 8.2,
+  "r_core_kpc": 0.1,
+  "annihilation_factor": 0.5,
+  "spectrum_file": "declared:8ef31cca41663b38d6797555a83bf2a15008f8fecd978e9039fc5d1835918653:${CRFLUX_OUT}/p2/dm-tables/pppc-pbar-b.json"
+ },
+ "point_fixed": {
+  "numerics_points_per_decade": 80.0,
+  "numerics_eps_iterconv": 1e-09,
+  "numerics_eps_integr": 1e-07,
+  "numerics_eps_normdata": 1e-12,
+  "numerics_write_digits": 17.0,
+  "R_break_inj_gv": 2000.0,
+  "abund_H": 70.13993735003166,
+  "abund_He": 26.8805961646746,
+  "abund_C": 0.750630768460548,
+  "abund_N": 0.06225364095259879
+ }
+}

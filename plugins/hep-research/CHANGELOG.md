@@ -5,6 +5,26 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux r2: reproduction of Setup 1 of Heisig, Korsmeier and Winkler 2020 (arXiv:2005.04237) opened in
+  VALIDATION.md `## CRFLUX-R2`: the §R R2 tolerance rows copied unchanged, the literature numbers checked
+  against the paper's source; no shipped file changes.
+- crflux r2: `examples/pbar-r2-setup1/` (escalation 114): `r2_model.py`, the Setup 1 likelihood of rule R2-R2
+  (B/C + p̄ with H2's covariances or their diagonals, Winkler 2017 C_xs scaled with the predicted p̄, Reinert and
+  Winkler's charge-breaking force field with F = 1 GV/R_IS solved exactly, linear LIS and dark-matter template
+  models), `r2_driver.py` (request lists with the tied primaries, the search of rule R2-R3, the primaries check)
+  and `setup1-base.json`; tests in `tests/examples/test_pbar_r2_setup1.py`. P2's tools are called, not changed.
+- crflux r2: `r2_driver.py stencil` and `verdict`, the Gate F verdict of rule R2-R4 (propagation_fit's whitened
+  stencil helpers called; boundary KKT; damped Newton trial), with tests.
+- crflux r2: `r2_driver.py dm-scan`, the dark-matter scan of rule R2-R5 (linear null and template models, bounded
+  Gauss-Newton fits with s >= 0, Delta chi2 per mass, Z_local), with tests.
+- crflux r2: `r2_driver.py toys` and `linear-check`, the global toys of rule R2-R6 (linearised scan by bounded
+  least squares, face radii kept per toy) and the direct-versus-linear checks of R2-R5/R2-R6, with tests.
+- crflux r2: `r2_driver.py verdict --mass` profiles s >= 0 with the linear template for the verdict of a dark-matter
+  fit (R2-R4 on the R2-R5 best-mass fits), with a test.
+- crflux r2: `examples/pbar-r2-setup1/r2_attribution.py` and `r2_driver.py attribute`: the attribution of the
+  absolute-chi2 differences (production covariance removed, p-bar source rescaled to Reinert and Winkler's input
+  fluxes, 2D/1D geometry, 63-bin B/C) at a converged fit; `search --phi1-fixed` for the stated variant; held
+  parameters in the bounded Gauss-Newton; a default cap of 2 threads for the numerical libraries; with tests.
 - batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
   distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
   so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes
