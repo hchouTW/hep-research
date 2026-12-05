@@ -1,0 +1,187 @@
+"""cr-flux-fits R2: the Setup 1 model and driver of examples/pbar-r2-setup1 (rules R2-R2/R2-R3, VALIDATION.md
+CRFLUX-R2). Offline: no USINE run. The covariance test needs the W17 ancillary files under $CRFLUX_OUT and is skipped
+without them."""
+import json
+import math
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+PLUGIN = Path(__file__).resolve().parents[2]
+EXAMPLE_DIR = PLUGIN / "examples" / "pbar-r2-setup1"
+for entry in (str(PLUGIN), str(EXAMPLE_DIR), str(PLUGIN / "examples" / "pbar-dm-search")):
+    if entry not in sys.path:
+        sys.path.insert(0, entry)
+import r2_model as m  # noqa: E402
+import r2_driver as drv  # noqa: E402
+
+
+def table(z, a, gamma=2.8, norm=1e4, lo=0.2, hi=3000.0, n=300):
+    ekn = np.geomspace(lo, hi, n)
+    return m.IsotopeLIS(ekn, norm * (ekn + 1.0) ** (-gamma), z, a)
+
+
+class Modulation(unittest.TestCase):
+    def test_phi1_zero_is_the_force_field_of_p2(self):
+        import p2_likelihood as p2l
+        lis = table(1, 1)
+        edges = np.geomspace(1.0, 450.0, 20)
+        ours = m.isotope_bin_integrals(lis, edges, 0.6, 0.0, negative=True) / np.diff(edges)
+
+        def lis_r(r):
+            t = m.ekn_of_rigidity(r, 1, 1, lis.m)
+            return lis(t) * r / (t + lis.m)
+        ref = p2l.modulate_lis(lis_r, edges, 0.6, "pbar")
+        self.assertLess(float(np.max(np.abs(ours / ref - 1))), 1e-12)
+
+    def test_charge_breaking_fixed_point_and_sign(self):
+        lis = table(1, 1)
+        t = np.array([0.5, 2.0, 20.0])
+        a = m.toa_flux_ekn(lis, t, 0.7, 0.0, negative=True)
+        b = m.toa_flux_ekn(lis, t, 0.7, 0.8, negative=True)
+        self.assertTrue(np.all(b < a))                   # a larger potential lowers the TOA flux at low energy
+        self.assertLess(abs(b[-1] / a[-1] - 1), 0.02)     # the R0/R term fades at high rigidity
+        # the fixed point: T_IS = T + phi0 + phi1 / R(T_IS); recover it from the phase-space factor
+        ti = t + 0.7 + 0.8 / m.rigidity_of_ekn(t + 0.7, 1, 1, lis.m)
+        for _ in range(50):
+            ti = t + 0.7 + 0.8 / m.rigidity_of_ekn(ti, 1, 1, lis.m)
+        want = t * (t + 2 * lis.m) / (ti * (ti + 2 * lis.m)) * lis(ti)
+        self.assertLess(float(np.max(np.abs(b / want - 1))), 1e-10)
+
+    def test_positive_nucleus_uses_z_over_a(self):
+        lis = table(5, 11)
+        t = np.array([1.0])
+        got = m.toa_flux_ekn(lis, t, 0.66)
+        ti = t + 5 / 11 * 0.66
+        want = t * (t + 2 * lis.m) / (ti * (ti + 2 * lis.m)) * lis(ti)
+        self.assertAlmostEqual(float(got[0] / want[0]), 1.0, places=12)
+
+    def test_negative_needs_antiproton(self):
+        with self.assertRaises(m.ModelInputError):
+            m.toa_flux_ekn(table(2, 4), np.array([1.0]), 0.6, 0.5, z=2, a=4, negative=True)
+
+    def test_lis_refuses_reading_outside_nodes(self):
+        with self.assertRaises(m.ModelInputError):
+            table(1, 1, lo=1.0)(np.array([0.5]))
+
+
+class LinearModels(unittest.TestCase):
+    def test_linear_lis_recovers_a_linear_ln_model(self):
+        rng = np.random.default_rng(1)
+        ekn = np.geomspace(0.3, 2000.0, 50)
+        names = ["10B", "11B", "12C", "13C", "14C", "1H-bar"]
+        za = {"10B": (5, 10), "11B": (5, 11), "12C": (6, 12), "13C": (6, 13), "14C": (6, 14), "1H-bar": (1, 1)}
+        base = {n: rng.normal(0, 1, ekn.size) for n in names}
+        grad = {n: rng.normal(0, 0.1, (5, ekn.size)) for n in names}
+        u0 = np.array([64.6, 0.46, -0.9, 45.0, 0.0])
+        du = np.diag([0.02, 0.01, 0.1, 2.0, 1.0])
+
+        def tabs(u):
+            return {n: m.IsotopeLIS(ekn, np.exp(base[n] + (u - u0) @ grad[n]), *za[n]) for n in names}
+        lin = m.LinearLIS(tabs(u0), [tabs(u0 + du[k]) for k in range(5)], u0, du)
+        u = u0 + np.array([0.01, -0.004, 0.05, 1.0, 0.3])
+        for n in names:
+            self.assertLess(float(np.max(np.abs(lin.at(u)[n].lf - tabs(u)[n].lf))), 1e-10)
+
+    def test_linear_template(self):
+        ekn = np.geomspace(0.3, 100.0, 10)
+        e0 = np.ones(10)
+        u0 = np.zeros(2)
+        du = np.diag([0.5, 0.25])
+        g = np.array([np.linspace(0, 1, 10), np.linspace(1, 0, 10)])
+        tpl = m.LinearTemplate(ekn, e0, [e0 + du[k] @ g for k in range(2)], u0, du)
+        self.assertLess(float(np.max(np.abs(tpl.at([0.2, -0.1])[1] - (e0 + np.array([0.2, -0.1]) @ g)))), 1e-12)
+
+
+class NextStage(unittest.TestCase):
+    def test_steps_and_skipped_done_cases(self):
+        with tempfile.TemporaryDirectory() as d:
+            search = {"cases": {
+                "with": {"done": False, "fit": {"u": [64.6, 0.47, -0.9, 44.0, -1e-12]},
+                         "sigma_cond": [1e-4, 0.05, 0.02, 3.0, 0.1], "sigma_u": [0.01] * 5},
+                "without": {"done": True, "fit": {"u": [64.6, 0.47, -0.9, 44.0, 0.0]}}}}
+            Path(d, "s.json").write_text(json.dumps(search))
+            args = drv.argparse.Namespace(search=str(Path(d, "s.json")), name="s1", spec_out=str(Path(d, "spec.json")),
+                                          stage_out=str(Path(d, "stage.json")))
+            self.assertEqual(drv.cmd_next_stage(args), 0)
+            spec = json.loads(Path(d, "spec.json").read_text())
+            stage = json.loads(Path(d, "stage.json").read_text())
+        self.assertEqual(len(spec["items"]), 6)
+        self.assertEqual(list(stage["centres"]), ["with"])
+        u0 = np.array(spec["items"][0]["u"])
+        self.assertEqual(u0[4], 0.0)                                # V_c clipped to its bound
+        h = [np.array(spec["items"][k + 1]["u"]) - u0 for k in range(5)]
+        want = np.clip([1e-4, 0.05, 0.02, 3.0, 0.1], np.array(drv.H0) / 4, np.array(drv.H0) * 4)
+        self.assertTrue(np.allclose([h[k][k] for k in range(5)], want))
+
+
+class Significance(unittest.TestCase):
+    def test_paper_local_values(self):
+        self.assertAlmostEqual(m.z_local(3.5), 1.87, places=2)     # Table II: 1.9 sigma
+        self.assertAlmostEqual(m.z_local(0.3), 0.55, places=2)     # Table II: 0.5 sigma
+        self.assertEqual(m.z_local(-0.1), 0.0)
+        self.assertAlmostEqual(m.z_from_p(0.15865525393145707), 1.0, places=9)
+
+
+class Driver(unittest.TestCase):
+    def setUp(self):
+        self.scratch_dir = tempfile.TemporaryDirectory()
+        self.old = os.environ.get("CRFLUX_OUT")
+        os.environ["CRFLUX_OUT"] = self.scratch_dir.name
+
+    def tearDown(self):
+        if self.old is None:
+            os.environ.pop("CRFLUX_OUT", None)
+        else:
+            os.environ["CRFLUX_OUT"] = self.old
+        self.scratch_dir.cleanup()
+
+    def test_point_ties_injection_slopes_to_delta(self):
+        u = [math.log(1.2e28), 0.50, -0.9, 40.0, 0.0]
+        pt = drv.point_of(u)
+        for k, v in drv.GAMMA_CAL.items():
+            self.assertAlmostEqual(pt[k], v - (0.50 - drv.DELTA_CAL), places=12)
+        self.assertEqual(pt["delta_gamma_inj"], 0.0)
+        self.assertEqual(pt["L_kpc"], 4.0)
+        self.assertAlmostEqual(pt["D0_cm2_s"], 1.2e28, delta=1e16)
+
+    def test_requests_pass_the_protocol_checks(self):
+        from core.provider import protocol
+        u = [math.log(1.2e28), 0.464, -0.86, 45.1, 0.0]
+        doc = drv.build_items({"items": [{"label": "c", "u": u, "kind": "1d"},
+                                         {"label": "off", "u": u, "kind": "2d-off"},
+                                         {"label": "dm", "u": u, "kind": "2d-dm", "mass_gev": 90.0}]})
+        self.assertEqual(doc["labels"], ["c", "off", "dm"])
+        for it in doc["items"]:
+            self.assertEqual(protocol.check_request(it), [])
+            self.assertNotIn("${CRFLUX_OUT}", json.dumps(it))
+        self.assertEqual(doc["items"][0]["transport"]["geometry"]["kind"], "slab-1d")
+        self.assertEqual(doc["items"][1]["transport"]["geometry"]["radius_kpc"], 20.0)
+        self.assertEqual(doc["items"][2]["transport"]["dark_matter"]["sigmav_cm3_s"], drv.SIGMAV_REF)
+        self.assertAlmostEqual(doc["items"][0]["transport"]["diffusion"]["breaks"][0]["delta_above"], 0.307)
+        with self.assertRaises(ValueError):
+            drv.build_items({"items": [{"label": "x", "u": u, "kind": "2d-dm"}]})
+
+
+class Covariances(unittest.TestCase):
+    def test_covariances(self):
+        out = os.environ.get("CRFLUX_OUT")
+        w17 = Path(out or "/nonexistent") / m.W17_DIR_DEFAULT
+        if not w17.is_dir():
+            self.skipTest("W17 ancillary files not available (CRFLUX_OUT)")
+        d = m.Setup1Data(w17)
+        bg = np.asarray(d.antiproton["values"])
+        for case in ("with", "without"):
+            c = d.covariance(case, bg)
+            self.assertGreater(float(np.linalg.eigvalsh(c)[0]), 0.0)
+        cw = d.covariance("without", bg)
+        self.assertEqual(float(np.abs(cw[:67, :67] - np.diag(np.diag(cw[:67, :67]))).max()), 0.0)
+        self.assertEqual(d.chi2(d.y, "with", bg), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

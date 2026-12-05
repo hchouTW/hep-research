@@ -8,6 +8,11 @@ Software checks establish contract consistency only, not physical validity.
 - crflux r2: reproduction of Setup 1 of Heisig, Korsmeier and Winkler 2020 (arXiv:2005.04237) opened in
   VALIDATION.md `## CRFLUX-R2`: the §R R2 tolerance rows copied unchanged, the literature numbers checked
   against the paper's source; no shipped file changes.
+- crflux r2: `examples/pbar-r2-setup1/` (escalation 114): `r2_model.py`, the Setup 1 likelihood of rule R2-R2
+  (B/C + p̄ with H2's covariances or their diagonals, Winkler 2017 C_xs scaled with the predicted p̄, Reinert and
+  Winkler's charge-breaking force field with F = 1 GV/R_IS solved exactly, linear LIS and dark-matter template
+  models), `r2_driver.py` (request lists with the tied primaries, the search of rule R2-R3, the primaries check)
+  and `setup1-base.json`; tests in `tests/examples/test_pbar_r2_setup1.py`. P2's tools are called, not changed.
 - batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
   distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
   so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes
