@@ -115,7 +115,7 @@ class PublishedPredictionArtifactTests(unittest.TestCase):
             project = Path(scratch) / "hep-research.project.json"
             project.write_text(json.dumps({"schema_version": "1.0.0", "plugin_version": ">=0.10,<1.0", "experiments": [],
                                            "theory": [{"profile": "theory:cr-secondary-antiprotons",
-                                                       "version": "0.1.0"}]}), encoding="utf-8")
+                                                       "version": "0.1.1"}]}), encoding="utf-8")
             for name in ("winkler2017", "korsmeier2018-iib"):
                 code, rep = validate(ROOT / "predictions" / f"source-term-{name}.prediction.json", project)
                 self.assertEqual(code, 0, rep)
