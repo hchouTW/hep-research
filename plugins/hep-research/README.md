@@ -262,10 +262,15 @@ Taken from Anthropic's documentation, read on 2026-10-04 ([Plugins](https://clau
    checkout so it carries no caches:
    `git archive --format=zip -o hep-research.zip HEAD:plugins/hep-research`. The zip leaves out most of the test suite
    (`tests/` is `export-ignore` in the plugin's `.gitattributes`, except the few files shipped code reads at run time,
-   such as the tests profile capabilities cite and the emulator's default artifact), so it (about 4,100 files,
-   91.4 MB uncompressed) is inside the documented limits (5,000 files, 200 MB). `tools/check_packaging.py` measures
-   this archive, checks both limits, and fails when a reference from a shipped file into `tests/` or `docs/dev/` does
-   not resolve inside it (this restores the upload route, issue #409). An uploaded plugin does not update from GitHub.
+   such as the tests profile capabilities cite and the emulator's default artifact), the development records
+   `docs/dev/`, the test fixtures `contracts/fixtures/` and the Geant4 development gates `adapters/geant4/tests/`, and
+   ships only the newest 30 release manifests, so it (about 3,100 files, 62.3 MB uncompressed) is inside the
+   documented limits (5,000 files, 200 MB). `tools/check_packaging.py` measures this archive, checks both limits and
+   the manifest window, and fails when a reference from a shipped file into `tests/`, `docs/dev/`,
+   `contracts/fixtures/`, `release-manifests/` or `adapters/geant4/tests/` does not resolve inside it (this restores
+   the upload route, issue #409). Paths under `docs/dev/`, `contracts/fixtures/`, `adapters/geant4/tests/` and
+   `release-manifests/` that shipped files mention name records kept in the source repository: the package ships
+   none of the first three and only the newest 30 release manifests. An uploaded plugin does not update from GitHub.
 
 - The plugin is saved to the account: available in Chat, Cowork, and Claude Code sessions signed in to the same account
   (synced plugin; run `/reload-plugins`). Pick a skill with `/` and `hep-research:`, or describe the task.
