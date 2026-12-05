@@ -6,7 +6,7 @@
   "totals": {
     "external_runs": {
       "F1C+F1Cb": 2896,
-      "P2+R2": 1988
+      "P2+R2": 1992
     },
     "jobs_submitted": 5134,
     "core_hours": 329.21,
@@ -2297,7 +2297,7 @@
       "agents": {},
       "branch": null,
       "merge_commit": null,
-      "runs_used": 0,
+      "runs_used": 4,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -2306,7 +2306,8 @@
         "2026-11-28 ended again: F1C blocked (escalation 47)",
         "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
         "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)",
-        "2026-12-05 dispatch 1 after P2 merged (assignment $CRFLUX_OUT/r2/assignment.md; base 01bd2d1ed; P2+R2 cap 5000, 1988 used, 3012 left; throttle share 300); first milestone: Setup 1 benchmark + budget derivation"
+        "2026-12-05 dispatch 1 after P2 merged (assignment $CRFLUX_OUT/r2/assignment.md; base 01bd2d1ed; P2+R2 cap 5000, 1988 used, 3012 left; throttle share 300); first milestone: Setup 1 benchmark + budget derivation",
+        "2026-12-05: R2-r1 r2-bench APPROVE (all 8 items), submitted Slurm 8199552 (4 runs incl. submitted); escalations 113 (A) / 114 applied 85d6b0cdb"
       ],
       "reason": null
     },
