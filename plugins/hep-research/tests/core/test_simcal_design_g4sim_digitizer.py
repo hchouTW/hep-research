@@ -126,6 +126,31 @@ class Findings(unittest.TestCase):
         self.assertEqual(self.ineligible(job, bindings=bindings, contract_=contract(("gain", "psi", (1, 1e8)))), [])
         self.assertTrue(self.ineligible(job, bindings=bindings, contract_=contract(("gain", "psi", (1, 1e16)))))
 
+    def test_a_conditions_threshold_over_its_contract_range(self):
+        snap = {"schema": "condition-snapshot/1", "readout": "zdc", "fields": ["volume", "channel"],
+                "defaults": {"gain_factor": 1.0},
+                "iovs": [{"start_ns": 0, "end_ns": 10 ** 12, "rows": [{"cell": {"volume": 1, "channel": 0},
+                                                                         "threshold": 1}]}]}
+        rule = {"kind": "linear", "t0_ns": 0, "ns_per_event": 1000}
+        job = DG.job_from_documents(self.d["pipeline"], self.d["maps"]["light"], "zdc", [0, 1], 12345,
+                                    conditions=snap, event_time=rule, interval=(0, 20))
+        self.d = {**self.d, "conditions": snap}
+        bindings = {**copy.deepcopy(G.BINDINGS),
+                    "thr": {"document": "conditions", "pointer": "/iovs/0/rows/0/threshold"}}
+
+        def found(span):
+            plan = self.plan({"job": digitize.job_with_keys(job), "implementation": "g4sim_digi"},
+                             digitizer="g4sim_digi", bindings=bindings)
+            plan["event_time"] = rule
+            out = DG.digi_job_findings(plan, self.d, contract(("thr", "theta", span)) if span else None)
+            return [f for f in out if f["code"] == "design.digi_ineligible"]
+        self.assertEqual(found(None), [])
+        self.assertEqual(found((-0.9, 3.0)), [])                       # an int threshold: int(-0.9) is 0
+        got = found((-1.5, 3.0))
+        self.assertTrue(got and "conditions.iovs[0].rows[0].threshold" in got[0]["message"], got)
+        snap["iovs"][0]["rows"][0]["threshold"] = -1.0                  # in the snapshot itself: static
+        self.assertTrue(found(None))
+
     def test_a_scale_binding_is_checked_as_v_theta(self):
         docs = {"pipeline": {"stages": [{"parameters": {"t": {"value": [2, 3]}}}]}}
 
