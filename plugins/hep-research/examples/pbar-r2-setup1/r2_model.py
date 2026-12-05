@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import math
 import sys
 from pathlib import Path
@@ -37,6 +38,9 @@ for _p in (str(PLUGIN), str(PLUGIN / "examples" / "pbar-dm-search")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+# R2: numerical libraries use at most 2 threads unless the caller sets more (login-node rule, R2-r14 approver)
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "2")
 import numpy as np  # noqa: E402
 
 GAUSS_LEGENDRE_POINTS = 16

@@ -34,6 +34,8 @@ Subcommands:
       r_acc); the observed q of the same linearised model. Toy i uses default_rng([seed, i]).
   linear-check --case C --null-stage --null-campaign --design-stage --design-campaign --points P.json --out
       R2-R5 anchors and R2-R6 radius checks: null and DM model at direct runs against the linear models.
+  attribute --stage STAGE.json --campaign DIR [--bench-campaign DIR] [--mass M --design-stage --design-campaign]
+      the attribution rows of r2_attribution.py at a converged fit (no runs).
   primaries --response RESPONSE.json
       the calibration check of R2-R2 (p, He, C, O against Reinert and Winkler's eq:primariesFit in 10-200 GV).
 """
@@ -50,6 +52,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+# R2: numerical libraries use at most 2 threads unless the caller sets more (login-node rule, R2-r14 approver)
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "2")
 import numpy as np  # noqa: E402
 import r2_model as m  # noqa: E402
 
@@ -221,7 +226,7 @@ def cmd_search(a) -> int:
         lin = m.LinearLIS(m.lis_tables(res[cl]["isotopic_lis"]), [m.lis_tables(res[x]["isotopic_lis"]) for x in sl],
                           u0, du)
         prev = stage.get("sigma", {}).get(case)
-        fit = fit_case(lin, setup1, case, u0, prev)
+        fit = fit_case(lin, setup1, case, u0, prev, phi1_fixed=a.phi1_fixed)
         F = fisher_u(lin, setup1, case, fit["u"], fit["phi0"], fit["phi1"])
         try:
             sig = np.sqrt(np.diag(np.linalg.inv(F)))
@@ -230,7 +235,7 @@ def cmd_search(a) -> int:
         except np.linalg.LinAlgError:
             sig, wstep = None, None
         # direct chi2 at the centre (profiled over phi on the exact centre run)
-        cfit = fit_case(lin, setup1, case, u0, [1e-9] * 5, trust=0.0)
+        cfit = fit_case(lin, setup1, case, u0, [1e-9] * 5, phi1_fixed=a.phi1_fixed, trust=0.0)
         dchi = cfit["chi2"] - fit["chi2"]
         out["cases"][case] = {
             "centre": cl, "u_centre": u0.tolist(), "chi2_centre_profiled": cfit["chi2"],
@@ -501,24 +506,26 @@ def bounded_gauss_newton(resid_fn, p0, lo, hi, steps, max_iter: int = 40, tol: f
     from scipy.optimize import lsq_linear
     p = np.clip(np.asarray(p0, dtype=float), lo, hi)
     lo, hi, steps = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float), np.asarray(steps, dtype=float)
+    free = np.nonzero(hi > lo)[0]            # a parameter with lo == hi is held (for example a fixed phi1)
     r = resid_fn(p)
     chi2 = float(r @ r)
     lam, it, evals = 1e-3, 0, 1
     for it in range(1, max_iter + 1):
-        J = np.empty((r.size, p.size))
-        for k in range(p.size):
+        J = np.empty((r.size, free.size))
+        for j, k in enumerate(free):
             h = steps[k] if p[k] + steps[k] <= hi[k] else -steps[k]
             q = p.copy()
             q[k] += h
-            J[:, k] = (resid_fn(q) - r) / h
+            J[:, j] = (resid_fn(q) - r) / h
             evals += 1
         scale = np.sqrt(np.sum(J * J, axis=0)) + 1e-300
         kept = False
         for _ in range(12):
             A = np.vstack([J, np.diag(np.sqrt(lam) * scale)])
-            b = np.concatenate([-r, np.zeros(p.size)])
-            sol = lsq_linear(A, b, bounds=(lo - p, hi - p), method="bvls")
-            q = np.clip(p + sol.x, lo, hi)
+            b = np.concatenate([-r, np.zeros(free.size)])
+            sol = lsq_linear(A, b, bounds=(lo[free] - p[free], hi[free] - p[free]), method="bvls")
+            q = p.copy()
+            q[free] = np.clip(p[free] + sol.x, lo[free], hi[free])
             rq = resid_fn(q)
             evals += 1
             cq = float(rq @ rq)
@@ -847,6 +854,36 @@ def cmd_linear_check(a) -> int:
     return 0
 
 
+# ------------------------------------------------------------------------------------------------ attribution
+def production_table_path() -> Path:
+    """The declared antiproton production table of the Setup 1 base block (declared:<sha256>:<path>), sha checked."""
+    ref = base()["transport_1d"]["cross_sections"]["antiproton_production_set"]
+    kind, sha, path = ref.split(":", 2)
+    if kind != "declared" or m.sha256(path) != sha:
+        raise SystemExit(f"production table {path}: not the declared sha256 {sha}")
+    return Path(path)
+
+
+def cmd_attribute(a) -> int:
+    import r2_attribution as att
+    sys.path.insert(0, str(HERE.parents[1] / "profiles" / "theory" / "cr-secondary-antiprotons" / "scripts"))
+    import published_sets
+    setup1 = m.Setup1Data(str(Path(crflux_out()) / m.W17_DIR_DEFAULT))
+    st = json.loads(Path(a.stage).read_text(encoding="utf-8"))
+    res = responses(a.campaign)
+    centre = st["labels"][0]
+    iso = m.lis_tables(res[centre]["isotopic_lis"])
+    dm = dm_template_source(a)(stage_point_u(st, centre, res))
+    table = published_sets.read_usine_table(production_table_path())
+    geo = att.geometry_ratio_from_bench(a.bench_campaign, setup1) if a.bench_campaign else None
+    rows = att.attribute(iso, setup1, st["case"], table, geo, dm)
+    out = {"format": "r2-attribution/1", "case": st["case"], "stage": a.stage, "centre": centre, "mass_gev": a.mass,
+           "rows": rows}
+    Path(a.out).write_text(json.dumps(out, indent=1, default=float), encoding="utf-8")
+    print(json.dumps({k: (v.get("delta") if isinstance(v, dict) else v) for k, v in rows.items()}, default=float))
+    return 0
+
+
 # ------------------------------------------------------------------------------------------------ primaries
 def reinert_winkler_lis(R, a, rl, g):
     return R / math.sqrt(R * R + rl * rl) * a * R ** (-g) * (1 + (R / 275.0) ** (0.157 / 0.074)) ** 0.074
@@ -899,6 +936,7 @@ def main(argv=None) -> int:
     p.add_argument("--stage", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--cases", default="with,without")
+    p.add_argument("--phi1-fixed", type=float, default=None, help="the stated variant: phi1 held at this value")
     p = sub.add_parser("next-stage")
     p.add_argument("--search", required=True)
     p.add_argument("--name", required=True)
@@ -972,12 +1010,22 @@ def main(argv=None) -> int:
     p.add_argument("--points", required=True)
     p.add_argument("--phi1-fixed", type=float, default=None)
     p.add_argument("--out", required=True)
+    p = sub.add_parser("attribute")
+    p.add_argument("--stage", required=True, help="the accepted stencil stage of the fit (its centre run is used)")
+    p.add_argument("--campaign", required=True)
+    p.add_argument("--bench-campaign", default=None)
+    p.add_argument("--mass", type=float, default=None)
+    p.add_argument("--design-stage", default=None)
+    p.add_argument("--design-campaign", default=None)
+    p.add_argument("--design-name", default="dmw")
+    p.add_argument("--out", required=True)
     p = sub.add_parser("primaries")
     p.add_argument("--response", required=True)
     a = ap.parse_args(argv)
     return {"requests": cmd_requests, "search": cmd_search, "next-stage": cmd_next_stage,
             "stencil": cmd_stencil, "verdict": cmd_verdict, "dm-scan": cmd_dm_scan,
             "toys": cmd_toys, "toy-inputs": cmd_toy_inputs, "linear-check": cmd_linear_check,
+            "attribute": cmd_attribute,
             "primaries": cmd_primaries}[a.cmd](a)
 
 

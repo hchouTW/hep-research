@@ -18,6 +18,7 @@ for entry in (str(PLUGIN), str(EXAMPLE_DIR), str(PLUGIN / "examples" / "pbar-dm-
         sys.path.insert(0, entry)
 import r2_model as m  # noqa: E402
 import r2_driver as drv  # noqa: E402
+import r2_attribution as att  # noqa: E402
 
 
 def table(z, a, gamma=2.8, norm=1e4, lo=0.2, hi=3000.0, n=300):
@@ -192,6 +193,13 @@ class GaussNewton(unittest.TestCase):
         want = np.linalg.lstsq(self.A, self.y, rcond=None)[0]
         self.assertTrue(np.allclose(r["p"], want, atol=1e-6))
 
+    def test_holds_a_fixed_parameter(self):
+        r = drv.bounded_gauss_newton(lambda p: self.y - self.A @ p, [0, 0, 0.7], [-10, -10, 0.7], [10, 10, 0.7],
+                                     [1e-3] * 3)
+        self.assertEqual(r["p"][2], 0.7)
+        want = np.linalg.lstsq(self.A[:, :2], self.y - 0.7 * self.A[:, 2], rcond=None)[0]
+        self.assertTrue(np.allclose(r["p"][:2], want, atol=1e-6))
+
     def test_respects_a_bound(self):
         r = drv.bounded_gauss_newton(lambda p: self.y - self.A @ p, [0, 0, 0.1], [-10, -10, 0.0], [10, 10, 0.2],
                                      [1e-3] * 3)
@@ -279,6 +287,51 @@ class ToyInputs(unittest.TestCase):
             (root / "nv.json").write_text("changed")
             with self.assertRaises(SystemExit):
                 drv.toy_inputs_from_campaign(work, pinned)
+
+
+class Attribution(unittest.TestCase):
+    def table(self):
+        proj = np.geomspace(1.0, 1e5, 60)
+        frag = np.geomspace(0.1, 1e3, 40)
+        ds = np.where(frag[None, :] < proj[:, None] / 5, (proj[:, None] / 10.0) ** 0.1, 0.0)
+        blk = np.stack([ds, 2 * ds], axis=-1)
+        return {"proj": proj, "frag": frag, "targets": ["H", "He"], "blocks": {"1H -> 1H-bar": blk,
+                                                                                "4He -> 1H-bar": 4 * blk}}
+
+    def test_source_term_is_linear_and_weights_targets(self):
+        t = self.table()
+        f = t["proj"] ** -2.7
+        q1 = att.source_term(t, f, 0 * f)
+        q2 = att.source_term(t, 2 * f, 0 * f)
+        self.assertTrue(np.allclose(q2, 2 * q1))
+        qh = att.source_term(t, 0 * f, f)
+        self.assertTrue(np.allclose(qh, 4 * q1))          # the He block is 4 x the H block here
+        t1 = dict(t, blocks={"1H -> 1H-bar": t["blocks"]["1H -> 1H-bar"][..., :1]}, targets=["H"])
+        self.assertTrue(np.allclose(att.source_term(t1, f, 0 * f) * (1 + 2 * att.HELIUM_TO_HYDROGEN), q1))
+
+    def test_flux_extrapolation_is_a_power_law(self):
+        e = np.array([1.0, 10.0, 100.0])
+        got = att.flux_per_ekn(e, e ** -2.7, np.array([1000.0, 0.1]))
+        self.assertTrue(np.allclose(got, np.array([1000.0, 0.1]) ** -2.7))
+
+    def test_rescaled_pbar_and_low_bin_block(self):
+        lis = {m.PBAR: table(1, 1)}
+        frag = np.array([0.1, 10.0, 1000.0])
+        out = att.rescaled_pbar(lis, frag, np.array([2.0, 2.0, 2.0]))
+        self.assertTrue(np.allclose(np.exp(out[m.PBAR].lf), 2 * np.exp(lis[m.PBAR].lf)))
+
+    def test_paper_numbers(self):
+        self.assertAlmostEqual(att.PAPER_CHI2["with"]["B/C"] + att.PAPER_CHI2["with"]["pbar"]
+                               + att.PAPER_CHI2["with"]["AMS/PAM"], 137.5)    # Table II rounds the total to 137.6
+        self.assertAlmostEqual(att.PAPER_CHI2["without"]["total"], 81.7)
+
+
+class ThreadCap(unittest.TestCase):
+    def test_thread_variables_are_set(self):
+        for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+            self.assertIn(v, os.environ)
+        src = (EXAMPLE_DIR / "r2_driver.py").read_text(encoding="utf-8")
+        self.assertLess(src.index('os.environ.setdefault(_v, "2")'), src.index("import numpy as np"))
 
 
 class Significance(unittest.TestCase):

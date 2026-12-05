@@ -21,6 +21,10 @@ Software checks establish contract consistency only, not physical validity.
   least squares, face radii kept per toy) and the direct-versus-linear checks of R2-R5/R2-R6, with tests.
 - crflux r2: `r2_driver.py verdict --mass` profiles s >= 0 with the linear template for the verdict of a dark-matter
   fit (R2-R4 on the R2-R5 best-mass fits), with a test.
+- crflux r2: `examples/pbar-r2-setup1/r2_attribution.py` and `r2_driver.py attribute`: the attribution of the
+  absolute-chi2 differences (production covariance removed, p-bar source rescaled to Reinert and Winkler's input
+  fluxes, 2D/1D geometry, 63-bin B/C) at a converged fit; `search --phi1-fixed` for the stated variant; held
+  parameters in the bounded Gauss-Newton; a default cap of 2 threads for the numerical libraries; with tests.
 - batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
   distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
   so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes
