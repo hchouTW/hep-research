@@ -45,7 +45,7 @@
   },
   "hep-theory": {
    "references": 31,
-   "bytes": 249718,
+   "bytes": 249765,
    "uncited": 0
   }
  },
@@ -63,7 +63,7 @@
     "skills/hep-authoring/references/figures-and-tables.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "unknown"
   },
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
@@ -5511,7 +5511,7 @@
   {
    "path": "skills/hep-theory/references/cosmic-ray-propagation.md",
    "owner": "hep-theory",
-   "bytes": 25096,
+   "bytes": 25143,
    "lines": 277,
    "linked_from_skill_md": true,
    "cited_by": [

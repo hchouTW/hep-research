@@ -178,11 +178,12 @@ class TransportPriorRefusal(unittest.TestCase):
             bad.write_text(json.dumps({"kind": "covariance", "family": "BIG", "coordinates": ["delta"],
                                        "matrix": [[0.0017]]}), encoding="utf-8")
             for path, code, status in ((good, 0, "passed"), (bad, 1, "rejected")):
-                out = subprocess.run([sys.executable, str(script), str(path)], capture_output=True, text=True)
+                out = subprocess.run([sys.executable, str(script), str(path)], capture_output=True, text=True,
+                                     timeout=120)
                 self.assertEqual(out.returncode, code, out.stderr)
                 self.assertEqual(json.loads(out.stdout)["status"], status)
             out = subprocess.run([sys.executable, str(script), str(Path(scratch) / "absent.json")], capture_output=True,
-                                 text=True)
+                                 text=True, timeout=120)
             self.assertEqual(out.returncode, 2)
 
 
