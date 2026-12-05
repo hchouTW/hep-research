@@ -40,9 +40,10 @@ import r2_model as m  # noqa: E402
 
 BASE = HERE / "setup1-base.json"
 DELTA_CAL = 0.464
-# R2-R2 calibration (first order from r2-bench c0000, VALIDATION CRFLUX-R2): slopes at delta = DELTA_CAL
-GAMMA_CAL = {"gamma_inj": 2.360155, "gamma_inj_H": 2.406550, "gamma_inj_He": 2.354771}
-ABUND_CAL = {"abund_H": 63.3576, "abund_He": 23.0663, "abund_C": 0.807818, "abund_N": 0.06225364095259879}
+# R2-R2 calibration, slopes at delta = DELTA_CAL (VALIDATION CRFLUX-R2): first order from r2-bench c0000, then the
+# rule's one further correction of p and He from the r2-s0 centre (minimax line in ln ratio over 10-200 GV, pivot 1 GV)
+GAMMA_CAL = {"gamma_inj": 2.360155, "gamma_inj_H": 2.396144, "gamma_inj_He": 2.349784}
+ABUND_CAL = {"abund_H": 55.5028, "abund_He": 20.8003, "abund_C": 0.807818, "abund_N": 0.06225364095259879}
 SIGMAV_REF = 3e-26
 U_NAMES = ("ln_D0_cm2_s", "delta", "eta", "V_A_kms", "V_c_kms")
 U_BOUNDS = ((math.log(1e27), math.log(1e30)), (0.2, 0.9), (-2.0, 2.0), (0.0, 150.0), (0.0, 100.0))

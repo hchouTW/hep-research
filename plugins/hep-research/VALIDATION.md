@@ -16090,3 +16090,25 @@ attribution. Each absolute-χ² miss is split with numbers: AMS/PAM (the paper's
 (C_xs on vs off on p̄ at the best point, its B/C analogue absent: the sign is fixed, a PSD source term only lowers χ²
 at a fixed point); primaries (p̄ background rescaled by the calibration residual, no run); 1D vs 2D (bench ratios
 applied); B/C bin selection (63-bin sensitivity); boron cross sections (the remainder, stated as such).
+
+**Resumption 2 (2026-12-05): search stage S0 and the primaries check.**
+- *R2-r2* (r2-s0, Slurm 8199754): 6/6 COMPLETED on hpa-wn25, 12–17 s each, 0 normalisation warnings; collected
+  (`batch/r2-s0-status-1.json` sha256 33c21427…f3ce). R2 runs used: 10.
+- *Primaries check (R2-R2) on s0-c: fails.* Largest deviation from eq:primariesFit over 10–200 GV: p 11.6%, He 9.5%,
+  C 1.4% (passes), O 14.1% (recorded). Cause: the first correction raised the slope of the other primaries
+  (gamma_inj +0.027) while O stays normalised to HEAO at 10.6 GeV/n, and H and He abundances are relative to O, so p
+  and He rose by about 21^0.027 ≈ 1.085 (the observed change at 20 GV, 1.068 → 1.087, matches it and confirms the
+  1 GV pivot of the abundance). As the rule provides, **one more first-order correction** is applied to p and He only
+  (C passes; the other-primaries slope is left alone so nothing else moves): a minimax line in ln ratio over 10–200 GV
+  (the check is a largest deviation), scratch `calib2.py` sha256 a655b21c…0e81: gamma_inj_H 2.396144, abund_H 55.5028,
+  gamma_inj_He 2.349784, abund_He 20.8003 (predicted largest deviation after it: p 2.4%, He 0.5%). The check is
+  repeated on the S1 centres; if it fails again, R2 stops and escalates.
+- *O (R-4 departure, recorded):* O is 6–14% below Reinert and Winkler's O over 10–200 GV (USINE normalises O to HEAO at
+  10.6 GeV/n; Reinert and Winkler fit preliminary AMS-02 O), so O/C is about 11% lower than theirs. Its effect on
+  χ²_B/C is part of the B/C attribution.
+- *Search on S0* (`r2_driver.py search`, output `search/s0-search.json` sha256 9dd3d44d…2d70), still with the first
+  calibration: with correlations χ² 132.21 at the centre (B/C 78.08, p̄ 54.14; φ0 0.60, φ1 1.18) → 123.93 predicted
+  at u = (64.5665, 0.4808, −0.9392, 46.78, 0), φ0 0.661, φ1 1.106 (whitened step 3.26); without, 204.12 (B/C 176.82,
+  p̄ 27.29) → 64.43 predicted at (64.5554, 0.4808, −0.9870, 46.21, 0), φ0 0.60, φ1 1.04 (whitened step 11.9).
+  Not done. S1 (the restart the rule calls for after a correction) puts each case's centre at its S0 minimiser, with
+  the corrected primaries and steps h_k = clip(1/√F_kk, h0/4, 4 h0); S0's Jacobian is not reused.
