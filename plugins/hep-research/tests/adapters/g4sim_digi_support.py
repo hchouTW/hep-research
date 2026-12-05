@@ -2,6 +2,7 @@
 and run core/simulation/digitize.py, the normative reference, on the same input."""
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -19,10 +20,29 @@ COMPILER = shutil.which("g++") or shutil.which("clang++")
 FLAGS = ("-O2", "-std=c++17", "-ffp-contract=off")
 
 
-def build(folder: Path, name: str = "g4sim_digi", defines: tuple = (), source: Path | None = None) -> Path:
-    """g4sim_digi compiled as tests/adapters/test_g4sim_digi.py compiles it, plus the given -D definitions."""
+def source_paths(assets: Path = ASSETS) -> list:
+    """The files of g4sim_digi/sources.txt, relative to adapters/geant4/assets/ (lines starting with # are comments)."""
+    lines = (assets / "g4sim_digi/sources.txt").read_text(encoding="utf-8").splitlines()
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def source_sha256(assets: Path = ASSETS) -> str:
+    """The source hash of g4sim_digi (simcal task g4sim-digi, WP1a item 2): one line "<sha256>  <path>\\n" per file of sources.txt, sorted
+    by path in code-point order, concatenated with no separator; the lowercase hex SHA-256 of that text. CMakeLists.txt computes the same."""
+    text = "".join(f"{hashlib.sha256((assets / path).read_bytes()).hexdigest()}  {path}\n" for path in sorted(source_paths(assets)))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def identity_defines(assets: Path = ASSETS) -> tuple:
+    """The two -D definitions CMakeLists.txt passes with GCC and Clang."""
+    return (f'G4SIM_DIGI_SOURCE_SHA256="{source_sha256(assets)}"', "G4SIM_DIGI_FP_CONTRACT=off")
+
+
+def build(folder: Path, name: str = "g4sim_digi", defines: tuple | None = None, source: Path | None = None) -> Path:
+    """g4sim_digi compiled as tests/adapters/test_g4sim_digi.py compiles it, plus -D definitions (by default the two CMake passes)."""
     program = folder / name
     source = source or ASSETS / "g4sim_digi/g4sim_digi.cc"
+    defines = identity_defines() if defines is None else defines
     subprocess.run([COMPILER, *FLAGS, *(f"-D{d}" for d in defines), "-I", str(source.parent), "-I", str(ASSETS / "g4sim"), str(source),
                     "-o", str(program)], check=True, timeout=600)
     return program

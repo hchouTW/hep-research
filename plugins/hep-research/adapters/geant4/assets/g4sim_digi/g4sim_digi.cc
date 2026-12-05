@@ -7,13 +7,15 @@
 // per detected photon in blocks of 2^15 photons, each block its own key; per channel, cell = volume x channels + channel, the sensor and the
 // electronics on their channel streams. The keys come in the job, computed in Python with canonical/1.
 //
-// Usage: g4sim_digi JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --uniforms KEY0 KEY1 EVENT IDENTITY SUB N
+// Usage: g4sim_digi JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --uniforms KEY0 KEY1 EVENT IDENTITY SUB N   or   g4sim_digi --source-sha256
 //   JOB       a g4sim-digi-job/1 with its keys (digitize.job_with_keys)
 //   BINS      CSV rows event,volume,bin,E_large_MeV,E_small_MeV,n_large (numbers as Python writes them; hex floats are exact)
 //   CHANNELS  out: event,volume,channel,photoelectrons,charge,code (code -1 below threshold), sorted by event, volume, channel
 //   TIMES     out (with timing on): event,volume,bin,channel,time_ns, sorted by event, volume, bin, channel, in draw order within
 // A continuous value is written as the 16 hex digits of its IEEE 754 bits, exact and much cheaper than %a: a time row per detected photon
 // made printing the larger part of the work (digitize.py's from_bits reads it).
+// --source-sha256 prints the build identity as one JSON line: the source hash of sources.txt (passed by CMakeLists.txt; "unset" in a build
+// that does not pass it), the compiler and its version, and the declared FP contraction (G4SIM_DIGI_FP_CONTRACT; "unknown" if undeclared).
 // Exit 0 done, 2 bad input. Compile with -ffp-contract=off and without -ffast-math (Samplers.hh, Philox.hh).
 #include <algorithm>
 #include <charconv>
@@ -34,6 +36,18 @@
 
 #include "MiniJson.hh"
 #include "Samplers.hh"
+
+#ifdef __FAST_MATH__
+#error "g4sim_digi must not be compiled with -ffast-math: it follows core/simulation/digitize.py bit for bit"
+#endif
+#ifndef G4SIM_DIGI_SOURCE_SHA256
+#define G4SIM_DIGI_SOURCE_SHA256 "unset"
+#endif
+#ifndef G4SIM_DIGI_FP_CONTRACT
+#define G4SIM_DIGI_FP_CONTRACT unknown
+#endif
+#define G4SIM_DIGI_TEXT(token) #token
+#define G4SIM_DIGI_STRING(token) G4SIM_DIGI_TEXT(token)
 
 using minijson::Value;
 
@@ -347,7 +361,44 @@ int Uniforms(char** argv) {
   return 0;
 }
 
+// --source-sha256: {"source_sha256": ..., "compiler": ..., "compiler_version": ..., "fp_contract": ...}
+std::string JsonText(const std::string& text) {
+  std::string out = "\"";
+  for (const char c : text) {
+    if (c == '"' || c == '\\') {
+      out += '\\';
+      out += c;
+    } else if (static_cast<unsigned char>(c) < 0x20) {
+      char escaped[8];
+      std::snprintf(escaped, sizeof escaped, "\\u%04x", static_cast<unsigned>(static_cast<unsigned char>(c)));
+      out += escaped;
+    } else {
+      out += c;
+    }
+  }
+  return out + "\"";
+}
+
+int SourceIdentity() {
+#if defined(__clang__)
+  const std::string compiler = "clang";
+#elif defined(__GNUC__)
+  const std::string compiler = "gcc";
+#else
+  const std::string compiler = "unknown";
+#endif
+#ifdef __VERSION__
+  const std::string version = __VERSION__;
+#else
+  const std::string version = "unknown";
+#endif
+  std::printf("{\"source_sha256\": %s, \"compiler\": %s, \"compiler_version\": %s, \"fp_contract\": %s}\n", JsonText(G4SIM_DIGI_SOURCE_SHA256).c_str(),
+              JsonText(compiler).c_str(), JsonText(version).c_str(), JsonText(G4SIM_DIGI_STRING(G4SIM_DIGI_FP_CONTRACT)).c_str());
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  if (argc == 2 && std::string(argv[1]) == "--source-sha256") return SourceIdentity();
   if (argc == 8 && std::string(argv[1]) == "--uniforms") {
     try {
       return Uniforms(argv);
