@@ -62,7 +62,7 @@ BOTH_SUCCEED_FLOOR = 0.30
 PHOTONS_PER_BIN, PHOTONS_PER_JOB = 10 ** 4, 10 ** 5   # the cap on detected photons in timing jobs
 
 BOTH_SUCCEED, BOTH_FAIL, STRICTER, REFUSED = "both succeed", "both fail", "class (a) or (b)", "refused before C++"
-SIDE_TABLE = "side-table build raised"   # WP3: add to a half's rows once the conditions side table lands
+SIDE_TABLE = "side-table build raised"   # WP3: the conditions side table's build raised; C++ not run
 OUTCOME_ROWS = (BOTH_SUCCEED, BOTH_FAIL, STRICTER, REFUSED)
 STRICTER_CLASSES = {"transit-edges:": "(a)", "int64-range:": "(b)"}   # the closed list of item 5, by g4sim_digi's code
 
@@ -125,7 +125,7 @@ def job_outcome(recorder: Recorder, case: Case) -> Result:
     except Exception as exc:  # noqa: BLE001 - every exception is classified below
         err = exc
     if not recorder.calls:
-        return _refused(case, out, err)
+        return side_table_outcome(case, out, err, GS.reference) or _refused(case, out, err)
     if len(recorder.calls) != 1 or recorder.calls[0].args[1] != "--no-times":
         raise Unallowed(f"g4sim_digi ran {len(recorder.calls)} times, or not with --no-times")
     done = recorder.calls[0]
@@ -182,6 +182,86 @@ def _refused(case: Case, out, err) -> Result:
         raise Unallowed(f"the evaluator raised {type(err).__name__}: {err} before g4sim_digi, the reference "
                         f"{'gives a value' if ref[0] == 'ok' else type(ref[1]).__name__}")
     return Result(REFUSED, f"job_with_keys: {type(err).__name__}: {err}", f"job_with_keys {type(err).__name__}")
+
+
+def side_table_outcome(case: Case, out, err, reference: Callable) -> Result | None:
+    """WP3: no C++ run, a job with conditions that passed check_job and the canonical job, and whose side table's
+    build raised something other than a refusal: the evaluator re-raised the reference's exception, or gave
+    evaluator.digitizer_divergence when the reference gives a value. None when the case is not that."""
+    job, rows = copy.deepcopy(case.job), copy.deepcopy(case.rows)
+    if "conditions" not in job or err is None:
+        return None
+    try:
+        E.eligible_job(copy.deepcopy(job), copy.deepcopy(rows), route=case.route)
+    except Exception:  # noqa: BLE001 - refused earlier: not this row
+        return None
+    try:
+        E.conditions_table(copy.deepcopy(job), copy.deepcopy(rows))
+    except DG.CheckError as exc:
+        if exc.code == "evaluator.digitizer_ineligible":
+            return None
+        raised = exc
+    except Exception as exc:  # noqa: BLE001
+        raised = exc
+    else:
+        raise Unallowed(f"C++ never ran though the side table builds; the evaluator raised {type(err).__name__}: {err}")
+    ref = reference(copy.deepcopy(job), copy.deepcopy(rows))
+    if ref[0] == "raise":
+        if type(err) is not type(ref[1]):
+            raise Unallowed(f"side table raised {type(raised).__name__}; the reference {type(ref[1]).__name__}, the "
+                            f"evaluator {type(err).__name__}: {err}")
+        return Result(SIDE_TABLE, f"{type(raised).__name__}: {raised} / reference {type(ref[1]).__name__}",
+                      f"{type(raised).__name__} / {type(ref[1]).__name__} {getattr(ref[1], 'code', '')}".strip())
+    if not (isinstance(err, DG.CheckError) and err.code == "evaluator.digitizer_divergence"):
+        raise Unallowed(f"side table raised {type(raised).__name__}, the reference gives a value, the evaluator "
+                        f"{type(err).__name__}: {err}")
+    return Result(SIDE_TABLE, f"{type(raised).__name__}: {raised} / divergence", f"{type(raised).__name__} / divergence")
+
+
+def conditions_deliberate(r: random.Random) -> list:
+    """WP3 cases for both halves (timing off): conditions that run (gain factors, overrides, dead channels, an IOV split
+    mid-run above 2^53), a side table whose build raises (no-iov, a missing event time, a TypeError), refusals of cell
+    values, and class (b) for photoelectrons plus dark counts above 2^53 in a conditions job."""
+    def rich(c):
+        rich_snapshot(random.Random(r.random()), c)
+
+    def plain(c, **defaults):          # every cell on the snapshot's defaults
+        rich(c)
+        for iov in c.job["conditions"]["iovs"]:
+            iov["rows"] = []
+        c.job["conditions"]["defaults"] = defaults
+
+    def at_cell0(c, **values):
+        c.job["conditions"]["iovs"][0]["rows"] = [{"cell": {"volume": 0, "channel": 0}, **values}]
+        c.job["conditions"]["iovs"][1]["rows"] = []
+
+    out = []
+    for at in range(3):
+        out.append(_with(base_case(r, "off"), f"conditions rich {at}", rich, (BOTH_SUCCEED, "")))
+    out += [
+        _with(base_case(r, "off"), "conditions no-iov",
+              lambda c: (rich(c), c.job["event_time_ns"].update({str(c.rows[0][0]): 1})), (SIDE_TABLE, "ConditionError")),
+        _with(base_case(r, "off"), "conditions missing event time",
+              lambda c: (rich(c), c.job["event_time_ns"].pop(str(c.rows[0][0]))), (SIDE_TABLE, "DigiError")),
+        _with(base_case(r, "off"), "conditions float gain, gain_factor '2' (TypeError)",
+              lambda c: (plain(c, gain_factor="2"), c.job["sensor"].update(gain=1.5)),
+              (SIDE_TABLE, "TypeError")),
+        _with(base_case(r, "off"), "conditions int gain, gain_factor '2' (a string: refused)",
+              lambda c: (plain(c, gain_factor="2"), c.job["sensor"].update(gain=3)),
+              (REFUSED, "not a JSON number")),
+        _with(base_case(r, "off"), "conditions gain_factor nan (refused)",
+              lambda c: plain(c, gain_factor=NAN), (REFUSED, "not finite")),
+        _with(base_case(r, "off"), "conditions threshold -1 (refused statically)",
+              lambda c: (rich(c), c.job["conditions"].update(defaults={"threshold": -1})), (REFUSED, "threshold")),
+        _with(_single(r, ly=1.0, large=2.0 ** 54), "(b) conditions job with photoelectrons above 2^53",
+              lambda c: (rich(c), c.job["sensor"].update(gain=3), at_cell0(c, gain_factor=1),
+                         c.job["event_time_ns"].update({"0": c.job["conditions"]["iovs"][0]["start_ns"]})), (STRICTER, "(b)")),
+        _with(_single(r, ly=10.0, large=1.0), "conditions dead channel, lsb subnormal (raises as alive)",
+              lambda c: (rich(c), at_cell0(c, dead=True), c.job["electronics"].update(lsb=5e-324, threshold=0.0),
+                         c.job["event_time_ns"].update({"0": c.job["conditions"]["iovs"][0]["start_ns"]})),
+              (BOTH_FAIL, "OverflowError")),
+    ]
+    return out
 
 
 def raw_conditions_null(binary: Path, folder: Path, case: Case) -> str | None:
@@ -475,9 +555,49 @@ def event_times(case: Case, value=1000) -> dict:
     return {str(e): value for e in sorted({row[0] for row in case.rows if type(row[0]) is int})}
 
 
+def rich_snapshot(r: random.Random, case: Case) -> None:
+    """WP3: a snapshot with two IOVs split mid-run at an epoch-ns time above 2^53, rows for random cells with gain
+    factors (float or int), threshold overrides and dead flags, defaults; event times on both sides of the split."""
+    t0 = 2 ** 60 + r.randrange(10 ** 6)
+    rows = []
+    for _ in range(r.randint(0, 4)):
+        row = {"cell": {"volume": r.randrange(4), "channel": r.randrange(len(case.job["channels"]) or 1)}}
+        if r.random() < 0.6:
+            row["gain_factor"] = r.choice([r.uniform(0.5, 1.5), 2, 1, 0.0])
+        if r.random() < 0.4:
+            row["threshold"] = r.choice([r.uniform(0, 3), 0, 2])
+        if r.random() < 0.3:
+            row["dead"] = r.choice([True, False, 1, 0])
+        rows.append(row)
+    seen, unique = set(), []
+    for row in rows:
+        key = tuple(sorted(row["cell"].items()))
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    split = t0 + 500
+    case.job["conditions"] = {"schema": conditions.SCHEMA, "readout": case.job.get("readout"),
+                              "defaults": r.choice([{}, {"gain_factor": 1.0}, {"threshold": 0.5}, {"gain_factor": 1}]),
+                              "iovs": [{"start_ns": t0, "end_ns": split, "rows": unique},
+                                       {"start_ns": split, "end_ns": t0 + 10 ** 6, "rows": unique[:1]}]}
+    case.job["event_time_ns"] = {str(e): t0 + r.choice([0, 499, 500, 9999]) for e in
+                                 sorted({row[0] for row in case.rows if type(row[0]) is int})}
+    case.job["event_time_ns"]["999"] = 3            # an event without bin rows is never looked up
+
+
 def p_conditions(r, case):
-    mode = r.choice(["with times", "without times", "null", "wrong readout", "times alone"])
-    if mode == "with times":
+    mode = r.choice(["with times", "without times", "null", "wrong readout", "times alone", "rich", "rich", "no-iov",
+                     "missing time", "gain string"])
+    if mode in ("rich", "no-iov", "missing time", "gain string"):
+        rich_snapshot(r, case)
+        times = case.job["event_time_ns"]
+        if mode == "no-iov" and len(times) > 1:
+            times[r.choice([k for k in times if k != "999"])] = 1
+        elif mode == "missing time" and len(times) > 1:
+            del times[r.choice([k for k in times if k != "999"])]
+        elif mode == "gain string":
+            case.job["conditions"]["defaults"]["gain_factor"] = "2"
+    elif mode == "with times":
         case.job["conditions"], case.job["event_time_ns"] = snapshot(case.job), event_times(case)
     elif mode == "without times":
         case.job["conditions"] = snapshot(case.job)
@@ -717,7 +837,8 @@ def deliberate_cases(r: random.Random) -> list:
         _with(base_case(r, "off"), "event 2**63", lambda c: _row_field(c, 0, 2 ** 63), ineligible("int64")),
         _with(base_case(r, "off"), "route 1", lambda c: setattr(c, "route", "1"), ineligible("route 1")),
         _with(base_case(r, "off"), "conditions with event times",
-              lambda c: c.job.update(conditions=snapshot(c.job), event_time_ns=event_times(c)), ineligible("conditions")),
+              lambda c: c.job.update(conditions=snapshot(c.job), event_time_ns=event_times(c)), (BOTH_SUCCEED, "")),
+        *conditions_deliberate(r),
         _with(base_case(r, "off"), "conditions without event times",
               lambda c: c.job.update(conditions=snapshot(c.job)), (REFUSED, "check_job: DigiError")),
         _with(base_case(r, "off"), "conditions null",
@@ -876,7 +997,7 @@ def coupled_deliberate(r: random.Random) -> list:
         out.append(_with(base_case(r, "off"), f"threshold {value!r}",
                          lambda c, v=value: c.job["electronics"].update(threshold=v), ineligible("threshold")))
     sweep = [c for c in deliberate_cases(r) if c.expect is None and not _timed(c)]
-    return out + [c for c in sweep if within_quantile_cap(c)]
+    return out + conditions_deliberate(r) + [c for c in sweep if within_quantile_cap(c)]
 
 
 def coupled_outcome(recorder: Recorder, case: Case) -> Result:
@@ -905,7 +1026,7 @@ def coupled_outcome(recorder: Recorder, case: Case) -> Result:
             if not _timed(case):
                 raise Unallowed(f"coupling_timing for a job without timing: {err}")
             return Result(REFUSED, f"coupling_timing: {err}", "coupling_timing")
-        return _refused(case, out, err)
+        return side_table_outcome(case, out, err, coupled_reference) or _refused(case, out, err)
     modes = [c.args[1] for c in recorder.calls]
     if modes not in (["--quantile-draws"], ["--quantile-draws", "--quantile-channels"]):
         raise Unallowed(f"g4sim_digi ran as {modes}")
@@ -936,9 +1057,8 @@ def coupled_outcome(recorder: Recorder, case: Case) -> Result:
     raise Unallowed(f"coupled_digitize gives a value; the hybrid diverged outside class (b): codes {codes}, {stderr[-300:]}")
 
 
-HALVES = [Half("WP1a", OUTCOME_ROWS, job_outcome, random_case, deliberate_cases),
-          Half("WP1b", OUTCOME_ROWS, coupled_outcome, coupled_case, coupled_deliberate)]
-# WP3: append SIDE_TABLE to each half's rows.
+HALVES = [Half("WP1a", OUTCOME_ROWS + (SIDE_TABLE,), job_outcome, random_case, deliberate_cases),
+          Half("WP1b", OUTCOME_ROWS + (SIDE_TABLE,), coupled_outcome, coupled_case, coupled_deliberate)]
 
 
 def job_count() -> int:

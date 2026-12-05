@@ -15,7 +15,8 @@ the response-pipeline/1 table names, so the order of events, volumes and bins do
 Conditions (S9, Section 17): a job may carry `conditions`, a condition-snapshot/1 of its readout whose cells are {volume, channel}, and
 `event_time_ns`, each event's time. A channel then takes the conditions of its cell at its event's time: gain_factor multiplies the sensor
 gain, threshold replaces the electronics threshold, and a dead channel reads no code. Every draw is still made, so a condition changes no
-other channel's numbers. g4sim_digi does not read conditions: job_with_keys refuses such a job.
+other channel's numbers. g4sim_digi reads them through a side table its caller resolves in Python (the canonical job's marker
+`conditions_table`, see canonical_job): it never parses a snapshot or an event time.
 """
 from __future__ import annotations
 
@@ -84,9 +85,7 @@ TIME_BLOCKS = 64  # keys for 64 blocks of 2^15 photons: 2^21 detected photons in
 
 def job_with_keys(job: dict, blocks: int = TIME_BLOCKS) -> dict:
     """The job for g4sim_digi: the same job with the two key words of every stream it draws from, computed here with canonical/1, so the
-    C++ side needs no canonical encoder (g4sim/Philox.hh)."""
-    if "conditions" in job:
-        raise DigiError("conditions-python-only", "g4sim_digi does not read conditions: digitize the job in Python")
+    C++ side needs no canonical encoder (g4sim/Philox.hh). A job with conditions gets its keys too (A67)."""
     seed, replica, stage = job["run_seed"], job["replica"], job["stage"]["name"]
     keys = {"stage": list(rng.volume_key(seed, stage, replica)), "yield": list(rng.volume_key(seed, response.YIELD_STAGE, replica)),
             "sensor": list(rng.channel_key(seed, job["readout"], job["sensor"]["name"], replica)),
@@ -145,13 +144,16 @@ def _threshold_ok(value) -> bool:
 def canonical_job(job: dict, bounds: dict | None = None, *, route: str | None = None) -> tuple:
     """(the job g4sim_digi reads, written in one fixed form, or None; the reasons it cannot be). Pure, never raises.
 
-    Eligibility (task g4sim-digi WP1a item 7): every threshold an int or float >= 0; not PDE route 1; no `conditions`
-    key (even null). Canonical form (item 3): every field ReadJob reads present with the JSON type it needs, real fields
-    as float (an int real field within 2^53, 2^26 for resolution_scale; finite floats), integer fields true ints in
-    [0, 2^53], keys of efficiencies and transit counts canonical int64, stage.name copied, the `keys` of job_with_keys
-    copied; run_seed, replica, readout, the stage names and event_time_ns dropped. `bounds` ({field: (low, high)} of a
-    theta-bound field over its declared range after the binding, e.g. "electronics.threshold") adds the design-time
-    range checks. Call it on the job that runs (Python's reference runs on the original job)."""
+    Eligibility (task g4sim-digi WP1a item 7): every threshold an int or float >= 0, the snapshot's defaults and rows
+    included; not PDE route 1; a `conditions` key (even null) needs a snapshot object. Canonical form (item 3): every
+    field ReadJob reads present with the JSON type it needs, real fields as float (an int real field within 2^53, 2^26
+    for resolution_scale; finite floats), integer fields true ints in [0, 2^53], keys of efficiencies and transit counts
+    canonical int64, stage.name copied, the `keys` of job_with_keys copied; run_seed, replica, readout, the stage names
+    and event_time_ns dropped; `conditions` replaced by the marker `conditions_table`, written here as None for the
+    caller to fill with the side table's {id, cells, bytes} (WP3: the side table depends on the call's bin rows, and
+    g4sim_digi refuses a null marker). `bounds` ({field: (low, high)} of a theta-bound field over its declared range
+    after the binding, e.g. "electronics.threshold") adds the design-time range checks. Call it on the job that runs
+    (Python's reference runs on the original job)."""
     reasons: list = []
     try:
         out = _canonical(job, bounds or {}, route, reasons)
@@ -170,9 +172,10 @@ def _canonical(job, bounds, route, reasons):
         return None
     if route == "1":
         reasons.append("pde: route 1 thins per photon in Python only")
-    if "conditions" in job:
-        reasons.append("conditions: g4sim_digi reads no conditions")
     out: dict = {"schema": job.get("schema")}
+    if "conditions" in job:
+        _conditions_thresholds(job["conditions"], reasons)
+        out["conditions_table"] = None
     if job.get("schema") != SCHEMA:
         reasons.append(f"schema: {job.get('schema')!r}")
     stage = job.get("stage")
@@ -237,6 +240,28 @@ def _canonical(job, bounds, route, reasons):
     else:
         reasons.append("keys: missing (digitize.job_with_keys)")
     return out
+
+
+def _conditions_thresholds(snapshot, reasons):
+    """Eligibility of a snapshot, checked statically over its defaults and every row (WP1a item 7): each threshold an
+    int or float >= 0. The cell values themselves are checked when the side table is built."""
+    if not isinstance(snapshot, dict):
+        reasons.append("conditions: a condition-snapshot/1 object")
+        return
+    places = [("conditions.defaults", snapshot.get("defaults") or {})]
+    for at, iov in enumerate(snapshot.get("iovs") or []):
+        places += [(f"conditions.iovs[{at}].rows[{k}]", row) for k, row in enumerate(iov.get("rows") or [])]
+    for where, values in places:
+        if isinstance(values, dict) and "threshold" in values and not _threshold_ok(values["threshold"]):
+            reasons.append(f"{where}.threshold: {values['threshold']!r} is not a number >= 0 (code -1 collision)")
+
+
+def real_field(value, where: str, bound: int = INT_REAL_BOUND) -> list:
+    """The reasons a real value cannot be written for g4sim_digi ([] when it can): an int (not bool) with |v| <= bound,
+    or a finite float (WP1a item 3). Used for the cell values of the conditions side table."""
+    reasons: list = []
+    _real(value, where, reasons, bound)
+    return reasons
 
 
 def _canonical_timing(timing, reasons):

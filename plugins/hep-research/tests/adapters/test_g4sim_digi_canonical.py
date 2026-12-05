@@ -96,9 +96,15 @@ class Refusals(unittest.TestCase):
         keyed = digitize.job_with_keys(A)
         self.assertTrue(digitize.canonical_job(edited(keyed, ("keys",), KeyError))[1])
         self.assertTrue(digitize.canonical_job(edited(keyed, ("keys", "stage"), [1, 2 ** 32]))[1])
-        for value in (None, {}):
-            self.assertIn("conditions: g4sim_digi reads no conditions",
-                          digitize.canonical_job(dict(keyed, conditions=value))[1])
+        # WP3: a snapshot becomes the marker conditions_table, None until the caller builds the side table; null is
+        # refused, and so is a threshold below 0 among the snapshot's defaults or rows (checked statically)
+        self.assertIn("conditions: a condition-snapshot/1 object", digitize.canonical_job(dict(keyed, conditions=None))[1])
+        doc, reasons = digitize.canonical_job(dict(keyed, conditions={}, event_time_ns={"0": 2 ** 60}))
+        self.assertEqual(reasons, [])
+        self.assertEqual((doc["conditions_table"], "conditions" in doc, "event_time_ns" in doc), (None, False, False))
+        for snapshot in ({"defaults": {"threshold": -1.0}}, {"iovs": [{"rows": [{"threshold": "2"}]}]},
+                         {"iovs": [{"rows": [{"threshold": True}]}]}):
+            self.assertTrue(any("threshold" in r for r in digitize.canonical_job(dict(keyed, conditions=snapshot))[1]))
         self.assertIn("route 1", " ".join(digitize.canonical_job(keyed, route="1")[1]))
         self.assertEqual(digitize.canonical_job(keyed, route="3")[1], [])
 

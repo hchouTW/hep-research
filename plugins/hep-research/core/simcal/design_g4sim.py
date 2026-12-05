@@ -528,9 +528,9 @@ def _same(a, b) -> bool:
 
 def digi_job_findings(plan: dict, documents: dict, contract: dict | None = None) -> list:
     """Every `g4sim-digi-job/1` of the plan (section 6.6): run_seed = its evaluation's logical_run_seed; replica = 0;
-    a job without conditions whose keys (if any) equal digitize.job_with_keys of the job, and keys present when it runs
-    in g4sim_digi; a job with conditions without keys and digitized in Python only (D83 (9)), with event_time_ns the
-    plan's rule over its interval (D87 (h)); and its agreement with the hashed documents (the pipeline at the entry's
+    keys (if any) equal to digitize.job_with_keys of the job, and keys present when it runs in g4sim_digi, for a job
+    with conditions too (A67: g4sim_digi reads conditions through its side table); a job with conditions with
+    event_time_ns the plan's rule over its interval (D87 (h)); and its agreement with the hashed documents (the pipeline at the entry's
     theta, the map at its replica, the snapshot, the timing built here) by model_identity.digi_job_findings (section
     5.1, the one implementation; codes digi_job.*). documents = {pipeline, maps: {name: map}, conditions: snapshot or None}."""
     plan = resolve(plan, contract)
@@ -549,13 +549,16 @@ def digi_job_findings(plan: dict, documents: dict, contract: dict | None = None)
         if int(job.get("replica", -1)) != 0:
             out.append(_finding("design.digi_replica", f"{where}: replica {job.get('replica')} != 0"))
         impl = entry.get("implementation", "python")
+        if "keys" in job:
+            bare = {k: v for k, v in job.items() if k != "keys"}
+            fresh = digitize.job_with_keys(bare, blocks=len(job["keys"].get("time_blocks", [])) or digitize.TIME_BLOCKS)
+            if not _same(fresh["keys"], job["keys"]):
+                out.append(_finding("design.digi_stale_keys", f"{where}: keys differ from those job_with_keys "
+                                    "computes from the job's run_seed and replica (a seed edited without "
+                                    "recomputing the keys runs with stale streams)"))
+        elif impl == "g4sim_digi":
+            out.append(_finding("design.digi_keys_missing", f"{where}: g4sim_digi needs the precomputed keys"))
         if "conditions" in job:
-            if "keys" in job:
-                out.append(_finding("design.digi_keys_with_conditions", f"{where}: a job with conditions carries keys "
-                                    "(job_with_keys refuses it; g4sim_digi would ignore its conditions, D83 (9))"))
-            if impl != "python":
-                out.append(_finding("design.digi_conditions_not_python", f"{where}: a job with conditions is digitized "
-                                    f"by core/simulation/digitize.py only, not {impl} (D83 (9))"))
             try:
                 want = event_times(plan.get("event_time"), ev["first_event"], ev["events"])
             except CheckError as exc:
@@ -564,16 +567,6 @@ def digi_job_findings(plan: dict, documents: dict, contract: dict | None = None)
                 if job.get("event_time_ns") != want:
                     out.append(_finding("design.digi_event_time", f"{where}: event_time_ns is not the plan's event-time "
                                         f"rule over [{ev['first_event']}, +{ev['events']}) (D87 (h))"))
-        else:
-            if "keys" in job:
-                bare = {k: v for k, v in job.items() if k != "keys"}
-                fresh = digitize.job_with_keys(bare, blocks=len(job["keys"].get("time_blocks", [])) or digitize.TIME_BLOCKS)
-                if not _same(fresh["keys"], job["keys"]):
-                    out.append(_finding("design.digi_stale_keys", f"{where}: keys differ from those job_with_keys "
-                                        "computes from the job's run_seed and replica (a seed edited without "
-                                        "recomputing the keys runs with stale streams)"))
-            elif impl == "g4sim_digi":
-                out.append(_finding("design.digi_keys_missing", f"{where}: g4sim_digi needs the precomputed keys"))
         maps = documents.get("maps") or {}
         if entry.get("map") not in maps:
             out.append(_finding("design.digi_map", f"{where}: no map {entry.get('map')!r} among the hashed documents"))

@@ -67,9 +67,8 @@ class Response(unittest.TestCase):
         with self.assertRaises(digitize.DigiError) as caught:
             digitize.digitize({**JOB, "conditions": {**SNAPSHOT, "readout": "other"}, "event_time_ns": {}}, ROWS)
         self.assertEqual(caught.exception.code, "conditions")
-        with self.assertRaises(digitize.DigiError) as caught:
-            digitize.job_with_keys({**JOB, "conditions": SNAPSHOT})
-        self.assertEqual(caught.exception.code, "conditions-python-only")
+        keyed = digitize.job_with_keys({**JOB, "conditions": SNAPSHOT})   # A67: conditions jobs get their keys too
+        self.assertEqual(keyed["keys"], digitize.job_with_keys(JOB)["keys"])
 
 
 if __name__ == "__main__":

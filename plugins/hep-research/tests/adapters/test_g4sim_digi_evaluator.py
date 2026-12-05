@@ -94,9 +94,9 @@ class Evaluator(unittest.TestCase):
         seen = []
         real = E.run_g4sim_digi
 
-        def spy(binary, doc, rows, channels):
+        def spy(binary, doc, rows, channels, *table):
             seen.append(doc)
-            return real(binary, doc, rows, channels)
+            return real(binary, doc, rows, channels, *table)
         with mock.patch.object(E, "run_g4sim_digi", spy), mock.patch.object(E.subprocess, "run",
                                                                          wraps=E.subprocess.run) as run:
             cpp.evaluate({})

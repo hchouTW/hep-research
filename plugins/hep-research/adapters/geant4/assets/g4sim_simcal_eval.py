@@ -33,6 +33,7 @@ import csv
 import json
 import math
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -387,17 +388,73 @@ def digitizer_binary() -> str:
 def eligible_job(job: dict, rows: list, route: str | None = None) -> dict:
     """The canonical job for g4sim_digi, after Python's own checks in the run order (WP1a item 3): check_job (raises
     as the Python reference would), eligibility and job_with_keys and the canonical job (digitize.canonical_job, the
-    one copy of the rules), and the bin rows (digitize.canonical_bins); evaluator.digitizer_ineligible otherwise."""
+    one copy of the rules), and the bin rows (digitize.canonical_bins); evaluator.digitizer_ineligible otherwise. A job
+    with conditions comes back with the marker conditions_table still None: conditions_table() builds its side table."""
     digitize.check_job(job)
-    if "conditions" in job:
-        reasons = ["conditions: g4sim_digi reads no conditions"]
-    else:
-        doc, reasons = digitize.canonical_job(digitize.job_with_keys(job), route=route)
+    doc, reasons = digitize.canonical_job(digitize.job_with_keys(job), route=route)
     reasons = reasons + digitize.canonical_bins(rows)
     if reasons:
         raise DG.CheckError("evaluator.digitizer_ineligible", "this call's job cannot run in g4sim_digi: "
                             + "; ".join(reasons[:5]))
     return doc
+
+
+def conditions_table(job: dict, rows: list, token: str | None = None) -> tuple:
+    """(marker, text): the side table of a conditions job for g4sim_digi --conditions (task g4sim-digi WP3 item 2), and
+    the canonical job's marker conditions_table {id, cells, bytes} that matches it. Python resolves the snapshot exactly
+    as digitize.digitize and coupled_digitize do, so C++ parses no snapshot and no event time (epoch ns beyond 2^53):
+
+      line 1             the id, a fresh random token per call (secrets.token_hex(16)), also in the marker
+      e,EVENT,SEGMENT    the event's IOV segment (the index of the IOV that covers its time, by exact comparisons)
+      c,SEGMENT,VOLUME,CHANNEL,GAIN,THRESHOLD,DEAD   gain = sensor gain * gain_factor and the threshold as float.hex(),
+                         dead 0 or 1
+
+    Only the (event, volume) pairs with bin rows are looked up, in Python's (event, volume, channel) order, an event's
+    segment at its first cell; the first problem in that order decides. What conditions.at or forming gain * gain_factor
+    raises (no-iov, a missing event time, a TypeError) propagates: the caller applies the error rule (the Python
+    reference's exception, or evaluator.digitizer_divergence), and C++ does not run. A gain or threshold that is not an
+    int or float, is a bool, or fails WP1a item 3's bounds (or a threshold below 0) is a refusal:
+    evaluator.digitizer_ineligible, whether or not Python would raise."""
+    snapshot, times = job["conditions"], job["event_time_ns"]
+    sensor, electronics = job["sensor"], job["electronics"]
+    count = len(job["channels"])
+    pairs = sorted({(e, v) for e, v, *_ in rows})
+    segments: dict = {}
+    cells: dict = {}
+    for event, volume in pairs:
+        for at in range(count):
+            time = times.get(str(event))
+            if time is None:
+                raise digitize.DigiError("event-time", f"event {event} has no time")
+            state = conditions.at(snapshot, time, {"volume": volume, "channel": at})
+            if event not in segments:
+                segments[event] = next(k for k, iov in enumerate(snapshot["iovs"])
+                                       if iov["start_ns"] <= time < iov["end_ns"])
+            key = (segments[event], volume, at)
+            if key in cells:
+                continue
+            gain = sensor["gain"] * state["gain_factor"]
+            threshold = state.get("threshold", electronics["threshold"])
+            reasons = (digitize.real_field(gain, f"conditions gain of volume {volume}, channel {at}")
+                       + digitize.real_field(threshold, f"conditions threshold of volume {volume}, channel {at}"))
+            if not reasons and threshold < 0:
+                reasons.append(f"conditions threshold of volume {volume}, channel {at}: below 0 (code -1 collision)")
+            if reasons:
+                raise DG.CheckError("evaluator.digitizer_ineligible", "this call's job cannot run in g4sim_digi: "
+                                    + "; ".join(reasons))
+            cells[key] = f"c,{key[0]},{volume},{at},{float(gain).hex()},{float(threshold).hex()},{int(bool(state['dead']))}\n"
+    token = token or secrets.token_hex(16)
+    text = token + "\n" + "".join(f"e,{e},{k}\n" for e, k in segments.items()) + "".join(cells.values())
+    return {"id": token, "cells": len(cells), "bytes": len(text.encode("ascii"))}, text
+
+
+def _write_table(folder: Path, table: str | None) -> list:
+    """The --conditions argument for a side table written into the call's folder ([] without one)."""
+    if table is None:
+        return []
+    path = folder / "conditions.txt"
+    path.write_bytes(table.encode("ascii"))
+    return ["--conditions", str(path)]
 
 
 def _write_bins(path: Path, rows: list) -> None:
@@ -420,16 +477,17 @@ def _channel_rows(path: Path, expected: int) -> list | None:
         return None
 
 
-def run_g4sim_digi(binary: str, doc: dict, rows: list, channels: int) -> list | None:
+def run_g4sim_digi(binary: str, doc: dict, rows: list, channels: int, table: str | None = None) -> list | None:
     """g4sim_digi --no-times on the canonical job: the channel rows (event, volume, channel, photoelectrons, charge,
     code or None) in digitize.digitize's order, or None when it exits nonzero, is killed, or writes the wrong number of
-    rows (the caller applies the error rule). A fresh temporary folder per call."""
+    rows (the caller applies the error rule). A fresh temporary folder per call; `table`, the conditions side table of
+    a job with the marker conditions_table (conditions_table()), goes with --conditions."""
     with tempfile.TemporaryDirectory(prefix="g4sim-digi-") as folder:
         jp, bp, cp = (Path(folder) / n for n in ("job.json", "bins.csv", "channels.csv"))
         jp.write_text(json.dumps(doc, allow_nan=False), encoding="utf-8")
         _write_bins(bp, rows)
-        done = subprocess.run([binary, "--no-times", str(jp), str(bp), str(cp)], capture_output=True, text=True,
-                              check=False)
+        done = subprocess.run([binary, "--no-times", *_write_table(Path(folder), table), str(jp), str(bp), str(cp)],
+                              capture_output=True, text=True, check=False)
         if done.returncode != 0:
             return None
         return _channel_rows(cp, len({(e, v) for e, v, *_ in rows}) * channels)
@@ -454,21 +512,23 @@ def _exchange_sums(K, starts) -> np.ndarray | None:
     return sums
 
 
-def run_quantile_hybrid(binary: str, doc: dict, job: dict, rows: list) -> list | None:
+def run_quantile_hybrid(binary: str, doc: dict, job: dict, rows: list, table: str | None = None) -> list | None:
     """Coupling quantile through g4sim_digi (task g4sim-digi WP1b): mode 1 (--quantile-draws) draws per bin N_b and the
     channel uniforms on coupled_digitize's sub-streams; Python's step computes the counts with scipy's binomial quantile
     function (quantile_counts, the one copy) and sums them per (event, volume) and channel, range-checked; mode 2
     (--quantile-channels) runs the sensor and the electronics. The files are binary (int64, float64, little-endian) in a
     fresh temporary folder, each checked against its header. Returns coupled_digitize's channel rows, or None on any
     failure of the binary, of an exchange file, or of the Python step (the caller applies the error rule). `doc` is
-    the canonical job, `job` the original (its efficiencies are those coupled_digitize reads)."""
+    the canonical job, `job` the original (its efficiencies are those coupled_digitize reads); `table` the conditions
+    side table, given to both modes with --conditions."""
     count = len(job["channels"])
     with tempfile.TemporaryDirectory(prefix="g4sim-digi-") as scratch:
         folder = Path(scratch)
         jp, bp, hp, np_, up = (folder / n for n in ("job.json", "bins.csv", "draws.json", "photons.i8", "uniforms.f8"))
         jp.write_text(json.dumps(doc, allow_nan=False), encoding="utf-8")
         _write_bins(bp, rows)
-        done = subprocess.run([binary, "--quantile-draws", str(jp), str(bp), str(hp), str(np_), str(up)],
+        conditions_option = _write_table(folder, table)
+        done = subprocess.run([binary, "--quantile-draws", *conditions_option, str(jp), str(bp), str(hp), str(np_), str(up)],
                               capture_output=True, text=True, check=False)
         if done.returncode != 0:
             return None
@@ -501,7 +561,7 @@ def run_quantile_hybrid(binary: str, doc: dict, job: dict, rows: list) -> list |
         ph.write_text(json.dumps({"schema": PE_SCHEMA, "order": ["event", "volume", "channel"], "pairs": pairs,
                                   "channels": count, "bytes": 8 * pairs * count}), encoding="utf-8")
         np.ascontiguousarray(pe, dtype="<i8").tofile(pp)
-        done = subprocess.run([binary, "--quantile-channels", str(jp), str(bp), str(ph), str(pp), str(cp)],
+        done = subprocess.run([binary, "--quantile-channels", *conditions_option, str(jp), str(bp), str(ph), str(pp), str(cp)],
                               capture_output=True, text=True, check=False)
         if done.returncode != 0:
             return None
@@ -510,23 +570,37 @@ def run_quantile_hybrid(binary: str, doc: dict, job: dict, rows: list) -> list |
 
 def digitize_with_g4sim_digi(job: dict, rows: list, coupling: str = "g4sim", binary: str | None = None,
                              route: str | None = None) -> list:
-    """One call of the C++ digitization (task g4sim-digi WP1a, WP1b), with the job and rows that digitize.digitize
-    (coupling g4sim) or coupled_digitize (coupling quantile) would take: Python's checks and the canonical job first
-    (eligible_job; coupling quantile refuses a job with timing as coupled_digitize does), then g4sim_digi or the
-    quantile hybrid. On any failure the Python reference runs on the same input: its exception is raised, or
+    """One call of the C++ digitization (task g4sim-digi WP1a, WP1b, WP3), with the job and rows that
+    digitize.digitize (coupling g4sim) or coupled_digitize (coupling quantile) would take: Python's checks and the
+    canonical job first (eligible_job; coupling quantile refuses a job with timing as coupled_digitize does), then for
+    a job with conditions the side table (conditions_table), then g4sim_digi or the quantile hybrid. On any failure,
+    and when the side table's build raises, the Python reference runs on the same input: its exception is raised, or
     evaluator.digitizer_divergence when it gives a value (never its output: one implementation per plan)."""
+    reference = coupled_digitize if coupling == "quantile" else digitize.digitize
     if coupling == "quantile":
         digitize.check_job(job)
         if job.get("timing"):
             raise DG.CheckError("evaluator.coupling_timing", "the quantile coupling draws no photon times; use coupling "
                                 "g4sim for a job with timing")
-        doc = eligible_job(job, rows, route)
-        out = run_quantile_hybrid(binary or digitizer_binary(), doc, job, rows)
-        reference = coupled_digitize
+    doc, table = eligible_job(job, rows, route), None
+    if "conditions" in job:
+        try:
+            marker, table = conditions_table(job, rows)
+        except DG.CheckError as exc:
+            if exc.code == "evaluator.digitizer_ineligible":
+                raise
+            marker = None
+        except Exception:  # noqa: BLE001 - what Python's lookup raises: the error rule decides
+            marker = None
+        if marker is None:
+            reference(job, rows)                              # raises Python's error, if Python has one
+            raise DG.CheckError("evaluator.digitizer_divergence", "the conditions side table could not be built "
+                                "where the Python reference gives a value")
+        doc = {**doc, "conditions_table": marker}
+    if coupling == "quantile":
+        out = run_quantile_hybrid(binary or digitizer_binary(), doc, job, rows, table)
     else:
-        doc = eligible_job(job, rows, route)
-        out = run_g4sim_digi(binary or digitizer_binary(), doc, rows, len(job["channels"]))
-        reference = digitize.digitize
+        out = run_g4sim_digi(binary or digitizer_binary(), doc, rows, len(job["channels"]), table)
     if out is None:
         reference(job, rows)                                  # raises Python's error, if Python has one
         raise DG.CheckError("evaluator.digitizer_divergence", "g4sim_digi failed where the Python reference gives "

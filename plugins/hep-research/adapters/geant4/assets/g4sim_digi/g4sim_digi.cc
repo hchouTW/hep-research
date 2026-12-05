@@ -7,8 +7,9 @@
 // per detected photon in blocks of 2^15 photons, each block its own key; per channel, cell = volume x channels + channel, the sensor and the
 // electronics on their channel streams. The keys come in the job, computed in Python with canonical/1.
 //
-// Usage: g4sim_digi [--no-times] JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --uniforms KEY0 KEY1 EVENT IDENTITY SUB N   or   g4sim_digi --source-sha256
-//        g4sim_digi --quantile-draws JOB BINS HEADER_OUT PHOTONS_OUT UNIFORMS_OUT   or   g4sim_digi --quantile-channels JOB BINS PE_HEADER PE_IN CHANNELS_OUT
+// Usage: g4sim_digi [--no-times] [--conditions TABLE] JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --uniforms KEY0 KEY1 EVENT IDENTITY SUB N   or   g4sim_digi --source-sha256
+//        g4sim_digi --quantile-draws [--conditions TABLE] JOB BINS HEADER_OUT PHOTONS_OUT UNIFORMS_OUT
+//        g4sim_digi --quantile-channels [--conditions TABLE] JOB BINS PE_HEADER PE_IN CHANNELS_OUT
 //   JOB       a g4sim-digi-job/1 with its keys (digitize.job_with_keys)
 //   BINS      CSV rows event,volume,bin,E_large_MeV,E_small_MeV,n_large (numbers as Python writes them; hex floats are exact)
 //   CHANNELS  out: event,volume,channel,photoelectrons,charge,code (code -1 below threshold), sorted by event, volume, channel
@@ -19,6 +20,10 @@
 //   --quantile-draws, --quantile-channels  the two C++ steps of coupling quantile (coupled_digitize of g4sim_simcal_eval.py), around the
 //             binomial quantiles Python computes with scipy: mode 1 writes N_b and the channel uniforms of every bin, mode 2 reads the
 //             per-channel photoelectrons and writes CHANNELS as above. Binary int64 and float64 little-endian files (see QuantileDraws).
+//   --conditions TABLE  the side table of a job whose `conditions` Python has resolved (its marker conditions_table): per event its
+//             IOV segment, per (segment, volume, channel) the gain, threshold and dead flag (see ReadConditions). C++ never parses a
+//             snapshot or an event time; a job with the marker and no table, a table without the marker, or a table that does not
+//             match the marker exits 2.
 // A continuous value is written as the 16 hex digits of its IEEE 754 bits, exact and much cheaper than %a: a time row per detected photon
 // made printing the larger part of the work (digitize.py's from_bits reads it).
 // --source-sha256 prints the build identity as one JSON line: the source hash of sources.txt (passed by CMakeLists.txt; "unset" in a build
@@ -195,14 +200,31 @@ struct Job {
   int bits = 0;
   g4sim::StreamKey stageKey, yieldKey, sensorKey, electronicsKey;
   std::vector<g4sim::StreamKey> timeKeys;
+  bool marker = false;  // conditions_table: the job's conditions come in the side table of --conditions
+  std::string markerId;
+  double markerCells = 0, markerBytes = 0;
 };
 
 Job ReadJob(const Value& j) {
   if (j.at("schema", "job").str != "g4sim-digi-job/1") throw minijson::JsonError("job: not a g4sim-digi-job/1");
-  // D83 (9): conditions are not read here, so a job that carries them is refused rather than digitized without them; the key counts even
-  // when it is null, as Python tests `"conditions" in job`. event_time_ns alone is never read and stays accepted.
-  if (j.has("conditions")) throw minijson::JsonError("conditions: g4sim_digi does not read conditions; digitize the job in Python");
+  // D83 (9): a job that carries `conditions` is refused rather than digitized without them; the key counts even when it is null, as Python
+  // tests `"conditions" in job`. event_time_ns alone is never read and stays accepted.
+  // A raw snapshot is never read (Python resolves it into the side table, WP3 of task g4sim-digi): `conditions` is refused even when
+  // null, and the canonical job carries the marker conditions_table instead.
+  if (j.has("conditions")) throw minijson::JsonError("conditions: g4sim_digi reads conditions only through the side table (conditions_table and --conditions)");
   Job job;
+  if (j.has("conditions_table")) {
+    const Value& marker = j.obj.at("conditions_table");
+    job.marker = true;
+    job.markerId = marker.at("id", "conditions_table").string("conditions_table.id");
+    bool hex = job.markerId.size() == 32;
+    for (const char c : job.markerId) hex = hex && ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'));
+    if (!hex) throw minijson::JsonError("conditions_table.id: 32 lowercase hex digits");
+    job.markerCells = marker.at("cells", "conditions_table").number("conditions_table.cells");
+    job.markerBytes = marker.at("bytes", "conditions_table").number("conditions_table.bytes");
+    for (const double count : {job.markerCells, job.markerBytes})
+      if (!(count >= 0 && count <= 9007199254740992.0) || count != std::floor(count)) throw minijson::JsonError("conditions_table: cells and bytes are integers from 0 to 2^53");
+  }
   const Value& stage = j.at("stage", "job");
   job.stageName = stage.at("name", "stage").str;
   job.lightYield = stage.at("light_yield_per_MeV", "stage").number("light_yield_per_MeV");
@@ -386,14 +408,96 @@ double YieldFactor(const Job& job, long long event, unsigned long long volume) {
   return g4sim::SubStream(job.yieldKey, static_cast<std::uint64_t>(event), volume).Gamma(shape) / shape;
 }
 
+// The conditions side table (--conditions TABLE, WP3 of task g4sim-digi). Python resolves the snapshot, so no time is parsed here:
+//   line 1      the id of the job's conditions_table marker (32 hex digits)
+//   e,E,S       event E reads the values of segment S (an IOV of the snapshot)
+//   c,S,V,C,G,T,D  segment S, volume V, channel C: the gain (sensor gain x gain_factor) and the threshold as hex floats, dead 0 or 1
+// The table must match the marker: its id, its count of c lines and its length in bytes. A cell or event the run needs and the table
+// lacks is refused, never defaulted.
+struct Cell {
+  double gain = 0, threshold = 0;
+  bool dead = false;
+};
+
+struct Conditions {
+  std::map<long long, long long> segments;
+  std::map<std::tuple<long long, unsigned long long, unsigned long long>, Cell> cells;
+
+  const Cell& At(long long event, unsigned long long volume, unsigned long long channel) const {
+    const auto segment = segments.find(event);
+    if (segment == segments.end()) throw g4sim::StreamError("conditions-table", "event " + std::to_string(event) + " has no row in the conditions table");
+    const auto cell = cells.find({segment->second, volume, channel});
+    if (cell == cells.end())
+      throw g4sim::StreamError("conditions-table", "segment " + std::to_string(segment->second) + ", volume " + std::to_string(volume) + ", channel " +
+                                                     std::to_string(channel) + " has no row in the conditions table");
+    return cell->second;
+  }
+};
+
+std::unique_ptr<Conditions> ReadConditions(const Job& job, const std::string& tablePath) {
+  if (!job.marker && tablePath.empty()) return nullptr;
+  if (!job.marker) throw g4sim::StreamError("conditions-table", "--conditions names a table, but the job carries no conditions_table marker");
+  if (tablePath.empty()) throw g4sim::StreamError("conditions-table", "the job carries a conditions_table marker: name its table with --conditions");
+  std::ifstream file(tablePath, std::ios::binary);
+  if (!file) throw g4sim::StreamError("conditions-table", "cannot read " + tablePath);
+  std::stringstream buffer;
+  buffer << file.rdbuf();
+  const std::string text = buffer.str();
+  if (static_cast<double>(text.size()) != job.markerBytes)
+    throw g4sim::StreamError("conditions-table", "the table has " + std::to_string(text.size()) + " bytes, its marker says otherwise");
+  if (text.empty() || text.back() != '\n') throw g4sim::StreamError("conditions-table", "the table does not end with a line feed");
+  auto table = std::make_unique<Conditions>();
+  std::size_t start = 0, lineNumber = 0;
+  double cells = 0;
+  while (start < text.size()) {
+    const std::size_t stop = text.find('\n', start);
+    const std::string line = text.substr(start, stop - start);
+    start = stop + 1;
+    if (lineNumber++ == 0) {
+      if (line != job.markerId) throw g4sim::StreamError("conditions-table", "the table's id is not the marker's: a foreign table");
+      continue;
+    }
+    std::vector<std::string> fields;
+    std::size_t from = 0;
+    while (true) {
+      const std::size_t comma = line.find(',', from);
+      fields.push_back(line.substr(from, comma == std::string::npos ? std::string::npos : comma - from));
+      if (comma == std::string::npos) break;
+      from = comma + 1;
+    }
+    if (fields[0] == "e" && fields.size() == 3) {
+      const long long segment = WholeInteger(fields[2], "segment");
+      if (segment < 0 || !table->segments.emplace(WholeInteger(fields[1], "event"), segment).second)
+        throw g4sim::StreamError("conditions-table", "event row " + line + ": a second row or a negative segment");
+    } else if (fields[0] == "c" && fields.size() == 7) {
+      const long long segment = WholeInteger(fields[1], "segment");
+      const unsigned long long volume = WholeUnsigned(fields[2], "volume"), channel = WholeUnsigned(fields[3], "channel");
+      if (fields[6] != "0" && fields[6] != "1") throw g4sim::StreamError("conditions-table", "cell row " + line + ": dead is 0 or 1");
+      const Cell cell{WholeNumber(fields[4], "gain"), WholeNumber(fields[5], "threshold"), fields[6] == "1"};
+      if (segment < 0 || !table->cells.emplace(std::make_tuple(segment, volume, channel), cell).second)
+        throw g4sim::StreamError("conditions-table", "cell row " + line + ": a second row or a negative segment");
+      cells += 1;
+    } else {
+      throw g4sim::StreamError("conditions-table", "a table row is e,EVENT,SEGMENT or c,SEGMENT,VOLUME,CHANNEL,GAIN,THRESHOLD,DEAD: " + line);
+    }
+  }
+  if (cells != job.markerCells) throw g4sim::StreamError("conditions-table", "the table has " + std::to_string(static_cast<long long>(cells)) + " cells, its marker says otherwise");
+  return table;
+}
+
 // response.sensor_response and response.electronics_response per channel of one (event, volume), cell = volume x channels + channel, on
-// the channel streams
-void ChannelRows(const Job& job, long long event, unsigned long long volume, const long long* photoelectrons, RowWriter& channels) {
+// the channel streams; with conditions the cell's gain and threshold, and a dead channel's code None (-1) after the electronics, which
+// still run and still fail as in Python (digitize.py: every draw made, every error raised)
+void ChannelRows(const Job& job, const Conditions* conditions, long long event, unsigned long long volume, const long long* photoelectrons, RowWriter& channels) {
   for (std::size_t at = 0; at < job.channels; ++at) {
-    const double gain = job.gain, threshold = job.threshold;
+    const Cell* cell = conditions ? &conditions->At(event, volume, at) : nullptr;
+    const double gain = cell ? cell->gain : job.gain, threshold = cell ? cell->threshold : job.threshold;
     const unsigned long long identity = volume * job.channels + at;
     g4sim::SubStream sensor(job.sensorKey, static_cast<std::uint64_t>(event), identity);
     const long long total = CheckedSum(photoelectrons[at], sensor.Poisson(job.darkRate * job.gateNs), "photoelectrons plus dark counts");
+    // with conditions the gain may be an int in Python, which forms total * gain exactly and rounds once; C++ rounds twice above 2^53
+    // (class (b)); the side table does not carry the int type, so this holds for every conditions job
+    if (cell && total > (1LL << 53)) throw g4sim::StreamError("int64-range", "photoelectrons plus dark counts above 2^53 in a conditions job (Python may keep total * gain exact)");
     const double charge = total ? std::max(sensor.Gaussian(static_cast<double>(total) * gain, job.excessNoise * gain * std::sqrt(static_cast<double>(total))), 0.0) : 0.0;
     g4sim::SubStream electronics(job.electronicsKey, static_cast<std::uint64_t>(event), identity);
     const double signal = electronics.Gaussian(charge, job.noiseSigma);  // response.electronics_response
@@ -407,13 +511,16 @@ void ChannelRows(const Job& job, long long event, unsigned long long volume, con
       if (scaled < -0x1p63) throw g4sim::StreamError("int64-range", "a code below -2^63 leaves int64 (Python keeps it exact)");
       code = scaled >= static_cast<double>(top) ? top : static_cast<long long>(scaled);
     }
+    if (cell && cell->dead) code = -1;  // a dead channel keeps its photoelectrons and charge; only its code is None
     channels.Int(event).Unsigned(volume).Unsigned(at).Int(photoelectrons[at]).Bits(charge).Int(code).End();
   }
 }
 
-int Run(const std::string& jobPath, const std::string& binsPath, const std::string& channelsPath, const std::string& timesPath, bool noTimes) {
+int Run(const std::string& jobPath, const std::string& binsPath, const std::string& channelsPath, const std::string& timesPath, bool noTimes,
+        const std::string& tablePath) {
   const Job job = LoadJob(jobPath);
   if (job.timing && !noTimes && timesPath.empty()) throw minijson::JsonError("timing is on: name the times file, or pass --no-times");
+  const std::unique_ptr<Conditions> conditions = ReadConditions(job, tablePath);
   const Grouped grouped = ReadBins(binsPath, job);
   RowWriter channels(channelsPath);
   std::unique_ptr<RowWriter> times(job.timing && !noTimes ? new RowWriter(timesPath) : nullptr);
@@ -439,7 +546,7 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
           for (long long k = 0; k < counts[at]; ++k) times->Int(event).Unsigned(volume).Int(binIndex).Unsigned(at).Bits(drawn[start++]).End();
       }
     }
-    ChannelRows(job, event, volume, photoelectrons.data(), channels);
+    ChannelRows(job, conditions.get(), event, volume, photoelectrons.data(), channels);
   }
   channels.Close();
   if (times) times->Close();
@@ -476,9 +583,10 @@ void WriteBinary(const std::string& path, const std::vector<T>& values) {
 // uniform, for every bin, N_b = 0 included: coupled_digitize's draws. PHOTONS_OUT holds N_b as int64 per (event, volume, bin), UNIFORMS_OUT
 // the uniforms as float64 per (event, volume, bin, channel), in that order (Python's sorted order); HEADER_OUT, written last, the counts.
 int QuantileDraws(const std::string& jobPath, const std::string& binsPath, const std::string& headerPath, const std::string& photonsPath,
-                  const std::string& uniformsPath) {
+                  const std::string& uniformsPath, const std::string& tablePath) {
   const Job job = LoadJob(jobPath);
   CheckHybrid(job);
+  ReadConditions(job, tablePath);  // the marker and its table are checked here too; mode 2 applies them
   const Grouped grouped = ReadBins(binsPath, job);
   std::vector<long long> photons;
   std::vector<double> uniforms;
@@ -505,11 +613,13 @@ int QuantileDraws(const std::string& jobPath, const std::string& binsPath, const
 
 // Mode 2, --quantile-channels JOB BINS PE_HEADER PE_IN CHANNELS_OUT: the per-channel photoelectrons Python's quantile step gives (int64
 // per (event, volume, channel), in that order; PE_HEADER {"schema": "g4sim-digi-quantile-pe/1", "pairs", "channels", "bytes"}) go through
-// the sensor and the electronics on g4sim's channel streams, as ChannelRows does for the digitization.
+// the sensor and the electronics on g4sim's channel streams, with the conditions of the side table, as ChannelRows does for the
+// digitization.
 int QuantileChannels(const std::string& jobPath, const std::string& binsPath, const std::string& headerPath, const std::string& pePath,
-                     const std::string& channelsPath) {
+                     const std::string& channelsPath, const std::string& tablePath) {
   const Job job = LoadJob(jobPath);
   CheckHybrid(job);
+  const std::unique_ptr<Conditions> conditions = ReadConditions(job, tablePath);
   const Grouped grouped = ReadBins(binsPath, job);
   std::ifstream headerFile(headerPath, std::ios::binary);
   if (!headerFile) throw minijson::JsonError("cannot read " + headerPath);
@@ -535,7 +645,7 @@ int QuantileChannels(const std::string& jobPath, const std::string& binsPath, co
   RowWriter out(channelsPath);
   std::size_t pair = 0;
   for (const auto& [where, binRows] : grouped) {
-    ChannelRows(job, where.first, where.second, photoelectrons.data() + pair * job.channels, out);
+    ChannelRows(job, conditions.get(), where.first, where.second, photoelectrons.data() + pair * job.channels, out);
     ++pair;
   }
   out.Close();
@@ -646,15 +756,18 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
-  // the digitization: [--no-times] JOB BINS CHANNELS_OUT [TIMES_OUT]; the quantile hybrid: --quantile-draws or --quantile-channels and
-  // five files. Options come first.
+  // the digitization: [--no-times] [--conditions TABLE] JOB BINS CHANNELS_OUT [TIMES_OUT]; the quantile hybrid: --quantile-draws or
+  // --quantile-channels, [--conditions TABLE] and five files. Options come first.
   std::string mode;
   bool noTimes = false;
+  std::string table;
   int at = 1;
   for (; at < argc && std::string(argv[at]).rfind("--", 0) == 0; ++at) {
     const std::string option = argv[at];
     if (option == "--no-times" && !noTimes) {
       noTimes = true;
+    } else if (option == "--conditions" && table.empty() && at + 1 < argc && std::string(argv[at + 1]).size()) {
+      table = argv[++at];
     } else if ((option == "--quantile-draws" || option == "--quantile-channels") && mode.empty()) {
       mode = option;
     } else {
@@ -665,15 +778,16 @@ int main(int argc, char** argv) {
   const std::vector<std::string> files(argv + at, argv + argc);
   const bool usable = mode.empty() ? (noTimes ? files.size() == 3 : files.size() == 3 || files.size() == 4) : mode != "usage" && !noTimes && files.size() == 5;
   if (!usable) {
-    std::cerr << "usage: g4sim_digi [--no-times] JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --quantile-draws JOB BINS HEADER_OUT PHOTONS_OUT "
-                 "UNIFORMS_OUT   or   g4sim_digi --quantile-channels JOB BINS PE_HEADER PE_IN CHANNELS_OUT"
+    std::cerr << "usage: g4sim_digi [--no-times] [--conditions TABLE] JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --quantile-draws "
+                 "[--conditions TABLE] JOB BINS HEADER_OUT PHOTONS_OUT UNIFORMS_OUT   or   g4sim_digi --quantile-channels [--conditions TABLE] JOB BINS "
+                 "PE_HEADER PE_IN CHANNELS_OUT"
               << std::endl;
     return 2;
   }
   try {
-    if (mode == "--quantile-draws") return QuantileDraws(files[0], files[1], files[2], files[3], files[4]);
-    if (mode == "--quantile-channels") return QuantileChannels(files[0], files[1], files[2], files[3], files[4]);
-    return Run(files[0], files[1], files[2], files.size() == 4 ? files[3] : "", noTimes);
+    if (mode == "--quantile-draws") return QuantileDraws(files[0], files[1], files[2], files[3], files[4], table);
+    if (mode == "--quantile-channels") return QuantileChannels(files[0], files[1], files[2], files[3], files[4], table);
+    return Run(files[0], files[1], files[2], files.size() == 4 ? files[3] : "", noTimes, table);
   } catch (const std::exception& err) {
     std::cerr << "g4sim_digi: " << err.what() << std::endl;
     return 2;
