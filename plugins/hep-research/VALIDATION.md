@@ -16453,3 +16453,48 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   tests.examples.test_pbar_dm_search, tests.tools.test_check_instruction_text: 70 OK, 6 skipped (USINE-data cases);
   `reference_inventory.py --check` pass; workflow_check acceptance (103 frozen, none added), diff (base 8a4fc736f)
   and gaps ok; check_naming and check_packaging pass (in the static part). The done commit adds only these lines.
+
+**Physics-review fix (escalation 117; review `$CRFLUX_OUT/merge-r2/physics-review.md` at 575bee361; text and records
+only, no runs; it narrows claims and loosens nothing; R2 stays PARTIAL, no V1 credit).** Integration 83eeb96f4 merged.
+- **B1, φ0 (verified with R2's own driver):** scratch `phi0_fixed_scans.py` (sha256 77f62884…) runs the unchanged
+  `dm-scan` on the accepted null stencils v2-with/v2-without and the r2-dmw templates with φ0 held at the paper's
+  0.72 GV (`review-fix/phi0-0.72-summary.json`, sha256 bf4652bf…): nulls 124.464 (with) and 68.875 (without; +0.71 and
+  +4.40 over φ0 on 0.60); **Δχ²(without) 7.74 at 70 GeV, Z_local 2.78σ (outside < 2.5σ); Δχ²(with) 1.01 at 60 GeV
+  (Z 1.01σ); correlation effect 6.73 (outside 3.2 ± 1.0)** — the reviewer's values to the last digit. So the rows
+  marked within (Δχ² with/without, correlation effect, local with/without) are within **for φ0 on its 0.60 bound and
+  φ1 free only**; at the paper's φ0 = 0.72 the local-without and correlation-effect rows are outside. Replacing the
+  attribution sentence of resumption 12 ("the primaries departure … the largest single sensitivity of the DM rows"):
+  **the DM rows are controlled by the modulation nuisances (φ0, φ1), which the missing AMS/PAM term and the
+  source-fixed primaries leave unconstrained; the φ0 bound is the largest sensitivity found (+3.5 on Δχ²(without));
+  the primaries rescaling is of comparable size and opposite sign.** With φ0 freed below 0.6 (reviewer's check, not
+  repeated): Δχ²(without) 2.59 at 70 GeV, scan maximum at the 10 TeV edge.
+- **S1:** the with-correlations Δχ² (0.843) is R2's maximum at the 10 TeV end of the range (still rising: a wider range
+  would give more), a high-mass feature the paper's fit does not have (its whole scan is ≤ 0.3); the comparison is
+  across different masses. Like for like, R2's low-mass peak is Δχ² 0.49 at 70 GeV, also within 0.3 ± 1.0.
+- **S2:** the φ1-fixed variant belongs to every Δχ² row: with 0.768, without 2.783 (own-row φ1; 0.13 of the 2.78 is the
+  non-nested φ1 change between the rows, χ²_null(0.77) − χ²_null(0.81) = 0.127), correlation effect 2.02 (outside);
+  with one common φ1 per case, the proper likelihood ratio, 0.768 / 2.58, effect 1.81 (outside). R2's free φ1 moves
+  from 1.03 (null) to 1.56 (DM, 70 GeV) without correlations, where the paper's moves 0.77 → 0.81: part of R2's
+  Δχ²(without) is modulation freedom the paper did not have.
+- **S3 (fixed-transport sensitivities, not causes):** the 2D row (+1.5 / +18.6) is a sensitivity, not a departure
+  (the paper is 1D); its +18.6 is almost all B/C (39.2 → 58.1), a −0.5% to −2.1% normalisation that K0 would absorb in a
+  refit. The primaries rescaling cuts Δχ²(without) to 1.38 at 70 GeV with transport held (reviewer's refit: about 1.6
+  at 70 GeV), and the scan maximum then moves to the 10 TeV edge (5.5), outside the 50–115 GeV window. The p̄
+  remainder (−4.87 / −3.57 against the paper) is **unattributed**: primaries move it by +1.6 / +2.8 only, the missing
+  source covariance would widen it, and boron cross sections reach p̄ only through transport; the modulation freedom
+  (B1, S2) is a candidate. The B/C remainder (with +2.4) stays attributed to the boron cross sections and O.
+- **S4:** the information-only pilot value p ≈ 0.12 ± 0.03 corresponds to **Z ≈ 1.17σ (binomial band 1.03–1.36σ)**,
+  above the row's < 1σ (non-face subsets 1.07σ, 1.24σ); linearised, face-biased, not a result.
+- **S5 (R-4 departure added):** in Reinert and Winkler B/C is virtually invariant in φ0 because the progenitor fluxes
+  are demodulated from data with the same φ0; in R2 the progenitors come from the calibrated USINE source, which does
+  not move with φ0, so φ0 acts on B/C as a shape nuisance — the likely reason R2's fits take the opposite bound. Its
+  effect is B1's numbers.
+- **N1:** the paper's Δχ² include the AMS/PAM change; its B/C + p̄-only values are 0.1 (with), 3.6 (without) and an
+  effect of 3.5 (Table II); R2's main rows are within these too. **N2 (departure):** "without correlations" uses
+  diag(H2), whose p̄ entries differ from the published stat ⊕ sys by −6.5% to +13.8% (B/C ±2.3%); the reviewer's
+  check gives null +0.14 and Δχ²(without) 4.39 with the published errors. **N3:** the 63-bin sensitivity drops only the
+  four lowest bins; another choice was not tried; no row verdict depends on it. **N4:** C_xs scales with the current
+  background, so C depends on the parameters; χ² has no log-det term, as the paper's statistic. **N5 (addendum to
+  R2-R4, not a rewrite):** φ0 is profiled inside every stencil evaluation and was never judged by a boundary-KKT run;
+  the KKT runs of R2-R4 concern V_c only. **N6:** without correlations the B/C + p̄ part is 64.47 against the paper's
+  70.2, 5.7 below, outside even the ±3.0 total window.
