@@ -10,7 +10,7 @@ Software checks establish contract consistency only, not physical validity.
 Minor release (PRs #453, #454); contracts 3.29.0 and `CORE_VERSION` 2.0.0 unchanged, the `geant4` adapter 0.20.0
 (from 0.19.0: the S6 and S7 cases gates and their card extracts are assets, and `g4sim_inventory.py collect` refuses a
 short source), other adapters unchanged. **The upload package leaves out `docs/dev/`, `contracts/fixtures/` and
-`adapters/geant4/tests/` and ships only the newest 30 release manifests (0.50.0 to 0.75.0 in this release)**: a
+`adapters/geant4/tests/` and ships only the newest 30 release manifests (0.49.1 to 0.75.0 in this release)**: a
 project scanned with `tools/scifix_advisories.py scan` from an installed copy sees `before_first_manifest` for
 advisories whose range starts before the oldest shipped manifest. The J15 replay exits 2 when `recorded/` is
 incomplete. The simcal checker refuses mid-chain injections into node 5 without a stage hand-off and unbound
