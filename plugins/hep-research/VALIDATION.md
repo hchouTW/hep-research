@@ -15558,3 +15558,22 @@ test_p2_big_toys.py) is cosmetic:
   and `provenance.script_sha256` (b591192e / 5ea9cee4). This path calls the renamed function (anchored_toy_inputs).
 - Recorded results keep their hashes and stay reproducible at their commits (run worktrees dm-9, the bigdm toy commit
   ee803cf5c); nothing is re-run or re-pinned except p2_big_toys.PINNED for future use (escalation 110).
+
+**P2 merge prep: escalations 110 and 111 applied (2026-12-05).**
+- **Escalation 110 (8711b17c5):** `observed_bbnfw_rows` → `observed_scan_rows`; p2_big_toys.PINNED["p2_slim_fit.py"]
+  b591192e → 5ea9cee4 (proof first, 037e6c0ea). p2_big_toys.py is now 5229ef739b87419b2e7f7fb38bcde16a59808444501c5346c893efd33bfb5e16.
+  The 9 P2 test modules: 216 tests OK (6 skipped). check_naming: 0 new findings, baseline not grown, 0 stale (ALL-4).
+- **Escalation 111 (03d3b5e2b):** lines 14996–19806 of this file at 8711b17c5 moved verbatim to
+  `examples/pbar-dm-search/VALIDATION-P2-detail.md` (sha256 6a447b111bb9be0b17f9f1a853ae8d66e6468c93d5951e05184c32b609ce7f55,
+  428,113 bytes: a 10-line header, then the moved text).
+  - Byte check: `cmp <(git show 8711b17c5:plugins/hep-research/VALIDATION.md | sed -n 14996,19806p) <(tail -n +11
+    examples/pbar-dm-search/VALIDATION-P2-detail.md)` is silent; both sha256 64496f5990efeb8f69dde9f4b0b0a497570238d2f3dfd8a7942a414d07d1ab0b.
+    Lines 1–14995 and the lines after 19806 are byte-identical to 8711b17c5 (cmp); the only hunk is
+    `@@ -14996,4811 +14996,170 @@`.
+  - VALIDATION.md 2,172,359 → 1,771,297 bytes (P2 now adds about 61 KB to the base's 1,709,880). The summary table
+    lists all 154 original commits (158 blocks) with their line ranges.
+  - check_packaging: ok, 0 findings. `workflow_check.py acceptance` (integration copy 24551d355, --plugin-root P2):
+    ok, 103 frozen entries, frozen sha256 0f368a3f… found in CRFLUX-ACCEPTANCE. `diff --work-package P2 --base 9fbb50002`:
+    ok. `gaps --base 9fbb50002`: ok. tests.adapters.test_batch_privacy: 4 tests OK. check_naming: 0 new findings.
+  - reference_inventory --check went stale because the companion (not excluded like VALIDATION.md) cites
+    cosmic-ray-propagation.md; the generated inventory was regenerated in the same commit (citations 24 → 25).
