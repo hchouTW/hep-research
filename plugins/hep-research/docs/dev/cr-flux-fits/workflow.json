@@ -860,7 +860,9 @@
    "optional": false,
    "critical": true,
    "files": [
-    "tests/adapters/fixtures/cr_propagation/r2/**"
+    "tests/adapters/fixtures/cr_propagation/r2/**",
+    "examples/pbar-r2-setup1/**",
+    "tests/examples/test_pbar_r2_setup1.py"
    ],
    "acceptance": [
     "R-1",
@@ -870,7 +872,7 @@
    ],
    "fallback": "`unavailable` or partial with attribution",
    "physics_review": true,
-   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived)",
+   "source": "dispatch table §0.4; files derived from the card, the File ownership table and §0.5 (derived); files widened by escalation 114 (orchestrator, standing instruction, 2026-12-05)",
    "conditional_requires": [
     {
      "capability": "env-dragon2",
