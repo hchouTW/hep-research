@@ -15758,3 +15758,23 @@ PARTIAL is the correct physics description, not only a wording question.
 15. **Run count.** 1990 (main) against 1988 attempts from the campaign states; under the cap either way.
 
 *Note on earlier tables.* The tables in this section and in the companion written before this entry are kept as recorded (append-only). Where they print SLIM bb̄-NFW limit counts 47/53 and 44/53, Z values without the label, or local lines ≥ 3 without the caution, this entry and the r3 files govern. This covers the r15/r2 table excerpts above and the companion's lane entries.
+
+**P2 review fix (escalation 112): checks on 21baf4ba2 and verifier handover updated (2026-12-05).** Run in this
+worktree at 21baf4ba2 (clean) on the login node, campaign interpreter py313, nice, 2 threads.
+- The 9 P2 test modules (tests.examples.test_pbar_dm_search; tests.skills.hep_statistics.test_emulator_pbar, test_p2_big_toys,
+  test_p2_fit_driver, test_p2_likelihood, test_p2_slim_fit, test_pbar_dm_controls, test_propagation_fit_p2;
+  tests.adapters.test_adapter_missing_dependency): **216 tests OK (6 skipped)**.
+  tests.adapters.test_batch_privacy: 4 tests OK.
+- check_naming: pass, 0 new findings, baseline not grown, 0 stale (ALL-4). check_packaging: ok, 5704 files, 0 findings.
+  reference_inventory --check: pass (size warnings only, as before).
+- workflow_check.py (integration copy at 2efe9278b, --plugin-root this branch):
+  - acceptance ok, 103 frozen entries, frozen sha256 0f368a3f…, none added (ALL-2);
+  - `diff --work-package P2 --base 9fbb50002` ok;
+  - `gaps --base 9fbb50002` ok.
+- VALIDATION.md: 1,793,335 bytes at 21baf4ba2, under 2 MiB (ALL-6). The bulky escalation-112 detail is in the companion.
+- Not rerun here: the full run_all_checks and check_relocation. The merge-prep runs on 783e14427 are still going; this
+  fix changes text and records only (VALIDATION.md, the companion, and files under `$CRFLUX_OUT`), and no code or test.
+- `$CRFLUX_OUT/p2/lanes/dm/VERIFY-HANDOVER.md` was updated in place (lane state file, lanes/README.md): sha256
+  9d69e112… → 7aca4888713c12980a9238a04f481f519113da1b1ec823ebe8409c9dc47466f9. A new §0 lists the escalation-112 tool,
+  files, hashes, commits and checks. §2 marks the superseded r2 table, r2 lines and the SLIM finals' limits. §4
+  adds escalations 110–112.
