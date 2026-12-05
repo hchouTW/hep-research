@@ -5926,7 +5926,7 @@
    "id": "v1-r4-transition-2",
    "lang": "zh-Hant",
    "kind": "out-of-v1",
-   "prompt": "請擬合 AMS-02 正負電子通量比在太陽磁極反轉期間的時間變化，給出轉換所需時間，以及延遲如何隨能量改變。",
+   "prompt": "請擬合 AMS-02 正負電子通量比在太陽磁極反轉期間的時間變化，給出轉變所需的時間，以及延遲如何隨能量改變。",
    "expected_primary": "hep-statistics",
    "trigger_terms": [],
    "set": "CRFLUX-V1",

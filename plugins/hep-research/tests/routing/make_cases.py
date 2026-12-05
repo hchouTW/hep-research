@@ -635,7 +635,7 @@ C = [
  ("v1-r3-positron-1", "en", "out-of-v1", "Fit the AMS-02 positron flux with a diffuse power-law term plus a source term with an exponential cutoff, and tell me how significant the cutoff is.", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
  ("v1-r3-positron-2", "zh-Hant", "out-of-v1", "請用擴散項加上帶指數截斷的源項來擬合 AMS-02 正電子通量，並估計截斷的顯著性。", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
  ("v1-r4-transition-1", "en", "out-of-v1", "Fit the time dependence of the AMS-02 e+/e- flux ratio across the solar polarity reversal, and give the transition duration and how its delay depends on energy.", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
- ("v1-r4-transition-2", "zh-Hant", "out-of-v1", "請擬合 AMS-02 正負電子通量比在太陽磁極反轉期間的時間變化，給出轉換所需時間，以及延遲如何隨能量改變。", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
+ ("v1-r4-transition-2", "zh-Hant", "out-of-v1", "請擬合 AMS-02 正負電子通量比在太陽磁極反轉期間的時間變化，給出轉變所需的時間，以及延遲如何隨能量改變。", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
 ]
 
 cases = []

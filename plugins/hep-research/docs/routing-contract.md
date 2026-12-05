@@ -116,8 +116,8 @@ Outside v1 (the closest owner answers with the limited-support notice):
 - Model calculations of PDFs, TMDs and GPDs (quark models, chiral quark soliton, AdS/QCD) (hadron-models) → hep-theory
 - Quarkonium production and absorption (NRQCD, J/psi in pA and eA) (quarkonium-production) → hep-theory
 - Jets and jet substructure in lepton-hadron scattering, resolved-photon photoproduction (jets-in-dis) → hep-theory
-- Fit of the AMS-02 positron flux with a diffuse term plus a source term with an exponential cutoff, and the significance of the cutoff (cr-flux-fits R3 reproduction of PRL 122, 041102 passed: VALIDATION CRFLUX-R3) (positron-flux-source-term-fits) → hep-statistics
-- Time-series fit of the AMS-02 e+/e- flux ratio across the solar polarity reversal: transition duration, delay and its energy dependence (cr-flux-fits R4 reproduction of AMS-02 profile claim C90 passed: VALIDATION CRFLUX-R4) (lepton-charge-sign-transition-fits) → hep-statistics
+- Fit of the AMS-02 positron flux with a diffuse term plus a source term with an exponential cutoff, and the significance of the cutoff (positron-flux-source-term-fits) → hep-statistics
+- Time-series fit of the AMS-02 e+/e- flux ratio across the solar polarity reversal: transition duration, delay and its energy dependence (lepton-charge-sign-transition-fits) → hep-statistics
 <!-- /v1-scope -->
 
 ## Handoff chains (must terminate)
