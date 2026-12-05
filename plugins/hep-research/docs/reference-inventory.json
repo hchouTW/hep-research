@@ -5,7 +5,7 @@
  "by_skill": {
   "hep-authoring": {
    "references": 49,
-   "bytes": 359079,
+   "bytes": 359080,
    "uncited": 0
   },
   "hep-citations": {
@@ -20,7 +20,7 @@
   },
   "hep-detector": {
    "references": 83,
-   "bytes": 1419840,
+   "bytes": 1419913,
    "uncited": 0
   },
   "hep-measurement": {
@@ -335,7 +335,7 @@
   {
    "path": "skills/hep-authoring/references/evidence-linked-writing.md",
    "owner": "hep-authoring",
-   "bytes": 5669,
+   "bytes": 5670,
    "lines": 71,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -344,7 +344,8 @@
     "skills/hep-authoring/examples/prose/01-contrast-results-paragraph.md",
     "skills/hep-authoring/references/academic-papers-guide.md",
     "skills/hep-authoring/references/revision-impact-tracking.md",
-    "skills/hep-citations/references/literature-lookup-recipes.md"
+    "skills/hep-citations/references/literature-lookup-recipes.md",
+    "tests/contracts/test_communication.py"
    ],
    "cited_by_other_skills": [
     "hep-citations"
@@ -1155,7 +1156,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/analysis-data-pipelines.md",
@@ -1346,7 +1347,7 @@
     "tests/tools/test_example_authoring.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f43723746 2026-10-13"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/engineering-playbook.md",
@@ -1363,7 +1364,7 @@
     "skills/hep-computing/references/semantic-naming.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d3ee1c153 2026-11-01"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/environments-and-containers.md",
@@ -1456,7 +1457,7 @@
     "skills/hep-computing/scripts/validate_agile_notes.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f43723746 2026-10-13"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/loop-engineering.md",
@@ -1614,7 +1615,7 @@
     "skills/hep-computing/references/software-architecture.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "f43723746 2026-10-13"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/root-balanced-design-guidelines.md",
@@ -1749,7 +1750,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "ca931ccdf 2026-11-02"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/software-architecture.md",
@@ -1827,7 +1828,7 @@
     "tools/validate_skill_bundle.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "338f8d78e 2026-10-19"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/task-quality-checklist.md",
@@ -3201,8 +3202,8 @@
   {
    "path": "skills/hep-detector/references/response-and-forward-folding.md",
    "owner": "hep-detector",
-   "bytes": 15880,
-   "lines": 181,
+   "bytes": 15953,
+   "lines": 182,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/references/preservation-checklist.md",
@@ -3246,7 +3247,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "f035491a0 2026-11-02"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-detector/references/signal-formation-and-readout.md",
@@ -4252,7 +4253,7 @@
    "cited_by_other_skills": [
     "hep-computing"
    ],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "2295bf8b4 2026-12-05"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",

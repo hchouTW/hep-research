@@ -4,7 +4,7 @@ Use when a result must be traced into prose, captions and talks, when a claim's 
 evidence actually inspected, or when a changed result must be propagated. The record is a `communication` artifact in
 the traceability format (`required_capabilities: ["communication:traceability-v1"]`, `traceability_version: "1.0.0"`;
 schema `<plugin root>/contracts/schemas/ext_communication_traceability.json`, valid example
-`<plugin root>/contracts/fixtures/artifacts/valid/communication_traceability.json`). For the writing itself use
+`<plugin root>/skills/hep-authoring/assets/communication-traceability-example.json`). For the writing itself use
 `academic-papers-guide.md`; for literature checks `../../hep-citations/references/citation-verification.md`; for a changed result
 `revision-impact-tracking.md`.
 
