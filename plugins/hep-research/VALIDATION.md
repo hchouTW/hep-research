@@ -16301,3 +16301,12 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   fraction is ≥ 0.51 ≥ 0.20: **the row's toy method cannot be met (R2-R6); R2 stops on this row and escalates
   (criterion).** No Gross–Vitells value is substituted. Information only, not a result: 12 of the 100 toys reach
   q ≥ q_obs(linearised) = 4.05 (7 of the 49 non-face toys).
+
+**Resumption 12 (2026-12-05): escalation 116; attribution code; the φ1-fixed variant.** Integration 80744628b merged
+(767824d75).
+- *Escalation 116 (maintainer, option A).* The row "without correlations, global < 1σ from background-only toys of the
+  scan" is **not evaluable under R2-R6**: the toy pilot's face fraction is 0.51 at whitened radius 3 and the radius-3
+  checks pass 1 of 4, so r_acc < 3 and the face fraction is ≥ 0.51 > 0.20 (the linearised toys move transport along
+  the direction φ0 opens when it leaves its 0.6 GV bound, where the linear model does not hold). Beside it, labelled
+  information only and not a result: the pilot's linearised p ≈ 0.12 ± 0.03 (12 of 100 toys with q ≥ 4.05). No
+  Gross–Vitells value and no full toy campaign. Every other row is still compared.
