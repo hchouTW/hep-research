@@ -16278,3 +16278,6 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   design stage and both campaigns' requests.json, all checked before any toy; the file itself is pinned by H in the
   command (written by `r2_driver.py toy-inputs`). Tests: 25 OK. A first plan `r2-toys-pilot` with absolute paths was
   refused at freeze (bundle.path_outside) and is never requested.
+- *Toy pilot frozen* (campaign r2-toys-pilot2, tool kind, one chunk of toys 0–99, seed 2026120513, r_acc 3 recorded
+  per toy as radii so the face count can be redone with the r_acc the r2-anc checks give; `toy-inputs.json` sha256
+  de56268a…398d; edr2-al9_short_serial at the D16 pilot defaults; run worktree crflux-r2-run7 at b79df771b).
