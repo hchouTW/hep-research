@@ -2392,11 +2392,13 @@
       "head": "9f8c06e41"
     },
     "V1": {
-      "state": "pending",
-      "dispatches": 0,
+      "state": "dispatched",
+      "dispatches": 1,
       "rework_rounds": 0,
       "resumptions": 0,
-      "agents": {},
+      "agents": {
+        "worker": "ad66d6bd0f4c2329c"
+      },
       "branch": null,
       "merge_commit": null,
       "runs_used": 0,
@@ -2405,7 +2407,8 @@
         "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
         "2026-11-28 ended again: F1C blocked (escalation 47)",
         "2026-11-29 reason updated: F1Cb merged and F1C-7 recorded; still no R track; CP1 decides reopening",
-        "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)"
+        "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)",
+        "2026-12-05 dispatched from integration 6204bbcfb (assignment out/v1/assignment.md): gate expected R3, R4 pass; R1, R2 PARTIAL; F1C-7 reading (A)"
       ],
       "reason": null
     },
