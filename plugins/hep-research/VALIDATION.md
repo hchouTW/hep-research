@@ -16272,3 +16272,9 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   the linearised fit moves transport a long way while φ0 leaves its 0.6 GV bound (φ0 sits on the bound in the data
   fit, so the stencil's Fisher matrix does not see that direction). If the 100-toy pilot confirms a face fraction
   ≥ 0.20, R2-R6 makes R2 stop and escalate.
+- *Toy inputs for a tool chunk:* the batch tool refuses absolute paths outside the worker code in a campaign command,
+  so a toy chunk reads its inputs from `<campaign>/toy-inputs.json` (`toys --from-campaign --inputs-sha256 H`):
+  paths relative to CRFLUX_OUT (the campaign's parents[2]) with the sha256 of the null stage, the null verdict, the
+  design stage and both campaigns' requests.json, all checked before any toy; the file itself is pinned by H in the
+  command (written by `r2_driver.py toy-inputs`). Tests: 25 OK. A first plan `r2-toys-pilot` with absolute paths was
+  refused at freeze (bundle.path_outside) and is never requested.

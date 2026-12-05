@@ -244,6 +244,43 @@ class Toys(unittest.TestCase):
         self.assertAlmostEqual(drv.whitened_radius([0.5, 1 / 3, 7.0, 0, 0], F, [0, 1]), math.sqrt(2.0))
 
 
+class ToyInputs(unittest.TestCase):
+    def test_pinned_inputs_from_a_campaign_tree(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "out"
+            camp = root / "r2" / "campaigns" / "r2-toys"
+            work = camp / "outputs" / "c0000" / "crflux-x" / "work"
+            work.mkdir(parents=True)
+            (camp / "manifest.json").write_text("{}")
+            for name in ("ns.json", "nv.json", "ds.json"):
+                (root / name).write_text(json.dumps({"x": name}))
+            for c in ("nc", "dc"):
+                (root / c).mkdir()
+                (root / c / "requests.json").write_text(json.dumps({"c": c}))
+            old = os.environ.get("CRFLUX_OUT")
+            os.environ["CRFLUX_OUT"] = str(root)
+            try:
+                args = drv.argparse.Namespace(case="without", design_name="dmw", null_stage=str(root / "ns.json"),
+                                              null_verdict=str(root / "nv.json"), design_stage=str(root / "ds.json"),
+                                              null_campaign=str(root / "nc"), design_campaign=str(root / "dc"),
+                                              out=str(camp / drv.TOY_INPUTS))
+                drv.cmd_toy_inputs(args)
+            finally:
+                if old is None:
+                    os.environ.pop("CRFLUX_OUT", None)
+                else:
+                    os.environ["CRFLUX_OUT"] = old
+            pinned = m.sha256(camp / drv.TOY_INPUTS)
+            inp, got_root = drv.toy_inputs_from_campaign(work, pinned)
+            self.assertEqual(got_root, root)
+            self.assertEqual(inp["null_stage"], "ns.json")
+            with self.assertRaises(SystemExit):
+                drv.toy_inputs_from_campaign(work, "0" * 64)
+            (root / "nv.json").write_text("changed")
+            with self.assertRaises(SystemExit):
+                drv.toy_inputs_from_campaign(work, pinned)
+
+
 class Significance(unittest.TestCase):
     def test_paper_local_values(self):
         self.assertAlmostEqual(m.z_local(3.5), 1.87, places=2)     # Table II: 1.9 sigma

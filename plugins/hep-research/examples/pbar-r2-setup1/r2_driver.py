@@ -688,9 +688,61 @@ def whitened_radius(du, F, judged) -> float:
     return float(math.sqrt(d @ np.asarray(F, dtype=float)[np.ix_(J, J)] @ d))
 
 
+TOY_INPUTS = "toy-inputs.json"
+TOY_INPUT_FILES = ("null_stage", "null_verdict", "design_stage")
+TOY_INPUT_CAMPAIGNS = ("null_campaign", "design_campaign")
+
+
+def toy_inputs_from_campaign(start: Path, inputs_sha256: str) -> tuple[dict, Path]:
+    """(inputs, CRFLUX_OUT) of a toy chunk run inside a campaign's outputs tree: the nearest parent holding
+    manifest.json and toy-inputs.json, the latter's sha256 pinned; every listed file (paths relative to CRFLUX_OUT =
+    the campaign's parents[2]) and each campaign's requests.json checked against the sha256 it records."""
+    for d in [start, *start.parents]:
+        if (d / "manifest.json").is_file() and (d / TOY_INPUTS).is_file():
+            break
+    else:
+        raise SystemExit(f"no campaign folder with {TOY_INPUTS} above {start}")
+    if m.sha256(d / TOY_INPUTS) != inputs_sha256:
+        raise SystemExit(f"{d / TOY_INPUTS}: sha256 is not the pinned {inputs_sha256}")
+    inp = json.loads((d / TOY_INPUTS).read_text(encoding="utf-8"))
+    root = d.parents[2]
+    for key in TOY_INPUT_FILES:
+        if m.sha256(root / inp[key]) != inp["sha256"][key]:
+            raise SystemExit(f"{inp[key]}: sha256 changed since the inputs were pinned")
+    for key in TOY_INPUT_CAMPAIGNS:
+        if m.sha256(root / inp[key] / "requests.json") != inp["sha256"][key]:
+            raise SystemExit(f"{inp[key]}/requests.json: sha256 changed since the inputs were pinned")
+    return inp, root
+
+
+def cmd_toy_inputs(a) -> int:
+    """Write <campaign>/toy-inputs.json: paths relative to CRFLUX_OUT and their sha256 (requests.json for campaigns)."""
+    root = Path(crflux_out())
+    inp = {"format": "r2-toy-inputs/1", "case": a.case, "design_name": a.design_name, "sha256": {}}
+    for key in TOY_INPUT_FILES + TOY_INPUT_CAMPAIGNS:
+        path = Path(getattr(a, key)).resolve()
+        inp[key] = str(path.relative_to(root.resolve()))
+        target = path / "requests.json" if key in TOY_INPUT_CAMPAIGNS else path
+        inp["sha256"][key] = m.sha256(target)
+    Path(a.out).write_text(json.dumps(inp, indent=1), encoding="utf-8")
+    print(m.sha256(a.out))
+    return 0
+
+
 def cmd_toys(a) -> int:
+    if a.from_campaign:
+        if not a.inputs_sha256:
+            raise SystemExit("--from-campaign needs --inputs-sha256")
+        inp, root = toy_inputs_from_campaign(Path.cwd(), a.inputs_sha256)
+        a.crflux_out = str(root)
+        a.case, a.design_name = inp["case"], inp["design_name"]
+        for key in TOY_INPUT_FILES + TOY_INPUT_CAMPAIGNS:
+            setattr(a, key, str(root / inp[key]))
     if a.crflux_out:
         os.environ["CRFLUX_OUT"] = a.crflux_out
+    missing = [k for k in TOY_INPUT_FILES + TOY_INPUT_CAMPAIGNS if not getattr(a, k)]
+    if missing:
+        raise SystemExit(f"toys: missing {missing} (or use --from-campaign)")
     setup1 = m.Setup1Data(str(Path(crflux_out()) / m.W17_DIR_DEFAULT))
     nst = json.loads(Path(a.null_stage).read_text(encoding="utf-8"))
     lin = null_linear_model(nst, responses(a.null_campaign))
@@ -864,11 +916,14 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True)
     p = sub.add_parser("toys")
     p.add_argument("--case", default="without")
-    p.add_argument("--null-stage", required=True)
-    p.add_argument("--null-campaign", required=True)
-    p.add_argument("--null-verdict", required=True)
-    p.add_argument("--design-stage", required=True)
-    p.add_argument("--design-campaign", required=True)
+    p.add_argument("--null-stage")
+    p.add_argument("--null-campaign")
+    p.add_argument("--null-verdict")
+    p.add_argument("--design-stage")
+    p.add_argument("--design-campaign")
+    p.add_argument("--from-campaign", action="store_true",
+                   help="inputs from <campaign>/toy-inputs.json above the working directory (a tool chunk)")
+    p.add_argument("--inputs-sha256", default=None)
     p.add_argument("--design-name", default="dmw")
     p.add_argument("--n", type=int, default=None)
     p.add_argument("--first", type=int, default=0)
@@ -877,6 +932,15 @@ def main(argv=None) -> int:
     p.add_argument("--r-acc", type=float, required=True)
     p.add_argument("--crflux-out", default=None)
     p.add_argument("--result", default=None, help="write the full JSON here (else it goes to stdout)")
+    p = sub.add_parser("toy-inputs")
+    p.add_argument("--case", default="without")
+    p.add_argument("--null-stage", required=True)
+    p.add_argument("--null-campaign", required=True)
+    p.add_argument("--null-verdict", required=True)
+    p.add_argument("--design-stage", required=True)
+    p.add_argument("--design-campaign", required=True)
+    p.add_argument("--design-name", default="dmw")
+    p.add_argument("--out", required=True)
     p = sub.add_parser("linear-check")
     p.add_argument("--case", required=True)
     p.add_argument("--null-stage", required=True)
@@ -892,7 +956,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     return {"requests": cmd_requests, "search": cmd_search, "next-stage": cmd_next_stage,
             "stencil": cmd_stencil, "verdict": cmd_verdict, "dm-scan": cmd_dm_scan,
-            "toys": cmd_toys, "linear-check": cmd_linear_check,
+            "toys": cmd_toys, "toy-inputs": cmd_toy_inputs, "linear-check": cmd_linear_check,
             "primaries": cmd_primaries}[a.cmd](a)
 
 
