@@ -2290,7 +2290,7 @@
       "head": "3e691b491"
     },
     "R2": {
-      "state": "dispatched",
+      "state": "merged",
       "dispatches": 1,
       "rework_rounds": 0,
       "resumptions": 0,
@@ -2346,7 +2346,8 @@
         "2026-12-05: variant stage 1 analysed (without null accepted, χ² 64.922; scan 80 GeV Δχ² 2.78); R2-r16 r2-var2 APPROVE, submitted Slurm 8205223 (85; R2 811 incl. submitted)",
         "2026-12-05: variant without complete (Δχ² 2.78 at 80 GeV, 1.67σ); R2-r17 r2-var3 APPROVE, submitted Slurm 8205316 (85; R2 896 incl. submitted; past 798 expected, inside 2285 worst)",
         "2026-12-05: variant with null converged (χ² 124.305); R2-r18 r2-var4 APPROVE, submitted Slurm 8205423 (34; R2 930 incl. submitted); wrap-up checks pass early (static 30/2 skipped/0, tests 70 OK, inventory)",
-        "2026-12-05: crflux(r2): done 575bee361, PARTIAL (escalation 113; R-1 not met by construction; R-2..R-4, ALL-1..7 met per worker); 930 provider runs; verifier and physics reviewer dispatched"
+        "2026-12-05: crflux(r2): done 575bee361, PARTIAL (escalation 113; R-1 not met by construction; R-2..R-4, ALL-1..7 met per worker); 930 provider runs; verifier and physics reviewer dispatched",
+        "2026-12-05: final verifier PASS (out/merge-r2/verify.md); record fixes a01d96b14; MERGED into integration 19a94574d (PARTIAL: R-1 not met by construction, escalation 113; no V1 credit). Post-merge: 223 tests OK (py3.13), reference_inventory pass, naming pass, packaging ok, VALIDATION 1,870,508 B"
       ],
       "reason": null
     },
