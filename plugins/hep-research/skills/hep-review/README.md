@@ -78,7 +78,7 @@ Outside this folder:
 
 - `contracts/hep_review.py`: the pure kernel (validation, projection, tiers, closures); no file, database, network or clock access.
 - `contracts/schemas/hep_review_*.json`: the record schemas.
-- `docs/dev/hep-review/`: development records (task state, spike, host measurements, pilot reports, reviews).
+- `docs/dev/hep-review/` (development record; source repository only): development records (task state, spike, host measurements, pilot reports, reviews).
 
 ## Input and output specifications
 
@@ -146,7 +146,7 @@ review.py [--store DIR] <command> ...
 
 - `tests/skills/hep_review/`: nine test modules (CLI, store, coordinator, materials, continuity and export, claims, pilot generator, regression, review fixes).
 - `tests/contracts/test_hep_review_*.py`: five kernel test modules (decision table, freeze, JSON, kernel, review fixes).
-- Evidence for each capability: the [support matrix](references/support-matrix.md); pilot and gate reports in `docs/dev/hep-review/`.
+- Evidence for each capability: the [support matrix](references/support-matrix.md); pilot and gate reports in `docs/dev/hep-review/` (development record; source repository only).
 - Plugin-wide: `docs/capability-matrix.md` and `VALIDATION.md`.
 
 ## Example requests

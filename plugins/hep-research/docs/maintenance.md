@@ -329,7 +329,7 @@ from the plugin root (each takes `--help`; the seeds are in each `output/report.
 | `examples/pbar-p-curvature-offset/` (E-2: a curvature offset in one era, its ratio shift, its ledger entry and its fit) | - |
 | `examples/stats-benchmarks/<name>/` (hep-statistics audit benchmarks: `coverage-grid`, ...; `--toys` sets the budget) | - |
 | `examples/geant4-thin-silicon/` (offline replay of recorded Geant4 11.4.3 runs; `--live` reruns them) | J14 |
-| `examples/design-minimal-spectrometer/` (offline replay of the recorded J15 campaign; `live.py` reruns it) | J15 |
+| `examples/design-minimal-spectrometer/` (offline replay of the recorded J15 campaign; `live.py` reruns it; exit 2, refused, when `recorded/` lacks F4 study records) | J15 |
 | `examples/design-search-j16/` (searches on Examples A and B; offline replay of the recorded Example A confirmation; `live.py` reruns it) | J16 |
 | `examples/reconstruction-tracking/` (T07: generate, find and refit through the ACTS wrapper; offline replay of a recording made by the T07 build job on its Slurm node, not on E2, where ACTS is not installed; `--live` with the built programs reruns it) | - |
 | `examples/reconstruction-calorimetry/` (T08: generate a few t08-grid/1 events, reconstruct with the calo-cluster development binding, check the product; offline replay of a recording made by the T08 job, since the frozen generator is outside the repository; `--live --generator` reruns it; its expected readings are stated in `run.py`'s module text) | - |
@@ -381,16 +381,29 @@ state the current contract. So a version bump needs no reference machine, and th
 - Run `tools/check_relocation.py` with `TMPDIR` on a local disk with no `.git` or `hep-research.project.json` above
   it: on a network home, temporary-folder cleanup and the sticky-directory test fail, and the name extractors refuse a
   folder inside a project.
-- Each release manifest adds about 0.9 MB, so keep the README's "(about N files, X MB uncompressed)" statement within
-  `tools/check_packaging.py`'s 10 % of the measured upload zip (the files `git archive HEAD:plugins/hep-research` keeps:
-  `tests/` is `export-ignore` in the plugin's `.gitattributes` except the files shipped code reads at run time, each
-  listed there with `-export-ignore` and its folders); the check also fails above the documented upload limits (5,000
-  files, counted with their folders, or 200 MB) and when a shipped reference into `tests/` or `docs/dev/` does not
-  resolve in the zip. When shipped code starts reading a new file under `tests/`, add it to that list. Measured on 2026-11-14 the zip held
-  4,883 entries (4,120 files) and 91.4 MB (after merging 0.67.0), so about 117 entries of room were left; every release manifest, example or
-  `docs/dev/` addition uses some of it. The next lever is to make `docs/dev/` (about 569 files) `export-ignore` as well,
-  after rewriting the shipped links into it; that is the maintainer's decision. Generate `release-manifests/X.Y.Z.json` last, after the
-  VALIDATION release check and any README change, and verify it on a `git archive` export.
+- Upload package. The zip is `git archive HEAD:plugins/hep-research`, thinned by the plugin's `.gitattributes`:
+  `tests/` is `export-ignore` except the files shipped code reads at run time, each listed with `-export-ignore` and
+  its folders (maintainer decision 2026-11-14); `docs/dev/`, `contracts/fixtures/` and `adapters/geant4/tests/` are
+  left out whole, and only the newest 30 release manifests ship (author decisions 2026-12-01). Measured on 2026-12-05
+  at the upload-package change (base 0.74.0) the zip held 3,592 entries (3,111 files) and 62.3 MB, so about 1,400
+  entries and 137 MB of room were left; before it, 4,980 entries and 101.2 MB. Each release manifest is about 0.9 MB,
+  but the window keeps the shipped manifests near 28 MB. Keep the README's "(about N files, X MB uncompressed)"
+  statement within `tools/check_packaging.py`'s 10 % of the measured zip; the check also fails above the documented
+  upload limits (5,000 files, counted with their folders, or 200 MB), when a shipped reference into a left-out tree
+  (`tests/`, `docs/dev/`, `contracts/fixtures/`, `release-manifests/`, `adapters/geant4/tests/`) does not resolve in
+  the zip, and when the release-manifest lines of `.gitattributes` are not the window (`manifest-window`).
+  `tests/tools/test_shipped_links.py` checks that every relative Markdown link in a kept file resolves in the zip.
+- A file under a left-out tree that shipped content needs moves out of it, with `git mv` and a one-line pointer at
+  its old place when records cite it (a fixture that tests read by path is copied out instead, with a test that the
+  copy equals it; a registered record is extracted with its hash, as the S6 and S7 card extracts are). When shipped
+  code starts reading a new file under `tests/`, add it to the kept list. A shipped file never links to a left-out
+  path; it may name one as plain code text, marked as a development record in the source repository, or as
+  provenance.
+- Release step for the manifest window: before generating the new manifest, add the new version's
+  `/release-manifests/X.Y.Z.json -export-ignore` line at the end of the block and drop the oldest;
+  `tools/check_packaging.py` prints the expected lines (the window counts the version in `plugin.json`, so it is
+  right before the manifest exists). Generate `release-manifests/X.Y.Z.json` last, after the VALIDATION release
+  check and any README change, and verify it on a `git archive` export.
 
 ## Evidence ledgers
 

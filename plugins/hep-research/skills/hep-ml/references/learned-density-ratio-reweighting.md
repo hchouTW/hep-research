@@ -3,7 +3,7 @@
 The training side of a classifier-estimated density ratio that reweights stored simulation for one post-hoc
 correction node: the likelihood-ratio trick, cross-fitting, probability calibration with the prior-ratio correction,
 and the effective sample size of the weights. It is written for the simulator calibration workflow (Part B,
-`docs/dev/simulator-calibration/simulator-calibration-v7.37.4-clean-en.md`: §3.6, §6.2, §6.7, §8.2 P0, G4 and G4-L;
+`docs/dev/simulator-calibration/simulator-calibration-v7.37.4-clean-en.md` (development record; source repository only): §3.6, §6.2, §6.7, §8.2 P0, G4 and G4-L;
 the engine is hep-statistics, `../../hep-statistics/scripts/simcal_reweight.py`), and it applies to any classifier
 reweighting of stored events (DCTR-style reweighting, BDT reweighting). Weights in training in general:
 [ml-analysis-weights.md](ml-analysis-weights.md). Calibration in general:

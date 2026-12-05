@@ -87,7 +87,7 @@ this section covers migration and integrity execution once ownership is settled.
 - Use benchmarks or profiling when performance is a stated acceptance criterion.
 - Describe performance assumptions and measurement limitations honestly.
 
-Accessibility and inclusive UX for user interfaces moved to [web and delivery practices](../../../docs/dev/engineering/web-and-delivery-practices.md).
+Accessibility and inclusive UX for user interfaces moved to [web and delivery practices](../../../docs/engineering/web-and-delivery-practices.md).
 
 ## Reviewing Someone Else's Change
 

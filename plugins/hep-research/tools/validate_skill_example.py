@@ -3,7 +3,7 @@
 
 Purpose: mechanically reject structural defects and placeholder content in a
 worked example before it ships - mirrors `validate_agile_notes.py`'s role for
-delivery notes. See docs/dev/example-authoring.md for the four archetypes and
+delivery notes. See docs/example-authoring.md for the four archetypes and
 the format each checks against.
 
 What it does: reads the frontmatter `archetype:` field (`contrast`, `trajectory`,

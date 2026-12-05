@@ -11,7 +11,7 @@ What it does: prints (or writes) a markdown skeleton for one of eight archetypes
 `adversarial-audit`, `test-first`, `postmortem`), each with its own frontmatter
 scenario field and fixed section headers, one HTML-comment placeholder per
 section, and (for `contrast` only) one placeholder bullet per requested
-takeaway. It does not generate content - see docs/dev/example-authoring.md
+takeaway. It does not generate content - see docs/example-authoring.md
 for the eight generation prompts and format spec, and
 `validate_skill_example.py` for checking a filled-in file.
 

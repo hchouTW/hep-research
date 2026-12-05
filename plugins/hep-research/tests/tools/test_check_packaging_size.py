@@ -132,8 +132,23 @@ class AgreesWithGitTests(unittest.TestCase):
         self.assertIn("tests/adapters/batch_shims/sbatch", kept_tests)          # run by examples/batch-partition
         self.assertNotIn("tests/tools/test_check_packaging_size.py", kept_tests)
         self.assertLess(len(kept_tests), 100)                                   # most of tests/ is left out
-        self.assertTrue(any(r.startswith("docs/dev/") for r in ours))           # docs/dev ships
-        self.assertTrue(any(r.startswith("adapters/geant4/tests/") for r in ours))  # only the top-level tests/ is left out
+        # upload package (2026-12-01): three trees are left out whole, and only the newest 30 manifests ship
+        for tree in ("docs/dev/", "contracts/fixtures/", "adapters/geant4/tests/"):
+            self.assertFalse(any(r.startswith(tree) for r in ours), tree)
+        versions = [p.stem for p in (PLUGIN / "release-manifests").glob("*.json")]
+        version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+        window = sorted(set(versions) | {version}, key=lambda v: tuple(int(x) for x in v.split(".")))[-30:]
+        self.assertEqual(sorted(r for r in ours if r.startswith("release-manifests/")),
+                         sorted(f"release-manifests/{v}.json" for v in window if v in versions))
+        for moved in ("docs/engineering/product-framing.md", "docs/engineering/web-and-delivery-practices.md",
+                      "docs/example-authoring.md", "docs/detector-simulation/SOURCES.md",
+                      "docs/detector-simulation/SUPPORT-MATRIX.md", "adapters/geant4/assets/g4sim_cases_gate_s6.py",
+                      "adapters/geant4/assets/g4sim_cases_gate_s7.py", "adapters/geant4/assets/g4sim_cases_s6.card_rows.json",
+                      "adapters/geant4/assets/g4sim_cases_s7.card_rows.json",
+                      "skills/hep-authoring/assets/communication-traceability-example.json"):
+            self.assertIn(moved, ours)
+        # only the top-level tests/ is left out by /tests/**: a profile's own tests/ ships
+        self.assertTrue(any(r.startswith("profiles/theory/qed-benchmark/tests/") for r in ours))
 
     def test_the_plugin_has_no_unresolved_shipped_reference(self):
         fl = cp.files()
@@ -208,10 +223,123 @@ class ShippedReferenceTests(unittest.TestCase):
         self.assertEqual(self.tree(files, "/tests/** export-ignore\n/tests/a.py -export-ignore\n"), [])
 
     def test_maintainer_tools_and_test_code_are_not_checked(self):
+        # by design (WP6): only the top-level tests/ is exempt, so the gate below is a kept file of it; its constant at
+        # parents[2] reaches the plugin root, and its folder is kept, so the exemption is what keeps it from a finding
         code = "from pathlib import Path\nPLUGIN = Path(__file__).resolve().parents[1]\nX = PLUGIN / \"tests\" / \"routing\" / \"cases.json\"\n"
-        files = {"tools/run_all_checks.py": code, "adapters/g/tests/gate.py": code.replace("parents[1]", "parents[3]"),
+        files = {"tools/run_all_checks.py": code, "tests/g/gate.py": code.replace("parents[1]", "parents[2]"),
                  "tests/routing/cases.json": "{}"}
-        self.assertEqual(self.tree(files), [])
+        attributes = "/tests/** export-ignore\n/tests/g -export-ignore\n/tests/g/gate.py -export-ignore\n"
+        self.assertEqual(self.tree(files, attributes), [])
+        # control: without the tests/ exemption the kept gate is checked and its reference is reported, exactly once
+        original = cp._checked
+        try:
+            cp._checked = lambda rel: rel not in cp.MAINTAINER_TOOLS
+            found = self.tree(files, attributes)
+        finally:
+            cp._checked = original
+        self.assertEqual([f for f, _ in found], ["tests/g/gate.py"], found)
+        self.assertIn("tests/routing/cases.json", found[0][1])
+
+    def test_code_below_a_profile_tests_folder_is_checked(self):
+        # a profile's own tests/ ships and is checked like other shipped code: a reference into a left-out tree that
+        # the zip does not hold is reported
+        code = ("from pathlib import Path\nPLUGIN = Path(__file__).resolve().parents[4]\n"
+                "CARD = PLUGIN / \"docs\" / \"dev\" / \"card.md\"\nGATE = \"adapters/geant4/tests/g4proto/negatives.py\"\n")
+        files = {"profiles/reference/r/tests/test_cases.py": code, "docs/dev/card.md": "c\n",
+                 "adapters/geant4/tests/g4proto/negatives.py": "pass\n"}
+        found = self.tree(files, "/tests/** export-ignore\n/docs/dev export-ignore\n/adapters/geant4/tests export-ignore\n")
+        self.assertEqual(sorted((f, d.split()[0]) for f, d in found),
+                         [("profiles/reference/r/tests/test_cases.py", "adapters/geant4/tests/g4proto/negatives.py"),
+                          ("profiles/reference/r/tests/test_cases.py", "docs/dev/card.md")], found)
+        self.assertEqual(self.tree(files, "/tests/** export-ignore\n"), [])
+
+    def test_path_strings_into_the_other_left_out_trees_are_reported(self):
+        code = ("CASES = \"contracts/fixtures/routing/cases.json\"\nOLD = 'release-manifests/0.1.0.json'\n"
+                "PROTO = \"adapters/geant4/tests/g4proto/run.py\"\n")
+        files = {"core/x/loader.py": code, "contracts/fixtures/routing/cases.json": "{}",
+                 "release-manifests/0.1.0.json": "{}", "adapters/geant4/tests/g4proto/run.py": "pass\n"}
+        found = self.tree(files, "/contracts/fixtures export-ignore\n/release-manifests/** export-ignore\n"
+                                 "/adapters/geant4/tests export-ignore\n")
+        self.assertEqual(sorted(d.split()[0] for f, d in found if f == "core/x/loader.py"),
+                         ["adapters/geant4/tests/g4proto/run.py", "contracts/fixtures/routing/cases.json",
+                          "release-manifests/0.1.0.json"], found)
+        self.assertEqual(len(found), 3, found)
+        self.assertEqual(self.tree(files, "* text eol=lf\n"), [])
+
+    # the manifest window: the WINDOW newest versions of the recorded manifests and plugin.json ship, and no other
+
+    def window_tree(self, versions, current, lines, window=3):
+        """A scratch plugin with manifests of these versions, plugin.json at current and these release-manifest lines;
+        returns the manifest-window problems with WINDOW set to window."""
+        files = {f"release-manifests/{v}.json": "{}" for v in versions}
+        files[".claude-plugin/plugin.json"] = json.dumps({"name": "p", "version": current})
+        files[".gitattributes"] = "* text eol=lf\n# the window\n" + "".join(line + "\n" for line in lines)
+        for rel, body in files.items():
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_text(body, encoding="utf-8")
+        fl = [self.root / rel for rel in files]
+        old = cp.WINDOW
+        try:
+            cp.WINDOW = window
+            return cp.manifest_window(fl, cp.upload_files(fl))
+        finally:
+            cp.WINDOW = old
+
+    VERSIONS = ["0.9.0", "0.10.0", "0.10.1", "0.11.0", "0.2.0"]
+    BLOCK = ["/release-manifests/** export-ignore", "/release-manifests/0.10.0.json -export-ignore",
+             "/release-manifests/0.10.1.json -export-ignore", "/release-manifests/0.11.0.json -export-ignore"]
+
+    def assert_window_reported(self, found, expected_block):
+        self.assertIn(".gitattributes", [f for f, _ in found], found)
+        detail = dict(found)[".gitattributes"]
+        self.assertTrue(detail.endswith("\n" + "\n".join(expected_block)), detail)   # ready to paste
+
+    def test_the_valid_window_block_passes(self):
+        # versions compare as X.Y.Z numbers: 0.10.x is newer than 0.9.0 and 0.2.0
+        self.assertEqual(self.window_tree(self.VERSIONS, "0.11.0", self.BLOCK), [])
+
+    def test_a_missing_window_line_is_reported(self):
+        found = self.window_tree(self.VERSIONS, "0.11.0", self.BLOCK[:2] + self.BLOCK[3:])
+        self.assert_window_reported(found, self.BLOCK)
+        self.assertIn(("release-manifests", "1 manifest(s) of the window left out of the upload zip: "
+                                            "release-manifests/0.10.1.json"), found)
+
+    def test_an_extra_window_line_is_reported(self):
+        found = self.window_tree(self.VERSIONS, "0.11.0", self.BLOCK + ["/release-manifests/0.9.0.json -export-ignore"])
+        self.assert_window_reported(found, self.BLOCK)
+        self.assertIn(("release-manifests", "1 manifest(s) outside the window in the upload zip: "
+                                            "release-manifests/0.9.0.json"), found)
+
+    def test_window_lines_out_of_order_are_reported(self):
+        found = self.window_tree(self.VERSIONS, "0.11.0", [self.BLOCK[0], self.BLOCK[2], self.BLOCK[1], self.BLOCK[3]])
+        self.assertEqual([f for f, _ in found], [".gitattributes"], found)    # the same files ship; the order is wrong
+        self.assert_window_reported(found, self.BLOCK)
+        found = self.window_tree(self.VERSIONS, "0.11.0", self.BLOCK[1:] + self.BLOCK[:1])
+        self.assert_window_reported(found, self.BLOCK)              # the unset lines before the catch-all lose to it
+        self.assertIn("3 manifest(s) of the window left out", dict(found)["release-manifests"], found)
+
+    def test_an_unlisted_current_version_is_reported(self):
+        # a release commit before its manifest is written: plugin.json's version is in the window already
+        found = self.window_tree(self.VERSIONS, "0.12.0", self.BLOCK)
+        expected = [self.BLOCK[0]] + self.BLOCK[2:] + ["/release-manifests/0.12.0.json -export-ignore"]
+        self.assert_window_reported(found, expected)
+        self.assertIn(("release-manifests", "1 manifest(s) outside the window in the upload zip: "
+                                            "release-manifests/0.10.0.json"), found)
+        self.assertEqual(self.window_tree(self.VERSIONS, "0.12.0", expected), [])
+
+    def test_the_window_is_not_checked_without_its_inputs(self):
+        for missing in (None, ".claude-plugin/plugin.json", "release-manifests", ".gitattributes"):
+            with self.subTest(missing=missing):
+                with tempfile.TemporaryDirectory() as td:
+                    self.root = cp.ROOT = Path(td)
+                    self.window_tree(self.VERSIONS, "0.11.0", self.BLOCK[:1])   # builds the tree; result unused
+                    fl = [p for p in self.root.rglob("*") if p.is_file()
+                          and not (missing and p.relative_to(self.root).as_posix().startswith(missing))]
+                    found = cp.manifest_window(fl, cp.upload_files(fl))
+                    if missing is None:
+                        self.assertTrue(found)                  # control: with all three the wrong block is reported
+                    else:
+                        self.assertEqual(found, [])
 
 
 if __name__ == "__main__":

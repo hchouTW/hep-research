@@ -12,7 +12,7 @@ into its detector-spec, or into a request with "file", and the value it takes). 
                     geometry check has shown Geant4's field equal to this reading at the sample points
 Each case's tolerances must equal the task card's rows (| Case | Level | Quantity | Reference | Tolerance |); a quantity within tolerance
 whose control falls outside it, with its reference verified independent of Geant4, is validated-in-scope; a case labelled synthetic never is.
-Usage: cases_gate.py --program PATH --work DIR [--case NAME] [--write]   In an activated Geant4 environment. Prints JSON with a status key.
+Usage: g4sim_cases_gate_s7.py --program PATH --work DIR [--case NAME] [--write]   In an activated Geant4 environment. Prints JSON with a status key.
 Exit 0 every case passes, 1 otherwise, 2 bad input.
 """
 from __future__ import annotations
@@ -30,10 +30,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-PLUGIN = Path(__file__).resolve().parents[5]
+PLUGIN = Path(__file__).resolve().parents[3]
+sys.dont_write_bytecode = True  # no __pycache__ in an installed plugin (tests/skills/test_no_bytecode.py)
 sys.path.insert(0, str(PLUGIN))
 CASES = PLUGIN / "profiles/reference/geometry-cases/cases"
-CARD = PLUGIN / "docs/dev/geant4-architecture/g4sim-tasks/S7.md"
+# the tolerance table of the registered task card docs/dev/geant4-architecture/g4sim-tasks/S7.md (a record of the source
+# repository), extracted verbatim with its SHA-256; tests/adapters/test_g4sim_card_extracts.py keeps it equal to the card
+CARD_ROWS = Path(__file__).resolve().with_name("g4sim_cases_s7.card_rows.json")
 DRIVER = PLUGIN / "adapters/geant4/assets/g4sim_run.py"
 VALIDATED = "validated-in-scope (comparison with cited values, not confirmation)"
 NOT_VALIDATED = "comparison with cited values: not validated"
@@ -41,7 +44,7 @@ SYNTHETIC = "synthetic: a comparison with another simulation, not a validation"
 
 
 def _s6():
-    spec = importlib.util.spec_from_file_location("s6_cases_gate", PLUGIN / "adapters/geant4/tests/g4proto/s6_gates/cases_gate.py")
+    spec = importlib.util.spec_from_file_location("s6_cases_gate", PLUGIN / "adapters/geant4/assets/g4sim_cases_gate_s6.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -51,7 +54,7 @@ S6 = _s6()
 
 
 def card_rows() -> list:
-    text = CARD.read_text(encoding="utf-8")
+    text = "\n".join(json.loads(CARD_ROWS.read_text(encoding="utf-8"))["table"]) + "\n"
     start = text.index("| Case | Level | Quantity | Reference | Tolerance |")
     rows = []
     for line in text[start:].splitlines()[2:]:
@@ -194,6 +197,9 @@ def main(argv=None) -> int:
     parser.add_argument("--case", action="append")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)
+    if not args.program.is_file():  # a short refusal, not a traceback from the first case (test_cli_robustness.py)
+        print(json.dumps({"status": "rejected", "error": f"--program {args.program}: no such file"}))
+        return 2
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
     claims = claims_file(work)

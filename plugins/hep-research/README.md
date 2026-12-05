@@ -262,10 +262,15 @@ Taken from Anthropic's documentation, read on 2026-10-04 ([Plugins](https://clau
    checkout so it carries no caches:
    `git archive --format=zip -o hep-research.zip HEAD:plugins/hep-research`. The zip leaves out most of the test suite
    (`tests/` is `export-ignore` in the plugin's `.gitattributes`, except the few files shipped code reads at run time,
-   such as the tests profile capabilities cite and the emulator's default artifact), so it (about 4,100 files,
-   91.4 MB uncompressed) is inside the documented limits (5,000 files, 200 MB). `tools/check_packaging.py` measures
-   this archive, checks both limits, and fails when a reference from a shipped file into `tests/` or `docs/dev/` does
-   not resolve inside it (this restores the upload route, issue #409). An uploaded plugin does not update from GitHub.
+   such as the tests profile capabilities cite and the emulator's default artifact), the development records
+   `docs/dev/`, the test fixtures `contracts/fixtures/` and the Geant4 development gates `adapters/geant4/tests/`, and
+   ships only the newest 30 release manifests, so it (about 3,100 files, 62.3 MB uncompressed) is inside the
+   documented limits (5,000 files, 200 MB). `tools/check_packaging.py` measures this archive, checks both limits and
+   the manifest window, and fails when a reference from a shipped file into `tests/`, `docs/dev/`,
+   `contracts/fixtures/`, `release-manifests/` or `adapters/geant4/tests/` does not resolve inside it (this restores
+   the upload route, issue #409). Paths under `docs/dev/`, `contracts/fixtures/`, `adapters/geant4/tests/` and
+   `release-manifests/` that shipped files mention name records kept in the source repository: the package ships
+   none of the first three and only the newest 30 release manifests. An uploaded plugin does not update from GitHub.
 
 - The plugin is saved to the account: available in Chat, Cowork, and Claude Code sessions signed in to the same account
   (synced plugin; run `/reload-plugins`). Pick a skill with `/` and `hep-research:`, or describe the task.
@@ -365,7 +370,8 @@ not verified.
 - Its review questions are in the measurement review
   ([review and artifacts](skills/hep-measurement/references/review-and-artifacts.md)) and, for ratios, in
   [combinations](skills/hep-statistics/references/combinations.md); a recorded, tiered review uses them through
-  hep-review. Records: [docs/dev/cross-artifact-check/](docs/dev/cross-artifact-check/README.md).
+  hep-review. Records: `docs/dev/cross-artifact-check/README.md` (development records here and below in this README
+  name paths of the source repository, `hchouTW/hep-research`; they are not in the upload package).
 
 **Scope of software checks**
 - Software checks establish contract consistency only. They do not establish physical validity, proof, statistical
@@ -375,7 +381,7 @@ not verified.
 
 Work of the detector reconstruction plan v9.2. Every input is synthetic or simulated; nothing here is validated on
 detector data, and no reconstruction quality is claimed for any real detector. Overall state: **incomplete** (see
-[the final report](docs/dev/detector-reconstruction/final-report.md)).
+the final report, `docs/dev/detector-reconstruction/final-report.md` (development record; source repository only)).
 
 | Part | What it is | State |
 |---|---|---|
@@ -394,7 +400,7 @@ detector data, and no reconstruction quality is claimed for any real detector. O
   or generator is available (ACTS is not installed on E2).
 - A development binding is plugin code written for this plan. It is not a native backend and stands for none.
 - Evidence per job: [VALIDATION.md](VALIDATION.md), sections `ACTS-TRACKING-T07` to `RECO-SIX-CRITERIA`. Plan records:
-  [docs/dev/detector-reconstruction/](docs/dev/detector-reconstruction/).
+  `docs/dev/detector-reconstruction/` (development record; source repository only).
 
 ## Validation and maintainer checks
 
