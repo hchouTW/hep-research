@@ -743,6 +743,13 @@
    "registered_at": "2026-12-05T20:48:19Z",
    "card_commit": "5a7bf5513",
    "reason": "first registration, before any judged run (A67, A68): scope checklist WP0-WP5, WP4, thresholds and test designs (bit identity, T1, T2, T8, the benchmark design); lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/g4sim-digi.md",
+   "sha256": "44c4244ce9e5077fc84de3e20f6f90c32143c833107c942aa153aabbeba9ca51",
+   "registered_at": "2026-12-05T22:10:00Z",
+   "card_commit": "645cadaa9",
+   "reason": "second registration: execution log only (baseline job 8206273, the author's decisions of 2026-12-05 on end-of-package jobs, their pass rule and the S1 evidence, WP6 and WP1a commits, end-of-package job 8206334); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
   }
  ]
 }
