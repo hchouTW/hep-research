@@ -42,10 +42,10 @@ def edited(job, path, value):
     return job
 
 
-def refused(test, job, rows=ROWS, route=None):
-    with test.assertRaises(DG.CheckError) as cm:
+def refused(case, job, rows=ROWS, route=None):
+    with case.assertRaises(DG.CheckError) as cm:
         E.eligible_job(job, rows, route)
-    test.assertEqual(cm.exception.code, "evaluator.digitizer_ineligible")
+    case.assertEqual(cm.exception.code, "evaluator.digitizer_ineligible")
     return str(cm.exception)
 
 
