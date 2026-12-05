@@ -19,6 +19,12 @@ Subcommands:
   next-stage --search NEXT.json --name S1 --spec-out SPEC.json --stage-out STAGE.json
       the next search stage (R2-R3): for every case not done, a centre at its minimiser and five forward steps
       h_k = clip(1/sqrt(F_kk), h0/4, 4 h0).
+  stencil --search NEXT.json --case CASE --name V1 [--step 0.1] [--centre-u JSON] --spec-out --stage-out
+      the R2-R4 whitened stencil (2n^2+1 over the interior coordinates, basis (L^T)^-1 of the search's Fisher matrix)
+      plus one outward point per coordinate on a bound (boundary KKT).
+  verdict --campaign DIR --stage STAGE.json --out VERDICT.json [--phi1-fixed X]
+      chi2 profiled over phi0, phi1 at every stencil run (exact LIS), the verdict of judge_stencil, a damped Newton
+      trial when not accepted.
   primaries --response RESPONSE.json
       the calibration check of R2-R2 (p, He, C, O against Reinert and Winkler's eq:primariesFit in 10-200 GV).
 """
@@ -222,6 +228,7 @@ def cmd_search(a) -> int:
             "phi_centre": [cfit["phi0"], cfit["phi1"]], "fit": fit, "predicted_decrease": dchi,
             "whitened_step": wstep, "sigma_u": None if sig is None else np.asarray(sig).tolist(),
             "sigma_cond": (1.0 / np.sqrt(np.clip(np.diag(F), 1e-300, None))).tolist(),
+            "fisher": np.asarray(F).tolist(),
             "done": bool(wstep is not None and wstep <= DONE_STEP and dchi <= DONE_DCHI2)}
         mu, bg = m.predict(lin.at(u0), setup1, cfit["phi0"], cfit["phi1"])
         out["cases"][case]["chi2_split_centre"] = setup1.chi2(mu, case, bg, split=True)
@@ -260,6 +267,185 @@ def cmd_next_stage(a) -> int:
     Path(a.spec_out).write_text(json.dumps({"stage": a.name, "items": items}, indent=1), encoding="utf-8")
     Path(a.stage_out).write_text(json.dumps(stage, indent=1), encoding="utf-8")
     print(len(items))
+    return 0
+
+
+# ------------------------------------------------------------------------------------------------ verdict (R2-R4)
+def _pf():
+    """propagation_fit's stencil helpers and constants (called, not copied)."""
+    sys.path.insert(0, str(HERE.parents[1] / "skills" / "hep-statistics" / "scripts"))
+    import propagation_fit as pf
+    return pf
+
+
+def interior(u, tol=1e-9) -> list:
+    return [k for k, (lo, hi) in enumerate(U_BOUNDS) if lo + tol < float(u[k]) < hi - tol]
+
+
+def stencil_points(u_c, fisher, step: float):
+    """(judged, at_bound, basis B, offsets, points): whitened stencil 2n^2+1 over the interior coordinates,
+    B = (L^T)^-1 with F_JJ = L L^T; one outward point +step sigma_cond per coordinate on a bound (KKT)."""
+    pf = _pf()
+    u_c = np.asarray(u_c, dtype=float)
+    F = np.asarray(fisher, dtype=float)
+    judged = interior(u_c)
+    at_bound = [k for k in range(5) if k not in judged]
+    L = np.linalg.cholesky(F[np.ix_(judged, judged)])
+    B = np.linalg.inv(L.T)
+    n = len(judged)
+    offs = pf._stencil_offsets(n, np.full(n, float(step)))
+    pts = []
+    for d in offs:
+        u = u_c.copy()
+        u[judged] = u_c[judged] + B @ d
+        pts.append(u)
+    kkt = {}
+    for k in at_bound:
+        lo, hi = U_BOUNDS[k]
+        sgn = 1.0 if abs(u_c[k] - lo) <= abs(u_c[k] - hi) else -1.0
+        u = u_c.copy()
+        u[k] += sgn * step / math.sqrt(F[k, k])
+        kkt[k] = u
+    return judged, at_bound, B, offs, pts, kkt
+
+
+def quadratic_noise(values, offsets) -> float:
+    """sigma_noise of chi2 (= -2 ln L): RMS residual of the full quadratic fitted to the stencil values, scaled by
+    sqrt(N / (N - terms)) (R2-R4: conservative, cubic terms included)."""
+    X = []
+    for d in offsets:
+        d = np.asarray(d, dtype=float)
+        n = d.size
+        row = [1.0] + list(d) + [d[i] * d[j] for i in range(n) for j in range(i, n)]
+        X.append(row)
+    X, y = np.asarray(X), np.asarray(values, dtype=float)
+    coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+    r = y - X @ coef
+    dof = len(y) - X.shape[1]
+    return float(math.sqrt(float(r @ r) / dof)) if dof > 0 else float("nan")
+
+
+def judge_stencil(chi2_values, offsets, step: float, kkt_deltas=None) -> dict:
+    """The R2-R4 verdict on one stencil (f = chi2 / 2 = -ln L): central-difference gradient and Hessian in whitened
+    offsets; accepted when the Hessian is positive definite, EDM = g^T H^-1 g / 2 <= max(1e-5, 0.5 sigma_noise), every
+    bound coordinate's outward difference >= 0 (boundary KKT), and the noise-sized step a = clip(2 sqrt(sigma_noise n
+    / 2), 0.1, 1) is not larger than the step used. Otherwise a damped Newton trial (lambda 1e-3 x 10^k, k < 12) with a
+    predicted decrease, kept within 3 whitened units."""
+    pf = _pf()
+    vals = 0.5 * np.asarray(chi2_values, dtype=float)
+    n = len(offsets[0])
+    h = np.full(n, float(step))
+    g, H = pf._stencil_derivatives(list(vals), h)
+    edm, pd, eig = pf._edm(g, H)
+    noise = quadratic_noise(chi2_values, offsets)
+    thr = max(pf.EDM_TOL_BASE, pf.NOISE_EDM_FACTOR * noise)
+    lo_a, hi_a = pf.NOISE_STEP_RANGE
+    a_need = float(f"{min(max(2.0 * math.sqrt(0.5 * noise * n), lo_a), hi_a):.3g}")
+    kkt = {str(k): {"delta_chi2": float(v), "pass": bool(v >= 0)} for k, v in (kkt_deltas or {}).items()}
+    reasons = []
+    if not pd:
+        reasons.append("hessian_not_positive_definite")
+    if edm is None or edm > thr:
+        reasons.append("edm_above_threshold")
+    if any(not x["pass"] for x in kkt.values()):
+        reasons.append("boundary_kkt_failed")
+    if a_need > step * (1 + 1e-9):
+        reasons.append("step_smaller_than_noise_rule")
+    out = {"gradient": g.tolist(), "hessian": H.tolist(), "edm": edm, "positive_definite": bool(pd),
+           "eigenvalues": None if eig is None else np.asarray(eig).tolist(), "sigma_noise_chi2": noise,
+           "edm_threshold": thr, "step": step, "step_needed": a_need, "kkt": kkt, "accepted": not reasons,
+           "reasons": reasons}
+    if reasons and "step_smaller_than_noise_rule" not in reasons:
+        for k in range(12):
+            lam = 1e-3 * 10 ** k
+            try:
+                d = -np.linalg.solve(H + lam * np.eye(n), g)
+            except np.linalg.LinAlgError:
+                continue
+            pred = float(g @ d + 0.5 * d @ H @ d)
+            if pred < 0 and float(np.linalg.norm(d)) <= 3.0:
+                out["trial"] = {"offset": d.tolist(), "lambda": lam, "predicted_df": pred}
+                break
+    return out
+
+
+def profiled_chi2(lis, setup1, case, phi1_fixed=None, dm=None):
+    """chi2 at fixed transport (a run's exact LIS), minimised over phi0, phi1 (and s >= 0 for a template)."""
+    from scipy.optimize import minimize
+    x0 = [0.66, 1.0 if phi1_fixed is None else phi1_fixed] + ([0.1] if dm is not None else [])
+    bnds = [PHI0_BOUNDS, PHI1_BOUNDS if phi1_fixed is None else (phi1_fixed, phi1_fixed)] + \
+        ([(0.0, 1e3)] if dm is not None else [])
+
+    def f(x):
+        mu, bg = m.predict(lis, setup1, x[0], x[1], dm, x[2] if dm is not None else 0.0)
+        return setup1.chi2(mu, case, bg)
+    best = None
+    for start in (x0, [0.6, 0.6] + x0[2:], [0.72, 1.4] + x0[2:]):
+        r = minimize(f, start, method="L-BFGS-B", bounds=bnds, options={"ftol": 1e-14, "gtol": 1e-9, "eps": 1e-7})
+        if best is None or r.fun < best.fun:
+            best = r
+    return float(best.fun), [float(x) for x in best.x]
+
+
+def cmd_stencil(a) -> int:
+    """Write the stencil stage of one case at its done search point (or a trial point)."""
+    s = json.loads(Path(a.search).read_text(encoding="utf-8"))
+    v = s["cases"][a.case]
+    u_c = json.loads(a.centre_u) if a.centre_u else v["fit"]["u"]
+    u_c = np.asarray(u_c, dtype=float)
+    u_c[4] = max(u_c[4], 0.0)
+    fisher = json.loads(Path(a.fisher).read_text())["fisher"] if a.fisher else v["fisher"]
+    judged, at_bound, B, offs, pts, kkt = stencil_points(u_c, fisher, a.step)
+    items, labels = [], []
+    for i, u in enumerate(pts):
+        labels.append(f"{a.name}-{a.case}-p{i:02d}")
+        items.append({"label": labels[-1], "u": u.tolist(), "kind": "1d"})
+    kl = {}
+    for k, u in kkt.items():
+        kl[str(k)] = f"{a.name}-{a.case}-kkt{k}"
+        items.append({"label": kl[str(k)], "u": u.tolist(), "kind": "1d"})
+    stage = {"case": a.case, "centre_u": u_c.tolist(), "judged": judged, "at_bound": at_bound, "basis": B.tolist(),
+             "step": a.step, "offsets": [np.asarray(d).tolist() for d in offs], "labels": labels, "kkt": kl,
+             "fisher": np.asarray(fisher).tolist()}
+    Path(a.spec_out).write_text(json.dumps({"stage": a.name, "items": items}, indent=1), encoding="utf-8")
+    Path(a.stage_out).write_text(json.dumps(stage, indent=1), encoding="utf-8")
+    print(len(items))
+    return 0
+
+
+def cmd_verdict(a) -> int:
+    st = json.loads(Path(a.stage).read_text(encoding="utf-8"))
+    res = responses(a.campaign)
+    missing = [x for x in st["labels"] + list(st["kkt"].values()) if x not in res]
+    if missing:
+        raise SystemExit(f"stencil incomplete: {missing}")
+    setup1 = m.Setup1Data(str(Path(crflux_out()) / m.W17_DIR_DEFAULT))
+    pf1 = a.phi1_fixed
+    vals, phis = [], []
+    for lab in st["labels"]:
+        c2, ph = profiled_chi2(m.lis_tables(res[lab]["isotopic_lis"]), setup1, st["case"], pf1)
+        vals.append(c2)
+        phis.append(ph)
+    kd = {}
+    for k, lab in st["kkt"].items():
+        c2, _ = profiled_chi2(m.lis_tables(res[lab]["isotopic_lis"]), setup1, st["case"], pf1)
+        kd[k] = c2 - vals[0]
+    out = judge_stencil(vals, st["offsets"], st["step"], kd)
+    B = np.asarray(st["basis"])
+    whitening_transpose = np.linalg.inv(B)                  # L^T
+    Hd = np.asarray(out["hessian"])
+    out.update({"case": st["case"], "phi1_fixed": pf1, "centre_u": st["centre_u"], "chi2_centre": vals[0],
+                "phi_centre": phis[0], "chi2_values": vals, "judged": st["judged"], "at_bound": st["at_bound"],
+                "fisher_u_judged": (whitening_transpose.T @ Hd @ whitening_transpose).tolist()})
+    mu, bg = m.predict(m.lis_tables(res[st["labels"][0]]["isotopic_lis"]), setup1, phis[0][0], phis[0][1])
+    out["chi2_split_centre"] = setup1.chi2(mu, st["case"], bg, split=True)
+    if "trial" in out:
+        u = np.asarray(st["centre_u"], dtype=float)
+        u[st["judged"]] = u[st["judged"]] + B @ np.asarray(out["trial"]["offset"])
+        out["trial"]["u"] = u.tolist()
+    Path(a.out).write_text(json.dumps(out, indent=1), encoding="utf-8")
+    print(json.dumps({k: out.get(k) for k in ("accepted", "reasons", "edm", "edm_threshold", "chi2_centre",
+                                                "sigma_noise_chi2", "step_needed")}, indent=1))
     return 0
 
 
@@ -320,11 +506,25 @@ def main(argv=None) -> int:
     p.add_argument("--name", required=True)
     p.add_argument("--spec-out", required=True)
     p.add_argument("--stage-out", required=True)
+    p = sub.add_parser("stencil")
+    p.add_argument("--search", required=True)
+    p.add_argument("--case", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--step", type=float, default=0.1)
+    p.add_argument("--centre-u", default=None, help="JSON list: a trial point instead of the search minimiser")
+    p.add_argument("--fisher", default=None, help="a verdict JSON whose fisher to use (later iterations)")
+    p.add_argument("--spec-out", required=True)
+    p.add_argument("--stage-out", required=True)
+    p = sub.add_parser("verdict")
+    p.add_argument("--campaign", required=True)
+    p.add_argument("--stage", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--phi1-fixed", type=float, default=None)
     p = sub.add_parser("primaries")
     p.add_argument("--response", required=True)
     a = ap.parse_args(argv)
     return {"requests": cmd_requests, "search": cmd_search, "next-stage": cmd_next_stage,
-            "primaries": cmd_primaries}[a.cmd](a)
+            "stencil": cmd_stencil, "verdict": cmd_verdict, "primaries": cmd_primaries}[a.cmd](a)
 
 
 if __name__ == "__main__":

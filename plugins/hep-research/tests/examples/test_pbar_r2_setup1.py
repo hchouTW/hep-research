@@ -119,6 +119,53 @@ class NextStage(unittest.TestCase):
         self.assertTrue(np.allclose([h[k][k] for k in range(5)], want))
 
 
+class Verdict(unittest.TestCase):
+    def quad(self, A, b, c=100.0, n=4, step=0.1):
+        pf = drv._pf()
+        offs = pf._stencil_offsets(n, np.full(n, step))
+        vals = [c + float(np.asarray(b) @ d + d @ A @ d) for d in offs]
+        return offs, vals
+
+    def test_accepts_a_converged_quadratic_and_gets_the_edm(self):
+        A = np.diag([1.0, 2.0, 0.5, 1.5])
+        b = np.array([1e-3, -2e-3, 0.0, 1e-3])
+        offs, vals = self.quad(A, b)
+        v = drv.judge_stencil(vals, offs, 0.1, {"4": 0.2})
+        g = b / 2
+        self.assertAlmostEqual(v["edm"], 0.5 * g @ np.linalg.solve(A, g), places=10)
+        self.assertTrue(v["accepted"], v["reasons"])
+        self.assertLess(v["sigma_noise_chi2"], 1e-9)
+        self.assertTrue(np.allclose(v["hessian"], A, atol=1e-6))
+
+    def test_rejects_with_a_descending_trial(self):
+        A = np.diag([1.0, 2.0, 0.5, 1.5])
+        b = np.array([0.5, 0.0, 0.0, 0.0])
+        offs, vals = self.quad(A, b)
+        v = drv.judge_stencil(vals, offs, 0.1)
+        self.assertFalse(v["accepted"])
+        self.assertIn("edm_above_threshold", v["reasons"])
+        self.assertLess(v["trial"]["predicted_df"], 0)
+        self.assertLess(v["trial"]["offset"][0], 0)
+
+    def test_not_positive_definite_and_failed_kkt(self):
+        A = np.diag([1.0, -0.5, 0.5, 1.5])
+        offs, vals = self.quad(A, np.zeros(4))
+        v = drv.judge_stencil(vals, offs, 0.1, {"4": -0.01})
+        self.assertIn("hessian_not_positive_definite", v["reasons"])
+        self.assertIn("boundary_kkt_failed", v["reasons"])
+
+    def test_stencil_points_at_a_bound(self):
+        u = [64.5, 0.49, -0.97, 44.0, 0.0]
+        F = np.diag([1e4, 1e5, 20.0, 0.2, 4.0])
+        judged, at_bound, B, offs, pts, kkt = drv.stencil_points(u, F, 0.1)
+        self.assertEqual(judged, [0, 1, 2, 3])
+        self.assertEqual(at_bound, [4])
+        self.assertEqual(len(pts), 2 * 16 + 1)
+        self.assertTrue(np.allclose(pts[0], u))
+        self.assertAlmostEqual(kkt[4][4], 0.1 / 2.0)
+        self.assertAlmostEqual(pts[1][0] - u[0], 0.1 / 100.0)      # whitened step 0.1 in a diagonal Fisher
+
+
 class Significance(unittest.TestCase):
     def test_paper_local_values(self):
         self.assertAlmostEqual(m.z_local(3.5), 1.87, places=2)     # Table II: 1.9 sigma

@@ -13,6 +13,8 @@ Software checks establish contract consistency only, not physical validity.
   Winkler's charge-breaking force field with F = 1 GV/R_IS solved exactly, linear LIS and dark-matter template
   models), `r2_driver.py` (request lists with the tied primaries, the search of rule R2-R3, the primaries check)
   and `setup1-base.json`; tests in `tests/examples/test_pbar_r2_setup1.py`. P2's tools are called, not changed.
+- crflux r2: `r2_driver.py stencil` and `verdict`, the Gate F verdict of rule R2-R4 (propagation_fit's whitened
+  stencil helpers called; boundary KKT; damped Newton trial), with tests.
 - batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
   distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
   so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes

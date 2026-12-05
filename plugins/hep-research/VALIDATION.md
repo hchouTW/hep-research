@@ -16132,3 +16132,14 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   partial reproduction. Its χ² effect is measured at the best point without new runs by rescaling the p̄ source by the
   p ratio, and it goes into the attribution. The search continues under R2-R3 and R2-R4 unchanged. The 3% window of
   R2-R2 is not widened: the check stays recorded as failed for p (3.4% / 3.7%).
+- *Verdict code (R2-R4), committed before the first stencil* (`r2_driver.py stencil` and `verdict`):
+  `stencil_points` (the whitened stencil over the interior coordinates with propagation_fit's `_stencil_offsets`,
+  basis (Lᵀ)⁻¹ of the search's Fisher matrix, one outward point at +step/√F_kk per coordinate on a bound);
+  `profiled_chi2` (χ² of a run's exact LIS minimised over φ0 in [0.6, 0.72] and φ1 in [0, 2], or with φ1 fixed, and
+  s ≥ 0 for a template; three starts); `judge_stencil` (propagation_fit's `_stencil_derivatives`, `_edm`,
+  `EDM_TOL_BASE`, `NOISE_EDM_FACTOR`, `NOISE_STEP_RANGE` called; f = χ²/2; σ_noise of χ² the RMS residual of the full
+  quadratic times √(N/(N − terms)); accepted when positive definite, EDM ≤ max(1e-5, 0.5 σ_noise), every boundary
+  KKT difference ≥ 0 and the noise step rule not larger than the step used; otherwise a damped Newton trial with a
+  predicted decrease within 3 whitened units); `verdict` also writes the Fisher matrix of the judged coordinates in u.
+  Tests: 16 OK (synthetic quadratics: exact EDM, acceptance, rejection with a descending trial, not positive definite,
+  failed KKT, stencil geometry at a bound).
