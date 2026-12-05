@@ -295,3 +295,8 @@ Written by the orchestrator at P0 on 2026-11-22 from the CP0 answers of the main
 - 2026-12-05: R2 MERGED into integration at 19a94574d, from worktree-crflux-r2 a01d96b14, which holds the final verifier's records-only fixes S1–S4, N1, N2 and N4. Status stays PARTIAL under escalation 113, with no V1 credit. Post-merge checks: 223 tests OK, reference_inventory pass, naming pass, packaging ok. CP1 carries R2's stated limits, escalations 113–117, the φ1 decision and the S2 sensitivity (with primaries rescaled, Δχ²(with) is 2.68 and the correlation effect −1.30).
 
 - 2026-12-05: escalation 118 (V1 rule-conflict), recommendation applied under the standing instruction. `docs/routing-contract.md` is added to V1's files. V1 may change only the generated v1-scope block (`<!-- v1-scope -->` … `<!-- /v1-scope -->`), and only through `tools/capability_map.py --write`. No tolerance, criterion or budget changes.
+
+- 2026-12-05: V1 MERGED into integration at a274e5541, from worktree-crflux-v1 db8fc2365. The verifier returned REWORK (ALL-1 environment field, provenance in capability text, report §0.8 lines). The fixes were text-only, and its re-check passed.
+  - Rows added: `positron-flux-source-term-fits` (R3) and `lepton-charge-sign-transition-fits` (R4). Both are owned by hep-statistics, are `v1: false` until CP1, and have English and zh-Hant routing cases. R1 and R2 get no rows (PARTIAL).
+  - V1-1 is met, except for the `ams_optional` failure (escalation 29), which fails identically on integration.
+  - CP1 decides: v1 entry (D12, Q9), and whether F1C-7 reading (A) stands; if it is overruled, V1 reverts to skipped.

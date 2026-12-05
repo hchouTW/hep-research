@@ -2392,7 +2392,7 @@
       "head": "9f8c06e41"
     },
     "V1": {
-      "state": "rework",
+      "state": "merged",
       "dispatches": 1,
       "rework_rounds": 1,
       "resumptions": 0,
@@ -2401,7 +2401,7 @@
         "verifier": "aea852c7d0c2f52d2"
       },
       "branch": "worktree-crflux-v1",
-      "merge_commit": null,
+      "merge_commit": "a274e5541",
       "runs_used": 0,
       "notes": [
         "2026-11-27 skipped per card fallback: no R track merged with a pass (R1-R4 unavailable), F1Cb skipped; reported at CP1",
@@ -2412,10 +2412,11 @@
         "2026-12-05 dispatched from integration 6204bbcfb (assignment out/v1/assignment.md): gate expected R3, R4 pass; R1, R2 PARTIAL; F1C-7 reading (A)",
         "2026-12-05 worker BLOCKED (rule-conflict, escalation 118: routing-contract.md v1-scope block); widened under the standing instruction; step 1 done (out/v1/cp1-tracks.md); worker resumed",
         "2026-12-05 crflux(v1): done fda079ed1; rows positron-flux-source-term-fits (R3), lepton-charge-sign-transition-fits (R4), v1 false; 4 routing cases; V1-1 checks pass except ams_optional (escalation 29, identical on integration); verifier dispatched",
-        "2026-12-05 verifier REWORK (out/merge-v1/verify.md): B1 ALL-1 environment field incomplete; S1 provenance in capability text; S2 report §0.8 lines; gate, card, content and checks pass (full 33/1, ams_optional identical on integration, escalation 29). Rework 1 sent to the worker (text only)"
+        "2026-12-05 verifier REWORK (out/merge-v1/verify.md): B1 ALL-1 environment field incomplete; S1 provenance in capability text; S2 report §0.8 lines; gate, card, content and checks pass (full 33/1, ams_optional identical on integration, escalation 29). Rework 1 sent to the worker (text only)",
+        "2026-12-05 rework 1 db8fc2365 (text and generated files only); verifier re-check PASS (out/merge-v1/verify.md); MERGED a274e5541. Post-merge: check_routing_static, capability_map --check, reference_inventory --check, check_naming, check_packaging pass. Open for CP1: rows depend on F1C-7 reading (A)"
       ],
       "reason": null,
-      "head": "fda079ed1"
+      "head": "db8fc2365"
     },
     "RC": {
       "state": "pending",
