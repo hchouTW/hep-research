@@ -912,7 +912,7 @@
    "blocks": "phase 3",
    "note": "",
    "kind": "needs the author",
-   "proposal": "raise (1)–(23) upstream; (1) blocks a schema check of mapped maps in phase 3; (7) blocks a misaligned geometry in phase 3 or 4; (9) blocks a phase-3 evaluator that sends jobs with conditions to C++; (10) blocks the reconstruction-side alignment study of §3.6 with a misaligned simulation; (6), (8) (t"
+   "proposal": "raise (1)–(8) and (10)–(23) upstream; (1) blocks a schema check of mapped maps in phase 3; (7) blocks a misaligned geometry in phase 3 or 4; (9) is resolved by A67 and blocks nothing (decided by the author, 2026-11-24; A67); (10) blocks the reconstruction-side alignment study of §3.6 with a misalign"
   },
   {
    "item": "D84",
