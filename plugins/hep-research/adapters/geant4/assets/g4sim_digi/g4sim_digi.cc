@@ -713,6 +713,16 @@ int TestPoisson(int argc, char** argv) {
   return 0;
 }
 
+// --test-binomial TRIALS PROBABILITY U V [U V ...]: one binomial draw on the given output groups, as --test-poisson.
+int TestBinomial(int argc, char** argv) {
+  std::vector<std::array<double, 2>> groups;
+  for (int at = 4; at + 1 < argc; at += 2) groups.push_back({WholeNumber(argv[at], "u"), WholeNumber(argv[at + 1], "v")});
+  g4sim::SubStream stream({0, 0}, 0, 0);
+  stream.Inject(groups);
+  std::printf("%lld\n", stream.Binomial(WholeInteger(argv[2], "trials"), WholeNumber(argv[3], "probability")));
+  return 0;
+}
+
 // --test-moments: lines "resolution_scale light_yield E_large E_small n_large width" (hex floats, n an integer) on standard input;
 // per line the bits of the bin variance and of the yield shape, as the digitization computes them, so the squares can be compared
 // with Python's x ** 2 bit for bit.
@@ -739,9 +749,10 @@ int TestMoments() {
 int main(int argc, char** argv) {
   if (argc == 2 && std::string(argv[1]) == "--source-sha256") return SourceIdentity();
 #ifdef G4SIM_DIGI_TEST_HOOKS
-  if ((argc >= 5 && argc % 2 == 1 && std::string(argv[1]) == "--test-poisson") || (argc == 2 && std::string(argv[1]) == "--test-moments")) {
+  const bool binomial = argc >= 6 && argc % 2 == 0 && std::string(argv[1]) == "--test-binomial";
+  if (binomial || (argc >= 5 && argc % 2 == 1 && std::string(argv[1]) == "--test-poisson") || (argc == 2 && std::string(argv[1]) == "--test-moments")) {
     try {
-      return argc == 2 ? TestMoments() : TestPoisson(argc, argv);
+      return binomial ? TestBinomial(argc, argv) : argc == 2 ? TestMoments() : TestPoisson(argc, argv);
     } catch (const std::exception& err) {
       std::cerr << "g4sim_digi: " << err.what() << std::endl;
       return 2;

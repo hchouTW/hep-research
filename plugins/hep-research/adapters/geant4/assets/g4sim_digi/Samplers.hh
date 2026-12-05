@@ -280,6 +280,8 @@ class SubStream {
       }
       const double rho = (kd / nrq) * ((kd * (kd / 3.0 + 0.625) + 0.16666666666666666) / nrq + 0.5);
       const double t = -(kd * kd) / (2.0 * nrq);  // Python's float(-k * k): kd is exact, so one rounding of k^2; -k * k in int64 overflows past k = 3.04e9
+      // Python's math.log raises on v <= 0 (reachable in the p2 region, where rounding of x takes v below 0); std::log would give NaN or -inf
+      if (!(v > 0.0)) throw StreamError("btpe-log-domain", "BTPE needs log(v) of v <= 0, where Python's math.log raises");
       const double logV = std::log(v);
       if (logV < t - rho) return y;
       if (logV > t + rho) continue;

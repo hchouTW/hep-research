@@ -3,6 +3,7 @@ channel rows where Python gives a value, and exit 2 wherever Python raises. Buil
 compiler is found. Larger cases run with HEP_SLOW_TESTS=1."""
 from __future__ import annotations
 
+import math
 import os
 import platform
 import random
@@ -411,6 +412,57 @@ class Equivalence(unittest.TestCase):
             else:
                 self.assertEqual((done.returncode, int(done.stdout)), (0, expected), done.stderr)
 
+    def binomial_both(self, trials: int, probability: float, pairs: list):
+        """(Python's count or exception, C++'s exit code and output) for one BTPE draw on injected output groups."""
+        try:
+            expected = rng._binomial_btpe(InjectedStream(pairs), trials, probability)
+        except (StopIteration, ValueError) as err:
+            expected = type(err)
+        done = subprocess.run([str(self.hooked), "--test-binomial", str(trials), probability.hex(),
+                               *(value.hex() for pair in pairs for value in pair)], capture_output=True, text=True, timeout=60, check=False)
+        return expected, done
+
+    def test_btpe_log_of_a_non_positive_v_exits_2_where_python_raises(self):
+        """Review finding (g4sim-digi C++ R2, O3 F1): in BTPE's p2 region rounding of x can take v to 0 or below; Python's math.log
+        then raises ValueError, so C++ refuses (exit 2) instead of going on with NaN or -inf. The pair is the first u of the 2^-52
+        grid past p1 with the smallest v, for N = 2^60 and N = 2^53 (inside the canonical bound)."""
+        for trials in (2 ** 60, 2 ** 53):
+            r, q = 0.5, 0.5
+            m = math.floor(trials * r + r)
+            p1 = math.floor(2.195 * math.sqrt(trials * r * q) - 4.6 * q) + 0.5
+            c = 0.134 + 20.5 / (15.3 + m)
+            xm = m + 0.5
+            xl, xr, fm = xm - p1, xm + p1, trials * r + r
+            a = (fm - xl) / (fm - xl * r)
+            left = a * (1.0 + a / 2.0)
+            a = (xr - fm) / (xr * q)
+            right = a * (1.0 + a / 2.0)
+            p2 = p1 * (1.0 + 2.0 * c)
+            p4 = p2 + c / left + c / right
+            v = 2.0 ** -53
+            k = int(p1 / p4 * 2 ** 52) - 5
+            while not (p1 < (k + 0.5) * 2.0 ** -52 * p4 and v * c + 1.0 - abs(m - (xl + ((k + 0.5) * 2.0 ** -52 * p4 - p1) / c) + 0.5) / p1 <= 0.0):
+                k += 1
+                self.assertLess(k, int(p1 / p4 * 2 ** 52) + 10 ** 6, trials)
+            u = (k + 0.5) * 2.0 ** -52
+            self.assertLessEqual(u * p4, p2)
+            expected, done = self.binomial_both(trials, r, [(u, v), (0.3, 0.2)])
+            self.assertIs(expected, ValueError, trials)
+            self.assertEqual(done.returncode, 2, done.stdout)
+            self.assertIn("btpe-log-domain", done.stderr)
+
+    def test_btpe_on_injected_uniforms_matches_python(self):
+        chooser = random.Random(561)
+        for _ in range(200):
+            trials = int(10 ** chooser.uniform(3.5, 18.0))
+            probability = chooser.uniform(0.01, 0.5)
+            pairs = [((2 * chooser.getrandbits(52) + 1) * 2.0 ** -53, (2 * chooser.getrandbits(52) + 1) * 2.0 ** -53) for _ in range(30)]
+            expected, done = self.binomial_both(trials, probability, pairs)
+            if expected is StopIteration:
+                self.assertEqual(done.returncode, 2)
+                self.assertIn("injected", done.stderr)
+            else:
+                self.assertEqual((done.returncode, int(done.stdout)), (0, expected), done.stderr)
 
     # squares through libm pow (rule 13, S1)
     def test_squares_give_the_variance_and_shape_bits_of_python(self):
