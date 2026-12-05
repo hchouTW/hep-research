@@ -163,7 +163,17 @@ double Positive(const Value& node, const std::string& what) {
 g4sim::StreamKey KeyOf(const Value& pair, const std::string& where) {
   const auto& words = pair.array(where);
   if (words.size() != 2) throw minijson::JsonError(where + ": a key is two 32-bit words");
-  return {static_cast<std::uint32_t>(words[0].number(where)), static_cast<std::uint32_t>(words[1].number(where))};
+  for (const Value& word : words) {
+    const double value = word.number(where);
+    if (!(value >= 0 && value < 4294967296.0) || value != std::floor(value)) throw minijson::JsonError(where + ": a key word is an integer from 0 to 2^32 - 1");
+  }
+  return {static_cast<std::uint32_t>(words[0].num), static_cast<std::uint32_t>(words[1].num)};
+}
+
+// Python's integers do not overflow: an int64 sum that would is refused (C++ stricter, class (b) of WP1a item 5), never wrapped
+long long CheckedSum(long long a, long long b, const std::string& what) {
+  if ((b > 0 && a > INT64_MAX - b) || (b < 0 && a < INT64_MIN - b)) throw g4sim::StreamError("int64-range", what + " leaves int64");
+  return a + b;
 }
 
 struct Job {
@@ -218,6 +228,8 @@ Job ReadJob(const Value& j) {
         for (const auto& count : counts.array("counts")) {
           const double value = count.number("count");
           if (value < 0 || value != std::floor(value)) throw minijson::JsonError("a transit count is a non-negative integer");
+          // the JSON number is read as a double: above 2^53 it may not be the integer Python reads, and above 2^63 it has no int64
+          if (value > 9007199254740992.0) throw g4sim::StreamError("int64-range", "a transit count above 2^53");
           row.push_back(static_cast<long long>(value));
         }
         // a valid map has one edge more than counts (efficiency_map.py); Python reads edges[at + 1] only for the cell it selects, and
@@ -265,6 +277,7 @@ long long BinPhotons(g4sim::SubStream& stream, const Job& job, const Bin& bin, d
   const double drawn = std::floor(stream.Gaussian(mean, width) + 0.5);
   if (!std::isfinite(drawn)) throw g4sim::StreamError("photon-draw", "the Gaussian photon draw is not finite (math.floor raises)");
   if (drawn < 0) return 0;  // max(..., 0), applied before the cast
+  if (drawn >= 0x1p63) throw g4sim::StreamError("int64-range", "a photon draw of 2^63 or more leaves int64 (Python keeps it exact)");
   return static_cast<long long>(drawn);
 }
 
@@ -273,7 +286,7 @@ long long CheckedTransit(const Job& job, long long bin) {
   auto found = job.transitCounts.find(bin);
   if (found == job.transitCounts.end()) throw g4sim::StreamError("map-bin", "bin " + std::to_string(bin) + " has no arrival-time distribution");
   long long total = 0;
-  for (long long count : found->second) total += count;
+  for (long long count : found->second) total = CheckedSum(total, count, "a bin's transit counts");
   if (total == 0) throw g4sim::StreamError("map-transit", "bin " + std::to_string(bin) + " detected no photon");
   return total;
 }
@@ -358,7 +371,7 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
       std::vector<long long> counts = stream.Multinomial(photons, efficiencies->second);
       counts.resize(job.channels);
       long long detected = 0;
-      for (std::size_t at = 0; at < job.channels; ++at) photoelectrons[at] += counts[at], detected += counts[at];
+      for (std::size_t at = 0; at < job.channels; ++at) photoelectrons[at] = CheckedSum(photoelectrons[at], counts[at], "a channel's photoelectrons"), detected += counts[at];
       if (job.timing && detected && noTimes) {
         if (job.mapped) CheckedTransit(job, binIndex);  // Python calls photon_times only if timing and sum(counts)
       } else if (job.timing && detected) {
@@ -371,7 +384,7 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
     for (std::size_t at = 0; at < job.channels; ++at) {
       const unsigned long long cell = volume * job.channels + at;
       g4sim::SubStream sensor(job.sensorKey, static_cast<std::uint64_t>(event), cell);
-      const long long total = photoelectrons[at] + sensor.Poisson(job.darkRate * job.gateNs);  // response.sensor_response
+      const long long total = CheckedSum(photoelectrons[at], sensor.Poisson(job.darkRate * job.gateNs), "photoelectrons plus dark counts");  // response.sensor_response
       const double charge = total ? std::max(sensor.Gaussian(static_cast<double>(total) * job.gain, job.excessNoise * job.gain * std::sqrt(static_cast<double>(total))), 0.0) : 0.0;
       g4sim::SubStream electronics(job.electronicsKey, static_cast<std::uint64_t>(event), cell);
       const double signal = electronics.Gaussian(charge, job.noiseSigma);  // response.electronics_response
@@ -382,7 +395,8 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
       if (!(signal < job.threshold)) {
         // int() raises on +-inf, including a finite signal over a subnormal lsb; a signal below the threshold is never scaled (None)
         if (!std::isfinite(scaled)) throw g4sim::StreamError("signal-range", "signal / lsb is not finite at or above the threshold (int() raises)");
-        code = scaled >= static_cast<double>(top) ? top : static_cast<long long>(std::max(scaled, -9.0e18));
+        if (scaled < -0x1p63) throw g4sim::StreamError("int64-range", "a code below -2^63 leaves int64 (Python keeps it exact)");
+        code = scaled >= static_cast<double>(top) ? top : static_cast<long long>(scaled);
       }
       channels.Int(event).Unsigned(volume).Unsigned(at).Int(photoelectrons[at]).Bits(charge).Int(code).End();
     }
@@ -441,8 +455,31 @@ int SourceIdentity() {
   return 0;
 }
 
+#ifdef G4SIM_DIGI_TEST_HOOKS
+// Test-only build (G4SIM_DIGI_TEST_HOOKS, never set by CMake). --test-poisson MEAN U V [U V ...]: one Poisson draw whose output groups
+// are the given pairs (hex floats), its count printed; the tests give rng._poisson_ptrs the same pairs through a stub stream.
+int TestPoisson(int argc, char** argv) {
+  std::vector<std::array<double, 2>> groups;
+  for (int at = 3; at + 1 < argc; at += 2) groups.push_back({WholeNumber(argv[at], "u"), WholeNumber(argv[at + 1], "v")});
+  g4sim::SubStream stream({0, 0}, 0, 0);
+  stream.Inject(groups);
+  std::printf("%lld\n", stream.Poisson(WholeNumber(argv[2], "mean")));
+  return 0;
+}
+#endif
+
 int main(int argc, char** argv) {
   if (argc == 2 && std::string(argv[1]) == "--source-sha256") return SourceIdentity();
+#ifdef G4SIM_DIGI_TEST_HOOKS
+  if (argc >= 5 && argc % 2 == 1 && std::string(argv[1]) == "--test-poisson") {
+    try {
+      return TestPoisson(argc, argv);
+    } catch (const std::exception& err) {
+      std::cerr << "g4sim_digi: " << err.what() << std::endl;
+      return 2;
+    }
+  }
+#endif
   if (argc == 8 && std::string(argv[1]) == "--uniforms") {
     try {
       return Uniforms(argv);

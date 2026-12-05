@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import random
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,7 +16,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import g4sim_digi_support as support  # noqa: E402
 
+from core.simulation import rng  # noqa: E402
+
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
+HOOKS = "G4SIM_DIGI_TEST_HOOKS"  # the test-only build: never set by CMakeLists.txt
+TOP, BOTTOM = 1.0 - 2.0 ** -53, 2.0 ** -53  # the largest and smallest uniform variates of rng.uniforms_of
+
+
+class InjectedStream:
+    """A stub stream for rng._poisson_ptrs: its output groups are the given pairs, as the test-only build of Samplers.hh takes them."""
+
+    def __init__(self, pairs: list):
+        self.pairs = iter(pairs)
+
+    def group(self) -> tuple:
+        return next(self.pairs)
 
 
 def bin_rows(events: int, seed: int, volumes=(3, 17), bins: int = 8, large=(-4, 0.3)) -> list:
@@ -44,6 +59,7 @@ class Equivalence(unittest.TestCase):
     def setUpClass(cls):
         cls.folder = Path(tempfile.mkdtemp())
         cls.program = support.build(cls.folder)
+        cls.hooked = support.build(cls.folder, "g4sim_digi_hooks", defines=(*support.identity_defines(), HOOKS))
         cls.count = 0
 
     @classmethod
@@ -286,6 +302,100 @@ class Equivalence(unittest.TestCase):
             rows = [(event, 3, 0, mean / 1e6, 0.0, 1) for event in range(events)]
             expected = self.assert_same(job, rows)
             self.assertTrue(all(6e18 <= row[3] + other[3] < 2 ** 63 for row, other in zip(expected[::2], expected[1::2])))
+
+
+    # integer ranges (rule 13, S1): class (b) where Python gives a value
+    def test_a_photon_draw_of_2_63_or_more_exits_2(self):
+        job = support.base_job(seed=500, channels=1, light_yield_per_MeV=1e6)
+        job["efficiencies"] = {"0": [1.0]}
+        rows = [(0, 3, 0, 1e14, 0.0, 1)]  # N_b about 1e20
+        self.assert_stricter(job, rows, "int64-range")
+        self.assertGreater(support.reference(job, rows)[1][0][3], 2 ** 63)
+
+    def test_photoelectron_sums_beyond_int64_exit_2(self):
+        job = support.base_job(seed=510, channels=1, light_yield_per_MeV=1e6)
+        job["efficiencies"] = {str(b): [1.0] for b in range(3)}
+        job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 0.0}
+        rows = [(0, 3, b, 7e12, 0.0, 1) for b in range(3)]  # three times 7e18: the int64 sum wraps to about 2.6e18, positive
+        self.assert_stricter(job, rows, "int64-range")
+        self.assertGreater(support.reference(job, rows)[1][0][3], 2 ** 64)
+
+    def test_photoelectrons_plus_dark_counts_beyond_int64_exit_2(self):
+        job = support.base_job(seed=520, channels=1, light_yield_per_MeV=1e6)
+        job["efficiencies"] = {"0": [1.0]}
+        job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 5e16}  # a dark-count mean of 5e18, within int64
+        rows = [(0, 3, 0, 5e12, 0.0, 1)]
+        self.assert_stricter(job, rows, "photoelectrons plus dark counts leaves int64")
+
+    def test_an_accepted_poisson_dark_count_outside_int64_exits_2(self):
+        job = support.base_job(seed=530, channels=1)
+        job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 1e17}  # a dark-count mean of 1e19
+        self.assert_stricter(job, [(0, 3, 0, 0.01, 0.0, 1)], "a PTRS count leaves int64")
+
+    def test_a_code_below_minus_2_63_exits_2(self):
+        job = support.base_job(seed=540, channels=1)
+        job["electronics"] = {**job["electronics"], "noise_sigma": 1e300, "threshold": -float("inf"), "lsb": 1.0}
+        found = 0
+        for event in range(8):
+            rows = [(event, 3, 0, 0.1, 0.0, 1)]
+            expected = support.reference(job, rows)
+            if expected[0] == "ok" and expected[1][0][5] < -2 ** 63:
+                found += 1
+                self.assert_stricter(job, rows, "int64-range")
+        self.assertGreater(found, 0)
+
+    def test_a_transit_count_above_2_53_exits_2(self):
+        rows = [(0, 3, b, 0.3, 0.01, 4) for b in range(4)]
+        for count in (10 ** 19, 2 ** 53 + 2):
+            job = {**support.base_job(seed=550), "timing": mapped_timing(551)}
+            job["timing"]["transit"]["counts"]["2"][5] = count
+            self.assert_stricter(job, rows, "int64-range")
+        wide = {**support.base_job(seed=552), "timing": {"decay_ns": 40.0, "transit": {"kind": "mapped", "edges_ns": [0.01 * k for k in range(1101)],
+                                                                                         "counts": {str(b): [2 ** 53] * 1100 for b in range(8)}}}}
+        self.assert_stricter(wide, rows, "a bin's transit counts leaves int64")  # a total of 1100 * 2^53 > 2^63
+
+    def poisson_both(self, mean: float, pairs: list):
+        """(Python's count or exception, C++'s exit code and output) for one PTRS draw on injected output groups."""
+        try:
+            expected = rng._poisson_ptrs(InjectedStream(pairs), mean)
+        except StopIteration:
+            expected = StopIteration
+        done = subprocess.run([str(self.hooked), "--test-poisson", mean.hex(), *(value.hex() for pair in pairs for value in pair)],
+                              capture_output=True, text=True, timeout=60, check=False)
+        return expected, done
+
+    def test_poisson_candidates_outside_int64_are_rejected_as_in_python(self):
+        mean = 1e9
+        b = 0.931 + 2.53 * mean ** 0.5
+        a = -0.059 + 0.02483 * b
+        for first, v in ((TOP, 0.5), (BOTTOM, 0.5), (TOP, BOTTOM), (TOP, 0.001)):
+            u = first - 0.5
+            us = 0.5 - abs(u)
+            candidate = (2.0 * a / us + b) * u + mean + 0.43
+            self.assertFalse(-2 ** 63 <= candidate < 2 ** 63)
+            for accepted in ((0.3, 0.2), (0.61, 0.5), (0.05, 0.01)):
+                expected, done = self.poisson_both(mean, [(first, v), accepted])
+                self.assertIsInstance(expected, int)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(int(done.stdout), expected)
+        expected, done = self.poisson_both(9.3e18, [(0.3, 0.2)])  # accepted through us >= 0.07 outside int64
+        self.assertGreaterEqual(expected, 2 ** 63)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("int64-range", done.stderr)
+
+    def test_poisson_on_injected_uniforms_matches_python(self):
+        chooser = random.Random(560)
+        for _ in range(200):
+            mean = 10 ** chooser.uniform(1.5, 18.9)
+            pairs = [((2 * chooser.getrandbits(52) + 1) * 2.0 ** -53, (2 * chooser.getrandbits(52) + 1) * 2.0 ** -53) for _ in range(30)]
+            expected, done = self.poisson_both(mean, pairs)
+            if expected is StopIteration:
+                self.assertEqual(done.returncode, 2)
+                self.assertIn("injected", done.stderr)
+            elif expected >= 2 ** 63:
+                self.assertEqual(done.returncode, 2)
+            else:
+                self.assertEqual((done.returncode, int(done.stdout)), (0, expected), done.stderr)
 
 
 if __name__ == "__main__":
