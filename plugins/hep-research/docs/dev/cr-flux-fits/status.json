@@ -6,7 +6,7 @@
   "totals": {
     "external_runs": {
       "F1C+F1Cb": 2896,
-      "P2+R2": 2010
+      "P2+R2": 2022
     },
     "jobs_submitted": 5134,
     "core_hours": 329.21,
@@ -2299,12 +2299,13 @@
         "approvers": {
           "R2-r1": "APPR-R2-r1-r2-bench",
           "R2-r2": "APPR-R2-r2-r2-s0",
-          "R2-r3": "APPR-R2-r3-r2-s1"
+          "R2-r3": "APPR-R2-r3-r2-s1",
+          "R2-r4": "APPR-R2-r4-r2-s2"
         }
       },
       "branch": null,
       "merge_commit": null,
-      "runs_used": 22,
+      "runs_used": 34,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -2316,7 +2317,8 @@
         "2026-12-05 dispatch 1 after P2 merged (assignment $CRFLUX_OUT/r2/assignment.md; base 01bd2d1ed; P2+R2 cap 5000, 1988 used, 3012 left; throttle share 300); first milestone: Setup 1 benchmark + budget derivation",
         "2026-12-05: R2-r1 r2-bench APPROVE (all 8 items), submitted Slurm 8199552 (4 runs incl. submitted); escalations 113 (A) / 114 applied 85d6b0cdb",
         "2026-12-05: R2-r1 collected (4/4); measured budget 798 exp / 2285 worst; rules R2-R2..R6 a6c4d851c; code 0b0fe3a36; R2-r2 r2-s0 APPROVE, submitted Slurm 8199754 (6 runs; R2 10 incl. submitted)",
-        "2026-12-05: S0 primaries check failed (p 11.6%, He 9.5%); second correction per R2-R2 (28576c42c); R2-r3 r2-s1 APPROVE, submitted Slurm 8199843 (12 runs; R2 22 incl. submitted)"
+        "2026-12-05: S0 primaries check failed (p 11.6%, He 9.5%); second correction per R2-R2 (28576c42c); R2-r3 r2-s1 APPROVE, submitted Slurm 8199843 (12 runs; R2 22 incl. submitted)",
+        "2026-12-05: escalation 115 (maintainer A) 7ccdbe3b1; R2-R4 verdict code 1f0f0bf55; R2-r4 r2-s2 APPROVE, submitted Slurm 8200207 (12 runs; R2 34 incl. submitted)"
       ],
       "reason": null
     },
