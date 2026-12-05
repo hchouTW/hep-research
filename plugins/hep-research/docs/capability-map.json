@@ -701,6 +701,30 @@
    "items": [
     "hep-review-v9"
    ]
+  },
+  {
+   "id": "positron-flux-source-term-fits",
+   "capability": "Fit of the AMS-02 positron flux with a diffuse term plus a source term with an exponential cutoff, and the significance of the cutoff (cr-flux-fits R3 reproduction of PRL 122, 041102 passed: VALIDATION CRFLUX-R3)",
+   "owner": "hep-statistics",
+   "state": "tool",
+   "v1": false,
+   "cases": [
+    "v1-r3-positron-1",
+    "v1-r3-positron-2"
+   ],
+   "note": "Added by cr-flux-fits V1 under D12; outside v1 until the maintainer decides its entry at CP1. Tools: profile theory:cr-positron-phenomenology with skills/hep-statistics/scripts/covariance_fit.py."
+  },
+  {
+   "id": "lepton-charge-sign-transition-fits",
+   "capability": "Time-series fit of the AMS-02 e+/e- flux ratio across the solar polarity reversal: transition duration, delay and its energy dependence (cr-flux-fits R4 reproduction of AMS-02 profile claim C90 passed: VALIDATION CRFLUX-R4)",
+   "owner": "hep-statistics",
+   "state": "tool",
+   "v1": false,
+   "cases": [
+    "v1-r4-transition-1",
+    "v1-r4-transition-2"
+   ],
+   "note": "Added by cr-flux-fits V1 under D12; outside v1 until the maintainer decides its entry at CP1. Tool: skills/hep-statistics/scripts/modulation_series_fit.py c90-fit."
   }
  ]
 }
