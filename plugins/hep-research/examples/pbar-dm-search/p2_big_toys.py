@@ -226,11 +226,11 @@ def _merge_counts(psf, with_count: bool):
     psf.anchored_toy_inputs, psf.TOY_N = (lambda *_a: inp), 4
     psf.TOY_SEEDS = dict(saved[2], **TOY_SEEDS_BIG)
     try:
-        with tempfile.TemporaryDirectory() as tmp:
-            bf = Path(tmp) / "b.json"
+        with tempfile.TemporaryDirectory() as toy_dir:
+            bf = Path(toy_dir) / "b.json"
             bf.write_text(json.dumps(blk))
             try:
-                doc, code = psf.run_anchored_toy_merge(Path(tmp), "h", [bf])
+                doc, code = psf.run_anchored_toy_merge(Path(toy_dir), "h", [bf])
             except ValueError as exc:
                 return "refused" if "escalation 105" in str(exc) else f"error: {exc}"
             if code != 0:

@@ -402,18 +402,18 @@ class SlimPieces(unittest.TestCase):
         blk = {"kind": "global-toy-block", "status": "done", "start": 0, "stop": 4, "masses": [10.0],
                "seed": sf.TOY_SEEDS["xs1d"], "n_planned": 4, "theta_null": at0, "mu0_sha256": "m",
                "covariance_sha256": "c", "q0_observed": [1.0], "anchored": True, "manifest_sha256": "h", "toys": toys}
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(sf, "anchored_toy_inputs", return_value=inp), \
+        with tempfile.TemporaryDirectory() as toy_dir, mock.patch.object(sf, "anchored_toy_inputs", return_value=inp), \
                 mock.patch.object(sf, "TOY_N", 4):
-            bf = Path(tmp) / "b.json"
+            bf = Path(toy_dir) / "b.json"
             bf.write_text(json.dumps(blk))
-            doc, code = sf.run_anchored_toy_merge(Path(tmp), "h", [bf])
+            doc, code = sf.run_anchored_toy_merge(Path(toy_dir), "h", [bf])
             self.assertEqual(code, 0)
             self.assertEqual((doc["n_domain_bound_toys"], doc["n_domain_bound_fits"], doc["n_face"]), (2, 3, 0))
             for t in toys:
                 del t["n_domain_bound"]
             bf.write_text(json.dumps(blk))
             with self.assertRaisesRegex(ValueError, "escalation 105"):
-                sf.run_anchored_toy_merge(Path(tmp), "h", [bf])
+                sf.run_anchored_toy_merge(Path(toy_dir), "h", [bf])
 
     def test_anchored_toy_inputs_refused_before_any_fit(self):
         import hashlib
