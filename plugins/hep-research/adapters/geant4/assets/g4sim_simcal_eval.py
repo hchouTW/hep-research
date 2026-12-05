@@ -8,6 +8,8 @@ ask/tell and the products are told back.
   g4sim_simcal_eval.py ask      --plan PLAN.json --points POINTS.json --state STATE.json --series S --study S
                                --events N [--use design] [--ensemble surrogate] [--out DIR]
   g4sim_simcal_eval.py tell     --state STATE.json --point ID --run-id RUN_ID --parts BATCH.json [BATCH.json ...]
+  g4sim_simcal_eval.py digi-assess --plan PLAN.json --contract CONTRACT.json --batch NAME --evaluations N
+                               [--threshold-core-min M] [--apply OUT_PLAN.json]
 Output: one JSON object with a status key; exit 0 ok, 2 rejected (bad input), 3 incomplete (a resimulation is needed).
 
 Methods (derived from the binding of each theta, section 11.4 Table 2; outside to inside, section 6.5):
@@ -30,13 +32,18 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
+import platform
+import random
 import secrets
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -55,7 +62,9 @@ try:  # NumPy (and the engine, which needs it) is reported by main() as a missin
     from core.simcal import io as calib_io
     from core.simcal import reweight, toy
     from core.canonical import canonical_sha256
-    from core.simulation import conditions, digitize, response, rng, source_density
+    from core import hostcaps
+    from core.simulation import conditions, digitize, efficiency_map, response, rng, source_density
+    import scipy
     from scipy import stats
     MISSING = None
 except ImportError as _exc:
@@ -379,7 +388,7 @@ def coupled_digitize(job: dict, rows: list) -> list:
 def digitizer_binary() -> str:
     """The g4sim_digi executable named by HEP_G4SIM_DIGI_BIN (never a plan field or a PATH search)."""
     path = os.environ.get(DIGI_BIN_ENV)
-    if not path or not os.path.isfile(path) or not os.access(path, os.X_OK):
+    if not path or not os.path.isfile(path) or not os.access(path, os.X_OK | os.R_OK):
         raise DG.CheckError("evaluator.digitizer_binary", f"{DIGI_BIN_ENV} names no executable g4sim_digi "
                             f"({path!r})")
     return path
@@ -608,6 +617,436 @@ def digitize_with_g4sim_digi(job: dict, rows: list, coupling: str = "g4sim", bin
     return out
 
 
+def check_digitizer(spec: dict) -> None:
+    """evaluator.digitizer is python or g4sim_digi when present (WP5 item 1): any other value (a typo, another type,
+    null) is evaluator.digitizer_unknown, never python."""
+    if "digitizer" in spec and not DG.known_digitizer(spec["digitizer"]):
+        raise DG.CheckError("evaluator.digitizer_unknown", f"evaluator.digitizer {spec['digitizer']!r} is one of "
+                            f"{DIGITIZERS}")
+
+
+# ------------------------------------------------------------------ build identity, G5 and the self-check (WP5)
+ASSETS = Path(__file__).resolve().parent
+G5_FILE = ASSETS / "g4sim_digi" / "g5_confirmed.txt"     # outside sources.txt and the self-check key (rule 8)
+
+
+def _g5_confirmed() -> str:
+    try:
+        return G5_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+# The source hash the maintainer confirmed G5 for, read from g5_confirmed.txt (empty until G5 is recorded). The one
+# test hook: tests set this module attribute after importing the module; no variable, plan field or flag reaches it.
+G5_CONFIRMED_SOURCE_SHA256 = _g5_confirmed()
+CPP_COUPLINGS = ("g4sim", "quantile")   # couplings g4sim_digi runs (quantile through the WP1b hybrid)
+SLICE_EVENTS = 2000               # the plan part of the self-check and the digi-assess measurement: the first events
+SELF_CHECK_SCHEMA = "g4sim-digi-self-check/1"
+HOST_KEY_FILES = ("core/simulation/rng.py", "core/simulation/response.py", "core/simulation/digitize.py",
+                  "core/simulation/conditions.py", "core/simulation/efficiency_map.py",
+                  "adapters/geant4/assets/g4sim_simcal_eval.py")       # relative to the plugin root
+SQUARE_LITERAL = float.fromhex("0x1.83e0b101c793ep+0")   # x ** 2 != x * x on glibc (WP1a item 5)
+# The exceptions a digitization can raise on bad input (WP5 item 3): a self-check or assessment that meets one fails
+# or is rejected, naming it; anything else is a defect and keeps its traceback.
+DIGI_ERRORS = (DG.CheckError, digitize.DigiError, source_density.SourceError, efficiency_map.MapError, rng.RngError,
+               response.ResponseError, conditions.ConditionError, ArithmeticError, ValueError, TypeError,
+               AttributeError, KeyError, IndexError) if MISSING is None else ()
+
+
+def file_sha256(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+_BINARY_SHA: dict = {}
+
+
+def binary_sha256(path: str) -> str:
+    """The SHA-256 of the g4sim_digi binary, kept per (path, size, mtime)."""
+    st = os.stat(path)
+    key = (str(path), st.st_size, st.st_mtime_ns)
+    if key not in _BINARY_SHA:
+        _BINARY_SHA[key] = file_sha256(path)
+    return _BINARY_SHA[key]
+
+
+def source_paths(assets: Path = ASSETS) -> list:
+    """The files of g4sim_digi/sources.txt, relative to adapters/geant4/assets/ (# starts a comment line)."""
+    lines = (assets / "g4sim_digi" / "sources.txt").read_text(encoding="utf-8").splitlines()
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def source_sha256(assets: Path = ASSETS) -> str:
+    """The source hash of g4sim_digi (WP1a item 2): one line "<sha256>  <path>\\n" per file of sources.txt, sorted by
+    path in code-point order, concatenated with no separator; the lowercase hex SHA-256 of that text (CMakeLists.txt
+    computes the same)."""
+    text = "".join(f"{file_sha256(assets / p)}  {p}\n" for p in sorted(source_paths(assets)))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def binary_identity(binary: str) -> dict:
+    """What `g4sim_digi --source-sha256` reports ({source_sha256, compiler, compiler_version, fp_contract}), or
+    {"error": ...} when it does not report it."""
+    try:
+        done = subprocess.run([binary, "--source-sha256"], capture_output=True, text=True, timeout=60, check=False)
+        found = json.loads(done.stdout.splitlines()[0]) if done.returncode == 0 and done.stdout.strip() else None
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError) as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+    if not isinstance(found, dict):
+        return {"error": f"--source-sha256 exited {done.returncode} without its JSON line"}
+    return found
+
+
+def identity_check(binary: str) -> dict:
+    """The build identity of WP1a item 2: the binary's source hash is the checkout's and its FP contraction is
+    declared off; "unset" and "unknown" (a plain build, another compiler) count as stale. Never cached."""
+    found = binary_identity(binary)
+    want = source_sha256()
+    out = {"reported": found, "checkout_source_sha256": want}
+    if "error" in found:
+        return {**out, "passed": False, "reason": f"stale binary: {found['error']}"}
+    if found.get("source_sha256") != want:
+        return {**out, "passed": False, "reason": f"stale binary: its source hash {found.get('source_sha256')!r} is "
+                f"not this checkout's {want}"}
+    if found.get("fp_contract") != "off":
+        return {**out, "passed": False, "reason": f"stale binary: fp_contract {found.get('fp_contract')!r}, not off"}
+    return {**out, "passed": True, "reason": None}
+
+
+def _cpu_model() -> str:
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if line.lower().startswith(("model name", "hardware", "cpu model")):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def host_key(binary: str) -> dict:
+    """The key of the host part's cached verdict (WP5 item 4): host name, CPU model, libc, the binary's SHA-256, the
+    Python, SciPy and NumPy versions, and the SHA-256 of the Python reference's files and of this module."""
+    return {"schema": SELF_CHECK_SCHEMA, "hostname": socket.gethostname(), "cpu_model": _cpu_model(),
+            "libc": list(platform.libc_ver()), "binary_sha256": binary_sha256(binary),
+            "python": sys.version, "scipy": scipy.__version__, "numpy": np.__version__,
+            "files": {rel: file_sha256(ROOT / rel) for rel in HOST_KEY_FILES}}
+
+
+def square_values(scale: float = 1.0, high: float = 3.0, count: int = 2, seed: int = 20261124,
+                  tries: int = 200000) -> list:
+    """Values whose square Python's `x ** 2` (libm pow) rounds differently from x * x: the literal of WP1a item 5
+    times `scale` (a power of two, so the square's rounding is the literal's), then up to `count` more from a seeded
+    search of [0.5, high) (none on a libm whose pow is correctly rounded there)."""
+    out = [SQUARE_LITERAL * scale]
+    chooser = random.Random(seed)
+    for _ in range(tries):
+        if len(out) > count:
+            break
+        x = chooser.uniform(0.5, high)
+        if x ** 2 != x * x:
+            out.append(x)
+    return out
+
+
+EXPONENTIAL_TIMING = {"decay_ns": 2.1, "rise_ns": 0.5, "transit": {"kind": "exponential", "transit_ns": 1.0}}
+
+
+def _grid_job(seed: int, channels: int = 4, bins: int = 8, **stage) -> dict:
+    """A small analytic job without timing (efficiencies of each bin well below one in sum)."""
+    names = [f"c{at}" for at in range(channels)]
+    eff = {str(b): [round(0.6 / channels * (1 + (b + at) % 3) / 3, 6) for at in range(channels)] for b in range(bins)}
+    return {"schema": digitize.SCHEMA, "run_seed": seed, "replica": 0, "readout": "bar", "channels": names,
+            "stage": {"name": "scintillation", "light_yield_per_MeV": 100.0, "resolution_scale": 0.5, **stage},
+            "efficiencies": eff,
+            "sensor": {"name": "sensor", "gain": 1.0, "excess_noise": 0.1, "dark_rate_per_ns": 1e-4, "gate_ns": 100.0},
+            "electronics": {"name": "electronics", "noise_sigma": 0.5, "threshold": 2.0, "lsb": 0.25, "bits": 12}}
+
+
+def _grid_rows(events: int, seed: int, volumes=(3, 17), bins: int = 8) -> list:
+    chooser = random.Random(seed)
+    rows = []
+    for event in range(events):
+        for volume in volumes:
+            for b in sorted(chooser.sample(range(bins), chooser.randint(1, bins))):
+                large = 10 ** chooser.uniform(-4, 0.3) if chooser.random() < 0.8 else 0.0
+                rows.append((event, volume, b, large, 10 ** chooser.uniform(-5, -1), chooser.randint(0, 60) if large else 0))
+    return rows
+
+
+def _mapped_timing(seed: int, bins=range(8), edges: int = 41) -> dict:
+    chooser = random.Random(seed)
+    return {"decay_ns": 40.0, "transit": {"kind": "mapped", "edges_ns": [0.25 * k for k in range(edges)],
+                                          "counts": {str(b): [chooser.randint(0, 50) for _ in range(edges - 1)]
+                                                     for b in bins}}}
+
+
+def _with(job: dict, section: str, **fields) -> dict:
+    return {**job, section: {**job[section], **fields}}
+
+
+# events of the rs = 1e20 case on which every photon draw lies below 0 (clamped to 0 in both implementations)
+CLAMPED_EVENTS = (0, 1, 2, 4)
+
+
+def host_grid_job() -> list:
+    """The host part's fixed grid on the `job` path (digitize.digitize against g4sim_digi --no-times on the canonical
+    job): only eligible jobs on which both implementations succeed (WP5 item 4). One job per regime of Validation WP1a
+    "Physics and options", the fixed-grid cases of WP1a item 5 that succeed in both with the CMake build, and a float
+    resolution_scale and yield_relative_width from the squares search. Each case names what it covers."""
+    cases = []
+
+    def add(name, covers, job, rows):
+        cases.append({"name": name, "path": "job", "covers": tuple(covers), "job": job, "rows": rows})
+    means = (0.0, 1e-3, 2.5, 9.999999999999998, 10.0, 10.000000000000002, 10.5, 29.9, 30.0, 31.0, 1e3, 1e5)
+    regimes = [(event, 3 + at, at % 8, mean / 100.0, 0.0, 7) for event in range(3) for at, mean in enumerate(means)]
+    add("regimes", ("poisson", "gaussian"), _grid_job(11), regimes)
+    add("resolution-zero", ("poisson", "gaussian"), _grid_job(12, resolution_scale=0.0), regimes)
+    rows = _grid_rows(3, 21)
+    add("yield-absent", ("yield-off",), _grid_job(13), rows)
+    for width in (0.0, -0.25, 0.05, 0.3):
+        add(f"yield-{width}", ("yield-on" if width > 0 else "yield-off",), _grid_job(13, yield_relative_width=width),
+            rows)
+    for channels in (1, 2, 3, 7):
+        job = _grid_job(30 + channels, channels=channels)
+        job["efficiencies"]["2"] = [0.0] * channels
+        job["efficiencies"]["5"] = [1.0] + [0.0] * (channels - 1)
+        add(f"channels-{channels}", ("channel-counts", "empty-bins"), job,
+            _grid_rows(2, 40 + channels) + [(9, 5, 4, 0.0, 0.0, 0), (9, 6, 2, 0.5, 0.1, 3)])
+    edge_rows = _grid_rows(2, 50) + [(7, 9, 0, 0.0, 0.0, 0)]
+    for i, fields in enumerate(({"noise_sigma": 0.0, "threshold": 0.0}, {"noise_sigma": 0.0, "threshold": 5e-324},
+                                {"threshold": 0.0}, {"threshold": 1e300})):
+        add(f"threshold-{i}", ("threshold-edges",), _with(_grid_job(51), "electronics", **fields), edge_rows)
+    for i, fields in enumerate(({"bits": 1, "lsb": 1e-3}, {"bits": 3, "lsb": 0.5}, {"bits": 62, "lsb": 1e-300})):
+        add(f"adc-{i}", ("adc-saturation",), _with(_grid_job(51), "electronics", **fields), edge_rows)
+    timed = _grid_rows(2, 60)
+    for name, timing, covers in (("exponential-rise", EXPONENTIAL_TIMING, ("timing-exponential", "timing-rise")),
+                                 ("exponential-rise-0", {**EXPONENTIAL_TIMING, "rise_ns": 0.0}, ("timing-exponential",)),
+                                 ("exponential", {"decay_ns": 3.0, "transit": {"kind": "exponential", "transit_ns": 2.0}},
+                                  ("timing-exponential",)),
+                                 ("mapped", _mapped_timing(61), ("timing-mapped",)),
+                                 ("mapped-rise", {**_mapped_timing(62), "rise_ns": 1.5}, ("timing-mapped", "timing-rise"))):
+        add(f"timing-{name}", covers, {**_grid_job(63), "timing": timing}, timed)
+    block = {**_grid_job(80, channels=2), "timing": EXPONENTIAL_TIMING}
+    block["efficiencies"] = {str(b): [0.5, 0.5] for b in range(8)}
+    add("time-blocks", ("time-blocks",), block, [(0, 3, 1, 420.0, 0.0, 9)])   # ~42,000 photons: two blocks of 2^15
+    unused = {**_grid_job(70), "timing": _mapped_timing(71, bins=range(7))}  # bin 7 has no transit row
+    unused["timing"]["transit"]["counts"]["4"] = [0] * 40                    # bin 4 has zero counts
+    unused["efficiencies"]["7"] = unused["efficiencies"]["4"] = [0.0] * 4    # neither detects a photon
+    add("transit-unused-bins", ("transit-unused-bins",), unused, [(0, 3, b, 0.2, 0.01, 4) for b in range(8)])
+    kept = (0, 1, 2, 5, 6)                                               # WP6: rows found by their bin value
+    gaps = {**_grid_job(72), "timing": _mapped_timing(73, bins=kept)}
+    add("transit-gaps", ("transit-gaps",), gaps, [(e, 3, b, 0.2, 0.01, 4) for e in range(2) for b in kept])
+    add("event-time-alone", ("event-time-alone",),
+        {**_grid_job(74), "event_time_ns": {"0": 2 ** 60 + 1, "1": 5}}, _grid_rows(2, 75))
+    add("negative-draw-clamped", ("negative-draw-clamped",), _grid_job(350, resolution_scale=1e20),
+        [(event, 3, 1, 0.11, 0.0, 0) for event in CLAMPED_EVENTS])
+    for mean, eff in ((8e18, [0.3, 0.7]), (9.2e18, [0.45, 0.55])):
+        job = _with(_grid_job(400, channels=2, light_yield_per_MeV=1e6), "sensor", dark_rate_per_ns=0.0)
+        job["efficiencies"] = {"0": eff}
+        add(f"btpe-{mean:g}", ("btpe-6e18",), job, [(event, 3, 0, mean / 1e6, 0.0, 1) for event in range(6)])
+    tiny = [(e, v, b, large * 1e-12, small * 1e-12, n) for e, v, b, large, small, n in _grid_rows(2, 76)]
+    add("int-resolution-scale", ("int-bounds",),
+        _grid_job(77, resolution_scale=2 ** 26, light_yield_per_MeV=2 ** 53 - 1), tiny)
+    add("int-gain", ("int-bounds",), _with(_grid_job(78), "sensor", gain=10 ** 8), _grid_rows(2, 79))
+    add("int-gain-3", ("int-bounds",), _with(_grid_job(78), "sensor", gain=3), _grid_rows(2, 79))
+    square_rows = [(event, 101, b, 0.4, 0.05, 6) for event in range(3) for b in range(4)] + regimes[:24]
+    for i, x in enumerate(square_values()):
+        add(f"square-resolution-scale-{i}", ("square-resolution-scale",), _grid_job(90 + i, resolution_scale=x),
+            square_rows)
+    for i, x in enumerate(square_values(scale=0.5, high=1.0)):    # a Gamma shape 1 / x^2 of at least 1
+        add(f"square-yield-width-{i}", ("square-yield-width",), _grid_job(95 + i, yield_relative_width=x), square_rows)
+    for name, job in _conditions_jobs():
+        add(name, ("conditions-gain", "conditions-threshold", "conditions-dead", "conditions-iov-change"), job,
+            _grid_rows(4, 81))
+    return cases
+
+
+def _snapshot() -> dict:
+    """A condition-snapshot/1 of the grid's readout: gain factors, threshold overrides and dead channels, in two IOVs
+    (an IOV change between events 1 and 2; event 3 at an epoch time above 2^53)."""
+    def row(volume, channel, **values):
+        return {"cell": {"volume": volume, "channel": channel}, **values}
+    return {"schema": "condition-snapshot/1", "readout": "bar", "fields": ["volume", "channel"],
+            "defaults": {"gain_factor": 1.0},
+            "iovs": [{"start_ns": 0, "end_ns": 1000, "rows": [row(3, 0, gain_factor=1.3), row(3, 1, threshold=0.5),
+                                                              row(17, 2, dead=True)]},
+                     {"start_ns": 1000, "end_ns": 2 ** 62, "rows": [row(3, 0, gain_factor=0.7, threshold=3.0),
+                                                                     row(17, 2, dead=False), row(17, 3, dead=True),
+                                                                     row(3, 2, gain_factor=2)]}]}
+
+
+def _conditions_jobs() -> list:
+    times = {"0": 10, "1": 999, "2": 1000, "3": 2 ** 60 + 1}
+    job = {**_grid_job(82), "conditions": _snapshot(), "event_time_ns": times}
+    gain3 = _with({**_grid_job(83), "conditions": _snapshot(), "event_time_ns": times}, "sensor", gain=3)
+    return [("conditions", job), ("conditions-int-gain", gain3)]
+
+
+def host_grid_job_coupled() -> list:
+    """The host part's grid on the `job-coupled` path (coupled_digitize against the WP1b hybrid): no timing (the
+    quantile coupling refuses it), bins with N_b = 0 among them, and photon counts far below where scipy's binomial
+    quantile function slows down (about 1e15 photons per bin), with and without conditions."""
+    cases = []
+
+    def add(name, covers, job, rows):
+        cases.append({"name": name, "path": "job-coupled", "covers": tuple(covers), "job": job, "rows": rows})
+    zero = [(event, volume, b, 0.0, 0.0, 0) for event in range(2) for volume in (3, 17) for b in (0, 3)]
+    add("coupled", ("coupled",), _grid_job(110), _grid_rows(4, 111))
+    add("coupled-zero-photons", ("coupled", "coupled-zero-photons"), _grid_job(112), _grid_rows(3, 113) + [
+        (5, 9, b, 0.0, 0.0, 0) for b in range(4)] + [(6, 9, 1, 1e-9, 0.0, 1)])
+    add("coupled-only-zero-photons", ("coupled-zero-photons",), _grid_job(114, resolution_scale=0.0), zero)
+    add("coupled-yield", ("coupled",), _grid_job(115, yield_relative_width=0.2), _grid_rows(3, 116))
+    add("coupled-gaussian", ("coupled",), _grid_job(117), [(e, 3, b, 1e3, 0.0, 9) for e in range(2) for b in range(3)])
+    for channels in (1, 5):
+        job = _grid_job(118 + channels, channels=channels)
+        job["efficiencies"]["2"] = [0.0] * channels
+        add(f"coupled-channels-{channels}", ("coupled",), job, _grid_rows(3, 120 + channels))
+    for name, job in _conditions_jobs():
+        add(f"coupled-{name}", ("coupled-conditions",), job, _grid_rows(4, 124))
+    return cases
+
+
+# The host part's grids; each case names its path (`job`: digitize.digitize against g4sim_digi; `job-coupled`:
+# coupled_digitize against the WP1b hybrid), both with and without WP3 conditions.
+SELF_CHECK_GRIDS = [host_grid_job, host_grid_job_coupled]
+REQUIRED_COVERAGE = frozenset({
+    "poisson", "gaussian", "yield-on", "yield-off", "channel-counts", "empty-bins", "threshold-edges", "adc-saturation",
+    "timing-exponential", "timing-mapped", "timing-rise", "time-blocks", "transit-unused-bins", "transit-gaps",
+    "conditions-gain", "conditions-threshold", "conditions-dead", "conditions-iov-change", "coupled",
+    "coupled-zero-photons", "coupled-conditions",
+    "event-time-alone", "negative-draw-clamped", "btpe-6e18", "int-bounds", "square-resolution-scale",
+    "square-yield-width"})
+
+
+def _exact(rows) -> list:
+    return [(*r[:4], float(r[4]).hex(), r[5]) for r in rows]
+
+
+def _compare(binary: str, case: dict, coupling: str):
+    """None when the Python reference (digitize.digitize, or coupled_digitize for coupling quantile) and the C++ path
+    (digitize_with_g4sim_digi: the run order, the conditions side table, g4sim_digi or the hybrid) both succeed with
+    identical channel rows, else why not."""
+    job, rows = case["job"], case["rows"]
+    try:
+        py = coupled_digitize(job, rows) if coupling == "quantile" else digitize.digitize(job, rows)[0]
+    except Exception as exc:   # noqa: BLE001 - a grid case the reference refuses fails the host, never the caller
+        return f"{case['name']}: the Python reference raised {type(exc).__name__}: {exc}"
+    try:
+        cpp = digitize_with_g4sim_digi(job, rows, coupling, binary)
+    except DIGI_ERRORS as exc:
+        return f"{case['name']}: the C++ path failed ({type(exc).__name__}: {exc})"
+    if _exact(cpp) != _exact(py):
+        return f"{case['name']}: the channel rows differ"
+    return None
+
+
+def _compare_job(binary: str, case: dict):
+    return _compare(binary, case, "g4sim")
+
+
+def _compare_job_coupled(binary: str, case: dict):
+    return _compare(binary, case, "quantile")
+
+
+SELF_CHECK_PATHS = {"job": _compare_job, "job-coupled": _compare_job_coupled}
+
+
+def self_check_cache(binary: str, environ=None) -> Path:
+    """The file of the host part's verdict for this key, under core.hostcaps.state_dir (created when written)."""
+    key = host_key(binary)
+    return hostcaps.state_dir("g4sim-digi", "self-check", environ=environ) / f"{canonical_sha256(key)}.json"
+
+
+def host_self_check(binary: str, environ=None) -> dict:
+    """The host part, the fixed grid: its verdict cached per host key (WP5 item 4), written atomically."""
+    start = time.perf_counter()
+    key = host_key(binary)
+    path = hostcaps.state_dir("g4sim-digi", "self-check", environ=environ) / f"{canonical_sha256(key)}.json"
+    try:
+        held = json.loads(path.read_text(encoding="utf-8"))
+        if held.get("key") == key and isinstance(held.get("verdict", {}).get("passed"), bool):
+            return {**held["verdict"], "cached": True, "seconds": time.perf_counter() - start}
+    except (OSError, ValueError, AttributeError):
+        pass
+    cases = [case for grid in SELF_CHECK_GRIDS for case in grid()]
+    failures = [r for r in (SELF_CHECK_PATHS[case["path"]](binary, case) for case in cases) if r]
+    verdict = {"passed": not failures, "cases": len(cases), "failures": failures[:20],
+               "reason": f"the host grid fails: {failures[0]}" if failures else None}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        calib_io.write_json(str(path), {"schema": SELF_CHECK_SCHEMA, "key": key, "verdict": verdict})
+        written = True
+    except (OSError, calib_io.InputError):
+        written = False                       # an unwritable state folder: checked again next time, never wrong
+    return {**verdict, "cached": False, "cache_written": written, "seconds": time.perf_counter() - start}
+
+
+def batch_slice(batch: dict, events: int = SLICE_EVENTS) -> dict:
+    """The batch's first min(events, batch events) events (the plan part of the self-check; never cached)."""
+    n = min(int(events), int(batch["events"]))
+    end = int(batch["first_event"]) + n
+    out = dict(batch, events=n)
+    for key in ("cells", "primaries", "photons"):
+        if key in batch:
+            out[key] = [r for r in batch[key] if int(r[0]) < end]
+    return out
+
+
+def slice_inputs(ev: "G4simEvaluator", batch: dict):
+    """(values, tab, slice, kb, kb0) of the nominal theta on the batch's slice, as _digitize takes them."""
+    part = batch_slice(batch)
+    values = dict(ev.nominal_theta)
+    kb, kb0 = ev._birks(values, part)
+    return values, batch_tables(part, ev.scorers), part, kb, kb0
+
+
+def compare_slice(python_rows, cpp_rows) -> dict:
+    if _exact(python_rows) != _exact(cpp_rows):
+        return {"passed": False, "reason": "the batch slice: g4sim_digi's channel rows differ from Python's"}
+    return {"passed": True, "reason": None, "rows": len(python_rows)}
+
+
+def plan_self_check(ev: "G4simEvaluator", batch: dict) -> dict:
+    """The plan part: the batch's slice at the nominal theta digitized by both implementations, identical channel
+    rows required (both raising does not pass). Never cached."""
+    start = time.perf_counter()
+    inputs = slice_inputs(ev, batch)
+    held = ev.digitizer
+    try:
+        ev.digitizer = "python"
+        py = ev._digitize(*inputs)
+        ev.digitizer = "g4sim_digi"
+        cc = ev._digitize(*inputs)
+    except DIGI_ERRORS as exc:
+        return {"passed": False, "reason": f"the batch slice: {type(exc).__name__}: {exc}",
+                "seconds": time.perf_counter() - start}
+    finally:
+        ev.digitizer = held
+    return {**compare_slice(py, cc), "events": inputs[2]["events"], "seconds": time.perf_counter() - start}
+
+
+def self_check(binary: str, plan_part=None, environ=None) -> dict:
+    """WP5 item 4: the build identity (never cached), the host part (cached), then the plan part (a callable giving
+    its verdict, or None to leave it to the caller). Passed only when every part passes; the first failure is the
+    reason. A stale binary fails without running the grid."""
+    out = {"identity": identity_check(binary)}
+    if not out["identity"]["passed"]:
+        return {**out, "passed": False, "reason": out["identity"]["reason"]}
+    out["host"] = host_self_check(binary, environ=environ)
+    if not out["host"]["passed"]:
+        return {**out, "passed": False, "reason": out["host"]["reason"]}
+    if plan_part is not None:
+        out["plan"] = plan_part()
+        if not out["plan"]["passed"]:
+            return {**out, "passed": False, "reason": out["plan"]["reason"]}
+    return {**out, "passed": True, "reason": None}
+
+
 # ------------------------------------------------------------------ the evaluator
 class G4simEvaluator:
     """Section 7.1 over g4sim products. spec (plan['evaluator']): documents {detector, request, run, pipeline, maps:
@@ -616,6 +1055,7 @@ class G4simEvaluator:
     channels, threshold}], run (the label of the observables' exposure, default g4sim)."""
 
     def __init__(self, spec: dict, plan: dict):
+        check_digitizer(spec)                              # as build() checks it first (WP5 item 1)
         plan = DG.resolve(plan, spec.get("contract"))    # the contract's locked bindings (section 5.1)
         self.spec, self.plan = spec, plan
         self.documents = spec["documents"]
@@ -663,9 +1103,6 @@ class G4simEvaluator:
             raise DG.CheckError("evaluator.coupling", f"coupling {self.coupling!r} is one of {COUPLINGS}")
         self.digitization_path = "job-coupled" if self.coupling == "quantile" else "job"
         self.digitizer = spec.get("digitizer", "python")
-        if "digitizer" in spec and (type(self.digitizer) is not str or self.digitizer not in DIGITIZERS):
-            raise DG.CheckError("evaluator.digitizer_unknown", f"evaluator.digitizer {self.digitizer!r} is one of "
-                                f"{DIGITIZERS}")
         self.observable_specs = list(spec.get("observables") or [])
         for o in self.observable_specs:
             if o["quantity"] not in QUANTITIES:
@@ -845,7 +1282,8 @@ class G4simEvaluator:
                                       bound, rows))) for o in specs if o["quantity"] == "edep_visible"}
         out.update({"V_emu": None, "V_learn": None, "node_diag": diag, "theta": values, "batch": bname,
                     "methods": {p: self.methods[p] for p in changed}, "missing_support_runs": missing,
-                    "flags": flags, "digitization": self.digitization_path if need_digi else None, "seeds": {"logical_run_seed": int(batch["logical_run_seed"]),
+                    "flags": flags, "digitization": self.digitization_path if need_digi else None,
+                    "digitizer": self.digitizer_record() if need_digi else None, "seeds": {"logical_run_seed": int(batch["logical_run_seed"]),
                                               "first_event": tab["first"], "events": tab["n"]}})
         return out
 
@@ -934,30 +1372,48 @@ class G4simEvaluator:
                     f = factors[(e, v)] = (vis[(e, v)] if fast else self._kb_visible(d, kb)) / r0 if r0 > 0 else 1.0
                 scaled.append((e, v, b, L * f, S * f, k))
             rows = scaled
-        snapshot = docs.get("conditions")
-        job = DG.job_from_documents(docs["pipeline"], docs["maps"][self.spec["map"]], self.readout,
-                                    sorted({r[2] for r in rows}) or [0], int(batch["logical_run_seed"]),
-                                    conditions=snapshot, event_time=self.plan.get("event_time"),
-                                    interval=(tab["first"], tab["n"]) if snapshot is not None else None)
-        if self.pde and self.pde.get("route") == "3":   # sum_i PDE(E_i)/n_b and the PDE-weighted transit
-            table = {"energy_eV": list(self.pde["table"]["energy_eV"]), "value": list(self.pde["table"]["value"])}
-            if pde:
-                table["value"][self.pde_index] = float(values.get(pde, self.nominal_theta[pde]))
-            job = pde_split.route3_job(job, pde_split.route3(docs["maps"][self.spec["map"]], self.pde_run, table))
-        elif pde:                        # job efficiencies p eps (route 2_1) or the nested thinning (route 1)
+        job = self._job(docs, rows, tab, batch, values)
+        if pde and self.pde.get("route", "2_1") == "1":
+            if self.digitizer == "g4sim_digi":         # the nested thinning of route 1
+                raise DG.CheckError("evaluator.digitizer_ineligible", "PDE route 1 thins per photon in Python "
+                                    "only: a route-1 plan is never g4sim_digi")
             p = float(values.get(pde, self.nominal_theta[pde]))
-            if self.pde.get("route", "2_1") == "1":
-                if self.digitizer == "g4sim_digi":
-                    raise DG.CheckError("evaluator.digitizer_ineligible", "PDE route 1 thins per photon in Python "
-                                        "only: a route-1 plan is never g4sim_digi")
-                return pde_split.digitize_route1(job, rows, p, int(self.pde.get("component", 1)))[0]
-            job = pde_split.route21_job(job, p)
+            return pde_split.digitize_route1(job, rows, p, int(self.pde.get("component", 1)))[0]
         if self.digitizer == "g4sim_digi":
             return self._digitize_cpp(job, rows)
         if self.coupling == "quantile":
             return coupled_digitize(job, rows)
         channel_rows, _ = digitize.digitize(job, rows)
         return channel_rows
+
+    def _job(self, docs, rows, tab, batch, values):
+        """The g4sim-digi-job/1 of these bin rows from the documents at theta (`docs`, apply_theta's): the map and
+        readout of the spec, the snapshot and the plan's event-time rule, and the PDE split's efficiencies (route 3:
+        sum_i PDE(E_i)/n_b and the PDE-weighted transit; route 2_1: p eps; route 1 thins later, in _digitize)."""
+        pde = (self.pde or {}).get("parameter")
+        light = self.documents["maps"][self.spec["map"]]
+        snapshot = docs.get("conditions")
+        job = DG.job_from_documents(docs["pipeline"], light, self.readout,
+                                    sorted({r[2] for r in rows}) or [0], int(batch["logical_run_seed"]),
+                                    conditions=snapshot, event_time=self.plan.get("event_time"),
+                                    interval=(tab["first"], tab["n"]) if snapshot is not None else None)
+        if self.pde and self.pde.get("route") == "3":
+            table = {"energy_eV": list(self.pde["table"]["energy_eV"]), "value": list(self.pde["table"]["value"])}
+            if pde:
+                table["value"][self.pde_index] = float(values.get(pde, self.nominal_theta[pde]))
+            return pde_split.route3_job(job, pde_split.route3(light, self.pde_run, table))
+        if pde and self.pde.get("route", "2_1") != "1":
+            return pde_split.route21_job(job, float(values.get(pde, self.nominal_theta[pde])))
+        return job
+
+    def digitizer_record(self) -> dict:
+        """The `digitizer` output field (WP5 item 6): the implementation and the binary's SHA-256, nothing of the
+        host (the host key stays in the self-check cache)."""
+        sha = None
+        if self.digitizer == "g4sim_digi":
+            path = os.environ.get(DIGI_BIN_ENV)
+            sha = binary_sha256(path) if path and os.path.isfile(path) else None
+        return {"implementation": self.digitizer, "binary_sha256": sha}
 
     def _digitize_cpp(self, job, rows):
         """The same channel rows through g4sim_digi: coupling g4sim directly (WP1a), coupling quantile through the
@@ -1152,12 +1608,31 @@ def _load_state(path) -> dict:
 
 
 def build(spec: dict, plan: dict) -> G4simEvaluator:
-    """The builder registered with core/simcal/evaluator.py under the plan's evaluator kind `g4sim`. A plan whose
-    evaluator.digitizer is g4sim_digi is refused until the G5 confirmation and the self-check exist (WP5)."""
-    if spec.get("digitizer") == "g4sim_digi":
-        raise DG.CheckError("evaluator.digitizer_unconfirmed", "g4sim_digi has no G5 confirmation in this build: "
-                            "the plan runs with digitizer python")
-    return G4simEvaluator(spec, plan)
+    """The builder registered with core/simcal/evaluator.py under the plan's evaluator kind `g4sim`. evaluator.digitizer
+    is checked before anything else (evaluator.digitizer_unknown). A plan with digitizer g4sim_digi requires (WP5
+    item 4), in this order: the binary named by HEP_G4SIM_DIGI_BIN (evaluator.digitizer_binary); G5 confirmed for its
+    source hash, G5_CONFIRMED_SOURCE_SHA256 (evaluator.digitizer_unconfirmed); the nominal batch (evaluator.batch); and
+    a passing self-check, the build identity, the host grid (cached per host) and the nominal batch's slice at the
+    nominal theta (evaluator.digitizer_self_check). It never falls back to python."""
+    check_digitizer(spec)
+    if spec.get("digitizer") != "g4sim_digi":
+        return G4simEvaluator(spec, plan)
+    binary = digitizer_binary()
+    found = binary_identity(binary).get("source_sha256")
+    if not G5_CONFIRMED_SOURCE_SHA256 or found != G5_CONFIRMED_SOURCE_SHA256:
+        raise DG.CheckError("evaluator.digitizer_unconfirmed", f"G5 is not confirmed for this g4sim_digi's source "
+                            f"({found!r}; confirmed: {G5_CONFIRMED_SOURCE_SHA256 or 'none'}): the plan cannot run "
+                            "unconfirmed C++ (set evaluator.digitizer to python)")
+    ev = G4simEvaluator(spec, plan)
+    if ev.nominal_batch not in ev.batches:
+        raise DG.CheckError("evaluator.batch", f"no nominal batch {ev.nominal_batch!r}: the self-check of g4sim_digi "
+                            "digitizes its first events")
+    verdict = self_check(binary, lambda: plan_self_check(ev, ev.batches[ev.nominal_batch]))
+    ev.self_check = verdict
+    if not verdict["passed"]:
+        raise DG.CheckError("evaluator.digitizer_self_check", f"g4sim_digi fails the self-check on this host: "
+                            f"{verdict['reason']}")
+    return ev
 
 
 if MISSING is None:
@@ -1186,6 +1661,127 @@ def _resolve(plan: dict, base: Path) -> dict:
     return spec
 
 
+# ------------------------------------------------------------------ digi-assess (task g4sim-digi WP5 item 3)
+class AssessRejected(Exception):
+    def __init__(self, step: str, code: str | None, error: str, cls: str | None = None):
+        super().__init__(error)
+        self.step, self.code, self.cls = step, code, cls
+
+
+def _guarded(step: str, fn):
+    """fn() with the input and digitization errors of WP5 item 3 turned into a rejection naming class and step."""
+    try:
+        return fn()
+    except DIGI_ERRORS as exc:
+        raise AssessRejected(step, getattr(exc, "code", None), str(exc), type(exc).__name__) from None
+
+
+def _timed(fn):
+    start = time.perf_counter()
+    out = fn()
+    return out, time.perf_counter() - start
+
+
+def digi_assess(plan: dict, base: Path, contract: dict, batch: str, evaluations: int, threshold: float,
+                apply: str | None = None) -> dict:
+    """Whether this plan's digitization should run in g4sim_digi (D-2, D-3): eligibility, the two measurements on
+    the batch's first min(2000, events) events at the nominal theta, the self-check, the projection over the declared
+    evaluations, and the recommendation (design_g4sim.digi_recommendation). The evaluators are constructed directly,
+    one per implementation, without build(): a plan already set to g4sim_digi is assessed, not refused."""
+    if not isinstance(evaluations, int) or evaluations < 1:
+        raise AssessRejected("input", "assess.evaluations", "--evaluations is a positive number of evaluate calls")
+    spec = _guarded("input", lambda: _resolve(plan, base))
+    if spec.get("kind") != KIND:
+        raise AssessRejected("input", "assess.kind", f"the plan's evaluator kind is {spec.get('kind')!r}, not {KIND}")
+    if "contract" in spec and spec["contract"] != contract:
+        raise AssessRejected("input", "assess.contract", "the plan's inline evaluator.contract differs from --contract")
+    whole = {**plan, "evaluator": spec}
+    docs = spec.get("documents") or {}
+    documents = {"pipeline": docs.get("pipeline"), "maps": docs.get("maps") or {}, "conditions": docs.get("conditions")}
+    findings = _guarded("digi-jobs", lambda: DG.digi_job_findings(whole, documents, contract))
+    other = [f for f in findings if f["code"] not in DG.ASSESSED_FINDINGS]
+    if other:
+        raise AssessRejected("digi-jobs", other[0]["code"], "the plan has digi-jobs findings: "
+                             + "; ".join(f"{f['code']}: {f['message']}" for f in other[:5]))
+    base_spec = {**spec, "contract": contract}
+    py = _guarded("evaluator", lambda: G4simEvaluator({**base_spec, "digitizer": "python"}, whole))
+    if batch not in py.batches:
+        raise AssessRejected("input", "evaluator.batch", f"no batch {batch!r} in the plan (batches: "
+                             f"{sorted(py.batches)})")
+    full = py.batches[batch]
+    inputs = _guarded("measure-python", lambda: slice_inputs(py, full))
+    values, tab, part, kb, kb0 = inputs
+    py_rows, py_seconds = _guarded("measure-python", lambda: _timed(lambda: py._digitize(*inputs)))
+    n = int(part["events"])
+    # 1. eligibility: the digi-jobs findings this assessment is about, every job over the contract's ranges, and the
+    # path g4sim_digi runs for this coupling
+    eligible = [f"{f['code']}: {f['message']}" for f in findings if f["code"] == "design.digi_implementation_mismatch"]
+    rows = tab["split"]
+    job = _guarded("eligibility", lambda: py._job(py.documents, rows, tab, part, values))   # at the nominal theta
+    eligible += _guarded("eligibility", lambda: DG.plan_eligibility(
+        whole, documents, contract, [("the evaluator's job", job, lambda d: py._job(d, rows, tab, part, values))]))
+    if py.coupling not in CPP_COUPLINGS:
+        eligible.append(f"coupling {py.coupling}: g4sim_digi runs the couplings {list(CPP_COUPLINGS)} in this build")
+    # 2-3. the C++ measurement on the same slice, the self-check (its plan part is that slice)
+    path = os.environ.get(DIGI_BIN_ENV)
+    try:
+        binary = digitizer_binary()
+    except DG.CheckError:
+        binary = None
+    cpp_ms, check, binary_info = None, None, {"path": path, "sha256": None, "source_sha256": None}
+    if binary:
+        binary_info.update(sha256=binary_sha256(binary), source_sha256=binary_identity(binary).get("source_sha256"))
+    if binary and not eligible:
+        cc = _guarded("evaluator", lambda: G4simEvaluator({**base_spec, "digitizer": "g4sim_digi"}, whole))
+        measured = {}
+
+        def plan_part():
+            try:
+                rows_cc, seconds = _timed(lambda: cc._digitize(*inputs))
+            except DG.CheckError as exc:     # divergence or a refusal of the C++ path: the self-check fails
+                return {"passed": False, "reason": f"the batch slice: {exc.code}: {exc}"}
+            measured["seconds"] = seconds
+            return {**compare_slice(py_rows, rows_cc), "events": n, "seconds": seconds}
+        check = _guarded("self-check", lambda: self_check(binary, plan_part))
+        if "seconds" in measured:
+            cpp_ms = 1e3 * measured["seconds"] / max(n, 1)
+    elif binary:
+        check = {"passed": False, "reason": "not run: the plan is not eligible"}
+    # 4-5. projection and recommendation
+    projection = DG.digi_projection({"python": 1e3 * py_seconds / max(n, 1), "g4sim_digi": cpp_ms},
+                                    int(full["events"]), evaluations)
+    g5 = bool(G5_CONFIRMED_SOURCE_SHA256) and binary_info["source_sha256"] == G5_CONFIRMED_SOURCE_SHA256
+    decision = DG.digi_recommendation({"eligible": eligible, "binary": bool(binary), "self_check": check, "g5": g5},
+                                      projection, threshold)
+    out = {"status": "ok", **decision, "eligibility": {"eligible": not eligible, "reasons": eligible},
+           "measurement": {"batch": batch, "events": n, "python_seconds": py_seconds,
+                           "python_ms_per_event": 1e3 * py_seconds / max(n, 1),
+                           "g4sim_digi_ms_per_event": cpp_ms},
+           "self_check": check, "projection": projection, "threshold_core_minutes": threshold,
+           "g5": {"confirmed": g5, "confirmed_source_sha256": G5_CONFIRMED_SOURCE_SHA256 or None,
+                  **({} if g5 else {"label": "G5 not confirmed"})},
+           "binary": binary_info, "written": None}
+    if apply and decision["recommendation"] == "g4sim_digi":
+        written = json.loads(json.dumps(plan))
+        written["evaluator"]["digitizer"] = "g4sim_digi"
+        for entry in written.get("digi_jobs") or []:
+            entry["implementation"] = "g4sim_digi"
+            entry["job"] = digitize.job_with_keys({k: v for k, v in entry["job"].items() if k != "keys"})
+        calib_io.write_json(apply, written)
+        out["written"] = apply
+    return out
+
+
+def _assess_main(args) -> dict:
+    plan = calib_io.load_object(args.plan, ("evaluator",))
+    contract = calib_io.load_object(args.contract)
+    try:
+        return digi_assess(plan, Path(args.plan).resolve().parent, contract, args.batch, args.evaluations,
+                           args.threshold_core_min, args.apply)
+    except AssessRejected as exc:
+        return {"status": "rejected", "step": exc.step, "code": exc.code, "class": exc.cls, "error": str(exc)}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1203,10 +1799,20 @@ def main(argv=None) -> int:
     for a in ("--state", "--point", "--run-id"):
         tl.add_argument(a, required=True)
     tl.add_argument("--parts", nargs="+", required=True)
+    da = sub.add_parser("digi-assess", help="whether the plan's digitization should run in g4sim_digi (D-2)")
+    for a in ("--plan", "--contract", "--batch"):
+        da.add_argument(a, required=True)
+    da.add_argument("--evaluations", type=int, required=True, help="the number of evaluate calls the study makes")
+    da.add_argument("--threshold-core-min", type=float, default=10.0,
+                    help="M: g4sim_digi is recommended only above this projected Python time (core-minutes)")
+    da.add_argument("--apply", help="write the plan set to g4sim_digi here, only when that is the recommendation")
     args = ap.parse_args(argv)
     if MISSING:  # exit 3, a missing dependency (hep-computing script contract)
         print(json.dumps({"status": "missing-dependency", "reason": f"{MISSING} is not installed: pip install numpy"}))
         return 3
+
+    if args.cmd == "digi-assess":
+        return calib_io.run(lambda: calib_io.jsonable(_assess_main(args)))
 
     def go():
         try:
@@ -1223,7 +1829,7 @@ def main(argv=None) -> int:
                 r = e.evaluate(theta, seeds={"batch": args.batch} if args.batch else None)
                 return {"status": "ok", "names": r["names"], "pred": r["pred"], "V_MC": r["V_MC"], "n_eff": r["n_eff"],
                         "node_diag": r["node_diag"], "methods": r["methods"], "batch": r["batch"], "seeds": r["seeds"],
-                        "flags": r["flags"], **({"birks_bound_MeV": r["birks_bound_MeV"]}
+                        "flags": r["flags"], "digitizer": r.get("digitizer"), **({"birks_bound_MeV": r["birks_bound_MeV"]}
                                                                     if "birks_bound_MeV" in r else {})}
             reqs = e.ask(calib_io.load(args.points), args.state, series=args.series, study=args.study,
                          events=args.events, use=args.use, ensemble=args.ensemble)
