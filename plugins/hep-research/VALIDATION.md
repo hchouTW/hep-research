@@ -16533,3 +16533,67 @@ blocking item).** No number, window or verdict changes except ALL-3's wording.
   fits; they lie within whitened radius 1.1 of the accepted stencils (nulls 0.88 / 1.12, best DM 0.75 / 0.54), inside
   the region where the anchors pass.
 - **N4:** the R2 test module no longer prints to stdout (driver output captured in the two tests that call it).
+
+## CRFLUX-V1 — 2026-12-05 (environment env-slurm)
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-v1` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-v1` (`git branch --show-current`), `git status --short` empty at start (2026-12-05, right after
+the worktree was created and before any change), base = integration 6204bbcfb, fast-forwarded (`git merge --ff-only`) to
+03b17bf8f for escalation 118, which adds `docs/routing-contract.md` to V1's files, limited to the generated v1-scope block
+written by `tools/capability_map.py --write` (6204bbcfb..03b17bf8f changes only campaign records). Prerequisite merges R1
+874541a01, R2 19a94574d, R3 b6490962b, R4 47838a63f and F1Cb 0d8194d0c, and 03b17bf8f, are ancestors of HEAD
+(`git merge-base --is-ancestor`, all true). D9 base exception: the branch starts at the integration HEAD, not `main`.
+Plan line numbers rechecked on this base: the §V1 card is at line 747 of `docs/dev/cr-flux-fits/cr-flux-fits-plan.md`,
+the §R tolerance rows of R3 and R4 at lines 739-744. Login node of the D2 cluster (env-slurm), Python 3.13, private
+`TMPDIR`, `nice`, threads pinned to 2. Repo-only: no Slurm jobs, 0 external-code runs, no paid or live routing run (D3,
+D12).
+
+**Gate (card step 2), read from the verifier reports and VALIDATION before any change.**
+
+| Track | Merge | Verifier report | R-1 | V1 credit |
+|---|---|---|---|---|
+| R1 | 874541a01 | round 2 PASS; R-1 correctly failed (partial with attribution), R-2–R-4 pass | failed | no |
+| R2 | 19a94574d | PASS; PARTIAL by construction under escalation 113, R-1 not met | not met | no |
+| R3 | b6490962b | PASS; R-1–R-4 pass (all eight rows, CRFLUX-R3); physics review PASS | pass | yes |
+| R4 | 47838a63f | round 2 PASS; R-1–R-4 pass on the joint form (escalation 55, CRFLUX-R4) | pass | yes |
+
+- **F1C-7 (dependency):** used as the verifier judged it, reading (A), met (decisions.md, 2026-11-29 reopen addendum,
+  "V1:" line, after escalation 52); F1Cb merged 0d8194d0c. The maintainer may overrule this at CP1; V1 would then be
+  `skipped` by its card fallback and the two rows below would not stand.
+
+**Rows (card step 2; D12, Q9).** Both owner hep-statistics, state `tool`, `v1: false` until CP1, each in its own row;
+`propagation-global-fits` is unchanged; no SKILL.md description or v1 flag changes. Id-clash check at row creation: neither
+id nor any case id occurs among the map's row ids, items or cases, the routing case ids, or anywhere in the repository.
+- `positron-flux-source-term-fits` (R3): AMS-02 positron flux, diffuse plus exponential-cutoff source term, and the
+  significance of the cutoff (profile `theory:cr-positron-phenomenology` with `covariance_fit.py`).
+- `lepton-charge-sign-transition-fits` (R4): time-series fit of the e+/e- ratio across the polarity reversal
+  (`modulation_series_fit.py c90-fit`).
+
+**Routing cases (card step 3).** `v1-r3-positron-1` (en), `v1-r3-positron-2` (zh-Hant), `v1-r4-transition-1` (en),
+`v1-r4-transition-2` (zh-Hant): kind `out-of-v1`, `limited_support`, expected hep-statistics (set CRFLUX-V1). Then
+`tests/routing/make_cases.py` (503 cases) and `tools/capability_map.py --write` (67 rows, 13 outside v1; the table and two
+lines of the v1-scope block regenerated, nothing else in `routing-contract.md` changed).
+
+**V1-1 and the checks (card step 4), at 448e1ae5c (only this section is added after it).**
+
+| Check | Result |
+|---|---|
+| `tools/check_routing_static.py` | pass: 503 cases, no failed case, no coverage, topic or scope error |
+| `tools/capability_map.py --check` | ok, no stale table or scope declaration |
+| `tools/run_all_checks.py --module-timeout 1800 --jobs 4` | 33 pass, 1 fail, 0 skip; unittest 11414 run, 0 failures, 0 errors, 709 modules, all finished; the CLI checks pass |
+| the failure: `ams_optional` | only `tests_core`, `tests.core.test_provider_g3.PeriodGrammar.test_labels_in_use_are_admitted` (line 116, `set() is not true`); the same command on integration 6204bbcfb (clean detached worktree, removed after) fails identically, 318 modules each: pre-existing, escalation 29 |
+| `tools/check_relocation.py --jobs 4` | path with spaces, outside the repository, no symlinks, no file naming the source path: 32 pass, 1 fail (the same `ams_optional` failure), 1 skip (codex-plugin-load) |
+| `check_naming`, `reference_inventory --check`, `check_packaging`, `check_wiring` | pass (reference_inventory size warnings only) |
+| `workflow_check.py diff --work-package V1 --base 03b17bf8f` | ok, no problems |
+
+V1-1 is met apart from the pre-existing `ams_optional` failure, which also fails on integration (escalation 29). The rows
+rest on the F1C-7 reading above. Material for CP1 (the two tracks' VALIDATION anchors and tables) is kept outside the
+repository for RC.
+
+**Rework 1 (verifier REWORK, text only).** B1: the environment field above completed (toplevel, branch, clean start,
+ancestry, plan line recheck). S1: both rows' campaign provenance moved from `capability` to `note`; the table and the
+v1-scope block regenerated by `tools/capability_map.py --write` (two lines in the block, nothing else in
+`routing-contract.md`). Nit: `v1-r4-transition-2` wording 「轉變所需的時間」; `cases.json` regenerated by `make_cases.py`.
+No code changed; the checks are rerun at the rework commit: `check_routing_static`, `capability_map.py --check`,
+`make_cases.py` (no diff), `workflow_check.py diff`, `check_naming`, `reference_inventory --check`, `check_packaging` and
+`run_all_checks.py --part static --no-cli`.

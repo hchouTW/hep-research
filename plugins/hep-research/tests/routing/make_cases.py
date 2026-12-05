@@ -631,6 +631,11 @@ C = [
  ("dr-route-align-nat-1", "zh-Hant", "direct", "要怎麼用 Millepede 對準徑跡偵測器，並檢查 μ 子的動量刻度？", "hep-detector", [], None, None, {"set": "C5", "natural": True}),
  ("dr-route-veto-1", "en", "direct", "How do I measure the efficiency of the muon veto of our detector?", "hep-detector", ["muon systems", "efficiency and resolution"], None, None, {"set": "C5"}),
  ("dr-route-veto-nat-1", "zh-Hant", "direct", "我們偵測器的 μ 子否決系統效率要怎麼量測？", "hep-detector", [], None, None, {"set": "C5", "natural": True}),
+ # cr-flux-fits V1 (D12): one row per passed reproduction track, outside v1 until CP1; the closest owner gives the notice
+ ("v1-r3-positron-1", "en", "out-of-v1", "Fit the AMS-02 positron flux with a diffuse power-law term plus a source term with an exponential cutoff, and tell me how significant the cutoff is.", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
+ ("v1-r3-positron-2", "zh-Hant", "out-of-v1", "請用擴散項加上帶指數截斷的源項來擬合 AMS-02 正電子通量，並估計截斷的顯著性。", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
+ ("v1-r4-transition-1", "en", "out-of-v1", "Fit the time dependence of the AMS-02 e+/e- flux ratio across the solar polarity reversal, and give the transition duration and how its delay depends on energy.", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
+ ("v1-r4-transition-2", "zh-Hant", "out-of-v1", "請擬合 AMS-02 正負電子通量比在太陽磁極反轉期間的時間變化，給出轉變所需的時間，以及延遲如何隨能量改變。", "hep-statistics", [], None, None, {"set": "CRFLUX-V1", "limited_support": True}),
 ]
 
 cases = []
