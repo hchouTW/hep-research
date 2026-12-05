@@ -6,9 +6,9 @@
   "totals": {
     "external_runs": {
       "F1C+F1Cb": 2896,
-      "P2+R2": 2884
+      "P2+R2": 2918
     },
-    "jobs_submitted": 6031,
+    "jobs_submitted": 6065,
     "core_hours": 329.21,
     "reservations": [],
     "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -2313,12 +2313,13 @@
           "R2-r14": "APPR-R2-r14-r2-dv2",
           "R2-r15": "APPR-R2-r15-r2-var1",
           "R2-r16": "APPR-R2-r16-r2-var2",
-          "R2-r17": "APPR-R2-r17-r2-var3"
+          "R2-r17": "APPR-R2-r17-r2-var3",
+          "R2-r18": "APPR-R2-r18-r2-var4"
         }
       },
       "branch": null,
       "merge_commit": null,
-      "runs_used": 896,
+      "runs_used": 930,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -2343,7 +2344,8 @@
         "2026-12-05: anchors pass; radius-3 checks 1/4; toy pilot face fraction 0.51 → escalation 116 (maintainer A: global row not evaluable); best-mass verdicts iteration 1 not accepted; R2-r14 r2-dv2 APPROVE, submitted Slurm 8205075 (68; R2 686 incl. submitted)",
         "2026-12-05: all four fits converged (best-mass verdicts iteration 2); comparison and attribution recorded bc22c367b; R2-r15 r2-var1 APPROVE, submitted Slurm 8205177 (40; R2 726 incl. submitted)",
         "2026-12-05: variant stage 1 analysed (without null accepted, χ² 64.922; scan 80 GeV Δχ² 2.78); R2-r16 r2-var2 APPROVE, submitted Slurm 8205223 (85; R2 811 incl. submitted)",
-        "2026-12-05: variant without complete (Δχ² 2.78 at 80 GeV, 1.67σ); R2-r17 r2-var3 APPROVE, submitted Slurm 8205316 (85; R2 896 incl. submitted; past 798 expected, inside 2285 worst)"
+        "2026-12-05: variant without complete (Δχ² 2.78 at 80 GeV, 1.67σ); R2-r17 r2-var3 APPROVE, submitted Slurm 8205316 (85; R2 896 incl. submitted; past 798 expected, inside 2285 worst)",
+        "2026-12-05: variant with null converged (χ² 124.305); R2-r18 r2-var4 APPROVE, submitted Slurm 8205423 (34; R2 930 incl. submitted); wrap-up checks pass early (static 30/2 skipped/0, tests 70 OK, inventory)"
       ],
       "reason": null
     },
