@@ -16258,3 +16258,17 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   r2-anc, 16 runs: 2D DM off + on at each best-mass point; four random whitened directions, default_rng(20261205),
   radius 3 around the accepted without null, each with a 1D run and 2D DM off / on at 70 GeV; spec from scratch
   `make_anchor_check_spec.py`).
+- *Toy and check code (R2-R6, R2-R5 anchors), committed before its pilot and before any r2-anc analysis*
+  (`r2_driver.py toys`, `linear-check`): `linearised_inputs` (μ linear in (u, φ0, φ1) at the null refit by forward
+  differences of the exact forward model on the linear LIS; modulated templates T_m at s = 1; C at the null background),
+  `toy_scan` (bounded linear least squares, bvls, for the null and each mass with s ≥ 0), `whitened_radius` (in the
+  judged block of the null verdict's Fisher matrix), toy i from default_rng([seed, i]), every toy's radii kept so the
+  face count can be redone for any r_acc; `compare_point` (null and DM model, direct runs against the linear models:
+  |Δχ²| ≤ 0.1 and every bin within 0.1 σ). Checks: at the design centre the linear and direct models agree to 6e-11
+  in χ² (null) and 6e-13 (DM, 70 GeV). Tests: 24 OK.
+- *Indication from a 20-toy code test on the login node (not the pilot; no rule decision from it):* q_obs of the
+  linearised model is 4.05 (full model 4.27; both will be reported, as R2-R6 says). 10 of the 20 toys have a null or
+  best-DM fit beyond whitened radius 3 (radii up to 55), far more than the χ²₄ tail (about 6%): along some directions
+  the linearised fit moves transport a long way while φ0 leaves its 0.6 GV bound (φ0 sits on the bound in the data
+  fit, so the stencil's Fisher matrix does not see that direction). If the 100-toy pilot confirms a face fraction
+  ≥ 0.20, R2-R6 makes R2 stop and escalate.

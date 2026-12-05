@@ -17,6 +17,8 @@ Software checks establish contract consistency only, not physical validity.
   stencil helpers called; boundary KKT; damped Newton trial), with tests.
 - crflux r2: `r2_driver.py dm-scan`, the dark-matter scan of rule R2-R5 (linear null and template models, bounded
   Gauss-Newton fits with s >= 0, Delta chi2 per mass, Z_local), with tests.
+- crflux r2: `r2_driver.py toys` and `linear-check`, the global toys of rule R2-R6 (linearised scan by bounded
+  least squares, face radii kept per toy) and the direct-versus-linear checks of R2-R5/R2-R6, with tests.
 - batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
   distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
   so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes

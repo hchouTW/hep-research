@@ -28,6 +28,12 @@ Subcommands:
   dm-scan --case C --null-stage --null-campaign --null-verdict --design-stage --design-campaign --out SCAN.json
       R2-R5: the null refit and one DM fit per mass on the linear LIS model of the accepted null stencil and the
       linear templates of the design; Delta chi2(m), best mass, Z_local = sqrt(Delta chi2).
+  toys --null-stage ... --design-campaign (--n N | --first A --stop B) --seed S --r-acc R [--result F]
+      R2-R6: background-only toys of the scan on the model linearised at the null fit (bounded linear least squares
+      for the null and each mass, s >= 0); per toy the largest Delta chi2 and the whitened radii (face toys beyond
+      r_acc); the observed q of the same linearised model. Toy i uses default_rng([seed, i]).
+  linear-check --case C --null-stage --null-campaign --design-stage --design-campaign --points P.json --out
+      R2-R5 anchors and R2-R6 radius checks: null and DM model at direct runs against the linear models.
   primaries --response RESPONSE.json
       the calibration check of R2-R2 (p, He, C, O against Reinert and Winkler's eq:primariesFit in 10-200 GV).
 """
@@ -627,6 +633,151 @@ def cmd_dm_scan(a) -> int:
     return 0
 
 
+# ------------------------------------------------------------------------------------------------ toys (R2-R6)
+def toy_scan(mu0, G, T, L, lo, hi, y) -> dict:
+    """One linearised scan (R2-R6): mu = mu0 + G dp (+ s T_m), whitening L (C = L L^T fixed), dp in [lo, hi], s >= 0;
+    bounded linear least squares (bvls) for the null and for each template. Returns the null chi2 and dp, per-template
+    chi2 differences and the best template's index, dp and s."""
+    from scipy.optimize import lsq_linear
+    b = np.linalg.solve(L, np.asarray(y, dtype=float) - mu0)
+    A0 = np.linalg.solve(L, G)
+    r0 = lsq_linear(A0, b, bounds=(lo, hi), method="bvls")
+    c0 = float(np.sum((A0 @ r0.x - b) ** 2))
+    dchi, fits = [], []
+    for t in T:
+        A = np.column_stack([A0, np.linalg.solve(L, t)])
+        r = lsq_linear(A, b, bounds=(np.append(lo, 0.0), np.append(hi, np.inf)), method="bvls")
+        c = float(np.sum((A @ r.x - b) ** 2))
+        dchi.append(c0 - c)
+        fits.append(r.x)
+    k = int(np.argmax(dchi))
+    return {"chi2_null": c0, "dp_null": r0.x, "delta_chi2": np.asarray(dchi), "best": k, "dp_best": fits[k][:-1],
+            "s_best": float(fits[k][-1])}
+
+
+def linearised_inputs(lin, tpls, masses, setup1, case, null_fit, h=None):
+    """(mu0, G, T, L, lo, hi, p0) at the null fit: p = (u, phi0, phi1); G by forward differences of the exact forward
+    model on the linear LIS (backward where a bound blocks); T_m the modulated template (s = 1) at the null point;
+    C from the null's background prediction."""
+    p0 = np.array(list(null_fit["u"]) + [null_fit["phi0"], null_fit["phi1"]], dtype=float)
+    h = np.asarray(h if h is not None else [2e-3, 5e-4, 5e-3, 0.05, 0.05, 1e-3, 1e-3])
+    plo = np.array([b[0] for b in U_BOUNDS] + [PHI0_BOUNDS[0], PHI1_BOUNDS[0]])
+    phi = np.array([b[1] for b in U_BOUNDS] + [PHI0_BOUNDS[1], PHI1_BOUNDS[1]])
+
+    def mu_of(p):
+        return m.predict(lin.at(p[:5]), setup1, p[5], p[6])
+
+    mu0, bg0 = mu_of(p0)
+    G = np.empty((mu0.size, p0.size))
+    for k in range(p0.size):
+        step = h[k] if p0[k] + h[k] <= phi[k] else -h[k]
+        q = p0.copy()
+        q[k] += step
+        G[:, k] = (mu_of(q)[0] - mu0) / step
+    T = []
+    for mass in masses:
+        mu1, _ = m.predict(lin.at(p0[:5]), setup1, p0[5], p0[6], tpls[mass].at(p0[:5]), 1.0)
+        T.append(mu1 - mu0)
+    L = np.linalg.cholesky(setup1.covariance(case, bg0))
+    return mu0, G, T, L, plo - p0, phi - p0, p0
+
+
+def whitened_radius(du, F, judged) -> float:
+    J = list(judged)
+    d = np.asarray(du, dtype=float)[J]
+    return float(math.sqrt(d @ np.asarray(F, dtype=float)[np.ix_(J, J)] @ d))
+
+
+def cmd_toys(a) -> int:
+    if a.crflux_out:
+        os.environ["CRFLUX_OUT"] = a.crflux_out
+    setup1 = m.Setup1Data(str(Path(crflux_out()) / m.W17_DIR_DEFAULT))
+    nst = json.loads(Path(a.null_stage).read_text(encoding="utf-8"))
+    lin = null_linear_model(nst, responses(a.null_campaign))
+    F = np.asarray(fisher_of(json.loads(Path(a.null_verdict).read_text(encoding="utf-8"))))
+    dst = json.loads(Path(a.design_stage).read_text(encoding="utf-8"))
+    dst.setdefault("name", a.design_name)
+    masses = [float(x) for x in dst["masses_gev"]]
+    tpls = templates(dst, responses(a.design_campaign))
+    null = fit_point(lin, setup1, a.case, nst["centre_u"], trust_sigma(F, nst["judged"]))
+    mu0, G, T, L, lo, hi, p0 = linearised_inputs(lin, tpls, masses, setup1, a.case, null)
+    obs = toy_scan(mu0, G, T, L, lo, hi, setup1.y)
+    n = (a.stop - a.first) if a.stop is not None else a.n
+    if n is None or n <= 0:
+        raise SystemExit("toys: give --n, or --stop above --first")
+    rows = []
+    for i in range(a.first, a.first + n):
+        rng = np.random.default_rng([a.seed, i])
+        y = mu0 + L @ rng.standard_normal(mu0.size)
+        t = toy_scan(mu0, G, T, L, lo, hi, y)
+        rn = whitened_radius(t["dp_null"][:5], F, nst["judged"])
+        rb = whitened_radius(t["dp_best"][:5], F, nst["judged"])
+        rows.append({"toy": i, "q": float(t["delta_chi2"][t["best"]]), "best_mass_gev": masses[t["best"]],
+                     "r_null": rn, "r_best": rb, "face": bool(max(rn, rb) > a.r_acc)})
+    q_obs = float(obs["delta_chi2"][obs["best"]])
+    out = {"format": "r2-toys/1", "case": a.case, "seed": a.seed, "first": a.first, "n": n, "r_acc": a.r_acc,
+           "q_obs_linearised": q_obs, "best_mass_obs_gev": masses[obs["best"]],
+           "n_ge_obs": sum(r["q"] >= q_obs for r in rows), "n_face": sum(r["face"] for r in rows), "rows": rows}
+    if a.result:
+        Path(a.result).write_text(json.dumps(out, indent=1), encoding="utf-8")
+        print(json.dumps({k: out[k] for k in ("q_obs_linearised", "best_mass_obs_gev", "n", "n_ge_obs", "n_face")}))
+    else:                                     # a crflux_job tool chunk keeps the stdout JSON in its result
+        print(json.dumps(out))
+    return 0
+
+
+# ------------------------------------------------------------------------------------------------ linear checks
+CHECK_DCHI2 = 0.1     # R2-R5 anchors and R2-R6 checks (P2-R10's): |chi2_lin - chi2_direct| <= 0.1 ...
+CHECK_BIN_SIGMA = 0.1  # ... and every bin within 0.1 sigma_data
+
+
+def compare_point(lis_direct, excess_direct, lis_linear, excess_linear, setup1, case, phi1_fixed=None):
+    """Null and DM model at one point, direct runs against the linear models: chi2 profiled over phi (and s) for
+    each, and the largest bin deviation |mu_lin - mu_dir| / sigma_data at the direct fit's parameters."""
+    out = {}
+    sig = np.sqrt(np.diag(setup1.covariance(case, np.asarray(setup1.antiproton["values"]))))
+    for model, (ld, ed, ll, el) in {"null": (lis_direct, None, lis_linear, None),
+                                    "dm": (lis_direct, excess_direct, lis_linear, excess_linear)}.items():
+        cd, xd = profiled_chi2(ld, setup1, case, phi1_fixed, ed)
+        cl, _ = profiled_chi2(ll, setup1, case, phi1_fixed, el)
+        s_val = xd[2] if ed is not None else 0.0
+        mud, _ = m.predict(ld, setup1, xd[0], xd[1], ed, s_val)
+        mul, _ = m.predict(ll, setup1, xd[0], xd[1], el, s_val)
+        dev = float(np.max(np.abs(mul - mud) / sig))
+        out[model] = {"chi2_direct": cd, "chi2_linear": cl, "delta": cl - cd, "max_bin_dev_sigma": dev,
+                      "pass": bool(abs(cl - cd) <= CHECK_DCHI2 and dev <= CHECK_BIN_SIGMA)}
+    out["pass"] = out["null"]["pass"] and out["dm"]["pass"]
+    return out
+
+
+def cmd_linear_check(a) -> int:
+    """Points file {"points": [{"name", "u", "mass_gev", "oned": [campaign, label], "off": [...], "on": [...]}]}."""
+    setup1 = m.Setup1Data(str(Path(crflux_out()) / m.W17_DIR_DEFAULT))
+    nst = json.loads(Path(a.null_stage).read_text(encoding="utf-8"))
+    lin = null_linear_model(nst, responses(a.null_campaign))
+    dst = json.loads(Path(a.design_stage).read_text(encoding="utf-8"))
+    dst.setdefault("name", a.design_name)
+    tpls = templates(dst, responses(a.design_campaign))
+    pts = json.loads(Path(a.points).read_text(encoding="utf-8"))["points"]
+    cache = {}
+
+    def run(ref):
+        if ref[0] not in cache:
+            cache[ref[0]] = responses(ref[0])
+        return m.lis_tables(cache[ref[0]][ref[1]]["isotopic_lis"])
+    rows = []
+    for p in pts:
+        u = np.asarray(p["u"], dtype=float)
+        exd = m.excess_table(run(p["on"]), run(p["off"]))
+        r = compare_point(run(p["oned"]), exd, lin.at(u), tpls[float(p["mass_gev"])].at(u), setup1, a.case,
+                          a.phi1_fixed)
+        rows.append(dict(r, name=p["name"]))
+    out = {"format": "r2-linear-check/1", "case": a.case, "rows": rows, "all_pass": all(r["pass"] for r in rows)}
+    Path(a.out).write_text(json.dumps(out, indent=1), encoding="utf-8")
+    print(json.dumps([{k: r[k] for k in ("name", "pass")} for r in rows]))
+    return 0
+
+
 # ------------------------------------------------------------------------------------------------ primaries
 def reinert_winkler_lis(R, a, rl, g):
     return R / math.sqrt(R * R + rl * rl) * a * R ** (-g) * (1 + (R / 275.0) ** (0.157 / 0.074)) ** 0.074
@@ -711,11 +862,37 @@ def main(argv=None) -> int:
     p.add_argument("--phi1-fixed", type=float, default=None)
     p.add_argument("--crflux-out", default=None)
     p.add_argument("--out", required=True)
+    p = sub.add_parser("toys")
+    p.add_argument("--case", default="without")
+    p.add_argument("--null-stage", required=True)
+    p.add_argument("--null-campaign", required=True)
+    p.add_argument("--null-verdict", required=True)
+    p.add_argument("--design-stage", required=True)
+    p.add_argument("--design-campaign", required=True)
+    p.add_argument("--design-name", default="dmw")
+    p.add_argument("--n", type=int, default=None)
+    p.add_argument("--first", type=int, default=0)
+    p.add_argument("--stop", type=int, default=None, help="toys first .. stop-1 (a campaign chunk's item range)")
+    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--r-acc", type=float, required=True)
+    p.add_argument("--crflux-out", default=None)
+    p.add_argument("--result", default=None, help="write the full JSON here (else it goes to stdout)")
+    p = sub.add_parser("linear-check")
+    p.add_argument("--case", required=True)
+    p.add_argument("--null-stage", required=True)
+    p.add_argument("--null-campaign", required=True)
+    p.add_argument("--design-stage", required=True)
+    p.add_argument("--design-campaign", required=True)
+    p.add_argument("--design-name", default="dmw")
+    p.add_argument("--points", required=True)
+    p.add_argument("--phi1-fixed", type=float, default=None)
+    p.add_argument("--out", required=True)
     p = sub.add_parser("primaries")
     p.add_argument("--response", required=True)
     a = ap.parse_args(argv)
     return {"requests": cmd_requests, "search": cmd_search, "next-stage": cmd_next_stage,
             "stencil": cmd_stencil, "verdict": cmd_verdict, "dm-scan": cmd_dm_scan,
+            "toys": cmd_toys, "linear-check": cmd_linear_check,
             "primaries": cmd_primaries}[a.cmd](a)
 
 

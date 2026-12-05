@@ -212,6 +212,38 @@ class TrustSigma(unittest.TestCase):
         self.assertAlmostEqual(sig[2], 1.0)
 
 
+class Toys(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(5)
+        self.G = rng.normal(size=(30, 3))
+        x = np.linspace(-2, 2, 30)
+        self.T = [np.exp(-(x - c) ** 2) for c in (-1.0, 0.0, 1.0)]
+        self.L = np.eye(30)
+        self.lo, self.hi = np.array([-np.inf, -np.inf, 0.0]), np.array([np.inf, np.inf, np.inf])
+
+    def test_no_signal_gives_zero(self):
+        t = drv.toy_scan(np.zeros(30), self.G, self.T, self.L, self.lo, self.hi, np.zeros(30))
+        self.assertAlmostEqual(float(np.max(t["delta_chi2"])), 0.0, places=10)
+        self.assertEqual(t["s_best"], 0.0)
+
+    def test_finds_an_injected_template(self):
+        y = 3.0 * self.T[1] + self.G @ np.array([0.2, -0.1, 0.3])
+        t = drv.toy_scan(np.zeros(30), self.G, self.T, self.L, self.lo, self.hi, y)
+        self.assertEqual(t["best"], 1)
+        self.assertAlmostEqual(t["s_best"], 3.0, places=8)
+        self.assertGreater(float(t["delta_chi2"][1]), 1.0)
+        self.assertTrue(np.allclose(t["dp_best"], [0.2, -0.1, 0.3], atol=1e-8))
+
+    def test_negative_signal_stays_at_zero(self):
+        t = drv.toy_scan(np.zeros(30), self.G, self.T, self.L, self.lo, self.hi, -3.0 * self.T[0])
+        self.assertGreaterEqual(t["s_best"], 0.0)
+        self.assertGreaterEqual(float(np.min(t["delta_chi2"])), -1e-9)
+
+    def test_whitened_radius(self):
+        F = np.diag([4.0, 9.0, 1.0, 1.0, 1.0])
+        self.assertAlmostEqual(drv.whitened_radius([0.5, 1 / 3, 7.0, 0, 0], F, [0, 1]), math.sqrt(2.0))
+
+
 class Significance(unittest.TestCase):
     def test_paper_local_values(self):
         self.assertAlmostEqual(m.z_local(3.5), 1.87, places=2)     # Table II: 1.9 sigma
