@@ -16310,3 +16310,57 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   the direction φ0 opens when it leaves its 0.6 GV bound, where the linear model does not hold). Beside it, labelled
   information only and not a result: the pilot's linearised p ≈ 0.12 ± 0.03 (12 of 100 toys with q ≥ 4.05). No
   Gross–Vitells value and no full toy campaign. Every other row is still compared.
+- *Thread cap:* every login-node analysis runs with nice and OMP/OPENBLAS/MKL_NUM_THREADS=2 (the R2-r14 approver saw
+  about 30 cores for one verdict); the three R2 modules now default these variables to 2 before NumPy loads
+  (a6b49b2b8; 32 tests OK, the suite runs in 1.4 s instead of 36 s).
+- *R2-r14* (r2-dv2, Slurm 8205075): 68/68 COMPLETED, 0 normalisation warnings. R2 runs used: 686.
+- **Best-mass verdicts, iteration 2: both accepted (R-3).** With correlations, 10 TeV: EDM 1.7e-7 against 7.0e-5,
+  eigenvalues 1.000–1.014, KKT of V_c = 0 passes; χ² 122.908 (B/C 69.82, p̄ 53.09), φ0 0.60, φ1 1.198,
+  ⟨σv⟩ 8.61 × 10⁻²⁵ cm³/s; `verdicts/dv2-with.json` sha256 317c82d6…. Without, 70 GeV: EDM 5.9e-8 against 9.4e-5,
+  eigenvalues 0.988–1.008, KKT passes; χ² 60.208 (B/C 39.04, p̄ 21.16), φ0 0.60, φ1 1.561, ⟨σv⟩ 0.709 × 10⁻²⁶;
+  `verdicts/dv2-without.json` sha256 106d7165….
+- **The comparison (partial reproduction under escalation 113; recorded, not passed).** Converged fits only.
+
+  | row | paper | R2 | window | within |
+  |---|---|---|---|---|
+  | χ²_tot no DM, with corr. | 137.6 (B/C + p̄ part 126.2) | 123.75 (AMS/PAM not evaluable) | ±4.1 | not evaluable (B/C + p̄: −2.45) |
+  | χ²_tot no DM, without | 81.7 (B/C + p̄ part 70.2) | 64.47 | ±3.0 | not evaluable (B/C + p̄: −5.73) |
+  | χ²_B/C with / without | 67.3 / 41.4 | 69.72 / 39.25 | ±3.37 / ±2.07 | yes / no (−2.15) |
+  | χ²_p̄ with / without | 58.9 / 28.8 | 54.03 / 25.23 | ±2.95 / ±2.0 | no (−4.87) / no (−3.57) |
+  | χ²_AMS/PAM | 11.3 / 11.4 | — | ±2.0 | not evaluable (escalation 113) |
+  | Δχ² with | 0.3 | 0.843 (123.750 − 122.908) | ±1.0 | yes |
+  | Δχ² without | 3.5 | 4.267 (64.475 − 60.208) | ±1.0 | yes |
+  | correlation effect | 3.2 | 3.424 | ±1.0 | yes |
+  | local, with | 0.5σ, below 2σ | 0.92σ | below 2σ | yes |
+  | local, without | 1.9σ, below 2.5σ | 2.07σ | below 2.5σ | yes |
+  | best m_DM, without | 76 GeV, 50–115 | 70 GeV | 50–115 GeV | yes |
+  | global, without | 0.8σ, below 1σ | — | toys | not evaluable (escalation 116; information: p ≈ 0.12) |
+  | best m_DM, with | 88 GeV | 10 TeV (end of range); low-mass peak 70 GeV, Δχ² 0.49 | no window | — |
+
+  Table IV attribution (with correlations, no DM; paper / R2): K0 39.8 / 34.52 kpc²/Gyr, δ 0.464 / 0.4898, η −0.86 /
+  −0.941, V_a 45.1 / 44.74 km/s, V_c 0 / 0.51 km/s, φ0 0.72 / 0.60 GV (both on a bound of 0.6–0.72), φ1 0.75 /
+  1.225 GV. The causes are the ones below (different primaries, boron cross sections and the missing AMS/PAM term,
+  which fixed φ1 in the paper and is absent here, so φ1 and φ0 move to absorb the low-rigidity p̄ shape).
+- **Attribution at the converged fits** (`r2_driver.py attribute` at a6b49b2b8; `attribution/null-{with,without}.json`,
+  `dm-{with,without}.json`; φ re-profiled, transport held):
+
+  | cause | null with | null without | DM with | DM without |
+  |---|---|---|---|---|
+  | AMS/PAM term absent (paper's value) | −11.3 | −11.4 | — | — |
+  | C_xs removed from p̄ | +0.22 | +48.11 | +0.11 | +10.51 |
+  | primaries: p̄ source rescaled to Reinert–Winkler (source ratio 0.85–0.99) | +1.51 (p̄ +1.64) | +2.75 (p̄ +2.75) | −0.33 | +5.63 |
+  | 2D instead of 1D background (bench ratio, φ fixed) | +1.54 | +18.61 | +1.73 | +18.29 |
+  | B/C over 63 bins (4 lowest dropped) | 66.98 (−2.74) | 39.14 (−0.11) | 67.05 | 39.00 |
+
+  Reading: the B/C rows sit inside or at the edge of their windows; the p̄ rows are 3.6–4.9 below the paper. The
+  primaries departure (escalation 115) moves χ²_p̄ by +1.6 (with) and +2.8 (without) toward the paper and, at fixed
+  transport, would cut Δχ²(without) from 4.27 to 1.38: the largest single sensitivity of the DM rows. The remaining
+  differences are attributed to the missing source covariances (Σ^{B/C,source}, the primary part of Σ^{p̄,source}; a
+  positive-definite source term lowers χ² at a fixed point, so its absence works against the observed sign for p̄)
+  and to the boron cross sections (USINE's GALPROP17 OPT12 against Reinert and Winkler's), stated as a remainder.
+- *φ1-fixed variant (escalation 113):* on the accepted null stencils' linear models, the variant minima
+  (`search/variant-phi1-fixed-prediction.json`) are χ² 124.29 (with, φ1 0.75; whitened step 0.58 from the main null,
+  > 0.3, so R2-R3 runs a search stage) and 64.92 (without, φ1 0.77; step 0.21 and predicted decrease 0.043, so its
+  search is done and R2-R4 runs). Frozen together (campaign r2-var1, 40 runs, crflux-r2-run9 at a6b49b2b8): the with
+  search stage vs1 (centre + 5 steps, h = 1/√F_kk of the v2-with Hessian) and the without stencil vv1 (33 + 1 KKT,
+  Fisher of v2-without). Analysis with `--phi1-fixed 0.75` / `0.77`; the variant scans use the r2-dmw design.
