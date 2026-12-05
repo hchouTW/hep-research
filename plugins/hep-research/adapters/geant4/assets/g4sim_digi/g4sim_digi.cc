@@ -154,6 +154,9 @@ struct Job {
 
 Job ReadJob(const Value& j) {
   if (j.at("schema", "job").str != "g4sim-digi-job/1") throw minijson::JsonError("job: not a g4sim-digi-job/1");
+  // D83 (9): conditions are not read here, so a job that carries them is refused rather than digitized without them; the key counts even
+  // when it is null, as Python tests `"conditions" in job`. event_time_ns alone is never read and stays accepted.
+  if (j.has("conditions")) throw minijson::JsonError("conditions: g4sim_digi does not read conditions; digitize the job in Python");
   Job job;
   const Value& stage = j.at("stage", "job");
   job.stageName = stage.at("name", "stage").str;
