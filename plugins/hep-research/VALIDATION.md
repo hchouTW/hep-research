@@ -15577,3 +15577,35 @@ test_p2_big_toys.py) is cosmetic:
     ok. `gaps --base 9fbb50002`: ok. tests.adapters.test_batch_privacy: 4 tests OK. check_naming: 0 new findings.
   - reference_inventory --check went stale because the companion (not excluded like VALIDATION.md) cites
     cosmic-ray-propagation.md; the generated inventory was regenerated in the same commit (citations 24 → 25).
+
+**P2 review fix (escalation 112): B1/S-items tool recorded before use (review-fix worker, 2026-12-05).**
+`lanes/dm/slimdm/p2_review_fix.py` sha256 89fb4f32b35845257d7a4a80ef894376fb16096debd9d4ee5e0ce9a14b0ed1b6
+(campaign interpreter py313, scipy; usage `p2_review_fix.py <CRFLUX_OUT/p2/lanes> <examples/pbar-dm-search> <out dir>`;
+it writes new files only and refuses to overwrite). Input to it: the final physics review at 783e14427
+(`$CRFLUX_OUT/merge-p2/physics-review.md`: B1, S1–S7).
+- *Inputs (sha256-checked, none modified):* the four anchored finals (SLIM ca428d69 / f84ba98c, BIG cef44270 / 87e08e3f),
+  the four P2-R9 nulls, the four Gross–Vitells records, the four toy-pilot judgements, the four base check judgements
+  that the finals name (SLIM esc103 2030e529 / f1041e7d; BIG e103-noscan 6293fc86 / f2b9e3b1), the r2 family table
+  26eda850, the survival column a6eec782 and the gate re-run 60f1871a. scan_limits.py must be 90123ba1 (the code
+  the Gross–Vitells records used).
+- *B1:* a computed row (status ok) whose best-fit χ² exceeds the final's own χ²_null by more than 0.01 is a
+  mixed-model row, not a profile-likelihood row. It is marked not computed (limit and local value), with the reason
+  "mixed-model reference above the null (B1, escalation 112)"; its recorded numbers move under `b1_original`. The
+  0.01 floor sits far above the recorded null offset (the SLIM finals take q0 against the esc100 null, ≤ 9.4e-5 from the
+  esc103 null; base-model ŝ = 0 rows show exactly that offset) and below every a2b excess. The remaining ok rows
+  that use anchor a2b get `mixed_model` ("base-model null against a bound-centred anchor; q0 a lower bound, s_95
+  likely conservative"). Any such row in BIG stops the tool.
+- *Stops with exit 3 and writes nothing* if any governing Z_local (escalation 109 convention), any limit-computed
+  maximum, the final() summary, any Z_global (Gross–Vitells recomputed with scan_limits.gross_vitells on the bb̄-NFW
+  nominal scan with the B1 masses dropped, and on the recorded scan) or the survival inputs would change.
+- *Also computes (information for S2–S5; no rule change):* the S1 label per combination from the null's `gof`; the S2
+  counts of rows resting on base-model points beyond the innermost failed base check, and the sensitivity with r_acc
+  cut there; the S3 predicted face fraction P(χ²₅ > r_acc_0²); the S4 Gross–Vitells-form value of every local line
+  with Z_local ≥ 3 outside the trials set, over its own ŝ-covered grid (N = upcrossings of 0.5, plus 1 if the scan
+  starts above 0.5, at least 1; with and without the B1 rows); the S5 counts of limits at δγ_inj = 0.
+- *Outputs (new):* `lanes/dm/slimdm/review-fix/` final-xs1d-r2.json, final-xs2d-r2.json (full copies with B1 applied,
+  `limits_label` filled, `stated` corrected), review-fix-sidecar.json (labels for all four finals, the B1 list, every
+  check and the S2–S5 numbers), p25-family-table-r3.json, p23-lines-r3.md.
+- *Deviation, stated:* while writing it, development versions were run three times with output to a scratch folder
+  outside `$CRFLUX_OUT` (no input changed). Those outputs are not used. The records in the next entry come from the
+  single run of this recorded file.
