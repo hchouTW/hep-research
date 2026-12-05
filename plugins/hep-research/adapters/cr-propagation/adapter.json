@@ -1,6 +1,6 @@
 {
  "id": "adapter:cr-propagation",
- "version": "0.4.0",
+ "version": "0.5.0",
  "status": "proposed",
  "purpose": "Run a cosmic-ray propagation code from a JSON run spec in a recorded environment and turn each run into one grid-node prediction (representation grid, the node in parameter_point) that the comparison gate and covariance_fit.py model tabulated-grid consume unchanged; translate a transport block (contracts ext_theory_spec.transport) into a USINE V3.5 run with every inexpressible item recorded, read USINE's local-flux tables into ratios of bin integrals, and serve USINE as the cr-provider/1 provider 'usine'; translate a transport block into a DRAGON2 run with every inexpressible item recorded and serve DRAGON2 as the cr-provider/1 provider 'dragon2' (ratios of bin integrals on ekn or rigidity bins); serve the hep-ml Gaussian-process emulator of USINE B/C (E2) as provider 'emulator', refusing points outside its training domain; optional, required by no skill",
  "tools": [

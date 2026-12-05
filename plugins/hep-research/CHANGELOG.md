@@ -5,6 +5,9 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux p2: `adapters/cr-propagation` adapter 0.5.0 (docs/adapter-authoring.md "Changing an adapter"; as E2's 0.4.0
+  for its added provider): P2 adds the provider `emulator-pbar`. Every provider declares its own version, so no cache
+  key changes.
 - crflux p2: provider usine 0.8.1 (decisions.md escalation 78): the DM_HALO Species line is written before
   ASTRO_STD's (5d84d939f), so USINE V3.5 registers the dark-matter source; 0.8.0 DM results are invalid and 0.8.0 is
   not in REUSABLE_RUN_VERSIONS (bump afdee85b8, conformance re-run). Requests without a dark_matter block are
