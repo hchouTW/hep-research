@@ -16112,3 +16112,16 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   p̄ 27.29) → 64.43 predicted at (64.5554, 0.4808, −0.9870, 46.21, 0), φ0 0.60, φ1 1.04 (whitened step 11.9).
   Not done. S1 (the restart the rule calls for after a correction) puts each case's centre at its S0 minimiser, with
   the corrected primaries and steps h_k = clip(1/√F_kk, h0/4, 4 h0); S0's Jacobian is not reused.
+
+**Resumption 3 (2026-12-05): search stage S1; the primaries check fails again, R2 stops (rule R2-R2).**
+- *R2-r3* (r2-s1, Slurm 8199843): 12/12 COMPLETED on hpa-wn32, about 54 s each, 0 normalisation warnings
+  (`batch/r2-s1-status-1.json`). R2 runs used: 22.
+- *Primaries check after the second correction* (`checks/primaries-s1-c0000.json`, `-c0006.json`): largest
+  deviation over 10–200 GV on the check's grid, s1-with-c / s1-without-c: **p 3.4% / 3.7% (fail)**, He 2.0% / 2.3%,
+  C 0.8% / 1.1% (pass), O 14.5% / 14.6% (recorded). On a 40-point grid the p ratio runs 1.062 at 10 GV, 0.992 at
+  33 GV and 1.042 at 200 GV (above 3% in 18–22% of 10–200 GV, at both ends): curvature that a slope-and-norm
+  correction of the source cannot remove (USINE's single power-law source against eq:primariesFit's low-energy
+  factor and break). The rule's second failure stops R2 and is escalated; no further run is requested.
+- *Search on S1, information only* (`search/s1-search.json` sha256 9fc23cd9…): with correlations χ² 124.06 at the
+  centre (B/C 69.87, p̄ 54.19; φ0 0.631, φ1 1.069) → 123.70 predicted (whitened step 0.71); without, 65.95 (B/C 40.99,
+  p̄ 24.96; φ0 0.60, φ1 0.886) → 64.26 (step 1.35). Not done; nothing is compared (R-3).
