@@ -350,7 +350,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "404421f76 2026-12-05"
+   "last_commit": "fb46f698c 2026-12-05"
   },
   {
    "path": "skills/hep-authoring/references/figures-and-tables.md",
@@ -430,7 +430,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "aec27201f 2026-12-05"
+   "last_commit": "53f6129bb 2026-12-05"
   },
   {
    "path": "skills/hep-authoring/references/latex-mechanics-and-tooling.md",
@@ -1364,7 +1364,7 @@
     "skills/hep-computing/references/semantic-naming.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "2fe11de6f 2026-12-05"
+   "last_commit": "a01c4f275 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/environments-and-containers.md",
@@ -1750,7 +1750,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "aec27201f 2026-12-05"
+   "last_commit": "53f6129bb 2026-12-05"
   },
   {
    "path": "skills/hep-computing/references/software-architecture.md",
@@ -2684,7 +2684,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "aec27201f 2026-12-05"
+   "last_commit": "53f6129bb 2026-12-05"
   },
   {
    "path": "skills/hep-detector/references/ground-based-detection-arrays.md",
@@ -3230,7 +3230,7 @@
     "hep-measurement",
     "hep-statistics"
    ],
-   "last_commit": "404421f76 2026-12-05"
+   "last_commit": "fb46f698c 2026-12-05"
   },
   {
    "path": "skills/hep-detector/references/sensor-and-gas-transport-tools.md",
@@ -3481,7 +3481,7 @@
     "hep-statistics",
     "hep-theory"
    ],
-   "last_commit": "aec27201f 2026-12-05"
+   "last_commit": "53f6129bb 2026-12-05"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/muon-detector.md",
@@ -4407,7 +4407,7 @@
     "skills/hep-ml/references/sbi-training.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "aec27201f 2026-12-05"
+   "last_commit": "53f6129bb 2026-12-05"
   },
   {
    "path": "skills/hep-ml/references/mixed-precision.md",
@@ -5075,7 +5075,7 @@
     "skills/hep-review/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "aec27201f 2026-12-05"
+   "last_commit": "53f6129bb 2026-12-05"
   },
   {
    "path": "skills/hep-review/references/evidence-and-adjudication.md",
@@ -5101,7 +5101,7 @@
     "skills/hep-review/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "aec27201f 2026-12-05"
+   "last_commit": "53f6129bb 2026-12-05"
   },
   {
    "path": "skills/hep-review/references/storage-continuity-and-export.md",
@@ -5143,7 +5143,7 @@
     "tests/skills/hep_review/test_g1_review_fixes.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "aec27201f 2026-12-05"
+   "last_commit": "53f6129bb 2026-12-05"
   },
   {
    "path": "skills/hep-statistics/references/astroparticle-statistics.md",

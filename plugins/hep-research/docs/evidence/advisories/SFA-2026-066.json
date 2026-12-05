@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-066",
  "published": "2026-12-04T00:00:00Z",
- "modified": "2026-12-04T00:00:00Z",
+ "modified": "2026-12-05T12:00:00Z",
  "severity": "S2",
  "ledger": [
   "SIMCAL-CHAIN-INJECTION-INTO-NODE5",
@@ -21,6 +21,9 @@
      "events": [
       {
        "introduced": "0.67.0"
+      },
+      {
+       "fixed": "0.75.0"
       }
      ]
     }
@@ -28,7 +31,7 @@
    "database_specific": {
     "introduced_commit": "f4603c8cf1157b2fd92e48013c019c13919dfc46",
     "fixed_commit": "11e0241ac47a0c6d3546fc0c985e31f7bc2f3e09",
-    "fixed_basis": "fixed in 11e0241ac47a0c6d3546fc0c985e31f7bc2f3e09 on detector-content/h-unit/H-SIMCAL-EDGES, not yet released"
+    "fixed_basis": "fixed in 11e0241ac47a0c6d3546fc0c985e31f7bc2f3e09 on detector-content/h-unit/H-SIMCAL-EDGES (PR #453), released in 0.75.0"
    }
   }
  ],

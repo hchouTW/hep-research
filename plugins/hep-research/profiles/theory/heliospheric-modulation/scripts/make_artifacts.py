@@ -21,7 +21,7 @@ if str(HERE.parents[3]) not in sys.path:  # the plugin root, for core.repro
     sys.path.append(str(HERE.parents[3]))
 from core import repro  # noqa: E402
 PROFILE_ID, PROFILE_VERSION = "theory:heliospheric-modulation", "0.1.0"
-PLUGIN_VERSION, CONTRACTS = "0.74.0", "3.29.0"
+PLUGIN_VERSION, CONTRACTS = "0.75.0", "3.29.0"
 CREATED = "2026-10-15"
 SPEC_PATH = PROFILE / "derivations" / "theory-spec.json"
 CORE_KEYS = ("unit_system", "hbar_c_one", "metric_signature", "coupling_normalization", "renormalization_scheme",
