@@ -16364,3 +16364,23 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   search is done and R2-R4 runs). Frozen together (campaign r2-var1, 40 runs, crflux-r2-run9 at a6b49b2b8): the with
   search stage vs1 (centre + 5 steps, h = 1/√F_kk of the v2-with Hessian) and the without stencil vv1 (33 + 1 KKT,
   Fisher of v2-without). Analysis with `--phi1-fixed 0.75` / `0.77`; the variant scans use the r2-dmw design.
+
+**Resumption 13 (2026-12-05): the φ1 values of the variant; variant stage 1.** Integration 8a4fc736f merged (9abf28ed4).
+- *Orchestrator decision (8a4fc736f, raised by the R2-r15 approver):* Table IV gives φ1 = 0.75 (0.75) with
+  correlations and 0.81 (0.77) without, the bracket being the fit without dark matter. In the φ1-fixed variant each
+  fit uses its own row's value: nulls 0.75 (with) and 0.77 (without); best-mass DM fits 0.75 (with) and 0.81
+  (without). The variant's Δχ² with one common φ1 per case (the null's value) is reported beside, as information.
+  φ1 is fit-side only: no extra provider runs.
+- *R2-r15* (r2-var1, Slurm 8205177): 40/40 COMPLETED, 0 normalisation warnings. R2 runs used: 726.
+- *Variant, without correlations, null (φ1 0.77): verdict accepted* (`verdicts/vv1-without.json`): EDM 6.1e-5 against
+  7.9e-5, eigenvalues 0.96–1.10, KKT of V_c = 0 passes; χ² 64.922 (B/C 39.36, p̄ 25.57), φ0 0.60.
+- *Variant, with correlations, null (φ1 0.75): search stage vs1 done* (`search/vs1-search.json`): χ² 124.311 at the
+  centre → 124.296 predicted at u = (64.5293, 0.4868, −0.9615, 46.19, 0.387), step 0.126, decrease 0.016; its R2-R4
+  stencil is frozen (below).
+- *Variant scan, without* (r2-dmw templates, null linear model from the accepted vv1 stencil):
+  `scans/scan-variant-without-phi1-0.81.json` (DM fits at φ1 0.81) and `-0.77.json` (common φ1). Own-row values:
+  best mass 80 GeV, Δχ² = χ²_null(0.77) − χ²_DM(0.81) = 2.78 (Z_local 1.67σ), ⟨σv⟩ 0.66 × 10⁻²⁶; information, common
+  φ1 0.77: 80 GeV, Δχ² 2.58 (1.61σ). Preliminary until the DM fit passes R2-R4.
+- *Frozen (campaign r2-var2, 85 runs, crflux-r2-run9 at a6b49b2b8):* the R2-R4 stencil of the with-correlations
+  variant null (51: all five coordinates interior) and of the without variant DM fit at 80 GeV (φ1 0.81; 33 + 1 KKT,
+  Fisher of vv1-without).
