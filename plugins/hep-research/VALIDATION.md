@@ -15846,3 +15846,56 @@ note of the entry above.
 - **ALL-3: MET.** The B1 and B2 failures are fixed and pass; the static part passes; the remaining failures of the
   full merge-prep run are the merge-time literals, which pass in the merge trial with the widened edit, and
   ams_optional's escalation-29 failure, identical on integration (verify.md).
+
+## CRFLUX-R2 — 2026-12-05 (environment env-slurm)
+
+WP R2 of cr-flux-fits (plan r15 §R, track R2; acceptance R-1 to R-4 and ALL-1 to ALL-7; reopened by the maintainer
+on 2026-11-29, dispatched after P2's merge): reproduction of Setup 1 of Heisig, Korsmeier and Winkler 2020 (Phys.
+Rev. Research 2, 043017; arXiv:2005.04237) with the usine provider (0.8.1) and P2's tools, called, never edited.
+Python 3.13 (the campaign's py313 environment). The login node runs offline translations and static checks only;
+every USINE run is a Slurm job of an approved campaign (§0.13).
+
+**Environment field (ALL-1).** Worktree `<toplevel>/.claude/worktrees/crflux-r2` (`git rev-parse --show-toplevel`),
+branch `worktree-crflux-r2` (`git branch --show-current`), `git status --porcelain` empty at start
+(2026-12-05T06:45Z), base = integration 01bd2d1ed. Prerequisite merges P2 90f78147f, F1C ef5c819e8 (Gate F) and
+F1Cb 0d8194d0c are ancestors of HEAD (`git merge-base --is-ancestor`, all true). D9 base exception: the branch starts
+at the integration HEAD, not `main`. Plan line numbers rechecked on this base: the §R card starts at line 705 of
+`docs/dev/cr-flux-fits/cr-flux-fits-plan.md`, the R2 target row is line 719 and the R2 tolerance rows are lines
+734-738.
+
+**Tolerance rows (§R, copied unchanged; they may be tightened, never loosened).**
+
+| Track | Quantity | Pass window | Reason |
+|---|---|---|---|
+| R2 | χ²_tot without dark matter, with correlations / without them | 137.6 / 81.7, each within ±max(3, 3%), i.e. ±4.1 / ±3.0; every per-dataset χ² (B/C, p̄, AMS/PAMELA) within ±max(2, 5%) of Table 2 | a different two-zone implementation (USINE) and the cross-section inputs |
+| R2 | Δχ² from dark matter, with correlations / without them | 0.3 / 3.5, each within ±1.0 | Δχ² cancels most common-mode code differences |
+| R2 | effect of the correlations: Δχ²(without) − Δχ²(with) | 3.2 within ±1.0 | this is the paper's main finding |
+| R2 | verdicts | with correlations, local significance below 2σ (paper 0.5σ); without, local below 2.5σ (paper 1.9σ) and global below 1σ (paper 0.8σ), with the global value from background-only toys of the scan; without correlations, best m_DM in 50–115 GeV (paper 76). With correlations there is no mass window: Δχ² = 0.3 does not localize the mass | the paper's conclusion is the reproducible content |
+| R2 | Table 4 transport parameters (K0 39.8 kpc²/Gyr, δ 0.464, η −0.86, V_a 45.1 km/s, φ0 0.72 GV, φ1 0.75 GV, with correlations and no dark matter) | attribution only, no pass window (the table gives no errors) | reported beside the fit with each difference attributed |
+
+**Literature numbers (hep-citations).** Ledger first: ams02:C251 (Setup 1 data and χ², full-text, 2026-11-22),
+ams02:C252 (the AMS/PAMELA ratio construction of Reinert and Winkler 2018), crpb:C18 (Setup 1's p̄ production
+cross sections). Then the primary source at full text: the arXiv e-print source of 2005.04237 as P1 fetched it
+(https://arxiv.org/e-print/2005.04237, 2026-11-23T10:16Z; `$CRFLUX_OUT/p1/raw/heisig2020/src.tar.gz` sha256
+3e4eed4e…52d3, `main.tex` sha256 4d3e185b…8205), read 2026-12-05: "Methodology" (`sec:crmde`, Setup 1), "Results" with the χ² table (`tab:res`,
+Table II) and "Cosmic-ray propagation parameters" (`app:cr_prop`) with `tab:propa` (Table IV). Every number of the §R R2 row matches the source:
+- Table II, Setup 1, χ² with (without) dark matter: without correlations B/C 40.4 (41.4), p̄ 26.2 (28.8), AMS/PAM
+  11.5 (11.4), total 78.2 (81.7); with correlations B/C 67.3 (67.3), p̄ 58.8 (58.9), AMS/PAM 11.2 (11.3), total 137.3
+  (137.6); m_DM 76 / 88 GeV; ⟨σv⟩ 0.73 / 0.4 × 10⁻²⁶ cm³/s; Δχ² 3.5 / 0.3; local 1.9σ / 0.5σ; global 0.8σ / "−".
+  Bins: B/C 63, p̄ 57, AMS/PAM 17. The "No. of fit param." row prints 7(9) under the caption "with (without) dark
+  matter", inverted against the 7 propagation and modulation parameters; read as 7 without and 9 with dark matter
+  (plan Q6 noted the same).
+- Table IV, Setup 1, with correlations, no dark matter: K0 39.8 kpc²/Gyr, δ 0.464, η −0.86, V_a 45.1 km/s, V_c 0,
+  L 4 kpc, φ0 0.72 GV, φ1 0.75 GV (the §R row). Without correlations, no dark matter: 37.8, 0.472, −1.12, 44.2, 0, 4,
+  0.72, 0.77. Diffusion break fixed as in Reinert and Winkler 2018: Δδ 0.157, R_b 275 GV, s 0.074.
+- Per-dataset windows that follow from Table II (no dark matter), ±max(2, 5%): B/C 41.4 ± 2.07 / 67.3 ± 3.37; p̄
+  28.8 ± 2.0 / 58.9 ± 2.95; AMS/PAM 11.4 ± 2.0 / 11.3 ± 2.0 (without / with correlations).
+- Setup 1 follows Reinert and Winkler 2018 (arXiv:1712.00002, JCAP 01 (2018) 055), read at full text in the e-print
+  source P1 fetched (`$CRFLUX_OUT/p1/raw/1712.00002/wimpsearch.tex`, 2026-11-23T10:17Z), 2026-12-05: "Diffusion Model"
+  (`sec:diffusionmodel`: two-zone model, secondaries with R → ∞, i.e. the 1D solution; the DM source in 2D with R = 5 L), "Solar Modulation" (the
+  modulation φ⁺ = φ0, φ⁻ = φ0 + φ1 (1 GV / R), φ0 in 0.6–0.72 GV, PAMELA at φ0 − 0.2 GV), "Progenitors of Secondary Cosmic Rays" (primary
+  fluxes taken as input: `eq:primariesFit`, `tab:primariesFit`), "B/C and the Diffusion Break" and "Antiproton and
+  B/C Fit" (`eq:breakdiffusion`; χ² with the source-term
+  covariances Σ^{B/C,source} and Σ^{p̄,source} added to the experimental errors; the AMS/PAMELA ratio with a 2%
+  correlated normalisation), `tab:profiles` (NFW ρ0 0.38 GeV/cm³, r_s 18.6 kpc, R0 8.2 kpc) and "Covariance Matrices of
+  Source Term Uncertainties" (the source covariances built by Monte Carlo from their parametrisations; no numerical matrix is published).

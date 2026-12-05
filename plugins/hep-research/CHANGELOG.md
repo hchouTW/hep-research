@@ -5,6 +5,9 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- crflux r2: reproduction of Setup 1 of Heisig, Korsmeier and Winkler 2020 (arXiv:2005.04237) opened in
+  VALIDATION.md `## CRFLUX-R2`: the §R R2 tolerance rows copied unchanged, the literature numbers checked
+  against the paper's source; no shipped file changes.
 - batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
   distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
   so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes
