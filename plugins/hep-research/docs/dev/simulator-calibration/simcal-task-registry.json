@@ -736,6 +736,13 @@
    "registered_at": "2026-12-04T10:58:51Z",
    "card_commit": "506e676a0",
    "reason": "third registration: execution log only (session 3: T8 recorded, pass under A66; review V-H-SIMCAL-EDGES r1 pass, F1-F4 fixed; T1, T2, T7 rerun); scope, thresholds and test designs unchanged; lint_task.py 0 errors"
+  },
+  {
+   "card": "simcal-tasks/g4sim-digi.md",
+   "sha256": "e5f493129b0c0c8e8a445a014b45b5ca93713bebdd3cfc7838481f7ca7848a6a",
+   "registered_at": "2026-12-05T20:48:19Z",
+   "card_commit": "5a7bf5513",
+   "reason": "first registration, before any judged run (A67, A68): scope checklist WP0-WP5, WP4, thresholds and test designs (bit identity, T1, T2, T8, the benchmark design); lint_task.py 0 errors"
   }
  ]
 }

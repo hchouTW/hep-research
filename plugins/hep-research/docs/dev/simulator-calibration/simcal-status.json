@@ -126,6 +126,17 @@
    "gate_record": "docs/dev/simulator-calibration/simcal-gates/simcal-edges.md",
    "blocked_on": [],
    "note": "named task (A66), not a section 17 phase; issue H-SIMCAL-EDGES: injections into 5e/5r only on the 4b -> 5e and 5e -> 5r hand-offs, every injection endpoint bound; T1/T2 unchanged from the 0.74.0 base (A45 reading); T5, T7 pass; T8 at 4773b4e8e (jobs 8172450-8172455) passes under A66 (phase-4 generic_layer as A49/A53, phase-3 part E as A59/A61); fresh review V-H-SIMCAL-EDGES round 1 pass, findings F1-F4 fixed in session 3 (tests, advisory example, reruns at c0a9f65e0)"
+  },
+  "g4sim-digi": {
+   "state": "in-progress",
+   "worktree": "/ceph/sharedfs/work/AMS/hsinyichou/simcal-g4sim-digi/wt",
+   "branch": "perf/simcal-g4sim-digi",
+   "task_card_sha256": "e5f493129b0c0c8e8a445a014b45b5ca93713bebdd3cfc7838481f7ca7848a6a",
+   "gate_record": "docs/dev/simulator-calibration/simcal-gates/g4sim-digi.md",
+   "blocked_on": [
+    "the author's approval of the WP0 Part B text (A67)"
+   ],
+   "note": "named task (A67, A68), not a section 17 phase: re-digitization through g4sim_digi, conditions in C++, digi-assess, guarded toy inverse CDFs; bit identity to the Python reference"
   }
  }
 }
