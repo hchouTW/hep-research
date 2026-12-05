@@ -446,7 +446,8 @@ class ProjectScan(unittest.TestCase):
             "mismatch.json": ("claimed (plugin_release digest differs from the release manifest)", "affected"),
             "unknown.json": ("unknown", "possibly affected (release unknown)"),
         })
-        self.assertEqual(rep["advisories"], {"SFA-2026-901": {"releases_affected": ["0.2.0", "0.3.0"]}})
+        self.assertEqual(rep["advisories"], {"SFA-2026-901": {"releases_affected": ["0.2.0", "0.3.0"],
+                                                              "before_first_manifest": False, "first_manifest": "0.2.0"}})
         legacy = {f["artifact"]: f.get("release_basis_legacy") for f in rep["findings"]}
         self.assertEqual(legacy["verified.json"], "verified")  # the former name, for one release
         self.assertIsNone(legacy["claimed.json"])
@@ -470,7 +471,25 @@ class ProjectScan(unittest.TestCase):
         self.assertEqual(got, {("ml.json", "SFA-2026-901"): "affected", ("old.json", "SFA-2026-901"): "affected"})
         self.assertEqual(rep["outputs_not_artifacts"], [{"advisory": "SFA-2026-902", "severity": "S2",
                                                          "releases_affected": ["0.3.0"],
+                                                         "before_first_manifest": False, "first_manifest": "0.2.0",
                                                          "outputs": outputs, "remedy": "rerun it"}])
+
+    def test_manifests_from_the_middle_of_a_range_report_the_older_releases(self):
+        """The upload package ships only the newest 30 manifests: with manifests from the middle of an advisory's
+        range only, the scan lists those releases and says that older releases in range are not listed."""
+        wide = copy.deepcopy(ADVISORY)
+        wide["affected"][0]["ranges"][0]["events"] = [{"introduced": "0.1.0"}, {"fixed": "0.4.0"}]
+        quiet = copy.deepcopy(wide)
+        outputs = {"producer": ["skills/hep-ml/scripts/tool.py"], "how_to_recognize": "tool.py prints JSON"}
+        quiet.update(id="SFA-2026-902", applies_to={"artifact_types": [], "outputs": outputs}, remedy="rerun it")
+        middle = {v: self.manifests[v] for v in ("0.2.0", "0.3.0")}
+        rep = sa.scan(self.project, [wide, quiet], middle)
+        for adv in ("SFA-2026-901", "SFA-2026-902"):
+            self.assertEqual(rep["advisories"][adv], {"releases_affected": ["0.2.0", "0.3.0"],
+                                                      "before_first_manifest": True, "first_manifest": "0.2.0"})
+        self.assertEqual(rep["outputs_not_artifacts"][0]["before_first_manifest"], True)
+        self.assertEqual(rep["outputs_not_artifacts"][0]["first_manifest"], "0.2.0")
+        self.assertIn("before_first_manifest", rep["note"])
 
     def test_shipped_no_artifact_advisories_skip_the_hadd_job(self):
         """F-01 / F-27 reproduction on the shipped advisories and manifests: a 0.21.0 merge job that only ran hadd,

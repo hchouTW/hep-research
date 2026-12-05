@@ -601,12 +601,15 @@ def scan(project: Path, advisories: list[dict], manifests: dict[str, dict]) -> d
                 finding["release_basis_legacy"] = "verified"  # the former name, kept for one release
             findings.append(finding)
     outputs = [{"advisory": adv["id"], "severity": adv["severity"],
-                "releases_affected": ranges[adv["id"]]["releases"], "outputs": _outputs(adv),
+                "releases_affected": ranges[adv["id"]]["releases"],
+                "before_first_manifest": ranges[adv["id"]]["before_first_manifest"],
+                "first_manifest": ranges[adv["id"]]["first_manifest"], "outputs": _outputs(adv),
                 "remedy": adv.get("remedy")} for adv in advisories if _outputs(adv) is not None]  # step 1
     return {"status": "passed", "mode": "shadow", "project": str(project), "artifacts_dir": str(artifacts_dir),
             "artifacts_scanned": scanned, "unreadable": unreadable, "findings": findings,
             "outputs_not_artifacts": outputs,
-            "advisories": {a: {"releases_affected": r["releases"]} for a, r in ranges.items()},
+            "advisories": {a: {"releases_affected": r["releases"], "before_first_manifest": r["before_first_manifest"],
+                               "first_manifest": r["first_manifest"]} for a, r in ranges.items()},
             "note": ("shadow mode: a report only, nothing blocks and nothing in the project is written. An artifact "
                      "is listed when its release is in an affected range and holds an affected file, and its type "
                      "and fields show the affected code ran (affected) or cannot show whether it ran (possibly "
@@ -614,7 +617,11 @@ def scan(project: Path, advisories: list[dict], manifests: dict[str, dict]) -> d
                      "some code runs in another process than the writer). outputs_not_artifacts lists advisories "
                      "whose code writes output that is no artifact: check any such output made with an affected "
                      "release; the scan cannot see it. release_basis 'digest-consistent' was 'verified' "
-                     "(release_basis_legacy, kept for one release)")}
+                     "(release_basis_legacy, kept for one release). releases_affected lists only releases with a "
+                     "manifest in this installed copy (the upload package ships the newest 30): when "
+                     "before_first_manifest is true, releases older than first_manifest that fall in the advisory's "
+                     "range may be affected but are not listed, because the installed copy holds no manifest to "
+                     "check their files against the advisory's paths")}
 
 
 def main(argv=None) -> int:

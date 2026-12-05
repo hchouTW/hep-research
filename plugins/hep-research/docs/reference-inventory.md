@@ -128,7 +128,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `diagrams-statistics.md` | hep-authoring | 6.3 | no | 2 | - | ebb581365 2026-10-19 |
 | `equation-and-notation-auditing.md` | hep-authoring | 4.4 | no | 6 | hep-statistics, hep-theory | ebb581365 2026-10-19 |
 | `erratum-and-corrigendum-drafting.md` | hep-authoring | 4.5 | no | 3 | - | ebb581365 2026-10-19 |
-| `evidence-linked-writing.md` | hep-authoring | 5.7 | yes | 7 | hep-citations | ebb581365 2026-10-19 |
+| `evidence-linked-writing.md` | hep-authoring | 5.7 | yes | 7 | hep-citations | dc91094c1 2026-12-05 |
 | `figures-and-tables.md` | hep-authoring | 9.3 | yes | 11 | hep-citations | ebb581365 2026-10-19 |
 | `general-diagram-principles.md` | hep-authoring | 7.8 | no | 2 | - | ebb581365 2026-10-19 |
 | `grant-and-fellowship-proposal-writing.md` | hep-authoring | 4.8 | yes | 2 | - | ebb581365 2026-10-19 |
@@ -184,7 +184,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `cpp-balanced-design-guidelines.md` | hep-computing | 6.6 | yes | 4 | hep-ml | 8eefac0ff 2026-10-13 |
 | `crash-and-memory-debugging.md` | hep-computing | 8.2 | yes | 8 | - | 9257d7b5d 2026-10-15 |
 | `design-and-estimation.md` | hep-computing | 5.1 | no | 3 | - | 2295bf8b4 2026-12-05 |
-| `engineering-playbook.md` | hep-computing | 13.1 | yes | 6 | - | 2295bf8b4 2026-12-05 |
+| `engineering-playbook.md` | hep-computing | 13.3 | yes | 6 | - | 2295bf8b4 2026-12-05 |
 | `environments-and-containers.md` | hep-computing | 6.9 | yes | 9 | - | d3ee1c153 2026-11-01 |
 | `event-display-checklist.md` | hep-computing | 3.0 | yes | 3 | - | bbb78c3bc 2026-11-01 |
 | `event-display-facts.md` | hep-computing | 10.5 | yes | 6 | - | bbb78c3bc 2026-11-01 |
@@ -272,7 +272,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `reconstruction-method-contract.md` | hep-detector | 11.2 | no | 1 | - | e49501f26 2026-11-19 |
 | `reconstruction-performance-and-truth-matching.md` | hep-detector | 11.6 | yes | 15 | hep-computing | 5e3b104ef 2026-10-29 |
 | `resolution-shape-models.md` | hep-detector | 24.6 | no | 11 | - | ef0881a68 2026-11-29 |
-| `response-and-forward-folding.md` | hep-detector | 16.0 | yes | 18 | hep-computing, hep-measurement, hep-statistics | e03c03967 2026-10-22 |
+| `response-and-forward-folding.md` | hep-detector | 16.0 | yes | 18 | hep-computing, hep-measurement, hep-statistics | dc91094c1 2026-12-05 |
 | `sensor-and-gas-transport-tools.md` | hep-detector | 25.4 | no | 4 | hep-computing | 2295bf8b4 2026-12-05 |
 | `signal-formation-and-readout.md` | hep-detector | 21.5 | no | 15 | hep-citations | a11144ef5 2026-11-29 |
 | `silicon-hit-reconstruction.md` | hep-detector | 24.8 | no | 7 | - | 1121f8582 2026-11-29 |
