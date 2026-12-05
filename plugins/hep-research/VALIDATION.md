@@ -16281,3 +16281,23 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
 - *Toy pilot frozen* (campaign r2-toys-pilot2, tool kind, one chunk of toys 0–99, seed 2026120513, r_acc 3 recorded
   per toy as radii so the face count can be redone with the r_acc the r2-anc checks give; `toy-inputs.json` sha256
   de56268a…398d; edr2-al9_short_serial at the D16 pilot defaults; run worktree crflux-r2-run7 at b79df771b).
+
+**Resumption 11 (2026-12-05): best-mass verdicts, anchors, radius-3 checks and the toy pilot; R2-R6 cannot be met.**
+- *Campaigns:* R2-r11 (r2-dv1, Slurm 8204942, 68/68), R2-r12 (r2-anc, Slurm 8205010, 16/16), R2-r13 (r2-toys-pilot2,
+  Slurm 8205030, tool kind, 31 s on hpa-wn29); 0 normalisation warnings. R2 provider runs used: 618.
+- *Verdict code:* `verdict --mass` profiles s ≥ 0 with the linear template (4214f895d, test added; 26 tests OK),
+  committed before this analysis.
+- *Best-mass verdicts, iteration 1 (R2-R4):* with correlations at 10 TeV: χ² 122.908 (B/C 69.82, p̄ 53.09; φ0 0.60,
+  φ1 1.203, s 28.7), EDM 1.36e-4 against 6.7e-5, not accepted; without at 70 GeV: χ² 60.209 (B/C 39.03, p̄ 21.17; φ0
+  0.60, φ1 1.563, s 0.236), EDM 7.1e-4 against 8.5e-5, not accepted. Both Hessians positive definite (whitened
+  eigenvalues 0.88–1.03 and 0.76–1.06), both boundary KKT of V_c = 0 pass. Damped Newton trials (whitened lengths
+  0.017 and 0.039) → iteration-2 stencils frozen (campaign r2-dv2, 68 runs, crflux-r2-run8 at 4214f895d).
+- *Anchors (R2-R5), pass:* at the with 10 TeV point |Δχ²| 0.005 (null) / 0.005 (DM), bins ≤ 0.003 σ; at the without
+  70 GeV point 0.010 / 0.012, bins ≤ 0.008 σ. The linear templates stand.
+- *Radius-3 checks (R2-R6): 1 of 4 pass* (null Δχ²_lin − Δχ²_direct = +0.78, −0.14, −0.06, −2.27; largest bin
+  deviation up to 0.145 σ), so r_acc is not 3; radius 2 is not checked (below).
+- **Toy pilot (100 toys, linearised, seed 2026120513): face fraction 0.51 at r = 3** (0.72 at r = 2, 0.43 at 5, 0.32
+  at 10; median whitened radius of the null fits 2.6). With r_acc ≤ 3, as the checks allow at best, the face
+  fraction is ≥ 0.51 ≥ 0.20: **the row's toy method cannot be met (R2-R6); R2 stops on this row and escalates
+  (criterion).** No Gross–Vitells value is substituted. Information only, not a result: 12 of the 100 toys reach
+  q ≥ q_obs(linearised) = 4.05 (7 of the 49 non-face toys).
