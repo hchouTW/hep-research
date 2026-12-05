@@ -10,7 +10,7 @@ read it first.
 arm64 environment (Allpix Squared `df69a6a4`, Garfield++ `e2e58ea`, ROOT 6.40.04); any other version, platform or
 configuration is **unverified**, and the command is described as specified (task specification 9.1 §9-§11, source
 H-01). No output below is a result to reuse. Source IDs in brackets refer to
-`docs/dev/detector-simulation/SOURCES.md` (plugin root). Replace "unverified" by the tested versions only after the
+`docs/detector-simulation/SOURCES.md` (plugin root). Replace "unverified" by the tested versions only after the
 backend's acceptance tests pass in a recorded environment.
 
 ## 1. Problem, scope, preconditions
@@ -273,7 +273,7 @@ library directory is not on the loader path.
 
 ## 10. Citations
 
-`docs/dev/detector-simulation/SOURCES.md`: Allpix Squared prerequisites, supported systems, Docker and CVMFS pages and
+`docs/detector-simulation/SOURCES.md`: Allpix Squared prerequisites, supported systems, Docker and CVMFS pages and
 build script [AP-16 … AP-21, AW-06, AW-07]; Garfield++ installation, readme and build script [GF-09 … GF-11]; LCG package
 index [GW-05]; task specification 9.1 [H-01]; the task ledger's design decisions [H-02]; repository status codes
 [H-03]; environment templates [H-04].

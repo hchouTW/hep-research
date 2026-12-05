@@ -326,10 +326,10 @@ now-historical constraint - see the Diversity rule above.)
 
 ## Cross-skill use
 
-This document lives in the plugin's developer documentation (`docs/dev/`) and is
-shared by cross-link rather than copied into each skill; a skill reference that
-needs it links here. The plugin ships `docs/dev/` with the skills, so the pointer
-always resolves.
+This document lives in the plugin's documentation (`docs/`) and is shared by
+cross-link rather than copied into each skill; a skill reference that needs it
+links here. The plugin ships `docs/` (except `docs/dev/`) with the skills, so the
+pointer always resolves.
 
 Don't add `examples/` to a skill's `REQUIRED_PATHS` (or equivalent orphan
 check) until that skill actually has a populated `examples/` directory - an

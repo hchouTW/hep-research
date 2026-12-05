@@ -67,7 +67,7 @@ Do not add comments that merely repeat the code. Prefer clearer names and simple
 6. Explain why the refactor improves delivery or reduces risk.
 
 Web and service work (new endpoints, UI features, database migrations, incident response) moved to
-[web and delivery practices](../../../docs/dev/engineering/web-and-delivery-practices.md) in the plugin's developer documentation.
+[web and delivery practices](../../../docs/engineering/web-and-delivery-practices.md) in the plugin's developer documentation.
 
 ## Dependency Update
 

@@ -204,7 +204,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `root-debugging.md` | hep-computing | 3.6 | yes | 4 | - | 9257d7b5d 2026-10-15 |
 | `root-usage-patterns.md` | hep-computing | 7.0 | yes | 6 | hep-ml | 16214af17 2026-10-26 |
 | `semantic-naming.md` | hep-computing | 17.5 | yes | 42 | hep-authoring, hep-citations, hep-detector, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 7be56d2bc 2026-10-26 |
-| `sensor-and-gas-simulation-operations.md` | hep-computing | 23.8 | no | 5 | hep-detector | ca931ccdf 2026-11-02 |
+| `sensor-and-gas-simulation-operations.md` | hep-computing | 23.7 | no | 5 | hep-detector | ca931ccdf 2026-11-02 |
 | `software-architecture.md` | hep-computing | 7.8 | no | 4 | - | 351029c0b 2026-10-07 |
 | `status-updates-and-completion.md` | hep-computing | 2.0 | no | 2 | - | 351029c0b 2026-10-07 |
 | `storage-cern-eos.md` | hep-computing | 13.4 | yes | 4 | - | 50decbd0e 2026-10-17 |
@@ -279,7 +279,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `simulation-calibration/dirc.md` | hep-detector | 5.1 | no | 3 | - | f67550d6f 2026-12-02 |
 | `simulation-calibration/ecal.md` | hep-detector | 6.9 | no | 4 | - | ef0881a68 2026-11-29 |
 | `simulation-calibration/hcal.md` | hep-detector | 6.3 | no | 21 | - | 1121f8582 2026-11-29 |
-| `simulation-calibration/index.md` | hep-detector | 7.9 | yes | 107 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 04b7d638b 2026-12-01 |
+| `simulation-calibration/index.md` | hep-detector | 7.9 | yes | 107 | hep-authoring, hep-citations, hep-computing, hep-measurement, hep-ml, hep-review, hep-statistics, hep-theory | 552000066 2026-12-04 |
 | `simulation-calibration/muon-detector.md` | hep-detector | 5.9 | no | 2 | - | a11144ef5 2026-11-29 |
 | `simulation-calibration/rich.md` | hep-detector | 5.5 | no | 3 | - | f67550d6f 2026-12-02 |
 | `simulation-calibration/tof.md` | hep-detector | 7.2 | no | 3 | - | 3867755f7 2026-11-19 |

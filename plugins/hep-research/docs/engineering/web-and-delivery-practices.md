@@ -56,7 +56,7 @@ came from, which keeps a one-line pointer here.
    that trade by default.
 3. Communicate on a fixed cadence (even "no update yet, still investigating" on
    schedule beats silence) to whoever depends on the service being restored -
-   see [status-updates-and-completion.md](../../../skills/hep-computing/references/status-updates-and-completion.md) for tone and structure;
+   see [status-updates-and-completion.md](../../skills/hep-computing/references/status-updates-and-completion.md) for tone and structure;
    incident updates are terser and more frequent than a normal status update.
 4. Once mitigated, find the actual root cause with the same rigor as a bug fix
    (see Bug Fix in the engineering playbook) rather than stopping at the first plausible explanation -
@@ -106,7 +106,7 @@ reduce the risk of a change rather than only as a product-experimentation tool:
   rollout control - plan its removal (both branches collapse to one) as part of
   the work, not as an unscheduled future cleanup; an accumulation of permanently-
   on flags makes the codebase harder to reason about and is exactly the kind of
-  debt [engineering playbook](../../../skills/hep-computing/references/engineering-playbook.md)'s Legacy
+  debt [engineering playbook](../../skills/hep-computing/references/engineering-playbook.md)'s Legacy
   Code guidance exists to prevent from forming in the first place.
 - For a change too risky or too large to flag cleanly (a data migration, an
   infrastructure change), the rollback plan in the design doc (see `design-and-estimation.md`) substitutes
