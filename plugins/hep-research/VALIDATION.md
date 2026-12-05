@@ -15793,7 +15793,7 @@ rows of the escalation-112 entry stand; P2-1, P2-5, P2-6, ALL-1 and ALL-2 stand.
 
 **Rework (verify.md B1, B2, S1–S3), commit bb78b0052.**
 - **B1:** `timeout=120` on the two `subprocess.run` calls of `TransportPriorCheckTests.test_cli`
-  (tests/skills/hep_statistics/test_pbar_dm_controls.py:180 and :185 after the edit). 120 s is the value the
+  (tests/skills/hep_statistics/test_pbar_dm_controls.py:181 and :185 after the edit). 120 s is the value the
   repository's tests use for short CLI calls (tests/skills/hep_statistics: timeout=120 in 16 calls).
 - **B2, option (b) (orchestrator, db7951009):** inside the single Tool-coverage sentence escalation 77 allows in
   skills/hep-theory/references/cosmic-ray-propagation.md (the `emulator-pbar` sentence, lines 220–222) the clause
