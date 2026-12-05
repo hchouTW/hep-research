@@ -16191,3 +16191,5 @@ applied); B/C bin selection (63-bin sensitivity); boron cross sections (the rema
   matrix with the judged block replaced by its Hessian) or, for older verdicts with every coordinate judged,
   `fisher_u_judged`. Rebuilding the frozen r2-v2-with stencil from `verdicts/v1-with.json` with the fixed code gives
   a byte-identical spec; no frozen request changes.
+- *Correction to the line above (append-only):* D0 = exp(64.51293) = 1.0414e28 cm²/s, K0 = 34.52 kpc²/Gyr (not 1.0484e28
+  and 34.75).
