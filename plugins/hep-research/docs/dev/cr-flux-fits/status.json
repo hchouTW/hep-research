@@ -6,9 +6,9 @@
   "totals": {
     "external_runs": {
       "F1C+F1Cb": 2896,
-      "P2+R2": 2073
+      "P2+R2": 2079
     },
-    "jobs_submitted": 5219,
+    "jobs_submitted": 5225,
     "core_hours": 329.21,
     "reservations": [],
     "note": "reservations = config limits (max_attempts 2 x chunks) of campaigns still running; released when they end",
@@ -2307,7 +2307,7 @@
       },
       "branch": null,
       "merge_commit": null,
-      "runs_used": 85,
+      "runs_used": 91,
       "notes": [
         "2026-11-22 22:56Z returned to pending: escalation 6 answered (B with links)",
         "2026-11-26 returned to pending: escalation 21 answered (a), F1C reopened",
@@ -2321,7 +2321,8 @@
         "2026-12-05: R2-r1 collected (4/4); measured budget 798 exp / 2285 worst; rules R2-R2..R6 a6c4d851c; code 0b0fe3a36; R2-r2 r2-s0 APPROVE, submitted Slurm 8199754 (6 runs; R2 10 incl. submitted)",
         "2026-12-05: S0 primaries check failed (p 11.6%, He 9.5%); second correction per R2-R2 (28576c42c); R2-r3 r2-s1 APPROVE, submitted Slurm 8199843 (12 runs; R2 22 incl. submitted)",
         "2026-12-05: escalation 115 (maintainer A) 7ccdbe3b1; R2-R4 verdict code 1f0f0bf55; R2-r4 r2-s2 APPROVE, submitted Slurm 8200207 (12 runs; R2 34 incl. submitted)",
-        "2026-12-05: R2-r5 r2-v1-with APPROVE, submitted Slurm 8203978 (51 runs; R2 85 incl. submitted); jobs_submitted +85 (R2-r1..r5, previously not counted); R2-r6 approver dry run blocked by permission check, maintainer: retry with a fresh approver"
+        "2026-12-05: R2-r5 r2-v1-with APPROVE, submitted Slurm 8203978 (51 runs; R2 85 incl. submitted); jobs_submitted +85 (R2-r1..r5, previously not counted); R2-r6 approver dry run blocked by permission check, maintainer: retry with a fresh approver",
+        "2026-12-05: R2-r5 collected 51/51; R2-r6 r2-s3 APPROVE by fresh approver (dry run unblocked), submitted Slurm 8204065 (6 runs; R2 91 incl. submitted)"
       ],
       "reason": null
     },
