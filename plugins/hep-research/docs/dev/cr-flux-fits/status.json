@@ -2290,8 +2290,8 @@
       "head": "3e691b491"
     },
     "R2": {
-      "state": "pending",
-      "dispatches": 0,
+      "state": "dispatched",
+      "dispatches": 1,
       "rework_rounds": 0,
       "resumptions": 0,
       "agents": {},
@@ -2305,7 +2305,8 @@
         "2026-11-28 returned to pending: F1C reopened (maintainer answer to D10/escalation 37)",
         "2026-11-28 ended again: F1C blocked (escalation 47)",
         "2026-11-29 reason updated: F1C merged; left unavailable by the scope of the D10 answer; CP1 decides reopening",
-        "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)"
+        "2026-11-29 reopened by the maintainer; pending its prerequisites (P2: N2; R2: P2; V1: R1-R4 terminal)",
+        "2026-12-05 dispatch 1 after P2 merged (assignment $CRFLUX_OUT/r2/assignment.md; base 01bd2d1ed; P2+R2 cap 5000, 1988 used, 3012 left; throttle share 300); first milestone: Setup 1 benchmark + budget derivation"
       ],
       "reason": null
     },
