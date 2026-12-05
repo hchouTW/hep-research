@@ -439,6 +439,16 @@ def cmd_stencil(a) -> int:
     return 0
 
 
+def dm_template_source(a):
+    """u -> the DM excess table at u (R2-R5's linear template of the given mass), or u -> None for a null verdict."""
+    if getattr(a, "mass", None) is None:
+        return lambda u: None
+    dst = json.loads(Path(a.design_stage).read_text(encoding="utf-8"))
+    dst.setdefault("name", a.design_name)
+    tpl = templates(dst, responses(a.design_campaign))[float(a.mass)]
+    return lambda u: tpl.at(u)
+
+
 def cmd_verdict(a) -> int:
     st = json.loads(Path(a.stage).read_text(encoding="utf-8"))
     res = responses(a.campaign)
@@ -447,14 +457,17 @@ def cmd_verdict(a) -> int:
         raise SystemExit(f"stencil incomplete: {missing}")
     setup1 = m.Setup1Data(str(Path(crflux_out()) / m.W17_DIR_DEFAULT))
     pf1 = a.phi1_fixed
+    dm_at = dm_template_source(a)
     vals, phis = [], []
     for lab in st["labels"]:
-        c2, ph = profiled_chi2(m.lis_tables(res[lab]["isotopic_lis"]), setup1, st["case"], pf1)
+        c2, ph = profiled_chi2(m.lis_tables(res[lab]["isotopic_lis"]), setup1, st["case"], pf1,
+                               dm_at(stage_point_u(st, lab, res)))
         vals.append(c2)
         phis.append(ph)
     kd = {}
     for k, lab in st["kkt"].items():
-        c2, _ = profiled_chi2(m.lis_tables(res[lab]["isotopic_lis"]), setup1, st["case"], pf1)
+        c2, _ = profiled_chi2(m.lis_tables(res[lab]["isotopic_lis"]), setup1, st["case"], pf1,
+                              dm_at(stage_point_u(st, lab, res)))
         kd[k] = c2 - vals[0]
     out = judge_stencil(vals, st["offsets"], st["step"], kd)
     B = np.asarray(st["basis"])
@@ -464,8 +477,12 @@ def cmd_verdict(a) -> int:
                 "phi_centre": phis[0], "chi2_values": vals, "judged": st["judged"], "at_bound": st["at_bound"],
                 "fisher_u_judged": (whitening_transpose.T @ Hd @ whitening_transpose).tolist()})
     out["fisher"] = full_fisher(st["fisher"], st["judged"], out["fisher_u_judged"])
-    mu, bg = m.predict(m.lis_tables(res[st["labels"][0]]["isotopic_lis"]), setup1, phis[0][0], phis[0][1])
+    dm0 = dm_at(stage_point_u(st, st["labels"][0], res))
+    mu, bg = m.predict(m.lis_tables(res[st["labels"][0]]["isotopic_lis"]), setup1, phis[0][0], phis[0][1], dm0,
+                       phis[0][2] if dm0 is not None else 0.0)
     out["chi2_split_centre"] = setup1.chi2(mu, st["case"], bg, split=True)
+    out["dark_matter"] = None if dm0 is None else {"mass_gev": a.mass, "s_centre": phis[0][2],
+                                                   "sigmav_centre_cm3_s": phis[0][2] * SIGMAV_REF}
     if "trial" in out:
         u = np.asarray(st["centre_u"], dtype=float)
         u[st["judged"]] = u[st["judged"]] + B @ np.asarray(out["trial"]["offset"])
@@ -902,6 +919,10 @@ def main(argv=None) -> int:
     p.add_argument("--stage", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--phi1-fixed", type=float, default=None)
+    p.add_argument("--mass", type=float, default=None, help="a DM fit's verdict: profile s with this mass's template")
+    p.add_argument("--design-stage", default=None)
+    p.add_argument("--design-campaign", default=None)
+    p.add_argument("--design-name", default="dmw")
     p = sub.add_parser("dm-scan")
     p.add_argument("--case", required=True)
     p.add_argument("--null-stage", required=True)

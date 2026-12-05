@@ -19,6 +19,8 @@ Software checks establish contract consistency only, not physical validity.
   Gauss-Newton fits with s >= 0, Delta chi2 per mass, Z_local), with tests.
 - crflux r2: `r2_driver.py toys` and `linear-check`, the global toys of rule R2-R6 (linearised scan by bounded
   least squares, face radii kept per toy) and the direct-versus-linear checks of R2-R5/R2-R6, with tests.
+- crflux r2: `r2_driver.py verdict --mass` profiles s >= 0 with the linear template for the verdict of a dark-matter
+  fit (R2-R4 on the R2-R5 best-mass fits), with a test.
 - batch-schedulers adapter 0.2.0 (cr-flux-fits escalation 92): optional `slurm.exclude_nodes`, a list of at most 8
   distinct node names (letters, digits, inner hyphens), rendered as one `#SBATCH --exclude=a,b` line when non-empty,
   so a campaign can keep its jobs off a node with an observed fault. Every `batch_campaign.py` command takes

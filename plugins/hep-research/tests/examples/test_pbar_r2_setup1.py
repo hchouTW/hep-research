@@ -344,6 +344,27 @@ class Covariances(unittest.TestCase):
         self.assertEqual(float(np.abs(cw[:67, :67] - np.diag(np.diag(cw[:67, :67]))).max()), 0.0)
         self.assertEqual(d.chi2(d.y, "with", bg), 0.0)
 
+    def test_profiled_chi2_with_a_template(self):
+        out = os.environ.get("CRFLUX_OUT")
+        w17 = Path(out or "/nonexistent") / m.W17_DIR_DEFAULT
+        if not w17.is_dir():
+            self.skipTest("W17 ancillary files not available (CRFLUX_OUT)")
+        d = m.Setup1Data(w17)
+        za = {"10B": (5, 10), "11B": (5, 11), "12C": (6, 12), "13C": (6, 13), "14C": (6, 14), "1H-bar": (1, 1)}
+        norm = {"10B": 1.0, "11B": 2.0, "12C": 9.0, "13C": 0.5, "14C": 1e-6, "1H-bar": 2e-3}
+        lis = {n: table(*za[n], gamma=2.9, norm=norm[n]) for n in za}
+        ekn = np.geomspace(0.2, 3000.0, 300)
+        zero = (ekn, np.zeros_like(ekn))
+        c0, x0 = drv.profiled_chi2(lis, d, "without")
+        cz, xz = drv.profiled_chi2(lis, d, "without", dm=zero)
+        self.assertAlmostEqual(cz, c0, places=6)
+        bump = (ekn, 1e-4 * np.exp(-(np.log(ekn / 5.0)) ** 2))
+        cb, xb = drv.profiled_chi2(lis, d, "without", dm=bump)
+        self.assertLessEqual(cb, c0 + 1e-6)          # s >= 0 includes s = 0
+        self.assertGreaterEqual(xb[2], 0.0)
+        src = drv.dm_template_source(drv.argparse.Namespace(mass=None))
+        self.assertIsNone(src([0, 0, 0, 0, 0]))
+
 
 if __name__ == "__main__":
     unittest.main()
