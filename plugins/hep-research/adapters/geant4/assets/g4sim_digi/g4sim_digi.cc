@@ -7,11 +7,14 @@
 // per detected photon in blocks of 2^15 photons, each block its own key; per channel, cell = volume x channels + channel, the sensor and the
 // electronics on their channel streams. The keys come in the job, computed in Python with canonical/1.
 //
-// Usage: g4sim_digi JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --uniforms KEY0 KEY1 EVENT IDENTITY SUB N   or   g4sim_digi --source-sha256
+// Usage: g4sim_digi [--no-times] JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --uniforms KEY0 KEY1 EVENT IDENTITY SUB N   or   g4sim_digi --source-sha256
 //   JOB       a g4sim-digi-job/1 with its keys (digitize.job_with_keys)
 //   BINS      CSV rows event,volume,bin,E_large_MeV,E_small_MeV,n_large (numbers as Python writes them; hex floats are exact)
 //   CHANNELS  out: event,volume,channel,photoelectrons,charge,code (code -1 below threshold), sorted by event, volume, channel
 //   TIMES     out (with timing on): event,volume,bin,channel,time_ns, sorted by event, volume, bin, channel, in draw order within
+//   --no-times  skip the time draws (channel rows do not depend on them: they use their own keys) and take no TIMES_OUT; a bin with a
+//             detected photon still gets the checks response.photon_times makes of a mapped transit, and the C++-only limit of
+//             64 time blocks does not apply
 // A continuous value is written as the 16 hex digits of its IEEE 754 bits, exact and much cheaper than %a: a time row per detected photon
 // made printing the larger part of the work (digitize.py's from_bits reads it).
 // --source-sha256 prints the build identity as one JSON line: the source hash of sources.txt (passed by CMakeLists.txt; "unset" in a build
@@ -241,17 +244,24 @@ long long BinPhotons(g4sim::SubStream& stream, const Job& job, const Bin& bin, d
   return std::max(static_cast<long long>(std::floor(stream.Gaussian(mean, width) + 0.5)), 0LL);
 }
 
-// efficiency_map.transit_ns
-double MappedTransit(const Job& job, long long bin, double uniform) {
+// efficiency_map.transit_ns's checks, made before its draw: the bin has a row, and the row a detected photon. Returns the row's total.
+long long CheckedTransit(const Job& job, long long bin) {
   auto found = job.transitCounts.find(bin);
   if (found == job.transitCounts.end()) throw g4sim::StreamError("map-bin", "bin " + std::to_string(bin) + " has no arrival-time distribution");
   long long total = 0;
   for (long long count : found->second) total += count;
   if (total == 0) throw g4sim::StreamError("map-transit", "bin " + std::to_string(bin) + " detected no photon");
+  return total;
+}
+
+// efficiency_map.transit_ns
+double MappedTransit(const Job& job, long long bin, double uniform) {
+  const long long total = CheckedTransit(job, bin);
+  const std::vector<long long>& row = job.transitCounts.at(bin);
   const double target = uniform * static_cast<double>(total);
   double running = 0.0;
-  for (std::size_t at = 0; at < found->second.size(); ++at) {
-    const long long count = found->second[at];
+  for (std::size_t at = 0; at < row.size(); ++at) {
+    const long long count = row[at];
     if (count && running + static_cast<double>(count) >= target) return job.edges[at] + (target - running) / static_cast<double>(count) * (job.edges[at + 1] - job.edges[at]);
     running += static_cast<double>(count);
   }
@@ -276,12 +286,12 @@ std::vector<double> PhotonTimes(const Job& job, long long event, unsigned long l
   return times;
 }
 
-int Run(const std::string& jobPath, const std::string& binsPath, const std::string& channelsPath, const std::string& timesPath) {
+int Run(const std::string& jobPath, const std::string& binsPath, const std::string& channelsPath, const std::string& timesPath, bool noTimes) {
   std::ifstream jobFile(jobPath);
   std::stringstream text;
   text << jobFile.rdbuf();
   const Job job = ReadJob(minijson::parse(text.str()));
-  if (job.timing && timesPath.empty()) throw minijson::JsonError("timing is on: name the times file");
+  if (job.timing && !noTimes && timesPath.empty()) throw minijson::JsonError("timing is on: name the times file, or pass --no-times");
   std::map<std::pair<long long, unsigned long long>, std::map<long long, Bin>> grouped;
   std::set<std::tuple<long long, unsigned long long, long long>> seen;
   std::ifstream bins(binsPath);
@@ -304,7 +314,7 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
     grouped[{event, volume}][bin] = {WholeNumber(fields[3], "E_large"), WholeNumber(fields[4], "E_small"), WholeInteger(fields[5], "n_large")};
   }
   RowWriter channels(channelsPath);
-  std::unique_ptr<RowWriter> times(job.timing ? new RowWriter(timesPath) : nullptr);
+  std::unique_ptr<RowWriter> times(job.timing && !noTimes ? new RowWriter(timesPath) : nullptr);
   for (const auto& [where, binRows] : grouped) {
     const auto& [event, volume] = where;
     double factor = 1.0;
@@ -322,7 +332,9 @@ int Run(const std::string& jobPath, const std::string& binsPath, const std::stri
       counts.resize(job.channels);
       long long detected = 0;
       for (std::size_t at = 0; at < job.channels; ++at) photoelectrons[at] += counts[at], detected += counts[at];
-      if (job.timing && detected) {
+      if (job.timing && detected && noTimes) {
+        if (job.mapped) CheckedTransit(job, binIndex);  // Python calls photon_times only if timing and sum(counts)
+      } else if (job.timing && detected) {
         const std::vector<double> drawn = PhotonTimes(job, event, volume, binIndex, detected);
         std::size_t start = 0;
         for (std::size_t at = 0; at < job.channels; ++at)
@@ -407,12 +419,14 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
-  if (argc != 4 && argc != 5) {
-    std::cerr << "usage: g4sim_digi JOB BINS CHANNELS_OUT [TIMES_OUT]" << std::endl;
+  const bool noTimes = argc > 1 && std::string(argv[1]) == "--no-times";
+  if (noTimes ? argc != 5 : argc != 4 && argc != 5) {
+    std::cerr << "usage: g4sim_digi JOB BINS CHANNELS_OUT [TIMES_OUT]   or   g4sim_digi --no-times JOB BINS CHANNELS_OUT" << std::endl;
     return 2;
   }
   try {
-    return Run(argv[1], argv[2], argv[3], argc == 5 ? argv[4] : "");
+    if (noTimes) return Run(argv[2], argv[3], argv[4], "", true);
+    return Run(argv[1], argv[2], argv[3], argc == 5 ? argv[4] : "", false);
   } catch (const std::exception& err) {
     std::cerr << "g4sim_digi: " << err.what() << std::endl;
     return 2;
