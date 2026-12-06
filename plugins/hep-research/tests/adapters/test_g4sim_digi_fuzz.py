@@ -101,8 +101,8 @@ class Recorder:
     def __init__(self):
         self.calls = []
 
-    def run(self, *args, **kwargs):
-        done = subprocess.run(*args, **kwargs)
+    def run(self, *args, timeout=None, **kwargs):
+        done = subprocess.run(*args, timeout=timeout or 600, **kwargs)
         self.calls.append(done)
         return done
 
@@ -266,7 +266,10 @@ def conditions_deliberate(r: random.Random) -> list:
 
 def raw_conditions_null(binary: Path, folder: Path, case: Case) -> str | None:
     """`"conditions": null` sent raw to g4sim_digi (check_job raises first in Python): it must exit 2 (the job keyed as it
-    is, and its canonical form when it has one, with the key added). None when it does."""
+    is, and its canonical form when it has one, with the key added). None when it does, and None for a bin table the
+    binary's input cannot carry (rows refused by canonical_bins, such as a row of five fields: nothing to write)."""
+    if digitize.canonical_bins(case.rows):
+        return None
     job = {k: v for k, v in case.job.items() if k != "conditions"}
     try:
         keyed = digitize.job_with_keys(job)

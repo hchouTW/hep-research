@@ -258,7 +258,7 @@ class Conditions(unittest.TestCase):
             command = [str(self.program), *mode, *(["--conditions", str(folder / f"{table}.txt")] if table else []),
                        str(folder / job_name), str(folder / "bins.csv")]
             command += [str(folder / n) for n in (("h", "p", "u") if mode == ("--quantile-draws",) else ("out.csv",))]
-            return subprocess.run(command, capture_output=True, text=True, check=False)
+            return subprocess.run(command, capture_output=True, text=True, timeout=120, check=False)
         for mode in ((), ("--no-times",), ("--quantile-draws",)):
             self.assertEqual(run("job.json", "good", mode).returncode, 0, run("job.json", "good", mode).stderr)
             for job_name, table, reason in (("job.json", None, "name its table"), ("job.json", "foreign", "foreign"),
