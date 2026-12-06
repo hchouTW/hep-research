@@ -1,5 +1,5 @@
 """The period grammar of the modulation parameters phi_<period>_gv (cr-flux-fits plan r15, Canonical parameter names;
-work package G3, the core minor on top of CORE_VERSION 2.0.0, number set at CP1).
+work package G3, core 2.1.0, set at the release).
 
 The period slot of phi_<period>_gv holds a time label only. Charge sign is never encoded in it: a label such as
 '2013_pos' would read as another period, so the slot is a whitelist, implemented once here and called wherever a period

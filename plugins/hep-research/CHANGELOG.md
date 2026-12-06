@@ -236,7 +236,7 @@ Software checks establish contract consistency only, not physical validity.
 - crflux m1: solar modulation model library (cr-flux-fits plan r15 §M1, P17, P18). New
   `skills/hep-measurement/scripts/solar_modulation_models.py` with tool contract
   `contracts/tool_contracts/solar_modulation_models.json` (operations `modulate`, `inputs`, `models`; shares the
-  unreleased contracts minor CV-G3). Models: `force-field` (the force-field script's `force_field()`, called, not
+  contracts minor 3.30.0, CV-G3). Models: `force-field` (the force-field script's `force_field()`, called, not
   rewritten), `energy-dependent-ff` (Corti et al. 2016, Eq. 7, T_L = 0.125 GeV and T_H = 4.65 GeV fixed),
   `cholis2016` (Cholis, Hooper and Linden 2016, Eq. 12; charge dependent: `charge_sign`, `polarity`, |B| in nT, tilt
   in degrees) and `cholis2016-per-period` (the same rigidity and charge dependence with free per-period amplitudes);
@@ -269,9 +269,9 @@ Software checks establish contract consistency only, not physical validity.
   `tests/skills/hep_statistics/test_propagation_fit_g1.py` (SYNTHETIC isotopic toy provider in
   `tests/adapters/fixtures/cr_propagation/g1/`, and USINE replayed offline); the live USINE comparison (G1-1) is
   `tests/skills/hep_statistics/g1_fit_side_consistency.py`; VALIDATION CRFLUX-G1.
-- crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts `CV-G3` (unreleased, planned as the next minor on top of the released 3.29.0, the number set at CP1;
-  `CONTRACTS_VERSION` stays 3.29.0 until then), the G3 core minor on top of `CORE_VERSION` 2.0.0 (the number set at CP1;
-  it read 1.17.0 before the RC merge of main f744e72b0, whose released 1.17.0 is a different change), provider
+- crflux g3: observables and axes (cr-flux-fits plan r15 §G3; contracts 3.30.0 (`CV-G3`), core 2.1.0 (set at the
+  release; the G3 core minor read 1.17.0 before the RC merge of main f744e72b0, whose released 1.17.0 is a
+  different change), provider
   `usine` 0.4.0). The cr-provider/1 declaration gains the optional `observable_semantics` (per observable: `quantity`
   flux/ratio/fraction, `species` with `charge_sign` pos/neg, the `axis` and `level` it is served on, `bin_semantics`)
   and `wants`; the axis `energy` (GeV); the want item `isotopic-lis` (result field `isotopic_lis`, the unmodulated
